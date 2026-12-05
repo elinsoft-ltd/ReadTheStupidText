@@ -18,6 +18,7 @@ param(
     [switch]$NoBuild
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'build-cache.ps1')
 Set-EmulatorInstance (Resolve-EmulatorInstance $Instance)

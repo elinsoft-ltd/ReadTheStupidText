@@ -14,7 +14,8 @@ param(
     [switch]$Reset,
     [ValidateSet('rtst', 'dino', 'both')][string]$App = 'both'
 )
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'; . (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
+if ($App -eq 'both' -and $env:RTST_ALLOW_TESTS -ne '1') { $App = 'dino' }   # Slice 510: RTST skipped
 . (Join-Path $PSScriptRoot 'common.ps1')
 $script:UnknownExitCode = 5
 

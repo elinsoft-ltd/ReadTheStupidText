@@ -18,7 +18,8 @@ param(
     [switch]$Restore,   # Slice 236 item 6: writes stay_on_while_plugged_in back to the value -Fix (or a lease take) recorded, then exits; no checks run
     [ValidateSet('rtst', 'dino', 'both')][string]$App = 'both'
 )
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'; . (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
+if ($App -eq 'both' -and $env:RTST_ALLOW_TESTS -ne '1') { $App = 'dino' }   # Slice 510: RTST skipped
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $script:StayOnAll = 7  # bit mask of settings global stay_on_while_plugged_in: 1 AC, 2 USB, 4 wireless
