@@ -14,7 +14,7 @@ this plan turns it into ordered, shippable vertical slices.
 
 ## Status
 
-Open slices only. Finished slices (464 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
+Open slices only. Finished slices (465 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
 
 ### Read The Stupid Text
 
@@ -56,7 +56,6 @@ Open slices only. Finished slices (464 rows) are in [slices-done](docs/plan/note
 | 486 | Dino: families record the title and the ending line too | planned (starts after 481, 485) | | | [486-dino-family-records-title-and-ending.md](docs/plan/slices/486-dino-family-records-title-and-ending.md) |
 | 487 | Dino: non-stop reading (same book again or next on the shelf), with the music carrying on | planned (starts after 482, 484) | | | [487-dino-continuous-reading.md](docs/plan/slices/487-dino-continuous-reading.md) |
 | 488 | Dino: the onboarding's listening page offers the music and non-stop reading options | planned (starts after 484, 487) | | | [488-dino-onboarding-music-and-continuous-options.md](docs/plan/slices/488-dino-onboarding-music-and-continuous-options.md) |
-| 506 | Dino: Japanese and Chinese pre-made clips miss in almost every book (Freddy ja 239 to 217, zh 149 to 135 start positions without a clip; the splitter likely joins full-width sentences with a space) | planned | | | [506-dino-ja-zh-clip-misses.md](docs/plan/slices/506-dino-ja-zh-clip-misses.md) |
 
 ### Shared
 
@@ -118,7 +117,7 @@ M3 starts with a listening page and waits on the user's listening verdicts. 154 
 
 ## Outstanding work
 
-- **Not yet tried on a device:** 641 checks across 236 slices (Read The Stupid Text 28, Dino Reader 450, Shared 163), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
+- **Not yet tried on a device:** 643 checks across 237 slices (Read The Stupid Text 28, Dino Reader 452, Shared 163), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
 - **Batched release carried into night 2026-12-05-1415:** its 6 runs (dino-store, public-name x2, release-dino, release-rtst x2; ids 46098139428, 46098141382, 46098143567, 46098145723, 46099674415, 46099676656) no longer exist on GitHub, conclusion unknown; the driver's next batched release ships tonight's merges (#1534, #1535, #1536, #1437, #1538, #1539, #1540, #1542, #1543, #1545, #1550, #1551, #1552).
 - **Watch (Slice 498, Google Play review):** the new icon, the 17-language feature graphic and https://elinsoft.co.uk/dino were committed 2026-12-02 (owner's ask) and are in Google's review. After the review: set the Play privacy URL to https://elinsoft.co.uk/dino/privacy and upload the new-icon screenshots, saved without review (any commit now would replace the change waiting in review). Read the result in the [Play console](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing). (Slice 498: docs/plan/slices/498-dino-new-app-icon-everywhere.md)
 - **Watch (Slice 498, App Store 1.137.0):** prepared with the new icon and Marketing URL https://elinsoft.co.uk/dino in all 16 locales, state PREPARE_FOR_SUBMISSION; the Support URL, editable privacy URL and all 16 descriptions point at elinsoft.co.uk/dino, and the live app-info privacy URL (409 now) changes on release; it goes to Apple only on the owner's own "submit the App Store version" ([App Store Connect](https://appstoreconnect.apple.com/apps/6825053435/distribution)).
@@ -128,6 +127,7 @@ M3 starts with a listening page and waits on the user's listening verdicts. 154 
 - **Two copies of the Dino privacy page** (`site/dino/privacy.html` here and the elinsoft.co.uk/dino/privacy copy) have no check that keeps them the same; findings in `D:\elinsoft-site-worktrees\reviews\dinopriv-medium.md`. (Slice 498: docs/plan/slices/498-dino-new-app-icon-everywhere.md)
 - **RTST release run 46911263494 failed at the Play internal upload** with "Version code 1111000 has already been used". Not investigated yet; needs its own slice (none written).
 - **Slice 403 parked (wave 7, 2026-11-27, draft PR #1430, reviewed work uncommitted in worktree s403):** in `dino-fold-open-book.yaml` the LEFT swipe from page 16 never reaches `ReadingSurface.Swipe` (no `[Fold] surface swipe` log line, `ReadingBookEnd` not shown), both runs at 15:16Z and 15:33Z; moving the swipe recognizers from the words ScrollView to the `OpenBookWords` container did not help. Logs: `D:/ReadTheStupidText-worktrees/reviews/s403-device/` and `run2/`. Next, under the two-strikes rule: check whether a MAUI `SwipeGestureRecognizer` is reached under Maestro at all on the phone layout, then one design, not another patch. Not a user wait ([slice](docs/plan/slices/403-dino-foldable-layouts.md)).
+- **Slice 506 follow-up (merged, PR #1554):** `CutLong` hard-cut fragments keep a " " gap in ja/zh (high review #3; shipped books show 0 misses); no slice yet, carry an empty gap for the remainder of a hard cut at `MaxSpokenChars`. (Slice 506: docs/plan/slices/506-dino-ja-zh-clip-misses.md)
 - **Slice 503 parked (night 2026-12-05-1415, draft PR #1544, branch feat/s503):** the review gate was not met after 5 fix rounds (Windows rate-card close/hold, `RateCardLifecycle`). Needs a Windows desktop VM check of hold, Not now and modal-over-card, then a fresh check pass, then merge #1544. Last check file: `D:\ReadTheStupidText-worktrees\reviews\s503-check4.md`, 3 unconfirmed important findings: a failed `PopModalAsync` marks the card Closed while it is still on the stack; `Watch()` does nothing when `Window` is null; the Unloaded `ModalStack` check. (Slice 503: docs/plan/slices/503-dino-rate-us-reminder.md)
 - **Slice 473 follow-ups (merged, PR #1543):** two nits from its check pass, both skipped on purpose and listed in its *From review* block: a negative `retry_after` in `make_voice.py` waits 0 s on each of the three tries, and a quota stop after an update failure still exits 2. (Slice 473: docs/plan/slices/473-dino-youtube-tooling-follow-ups.md)
 - **Slice 466 follow-ups (merged, PR #1437):** the s466 check-pass nits (stored pending claim shape check, `claimStored` reporting, a distinct `unknown_claim` answer, throttling the `renewCall` D1 reads) and the low follow-ups are listed in its *From review* block. (Slice 466: docs/plan/slices/466-dino-sonos-subscription-follow-ups.md)
