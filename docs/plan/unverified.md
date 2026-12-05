@@ -76,6 +76,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 505: Dino: Freddy's Farsi pack line break ([slice](slices/505-dino-freddy-fa-line-break-clip-mismatch.md))
+- [phone] A Freddy fa read of the "مرغ و نخوده" line plays from the pack with `read_voice` premade.
+- [cloud] After release, no new fa `text_mismatch` row for Freddy.
+
 ### Slice 476: Dino: fix the Farsi (fa) premade-audio pack alignment, Cause A ([slice](slices/476-dino-farsi-pack-text-mismatch.md))
 - [phone] A Farsi read that starts on a dialogue tag piece (e.g. billy-goats-gruff from "ترول گفت.") plays that piece from the pack: `read_voice` `premade`, no fa `text_mismatch` row (runtime change in `StoryVoicing`; only fast tests and a probe over the real manifests were run).
 
@@ -151,6 +155,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 458: Dino: store server notifications ([slice](slices/458-dino-store-server-notifications.md))
 - [cloud] Apple trial-to-paid detection (`isTrialConversion`: previous period at most 8 days) and the Google trial/conversion heuristic were built on synthetic fixtures; confirm on the first real notifications after item 4 (console wiring).
+- [owner] **You:** decide whether Dino on Windows sells a Microsoft Store subscription add-on, and whether to plan a daily Partner Center analytics-API polling slice | Slice 458 item 6 found no push notification for add-on subscriptions; only daily aggregates by polling exist (see the slice's item 6); answer yes or no to both in chat; the add-ons are listed in Partner Center: https://partner.microsoft.com/dashboard/apps-and-games/overview
 
 ### Slice 424: Dino: the Android 1.136.0 unclean exit ([slice](slices/424-dino-android-1136-unclean-exit.md))
 - [phone] Item 1: the walk on the S21 with the Play release build (first-run pack downloads, then Settings); the flow `first-run-to-settings` itself was written and run on the emulator, but the real pack downloads are not scripted. (live check 2026-11-27: failed, follow-up in Slice 424)
