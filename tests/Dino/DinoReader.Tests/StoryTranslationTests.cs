@@ -99,6 +99,40 @@ public class StoryTranslationTests
         Assert.Equal(new[] { "Yummy!\nChickpeas! Yes." }, StoryTranslation.SplitSpoken("Yummy!\nChickpeas!   Yes."));
     }
 
+    // Slice 506: Japanese and Chinese write no space after a full-width stop, so the joined text must not gain one.
+    [Theory]
+    [InlineData("わあ！なんてすてきなくつ！")]
+    [InlineData("ふたりは豆をうえました。いち、に、さん。")]
+    [InlineData("你好？有人在家吗？我是空的！")]
+    [InlineData("你好呀。\n你没事吧？你好！")]
+    public void No_space_is_added_after_a_full_width_stop(string text)
+    {
+        Assert.Equal(new[] { text }, StoryTranslation.SplitSpoken(text));
+    }
+
+    // The 200-character limit counts the real gap: an empty gap adds nothing, a blank-line gap adds its whole length.
+    [Fact]
+    public void Two_full_width_sentences_of_exactly_200_characters_stay_one_run()
+    {
+        string text = new string('あ', 99) + "。" + new string('い', 99) + "。";
+        Assert.Equal(200, text.Length);
+        Assert.Equal(new[] { text }, StoryTranslation.SplitSpoken(text));
+    }
+
+    [Fact]
+    public void A_blank_line_gap_that_pushes_a_run_past_200_characters_splits_it()
+    {
+        string first = new string('a', 10) + "!";
+        string second = new string('b', 187) + "!";
+        Assert.Equal(new[] { first, second }, StoryTranslation.SplitSpoken(first + "\n\n" + second));
+    }
+
+    [Fact]
+    public void A_full_width_mark_inside_Latin_text_is_not_a_boundary_without_a_space()
+    {
+        Assert.Equal(new[] { "Hello！World" }, StoryTranslation.SplitSpoken("Hello！World"));
+    }
+
     // The pre-made clip's hash is of the text exactly as the table wrote it, so every kind of break run comes through as written.
     [Theory]
     [InlineData("Yum!\n\nYes.")]
