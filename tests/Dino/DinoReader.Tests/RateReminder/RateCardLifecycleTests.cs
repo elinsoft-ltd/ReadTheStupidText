@@ -144,4 +144,151 @@ public class RateCardLifecycleTests
 
         Assert.Equal(RateCardPhase.Showing, life.Phase);
     }
+
+    [Fact]
+    public void A_throwing_pop_keeps_the_card_closing_so_it_can_be_retried_then_gives_up()
+    {
+        var life = new RateCardLifecycle();
+        life.Press(RateChoice.NotNow, holdOnRate: false);
+
+        for (int i = 1; i < RateCardLifecycle.MaxPopAttempts; i++)
+        {
+            Assert.True(life.PopFailed());
+            Assert.Equal(RateCardPhase.Closing, life.Phase);
+        }
+
+        Assert.False(life.PopFailed());
+        Assert.Equal(RateCardPhase.Closed, life.Phase);
+    }
+
+    [Fact]
+    public void A_card_given_up_on_is_closed_but_not_off_the_stack_until_a_recovery_pop_or_removal()
+    {
+        var life = new RateCardLifecycle();
+        life.Press(RateChoice.NotNow, holdOnRate: false);
+        for (int i = 0; i < RateCardLifecycle.MaxPopAttempts; i++)
+        {
+            life.PopFailed();
+        }
+
+        Assert.True(life.GivenUp);
+        Assert.False(life.IsOffStack);
+        Assert.True(life.NeedsPop);
+        Assert.True(life.TryAttachWindow(windowAvailable: true)); // the recovery can still watch for the card to be on top
+
+        life.Popped();
+
+        Assert.False(life.GivenUp);
+        Assert.True(life.IsOffStack);
+        Assert.False(life.NeedsPop);
+    }
+
+    [Fact]
+    public void A_card_given_up_on_that_is_found_on_no_stack_is_off_for_good()
+    {
+        var life = new RateCardLifecycle();
+        life.Press(RateChoice.NotNow, holdOnRate: false);
+        for (int i = 0; i < RateCardLifecycle.MaxPopAttempts; i++)
+        {
+            life.PopFailed();
+        }
+
+        Assert.Equal(RateCardEffects.None, life.Recover(onAnyModalStack: false));
+
+        Assert.True(life.IsOffStack);
+        Assert.Equal(RateChoice.NotNow, life.Outcome);
+    }
+
+    [Fact]
+    public void A_failed_pop_with_a_card_that_is_not_closing_changes_nothing()
+    {
+        var life = new RateCardLifecycle();
+
+        Assert.False(life.PopFailed());
+        Assert.Equal(RateCardPhase.Showing, life.Phase);
+    }
+
+    [Fact]
+    public void A_window_that_comes_late_attaches_once()
+    {
+        var life = new RateCardLifecycle();
+        life.Press(RateChoice.NotNow, holdOnRate: false);
+
+        Assert.False(life.TryAttachWindow(windowAvailable: false));
+        Assert.True(life.TryAttachWindow(windowAvailable: true));
+        Assert.False(life.TryAttachWindow(windowAvailable: true));
+
+        life.WindowReleased();
+        Assert.True(life.TryAttachWindow(windowAvailable: true));
+    }
+
+    [Fact]
+    public void No_window_is_attached_to_a_closed_card()
+    {
+        var life = new RateCardLifecycle();
+        life.Removed();
+
+        Assert.False(life.TryAttachWindow(windowAvailable: true));
+    }
+
+    [Fact]
+    public void A_card_on_a_modal_stack_is_left_alone_by_the_stale_check()
+    {
+        var life = new RateCardLifecycle();
+
+        Assert.Equal(RateCardEffects.None, life.Recover(onAnyModalStack: true));
+        Assert.Equal(RateCardPhase.Showing, life.Phase);
+    }
+
+    [Fact]
+    public void A_showing_card_on_no_stack_is_closed_once_and_recorded_as_dismissed()
+    {
+        var life = new RateCardLifecycle();
+
+        Assert.Equal(RateCardEffects.Record, life.Recover(onAnyModalStack: false));
+        Assert.Equal(RateCardPhase.Closed, life.Phase);
+        Assert.Equal(RateChoice.Dismissed, life.Outcome);
+        Assert.Equal(RateCardEffects.None, life.Recover(onAnyModalStack: false));
+    }
+
+    [Fact]
+    public void A_closing_card_on_no_stack_is_closed_without_a_second_record_and_keeps_its_outcome()
+    {
+        var life = new RateCardLifecycle();
+        life.Press(RateChoice.Never, holdOnRate: false);
+
+        Assert.Equal(RateCardEffects.None, life.Recover(onAnyModalStack: false));
+        Assert.Equal(RateCardPhase.Closed, life.Phase);
+        Assert.Equal(RateChoice.Never, life.Outcome);
+    }
+
+    [Fact]
+    public void A_holding_card_on_no_stack_stops_the_store_wait()
+    {
+        var life = new RateCardLifecycle();
+        life.Press(RateChoice.Rate, holdOnRate: true);
+
+        Assert.Equal(RateCardEffects.CancelWait, life.Recover(onAnyModalStack: false));
+        Assert.Equal(RateChoice.Rate, life.Outcome);
+    }
+
+    [Fact]
+    public void The_window_look_is_bounded_and_only_while_closing_with_no_window_attached()
+    {
+        var life = new RateCardLifecycle();
+        Assert.False(life.TryWindowRetry()); // still Showing
+
+        life.Press(RateChoice.NotNow, holdOnRate: false);
+        for (int i = 0; i < RateCardLifecycle.MaxWindowRetries; i++)
+        {
+            Assert.True(life.TryWindowRetry());
+        }
+
+        Assert.False(life.TryWindowRetry());
+        Assert.True(life.TryAttachWindow(windowAvailable: true));
+        Assert.False(life.TryWindowRetry()); // attached: nothing to look for
+
+        life.WindowReleased();
+        Assert.True(life.TryWindowRetry()); // the attach reset the count
+    }
 }

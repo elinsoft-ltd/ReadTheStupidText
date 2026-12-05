@@ -31,21 +31,18 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 	private bool _dismissRequested;
 	private bool _pushed; // set by AfterPushAsync, once the host's push has returned
 	private bool _popping;
+	private readonly TaskCompletionSource _offStack = new(TaskCreationOptions.RunContinuationsAsynchronously); // done once the card is Closed (popped, removed, or the pop given up)
+	private static readonly TimeSpan OffStackWait = TimeSpan.FromSeconds(3);
+	private static readonly TimeSpan PopRetryDelay = TimeSpan.FromMilliseconds(250);
+	private static readonly TimeSpan WindowRetryDelay = TimeSpan.FromMilliseconds(250);
+	private static readonly TimeSpan RecoverLookDelay = TimeSpan.FromMilliseconds(300);
+	private bool _watchingSignals; // Loaded and HandlerChanged are subscribed: either may bring the window
 	private Window? _watched; // while the card waits under another modal: its ModalPopped event brings the pop
 	private Border? _rateButton;
 
 	public RatePopupPage(string storeName)
 	{
 		_goneToken = _gone.Token;
-		// Removed by anything but this page's own close (the update page pops every modal): the awaiting host must not wait for ever.
-		Unloaded += (_, _) =>
-		{
-			// The native view can detach while the page is still on the modal stack (rotation, activity recreation, a window change): that is not a removal, and the close paths must keep working.
-			if (!Navigation.ModalStack.Contains(this))
-			{
-				_ = RunAsync(_life.Removed());
-			}
-		};
 		BackgroundColor = Colors.Transparent;
 		NavigationPage.SetHasNavigationBar(this, false);
 		SafeAreaEdges = SafeAreaEdges.None;
@@ -305,12 +302,10 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 		{
 			if (effects.HasFlag(RateCardEffects.Pop))
 			{
-				if (Content is { } content)
-				{
-					content.IsVisible = false; // gone for the eye and the finger at once, also while another modal still covers the pop
-				}
-
+				HideCard();
 				await TryPopAsync();
+				// The lock and the result are released only once the card is off the stack, or the pop was given up (logged); a card that waits for another modal is let go after a bounded wait.
+				await Task.WhenAny(_offStack.Task, Task.Delay(OffStackWait));
 			}
 		}
 		finally
@@ -324,11 +319,29 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 		}
 	}
 
+	// Gone for the eye and the finger at once, also while another modal still covers the pop; and when every pop try fails and the page stays on top, it is see-through and touch-through.
+	private void HideCard()
+	{
+		try
+		{
+			// Device finding (Slice 503 run 8/9): IsVisible or InputTransparent on the content throws on Android (a WrapperView inside a modal's FragmentContainerView) and used to abort the pop. So neither setter is used:
+			// the content is swapped for an empty transparent grid, which has no handler wrapper and nothing to tap, and the pop follows at once.
+			Content = new Grid { BackgroundColor = Colors.Transparent };
+		}
+		catch (Exception ex)
+		{
+			// The card must still be popped whatever the hide did: log it and carry on.
+			Log($"hide failed {ex.GetType().Name}: {ex.Message}");
+			DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed);
+		}
+	}
+
 	// Once the card is Closed (popped, or removed by something else) nothing is left to watch or cancel.
 	private void Settle()
 	{
-		if (_life.Phase == RateCardPhase.Closed)
+		if (_life.IsOffStack)
 		{
+			_offStack.TrySetResult();
 			Unwatch();
 			_gone.Dispose();
 		}
@@ -338,7 +351,7 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 	// the result is already recorded, so the host never waits on it.
 	private async Task TryPopAsync()
 	{
-		if (_life.Phase != RateCardPhase.Closing || _popping)
+		if (!_life.NeedsPop || _popping)
 		{
 			return;
 		}
@@ -346,26 +359,13 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 		_popping = true;
 		try
 		{
-			IReadOnlyList<Page> stack = Navigation.ModalStack;
-			if (stack.LastOrDefault() == this)
-			{
-				await Navigation.PopModalAsync(animated: false);
-				_life.Popped();
-			}
-			else if (!stack.Contains(this))
-			{
-				_life.Popped(); // already off the stack
-			}
-			else
-			{
-				Watch();
-			}
+			// Modal stack changes belong on the main thread (a pop from a thread-pool continuation can throw or be dropped).
+			await MainThread.InvokeOnMainThreadAsync(PopOnMainThreadAsync);
 		}
-		catch (Exception)
+		catch (Exception ex)
 		{
-			// The pop failed: close the card for the machine too, so the host is never stuck on a hidden card (the result is already recorded).
 			DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed);
-			_life.Popped();
+			HandlePopFailure(ex);
 		}
 		finally
 		{
@@ -374,21 +374,217 @@ public sealed class RatePopupPage : ContentPage, IDinoKeyTarget
 		}
 	}
 
+	// The pop failed and the card may still be the top modal. While tries are left it stays Closing (hidden) and is tried again; after the last try it is given up for the host's lock (nothing waits on it),
+	// but the page is still on the stack, so a recovery stays armed: the next time it is on top (appearing, a modal popped, the host's next check) it is removed.
+	private void HandlePopFailure(Exception ex)
+	{
+		Log($"pop failed {ex.GetType().Name}: {ex.Message}");
+		if (_life.GivenUp)
+		{
+			Log("recover failed, waiting for the next trigger");
+		}
+		else if (_life.PopFailed())
+		{
+			DispatchLater(PopRetryDelay, () => _ = TryPopAsync());
+		}
+		else if (_life.GivenUp)
+		{
+			Log("recover armed: the pop was given up and the hidden card is still on the stack");
+			Watch();
+		}
+	}
+
+	// The pop itself. Only this card is ever popped: a modal above it (the Sonos link, the update page, the grown-up gate, a page the parent opened) is not ours to close, so the card waits (Watch) until it is on top.
+	private async Task PopOnMainThreadAsync()
+	{
+		if (!Navigation.ModalStack.Contains(this))
+		{
+			if (IsOnAnyModalStack())
+			{
+				Watch(); // on another window's stack: that window's ModalPopped brings the pop
+				return;
+			}
+
+			_life.Popped(); // already off the stack
+			return;
+		}
+
+		if (Navigation.ModalStack.LastOrDefault() != this)
+		{
+			Watch(); // something is above it: wait for that modal to close
+			return;
+		}
+
+		bool recovery = _life.GivenUp;
+		await Navigation.PopModalAsync(animated: false);
+		_life.Popped();
+		Log(recovery ? "recover popped" : "popped");
+	}
+
+	private static void Log(string line)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[RateReminder] {line}"); // the device flows' expect-log markers (RTST-TEST tag)
+#endif
+		System.Diagnostics.Debug.WriteLine($"Dino Reader rate card {line}");
+	}
+
+	// Hidden under another modal: listen for the window's ModalPopped. The window can arrive without a handler change, so whichever comes first of Loaded, HandlerChanged or a bounded delayed look brings it (the pop is tried again then);
+	// the card is never left with no trigger. A window that changed or left is let go before the new one attaches. An Unloaded event is never a close signal: only our own pop, ModalPopped, or the stale check (RecoverAsync) closes the card.
 	private void Watch()
 	{
-		if (_watched is null && Window is { } window)
+		WatchSignals();
+		ReleaseStaleWindow();
+		Window? window = Window;
+		if (_life.TryAttachWindow(window is not null))
 		{
 			_watched = window;
-			window.ModalPopped += OnModalPopped;
+			window!.ModalPopped += OnModalPopped;
 		}
+		else if (window is null)
+		{
+			ScheduleWindowLook();
+		}
+	}
+
+	private void WatchSignals()
+	{
+		if (!_watchingSignals)
+		{
+			_watchingSignals = true;
+			Loaded += OnWindowSignal;
+			HandlerChanged += OnWindowSignal;
+		}
+	}
+
+	private void OnWindowSignal(object? sender, EventArgs e) => WindowMayHaveChanged();
+
+	// The watched window changed or went, or a window arrived: let the old one go, then try the pop again (which watches the new one if the card still sits under another modal).
+	private void WindowMayHaveChanged()
+	{
+		ReleaseStaleWindow();
+		if (Window is not null)
+		{
+			_ = TryPopAsync();
+		}
+	}
+
+	private void ReleaseStaleWindow()
+	{
+		if (_watched is { } old && !ReferenceEquals(old, Window))
+		{
+			old.ModalPopped -= OnModalPopped;
+			_watched = null;
+			_life.WindowReleased();
+		}
+	}
+
+	private void ScheduleWindowLook()
+	{
+		if (_life.TryWindowRetry())
+		{
+			DispatchLater(WindowRetryDelay, () =>
+			{
+				WindowMayHaveChanged();
+				if (Window is null)
+				{
+					ScheduleWindowLook();
+				}
+			});
+		}
+	}
+
+	// A delayed call on a page that may have lost its parent: nothing runs when no dispatcher is reachable or the card is no longer Closing.
+	private void DispatchLater(TimeSpan delay, Action action)
+	{
+		if (!_life.NeedsPop)
+		{
+			return;
+		}
+
+		void RunIfClosing()
+		{
+			if (_life.NeedsPop)
+			{
+				action();
+			}
+		}
+
+		IDispatcher? dispatcher = Dispatcher ?? Application.Current?.Dispatcher;
+		if (dispatcher is null)
+		{
+			// No dispatcher reachable: the main thread's own queue still runs the retry, so the card is never left with no trigger.
+			_ = Task.Delay(delay).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(RunIfClosing), TaskScheduler.Default);
+			return;
+		}
+
+		dispatcher.DispatchDelayed(delay, RunIfClosing);
 	}
 
 	private void Unwatch()
 	{
+		if (_watchingSignals)
+		{
+			Loaded -= OnWindowSignal;
+			HandlerChanged -= OnWindowSignal;
+			_watchingSignals = false;
+		}
+
 		if (_watched is { } window)
 		{
 			window.ModalPopped -= OnModalPopped;
 			_watched = null;
+		}
+
+		_life.WindowReleased();
+	}
+
+	/// <summary>The stale-card check, called by the host at the next show check and when the app resumes: a card that is on no modal stack any more (removed by something that never told it) is closed now, recorded as Dismissed. Nothing before the push returned.</summary>
+	public async Task RecoverAsync()
+	{
+		if (!_pushed || _life.IsOffStack)
+		{
+			return;
+		}
+
+		// Gone only when two reads a moment apart, both on the main thread, say so: a window or activity recreation can show an empty stack for an instant.
+		bool onStack = await MainThread.InvokeOnMainThreadAsync(IsOnAnyModalStack);
+		if (!onStack)
+		{
+			await Task.Delay(RecoverLookDelay);
+			onStack = await MainThread.InvokeOnMainThreadAsync(IsOnAnyModalStack);
+		}
+
+		if (onStack)
+		{
+			Log("recover check: still on the stack");
+			await TryPopAsync(); // a card that is Closing or given up and on top is removed now; otherwise nothing happens
+			return;
+		}
+
+		await RunAsync(_life.Recover(onAnyModalStack: false));
+	}
+
+	/// <summary>Done once the card is off every modal stack (popped, removed, or recovered after a failed pop).</summary>
+	public Task OffStack => _offStack.Task;
+
+	// A read that fails counts as "still on the stack": a card is never closed on a guess.
+	private bool IsOnAnyModalStack()
+	{
+		try
+		{
+			if (Navigation.ModalStack.Contains(this))
+			{
+				return true;
+			}
+
+			return Application.Current?.Windows.Any(w => w.Page?.Navigation.ModalStack.Contains(this) == true) == true;
+		}
+		catch (Exception ex)
+		{
+			Log($"stack read failed {ex.GetType().Name}: {ex.Message}");
+			DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed);
+			return true;
 		}
 	}
 

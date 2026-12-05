@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.Diagnostics;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 
 namespace DinoReader;
 
@@ -26,6 +28,7 @@ internal static class RateReminderHost
 	private static INavigation? _gateNavigation;
 	private static DateTimeOffset _gatePassedAt;
 	private static bool _showing;
+	private static RatePopupPage? _current; // the card that is up, for the stale-card check
 	private static DateTimeOffset? _stoppedAt;
 #if DEBUG
 	private static bool _forced;
@@ -48,6 +51,31 @@ internal static class RateReminderHost
 		}
 
 		_stoppedAt = null;
+		RecoverStaleCard();
+	}
+
+	// A card that is on no modal stack any more (removed by something that never told it, such as the update page popping every modal) is closed now, so the awaiting show ends.
+	/// <summary>Called right after the app pops every modal (the update page): the card is off the stack now, so its show ends and the lock hold is released at once.</summary>
+	public static void RecoverStaleCard()
+	{
+		if (_current is { } page)
+		{
+			MainThread.BeginInvokeOnMainThread(async () => await RecoverObservedAsync(page));
+		}
+	}
+
+	// The recovery is awaited here so a throw is logged and counted, never left unobserved.
+	private static async Task RecoverObservedAsync(RatePopupPage page)
+	{
+		try
+		{
+			await page.RecoverAsync();
+		}
+		catch (Exception ex)
+		{
+			Log($"recover failed {ex.GetType().Name}: {ex.Message}");
+			DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed);
+		}
 	}
 
 	private static void Count(string kind)
@@ -89,6 +117,14 @@ internal static class RateReminderHost
 		bool owned = false; // only the call that set _showing clears it: a skipped call must not free the card that is up
 		try
 		{
+			if (_showing)
+			{
+				if (_current is { } stale)
+				{
+					await stale.RecoverAsync(); // a card that is on no stack any more ends its show now; the next unlock may show a new one
+				}
+			}
+
 			if (_showing || !IsDue())
 			{
 				Log($"skipped {Schedule.Describe()}");
@@ -132,6 +168,7 @@ internal static class RateReminderHost
 	private static async Task ShowAsync(INavigation navigation)
 	{
 		var page = new RatePopupPage(StoreName());
+		_current = page;
 		Log("shown");
 		GrownUpMode? mode = IPlatformApplication.Current?.Services.GetService<GrownUpMode>();
 		void OnModeChanged(object? sender, PropertyChangedEventArgs e)
@@ -165,9 +202,16 @@ internal static class RateReminderHost
 				await OpenStoreAsync(page, chosen, () => mode is { IsGrownUp: true });
 				return chosen;
 			});
+			// The lock is free now, but the show (and _showing) ends only once the old page is off every modal stack: no second card meanwhile (a stuck or covered card is removed by its own recovery).
+			await page.OffStack;
 		}
 		finally
 		{
+			if (ReferenceEquals(_current, page))
+			{
+				_current = null;
+			}
+
 			if (mode is not null)
 			{
 				mode.PropertyChanged -= OnModeChanged;
