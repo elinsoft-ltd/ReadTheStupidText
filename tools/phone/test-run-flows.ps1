@@ -205,8 +205,14 @@ $missingLines = @(& $engine -NoProfile -File (Join-Path $PSScriptRoot 'run-flows
 Assert-Equal 'unknown flow is a SKIP line' $true ([bool]($missingLines -match 'SKIP no-such-flow: no flow'))
 
 # --- review 3: -App rtst takes the RTST flows (they declare the package without .dbg)
-$rtstLines = @(& $engine -NoProfile -File (Join-Path $PSScriptRoot 'run-flows.ps1') -App rtst -Flow 'first-run' -DryRun 2>&1 | ForEach-Object { "$_" })
-Assert-Equal 'rtst dry run exit' 0 $LASTEXITCODE
+$savedAllowTests = $env:RTST_ALLOW_TESTS; $env:RTST_ALLOW_TESTS = '1'   # Slice 510: a dry run never reaches a device, so the RTST maintenance guard is lifted for it only
+try {
+    $rtstLines = @(& $engine -NoProfile -File (Join-Path $PSScriptRoot 'run-flows.ps1') -App rtst -Flow 'first-run' -DryRun 2>&1 | ForEach-Object { "$_" })
+    $rtstExit = $LASTEXITCODE
+} finally {
+    $env:RTST_ALLOW_TESTS = $savedAllowTests
+}
+Assert-Equal 'rtst dry run exit' 0 $rtstExit
 Assert-Equal 'rtst flow is planned, not skipped' 1 @($rtstLines | Where-Object { $_ -match '^\s+RUN\s+first-run' }).Count
 
 $emptyLines =@(& $engine -NoProfile -File (Join-Path $PSScriptRoot 'run-flows.ps1') -App dino -Flow ',' -DryRun 2>&1 | ForEach-Object { "$_" })

@@ -21,7 +21,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Desc')][string]$Desc,
     [Parameter(Mandatory, ParameterSetName = 'List')][switch]$List,
     [int]$Index = 0,
-    [ValidateSet('rtst', 'dino')][string]$App = 'rtst',
+    [ValidateSet('rtst', 'dino')][string]$App = 'dino',   # Slice 510: RTST is in maintenance mode, so the default is dino
     [string]$Package,
     [switch]$Scroll,
     [int]$WaitSeconds = 10,
@@ -30,7 +30,7 @@ param(
     [switch]$AllowEmulator,   # Slice 308: passed by run-checks.ps1's checks for a named emulator serial; by hand, tap.ps1 never takes an emulator
     [string]$XmlFile
 )
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'; . (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $script:DumpPath = '/sdcard/window.xml'

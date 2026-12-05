@@ -30,7 +30,7 @@ param(
     [string]$Serial,
     [switch]$Force   # take the run marker over from a live run with the same lease owner (as run-checks.ps1 -Force)
 )
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'; . (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 $script:RunStart = Get-Date
 $script:RequestedSerial = $Serial   # review 1: the emulator common.ps1 below sets $script:Serial = 'emulator-5554' in this very scope, which overwrote -Serial
 . (Join-Path $PSScriptRoot '..\emulator\common.ps1')   # first: Set-ProcessJavaHome, Find-FlowFiles, Test-LogMarker; the phone helpers below win any shared name
