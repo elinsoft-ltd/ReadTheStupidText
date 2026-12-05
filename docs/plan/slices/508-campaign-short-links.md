@@ -48,4 +48,4 @@ The owner is starting to market Dino Reader and the Dino books (Facebook, TikTok
 ## Not in this slice
 
 - Reading the install source inside the apps (Play Install Referrer, iOS): would need Android and iOS work in the same slice; the stores' own campaign reports cover installs for now (owner accepted, 2026-12-05).
-- Making the ads (ClaudeSkills Slice 86) and the landing page passing the campaign to its store buttons (elinsoft-site Slice 6).
+- Making the ads (Slice 509, the `ad-builder` skill in this repo) and the landing page passing the campaign to its store buttons (elinsoft-site Slice 6).
