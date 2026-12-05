@@ -27,7 +27,6 @@
 - Language-change rebuild shows a loading state when it takes over 500 ms (review 9; caller in Settings/AppShell, not read by this slice).
 - Stalled-read overlay is not restored after leaving and returning (review 6): `ISpeechReader` exposes no stalled state (only the `StallChanged` event). A user would call this wrong, so it needs a follow-up fix that adds a stalled state.
 - No scripted flow yet for Review-pick-then-Read.
-- Follow-up (live check 2026-12-05): no scripted flow covers lines 26 and 27 above (nothing in `.maestro/rtst` or `tools/phone/checks` drives a scan or import of the same text, or times the language-change rebuild). Both need a flow in a reviewed code slice before a device run can check them.
 
 ## Review notes (high pass on the first build, `reviews/s304-high.md`)
 
