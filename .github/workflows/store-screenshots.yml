@@ -18,8 +18,8 @@ name: store-screenshots
 # retakes only the rest. So: `gh run rerun <run id> --failed` (same run, same drafts), or a new dispatch with `-f resume_run=<run id>` (starts from
 # that run's drafts and copies their PNGs into this run's own drafts).
 #
-# Dispatch: gh workflow run store-screenshots.yml --ref <branch> -f app=both -f device=all
-#   app: both | dino | rtst      device: all (= ipad-13, iphone-6.9 and, for RTST only, iphone-6.5) | iphone-6.5 | ipad-13 | iphone-6.9 (one device alone, e.g. to redo a failed one)
+# Dispatch: gh workflow run store-screenshots.yml --ref <branch> -f app=dino -f device=all
+#   app: dino (default; RTST is in maintenance mode, Slice 507) | both | rtst     device: all (= ipad-13, iphone-6.9 and, for RTST only, iphone-6.5) | iphone-6.5 | ipad-13 | iphone-6.9 (one device alone, e.g. to redo a failed one)
 #   media: all (default) | shots | clips. all = two jobs per app and device, one for the screenshots and one for the preview clips (Dino, iPhone 6.9" and iPad 13"), each with its own time budget and its own draft release (store-shots-<app>-<device>-<run id> and store-clips-<app>-<device>-<run id>), so slow shots can never starve the clips.
 #   resume_run: optional run id whose draft releases supply the shots already taken (a run on another commit supplies only the files whose flow and src/ are unchanged, .github/scripts/store-shots-resume-filter.sh; this run's own draft wins)
 # Slice 433: Dino shoots six screens per device plus the Japanese language shot, seven files (the iPad 13" in landscape, 2752 x 2064) and records seven App Store preview clips, one recording each (iPhone 6.9" and iPad 13"; .mp4 files in the same draft release).
@@ -36,10 +36,10 @@ on:
         required: true
         type: choice
         options:
-          - both
           - dino
+          - both
           - rtst
-        default: both
+        default: dino
       device:
         description: 'Which simulator to shoot on.'
         required: true
