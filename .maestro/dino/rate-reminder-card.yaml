@@ -1,0 +1,94 @@
+# Slice 503: the rate reminder card. The hook forces it due; it shows only right after a REAL passed grown-up gate (the enter-grown-up hook does not pass the gate), so this flow holds the ring and types the sum.
+# Not now closes the card and the screen takes a tap; going to the background and back shows no card (Not now restarted the counts, and the force is spent after one showing).
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK rate-reminder ok reset
+# expect-log: HOOK rate-reminder ok force
+# expect-log: [RateReminder] shown
+# expect-log: [RateReminder] choice NotNow
+appId: uk.sirous.dinoreader.dbg
+name: Rate reminder card shows after the gate, Not now closes it, no card after a return
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow uses the starter shelf and the rate schedule only.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: rate-reminder
+      mode: reset
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: rate-reminder
+      mode: force
+# The real gate: the lock, the 3 s hold on the ring, then the sum read from the screen and typed on the pad.
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Press and hold for 3 seconds.*"
+    timeout: 15000
+# The ring is a GraphicsView with no text of its own: Maestro's longPressOn ends at 3000 ms, just short of the 3 s hold, so a swipe of equal start and end held 3600 ms presses the ring (centre of the sheet, about 74% down on the S21).
+- swipe:
+    start: 50%, 74%
+    end: 50%, 74%
+    duration: 3600
+- extendedWaitUntil:
+    visible: '[0-9]+ [+] [0-9]+ ='
+    timeout: 15000
+# On Android the sum label reads "13 + 7 =".
+- copyTextFrom: '[0-9]+ [+] [0-9]+ ='
+- evalScript: ${output.sum = String(Number(maestro.copiedText.split(' ')[0]) + Number(maestro.copiedText.split(' ')[2]))}
+- evalScript: ${output.tens = output.sum.slice(0, -1)}
+- evalScript: ${output.ones = output.sum.slice(-1)}
+- runFlow:
+    when:
+      true: ${output.tens != ''}
+    commands:
+      - tapOn:
+          text: ${output.tens}
+          waitToSettleTimeoutMs: 200
+- tapOn:
+    text: ${output.ones}
+    waitToSettleTimeoutMs: 200
+- tapOn: OK
+# The card: the title, the store name for Android, the three choices.
+- extendedWaitUntil:
+    visible: Help other parents find Dino
+    timeout: 15000
+- assertVisible: ".*A rating on Google Play.*"
+- assertVisible: Rate Dino
+- assertVisible: Not now
+- assertVisible: Don't ask again
+- tapOn: Not now
+- extendedWaitUntil:
+    notVisible: Help other parents find Dino
+    timeout: 10000
+# The screen under the card takes a tap: the shelf is unlocked, Settings opens.
+- extendedWaitUntil:
+    visible:
+      id: GallerySettings
+    timeout: 10000
+- tapOn:
+    id: GallerySettings
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: SettingsTitle
+    timeout: 10000
+# Background and return: no card.
+- pressKey: home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: GallerySettings
+    timeout: 15000
+- assertNotVisible: Help other parents find Dino
