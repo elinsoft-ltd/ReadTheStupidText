@@ -219,6 +219,8 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		base.OnAppearing();
 		_visible = true;
 		_appeared = true;
+		FoldState.Changed -= OnFoldChanged;
+		FoldState.Changed += OnFoldChanged; // a fold or unfold keeps the line (the page is not rebuilt, only laid out again)
 		if (Window is { } window)
 		{
 			window.Stopped += OnWindowStopped;
@@ -235,6 +237,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		base.OnDisappearing();
 		_visible = false;
+		FoldState.Changed -= OnFoldChanged;
 		if (Window is { } window)
 		{
 			window.Stopped -= OnWindowStopped;
@@ -273,9 +276,18 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		KeepRunningRecording();
 	}
 
+	private void OnFoldChanged() => Dispatcher.Dispatch(() =>
+	{
+		if (_setup is not null && !Recording)
+		{
+			Render(); // a running recording is never rebuilt under the child's voice; it follows at the next render
+		}
+	});
+
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // item 10 (review 1 #7): content clears the Duo's island strip, the page colour runs under it
 		if (width > 0 && height > 0 && _setup is not null && (width != _windowSize.Width || height != _windowSize.Height))
 		{
 			_windowSize = new Size(width, height);
@@ -399,11 +411,57 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		ShowHeaderLine(setup, story, piece);
 		_column.Children.Clear();
-		var stage = RecordViews.Stage(PicturePathOf(story, piece), WordsCardFor(setup, piece), RecordCard.MaxCardHeight(Height > 0 ? Height : 667));
+		BookPages? book = FoldLayout.OpenBookOf(FoldState.Screen, Width, Height, FoldState.Gutter);
+		ArrangeBook(book, PicturePathOf(story, piece));
+		var stage = RecordViews.Stage(book is null ? PicturePathOf(story, piece) : null, WordsCardFor(setup, piece), RecordCard.MaxCardHeight(Height > 0 ? Height : 667));
 		AttachSwipe(stage);
+		if (book is not null && stage.Children.FirstOrDefault() is View bookCard)
+		{
+			bookCard.VerticalOptions = LayoutOptions.Center; // the line card sits in the middle of the right page (DI6)
+		}
+
 		_column.Add(stage, 0, 0);
 		_column.Add(Bottom(), 0, 1);
 		FocusRecordButton();
+	}
+
+	private Border? _bookPicture;
+
+	// Slice 403 item 4 (DI6, FI6, UI6): on a foldable's inner screen the picture fills the left page and the title, line card, timer and Skip / Record / Next sit on the right. Slice 395's card text is unchanged (only its place moves).
+	private void ArrangeBook(BookPages? book, string? picture)
+	{
+		if (_bookPicture is not null)
+		{
+			_root.Children.Remove(_bookPicture);
+			_bookPicture = null;
+		}
+
+		_root.ColumnDefinitions = book is { } pages ? [new ColumnDefinition(new GridLength(Math.Max(1, pages.Right.X - FoldLayout.ContentLeftInset(FoldState.Screen)))), new ColumnDefinition(GridLength.Star)] : [];
+		int right = book is null ? 0 : 1;
+		Grid.SetColumn(_header, right);
+		Grid.SetColumn(_column, right);
+		if (_onboardingBar is not null)
+		{
+			Grid.SetColumn(_onboardingBar, right);
+		}
+
+		Log($"[Fold] record book={(book is null ? "closed" : "open")} line={_index + 1}");
+		if (book is null || picture is null)
+		{
+			return;
+		}
+
+		_bookPicture = new Border
+		{
+			StrokeThickness = 0,
+			BackgroundColor = Colors.Transparent,
+			Margin = new Thickness(RecordCard.PictureSideMargin),
+			StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
+			Content = new Image { Source = ImageSource.FromFile(picture), Aspect = Aspect.AspectFit },
+			AutomationId = "RecordBookPicture",
+		};
+		_root.Add(_bookPicture, 0, 0);
+		Grid.SetRowSpan(_bookPicture, _root.RowDefinitions.Count);
 	}
 
 	// Frame 184 (Windows head): the keyboard lands on the Record button, with a focus ring, whenever a piece waiting to be recorded opens. Nothing happens elsewhere.

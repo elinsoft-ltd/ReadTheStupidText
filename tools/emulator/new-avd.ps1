@@ -11,7 +11,12 @@
 #>
 param(
     [switch]$Force,
-    [switch]$Tablet
+    [switch]$Tablet,
+    # Slice 403 item 13: -Fold <profile>-<outer|inner>, e.g. RTST_Fold8-inner or RTST_Fold8Ultra-outer, makes the twin RTST_<profile>_<screen> with that screen's pixel size and the profile's dpi from fold-profiles.json.
+    # It is a plain screen of the drawn size (no hinge sensor, which needs a foldable device definition from a system image this script does not install): flows get the fold from the Debug `fold-state` hook, and the real hinge is checked on a foldable.
+    [string]$Fold = '',
+    # Prints the screen the twin would get (width, height, density) and exits: the test seam, nothing is created.
+    [switch]$WhatIf
 )
 $ErrorActionPreference = 'Stop'
 
@@ -20,6 +25,17 @@ $sourceName = 'RTST_Test'
 $twinName = if ($Tablet) { 'RTST_Tablet' } else { 'RTST_Test2' }
 # The tablet screen: a 600 dp short side is the tablet line; 800 dp leaves room above it.
 $tabletScreen = @{ 'hw.lcd.width' = '1600'; 'hw.lcd.height' = '2560'; 'hw.lcd.density' = '320' }
+if ($Fold) {
+    $foldProfiles = Get-Content (Join-Path $PSScriptRoot 'fold-profiles.json') -Raw | ConvertFrom-Json
+    $foldName, $foldScreen = $Fold -split '-', 2
+    $foldProfile = $foldProfiles.profiles | Where-Object { $_.name -eq $foldName } | Select-Object -First 1
+    if (-not $foldProfile -or $foldScreen -notin @('outer', 'inner')) { throw "Unknown -Fold '$Fold': use <profile>-outer or <profile>-inner with a profile of fold-profiles.json." }
+    $size = $foldProfile.$foldScreen
+    $Tablet = $true # the same swap of the screen keys as the tablet twin
+    $tabletScreen = @{ 'hw.lcd.width' = "$($size.widthPx)"; 'hw.lcd.height' = "$($size.heightPx)"; 'hw.lcd.density' = "$($foldProfiles.dpi)" }
+    $twinName = "${foldName}_$foldScreen"
+}
+if ($WhatIf) { Write-Host "WhatIf $twinName width=$($tabletScreen['hw.lcd.width']) height=$($tabletScreen['hw.lcd.height']) density=$($tabletScreen['hw.lcd.density'])"; return }
 $sourceDir = Join-Path $avdHome "$sourceName.avd"
 $twinDir = Join-Path $avdHome "$twinName.avd"
 $twinIni = Join-Path $avdHome "$twinName.ini"

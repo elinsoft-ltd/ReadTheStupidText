@@ -1,5 +1,5 @@
 {
-  "_note": "Slice 403 item 12: foldable AVD profiles at the sizes the mocks draw (dp; px = dp x dpi / 160). Definitions only: no AVD is created from this file yet (new-avd.ps1 does not read it). The iPhone Duo is iOS and has no AVD; its sizes (433 x 613 pt outer, 867 x 613 pt inner) are for the iOS simulator.",
+  "_note": "Slice 403 item 12: foldable AVD profiles at the sizes the mocks draw (dp; px = dp x dpi / 160). new-avd.ps1 -Fold <profile>-<outer|inner> reads it (a plain screen of that size, no hinge sensor; flows set the fold with the Debug fold-state hook). The iPhone Duo is iOS and has no AVD; its sizes (433 x 613 pt outer, 867 x 613 pt inner) are for the iOS simulator.",
   "dpi": 420,
   "profiles": [
     {

@@ -61,6 +61,7 @@ public sealed class ReadingSurface : Border
 	private ControlsPlacement _controls = ControlsPlacement.Row;
 	private bool _sideways;
 	private bool _stacked;
+	private FoldLayout.SpreadColumns? _spread;
 	private double _cardTop; // dp the text card is lowered under the tablet title (ReadingPage decides it, with the title's visibility)
 	private readonly Label _error = new()
 	{
@@ -145,6 +146,22 @@ public sealed class ReadingSurface : Border
 		_cardTop = cardTop;
 		_laidOutFor = default;
 		RestartResizeTimer();
+	}
+
+	/// <summary>Text only on a foldable's open book (Slice 403 item 2): the text columns of the two-page spread the surface draws, or null for the surface's own single page. Changing it lays the pages out again.</summary>
+	public void SetSpread(FoldLayout.SpreadColumns? columns)
+	{
+		if (columns == _spread)
+		{
+			return;
+		}
+
+		_spread = columns;
+		if (_mode == ReadingMode.Text)
+		{
+			_laidOutFor = default;
+			RestartResizeTimer();
+		}
 	}
 
 	/// <summary>Changes the mode and the text style together, so the pages are laid out once with the new style (not once per change).</summary>
@@ -247,7 +264,7 @@ public sealed class ReadingSurface : Border
 		}
 
 		_page = Math.Clamp(page, 0, _renderer.PageCount - 1);
-		_onBackCover = _renderer is BackCoverPages back && _page == back.BackPage;
+		_onBackCover = _page == BackPageOf(_renderer);
 		_anchor = _renderer.FirstSentenceOf(_page);
 		_anchorPosition = _renderer.FirstPositionOf(_page);
 		BackgroundColor = _renderer.CardColour(_page);
@@ -331,7 +348,7 @@ public sealed class ReadingSurface : Border
 		}
 
 		IPageRenderer renderer = CreateRenderer(_content, _theme);
-		if (_content.Back is { } backCover)
+		if (_content.Back is { } backCover && renderer is not SpreadPages) // a spread draws its own back cover
 		{
 			renderer = new BackCoverPages(renderer, backCover, _content.Font, _content.RightToLeft); // Slice 237: one silent page after the last, in every mode
 		}
@@ -381,17 +398,32 @@ public sealed class ReadingSurface : Border
 		_error.IsVisible = false;
 		StrokeShape = new RoundRectangle { CornerRadius = renderer.CornerRadius };
 		int held = _anchor >= 0 ? renderer.PageOf(_anchor, _anchorPosition) : renderer.PageOf(_sentence, _position);
-		if (_onBackCover && renderer is BackCoverPages backCover)
+		if (_onBackCover && BackPageOf(renderer) is var backPage and >= 0)
 		{
-			held = backCover.BackPage; // a child looking at the back cover stays on it through a rotation or a new mode
+			held = backPage; // a child looking at the back cover stays on it through a rotation or a new mode
 		}
 
 		ShowPage(Math.Max(0, held));
 		LaidOut?.Invoke(this, EventArgs.Empty);
 	}
 
+	// The index of the back cover page of a renderer that has one, else -1.
+	private static int BackPageOf(IPageRenderer? renderer) => renderer switch
+	{
+		BackCoverPages back => back.BackPage,
+		SpreadPages spread => spread.BackPage,
+		_ => -1,
+	};
+
 	private IPageRenderer CreateRenderer(ReadingContent content, ReadingTheme theme)
 	{
+		if (_mode == ReadingMode.Text && _spread is { } columns)
+		{
+			PlatformTextMeasurer column = MeasurerFor(content.Font, _textFontSize);
+			return new SpreadPages(() => new TextPages(content.Text, content.Sentences, column, content.Font, theme, content.RightToLeft, _textFontSize, _textTopInset),
+				content.Back, content.Font, content.RightToLeft, theme, columns);
+		}
+
 		if (_mode == ReadingMode.Text)
 		{
 			return new TextPages(content.Text, content.Sentences, MeasurerFor(content.Font, _textFontSize), content.Font, theme, content.RightToLeft, _textFontSize, _textTopInset);
@@ -467,15 +499,21 @@ public sealed class ReadingSurface : Border
 	}
 
 	// Swipe left turns to the next page for every book: the page layout never mirrors (Slice 96).
-	private void OnSwiped(object? sender, SwipedEventArgs e)
+	private void OnSwiped(object? sender, SwipedEventArgs e) => Swipe(e.Direction == SwipeDirection.Left);
+
+	/// <summary>A swipe by hand: <paramref name="toNext"/> for left. The words beside the surface on the open book forward their swipes here, so a zoomed page pans instead of turning there too.</summary>
+	internal void Swipe(bool toNext)
 	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] surface swipe next={toNext} page={_page + 1} of={PageCount} zoomed={_renderer?.IsZoomed == true} backCover={_onBackCover}");
+#endif
 		// The back cover is never zoomed: the inner renderer's zoom state must not turn a swipe off it into a pan.
 		if (_renderer?.IsZoomed == true && !_onBackCover)
 		{
 			return;
 		}
 
-		TurnPage(e.Direction == SwipeDirection.Left);
+		TurnPage(toNext);
 	}
 
 	/// <summary>The page turn a swipe makes (and the Debug turn-page hook, Slice 433): one page forward or back, then <see cref="PageSwiped"/>. False at the first or last page, or before a layout is adopted.</summary>
@@ -490,5 +528,152 @@ public sealed class ReadingSurface : Border
 		ShowPage(target);
 		PageSwiped?.Invoke(this, _page);
 		return true;
+	}
+}
+
+/// <summary>
+/// The words of the open book's right page (Slice 403 item 2, mocks DI5, FI5, UI5), beside the picture: the page's sentences in Andika 24, centred in their page, the spoken one highlighted. The picture and
+/// the controls are the page's own; this view only draws words. Text only is not drawn here: the reading surface draws that spread itself (<see cref="SpreadPages"/>).
+/// The spans are built once per page (each with its tap) and a highlight change only recolours them, so a touch on a sentence is not cancelled when the next one starts.
+/// </summary>
+public sealed class OpenBookWords : Grid
+{
+	private static readonly bool NeedsDescription = DeviceInfo.Platform == DevicePlatform.WinUI;
+	private readonly Label _label = NewLabel();
+	private readonly ScrollView _scroll;
+	private readonly List<Span> _spans = [];
+	private ReadingContent? _content;
+	private ReadingTheme? _theme;
+	private (int First, int Last)? _range;
+	private int _marked = -1;
+	private int _lastMarked = -1;
+
+	public OpenBookWords()
+	{
+		// Third pass (wave 2026-11-27): the words stay at the drawn 24 and a long page or a large font scale scrolls. The swipes sit on this container, not on the ScrollView: a recognizer on the ScrollView never fired on the Fold8 AVD (device run 2026-11-27, check 4 #1).
+		_scroll = new ScrollView { Orientation = ScrollOrientation.Vertical, Padding = new Thickness(FoldLayout.OpenBookPageInset, 0), Content = _label };
+		BackgroundColor = Colors.Transparent;
+		GestureRecognizers.Add(BuildSwipe(SwipeDirection.Left));
+		GestureRecognizers.Add(BuildSwipe(SwipeDirection.Right));
+		Children.Add(_scroll);
+	}
+
+	/// <summary>A tap on a sentence of the words (review 2 #1): the same event the surface raises, so the page starts the read there.</summary>
+	public event EventHandler<int>? SentenceTapped;
+
+	/// <summary>A swipe on the words: true for left (the next page), false for right. The surface turns the page, as its own swipe does.</summary>
+	public event EventHandler<bool>? Swiped;
+
+	private SwipeGestureRecognizer BuildSwipe(SwipeDirection direction)
+	{
+		var swipe = new SwipeGestureRecognizer { Direction = direction };
+		swipe.Swiped += (_, e) => Swiped?.Invoke(this, e.Direction == SwipeDirection.Left); // Swipe left turns to the next page for every book (Slice 96)
+		return swipe;
+	}
+
+	private static Label NewLabel() => new() { VerticalTextAlignment = TextAlignment.Center, HorizontalTextAlignment = TextAlignment.Center, LineHeight = FoldLayout.OpenBookLineSpacing, FontSize = FoldLayout.OpenBookWordsSize };
+
+	public void SetContent(ReadingContent content, ReadingTheme theme)
+	{
+		_content = content;
+		_theme = theme;
+		Rebuild();
+	}
+
+	public void SetTheme(ReadingTheme theme)
+	{
+		_theme = theme;
+		Rebuild();
+	}
+
+	/// <summary>The page's sentence range (null for none) and the sentence marked (-1 for none; <paramref name="lastMarked"/> ends a recorded page's soft highlight). A new page rebuilds the spans; a new mark only recolours them.</summary>
+	public void SetPage((int First, int Last)? range, int marked, int lastMarked)
+	{
+		bool newPage = range != _range;
+		if (!newPage && marked == _marked && lastMarked == _lastMarked)
+		{
+			return;
+		}
+
+		_range = range;
+		_marked = marked;
+		_lastMarked = lastMarked;
+		if (newPage)
+		{
+			Rebuild();
+			return;
+		}
+
+		ApplyMarks();
+	}
+
+	/// <summary>The words as one string, for the Debug hook log.</summary>
+	public string PlainText => _label.FormattedText?.ToString() ?? string.Empty;
+
+	private void Rebuild()
+	{
+		_spans.Clear();
+		_ = _scroll.ScrollToAsync(0, 0, false); // a page turn (or a new content or theme) starts at the top
+		if (_content is not { } content || _theme is not { } theme || _range is not { } range)
+		{
+			_label.FormattedText = null;
+			return;
+		}
+
+		_label.FontFamily = content.Font;
+		_label.TextColor = theme.ReadText;
+		_label.FlowDirection = content.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.MatchParent; // a text element only (Decision 100): the words, never the layout
+		var text = new FormattedString();
+		for (int i = range.First; i <= range.Last && i < content.Sentences.Count; i++)
+		{
+			Span word = BuildSpan(content, theme, i, i < range.Last);
+			_spans.Add(word);
+			text.Spans.Add(word);
+		}
+
+		_label.FormattedText = text;
+		ApplyMarks();
+		if (NeedsDescription)
+		{
+			SemanticProperties.SetDescription(_label, PlainText); // Slice 205: a FormattedText label can have an empty UI Automation name on Windows; TalkBack and VoiceOver read the text itself
+		}
+	}
+
+	protected override void OnSizeAllocated(double width, double height)
+	{
+		base.OnSizeAllocated(width, height);
+		_label.MinimumHeightRequest = Math.Max(0, height); // a short page sits centred in the row; a long one or a large font scale grows past it and scrolls
+	}
+
+	// Only the highlight changes while the page is read: the span (and its tap) stays, so a touch in progress survives the next sentence starting.
+	private void ApplyMarks()
+	{
+		if (_theme is not { } theme || _range is not { } range)
+		{
+			return;
+		}
+
+		for (int i = 0; i < _spans.Count; i++)
+		{
+			int sentence = range.First + i;
+			bool on = _marked >= 0 && sentence >= _marked && sentence <= Math.Max(_marked, _lastMarked);
+			_spans[i].BackgroundColor = on ? theme.TextHighlight : Colors.Transparent;
+		}
+	}
+
+	private TapGestureRecognizer BuildSentenceTap(int sentence)
+	{
+		var tap = new TapGestureRecognizer();
+		tap.Tapped += (_, _) => SentenceTapped?.Invoke(this, sentence); // no-tap-count: ReadingPage.OnSentenceTapped counts it
+		return tap;
+	}
+
+	private Span BuildSpan(ReadingContent content, ReadingTheme theme, int sentence, bool spaceAfter)
+	{
+		SentenceSpan span = content.Sentences[sentence];
+		string piece = content.Text.Substring(span.Start, Math.Min(span.Length, content.Text.Length - span.Start));
+		var word = new Span { Text = piece + (spaceAfter ? " " : string.Empty), TextColor = theme.ReadText, BackgroundColor = Colors.Transparent, FontFamily = content.Font, FontSize = FoldLayout.OpenBookWordsSize };
+		word.GestureRecognizers.Add(BuildSentenceTap(sentence));
+		return word;
 	}
 }

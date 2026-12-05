@@ -69,6 +69,9 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		_timer.Interval = TickInterval;
 		_timer.Tick += OnTick;
 		_clock.Start();
+		CardRingHost.SizeChanged += OnCreaseMeasureChanged;
+		CardBackHost.SizeChanged += OnCreaseMeasureChanged;
+		CardContinue.SizeChanged += OnCreaseMeasureChanged;
 		_screenReaderOn = screenReaderOn;
 		ShowHoldAlternative(screenReaderOn);
 		BuildKeyPad();
@@ -156,6 +159,46 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 		_windowSize = new Size(width, height);
 		ApplyShape();
+		ApplyCrease();
+	}
+
+	private void OnFoldChanged() => Dispatcher.Dispatch(ApplyCrease);
+
+	private void OnCreaseMeasureChanged(object? sender, EventArgs e) => ApplyCrease(); // a part measured after the first layout: its width was 0 when the placement last ran
+
+	// Slice 403 item 9 (DI8, FI8, UI8; review 1 #2, #3): the card stays centred on the whole screen (Decision 4); on a foldable's inner screen no key or ring sits on the crease, on both steps.
+	// FoldLayout.GatePlacementOf is the one rule (hold: ring, Cancel, Continue move off the crease; sum: the six keys go into two columns with the crease in the gap between them).
+	// Run on every size, fold state, step and sum change and when a part is measured, so a fold that arrives after the first layout, or an unfold while the gate is up, is handled.
+	private void ApplyCrease()
+	{
+		FoldScreen screen = _shape is { Card: true, Short: false } ? FoldState.Screen : FoldScreen.None; // the short card has no inner-screen frame and its parts are not centred
+		bool shortCard = _shape is { Short: true };
+		FoldLayout.GatePlacement plan = FoldLayout.GatePlacementOf(screen, _windowSize.Width, _windowSize.Height, FoldState.Gutter, CardRingHost.Width, CardBackHost.Width, CardContinue.Width, CardKeyColumns, shortCard ? CardShortKeyGap : CardKeyGap);
+		CardRingHost.TranslationX = plan.RingShift;
+		CardBackHost.TranslationX = plan.BackShift;
+		CardContinue.TranslationX = plan.ContinueShift;
+		PlaceKeyGrid(plan);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] gate book={(plan.KeyColumns != CardKeyColumns ? "open" : "closed")} ringShift={plan.RingShift:0} keyColumns={plan.KeyColumns}");
+#endif
+	}
+
+	// The six answer keys, row by row in the planned number of columns; the rows keep the keys' height.
+	private void PlaceKeyGrid(FoldLayout.GatePlacement plan)
+	{
+		List<Button> keys = [.. CardKeys.Children.OfType<Button>()];
+		double keyHeight = keys.Count > 0 && keys[0].HeightRequest > 0 ? keys[0].HeightRequest : CardKeyHeight;
+		CardKeys.ColumnDefinitions = [.. Enumerable.Range(0, plan.KeyColumns).Select(_ => new ColumnDefinition(GridLength.Star))];
+		CardKeys.RowDefinitions = [.. Enumerable.Range(0, OnboardingLayout.RowsFor(keys.Count, plan.KeyColumns)).Select(_ => new RowDefinition(keyHeight))];
+		for (int i = 0; i < keys.Count; i++)
+		{
+			GridCell cell = OnboardingLayout.CellOf(i, plan.KeyColumns);
+			Grid.SetRow(keys[i], cell.Row);
+			Grid.SetColumn(keys[i], cell.Column);
+		}
+
+		CardKeys.ColumnSpacing = plan.KeyGap;
+		CardKeys.TranslationX = plan.KeyShift;
 	}
 
 	// Slice 363: only the mode (sheet, card, short card) and the card's width come from the size. The size comes through WindowShapeSeam.Effective first, which can shrink the height on Windows (900 wide gives 599), so the rule sees that height.
@@ -221,6 +264,8 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		{
 			PlaceUprightBody();
 		}
+
+		ApplyCrease(); // the keys' grid and the ring were just re-placed: the crease rule runs again for this step
 	}
 
 	// G1 and G2: one column, centred: heading, then the ring (or the field and the six keys), then the caption.
@@ -282,6 +327,9 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
+		FoldState.Changed -= OnFoldChanged; // -= first: a second OnAppearing never leaves a duplicate
+		FoldState.Changed += OnFoldChanged;
+		ApplyCrease();
 		_showing = true;
 		int shown = ++_showCount;
 		Dispatcher.Dispatch(() => { if (_showing && shown == _showCount) { ClearStaleFocus(); } }); // after the window has given the new page its first focus
@@ -311,6 +359,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	protected override void OnDisappearing()
 	{
 		base.OnDisappearing();
+		FoldState.Changed -= OnFoldChanged;
 		_showing = false;
 		UnwatchUserFocus();
 		ResetHold();
