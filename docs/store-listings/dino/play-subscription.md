@@ -20,7 +20,7 @@ No ads. No account. A downloaded story reads offline, and your recordings stay o
 
 Four illustrated stories are free: The Lion and the Mouse, The Gingerbread Man, The Three Little Pigs and X Marks the Treasure. Subscribe for every book, or buy only the books you want and keep them. The subscription is monthly or yearly, starts with a 7-day free trial (once per Google account), renews until you cancel it in Google Play, and opens every paid book while it runs. When it ends, books you only had through it leave the child's shelf; subscribe again or buy one and it comes straight back. Books you buy are yours to keep, with or without a subscription. A grown-up buys behind the grown-ups gate and can restore purchases at any time.
 
-FOR CHILDREN AGED 3 TO 9
+FOR CHILDREN AGED 1 TO 9
 Children listen, look at the pictures and follow along: good for bedtime stories, and for bilingual children learning words in two languages. A grown-up sets it up, picks the books and records voices behind a grown-ups gate.
 
 CLASSIC TALES, RETOLD GENTLY

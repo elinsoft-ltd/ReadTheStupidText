@@ -30,7 +30,7 @@ Keine Werbung. Kein Konto. Eine geladene Geschichte funktioniert offline, und Ih
 
 Vier bebilderte Geschichten sind kostenlos: Der Löwe und die Maus, Der Lebkuchenmann, Die drei kleinen Schweinchen und X markiert die Stelle. Jede weitere Geschichte kaufen Sie einmal und behalten sie, je 0,99 $ (Google Play zeigt den Preis in Ihrer Währung). Ein Erwachsener kauft hinter der Erwachsenensperre und kann frühere Käufe jederzeit wiederherstellen.
 
-FÜR KINDER VON 3 BIS 9 JAHREN
+FÜR KINDER VON 1 BIS 9 JAHREN
 Kinder hören zu, schauen die Bilder an und lesen mit: gut für Gutenachtgeschichten und für zweisprachige Kinder, die Wörter in zwei Sprachen lernen. Ein Erwachsener richtet alles ein, wählt die Bücher und nimmt Stimmen hinter der Erwachsenensperre auf.
 
 KLASSISCHE MÄRCHEN, SANFT NEU ERZÄHLT
