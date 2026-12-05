@@ -158,6 +158,12 @@ internal static partial class DinoTestCommands
 			return StartedOutcome;
 		}
 
+		if (command.Name == RateReminderName)
+		{
+			RateReminderHook(command);
+			return StartedOutcome;
+		}
+
 		if (command.Name == FakeOfflineName)
 		{
 			FakeOffline(command);

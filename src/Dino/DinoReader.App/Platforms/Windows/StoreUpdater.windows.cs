@@ -31,17 +31,28 @@ public static partial class StoreUpdater
 		}
 	}
 
+	/// <summary>The Store context tied to the app's window (a desktop app needs the window handle before any Store dialog); null when there is no window yet. Shared with the rate reminder (Slice 503).</summary>
+	internal static StoreContext? WindowedContext()
+	{
+		StoreContext context = StoreContext.GetDefault();
+		if (Application.Current?.Windows.FirstOrDefault()?.Handler?.PlatformView is not MauiWinUIWindow window)
+		{
+			return null;
+		}
+
+		WinRT.Interop.InitializeWithWindow.Initialize(context, WinRT.Interop.WindowNative.GetWindowHandle(window));
+		return context;
+	}
+
 	private static async Task<bool> TryRequestStoreUpdateAsync()
 	{
 		try
 		{
-			StoreContext context = StoreContext.GetDefault();
-			if (Application.Current?.Windows.FirstOrDefault()?.Handler?.PlatformView is not MauiWinUIWindow window)
+			if (WindowedContext() is not { } context)
 			{
 				return false;
 			}
 
-			WinRT.Interop.InitializeWithWindow.Initialize(context, WinRT.Interop.WindowNative.GetWindowHandle(window));
 			var updates = await context.GetAppAndOptionalStorePackageUpdatesAsync();
 			if (updates.Count == 0)
 			{
