@@ -173,6 +173,13 @@
 		<PackageReference Include="Xamarin.Google.Android.Play.App.Update" Version="2.1.0.20" />
 		<!-- Slice 346: Google Play Billing (paid books, off by the remote switch until the products exist). -->
 		<PackageReference Include="Xamarin.Android.Google.BillingClient" Version="9.1.0.2" />
+		<!-- Slice 403: Jetpack WindowManager fold bounds (FoldingFeature) for the open-book layouts; WindowJava has the callback adapter. -->
+		<PackageReference Include="Xamarin.AndroidX.Window" Version="1.5.1.3" />
+		<PackageReference Include="Xamarin.AndroidX.Window.WindowJava" Version="1.5.1.3" />
+	</ItemGroup>
+	<!-- Slice 403 review 1 #6: R8 keep rules for the WindowManager classes the fold adapter reaches over JNI by name (the packages' own consumer rules only cover the sidecar and reflection guards). -->
+	<ItemGroup Condition="'$(Configuration)' == 'Release' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<ProguardConfiguration Include="Platforms\Android\Folding\proguard-window.cfg" />
 	</ItemGroup>
 
 	<!-- Slice 305: no AndroidSherpaPackaging.props and no IosSherpaPackaging.props here any more: Mobile.Shared is built with IncludeSpeechEngines=false for Dino, so no sherpa-onnx or onnxruntime

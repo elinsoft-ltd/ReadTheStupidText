@@ -507,6 +507,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private bool _monthlyShownCounted; // both reset when the tab goes off screen
 	private bool _yearlyShownCounted;
 	private bool _cardWide;
+	private double _plansColumn = DinoReader.Core.SubscriptionCard.PlansColumnWidth;
 	private bool _cardShowsPlans;
 	private bool _planShowsTrial = true;
 
@@ -564,7 +565,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private void ApplyCardLayout()
 	{
 		bool split = _cardWide && _cardShowsPlans;
-		SubscriptionGrid.ColumnDefinitions[1].Width = split ? DinoReader.Core.SubscriptionCard.PlansColumnWidth : 0;
+		SubscriptionGrid.ColumnDefinitions[1].Width = split ? _plansColumn : 0;
 		SubscriptionGrid.ColumnSpacing = split ? CardColumnGap : 0; // spacing only where a column or row shows: the hidden parts add no blank space (review fix 6)
 		SubscriptionPlans.Margin = split ? new Thickness(0) : new Thickness(0, CardRowGap, 0, 0);
 		Grid.SetColumn(SubscriptionPlans, split ? 1 : 0);
@@ -720,11 +721,14 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	// Decision 4 (Slice 325 part B): one column of cards, two from 800 dp of content. The gallery passes the column's width (the window less the rail), a pure function of the window, so a
 	// rotation changes the grid's span only: the rows, the filter, the open download and the scroll position are never rebuilt.
-	public void ApplyShape(double contentWidth)
+	public void ApplyShape(double contentWidth, double windowWidth = -1)
 	{
 		_cardWide = DinoReader.Core.SubscriptionCard.IsWide(contentWidth);
+		// Slice 403 item 7 (DI2, FI2, UI2): on a foldable's inner screen the plans column is 250 wide and the books run in one column.
+		bool foldInner = windowWidth > 0 && FoldLayout.EffectiveScreen(FoldState.Screen, windowWidth).IsInner;
+		_plansColumn = foldInner ? FoldLayout.InnerStorePlanColumn : DinoReader.Core.SubscriptionCard.PlansColumnWidth;
 		ApplyCardLayout(); // Slice 397: the subscription card's own split (SB10), independent of the book columns below
-		int columns = SettingsLayout.StoreColumns(contentWidth);
+		int columns = windowWidth > 0 ? SettingsLayout.StoreColumns(contentWidth, windowWidth, FoldState.Screen) : SettingsLayout.StoreColumns(contentWidth);
 		if (columns == _shownColumns)
 		{
 			return;

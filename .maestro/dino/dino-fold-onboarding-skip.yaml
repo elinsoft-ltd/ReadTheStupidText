@@ -1,0 +1,83 @@
+# Slice 403 item 8 + Slice 418 decision 2: first run on a foldable's inner screen (open book) with no skip-first-run: the language page, story languages, books and listen steps, then "Skip this step" on the voice intro ends setup on the shelf.
+# Run with the emulator at the Fold8 inner size (`wm size 2250x1688`, density 420, or `new-avd.ps1 -Fold RTST_Fold8-inner`); the fold comes from the Debug `fold-state` hook.
+# Fails if the open-book onboarding hides or breaks the Skip link or any step before it (the voice intro, the skip link and the shelf are all asserted).
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fold-state ok fold8-inner
+# expect-log: [Onboarding] route voice done tried=False
+appId: uk.sirous.dinoreader.dbg
+name: First run on a foldable's inner screen, Skip this step ends on the shelf
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books, saved onboarding step), on purpose: the flow is the fresh install's first run.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fold-state
+      mode: fold8-inner
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 15000
+- tapOn:
+    text: "Continue"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: FirstBooksPicker
+    timeout: 30000
+- tapOn:
+    id: FirstBookCard-1
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: FirstBooksContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 60000
+- repeat:
+    times: 45
+    while:
+      notVisible:
+        id: OnboardingVoice
+    commands:
+      - tapOn:
+          id: OnboardingContinue
+          optional: true
+          waitToSettleTimeoutMs: 1500
+- extendedWaitUntil:
+    visible:
+      id: OnboardingVoice
+    timeout: 15000
+- assertVisible:
+    id: OnboardingSkipStep
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- assertVisible:
+    id: GalleryLock

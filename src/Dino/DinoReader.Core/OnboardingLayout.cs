@@ -110,6 +110,15 @@ public static class OnboardingLayout
         return new OnboardingShape(OnboardingMode.Split, family, PaneOf(family, intro), false);
     }
 
+    /// <summary>
+    /// The shape on a foldable's inner screen with a fold in the window (Slice 403 item 8, DI9, DI10): two panes, the left one exactly the left page (the cream pane with the heading and the full text), the right the choices. Anything else, and
+    /// <see cref="FoldScreen.None"/>, is <see cref="Shape(double, double, bool, bool)"/>.
+    /// </summary>
+    public static OnboardingShape Shape(double width, double height, bool windows, bool intro, FoldScreen screen, FoldGutter? fold) =>
+        FoldLayout.OpenBookOf(screen, width, height, fold) is { } pages
+            ? new OnboardingShape(OnboardingMode.Split, OnboardingFamily.TabletLandscape, pages.Left.Width - FoldLayout.ContentLeftInset(screen), false) // the page's left padding (the Duo's island strip) is already inside the left page
+            : Shape(width, height, windows, intro);
+
     private static OnboardingFamily FamilyOf(double width, double height, bool windows)
     {
         if (windows)

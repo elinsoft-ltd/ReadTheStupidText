@@ -138,6 +138,7 @@ internal sealed class OnboardingListenChrome : Grid
 		Children.Add(_stageHost);
 		Children.Add(_foot);
 		SetContinueLive(false);
+		HandlerChanged += (_, _) => WatchFold();
 	}
 
 	public event Action? ContinueTapped;
@@ -309,13 +310,30 @@ internal sealed class OnboardingListenChrome : Grid
 
 	public OnboardingListenKind Kind => _kind;
 
+	// Review 2 #2: a fold state that arrives after the window size lays the chrome out again; watched only while the view has a handler (on screen).
+	private void WatchFold()
+	{
+		FoldState.Changed -= OnFoldChanged;
+		if (Handler is not null)
+		{
+			FoldState.Changed += OnFoldChanged;
+		}
+	}
+
+	private void OnFoldChanged() => Dispatcher.Dispatch(() => LayOut(Width, Height));
+
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		LayOut(width, height);
+	}
+
+	private void LayOut(double width, double height)
+	{
 		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
 		if (width > 0 && height > 0)
 		{
-			Place(OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false));
+			Place(OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false, FoldState.Screen, FoldState.Gutter));
 		}
 	}
 }

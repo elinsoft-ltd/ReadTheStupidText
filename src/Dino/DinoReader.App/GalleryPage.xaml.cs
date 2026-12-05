@@ -399,6 +399,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		base.OnAppearing();
 		_appeared = true;
+		FoldState.Changed -= OnFoldChanged;
+		FoldState.Changed += OnFoldChanged;
 		ApplyBarColours(); // first appearance: the colours and bar icons stand before any size is known
 		string? reopenSheetFor = _reopenSheetFor; // taken now: only this appearing (the return from the Record push) may reopen the sheet; any other one clears it
 		_reopenSheetFor = null;
@@ -481,6 +483,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		base.OnDisappearing();
 		_appeared = false;
+		FoldState.Changed -= OnFoldChanged;
 		SyncTabViews();
 		CancelSheetCount();
 		_mode.PropertyChanged -= OnModeChanged;
@@ -870,10 +873,17 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		bool grownUp = _mode.IsGrownUp;
-		ChromeShape chrome = CornerLayout.ChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows);
+		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // item 10: content clears the Duo's 40 pt island strip; the page's own colour runs under it
+		FoldScreen fold = FoldState.Screen; // Slice 403 items 6 and 7: a foldable's screens take the drawn rails and columns; FoldScreen.None keeps every answer
+		ChromeShape chrome = CornerLayout.ChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, fold);
+		if (!grownUp && FoldLayout.ShelfRailWidth(_windowSize.Width, fold) is { } shelfRail)
+		{
+			chrome = chrome with { RailWidth = shelfRail }; // the kids' cream rail is 220, the corner's ink rail 230
+		}
+
 		bool rail = chrome.IsRail;
-		int columns = ShelfTitleRules.Columns(chrome, _windowSize.Width); // Slice 418: one shelf, one grid, locked or unlocked (mock L1 and L4 draw the same covers)
-		string key = $"{chrome}|{columns}";
+		int columns = ShelfColumns(chrome, grownUp, fold);
+		string key = $"{chrome}|{columns}|{fold}";
 		_shelfGeometry = ShelfTitleRules.Geometry(chrome, columns);
 		if (rail)
 		{
@@ -910,6 +920,26 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ApplyBarColours();
 	}
 
+	// Foldable columns (DO1, DI4), the same locked and unlocked; off a foldable the old rules answer.
+	private int ShelfColumns(ChromeShape chrome, bool grownUp, FoldScreen fold)
+	{
+		FoldScreen screen = FoldLayout.EffectiveScreen(fold, _windowSize.Width);
+		if (!screen.IsFoldable)
+		{
+			return ShelfTitleRules.Columns(chrome, _windowSize.Width);
+		}
+
+		return FoldLayout.GalleryColumns(screen, grownUp) ?? ShelfTitleRules.Columns(chrome, _windowSize.Width); // one grid locked and unlocked (Slice 418; review 2 #1): unlocking never reflows the covers
+	}
+
+	private void OnFoldChanged() => Dispatcher.Dispatch(() =>
+	{
+		if (_appeared)
+		{
+			ApplyShape(); // a fold or unfold: the chrome and columns are asked again; the shelf's books, tab and scroll are kept (the one UiPass queue)
+		}
+	});
+
 	// Slice 325: the debug markers the redesign flows read, through TestHookLog (RTST-TEST tag). Compiled out of store builds.
 	private void LogShape(ChromeShape chrome, int columns, bool grownUp)
 	{
@@ -939,7 +969,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 #if DEBUG
 		ChromeShape chrome = _chrome;
-		int columns = CornerLayout.BookColumns(chrome, _windowSize.Width);
+		int columns = ShelfColumns(chrome, true, FoldState.Screen);
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] corner tab={_mode.Tab.ToString().ToLowerInvariant()} chrome={(chrome.IsRail ? "rail" : "bar")} railWidth={chrome.RailWidth} columns={columns}");
 #endif
 	}
@@ -1029,7 +1059,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The menu is the bottom bar under 600 dp wide and the rail's rows from 600 (the lock a plain row at the rail's foot).
 	private void ApplyMenu(ChromeShape chrome)
 	{
-		CornerSizes sizes = CornerLayout.SizesOf(chrome);
+		CornerSizes sizes = CornerLayout.SizesOf(chrome, _windowSize.Width, FoldState.Screen);
 		_tabs.Apply(chrome.IsRail, sizes);
 		_tabs.Selected = ShownTab;
 		_tabs.Locked = !_mode.IsGrownUp;
@@ -2155,11 +2185,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return;
 		}
 
-		CornerSizes sizes = CornerLayout.SizesOf(_chrome);
+		CornerSizes sizes = CornerLayout.SizesOf(_chrome, _windowSize.Width, FoldState.Screen);
 		bool subPage = _mode.Tab == CornerTab.Settings && _settingsTab is { SubPageOpen: true };
 		double top = subPage && _chrome.IsRail ? sizes.Content.Top : 0;
 		TabHost.Margin = new Thickness(sizes.Content.Left, top, sizes.Content.Right, 0);
-		_store?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth));
+		_store?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth), _windowSize.Width);
 		_settingsTab?.ApplyShape(_windowSize.Width, _windowSize.Height);
 		ContentHeader.IsVisible = _chrome.IsRail && !subPage; // Slice 418: beside a rail the title row (tab name, chip, flag) shows on every tab; under a bar the header above it does
 	}
