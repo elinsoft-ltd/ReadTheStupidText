@@ -191,7 +191,9 @@ function Test-ExpectLogMarkers([string]$File, [string[]]$Lines) {
 # The rule runs for a whole folder, or for one flow with -CheckSource: run-flows.ps1 lints each flow in its own process and must not read ~940 files every time.
 function Get-SourceFiles([string]$Dir) {
     # Slice 406 item 3e: an unreadable folder (access denied, an IOException, a path past the length limit, a folder removed mid-walk) holds no source we can lint; it never aborts the lint.
-    $entries = try { @([IO.Directory]::EnumerateFileSystemEntries($Dir)) } catch [UnauthorizedAccessException], [IO.IOException], [ArgumentException], [NotSupportedException] { @() }
+    # Slice 406 item 3f: every folder dropped for being unreadable, a junction or a symlink is collected in $script:SkippedFolders and reported once by Write-SkippedFoldersWarning (obj/bin are skipped on purpose and not counted).
+    try { $entries = @([IO.Directory]::EnumerateFileSystemEntries($Dir)) }
+    catch [UnauthorizedAccessException], [IO.IOException], [ArgumentException], [NotSupportedException] { $script:SkippedFolders.Add($Dir); $entries = @() }
     foreach ($item in $entries) {
         $name = [IO.Path]::GetFileName($item)
         if (Test-WalkableFolder $item $name) { Get-SourceFiles $item }
@@ -199,11 +201,19 @@ function Get-SourceFiles([string]$Dir) {
     }
 }
 
-# A folder worth walking: not obj/bin, not a junction or symlink (it could loop), and its attributes readable.
+# A folder worth walking: not obj/bin, not a junction or symlink (it could loop), and its attributes readable. A folder skipped for the last two reasons is recorded.
 function Test-WalkableFolder([string]$Item, [string]$Name) {
     if (-not [IO.Directory]::Exists($Item) -or $Name -eq 'obj' -or $Name -eq 'bin') { return $false }
-    try { return -not ([IO.File]::GetAttributes($Item) -band [IO.FileAttributes]::ReparsePoint) }
-    catch { return $false }   # no-fallback: unreadable attributes mean the folder is skipped, like any unreadable folder
+    try { $walkable = -not ([IO.File]::GetAttributes($Item) -band [IO.FileAttributes]::ReparsePoint) }
+    catch { $walkable = $false }   # no-fallback: unreadable attributes mean the folder is skipped, like any unreadable folder; it is reported by Write-SkippedFoldersWarning
+    if (-not $walkable) { $script:SkippedFolders.Add($Item) }
+    return $walkable
+}
+
+# One warning line when the walk skipped folders: a marker living in one of them would otherwise be reported "appears nowhere in the app source".
+function Write-SkippedFoldersWarning {
+    if (-not $script:SkippedFolders.Count) { return }
+    Write-Host ("lint-flows: warning: {0} source folder(s) were skipped (unreadable, junction or symlink), so a '# expect-log:' marker that lives only in one can be reported as missing; the first is '{1}'." -f $script:SkippedFolders.Count, $script:SkippedFolders[0])
 }
 
 # One source file's text, or nothing plus a warning line when it is locked or unreadable: one bad file must not abort the whole lint.
@@ -439,7 +449,9 @@ $script:ManifestShots = Get-ManifestShots
 $files = @($paths | ForEach-Object { Get-FlowFiles $_ })
 $script:CheckSourceRule = $CheckSource -or [bool]@($paths | Where-Object { (Get-Item $_).PSIsContainer })
 $script:Unchecked = New-Object Collections.Generic.List[string]
+$script:SkippedFolders = New-Object Collections.Generic.List[string]
 $script:SourceText = Get-SourceText
+Write-SkippedFoldersWarning
 foreach ($file in $files) { Test-FlowFile $file }
 foreach ($problem in $script:Problems) { Write-Host $problem }
 if ($script:Unchecked.Count) { Write-Host ("lint-flows: warning: {0} '# expect-log:' marker(s) start with a run-time value and are not checked against the source (unchecked marker), the first at {1}" -f $script:Unchecked.Count, $script:Unchecked[0]) }
