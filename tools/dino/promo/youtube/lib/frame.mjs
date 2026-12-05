@@ -4,8 +4,8 @@
 
 import { RTL_LANGUAGES } from './strings.mjs';
 
-export const SITE_ADDRESS = 'dinoreader.sirous.uk';
-export const SITE_URL = `https://${SITE_ADDRESS}/`;
+export const SITE_ADDRESS = 'elinsoft.co.uk/dino';
+export const SITE_URL = `https://${SITE_ADDRESS}`;
 export const PAGE_WIDTH = 1920;
 export const PAGE_HEIGHT = 1080;
 
@@ -43,6 +43,9 @@ body{display:flex;align-items:center;justify-content:center;gap:72px;padding:0 9
 .qr svg{width:150px;height:150px;background:#fff;border-radius:12px;padding:8px}
 .title{font-size:92px;line-height:1.15;font-weight:800}
 .author{margin-top:28px;font-size:38px;opacity:.75}
+.logo{position:absolute;top:44px;inset-inline-end:60px}
+.logo svg{width:120px;height:120px;display:block}
+.retold{margin-top:14px;font-size:32px;opacity:.7}
 .credits{font-size:36px;line-height:1.5;opacity:.85;margin-bottom:36px}
 .grownups{font-size:52px;line-height:1.5;font-weight:700}
 `;
@@ -69,19 +72,41 @@ export function pageTextHtml(pieces, activeIndex) {
     .join('');
 }
 
-export function pageStill({ language, pictureUrl, pieces, activeIndex }) {
+export const OVERFLOW_MARK = 'data-text-overflow';
+export const TEXT_MARGIN_PX = 24; // the page text must keep this far from the top and bottom edge of the 1080 px page
+
+/** A load-time script (probe stills only; never in a captured still) that marks <html data-text-overflow="1|0">: the text block leaves the page vertically, or a word is wider than its panel (the page clips both, so the picture would show cut-off text). */
+const OVERFLOW_PROBE = `<script>addEventListener('load',function(){var t=document.querySelector('.text');var r=t.getBoundingClientRect();var over=r.top<${TEXT_MARGIN_PX}||r.bottom>${PAGE_HEIGHT - TEXT_MARGIN_PX}||t.scrollWidth>t.clientWidth+1;document.documentElement.setAttribute('${OVERFLOW_MARK}',over?'1':'0')})</script>`;
+
+/** Pure: reads the mark from the DOM Chrome dumped after the probe ran. true = overflow, false = fits, null = the probe did not run (no mark). */
+export function textOverflowOf(dom) {
+  const mark = new RegExp(`${OVERFLOW_MARK}="([01])"`).exec(dom);
+  return mark ? mark[1] === '1' : null;
+}
+
+export function pageStill({ language, pictureUrl, pieces, activeIndex, probe = false }) {
   const characters = pieces.reduce((n, p) => n + p.text.length, 0);
-  const body = `<img class="art" src="${pictureUrl}"><div class="panel"><div class="text" style="font-size:${textSizePx(characters)}px">${pageTextHtml(pieces, activeIndex)}</div></div>`;
+  const body = `<img class="art" src="${pictureUrl}"><div class="panel"><div class="text" style="font-size:${textSizePx(characters)}px">${pageTextHtml(pieces, activeIndex)}</div></div>${probe ? OVERFLOW_PROBE : ''}`;
   return pageDocument({ language, body });
 }
 
-export function openingStill({ language, coverUrl, title, author, qrSvg }) {
-  const body = `<img class="art" src="${coverUrl}"><div class="panel"><div class="title">${escapeHtml(title)}</div>${author ? `<div class="author">${escapeHtml(author)}</div>` : ''}</div>${qrBlock(qrSvg)}`;
+/** The Elinsoft mark (inline SVG from elinsoft-logo.svg) in the top corner of the opening and closing cards; nothing when no logo is given. */
+function logoBlock(logoSvg) {
+  return logoSvg ? `<div class="logo">${logoSvg}</div>` : '';
+}
+
+/** Under the author on the opening card: the book's own credits line ("Retold traditional tale") in the video's language, when it has one. */
+function retoldBlock(credits) {
+  return credits ? `<div class="retold">${escapeHtml(credits)}</div>` : '';
+}
+
+export function openingStill({ language, coverUrl, title, author, credits, logoSvg, qrSvg }) {
+  const body = `<img class="art" src="${coverUrl}"><div class="panel"><div class="title">${escapeHtml(title)}</div>${author ? `<div class="author">${escapeHtml(author)}</div>` : ''}${retoldBlock(credits)}</div>${logoBlock(logoSvg)}${qrBlock(qrSvg)}`;
   return pageDocument({ language, body });
 }
 
-export function closingStill({ language, backCoverUrl, credits, aiLine, grownUps, qrSvg }) {
-  const body = `<img class="art" src="${backCoverUrl}"><div class="panel"><div class="credits">${escapeHtml(credits)}<br>${escapeHtml(aiLine)}</div><div class="grownups">${escapeHtml(grownUps)}</div></div>${qrBlock(qrSvg)}`;
+export function closingStill({ language, backCoverUrl, credits, aiLine, grownUps, logoSvg, qrSvg }) {
+  const body = `<img class="art" src="${backCoverUrl}"><div class="panel"><div class="credits">${escapeHtml(credits)}<br>${escapeHtml(aiLine)}</div><div class="grownups">${escapeHtml(grownUps)}</div></div>${logoBlock(logoSvg)}${qrBlock(qrSvg)}`;
   return pageDocument({ language, body });
 }
 

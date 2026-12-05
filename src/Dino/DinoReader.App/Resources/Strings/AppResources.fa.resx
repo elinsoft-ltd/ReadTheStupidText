@@ -65,9 +65,8 @@
   <data name="Store_GetStory" xml:space="preserve"><value>دریافت {0}</value></data>
   <!-- Slice 112: store age and author filters -->
   <data name="Store_AllAges" xml:space="preserve"><value>همه سنین</value></data>
-  <data name="Store_AgeUpTo5" xml:space="preserve"><value>۵ و کمتر</value></data>
-  <data name="Store_Age6To8" xml:space="preserve"><value>۶–۸</value></data>
-  <data name="Store_Age9To12" xml:space="preserve"><value>۹–۱۲</value></data>
+  <data name="Store_AgeUpTo5" xml:space="preserve"><value>۱–۵</value></data>
+  <data name="Store_Age6To8" xml:space="preserve"><value>۶–۹</value></data>
   <data name="Store_Author" xml:space="preserve"><value>نویسنده</value></data>
   <data name="Store_Anyone" xml:space="preserve"><value>همه</value></data>
   <data name="Store_Ages" xml:space="preserve"><value>سن {0}–{1}</value></data>
@@ -473,4 +472,5 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>این پیوند منقضی شده است. دوباره از برنامه‌ی Sonos شروع کنید.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>فروشگاه Dino اکنون مشغول است. چند لحظه دیگر دوباره تلاش کنید.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>تلاش دوباره</value></data>
+  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>وصل شد، اما در Sonos فقط کتاب‌های رایگان پخش می‌شود. دینو نتوانست اشتراک شما را تأیید کند. وقتی اشتراک فعال نشان داده شد، دینو را دوباره باز کنید تا کتاب‌های پولی هم اضافه شوند.</value></data>
 </root>

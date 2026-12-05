@@ -65,9 +65,8 @@
   <data name="Store_GetStory" xml:space="preserve"><value>Obtenir {0}</value></data>
   <!-- Slice 112: store age and author filters -->
   <data name="Store_AllAges" xml:space="preserve"><value>Tous les âges</value></data>
-  <data name="Store_AgeUpTo5" xml:space="preserve"><value>5 ans et moins</value></data>
-  <data name="Store_Age6To8" xml:space="preserve"><value>6–8</value></data>
-  <data name="Store_Age9To12" xml:space="preserve"><value>9–12</value></data>
+  <data name="Store_AgeUpTo5" xml:space="preserve"><value>1–5</value></data>
+  <data name="Store_Age6To8" xml:space="preserve"><value>6–9</value></data>
   <data name="Store_Author" xml:space="preserve"><value>Auteur</value></data>
   <data name="Store_Anyone" xml:space="preserve"><value>Tous</value></data>
   <data name="Store_Ages" xml:space="preserve"><value>{0}–{1} ans</value></data>
@@ -473,4 +472,5 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Ce lien a expiré. Recommencez depuis l’appli Sonos.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>La boutique de Dino est occupée en ce moment. Réessayez dans un instant.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Connecté, mais seuls les livres gratuits seront lus sur Sonos. Dino n’a pas pu confirmer votre abonnement. Rouvrez Dino quand il apparaît comme actif et les livres payants suivront.</value></data>
 </root>

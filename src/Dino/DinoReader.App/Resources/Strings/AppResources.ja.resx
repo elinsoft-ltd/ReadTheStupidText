@@ -65,9 +65,8 @@
   <data name="Store_GetStory" xml:space="preserve"><value>{0}をもらう</value></data>
   <!-- Slice 112: store age and author filters -->
   <data name="Store_AllAges" xml:space="preserve"><value>すべての年齢</value></data>
-  <data name="Store_AgeUpTo5" xml:space="preserve"><value>5歳以下</value></data>
-  <data name="Store_Age6To8" xml:space="preserve"><value>6–8</value></data>
-  <data name="Store_Age9To12" xml:space="preserve"><value>9–12</value></data>
+  <data name="Store_AgeUpTo5" xml:space="preserve"><value>1–5</value></data>
+  <data name="Store_Age6To8" xml:space="preserve"><value>6–9</value></data>
   <data name="Store_Author" xml:space="preserve"><value>作者</value></data>
   <data name="Store_Anyone" xml:space="preserve"><value>指定なし</value></data>
   <data name="Store_Ages" xml:space="preserve"><value>{0}–{1}歳</value></data>
@@ -473,4 +472,5 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>このリンクは期限切れです。Sonosアプリからやり直してください。</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dinoのストアは今、混み合っています。少し待ってからもう一度お試しください。</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>もう一度試す</value></data>
+  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>接続しましたが、Sonosで再生できるのは無料の本だけです。Dinoはサブスクリプションを確認できませんでした。有効と表示されたらDinoをもう一度開くと、有料の本も再生できるようになります。</value></data>
 </root>

@@ -2,10 +2,10 @@
 // upload, thumbnails.set, playlists, playlistItems.insert, OAuth refresh at https://oauth2.googleapis.com/token). Plain fetch,
 // no client library. Nothing here runs without `upload.mjs --yes`; the dry run builds the request bodies only.
 
-import { createReadStream, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
-import { dirname, relative, resolve, isAbsolute } from 'node:path';
+import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
@@ -20,6 +20,7 @@ const HTTP_RESUME_INCOMPLETE = 308;
 const HTTP_NOT_FOUND = 404;
 const RETRYABLE_STATUSES = new Set([500, 502, 503, 504]); // every other 4xx/5xx is permanent (resumable-upload docs)
 const MAX_UPLOAD_RESUMES = 5;
+const PROGRESS_RESET_PERCENT = 1; // the retry counter resets only when a status query shows this share of the file more held (so resets are bounded to about 100)
 const BACKOFF_BASE_MS = 1000;
 const BACKOFF_CAP_MS = 60 * 1000;
 const PLAYLIST_FETCH_LIMIT = 50;
@@ -73,10 +74,35 @@ export function accessToken(now = () => Date.now()) {
   };
 }
 
-/** The grant's token file must never sit inside the repo (a committed refresh token is a leaked channel). */
-export function assertTokenOutsideRepo(file = TOKEN_FILE, repoRoot = REPO_ROOT) {
+/** Folder equality; Windows paths compare without case. */
+function sameFolder(a, b) {
+  return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
+}
+
+/** The git working tree a path sits in (the nearest ancestor folder holding `.git`, a folder or a worktree's file), or null. */
+export function gitRootOf(file, exists = existsSync) {
+  for (let dir = dirname(resolve(file)); ; dir = dirname(dir)) {
+    if (exists(join(dir, '.git'))) return dir;
+    if (dirname(dir) === dir) return null;
+  }
+}
+
+/**
+ * The grant's token file must never sit inside the repo (a committed refresh token is a leaked channel), nor under any other
+ * git working tree (a folder containing `.git`), except the private secrets store itself (`allowedRoots`, default the git root holding
+ * SECRETS_FOLDER: D:/secrets is its own git repo and is where the token is meant to be committed with the manage-secrets skill).
+ */
+export function assertTokenOutsideRepo(file = TOKEN_FILE, repoRoot = REPO_ROOT, allowedRoots = [gitRootOf(join(SECRETS_FOLDER, 'x'))], exists = existsSync) {
   const rel = relative(resolve(repoRoot), resolve(file));
   if (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))) throw new Error(`${file} is inside the repo; point YOUTUBE_TOKEN_FILE at the secrets folder.`);
+  const root = gitRootOf(file, exists);
+  if (root && !allowedRoots.some((allowed) => allowed && sameFolder(resolve(allowed), root))) throw new Error(`${file} is inside the git working tree ${root}; point YOUTUBE_TOKEN_FILE at the secrets folder.`);
+}
+
+/** Which daily cap an error is: the API quota (`quota`, resets at midnight Pacific time) or the channel's upload limit (`uploadLimit`, a different cap); null for any other error. */
+export function quotaKind(error) {
+  if (!isQuotaExceeded(error)) return null;
+  return /uploadLimitExceeded/.test(error?.body ?? '') ? 'uploadLimit' : 'quota';
 }
 
 /** True for the daily-cap answers: 403 quotaExceeded, or uploadLimitExceeded (which YouTube sends as 400 or 403). The batch stops cleanly and a rerun resumes. */
@@ -227,6 +253,10 @@ export async function uploadVideo(auth, file, body, io = { sleep: pause, log: co
     const step = await attemptStep(auth, file, request);
     if (step.id) return step.id;
     if (step.incomplete && state.needStatus) {
+      if (step.offset - state.offset >= Math.max(1, Math.floor(size * PROGRESS_RESET_PERCENT / 100))) { // real forward progress: the bound counts failures in a row, not over a whole long upload
+        if (retries > 0) io.log(`UPLOAD PROGRESS for ${file}: ${state.offset} -> ${step.offset} bytes held, retry counter reset from ${retries}.`);
+        retries = 0;
+      }
       state.offset = step.offset;
       state.needStatus = false;
       if (step.retryAfter) await io.sleep(step.retryAfter);
@@ -249,6 +279,28 @@ async function prepareRetry({ auth, file, size, body, step, state, io, retries }
 }
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+const ERROR_BODY_LOG_LIMIT = 2000;
+
+/**
+ * Pure: what a failed API call said, from the error `call` throws: HTTP status, the Google error's first `reason` and `domain`
+ * (error.errors[0]), its message, and the whole response body (cut to ERROR_BODY_LOG_LIMIT). A body that is not the Google
+ * error JSON keeps `reason` null and the raw text, so nothing the API said is lost. Slice 435 item 4: thumbnails.set answered 403
+ * "The thumbnail can't be set for the specified video" and the cause was never read, so the next failure is logged in full.
+ */
+export function apiErrorDetail(error) {
+  const raw = String(error?.body ?? '');
+  let parsed = null;
+  try { parsed = JSON.parse(raw)?.error ?? null; } catch { parsed = null; }
+  const first = parsed?.errors?.[0];
+  return {
+    status: error?.status ?? null,
+    reason: first?.reason ?? parsed?.status ?? null,
+    domain: first?.domain ?? null,
+    message: first?.message ?? parsed?.message ?? (parsed ? null : error?.message ?? null),
+    body: raw.slice(0, ERROR_BODY_LOG_LIMIT),
+  };
+}
 
 export async function setThumbnail(token, videoId, file) {
   await call(token, 'POST', `${UPLOAD_API}/thumbnails/set?videoId=${videoId}`, readFileSync(file), { 'Content-Type': 'image/jpeg' });
@@ -289,6 +341,18 @@ export async function addToPlaylist(token, playlistId, videoId) {
   await call(token, 'POST', `${API}/playlistItems?part=snippet`, JSON.stringify({ snippet: { playlistId, resourceId: { kind: 'youtube#video', videoId } } }), { 'Content-Type': 'application/json' });
 }
 
+/** Read-back of a playlist's membership: walks playlistItems.list (part=contentDetails, playlistId, nextPageToken) and is true when an item's contentDetails.videoId is this video. */
+export async function playlistHasVideo(token, playlistId, videoId) {
+  let pageToken = '';
+  do {
+    const url = `${API}/playlistItems?part=contentDetails&playlistId=${encodeURIComponent(playlistId)}&maxResults=${PLAYLIST_FETCH_LIMIT}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+    const page = await (await call(token, 'GET', url)).json();
+    if (page.items?.some((item) => item.contentDetails?.videoId === videoId)) return true;
+    pageToken = page.nextPageToken ?? '';
+  } while (pageToken);
+  return false;
+}
+
 const UPDATABLE_STATUS = ['embeddable', 'license', 'publicStatsViewable', 'selfDeclaredMadeForKids', 'containsSyntheticMedia'];
 
 /** videos.update (docs: videos/update, 50 units): sets only privacyStatus. The call deletes any status property it omits, so the current writable ones are read first and sent back unchanged. */
@@ -299,6 +363,14 @@ export async function setPrivacy(token, videoId, privacy) {
   const kept = Object.fromEntries(UPDATABLE_STATUS.filter((key) => current[key] !== undefined).map((key) => [key, current[key]]));
   const body = { id: videoId, status: { ...kept, privacyStatus: privacy } };
   await call(token, 'PUT', `${API}/videos?part=status`, JSON.stringify(body), { 'Content-Type': 'application/json' });
+}
+
+/**
+ * videos.update with part=snippet (docs, partial-update guide: a property of the part the body omits is deleted, so the whole snippet
+ * of insertBody goes: title, description, tags, categoryId and the languages; `status` in the body would be a 400). Costs 50 units.
+ */
+export async function updateSnippet(token, videoId, snippet) {
+  await call(token, 'PUT', `${API}/videos?part=snippet`, JSON.stringify({ id: videoId, snippet }), { 'Content-Type': 'application/json' });
 }
 
 /** Reads a video back: title, language, kids flag, privacy (the Verification line's read-back). */

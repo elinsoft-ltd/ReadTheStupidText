@@ -113,7 +113,18 @@ public sealed class UsageCounter
 		RecordCore(name, story, detail, language, count, deviceCount, seconds);
 	}
 
-	private void RecordListen(PendingListen listen) =>
+	private void RecordListen(PendingListen listen)
+	{
+		_launch.CountListen(); // Slice 500: the listen number counts every listen, sampled or not, so the row stamped next carries its own range
+		if (_launch.StoreFailed)
+		{
+			RecordGeneralFallback(Sirous.Reading.Application.Usage.FallbackArea.Config, Sirous.Reading.Application.Usage.FallbackReason.PreferenceUnsaved); // the listen count could not be saved; reported once per session by the fallback tally
+		}
+
+		RecordListenRow(listen);
+	}
+
+	private void RecordListenRow(PendingListen listen) =>
 		RecordLogged(UsageEventName.BookListened, listen.Story, string.Empty, listen.Language, null, null, null);
 
 	/// <summary>
@@ -308,6 +319,31 @@ public sealed class UsageCounter
 		}
 	}
 
+	/// <summary>
+	/// Slice 425: counts a fallback about a store book without a <see cref="Story"/> at hand (an unreadable stored book, a backup entry that could not be applied): the detail ends with the catalogue id
+	/// (<see cref="FallbackUsage.Detail(string, string, string?)"/>), the count is about no book, and the tally key holds the book so two books are two kinds. Same once-per-session rule as <see cref="RecordGeneralFallback"/>.
+	/// </summary>
+	public void RecordBookFallback(string area, string reason, string book, string? language = null)
+	{
+		string? storeBook = FallbackUsage.CatalogueBookOf(book, StarterStories.IsCatalogueId); // only a store book's id is ever sent; an imported own package's id is not one
+		string? detail = FallbackUsage.Detail(area, reason, storeBook);
+		if (detail is null)
+		{
+			return;
+		}
+
+		string readIn = NormalisedLanguage(language);
+		int times = _fallbacks.Note(area, reason, storeBook ?? string.Empty, readIn);
+		bool first = FallbackTally.IsFirst(times);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Usage] fallback {detail} times={times} {(first ? "queued" : "counted, sent with the session flush")}");
+#endif
+		if (first)
+		{
+			RecordGeneral(UsageEventName.Fallback, readIn.Length == 0 ? UsageEvent.NoLanguage : readIn, detail, times);
+		}
+	}
+
 	// The tally key and the event use one language code ("en-US" and "en" are one kind): the primary subtag, else the text as given.
 	private static string NormalisedLanguage(string? language) =>
 		Sirous.Reading.Application.Usage.UsageEvents.Language(language) ?? language ?? string.Empty;
@@ -317,9 +353,9 @@ public sealed class UsageCounter
 	{
 		foreach (FallbackTotal total in _fallbacks.TakeRepeats())
 		{
-			if (total.Book.Length == 0)
+			if (total.Book.Length == 0 || FallbackUsage.NamesStoreBook(total.Reason)) // Slice 425: a store-book reason names its book in the detail, so its repeat row is a count about no book too
 			{
-				if (FallbackUsage.Detail(total.Area, total.Reason) is { } general)
+				if (FallbackUsage.Detail(total.Area, total.Reason, total.Book) is { } general)
 				{
 					RecordGeneral(UsageEventName.Fallback, total.Language.Length == 0 ? UsageEvent.NoLanguage : total.Language, general, total.Count);
 				}
@@ -384,10 +420,12 @@ public sealed class UsageCounter
 			LaunchNo = _launch.LaunchNo,
 			SinceLaunch = _launch.SinceLaunch(),
 			Screen = UiScreen.Current, // Slice 352: where in the app this happened (blob20)
+			ListenNo = _launch.ListenNo, // Slice 500: the range of this phone's listen number, never the number (double7)
+			PlanState = SubscriptionStore.Shared.PlanState, // Slice 500: trial, paid, expired or never, from the held record (double8)
 		};
 #if DEBUG
 		// Slice 320 item 7: a Debug-only line per count that reached the queue, with the seq it was given (the line in RecordLogged is written before sampling, so it has none), so a flow reads the sequence on a device. Nothing is sent from here.
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Usage] seq={stamped.Seq} {stamped.Name} session={stamped.Session} uiLang={stamped.UiLang} installAge={stamped.InstallAge} launchNo={stamped.LaunchNo} sinceLaunch={stamped.SinceLaunch} screen={stamped.Screen} detail={stamped.Detail}{(stamped.Count is null ? "" : $" count={stamped.Count}")}"); // Slice 376 item 5: count (an audio_pack_download's pack version) only for a count that reached the queue
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Usage] seq={stamped.Seq} {stamped.Name} session={stamped.Session} uiLang={stamped.UiLang} installAge={stamped.InstallAge} launchNo={stamped.LaunchNo} listenNo={stamped.ListenNo} planState={stamped.PlanState} sinceLaunch={stamped.SinceLaunch} screen={stamped.Screen} detail={stamped.Detail}{(stamped.Count is null ? "" : $" count={stamped.Count}")}"); // Slice 376 item 5: count (an audio_pack_download's pack version) only for a count that reached the queue
 #endif
 		return stamped;
 	}

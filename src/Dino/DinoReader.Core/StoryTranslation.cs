@@ -47,13 +47,18 @@ public static class StoryTranslation
     /// <summary>
     /// <see cref="TranslateAsync"/> and then the speaker-first join (Slice 280, <see cref="SpeakerFirst.Join"/>): the translated story a Persian or Arabic read plays and shows comes out already in its
     /// reading order, built only from the pieces just translated. Any other language is returned as translated.
+    /// A book that writes a dialogue line whole (<paramref name="writtenLines"/>, the language's table, Slice 491) has that line shown as written (<see cref="WrittenLines"/>): the join still orders the pieces, nothing is marked. A regrouped line a converted table has no entry for is passed, by key, to <paramref name="writtenLineMissed"/> (Core cannot report; the app counts it as a fallback) and keeps the join's own marking.
     /// </summary>
     public static async Task<IReadOnlyList<SplitSegment>> TranslateJoinedAsync(
         IReadOnlyList<SplitSegment> pieces, PieceTranslator translate, string? spokenLanguage, string? storyLanguage, string sourceText, IReadOnlyList<SentenceSpan> sentences,
-        CancellationToken cancellationToken, int maxParallel = DefaultParallelism)
+        CancellationToken cancellationToken, int maxParallel = DefaultParallelism, IReadOnlyDictionary<string, string>? writtenLines = null,
+        Action<string>? writtenLineMissed = null)
     {
         IReadOnlyList<SplitSegment> translated = await TranslateAsync(pieces, translate, cancellationToken, maxParallel);
-        return SpeakerFirst.Join(translated, spokenLanguage, storyLanguage, sourceText, sentences);
+        IReadOnlyList<SplitSegment> joined = SpeakerFirst.Join(translated, spokenLanguage, storyLanguage, sourceText, sentences);
+        return writtenLines is null || !SpeakerFirst.Regroups(spokenLanguage, storyLanguage, translated: true)
+            ? joined
+            : WrittenLines.Apply(pieces, joined, SpeakerFirst.Lines(pieces, spokenLanguage, sourceText, sentences), writtenLines, writtenLineMissed);
     }
 
     // Lets the pieces that were cancelled by the first fault finish, so none of their exceptions goes unobserved.
@@ -88,15 +93,18 @@ public static class StoryTranslation
     {
         var runs = new List<string>();
         string current = string.Empty;
-        foreach (string sentence in Sentences(text.Trim()).SelectMany(CutLong))
+        foreach ((string sentence, string gap) in Sentences(text.Trim()).SelectMany(CutLong))
         {
-            if (current.Length > 0 && current.Length + 1 + sentence.Length > MaxSpokenChars)
+            string joiner = gap.Contains('\n') || gap.Length == 0 ? gap : " ";
+            if (current.Length > 0 && current.Length + joiner.Length + sentence.Length > MaxSpokenChars)
             {
                 runs.Add(current);
                 current = string.Empty;
             }
 
-            current = current.Length == 0 ? sentence : current + " " + sentence;
+            // Slice 505: the gap a translation wrote between two sentences stays as written when it holds a line break (the pre-made clip's text hash is of the text as written: "\n\n", CRLF), any other gap is a space.
+            // Slice 506: a full-width stop (Japanese, Chinese) needs no space after it, so the gap there is empty and stays empty.
+            current = current.Length == 0 ? sentence : current + joiner + sentence;
         }
 
         if (current.Length > 0) runs.Add(current);
@@ -109,20 +117,29 @@ public static class StoryTranslation
         if (!piece.Segment.Text.Any(char.IsLetter)) return [piece];
         string translated = (await translate(piece.Segment.Text, cancellationToken)).Trim();
         if (translated.Length == 0) return [piece];
-        return SplitSpoken(translated).Select(text => piece with { Segment = piece.Segment with { Text = text } });
+        // A tag's translation with an action part (Slice 491) comes out as its two pieces, the saying and the action, each cut for speech on its own.
+        IEnumerable<SplitSegment> parts = SpeakerFirst.SplitActionPiece(piece with { Segment = piece.Segment with { Text = translated } });
+        return parts.SelectMany(part => SplitSpoken(part.Segment.Text).Select(text => part with { Segment = part.Segment with { Text = text } }));
     }
 
-    private static IEnumerable<string> Sentences(string text)
+    // Each sentence with the whitespace gap, exactly as written, between it and the one before.
+    private static IEnumerable<(string Text, string Gap)> Sentences(string text)
     {
         int start = 0;
         for (int i = 0; i < text.Length; i++)
         {
             if (!EndsSentence(text, i)) continue;
-            yield return text[start..(i + 1)].Trim();
+            yield return Trimmed(text[start..(i + 1)]);
             start = i + 1;
         }
 
-        if (start < text.Length) yield return text[start..].Trim();
+        if (start < text.Length) yield return Trimmed(text[start..]);
+    }
+
+    private static (string Text, string Gap) Trimmed(string raw)
+    {
+        string text = raw.Trim();
+        return (text, raw[..(raw.Length - raw.TrimStart().Length)]);
     }
 
     // A terminator ends a sentence at a space, at the end, or (CJK full-width marks) anywhere.
@@ -133,16 +150,19 @@ public static class StoryTranslation
         return fullWidth || i + 1 >= text.Length || char.IsWhiteSpace(text[i + 1]);
     }
 
-    private static IEnumerable<string> CutLong(string sentence)
+    private static IEnumerable<(string Text, string Gap)> CutLong((string Text, string Gap) item)
     {
+        string sentence = item.Text;
+        string gap = item.Gap;
         while (sentence.Length > MaxSpokenChars)
         {
             int cut = sentence.LastIndexOf(' ', MaxSpokenChars);
             if (cut <= 0) cut = MaxSpokenChars;
-            yield return sentence[..cut].TrimEnd();
+            yield return (sentence[..cut].TrimEnd(), gap);
+            gap = " ";
             sentence = sentence[cut..].TrimStart();
         }
 
-        if (sentence.Length > 0) yield return sentence;
+        if (sentence.Length > 0) yield return (sentence, gap);
     }
 }
