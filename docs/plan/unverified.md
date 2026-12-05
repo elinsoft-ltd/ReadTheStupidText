@@ -76,6 +76,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 506: Dino: Japanese and Chinese pre-made clips ([slice](slices/506-dino-ja-zh-clip-misses.md))
+- [phone] A ja and a zh read plays from the pack (`read_voice` `premade`, no `text_mismatch` row).
+- [phone] The Farsi probe cases were not rerun in Slice 506 (needs `git lfs pull` of the `audio/fa` manifests): run the mid-book probe with them pulled.
+
 ### Slice 505: Dino: Freddy's Farsi pack line break ([slice](slices/505-dino-freddy-fa-line-break-clip-mismatch.md))
 - [phone] A Freddy fa read of the "مرغ و نخوده" line plays from the pack with `read_voice` premade.
 - [cloud] After release, no new fa `text_mismatch` row for Freddy.

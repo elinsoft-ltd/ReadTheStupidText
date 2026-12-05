@@ -338,6 +338,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 475 | Dino: name dino.elinsoft.co.uk on the Sonos link page and in the privacy text | built, merged not yet released (live page check in unverified.md) | #1542 | | [475-dino-name-dino-elinsoft-on-sonos-link-page-and-privacy.md](../slices/475-dino-name-dino-elinsoft-on-sonos-link-page-and-privacy.md) |
 | 476 | Dino: fix the Farsi (fa) premade-audio pack alignment (text_mismatch) | built, Cause A only, merged not yet released (device check in unverified.md); item 4, Cause B (Freddy), moved to Slice 505 | #1545 | | [476-dino-farsi-pack-text-mismatch.md](../slices/476-dino-farsi-pack-text-mismatch.md) |
 | 505 | Dino: Freddy's Farsi pack misses a piece because the app joins a line break to a space (Cause B of Slice 476) | built, merged not yet released (device check in unverified.md); ja and zh misses go on in Slice 506 | #1552 | | [505-dino-freddy-fa-line-break-clip-mismatch.md](../slices/505-dino-freddy-fa-line-break-clip-mismatch.md) |
+| 506 | Dino: Japanese and Chinese pre-made clips miss in almost every book (the splitter joined full-width sentences with a space) | built, merged not yet released (device check in unverified.md) | #1554 | | [506-dino-ja-zh-clip-misses.md](../slices/506-dino-ja-zh-clip-misses.md) |
 
 ## Shared
 
