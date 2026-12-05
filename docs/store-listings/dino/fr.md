@@ -26,7 +26,7 @@ Sans pub. Sans compte. Une histoire téléchargée se lit hors connexion, et vos
 
 Quatre histoires illustrées sont gratuites : Le Lion et la Souris, Le Bonhomme de pain d'épices, Les Trois Petits Cochons et X marque le trésor. Toute autre histoire s'achète une fois et se garde, 0,99 $ chacune (Google Play affiche le prix dans votre devise). Un adulte achète derrière la barrière parentale et peut restaurer ses achats à tout moment.
 
-POUR LES ENFANTS DE 3 À 9 ANS
+POUR LES ENFANTS DE 1 À 9 ANS
 Les enfants écoutent, regardent les images et suivent : idéal pour l'histoire du soir, et pour les enfants bilingues qui apprennent des mots dans deux langues. Un adulte configure l'application, choisit les livres et enregistre les voix derrière la barrière parentale.
 
 CONTES CLASSIQUES, RACONTÉS AVEC DOUCEUR

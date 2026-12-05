@@ -24,7 +24,7 @@ Sin anuncios. Sin cuenta. Un cuento descargado se lee sin conexión, y sus graba
 
 Cuatro cuentos ilustrados son gratis: El león y el ratón, El hombrecito de jengibre, Los tres cerditos y la X marca el tesoro. Cualquier otro cuento se compra una vez y es suyo para siempre, a 0,99 US$ cada uno (Google Play muestra el precio en su moneda). Un adulto compra tras el control para adultos y puede restaurar las compras anteriores en cualquier momento.
 
-PARA NIÑOS DE 3 A 9 AÑOS
+PARA NIÑOS DE 1 A 9 AÑOS
 Los niños escuchan, miran las imágenes y siguen el texto: ideal para el cuento de antes de dormir y para niños bilingües que aprenden palabras en dos idiomas. Un adulto lo prepara, elige los libros y graba voces tras el control para adultos.
 
 CUENTOS CLÁSICOS, CONTADOS CON CARIÑO
