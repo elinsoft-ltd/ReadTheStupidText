@@ -22,7 +22,7 @@ No ads. No account. A downloaded story reads offline, and your recordings stay o
 
 Four illustrated stories are free: The Lion and the Mouse, The Gingerbread Man, The Three Little Pigs and X Marks the Treasure. Buy any other story once and keep it, $0.99 each (Google Play shows the price in your own currency). A grown-up buys behind the grown-ups gate and can restore past purchases at any time.
 
-FOR CHILDREN AGED 3 TO 9
+FOR CHILDREN AGED 1 TO 9
 Children listen, look at the pictures and follow along: good for bedtime stories, and for bilingual children learning words in two languages. A grown-up sets it up, picks the books and records voices behind a grown-ups gate.
 
 CLASSIC TALES, RETOLD GENTLY

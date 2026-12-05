@@ -24,7 +24,7 @@ Ingen reklamer. Ingen konto. En hentet historie virker offline, og dine optagels
 
 Fire illustrerede historier er gratis: Løven og musen, Honningkagemanden, De tre små grise og X markerer skatten. Hver anden historie køber du én gang og beholder, 0,99 USD stykket (Google Play viser prisen i din egen valuta). En voksen køber bag de voksnes lås og kan gendanne tidligere køb når som helst.
 
-TIL BØRN FRA 3 TIL 9 ÅR
+TIL BØRN FRA 1 TIL 9 ÅR
 Børnene lytter, kigger på billederne og følger med: godt til godnathistorier og til tosprogede børn, der lærer ord på to sprog. En voksen sætter det op, vælger bøgerne og indtaler stemmer bag de voksnes lås.
 
 KLASSISKE EVENTYR, FORTALT BLIDT
