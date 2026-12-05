@@ -92,6 +92,51 @@ public class StoryTranslationTests
         Assert.Equal(new[] { "One. Two! Three?" }, StoryTranslation.SplitSpoken("One. Two! Three?"));
     }
 
+    // Slice 505: the line break between two sentences of a translated piece stays, so the text still hashes to the pre-made clip's.
+    [Fact]
+    public void A_line_break_between_sentences_is_kept_and_other_gaps_stay_a_space()
+    {
+        Assert.Equal(new[] { "Yummy!\nChickpeas! Yes." }, StoryTranslation.SplitSpoken("Yummy!\nChickpeas!   Yes."));
+    }
+
+    // The pre-made clip's hash is of the text exactly as the table wrote it, so every kind of break run comes through as written.
+    [Theory]
+    [InlineData("Yum!\n\nYes.")]
+    [InlineData("Yum!\r\nYes.")]
+    [InlineData("Yum! \nYes.")]
+    [InlineData("A.\nB.\n\nC. D.\r\nE.")]
+    public void A_gap_with_a_line_break_comes_through_exactly_as_written(string text)
+    {
+        Assert.Equal(new[] { text }, StoryTranslation.SplitSpoken(text));
+    }
+
+    [Fact]
+    public void A_break_at_the_run_boundary_starts_the_next_run_without_a_leading_break()
+    {
+        string first = new string('a', 150) + ".";
+        string second = new string('b', 150) + ".";
+
+        Assert.Equal(new[] { first, second }, StoryTranslation.SplitSpoken(first + "\n" + second));
+    }
+
+    [Fact]
+    public void A_break_before_a_cut_long_sentence_sits_before_its_first_piece_only()
+    {
+        string head = new string('x', 190);
+        string tail = new string('y', 100) + ".";
+
+        Assert.Equal(new[] { "A.\n" + head, tail }, StoryTranslation.SplitSpoken("A.\n" + head + " " + tail));
+    }
+
+    [Fact]
+    public void A_break_inside_a_long_sentence_that_has_none_is_not_invented()
+    {
+        string head = new string('x', 120);
+        string tail = new string('y', 120) + ".";
+
+        Assert.Equal(new[] { head, tail }, StoryTranslation.SplitSpoken(head + " " + tail));
+    }
+
     [Fact]
     public async Task Pieces_translate_in_parallel_but_come_back_in_story_order()
     {
