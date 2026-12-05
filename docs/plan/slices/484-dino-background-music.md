@@ -1,6 +1,8 @@
 ### Slice 484 — Dino: background music while a book plays, with parents' settings
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-05: keep open, not started. `git grep BackgroundMusic|MusicPlaylist origin/main -- src tests` finds nothing, no PR for this slice exists, all 10 work items are open and are own work. Start condition Slice 483 is still `planned` on origin/main (a start condition, not a wait inside the work). No outside waits, no side items to move. Slices 487 and 488 start after this one.*
+
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (MU1, MU2).*
 
 **Touches:** `src/Dino/DinoReader.App/BackgroundMusic.cs` (new), `src/Dino/DinoReader.App/MusicSettingsPage.cs` (new), `src/Dino/DinoReader.App/MusicPackStore.cs` (new), `src/Dino/DinoReader.App/MauiProgram.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/AboutPage.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Platforms/Android/MusicPlayer.android.cs` (new), `src/Dino/DinoReader.App/Platforms/iOS/MusicPlayer.ios.cs` (new), `src/Dino/DinoReader.App/Platforms/Windows/MusicPlayer.windows.cs` (new), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/IosAudioSession.cs`, `src/Dino/DinoReader.Core/MusicPlaylist.cs` (new), `tests/Dino/DinoReader.Tests/`, the Dino flow scripts under `tools/`.

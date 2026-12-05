@@ -38,6 +38,7 @@ param(
     [double] $MinFreeMemoryGB = 8
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\..\rtst-maintenance.ps1"; Assert-RtstTestsAllowed $App   # Slice 510
 . "$PSScriptRoot\_common.ps1"
 $script:ActiveVmRoot = $VmRoot
 . "$PSScriptRoot\..\emulator\build-cache.ps1"
@@ -49,6 +50,7 @@ if ($App -eq 'auto') {
     if ($WithPack) { throw '-WithPack belongs to one app (a pack id is per app); name it with -App rtst or -App dino, not -App auto.' }
     if ($WithShelfPackages) { throw '-WithShelfPackages belongs to the dino app; name it with -App dino, not -App auto.' }
     $touched = @(& "$PSScriptRoot\..\test-targets.ps1" -Platform windows -Raw)
+    if ($env:RTST_ALLOW_TESTS -ne '1') { $touched = @($touched | Where-Object { "$_" -ne 'rtst' }) }   # Slice 510: RTST is skipped, not failed
     if ($touched.Count -eq 0) { Write-Host 'NO WINDOWS APP IS TOUCHED BY THIS CHANGE: no desktop test ran. That is a skip, not a test pass.'; exit 0 }
     $worst = 0
     foreach ($name in $touched) {

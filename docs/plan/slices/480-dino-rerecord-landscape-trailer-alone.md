@@ -3,6 +3,8 @@
 
 *Planned 2026-11-29 from the owner's check of the YouTube trailer, not started.*
 
+*Plan cleanup 2026-12-05: keep open, not started. Read on origin/main: no recording lock under `tools/`, `Save-Clip` still only counts late frames (`dino-store-shots.ps1:198-209`, `$slow++`), only the rule line in `tools/CLAUDE.md` exists. Items 1-4 are this slice's own work and all open. Item 5's push after the owner's go and the YouTube takedown moved to an Outstanding work line (outside wait on the owner's ask). Draft PR #1430 (Slice 403, open) overlaps this slice's Touches, which is why waves have not claimed it.*
+
 **Touches:** `tools/desktop-vm/checks/dino-store-shots.ps1` (`Save-Clip`), `tools/desktop-vm/Invoke-DesktopTest.ps1`, the recording lock in `tools/` (new or in `tools/emulator/common.ps1`), the phone and emulator video-recording scripts under `tools/phone/`, `tools/emulator/`, `tools/dino/promo/**` that record, `tools/dino/promo/store-landscape/README.md`, `tools/CLAUDE.md`, `docs/plan/slices/291-store-listings-and-screenshots.md` (its Dino Microsoft Store media and Play video block).
 
 **Starts after:** none.
@@ -24,7 +26,7 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 - [ ] 2. **A choppy recording fails.** `Save-Clip` fails the check (non-zero, naming the clip) when more than 2% of a clip's frames were repeated for speed, instead of only counting them; the count is printed per clip. Same check for any other footage recorder that pads late frames.
 - [ ] 3. Re-record the landscape footage with `Invoke-DesktopTest.ps1 -App dino -Check dino-store-shots` alone on the machine (item 1's lock held), every clip at 0 repeated frames or within item 2's limit; then `media-review` checks the clips and the render for jumps across the whole recording.
 - [ ] 4. Render the 1920 x 1080 trailer and thumbnail again from `tools/dino/promo/store-landscape/` and pass `store-size-check.ps1` (`windows-trailer`, `windows-thumbnail`).
-- [ ] 5. Upload the new render to YouTube (unlisted, made for kids, through Slice 435's script). Prepare, but do not send, the Play preview-video change and the Microsoft Store trailer replacement: both are store writes that go only on the owner's own ask that turn (`home/rules/store-publishing.md`). Read first whether Microsoft Store submission 1152921505702529774 is still in certification and whether Play has a change in review, and tell the owner in one line what would be sent, where, and what it would replace, with the console links. After the owner's go, push through the `store-listing` agent and read back; take the old YouTube video `5-XsKgwvaA4` down (private) only once Play shows the new one.
+- [ ] 5. Upload the new render to YouTube (unlisted, made for kids, through Slice 435's script). Prepare, but do not send, the Play preview-video change and the Microsoft Store trailer replacement: both are store writes that go only on the owner's own ask that turn (`home/rules/store-publishing.md`). Read first whether Microsoft Store submission 1152921505702529774 is still in certification and whether Play has a change in review, and tell the owner in one line what would be sent, where, and what it would replace, with the console links. *(Moved 2026-12-05 to Outstanding work: after the owner's go, push through the `store-listing` agent, read back, then take the old YouTube video `5-XsKgwvaA4` down only once Play shows the new one.)*
 - [ ] 6. Record the new video id, the Play edit and the Microsoft Store submission in Slice 291's file.
 
 ## Verification

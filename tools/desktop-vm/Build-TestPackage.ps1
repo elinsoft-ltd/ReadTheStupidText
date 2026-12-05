@@ -15,6 +15,7 @@ param(
     [switch] $Rebuild
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 . (Join-Path $PSScriptRoot '..\emulator\build-cache.ps1')
 
 $repoRoot = $script:ToolsRepoRoot

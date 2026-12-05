@@ -12,6 +12,8 @@ Starts 4 weeks after Slice 412's English App Store name and subtitle go live; fi
 
 *Plan cleanup 2026-11-28:* Slice 412 is built and closed 2026-11-24 (slices-done.md row 412 on origin/main), so the start date holds; 24 days to the start. Nothing is started; all three work items are the slice's own work. Verdict: keep open (not started). The old Watch wording is replaced by the Starts after line.
 
+*Plan cleanup 2026-12-05:* rechecked. Slice 412 row is still closed 2026-11-24 in slices-done.md (origin/main); start date 2026-12-22 is 17 days away; no commit touched this file's work since 2026-11-28; all three items are the slice's own work and unstarted. Verdict: keep open (not started, starts after 2026-12-22).
+
 ## Work items
 
 1. [ ] Read App Store Connect search impressions and the search terms that brought views, GB and US

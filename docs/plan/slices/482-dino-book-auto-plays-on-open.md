@@ -1,6 +1,8 @@
 ### Slice 482 — Dino: every book starts reading by itself when opened
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-05: keep open. `git grep -i autoplay|AutoPlayRules` on origin/main finds nothing in src/Dino, tests/Dino or .maestro; no commit to ReadingPage auto-plays a plain open. All five work items are open and are this slice's own work; no outside wait, no unverified line to move. Not started, no blocker.*
+
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started.*
 
 **Touches:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.Core/AutoPlayRules.cs` (new), `tests/Dino/DinoReader.Tests/`, `.maestro/dino/` reading flows (for example `first-book-opens-first.yaml`), `tools/desktop-vm/checks/dino-open-book.ps1`.

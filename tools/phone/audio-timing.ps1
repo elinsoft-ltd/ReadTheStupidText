@@ -50,6 +50,7 @@ param(
     [string]$LogFile
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 . (Join-Path $PSScriptRoot 'common.ps1')
 $Rates = @(ConvertTo-RateList $Rates)
 . (Join-Path $PSScriptRoot 'timing.ps1')

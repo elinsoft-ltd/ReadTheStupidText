@@ -71,6 +71,14 @@ export function durationSeconds(file) {
   return seconds;
 }
 
+/** The DOM of `htmlPath` after its scripts ran (Chrome --dump-dom), laid out at cssWidth x cssHeight: how a page's own measuring script reports back. */
+export function dumpDom(htmlPath, { cssWidth, cssHeight, profileDir }) {
+  return run(chromePath(), [
+    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profileDir}`,
+    `--window-size=${cssWidth},${cssHeight}`, '--virtual-time-budget=3000', '--dump-dom', pathToFileURL(htmlPath).href,
+  ]);
+}
+
 /** One Chrome capture: `htmlPath` to a PNG of `width` x `height` pixels (the page is laid out at width/scale CSS pixels). */
 export function screenshot(htmlPath, pngPath, { cssWidth, cssHeight, scale, profileDir }) {
   mkdirSync(dirname(pngPath), { recursive: true });

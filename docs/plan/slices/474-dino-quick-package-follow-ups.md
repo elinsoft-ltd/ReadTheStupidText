@@ -4,6 +4,8 @@
 
 *Planned 2026-11-28 by plan-cleanup, not started.*
 
+*Plan-cleanup check 2026-12-05: keep open, not started, no waits or outside events. On origin/main: `MoveToTrash` is still void (AudioPackStore.cs:484) with the long `.trash-<guid>` marker (:244), so items 4 and 9 are open; `StoreClient.ListTimeout` is still 20 s (:207), item 2 open; `UpgradeQuickPackAsync` checks cancel only after the download, item 7 unchanged; item 1: StoreClient.cs:648 uses `item.Bytes` with a comment saying standard size, while FirstBooksPage.cs:271 already sets `Bytes` to `BytesFor(size)`, so the builder verifies as item 1 says. All nine items are the slice's own work.*
+
 Moved out of Slice 463 (plan cleanup 2026-11-28). Code is the quick first-book package already on main (#1444, #1448).
 
 **Touches:** `src/Dino/DinoReader.App/StoreClient.cs`, `StagedBookUpdates.cs`, `AudioPackStore.cs`, `FirstBookSwitch.cs`, tests under `tests/Dino/DinoReader.Tests/`.

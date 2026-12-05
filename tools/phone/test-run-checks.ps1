@@ -841,6 +841,31 @@ $readyDino = $deviceAst.Find({ param($node) $node -is [System.Management.Automat
 $languageParam = $readyDino.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'Language' }
 Assert-Equal 'Start-ReadyDinoApp defaults the fixture pack language to fa' "'fa'" "$($languageParam.DefaultValue)"
 
+# ---- Slice 510: RTST is in maintenance mode, so the guard stops -App rtst before any adb call; dino and the RTST_ALLOW_TESTS=1 override pass
+. (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1')
+$savedAllow = $env:RTST_ALLOW_TESTS
+$env:RTST_ALLOW_TESTS = $null
+$guardMessage = ''
+try { Assert-RtstTestsAllowed 'RTST' } catch { $guardMessage = $_.Exception.Message }
+Assert-Equal 'guard stops rtst (any case) with the maintenance message' $true ($guardMessage -like 'RTST is in maintenance mode (Slice 507)*RTST_ALLOW_TESTS=1*')
+$dinoStopped = $false
+try { Assert-RtstTestsAllowed 'dino'; Assert-RtstTestsAllowed '' } catch { $dinoStopped = $true }
+Assert-Equal 'guard lets dino (and no app) through' $false $dinoStopped
+$env:RTST_ALLOW_TESTS = '1'
+$overrideStopped = $false
+try { Assert-RtstTestsAllowed 'rtst' } catch { $overrideStopped = $true }
+Assert-Equal 'RTST_ALLOW_TESTS=1 lets rtst through' $false $overrideStopped
+$env:RTST_ALLOW_TESTS = $null
+$guardEngine = if ($PSVersionTable.PSEdition -eq 'Core') { 'pwsh' } else { 'powershell' }
+$ErrorActionPreference = 'Continue'   # 5.1 turns a native command's stderr into a terminating error under 'Stop'; the exit code and text are the answer
+$guardOut = (& $guardEngine -NoProfile -File (Join-Path $PSScriptRoot 'run-checks.ps1') -App rtst -Checks highlight -NoBuild 2>&1 | ForEach-Object { "$_" }) -join "`n"
+$guardExit = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+Assert-Equal 'run-checks -App rtst exits non-zero' $true ($guardExit -ne 0)
+Assert-Equal 'run-checks -App rtst prints the maintenance message' $true ($guardOut -like '*RTST is in maintenance mode (Slice 507)*')
+Assert-Equal 'run-checks -App rtst never reaches adb or the lease' $false (@($guardOut -split "`n" | Where-Object { $_ -match '^\s*(adb |PREFLIGHT|Taking the phone lease|lease )' }).Count -gt 0)
+$env:RTST_ALLOW_TESTS = $savedAllow
+
 if ($failed) { Write-Host "$failed run-checks checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }
 Write-Host "All run-checks checks pass (PowerShell $($PSVersionTable.PSVersion))."
 exit 0

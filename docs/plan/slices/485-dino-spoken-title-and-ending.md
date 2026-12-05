@@ -1,6 +1,8 @@
 ### Slice 485 — Dino: the narrator says the book's name at the start and "And that was the story of …" at the end
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-05: keep open, not started. Start condition met: PR #1477 (Slice 491) MERGED 2026-11-29T20:19Z (`gh pr view 1477`). Code check: `git grep StoryEndingLine origin/main -- src tools tests` finds nothing, so work items 1-6 are all still open. Draft PR #1484 (Sinbad book) is still open and overlaps this slice's `content/dino/*` files; it is a book PR, not a wait inside this slice's work.*
+
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started.*
 
 **Touches:** `tools/dino/premade-audio/` (title and ending clips), `content/dino/*/audio/**` (new clips per book and language), `content/dino/*/book.json` (version bump per book), `src/Dino/DinoReader.Core/StoryEndingLine.cs` (new, the ending sentence per language), `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `tests/Dino/DinoReader.Tests/`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryTranslator.cs` (read only), `tools/dino/DinoReader.BookBuilder/` (`AudioPacks.cs`, `AudioCoverage.cs`, `ListenTrack*.cs`), `content/dino/*/audio-cast.json`.
