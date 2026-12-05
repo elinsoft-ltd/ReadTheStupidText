@@ -41,6 +41,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # A script error ends the run with exit 1 (after the finally blocks), so a run that errored never looks green to a caller that reads the exit code.
 trap { Write-Host "run-flows.ps1: $($_.Exception.Message)"; exit 1 }
+. (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'build-cache.ps1')
 . (Join-Path $PSScriptRoot 'need-stubs.ps1')   # Slice 320 item 5: the host stubs a flow's `# needs: report-stub|crash-stub` asks for
@@ -88,6 +89,7 @@ $runMark = New-WorktreeRunMark 'run-flows' $PSScriptRoot
 # -App auto: one run per touched app, each through this same script, so a failing app does not hide the next one.
 if ($App -eq 'auto') {
     $touched = @(& (Join-Path $PSScriptRoot '..\test-targets.ps1') -Platform android -Raw)
+    if ($env:RTST_ALLOW_TESTS -ne '1') { $touched = @($touched | Where-Object { "$_" -ne 'rtst' }) }   # Slice 510: RTST is skipped, not failed
     if ($touched.Count -eq 0) { Write-Host 'NO ANDROID APP IS TOUCHED BY THIS CHANGE: no flows ran. That is a skip, not a test pass.'; exit 0 }
     $worst = 0
     foreach ($name in $touched) {
