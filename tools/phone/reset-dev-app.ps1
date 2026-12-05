@@ -23,7 +23,7 @@ param(
     [switch]$AllowEmulator,   # Slice 308: passed by run-checks.ps1's checks for a named emulator serial; by hand, this script never takes an emulator
     [int]$AliveSeconds = 60
 )
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'; . (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 . (Join-Path $PSScriptRoot 'checks\_lib.ps1')   # Slice 236 item 3: Get-DownloadHoldLines (pure). The dump parser there is Get-PackageUidFromDump, so the name never collides with common.ps1's adb Get-PackageUid.
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot '..\emulator\build-cache.ps1')
