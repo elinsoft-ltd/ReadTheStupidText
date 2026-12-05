@@ -142,7 +142,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 492: Dino: a new book's sale product reaches Apple and Microsoft again ([slice](slices/492-dino-book-sale-product-apple-screenshot-and-microsoft-addons.md))
 - [session] That a fresh create's answer carries the Store id in `id` (no new add-on was created since the change). The next book's step 7b run reads it.
-- [session] `--check-prices` for Happy Birthday Seagull after certification, from 2026-12-03: `MICROSOFT_ADDON_IDS='{"uk.sirous.dinoreader.book.happy_birthday_seagull":"9P5GD121FLXG"}' node .github/scripts/store-products-local.mjs --check-prices`.
+- [session] `--check-prices` for Happy Birthday Seagull after certification, from 2026-12-03: `MICROSOFT_ADDON_IDS='{"uk.sirous.dinoreader.book.happy_birthday_seagull":"9P5GD121FLXG"}' node .github/scripts/store-products-local.mjs --check-prices`. (live check 2026-12-05: unreachable: the store-publish guard denies the read-only --check-prices run as an App Store submission)
 
 ### Slice 466: Dino: Sonos subscription follow-ups from Slice 439's review ([slice](slices/466-dino-sonos-subscription-follow-ups.md))
 - [phone] **Device:** item 1, on the S21 and the iPhone: a home linked without a proof gets one when the grown-up subscribes later, and the renew finds the home with no relink (nothing built yet; the check runs after the build).
@@ -862,7 +862,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] The `flow-lint` job starts on the first src-only PR after PR #1443 merges and the full self-test set is skipped (the job gating has no self-test). (live check 2026-11-27: unreachable: no src-only PR since #1443; #1448 and #1450 also changed .maestro/, so the full set rightly ran)
 
 ### Slice 442: Phone, emulator and iOS harness follow-ups ([slice](slices/442-phone-emulator-ios-harness-followups.md))
-- [cloud] The `ios-sim-*.sh` and `dinoreader-ios-sim.yml` changes (budget guard, `kill_driver`, settle seconds, 1080 s step budget) run on the CI Mac: check the next iOS simulator workflow run. (live check 2026-11-27: unreachable: dinoreader-ios-sim.yml is manual and has no run since the change)
+- [cloud] The `ios-sim-*.sh` and `dinoreader-ios-sim.yml` changes (budget guard, `kill_driver`, settle seconds, 1080 s step budget) run on the CI Mac: check the next iOS simulator workflow run. (live check 2026-12-05: unreachable: dinoreader-ios-sim.yml has no run)
 - [session] `reset-dino-language.ps1` exit 2 path (Dino dev app not installed) has not been run.
 - [session] `store-screenshots.ps1` demo-mode early stop and exit 8 on an emulator that will not start have not been run.
 
@@ -878,7 +878,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 379: Everything to the latest stable, .NET 11 ([slice](slices/379-everything-to-latest-stable.md))
 - [owner] **Device:** RTST cold start on iOS under the scene lifecycle (MT7199 fix; RTST only compiled on CI, Dino's cold start is shown), on an iOS 27 and an older iOS device or simulator; the Debug test hooks firing through `SceneOpenUrl`, `SceneWillConnect` and `SceneOnActivated` in RTST; file "Open in" / share hand-off (none is declared today).
 - [owner] **You:** background audio continuing with the screen locked (Slice 49 / Dino story) on an iPhone; the pack-download paused notification and the downloader's active/inactive stall clock under scenes; a Dino StoreKit purchase sheet presenting; `VisionKitDocumentScanner` presenting from `Platform.GetCurrentUIViewController()` in RTST (`reviews/pr-1176-check2.md` #1).
-- [session] **Device:** `store-screenshots.yml` and the iPad 13" / iPhone 6.5" types on the `xcode-27` image: the 2026-11-16 simulator run booted an iOS 27.2 iPhone only. (live check 2026-11-27: unreachable: store-screenshots.yml has no run since the 2026-11-16 one)
+- [session] **Device:** `store-screenshots.yml` and the iPad 13" / iPhone 6.5" types on the `xcode-27` image: the 2026-11-16 simulator run booted an iOS 27.2 iPhone only. (live check 2026-12-05: unreachable: store-screenshots.yml has no run listed by gh run list)
 - [phone] **Device:** capture a CoreCLR native crash on the emulator and write its signature into `tools/emulator/speed.ps1`'s launch-crash retry, which still matches only Mono (`TODO(379B device run)`).
 - [phone] **Device:** phone `-Variant aot` (`tools/phone`): `PublishReadyToRun` and `PublishTrimmed` on a Debug `dotnet build` may not ReadyToRun-compile, and trimming may strip the Debug test hooks; one `-Build -Variant aot` phone run settles it.
 - [session] **Device:** `src/Shared/AndroidRelease.props` R8 guard still accepts the Android SDK pack floor 36.1.118: raise it to the 37.x pack once a release build shows the exact version. (live check 2026-11-27: failed, follow-up in Slice 379)
@@ -903,7 +903,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 317: Feedback loop 2026-11-08-0106 leftovers ([slice](slices/317-feedback-loop-2026-11-08-0106-leftovers.md))
 - [phone] Item 3: `pack-failure-network` passes twice in a row on emulator-5554 (the Kotlin error is undiagnosed; the 60 s timeout is untested). (live check 2026-11-27: failed, follow-up in Slice 317)
-- [session] The commit retry in `store-submit.yml` (a failed `msstore submission publish` is run once more after 60 s) has not run on a runner; what `submission publish` does when the draft is already committed or missing is undocumented and unverified. (live check 2026-11-27: unreachable: store-submit.yml has not run since 2026-09-01)
+- [session] The commit retry in `store-submit.yml` (a failed `msstore submission publish` is run once more after 60 s) has not run on a runner; what `submission publish` does when the draft is already committed or missing is undocumented and unverified. (live check 2026-12-05: unreachable: store-submit.yml has not run since 2026-09-01)
 
 ### Slice 376: Feedback loop 2026-11-13-1149 leftovers ([slice](slices/376-feedback-loop-2026-11-13-1149-leftovers.md))
 - [phone] Item 2: a run with a real stale onboarding flag (the run saw `pending=none`, so the cause stays likely).
@@ -912,7 +912,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] `premade-audio-past-roar` fixture clash (a real fa pack replaces `fixture-13.m4a` after `pm clear`): untouched, still open as item 2's second half.
 
 ### Slice 354: Feedback loop 2026-11-12-1337 leftovers ([slice](slices/354-feedback-loop-2026-11-12-1337-leftovers.md))
-- [session] `rerun-no-runner.yml` on a real release run with a no-runner cancel. (live check 2026-11-27: unreachable: no release run has had a no-runner cancel; all 5 runs skipped)
+- [session] `rerun-no-runner.yml` on a real release run with a no-runner cancel. (live check 2026-12-05: unreachable: no no-runner cancel; its runs at 13:00 and 14:16 UTC were skipped)
 - [session] The TestFlight verdict on a real 500-then-success upload. (live check 2026-11-27: unreachable: every TestFlight upload so far succeeded on the first try)
 - [owner] `gemini-grab.js` on a non-English Gemini page.
 - [phone] Item 9: the Mono SIGSEGV at cold start; no crash-store match, needs a device run (10 cold starts).
@@ -957,8 +957,8 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 
 ### Slice 369: One release workflow per product ([slice](slices/369-release-workflow-per-product.md))
 
-- [session] First Dino-only merge runs only `release-dino.yml` and cuts only a `dino-v` tag. (live check 2026-11-27: unreachable: no Dino-only merge has cut a release yet; every release run so far was a workflow_dispatch)
-- [session] First RTST-only merge runs only `release-rtst.yml` and cuts only an `rtst-v` tag. (live check 2026-11-27: unreachable: no RTST-only merge has cut a release yet; every release run so far was a workflow_dispatch)
+- [session] First Dino-only merge runs only `release-dino.yml` and cuts only a `dino-v` tag. (live check 2026-12-05: unreachable: no Dino-only merge yet; tonight's release-dino run was a workflow_dispatch)
+- [session] First RTST-only merge runs only `release-rtst.yml` and cuts only an `rtst-v` tag. (live check 2026-12-05: unreachable: the only push runs of release-rtst (12:59 and 14:15 UTC) came from docs-only merges #1532 and #1533 and cut no tag)
 
 ### Slice 366: Plan split by product ([slice](slices/366-plan-split-by-product.md))
 
@@ -992,7 +992,6 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 - [phone] **Device:** Dino VM checks of Slice 352 (desktop), now that `Build-TestPackage.ps1 -App dino` builds.
 
 ### Slice 339: RTST real-phone audio timing ([slice](slices/339-real-phone-audio-timing.md))
-- [phone] **Device:** S21: run `tools/phone/audio-timing.ps1 -App rtst` and check the 1x gaps between chunks against the script's own limit (a scrcpy recording on 2026-11-08 showed 1.1-1.5 s gaps).
 
 ### Slice 320: Device-check fixes and missing test hooks from the 2026-11-08 run ([slice](slices/320-device-check-tooling-from-2026-11-08-run.md))
 - [phone] **Device:** RTST `stall-return-overlay` failed twice (the hook does not block the reader); moved to [Slice 345](slices/345-rtst-stall-hook-blocks-reader.md).
