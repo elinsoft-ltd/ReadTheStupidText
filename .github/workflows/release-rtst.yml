@@ -1,21 +1,16 @@
 name: release-rtst
 
 # Read The Stupid Text's release (Slice 369: the RTST half of the old `release.yml`; Dino Reader's is `release-dino.yml`, the
-# shared first half is `release-shared.yml`). A push to main that changes a file the RTST targets read, or a manual run,
-# cuts `rtst-v<x.y.z>` (GitVersion.yml) with the Windows MSIX, the Android .aab/.apk and the signed iOS .ipa, and submits them.
-# Pull requests are covered by each platform workflow's own `pull_request` paths: windows.yml, android.yml, ios.yml, tests.yml,
-# site-checks.yml, release-scripts.yml (which also lints every workflow with actionlint).
+# shared first half is `release-shared.yml`). RTST is in maintenance mode (owner, 2026-12-05, Slice 507): this workflow has
+# no `push` trigger and is hand-run only (`workflow_dispatch`). A hand run cuts `rtst-v<x.y.z>` (GitVersion.yml) with the
+# Windows MSIX, the Android .aab/.apk and the signed iOS .ipa, and submits them. Pull requests start no RTST build: windows.yml,
+# android.yml and ios.yml are hand-run too, and tests.yml's `rtst` job never runs on a pull request. site-checks.yml and
+# release-scripts.yml (which also lints every workflow with actionlint) still run on pull requests.
 #
-# Manual run: `workflow_dispatch` behaves exactly like a push to main (same version, same release, same submits) and is
+# Manual run: `workflow_dispatch` behaves as a push to main used to (same version, same release, same submits) and is
 # refused on any other ref. The `force_all` input builds every RTST target regardless of what changed (and, with the secrets
 # set, signs and submits them); it never touches Dino Reader's targets: use release-dino.yml for those. A wave's batched
-# release (run-wave `batch-release.mjs`) dispatches each release workflow whose push `paths` match the batch, so a batch that
-# changed both products starts both of them.
-#
-# Push `paths`: everything except what only Dino Reader reads (its app, Core, tests, book builder, GitVersion.dino.yml,
-# its workflows and scripts) and the store books (Slice 265: a book folder only ever runs `dino-store.yml`). A shared code
-# path (the engine, global.json, ...) is in both products' filters, so it starts both. ship-targets.test.mjs checks the
-# two filters against ship-targets.mjs (a Dino-only file starts no RTST run, an RTST-only file no Dino run).
+# release (run-wave `batch-release.mjs`) skips this workflow (no `push` trigger).
 #
 # Store submission: `store-submit` runs when a Windows-specific change (the `windowsstore` ship-targets output:
 # App/Infrastructure/store-submit.yml/windows.yml, or force_all, a major bump or no base tag) has not been submitted yet. A
@@ -33,7 +28,7 @@ name: release-rtst
 #     ship-targets.test.mjs on every PR): core code builds all three RTST platforms, App/Infrastructure only Windows, Mobile
 #     splits by folder (Decision 69: Platforms/Android -> Android, Platforms/iOS -> iOS, the rest of Mobile -> both), Mobile.Shared
 #     (Slice 58) rebuilds Android and iOS, docs build nothing. A major version bump (or force_all) builds everything. Each
-#     platform workflow's `pull_request.paths` mirrors that mapping; the test parses them and fails on drift.
+#     platform workflow's `pull_request.paths` mirrored that mapping until Slice 507 (maintenance mode) dropped those triggers.
 #   * iOS (Slice 48, Decision 70): compiles unsigned until the six iOS signing secrets exist (release-shared's `release-draft`
 #     reports whether they do as `ios_signed`). With them, a release run signs an App Store .ipa, attaches it to the draft and
 #     `testflight-submit` uploads it after the release publishes. An unsigned iOS build can't ship, so an iOS-only change with no
@@ -45,30 +40,6 @@ name: release-rtst
 # `site-checks` is advisory: no build or release job needs it, so an outage there can never block a build or a release.
 
 on:
-  push:
-    branches: [main]
-    # Later patterns override earlier ones: everything, minus what only Dino Reader (or the store upload) reads.
-    paths:
-      - '**'
-      - '!content/dino/**'
-      - '!src/Dino/DinoReader.App/**'
-      - '!src/Dino/DinoReader.Core/**'
-      - '!tests/Dino/DinoReader.Tests/**'
-      - '!tools/dino/DinoReader.BookBuilder/**'
-      - '!tools/dino/upload-store-story.ps1'
-      - '!GitVersion.dino.yml'
-      - '!src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/**'
-      - '!.github/workflows/release-dino.yml'
-      - '!.github/workflows/dinoreader.yml'
-      - '!.github/workflows/dinoreader-*.yml'
-      - '!.github/workflows/dino-store.yml'
-      - '!.github/scripts/check-ios-bundle.sh'
-      - '!.github/scripts/ios-sim-*.sh'
-      - '!.maestro/dino/ios-*.yaml'
-      - '!.github/workflows/store-screenshots.yml'
-      - '!.maestro/*/store-shot-ios-*.yaml'
-      - '!.github/scripts/publish-store-books.mjs'
-      - '!.github/scripts/r2-wrangler.mjs'
   workflow_dispatch:
     inputs:
       force_all:
@@ -326,6 +297,12 @@ jobs:
     env:
       CAN_PUBLISH: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 != '' && secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
+      - name: Checkout (scripts only)
+        if: ${{ env.CAN_PUBLISH == 'true' }}
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
       - name: Download the .aab from the release
         if: ${{ env.CAN_PUBLISH == 'true' }}
         env:
@@ -333,15 +310,19 @@ jobs:
           VERSION: ${{ needs.shared.outputs.version }}
         run: gh release download "rtst-v${VERSION}" --repo "${{ github.repository }}" --pattern "ReadTheStupidText-${VERSION}.aab" --dir play
 
-      - name: Publish to Play Store (internal testing)
+      - name: Set up Node
         if: ${{ env.CAN_PUBLISH == 'true' }}
-        uses: r0adkll/upload-google-play@v1.1.5
+        uses: actions/setup-node@v7
         with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: uk.sirous.readthestupidtext
-          releaseFiles: play/*.aab
-          tracks: internal
-          status: completed
+          node-version: 26
+
+      # Slice 478: r0adkll/upload-google-play (v1.1.5, the newest) has no changesInReviewBehavior input, so its commit
+      # cancels a submission in review. play-upload.mjs commits with ERROR_IF_IN_REVIEW and skips with a notice instead.
+      - name: Publish to Play Store (internal testing, never cancels a review)
+        if: ${{ env.CAN_PUBLISH == 'true' }}
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node .github/scripts/play-upload.mjs uk.sirous.readthestupidtext "play/*.aab"
 
   # TestFlight upload (Decision 70) — only when iOS was rebuilt AND signed. The
   # .ipa comes from the published release, so a build for a release that never

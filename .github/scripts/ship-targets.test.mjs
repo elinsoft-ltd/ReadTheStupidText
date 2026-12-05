@@ -331,15 +331,14 @@ function derivedPaths(groupNames) {
 }
 
 // Slice 369: rtstrelease / dinorelease are release-rtst.yml / release-dino.yml; the shared half, release-shared.yml, is in `core`.
+// Slice 507 (RTST maintenance mode): windows.yml, android.yml and ios.yml have no pull_request trigger any more (see RTST_HAND_RUN_ONLY below), and
+// tests.yml no longer lists RTST-only paths (the RTST groups windows, android, ios, mobileshared, unittests and rtstrelease), so it is derived from the shared and Dino groups only.
 const PR_TARGETS = {
-    'windows.yml': ['core', 'documents', 'windows', 'rtstrelease'],
-    'android.yml': ['core', 'documents', 'android', 'mobileshared', 'sharedroot', 'rtstrelease'],
-    'ios.yml': ['core', 'documents', 'ios', 'mobileshared', 'sharedroot', 'rtstrelease'],
     'dinoreader-android.yml': ['core', 'dinoapp', 'sharedroot', 'dinorelease'],
     'dinoreader-ios.yml': ['core', 'dinoios', 'sharedroot', 'dinorelease'],
     'dinoreader-windows.yml': ['core', 'dinowin', 'sharedroot', 'dinorelease'],
-    // tests.yml holds RTST's suite and the shared suite (Slice 368; Slice 128 before it): the shared suite gates the Dino builds too, and testSuites() selects it for every Dino group, so a Dino-only PR must start this workflow.
-    'tests.yml': ['core', 'documents', 'unittests', 'sharedtests', 'sherpapins', 'windows', 'android', 'ios', 'mobileshared', 'sharedroot', 'dinoapp', 'dinoios', 'dinowin', 'rtstrelease', 'dinorelease'],
+    // tests.yml holds the shared suite (it gates the Dino builds, and testSuites() selects it for every Dino group, so a Dino-only PR must start this workflow) and RTST's suite (hand-run only since Slice 507).
+    'tests.yml': ['core', 'documents', 'sharedtests', 'sherpapins', 'sharedroot', 'dinoapp', 'dinoios', 'dinowin', 'dinorelease'],
     // dinoreader.yml is Dino's suite: it runs for every Dino target (core is in each of them).
     'dinoreader.yml': ['core', 'dinoreader', 'dinoapp', 'dinoios', 'dinowin', 'sharedroot', 'dinorelease'],
 };
@@ -356,10 +355,28 @@ for (const [file, groups] of Object.entries(PR_TARGETS)) {
     });
 }
 
+// Slice 507: the RTST workflows that no push or pull request starts any more. The parity tests below skip them; this one pins it.
+const RTST_HAND_RUN_ONLY = ['windows.yml', 'android.yml', 'ios.yml', 'release-rtst.yml'];
+
+test('Slice 507: the RTST build and release workflows have no push or pull_request trigger (hand-run only)', () => {
+    for (const file of RTST_HAND_RUN_ONLY) {
+        const lines = readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8').split(/\r?\n/);
+        const onAt = lines.findIndex((line) => line === 'on:');
+        assert.notEqual(onAt, -1, `${file}: no top-level "on:" block`);
+        const onBlock = [];
+        for (const line of lines.slice(onAt + 1)) {
+            if (/^\S/.test(line)) break;
+            onBlock.push(line);
+        }
+        assert.equal(onBlock.some((line) => /^ {2}(push|pull_request|schedule):/.test(line)), false, `${file}: RTST is in maintenance mode, no automatic trigger`);
+        assert.equal(onBlock.some((line) => line === '  workflow_dispatch:'), true, `${file}: must stay startable by hand`);
+    }
+});
+
 const MOBILE_ROOTS = ['src/Rtst/ReadTheStupidText.Mobile', 'src/Shared/Sirous.Reading.Mobile.Shared'];
 
 test('a negated path follows its root glob and precedes the Platforms re-includes', () => {
-    const roots = { 'android.yml': MOBILE_ROOTS, 'ios.yml': MOBILE_ROOTS, 'tests.yml': MOBILE_ROOTS, 'dinoreader-android.yml': [MOBILE_ROOTS[1]], 'dinoreader-ios.yml': [MOBILE_ROOTS[1]], 'dinoreader-windows.yml': [MOBILE_ROOTS[1]] };
+    const roots = { 'tests.yml': [MOBILE_ROOTS[1]], 'dinoreader-android.yml': [MOBILE_ROOTS[1]], 'dinoreader-ios.yml': [MOBILE_ROOTS[1]], 'dinoreader-windows.yml': [MOBILE_ROOTS[1]] };
     for (const [file, folders] of Object.entries(roots)) {
         const paths = readPullRequestPaths(file);
         for (const root of folders) {
@@ -739,7 +756,7 @@ function pushPathsOf(workflow) {
     return out;
 }
 
-for (const workflow of ['release-rtst.yml', 'release-dino.yml']) {
+for (const workflow of ['release-dino.yml']) { // Slice 507: release-rtst.yml has no push paths
     test(`${workflow} ignores every book folder, audio clips included (Slice 265)`, () => {
         const paths = pushPathsOf(workflow);
         assert.equal(pushRuns(paths, 'content/dino/x-marks-the-treasure/story.md'), false);
@@ -754,7 +771,7 @@ for (const workflow of ['release-rtst.yml', 'release-dino.yml']) {
 test('a mixed push (a book plus Dino code) still starts release-dino.yml; shared code starts both release workflows', () => {
     const mixed = ['content/dino/x-marks-the-treasure/story.md', 'src/Dino/DinoReader.Core/Parser.cs'];
     assert.equal(mixed.some((file) => pushRuns(pushPathsOf('release-dino.yml'), file)), true);
-    for (const workflow of ['release-rtst.yml', 'release-dino.yml']) {
+    for (const workflow of ['release-dino.yml']) { // Slice 507: release-rtst.yml has no push paths
         for (const file of ['src/Shared/Sirous.Reading.Domain/X.cs', '.github/workflows/release-shared.yml', 'GitVersion.yml']) assert.equal(pushRuns(pushPathsOf(workflow), file), true, `${workflow}: ${file}`);
     }
 });
@@ -764,29 +781,9 @@ test('a mixed push (a book plus Dino code) still starts release-dino.yml; shared
 // dino-store.yml is not in any GROUPS entry (it ships books, not an app) but only the store workflow reads it.
 // The iOS simulator flow (Slice 244) is a dispatch-only test: no GROUPS entry reads its scripts or flows either.
 // Slice 291: the same for the dispatch-only App Store screenshot run (store-screenshots.yml, its flows and ios-sim-store-shots.sh, which ios-sim-*.sh already covers).
-const RTST_EXTRA_NEGATIONS = ['!content/dino/**', '!.github/workflows/dino-store.yml', '!.github/scripts/ios-sim-*.sh', '!.maestro/dino/ios-*.yaml', '!.github/workflows/store-screenshots.yml', '!.maestro/*/store-shot-ios-*.yaml'];
-const RTST_RELEASE_GROUPS = ['core', 'documents','unittests', 'sharedtests', 'sherpapins', 'infrastructure', 'windows', 'android', 'ios', 'mobileshared', 'sharedroot', 'rtstrelease'];
-const sampleFileOf = (pattern) => globOf(pattern).replace('**', 'sample.cs').replace('*', 'a');
-const includeSamples = (groups) => groups.flatMap((name) => GROUPS[name].include.map(sampleFileOf));
-
-test('release-rtst.yml push paths run for every RTST group and skip every path only Dino Reader reads', () => {
-    const paths = pushPathsOf('release-rtst.yml');
-    const rtstSamples = includeSamples(RTST_RELEASE_GROUPS);
-    const dinoOnly = [...new Set(includeSamples(['dinoapp', 'dinoios', 'dinowin', 'dinoreader', 'dinostore', 'dinorelease']))].filter((file) => !rtstSamples.includes(file));
-    assert.ok(dinoOnly.length > 5, 'no Dino-only paths derived from GROUPS');
-    const stillRuns = dinoOnly.filter((file) => pushRuns(paths, file) && !RTST_RELEASE_GROUPS.some((name) => GROUPS[name].include.some((p) => matchesPattern(file, p))));
-    assert.deepEqual(stillRuns, [], 'Dino-only paths that still start release-rtst.yml: add a ! line');
-    const skipped = rtstSamples.filter((file) => !pushRuns(paths, file));
-    assert.deepEqual(skipped, [], 'RTST paths that release-rtst.yml would not run for');
-    const negations = paths.filter((p) => p.startsWith('!'));
-    const orphans = negations.filter((p) => !dinoOnly.some((file) => globMatches(file, p.slice(1))) && !RTST_EXTRA_NEGATIONS.includes(p));
-    assert.deepEqual(orphans, [], 'release-rtst.yml negations that no Dino-only GROUPS path needs');
-});
-
-test('release-rtst.yml keeps the old release.yml exclusion (content/dino/**) and nothing a docs-only merge could use', () => {
-    const paths = pushPathsOf('release-rtst.yml');
-    assert.equal(paths[0], '**');
-    assert.ok(paths.includes('!content/dino/**'));
+// Slice 507: release-rtst.yml has no push trigger any more, so its push-paths tests (every RTST group runs it, no Dino-only path does) are gone;
+// the "no automatic trigger" test above pins that. A docs-only change still plans nothing:
+test('a docs-only change set plans no target (nothing a docs-only merge could use)', () => {
     assert.deepEqual(targetsOf(['docs/plan/slices/369-release-workflow-per-product.md', 'plan.md']), NONE);
 });
 
@@ -843,12 +840,12 @@ for (const [name, files, expected] of RELEASE_CASES) {
 }
 
 /** Whether a workflow's push `paths` start it for at least one file. */
-const startsFor = (workflow, files) => files.some((file) => pushRuns(pushPathsOf(workflow), file));
+// Slice 507: an RTST workflow has no push trigger, so no file starts it (and its `paths` are not read).
+const startsFor = (workflow, files) => !RTST_HAND_RUN_ONLY.includes(workflow) && files.some((file) => pushRuns(pushPathsOf(workflow), file));
 
 test('push paths: every CASES change set starts the release workflow(s) releaseWorkflows names, and never the other product when it is not named', () => {
     for (const [name, files] of CASES) {
         const wanted = releaseWorkflows(files);
-        if (wanted.rtst) assert.equal(startsFor('release-rtst.yml', files), true, `${name}: release-rtst.yml must start`);
         if (wanted.dino) assert.equal(startsFor('release-dino.yml', files), true, `${name}: release-dino.yml must start`);
         // A Dino-only change must not start the RTST run, and an RTST-only one not the Dino run (docs/other files may start RTST: ship-targets then plans nothing).
         if (wanted.dino && !wanted.rtst) assert.equal(startsFor('release-rtst.yml', files), false, `${name}: release-rtst.yml must not start`);
@@ -863,7 +860,6 @@ test('push paths: every path of every group starts the workflow(s) of the produc
             const file = probe(entry);
             if (exclude.some((pattern) => matchesPattern(file, pattern))) continue;
             const wanted = releaseWorkflows([file]);
-            if (wanted.rtst) assert.equal(startsFor('release-rtst.yml', [file]), true, `${group}: ${file} must start release-rtst.yml`);
             if (wanted.dino) assert.equal(startsFor('release-dino.yml', [file]), true, `${group}: ${file} must start release-dino.yml`);
             if (wanted.dino && !wanted.rtst) assert.equal(startsFor('release-rtst.yml', [file]), false, `${group}: ${file} is Dino-only and must not start release-rtst.yml`);
             if (wanted.rtst && !wanted.dino) assert.equal(startsFor('release-dino.yml', [file]), false, `${group}: ${file} is RTST-only and must not start release-dino.yml`);
@@ -885,7 +881,8 @@ test('release-dino.yml push paths equal the paths derived from GROUPS (core + ev
 test('a Dino-only PR starts only release-dino.yml and an RTST-only one only release-rtst.yml (the first-merge check of Slice 369)', () => {
     assert.equal(startsFor('release-dino.yml', ['src/Dino/DinoReader.App/MainPage.xaml.cs']), true);
     assert.equal(startsFor('release-rtst.yml', ['src/Dino/DinoReader.App/MainPage.xaml.cs']), false);
-    assert.equal(startsFor('release-rtst.yml', ['src/Rtst/ReadTheStupidText.Windows.Tray/Input/X.cs']), true);
+    // Slice 507: an RTST-only PR starts no release workflow at all.
+    assert.equal(startsFor('release-rtst.yml', ['src/Rtst/ReadTheStupidText.Windows.Tray/Input/X.cs']), false);
     assert.equal(startsFor('release-dino.yml', ['src/Rtst/ReadTheStupidText.Windows.Tray/Input/X.cs']), false);
 });
 

@@ -254,7 +254,8 @@ public sealed class FirstBookPrefetch(StoreClient store)
 			store.DeleteLeftoverParts(BookId); // after a kill: a leftover .part of this book goes before the fresh start
 		}
 
-		StoreListing listing = await store.ListAsync(cancel);
+		// Slice 460: the same retried list as the picker's (1 s, 3 s, 7 s), behind no UI. It never reports: a failure here is silent, and the picker's own sequence reports the failure the grown-up sees (device run 1, finding 2).
+		StoreListing listing = await store.ListWithRetryAsync(cancel, FirstRunListSource.Prefetch);
 		if (listing.Status != StoreLoadStatus.Ok)
 		{
 			return (PrefetchState.Failed, false);
@@ -297,7 +298,7 @@ public sealed class FirstBookPrefetch(StoreClient store)
 			return (PrefetchState.Landed, false); // it was on the shelf before this run: an untick keeps it
 		}
 
-		DownloadOutcome outcome = await store.DownloadAsync(item, progress, cancel, packLanguages: [language]);
+		DownloadOutcome outcome = await store.DownloadAsync(item, progress, cancel, packLanguages: [language], allowQuick: true); // Slice 463: this is the first book; a slow link switches to the quick package
 		if (outcome == DownloadOutcome.Done)
 		{
 			await store.EnsurePackAsync(item, language, cancel); // Slice 459 (check pass #1): a joined run or an earlier language may not have fetched this pack; a failed pack keeps the book

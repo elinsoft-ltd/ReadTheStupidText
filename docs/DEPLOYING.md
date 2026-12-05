@@ -20,12 +20,14 @@ The same Worker also serves `https://dinoreader.sirous.uk/` (a second custom dom
 `site/dino/`, anything else serves the Read The Stupid Text files above. The host names
 are constants (`Host` in `worker/downloads.ts`, routing in `resolveSite`).
 
+**Third host (Slice 467):** `https://dino.elinsoft.co.uk/` is a third custom domain in `wrangler.jsonc` (`elinsoft.co.uk` is already a Cloudflare zone on this account, so the release pipeline creates the DNS record; never a shell deploy) and serves the same Dino site as `dinoreader.sirous.uk`: `DINO_HOSTS`/`isDinoHost` in `worker/download-keys.mjs` are the one list, and `check-configs` fails when either custom domain is missing. The Sonos integration's host. Its Reporting Endpoint is `https://dino.elinsoft.co.uk/sonos/v2` (Sonos portal, an owner step): `POST /sonos/v2/timePlayed` and `/sonos/v2.0/timePlayed` count plays, and `GET`/`HEAD` on `/sonos/v2` or `/sonos/v2.0` (with or without a trailing slash) answer 200 with an empty body for the portal's reachability check.
+
 | URL on `dinoreader.sirous.uk` | Served from |
 | --- | --- |
 | `/`, `/index.html` | `site/dino/index.html` |
 | `/privacy`, `/privacy.html` | `site/dino/privacy.html` (the Play Console privacy policy URL) |
 | `/download`, `/download/*` | 302 to `/#platforms` |
-| `/dino/icon.png` | `site/dino/icon.png` (the "Book hug" icon, copied from `docs/design/dino-reader/icons/android/play-store-512.png`) |
+| `/dino/icon.png` | `site/dino/icon.png` (the new Dino icon, made from `src/Dino/Branding/dino-icon-full.png` by `node tools/dino/icon/make-icons.mjs`; Slice 498) |
 | `/img/control-panel.webp` (on `readthestupidtext.sirous.uk`) | `site/img/control-panel.webp` (the hero screenshot of the Windows control panel) |
 | `/dino/shot-reading.webp` (on `dinoreader.sirous.uk`) | `site/dino/shot-reading.webp` (the hero screenshot of the reading screen) |
 
@@ -42,7 +44,7 @@ creates the DNS record. If a record named `dinoreader` already exists, Cloudflar
 returned NXDOMAIN from 1.1.1.1 and 8.8.8.8, so there is none to remove. The Workers Builds
 watch paths already cover `worker/**`, `site/**` and `wrangler.jsonc`.
 
-**After the first deploy** the user pastes `https://dinoreader.sirous.uk/privacy` into Play
+**After the first deploy** the user pastes `https://elinsoft.co.uk/dino/privacy` into Play
 Console (Dino Reader, App content, Privacy policy). Fetch `/` and `/privacy` first and check
 the three security headers.
 
@@ -57,7 +59,9 @@ Dashboard settings for Workers Builds (Workers & Pages -> `readthestupidtext` ->
 Settings -> Builds):
 
 - Git repository: `ashkansirous/ReadTheStupidText`, production branch `main`.
-- Build command: empty. Deploy command: `npx wrangler deploy`. Root directory: `/`.
+- Build command: empty. Deploy command: `npx wrangler deploy`. Root directory: `/`. The CRLF check on `site/`
+  (`node worker/check-site-eol.mjs`) still runs on every `wrangler deploy`, Workers Builds included, because both
+  wrangler configs carry it as `build.command` (Slice 501).
 - **Build watch paths** (include): `worker/**`, `site/**`, `wrangler.jsonc`,
   `package.json`, `package-lock.json`. A push that only touches `src/**` or the
   other docs does not trigger a build.
@@ -122,7 +126,7 @@ deploy attaches the domain, which takes seconds; HTTPS answered within ~10 s.
    `/privacy`, `/privacy.html` return 200 with the security headers; `/nope` returns 404.
 2. **Switch the hostname.** Delete the `readthestupidtext` CNAME in the Cloudflare
    dashboard (DNS → Records), then immediately run `npm run deploy` (= the CRLF check +
-   `npx wrangler deploy`, real config), which attaches the custom domain. Verify
+   `npx wrangler deploy`, real config; wrangler runs the same check again through `build.command`), which attaches the custom domain. Verify
    `https://readthestupidtext.sirous.uk/` and `/privacy.html`: the response has a
    `cf-ray` header and no `server: GitHub.com`, and the bodies are byte-identical to the
    Pages copies. Compare against the committed LF blobs on `origin/main`, **not** the
@@ -197,6 +201,16 @@ once, from the desk (`wrangler login` needs `d1 (write)` and `workers_scripts (w
 6. Deploy (`npm run deploy`, or merge: Workers Builds). The first cron run (minute 7 of the hour) backfills every day Analytics Engine still holds; wait for it (`wrangler dev --test-scheduled` runs against a local, empty D1 with no token, so it does not fill the live table).
 7. Check: `https://dinoreader.sirous.uk/api/stats?from=2026-11-01&to=2026-11-08` answers 200 with `updatedAt` set, and `/stats` shows the page.
 
+### The "Staying with you" table (Slice 500)
+
+`worker/schema/stats.sql` gained a new table, `retention_stats` (a new table, not new columns on `daily_stats`, so there is no `ALTER`). Apply it **before the merge deploys the Worker** (safe to run twice; `wrangler login` needs `d1 (write)`):
+
+`npx wrangler d1 execute dino-stats --remote --file worker/schema/stats.sql`
+
+`retention_stats` is **not backfilled**: the step above that backfills every day Analytics Engine holds covers `daily_stats` only. The retention rows are written for the days each hourly run covers (today, yesterday and any day the daily rollup has not finished yet), so "Staying with you" history starts at the first run after the deploy and grows by a day each day.
+
+Until it exists the hourly rollup logs `stats retention rollup failed` (the daily rollup is not affected), and the stats page leaves out the "Staying with you" view. Check after the first hourly run (minute 7): `npx wrangler d1 execute dino-stats --remote --command "SELECT COUNT(*) FROM retention_stats"` is above 0.
+
 ## The Sonos home link (Slice 438)
 
 Every Sonos home links once through the Dino app (`worker/sonos-link.ts`); the homes live in the `STATS` D1 database, tables `sonos_homes` and `sonos_pending_links`
@@ -223,6 +237,18 @@ A linked home that holds a Dino subscription plays the paid books; the Worker as
 2. Upload the 15 spoken "subscribe in the Dino app" clips to R2 as `dinoreader/sonos/subscribe-<language>.m4a` (languages: `en ar da de es fa fi fr ja nb nl pt ru sv zh`; AAC in an `.m4a`, the apps' narrator voice, text in `SUBSCRIBE_MESSAGES` in `worker/sonos-labels.ts`). A language with no clip answers 404 on `/sonos/subscribe/<language>.m4a`, so a paid book of that language plays nothing instead of the message.
 3. Homes linked before this slice have no proof: their paid books play the message until the grown-up links again.
 
+### Slice 466 columns (claim and previous token)
+
+A home linked without a subscription gets one later through a claim the app made at the link (`claim_hash`), and a token refresh keeps the replaced token for an hour on the media route (`prev_token_hash`, `prev_token_at`). Before the merge deploys the Worker, on the database where the tables already exist (a fresh database gets them from `worker/schema/sonos-homes.sql`), run each line once (a second run says "duplicate column name", which is fine):
+
+- `npx wrangler d1 execute dino-stats --remote --command "ALTER TABLE sonos_homes ADD COLUMN claim_hash TEXT"`
+- `npx wrangler d1 execute dino-stats --remote --command "ALTER TABLE sonos_homes ADD COLUMN prev_token_hash TEXT"`
+- `npx wrangler d1 execute dino-stats --remote --command "ALTER TABLE sonos_homes ADD COLUMN prev_token_at INTEGER"`
+- `npx wrangler d1 execute dino-stats --remote --command "ALTER TABLE sonos_pending_links ADD COLUMN claim_hash TEXT"`
+- `npx wrangler d1 execute dino-stats --remote --command "ALTER TABLE sonos_homes ADD COLUMN prev_proof_hash TEXT"` (the hash of the proof a renew replaced: a repeated renew is answered "already renewed" only when the home holding the new proof recorded the old one here; without the column the swap works and a repeated renew answers 404 `unknown_home`, logged `fallback=no-prev-proof-column`; a relink clears it, so run this line with the others)
+
+A Worker deployed first still works: without `prev_token_*` the media route takes only the current token (logged `fallback=no-previous-token-column`); without `claim_hash` the link keeps the proof and stores no claim (logged `fallback=no-claim-column`) and a renew by claim falls back to the old proof (503, which the app retries, when it sent none). Run all five lines: a relink clears the previous token, so with `claim_hash` but not `prev_token_*` a link is kept with the proof and no claim. Homes linked before this have no claim: they keep the old-proof renew path, or are linked again.
+
 ## Deploying from Windows
 
-A Windows checkout with `core.autocrlf=true` writes `site/` with CRLF line endings, which would upload different bytes than git (and than Workers Builds on Linux). `npm run deploy` runs `worker/check-site-eol.mjs` first and refuses; fix with `git -c core.autocrlf=false checkout -- site/`.
+A Windows checkout with `core.autocrlf=true` writes `site/` with CRLF line endings, which would upload different bytes than git (and than Workers Builds on Linux). `npm run deploy` runs `worker/check-site-eol.mjs` first and refuses, and every plain `wrangler deploy` (Workers Builds included) runs it too through `build.command` in both wrangler configs; fix with `git -c core.autocrlf=false checkout -- site/`.

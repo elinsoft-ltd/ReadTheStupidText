@@ -338,6 +338,11 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
         ListenForStoreUpdates();
         string[] products = [.. listed.Where(i => i.Sale == BookSale.Paid).SelectMany(i => i.Products).Distinct()];
+        if (!interactive && !restore)
+        {
+            await PrepareQuietlyAsync(cancel); // Slice 460: the launch read's wait for the window sits outside the gate, so a Restore press is not queued behind it
+        }
+
         await _gate.WaitAsync(cancel);
         try
         {
@@ -359,7 +364,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             PurchaseTrace.Line($"could not read the store's purchases: {ex.GetType().Name} at {FirstFrame(ex)}"); // the Release log too: a throw here once hid a crash in the price query (Slice 358)
-            fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+            fallbacks.Report(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult))); // Slice 460: a Store that says "not associated" (0x803F6107) has its own reason; anything else is "other" (store_failed)
             if (NoteRead(HasInternet(), pricesFailed: true))
             {
                 Changed?.Invoke(this, EventArgs.Empty);
@@ -370,6 +375,20 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         finally
         {
             _gate.Release();
+        }
+    }
+
+    // Review 2 #6: a platform wait that throws (not a Cancel) is reported like any failed read and the read goes on: the read's own platform call then answers for itself.
+    private async Task PrepareQuietlyAsync(CancellationToken cancel)
+    {
+        try
+        {
+            await platform.PrepareAsync(cancel);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            PurchaseTrace.Line($"could not prepare the store's purchase read: {ex.GetType().Name} at {FirstFrame(ex)}");
+            fallbacks.Report(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult)));
         }
     }
 
@@ -420,11 +439,13 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         if (header is null && SonosProofRenewal.ProofIsDead(read.Reachable, hasInternet, read.Subscription))
         {
             Volatile.Write(ref _subscriptionProof, null); // Slice 439 (review 1, finding 8): a read that reached the store and found no entitled subscription (it lapsed) drops the proof, so the Link screen never sends a dead one
+            SonosLinkedProof.NoteCurrent(null); // Slice 466 item 11: a renew still queued for the dropped proof is skipped
         }
 
         if (header is not null)
         {
             Volatile.Write(ref _subscriptionProof, header);
+            SonosLinkedProof.NoteCurrent(header); // Slice 466 item 11: StartEndCheck runs inside _gate, so reads reach here in order; a renew queued for an older proof sees this newer one and is skipped
             _ = Task.Run(() => SonosLinkedProof.RenewObservedAsync(header)); // Slice 439: a linked Sonos home keeps the subscription proof the store gives now; nothing happens unless one is linked and it changed; a failure is traced, not lost
             long readNumber = subscription.Record?.ReadNumber ?? 0; // the device read this check belongs to: a later read makes its answer late
             _ = Task.Run(() => ApplyEndAsync(_end, header, readNumber));
@@ -508,7 +529,9 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         {
             if (hasInternet)
             {
-                fallbacks.Report(FallbackArea.Store, FallbackReason.StoreUnreachable); // the platform store could not be asked though the device is online (no Play, a refused setup): the last snapshot stays
+                // The platform store could not be asked though the device is online (no Play, a refused setup): the last snapshot stays. Slice 460: a platform that knows why (Windows: no window yet, not associated) says so;
+                // every other failed read, on Windows, Android and iOS alike, is "other" (store_failed), set here so the three platforms report the same way.
+                fallbacks.Report(FallbackArea.Store, StoreCauses.Reason(read.Failure ?? StoreCause.Other));
             }
 
             return;

@@ -65,9 +65,8 @@
   <data name="Store_GetStory" xml:space="preserve"><value>تنزيل {0}</value></data>
   <!-- Slice 112: store age and author filters -->
   <data name="Store_AllAges" xml:space="preserve"><value>كل الأعمار</value></data>
-  <data name="Store_AgeUpTo5" xml:space="preserve"><value>٥ وأقل</value></data>
-  <data name="Store_Age6To8" xml:space="preserve"><value>٦–٨</value></data>
-  <data name="Store_Age9To12" xml:space="preserve"><value>٩–١٢</value></data>
+  <data name="Store_AgeUpTo5" xml:space="preserve"><value>١–٥</value></data>
+  <data name="Store_Age6To8" xml:space="preserve"><value>٦–٩</value></data>
   <data name="Store_Author" xml:space="preserve"><value>المؤلف</value></data>
   <data name="Store_Anyone" xml:space="preserve"><value>أي مؤلف</value></data>
   <data name="Store_Ages" xml:space="preserve"><value>الأعمار {0}–{1}</value></data>
@@ -473,4 +472,5 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>انتهت صلاحية هذا الرابط. ابدأ من جديد من تطبيق Sonos.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>متجر Dino مشغول الآن. حاول مرة أخرى بعد قليل.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>حاول مرة أخرى</value></data>
+  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>تم الاتصال، لكن الكتب المجانية فقط ستعمل على Sonos. لم يتمكن دينو من تأكيد اشتراكك. افتح دينو مرة أخرى عندما يظهر الاشتراك نشطًا وستلحق به الكتب المدفوعة.</value></data>
 </root>

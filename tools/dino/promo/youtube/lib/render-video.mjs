@@ -8,13 +8,14 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { assembleAudio } from './audio.mjs';
 import { checkVideo } from './check.mjs';
-import { closingStill, openingStill, pageStill, thumbnailStill, PAGE_HEIGHT, PAGE_WIDTH } from './frame.mjs';
+import { closingStill, openingStill, pageStill, textOverflowOf, thumbnailStill, PAGE_HEIGHT, PAGE_WIDTH } from './frame.mjs';
 import { videoMetadata } from './metadata.mjs';
+import { readLogoSvg } from './logo.mjs';
 import { qrSvg } from './qr.mjs';
 import { creditsIn, loadPieces, titleIn } from './story.mjs';
 import { stringsFor } from './strings.mjs';
 import { FADE_FRAMES, FPS, buildTimeline, sceneFrames } from './timeline.mjs';
-import { concatFileLine, durationSeconds, ffmpeg, ffprobe, materialise, screenshot } from './tools.mjs';
+import { concatFileLine, dumpDom, durationSeconds, ffmpeg, ffprobe, materialise, screenshot } from './tools.mjs';
 
 export const SCALE = 2; // 1920 x 1080 CSS pixels -> 3840 x 2160
 export const CHECK_FILE = 'check.json'; // written last by renderVideo; upload.mjs refuses a video without a passing, non-sample one
@@ -46,6 +47,19 @@ function voiceClip(language, key, workDir) {
   if (!existsSync(path)) return null;
   const real = materialise(path, join(workDir, 'voice', `${language}-${key}.m4a`));
   return { file: `voice:${key}`, path: real, sec: durationSeconds(real) };
+}
+
+/** Lays the page out once in Chrome with the overflow probe; returns a problem line when its text leaves the page (or the probe did not report), else null. The layout is the same for every highlighted sentence of the page. */
+function pageOverflowProblem(html, label, workDir) {
+  const htmlPath = join(workDir, 'stills', `probe-${sha(html)}.html`);
+  mkdirSync(join(workDir, 'stills'), { recursive: true });
+  writeFileSync(htmlPath, html);
+  let overflow;
+  try {
+    overflow = textOverflowOf(dumpDom(htmlPath, { ...sizeOf, profileDir: join(workDir, 'chrome-profile') }));
+  } finally { rmSync(htmlPath, { force: true }); }
+  if (overflow === null) return `${label}: the text-overflow probe gave no answer`;
+  return overflow ? `${label}: the page text does not fit the page (cut off at the edge)` : null;
 }
 
 function stillPng(html, workDir, { cssWidth, cssHeight, scale }) {
@@ -107,12 +121,12 @@ export async function renderVideo({ story, language, outRoot, contentRoot, noQr 
   });
 
   const art = await artFor({ story, language, bookDir, workDir, noQr });
-  const { pngs, checkStills } = captureStills({ story, language, groups, timeline, workDir, art });
+  const { pngs, checkStills, overflowProblems } = captureStills({ story, language, groups, timeline, workDir, art });
   const audioFiles = new Map([...clipFiles, ...[openingVoice, closingVoice].filter(Boolean).map((v) => [v.file, v])]);
   const target = encodeAndMux({ timeline, pngs, audioFiles, workDir });
   writeSidecars({ story, language, workDir, art });
 
-  const result = verdict({ story, language, groups, checkStills, timeline, target, hasVoice: Boolean(openingVoice && closingVoice), maxPages });
+  const result = verdict({ story, language, groups, checkStills, overflowProblems, timeline, target, hasVoice: Boolean(openingVoice && closingVoice), maxPages });
   writeFileSync(join(workDir, CHECK_FILE), JSON.stringify({ pass: result.pass, sample: Number.isFinite(maxPages), maxPages: Number.isFinite(maxPages) ? maxPages : null, book: story.stem, language }, null, 2));
   return result;
 }
@@ -124,24 +138,27 @@ async function artFor({ story, language, bookDir, workDir, noQr }) {
     if (!urls.has(name)) urls.set(name, pathToFileURL(materialise(join(bookDir, 'high-res', name), join(workDir, 'pictures', name))).href);
     return urls.get(name);
   };
-  return { url, strings: stringsFor(language), qr: await qrSvg({ noQr }), title: titleIn(story, language) };
+  return { url, strings: stringsFor(language), qr: await qrSvg({ noQr }), logo: readLogoSvg(), title: titleIn(story, language) };
 }
 
 /** One Chrome still per state: the opening and closing cards, then one page still per highlighted sentence. */
 function captureStills({ story, language, groups, timeline, workDir, art }) {
   const pngs = new Map();
   const checkStills = [];
-  pngs.set('opening', stillPng(openingStill({ language, coverUrl: art.url('cover.jpg'), title: art.title, author: story.author, qrSvg: art.qr }), workDir, sizeOf));
-  pngs.set('closing', stillPng(closingStill({ language, backCoverUrl: art.url('back-cover.jpg'), credits: creditsIn(story, language), aiLine: art.strings.ai, grownUps: art.strings.grownUps, qrSvg: art.qr }), workDir, sizeOf));
+  const overflowProblems = [];
+  pngs.set('opening', stillPng(openingStill({ language, coverUrl: art.url('cover.jpg'), title: art.title, author: story.author, credits: creditsIn(story, language), logoSvg: art.logo, qrSvg: art.qr }), workDir, sizeOf));
+  pngs.set('closing', stillPng(closingStill({ language, backCoverUrl: art.url('back-cover.jpg'), credits: creditsIn(story, language), aiLine: art.strings.ai, grownUps: art.strings.grownUps, logoSvg: art.logo, qrSvg: art.qr }), workDir, sizeOf));
   for (const scene of timeline.scenes.filter((s) => s.kind === 'page')) {
     const group = groups.find((g) => g.page === scene.page);
+    const probe = pageOverflowProblem(pageStill({ language, pictureUrl: art.url(`${group.page + 1}.jpg`), pieces: group.pieces, activeIndex: scene.stills[0].pieceIndex, probe: true }), `page ${group.page + 1}`, workDir);
+    if (probe) overflowProblems.push(probe);
     for (const still of scene.stills) {
       const html = pageStill({ language, pictureUrl: art.url(`${group.page + 1}.jpg`), pieces: group.pieces, activeIndex: still.pieceIndex });
       pngs.set(still.key, stillPng(html, workDir, sizeOf));
       checkStills.push({ pieceIndex: still.pieceIndex, html, pageIndexes: group.pieces.map((p) => p.index) });
     }
   }
-  return { pngs, checkStills };
+  return { pngs, checkStills, overflowProblems };
 }
 
 function encodeAndMux({ timeline, pngs, audioFiles, workDir }) {
@@ -159,9 +176,9 @@ function writeSidecars({ story, language, workDir, art }) {
   writeFileSync(join(workDir, 'meta.json'), JSON.stringify(videoMetadata(story, language), null, 2));
 }
 
-function verdict({ story, language, groups, checkStills, timeline, target, hasVoice, maxPages }) {
+function verdict({ story, language, groups, checkStills, overflowProblems, timeline, target, hasVoice, maxPages }) {
   const entries = groups.flatMap((g) => g.pieces);
-  const problems = checkVideo({ entries, stills: checkStills, audio: timeline.audio });
+  const problems = [...checkVideo({ entries, stills: checkStills, audio: timeline.audio }), ...overflowProblems];
   const video = probeVideo(target);
   if (video.width !== VIDEO_WIDTH || video.height !== VIDEO_HEIGHT) problems.push(`size ${video.width}x${video.height}, expected ${VIDEO_WIDTH}x${VIDEO_HEIGHT}`);
   if (video.frames !== timeline.totalFrames) problems.push(`${video.frames} video frames, the timeline has ${timeline.totalFrames}`);

@@ -66,9 +66,8 @@
   <data name="Store_GetStory" xml:space="preserve"><value>Hent {0}</value></data>
   <!-- Slice 112: store age and author filters -->
   <data name="Store_AllAges" xml:space="preserve"><value>Alle aldre</value></data>
-  <data name="Store_AgeUpTo5" xml:space="preserve"><value>5 og under</value></data>
-  <data name="Store_Age6To8" xml:space="preserve"><value>6–8</value></data>
-  <data name="Store_Age9To12" xml:space="preserve"><value>9–12</value></data>
+  <data name="Store_AgeUpTo5" xml:space="preserve"><value>1–5</value></data>
+  <data name="Store_Age6To8" xml:space="preserve"><value>6–9</value></data>
   <data name="Store_Author" xml:space="preserve"><value>Forfatter</value></data>
   <data name="Store_Anyone" xml:space="preserve"><value>Alle</value></data>
   <data name="Store_Ages" xml:space="preserve"><value>Alder {0}–{1}</value></data>
@@ -472,4 +471,5 @@
   <data name="SonosLink_Expired" xml:space="preserve"><value>Lenken har gått ut. Start på nytt fra Sonos-appen.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dinos butikk har det travelt akkurat nå. Prøv igjen om litt.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Prøv igjen</value></data>
+  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Tilkoblet, men bare de gratis bøkene spilles på Sonos. Dino kunne ikke bekrefte abonnementet ditt. Åpne Dino igjen når det vises som aktivt, så følger de betalte bøkene med.</value></data>
 </root>

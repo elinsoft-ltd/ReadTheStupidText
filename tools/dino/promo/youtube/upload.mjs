@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { CHECK_FILE } from './lib/render-video.mjs';
 import { playlistTitle } from './lib/metadata.mjs';
 import { LANGUAGES } from './lib/strings.mjs';
-import { PRIVACY, accessToken, addToPlaylist, authorize, ensurePlaylist, insertBody, isQuotaExceeded, readBack, setPrivacy, setThumbnail, uploadVideo } from './lib/youtube.mjs';
+import { PRIVACY, accessToken, addToPlaylist, apiErrorDetail, authorize, ensurePlaylist, insertBody, isQuotaExceeded, playlistHasVideo, quotaKind, readBack, setPrivacy, setThumbnail, updateSnippet, uploadVideo } from './lib/youtube.mjs';
 
 const EXIT_QUOTA_STOP = 2;
 const SKIPPED_PLAYLIST = 'skipped';
@@ -80,6 +80,36 @@ export async function videoHash(file) {
   return hash.digest('hex');
 }
 
+const fileHash = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+
+/** SHA-256 of meta.json and of thumbnail.jpg: the record's identity for "this title/description/tags" and "this thumbnail" being the ones on YouTube. */
+export function sidecarHashes(item) {
+  return { meta: fileHash(join(item.dir, 'meta.json')), thumb: fileHash(item.thumbnail) };
+}
+
+/**
+ * An uploaded video whose meta.json or thumbnail.jpg changed since it went up (hash differs from the record's; a record from before
+ * these hashes existed has none, so it is applied once): videos.update (snippet) and/or thumbnails.set, 50 quota units each,
+ * recorded after each. Returns the names changed ([] = nothing to do).
+ */
+export async function applyChanges(auth, item, entry, save) {
+  const changed = [];
+  if (entry.metaHash !== item.hashes.meta) {
+    await updateSnippet(auth, entry.id, item.body.snippet);
+    entry.metaHash = item.hashes.meta;
+    save();
+    changed.push('title/description/tags');
+  }
+  if (entry.thumbHash !== item.hashes.thumb) {
+    await setThumbnail(auth, entry.id, item.thumbnail);
+    entry.thumbHash = item.hashes.thumb;
+    entry.thumbnail = true;
+    save();
+    changed.push('thumbnail');
+  }
+  return changed;
+}
+
 /**
  * The record entry to work on for a language, keyed on the video's content hash. Same hash: the entry carries on (done = skipped,
  * half done = resumed). A different hash (a re-rendered video, or an entry from before hashes were stored): a fresh entry, and
@@ -95,11 +125,35 @@ export function entryFor(record, language, hash) {
   return { entry: record[language], replaced: old.id };
 }
 
+const READBACK_TRIES = 4;
+const READBACK_PAUSE_MS = 1500;
+const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** playlistItems.list can lag the insert: the membership is read back a few times with a short pause before it counts as missing. */
+export async function listedAfterAdd(auth, playlistId, videoId, pause = sleepMs) {
+  for (let attempt = 1; attempt <= READBACK_TRIES; attempt++) {
+    if (await playlistHasVideo(auth, playlistId, videoId)) return true;
+    if (attempt < READBACK_TRIES) await pause(READBACK_PAUSE_MS);
+  }
+  return false;
+}
+
+/** The playlist step; when it throws, the thumbnail error held back until after it is printed first, so neither failure is hidden. */
+async function playlistStepKeepingThumbnailError(auth, item, privacy, videoId, thumbnailFailure) {
+  try {
+    return await playlistStep(auth, item, privacy, videoId);
+  } catch (error) {
+    if (thumbnailFailure) console.log(`THUMBNAIL ALSO FAILED ${item.language} ${videoId}: ${thumbnailFailure.message}`);
+    throw error;
+  }
+}
+
 /** The three steps run once each and are recorded after each, so a rerun never calls videos.insert twice and retries only what is missing. */
 export async function uploadOne(auth, item, privacy, entry, save) {
-  if (!entry.id) { entry.id = await uploadVideo(auth, item.video, item.body); entry.privacy = privacy; save(); }
-  if (!entry.thumbnail) { await setThumbnail(auth, entry.id, item.thumbnail); entry.thumbnail = true; save(); }
-  if (!entry.playlist) { entry.playlist = await playlistStep(auth, item, privacy, entry.id); save(); }
+  if (!entry.id) { entry.id = await uploadVideo(auth, item.video, item.body); entry.privacy = privacy; entry.metaHash = item.hashes?.meta; save(); }
+  const thumbnailFailure = entry.thumbnail ? null : await thumbnailStep(auth, item, entry, save);
+  if (!entry.playlist) { entry.playlist = await playlistStepKeepingThumbnailError(auth, item, privacy, entry.id, thumbnailFailure); save(); }
+  if (thumbnailFailure) throw thumbnailFailure; // playlist is done; a rerun retries only the thumbnail
   const back = await readBack(auth, entry.id);
   console.log(`UPLOADED ${item.language} ${entry.id} ${JSON.stringify(back)}`);
   if (back.privacy !== privacy) throw new Error(`${item.language} ${entry.id}: asked for ${privacy}, YouTube shows ${back.privacy}`);
@@ -107,14 +161,40 @@ export async function uploadOne(auth, item, privacy, entry, save) {
   save();
 }
 
-/** Puts the video in its language's playlist: true when added, SKIPPED_PLAYLIST when the playlist is public and the video is not (it is added when the video is published). */
-async function playlistStep(auth, item, privacy, videoId) {
+/**
+ * thumbnails.set. On success records it. On failure the API's own answer (status, reason, domain, message and the whole body) is
+ * printed and kept in the record as `thumbnailError`, so the cause is read, not guessed (Slice 435 item 4: the first call answered
+ * 403 "The thumbnail can't be set for the specified video"); a quota stop is rethrown as is. Returns the error to raise after the
+ * playlist step, or null.
+ */
+export async function thumbnailStep(auth, item, entry, save) {
+  try {
+    await setThumbnail(auth, entry.id, item.thumbnail);
+  } catch (error) {
+    if (isQuotaExceeded(error)) throw error;
+    const detail = apiErrorDetail(error);
+    entry.thumbnailError = detail;
+    save();
+    console.log(`THUMBNAIL FAILED ${item.language} ${entry.id}: HTTP ${detail.status} reason=${detail.reason} domain=${detail.domain} message=${detail.message}\nresponse body: ${detail.body}`);
+    return error;
+  }
+  entry.thumbnail = true;
+  entry.thumbHash = item.hashes?.thumb;
+  delete entry.thumbnailError;
+  save();
+  return null;
+}
+
+/** Puts the video in its language's playlist: true when added, SKIPPED_PLAYLIST when the playlist is public and the video is not (it is added when the video is published). A video already listed is not inserted again (playlistItems.insert does not dedupe, so a rerun after a lagging read-back would double it); the membership is read back after the add. */
+export async function playlistStep(auth, item, privacy, videoId, pause = sleepMs) {
   const playlistId = await ensurePlaylist(auth, item.playlist, item.language, privacy);
   if (!playlistId) {
     console.log(`PLAYLIST SKIPPED ${item.language}: "${item.playlist}" is public and ${videoId} is ${privacy}; it joins the playlist when it is made public.`);
     return SKIPPED_PLAYLIST;
   }
-  await addToPlaylist(auth, playlistId, videoId);
+  if (!await playlistHasVideo(auth, playlistId, videoId)) await addToPlaylist(auth, playlistId, videoId);
+  if (!await listedAfterAdd(auth, playlistId, videoId, pause)) throw new Error(`${videoId} was added to playlist ${playlistId} but playlistItems.list does not list it`);
+  console.log(`PLAYLIST OK ${item.language}: ${videoId} is in "${item.playlist}" (${playlistId})`);
   return true;
 }
 
@@ -139,14 +219,24 @@ function printDryRun(items, options) {
   for (const item of items) {
     console.log(`DRY RUN ${item.language}: ${item.refusal ? `REFUSED (${item.refusal})` : 'would upload'} ${item.video} as ${options.privacy}, then thumbnail and playlist "${item.playlist}"\n${JSON.stringify(item.body)}`);
   }
-  console.log('Dry run only: nothing was sent. Add --yes to upload.');
+  console.log('Dry run only: nothing was sent. Add --yes to upload. A video already up whose meta.json or thumbnail.jpg changed gets videos.update / thumbnails.set (50 quota units each).');
 }
 
 /** One language: skip, publish (a done video asked for public), or upload/resume. */
 async function handleItem(auth, item, options, entry, save) {
   if (!entry.done) return uploadOne(auth, item, options.privacy, entry, save);
   if (options.privacy === PRIVACY.public && entry.privacy !== PRIVACY.public && await publishIfNeeded(auth, item, entry, save)) return;
-  console.log(`SKIP ${item.language}: this exact video is already up (${entry.id})`);
+  const changed = await applyChanges(auth, item, entry, save);
+  if (changed.length) console.log(`UPDATED ${item.language} ${entry.id}: ${changed.join(' and ')} changed since the upload and were sent to YouTube`);
+  else console.log(`SKIP ${item.language}: this exact video is already up (${entry.id}), with its current title, description, tags and thumbnail`);
+}
+
+/** The stop line: the API quota resets at midnight Pacific time; the channel's upload limit (uploadLimitExceeded) is a different cap with no such reset time, so it says to wait and check YouTube Studio. */
+export function quotaStopLine(kind, language, left, recordFile) {
+  const cap = kind === 'uploadLimit'
+    ? 'YouTube\'s upload limit for this channel is reached (not the API quota; it has no fixed reset time, check YouTube Studio)'
+    : 'the daily YouTube API quota is used up (it resets at midnight Pacific time)';
+  return `STOPPED at ${language}: ${cap}. Languages left: ${left.join(', ')}. What is up so far is in ${recordFile}; rerun later and it resumes.`;
 }
 
 /** Returns the languages NOT finished because the daily quota ran out (empty = all done). */
@@ -155,19 +245,29 @@ export async function uploadAll(items, options, auth = accessToken()) {
   if (refused.length) throw new Error(`Nothing uploaded. Refused: ${refused.map((i) => `${i.language} (${i.refusal})`).join('; ')}`);
   const recordFile = join(resolve(options.out, options.book), UPLOADED_FILE);
   const record = readRecord(recordFile);
+  const failed = [];
   const save = () => writeFileSync(recordFile, JSON.stringify(record, null, 2));
   for (const [index, item] of items.entries()) {
+    item.hashes = sidecarHashes(item);
     const { entry, replaced } = entryFor(record, item.language, await videoHash(item.video));
     if (replaced) console.log(`REPLACED ${item.language}: the video changed since ${replaced} was uploaded; uploading it again as a NEW video. ${replaced} stays on the channel until you delete it.`);
+    const wasDone = entry.done;
     try {
       await handleItem(auth, item, options, entry, save);
     } catch (error) {
-      if (!isQuotaExceeded(error)) throw error;
+      if (!wasDone && !isQuotaExceeded(error)) throw error;
+      if (!isQuotaExceeded(error)) { // an update of an uploaded video failed: the other languages still go on
+        console.log(`UPDATE FAILED ${item.language} ${entry.id}: ${apiErrorDetail(error)}`);
+        failed.push(item.language);
+        continue;
+      }
       const left = items.slice(index).map((i) => i.language);
-      console.log(`STOPPED at ${item.language}: the daily YouTube quota is used up. Languages left: ${left.join(', ')}. What is up so far is in ${recordFile}; rerun after the quota resets (midnight Pacific time) and it resumes.`);
+      console.log(quotaStopLine(quotaKind(error), item.language, left, recordFile));
+      if (failed.length) console.log(`Updating ${failed.join(', ')} failed earlier in this run (see UPDATE FAILED above); fix the cause and rerun.`);
       return left;
     }
   }
+  if (failed.length) throw new Error(`Updating ${failed.join(', ')} failed (see UPDATE FAILED above); the other languages were done. Fix the cause and rerun.`);
   return [];
 }
 

@@ -67,7 +67,7 @@ async function call(action, inner = "", { headers = true, bucket = env() } = {})
 
 test("the request reader finds the action and the parameters in the body", () => {
   const xml = envelope("getMetadata", "<ns:id>lang:fa</ns:id><ns:index>2</ns:index><ns:count>5</ns:count><ns:recursive>true</ns:recursive>");
-  assert.deepEqual(parseSonosRequest(xml), { action: "getMetadata", id: "lang:fa", index: 2, count: 5, recursive: true, householdId: null, linkCode: null, callbackPath: null, login: null });
+  assert.deepEqual(parseSonosRequest(xml), { action: "getMetadata", id: "lang:fa", index: 2, count: 5, recursive: true, term: null, householdId: null, linkCode: null, callbackPath: null, login: null });
   assert.equal(parseSonosRequest("not xml"), null);
   assert.equal(unescapeXml(escapeXml(`a<&>"'b`)), `a<&>"'b`);
 });
@@ -389,7 +389,7 @@ test("root opens in the first Accept-Language language that has books, region dr
   assert.deepEqual(titlesOf(text).slice(0, 2), ["قصه‌های شب: ۱۰ دقیقه یا کمتر", "داستان‌های تازه"]);
   assert.match(text, /<title>English<\/title><artist>انگلیسی · ۴ داستان<\/artist>/);
   assert.match(text, /<title>زبان‌های دیگر<\/title><artist>۲ زبان<\/artist>/);
-  assert.match(text, /<title>۳ تا ۵ سال<\/title><artist>۲ داستان<\/artist>/);
+  assert.match(text, /<title>۱ تا ۵ سال<\/title><artist>۲ داستان<\/artist>/);
 });
 
 test("an Accept-Language with no language that has books keeps today's language list, and so does no header", async () => {

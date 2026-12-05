@@ -211,7 +211,6 @@ public static class AppResources
 	public static string Store_AllAges => Get();
 	public static string Store_AgeUpTo5 => Get();
 	public static string Store_Age6To8 => Get();
-	public static string Store_Age9To12 => Get();
 	public static string Store_Author => Get();
 	public static string Store_Anyone => Get();
 	public static string Store_Ages => Get();
@@ -242,6 +241,7 @@ public static class AppResources
 	public static string SonosLink_Expired => Get();
 	public static string SonosLink_Busy => Get();
 	public static string SonosLink_TryAgain => Get();
+	public static string SonosLink_FreeOnly => Get();
 	public static string Backup_Restored_One => Get();
 	public static string Backup_Restored_Other => Get();
 	public static string Backup_Added => Get();
