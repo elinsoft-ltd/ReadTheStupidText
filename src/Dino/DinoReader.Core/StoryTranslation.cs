@@ -95,14 +95,16 @@ public static class StoryTranslation
         string current = string.Empty;
         foreach ((string sentence, string gap) in Sentences(text.Trim()).SelectMany(CutLong))
         {
-            if (current.Length > 0 && current.Length + 1 + sentence.Length > MaxSpokenChars)
+            string joiner = gap.Contains('\n') || gap.Length == 0 ? gap : " ";
+            if (current.Length > 0 && current.Length + joiner.Length + sentence.Length > MaxSpokenChars)
             {
                 runs.Add(current);
                 current = string.Empty;
             }
 
             // Slice 505: the gap a translation wrote between two sentences stays as written when it holds a line break (the pre-made clip's text hash is of the text as written: "\n\n", CRLF), any other gap is a space.
-            current = current.Length == 0 ? sentence : current + (gap.Contains('\n') ? gap : " ") + sentence;
+            // Slice 506: a full-width stop (Japanese, Chinese) needs no space after it, so the gap there is empty and stays empty.
+            current = current.Length == 0 ? sentence : current + joiner + sentence;
         }
 
         if (current.Length > 0) runs.Add(current);
