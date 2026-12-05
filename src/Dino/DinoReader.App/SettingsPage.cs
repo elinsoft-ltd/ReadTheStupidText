@@ -214,6 +214,10 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 	{
 		_window = new Size(windowWidth, windowHeight);
 		_open?.HostShape(windowWidth, windowHeight);
+		if (_open is null && _appeared && SettingsLayout.SettingsColumns(windowWidth, FoldState.Screen) != _columns)
+		{
+			Rebuild(); // a fold or unfold changes the columns; the list is rebuilt, a hosted sub-page is never touched
+		}
 	}
 
 	/// <summary>Back from a sub-page to the list; false when the list is showing (the caller then leaves the corner).</summary>
@@ -260,12 +264,33 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 		_body.Children.Clear();
 		Grid[] reading = [LanguageRow(), StoryLanguagesRow(), SpeedRow(), AnimalRow()];
 		Grid[] device = DeviceRows();
-		_body.Children.Add(SettingsRows.GroupHeading(AppResources.Settings_GroupReading, ListMarkerId));
-		_body.Children.Add(SettingsRows.RowsCard(reading));
-		AddBooksAndBuying();
-		_body.Children.Add(SettingsRows.GroupHeading(DeviceGroupTitle()));
-		_body.Children.Add(SettingsRows.RowsCard(device));
+		// Slice 403 item 7 (DI3, FI3): on a foldable's inner screen (Duo, Fold8) the groups run in two columns, Reading left and Books and buying with This phone right; the Ultra's content is too narrow, so one column.
+		_columns = SettingsLayout.SettingsColumns(_window.Width, FoldState.Screen);
+		IList<IView> left = _body.Children;
+		IList<IView> right = _body.Children;
+		if (_columns == 2)
+		{
+			var leftColumn = new VerticalStackLayout { Spacing = 10 };
+			var rightColumn = new VerticalStackLayout { Spacing = 10 };
+			var columns = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 16, AutomationId = "SettingsColumns" };
+			columns.Add(leftColumn, 0, 0);
+			columns.Add(rightColumn, 1, 0);
+			_body.Children.Add(columns);
+			left = leftColumn.Children;
+			right = rightColumn.Children;
+		}
+
+		left.Add(SettingsRows.GroupHeading(AppResources.Settings_GroupReading, ListMarkerId));
+		left.Add(SettingsRows.RowsCard(reading));
+		AddBooksAndBuying(right);
+		right.Add(SettingsRows.GroupHeading(DeviceGroupTitle()));
+		right.Add(SettingsRows.RowsCard(device));
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] settings columns={_columns}");
+#endif
 	}
+
+	private int _columns = 1;
 
 	// Frame W1: the Windows head's second group is "This computer".
 	private static string DeviceGroupTitle()
@@ -280,12 +305,12 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 	private BookSales Sales => _services.GetRequiredService<BookSales>();
 
 	// Slice 399 (mock SB9): "Books and buying" always sits between Reading and This phone; Restore and Redeem work whether or not books are sold.
-	private void AddBooksAndBuying()
+	private void AddBooksAndBuying(IList<IView> into)
 	{
 		SettingsSubscriptionRow subscription = CurrentSubscription();
 		string store = Sales.Purchases.StoreName;
-		_body.Children.Add(SettingsRows.GroupHeading(AppResources.Settings_BooksAndBuying, BooksAndBuyingId));
-		_body.Children.Add(SettingsRows.RowsCard([SubscriptionRow(subscription), RestoreRow(store), RedeemRow(store)]));
+		into.Add(SettingsRows.GroupHeading(AppResources.Settings_BooksAndBuying, BooksAndBuyingId));
+		into.Add(SettingsRows.RowsCard([SubscriptionRow(subscription), RestoreRow(store), RedeemRow(store)]));
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[SettingsBuying] group shown sub={subscription.Line} opensStore={subscription.OpensStore} store={store}");
 #endif
