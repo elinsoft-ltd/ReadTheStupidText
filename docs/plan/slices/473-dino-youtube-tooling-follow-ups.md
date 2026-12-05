@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-05: own work done, merged PR #1543. The two skipped nits (negative `retry_after`, quota stop after an update failure) moved to a proposed new follow-up slice (item 2). Verdict: close.*
+
 **Starts after:** Slice 498 (the new app icon everywhere, docs/plan/slices/498-dino-new-app-icon-everywhere.md).
 
 *Built 2026-12-05, merged as PR #1543 (a163f3480; not yet released); the live YouTube calls are not yet verified (see Not yet verified).*

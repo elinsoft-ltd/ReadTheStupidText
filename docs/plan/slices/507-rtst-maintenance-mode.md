@@ -1,6 +1,8 @@
 ### Slice 507 — RTST maintenance mode: no RTST builds, tests, releases or agent work
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-05 (night): verdict close. PR #1559 merged 2026-12-05T21:30:34Z; every Work item is built and the triggers on `origin/main` match (release-rtst, android, ios, windows: `workflow_dispatch`/`workflow_call` only; tests.yml keeps `pull_request` for the shared job; testflight-external and store-screenshots default `dino`). No `release-rtst` run started after the merge (the push runs at 21:19 and 21:30:14 UTC predate it; the later merges started none). Run 47570355053 (workflow_dispatch, 21:17:52Z, every build job skipped) ran on sha 918611e, before this slice, so it does not break the rule; with no `push` trigger left, the batch release driver now skips release-rtst.*
+
 *Built 2026-12-05.* Reviews: high and medium passes found no blocking issue (nits only; the stale `.github/CLAUDE.md` and
 `site-checks.yml` comments were fixed, the rest left as comment-only nits). Planned and built in one go on the owner's "plan and build it right away".
 

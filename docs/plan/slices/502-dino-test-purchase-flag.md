@@ -3,6 +3,8 @@
 
 *Planned.*
 
+*Plan cleanup 2026-12-05: keep open, nothing built. `git grep testPurchase|purchaseType` in `worker/entitlements` and `worker/events.ts`, and `Transaction.environment` in `src/Dino`, find nothing on origin/main; no commit has touched this slice's files for it. `DINO_USAGE_BETA` routing exists (Slice 251) and is item 2's base. No outside waits; work items 1-6 are all own work. The two Verification device checks (S21 test buy, TestFlight sandbox buy) go to `unverified.md`, they do not hold the slice.*
+
 **Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `worker/entitlements/google.ts`, `worker/entitlements/types.ts`, `worker/index.ts`, `worker/events.ts`, `worker/events.test.mjs`, `tests/**/*Purchase*` (new tests)
 
 **Why:** on 2026-12-03 the owner asked how many paying users Dino has. `dino_usage` held 3 Android `purchase` rows (`sub_yearly.bought.paid`, Dec 1 13:10, Dec 2 17:12, Dec 3 14:07 UTC, v1.136.13 and v1.137.0, GB, sampled x2 so they read as 6). Play showed nothing. The owner's words: "it was me buying test" and "add to the plan to separate the test ones by passing a test flag so you can exclude those". The app emits `bought` when Play Billing answers OK, with no test check (`AndroidPurchases.cs:437-452`, `BookPurchases.cs:162-167`, `RecordBuy` at `:218`), so a license-tester buy is counted as a sale in production analytics. That breaks the rule in `~/.claude/CLAUDE.md` *Analytics count only real production users*.

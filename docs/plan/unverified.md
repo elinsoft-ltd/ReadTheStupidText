@@ -191,7 +191,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 454: Dino subscription: Microsoft Store add-ons, 14 other App Store languages, script gaps ([slice](slices/454-dino-subscription-microsoft-addons-and-app-store-languages.md))
 - [session] Live App Store apply, denied at night by auto mode (needs an interactive session): `node .github/scripts/store-products-local.mjs --apply --store apple --locales fr-FR`, read back, then all locales, then `--submit`. (live check 2026-12-05: release not live)
-- [chrome] Read back that both Microsoft subscription add-ons (created and submitted 2026-11-28) passed certification and are In the Microsoft Store: monthly https://partner.microsoft.com/en-us/dashboard/products/9NQSJT497RH8/overview, yearly https://partner.microsoft.com/en-us/dashboard/products/9MT0B184J9N3/overview (live check 2026-12-05: unreachable: no .claude/live-checks.local.json names a domain)
 - [session] The Windows app's subscription card reads the two add-ons. (live check 2026-12-05: release not live)
 - [owner] Native read of the machine-written subscription texts (already in unverified.md under Slice 384).
 
@@ -355,7 +354,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 400: Dino: the crashes first reported 2026-11-14/15 ([slice](slices/400-dino-crashes-2026-11-14.md))
 - [phone] **Device:** iOS compile of the shared `StallGuardedRead.cs` change, and a Cancel during a first-book download on an iOS device or TestFlight build (same flow as `.maestro/dino/first-books-cancel-real-store.yaml`; only an Android flow exists): no Mac here. (live check 2026-12-05: release not live)
-- [session] **Device:** other direct `ReadAsStreamAsync` calls bypass the guard (`RemoteConfigClient.cs:287`, `SubscriptionEndClient:48`; small bodies, same hazard class, outside the slice's Touches): not routed through `OpenBodyAsync`. (live check 2026-12-05: release not live)
 
 ### Slice 397: Dino: the Store's subscription card in every state ([slice](slices/397-dino-subscription-card-states.md))
 - [phone] **Device:** Windows head build of the Slice 397 changes (wide layout, Ctrl+R hint). (live check 2026-12-05: release not live)
