@@ -222,6 +222,11 @@ internal static partial class DinoTestCommands
 			return SoundPillHook(command);
 		}
 
+		if (command.Name == FoldStateName)
+		{
+			return FoldStateHook(command);
+		}
+
 		if (command.Name != Name)
 		{
 			return null;

@@ -158,4 +158,311 @@ public static class FoldLayout
     /// <summary>The kids' shelf's cream rail on a foldable's inner screen: 220; null elsewhere.</summary>
     public static double? ShelfRailWidth(double width, FoldScreen screen) =>
         EffectiveScreen(screen, width).IsInner ? InnerShelfRail : null;
+
+    /// <summary>The shelf grid's columns on a foldable's screen (DO1, DI4), the same locked and unlocked: Slice 418 made one shelf, so unlocking never reflows it (review 1 #1, review 2 #1). The corner's own counts (DO2, DI1) are <see cref="CornerBookColumns"/>, used by <see cref="CornerLayout"/>'s Books-tab rules. Null off a foldable.</summary>
+    public static int? GalleryColumns(FoldScreen screen, bool grownUp) => ShelfColumns(screen); // grownUp is accepted so the page's call states the lock state it is the same for
+
+    /// <summary>True when WindowManager's layout must be re-read before the screen is known: a window 600 wide or more with no fold in the cached layout is a stale answer for a screen that just unfolded (review 2 #3); the reverse is stale too: a fold in the cached layout and a window under 600 wide is a screen that just folded to its cover (review 2 #5).</summary>
+    public static bool AndroidLayoutIsStale(double width, bool hasFold) => hasFold != (ClassOf(width) == FoldWidthClass.Wide);
+
+    /// <summary>The foldable an Android window is on, from its size in dp and whether Jetpack WindowManager reported a fold in it (Item 2): the Ultra's inner screen is square (about 800 x 800), its cover a tall phone (about 411 x 960).</summary>
+    public static FoldScreen AndroidScreenOf(double width, double height, bool inner)
+    {
+        if (!IsPositiveFinite(width) || !IsPositiveFinite(height))
+        {
+            return FoldScreen.None;
+        }
+
+        if (!inner && ClassOf(width) == FoldWidthClass.Wide)
+        {
+            return FoldScreen.None; // review 2 #4: a wide window with no fold in it (free-form, away from the hinge) is no cover; the tablet rules answer
+        }
+
+        return new FoldScreen(NearerUltra(width, height, inner) ? FoldDevice.Fold8Ultra : FoldDevice.Fold8, inner);
+    }
+
+    // Review 1 #5: the class is the nearer of the two drawn sizes for that screen (tools/emulator/fold-profiles.json, pinned by a test), never the aspect alone.
+    private static bool NearerUltra(double width, double height, bool inner)
+    {
+        (double Width, double Height) fold8 = inner ? (Fold8InnerWidth, Fold8InnerHeight) : (Fold8OuterWidth, Fold8OuterHeight);
+        (double Width, double Height) ultra = inner ? (UltraInnerWidth, UltraInnerHeight) : (UltraOuterWidth, UltraOuterHeight);
+        return Math.Abs(width - ultra.Width) + Math.Abs(height - ultra.Height) < Math.Abs(width - fold8.Width) + Math.Abs(height - fold8.Height);
+    }
+
+    public const double Fold8OuterWidth = 411;
+    public const double Fold8OuterHeight = 658;
+    public const double Fold8InnerWidth = 857;
+    public const double Fold8InnerHeight = 643;
+    public const double UltraOuterWidth = 411;
+    public const double UltraOuterHeight = 960;
+    public const double UltraInnerWidth = 800;
+    public const double UltraInnerHeight = 800;
+
+    /// <summary>
+    /// The iPhone Duo from a scene's size in points, until Apple publishes its geometry (Decision 1): both Duo screens have one aspect ratio, the inner the outer doubled (width / height about 1.41 inner,
+    /// 0.71 outer). A phone held sideways (about 2.1) and every plain phone upright (about 0.46) are not the Duo.
+    /// </summary>
+    public static FoldScreen IosScreenOf(double width, double height)
+    {
+        if (!IsPositiveFinite(width) || !IsPositiveFinite(height))
+        {
+            return FoldScreen.None;
+        }
+
+        double aspect = width / height;
+        if (width >= WideFromWidth && aspect is >= DuoInnerAspectMin and <= DuoInnerAspectMax)
+        {
+            return new FoldScreen(FoldDevice.Duo, true);
+        }
+
+        return width >= DuoOuterMinWidth && aspect is >= DuoOuterAspectMin and <= DuoOuterAspectMax ? new FoldScreen(FoldDevice.Duo, false) : FoldScreen.None;
+    }
+
+    /// <summary>The gutter the iOS adapter places in an inner-screen window: the middle, two equal pages (every drawn inner screen); none off the inner screen.</summary>
+    public static FoldGutter? IosGutterOf(FoldScreen screen, double width) =>
+        screen.IsInner && IsPositiveFinite(width) ? new FoldGutter(width / 2, 0) : null;
+
+    /// <summary>
+    /// The sentences a page holds, from its first sentence, the next page's first (or -1 for the last page or a back cover) and the story's sentence count; null for a page with none.
+    /// The right page of the open book shows exactly these.
+    /// </summary>
+    public static (int First, int Last)? SentencesOfPage(int first, int nextFirst, int count)
+    {
+        if (first < 0 || first >= count)
+        {
+            return null;
+        }
+
+        int last = nextFirst > first && nextFirst <= count ? nextFirst - 1 : count - 1;
+        return (first, last);
+    }
+
+    /// <summary>The two pages of one spread of the text-only open book: the index of the page in the left column and in the right, null for an empty column.</summary>
+    public readonly record struct SpreadPair(int? Left, int? Right);
+
+    /// <summary>How many spreads (two pages each, the last perhaps one) a pagination of <paramref name="pageCount"/> pages makes.</summary>
+    public static int SpreadCount(int pageCount) => pageCount <= 0 ? 0 : (pageCount + 1) / 2;
+
+    /// <summary>The spread holding a page (-1 stays -1).</summary>
+    public static int SpreadOfPage(int page) => page < 0 ? -1 : page / 2;
+
+    /// <summary>
+    /// The pages of a spread of the text-only open book (item 2): spread k holds pages 2k and 2k+1. A left-to-right book shows 2k on the left and 2k+1 on the right; a right-to-left book the other
+    /// way round, so the first page is on the right. A last odd page is shown alone (its partner column is null). Nothing for a spread outside the book.
+    /// </summary>
+    public static SpreadPair SpreadPagesOf(int spread, int pageCount, bool rightToLeft)
+    {
+        int first = 2 * spread;
+        if (spread < 0 || first >= pageCount)
+        {
+            return new SpreadPair(null, null);
+        }
+
+        int? second = first + 1 < pageCount ? first + 1 : null;
+        return rightToLeft ? new SpreadPair(second, first) : new SpreadPair(first, second);
+    }
+
+    /// <summary>The spread a swipe turns to: one spread forward or back, never outside 0 .. spreadCount - 1.</summary>
+    public static int SpreadAfterTurn(int spread, bool toNext, int spreadCount) =>
+        Math.Clamp(spread + (toNext ? 1 : -1), 0, Math.Max(0, spreadCount - 1));
+
+    /// <summary>Where the two text columns of the open book's reading surface lie: each <see cref="Width"/> wide, the left at 0 and the right at <see cref="RightX"/>, from the surface's own left edge.</summary>
+    public readonly record struct SpreadColumns(double Width, double RightX);
+
+    /// <summary>
+    /// The text columns of the text-only open book: one column per page, as wide as the narrower page (less the Duo's island strip on the left page, <paramref name="leftInset"/>), so one pagination fits both.
+    /// The surface spans both pages from the inset, so the right column starts where the right page does. Null when a page has no width.
+    /// </summary>
+    public static SpreadColumns? SpreadColumnsOf(BookPages pages, double leftInset)
+    {
+        double inset = double.IsFinite(leftInset) ? Math.Max(0, leftInset) : 0;
+        double width = Math.Min(pages.Left.Width - inset, pages.Right.Width);
+        return IsPositiveFinite(width) ? new SpreadColumns(width, pages.Right.X - inset) : null;
+    }
+
+    /// <summary>
+    /// The Debug <c>fold-state</c> hook's names (Maestro flows on an emulator without a hinge sensor): <c>none</c>, <c>fold8-outer</c>, <c>fold8-inner</c>, <c>ultra-outer</c>, <c>ultra-inner</c>, <c>duo-outer</c>, <c>duo-inner</c>.
+    /// An inner screen's gutter is the middle of the window of this width. False for any other name.
+    /// </summary>
+    public static bool TryParseHook(string name, double windowWidth, out FoldScreen screen, out FoldGutter? gutter)
+    {
+        FoldDevice device = name.Split('-')[0] switch
+        {
+            "fold8" => FoldDevice.Fold8,
+            "ultra" => FoldDevice.Fold8Ultra,
+            "duo" => FoldDevice.Duo,
+            _ => FoldDevice.None,
+        };
+        bool inner = name.EndsWith("-inner", StringComparison.Ordinal);
+        screen = name == "none" ? FoldScreen.None : new FoldScreen(device, inner);
+        gutter = IosGutterOf(screen, windowWidth);
+        return name == "none" || (device != FoldDevice.None && (inner || name.EndsWith("-outer", StringComparison.Ordinal)));
+    }
+
+    public const double DuoInnerAspectMin = 1.25;
+    public const double DuoInnerAspectMax = 1.6;
+    public const double DuoOuterMinWidth = 400;
+    public const double DuoOuterAspectMin = 0.6;
+    public const double DuoOuterAspectMax = 0.8;
+
+    /// <summary>The open book needs a foldable's inner screen with a fold inside the window (item 2); everywhere else the page keeps its own layout.</summary>
+    public static BookPages? OpenBookOf(FoldScreen screen, double width, double height, FoldGutter? fold) =>
+        EffectiveScreen(screen, width).IsInner ? PagesOf(width, height, fold) : null;
+
+    /// <summary>What each page of the open book holds in each reading view (item 2): picture only spans both pages; text only is a two-page spread (<see cref="SpreadPagesOf"/>); picture and words is the book proper.</summary>
+    public static OpenBookView ViewOf(ReadingMode mode) => mode switch
+    {
+        ReadingMode.PictureOnly => OpenBookView.PictureAcross,
+        ReadingMode.Text => OpenBookView.WordsAcross,
+        _ => OpenBookView.PictureLeftWordsRight,
+    };
+
+    /// <summary>The words' size on the right page, Andika 24 (DI5).</summary>
+    public const double OpenBookWordsSize = 24;
+
+    /// <summary>The right page's inset for the words and the header, so nothing touches the crease or the screen edge.</summary>
+    public const double OpenBookPageInset = 24;
+
+    /// <summary>The line spacing the right page's words are drawn at (a multiple of the font size).</summary>
+    public const double OpenBookLineSpacing = 1.4;
+
+    /// <summary>A rectangle shrunk by an inset on every side (never below zero).</summary>
+    public static PageRect Inset(PageRect page, double inset) =>
+        new(page.X + inset, page.Y + inset, Math.Max(0, page.Width - (2 * inset)), Math.Max(0, page.Height - (2 * inset)));
+
+    /// <summary>
+    /// Back cover on the open book (DI7): the drawn cover and its credits on the right page, "The end" with the title, Read again and the arrows on the left (item 5).
+    /// </summary>
+    public static (PageRect Cover, PageRect Words) BackCoverPages(BookPages pages) => (pages.Right, pages.Left);
+
+    /// <summary>
+    /// Safe areas (item 10): the left strip a camera cutout or the Duo's island takes. Content starts after it; backgrounds still run under it. The Duo's island strip is 40 pt on the left of both screens;
+    /// the Folds have no strip (their camera hole is handled by the system insets the page already reads).
+    /// </summary>
+    public static double ContentLeftInset(FoldScreen screen) => screen.Device == FoldDevice.Duo ? DuoIslandStrip : 0;
+
+    public const double DuoIslandStrip = 40;
+    public const double DuoHomeBarInset = 20;
+    public const double AndroidGestureInset = 24;
+
+    /// <summary>The bottom inset under the tab bar: 20 pt home bar on the Duo, 24 dp gesture handle on the Folds; null off a foldable, so the platform's own inset stays.</summary>
+    public static double? BottomInset(FoldScreen screen) => screen.Device switch
+    {
+        FoldDevice.Duo => DuoHomeBarInset,
+        FoldDevice.Fold8 or FoldDevice.Fold8Ultra => AndroidGestureInset,
+        _ => null,
+    };
+
+    /// <summary>
+    /// The left edge of a block that must stay off the crease (the grown-ups' gate's ring and buttons, item 9): when [left, left + width] crosses the gutter the block moves to the nearer side; with no fold it stays.
+    /// </summary>
+    public static double ClearOfCrease(double left, double width, FoldGutter? fold, double margin = 8)
+    {
+        if (fold is null || !double.IsFinite(left) || !double.IsFinite(width))
+        {
+            return left;
+        }
+
+        double crease = fold.Value.Width / 2;
+        double from = fold.Value.X - crease - margin;
+        double to = fold.Value.X + crease + margin;
+        if (left + width <= from || left >= to)
+        {
+            return left;
+        }
+
+        return left + (width / 2) < fold.Value.X ? from - width : to;
+    }
+
+    /// <summary>A centred block this wide or wider is not moved off the crease: it would leave its card.</summary>
+    public const double CreaseMovableMax = 260;
+
+    public const int GateKeyColumnsOnBook = 2;
+    public const double CreaseMargin = 8;
+
+    /// <summary>How far a block centred in the window moves to clear the crease (0 when it already clears it, has no width yet, is too wide to move or no fold is given).</summary>
+    public static double CentredShift(double windowWidth, double elementWidth, FoldGutter? fold)
+    {
+        if (!IsPositiveFinite(windowWidth) || !IsPositiveFinite(elementWidth) || elementWidth >= CreaseMovableMax)
+        {
+            return 0;
+        }
+
+        double left = (windowWidth - elementWidth) / 2;
+        return ClearOfCrease(left, elementWidth, fold) - left;
+    }
+
+    /// <summary>Where the grown-ups' gate puts its crease-sensitive parts (items 2 and 3 of review 1, items 9): the hold ring, Cancel and Continue shifts, and the answer keys' grid.</summary>
+    public readonly record struct GatePlacement(double RingShift, double BackShift, double ContinueShift, int KeyColumns, double KeyGap, double KeyShift);
+
+    /// <summary>
+    /// The gate's parts off the crease, for both steps (hold: ring, Cancel, Continue; sum: the answer keys). On an open book the keys go into two columns, so the crease falls in the one gap between them (widened
+    /// to the crease and its margins), and the grid moves with the gutter when it is not in the window's middle. Off the open book nothing moves and the keys keep <paramref name="keyColumns"/> and <paramref name="keyGap"/>.
+    /// Pure and re-run on every fold, size, step or measure change, so an unmeasured width (0) just gives no shift until it is measured.
+    /// </summary>
+    public static GatePlacement GatePlacementOf(FoldScreen screen, double windowWidth, double windowHeight, FoldGutter? fold, double ringWidth, double backWidth, double continueWidth, int keyColumns, double keyGap)
+    {
+        if (OpenBookOf(screen, windowWidth, windowHeight, fold) is null || fold is not { } gutter)
+        {
+            return new GatePlacement(0, 0, 0, keyColumns, keyGap, 0);
+        }
+
+        double gap = Math.Max(keyGap, gutter.Width + (2 * CreaseMargin));
+        return new GatePlacement(
+            CentredShift(windowWidth, ringWidth, gutter),
+            CentredShift(windowWidth, backWidth, gutter),
+            CentredShift(windowWidth, continueWidth, gutter),
+            GateKeyColumnsOnBook,
+            gap,
+            gutter.X - (windowWidth / 2));
+    }
+
+    /// <summary>Which pane of the wide onboarding a step puts on which page (items 8): the cream pane with the heading left, everything the child taps right. Null with no open book.</summary>
+    public static (PageRect Heading, PageRect Choices)? OnboardingPages(BookPages? pages) =>
+        pages is { } book ? (book.Left, book.Right) : null;
+
+    /// <summary>The wide onboarding's languages text (item 8): "{0} is always on." and the why-more explanation, without the phone line "Add any others your child hears.".</summary>
+    public static string OnboardingLanguagesBody(string alwaysOn, string whyMore) => string.Concat(alwaysOn, " ", whyMore);
+}
+
+/// <summary>The reading views on an open book (item 2).</summary>
+public enum OpenBookView
+{
+    /// <summary>The picture fills the left page, the words and controls the right page.</summary>
+    PictureLeftWordsRight,
+
+    /// <summary>Picture only: the picture spans both pages.</summary>
+    PictureAcross,
+
+    /// <summary>Text only: a two-page spread, one column of text per page.</summary>
+    WordsAcross,
+}
+
+/// <summary>
+/// The app-wide fold state the platform adapters keep current (Android: Jetpack WindowManager; iOS: the scene's size) and the pages read. <see cref="FoldScreen.None"/> and no gutter until an adapter says otherwise, so every
+/// other device keeps its layouts.
+/// </summary>
+public static class FoldState
+{
+    private static FoldScreen _screen = FoldScreen.None;
+    private static FoldGutter? _gutter;
+
+    public static FoldScreen Screen => _screen;
+
+    public static FoldGutter? Gutter => _gutter;
+
+    /// <summary>Raised when the screen or the gutter changed (a fold or unfold); pages re-lay themselves out, keeping their page.</summary>
+    public static event Action? Changed;
+
+    public static void Set(FoldScreen screen, FoldGutter? gutter)
+    {
+        if (screen == _screen && gutter == _gutter)
+        {
+            return;
+        }
+
+        _screen = screen;
+        _gutter = gutter;
+        Changed?.Invoke();
+    }
 }
