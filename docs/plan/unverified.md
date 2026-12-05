@@ -6,6 +6,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Read The Stupid Text
 
+*Parked, maintenance mode (Slice 507, owner 2026-12-05): no RTST device check is run or chased; the lines below stay as they are.*
+
 ### Slice 342: Farsi ezafe override ([slice](slices/342-farsi-voice-pack.md), [343](slices/343-four-farsi-voices.md))
 - [owner] **You:** second listen to `D:\ReadTheStupidText-worktrees\reviews\s342-ezafe\fa-ganji_adabi-1-after.wav`: it should say "hale shoma" (and the other 11 WAVs there, four voices x three lines, should sound as before).
 - [owner] **You (re-listen, comma fix built in Slice 343, PR #1422):** an Arabic comma is now put at text-prep time after «صبح» before «یک» (Ganji, Gyro), after «روز» before «صبح» (Gyro) and after «دفتر» before «خرید» when «خرید» ends the clause (Gyro). Owner-reported in the third listen, one voice per pair: «صبح، یک» heard ok on Ganji only, «روز، صبح» on Gyro only, «دفتر، خرید» on Gyro only (the zero-width non-joiner also fixed the first and third; Ganji Adabi and Mana were right without a comma); the pairs are not heard on the other voices. Listen that "sobh yek", "rooz sobh" and "daftar kharid" no longer get an extra ezafe, and that other sentences read as before. The chained «روز صبح یک» (two commas, in no book yet) is unheard: say if it sounds choppy.
@@ -26,11 +28,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** `stall-return-overlay` on iOS (**You**, no Mac; the iOS reader edit is not compiled or run) and on the Windows head (VM); only the Android emulator ran, twice, 2026-11-09.
 
 ### Slice 314: Restore the stall overlay when the person returns to the reader ([slice](slices/314-reader-stall-overlay-after-return.md))
+- [phone] **Device:** Start a stalled read on Android, open Settings, come back: overlay and Cancel shown. (live check 2026-11-27: failed, follow-up in Slice 345)
 - [owner] **You:** The iOS stall watcher on device.
 
 ### Slice 304: Slice 202 re-review and the InitWait order test ([slice](slices/304-slice-202-rereview-and-initwait-test.md))
-- [phone] **Device:** Importing the same text keeps the language (device). (live check 2026-12-05: unreachable: no scripted flow, need recorded in Slice 304)
-- [phone] **Device:** Language-change rebuild shows a loading state when it takes over 500 ms (review 9; caller in Settings/AppShell, not read by this slice). (live check 2026-12-05: unreachable: no scripted flow, need recorded in Slice 304)
+- [phone] **Device:** Importing the same text keeps the language (device).
+- [phone] **Device:** Language-change rebuild shows a loading state when it takes over 500 ms (review 9; caller in Settings/AppShell, not read by this slice).
 
 ### Slice 217: rtst forced update ([slice](slices/217-rtst-forced-update.md))
 - [phone] **Device:** Slice 217 (PR #640): Windows forced and soft update on the VM (`rtst-update-forced` / `rtst-update-soft`); store button tap on the phone; iOS compile in CI and TestFlight hand check ([slice](slices/217-rtst-forced-update.md)). Harness gap (2026-11-13 VM run): the `rtst-update-forced` / `rtst-update-soft` VM checks do not exist and the Release MSIX has no test hooks.
