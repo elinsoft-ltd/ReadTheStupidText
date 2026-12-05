@@ -44,6 +44,12 @@ The owner then decided Dino is for children aged **1 to 9** (was 3 to 9) and agr
 - [x] 7. **Screenshots**: caption 6 "For ages 1 to 9. No ads." in `captions.json` (all languages) and `test-store-captions.ps1`; re-render the captioned sets by the existing scripted flow and check them (media check). Re-rendered 2026-12-05 (phone, iphone-6.9, ipad-13; 15 languages; store-size-check 45/45 and test-store-captions passed); only en is tracked in the repo, the other languages regenerate with tools/emulator/store-captions.ps1. Raw shot 6 shows the grown-ups corner's "Unlocked · NNNs" countdown chip: see 7b.
 - [ ] 7b. Shot 6 without the "Unlocked · NNNs" countdown (phone, iphone-6.9, ipad-13), before item 8 uploads them. The chip is the real grown-ups corner UI (`LockBar.cs`, id `LockChip`; the flows wait for it) and no Debug hook hides it; the seconds also differ per file (592/556/562). Decided (coordinator, 2026-12-05: a live countdown in a store picture looks like a glitch and differs per device): add a Debug-only test hook that hides the `LockChip` countdown text for store shots (Android and iOS alike), point the shot 6 flows at it, and retake with `tools/emulator/store-screenshots.ps1` (phone, tablet; the iOS shots need the CI/Mac path, `store-shot-ios-6-ages.yaml`) and `store-captions.ps1`.
 - [ ] 8. **Prepare the store writes and stop**: read live state (App Store version 1.137.2 REJECTED and anything in review; Play's pending edit or review; Microsoft submission in certification), then tell the owner in one line per store what would be sent and what it would replace, with the deep links: App Store age rating with "Made for Kids" / "5 and under", App Store text in 14 locales, Play text and target audience, Microsoft text, screenshots. On the owner's go that turn: push through the `store-listing` agent, read back, then resubmit 1.137.2 for App Review (new `reviewSubmissions`, add the version, `submitted: true`) and reply on the rejection thread that the app is now in the Kids category. If 1.137.2's screenshots are locked, the new screenshots go with the next version (*Outstanding work* line).
+  - [x] 8a. App Store, done on the owner's "go" (2026-12-05 ~21:30Z): age rating `kidsAgeBand` FIVE_AND_UNDER (Made for Kids); the 1-to-9 promo text and description in all 16 locales, read back equal; version 1.137.2 renamed 1.137.3 with build 20261205.204816 attached; review submission b4e2d2c3-c545-48c5-850a-01fbf1143bf5 submitted 22:00:42Z, version WAITING_FOR_REVIEW; the old rejected submission 86dc1e04 is now COMPLETE.
+  - [x] 8b. Google Play, done on the same go: edit committed with ERROR_IF_IN_REVIEW (nothing was in review; production is 1.136.0), full description pushed to all 17 locales, read back 17/17 equal. The 11 repo listing files under `docs/store-listings/dino/` still said "3 TO 9"; fixed in this branch (`fix/s504-listing-ages`).
+  - [ ] 8c. Microsoft: not written. Draft 1152921505702585470 is in Certification and a write would replace it. *Watch:* once that certification ends, push the 1-to-9 text to Partner Center (only on the owner's own message that turn).
+  - [ ] 8d. Owner steps (below, *Not yet verified*): the reply on the rejection thread and the Play target audience; the API has no endpoint for either.
+  - Screenshots were not pushed (item 7b is open).
+  - Note: `docs/store-listings/dino/de.md`'s App Store description says "Dino Book Reader" while the live listing says "Dino"; not pushed, follow-up. All non-English store text is machine-written, no native read.
 
 ## Built notes (2026-12-05)
 
@@ -77,9 +83,9 @@ The owner then decided Dino is for children aged **1 to 9** (was 3 to 9) and agr
 
 #### Open lines
 
-- Store pushes (App Store text in 14 locales, Play text and target audience, Microsoft text, screenshots): not done; only on the owner's own message that turn (item 8).
-- Apple "Made for Kids" declaration and age band "5 and under" in App Store Connect: not set.
-- iOS 1.137.2 resubmission for App Review and the reply on the rejection thread: waits for the owner's own go that turn.
+- Store pushes: App Store text and Play text done 2026-12-05 (item 8a, 8b). Not done: Microsoft text (8c, Watch below), Play target audience and screenshots.
+- Apple "Made for Kids" and band "5 and under": set (8a). The reply on the rejection thread is an owner step (below).
+- iOS resubmitted as 1.137.3, WAITING_FOR_REVIEW (8a).
 - Screenshots with the new caption "For ages 1 to 9. No ads." are not re-rendered (item 7).
 - Sonos link page gate: device re-check still to run, kids' mode link, refuse the gate, then "Try again" and the passing case.
 
@@ -87,4 +93,11 @@ The owner then decided Dino is for children aged **1 to 9** (was 3 to 9) and agr
 
 - [owner] Kids-category sentence on `site/dino/privacy.html` (5.1.4 wording not checked); Sonos portal service description says 1 to 9 (no API found); `ja`, `ar`, `fa` store text read by hand.
 - [phone] Sonos link page gate (refused, then "Try again", then passed) on the S21 and the iOS simulator flow; Store tab chips "1–5" and "6–9" with every book on its shelf.
-- [owner] Store writes and live read-back (item 8).
+- [owner] Store writes and live read-back (item 8): App Store and Google Play text read back equal (8a, 8b); Apple's review answer is open (WAITING_FOR_REVIEW); Microsoft not written (8c).
+- [owner] (a) Reply on the rejection thread https://appstoreconnect.apple.com/apps/6825053435/distribution/reviewsubmissions/details/86dc1e04-fbc5-4db2-b774-89ba0823f880 saying: Kids category, age band 5 and under, and 1.137.3 adds the parental gates (the API has no endpoint). Goes to `docs/plan/unverified.md` as a `**You:**` line in the index pass.
+- [owner] (b) Play Console App content > Target audience set to include ages under 5 and 5-8 (no Publisher API endpoint): https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/app-content/overview . Goes to `docs/plan/unverified.md` as a `**You:**` line in the index pass.
+- [owner] `de.md` App Store description says "Dino Book Reader", live says "Dino"; all non-English store text is machine-written with no native read.
+
+#### Watch
+
+- Microsoft draft 1152921505702585470 is in Certification: once it ends, push the 1-to-9 text to Partner Center (item 8c).
