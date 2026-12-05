@@ -1,7 +1,7 @@
 # Slice 503 — Dino: ask parents for a store rating after grown-up unlock
 **Product:** Dino
 
-*Built 2026-12-05 (draft PR #1544, not merged). Device-checked on the S21 Debug (run 9 and run 10); iOS, Windows and the forced-failure paths not yet verified, see below.*
+*Built 2026-12-05, merged as PR #1544 (f6eac6137, 23:02Z). Not yet verified (feedback loop pass 2): skipped check finding #2, a GivenUp card never completes `OffStack`, so the host's `_showing` stays set and no later rate card shows until a recovery trigger; forced-failure path, run on a device (`[device-test]`). Device-checked on the S21 Debug (run 9 and run 10); iOS, Windows and the forced-failure paths not yet verified, see below.*
 
 **Earlier park (night 2026-12-05), history:** the slice was parked after 5 fix rounds (Windows rate-card close/hold, `RateCardLifecycle`). Its check file `D:\ReadTheStupidText-worktrees\reviews\s503-check4.md` listed 3 unconfirmed important findings in items 3 and 6: a failed `PopModalAsync` marks the card Closed while it is still on the stack; `Watch()` does nothing when `Window` is null; the Unloaded `ModalStack` check. The Windows desktop VM check (`tools/desktop-vm/Invoke-DesktopTest.ps1`) is still open. Slice 504 (Kids category) was still `planned (built in part)`, so the Apple Kids rules must be re-read when item 5 is finished.
 
