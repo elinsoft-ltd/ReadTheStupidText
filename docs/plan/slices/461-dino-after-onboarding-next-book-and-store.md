@@ -3,6 +3,8 @@
 
 *Plan-cleanup check 2026-11-28: keep open, nothing built yet. Slice 453 is built (plan.md row 453, PR #1390), so the start condition is met. No highlight-first-book, large Play or free-first store ordering code exists on origin/main (git grep of GalleryPage, StorePage, OnboardingSteps.Route). The post-release Ninjalog share check is moved out of this slice as a Watch line (it waits on a release reaching users).*
 
+*Plan-cleanup check 2026-12-05: keep open, items 1-5 still unbuilt. `git grep` of origin/main src/Dino for highlight-first-book, free-first store order and an onboarding_done shelf event finds nothing; the last commits on StorePage, GalleryPage and OnboardingSteps.Route are Slices 504, 425, 465 and 455, none of them this work. The German free-book question is answered (no, see Decisions 2026-12-05), so nothing waits on the owner. The post-release Ninjalog share Watch (Verification bullet) stays outside the slice and is already a Watch line in plan.md Outstanding work.*
+
 *Planned 2026-11-27 from the 2026-11-26 usage analysis (Ninjalog `ashkan-sirous/dino-book-reader`, index `dino_usage`, 19-26 Nov).*
 
 **Starts after:** [Slice 453](453-dino-first-books-cancelled-load-copy.md) (both edit `AppResources*.resx`).

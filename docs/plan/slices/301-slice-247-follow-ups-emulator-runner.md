@@ -1,6 +1,8 @@
 # Slice 301 — Slice 247 follow-ups: emulator runner crash wait, crash log on retry, faster slow flows
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-05:* items 1 and 2 built and merged; item 3 is not this slice's work (Slice 450 owns it). The follow-ups (overall timeout in `speed.ps1` `Wait-ProcessWithCrashWatch` line 208, still unbounded; reword `WATCH kill-wait done`, common.ps1:247, still the old wording; a java child outliving the root, not reproduced, dropped) are review follow-ups, moved to a proposed new slice "Emulator runner tidy-ups". Verdict: close.
+
 *Built 2026-11-07 (wave 3, night 2026-11-07-1412) for items 1 and 2, merged as PR #918 (70bb3a5a); item 3 not built (needs a re-plan). Device-checked on emulator-5554 for the happy path only, see Not yet verified.* *Planned 2026-11-07.* Three items left by [Slice 247](247-final-loop-leftovers-night-2026-11-01-0859.md), not built. Moved from plan.md's *Outstanding work*. Tooling only (the runner drives the Android emulator; iOS has no equivalent runner here).
 
 **Touches:** `tools/emulator/run-flows.ps1`, `tools/emulator/common.ps1`, `.maestro/dino/**`, `tools/CLAUDE.md`, `docs/plan/slices/301-slice-247-follow-ups-emulator-runner.md`, `tools/emulator/test-*.ps1` (self-tests; widened at claim), `.maestro/rtst/**` (if the five flows include RTST ones)

@@ -1,6 +1,8 @@
 # Slice 466 — Dino: Sonos subscription follow-ups from Slice 439's review
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-05: items 1-11 ticked, merged PR #1437. The *From review* nits moved to a proposed new follow-up slice (item 3). Verdict: close.*
+
 *Planned 2026-11-27 in the docs index pass, from [Slice 439](439-dino-sonos-owned-books.md)'s *Low follow-ups* list and its *From review* follow-ups.*
 
 *Built 2026-12-05, merged as PR #1437 (4565cc1b1, 2026-12-05), merged, not yet released. Suite green (`reviews/s466-suite.md`: DinoReader.Tests 5320, Shared.Tests 1786, worker 674, typecheck). Not yet verified on a device (see below); the app and the Worker deploy together.*
