@@ -25,6 +25,7 @@ Open slices only. Finished slices (465 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 509 | Dino: `ad-builder` skill: flyers, social posts and short videos for one audience, each with a tracked link (starts after Slice 508) | planned | | | [509-ad-builder-skill.md](docs/plan/slices/509-ad-builder-skill.md) |
 | 508 | Dino: campaign short links (go.elinsoft.co.uk) counted in Ninjalog, plus a Campaigns dashboard, for the ad-builder skill's flyers and posts | planned | | | [508-campaign-short-links.md](docs/plan/slices/508-campaign-short-links.md) |
 | 504 | **Priority:** Dino for ages 1 to 9: Apple Kids category (5 and under), shelves 1-5 and 6-9, store text and screenshots, then resubmit iOS 1.137.2 (rejected 2026-12-04, Guideline 2.3.8) | planned (built in part, #1536: items 1-6; left: items 7 and 8) | #1536 | | [504-dino-ages-1-to-9-and-apple-kids-category.md](docs/plan/slices/504-dino-ages-1-to-9-and-apple-kids-category.md) |
 | 502 | Dino: mark store test purchases (Play license tester, Apple sandbox) with a test flag so they go to the beta dataset, never counted as sales | planned | | | [502-dino-test-purchase-flag.md](docs/plan/slices/502-dino-test-purchase-flag.md) |
