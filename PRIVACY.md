@@ -191,7 +191,8 @@ advertising or tracking.
 ## Server request log
 
 This project's own servers (`readthestupidtext.sirous.uk` for Read The Stupid Text and
-`dinoreader.sirous.uk` for Dino: Kids Books & Stories, which work the same way) run on Cloudflare Workers,
+`dinoreader.sirous.uk` for Dino: Kids Books & Stories, which is also reachable as `dino.elinsoft.co.uk`
+(the same Worker and the same operator); both work the same way) run on Cloudflare Workers,
 and Cloudflare, which acts as the project's
 processor, keeps a short technical log of each request to it for the project, whatever the
 request is for. A log entry holds the address that was asked for (including anything after
