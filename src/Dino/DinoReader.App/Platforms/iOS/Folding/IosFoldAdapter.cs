@@ -9,6 +9,8 @@ namespace DinoReader.Folding;
 /// </summary>
 internal static class IosFoldAdapter
 {
+	private static bool _reported;
+
 	public static void Update(UIScene? scene)
 	{
 		if (scene is not UIWindowScene windowScene || UIDevice.CurrentDevice.UserInterfaceIdiom != UIUserInterfaceIdiom.Phone)
@@ -21,6 +23,12 @@ internal static class IosFoldAdapter
 #pragma warning restore CA1422
 		FoldScreen screen = FoldLayout.IosScreenOf(bounds.Width, bounds.Height);
 		FoldGutter? gutter = FoldLayout.IosGutterOf(screen, bounds.Width);
+		if (!screen.IsFoldable && _reported)
+		{
+			return; // review 2 #6, the twin of Android's SetNoneOnce: a plain screen is published once, so a later activate or foreground never overwrites what the Debug fold-state hook set on a plain simulator
+		}
+
+		_reported = true;
 		FoldState.Set(screen, gutter);
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] state device={screen.Device} inner={screen.IsInner} gutter={(gutter is { } g ? $"{g.X:0.#}/{g.Width:0.#}" : "none")}");

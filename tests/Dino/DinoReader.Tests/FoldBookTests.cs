@@ -6,6 +6,37 @@ namespace DinoReader.Tests;
 public class FoldBookTests
 {
     [Theory]
+    [InlineData(FoldDevice.Fold8, false, 4)] // DO2 / FO2
+    [InlineData(FoldDevice.Fold8Ultra, false, 3)] // UO2
+    [InlineData(FoldDevice.Fold8, true, 5)] // DI1 / FI1
+    [InlineData(FoldDevice.Fold8Ultra, true, 4)] // UI1
+    public void The_books_tab_counts_are_the_corner_counts(FoldDevice device, bool inner, int columns) =>
+        Assert.Equal(columns, FoldLayout.CornerBookColumns(new FoldScreen(device, inner)));
+
+    [Theory]
+    [InlineData(FoldDevice.Fold8, false, 3)] // DO1
+    [InlineData(FoldDevice.Fold8Ultra, false, 2)] // UO1
+    [InlineData(FoldDevice.Fold8, true, 4)] // DI4
+    [InlineData(FoldDevice.Fold8Ultra, true, 3)] // UI4
+    public void The_shelf_grid_is_the_same_locked_and_unlocked(FoldDevice device, bool inner, int columns)
+    {
+        var screen = new FoldScreen(device, inner);
+
+        Assert.Equal(columns, FoldLayout.GalleryColumns(screen, grownUp: false));
+        Assert.Equal(columns, FoldLayout.GalleryColumns(screen, grownUp: true));
+    }
+
+    [Fact]
+    public void A_wide_window_with_no_fold_is_no_cover_and_waits_for_the_layout()
+    {
+        Assert.Equal(FoldScreen.None, FoldLayout.AndroidScreenOf(700, 800, false));
+        Assert.True(FoldLayout.AndroidLayoutIsStale(857, false));
+        Assert.False(FoldLayout.AndroidLayoutIsStale(857, true));
+        Assert.False(FoldLayout.AndroidLayoutIsStale(411, false));
+        Assert.True(FoldLayout.AndroidLayoutIsStale(411, true)); // review 2 #5: just folded to the cover, the cached layout still has the fold
+    }
+
+    [Theory]
     [InlineData(857, 643, true, FoldDevice.Fold8, true)]
     [InlineData(800, 800, true, FoldDevice.Fold8Ultra, true)]
     [InlineData(411, 658, false, FoldDevice.Fold8, false)]

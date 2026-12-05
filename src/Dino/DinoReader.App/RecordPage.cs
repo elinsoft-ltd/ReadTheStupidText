@@ -127,6 +127,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private readonly Grid _root;
 	private OnboardingStepBar? _onboardingBar;
+	private Button? _onboardingSkip;
 
 	/// <summary>Set by the intro wizard when it pushes the pages: the header button then reads "Continue" (Slice 229).</summary>
 	public bool LaunchedFromIntro { get; set; }
@@ -188,6 +189,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	private void AddOnboardingSkip()
 	{
 		Button skip = OnboardingText.SkipStepLink(() => _ = RunHandlerAsync(SkipOnboardingAsync));
+		_onboardingSkip = skip;
 		skip.Margin = new Thickness(20, 0, 20, 30);
 		_root.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 		_root.Add(skip, 0, 3);
@@ -278,6 +280,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private void OnFoldChanged() => Dispatcher.Dispatch(() =>
 	{
+		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // review 2 #3: the Duo's inset follows the fold state before the columns that read it live
 		if (_setup is not null && !Recording)
 		{
 			Render(); // a running recording is never rebuilt under the child's voice; it follows at the next render
@@ -445,6 +448,11 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			Grid.SetColumn(_onboardingBar, right);
 		}
 
+		if (_onboardingSkip is not null)
+		{
+			Grid.SetColumn(_onboardingSkip, right); // on the open book the picture covers the left page, so the Skip link goes to the right page with the rest
+		}
+
 		Log($"[Fold] record book={(book is null ? "closed" : "open")} line={_index + 1}");
 		if (book is null || picture is null)
 		{
@@ -459,6 +467,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
 			Content = new Image { Source = ImageSource.FromFile(picture), Aspect = Aspect.AspectFit },
 			AutomationId = "RecordBookPicture",
+			InputTransparent = true, // a picture never takes a tap meant for a control under it
 		};
 		_root.Add(_bookPicture, 0, 0);
 		Grid.SetRowSpan(_bookPicture, _root.RowDefinitions.Count);

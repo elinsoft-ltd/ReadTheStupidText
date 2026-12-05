@@ -570,6 +570,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	{
 		TitleLabel.Text = title;
 		SideTitle.Text = title;
+		BookEndTitle.Text = title; // the back cover's own copy follows a title that changes while it shows
 		_onboarding?.SetBookTitle(title, language); // Slice 362: the onboarding's own title line
 
 		TitleLabel.FlowDirection = DinoFonts.IsRightToLeft(language) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
@@ -1282,6 +1283,10 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		{
 			Place(element, 0, 1);
 		}
+
+		Place(Transport, _railApplied ? 1 : 0, 1); // review 2 #4: the controls and the picture's rows go back to ApplyTransportLayout's, not the open book's column span and rows
+		Grid.SetRow(SurfaceHost, FloatingHeader ? 0 : 1);
+		Grid.SetRowSpan(SurfaceHost, !FloatingHeader ? 1 : 2);
 	}
 
 	// The words of the page held and the sentence spoken, drawn on the right page beside the picture (text only draws them in the surface).

@@ -81,11 +81,31 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		base.OnAppearing();
 		UiScreen.Show(UiScreens.StoryLanguages, this);
 		LogShape();
+		FoldState.Changed -= OnFoldChanged; // -= first: a second OnAppearing never leaves a duplicate
+		FoldState.Changed += OnFoldChanged;
 	}
+
+	protected override void OnDisappearing()
+	{
+		base.OnDisappearing();
+		FoldState.Changed -= OnFoldChanged;
+	}
+
+	// Review 2 #2: a fold state that arrives after the window size (or the Debug hook, at an unchanged size) lays the page out again.
+	private void OnFoldChanged() => Dispatcher.Dispatch(() =>
+	{
+		_windowSize = default;
+		LayOut(Width, Height);
+	});
 
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		LayOut(width, height);
+	}
+
+	private void LayOut(double width, double height)
+	{
 		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // item 10 (review 1 #7)
 		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
 		if (width <= 0 || height <= 0 || (width == _windowSize.Width && height == _windowSize.Height))
