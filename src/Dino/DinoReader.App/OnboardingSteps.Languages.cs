@@ -46,7 +46,8 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		_picker = new StoryLanguagePicker(current) { OnboardingLook = true };
 		string main = StoryLanguages.NameInAppLanguage(current.Main);
 		_body.Text = AppResources.Format(AppResources.Onboarding_LanguagesBody, main);
-		_wideBody.Text = $"{_body.Text} {AppResources.Onboarding_WhyMoreBody}";
+		// Slice 403 item 8 (DI9, WN2): the wide text drops "Add any others your child hears.": "{0} is always on." then the why-more text.
+		_wideBody.Text = FoldLayout.OnboardingLanguagesBody(AppResources.Format(AppResources.Onboarding_LanguagesBodyShort, main), AppResources.Onboarding_WhyMoreBody);
 		_infoCard = BuildInfoCard();
 		SemanticProperties.SetHeadingLevel(_heading, SemanticHeadingLevel.Level1);
 		UiUsage.Press(_continue, UiControls.Continue, () => _ = _busy.RunAsync(ContinueAsync));
@@ -85,6 +86,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // item 10 (review 1 #7)
 		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
 		if (width <= 0 || height <= 0 || (width == _windowSize.Width && height == _windowSize.Height))
 		{
@@ -92,7 +94,7 @@ public sealed class OnboardingLanguagesPage : ContentPage, IDinoKeyTarget
 		}
 
 		_windowSize = new Size(width, height);
-		OnboardingShape shape = OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false);
+		OnboardingShape shape = OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false, FoldState.Screen, FoldState.Gutter);
 		if (shape != _shape)
 		{
 			_shape = shape;

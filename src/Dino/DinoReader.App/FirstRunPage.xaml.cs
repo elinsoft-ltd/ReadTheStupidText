@@ -172,6 +172,7 @@ public partial class FirstRunPage : ContentPage
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // item 10 (review 1 #7)
 		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
 		if (width <= 0 || height <= 0 || (width == _windowSize.Width && height == _windowSize.Height))
 		{
@@ -179,7 +180,7 @@ public partial class FirstRunPage : ContentPage
 		}
 
 		_windowSize = new Size(width, height);
-		OnboardingShape shape = OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false);
+		OnboardingShape shape = OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false, FoldState.Screen, FoldState.Gutter); // item 8 (review 1 #7)
 		if (shape != _shape)
 		{
 			_shape = shape;

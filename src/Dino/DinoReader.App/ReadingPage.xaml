@@ -55,6 +55,14 @@
             </Border>
         </Grid>
 
+        <!-- Slice 403 (mocks DI5, FI5, UI5, DI7): the open book's words (right page, beside the picture; text only is the surface's own spread) and the back cover's left page; placed and shown only on a foldable's inner screen (ApplyOpenBook). -->
+        <local:OpenBookWords x:Name="BookWords" AutomationId="ReadingBookWords" Grid.Row="1" IsVisible="False" SentenceTapped="OnSentenceTapped" Swiped="OnBookWordsSwiped" />
+        <VerticalStackLayout x:Name="BookEnd" AutomationId="ReadingBookEnd" Grid.Row="1" IsVisible="False" Spacing="10" VerticalOptions="Center" HorizontalOptions="Center" InputTransparent="True">
+            <Label x:Name="BookEndLabel" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+            <Label x:Name="BookEndTitle" FontSize="20" HorizontalTextAlignment="Center" />
+            <Label x:Name="BookEndAgain" FontSize="16" HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+
         <!-- Slice 290: the sound line is a pill (Batch 50 frames 197-199); ReadingAudioStatus sits on its label. -->
         <local:SoundStatusPill Grid.Row="2" x:Name="StatusPill" IsVisible="False" Margin="14,12,14,0" />
 

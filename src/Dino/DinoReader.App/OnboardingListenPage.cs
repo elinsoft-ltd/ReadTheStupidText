@@ -315,7 +315,7 @@ internal sealed class OnboardingListenChrome : Grid
 		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
 		if (width > 0 && height > 0)
 		{
-			Place(OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false));
+			Place(OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false, FoldState.Screen, FoldState.Gutter));
 		}
 	}
 }
