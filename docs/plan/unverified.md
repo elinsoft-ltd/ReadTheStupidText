@@ -845,6 +845,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
+- [owner] **You:** rotate the Lets-Call-Mom App Store Connect API key an agent printed into a session log on 2026-12-05 (revoke it, make a new one, save it with `manage-secrets`): [App Store Connect, Integrations](https://appstoreconnect.apple.com/access/integrations/api). ([Slice 518](slices/518-feedback-loop-2026-12-05-1415-leftovers.md) item 4)
+
 ### Slice 478: CI uploads to Play's internal track never cancel a submission in review ([slice](slices/478-play-ci-never-cancels-review.md))
 - [owner] A real CI release run against Play with a submission in review shows the skip notice and leaves the review in place; CI-only, reads live on the next release after a submission.
 
