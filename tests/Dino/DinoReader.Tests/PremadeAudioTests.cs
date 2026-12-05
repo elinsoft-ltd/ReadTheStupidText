@@ -252,6 +252,7 @@ public class PremadeAudioTests
     [Theory]
     [InlineData("billy-goats-gruff")]
     [InlineData("three-little-pigs")]
+    [InlineData("freddy-and-the-slipper")]
     public async Task EveryMidBookStart_OfAFarsiRead_FindsItsClipsByPlace(string stem)
     {
         string manifest = Path.Combine(DinoReader.BookBuilder.Books.Folder(stem).Dir, "audio", "fa", PremadeAudio.ManifestFile);
