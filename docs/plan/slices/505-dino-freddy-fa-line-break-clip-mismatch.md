@@ -2,9 +2,9 @@
 
 **Product:** Dino
 
-*Planned 2026-12-05, not started. Split out of Slice 476 item 4 by the index pass (Slice 476, Cause A, is built and merged as PR #1545).*
+*In progress (wave 2026-12-05), draft PR.* *Planned 2026-12-05. Split out of Slice 476 item 4 by the index pass (Slice 476, Cause A, is built and merged as PR #1545).*
 
-**Touches:** `tools/dino/DinoReader.BookBuilder/SentenceDump.cs`, `src/Dino/DinoReader.Core/StoryTranslation.cs`, the affected book's `content/dino/freddy-and-the-slipper/audio/fa/`.
+**Touches:** `tools/dino/DinoReader.BookBuilder/SentenceDump.cs`, `src/Dino/DinoReader.Core/StoryTranslation.cs`, the affected book's `content/dino/freddy-and-the-slipper/audio/fa/`, the BookBuilder tests, the probe script and `tools/upload-store-story.ps1` (widened by the coordinator at claim, 2026-12-05).
 
 Why: Slice 476 fixed the position lookup for a read that starts mid-book (Cause A), but a probe over the real fa manifest after that fix still finds 50 start positions of Freddy with a piece without a clip. The Watch line in Slice 476 item 3 (no new fa `text_mismatch` rows after release) cannot go clean for Freddy until this is built.
 
