@@ -1,11 +1,11 @@
 # Slice 458 — Dino: count trial conversions, renewals, cancellations and refunds from the stores' server notifications
 **Product:** Dino
 
-*In progress (wave 2026-12-05), draft PR; tonight only item 6 (Partner Center research, docs only).*
+*Item 6 (Partner Center research, docs only) built 2026-12-05 and merged as PR #1551 (12a2a56a5). Only item 4 (console wiring by tool) is still open; the row stays planned.*
 
 *Plan cleanup check 2026-11-28: keep open. Items 4 and 6 are the slice's own work and both still open. Read live: `git grep STORE_DEDUP|STORE_GOOGLE origin/main -- wrangler.jsonc wrangler.workers-dev.jsonc` finds nothing (KV namespace and both vars still unset); `POST https://dinoreader.sirous.uk/api/store/apple` with `{}` answers 400 and `/api/store/google` answers 401 (the routes are deployed; Google 401 is expected until the vars are set). No tool script for the App Store Connect notification URL or the Pub/Sub topic exists in `tools/` or `.github`. The user's words on this (`user-says`, terms 458, server notification, Pub/Sub, RTDN): none, nothing is settled by the user. The follow-ups under *From review* are tuning against real notifications and do not hold the slice: they belong to the first-notification check after item 4.*
 
-*Built items 1, 2, 3, 5 (wave 2026-11-27), merged as PR #1449 (5c4cfca2); items 4 (console wiring) and 6 (Partner Center research) are open. Code written by a cloud session at 33f44bc9 (run cse_012UYzYUZFozXBxTHrqxPhPQ) and fixed locally.*
+*Built items 1, 2, 3, 5 (wave 2026-11-27), merged as PR #1449 (5c4cfca2); item 6 (Partner Center research) merged later as PR #1551; item 4 (console wiring) is open. Code written by a cloud session at 33f44bc9 (run cse_012UYzYUZFozXBxTHrqxPhPQ) and fixed locally.*
 
 **Touches:** `worker/index.ts`, `worker/store-notifications/**` (new), `worker/store-notifications.test.mjs` (new), `worker/entitlements/apple-jws.ts`, `worker/events.ts`, `worker/events.test.mjs`, `wrangler.jsonc` (repo root; there is no `worker/wrangler.jsonc`), `wrangler.workers-dev.jsonc` (kept level with `wrangler.jsonc` by `check-configs.mjs`; widened by the coordinator after the cloud build), `STORE.md`, `site/dino/privacy.html`
 
@@ -18,6 +18,7 @@
 - Each verified notification writes one `store` row to `dino_usage`. Detail `<platform>.<kind>.<offer>`, kind from a closed list: `trial_started`, `subscribed`, `converted`, `renewed`, `cancelled`, `expired`, `refunded`, `grace`, `billing_retry`, `code_redeemed`, `book_bought`, `book_refunded`. The row also carries the storefront country, and the product (plan, or the book GUID via `meta.json` productId for a book).
 - No account id, transaction id or token is stored. A duplicate delivery is dropped by a short-lived KV key of the notification UUID, which expires and is never logged.
 - Apple sandbox, Play test purchases and license testers go to `dino_usage_beta`, never `dino_usage` (production-only-analytics). For Apple that's the `environment` field; for Play, `testPurchase` on the purchase.
+- **Open question for the owner (2026-12-05, from item 6):** does Dino on Windows sell a Microsoft Store subscription add-on, and should a small separate slice poll the Partner Center analytics API once a day (daily aggregates, never per user)? Until the owner answers, no Windows slice is planned.
 - Windows is not covered in this slice. Microsoft Store offers no comparable push for add-on subscriptions as far as this plan knows. Item 6 checked that (2026-12-05): confirmed, no push exists; only daily aggregates by polling (see item 6).
 
 **Work:**
@@ -54,7 +55,7 @@
 
 **Not yet verified:** (also in `docs/plan/unverified.md`)
 - [cloud] Apple trial-to-paid detection (`isTrialConversion`: renewal carries no offer and the previous period is at most 8 days, since Apple's renewal has no "came from a trial" field) and the Google trial/conversion heuristic (first `..0` order with an offer id, `offerPhase.freeTrial`) were built on synthetic fixtures (Apple signed with a throwaway chain, Play answers hand-written to the documented shapes). Confirm on the first real notifications after item 4.
-- Items 4 and 6 are still open (see Work), so no real or test notification has reached the Worker yet.
+- Item 4 is still open (see Work; item 6 is done), so no real or test notification has reached the Worker yet.
 
 #### From review
 - High review file (findings 10): all 10 fixed (including #4, the `wrangler.workers-dev.jsonc` entries, and #6, the one 7-day constant).

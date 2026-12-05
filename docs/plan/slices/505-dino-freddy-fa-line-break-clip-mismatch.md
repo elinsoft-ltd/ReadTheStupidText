@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-05, not yet verified on a phone or after release (see Not yet verified), not merged.* *Planned 2026-12-05. Split out of Slice 476 item 4 by the index pass (Slice 476, Cause A, is built and merged as PR #1545).*
+*Built 2026-12-05 and merged (PR #1552, 7de228b81, 2026-12-05, not yet released: a batch release is open), not yet verified on a phone or after release (see Not yet verified).* *Planned 2026-12-05. Split out of Slice 476 item 4 by the index pass (Slice 476, Cause A, is built and merged as PR #1545).*
 
 **Touches:** `tools/dino/DinoReader.BookBuilder/SentenceDump.cs`, `src/Dino/DinoReader.Core/StoryTranslation.cs`, the affected book's `content/dino/freddy-and-the-slipper/audio/fa/`, the BookBuilder tests, the probe script and `tools/upload-store-story.ps1` (widened by the coordinator at claim, 2026-12-05), and `tests/Dino/DinoReader.Tests/StoryTranslationTests.cs` and `tests/Dino/DinoReader.Tests/PremadeAudioTests.cs` (widened at build). Of the claim's list only `StoryTranslation.cs` and those two test files changed.
 
@@ -31,10 +31,10 @@ Why: Slice 476 fixed the position lookup for a read that starts mid-book (Cause 
 - Skipped #2 (`reviews/s505-medium.md`): "Length check assumes a 1-char separator" - a nit, a kept gap pushes a run over 200 characters by at most 3 and no real table does it; on the follow-up list.
 - Skipped #3 (`reviews/s505-medium.md`): "CutLong ignores '\n' as a cut point" - a nit, it was already so before this slice and no real table has a long newline-only text; on the follow-up list.
 
-#### Follow-up (needs its own planned slice, 506, written by the index pass)
+#### Follow-up (planned as [Slice 506](506-dino-ja-zh-clip-misses.md))
 - ja and zh clip misses remain in almost every book (Freddy ja 239 to 217, zh 149 to 135 start positions without a clip, the same before and after this slice). The cause looks like the splitter joining full-width sentences with a space where the table has none.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-05)
 - `StoryTranslation.SplitSpoken` keeps a line break the translation wrote between two sentences (the pre-made clip's text hash is of the table text with it); any other gap is one space. Never join sentences with a fixed space in `src/Dino/DinoReader.Core/StoryTranslation.cs` without running the mid-book probe over the real manifests. (Slice 505: docs/plan/slices/505-dino-freddy-fa-line-break-clip-mismatch.md)
 
 #### Not yet verified
