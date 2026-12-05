@@ -15,7 +15,7 @@
 
 **Touches:** `src/Dino/DinoReader.Core/FoldLayout.cs` (new, pure), `src/Dino/DinoReader.Core/LandscapeLayout.cs`, `OnboardingLayout.cs`, `WindowLayout.cs`, `GalleryLayout.cs`, `ReadingLayoutRules.cs`, `TabletCardLayout.cs`, `TabletPageLayout.cs`, `CornerLayout.cs`, `SettingsLayout.cs` (all under `src/Dino/DinoReader.Core/`), `src/Dino/DinoReader.App/ReadingPage.xaml*`, `ReadingSurface.cs`, `ReadingSession.cs` (page kept across fold and unfold), `RecordPage.cs`, `BackCoverPages.cs`, `GatePage.xaml*`, `GalleryPage.xaml*`, `StorePage.xaml*`, `SettingsPage.cs`, `CornerShell.cs`, `OnboardingShell.cs`, `OnboardingSteps.Languages.cs`, `OnboardingListenPage.cs` (all under `src/Dino/DinoReader.App/`), `src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs`, `src/Dino/DinoReader.App/Platforms/Android/Folding/**` (new), `src/Dino/DinoReader.App/Platforms/iOS/SceneDelegate.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Folding/**` (new), `src/Dino/DinoReader.App/DinoReader.App.csproj`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `src/Dino/DinoReader.App/Testing/**`, `src/Dino/DinoReader.App/CLAUDE.md`, `tests/Dino/DinoReader.Tests/**`, `.maestro/dino/` (new fold flows), `tools/emulator/**` (foldable AVD profiles), `.github/workflows/dinoreader-ios-sim.yml` (widened 2026-11-27: item 2's iOS check), `src/Dino/DinoReader.App/FirstRunPage.xaml*` and `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (widened 2026-11-27, review 1 #7), `docs/plan/slices/403-dino-foldable-layouts.md`. (`CornerShell.cs` does not exist on origin/main, checked 2026-11-27.)
 
-*In progress (wave 2026-11-27), draft PR: items 2-5, 7-10, 13 (Slice 395 is built, so item 4 uses its part cards).*
+*Built 2026-12-05 (draft PR #1430, not merged): items 1-13 built; checked on the emulator RTST_Test with `wm size` and the Debug fold-state hook, not on a real hinge or the Ultra (see Not yet verified).*
 
 ## Why
 
@@ -109,9 +109,18 @@ Smallest end-to-end thing first: item 1 (the pure fold rule) and item 2 (reading
 - Review #4 (high): the rail metrics beyond width, tab height and gap (name size, tab label size and padding, content edges) stay the tablet-landscape family's; items 7 and 13 compare them with frames DI1, FI1, UI1.
 - Device run 2026-12-05 (Fold8 inner-screen AVD): Maestro's `swipe: LEFT` never reaches the app on that emulator, so the gesture is not testable by Maestro there; `dino-fold-open-book.yaml` turns page 16 with the Debug `turn-page` hook (`cmd: turn-page`, `dir: next`; `HOOK turn-page ok page=17`, back cover and `ReadingBookEnd` shown) and keeps every assertion after it. Test note: `openLink: dino-test://...` does not work on Android (that scheme is iOS only); Android flows use `launchApp` arguments.
 
+- The shelf uses one column count locked and unlocked (`FoldLayout.ShelfColumns`: outer 3, Ultra 2; inner 4, Ultra inner 3), because Slice 418 (`docs/plan/slices/418-dino-one-shelf-with-a-lock.md`) made the Books tab and the shelf one list that never reflows on unlock. The Books-tab design counts (item 6: 4/3 outer, 5/4 inner) stay in `CornerLayout.BookColumns`.
+- Device run 2026-12-05 (emulator RTST_Test, `wm size` plus the Debug fold-state hook): `dino-fold-open-book`, `dino-fold-record`, `dino-fold-corner-gate-settings` and the new `dino-fold-outer-shelf`, `dino-fold-onboarding-skip`, `dino-fold-onboarding-relayout` all PASS. Logs: `D:\ReadTheStupidText-worktrees\.emulator\logcat-i1\dino-dino-fold-*.log` (outside the repo; deleted with the worktrees folder).
+
 ## Not yet verified
 
 - [owner] a real finger swipe turns the page on the open book of a real Fold inner screen.
+- [owner] the real hinge on a foldable phone: fold and unfold keep the page, line and step.
+- [device-test] the Ultra profile: there is no Ultra AVD, and `run-flows` cannot select a fold AVD; make it accept `RTST_Fold8_inner`, then run the flows on it.
+- [device-test] the recording page's padding: it needs a `[Fold] record padding=` marker to be read from the log.
+- [device-test] the shelf marker stays silent on a lock-only change; the Books-tab unlocked count is read from the settings-tab corner line, not from its own marker.
+- [device-test] the iOS build was not compiled locally; CI compiles it.
+- [device-test] the new flows `dino-fold-onboarding-skip` and `dino-fold-onboarding-relayout` were never shown failing against a broken build.
 
 - The iPhone Duo on a simulator or device (no Duo in Xcode yet; Apple has published no pixel sizes, points or safe areas, 2026-11-16). The Fold8 and Ultra on a real device.
 - Items 2-5, 7-10, 13 on a device (owner of the device run, `device-test`): the three fold flows on `RTST_Fold8-inner` and `RTST_Fold8Ultra-inner` AVDs, then the real hinge, fold and unfold on a foldable emulator definition or phone. The words highlight, the picture-only and text-only views and the back cover on the open book were built from the mocks' text only.
@@ -138,6 +147,9 @@ Smallest end-to-end thing first: item 1 (the pure fold rule) and item 2 (reading
 - Skipped #7 (`reviews/pr-1256-medium.md`): "Nothing in the App" - repeat of the high pass's wiring finding, already noted in the built-item lines.
 - Skipped #8 (`reviews/pr-1256-medium.md`): "Read by no script; dp and px hand-copied, no drift check" - repeat of high #5; item 13's script reads it.
 
+- review read: `reviews/s403-high2.md` findings 5/5 "### 5. src/Dino/DinoReader.App/ReadingPage.xaml.cs:1265, nit": Outcome 1-5 all Fixed, none skipped.
+- review read: `reviews/s403-medium2.md` findings 10/10 "8. src/Dino/DinoReader.App/RecordPage.cs:441 (ArrangeBook ~45 lines)": Outcome 1-7, 9, 10 Fixed.
+- Skipped #8 (`reviews/s403-medium2.md`): "Break the 3-30 line, one-thing rule. Extract helpers." - style nit, no behaviour change (outcome line: "Skipped - style").
 - Skipped #9 (`reviews/s403/pr-1430-high.md`): "Build-tool/package edit written without context7: the slice file records "context7 quota reached; WindowManager API from nuget.org/developer.android.com via library-docs, no library id." - coordinator decision 2026-11-27: the context7 monthly quota is spent; the WindowManager API came from nuget.org and developer.android.com via library-docs, and the member names were confirmed by compiling against the restored binding (see the item 2 note).
 - Skipped #7, in part (`reviews/s403/pr-1430-high.md`): "Item 8 is applied to only 2 of 5 onboarding screens; item 10 has the same gap." - applied to `FirstRunPage`, `OnboardingVoicePage` and the left inset to `RecordPage` and the languages page; `FirstBooksPage` belongs to Slice 460 this wave (follow-up below); `FoldLayout.BottomInset` stays unused on purpose: the bottom bar already sits in the platform's own safe area (the Android gesture handle, the iOS home indicator), so a second 20 pt / 24 dp would be added on top of it; `GatePage` takes no left inset since its card is centred and its scrim is the background.
 - Skipped #3 (`reviews/s403/pr-1430-medium.md`): "src/Dino/DinoReader.App/GatePage.xaml.cs:174, nit (answer to (b): not wrong, no fix required)." - the reviewer found it not wrong: the short gate card exists only below 540 high, and every mocked inner screen is taller, so it never appears at a mocked size.

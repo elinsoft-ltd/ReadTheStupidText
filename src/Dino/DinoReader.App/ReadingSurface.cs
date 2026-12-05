@@ -583,7 +583,13 @@ public sealed class OpenBookWords : Grid
 	public void SetTheme(ReadingTheme theme)
 	{
 		_theme = theme;
-		Rebuild();
+		_label.TextColor = theme.ReadText; // review 2 #9: recolour only; a rebuild would drop the tap recognizers and scroll to the top
+		foreach (Span span in _spans)
+		{
+			span.TextColor = theme.ReadText;
+		}
+
+		ApplyMarks();
 	}
 
 	/// <summary>The page's sentence range (null for none) and the sentence marked (-1 for none; <paramref name="lastMarked"/> ends a recorded page's soft highlight). A new page rebuilds the spans; a new mark only recolours them.</summary>

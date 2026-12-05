@@ -159,12 +159,23 @@ public static class FoldLayout
     public static double? ShelfRailWidth(double width, FoldScreen screen) =>
         EffectiveScreen(screen, width).IsInner ? InnerShelfRail : null;
 
+    /// <summary>The shelf grid's columns on a foldable's screen (DO1, DI4), the same locked and unlocked: Slice 418 made one shelf, so unlocking never reflows it (review 1 #1, review 2 #1). The corner's own counts (DO2, DI1) are <see cref="CornerBookColumns"/>, used by <see cref="CornerLayout"/>'s Books-tab rules. Null off a foldable.</summary>
+    public static int? GalleryColumns(FoldScreen screen, bool grownUp) => ShelfColumns(screen); // grownUp is accepted so the page's call states the lock state it is the same for
+
+    /// <summary>True when WindowManager's layout must be re-read before the screen is known: a window 600 wide or more with no fold in the cached layout is a stale answer for a screen that just unfolded (review 2 #3); the reverse is stale too: a fold in the cached layout and a window under 600 wide is a screen that just folded to its cover (review 2 #5).</summary>
+    public static bool AndroidLayoutIsStale(double width, bool hasFold) => hasFold != (ClassOf(width) == FoldWidthClass.Wide);
+
     /// <summary>The foldable an Android window is on, from its size in dp and whether Jetpack WindowManager reported a fold in it (Item 2): the Ultra's inner screen is square (about 800 x 800), its cover a tall phone (about 411 x 960).</summary>
     public static FoldScreen AndroidScreenOf(double width, double height, bool inner)
     {
         if (!IsPositiveFinite(width) || !IsPositiveFinite(height))
         {
             return FoldScreen.None;
+        }
+
+        if (!inner && ClassOf(width) == FoldWidthClass.Wide)
+        {
+            return FoldScreen.None; // review 2 #4: a wide window with no fold in it (free-form, away from the hinge) is no cover; the tablet rules answer
         }
 
         return new FoldScreen(NearerUltra(width, height, inner) ? FoldDevice.Fold8Ultra : FoldDevice.Fold8, inner);

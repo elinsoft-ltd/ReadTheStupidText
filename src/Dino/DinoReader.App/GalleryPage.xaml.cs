@@ -882,7 +882,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		bool rail = chrome.IsRail;
-		int columns = ShelfColumns(chrome, grownUp, fold); // Slice 418: one shelf, one grid, locked or unlocked (mock L1 and L4 draw the same covers)
+		int columns = ShelfColumns(chrome, grownUp, fold);
 		string key = $"{chrome}|{columns}|{fold}";
 		_shelfGeometry = ShelfTitleRules.Geometry(chrome, columns);
 		if (rail)
@@ -920,7 +920,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ApplyBarColours();
 	}
 
-	// Foldable columns (DO1, DI4 the kids' shelf; DO2, DI1 the corner's Books); off a foldable the old rules answer.
+	// Foldable columns (DO1, DI4), the same locked and unlocked; off a foldable the old rules answer.
 	private int ShelfColumns(ChromeShape chrome, bool grownUp, FoldScreen fold)
 	{
 		FoldScreen screen = FoldLayout.EffectiveScreen(fold, _windowSize.Width);
@@ -929,7 +929,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return ShelfTitleRules.Columns(chrome, _windowSize.Width);
 		}
 
-		return FoldLayout.ShelfColumns(screen) ?? ShelfTitleRules.Columns(chrome, _windowSize.Width); // review 1 #1: one grid in both lock states (Slice 418), so the unlock never reflows the covers
+		return FoldLayout.GalleryColumns(screen, grownUp) ?? ShelfTitleRules.Columns(chrome, _windowSize.Width); // one grid locked and unlocked (Slice 418; review 2 #1): unlocking never reflows the covers
 	}
 
 	private void OnFoldChanged() => Dispatcher.Dispatch(() =>

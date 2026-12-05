@@ -47,9 +47,9 @@ internal sealed class AndroidFoldAdapter : Java.Lang.Object, IConsumer
 	public void OnConfigurationChanged(Configuration config)
 	{
 		_size = (config.ScreenWidthDp, config.ScreenHeightDp);
-		if (_info is not null)
+		if (_info is not null && !FoldLayout.AndroidLayoutIsStale(config.ScreenWidthDp, _info.DisplayFeatures.OfType<IFoldingFeature>().Any()))
 		{
-			Apply(_info);
+			Apply(_info); // review 2 #3: a wide window with a no-fold layout waits for WindowManager's own callback instead of publishing a wide outer screen
 		}
 	}
 

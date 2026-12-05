@@ -13,10 +13,22 @@ internal static partial class DinoTestCommands
 {
 	private const string FoldStateName = "fold-state";
 
+	private static double WindowWidth()
+	{
+		double window = Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault()?.Width ?? -1;
+		if (window > 0)
+		{
+			return window;
+		}
+
+		Microsoft.Maui.Devices.DisplayInfo display = Microsoft.Maui.Devices.DeviceDisplay.Current.MainDisplayInfo;
+		return display.Width / display.Density; // no window yet: the display is the best answer
+	}
+
 	private static string FoldStateHook(TestHookCommand command)
 	{
 		string mode = command.Get(ModeKey, string.Empty);
-		double width = Microsoft.Maui.Devices.DeviceDisplay.Current.MainDisplayInfo.Width / Microsoft.Maui.Devices.DeviceDisplay.Current.MainDisplayInfo.Density;
+		double width = WindowWidth(); // review 2 #10: the window's width (split-screen and free-form windows are narrower than the display)
 		if (!FoldLayout.TryParseHook(mode, width, out FoldScreen screen, out FoldGutter? gutter))
 		{
 			Log($"{FoldStateName} failed bad mode {mode}");
