@@ -35,9 +35,11 @@ EXIT_QUOTA = 4  # a 401/402/403/429 answer: retrying the other lines is pointles
 GROWN_UPS_BOOK = "lion-and-mouse"  # the narrator of every grown-ups line, so the voice never depends on which books a run lists
 SILENT_ATTEMPTS = 2
 REQUIRED_FIELDS = ("language", "key", "text")
+PATH_FIELDS = ("language", "key")  # the two fields that become file names
 HTTP_TOO_MANY = 429
 RATE_WAITS = 3  # per-minute 429 answers waited out per request before the run stops as for a quota
 MAX_WAIT_SECONDS = 120.0
+DEFAULT_WAIT_SECONDS = 30.0  # a per-minute 429 that names no retry hint: the quota window is a minute, so half of it is waited
 DELIVERY_ERRORS = (OSError, KeyError, ValueError)  # no audio-cast.json, no narrator in it, or invalid JSON
 
 
@@ -60,6 +62,12 @@ def book_for(line):
     return line.get("book") or GROWN_UPS_BOOK
 
 
+def _is_unsafe_path_part(value):
+    """True when a language or key would leave voice/<language>/<key>.m4a (a path separator or '..')."""
+    text = str(value)
+    return "/" in text or "\\" in text or ".." in text
+
+
 def check_lines(lines):
     """Raises ValueError naming the first line that lacks a language, key or text, before any request is sent."""
     if not isinstance(lines, list):
@@ -68,18 +76,30 @@ def check_lines(lines):
         missing = [field for field in REQUIRED_FIELDS if not isinstance(line, dict) or not line.get(field)]
         if missing:
             raise ValueError(f"line {index} lacks {', '.join(missing)}")
+        unsafe = [field for field in PATH_FIELDS if _is_unsafe_path_part(line[field])]
+        if unsafe:
+            raise ValueError(f"line {index} has a path separator or '..' in {', '.join(unsafe)}")
+
+
+def _numeric_hint(value):
+    """A retry_after in seconds, or None when it is missing or not a number (an HTTP-date): the default wait then applies."""
+    try:
+        return None if value is None else float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def request_clip(adapter, line, voice, out_path, style, log, sleep):
-    """One adapter request; a per-minute 429 with a retry_after is waited out (capped, at most RATE_WAITS times), a daily-quota 429 or any other answer is returned as is."""
+    """One adapter request; a per-minute 429 is waited out (its retry_after, or DEFAULT_WAIT_SECONDS with no hint; at most RATE_WAITS times). A retry_after above MAX_WAIT_SECONDS, a daily-quota 429 or any other answer is returned as is."""
     waits = 0
     while True:
         result = adapter.render(line["text"], voice, out_path, style)
-        waitable = result.status == STATUS_ERROR and result.code == HTTP_TOO_MANY and not getattr(result, "daily_limit", False) and getattr(result, "retry_after", None) is not None
+        hint = _numeric_hint(getattr(result, "retry_after", None))
+        waitable = result.status == STATUS_ERROR and result.code == HTTP_TOO_MANY and not getattr(result, "daily_limit", False) and (hint is None or float(hint) <= MAX_WAIT_SECONDS)
         if not waitable or waits >= RATE_WAITS:
             return result
         waits += 1
-        seconds = min(max(float(result.retry_after), 0.0), MAX_WAIT_SECONDS)
+        seconds = DEFAULT_WAIT_SECONDS if hint is None else max(float(hint), 0.0)
         log(f"rate limited on {line['language']}/{line['key']}: waiting {seconds:g}s ({waits}/{RATE_WAITS})")
         sleep(seconds)
 

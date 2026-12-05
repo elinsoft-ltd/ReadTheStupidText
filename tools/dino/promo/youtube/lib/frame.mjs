@@ -72,9 +72,21 @@ export function pageTextHtml(pieces, activeIndex) {
     .join('');
 }
 
-export function pageStill({ language, pictureUrl, pieces, activeIndex }) {
+export const OVERFLOW_MARK = 'data-text-overflow';
+export const TEXT_MARGIN_PX = 24; // the page text must keep this far from the top and bottom edge of the 1080 px page
+
+/** A load-time script (probe stills only; never in a captured still) that marks <html data-text-overflow="1|0">: the text block leaves the page vertically, or a word is wider than its panel (the page clips both, so the picture would show cut-off text). */
+const OVERFLOW_PROBE = `<script>addEventListener('load',function(){var t=document.querySelector('.text');var r=t.getBoundingClientRect();var over=r.top<${TEXT_MARGIN_PX}||r.bottom>${PAGE_HEIGHT - TEXT_MARGIN_PX}||t.scrollWidth>t.clientWidth+1;document.documentElement.setAttribute('${OVERFLOW_MARK}',over?'1':'0')})</script>`;
+
+/** Pure: reads the mark from the DOM Chrome dumped after the probe ran. true = overflow, false = fits, null = the probe did not run (no mark). */
+export function textOverflowOf(dom) {
+  const mark = new RegExp(`${OVERFLOW_MARK}="([01])"`).exec(dom);
+  return mark ? mark[1] === '1' : null;
+}
+
+export function pageStill({ language, pictureUrl, pieces, activeIndex, probe = false }) {
   const characters = pieces.reduce((n, p) => n + p.text.length, 0);
-  const body = `<img class="art" src="${pictureUrl}"><div class="panel"><div class="text" style="font-size:${textSizePx(characters)}px">${pageTextHtml(pieces, activeIndex)}</div></div>`;
+  const body = `<img class="art" src="${pictureUrl}"><div class="panel"><div class="text" style="font-size:${textSizePx(characters)}px">${pageTextHtml(pieces, activeIndex)}</div></div>${probe ? OVERFLOW_PROBE : ''}`;
   return pageDocument({ language, body });
 }
 

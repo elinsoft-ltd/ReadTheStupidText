@@ -46,6 +46,8 @@ Tests (offline): `node --test` and `python -I -m unittest discover -s . -p "test
 
 ## Upload
 
+An already-uploaded video whose `meta.json` or `thumbnail.jpg` changed gets `videos.update` / `thumbnails.set` (50 quota units each); a record with no stored hashes is updated once with the current text. The render check fails a page whose text does not fit the page. The stop line tells the API quota (resets at midnight Pacific) from the channel upload limit (no fixed reset). A failed update of one language is logged `UPDATE FAILED`, the other languages go on, and the run exits non-zero at the end. CI runs the tests after `npm ci`.
+
 `upload.mjs` is a dry run unless `--yes`. `--authorize` is the owner's one-time sign-in as the channel's Google account (client in `D:\secrets\dinoreader\youtube-oauth-client.json`);
 it saves the refresh token to `D:\secrets\dinoreader\youtube-token.json` (commit with `manage-secrets`). Uploads are unlisted and made for kids; `--privacy public` needs `--owner-approved`
 (the owner's yes on the first video, recorded in Slice 435). `--ai-disclosure` sets the synthetic-media flag (default off, see the policy note).
