@@ -76,6 +76,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 476: Dino: fix the Farsi (fa) premade-audio pack alignment, Cause A ([slice](slices/476-dino-farsi-pack-text-mismatch.md))
+- [phone] A Farsi read that starts on a dialogue tag piece (e.g. billy-goats-gruff from "ترول گفت.") plays that piece from the pack: `read_voice` `premade`, no fa `text_mismatch` row (runtime change in `StoryVoicing`; only fast tests and a probe over the real manifests were run).
+
+### Slice 475: Dino: name dino.elinsoft.co.uk on the Sonos link page and in the privacy text ([slice](slices/475-dino-name-dino-elinsoft-on-sonos-link-page-and-privacy.md))
+- [chrome] After deploy, `https://dino.elinsoft.co.uk/privacy` and `https://readthestupidtext.sirous.uk/privacy` show `dino.elinsoft.co.uk` in the Server request log paragraph (and Network use on the Dino page).
+
+### Slice 473: Dino YouTube tooling follow-ups ([slice](slices/473-dino-youtube-tooling-follow-ups.md))
+- [owner] **You:** check live videos.update / thumbnails.set on the real channel | run the upload tool again for the already-uploaded videos (they have no stored hashes, so each gets one update); then look at the titles, descriptions and thumbnails in [YouTube Studio](https://studio.youtube.com).
+
 ### Slice 500: Dino: see how long children stay, how often they listen, and what trial users do ([slice](slices/500-dino-retention-buckets.md))
 - [owner] **You:** run the stats.sql D1 schema before the Worker deploy | `npx wrangler d1 execute dino-stats --remote --file worker/schema/stats.sql` (safe to run twice; `wrangler login` needs `d1 (write)`); the D1 dashboard: https://dash.cloudflare.com/?to=/:account/workers/d1
 - [phone] S21 Release build with telemetry on: open the app, listen past 30 s; `/api/events/beta` shows install age, launch range, listen range and plan state filled.

@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-05 (draft PR #1542, not merged). Fast checks pass (`reviews/s475-suite.md`); the live pages are not yet checked.*
+*Built 2026-12-05, merged as PR #1542 (d14602e63; not yet released). Fast checks pass (`reviews/s475-suite.md`); the live pages are not yet checked.*
 
 **Depends on:** Slice 467 (merged; `dino.elinsoft.co.uk` is live).
 
