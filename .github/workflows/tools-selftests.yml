@@ -233,6 +233,16 @@ jobs:
       - name: CI-form runner self-test (${{ matrix.shell }})
         run: ./tools/test-run-selftests-ci-form.ps1
 
+      # Slice 473 item 1: the Dino YouTube renderer/uploader's own tests (offline: no Chrome, ffmpeg, key or network) and the Python ones of make_voice.py / batch_voice.py. Once, on the pwsh leg (bash, so a failing command fails the step).
+      - name: Dino YouTube tooling self-tests
+        if: matrix.shell == 'pwsh'
+        shell: bash
+        working-directory: tools/dino/promo/youtube
+        run: |
+          npm ci
+          node --test "*.test.mjs"
+          python -I -W error -m unittest discover -s . -p "test_*.py"
+
       # Slice 225 item 17: PowerShell lint. PSScriptAnalyzer is installed on demand; PSScriptAnalyzerSettings.psd1 holds the baseline (rules that fire by design are off).
       # Any Error-level finding and any parse error (checked with the shell's own parser, so PowerShell 7-only syntax fails the Windows PowerShell 5.1 leg) fails the job, except the one baseline
       # entry: that rule in that one file (the VM password helper reads a local secret). Warnings are annotated, not failing.

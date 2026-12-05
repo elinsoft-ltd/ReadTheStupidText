@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkVideo } from './lib/check.mjs';
-import { SITE_ADDRESS, SITE_URL, closingStill, openingStill, pageStill, textSizePx } from './lib/frame.mjs';
+import { OVERFLOW_MARK, SITE_ADDRESS, SITE_URL, closingStill, openingStill, pageStill, textOverflowOf, textSizePx } from './lib/frame.mjs';
 import { readLogoSvg } from './lib/logo.mjs';
 import { qrSvg } from './lib/qr.mjs';
 import { playlistTitle, videoMetadata } from './lib/metadata.mjs';
@@ -13,10 +13,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { concatFileLine, materialise } from './lib/tools.mjs';
 import { checkedList, parseArgs as parseVoiceArgs, voiceLines } from './voice-lines.mjs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { CHECK_FILE } from './lib/render-video.mjs';
-import { apiErrorDetail, assertTokenOutsideRepo, backoffMs, ensurePlaylist, insertBody, isQuotaExceeded, playlistHasVideo, uploadVideo } from './lib/youtube.mjs';
-import { UPLOADED_FILE, entryFor, languagesOf, playlistStep, publishIfNeeded, thumbnailStep, uploadAll, main as mainUpload, parseArgs as parseUpload, plan as planUpload, refusalOf, videoHash } from './upload.mjs';
+import { apiErrorDetail, assertTokenOutsideRepo, backoffMs, ensurePlaylist, insertBody, isQuotaExceeded, playlistHasVideo, quotaKind, uploadVideo } from './lib/youtube.mjs';
+import { UPLOADED_FILE, applyChanges, quotaStopLine, sidecarHashes, entryFor, languagesOf, playlistStep, publishIfNeeded, thumbnailStep, uploadAll, main as mainUpload, parseArgs as parseUpload, plan as planUpload, refusalOf, videoHash } from './upload.mjs';
 import { voicePath } from './lib/render-video.mjs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs as parseRender } from './render.mjs';
@@ -204,8 +204,138 @@ test('the check fails when a page shows fewer sentences than its group', () => {
 test('quota errors are recognised, and a token file inside the repo is refused', () => {
   assert.equal(isQuotaExceeded({ status: 403, body: '{"error":{"errors":[{"reason":"quotaExceeded"}]}}' }), true);
   assert.equal(isQuotaExceeded({ status: 403, body: 'forbidden' }), false);
-  assert.throws(() => assertTokenOutsideRepo('/repo/sub/youtube-token.json', '/repo'), /inside the repo/);
-  assert.doesNotThrow(() => assertTokenOutsideRepo('/secrets/youtube-token.json', '/repo'));
+  const noGit = () => false;
+  assert.throws(() => assertTokenOutsideRepo('/repo/sub/youtube-token.json', '/repo', [], noGit), /inside the repo/);
+  assert.doesNotThrow(() => assertTokenOutsideRepo('/secrets/youtube-token.json', '/repo', [], noGit));
+});
+
+test('item 3: a token path under any folder holding .git is refused, except the secrets store itself', () => {
+  const gitAt = (...roots) => (path) => roots.some((root) => resolve(path) === resolve(root, '.git'));
+  assert.throws(() => assertTokenOutsideRepo('/other/clone/deep/token.json', '/repo', [], gitAt('/other/clone')), /git working tree/);
+  assert.throws(() => assertTokenOutsideRepo('/other/clone/token.json', '/repo', ['/secrets'], gitAt('/other/clone')), /git working tree/);
+  assert.doesNotThrow(() => assertTokenOutsideRepo('/secrets/dinoreader/token.json', '/repo', ['/secrets'], gitAt('/secrets')));
+  assert.doesNotThrow(() => assertTokenOutsideRepo('/plain/token.json', '/repo', [], gitAt()));
+});
+
+test('item 3: the quota stop says which cap it is: the API quota or the channel upload limit', () => {
+  assert.equal(quotaKind({ status: 403, body: '{"reason":"quotaExceeded"}' }), 'quota');
+  assert.equal(quotaKind({ status: 400, body: '{"reason":"uploadLimitExceeded"}' }), 'uploadLimit');
+  assert.equal(quotaKind({ status: 500, body: 'x' }), null);
+  assert.match(quotaStopLine('quota', 'de', ['de', 'fr'], 'uploaded.json'), /API quota .*midnight Pacific/);
+  const limit = quotaStopLine('uploadLimit', 'de', ['de'], 'uploaded.json');
+  assert.match(limit, /upload limit for this channel/);
+  assert.doesNotMatch(limit, /midnight/);
+});
+
+test('item 3: the retry counter resets when the session holds more bytes than before, but still bounds a stall', async () => {
+  const stalls = [];
+  for (let held = 0; held < 8; held += 1) stalls.push({ status: 503 }, { status: 308, headers: { range: `bytes=0-${held}` } });
+  const progressing = await runUpload([SESSION, ...stalls, DONE]); // 8 failures in all, more than the bound of 5
+  assert.equal(progressing.id, 'VID1');
+  assert.ok(progressing.logs.some((line) => /UPLOAD PROGRESS/.test(line)));
+  const stuck = await runUpload([SESSION, ...Array.from({ length: 8 }, () => [{ status: 503 }, { status: 308, headers: { range: 'bytes=0-3' } }]).flat(), DONE]);
+  assert.equal(stuck.error.status, 503, 'a stall that holds the same bytes every time fails after the bound');
+});
+
+test('review 3: a few bytes of progress per cycle do not reset the retry counter', async () => {
+  const trickle = [];
+  for (let held = 0; held < 8; held += 1) trickle.push({ status: 503 }, { status: 308, headers: { range: `bytes=0-${held}` } });
+  const result = await runUpload([SESSION, ...trickle, DONE], 'x'.repeat(1000));
+  assert.equal(result.error.status, 503, '1 byte in 1000 is under 1 percent, so the bound still stops it');
+});
+
+test('review 2: a failed update of one uploaded language does not stop the later ones; the run fails at the end', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-fail-'));
+  const a = sidecarItem(join(out, 'book', 'en'));
+  const b = { ...sidecarItem(join(out, 'book', 'de'), 'meta two'), language: 'de' };
+  const record = {};
+  for (const item of [a, b]) {
+    writeFileSync(item.video, `video ${item.language}`);
+    record[item.language] = { hash: await videoHash(item.video), id: `ID-${item.language}`, thumbnail: true, playlist: true, done: true, privacy: 'unlisted', metaHash: 'old', thumbHash: item.hashes.thumb };
+  }
+  writeFileSync(join(out, 'book', UPLOADED_FILE), JSON.stringify(record));
+  const stub = scriptedUpload([{ status: 400, body: '{"error":{"message":"title too long"}}' }, { status: 200, body: '{}' }]);
+  const realLog = console.log;
+  console.log = () => {};
+  try { await assert.rejects(uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH), /Updating en failed/); } finally { stub.restore(); console.log = realLog; }
+  assert.equal(stub.calls.length, 2, 'the second language was still updated');
+});
+
+test('item 3: the page-text overflow probe is only in a probe still, and its mark is read from the dumped DOM', () => {
+  const pieces = [{ index: 0, text: 'One.', breakBefore: false }];
+  const args = { language: 'en', pictureUrl: 'file:///x.jpg', pieces, activeIndex: 0 };
+  assert.doesNotMatch(pageStill(args), /<script/);
+  assert.match(pageStill({ ...args, probe: true }), new RegExp(`<script>.*${OVERFLOW_MARK}`));
+  assert.equal(textOverflowOf(`<html lang="en" ${OVERFLOW_MARK}="1"><body></body></html>`), true);
+  assert.equal(textOverflowOf(`<html lang="en" ${OVERFLOW_MARK}="0"><body></body></html>`), false);
+  assert.equal(textOverflowOf('<html lang="en"><body></body></html>'), null);
+});
+
+function sidecarItem(dir, meta = 'meta one', thumb = 'thumb one') {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'meta.json'), meta);
+  writeFileSync(join(dir, 'thumbnail.jpg'), thumb);
+  const body = insertBody(videoMetadata(STORY, 'en'), { privacy: 'unlisted', containsSyntheticMedia: false });
+  const item = { language: 'en', dir, video: join(dir, 'video.mp4'), thumbnail: join(dir, 'thumbnail.jpg'), body, playlist: 'T', refusal: null };
+  item.hashes = sidecarHashes(item);
+  return item;
+}
+
+test('item 3: a changed title/description/tags goes up with videos.update and a changed thumbnail with thumbnails.set, each only when its file changed', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'yt-apply-'));
+  const item = sidecarItem(dir);
+  const entry = { id: 'VID1', done: true, metaHash: item.hashes.meta, thumbHash: item.hashes.thumb };
+  const none = scriptedUpload([]);
+  try { assert.deepEqual(await applyChanges(AUTH, item, entry, () => {}), []); } finally { none.restore(); }
+  assert.equal(none.calls.length, 0);
+
+  writeFileSync(join(dir, 'meta.json'), 'meta two');
+  const metaOnly = { ...item, hashes: sidecarHashes(item) };
+  const first = scriptedUpload([{ status: 200, body: '{}' }]);
+  try { assert.deepEqual(await applyChanges(AUTH, metaOnly, entry, () => {}), ['title/description/tags']); } finally { first.restore(); }
+  assert.equal(first.calls.length, 1);
+  assert.equal(first.calls[0].method, 'PUT');
+  assert.match(first.calls[0].url, /\/videos\?part=snippet$/);
+  const sent = JSON.parse(first.calls[0].body);
+  assert.equal(sent.id, 'VID1');
+  assert.deepEqual(sent.snippet, item.body.snippet);
+  assert.equal(entry.metaHash, metaOnly.hashes.meta);
+
+  writeFileSync(join(dir, 'thumbnail.jpg'), 'thumb two');
+  const both = { ...item, hashes: sidecarHashes(item) };
+  const second = scriptedUpload([{ status: 200, body: '{}' }]);
+  try { assert.deepEqual(await applyChanges(AUTH, both, entry, () => {}), ['thumbnail']); } finally { second.restore(); }
+  assert.match(second.calls[0].url, /thumbnails\/set\?videoId=VID1/);
+  assert.equal(entry.thumbHash, both.hashes.thumb);
+});
+
+test('item 3: a record from before the hashes (none stored) is applied once, then a rerun does nothing', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'yt-legacy-'));
+  const item = sidecarItem(dir);
+  const entry = { id: 'VID1', done: true };
+  const stub = scriptedUpload([{ status: 200, body: '{}' }, { status: 200, body: '{}' }]);
+  try {
+    assert.deepEqual(await applyChanges(AUTH, item, entry, () => {}), ['title/description/tags', 'thumbnail']);
+    assert.deepEqual(await applyChanges(AUTH, item, entry, () => {}), []);
+  } finally { stub.restore(); }
+  assert.equal(stub.calls.length, 2);
+});
+
+test('item 3: uploadAll applies a changed meta.json of an uploaded video, and records the hashes of a new upload', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-all-'));
+  const dir = join(out, 'book', 'en');
+  const item = sidecarItem(dir);
+  writeFileSync(item.video, 'video bytes');
+  const hash = await videoHash(item.video);
+  const recordFile = join(out, 'book', UPLOADED_FILE);
+  writeFileSync(recordFile, JSON.stringify({ en: { hash, id: 'VID1', thumbnail: true, playlist: true, done: true, privacy: 'unlisted', metaHash: 'old', thumbHash: item.hashes.thumb } }));
+  const stub = scriptedUpload([{ status: 200, body: '{}' }]);
+  const realLog = console.log;
+  console.log = () => {};
+  try { assert.deepEqual(await uploadAll([item], { out, book: 'book', privacy: 'unlisted' }, AUTH), []); } finally { stub.restore(); console.log = realLog; }
+  assert.equal(stub.calls.length, 1);
+  assert.match(stub.calls[0].url, /videos\?part=snippet/);
+  assert.equal(JSON.parse(readFileSync(recordFile, 'utf8')).en.metaHash, item.hashes.meta);
 });
 
 test('uploadLimitExceeded counts as the quota stop whether YouTube sends 400 or 403', () => {
@@ -277,9 +407,9 @@ const SESSION = { status: 200, headers: { location: 'https://upload.example/sess
 const DONE = { status: 200, body: JSON.stringify({ id: 'VID1' }) };
 const AUTH = { get: async () => 'tok' };
 
-async function runUpload(answers) {
+async function runUpload(answers, content = 'abcdefghij') {
   const file = join(mkdtempSync(join(tmpdir(), 'yt-up-')), 'v.mp4');
-  writeFileSync(file, 'abcdefghij');
+  writeFileSync(file, content);
   const stub = scriptedUpload(answers);
   const sleeps = [];
   const logs = [];
@@ -408,13 +538,34 @@ test('after the owner yes a rerun makes an uploaded unlisted video public with v
   assert.equal(entry.playlist, true);
 });
 
+test('review 1: a failed update is summarised when a later quota stop returns early; the quota list (exit 2) is kept', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-failquota-'));
+  const a = sidecarItem(join(out, 'book', 'en'));
+  const b = { ...sidecarItem(join(out, 'book', 'de'), 'meta two'), language: 'de' };
+  const record = {};
+  for (const item of [a, b]) {
+    writeFileSync(item.video, `video ${item.language}`);
+    record[item.language] = { hash: await videoHash(item.video), id: `ID-${item.language}`, thumbnail: true, playlist: true, done: true, privacy: 'unlisted', metaHash: 'old', thumbHash: item.hashes.thumb };
+  }
+  writeFileSync(join(out, 'book', UPLOADED_FILE), JSON.stringify(record));
+  const stub = scriptedUpload([{ status: 400, body: '{"error":{"message":"title too long"}}' }, { status: 403, body: '{"error":{"errors":[{"reason":"quotaExceeded"}]}}' }]);
+  const lines = [];
+  const realLog = console.log;
+  console.log = (line) => lines.push(String(line));
+  let left;
+  try { left = await uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH); } finally { stub.restore(); console.log = realLog; }
+  assert.deepEqual(left, ['de']);
+  assert.ok(lines.some((line) => /Updating en failed earlier/.test(line)), lines.join('\n'));
+});
+
 test('a quota stop returns the languages left (the process then exits 2)', async () => {
   const out = mkdtempSync(join(tmpdir(), 'yt-quota-'));
   mkdirSync(join(out, 'book'));
   const items = ['en', 'de'].map((language) => {
     const video = join(out, `${language}.mp4`);
     writeFileSync(video, `video ${language}`);
-    return { language, video, thumbnail: video, playlist: 'T', body: {}, refusal: null };
+    writeFileSync(join(out, 'meta.json'), '{}');
+    return { language, dir: out, video, thumbnail: video, playlist: 'T', body: {}, refusal: null };
   });
   const stub = scriptedUpload([{ status: 403, body: '{"error":{"errors":[{"reason":"quotaExceeded"}]}}' }]);
   try {
