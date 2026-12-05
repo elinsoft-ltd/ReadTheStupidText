@@ -48,6 +48,29 @@ public sealed class PremadeAudio
     public static int ClipOffset(IEnumerable<string> wholeBookTexts, IEnumerable<string> partialReadTexts) =>
         SpokenCount(wholeBookTexts) - SpokenCount(partialReadTexts);
 
+    /// <summary>
+    /// Slice 476: the clip position of each piece of a partial read, found by what the piece is (its place in the story, its text), not by counting from the end. A speaker-first language (fa, ar) plays a line's
+    /// tag before its quote, so a read that starts on the tag leaves the quote out and every count from the end is one off for it; the whole book's own order says where each piece sits. Null for a piece the whole
+    /// read does not hold (or a piece with nothing to speak): the caller then falls back to <see cref="ClipOffset"/>.
+    /// </summary>
+    public static IReadOnlyList<int?> ClipPositions(IReadOnlyList<SplitSegment> whole, IReadOnlyList<SplitSegment> partial)
+    {
+        var places = new Dictionary<(int Start, int End, string Text, bool Action), Queue<int>>();
+        int position = 0;
+        foreach (SplitSegment piece in whole.Where(p => IsSpoken(p.Segment.Text)))
+        {
+            (int, int, string, bool) key = (piece.Segment.SourceStart, piece.Segment.SourceEnd, piece.Segment.Text, piece.ActionPart);
+            if (!places.TryGetValue(key, out Queue<int>? queue))
+            {
+                places[key] = queue = new Queue<int>();
+            }
+
+            queue.Enqueue(position++);
+        }
+
+        return partial.Select(p => IsSpoken(p.Segment.Text) && places.TryGetValue((p.Segment.SourceStart, p.Segment.SourceEnd, p.Segment.Text, p.ActionPart), out Queue<int>? q) && q.Count > 0 ? (int?)q.Dequeue() : null).ToList();
+    }
+
     /// <summary>The generator's text hash: SHA-256 of the UTF-8 bytes of the NFC form, lower-case hex.</summary>
     public static string HashOf(string text) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.Normalize(NormalizationForm.FormC))));

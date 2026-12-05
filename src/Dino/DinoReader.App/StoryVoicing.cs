@@ -126,9 +126,10 @@ public sealed class StoryVoicing
 
 	/// <summary>
 	/// The installed pre-made audio of a store book or bundled starter for the language it is read in, with the plain (displayed) text of each piece (Slice 246 C2). A piece's clip is the pack's entry at the piece's
-	/// position among the pieces with a letter or digit (<see cref="Offset"/> when the read starts mid-book), confirmed by the hash of the plain text; null when there is none.
+	/// place in the whole book's order (<see cref="Positions"/>, mid-book reads: a speaker-first line read from its tag leaves the quote out, so counting is wrong for it); a piece with no place
+	/// falls back to its position among the pieces with a letter or digit, counted with <see cref="Offset"/>. Either is confirmed by the hash of the plain text; null when there is none.
 	/// </summary>
-	private sealed record PremadeSource(InstalledPack Pack, IReadOnlyList<SplitSegment> PlainPieces, int Offset, ClipMisses Misses)
+	private sealed record PremadeSource(InstalledPack Pack, IReadOnlyList<SplitSegment> PlainPieces, int Offset, ClipMisses Misses, IReadOnlyList<int?>? Positions = null)
 	{
 		public string? PathOf(int piece)
 		{
@@ -138,7 +139,9 @@ public sealed class StoryVoicing
 				return null;
 			}
 
-			ClipLookup found = Pack.Find(Offset + PremadeAudio.SpokenCount(PlainPieces.Take(piece).Select(p => p.Segment.Text)), text);
+			// Slice 476: a mid-book read of a speaker-first language finds each piece's place in the whole book's order; counting from the end is only the fallback.
+			int position = Positions?[piece] ?? (Offset < 0 ? -1 : Offset + PremadeAudio.SpokenCount(PlainPieces.Take(piece).Select(p => p.Segment.Text))); // no place and no usable count: no clip
+			ClipLookup found = Pack.Find(position, text);
 			Misses.Note(piece, found.Miss);
 			return found.Path;
 		}
@@ -178,15 +181,16 @@ public sealed class StoryVoicing
 			return null;
 		}
 
-		int offset = fromPosition == 0 ? 0 : await ClipOffsetAsync(story, plain, wholePieces, reading, translated, cancellationToken);
-		why.Reason = offset < 0 ? DeviceVoiceReason.TextMismatch : DeviceVoiceReason.ClipMissing; // a usable source whose pieces then find no clip is a missing clip
-		if (offset < 0)
+		(int offset, IReadOnlyList<int?>? positions) = fromPosition == 0 ? (0, null) : await ClipOffsetAsync(story, plain, wholePieces, reading, translated, cancellationToken);
+		bool placed = positions is not null && positions.Any(p => p is not null); // Slice 476 review: a piece found by place needs no count, so a negative count drops the read only when no piece has a place
+		why.Reason = offset < 0 && !placed ? DeviceVoiceReason.TextMismatch : DeviceVoiceReason.ClipMissing; // a usable source whose pieces then find no clip is a missing clip
+		if (offset < 0 && !placed)
 		{
 			return null;
 		}
 
 		why.Misses = new ClipMisses(); // one tally per voicing of this read, so a second voicing never adds to the first
-		return new PremadeSource(pack, plain, offset, why.Misses);
+		return new PremadeSource(pack, plain, offset, why.Misses, positions);
 	}
 
 	private async Task<IReadOnlyList<SplitSegment>?> PlainPiecesAsync(Story story, Prepared prepared, string reading, bool translated, CancellationToken cancellationToken)
@@ -208,13 +212,20 @@ public sealed class StoryVoicing
 	}
 
 	// A read from the middle starts at some piece of the book: its clips are the pack's entries after the spoken pieces before it. Negative when the whole book's pieces cannot be worked out.
-	private async Task<int> ClipOffsetAsync(Story story, IReadOnlyList<SplitSegment> partial, bool wholePieces, string reading, bool translated, CancellationToken cancellationToken)
+	// Slice 476: it also names each piece's own place in the whole book's order (a speaker-first line read from its tag leaves the quote out, so counting from the end is one off for the tag).
+	private async Task<(int Offset, IReadOnlyList<int?>? Positions)> ClipOffsetAsync(Story story, IReadOnlyList<SplitSegment> partial, bool wholePieces, string reading, bool translated, CancellationToken cancellationToken)
 	{
 		var watch = Stopwatch.StartNew();
 		Prepared whole = await Task.Run(() => PrepareShared(story, wholePieces), cancellationToken);
 		IReadOnlyList<SplitSegment>? all = await PlainPiecesAsync(story, whole, reading, translated, cancellationToken);
 		ReadStartTrace.Write($"whole book worked out for the clip offset in {watch.ElapsedMilliseconds} ms ({all?.Count ?? 0} pieces, translated={translated})");
-		return all is null ? -1 : PremadeAudio.ClipOffset(all.Select(p => p.Segment.Text), partial.Select(p => p.Segment.Text));
+		if (all is null)
+		{
+			return (-1, null);
+		}
+
+		IReadOnlyList<int?> positions = PremadeAudio.ClipPositions(all, partial);
+		return (PremadeAudio.ClipOffset(all.Select(p => p.Segment.Text), partial.Select(p => p.Segment.Text)), positions);
 	}
 
 	// A piece whose plain text has a clip in the pack is marked with its file; the read plays it. The coverage is logged once per read (Debug builds reach the test-hook log).

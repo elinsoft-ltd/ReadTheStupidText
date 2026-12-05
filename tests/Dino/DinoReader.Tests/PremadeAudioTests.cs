@@ -205,4 +205,87 @@ public class PremadeAudioTests
         Assert.Equal("/x.m4a", PremadeClipMarker.PathOf(PremadeClipMarker.Mark(Speech("a", 0), "/x.m4a")));
         Assert.Null(PremadeClipMarker.PathOf(Speech("a", 0)));
     }
+
+    private static SplitSegment Piece(string text, int start, int end) =>
+        new(new Segment(SegmentKind.Narration, text, start, end), start);
+
+    // Slice 476: a speaker-first line plays its tag before its quote. A read that starts on the tag leaves the quote out, so counting back from the end puts the tag on the quote's clip.
+    [Fact]
+    public void ClipPositions_PlacesAPieceByWhatItIs_WhenAPartialReadLeavesAnEarlierPieceOfItsLineOut()
+    {
+        SplitSegment tag = Piece("ترول گفت.", 30, 40), quote = Piece("کیه؟", 10, 20), next = Piece("بعدی.", 50, 60), before = Piece("اول.", 0, 8);
+        SplitSegment[] whole = [before, tag, quote, next]; // the join put the tag first
+        SplitSegment[] partial = [tag, next];             // a read that starts on the tag: the quote is not in it
+
+        Assert.Equal(2, PremadeAudio.ClipOffset(whole.Select(p => p.Segment.Text), partial.Select(p => p.Segment.Text))); // the old count looks the tag up at 2: the quote's clip
+        Assert.Equal([1, 3], PremadeAudio.ClipPositions(whole, partial));
+    }
+
+    [Fact]
+    public void ClipPositions_SkipsUnspokenPiecesInTheCountAndGivesNullToAPieceTheWholeReadLacks()
+    {
+        SplitSegment dots = Piece("...", 0, 3), one = Piece("یک.", 4, 8), stranger = Piece("دو.", 9, 12);
+
+        IReadOnlyList<int?> found = PremadeAudio.ClipPositions([dots, one], [dots, one, stranger]);
+
+        Assert.Equal(new int?[] { null, 0, null }, found);
+    }
+
+    // Slice 476 review: a trimmed first piece (an own-language read cuts the first piece, so its key differs) has no place and falls back to the count; the later pieces are found by place.
+    // For a plain suffix read the fallback count must give the same position as the place would.
+    [Fact]
+    public void ClipPositions_ATrimmedFirstPieceHasNoPlace_AndTheCountFallbackGivesItsOldPosition()
+    {
+        SplitSegment one = Piece("یک.", 0, 4), two = Piece("دو.", 5, 9), three = Piece("سه.", 10, 14), trimmed = Piece("دو.", 7, 9);
+        SplitSegment[] whole = [one, two, three], partial = [trimmed, three];
+
+        IReadOnlyList<int?> found = PremadeAudio.ClipPositions(whole, partial);
+
+        Assert.Equal(new int?[] { null, 2 }, found);
+        int offset = PremadeAudio.ClipOffset(whole.Select(p => p.Segment.Text), partial.Select(p => p.Segment.Text));
+        Assert.Equal(1, offset + PremadeAudio.SpokenCount(partial.Take(0).Select(p => p.Segment.Text)));
+        Assert.Equal(found[1], offset + PremadeAudio.SpokenCount(partial.Take(1).Select(p => p.Segment.Text)));
+    }
+
+    // Slice 476 (the live case): every Farsi book's pack lines up with a read from the top (check-audio), but a read that starts on a dialogue tag missed the tag's clip. The real manifests are Git LFS
+    // files, so this runs where they are pulled; it fails with the first start positions that still miss.
+    [Theory]
+    [InlineData("billy-goats-gruff")]
+    [InlineData("three-little-pigs")]
+    public async Task EveryMidBookStart_OfAFarsiRead_FindsItsClipsByPlace(string stem)
+    {
+        string manifest = Path.Combine(DinoReader.BookBuilder.Books.Folder(stem).Dir, "audio", "fa", PremadeAudio.ManifestFile);
+        Assert.SkipWhen(DinoReader.BookBuilder.AudioPacks.IsLfsPointer(manifest), "The manifest is a Git LFS pointer: git lfs pull --include \"content/dino/*/audio/fa/manifest.json\" --exclude \"\"");
+        Story story = DinoReader.BookBuilder.StoreBuilder.Build(DinoReader.BookBuilder.Books.SpecOf(stem));
+        PremadeAudio audio = PremadeAudio.Parse(File.ReadAllText(manifest));
+        IReadOnlyList<SplitSegment> whole = await FarsiPiecesAsync(story, 0);
+        var misses = new List<string>();
+
+        for (int from = 0; from < story.Text.Length; from += 5)
+        {
+            IReadOnlyList<SplitSegment> partial = await FarsiPiecesAsync(story, from);
+            IReadOnlyList<int?> places = PremadeAudio.ClipPositions(whole, partial);
+            for (int i = 0; i < partial.Count; i++)
+            {
+                if (PremadeAudio.IsSpoken(partial[i].Segment.Text) && audio.ClipAt(places[i] ?? -1, partial[i].Segment.Text) is null)
+                {
+                    misses.Add($"from {from}: {partial[i].Segment.Text}");
+                }
+            }
+        }
+
+        Assert.True(misses.Count == 0, $"{misses.Count} pieces found no clip, first: {string.Join(" | ", misses.Take(5))}");
+    }
+
+    // The pieces a Farsi read plays and keys its clips by, as StoryVoicing builds them (whole pieces from a start, the book's table through the translate-and-join with its written lines).
+    private static async Task<IReadOnlyList<SplitSegment>> FarsiPiecesAsync(Story story, int fromPosition)
+    {
+        LanguageRules rules = LanguageRules.For(UiLanguage.Resolve(story.Language));
+        LineBreakMap breaks = story.BreakMap();
+        IReadOnlyList<SentenceSpan> spans = StorySentences.Build(story.Text, rules, breaks);
+        AttributionResult resolved = StoryCast.Resolve(new SpeakerAttributor(rules).Attribute(story.Text, new StorySegmenter(rules).Split(story.Text, breaks)), story.Cast);
+        IReadOnlyList<SplitSegment> pieces = StoryPieces.Split(story, resolved, spans, fromPosition, wholePieces: true);
+        return await StoryTranslation.TranslateJoinedAsync(
+            pieces, BundledTranslations.Compose(story, "fa", null), "fa", story.Language, story.Text, spans, CancellationToken.None, writtenLines: BundledTranslations.TableFor(story, "fa"));
+    }
 }
