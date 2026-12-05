@@ -68,7 +68,7 @@
   <h2>Network use</h2>
   <p><strong>Stories and their audio.</strong> The app shows a store of stories, four of them free, with the price of each paid one
   (see &ldquo;Buying books&rdquo; below) (a new install picks its first books from it, and a grown-up can open it again behind the grown-ups gate). Opening it fetches the list of stories, their cover pictures, and any story chosen,
-  from this project&rsquo;s own server (dinoreader.sirous.uk). The app also downloads each book&rsquo;s pre-made audio, one
+  from this project&rsquo;s own server (dinoreader.sirous.uk, also reachable as dino.elinsoft.co.uk (the same Worker and the same operator)). The app also downloads each book&rsquo;s pre-made audio, one
   pack per language the family has chosen, from the same server (the addresses come from that list), and now and then (when the app starts, when it comes back to the front, when the story language changes, and in a weekly update check) fetches the list again to check for a newer version of a book on the shelf, and downloads the newer text or audio. These are plain file
   requests: no account, no identifier, and nothing about the child or the recordings is sent. The app does not use cookies. Each time the app starts or comes back to the front it also fetches a small settings file
   (dinoreader.sirous.uk/api/app-config: whether counting is on, and the oldest app version still allowed), again a plain request that sends nothing about the child. Once a book and its audio are on the device the app works offline. The server&rsquo;s own short request log is described under &ldquo;Server request log&rdquo; below. What the app counts about reading is described next.</p>
@@ -135,7 +135,7 @@
   <p><strong>On Windows</strong> the app sends the anonymous counts described above, on the same switch, but it sends no crash
   reports and has no Report a problem page.</p>
   <p><strong>No other services.</strong> The app contains no Google ML Kit, no advertising or analytics software from any other
-  company, and makes no request to any server other than this project&rsquo;s own (dinoreader.sirous.uk); the only other party is the app store&rsquo;s own purchase service on the device, which the operating system provides, and only when a grown-up buys or restores a book (the Redeem code button hands the grown-up over to that store&rsquo;s own redeem page, as described above). Like any web request, a download or a batch of counts is seen by the server that receives it, which may log the
+  company, and makes no request to any server other than this project&rsquo;s own (dinoreader.sirous.uk, also reachable as dino.elinsoft.co.uk, the same Worker and the same operator); the only other party is the app store&rsquo;s own purchase service on the device, which the operating system provides, and only when a grown-up buys or restores a book (the Redeem code button hands the grown-up over to that store&rsquo;s own redeem page, as described above). Like any web request, a download or a batch of counts is seen by the server that receives it, which may log the
   device&rsquo;s IP address; this project&rsquo;s own server keeps only the short request log described next. When a store
   listing or an app update is opened, the app store (Google Play, the App Store or the Microsoft Store) handles that under its own privacy policy.</p>
 
@@ -184,7 +184,7 @@
   What Amazon collects about your use of Alexa is governed by Amazon&rsquo;s own privacy policy.</p>
 
   <h2 id="server-request-log">Server request log</h2>
-  <p>This project&rsquo;s own server (dinoreader.sirous.uk) runs on Cloudflare Workers, and Cloudflare, which acts as the
+  <p>This project&rsquo;s own server (dinoreader.sirous.uk, also reachable as dino.elinsoft.co.uk (the same Worker and the same operator)) runs on Cloudflare Workers, and Cloudflare, which acts as the
   project&rsquo;s processor, keeps a short technical
   log of each request to it for the project, whatever the request is for (including a public page of usage totals,
   dinoreader.sirous.uk/stats, which shows only totals). Read The Stupid Text&rsquo;s server (readthestupidtext.sirous.uk) works the same way. A log entry holds the address that was asked for (including anything after a
