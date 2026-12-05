@@ -24,7 +24,7 @@ Ingen reklame. Ingen konto. En nedlastet historie fungerer uten nett, og opptake
 
 Fire illustrerte historier er gratis: Løven og musa, Pepperkakemannen, De tre små grisene og X markerer skatten. Hver annen historie kjøper du én gang og beholder, 0,99 USD per stykk (Google Play viser prisen i din egen valuta). En voksen kjøper bak de voksnes lås og kan gjenopprette tidligere kjøp når som helst.
 
-FOR BARN FRA 3 TIL 9 ÅR
+FOR BARN FRA 1 TIL 9 ÅR
 Barna lytter, ser på bildene og følger med: fint til godnatthistorier og for tospråklige barn som lærer ord på to språk. En voksen setter det opp, velger bøkene og spiller inn stemmer bak de voksnes lås.
 
 KLASSISKE EVENTYR, FORTALT MYKT
