@@ -87,6 +87,22 @@ Assert-Equal 'an empty source folder switches the rule off with a warning' 1 @($
 Assert-Equal 'an empty source folder gives no finding' 0 @($emptyRun | Where-Object { $_ -match 'appears nowhere' }).Count
 $fileRun = @(& $lint -Path (Join-Path $fixtures 'expect-log-missing-source.yaml') -SourceRoot (Join-Path $PSScriptRoot 'fixtures\lint-src\markers.cs') -CheckSource 6>&1 | ForEach-Object { "$_" })
 Assert-Equal 'a file as source root switches the rule off with a warning' 1 @($fileRun | Where-Object { $_ -match 'warning: source folder' }).Count
+# Slice 406 item 3f: a junction under the source root is skipped and reported once with a count; a clean root prints no such warning. The junction is made at run time.
+$skipRoot = Join-Path ([IO.Path]::GetTempPath()) ('rtst-lint-skip-' + [guid]::NewGuid().ToString('N'))
+try {
+    New-Item -ItemType Directory -Force -Path $skipRoot | Out-Null
+    Copy-Item (Join-Path $PSScriptRoot 'fixtures\lint-src\markers.cs') $skipRoot
+    $cleanRun = @(& $lint -Path (Join-Path $fixtures 'expect-log-ok.yaml') -SourceRoot $skipRoot -CheckSource 6>&1 | ForEach-Object { "$_" })
+    Assert-Equal 'a source root with no skipped folder prints no skip warning' 0 @($cleanRun | Where-Object { $_ -match 'source folder\(s\) were skipped' }).Count
+    New-Item -ItemType Junction -Path (Join-Path $skipRoot 'linked') -Target (Join-Path $PSScriptRoot 'fixtures\lint-src') | Out-Null
+    $skipRun = @(& $lint -Path (Join-Path $fixtures 'expect-log-ok.yaml') -SourceRoot $skipRoot -CheckSource 6>&1 | ForEach-Object { "$_" })
+    $skipWarn = @($skipRun | Where-Object { $_ -match 'source folder\(s\) were skipped' })
+    Assert-Equal 'a junction under the source root prints one skip warning' 1 $skipWarn.Count
+    Assert-Equal 'the skip warning carries the count and the folder' $true ([bool]($skipWarn -match '^lint-flows: warning: 1 source folder.*linked'))
+} finally {
+    if (Test-Path -LiteralPath (Join-Path $skipRoot 'linked')) { (Get-Item -LiteralPath (Join-Path $skipRoot 'linked')).Delete() }
+    Remove-Item $skipRoot -Recurse -Force -ErrorAction SilentlyContinue
+}
 Assert-Equal 'an empty marker can never match' $false (Test-LogMarkerCanMatch '')
 Assert-Equal 'a non-empty marker can match' $true (Test-LogMarkerCanMatch '(cached) hit')
 

@@ -16,7 +16,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('rtst', 'dino')][string]$App,
     [string]$Serial
 )
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'; . (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'checks\_lib.ps1')
 . (Join-Path $PSScriptRoot '..\emulator\build-cache.ps1')

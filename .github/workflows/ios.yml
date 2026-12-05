@@ -2,7 +2,8 @@ name: ios
 
 # iOS build (Slice 48, Decision 70; split out of build.yml by Slice 70).
 # `dotnet publish`, not xcodebuild. Entry points:
-#   * pull_request (own paths) / workflow_dispatch: the unsigned simulator
+# RTST is in maintenance mode (Slice 507): no pull_request trigger, hand-run only.
+#   * workflow_dispatch: the unsigned simulator
 #     compile check (macOS minutes cost ~10x Linux, so nothing more).
 #   * workflow_call from release-rtst.yml with `sign` = true (release-draft reports
 #     the six iOS signing secrets exist and has a draft to fill): builds the
@@ -12,32 +13,6 @@ name: ios
 # Zero Actions artifacts (Batch 8): don't add actions/upload-artifact for build outputs.
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'src/Shared/Sirous.Reading.Domain/**'
-      - 'src/Shared/Sirous.Reading.Application/**'
-      - 'src/Shared/Sirous.Reading.Documents/**'
-      - 'global.json'
-      - 'Directory.Build.props'
-      - 'src/Shared/SherpaOnnxVersion.props'
-      - 'GitVersion.yml'
-      - '.gitattributes'
-      - '.github/workflows/release-shared.yml'
-      - '.github/workflows/release-rtst.yml'
-      - '.github/workflows/tests.yml'
-      - '.github/scripts/find-release.sh'
-      - '.github/scripts/ship-targets.mjs'
-      - 'src/Rtst/ReadTheStupidText.Mobile/**'
-      - '!src/Rtst/ReadTheStupidText.Mobile/Platforms/**'
-      - 'src/Rtst/ReadTheStupidText.Mobile/Platforms/iOS/**'
-      - 'src/Shared/Sirous.Reading.Mobile.Shared/**'
-      - '!src/Shared/Sirous.Reading.Mobile.Shared/Platforms/**'
-      - 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/**'
-      - '.github/scripts/ios-signing.sh'
-      - '.github/scripts/testflight-upload.sh'
-      - '.github/workflows/ios.yml'
-      - '!**/*.md'
   workflow_dispatch:
   workflow_call:
     inputs:

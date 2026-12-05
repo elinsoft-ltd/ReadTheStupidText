@@ -56,6 +56,7 @@ $script:PinVariant = if ($PSBoundParameters.ContainsKey('Variant') -and -not $Bu
 $script:RunStart = Get-Date   # the budget clock: it runs from here, so every wait before the checks counts
 $script:RunId = [guid]::NewGuid().ToString('N').Substring(0, 8)   # Slice 225 item 5: written into run-status and printed at the start
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'checks\_lib.ps1')
 . (Join-Path $PSScriptRoot 'checks\_device.ps1')

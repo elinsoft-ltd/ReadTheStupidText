@@ -1,6 +1,8 @@
 # Slice 463 — Dino: a small "quick" first-book package for slow internet, replaced by the full one in the background
 **Product:** Dino
 
+*Plan cleanup check 2026-12-05 (night run): verdict keep open, one own-work item: item 2, the side-by-side page (then the owner pick, which is only an `[owner]` unverified line, never a wait inside the slice). Live: no `quickBytes` in `https://dinoreader.sirous.uk/api/stories`, no `content/dino/*/quick` on origin/main, so no quick copy ships yet; the page is not on origin/main. The 2026-12-05 decision says the interactive starter session builds it, so night waves skip it. F17 is Slice 468's, so it no longer holds this slice. user-says: no match for quick package, side-by-side.*
+
 
 *Plan cleanup check 2026-11-28: verdict keep open, one own-work item left: item 2 (build the owner side-by-side page; the owner pick after it is a [owner] unverified line). Live: no `quickBytes` in `https://dinoreader.sirous.uk/api/stories` and no `content/dino/*/quick` on origin/main, so nothing ships a quick copy yet. F2 settled by design (metered upgrade intended). F4, F8 and F10-F16 are review follow-ups and a device-run side finding, not this slice's promised work: moved to one proposed slice. The user never reported on quick packages (user-says: no match).*
 *Items 1, 3, 4, 5 built 2026-11-27 (night wave 9), merged as PR #1444 (844603a9). Open: item 2 (the owner's side-by-side page, an Artifact, needs an interactive session). No quick packages exist yet (no `content/dino/*/quick` folders), so nothing ships a quick copy until the quick pictures and clips are made after the owner's pick. The slow-link switch was not reached on a device (see Not yet verified).*
@@ -136,7 +138,7 @@ Findings files read to the last finding: high 9 of 9, medium 7 of 7, check 1 9 o
 - [~] F14 (moved 2026-11-28 to the proposed follow-up slice "Dino quick-package follow-ups") (`reviews/pr-1448-check-2.md` #2): `UpgradeQuickPackAsync` re-checks cancel after the install gate wait.
 - [~] F15 (moved 2026-11-28 to the proposed follow-up slice "Dino quick-package follow-ups") (`reviews/pr-1448-check-2.md` #3): `AudioPackStore.Open` runs `EmptyTrash` on the caller thread after a kill; move it to `Task.Run`.
 - [~] F16 (moved 2026-11-28 to the proposed follow-up slice "Dino quick-package follow-ups") (`reviews/pr-1448-check-2.md` #4): the `.trash-<guid>` suffix adds about 39 characters and could reach MAX_PATH; use a short suffix.
-- [ ] F17: the `pack-failure-corrupt` Maestro flow fails (`ShelfAudioFailed-sv` never visible) on `origin/main` build 9ea9d6bd too; now Slice 468 (docs/plan/slices/468-dino-pack-failure-corrupt-flow-never-shows-failed-chip.md).
+- [~] F17 (moved to Slice 468; not this slice's work): the `pack-failure-corrupt` Maestro flow fails (`ShelfAudioFailed-sv` never visible) on `origin/main` build 9ea9d6bd too; now Slice 468 (docs/plan/slices/468-dino-pack-failure-corrupt-flow-never-shows-failed-chip.md).
 
 #### For CLAUDE.md (lifted 2026-11-27)
 

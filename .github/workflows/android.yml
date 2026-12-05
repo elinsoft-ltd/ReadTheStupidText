@@ -1,7 +1,8 @@
 name: android
 
 # Android build. Slice 70: split out of build.yml's `build-android`. Entry points:
-#   * pull_request (own paths) / workflow_dispatch: the unsigned Debug build as
+# RTST is in maintenance mode (Slice 507): no pull_request trigger, hand-run only.
+#   * workflow_dispatch: the unsigned Debug build as
 #     a compile check. Nothing is signed or uploaded, and no secret is read.
 #   * workflow_call from release-rtst.yml with `release` = true (release-draft has a
 #     draft to fill): once ANDROID_SIGNING_KEYSTORE_BASE64 exists, also builds
@@ -12,35 +13,6 @@ name: android
 # Zero Actions artifacts (Batch 8): don't add actions/upload-artifact for build outputs.
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'src/Shared/Sirous.Reading.Domain/**'
-      - 'src/Shared/Sirous.Reading.Application/**'
-      - 'src/Shared/Sirous.Reading.Documents/**'
-      - 'global.json'
-      - 'Directory.Build.props'
-      - 'src/Shared/SherpaOnnxVersion.props'
-      - 'GitVersion.yml'
-      - '.gitattributes'
-      - '.github/workflows/release-shared.yml'
-      - '.github/workflows/release-rtst.yml'
-      - '.github/workflows/tests.yml'
-      - '.github/scripts/find-release.sh'
-      - '.github/scripts/ship-targets.mjs'
-      - 'src/Rtst/ReadTheStupidText.Mobile/**'
-      - '!src/Rtst/ReadTheStupidText.Mobile/Platforms/**'
-      - 'src/Rtst/ReadTheStupidText.Mobile/Platforms/Android/**'
-      - 'src/Shared/Sirous.Reading.Mobile.Shared/**'
-      - '!src/Shared/Sirous.Reading.Mobile.Shared/Platforms/**'
-      - 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/**'
-      - 'src/Shared/AndroidSherpaPackaging.props'
-      - 'src/Shared/AndroidRelease.props'
-      - 'src/Shared/AndroidProguard.cfg'
-      - '.github/scripts/stage-android-package.sh'
-      - '.github/scripts/check-android-natives.sh'
-      - '.github/workflows/android.yml'
-      - '!**/*.md'
   workflow_dispatch:
   workflow_call:
     inputs:

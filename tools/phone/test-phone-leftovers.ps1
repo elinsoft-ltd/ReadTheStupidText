@@ -472,6 +472,7 @@ try {
     $preflightStub = Join-Path $script:LeaseDir 'preflight-stubbed.ps1'
     $preflightLoad = ". '$((Join-Path $PSScriptRoot 'common.ps1'))'; function Find-Phone { 'stub-serial' }; function Get-PhoneLeaseKey { '$preflightKey' }; function Invoke-Adb { @() }; function Get-PowerState { throw 'no phone' }; `$script:LeaseDir = '$($script:LeaseDir)'"
     $preflightStubText = $preflightScript.Replace('. (Join-Path $PSScriptRoot ''common.ps1'')', $preflightLoad)
+    $preflightStubText = $preflightStubText.Replace('(Join-Path $PSScriptRoot ''..\rtst-maintenance.ps1'')', "'$((Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'))'")   # Slice 510: the stub runs from the lease folder, so the guard is loaded by absolute path
     Assert-Equal 'slice 442: the preflight stub replaced the common.ps1 load line' $true ($preflightStubText -ne $preflightScript)
     Set-Content -Path $preflightStub -Value $preflightStubText
     function Invoke-StubbedPreflight {

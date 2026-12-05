@@ -3,7 +3,8 @@ name: testflight-external
 # Daily: sends each iOS app's newest processed build to the external TestFlight group ("Rofagha")
 # and submits it for Beta App Review, even if an older build's review is still waiting. Never
 # cancels a review, never expires a build (Decision 154, Slice 147). Internal testers still get
-# every merge via release-rtst.yml / release-dino.yml. Two crons because GitHub delays or drops on-the-hour ones; the
+# every merge via release-dino.yml. RTST is in maintenance mode (Slice 507): the scheduled run and the hand-run default send
+# Dino only; `rtst` or `both` stays a hand choice. Two crons because GitHub delays or drops on-the-hour ones; the
 # backup skips when the newest build is already submitted, and submits a newer one if it
 # finished processing after the first run.
 
@@ -17,8 +18,8 @@ on:
         description: 'Which app to send to external testers.'
         required: true
         type: choice
-        options: [both, rtst, dino]
-        default: both
+        options: [dino, both, rtst]
+        default: dino
 
 permissions:
   contents: read
@@ -33,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      APPS: ${{ (github.event.inputs.app || 'both') == 'both' && 'rtst dino' || github.event.inputs.app }}
+      APPS: ${{ (github.event.inputs.app || 'dino') == 'both' && 'rtst dino' || (github.event.inputs.app || 'dino') }}
       ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
       ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
       ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
