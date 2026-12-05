@@ -1,6 +1,8 @@
 ### Slice 486 — Dino: families record the title and the ending line too
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-05: keep open, not started. Slices 481 and 485 are still "planned" in plan.md on origin/main, and git grep finds no RecordStepRules, no title or ending clip code in src; so the Starts-after condition is unmet (a start condition, not a wait inside the work). All 5 work items open and are own work. Not in the DinoReader RTST-maintenance scope. No claims wrong.*
+
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (RC2, RC3).*
 
 **Touches:** `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/RecordViews.cs`, `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.Core/` (recording piece ids for title and ending), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/`.

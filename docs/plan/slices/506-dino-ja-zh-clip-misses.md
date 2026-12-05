@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-05: own work done, merged PR #1554. The `CutLong` gap follow-up moved to a proposed new follow-up slice (item 1). Verdict: close.*
+
 *Planned 2026-12-05 by the index pass, from the follow-up of [Slice 505](505-dino-freddy-fa-line-break-clip-mismatch.md) (its fix pass found it; Slice 505 is merged as PR #1552).* *Built 2026-12-05; merged as PR #1554 (c846eec8b); not yet released (batch release open) and not yet verified on a phone.*
 
 **Touches:** `src/Dino/DinoReader.Core/StoryTranslation.cs`, `tests/Dino/DinoReader.Tests/StoryTranslationTests.cs`, `tests/Dino/DinoReader.Tests/PremadeAudioTests.cs` (the files PR #1552 changed; the mid-book probe `EveryMidBookStart_OfAFarsiRead_FindsItsClipsByPlace` lives there, Farsi-only, and is generalised to ja and zh), and, if the fix changes any pack's text hashes, the affected books' `content/dino/*/audio/ja/` and `audio/zh/` and `tools/dino/upload-store-story.ps1`.
