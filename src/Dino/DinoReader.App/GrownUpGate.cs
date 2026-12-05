@@ -14,6 +14,12 @@ public sealed class GrownUpGate
 	{
 		var page = new GatePage(ScreenReader.IsOn());
 		await navigation.PushModalAsync(page, animated: false);
-		return await page.Result;
+		bool passed = await page.Result;
+		if (passed)
+		{
+			RateReminderHost.GatePassed(navigation); // Slice 503: the rate card may show once the caller unlocks grown-up mode
+		}
+
+		return passed;
 	}
 }

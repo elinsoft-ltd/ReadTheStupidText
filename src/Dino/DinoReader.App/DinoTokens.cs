@@ -54,6 +54,8 @@ public static class DinoTokens
 	public const string CheckEmpty = "CheckEmpty";
 	public const string MergeBorder = "MergeBorder";
 	public const string SheetScrim = "SheetScrim";
+	public const string NightScrim = "NightScrim";
+	public const string NightControlFill = "NightControlFill";
 	public const string SwitchOff = "SwitchOff";
 	public const string SwitchDisabled = "SwitchDisabled";
 	public const string DisabledLabel = "DisabledLabel";
