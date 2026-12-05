@@ -25,6 +25,7 @@ Open slices only. Finished slices (465 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 507 | Dino: campaign short links (go.elinsoft.co.uk) counted in Ninjalog, plus a Campaigns dashboard, for the ad-builder skill's flyers and posts | planned | | | [507-campaign-short-links.md](docs/plan/slices/507-campaign-short-links.md) |
 | 504 | **Priority:** Dino for ages 1 to 9: Apple Kids category (5 and under), shelves 1-5 and 6-9, store text and screenshots, then resubmit iOS 1.137.2 (rejected 2026-12-04, Guideline 2.3.8) | planned (built in part, #1536: items 1-6; left: items 7 and 8) | #1536 | | [504-dino-ages-1-to-9-and-apple-kids-category.md](docs/plan/slices/504-dino-ages-1-to-9-and-apple-kids-category.md) |
 | 502 | Dino: mark store test purchases (Play license tester, Apple sandbox) with a test flag so they go to the beta dataset, never counted as sales | planned | | | [502-dino-test-purchase-flag.md](docs/plan/slices/502-dino-test-purchase-flag.md) |
 | 503 | Dino: ask parents for a store rating after grown-up unlock (every 14 days and 10 opens; Rate, Not now, Don't ask again) | parked: review gate not met after 5 fix rounds (Windows rate-card close/hold, RateCardLifecycle); needs a Windows desktop VM check of hold, Not now and modal-over-card, then a fresh check pass, then merge #1544 | #1544 (draft) | | [503-dino-rate-us-reminder.md](docs/plan/slices/503-dino-rate-us-reminder.md) |
