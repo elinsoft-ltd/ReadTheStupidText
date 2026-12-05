@@ -77,6 +77,9 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		DinoTitleBar.Watch(window); // Slice 235 part B: the title bar follows the top-most page, a modal opening or closing included
 #endif
 		var external = _services.GetRequiredService<ExternalActivityGuard>();
+		CountRateOpenOnce(); // Slice 503: one open per app start
+		window.Stopped += (_, _) => RateReminderHost.WindowStopped();
+		window.Resumed += (_, _) => RateReminderHost.WindowResumed();
 		window.Stopped += (_, _) => OnStopped(_navigation!, external);
 		window.Stopped += (_, _) => CountBackgroundAndFlush();
 		window.Destroying += (_, _) => FlushUsage("destroying"); // Slice 352: a Windows window close that raised no Stopped still sends what is queued (FlushAsync joins an overlapping call)
@@ -97,6 +100,18 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		// Resumed does not fire on a cold start, so the launch fetch is made here; the client joins an overlapping call.
 		_ = CountLaunchAsync();
 		return window;
+	}
+
+	private bool _rateOpenCounted;
+
+	// A second window (activity recreated) is not another app start.
+	private void CountRateOpenOnce()
+	{
+		if (!_rateOpenCounted)
+		{
+			_rateOpenCounted = true;
+			RateReminderHost.CountStart();
+		}
 	}
 
 	// Slice 438: Sonos opened the app with a link code; the Link screen goes over whatever is showing. A second link while the screen is open gives it the new code.

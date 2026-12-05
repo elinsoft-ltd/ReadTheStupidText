@@ -16,6 +16,7 @@ public partial class LifecycleSubscriptionTests
     {
         ["AboutPage.cs:this"] = "a ContentPage: PageHandler's platform view is a MauiView",
         ["SettingsPage.cs:this"] = "a ContentPage",
+        ["RatePopupPage.cs:this"] = "a ContentPage (Slice 503)",
         ["TileOverlay.xaml.cs:this"] = "a ContentView: platform view is the MauiView ContentView",
         ["WaitOverlay.cs:this"] = "a Grid: platform view is LayoutView, a MauiView",
         ["SettingsRows.cs:host"] = "a ContentView wrapping the Slider (the UISlider itself is not safe)",

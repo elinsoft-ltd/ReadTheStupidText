@@ -1,0 +1,238 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
+
+namespace DinoReader;
+
+/// <summary><see cref="IRateReminderStore"/> over the app's <c>Preferences</c>.</summary>
+internal sealed class PreferencesRateStore : IRateReminderStore
+{
+	public string? Get(string key) => Preferences.Default.Get(key, (string?)null);
+
+	public void Set(string key, string value) => Preferences.Default.Set(key, value);
+}
+
+/// <summary>
+/// Shows the rate card at the right moment (Slice 503). Only a parent who just passed the grown-up gate can see it: <see cref="GrownUpGate"/> calls <see cref="GatePassed"/>, then <see cref="GrownUpMode.Enter"/> calls
+/// <see cref="OnUnlocked"/>, which shows the card over the unlocked page when the schedule says so. Never in child mode, never before the gate. While the card shows, the grown-up lock timer is held.
+/// </summary>
+internal static class RateReminderHost
+{
+	private static readonly TimeSpan GateWindow = TimeSpan.FromSeconds(5);
+	private static readonly TimeSpan StoreWait = TimeSpan.FromSeconds(45); // the Windows Store dialog has no timeout of its own
+
+	private static readonly object Gate = new();
+	private static INavigation? _gateNavigation;
+	private static DateTimeOffset _gatePassedAt;
+	private static bool _showing;
+	private static DateTimeOffset? _stoppedAt;
+#if DEBUG
+	private static bool _forced;
+#endif
+
+	public static RateReminderSchedule Schedule { get; } = new(new PreferencesRateStore());
+
+	/// <summary>One open: an app start. Called once per process.</summary>
+	public static void CountStart() => Count("start");
+
+	/// <summary>The window stopped (Home, another app, the screen locked): remembers when, so a return after <see cref="AwayTracker.DefaultThreshold"/> counts as an open.</summary>
+	public static void WindowStopped() => _stoppedAt = DateTimeOffset.UtcNow;
+
+	/// <summary>The window came back: one open when it was away long enough that grown-up mode re-locked, none for a quick look at another app.</summary>
+	public static void WindowResumed()
+	{
+		if (_stoppedAt is { } stopped && DateTimeOffset.UtcNow - stopped > AwayTracker.DefaultThreshold)
+		{
+			Count("return");
+		}
+
+		_stoppedAt = null;
+	}
+
+	private static void Count(string kind)
+	{
+		Schedule.CountOpen(DateTimeOffset.UtcNow);
+		Log($"open counted ({kind}) {Schedule.Describe()}");
+	}
+
+	/// <summary>The gate was answered right on <paramref name="navigation"/>; the next <see cref="GrownUpMode.Enter"/> (within seconds) may show the card.</summary>
+	public static void GatePassed(INavigation navigation)
+	{
+		lock (Gate)
+		{
+			_gateNavigation = navigation;
+			_gatePassedAt = DateTimeOffset.UtcNow;
+		}
+	}
+
+	/// <summary>Called by <see cref="GrownUpMode.Enter"/>: shows the card when a gate was just passed and the schedule is due.</summary>
+	public static void OnUnlocked()
+	{
+		INavigation? navigation;
+		lock (Gate)
+		{
+			navigation = DateTimeOffset.UtcNow - _gatePassedAt <= GateWindow ? _gateNavigation : null;
+			_gateNavigation = null;
+		}
+
+		if (navigation is null)
+		{
+			return;
+		}
+
+		MainThread.BeginInvokeOnMainThread(() => _ = ShowIfDueAsync(navigation));
+	}
+
+	private static async Task ShowIfDueAsync(INavigation navigation)
+	{
+		bool owned = false; // only the call that set _showing clears it: a skipped call must not free the card that is up
+		try
+		{
+			if (_showing || !IsDue())
+			{
+				Log($"skipped {Schedule.Describe()}");
+				return;
+			}
+
+			_showing = true;
+			owned = true;
+			await ShowAsync(navigation);
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: logged only; a card that could not show is asked again at the next unlock
+			Debug.WriteLine($"Dino Reader rate card failed: {ex}");
+		}
+		finally
+		{
+			if (owned)
+			{
+				_showing = false;
+			}
+		}
+	}
+
+	private static bool IsDue()
+	{
+		if (IPlatformApplication.Current?.Services.GetService<GrownUpMode>() is not { IsGrownUp: true })
+		{
+			return false;
+		}
+
+#if DEBUG
+		if (_forced)
+		{
+			return true;
+		}
+#endif
+		return Schedule.ShouldShow(DateTimeOffset.UtcNow);
+	}
+
+	private static async Task ShowAsync(INavigation navigation)
+	{
+		var page = new RatePopupPage(StoreName());
+		Log("shown");
+		GrownUpMode? mode = IPlatformApplication.Current?.Services.GetService<GrownUpMode>();
+		void OnModeChanged(object? sender, PropertyChangedEventArgs e)
+		{
+			// Grown-up mode locked while the card is up (Home, lock timer, hand-over): the card goes, so a child never reaches the store link.
+			if (mode is { IsGrownUp: false })
+			{
+				MainThread.BeginInvokeOnMainThread(() => _ = page.DismissAsync());
+			}
+		}
+
+		if (mode is not null)
+		{
+			mode.PropertyChanged += OnModeChanged;
+		}
+
+		try
+		{
+			// The hold covers the Windows wait for the Store's dialog too (the card stays up while it is pending), so the lock timer cannot run out under the dialog.
+			await LockHolds.WhileAsync("rate-reminder", async () =>
+			{
+				await navigation.PushModalAsync(page, animated: false);
+				await page.AfterPushAsync(); // a lock that came during the push removes the card now that it is on the stack
+				RateChoice chosen = await page.Result;
+				if (chosen == RateChoice.Rate && mode is not { IsGrownUp: true })
+				{
+					chosen = RateChoice.Dismissed; // locked between the tap and now: no store link for a child
+				}
+
+				Apply(chosen);
+				await OpenStoreAsync(page, chosen, () => mode is { IsGrownUp: true });
+				return chosen;
+			});
+		}
+		finally
+		{
+			if (mode is not null)
+			{
+				mode.PropertyChanged -= OnModeChanged;
+			}
+		}
+	}
+
+	private static async Task OpenStoreAsync(RatePopupPage page, RateChoice choice, Func<bool> stillAllowed)
+	{
+		try
+		{
+			if (choice == RateChoice.Rate)
+			{
+				_ = page.ShowBusyAsync(); // Windows only: a spinner on the card when the Store dialog takes over 500 ms; no-op elsewhere
+				RateStoreWaitResult ended = await RateStoreWait.RunAsync(RateOpener.OpenAsync, stillAllowed, StoreWait, page.Gone);
+				if (ended != RateStoreWaitResult.Finished)
+				{
+					Log($"store wait ended: {ended}"); // the card closes below; the abandoned dialog can no longer open the review page
+				}
+			}
+		}
+		finally
+		{
+			await page.FinishAsync(); // no-op when the card already closed itself
+		}
+	}
+
+	private static void Apply(RateChoice choice)
+	{
+		Schedule.Apply(choice, DateTimeOffset.UtcNow);
+
+#if DEBUG
+		_forced = false; // one forced card per hook call
+#endif
+		Log($"choice {choice} {Schedule.Describe()}");
+	}
+
+	private static string StoreName() =>
+#if ANDROID
+		AppResources.RateReminder_StoreGooglePlay;
+#elif IOS
+		AppResources.RateReminder_StoreAppStore;
+#else
+		AppResources.RateReminder_StoreMicrosoft;
+#endif
+
+#if DEBUG
+	/// <summary>Debug hook: make the next unlock after a gate pass show the card whatever the schedule says (<paramref name="on"/>), or put the schedule back to nothing counted.</summary>
+	public static void Force(bool on) => _forced = on;
+
+	public static void ResetSchedule()
+	{
+		Schedule.Reset();
+		_forced = false;
+		Log($"reset {Schedule.Describe()}");
+	}
+
+	public static string Describe() => Schedule.Describe();
+#endif
+
+	private static void Log(string line)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[RateReminder] {line}"); // the device flows' expect-log markers (RTST-TEST tag)
+#endif
+		Debug.WriteLine($"Dino Reader rate reminder {line}");
+	}
+}
