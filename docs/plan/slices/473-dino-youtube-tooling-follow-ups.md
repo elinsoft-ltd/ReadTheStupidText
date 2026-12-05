@@ -4,7 +4,7 @@
 
 **Starts after:** Slice 498 (the new app icon everywhere, docs/plan/slices/498-dino-new-app-icon-everywhere.md).
 
-*Built 2026-12-05 (draft PR #1543, not merged); the live YouTube calls are not yet verified (see Not yet verified).*
+*Built 2026-12-05, merged as PR #1543 (a163f3480; not yet released); the live YouTube calls are not yet verified (see Not yet verified).*
 
 **Touches:** `tools/dino/promo/youtube/**`, `.github/workflows/tools-selftests.yml` (one test step)
 
@@ -31,7 +31,7 @@ Why: low follow-ups left over from Slice 435's reviews; not its own work.
 - Skipped #1 (`reviews/s473-check.md`): "A negative retry_after waits 0 s three times (busy retry); NaN/inf skip waiting." - nit: the wait is bounded by RATE_WAITS (three tries), so no endless loop; NaN/inf and negative hints are not seen from this API.
 - Skipped #2 (`reviews/s473-check.md`): "After a quota stop the exit code is still 2" - nit: the quota stop is the main event and a rerun after it is the same run; fix 1 only adds the log line naming the earlier failures (the coordinator brief calls this intended; no Decision recorded for it).
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-05)
 
 - `tools/dino/promo/youtube/upload.mjs` sends a changed meta.json or thumbnail.jpg to an uploaded video (videos.update / thumbnails.set, 50 quota units each) by hash; a legacy record with no stored hashes is updated once on the first rerun. `assertTokenOutsideRepo` refuses a token path under any folder holding `.git` except the secrets store's own root. (Slice 473: docs/plan/slices/473-dino-youtube-tooling-follow-ups.md)
 

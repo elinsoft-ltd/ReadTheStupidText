@@ -334,6 +334,9 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 501 | Dino: dinoreader.sirous.uk home and download pages move to elinsoft.co.uk/dino (301) | verified (live 2026-12-02) | #1522 | | [501-dino-old-host-redirect.md](../slices/501-dino-old-host-redirect.md) |
 | 466 | Dino: Sonos subscription follow-ups from Slice 439's review (relink-free proof, token refresh, SecureStorage, low items) | built, merged not yet released (checks in unverified.md) | #1437 | | [466-dino-sonos-subscription-follow-ups.md](../slices/466-dino-sonos-subscription-follow-ups.md) |
 | 500 | Dino: see how long children stay (install-age ranges up to years), which listen this is per phone, trial/paid/expired on every row, long-term daily totals and a "Staying with you" stats view | built, merged not yet released (checks in unverified.md) | #1539 | | [500-dino-retention-buckets.md](../slices/500-dino-retention-buckets.md) |
+| 473 | Dino YouTube tooling follow-ups (from Slice 435 reviews) | built, merged not yet released (live YouTube check in unverified.md) | #1543 | | [473-dino-youtube-tooling-follow-ups.md](../slices/473-dino-youtube-tooling-follow-ups.md) |
+| 475 | Dino: name dino.elinsoft.co.uk on the Sonos link page and in the privacy text | built, merged not yet released (live page check in unverified.md) | #1542 | | [475-dino-name-dino-elinsoft-on-sonos-link-page-and-privacy.md](../slices/475-dino-name-dino-elinsoft-on-sonos-link-page-and-privacy.md) |
+| 476 | Dino: fix the Farsi (fa) premade-audio pack alignment (text_mismatch) | built, Cause A only, merged not yet released (device check in unverified.md); item 4, Cause B (Freddy), moved to Slice 505 | #1545 | | [476-dino-farsi-pack-text-mismatch.md](../slices/476-dino-farsi-pack-text-mismatch.md) |
 
 ## Shared
 
