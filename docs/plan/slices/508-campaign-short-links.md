@@ -1,9 +1,9 @@
-### Slice 507 — Campaign short links: count every ad scan and click, then show them in a Ninjalog "Campaigns" dashboard
+### Slice 508 — Campaign short links: count every ad scan and click, then show them in a Ninjalog "Campaigns" dashboard
 **Product:** Dino
 
 *Planned.*
 
-**Touches:** `worker/campaign-links.ts` (new), `worker/campaign-links.test.mjs` (new), `worker/index.ts`, `worker/ninjalog.ts`, `worker/check-configs.mjs`, `wrangler.jsonc`, `wrangler.workers-dev.jsonc`, `docs/analytics/ninjalog-dashboards/campaigns.json` (new), `docs/analytics/ninjalog-queries.md`, `docs/marketing/` (new), `docs/marketing/campaigns.md` (new), `docs/DEPLOYING.md`, `docs/plan/slices/507-campaign-short-links.md`
+**Touches:** `worker/campaign-links.ts` (new), `worker/campaign-links.test.mjs` (new), `worker/index.ts`, `worker/ninjalog.ts`, `worker/check-configs.mjs`, `wrangler.jsonc`, `wrangler.workers-dev.jsonc`, `docs/analytics/ninjalog-dashboards/campaigns.json` (new), `docs/analytics/ninjalog-queries.md`, `docs/marketing/` (new), `docs/marketing/campaigns.md` (new), `docs/DEPLOYING.md`, `docs/plan/slices/508-campaign-short-links.md`
 
 ## Why
 
