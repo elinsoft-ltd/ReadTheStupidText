@@ -481,6 +481,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 			}
 
 			await TryAsync(() => old.PopToRootAsync(animated: false));
+			RateReminderHost.RecoverStaleCard(); // a rate card popped with them never told itself: close it now so its lock hold is released
 		}
 
 		window.Page = _navigation = BuildNavigation(_services.GetRequiredService<UpdatePage>());
