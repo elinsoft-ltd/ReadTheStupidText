@@ -14,6 +14,9 @@ LINES = [
 ]
 
 
+MAX_HINT = make_voice.MAX_WAIT_SECONDS  # the longest retry_after that is still waited out
+
+
 class NoKeyAdapter:
     def render(self, text, voice, out_path, style=""):
         return SimpleNamespace(status="skipped", detail="skipped: no key (GEMINI_API_KEY)", path="")
@@ -74,14 +77,46 @@ class MakeVoiceTests(unittest.TestCase):
         self.assertEqual(adapter.calls, 3)
         self.assertEqual(slept, [20.0, 20.0])
 
-    def test_a_per_minute_429_stops_after_three_waits_and_caps_each_wait(self):
-        limited = SimpleNamespace(status="error", detail="HTTP 429", path="", code=429, retry_after=9999.0, daily_limit=False)
+    def test_a_per_minute_429_stops_after_three_waits(self):
+        limited = SimpleNamespace(status="error", detail="HTTP 429", path="", code=429, retry_after=MAX_HINT, daily_limit=False)
         adapter, slept = CountingAdapter(limited), []
         with tempfile.TemporaryDirectory() as folder:
             code = make_voice.run(LINES, adapter, "ffmpeg", log=lambda _: None, voice_folder=folder, sleep=slept.append)
         self.assertEqual(code, make_voice.EXIT_QUOTA)
         self.assertEqual(adapter.calls, make_voice.RATE_WAITS + 1)
-        self.assertEqual(slept, [make_voice.MAX_WAIT_SECONDS] * make_voice.RATE_WAITS)
+        self.assertEqual(slept, [MAX_HINT] * make_voice.RATE_WAITS)
+
+    def test_a_retry_after_above_the_cap_returns_the_429_at_once(self):
+        limited = SimpleNamespace(status="error", detail="HTTP 429", path="", code=429, retry_after=make_voice.MAX_WAIT_SECONDS + 1, daily_limit=False)
+        adapter, slept = CountingAdapter(limited), []
+        with tempfile.TemporaryDirectory() as folder:
+            code = make_voice.run(LINES, adapter, "ffmpeg", log=lambda _: None, voice_folder=folder, sleep=slept.append)
+        self.assertEqual(code, make_voice.EXIT_QUOTA)
+        self.assertEqual(adapter.calls, 1)
+        self.assertEqual(slept, [])
+
+    def test_an_http_date_retry_after_is_treated_as_no_hint(self):
+        limited = SimpleNamespace(status="error", detail="HTTP 429", path="", code=429, retry_after="Wed, 21 Oct 2026 07:28:00 GMT", daily_limit=False)
+        adapter, slept = CountingAdapter(limited), []
+        with tempfile.TemporaryDirectory() as folder:
+            code = make_voice.run(LINES, adapter, "ffmpeg", log=lambda _: None, voice_folder=folder, sleep=slept.append)
+        self.assertEqual(code, make_voice.EXIT_QUOTA)
+        self.assertEqual(slept, [make_voice.DEFAULT_WAIT_SECONDS] * make_voice.RATE_WAITS)
+
+    def test_a_per_minute_429_with_no_hint_waits_the_default_inside_the_same_budget(self):
+        limited = SimpleNamespace(status="error", detail="HTTP 429", path="", code=429, daily_limit=False)
+        adapter, slept = CountingAdapter(limited), []
+        with tempfile.TemporaryDirectory() as folder:
+            code = make_voice.run(LINES, adapter, "ffmpeg", log=lambda _: None, voice_folder=folder, sleep=slept.append)
+        self.assertEqual(code, make_voice.EXIT_QUOTA)
+        self.assertEqual(adapter.calls, make_voice.RATE_WAITS + 1)
+        self.assertEqual(slept, [make_voice.DEFAULT_WAIT_SECONDS] * make_voice.RATE_WAITS)
+
+    def test_a_path_separator_or_dotdot_in_language_or_key_is_refused(self):
+        for field, value in (("key", "../x"), ("key", "a/b"), ("key", "a\\b"), ("language", ".."), ("language", "en/../fa")):
+            bad = [{**LINES[0], field: value}]
+            with self.assertRaises(ValueError, msg=f"{field}={value}"):
+                make_voice.check_lines(bad)
 
     def test_a_daily_quota_429_stops_at_once_without_waiting(self):
         daily = SimpleNamespace(status="error", detail="HTTP 429", path="", code=429, retry_after=30.0, daily_limit=True)
@@ -101,7 +136,7 @@ class MakeVoiceTests(unittest.TestCase):
         self.assertIn("1 lines left", logs[1])
 
     def test_quota_error_stops_the_run_and_counts_the_lines_left(self):
-        adapter = CountingAdapter(SimpleNamespace(status="error", detail="HttpError: HTTP 429", path="", code=429))
+        adapter = CountingAdapter(SimpleNamespace(status="error", detail="HttpError: HTTP 429", path="", code=429, daily_limit=True))
         logs = []
         with tempfile.TemporaryDirectory() as folder:
             code = make_voice.run(LINES, adapter, "ffmpeg", log=logs.append, voice_folder=folder)
