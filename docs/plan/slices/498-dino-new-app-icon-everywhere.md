@@ -1,6 +1,10 @@
 # Slice 498 — Dino: the new app icon everywhere (app, stores, site, promo media)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-05: items 1-9 all ticked on origin/main; the store Watch lines live in plan.md Outstanding work and the VM onboarding side finding is not this slice's work. The privacy-page copy check moved to an Outstanding work line. Verdict: close.*
+
+*Second check 2026-12-05 (group g2): live read of App Store Connect lists no 1.137.0 any more; 1.137.2 (created 2026-12-02, the build with the new icon) is REJECTED (Guideline 2.3.8, owned by Slice 504), so the "1.137.0 PREPARE_FOR_SUBMISSION" claim in item 9 is out of date. Latest tag dino-v1.137.4. Play review and Microsoft certification could not be read here (store sign-in); they stay Watch lines. The VM check and the screenshot re-shoot are not this slice's work (rewritten Outstanding lines).*
+
 *Built 2026-12-02: items 1-8 merged as PR #1515 (bf5f9cb79); the preview videos were re-run 2026-12-02 (Watch done); item 9 (stores) done for what this slice owns (below). Remaining store steps are Watch lines in plan.md, not this slice's work.* The owner: "I want to change all the places I used the old logo. in the app store, google play, windows partners, my own website, the apps logo, the pages in the app that has the logo and basically anything else that used the old one. this should be top priority cause if I dont update it firts, when I run all waves later, it would build my teasars and youtube videos with the old icon and all work will go to shit".
 
 **Top priority:** the next wave builds this before any promo or YouTube slice. Slices 435 and 473 carry `**Starts after:** Slice 498`.

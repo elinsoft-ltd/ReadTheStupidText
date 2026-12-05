@@ -7,6 +7,8 @@
 
 *Plan-cleanup 2026-11-25 (origin/main 1a8bf725): not started. `worker/sonos-link.ts` does not exist, `worker/sonos.ts` has no subscription check, no open Sonos PR, Slice 438 is still `planned`. The Why claims hold (`proof.ts`, `subscription.ts` exist). Verdict: keep open, C1-C6 all remain, nothing to move out.*
 
+*Plan-cleanup 2026-12-05 (origin/main 9c5c049c8): C1, C2, C4, C5, C6 stay built (PR #1421). C3 is still the only own work left: `curl https://dinoreader.app/sonos/subscribe/en.m4a` and `fa.m4a` answer 404, and `git ls-tree origin/main` finds no render script. The owner's 2026-12-05 decision (above) approves the upload, so C3 is not an outside wait: the next builder writes the render script under `tools/dino/` (added to Touches), renders the 15 clips and uploads them to R2 `dinoreader/sonos/subscribe-<lang>.m4a`. Verdict: keep open on C3 only. Nothing was uploaded by this check.*
+
 **Starts after:** Slice 438 merges (a start condition, not a wait inside the work).
 
 **Depends on:** Slice 438 (the link and the per-home row). **Replaces:** Slice 415 item C's paid-track check on Sonos.
@@ -15,7 +17,7 @@
 `worker/entitlements/gate.ts`, `worker/sonos-labels.ts`, `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs`, `PRIVACY.md`,
 `site/dino/privacy.html`, `src/Dino/DinoReader.App/Purchases/**`, `src/Dino/DinoReader.App/Platforms/Android/Purchases/**`,
 `src/Dino/DinoReader.App/Platforms/iOS/Purchases/**` (C4: re-send on renew or change), `tests/Dino/DinoReader.Tests/**`,
-`worker/sonos-shelves.ts` (a subscribed home's paid books stay off the free shelf), `worker/schema/sonos-homes.sql` (a `proof` column), `worker/index.ts` (hands the subscription source to `handleSonos`),
+`worker/sonos-shelves.ts` (a subscribed home's paid books stay off the free shelf), `worker/schema/sonos-homes.sql` (a `proof` column), `tools/dino/` (the C3 subscribe-clip render and upload script), `worker/index.ts` (hands the subscription source to `handleSonos`),
 `docs/DEPLOYING.md` (the column step), `src/Dino/DinoReader.Core/SonosLink.cs` (`ProofStoredOf`),
 `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`
 (the Link screen's busy and Try again strings; widened by the wave 2026-11-27 coordinator after the check passes, no other open PR), this file.

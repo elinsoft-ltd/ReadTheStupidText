@@ -1,6 +1,8 @@
 ### Slice 493 — Desktop test VM: the monthly refresh cleans update leftovers and shrinks the disk file
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-05 (verdict: keep open):* nothing built. `git grep SkipCompact|StartComponentCleanup|Optimize-VHD origin/main -- tools/desktop-vm` finds nothing; `New-TestVm.ps1` last changed by the -UpdateOnly commit 1cd51ca09. No PR beyond the planning PR #1498. Live: `disk.vhdx` is still 26,881,294,336 bytes (25.0 GB, written 2026-10-28), child `.avhdx` 4 MB; D: now 20 GB free (80% used), so the 2026-12-01 emergency has eased but the slice's goal stands. The VM is shared with Dino (maintenance mode applies to RTST only). Items 1-5 are all own work; item 1 and the Verification run need an elevated shell (an owner-run or elevated session step, not a wait). No outside waits.
+
 *Planned.* Owner asked for it 2026-12-01 ("yes" to: write a planned slice that adds cleanup and shrinking to the VM's monthly refresh).
 
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/CLAUDE.md`

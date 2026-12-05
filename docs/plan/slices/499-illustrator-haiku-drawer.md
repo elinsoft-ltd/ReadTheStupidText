@@ -3,6 +3,8 @@
 
 *Built 2026-12-05, merged as PR #1535 (1d2eecac). Left: the two measuring runs (the `gemini-draw` first-turn cost and the "After numbers" real page group), both live and not yet run.*
 
+*Plan cleanup check 2026-12-05 (night run): verdict keep open. On origin/main: PR #1535 MERGED 2026-12-05T15:49Z; `gemini-draw.md`, `picture-files.ps1`, `gemini-grab.js`, `illustrator-usage.mjs` and tests exist. Own work left: the two measuring items (first-turn cost of `gemini-draw`, After numbers); both need a live Gemini run in the owner's Chrome, not run by this check. The review nits under *From review* are not this slice's work: moved to a proposed new slice (picture tooling nits). The *Not yet verified* lines stay in unverified.md and do not hold the slice.*
+
 **Touches:** `.claude/agents/dino-story-illustrator.md`, `.claude/agents/gemini-draw.md` (new), `.claude/skills/create-dino-story/SKILL.md`, `.claude/skills/create-dino-story/gemini-grab.js`, `.claude/skills/create-dino-story/gemini-grab.test.mjs`, `.claude/skills/create-dino-story/gemini-step.ps1`, `.claude/skills/create-dino-story/picture-files.ps1` (new), `.claude/skills/create-dino-story/illustrator-usage.mjs`, `.claude/skills/create-dino-story/contact-sheet.ps1`, `.claude/skills/create-dino-story/line70.ps1`, the picture-log script and its tests under `.claude/skills/create-dino-story/` (widened by the coordinator after the 2026-12-05 premise check: the work items call them)
 
 **Overlaps:** Slices 495, 496 and 497 also edit the illustrator agent file and `gemini-step.ps1`; run this slice alone, not in a wave with them.
