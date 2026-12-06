@@ -129,11 +129,44 @@ Assert-Equal 'retry: line names the flow' $true ((Format-CrashRetryLine 'my-flow
 $sleeper = Start-Process -FilePath ((Get-Process -Id $PID).Path) -ArgumentList '-NoProfile -Command Start-Sleep -Seconds 30' -PassThru -WindowStyle Hidden
 $watchTimer = [Diagnostics.Stopwatch]::StartNew()
 $killedByWatch = Wait-ProcessWithCrashWatch $sleeper { $true } 1
-Assert-Equal 'watch: a crash kills the process' $true $killedByWatch
+Assert-Equal 'watch: a crash kills the process' $true $killedByWatch.Killed
+Assert-Equal 'watch: a crash kill is not flagged as a timeout' $false $killedByWatch.TimedOut
 Assert-Equal 'watch: the kill is quick (under 10 s)' $true ($watchTimer.Elapsed.TotalSeconds -lt 10)
 Assert-Equal 'watch: the process is gone' $true ($sleeper.HasExited)
 $quick = Start-Process -FilePath ((Get-Process -Id $PID).Path) -ArgumentList '-NoProfile -Command exit 0' -PassThru -WindowStyle Hidden
-Assert-Equal 'watch: a process that ends by itself is not reported as killed' $false (Wait-ProcessWithCrashWatch $quick { $false } 1)
+Assert-Equal 'watch: a process that ends by itself is not reported as killed' $false (Wait-ProcessWithCrashWatch $quick { $false } 1).Killed
+
+# Slice 513 item 1: a process that never ends and never crashes the app is killed at the overall limit and flagged as a timeout (a fake process whose WaitForExit never says "exited", limit 1 s)
+$endless = [pscustomobject]@{ Id = 999999 }
+$endless | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { param($Ms) Start-Sleep -Milliseconds ([Math]::Min($Ms, 50)); return $false }
+$timedOut = Wait-ProcessWithCrashWatch $endless { $false } 1 1
+Assert-Equal 'watch: the overall limit ends the wait on a process that never ends' $true $timedOut.Killed
+Assert-Equal 'watch: a timeout is flagged apart from a crash kill' $true $timedOut.TimedOut
+$crashed = Wait-ProcessWithCrashWatch $endless { $true } 1 60
+Assert-Equal 'watch: a crash kill on the same process is not flagged as a timeout' $false $crashed.TimedOut
+
+# Slice 513 item 3: the per-flow limit is the base plus the flow's own waits; an environment override replaces it
+Assert-Equal 'limit: a flow with no waits gets the base' 900 (Get-MaestroMaxSeconds "- tapOn: x" 900)
+Assert-Equal 'limit: a 600 s wait lifts the limit above it' 1500 (Get-MaestroMaxSeconds "- extendedWaitUntil:`n    visible: x`n    timeout: 600000`n" 900)
+Assert-Equal 'limit: an inline timeout counts' 1500 (Get-MaestroMaxSeconds "- extendedWaitUntil: {visible: x, timeout: 600000}" 900)
+$subDir = Join-Path ([IO.Path]::GetTempPath()) ("rtst-sub-" + [guid]::NewGuid().ToString('N'))
+try {
+    $null = New-Item -ItemType Directory -Force (Join-Path $subDir 'sub')
+    Set-Content (Join-Path $subDir 'sub/x.yaml') "- extendedWaitUntil:`n    visible: y`n    timeout: 600000`n    runFlow: ../loop.yaml"
+    Assert-Equal 'limit: a runFlow sub-flow wait counts' 1500 (Get-MaestroMaxSeconds "- runFlow: sub/x.yaml" 900 $subDir)
+    Assert-Equal 'limit: the inline {file: ...} form counts too' 1500 (Get-MaestroMaxSeconds "- runFlow: {file: sub/x.yaml}" 900 $subDir)
+    Assert-Equal 'limit: a missing sub-flow adds nothing' 900 (Get-MaestroMaxSeconds "- runFlow: nope.yaml" 900 $subDir)
+} finally { Remove-Item -Recurse -Force $subDir -ErrorAction SilentlyContinue }
+$env:RTST_MAESTRO_MAX_SECONDS = '42'
+Assert-Equal 'limit: the override wins' 42 (Get-MaestroMaxSeconds "    timeout: 600000" 900)
+Remove-Item Env:RTST_MAESTRO_MAX_SECONDS
+# Slice 513 item 6: the end line says whether the process ended by itself or after the kill
+$gone = [pscustomobject]@{ Id = 1 }
+$gone | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { param($Ms) return $true }
+$natural = Wait-AfterCrashKill $gone 1 1 { param($ProcessId) } $false 6>&1 | Out-String
+$afterKill = Wait-AfterCrashKill $gone 1 1 { param($ProcessId) } $true 6>&1 | Out-String
+Assert-Equal 'kill-wait line: a natural end says by itself' $true ($natural -like '*ended by itself*')
+Assert-Equal 'kill-wait line: a kill says after the kill' $true ($afterKill -like '*ended after the kill*')
 
 # item a: phases from a Maestro commands.json (shape read from a real run: command/metadata with duration in ms and depth)
 $commandsJson = @'
