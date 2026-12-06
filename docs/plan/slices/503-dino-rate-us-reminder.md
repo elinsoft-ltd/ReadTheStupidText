@@ -99,6 +99,7 @@ Four frames, copied to `docs/design/dino-reader/Dino Reader Batch 51 Rate Dino.d
 - Skipped #5 (`reviews/s503-check7.md`): "With Unloaded removed, a hidden Closing card that gets no window and misses Loaded/HandlerChanged has no trigger left until the next show check or resume." - nit; the next show check and resume both call RecoverAsync, which now also retries the pop of a Closing or given-up card that is on top (owner's triage).
 
 #### Not yet verified
+- [device-test] The S21 run of `.maestro/dino/rate-reminder-card.yaml` (2026-12-06, Debug .dbg, `tools/phone/run-flows.ps1 -App dino -Flow rate-reminder-card`) stopped twice at the gate's sum step after the long press, so the card was never reached: lint, install, the `rate-reminder` hooks and the real gate passed. Likely the flow, not the app (`longPressOn` may not hold the 3 s, or the sum label text does not match); next try a 3500 ms equal-point swipe on the ring and read a uiautomator dump of the sum step first. Logs: `D:\ReadTheStupidText-worktrees\reviews\s503-device\`.
 - [device-test] A forced pop failure and the recover path (armed card removed when next on top) on Android and iOS.
 - [device-test] Whether a given-up modal with empty Content still takes touches on the native modal container (check8 #1).
 - [device-test] Observed continuations for the fire-and-forget calls in `RatePopupPage.cs` (check8 #4).

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
+  APPLE_PROVIDER_TOKEN,
   CAMPAIGN_HOST,
   TARGETS,
   deviceOf,
@@ -58,7 +59,8 @@ test("every target redirects with its campaign in the right form", () => {
   assert.equal(redirectLocation("books", parsed, "link"), `https://elinsoft.co.uk/dino?${utm}#paper-h`);
   assert.equal(redirectLocation("cv", parsed, "link"), `https://ashkan.sirous.uk/?${utm}`);
   assert.equal(redirectLocation("play", parsed, "link"), `https://play.google.com/store/apps/details?id=uk.sirous.dinoreader&referrer=${encodeURIComponent(utm)}`);
-  assert.equal(redirectLocation("ios", parsed, "link"), "https://apps.apple.com/app/apple-store/id6825053435?ct=flyer-nursery-en-2612&mt=8");
+  assert.equal(redirectLocation("ios", parsed, "link"), "https://apps.apple.com/app/apple-store/id6825053435?pt=129596048&ct=flyer-nursery-en-2612&mt=8");
+  assert.match(APPLE_PROVIDER_TOKEN, /^\d+$/, "Apple's provider token is digits only");
   assert.equal(redirectLocation("windows", parsed, "link"), "https://apps.microsoft.com/detail/9N9VHRLCZXN5");
   assert.equal(redirectLocation("dino", parseCampaign("nonsense"), "qr"), "https://elinsoft.co.uk/dino?utm_source=other&utm_medium=qr&utm_campaign=other");
 });

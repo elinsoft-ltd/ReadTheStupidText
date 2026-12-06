@@ -51,12 +51,11 @@ The owner is starting to market Dino Reader and the Dino books (Facebook, TikTok
 
 - [agent-later] Ninjalog dashboard live: upload `docs/analytics/ninjalog-dashboards/campaigns.json` through the Ninjalog connector's `execute` (the way Slices 429/430 did, `NINJALOG_MCP_TOKEN` from `D:\secrets\dinoreader\secrets.env`), run every widget query on `campaigns` once to prove the syntax (none could be run here: no Ninjalog connector in the build session), read the dashboard back.
 - [agent-later] After the Workers Builds deploy of the merge: the curl and Ninjalog checks of *Verification* (302 per target, robot 302, `campaigns_test` rows with the split fields, none in `campaigns`). Needs the Ninjalog connector for the row check.
-- [owner] iOS provider token: `APPLE_PROVIDER_TOKEN` in `worker/campaign-links.ts` is empty, so `ios` links carry `ct=` without `pt=` until it is filled (see the **You:** line under *Outstanding work*).
+- Done 2026-12-06: the provider token `pt=129596048` was read in App Store Connect (Claude in the owner's Chrome) and set in `APPLE_PROVIDER_TOKEN`; `ios` links now carry `pt=` and `ct=`.
 
 ## Outstanding work
 
-- Apple `pt=` provider token: not readable here (App Store Connect's campaign link generator needs the owner's signed-in account; no API endpoint). `ios` ships `ct=` only; set `APPLE_PROVIDER_TOKEN` in `worker/campaign-links.ts` when read. 
-- **You:** Copy the App Store `pt=` provider token | App Store Connect, [Analytics > Acquisition > campaign link generator](https://appstoreconnect.apple.com/analytics/), copy the `pt=` value of the Dino Reader link and tell the session, which sets `APPLE_PROVIDER_TOKEN` in `worker/campaign-links.ts`.
+- Done 2026-12-06: `APPLE_PROVIDER_TOKEN = "129596048"`.
 - Follow-up: the dashboard's "Top campaigns this month" table uses a rolling `30d` range (month-to-date is not an option of the first dashboard) and counts `campaign=other` rows; retitle or filter `campaign!=other` once real data shows how noisy `other` is.
 
 ## Verification
