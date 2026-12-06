@@ -95,6 +95,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
+- [session] Item 3: re-record the landscape footage with `Invoke-DesktopTest.ps1 -App dino -Check dino-store-shots` with the machine alone; the run prints `RECORDING LOCK: held` and each clip's repeated-frame count (0 or within the 2% limit); then `media-review` on the clips and the render for jumps.
+- [session] Item 4: render the 1920 x 1080 trailer and thumbnail from `tools/dino/promo/store-landscape/` and pass `store-size-check.ps1` (`windows-trailer`, `windows-thumbnail`), after item 3.
+- [owner] Item 5: the YouTube upload, the Play preview-video change and the Microsoft Store trailer replacement go only on the owner's own ask that turn, through the `store-listing` agent; no console was touched by an agent.
+- [session] Item 6: record the new video id, the Play edit and the Microsoft Store submission in Slice 291's file, after item 5 gives the ids.
+
 ### Slice 512: Dino: small follow-ups skipped in the review passes of Slices 466, 473, 500 and 506 ([slice](slices/512-dino-review-skipped-follow-ups-466-473-500-506.md))
 - [phone] Sonos claim renew before the callback: with a link still finishing, the app keeps its claim and the later link succeeds (Slice 512 item 3, high #2). Not live until the driver's batched release.
 - [phone] Trial-seen day across InGrace: a trial account that shows InGrace and then Trial again keeps its first-seen day in the usage counts (Slice 512 item 4).
