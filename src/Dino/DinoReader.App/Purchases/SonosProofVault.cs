@@ -94,6 +94,7 @@ public static class SonosProofVault
 public static class SonosPendingClaim
 {
     private const char Separator = ':';
+    private const int ClaimLength = 32;
 
     /// <summary>
     /// The claim kept for <paramref name="code"/>; a new one (from <paramref name="newClaim"/>, made once, saved with the code) only when the key reads Absent or holds the claim of another code (stale, replaced).
@@ -135,8 +136,11 @@ public static class SonosPendingClaim
     private static string? Decode(string kept, string code)
     {
         int split = kept.IndexOf(Separator);
-        return split > 0 && string.Equals(kept[(split + 1)..], code, StringComparison.Ordinal) ? kept[..split] : null;
+        return split > 0 && string.Equals(kept[(split + 1)..], code, StringComparison.Ordinal) && IsClaimShape(kept[..split]) ? kept[..split] : null;
     }
+
+    /// <summary>Slice 512: a claim is 32 lowercase hex digits (what the Worker accepts); a stored value of any other shape reads as Absent, so a new claim replaces it instead of every Connect retry answering 400.</summary>
+    internal static bool IsClaimShape(string claim) => claim.Length == ClaimLength && claim.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 }
 
 /// <summary>
