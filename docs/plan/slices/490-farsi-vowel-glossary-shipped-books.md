@@ -5,6 +5,10 @@
 
 The glossary and the writer's rule are in `.claude/skills/dino-storytelling/farsi-vowel-glossary.md` (with Happy Birthday Seagull, same PR). New books follow it. This slice brings the books already in the store in line.
 
+## Decisions (user, 2026-12-06)
+
+- Ear check page (64 re-rendered clips with کَشتی or گُنده, 13 books; three-little-pigs had no re-rendered clip with the word): page: https://claude.ai/artifact/StZU2e7X1whURusa6CGUVT . Answers: waiting.
+
 **Touches:** `content/dino/{billy-goats-gruff,freddy-and-the-slipper,gingerbread-man,goldilocks,jack-and-the-beanstalk,lion-and-mouse,little-red-hen,love-from-seagull-island,red-riding-hood,three-little-pigs,tortoise-and-hare,town-mouse-country-mouse,ugly-duckling,x-marks-the-treasure}/translations/fa.json`, their `audio/fa/**` and clip manifests, `tools/dino/DinoReader.BookBuilder/BookCommands.cs` (check), `tests/Dino/DinoReader.Tests/**` (check test), this file.
 
 ## Work
