@@ -341,11 +341,11 @@ Record each pass in the art record table (page, attempt number, why earlier atte
   on `WAITING`). Grab and save at once. Wait for anything else the same way (a thumbnail after a paste, a menu): check
   for it in a short loop, don't sleep a fixed time.
 - **Driving Gemini for one picture is the `gemini-draw` agent's job (Slice 499; Haiku, `.claude/agents/gemini-draw.md`).** The illustrator starts one per picture
-  with a brief that opens `GEMINI-DRAW BRIEF` and gets one line back (`SAVED <path> <bytes> | small <path> | line70 <overlay>`, `REFUSED <reply>`, `LIMIT <reset times>`
+  with a brief that opens `GEMINI-DRAW BRIEF` and gets one line back (`SAVED <path> <bytes> | small <path> | line70 <overlay> | account <account>`, `REFUSED <reply>`, `LIMIT <reset times>`
   or `FAILED <step>: <reason>`). The sequence (new chat, model check, loader line and its hash, clipboard lock, paste, `__drawPicture`/`__resumeDraw`, fresh-tab grab,
   `gemini-step.ps1 save`), the snags, the two-account switch and the lock and own-tab rules are written there only, never copied here. A tab writes only its first download:
   the picture is grabbed always in a fresh own tab on the chat URL. After the line comes back the illustrator reads the small copy and the line70 overlay (step 5), then runs
-  `pwsh .claude/skills/create-dino-story/picture-files.ps1 -Verdict pass|fail -Folder <out folder> -Candidate cand-<page>.jpg -Name <cover|page> -Stem <stem> -Page <page> -Reason "<why>"`
+  `pwsh .claude/skills/create-dino-story/picture-files.ps1 -Verdict pass|fail -Folder <out folder> -Candidate cand-<page>.jpg -Name <cover|page> -Stem <stem> -Page <page> -Group <group> -Reason "<why>" -BackupFolder <the brief's backup> [-UserAskedRedo, only for a page the brief marks `redo: yes`]`
   (rename or delete the candidate with its small copy, the picture-log check line, and with `-PageCount <n>` the contact sheet once every picture is there).
   A rejected picture is a new chat: another `gemini-draw` (at most 3 tries).
   **Recovery per chat** (rule 3, *Recover before you redraw*): open the chat, load, then one call

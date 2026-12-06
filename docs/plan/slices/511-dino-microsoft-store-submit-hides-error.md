@@ -1,7 +1,7 @@
 ### Slice 511 — Dino: the Microsoft Store submit job fails with `msstore publish failed (-1)` and hides the real error
 **Product:** Dino
 
-*Planned 2026-12-05 by plan cleanup (from the batched-release read of night 2026-12-05-1415); not started.*
+*Built 2026-12-06 (PR pending), not yet verified on a real release; items 1 and 2 stay open.*
 
 **Touches:** `.github/workflows/store-submit.yml`, `.github/workflows/release-dino.yml`.
 
@@ -12,5 +12,25 @@
 ## Work
 - [ ] 1. Read Partner Center (read-only, the repo's read script or the public API GET) for a half-made Dino submission (id 1152921505702585470 and the earlier run's) before any retry; a rerun must not create a second one.
 - [ ] 2. Surface the hidden msstore error: rerun the publish locally or in the step with verbose logging and capture stderr and the exit reason; check `-uploadTimeout` (`-ut`) in the step against the action's documented value (context7 / microsoft-store-apppublisher@v1.4).
-- [ ] 3. Fix the step so a failure prints the CLI's message; then the next release's store job is the proof (store-submit-dino-mark runs instead of skipping).
-- [ ] 4. Test: the workflow tests in `.github/scripts` still pass.
+- [x] 3. Fix the step so a failure prints the CLI's message; then the next release's store job is the proof (store-submit-dino-mark runs instead of skipping).
+- [x] 4. Test: the workflow tests in `.github/scripts` still pass (14 permissions tests, actionlint 0; `reviews/s511-suite.md` PASS).
+
+Item 1 not done: reading Partner Center needs the Azure AD secrets that exist only in CI, and no repo script reads submissions. Item 2 not done as asked: the `-ut 300` flag is kept as it is, because context7 had no msstore flag reference to check it against.
+
+*Changed while building:* only `.github/workflows/store-submit.yml`. The step "Publish the update to the Store" now tees the msstore output to `$RUNNER_TEMP/msstore-publish.log`, keeps `-ut 300 -v --noCommit`, and on a non-zero exit writes one escaped, ANSI-stripped, length-capped `::error::` annotation: up to 6 Ingestion API reason lines, up to 4 other error lines, and the submission ids found in the log. It still throws `msstore publish failed (<code>)`. No retry, delete or discard was added.
+
+*From review:*
+- review read: reviews/s511-high.md findings 6/6 "::error:: message is not escaped"
+- review read: reviews/s511-medium.md findings 5/5 "Log parsing has no try/catch"
+- High #1 to #5 applied (escaping, the reason filter, the comment about the CLI replacing a submission, the link text, the missing-file check).
+- Skipped #6 (`reviews/s511-high.md`): "nit (no change required): exit-code handling is correct on pwsh 7" - the reviewer says no change is needed; the step already has `shell: pwsh`.
+- Skipped #1 (`reviews/s511-medium.md`): "Log parsing has no try/catch" - the exit-code message and the throw run outside the parsing, and the parsing is wrapped in `Test-Path`.
+- Skipped #2 (`reviews/s511-medium.md`): "unlikely under shell: pwsh 7" - pwsh 7 is the default here and does not turn native stderr into a terminating error; not an issue.
+- Skipped #3 (`reviews/s511-medium.md`): "go into the ::error:: annotation unfiltered" - the annotation carries only the keyword-filtered reason lines, capped in length.
+- Skipped #4 (`reviews/s511-medium.md`): "Reason filter is wording-based" - a wording-based filter is a best effort; the full `-v` log stays in the step output.
+- Skipped #5 (`reviews/s511-medium.md`): "low (unconfirmed, from the CLI behaviour the slice itself cites)" - unconfirmed; this workflow never deletes, and a status read is a store call outside this slice.
+
+#### Not yet verified
+- [owner] In Partner Center, confirm whether submission 1152921505702585470 (Slice 504 item 8c, in Certification) blocks the update; delete it or let certification finish (owner only, never a store write by an agent).
+- [owner] The first release after merge: if the publish step fails, its `::error::` annotation must name the Ingestion API reason; the `Select-String` patterns are untested against a real msstore failure log.
+- [owner] Item 2: the `-ut` flag is still unchecked against the microsoft-store-apppublisher action docs.

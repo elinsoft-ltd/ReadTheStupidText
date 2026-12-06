@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -119,7 +119,17 @@ test('-BackupFolder puts the replaced picture in the one previous folder the bri
   assert.equal(fs.existsSync(path.join(folder, 'previous')), false);
 });
 
-test('pass without a small copy changes nothing', { skip }, () => {
+test('an older copy that cannot be backed up and removed is a FAILED line naming the installed new picture (review #5)', { skip }, () => {
+  const { root, folder } = setUp();
+  fs.writeFileSync(path.join(folder, '5.png'), 'older');
+  const notAFolder = path.join(root, 'file-not-folder');
+  fs.writeFileSync(notAFolder, 'x');
+  const result = run(root, folder, ['-Verdict', 'pass', '-Name', '5', '-BackupFolder', path.join(notAFolder, 'sub')]);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /^FAILED: the new picture is installed as .*5\.jpg, but an older copy could not be removed/m);
+});
+
+test('pass without a small copy changes nothing',{ skip }, () => {
   const { root, folder } = setUp();
   fs.rmSync(path.join(folder, 'cand-5.small.jpg'));
   const result = run(root, folder, ['-Verdict', 'pass', '-Name', '5']);
@@ -182,4 +192,31 @@ test('a png candidate replaces an older 5.jpg, which goes to previous/ (medium #
   assert.equal(names(folder).includes('5.jpg'), false);
   assert.equal(names(folder).includes('5.png'), true);
   assert.equal(fs.readFileSync(path.join(folder, 'previous', '5.jpg'), 'utf8'), 'stale');
+});
+
+// Slice 516 item 2: pass renames only cand-* files, as fail deletes only cand-* files.
+test('pass refuses an installed picture as the candidate: -Candidate 3.jpg -Name 4 renames nothing', { skip }, () => {
+  const { root, folder } = setUp();
+  for (const file of ['3.jpg', '3.small.jpg']) fs.writeFileSync(path.join(folder, file), file);
+  const before = names(folder);
+  const result = spawnSync('pwsh', ['-NoProfile', '-File', SCRIPT, '-Folder', folder, '-Candidate', '3.jpg', '-Stem', 'demo', '-Root', root, '-Verdict', 'pass', '-Name', '4'], { encoding: 'utf8' });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /^FAILED: 3\.jpg is not a candidate/);
+  assert.deepEqual(names(folder), before);
+});
+
+// Slice 516 item 1: the older <Name>.<other extension> is backed up and removed only once the candidate has moved.
+test('when the candidate cannot move, the older picture with another extension stays and nothing is backed up', { skip }, async () => {
+  const { root, folder } = setUp();
+  fs.renameSync(path.join(folder, 'cand-5.jpg'), path.join(folder, 'cand-5.png'));
+  fs.writeFileSync(path.join(folder, '5.jpg'), 'stale');
+  const holder = spawn('pwsh', ['-NoProfile', '-Command', `$f = [System.IO.File]::Open('${path.join(folder, 'cand-5.png')}', 'Open', 'Read', 'None'); Write-Host LOCKED; Start-Sleep -Seconds 60`], { stdio: ['ignore', 'pipe', 'ignore'] });
+  try {
+    await new Promise(resolve => holder.stdout.on('data', data => { if (String(data).includes('LOCKED')) resolve(); }));
+    const result = spawnSync('pwsh', ['-NoProfile', '-File', SCRIPT, '-Folder', folder, '-Candidate', 'cand-5.png', '-Stem', 'demo', '-Root', root, '-Verdict', 'pass', '-Name', '5'], { encoding: 'utf8' });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout, /^FAILED: could not move the picture/);
+    assert.equal(fs.readFileSync(path.join(folder, '5.jpg'), 'utf8'), 'stale');
+    assert.equal(fs.existsSync(path.join(folder, 'cand-5.small.jpg')), true); // the small copy was put back
+  } finally { holder.kill(); }
 });
