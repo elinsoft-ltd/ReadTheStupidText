@@ -78,6 +78,22 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 512: Dino: small follow-ups skipped in the review passes of Slices 466, 473, 500 and 506 ([slice](slices/512-dino-review-skipped-follow-ups-466-473-500-506.md))
+- [phone] Sonos claim renew before the callback: with a link still finishing, the app keeps its claim and the later link succeeds (Slice 512 item 3, high #2). Not live until the driver's batched release.
+- [phone] Trial-seen day across InGrace: a trial account that shows InGrace and then Trial again keeps its first-seen day in the usage counts (Slice 512 item 4).
+
+### Slice 508: Dino: campaign short links, counted in Ninjalog, plus a Campaigns dashboard ([slice](slices/508-campaign-short-links.md))
+- [session] Ninjalog dashboard live: upload `docs/analytics/ninjalog-dashboards/campaigns.json` through the Ninjalog connector's `execute` (`NINJALOG_MCP_TOKEN` from `D:\secrets\dinoreader\secrets.env`), run every widget query on `campaigns` once, read the dashboard back (slice item 5; none of it could be run in the build session).
+- [session] After the batched release deploys the Worker: `curl -sI https://go.elinsoft.co.uk/dino/test-check-en-2612` answers 302 with the utm `Location`; the same for `play`, `ios`, `windows`, `books`, `cv`; a `facebookexternalhit/1.1` user agent also 302; the `test-` hits show in Ninjalog index `campaigns_test` with the split fields and none in `campaigns`; the robot hit in neither.
+- [owner] **You:** copy the App Store `pt=` provider token | `APPLE_PROVIDER_TOKEN` in `worker/campaign-links.ts` is empty, so `ios` links carry `ct=` without `pt=`. Open [App Store Connect Analytics](https://appstoreconnect.apple.com/analytics/), use the campaign link generator for Dino Reader, copy the `pt=` value and tell the session.
+
+### Slice 494: Dino: a book's back cover can thank someone, in the reading language ([slice](slices/494-dino-back-cover-thanks-line.md))
+- [owner] **You:** native read of the 13 thanks sentences that are not en or fa (ar, ja, ru and zh transliterate the name) | the sentences are in the `thanksByLanguage` of `content/dino/gol-baghali-cat/book.json`; tell the session any wording to fix.
+- [phone] The back cover draws the thanks line wrapped, and right to left for fa and ar, on Android, iOS and Windows (Android on the S21 after the batched release).
+
+### Slice 490: Farsi vowel glossary in every shipped book ([slice](slices/490-farsi-vowel-glossary-shipped-books.md))
+- [owner] **You:** ear check of the re-rendered Farsi clips of the 14 books for the glossary words (کَشتی, گُنده) | listen in the Dino app in Farsi after the batched release; no tool can judge pronunciation. Tell the session any book that still reads a word wrong.
+
 ### Slice 514: Dino subscription: 14 other languages for the Microsoft add-ons and the Windows card check ([slice](slices/514-dino-subscription-microsoft-addon-languages.md))
 - [owner] **You:** add the 14 other languages as listings to both Microsoft subscription add-ons (monthly 9NQSJT497RH8, yearly 9MT0B184J9N3) in one Partner Center submission | open [Dino add-ons](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/addons), open each add-on, add one listing per language with the text of `docs/store-listings/dino/subscription-listings.md`, submit both together (the Partner Center API has no subscription route; no agent submits without the owner's ask that turn). Then the Windows card check (item 2) can run.
 

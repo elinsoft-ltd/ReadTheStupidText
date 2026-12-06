@@ -1,7 +1,7 @@
 ### Slice 508 — Campaign short links: count every ad scan and click, then show them in a Ninjalog "Campaigns" dashboard
 **Product:** Dino
 
-*Built 2026-12-06, not merged; worker tests, typecheck and dashboard tests green, live checks and the dashboard upload not yet run (see Not yet verified).* All 7 items are its own work; no outside wait (Slice 509 starts after this, not the reverse).
+*Built (merged 2026-12-06, PR #1576, 665b60eae; not live until the driver's batched release, since every merge that night used a [skip ci] subject); worker tests, typecheck and dashboard tests green, live checks and the dashboard upload not yet run (see Not yet verified).* All 7 items are its own work; no outside wait (Slice 509 starts after this, not the reverse).
 
 **Touches:** `worker/campaign-links.ts` (new), `worker/campaign-links.test.mjs` (new), `worker/index.ts`, `worker/ninjalog.ts`, `worker/check-configs.mjs`, `wrangler.jsonc`, `wrangler.workers-dev.jsonc`, `docs/analytics/ninjalog-dashboards/campaigns.json` (new), `docs/analytics/ninjalog-queries.md`, `docs/marketing/` (new), `docs/marketing/campaigns.md` (new), `docs/DEPLOYING.md`, `worker/CLAUDE.md`, `tools/dino/ninjalog-dashboards.mjs` (allow-list line for the hand-written `campaigns.json`), worker test script list and `Env` type, `docs/plan/slices/508-campaign-short-links.md`
 
@@ -88,6 +88,6 @@ The owner is starting to market Dino Reader and the Dino books (Facebook, TikTok
 - Skipped #4 (`reviews/s508-campaign-links-check.md`): "worker/campaign-links.ts:98, nit, slug is percent-decoded but the target segment is only lower-cased." - the target segment is a fixed list, so no decoding is needed.
 - Skipped #5 (`reviews/s508-campaign-links-check.md`): "worker/campaign-links.ts:207, nit, QR medium detected only by lower-case `q`." - our QR codes never produce an upper-case `?Q=1`.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-06; already in `worker/CLAUDE.md` line 13 from the build PR)
 
 - `worker/CLAUDE.md`: `go.elinsoft.co.uk` is handled first in `serveAsset` by `worker/campaign-links.ts`; a new target is a row in its one targets table (plus a `docs/DEPLOYING.md` line). Only that host counts (never workers.dev), robots and `HEAD` are redirected but not counted, and a `test-` campaign goes to index `campaigns_test`. Never store IP, cookie or user-agent. (Slice 508: docs/plan/slices/508-campaign-short-links.md)
