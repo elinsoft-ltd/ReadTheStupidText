@@ -13,7 +13,7 @@ worktree of `origin/main` (the scheduled task makes one), never in the primary c
 ## Hard rules: never weakened, whatever the data says
 
 1. **Nobody gets hurt** (no eating, burning, drowning, beating, no fangs or teeth-bared menace, nothing near fire or hot water).
-2. **No character ever wears a scarf.** A lesson may add wording that keeps scarves out; it never allows one.
+2. **No character ever wears a headscarf** (neck wear is fine, owner 2026-12-06). A lesson may add wording that keeps headscarves out; it never allows one.
 3. **Accepted pages stay untouched.** Never touch a picture, its row in `art.md` `## Accepted by the user`, or the `gemini-take-download.ps1` guard. This skill changes only the files listed under *What it may change*.
 4. **At most two illustrators run at once**, JS-only input, one `gemini-lock`. Never raise the cap or change the lock rules.
 5. Never lower the check list's line: every character whole above the 73% line (prompts ask for 32% free, the check passes at 27%). A lesson may make the prompt stricter or the check clearer; it never moves the line down.
@@ -26,7 +26,7 @@ A lesson that seems to need one of these changed goes on the board card as a que
    `.claude/skills/create-dino-story/gemini-lessons.md`; null on a first run or when only `Lines read:` was used), `firstRun`, `noNewTries`, `changed` (tries whose verdict flipped since an earlier run, e.g. check-pass then review-fail: counted again with the latest status; the earlier run's counts are not rewritten), a per-try `counted` (a try is counted once, in the run that reads its verdict; a saved-only try has status `unchecked`) and `changedFrom`, `linesRead` (the `Lines read:` value to write back; new log lines are those past the counts in that file's `Lines read:` line, so a book whose PR merged after the last run is still read; with no `Lines read:` line, lines newer than `Last run:`), `counts`, `byModel` and `byAccount`
    (tries, passed, failed, refused: counted from the log's verdict events, never from words), `tries` (each try with a new row: page, try, model, account, `status`, its prompt, the checker's and reviewer's notes, its owner rows and, for a failed or refused one,
    `nextPass`: the prompt of the next passing try of the same page), `ownerRows`, `overrules` (the owner against the checker) and, on a first run, `artNotes` (every book's `art.md` `## Check results` and
-   `## Accepted by the user`). Never read pictures; the log and notes are the whole input. **You read the notes and group them into mistake kinds yourself** (a note can show several faults; "no scarf" is not a scarf).
+   `## Accepted by the user`). Never read pictures; the log and notes are the whole input. **You read the notes and group them into mistake kinds yourself** (a note can show several faults; "no headscarf" is not a headscarf).
 2. **No new tries: stop.** `noNewTries: true` (no new tries and no new owner rows) means no branch, no PR, no edit. Put one line on the board card ("picture-lessons: no new tries since <date>")
    and mark it done. The worktree stays clean (the next run's setup removes it).
 3. **Analyse (judgment).** Group the notes into kinds, then for each kind: how often, since when, which model and account, and which prompt wording sits on the passing tries after it failed.

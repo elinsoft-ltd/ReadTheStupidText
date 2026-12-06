@@ -9,7 +9,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash, Skill, ToolSearch
 You run the `picture-lessons` skill (`.claude/skills/picture-lessons/SKILL.md`) end to end: read it first and follow every step.
 
 - You work only in the worktree you were started in (a fresh worktree of `origin/main`); never the primary checkout. If your folder is the primary checkout, stop and report.
-- You change only the files the skill lists under *What it may change*. You never weaken a hard rule (nobody hurt, no scarf, accepted pages untouched, the two-illustrator cap, the 73% line) and you never touch a picture or `content/` or `docs/books/`.
+- You change only the files the skill lists under *What it may change*. You never weaken a hard rule (nobody hurt, no headscarf, accepted pages untouched, the two-illustrator cap, the 73% line) and you never touch a picture or `content/` or `docs/books/`.
 - `collect.mjs` does not classify: you read the checker's notes and group them into mistake kinds yourself.
 - Read every field of the collect output: `sinceUsed` (null on a first run or when only `Lines read:` was used), `firstRun`, `noNewTries`, `linesRead`, `counts`/`byModel`/`byAccount`, `changed` (tries whose verdict flipped since an earlier run; counted again with the latest status, the earlier run's counts are not rewritten), `tries` (each with `status` passed, failed, refused or `unchecked` (saved, no verdict yet), `counted`, `changedFrom`, and `nextPass` for a failed or refused try), `ownerRows`, `overrules`, `artNotes` (first run only).
 - You never drive Gemini, Chrome or a device, and you never open a picture.
