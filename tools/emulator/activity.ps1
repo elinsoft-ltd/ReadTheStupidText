@@ -100,7 +100,7 @@ function Start-Activity([string]$Kind, [int]$WaitMinutes = 90) {
     $admit = New-Object System.Threading.Mutex($false, 'Global\RTST_ActivityAdmit')
     try {
         while ($true) {
-            $why = if (Test-QuietHeld) { 'a quiet-machine timing run is in progress' } else { $null }
+            $why = if (Test-QuietHeld) { 'a quiet-machine run (a recording or a timing run) is in progress' } else { $null }
             if (-not $why) {
                 try { $got = $admit.WaitOne([TimeSpan]::FromSeconds(30)) } catch [System.Threading.AbandonedMutexException] { $got = $true }
                 if (-not $got) { $why = 'another job is registering' }
@@ -112,7 +112,7 @@ function Start-Activity([string]$Kind, [int]$WaitMinutes = 90) {
                             $path = Write-ActivityFile $Kind
                             if (-not (Test-QuietHeld)) { return $path }
                             Remove-Item $path -Force -ErrorAction SilentlyContinue
-                            $why = 'a quiet-machine timing run is in progress'
+                            $why = 'a quiet-machine run (a recording or a timing run) is in progress'
                         }
                     } finally { $admit.ReleaseMutex() }
                 }
@@ -130,10 +130,11 @@ function Stop-Activity([string]$Path) {
 
 # Takes the quiet lock, then waits until no other job runs (both emulators' flows, the VM, builds). Returns the mutex for Exit-QuietMachine.
 function Enter-QuietMachine([int]$WaitMinutes = 60) {
+    $deadline = (Get-Date).AddMinutes($WaitMinutes)   # one deadline for the mutex wait and the wait for busy jobs together
     $mutex = New-Object System.Threading.Mutex($false, $script:QuietMutexName)
-    try { $got = $mutex.WaitOne([TimeSpan]::FromMinutes($WaitMinutes)) } catch [System.Threading.AbandonedMutexException] { $got = $true }
-    if (-not $got) { throw "Another quiet-machine timing run held the machine for over $WaitMinutes minutes." }
-    $deadline = (Get-Date).AddMinutes($WaitMinutes)
+    $left = [TimeSpan]::FromTicks([math]::Max(0, ($deadline - (Get-Date)).Ticks))
+    try { $got = $mutex.WaitOne($left) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+    if (-not $got) { throw "Another quiet-machine run (a recording or a timing run) held the machine for over $WaitMinutes minutes." }
     try {
         while (@(Get-LiveActivities | Where-Object { $_.pid -ne $PID }).Count -gt 0) {
             if ((Get-Date) -gt $deadline) { throw "Builds or device runs were still busy after $WaitMinutes minutes." }
