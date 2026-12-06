@@ -67,7 +67,8 @@ function readOrEmpty(path) {
 
 function check() {
   const stale = outputs().filter((o) => readOrEmpty(o.path).replaceAll("\r\n", "\n") !== o.text);
-  const expected = new Set(VARIANTS.map((v) => `${v.slug}.json`));
+  // Slice 508: campaigns.json is hand-written (the campaign links dashboard), not generated from a template.
+  const expected = new Set([...VARIANTS.map((v) => `${v.slug}.json`), "campaigns.json"]);
   const extra = existsSync(outDir) ? readdirSync(outDir).filter((f) => !expected.has(f)) : [];
   for (const o of stale) console.error(`out of date: ${o.path}`);
   for (const f of extra) console.error(`not made by this script: ${join(outDir, f)}`);
