@@ -121,6 +121,7 @@ function Get-FlowCrashLines([string]$Package) {
 
 # ---- Slice 247 items e + c: the in-run crash watch and the one retry of a Mono SIGSEGV at launch
 $script:CrashWatchPollSeconds = 2      # the watch looks at the crash buffer this often, so the Maestro tree is killed well inside 10 s of the crash
+$script:MaestroMaxRunSeconds = 900     # Slice 513 item 1: one Maestro run's base upper bound; a flow's own `timeout:` waits (some are 600000 ms) are added on top (Get-MaestroMaxSeconds); past it the watch kills the tree and reports runner stuck
 $script:MonoRetryMaxUptimeSeconds = 20 # a Mono SIGSEGV this soon after the process started is a bad cold start, retried once
 
 # Pure: the raw crash-buffer and ANR text of a flow, as the watch and the failure report read them.
@@ -183,6 +184,7 @@ function Format-CrashRetryLine([string]$FlowName, [string]$CrashLine) {
 
 # Kills a process and every child (Maestro is maestro.bat -> cmd -> java), then reports whether it is gone.
 function Stop-ProcessTree([int]$ProcessId) {
+    $ErrorActionPreference = 'Continue'   # Windows PowerShell 5.1 turns taskkill's stderr ("process not found") into a terminating error under Stop
     & taskkill.exe /T /F /PID $ProcessId 2>&1 | Out-Null
 }
 
@@ -203,18 +205,48 @@ function Invoke-CrashProbeSafely([scriptblock]$CrashProbe) {
     catch { Write-Host "WATCH probe error ignored: $($_.Exception.Message)"; return $false }
 }
 
-# Waits for a started process; every poll interval it asks $CrashProbe (returns $true once the app crashed). On a crash the tree is killed and $true returned.
-# Debug line per branch: WATCH crash / WATCH done, so a device run can tell a killed Maestro from one that ended by itself.
-function Wait-ProcessWithCrashWatch($Process, [scriptblock]$CrashProbe, [int]$PollSeconds = 2) {
+# Pure-ish: the sum of every `timeout: <ms>` in the flow text (anywhere on a line, so an inline `timeout: 600000}` counts) plus the same sum of each sub-flow file a `runFlow` names
+# (`runFlow: sub.yaml`, `runFlow: {file: sub.yaml}`, `file: sub.yaml`; paths relative to $FlowDir; a loop or a missing file adds nothing).
+function Get-FlowWaitMs([string]$FlowText, [string]$FlowDir = '', [string[]]$Seen = @()) {
+    $waitMs = 0L
+    foreach ($m in [regex]::Matches("$FlowText", 'timeout:\s*(\d+)')) { $waitMs += [long]$m.Groups[1].Value }
+    if (-not $FlowDir) { return $waitMs }
+    foreach ($m in [regex]::Matches("$FlowText", '(?:runFlow|file)\s*:\s*\{?\s*(?:file\s*:\s*)?["'']?([^\s"'',}]+\.ya?ml)')) {
+        $sub = [IO.Path]::GetFullPath((Join-Path $FlowDir $m.Groups[1].Value))
+        if ($Seen -contains $sub -or -not (Test-Path -LiteralPath $sub)) { continue }
+        $waitMs += Get-FlowWaitMs (Get-Content -LiteralPath $sub -Raw) (Split-Path $sub -Parent) (@($Seen) + $sub)
+    }
+    return $waitMs
+}
+
+# The limit for one flow's Maestro run: the base limit plus every `timeout: <ms>` wait the flow and its runFlow sub-flows hold (so a flow that legitimately waits 600 s stays inside it).
+# $FlowDir is the folder of the flow file (to find sub-flows); empty counts the text only. RTST_MAESTRO_MAX_SECONDS, when set to a number, replaces it (an override for a run on a slow link).
+function Get-MaestroMaxSeconds([string]$FlowText, [int]$BaseSeconds = $script:MaestroMaxRunSeconds, [string]$FlowDir = '') {
+    $override = 0
+    if ([int]::TryParse("$env:RTST_MAESTRO_MAX_SECONDS", [ref]$override) -and $override -gt 0) { return $override }
+    return [int]($BaseSeconds + [Math]::Ceiling((Get-FlowWaitMs $FlowText $FlowDir) / 1000.0))
+}
+
+# Waits for a started process; every poll interval it asks $CrashProbe (returns $true once the app crashed). Returns Killed (the tree was killed, by a crash or the timeout) and TimedOut.
+# Past $MaxSeconds (a per-call limit) the tree is killed too, with TimedOut set so the caller can tell the two kills apart (a timeout is "runner stuck", not a crash).
+# Debug line per branch: WATCH crash / WATCH timeout / WATCH done, so a device run can tell a killed Maestro from one that ended by itself.
+function Wait-ProcessWithCrashWatch($Process, [scriptblock]$CrashProbe, [int]$PollSeconds = 2, [int]$MaxSeconds = $script:MaestroMaxRunSeconds) {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
     while (-not $Process.WaitForExit($PollSeconds * 1000)) {
+        if ($clock.Elapsed.TotalSeconds -ge $MaxSeconds) {   # Slice 513 item 1: a Maestro that neither ends nor crashes the app no longer holds the run forever
+            Write-Host "WATCH timeout: runner stuck, the Maestro process (pid $($Process.Id)) was still running after $MaxSeconds s; killing the process tree."
+            Stop-ProcessTree $Process.Id
+            $null = $Process.WaitForExit(5000)
+            return [pscustomobject]@{ Killed = $true; TimedOut = $true }
+        }
         if (Invoke-CrashProbeSafely $CrashProbe) {
             Write-Host "WATCH crash: the app crashed while Maestro ran; killing the Maestro process tree (pid $($Process.Id))."
             Stop-ProcessTree $Process.Id
             $null = $Process.WaitForExit(5000)
-            return $true
+            return [pscustomobject]@{ Killed = $true; TimedOut = $false }
         }
     }
-    return $false
+    return [pscustomobject]@{ Killed = $false; TimedOut = $false }
 }
 
 # ---- Slice 247 item a: per-phase times of one flow from Maestro's commands.json
