@@ -1,11 +1,11 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
 
-*In progress (wave 2026-12-06), draft PR.*
+*Built 2026-12-06: items 1 and 2 (the recording lock and the choppy-clip failure) are built and pass the self-tests, not merged. Items 3-5 are live VM or owner steps, not run; item 6 waits on item 5's ids. See Not yet verified.*
 
 *Plan cleanup 2026-12-05: keep open, not started. Read on origin/main: no recording lock under `tools/`, `Save-Clip` still only counts late frames (`dino-store-shots.ps1:198-209`, `$slow++`), only the rule line in `tools/CLAUDE.md` exists. Items 1-4 are this slice's own work and all open. Item 5's push after the owner's go and the YouTube takedown moved to an Outstanding work line (outside wait on the owner's ask). Draft PR #1430 (Slice 403, open) overlaps this slice's Touches, which is why waves have not claimed it.*
 
-**Touches:** `tools/desktop-vm/checks/dino-store-shots.ps1` (`Save-Clip`), `tools/desktop-vm/Invoke-DesktopTest.ps1`, the recording lock in `tools/` (new or in `tools/emulator/common.ps1`), the phone and emulator video-recording scripts under `tools/phone/`, `tools/emulator/`, `tools/dino/promo/**` that record, `tools/dino/promo/store-landscape/README.md`, `tools/emulator/store-size-check.ps1`, `tools/CLAUDE.md`, `docs/plan/slices/291-store-listings-and-screenshots.md` (its Dino Microsoft Store media and Play video block).
+**Touches:** `tools/desktop-vm/checks/dino-store-shots.ps1` (`Save-Clip`), `tools/desktop-vm/Invoke-DesktopTest.ps1`, the recording lock in `tools/` (new or in `tools/emulator/common.ps1`), the phone and emulator video-recording scripts under `tools/phone/`, `tools/emulator/`, `tools/dino/promo/**` that record, `tools/dino/promo/store-landscape/README.md`, `tools/emulator/store-size-check.ps1`, `tools/recording-lock.ps1`, `tools/test-recording-lock.ps1`, `tools/emulator/activity.ps1` (wait message only), `.github/workflows/tools-selftests.yml` (one self-test step), `tools/CLAUDE.md`, `docs/plan/slices/291-store-listings-and-screenshots.md` (its Dino Microsoft Store media and Play video block).
 
 **Starts after:** none.
 
@@ -22,8 +22,8 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 
 ## Work
 
-- [ ] 1. **A recording lock.** One machine-wide lock that a recording takes, which waits until no build lock, device lock, emulator or other VM run is held, and which every build, flow run and VM run waits on while a recording holds it. Every script that records video takes it (`dino-store-shots` footage, any `screenrecord`/ffmpeg capture under `tools/`). Self-test in the tools self-tests.
-- [ ] 2. **A choppy recording fails.** `Save-Clip` fails the check (non-zero, naming the clip) when more than 2% of a clip's frames were repeated for speed, instead of only counting them; the count is printed per clip. Same check for any other footage recorder that pads late frames.
+- [x] 1. **A recording lock.** *(Built 2026-12-06: `tools/recording-lock.ps1` wraps the Slice 180 quiet-machine mutex in `tools/emulator/activity.ps1`, which already makes every `Start-Activity` (builds, flows runs, VM runs) wait while it is held; `Invoke-DesktopTest.ps1` takes it for any run with `dino-store-shots`, before its own `Start-Activity`. The only video recorder on this PC is that VM check: no `screenrecord` or ffmpeg capture exists under `tools/phone`, `tools/emulator` or `tools/dino/promo` (the promo scripts render, not capture; the iOS simulator `startRecording` clips in `.maestro/dino/` and `ios-sim-store-shots.sh` run on a Mac, outside this PC). Self-test `tools/test-recording-lock.ps1`, pwsh and powershell.)* Original text: One machine-wide lock that a recording takes, which waits until no build lock, device lock, emulator or other VM run is held, and which every build, flow run and VM run waits on while a recording holds it. Every script that records video takes it (`dino-store-shots` footage, any `screenrecord`/ffmpeg capture under `tools/`). Self-test in the tools self-tests.
+- [x] 2. **A choppy recording fails.** *(Built 2026-12-06: `Assert-ClipSmooth` in `dino-store-shots.ps1`, limit `$MaxRepeatedFrameFraction = 0.02`, prints `CLIP <clip> <n> frames (<k> repeated for speed)` and throws naming the clip. No other footage recorder pads late frames.)* Original text: `Save-Clip` fails the check (non-zero, naming the clip) when more than 2% of a clip's frames were repeated for speed, instead of only counting them; the count is printed per clip. Same check for any other footage recorder that pads late frames.
 - [ ] 3. Re-record the landscape footage with `Invoke-DesktopTest.ps1 -App dino -Check dino-store-shots` alone on the machine (item 1's lock held), every clip at 0 repeated frames or within item 2's limit; then `media-review` checks the clips and the render for jumps across the whole recording.
 - [ ] 4. Render the 1920 x 1080 trailer and thumbnail again from `tools/dino/promo/store-landscape/` and pass `store-size-check.ps1` (`windows-trailer`, `windows-thumbnail`).
 - [ ] 5. Upload the new render to YouTube (unlisted, made for kids, through Slice 435's script). Prepare, but do not send, the Play preview-video change and the Microsoft Store trailer replacement: both are store writes that go only on the owner's own ask that turn (`home/rules/store-publishing.md`). Read first whether Microsoft Store submission 1152921505702529774 is still in certification and whether Play has a change in review, and tell the owner in one line what would be sent, where, and what it would replace, with the console links. *(Moved 2026-12-05 to Outstanding work: after the owner's go, push through the `store-listing` agent, read back, then take the old YouTube video `5-XsKgwvaA4` down only once Play shows the new one.)*
@@ -35,10 +35,39 @@ The footage came from Slice 434's VM run 13 (`dino-store-shots`), taken while ot
 - `media-review` on the new clips and render finds no frozen or jumping stretch; the run log shows each clip's repeated-frame count within the limit.
 - Play's video field and the Microsoft Store trailer read back as the new video (after the owner's go).
 
+#### Changed while building
+
+- The lock reuses the Slice 180 quiet-machine mutex in `tools/emulator/activity.ps1` instead of a new mechanism; `Enter-QuietMachine` now uses one deadline for the mutex wait and the busy wait (high #2), and its timeout message names a recording or timing run.
+- Only `dino-store-shots` takes the lock (`$script:RecordingChecks` in `tools/recording-lock.ps1`). `tools/CLAUDE.md` now says that unregistered builds and tests are not held off and must be stopped by hand (high #3).
+- `Save-Clip` records every clip, collects the choppy ones and fails once at the end, naming each clip (high #1). `Exit-RecordingLock` never throws; a release failure only warns (high #5).
+
+#### From review
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480-recording-lock-high.md findings 6/6 "The 2% limit is a zero limit for every real clip"
+- High pass: all 6 findings applied (3 important, 3 nit; its Outcome block reads Fixed 1-6).
+- review read: D:/ReadTheStupidText-worktrees/reviews/s480-recording-lock-medium.md findings 7/7 "Any single late frame in a 30-40 frame clip exceeds the 2% limit"
+- Skipped #1 (`reviews/s480-recording-lock-medium.md`): "Any single late frame in a 30-40 frame clip exceeds the 2% limit" - the slice's own bar (item 3: "every clip at 0 repeated frames or within item 2's limit"), so one late frame in a short clip failing is the intended strictness on a quiet machine.
+- Skipped #2 (`reviews/s480-recording-lock-medium.md`): "The choppy-clip list is thrown only after every clip" - nit; the choppy list is thrown once at the end since the fix of high finding 1 (high pass Outcome: Fixed); an earlier exception is its own failure.
+- Skipped #3 (`reviews/s480-recording-lock-medium.md`): "The mutex is never disposed" - nit; the process exits right after and the OS frees the mutex.
+- Skipped #4 (`reviews/s480-recording-lock-medium.md`): "turns a ReleaseMutex failure into Write-Warning" - nit; a release failure only warns by high finding 5, and the extra try/catch is harmless.
+- Skipped #5 (`reviews/s480-recording-lock-medium.md`): "The child calls the real Start-Activity" - nit; the child test uses its own Local mutex, the Global admit mutex is the real one only when a real job runs, and the flake risk is bounded by the activity wait.
+- Skipped #6 (`reviews/s480-recording-lock-medium.md`): "The wiring check uses text IndexOf" - nit; the AST check is a test-hardening nicety, and the finally-release assertion already fails when the release is deleted.
+- Skipped #7 (`reviews/s480-recording-lock-medium.md`): "The lock is taken after Build-TestPackage and preflight" - nit; the lock is taken before recording starts, and the package build is not a recording.
+
+#### Checks run
+
+- Suite file `reviews/s480-suite.md`: `tools/test-run-selftests-ci-form.ps1` (pwsh) exit 0; `tools/test-recording-lock.ps1` (Windows PowerShell 5.1) exit 0; `tools/emulator/test-activity.ps1` (5.1) exit 0; parse check of the 5 changed `.ps1` files exit 0 in pwsh and 5.1. `run-checks` did not run `line-endings.mjs` or `control-chars.mjs` (no such scripts in the tree); the builder and fixer ran them, exit 0.
+
 #### For CLAUDE.md
 
-- `tools/CLAUDE.md`: the rule below is added in this plan PR; item 1 adds the lock's name and how to take it.
+- None beyond `tools/CLAUDE.md`, already edited by this slice (the recording-lock rule, with the lock's name and how to take it).
 
 #### Not yet verified
+
+- [session] Item 3 (the live VM re-recording with the lock held, every clip within 2% repeated frames, then `media-review` on the clips and render): run with the machine alone; not run in this build (no VM job allowed while building).
+- [session] Item 4 (render the 1920 x 1080 trailer and thumbnail, pass `store-size-check.ps1` `windows-trailer` and `windows-thumbnail`): after item 3, same runner.
+- [owner] Item 5 (YouTube upload through Slice 435's script, Play preview-video and Microsoft Store trailer pushes): the `store-listing` agent, only on the owner's own ask that turn; no console was touched by an agent.
+- [session] Item 6 (the new video id, Play edit and Microsoft Store submission in Slice 291's file): after item 5 gives the ids.
+- [session] The lock's live behaviour with a real VM run (a real `Invoke-DesktopTest.ps1 -Check dino-store-shots` printing `RECORDING LOCK: held`) is first seen in item 3's run; the self-test covers the lock and the clip limit on a fake load only. `tools/test-recording-lock.ps1` is listed in `.github/workflows/tools-selftests.yml` (first CI run of that step is on the PR).
 
 #### Follow-ups

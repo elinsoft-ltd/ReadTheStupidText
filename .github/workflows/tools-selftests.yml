@@ -168,6 +168,9 @@ jobs:
       - name: Activity limit and emulator health self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-activity.ps1
 
+      - name: Recording lock and choppy-clip self-test (${{ matrix.shell }})
+        run: ./tools/test-recording-lock.ps1
+
       - name: test-targets self-test (${{ matrix.shell }})
         run: ./tools/test-test-targets.ps1
 
