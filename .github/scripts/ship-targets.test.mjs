@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { SKIP_NOTICE } from './play-upload.mjs';
 import { CONTENT_MARKDOWN, GROUPS, IGNORED_PATTERNS, PRODUCTS, bumpKind, changedFilesSince, localChangedFiles, matchesPattern, newestAppTag, parseCommits, parseLocalArgs, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, testSuites } from './ship-targets.mjs';
 
 // Slice 265: every book is store-only content (Slice 299: dino-starters.json is gone); the book stems are read from the real content folders, so a renamed book cannot leave these tests empty.
@@ -644,7 +645,7 @@ test('Slice 222: the newest Store marker wins whatever order the tags come in, s
 });
 
 test('Slice 222: the marker job never moves or adds an older marker', () => {
-    const job = readFileSync(`${WORKFLOWS_DIR}release-rtst.yml`, 'utf8').split('store-submit-mark:')[1].split('play-submit:')[0];
+    const job = readFileSync(`${WORKFLOWS_DIR}release-rtst.yml`, 'utf8').split('store-submit-mark:')[1].split('testflight-submit:')[0];
     assert.match(job, /existing" = "\$sha"/);
     assert.match(job, /\[ -n "\$existing" \].*exit 0/);
     assert.match(job, /not adding an older marker/);
@@ -718,12 +719,30 @@ test('Slice 317 (git): a Dino app change in a release with no marker is submitte
 });
 
 test('Slice 317: the Dino marker job mirrors the RTST one (never moves or adds an older marker)', () => {
-    const job = readFileSync(`${WORKFLOWS_DIR}release-dino.yml`, 'utf8').split('store-submit-dino-mark:')[1].split('play-submit-dino:')[0];
+    const job = readFileSync(`${WORKFLOWS_DIR}release-dino.yml`, 'utf8').split('store-submit-dino-mark:')[1].split('testflight-submit-dino:')[0];
     assert.match(job, /needs\.store-submit-dino\.result == 'success'/);
     assert.match(job, /MARKER_TAG: dino-store-v/);
     assert.match(job, /existing" = "\$sha"/);
     assert.match(job, /not adding an older marker/);
     assert.doesNotMatch(job, /--force|-X PATCH/);
+});
+
+test('Slice 521: no release workflow commits to Play; play-submit.yml is dispatch-only', () => {
+    for (const file of readdirSync(WORKFLOWS_DIR).filter((f) => /\.ya?ml$/.test(f) && f !== 'play-submit.yml')) {
+        assert.doesNotMatch(readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8'), /play-upload\.mjs|androidpublisher/, file);
+    }
+    const play = readFileSync(`${WORKFLOWS_DIR}play-submit.yml`, 'utf8');
+    const refusal = play.split(/- name: Refuse any ref but main\r?\n/)[1].split(/\r?\n\s*- name: /)[0];
+    assert.match(refusal, /REF: \$\{\{ github\.ref \}\}/);
+    assert.match(refusal, /run: \|[\s\S]*if \[ "\$REF" != "refs\/heads\/main" \]; then [^\n]*exit 1; fi/);
+    const onBlock = play.split(/^on:\r?\n/m)[1].split(/^\S/m)[0];
+    assert.deepEqual([...onBlock.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]), ['workflow_dispatch']);
+});
+
+test('Slice 521: the in-review text play-submit.yml greps for is part of the script SKIP_NOTICE', () => {
+    const play = readFileSync(`${WORKFLOWS_DIR}play-submit.yml`, 'utf8');
+    const grepped = play.match(/grep -q "([^"]+)" play-upload\.log/)[1];
+    assert.ok(SKIP_NOTICE.includes(grepped), `workflow greps "${grepped}", script says "${SKIP_NOTICE}"`);
 });
 
 // ---- "Changed after merge" (Slice 239): the store upload is its own workflow, the release workflows ignore store-book folders ----

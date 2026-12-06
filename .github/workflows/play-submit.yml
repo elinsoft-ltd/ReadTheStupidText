@@ -1,0 +1,80 @@
+name: play-submit
+
+# Slice 521: the ONLY thing in this repo that commits to Google Play. No release workflow does (Google accepted
+# ERROR_IF_IN_REVIEW commits while a review waited, 2026-12-05). Run it only on the owner's ask:
+#   gh workflow run play-submit.yml -f tag=dino-v1.2.3
+# It sends that release's signed .aab to the app's Play internal track with the unchanged .github/scripts/play-upload.mjs.
+# The very first release on a track must still be uploaded by hand once (a Play API limitation).
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to upload, dino-v<x.y.z> or rtst-v<x.y.z>'
+        required: true
+        type: string
+
+concurrency:
+  group: play-submit
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  play-submit:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      # A dispatch accepts any ref; only main's reviewed copy of this workflow and play-upload.mjs may touch Play.
+      - name: Refuse any ref but main
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != "refs/heads/main" ]; then echo "::error::play-submit runs only on main (this run is on '$REF')."; exit 1; fi
+
+      - name: Checkout (scripts only)
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      # The one place the tag prefix maps to an app; any other prefix fails the run. No secret is read here.
+      - name: Map the tag to its package and service account
+        id: map
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            dino-v*) { echo "app=dino"; echo "package=uk.sirous.dinoreader"; } >> "$GITHUB_OUTPUT" ;;
+            rtst-v*) { echo "app=rtst"; echo "package=uk.sirous.readthestupidtext"; } >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Tag '$TAG' must start with dino-v or rtst-v."; exit 1 ;;
+          esac
+
+      - name: Download the .aab from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "${{ github.repository }}" --pattern '*.aab' --dir play
+          count=$(find play -maxdepth 1 -name '*.aab' | wc -l)
+          if [ "$count" -ne 1 ]; then echo "::error::Release $TAG has $count .aab files; expected exactly one."; exit 1; fi
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Publish to Play Store (internal testing)
+        env:
+          PACKAGE: ${{ steps.map.outputs.package }}
+          # Exact match on the mapped app; an empty secret never falls through to the other app's key.
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ (steps.map.outputs.app == 'dino' && secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON) || (steps.map.outputs.app == 'rtst' && secrets.PLAY_SERVICE_ACCOUNT_JSON) || '' }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "::error::The service account secret for '$TAG' is not set."; exit 1; fi
+          node .github/scripts/play-upload.mjs "$PACKAGE" "play/*.aab" 2>&1 | tee play-upload.log
+          # play-upload.mjs exits 0 when a submission is in review and uploads nothing; for an owner-run that is a failure.
+          if grep -q "Play internal upload skipped" play-upload.log; then
+            echo "::error::A submission is in review on Play; nothing was uploaded."
+            exit 1
+          fi
