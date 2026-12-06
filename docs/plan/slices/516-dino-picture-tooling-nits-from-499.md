@@ -1,9 +1,9 @@
 ### Slice 516 — Dino: picture tooling nits left over from Slice 499 reviews
 **Product:** Dino
 
-*Planned 2026-12-05 by plan cleanup (moved out of Slice 499's review leftovers); not started. Run after Slice 499 (shared files).*
+*In progress (wave 2026-12-06), draft PR.*
 
-**Touches:** the files below under `.claude/skills/create-dino-story/` and `.claude/agents/gemini-draw.md`.
+**Touches:** the files below under `.claude/skills/create-dino-story/` and `.claude/agents/gemini-draw.md`, plus `.claude/agents/dino-story-illustrator.md`, `.claude/skills/create-dino-story/SKILL.md` and the `*.test.mjs` files of `picture-files`, `gemini-grab` and `illustrator-usage` (premise check 2026-12-06; Slice 499's code is merged, only its measuring runs are left).
 
 ## Work
 - [ ] 1. `picture-files.ps1` Install-Candidate: back up and delete an older picture with a different extension only after the candidate move succeeded.
