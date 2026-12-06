@@ -13,7 +13,7 @@ worktree of `origin/main` (the scheduled task makes one), never in the primary c
 ## Hard rules: never weakened, whatever the data says
 
 1. **Nobody gets hurt** (no eating, burning, drowning, beating, no fangs or teeth-bared menace, nothing near fire or hot water).
-2. **No character ever wears a hijab** (a head kerchief, bandana or neck wear is fine, owner 2026-12-06). A lesson may add wording that keeps a hijab out; it never allows one.
+2. **Nothing religious in a book** (no religious headwear, clergy or symbols; a head kerchief, bandana or neck wear is fine, owner 2026-12-06). A lesson may add wording that keeps it out; it never allows it.
 3. **Accepted pages stay untouched.** Never touch a picture, its row in `art.md` `## Accepted by the user`, or the `gemini-take-download.ps1` guard. This skill changes only the files listed under *What it may change*.
 4. **At most two illustrators run at once**, JS-only input, one `gemini-lock`. Never raise the cap or change the lock rules.
 5. Never lower the check list's line: every character whole above the 73% line (prompts ask for 32% free, the check passes at 27%). A lesson may make the prompt stricter or the check clearer; it never moves the line down.
