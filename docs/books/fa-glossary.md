@@ -20,10 +20,18 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Pancake Polly | پُولی پَنکِیکی | Poli Pankeyki | love-from-seagull-island (x-marks-the-treasure still writes it unmarked) |
 | Kathryn | کاتْرین | Kātrin | love-from-seagull-island (x-marks-the-treasure still writes it unmarked) |
 | Golbaghali (the cat) | گُل‌باقالی | Gol-bāghāli | gol-baghali-cat (one word with a zero-width non-joiner, as the cat's name; English spelling "Golbaghali", owner 2026-12-01) |
+| Ali Baba | عَلی‌بابا | Ali Bābā | ali-baba (one word with a zero-width non-joiner, as Farsi writes the tale's name) |
+| Morgiana | مَرجانه | Marjāneh | ali-baba (the name Farsi tellings of the tale use; never «مورگیانا») |
+| Cassim | قاسِم | Ghāsem | ali-baba (the Farsi form of Galland's Cassim) |
+| Kamal (a thief) | کَمال | Kamāl | ali-baba |
+| Pistachio (Ali Baba's donkey) | پِسته | Pesteh | ali-baba |
+| the Captain (of the Forty Thieves) | رئیس دزدها | Ra'is-e dozdhā | ali-baba (Morgiana calls him «آقای رئیس» in her quote) |
 
 ## Words
 
 | English | Use | Never | Why |
 |---|---|---|---|
 | sailor | ملوان | بحری | «بحری» is not Farsi (owner, 2026-11-30) |
+| Open sesame! (the magic words) | «کُنجِد، باز شو!» (and «کُنجِد!» alone), the same on every page | an unmarked «کنجد»; a made-up «سِسامی» | the Farsi tellings of Ali Baba say «کنجد»; marked so the voice says konjed (ali-baba, 2026-12-06) |
+| barley | جَو (with its vowel mark) | an unmarked «جو» | unmarked it reads «جو» (a stream); Cassim's "Open barley!" (ali-baba, 2026-12-06) |
 | scrub, rub (washing) | soft bubbly sound words: کف، حُباب، شَلَپ («کف کف کف، شَلَپ شَلَپ شَلَپ») | سابید، می‌سابه، سابیدن (any form of سابیدن) | "no! سابید is not cute in farsi! do not use the word" (owner, 2026-12-02, gol-baghali-cat) |
