@@ -1,7 +1,7 @@
 name: release-shared
 
-# The part of a release that Read The Stupid Text and Dino Reader do the same way (Slice 369). `release-rtst.yml` and
-# `release-dino.yml` call it with their `product`; it never starts on its own (`workflow_call` only: the push and manual
+# The part of a release that Read The Stupid Text and Dino Reader do the same way (Slice 369). `release-rtst.yml` (hand-run only
+# since Slice 507) and `release-dino.yml` call it with their `product`; it never starts on its own (`workflow_call` only: the push and manual
 # triggers, the path filters and the concurrency groups live in the two callers). It replaces the first half of the old
 # `release.yml`: version -> tests -> draft release. Everything after that (the platform builds, publishing the release, the
 # store and TestFlight submits) is product-specific and stays in the callers.
@@ -269,8 +269,8 @@ jobs:
         run: node .github/scripts/site-checks-needed.mjs
 
   # The shared engine's tests (Slice 368, tests/Shared/Shared.Tests): both products ship the same Domain/Application/Infrastructure/Mobile.Shared
-  # code, so ANY product output that builds needs them. Each product's run executes them, so a push that starts both products
-  # (a core change) runs the shared suite twice, once per run (accepted in Slice 369: the two runs are independent). Every build lists the caller's `shared` job,
+  # code, so ANY product output that builds needs them. Each product's run executes them; since Slice 507 release-rtst.yml is hand-run only, so a push starts the
+  # Dino run alone and the shared suite runs once (a hand-run of both would run it twice: the two runs are independent, Slice 369). Every build lists the caller's `shared` job,
   # and this job failing or being skipped never lets a build through (the draft below needs `success`).
   shared-test:
     needs: version
