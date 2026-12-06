@@ -5,7 +5,7 @@ agent (`.claude/skills/picture-lessons/SKILL.md`) rewrites the *Lessons from the
 `docs/books/*/picture-log.jsonl`. The *Moved lessons* section is the older hand-written notes, moved here unchanged in meaning from
 SKILL.md; the agent may fold them into the logs section once the data backs them, never drop one without data against it.
 
-Hard rules no lesson weakens: nobody is hurt; no character wears a headscarf (neck wear is fine); a picture the owner accepted is never touched; at most two
+Hard rules no lesson weakens: nobody is hurt; no character wears a hijab (a head kerchief, bandana or neck wear is fine); a picture the owner accepted is never touched; at most two
 illustrators run at once.
 
 Last run: 2026-12-02T13:50:36Z
@@ -71,7 +71,7 @@ Happy Birthday Seagull on. By account: `(unknown)` (no account written) 43 tries
    basket already there), page 8 try 2 (two paws in the bowl, not four). Notes: candles lit though "not lit" was asked, three tries
    (happy-birthday-seagull cover; fixed only by leaving the cake out). Rule: name what is NOT in the scene yet, and leave out an object
    Gemini keeps drawing wrongly (a candle always gets a flame). Seen once each: a note.
-10. {#scarf-not-asked} **A headscarf the plan did not ask for** (the rule is headscarves only; a neck scarf or neckerchief is fine, owner 2026-12-06). Notes: elves-and-shoemaker cover try 1 (Nob in a scarf), happy-birthday-seagull page 12
+10. {#scarf-not-asked} **A scarf the plan did not ask for.** Since 2026-12-06 only a hijab fails (owner); a head kerchief, bandana or neck scarf is fine when the sheet has one, and an extra one the plan did not ask for is a consistency fault, not a rule break. Notes: elves-and-shoemaker cover try 1 (Nob in a scarf), happy-birthday-seagull page 12
     (Mr Puffin), page 13 (Muffin in Mrs Puffin's scarf), and gol-baghali-cat page 1 try 3, which the checker **passed** with "Mama in
     lavender scarf" (the owner then rejected the headscarf and the sheet was redrawn bare-headed). The check list named "scarf" as an
     outfit item to match; it now has its own fail line.

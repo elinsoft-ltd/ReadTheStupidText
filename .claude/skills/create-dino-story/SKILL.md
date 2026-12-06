@@ -192,7 +192,7 @@ Create `content/dino/<stem>/art.md` with:
 - The house style line (Decision 126): `Children's picture book illustration, soft watercolour and
   coloured pencil, warm gentle colours, simple rounded shapes, no text or letters anywhere.`
 - One line per character: species, size relative to the others, clothes and colours, one prop.
-  Name the distinguishing detail of each look-alike (three pigs: hat, bow tie, dungarees, beanie). **No character ever wears a headscarf** (hijab, veil, head kerchief, head bandana, shawl over the head; owner, 2026-12-02: "no character will ever have a scarf"; meant as a hijab-style headscarf, owner 2026-12-06: "I said head scarf as in hijab ... not the funny and cute neck wear for seagull"): the writer never writes one, the illustrator never draws one, the reviewer fails any. Neck wear (a neckerchief, a neck scarf) is fine.
+  Name the distinguishing detail of each look-alike (three pigs: hat, bow tie, dungarees, beanie). **No character ever wears a hijab** (a cloth covering the hair, ears and neck around the face; owner, 2026-12-02: "no character will ever have a scarf", meaning a hijab; owner 2026-12-06: "I said head scarf as in hijab ... not the funny and cute neck wear for seagull"): the writer never writes one, the illustrator never draws one, the reviewer fails any. A kerchief tied on the head, a bandana, a neckerchief or a neck scarf is fine.
 - One scene per page: who is in it (with a count), what they do, where, time of day.
 - A table for the check results (step 5).
 
@@ -302,7 +302,7 @@ trousers or none).
 
 - [ ] Exact number of characters; nobody appears twice; no extra characters.
 - [ ] Each character's outfit and colours match the line-up (hat, dungarees, waistcoat...).
-- [ ] Nobody wears a headscarf (hijab, veil, head kerchief or bandana, shawl over the head), even where an older sheet shows one: a fail, never a match; neck wear such as a neckerchief is fine and matches the sheet (`gemini-lessons.md` `{#scarf-not-asked}`: a checker passed "Mama in lavender scarf").
+- [ ] Nobody wears a hijab (a cloth covering the hair, ears and neck around the face), even where an older sheet shows one: a fail, never a match; a head kerchief, bandana or neckerchief is fine and matches the sheet (`gemini-lessons.md` `{#scarf-not-asked}`: a checker passed "Mama in lavender scarf").
 - [ ] A one-sided marking (a face patch, a spot over one eye) is on the same side as in the line-up, as the viewer sees it (`{#marking-side}`: flipped twice on gol-baghali-cat).
 - [ ] Every thing the page gives a number of has exactly that number, worn items included (four shoes means four visible shoes; one basket means one basket in the whole picture) (`{#counted-props}`: 13 tries).
 - [ ] The scene shows what the page text says, and nothing from another page.
