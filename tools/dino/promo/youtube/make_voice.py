@@ -10,6 +10,7 @@ An existing file is kept (never a second paid request); delete it to remake. Std
 """
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -82,11 +83,12 @@ def check_lines(lines):
 
 
 def _numeric_hint(value):
-    """A retry_after in seconds, or None when it is missing or not a number (an HTTP-date): the default wait then applies."""
+    """A retry_after in seconds, or None when it is missing, not a number (an HTTP-date), negative or not finite: the default wait then applies."""
     try:
-        return None if value is None else float(value)
+        seconds = None if value is None else float(value)
     except (TypeError, ValueError):
         return None
+    return seconds if seconds is not None and math.isfinite(seconds) and seconds >= 0 else None
 
 
 def request_clip(adapter, line, voice, out_path, style, log, sleep):

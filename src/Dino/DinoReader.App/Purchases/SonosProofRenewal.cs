@@ -27,6 +27,9 @@ public static class SonosProofRenewal
     // The Worker's own reason for a 404 on renew (worker/sonos-link.ts NO_HOME_ERROR). A 404 from anywhere else (a Worker not deployed yet, a proxy) is not "the home is gone".
     private const string UnknownHomeReason = "unknown_home";
 
+    // Slice 512: the Worker's reason when a claim-only renew names a claim no home holds (worker/sonos-link.ts NO_CLAIM_ERROR).
+    private const string UnknownClaimReason = "unknown_claim";
+
     /// <summary>What the app does with the Worker's answer to a renew call.</summary>
     public enum Outcome
     {
@@ -53,6 +56,9 @@ public static class SonosProofRenewal
 
         /// <summary>Write design W3 (Slice 466, check-5 #3): a renew that carried only the claim (no old proof) got <c>unknown_home</c>. The Worker answers that too when it never stored the claim (a link made before its ALTERs ran), so it does not prove the home is gone: the claim and proof are kept and the answer holds for <see cref="SettledFor"/>.</summary>
         ClaimUnknown,
+
+        /// <summary>Slice 512: a renew that carried only the claim got <c>unknown_claim</c>: the Worker has a claim column and no home holds this claim (the home is gone, or the claim was never kept), so the claim is dropped and nothing more is sent for it.</summary>
+        ClaimGone,
     }
 
     /// <summary>True for an outcome the app must not repeat for the same current proof until <see cref="HoldFor"/> has passed (the answer would be the same, so the renew is not posted on every store read).</summary>
@@ -128,6 +134,7 @@ public static class SonosProofRenewal
         StatusOk => Outcome.Renewed,
         StatusConflict when Names(body, ProofTakenReason) => Outcome.ProofTaken,
         StatusNotFound when Names(body, UnknownHomeReason) => Outcome.HomeGone,
+        StatusNotFound when Names(body, UnknownClaimReason) => Outcome.ClaimGone,
         StatusForbidden => Outcome.Inactive,
         StatusBadRequest => Outcome.Refused,
         _ => Outcome.TryLater,

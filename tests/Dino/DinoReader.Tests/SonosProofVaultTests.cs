@@ -345,6 +345,28 @@ public class SonosProofVaultTests
         Assert.Equal("new", await SonosPendingClaim.GetOrCreateAsync(secure, PendingKey, "code-a", () => "new"));
     }
 
+    [Theory]
+    [InlineData("junk:code-a")]
+    [InlineData("ABCDEF0123456789ABCDEF0123456789:code-a")]
+    [InlineData("0123456789abcdef:code-a")]
+    [InlineData("0123456789abcdef0123456789abcdeg:code-a")]
+    public async Task APendingClaim_OfTheWrongShape_IsAbsent_SoANewOneReplacesIt(string stored)
+    {
+        // Slice 512: a malformed kept claim would make every Connect retry answer 400; it is treated as Absent and replaced.
+        var secure = new FakeSecure { Values = { [PendingKey] = stored } };
+        string? claim = await SonosPendingClaim.GetOrCreateAsync(secure, PendingKey, "code-a", SonosLink.NewClaim);
+        Assert.True(SonosPendingClaim.IsClaimShape(claim!));
+        Assert.Equal($"{claim}:code-a", secure.Values[PendingKey]);
+    }
+
+    [Fact]
+    public async Task APendingClaim_OfTheRightShape_IsKept()
+    {
+        string kept = new('a', 32);
+        var secure = new FakeSecure { Values = { [PendingKey] = $"{kept}:code-a" } };
+        Assert.Equal(kept, await SonosPendingClaim.GetOrCreateAsync(secure, PendingKey, "code-a", () => throw new InvalidOperationException("must not make one")));
+    }
+
     [Fact]
     public void TryClear_IsTheOnlyClearPath()
     {
