@@ -183,6 +183,18 @@ public class SonosProofRenewalTests
     public void Interpret_ANotFoundAnswerProvesTheHomeGoneOnlyWhenTheCallCarriedAnOldProof(string? sentFrom, SonosProofRenewal.Outcome expected) =>
         Assert.Equal(expected, SonosProofRenewal.Interpret(404, "{\"error\":\"unknown_home\"}", sentFrom));
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Interpret_AnUnknownClaimAnswer_IsClaimGone_AndIsNotTheHomeGone(string? sentFrom)
+    {
+        // Slice 512: the Worker's distinct answer for a claim no home holds; it is neither settled (the claim is dropped) nor a held-proof change.
+        var outcome = SonosProofRenewal.Interpret(404, "{\"error\":\"unknown_claim\"}", sentFrom);
+        Assert.Equal(SonosProofRenewal.Outcome.ClaimGone, outcome);
+        Assert.False(SonosProofRenewal.Settled(outcome));
+        Assert.Equal(Old, SonosProofRenewal.HeldAfter(Old, Old, Renewed, outcome));
+    }
+
     [Fact]
     public void ClaimUnknown_IsSettled_SoItIsNotPostedOnEveryStoreRead_AndKeepsWhatTheAppHolds()
     {

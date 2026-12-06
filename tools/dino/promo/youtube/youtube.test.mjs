@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { CHECK_FILE } from './lib/render-video.mjs';
 import { apiErrorDetail, assertTokenOutsideRepo, backoffMs, ensurePlaylist, insertBody, isQuotaExceeded, playlistHasVideo, quotaKind, uploadVideo } from './lib/youtube.mjs';
-import { UPLOADED_FILE, applyChanges, quotaStopLine, sidecarHashes, entryFor, languagesOf, playlistStep, publishIfNeeded, thumbnailStep, uploadAll, main as mainUpload, parseArgs as parseUpload, plan as planUpload, refusalOf, videoHash } from './upload.mjs';
+import { UPLOADED_FILE, exitCodeFor, applyChanges, quotaStopLine, sidecarHashes, entryFor, languagesOf, playlistStep, publishIfNeeded, thumbnailStep, uploadAll, main as mainUpload, parseArgs as parseUpload, plan as planUpload, refusalOf, videoHash } from './upload.mjs';
 import { voicePath } from './lib/render-video.mjs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs as parseRender } from './render.mjs';
@@ -553,8 +553,13 @@ test('review 1: a failed update is summarised when a later quota stop returns ea
   const realLog = console.log;
   console.log = (line) => lines.push(String(line));
   let left;
-  try { left = await uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH); } finally { stub.restore(); console.log = realLog; }
+  const report = {};
+  try { left = await uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH, report); } finally { stub.restore(); console.log = realLog; }
   assert.deepEqual(left, ['de']);
+  assert.deepEqual(report.failed, ['en']);
+  assert.equal(exitCodeFor(left, report.failed), 3, 'a quota stop after a failed update exits 3, not 2');
+  assert.equal(exitCodeFor(left, []), 2);
+  assert.equal(exitCodeFor([], []), 0);
   assert.ok(lines.some((line) => /Updating en failed earlier/.test(line)), lines.join('\n'));
 });
 

@@ -17,6 +17,7 @@ import { LANGUAGES } from './lib/strings.mjs';
 import { PRIVACY, accessToken, addToPlaylist, apiErrorDetail, authorize, ensurePlaylist, insertBody, isQuotaExceeded, playlistHasVideo, quotaKind, readBack, setPrivacy, setThumbnail, updateSnippet, uploadVideo } from './lib/youtube.mjs';
 
 const EXIT_QUOTA_STOP = 2;
+const EXIT_QUOTA_STOP_AFTER_FAILURE = 3; // a quota stop that followed an UPDATE FAILED in the same run: a plain rerun will not fix that language
 const SKIPPED_PLAYLIST = 'skipped';
 export const UPLOADED_FILE ='uploaded.json'; // <out>/<book>/uploaded.json: language -> { hash (of video.mp4), id, thumbnail, playlist, done }; the git-ignored out folder
 
@@ -239,13 +240,14 @@ export function quotaStopLine(kind, language, left, recordFile) {
   return `STOPPED at ${language}: ${cap}. Languages left: ${left.join(', ')}. What is up so far is in ${recordFile}; rerun later and it resumes.`;
 }
 
-/** Returns the languages NOT finished because the daily quota ran out (empty = all done). */
-export async function uploadAll(items, options, auth = accessToken()) {
+/** Returns the languages NOT finished because the daily quota ran out (empty = all done). `report.failed` receives the languages whose update failed in this run. */
+export async function uploadAll(items, options, auth = accessToken(), report = {}) {
   const refused = items.filter((i) => i.refusal);
   if (refused.length) throw new Error(`Nothing uploaded. Refused: ${refused.map((i) => `${i.language} (${i.refusal})`).join('; ')}`);
   const recordFile = join(resolve(options.out, options.book), UPLOADED_FILE);
   const record = readRecord(recordFile);
   const failed = [];
+  report.failed = failed;
   const save = () => writeFileSync(recordFile, JSON.stringify(record, null, 2));
   for (const [index, item] of items.entries()) {
     item.hashes = sidecarHashes(item);
@@ -271,14 +273,21 @@ export async function uploadAll(items, options, auth = accessToken()) {
   return [];
 }
 
-/** Returns the process exit code: 0 done, 2 when a quota stop left languages undone. */
+export function exitCodeFor(left, failed) {
+  if (!left.length) return 0;
+  return failed.length ? EXIT_QUOTA_STOP_AFTER_FAILURE : EXIT_QUOTA_STOP;
+}
+
+/** Returns the process exit code: 0 done, 2 when a quota stop left languages undone, 3 when that quota stop also followed a failed update. */
 export async function main(argv) {
   const options = parseArgs(argv);
   if (options.authorize) { await authorize(); return 0; }
   if (!options.out || !options.book) throw new Error('--out and --book are required');
   const items = plan(options);
   if (!options.yes) { printDryRun(items, options); return 0; }
-  return (await uploadAll(items, options)).length ? EXIT_QUOTA_STOP : 0;
+  const report = {};
+  const left = await uploadAll(items, options, undefined, report);
+  return exitCodeFor(left, report.failed);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

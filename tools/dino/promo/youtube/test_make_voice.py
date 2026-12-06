@@ -103,6 +103,14 @@ class MakeVoiceTests(unittest.TestCase):
         self.assertEqual(code, make_voice.EXIT_QUOTA)
         self.assertEqual(slept, [make_voice.DEFAULT_WAIT_SECONDS] * make_voice.RATE_WAITS)
 
+    def test_a_negative_or_non_finite_retry_after_is_treated_as_no_hint(self):
+        for bad in (-1, -0.5, float("nan"), float("inf")):
+            limited = SimpleNamespace(status="error", detail="HTTP 429", path="", code=429, retry_after=bad, daily_limit=False)
+            adapter, slept = CountingAdapter(limited), []
+            with tempfile.TemporaryDirectory() as folder:
+                make_voice.run(LINES, adapter, "ffmpeg", log=lambda _: None, voice_folder=folder, sleep=slept.append)
+            self.assertEqual(slept, [make_voice.DEFAULT_WAIT_SECONDS] * make_voice.RATE_WAITS, f"retry_after={bad}")
+
     def test_a_per_minute_429_with_no_hint_waits_the_default_inside_the_same_budget(self):
         limited = SimpleNamespace(status="error", detail="HTTP 429", path="", code=429, daily_limit=False)
         adapter, slept = CountingAdapter(limited), []

@@ -150,16 +150,18 @@ public static class StoryTranslation
         return fullWidth || i + 1 >= text.Length || char.IsWhiteSpace(text[i + 1]);
     }
 
-    private static IEnumerable<(string Text, string Gap)> CutLong((string Text, string Gap) item)
+    internal static IEnumerable<(string Text, string Gap)> CutLong((string Text, string Gap) item)
     {
         string sentence = item.Text;
         string gap = item.Gap;
         while (sentence.Length > MaxSpokenChars)
         {
             int cut = sentence.LastIndexOf(' ', MaxSpokenChars);
-            if (cut <= 0) cut = MaxSpokenChars;
+            bool hardCut = cut <= 0;
+            if (hardCut) cut = MaxSpokenChars;
             yield return (sentence[..cut].TrimEnd(), gap);
-            gap = " ";
+            // Slice 512: a hard cut inside a run with no spaces (ja, zh) leaves no gap: a space there would be added to the spoken text.
+            gap = hardCut && !char.IsWhiteSpace(sentence[cut]) ? string.Empty : " ";
             sentence = sentence[cut..].TrimStart();
         }
 
