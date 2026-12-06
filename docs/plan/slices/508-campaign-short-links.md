@@ -1,9 +1,9 @@
 ### Slice 508 — Campaign short links: count every ad scan and click, then show them in a Ninjalog "Campaigns" dashboard
 **Product:** Dino
 
-*Planned.* Plan-cleanup check 2026-12-05: keep open, nothing built (no campaign file on origin/main, no `go.elinsoft` in `worker/` or `wrangler.jsonc`; only plan PR 1558 touched it). All 7 items are its own work; no outside wait (Slice 509 starts after this, not the reverse).
+*In progress (wave 2026-12-06), draft PR.* Plan-cleanup check 2026-12-05: keep open, nothing built (no campaign file on origin/main, no `go.elinsoft` in `worker/` or `wrangler.jsonc`; only plan PR 1558 touched it). All 7 items are its own work; no outside wait (Slice 509 starts after this, not the reverse).
 
-**Touches:** `worker/campaign-links.ts` (new), `worker/campaign-links.test.mjs` (new), `worker/index.ts`, `worker/ninjalog.ts`, `worker/check-configs.mjs`, `wrangler.jsonc`, `wrangler.workers-dev.jsonc`, `docs/analytics/ninjalog-dashboards/campaigns.json` (new), `docs/analytics/ninjalog-queries.md`, `docs/marketing/` (new), `docs/marketing/campaigns.md` (new), `docs/DEPLOYING.md`, `docs/plan/slices/508-campaign-short-links.md`
+**Touches:** `worker/campaign-links.ts` (new), `worker/campaign-links.test.mjs` (new), `worker/index.ts`, `worker/ninjalog.ts`, `worker/check-configs.mjs`, `wrangler.jsonc`, `wrangler.workers-dev.jsonc`, `docs/analytics/ninjalog-dashboards/campaigns.json` (new), `docs/analytics/ninjalog-queries.md`, `docs/marketing/` (new), `docs/marketing/campaigns.md` (new), `docs/DEPLOYING.md`, `worker/CLAUDE.md`, worker test script list and `Env` type, `docs/plan/slices/508-campaign-short-links.md`
 
 ## Why
 
