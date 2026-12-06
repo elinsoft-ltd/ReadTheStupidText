@@ -36,7 +36,7 @@ name: release-rtst
 #
 # Flow: shared (release-shared.yml: version + ship-targets, the tests, the draft release) -> build-windows / build-android /
 # build-ios (reusable workflows; they upload into the draft) -> release-publish-rtst (only if every affected build succeeded;
-# the tag is created here, so a failed run leaves no tag) -> store-submit / play-submit / testflight-submit.
+# the tag is created here, so a failed run leaves no tag) -> store-submit / testflight-submit. No Play job: Play uploads run only through `play-submit.yml` on the owner's ask (Slice 521).
 # `site-checks` is advisory: no build or release job needs it, so an outage there can never block a build or a release.
 
 on:
@@ -282,47 +282,6 @@ jobs:
             [ "$(marker_sha)" = "$sha" ] || { echo "::error::could not create ${MARKER_TAG}"; exit 1; }
           fi
           echo "Marked ${MARKER_TAG} at ${sha}"
-
-  # Google Play internal-testing upload — only when Android was rebuilt. A
-  # no-op until both the signing and PLAY_SERVICE_ACCOUNT_JSON secrets exist;
-  # Play Console also needs the very first release on a track uploaded by hand
-  # once (an API limitation).
-  play-submit:
-    needs: [shared, release-publish-rtst]
-    if: >-
-      !cancelled()
-      && needs.release-publish-rtst.outputs.released == 'true'
-      && needs.shared.outputs.android == 'true'
-    runs-on: ubuntu-latest
-    env:
-      CAN_PUBLISH: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 != '' && secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
-    steps:
-      - name: Checkout (scripts only)
-        if: ${{ env.CAN_PUBLISH == 'true' }}
-        uses: actions/checkout@v7
-        with:
-          sparse-checkout: .github/scripts
-
-      - name: Download the .aab from the release
-        if: ${{ env.CAN_PUBLISH == 'true' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.shared.outputs.version }}
-        run: gh release download "rtst-v${VERSION}" --repo "${{ github.repository }}" --pattern "ReadTheStupidText-${VERSION}.aab" --dir play
-
-      - name: Set up Node
-        if: ${{ env.CAN_PUBLISH == 'true' }}
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-
-      # Slice 478: r0adkll/upload-google-play (v1.1.5, the newest) has no changesInReviewBehavior input, so its commit
-      # cancels a submission in review. play-upload.mjs commits with ERROR_IF_IN_REVIEW and skips with a notice instead.
-      - name: Publish to Play Store (internal testing, never cancels a review)
-        if: ${{ env.CAN_PUBLISH == 'true' }}
-        env:
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-        run: node .github/scripts/play-upload.mjs uk.sirous.readthestupidtext "play/*.aab"
 
   # TestFlight upload (Decision 70) — only when iOS was rebuilt AND signed. The
   # .ipa comes from the published release, so a build for a release that never
