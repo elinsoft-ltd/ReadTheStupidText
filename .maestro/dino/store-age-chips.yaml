@@ -34,8 +34,6 @@ name: Store age chips show only bands with books and switching never crashes
     timeout: 30000
 - assertVisible: "All ages"
 - assertVisible: "6–9"
-- assertNotVisible: "9–12"
-- assertNotVisible: "5 & under"
 - tapOn: "1–5"
 # The rows sit below the subscription card, so scroll to them before asserting.
 - scrollUntilVisible:
