@@ -473,7 +473,7 @@ test("the answer is aggregate counts only, public and cached five minutes", asyn
   assert.equal(response.headers.get("Cache-Control"), "public, max-age=300");
   const body = await response.json();
   assert.deepEqual(Object.keys(body).sort(), ["books", "firstDay", "from", "group", "listensFrom", "platforms", "series", "staying", "to", "updatedAt"]);
-  assert.equal(body.staying.installAge.length + body.staying.listenNo.length + body.staying.planState.length, 0, "no retention rows in this fake database");
+  assert.equal(body.staying, null, "Slice 512: a platform or book filter leaves the retention totals out");
   assert.deepEqual(body.platforms, ["android", "windows"]);
   assert.deepEqual(body.listensFrom, { day: "2026-11-07", version: "1.115" });
   assert.equal(body.updatedAt, "2026-11-11T14:07:00.000Z");
@@ -691,6 +691,24 @@ test("the stats answer folds retention rows into app opens by install age and pl
   assert.deepEqual(body.staying.installAge, [{ key: "first", value: 6 }, { key: "y1", value: 2 }]);
   assert.deepEqual(body.staying.planState, [{ key: "never", value: 5 }, { key: "paid", value: 3 }]);
   assert.deepEqual(body.staying.listenNo, [{ key: "1", value: 4 }, { key: "2", value: 1 }, { key: "21_100", value: 3 }]);
+});
+
+test("a platform or book filter leaves staying null and never reads the retention table (Slice 512)", async () => {
+  for (const filter of ["platform=android", `book=${BOOK}`, "book=own"]) {
+    const db = fakeDb();
+    const prepare = db.prepare;
+    let reads = 0;
+    db.prepare = (sql) => { if (sql.includes("retention_stats")) reads += 1; return prepare(sql); };
+    const body = await (await handleStats(url(`from=2026-11-01&to=2026-11-11&${filter}`), { STATS: db })).json();
+    assert.equal(body.staying, null, filter);
+    assert.equal(reads, 0, `${filter}: no retention read`);
+  }
+  const all = await (await handleStats(url("from=2026-11-01&to=2026-11-11"), { STATS: fakeDb() })).json();
+  assert.notEqual(all.staying, null, "no filter: still answered");
+  const page = await (await handleStats(url("from=2026-11-01&to=2026-11-11&platform=android,ipad,iphone,sonos,windows"), { STATS: fakeDb() })).json();
+  assert.notEqual(page.staying, null, "the page's default view (every platform but Alexa) is unfiltered: still answered");
+  const noSonos = await (await handleStats(url("from=2026-11-01&to=2026-11-11&platform=android,ipad,iphone,windows"), { STATS: fakeDb() })).json();
+  assert.notEqual(noSonos.staying, null, "Sonos deselected: the phone-only totals still answer");
 });
 
 test("a retention table that cannot be read leaves staying null and the rest of the answer as it is", async () => {

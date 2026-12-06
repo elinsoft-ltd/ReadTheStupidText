@@ -87,6 +87,19 @@ public class StoryTranslationTests
     }
 
     [Fact]
+    public void A_hard_cut_in_unspaced_text_keeps_an_empty_gap_and_a_space_cut_keeps_a_space()
+    {
+        // Slice 512: no space to cut at (ja, zh): every fragment after the first has an empty gap.
+        var hard = StoryTranslation.CutLong((new string('好', 450), "\n")).ToList();
+        Assert.Equal(["\n", "", ""], hard.Select(f => f.Gap));
+
+        // A cut at a space still leaves the space.
+        var soft = StoryTranslation.CutLong((string.Join(" ", Enumerable.Repeat("word", 120)), "")).ToList();
+        Assert.True(soft.Count > 1);
+        Assert.All(soft.Skip(1), f => Assert.Equal(" ", f.Gap));
+    }
+
+    [Fact]
     public void Short_text_stays_whole()
     {
         Assert.Equal(new[] { "One. Two! Three?" }, StoryTranslation.SplitSpoken("One. Two! Three?"));

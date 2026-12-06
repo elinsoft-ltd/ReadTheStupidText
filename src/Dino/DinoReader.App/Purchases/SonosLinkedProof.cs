@@ -401,6 +401,14 @@ internal static class SonosLinkedProof
             ForgetSettledLocked();
             SetHeldLocked(SonosProofRenewal.HeldAfter(_linked, sentFrom, current, outcome));
         }
+        else if (outcome == SonosProofRenewal.Outcome.ClaimGone)
+        {
+            ForgetSettledLocked();
+            if (_claim is not null)
+            {
+                SetClaimLocked(null); // Slice 512: the Worker says no home holds this claim, so there is nothing for it to find; the linked proof is not touched
+            }
+        }
         else if (outcome == SonosProofRenewal.Outcome.HomeGone)
         {
             ForgetSettledLocked(); // medium review finding 2: no hold stays under the old fingerprint

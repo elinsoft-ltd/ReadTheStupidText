@@ -92,6 +92,25 @@ public class UsageContextTests
     }
 
     [Fact]
+    public async Task UsageLaunch_ListensCountedFromManyThreadsAreAllCounted()
+    {
+        // Slice 512: CountListen reads, adds and saves under one lock; without it two threads save the same number and listens are lost.
+        var store = new MemoryLaunchStore { FirstDay = "2026-11-01", Launches = 1 };
+        var launch = new UsageLaunch(store, Day1, () => 0);
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(thread => Task.Run(() =>
+        {
+            for (int i = 0; i < 250; i++)
+            {
+                launch.CountListen();
+                Assert.NotNull(launch.ListenNo);
+            }
+        })));
+
+        Assert.Equal(2000, store.Listens);
+    }
+
+    [Fact]
     public void UsageLaunch_AListenStoreThatThrowsLeavesNoneAndSaysSo()
     {
         var launch = new UsageLaunch(new MemoryLaunchStore { FirstDay = "2026-11-01", Launches = 1, FailListens = true }, Day1, () => 0);

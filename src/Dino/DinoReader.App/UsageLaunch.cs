@@ -42,22 +42,45 @@ public sealed class UsageLaunch
 	/// Slice 500: the range (<see cref="UsageContext.ListenNoOf"/>) of how many listens this phone has had so far; the count itself stays in <see cref="ILaunchStore"/> and is never sent.
 	/// "none" when the stored count could not be read or saved.
 	/// </summary>
-	public string ListenNo { get; private set; } = UsageSource.None;
+	public string ListenNo
+	{
+		get
+		{
+			lock (_listenGate)
+			{
+				return _listenNo;
+			}
+		}
+		private set
+		{
+			lock (_listenGate)
+			{
+				_listenNo = value;
+			}
+		}
+	}
+
+	// Slice 512 (Slice 500 review): the read-add-save of a listen and the range every other thread's count stamps share one lock, so two listens cannot save the same number and a stamp never sees a half-made change.
+	private readonly object _listenGate = new();
+	private string _listenNo = UsageSource.None;
 
 	/// <summary>Slice 500: counts one more listen (a book_listened) on this phone, saves it and updates <see cref="ListenNo"/>; the count is capped, so it never overflows.</summary>
 	public void CountListen()
 	{
-		try
+		lock (_listenGate)
 		{
-			int listens = Math.Min(Math.Max(_store.Listens, 0), MaxListens - 1) + 1;
-			_store.SaveListens(listens);
-			ListenNo = UsageContext.ListenNoOf(listens);
-		}
-		catch (Exception)
-		{
-			// no-fallback: the failure is kept in StoreFailed and UsageCounter reports it once (a preference that cannot be saved leaves the range "none", never stops the counter)
-			StoreFailed = true;
-			ListenNo = UsageSource.None;
+			try
+			{
+				int listens = Math.Min(Math.Max(_store.Listens, 0), MaxListens - 1) + 1;
+				_store.SaveListens(listens);
+				_listenNo = UsageContext.ListenNoOf(listens);
+			}
+			catch (Exception)
+			{
+				// no-fallback: the failure is kept in StoreFailed and UsageCounter reports it once (a preference that cannot be saved leaves the range "none", never stops the counter)
+				StoreFailed = true;
+				_listenNo = UsageSource.None;
+			}
 		}
 	}
 
