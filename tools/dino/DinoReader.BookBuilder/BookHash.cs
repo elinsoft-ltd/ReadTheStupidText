@@ -58,6 +58,7 @@ internal static class BookHash
         return JsonSerializer.Serialize(new
         {
             info.Id, info.Title, info.AgeMin, info.AgeMax, info.Author, info.Credits, info.Colour, info.Added, info.Cast, info.TextInPictures, info.StoryBy, info.Retold, info.Illustration, NamesByLanguage = SortedNames(info.NamesByLanguage),
+            ThanksByLanguage = info.ThanksByLanguage is { Count: > 0 } thanks ? new SortedDictionary<string, string>(thanks, StringComparer.Ordinal) : null, // Slice 494: null (left out of the hash) for a book without one, an empty map too
             Animals = info.Animals?.OrderBy(a => a.Key, StringComparer.Ordinal).ToDictionary(a => a.Key, a => a.Value),
             NotAnimals = info.NotAnimals?.Order(StringComparer.Ordinal).ToArray(),
         }, options);

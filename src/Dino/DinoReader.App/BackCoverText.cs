@@ -32,7 +32,7 @@ public sealed class BackCoverText
 	{
 		string code = UiLanguage.Resolve(language);
 		CultureInfo culture = CultureInfo.GetCultureInfo(code);
-		return cover.Lines().Select(line => Line(line, cover, culture, code)).ToList();
+		return cover.Lines().Select(line => Line(line, cover, culture, code)).Where(text => text.Length > 0).ToList();
 	}
 
 	private string Line(BackCoverLine line, BackCover cover, CultureInfo culture, string code) => line.Kind switch
@@ -42,6 +42,7 @@ public sealed class BackCoverText
 		BackCoverLineKind.TraditionalTale => Text("BackCover_Traditional", culture),
 		BackCoverLineKind.RetoldBy => Format("BackCover_RetoldBy", culture, cover.NameIn(line.Name!, code)),
 		BackCoverLineKind.Illustration => Format("BackCover_Illustration", culture, cover.NameIn(line.Name!, code)),
+		BackCoverLineKind.Thanks => cover.ThanksIn(code) ?? string.Empty, // Slice 494: the book's own sentence, English when it has none for this language
 		_ => Date(cover, culture),
 	};
 
