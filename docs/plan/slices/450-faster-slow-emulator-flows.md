@@ -1,5 +1,8 @@
 # Slice 450 — Faster slow emulator flows (re-plan of Slice 301 item 3)
 **Product:** Shared
+
+*In progress (wave 2026-12-06), draft PR.*
+
 **Touches:** `.maestro/dino/**`, `tools/emulator/**`
 
 *Plan-cleanup check 2026-12-05 (night run): keep open, not started. All three items are own work; no outside wait. Checked on origin/main: `PHASES` is still printed in `tools/emulator/run-flows.ps1:449` and `speed.ps1:250`; no commit in `tools/emulator` or `.maestro/dino` shortens waits, so item 2 still picks from a fresh run. Slice is Shared and Dino-relevant (RTST maintenance mode does not park it).*
