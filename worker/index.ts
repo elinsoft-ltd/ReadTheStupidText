@@ -30,6 +30,7 @@ import { createSubscriptionSource } from "./entitlements/subscription";
 import type { SubscriptionSource } from "./entitlements/subscription";
 import type { EntitlementEnv } from "./entitlements/types";
 import { handleBookLink, isBookLinkPath } from "./book-links";
+import { CAMPAIGN_HOST, handleCampaignLink } from "./campaign-links";
 import { LEGACY_REDIRECT_STATUS, legacyHostRedirect } from "./legacy-host-redirect.mjs";
 import { handleSonos, isSonosPath } from "./sonos";
 import { handleSonosReporting, isSonosReportingPath } from "./sonos-reporting";
@@ -198,6 +199,8 @@ function serveStats(request: Request, url: URL, env: StatsEnv, site: ResolvedSit
 
 async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
+  // Slice 508: campaign short links (go.elinsoft.co.uk/<target>/<campaign>), before every Dino and RTST site rule.
+  if (url.hostname === CAMPAIGN_HOST) return handleCampaignLink(request, url, env, (work) => ctx.waitUntil(work));
   if (isHiddenDinoPath(url.hostname, url.pathname)) return new Response("Not found", { status: 404 });
   // Slice 501: the old Dino host's home and download pages moved to elinsoft.co.uk/dino (permanent); everything else there keeps serving.
   const moved = legacyHostRedirect(url.hostname, url.pathname);

@@ -1,0 +1,106 @@
+{
+  "slug": "campaigns",
+  "name": "Campaigns (short link hits)",
+  "defaultRange": "30d",
+  "widgets": [
+    {
+      "id": "hits-per-day",
+      "title": "Hits per day, by campaign",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 4,
+      "query": "index=campaigns | timechart count by campaign",
+      "range": "30d",
+      "viz": "timechart",
+      "options": {
+        "legend": "bottom",
+        "imputation": "zero"
+      }
+    },
+    {
+      "id": "by-channel",
+      "title": "Hits by channel",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 4,
+      "query": "index=campaigns | stats count by channel | sort -count",
+      "range": "30d",
+      "viz": "table",
+      "options": {}
+    },
+    {
+      "id": "by-audience",
+      "title": "Hits by audience",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 4,
+      "query": "index=campaigns | stats count by audience | sort -count",
+      "range": "30d",
+      "viz": "table",
+      "options": {}
+    },
+    {
+      "id": "by-language",
+      "title": "Hits by language",
+      "x": 0,
+      "y": 8,
+      "w": 4,
+      "h": 4,
+      "query": "index=campaigns | stats count by lang | sort -count",
+      "range": "30d",
+      "viz": "table",
+      "options": {}
+    },
+    {
+      "id": "by-purpose",
+      "title": "Hits by purpose (product or career)",
+      "x": 4,
+      "y": 8,
+      "w": 4,
+      "h": 4,
+      "query": "index=campaigns | stats count by purpose | sort -count",
+      "range": "30d",
+      "viz": "table",
+      "options": {}
+    },
+    {
+      "id": "qr-vs-link",
+      "title": "QR scans versus link clicks",
+      "x": 8,
+      "y": 8,
+      "w": 4,
+      "h": 4,
+      "query": "index=campaigns | stats count by medium | sort -count",
+      "range": "30d",
+      "viz": "table",
+      "options": {}
+    },
+    {
+      "id": "top-campaigns",
+      "title": "Top campaigns this month",
+      "x": 0,
+      "y": 12,
+      "w": 6,
+      "h": 5,
+      "query": "index=campaigns | stats count by campaign, target | sort -count | head 20",
+      "range": "30d",
+      "viz": "table",
+      "options": {}
+    },
+    {
+      "id": "by-country",
+      "title": "Hits by country",
+      "x": 6,
+      "y": 12,
+      "w": 6,
+      "h": 5,
+      "query": "index=campaigns | stats count by country | sort -count | head 20",
+      "range": "30d",
+      "viz": "table",
+      "options": {}
+    }
+  ]
+}
