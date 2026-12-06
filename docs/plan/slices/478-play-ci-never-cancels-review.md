@@ -50,7 +50,7 @@ review read: reviews/s478-check.md findings 2/2 "only HTTP 400 with the reason c
 
 #### For CLAUDE.md (lifted 2026-12-05)
 
-- Play uploads in `release-rtst.yml` and `release-dino.yml` go through `.github/scripts/play-upload.mjs`, which commits with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`; never put back an upload step whose commit uses the default `CANCEL_IN_REVIEW_AND_SUBMIT`. With a submission in review it deletes the edit, writes "Play internal upload skipped: a submission is in review." and passes; nothing retries, so re-run `play-submit` after the review ends. (Slice 478: docs/plan/slices/478-play-ci-never-cancels-review.md)
+- **Superseded by Slice 521 (docs/plan/slices/521-play-upload-owner-only.md):** Google accepted `ERROR_IF_IN_REVIEW` commits while a review waited (2026-12-05), so the release workflows no longer upload to Play; `play-submit.yml` runs only on the owner's ask. The rule below no longer holds for the release workflows. Play uploads in `release-rtst.yml` and `release-dino.yml` go through `.github/scripts/play-upload.mjs`, which commits with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`; never put back an upload step whose commit uses the default `CANCEL_IN_REVIEW_AND_SUBMIT`. With a submission in review it deletes the edit, writes "Play internal upload skipped: a submission is in review." and passes; nothing retries, so re-run `play-submit` after the review ends. (Slice 478: docs/plan/slices/478-play-ci-never-cancels-review.md)
 
 #### Not yet verified
 
