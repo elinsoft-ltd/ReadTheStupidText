@@ -448,6 +448,7 @@ export function shipTargetsPerProduct({ plans, forceAll = false }) {
  * builds, `dino` (release-dino.yml) when a Dino target does (`dinoreader` alone runs Dino's suite and never ships, but
  * the workflow still starts). `dinostore` is not a release: dino-store.yml publishes books on its own. Unknown (`null`) is both.
  * A docs-only change is neither. (The workflows' own `push.paths` are tested against this, ship-targets.test.mjs.)
+ * Slice 507: release-rtst.yml has no push trigger any more, so the `rtst` value is read only by that test, never by a workflow.
  */
 export function releaseWorkflows(changedFiles) {
     const hit = shipTargets({ changedFiles, bump: 'other' });
