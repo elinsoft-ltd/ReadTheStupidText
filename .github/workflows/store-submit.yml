@@ -266,9 +266,36 @@ jobs:
           #
           # Slice 317 item 5 (design changed after check 2, two strikes): `msstore publish` is never re-run automatically (it creates a
           # submission, so a second run could make a second one); a failure here fails the job. Only the commit below is retried once.
+          #
+          # Slice 511: the CLI's real reason sits mid-log (after "Deleting existing Submission") and the step only threw "msstore publish failed (-1)".
+          # The output is now copied to a file (still streamed to the log), and on a failure the lines that name the reason are repeated as an
+          # ::error:: annotation, with the submission id(s) the CLI printed. This workflow never deletes or retries anything itself; note the CLI's
+          # own `publish` may replace a pending submission. A pending submission made outside the API is the owner's to handle (store-publishing rule).
+          $publishLog = Join-Path $env:RUNNER_TEMP 'msstore-publish.log'
           msstore publish "out\$($env:PACKAGE).msixbundle" `
-            -id "${{ inputs.product_id }}" -ut 300 -v --noCommit
-          if ($LASTEXITCODE -ne 0) { throw "msstore publish failed ($LASTEXITCODE)" }
+            -id "${{ inputs.product_id }}" -ut 300 -v --noCommit 2>&1 | Tee-Object -FilePath $publishLog
+          $publishExit = $LASTEXITCODE
+          if ($publishExit -ne 0) {
+            $reason = ''
+            $links = ''
+            if (Test-Path -LiteralPath $publishLog) {
+              $esc = [char]27
+              $lines = @(Get-Content -LiteralPath $publishLog | ForEach-Object { ($_ -replace "$esc\[[0-9;]*[A-Za-z]", '').Trim() })
+              # Every line that names the real reason (kept in full), then the first few generic error lines not already kept.
+              $key = @($lines | Where-Object { $_ -match '(?i)Ingestion API|can only update|in-progress submission' } | Select-Object -Unique -First 6)
+              $generic = @($lines | Where-Object { $_ -match '(?i)exception|error|fail' -and $key -notcontains $_ } | Select-Object -Unique -First 4)
+              $reason = (@($key) + @($generic) | ForEach-Object { if ($_.Length -gt 300) { $_.Substring(0, 300) + '...' } else { $_ } }) -join ' | '
+              $links = @(Select-String -Path $publishLog -Pattern '[0-9A-Z]{12}/submissions/\d+' -AllMatches -CaseSensitive |
+                ForEach-Object { $_.Matches.Value } | Select-Object -Unique) -join ', '
+            }
+            if (-not $reason) { $reason = 'no error line in the CLI output; read the full log above' }
+            if (-not $links) { $links = 'none printed' }
+            $message = "msstore publish failed ($publishExit): $reason. Submission id(s) (product id/submissions/number, not a URL): $links. If an in-progress submission made outside the API exists, the owner handles it in Partner Center, then re-run."
+            # GitHub workflow-command escaping: % first, then CR and LF.
+            $message = $message.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Host "::error::$message"
+            throw "msstore publish failed ($publishExit)"
+          }
 
       # Slice 374 (items 4 and 5): every release carries the listing text committed in docs/store-listings (RTST) or
       # docs/store-listings/dino (Dino). `submission get` returns the draft that `publish --noCommit` just made (package included);
