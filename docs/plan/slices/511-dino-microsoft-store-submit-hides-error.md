@@ -1,7 +1,7 @@
 ### Slice 511 — Dino: the Microsoft Store submit job fails with `msstore publish failed (-1)` and hides the real error
 **Product:** Dino
 
-*Planned 2026-12-05 by plan cleanup (from the batched-release read of night 2026-12-05-1415); not started.*
+*In progress (wave 2026-12-06), draft PR.*
 
 **Touches:** `.github/workflows/store-submit.yml`, `.github/workflows/release-dino.yml`.
 
