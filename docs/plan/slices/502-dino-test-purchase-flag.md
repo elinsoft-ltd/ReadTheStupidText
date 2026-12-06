@@ -1,7 +1,7 @@
 # Slice 502 — Dino: mark store test purchases so they never count as sales
 **Product:** Dino
 
-*Planned.*
+*In progress 2026-12-06: draft PR #1597. The worker route and flag are built in the slice worktree; the client pending-buy ledger needs a redesign (resume note on the branch). Items stay unticked until merged.*
 
 *Plan cleanup 2026-12-05: keep open, nothing built. `git grep testPurchase|purchaseType` in `worker/entitlements` and `worker/events.ts`, and `Transaction.environment` in `src/Dino`, find nothing on origin/main; no commit has touched this slice's files for it. `DINO_USAGE_BETA` routing exists (Slice 251) and is item 2's base. No outside waits; work items 1-6 are all own work. The two Verification device checks (S21 test buy, TestFlight sandbox buy) go to `unverified.md`, they do not hold the slice.*
 

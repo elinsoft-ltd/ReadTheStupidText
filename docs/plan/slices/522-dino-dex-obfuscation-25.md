@@ -1,7 +1,7 @@
 ### Slice 522 — Dino: raise Play's DEX obfuscation score from 24% to at least 25%
 **Product:** Dino
 
-*Planned 2026-12-06.*
+*In progress 2026-12-06: draft PR #1596. `-repackageclasses` gave no lift in obfuscation (resume note on the branch).*
 
 **Touches:** `src/Dino/DinoReader.App/DinoReader.App.csproj` (R8 properties), the Dino ProGuard/R8 rules file it names, `docs/plan/slices/72-android-deps-r8-obfuscation.md` (record)
 
