@@ -1,11 +1,11 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
 
-*Planned 2026-11-29 from the owner's check of the YouTube trailer, not started.*
+*In progress (wave 2026-12-06), draft PR.*
 
 *Plan cleanup 2026-12-05: keep open, not started. Read on origin/main: no recording lock under `tools/`, `Save-Clip` still only counts late frames (`dino-store-shots.ps1:198-209`, `$slow++`), only the rule line in `tools/CLAUDE.md` exists. Items 1-4 are this slice's own work and all open. Item 5's push after the owner's go and the YouTube takedown moved to an Outstanding work line (outside wait on the owner's ask). Draft PR #1430 (Slice 403, open) overlaps this slice's Touches, which is why waves have not claimed it.*
 
-**Touches:** `tools/desktop-vm/checks/dino-store-shots.ps1` (`Save-Clip`), `tools/desktop-vm/Invoke-DesktopTest.ps1`, the recording lock in `tools/` (new or in `tools/emulator/common.ps1`), the phone and emulator video-recording scripts under `tools/phone/`, `tools/emulator/`, `tools/dino/promo/**` that record, `tools/dino/promo/store-landscape/README.md`, `tools/CLAUDE.md`, `docs/plan/slices/291-store-listings-and-screenshots.md` (its Dino Microsoft Store media and Play video block).
+**Touches:** `tools/desktop-vm/checks/dino-store-shots.ps1` (`Save-Clip`), `tools/desktop-vm/Invoke-DesktopTest.ps1`, the recording lock in `tools/` (new or in `tools/emulator/common.ps1`), the phone and emulator video-recording scripts under `tools/phone/`, `tools/emulator/`, `tools/dino/promo/**` that record, `tools/dino/promo/store-landscape/README.md`, `tools/emulator/store-size-check.ps1`, `tools/CLAUDE.md`, `docs/plan/slices/291-store-listings-and-screenshots.md` (its Dino Microsoft Store media and Play video block).
 
 **Starts after:** none.
 
