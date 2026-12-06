@@ -423,8 +423,9 @@ function Invoke-FlowBody([string]$Maestro, [System.IO.FileInfo]$File, [bool]$Cyc
         $crash = @(Find-AppCrashLines $crashLog $logs.Anr $packages[$App])
     }
     $notRun = $null   # a no-voice skip never reaches here: such a flow is skipped before it runs (New-NoVoiceSkipResult, Slice 317 item 4)
-    if ($run.Killed) { $problem += "`nMaestro was killed by the crash watch as soon as the app crashed (Slice 247)." }
-    if ($run.RunnerStuck) { $problem += "`n" + (Format-RunnerStuckLine $run.StuckPid $script:CrashKillWaitSeconds) }
+    if ($run.TimedOut) { $problem += "`nrunner stuck: Maestro ran past $($run.TimeoutSeconds) s without ending or crashing the app; its process tree was killed and the run stops (Slice 513)." }
+    elseif ($run.Killed) { $problem += "`nMaestro was killed by the crash watch as soon as the app crashed (Slice 247)." }
+    if ($run.TreeStuck) { $problem += "`n" + (Format-RunnerStuckLine $run.StuckPid $script:CrashKillWaitSeconds) }
     if ($crash.Count -gt 0) { $problem += "`nAPP CRASH/ANR during the flow:`n" + (($crash | ForEach-Object { "  $_" }) -join "`n") }
     return [pscustomobject]@{ Name = $File.BaseName; Seconds = $sw.Elapsed.TotalSeconds; Problem = $problem; Crash = $crash; CrashLog = $crashLog; NotRun = $notRun; Phases = $phasesLine; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = [bool]$run.RunnerStuck; StuckPid = [int]$run.StuckPid; RetryLogs = @() }
 }
@@ -440,12 +441,15 @@ function Invoke-MaestroWatched([string]$Maestro, [System.IO.FileInfo]$File) {
     $null = $p.Handle
     $seen = @{ CrashLog = '' }
     $probe = New-AppCrashProbe $script:Serial $packages[$App] $seen
-    $killed = Wait-ProcessWithCrashWatch $p $probe $script:CrashWatchPollSeconds
-    $end = Resolve-MaestroEnd $p $killed   # Slice 301: every exit path ends in the same bounded wait-and-rekill; a tree still alive after it is RunnerStuck (common.ps1)
+    $limit = Get-MaestroMaxSeconds (Get-Content $File.FullName -Raw) $script:MaestroMaxRunSeconds $File.DirectoryName   # Slice 513 item 3: base limit plus the waits of the flow and its runFlow sub-flows
+    $watch = Wait-ProcessWithCrashWatch $p $probe $script:CrashWatchPollSeconds $limit
+    $killed = $watch.Killed
+    $timedOut = $watch.TimedOut   # Slice 513 item 1: a timeout kill is reported as runner stuck, not as a crash kill
+    $end = Resolve-MaestroEnd $p $killed  # Slice 301: every exit path ends in the same bounded wait-and-rekill; a tree still alive after it is RunnerStuck (common.ps1)
     # The two streams stay apart: the "Maestro failed:" text quotes the last lines of each, labelled, so neither stream's failure line is pushed out by the other's noise.
     $stdout = "$(Get-Content $outFile -Raw -ErrorAction SilentlyContinue)"
     $stderr = "$(Get-Content $errFile -Raw -ErrorAction SilentlyContinue)"
-    return [pscustomobject]@{ Stdout = $stdout; Stderr = $stderr; ExitCode = $end.ExitCode; Killed = $killed; RunnerStuck = $end.RunnerStuck; StuckPid = $end.StuckPid; CrashLog = $seen.CrashLog }
+    return [pscustomobject]@{ Stdout = $stdout; Stderr = $stderr; ExitCode = $end.ExitCode; Killed = $killed; TimedOut = $timedOut; TimeoutSeconds = $limit; TreeStuck = $end.RunnerStuck; RunnerStuck = ($end.RunnerStuck -or $timedOut); StuckPid = $(if ($end.RunnerStuck) { $end.StuckPid } else { [int]$p.Id }); CrashLog = $seen.CrashLog }
 }
 
 # Slice 247 item a: the PHASES line of the flow just run (from Maestro's commands.json), printed after the PASS/FAIL line; $null when Maestro wrote none.
