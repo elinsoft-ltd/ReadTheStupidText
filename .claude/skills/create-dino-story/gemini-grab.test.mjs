@@ -202,6 +202,46 @@ test('__drawPicture answers still drawing within one call budget, and __resumeDr
   assert.match(await window.__resumeDraw({ callMs: 5 }), /^REFUSED: no draw was started in this chat/); // READY cleared it (medium #5)
 });
 
+// Slice 516 item 4: the chat the prompt was sent in is kept in window.__draw; a resume from another chat is refused.
+test('__resumeDraw refuses when the tab is now in another chat than the draw was sent in, and adopts the id of a new chat', async () => {
+  const { window, doc } = drawPage({ earlier: false });
+  window.location = { href: 'https://gemini.google.com/app', pathname: '/app' };
+  window.__waitAttached = async () => 1;
+  window.__setupPicture = async () => {
+    const original = doc.querySelectorAll;
+    doc.querySelectorAll = sel => (sel === 'user-query' ? [{ querySelector: () => null, innerText: PROMPT }] : original(sel));
+    return 'ok: create-image';
+  };
+  let drawn = false;
+  window.__waitForPicture = async () => (drawn ? 'READY 1' : 'WAITING 0');
+  await window.__drawPicture(PROMPT, 1, { callMs: 5, maxMs: 60000 });
+  assert.equal(window.__draw.chat, 'chat:/app');
+  window.location = { href: 'https://gemini.google.com/app/other1', pathname: '/app/other1' }; // the SPA moved to the new chat's id: adopted
+  assert.match(await window.__resumeDraw({ callMs: 5 }), /WAITING 0: still drawing/);
+  assert.equal(window.__draw.chat, 'chat:/app/other1');
+  window.location = { href: 'https://gemini.google.com/app/different', pathname: '/app/different' }; // another chat
+  drawn = true;
+  assert.match(await window.__resumeDraw({ callMs: 5 }), /^REFUSED: this draw was sent in chat:\/app\/other1, not in chat:\/app\/different/);
+  window.location = { href: 'https://gemini.google.com/app/other1', pathname: '/app/other1' };
+  assert.match(await window.__resumeDraw({ callMs: 5 }), /READY 1/);
+});
+
+test('__resumeDraw adopts the new chat id under a multi-account path (/u/1/app) (review #1)', async () => {
+  const { window, doc } = drawPage({ earlier: false });
+  window.location = { href: 'https://gemini.google.com/u/1/app', pathname: '/u/1/app' };
+  window.__waitAttached = async () => 1;
+  window.__setupPicture = async () => {
+    const original = doc.querySelectorAll;
+    doc.querySelectorAll = sel => (sel === 'user-query' ? [{ querySelector: () => null, innerText: PROMPT }] : original(sel));
+    return 'ok: create-image';
+  };
+  window.__waitForPicture = async () => 'WAITING 0';
+  await window.__drawPicture(PROMPT, 1, { callMs: 5, maxMs: 60000 });
+  window.location = { href: 'https://gemini.google.com/u/1/app/abc', pathname: '/u/1/app/abc' };
+  assert.match(await window.__resumeDraw({ callMs: 5 }), /WAITING 0: still drawing/);
+  assert.equal(window.__draw.chat, 'chat:/u/1/app/abc');
+});
+
 test('__drawPicture says not drawn once the whole budget is spent, and __resumeDraw refuses when no draw was started', async () => {
   const { window } = drawPage({ earlier: false });
   window.location = { href: 'https://gemini.google.com/app/abc', pathname: '/app/abc' };
