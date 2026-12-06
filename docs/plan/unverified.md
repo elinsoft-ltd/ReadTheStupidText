@@ -301,7 +301,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item C: one real book run, read back with `get_item` on the board (steps, process keys, the owner-read wait). (live check 2026-12-05: release not live)
 
 ### Slice 463: Dino: a small "quick" first-book package for slow internet, replaced by the full one in the background ([slice](slices/463-dino-quick-first-book-package-for-slow-internet.md))
-- [owner] **You:** pick the quick package's picture size and audio bitrate (quick 448x600 / AAC 24 kb/s mono vs standard, four free books, en and de) | the side-by-side page is made by an interactive session; no link yet
+- [owner] **You:** pick the quick package's picture size and audio bitrate (quick 448x600 / AAC 24 kb/s mono vs standard, four free books, en and de) | the side-by-side page (private Artifact, answers read with `db_get` answers/picks and answers/done): https://claude.ai/artifact/P7cinmiQPRx2NnfmH4rU4j
 - [phone] The slow-link switch judged after about 3 s on a real slow link, and the 404 fallback to standard (try `emu network speed edge`; the 2026-11-27 `umts` run never got past the store list). (live check 2026-12-05: release not live)
 - [session] The real quick-then-standard swap, once quick packages are published. (live check 2026-12-05: release not live)
 - [cloud] The iOS simulator first-books step on a slow link. (live check 2026-12-05: unreachable: no Claude Code cloud session in this headless run)
@@ -1018,8 +1018,6 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 
 ### Slice 353: CI: keep the .NET 10 SDK on runners with .NET 11, fix the Dino Windows VM test package ([slice](slices/353-ci-sdk-pin-and-vm-test-package.md))
 - [phone] **Device:** Dino VM checks of Slice 352 (desktop), now that `Build-TestPackage.ps1 -App dino` builds.
-
-### Slice 339: RTST real-phone audio timing ([slice](slices/339-real-phone-audio-timing.md))
 
 ### Slice 320: Device-check fixes and missing test hooks from the 2026-11-08 run ([slice](slices/320-device-check-tooling-from-2026-11-08-run.md))
 - [phone] **Device:** RTST `stall-return-overlay` failed twice (the hook does not block the reader); moved to [Slice 345](slices/345-rtst-stall-hook-blocks-reader.md).

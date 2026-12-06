@@ -28,37 +28,9 @@ name: Rate reminder card shows after the gate, Not now closes it, no card after 
     arguments:
       cmd: rate-reminder
       mode: force
-# The real gate: the lock, the 3 s hold on the ring, then the sum read from the screen and typed on the pad.
-- tapOn:
-    id: GalleryLock
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible: "Press and hold for 3 seconds.*"
-    timeout: 15000
-# The ring is a GraphicsView with no text of its own: Maestro's longPressOn ends at 3000 ms, just short of the 3 s hold, so a swipe of equal start and end held 3600 ms presses the ring (centre of the sheet, about 74% down on the S21).
-- swipe:
-    start: 50%, 74%
-    end: 50%, 74%
-    duration: 3600
-- extendedWaitUntil:
-    visible: '[0-9]+ [+] [0-9]+ ='
-    timeout: 15000
-# On Android the sum label reads "13 + 7 =".
-- copyTextFrom: '[0-9]+ [+] [0-9]+ ='
-- evalScript: ${output.sum = String(Number(maestro.copiedText.split(' ')[0]) + Number(maestro.copiedText.split(' ')[2]))}
-- evalScript: ${output.tens = output.sum.slice(0, -1)}
-- evalScript: ${output.ones = output.sum.slice(-1)}
+# The real gate (Slice 518 item 13: the shared helper holds the ring 3.6 s, reads the sum and types it).
 - runFlow:
-    when:
-      true: ${output.tens != ''}
-    commands:
-      - tapOn:
-          text: ${output.tens}
-          waitToSettleTimeoutMs: 200
-- tapOn:
-    text: ${output.ones}
-    waitToSettleTimeoutMs: 200
-- tapOn: OK
+    file: helpers/pass-grown-up-gate.yaml
 # The card: the title, the store name for Android, the three choices.
 - extendedWaitUntil:
     visible: Help other parents find Dino
