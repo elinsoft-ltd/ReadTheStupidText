@@ -7,7 +7,7 @@ The glossary and the writer's rule are in `.claude/skills/dino-storytelling/fars
 
 ## Decisions (user, 2026-12-06)
 
-- Ear check page (64 re-rendered clips with کَشتی or گُنده, 13 books; three-little-pigs had no re-rendered clip with the word): page: https://claude.ai/artifact/StZU2e7X1whURusa6CGUVT . Answers: waiting.
+- Ear check page (64 re-rendered clips with کَشتی or گُنده, 13 books; three-little-pigs had no re-rendered clip with the word): page: https://claude.ai/artifact/StZU2e7X1whURusa6CGUVT . **Passed (owner, 2026-12-06):** the owner listened to 20 of the clips, all read right; the check is passed. Rule: a spelling fix with the vowel mark gets a 5-clip sample check, never a full ear check of every clip.
 
 **Touches:** `content/dino/{billy-goats-gruff,freddy-and-the-slipper,gingerbread-man,goldilocks,jack-and-the-beanstalk,lion-and-mouse,little-red-hen,love-from-seagull-island,red-riding-hood,three-little-pigs,tortoise-and-hare,town-mouse-country-mouse,ugly-duckling,x-marks-the-treasure}/translations/fa.json`, their `audio/fa/**` and clip manifests, `tools/dino/DinoReader.BookBuilder/BookCommands.cs` (check), `tests/Dino/DinoReader.Tests/**` (check test), this file.
 
@@ -47,4 +47,4 @@ The glossary and the writer's rule are in `.claude/skills/dino-storytelling/fars
 
 #### Not yet verified
 
-- [owner] Hear the re-rendered Farsi clips of the 14 books for the glossary words (کَشتی, گُنده): an ear check, no tool can judge it.
+- [x] Ear check of the glossary words (کَشتی, گُنده): passed by the owner 2026-12-06 (20 clips heard, all right).
