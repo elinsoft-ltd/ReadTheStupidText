@@ -25,6 +25,7 @@ Open slices only. Finished slices (474 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 522 | Dino: raise Play's DEX obfuscation score from 24% to at least 25% | planned | | | [522-dino-dex-obfuscation-25.md](docs/plan/slices/522-dino-dex-obfuscation-25.md) |
 | 514 | Dino subscription: 14 other languages for the Microsoft add-ons and the Windows card check | planned (moved back from parked by feedback loop 2026-12-06-0113; park reason kept in the slice file) | | | [514-dino-subscription-microsoft-addon-languages.md](docs/plan/slices/514-dino-subscription-microsoft-addon-languages.md) |
 | 511 | Dino: the Microsoft Store submit job fails with `msstore publish failed (-1)` and hides the real error | planned (items 3 and 4 built, #1569; moved back from parked by feedback loop 2026-12-06-0113; park reason kept in the slice file) | #1569 | | [511-dino-microsoft-store-submit-hides-error.md](docs/plan/slices/511-dino-microsoft-store-submit-hides-error.md) |
 | 509 | Dino: `ad-builder` skill: flyers, social posts and short videos for one audience, each with a tracked link (starts after Slice 508) | planned (starts after Slice 508's short links answer live; 508 merged 2026-12-06 in #1576, waits on the batched release) | | | [509-ad-builder-skill.md](docs/plan/slices/509-ad-builder-skill.md) |
