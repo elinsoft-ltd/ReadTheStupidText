@@ -4,7 +4,7 @@ name: tests
 # tests/Shared/Shared.Tests (the engine both apps ship) and tests/Rtst/ReadTheStupidText.Tests (RTST's own). Slice 128: they run for
 # RTST targets only (windows, android, ios); Dino Reader's suite is dinoreader.yml. release-shared.yml calls this workflow twice:
 # `shared-test` (suite: shared) whenever any product output builds, and `rtst-test` (suite: rtst) when an RTST output builds,
-# so the shared suite runs once per product run (twice for a push that starts both products) and every build gate needs `success` from each test job it depends on.
+# so the shared suite runs once per product run (release-rtst.yml is hand-run only since Slice 507, so a push starts Dino alone) and every build gate needs `success` from each test job it depends on.
 # The check names are `shared-test / shared` and `rtst-test / rtst` in a release run, `shared` and `rtst` (under `tests`) on a PR.
 # Slice 70: split out of build.yml. Runs on its own PRs (shared and Dino paths only), by hand, and as the test
 # jobs of release-shared.yml, where they gate every product build and so every
