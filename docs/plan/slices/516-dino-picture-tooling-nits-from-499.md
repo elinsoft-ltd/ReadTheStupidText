@@ -1,7 +1,7 @@
 ### Slice 516 — Dino: picture tooling nits left over from Slice 499 reviews
 **Product:** Dino
 
-*Built 2026-12-06 (PR pending). 87 node tests pass (`reviews/s516-suite.md` PASS).*
+*Built 2026-12-06, merged as PR #1570 (c40f51652, `[skip ci]` batch merge, not yet released). 87 node tests pass (`reviews/s516-suite.md` PASS).*
 
 **Touches:** the files below under `.claude/skills/create-dino-story/` and `.claude/agents/gemini-draw.md`, plus `.claude/agents/dino-story-illustrator.md`, `.claude/skills/create-dino-story/SKILL.md` and the `*.test.mjs` files of `picture-files`, `gemini-grab` and `illustrator-usage` (premise check 2026-12-06; Slice 499's code is merged, only its measuring runs are left).
 
