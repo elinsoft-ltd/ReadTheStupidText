@@ -1,7 +1,7 @@
 # Slice 406 — Feedback loop 2026-11-17-2105 leftovers
 **Product:** Shared
 
-*Item 3b (word order) built 2026-12-06; item 3b2 (whole text and enum resolution) is open and needs `src/` edits.*
+*Item 3b (word order) built 2026-12-06, merged as PR #1578 (c159b946a); item 3b2 (whole text and enum resolution) is open and needs `src/` edits.*
 
 *Plan-cleanup check 2026-12-05 (verdict: keep open, one own-work item left: 3b).* Checked on origin/main: 3b is unbuilt (`git grep -n -i template origin/main -- tools/emulator/lint-flows.ps1` finds no log-template registry; the last lint-flows commit is f5bc84ffc, item 3f). Items 3c-3f and 6b are built and merged; 3f is #1550. Every other unticked item (2, 4-9, 12-16, 18, 19, 21, 23, 24, 26, 27, 29) is ClaudeSkills or agent-board work, moved out on 2026-11-25 and not this slice's; 10b and 25b stay on the plan.md ClaudeSkills tooling line; 17 is Slice 244's. RTST maintenance mode does not stop 3b: the lint and the 172 flows are Dino and shared tooling. The user's 2026-11-18T11:45 "on 406, plan them" stands.
 
