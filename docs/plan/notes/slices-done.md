@@ -489,7 +489,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 472 | Dino and shared: route the two unrouted response-body reads through OpenBodyAsync | built, merged not yet released (checks in unverified.md) | #1538 | | [472-dino-route-response-body-reads-through-openbodyasync.md](../slices/472-dino-route-response-body-reads-through-openbodyasync.md) |
 | 507 | RTST maintenance mode: no RTST builds, tests, releases or agent work | built 2026-12-05 (RTST workflows hand-run only; Dino and shared never build or test RTST) | #1559 | | [507-rtst-maintenance-mode.md](../slices/507-rtst-maintenance-mode.md) |
 | 510 | RTST device-test guard: no device script runs RTST in maintenance mode | built, merged PR #1564 (2026-12-05 22:20Z; row added by the 2026-12-05-1415 feedback loop) | #1564 | | [510-rtst-device-test-guard.md](../slices/510-rtst-device-test-guard.md) |
-| 478 | CI uploads to Play's internal track never cancel a submission in review | built, merged not yet released (check in unverified.md) | #1540 | | [478-play-ci-never-cancels-review.md](../slices/478-play-ci-never-cancels-review.md) |
+| 478 | CI uploads to Play's internal track never cancel a submission in review | built, merged not yet released (check in unverified.md); its rule is superseded by Slice 521 | #1540 | | [478-play-ci-never-cancels-review.md](../slices/478-play-ci-never-cancels-review.md) |
+| 521 | No release commits to Google Play by itself; Play uploads run only on the owner's ask | built, merged 2026-12-06 (0aa13e944) | #1588 | | [521-play-upload-owner-only.md](../slices/521-play-upload-owner-only.md) |
 
 ## Batch ordering notes
 
