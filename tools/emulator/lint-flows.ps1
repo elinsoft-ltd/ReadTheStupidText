@@ -19,7 +19,7 @@
    - Slice 376 item 4 (Slice 354 item 3): every `- takeScreenshot: <name>` of a flow (not under an `rtst` folder: RTST has no mock frames) is listed in
      screenshot-frames.json (the contact-sheet manifest, -Manifest), so a shot nobody lays out fails here and not first in CI's test-contact-sheet.ps1.
    - Slice 406 item 3: every fixed word of every `# expect-log:` marker (the words up to its first run-time value: digit, `{`, `<`, `(`, or what follows an `=`) appears somewhere in the C#, Swift, Kotlin or Java
-     source under src (each word is checked against the source as a whole, not on one line; same-line is open item 3b) (-SourceRoot, Testing/ included), so a reworded log line fails here and not in an 8-minute emulator run. It runs when linting a folder, or flows with -CheckSource
+     source under src (each word is checked against the source as a whole, not on one line; item 3b adds the log-template registry: two side-by-side marker words that the templates only hold swapped fail) (-SourceRoot, Testing/ included), so a reworded log line fails here and not in an 8-minute emulator run. It runs when linting a folder, or flows with -CheckSource
      (run-flows.ps1 passes all its flows in one call joined with ';', so the source is read once: reading it costs seconds). Marker text in a C# verbatim string (`""`), or a Kotlin
      string with `\$` or `\'`, is matched unescaped too (item 3d); an unreadable folder while walking the source is skipped (item 3e). A marker that starts with a value is printed as a warning (unchecked); a missing source folder is a warning too.
   Used by run-flows.ps1 (before any build). Its self-test, test-lint-flows.ps1, runs in CI (tools-selftests.yml, Slice 212) and by hand.
@@ -228,6 +228,7 @@ function Get-SourceText {
     if (-not (Test-Path -LiteralPath $SourceRoot -PathType Container)) { Write-Host $off; return $null }
     $raw = ((Get-SourceFiles (Resolve-Path -LiteralPath $SourceRoot).Path | ForEach-Object { Read-SourceFile $_ }) -join "`n")
     if (-not $raw) { Write-Host $off; return $null }
+    $script:RawSource = $raw   # the log-template registry reads this copy only: each literal is unescaped on its own (Slice 406 item 3b)
     # A log line in C# source is written escaped (`\"`, `\\`, `{{`, `}}`), the marker is the text the app prints: search both forms.
     # Slice 406 item 3d: a C# verbatim or raw string doubles its quote (`""`), a Kotlin string escapes `\$` and `\'`: those forms are unescaped in a third copy.
     $plain = $raw.Replace('\"', '"').Replace('\\', '\').Replace('{{', '{').Replace('}}', '}')
@@ -252,13 +253,45 @@ function Get-MarkerWords([string]$Marker) {
 }
 
 # A marker with a fixed word that appears nowhere in the source can never match: a reworded log line left the flow expecting the old text (Slice 406 item 3).
-# Every fixed word is checked (not the first two), but each only against the source as a whole, so a changed word order is not caught.
+# Every fixed word is checked (not the first two), but each only against the source as a whole; the word order is then checked against the log templates (Get-SwappedWordPair, item 3b).
 function Test-MarkerInSource([string]$File, [int]$Index, [string]$Marker) {
     if ($null -eq $script:SourceText) { return }
     $words = @(Get-MarkerWords $Marker)
     if ($words.Count -eq 0) { $script:Unchecked.Add(('{0}:{1}' -f $File, ($Index + 1))); return }
     $missing = @($words | Where-Object { -not $script:SourceText.Contains($_) })
-    if ($missing.Count) { Add-Problem $File ($Index + 1) "'# expect-log:' marker '$Marker' has text that appears nowhere in the app source or Testing/ under $(Split-Path $SourceRoot -Leaf) ($($missing -join ', ')): the log line was reworded or removed" }
+    if ($missing.Count) { Add-Problem $File ($Index + 1) "'# expect-log:' marker '$Marker' has text that appears nowhere in the app source or Testing/ under $(Split-Path $SourceRoot -Leaf) ($($missing -join ', ')): the log line was reworded or removed"; return }
+    $swapped = Get-SwappedWordPair $words
+    if ($swapped) { Add-Problem $File ($Index + 1) "'# expect-log:' marker '$Marker' has its words in another order than the app logs them: the app's log templates hold '$($swapped[1]) ... $($swapped[0])' but never '$($swapped[0]) ... $($swapped[1])'" }
+}
+
+# Slice 406 item 3b: the log-template registry. Every string literal of the source with a space in it is a template (a log line, or text near one), kept one per line with each
+# interpolation hole `{expr}` collapsed to `{}`, or to its value when the hole is exactly the name of a `const string` (the hook and marker prefixes). Enum values and holes built
+# in other literals stay `{}`: the real markers are built from constants and enums across files, so a whole-text match gave 139 to 403 false findings on the real flows (item 3).
+function Get-LogTemplates([string]$Source) {
+    $consts = @{}
+    foreach ($found in [regex]::Matches($Source, '\bconst\s+string\s+(\w+)\s*=\s*"([^"\\\r\n]*)"')) { $consts[$found.Groups[1].Value] = $found.Groups[2].Value }
+    $evaluator = [Text.RegularExpressions.MatchEvaluator]{ param($hole) if ($consts.ContainsKey($hole.Groups[1].Value)) { $consts[$hole.Groups[1].Value] } else { '{}' } }
+    $templates = New-Object Collections.Generic.HashSet[string]
+    foreach ($found in [regex]::Matches($Source, '"(?:[^"\\\r\n]|\\.|"")*"')) {
+        $text = $found.Value.Substring(1, $found.Value.Length - 2)
+        if (-not $text.Contains(' ')) { continue }
+        for ($pass = 0; $pass -lt 4 -and $text.Contains('{'); $pass++) { $text = [regex]::Replace($text, '\{([^{}]*)\}', $evaluator) }
+        [void]$templates.Add($text.Replace('\"', '"').Replace('""', '"').Replace('\\', '\').Replace('\$', '$').Replace("\'", "'").Replace('{{', '{').Replace('}}', '}'))
+    }
+    return ($templates -join "`n")
+}
+
+# The first adjacent pair of fixed marker words that the templates only hold the other way round (`clip animal` in the marker, `animal clip` in the templates that carry the marker's
+# first word and have the two words side by side), or $null. A pair no template holds in either order spans constants or enums and is left alone, so this cannot fail a marker the registry cannot see into.
+function Get-SwappedWordPair([string[]]$Words) {
+    for ($i = 0; $i -lt $Words.Count - 1; $i++) {
+        $tag = [regex]::Escape($Words[0]); $first = [regex]::Escape($Words[$i]); $second = [regex]::Escape($Words[$i + 1])
+        $line = "(?m)^(?=[^\n]*$tag)[^\n]*?"   # only the templates that carry the marker's first word (its tag or hook prefix), the two words side by side
+        # A template that holds the pair, or has a hole where one of the two words stands (`{} second`, `first {}`), is the marker's order: left alone.
+        if ([regex]::IsMatch($script:Templates, "$line(?:(?<!\S)$first(?: \{\})? $second|(?<!\S)\{\} $second(?!\S)|(?<!\S)$first \{\})")) { continue }
+        if ([regex]::IsMatch($script:Templates, "$line(?<!\S)$second(?: \{\})? $first(?!\S)")) { return @($Words[$i], $Words[$i + 1]) }
+    }
+    return $null
 }
 
 # The `- ` item line that holds the key on line $Index (the line itself when it is the item), or -1.
@@ -451,6 +484,7 @@ $script:CheckSourceRule = $CheckSource -or [bool]@($paths | Where-Object { (Get-
 $script:Unchecked = New-Object Collections.Generic.List[string]
 $script:SkippedFolders = New-Object Collections.Generic.List[string]
 $script:SourceText = Get-SourceText
+$script:Templates = if ($null -eq $script:SourceText) { '' } else { Get-LogTemplates $script:RawSource }
 Write-SkippedFoldersWarning
 foreach ($file in $files) { Test-FlowFile $file }
 foreach ($problem in $script:Problems) { Write-Host $problem }
