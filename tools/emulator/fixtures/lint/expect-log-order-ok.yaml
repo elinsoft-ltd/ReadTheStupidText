@@ -1,0 +1,5 @@
+appId: uk.sirous.dinoreader.dbg
+# expect-log: [Reading] animal clip Pig plays
+# expect-log: HOOK fixture-done
+---
+- back
