@@ -240,11 +240,12 @@ function Format-CrashSummary([object[]]$Results) {
 # instead of hanging until the night watchdog. Returns $true when the process ended. Debug line per branch (WATCH kill-wait done / WATCH crash-kill-failed).
 $script:CrashKillWaitSeconds = 60
 $script:CrashKillRetrySeconds = 15
-function Wait-AfterCrashKill($Process, [int]$Seconds = $script:CrashKillWaitSeconds, [int]$RetryEvery = $script:CrashKillRetrySeconds, [scriptblock]$Kill = { param($ProcessId) Stop-ProcessTree $ProcessId }) {
+function Wait-AfterCrashKill($Process, [int]$Seconds = $script:CrashKillWaitSeconds, [int]$RetryEvery = $script:CrashKillRetrySeconds, [scriptblock]$Kill = { param($ProcessId) Stop-ProcessTree $ProcessId }, [bool]$Killed = $false) {
+    $endKind = if ($Killed) { 'after the kill' } else { 'by itself' }
     $left = $Seconds
     while ($left -gt 0) {
         $slice = [Math]::Min($RetryEvery, $left)
-        if ($Process.WaitForExit($slice * 1000)) { Write-Host "WATCH kill-wait done: the Maestro process ended after the kill."; return $true }
+        if ($Process.WaitForExit($slice * 1000)) { Write-Host "WATCH kill-wait done: the Maestro process ended $endKind."; return $true }
         $left -= $slice
         if ($left -gt 0) { Write-Host "WATCH kill-wait: pid $($Process.Id) still alive; killing the tree again."; & $Kill $Process.Id }   # Slice 301 review: a first kill that raced a spawning child is tried again
     }
@@ -255,7 +256,7 @@ function Wait-AfterCrashKill($Process, [int]$Seconds = $script:CrashKillWaitSeco
 # Slice 301 (one design): a Maestro tree is launched only by Invoke-MaestroWatched, and it returns only when the tree has ended or the result says RunnerStuck. Every exit path (natural end,
 # crash-kill, timeout) goes through this one bounded wait-and-rekill. Returns the end state: RunnerStuck (the tree is still alive after the wait), ExitCode (-1 when killed or stuck), Killed, StuckPid.
 function Resolve-MaestroEnd($Process, [bool]$Killed, [int]$Seconds = $script:CrashKillWaitSeconds, [int]$RetryEvery = $script:CrashKillRetrySeconds, [scriptblock]$Kill = { param($ProcessId) Stop-ProcessTree $ProcessId }) {
-    $ended = Wait-AfterCrashKill $Process $Seconds $RetryEvery $Kill
+    $ended = Wait-AfterCrashKill $Process $Seconds $RetryEvery $Kill $Killed
     $code = if ($Killed -or -not $ended) { -1 } else { [int]$Process.ExitCode }
     return [pscustomobject]@{ RunnerStuck = (-not $ended); ExitCode = $code; Killed = $Killed; StuckPid = $(if ($ended) { 0 } else { [int]$Process.Id }) }
 }
