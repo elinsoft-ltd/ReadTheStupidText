@@ -14,6 +14,17 @@ LF = chr(10)
 WORD = re.compile("[ء-غف-يپچژکگیً-ْ‌]+")
 
 
+# Slice 490: the shown text writes these words with their mark; the marks list still keys on the plain form (mirrors FarsiGlossary in BookCommands.cs).
+GLOSSARY = [("کشتی", "کَشتی"), ("گنده", "گُنده")]
+
+
+def unmark_glossary(text):
+    """The text with each glossary word back in its plain form, so the marks list's keys and sentences match it."""
+    for plain, written in GLOSSARY:
+        text = text.replace(written, plain)
+    return text
+
+
 def ezafe_positions(text, ezafe):
     """{offset in text -> marked word} for every ezafe occurrence whose sentence is in the text."""
     positions = {}
@@ -53,6 +64,7 @@ def apply_chunk(chunk, offset, marks, ezafe_at):
 
 def apply(text, data):
     """The spoken form of a text (a sentence or a page of sentences): replacements first, then the marks."""
+    text = unmark_glossary(text)
     ezafe_at = ezafe_positions(text, data.get("ezafe", []))
     return "".join(apply_chunk(chunk, offset, data["marks"], ezafe_at) for chunk, offset in spoken_segments(text, data["spoken"]))
 

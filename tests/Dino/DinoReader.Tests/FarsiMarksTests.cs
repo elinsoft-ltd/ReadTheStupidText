@@ -40,10 +40,14 @@ public partial class FarsiMarksTests
             File.ReadAllText(Path.Combine(StarterBuilder.TranslationsFolder(PigsStem), suffix)))!
             .Where(p => !WrittenLines.IsLineKey(p.Key)).ToDictionary(p => p.Key, p => p.Value);
 
+    // Slice 490: the shown text writes the glossary words with their mark (کَشتی, گُنده); the approved-marking tables below still key on the plain form.
+    private static string WithoutGlossaryMarks(string text) =>
+        BookCommands.FarsiGlossary.Aggregate(text, (current, g) => current.Replace(g.Written, g.Plain));
+
     [Fact]
-    public void The_shown_pigs_text_carries_no_marks_but_the_one_tanwin()
+    public void The_shown_pigs_text_carries_no_marks_but_the_one_tanwin_and_the_glossary_words()
     {
-        var marks = Load("fa.json").Values.SelectMany(v => Marks().Matches(v).Select(m => m.Value)).ToList();
+        var marks = Load("fa.json").Values.SelectMany(v => Marks().Matches(WithoutGlossaryMarks(v)).Select(m => m.Value)).ToList();
 
         Assert.Equal(["ً"], marks);
     }
@@ -70,8 +74,9 @@ public partial class FarsiMarksTests
         var spoken = Load("fa.speak.json");
         var wrong = new List<string>();
 
-        foreach ((string piece, string text) in shown)
+        foreach ((string piece, string shownText) in shown)
         {
+            string text = WithoutGlossaryMarks(shownText);
             var plainWords = Words().Matches(text).Select(m => m.Value).ToList();
             var spokenWords = Words().Matches(spoken[piece]).Select(m => m.Value).ToList();
             if (plainWords.Count != spokenWords.Count || file.Spoken.Any(r => text.Contains(r.Replaces)))
@@ -96,7 +101,7 @@ public partial class FarsiMarksTests
     public void An_ezafe_is_approved_for_one_sentence_and_word_only_and_the_plain_word_has_none()
     {
         MarksFile file = LoadMarks();
-        var shown = Load("fa.json").Values.ToHashSet();
+        var shown = Load("fa.json").Values.Select(WithoutGlossaryMarks).ToHashSet();
 
         Assert.NotEmpty(file.Ezafe);
         foreach (Ezafe e in file.Ezafe)
@@ -123,7 +128,7 @@ public partial class FarsiMarksTests
     public void Every_spoken_replacement_is_used_and_its_phrase_is_in_the_shown_text()
     {
         MarksFile file = LoadMarks();
-        string shown = string.Join("\n", Load("fa.json").Values);
+        string shown = WithoutGlossaryMarks(string.Join("\n", Load("fa.json").Values));
         string spoken = Marks().Replace(string.Join("\n", Load("fa.speak.json").Values), "");
 
         Assert.NotEmpty(file.Spoken);
