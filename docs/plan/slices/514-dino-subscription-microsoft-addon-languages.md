@@ -1,7 +1,7 @@
 ### Slice 514 — Dino subscription: 14 other languages for the Microsoft add-ons and the Windows card check
 **Product:** Dino
 
-*Planned 2026-12-05 by plan cleanup (moved out of the Watch line of Slice 454); not started.*
+*Planned 2026-12-05 by plan cleanup (moved out of the Watch line of Slice 454); not started. Parked 2026-12-06: the Partner Center listings are an owner step with no API route, and item 2 needs them first.*
 
 **Touches:** `docs/store-listings/dino/subscription-listings.md`, Partner Center (owner step), Windows subscription card
 
