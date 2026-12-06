@@ -896,6 +896,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 
+### Slice 518: Feedback loop 2026-12-05-1415: tooling and plan leftovers ([slice](slices/518-feedback-loop-2026-12-05-1415-leftovers.md))
+- [phone] **Device:** `.maestro/dino/helpers/pass-grown-up-gate.yaml` (called by `rate-reminder-card.yaml`) passes lint-flows (156 flows, 0 findings) but has not run on a device.
+
+### Slice 513: Emulator runner tidy-ups (follow-ups of Slice 301) ([slice](slices/513-emulator-runner-tidy-ups.md))
+- [phone] **Device:** the next real emulator run shows the new runner stuck text and the per-flow time limits including sub-flow waits.
+
 ### Slice 478: CI uploads to Play's internal track never cancel a submission in review ([slice](slices/478-play-ci-never-cancels-review.md))
 - [cloud] **Check (Claude by the CI run log; not the owner's):** A real CI release run against Play with a submission in review shows the skip notice and leaves the review in place; CI-only, reads live on the next release after a submission.
 
