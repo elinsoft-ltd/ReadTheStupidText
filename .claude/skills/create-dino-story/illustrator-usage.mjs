@@ -40,7 +40,7 @@ function imageKind(toolUse) {
 }
 
 async function readRun(file) {
-  const run = { turns: [], calls: {}, images: {}, saves: [], first: null, last: null, firstSend: null };
+  const run = { role: 'illustrator', turns: [], calls: {}, images: {}, saves: [], savedPaths: new Set(), grabKeys: new Set(), first: null, last: null, firstSend: null };
   const seenMessages = new Map();
   const toolUses = {};
   const lines = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
@@ -65,6 +65,9 @@ function hasDrawMarker(content) {
 }
 export const roleOf = content => (hasDrawMarker(content) ? 'draw' : 'illustrator');
 
+// A picture is one distinct blob list (a retried __grab of the same bytes is the same picture) or, when the run's own Bash results show SAVED lines, one distinct SAVED path.
+export const pictureCount = run => run.savedPaths.size || run.saves.length;
+
 export const tokensOf = usage => contextOf(usage) + (usage.output_tokens || 0);
 
 // Adds up turns and tokens by model over every run, and the pictures the `gemini-draw` runs saved (their `__grab` results),
@@ -78,7 +81,7 @@ export function costByModel(runs) {
     row.runs++;
     row.turns += run.turns.length;
     row.tokens += run.turns.reduce((sum, turn) => sum + tokensOf(turn.usage), 0);
-    if (run.role === 'draw') pictures += run.saves.length;
+    if (run.role === 'draw') pictures += pictureCount(run);
   }
   return { models, pictures, drawRuns: runs.filter(run => run.role === 'draw').length };
 }
@@ -128,13 +131,16 @@ function recordScriptResult(run, entry, block) {
   const value = resultValue(block.content);
   const at = { turnIndex: Math.max(0, run.turns.length - 1), time: Date.parse(entry.timestamp) };
   if (!run.firstSend && isSendResult(value)) run.firstSend = at;
-  if (isGrabResult(value)) run.saves.push(at);
+  const key = value.trim();
+  if (isGrabResult(value) && !run.grabKeys.has(key)) { run.grabKeys.add(key); run.saves.push(at); }
 }
 
 function recordResult(run, entry, block, toolUses) {
   const parts = Array.isArray(block.content) ? block.content : [];
   const call = toolUses[block.tool_use_id];
   if (call && /javascript_tool/.test(call.name)) recordScriptResult(run, entry, block);
+  // Only the full `gemini-step.ps1 save` shape counts (SAVED <path> <WxH> <bytes> ...); every try of a page saves to the same path, so the bytes tell the tries apart.
+  for (const match of resultValue(block.content).matchAll(/^SAVED (\S+) \d+x\d+ (\d+)/gm)) run.savedPaths.add(`${match[1]}|${match[2]}`);
   const kind = imageKind(call);
   for (const part of parts) {
     if (part.type === 'image') run.images[kind] = (run.images[kind] || 0) + 1;
@@ -198,7 +204,7 @@ function report(file, run) {
   const rows = perPicture(run, start);
   const minutes = ((Date.parse(run.last) - Date.parse(run.first)) / SECONDS / 60).toFixed(1);
   console.log(file);
-  console.log(`turns ${run.turns.length}, minutes ${minutes}, pictures saved ${run.saves.length}`);
+  console.log(`turns ${run.turns.length}, minutes ${minutes}, pictures saved ${pictureCount(run)}`);
   console.log(`context first ${contexts[0]}, median ${median(contexts)}, peak ${Math.max(...contexts)}, last ${contexts[contexts.length - 1]}`);
   console.log(`cache reads total ${cacheReads}`);
   console.log(`set-up before the first picture: ${start.seconds} s, ${start.turns} turns, cache reads ${start.cacheReads}`);
