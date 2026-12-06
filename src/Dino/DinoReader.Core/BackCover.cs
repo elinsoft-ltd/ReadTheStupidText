@@ -11,6 +11,7 @@ public enum BackCoverLineKind
     RetoldBy,
     Illustration,
     Date,
+    Thanks, // Slice 494: one sentence the book's writer wrote in the reading language, shown last before the date
 }
 
 /// <summary>One line of a back cover: its kind and the name it holds (none for a traditional tale and for the date).</summary>
@@ -23,8 +24,11 @@ public sealed record BackCoverLine(BackCoverLineKind Kind, string? Name = null);
 /// (<see cref="BackCoverEnglish"/>); this app takes the page back out and draws it (<see cref="StoryJson"/>).
 /// </summary>
 public sealed record BackCover(string StoryBy, bool Retold, string Illustration, int Year, int Month, string? PictureFile = null,
-    Dictionary<string, Dictionary<string, string>>? NamesByLanguage = null)
+    Dictionary<string, Dictionary<string, string>>? NamesByLanguage = null, Dictionary<string, string>? ThanksByLanguage = null)
 {
+    /// <summary>The language a missing thanks sentence falls back to (Slice 494).</summary>
+    public const string ThanksFallbackLanguage = "en";
+
     /// <summary>The drawn back-cover picture's file name in the story folder and package (Slice 359); the book's own file is <c>content/dino/&lt;book&gt;/back-cover.jpg</c>.</summary>
     public const string PictureName = "back-cover.jpg";
 
@@ -72,6 +76,19 @@ public sealed record BackCover(string StoryBy, bool Retold, string Illustration,
         return found && !string.IsNullOrWhiteSpace(spelling) ? spelling! : name;
     }
 
+    /// <summary>Slice 494: the thanks sentence in the reading language, else in English; null when the book has none of either (no line is shown).</summary>
+    public string? ThanksIn(string language)
+    {
+        if (ThanksByLanguage is null)
+        {
+            return null;
+        }
+
+        bool own = ThanksByLanguage.TryGetValue(language, out string? sentence) && !string.IsNullOrWhiteSpace(sentence);
+        bool english = !own && ThanksByLanguage.TryGetValue(ThanksFallbackLanguage, out sentence) && !string.IsNullOrWhiteSpace(sentence);
+        return own || english ? sentence!.Trim() : null;
+    }
+
     /// <summary>
     /// Slice 405: the spelled names joined for a line. Two or more are joined with the language's "and"; when one of them already holds that "and" word on its own
     /// (French "Jacob et Wilhelm Grimm") they are joined with the language's list separator instead, so it never reads as three people.
@@ -89,9 +106,20 @@ public sealed record BackCover(string StoryBy, bool Retold, string Illustration,
     /// <summary>Equality by content: the per-language spellings are compared entry by entry, not by dictionary reference.</summary>
     public bool Equals(BackCover? other) =>
         other is not null && StoryBy == other.StoryBy && Retold == other.Retold && Illustration == other.Illustration && Year == other.Year
-        && Month == other.Month && PictureFile == other.PictureFile && SameNames(NamesByLanguage, other.NamesByLanguage);
+        && Month == other.Month && PictureFile == other.PictureFile && SameNames(NamesByLanguage, other.NamesByLanguage)
+        && SameThanks(ThanksByLanguage, other.ThanksByLanguage);
 
-    public override int GetHashCode() => HashCode.Combine(StoryBy, Retold, Illustration, Year, Month, PictureFile, NamesByLanguage?.Count ?? 0);
+    public override int GetHashCode() => HashCode.Combine(StoryBy, Retold, Illustration, Year, Month, PictureFile, NamesByLanguage?.Count ?? 0, ThanksByLanguage?.Count ?? 0);
+
+    private static bool SameThanks(Dictionary<string, string>? a, Dictionary<string, string>? b)
+    {
+        if (a is null || b is null)
+        {
+            return a is null && b is null;
+        }
+
+        return a.Count == b.Count && a.All(pair => b.TryGetValue(pair.Key, out string? v) && v == pair.Value);
+    }
 
     private static bool SameNames(Dictionary<string, Dictionary<string, string>>? a, Dictionary<string, Dictionary<string, string>>? b)
     {
@@ -104,7 +132,7 @@ public sealed record BackCover(string StoryBy, bool Retold, string Illustration,
             && pair.Value.Count == other.Count && pair.Value.All(n => other.TryGetValue(n.Key, out string? v) && v == n.Value));
     }
 
-    /// <summary>The lines in order: the story, the retelling (when it is one), the illustration, the date.</summary>
+    /// <summary>The lines in order: the story, the retelling (when it is one), the illustration, the thanks (when a sentence is not blank), the date.</summary>
     public IReadOnlyList<BackCoverLine> Lines()
     {
         var lines = new List<BackCoverLine>();
@@ -123,13 +151,18 @@ public sealed record BackCover(string StoryBy, bool Retold, string Illustration,
         }
 
         lines.Add(new BackCoverLine(BackCoverLineKind.Illustration, Illustration));
+        if (ThanksByLanguage is { Count: > 0 } && ThanksByLanguage.Values.Any(sentence => !string.IsNullOrWhiteSpace(sentence)))
+        {
+            lines.Add(new BackCoverLine(BackCoverLineKind.Thanks));
+        }
+
         lines.Add(new BackCoverLine(BackCoverLineKind.Date));
         return lines;
     }
 
     /// <summary>The back cover for the file's fields, or null when they cannot make one (no names, a month that is not <c>yyyy-MM</c>).</summary>
     public static BackCover? TryCreate(string? storyBy, bool retold, string? illustration, string? month, string? pictureFile = null,
-        Dictionary<string, Dictionary<string, string>>? namesByLanguage = null)
+        Dictionary<string, Dictionary<string, string>>? namesByLanguage = null, Dictionary<string, string>? thanksByLanguage = null)
     {
         if (string.IsNullOrWhiteSpace(storyBy) || !TryParseMonth(month, out int year, out int monthNumber))
         {
@@ -137,7 +170,8 @@ public sealed record BackCover(string StoryBy, bool Retold, string Illustration,
         }
 
         return new BackCover(storyBy.Trim(), retold, string.IsNullOrWhiteSpace(illustration) ? Maker : illustration.Trim(), year, monthNumber,
-            string.IsNullOrWhiteSpace(pictureFile) ? null : pictureFile.Trim(), namesByLanguage is { Count: > 0 } ? namesByLanguage : null);
+            string.IsNullOrWhiteSpace(pictureFile) ? null : pictureFile.Trim(), namesByLanguage is { Count: > 0 } ? namesByLanguage : null,
+            thanksByLanguage is { Count: > 0 } ? thanksByLanguage : null);
     }
 
     /// <summary>
@@ -184,7 +218,7 @@ public static class BackCoverEnglish
 
     public static string PageText(BackCover cover)
     {
-        IEnumerable<string> paragraphs = cover.Lines().Select(l => LineText(l, cover));
+        IEnumerable<string> paragraphs = cover.Lines().Select(l => LineText(l, cover)).Where(text => text.Length > 0);
         return string.Join(LineSeparator, paragraphs);
     }
 
@@ -201,6 +235,7 @@ public static class BackCoverEnglish
         BackCoverLineKind.TraditionalTale => "A traditional tale",
         BackCoverLineKind.RetoldBy => $"Retold for young readers by {line.Name}",
         BackCoverLineKind.Illustration => $"Illustration: {line.Name}",
+        BackCoverLineKind.Thanks => cover.ThanksIn(BackCover.ThanksFallbackLanguage) ?? string.Empty,
         _ => $"{Months[cover.Month - BackCover.FirstMonth]} {cover.Year}",
     };
 }
