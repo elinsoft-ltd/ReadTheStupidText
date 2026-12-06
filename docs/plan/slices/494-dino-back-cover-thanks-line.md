@@ -42,5 +42,5 @@ Fixed from the high file: 1, 2, 4, 6, 7. Left alone, with reasons below: high 3 
 
 #### Not yet verified
 
-- [owner] A native read of the 13 thanks sentences that are not en or fa (ar, ja, ru and zh transliterate the name).
+- [x] English and Farsi thanks sentences read and accepted by the owner, 2026-12-06 ("Slice 494 is ok"). The other 13 are machine drafts that ship as they are (owner, 2026-12-06: the owner reviews only English and Farsi).
 - [device] The back cover draws the thanks line wrapped, and right to left for fa and ar, on Android, iOS and Windows.
