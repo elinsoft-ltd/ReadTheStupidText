@@ -1,7 +1,7 @@
 ### Slice 513 — Emulator runner tidy-ups (follow-ups of Slice 301)
 **Product:** Shared
 
-*Built 2026-12-06, not merged; fast checks and both reviews done, not yet verified on a real emulator run (see below).*
+*Items 1-2 merged as PR #1579 (d6cf04138, 2026-12-06); item 3 (follow-up) open; fast checks and both reviews done, not yet verified on a real emulator run (see below).*
 
 *Planned 2026-12-05 by plan cleanup (moved out of the Outstanding work follow-ups of Slice 301).*
 
@@ -13,6 +13,7 @@ Small tooling fixes left by Slice 301's review.
 
 - [x] 1. Overall timeout in `speed.ps1` `Wait-ProcessWithCrashWatch` (line ~208): the `while (-not $Process.WaitForExit(...))` loop waits forever. Bound it (a few minutes over the longest flow), kill the tree and report runner stuck. Self-test with a fake process that never ends.
 - [x] 2. Reword `WATCH kill-wait done: the Maestro process ended after the kill.` (common.ps1:247) so a natural end does not read as a kill.
+- [ ] 3. Scale the per-flow limit in `speed.ps1` (`Get-MaestroMaxSeconds`) by the `repeat:`/`retry:` loop count, or log the computed limit at flow start (s513-check finding 1; a `timeout:` inside a loop is counted once today).
 
 *Changed while building:* the overall limit in `speed.ps1` is a base of 900 s plus the flow's own `timeout:` waits, with an `RTST_MAESTRO_MAX_SECONDS` override. A timeout is reported as "runner stuck" (not as a crash kill) in `run-flows.ps1`, and a Maestro timeout now ends the whole run (RunnerStuck), so one frozen emulator does not burn 15 minutes on every remaining flow. The `kill-wait done` line in `common.ps1` now says whether Maestro ended by itself or after the kill. Fast checks in the fix pass: `test-speed`, `test-lint-flows` and `lint-flows` under pwsh and 5.1, all exit 0.
 
@@ -29,7 +30,7 @@ Small tooling fixes left by Slice 301's review.
 - Skipped #4 (`reviews/s513-check.md`): "tools/emulator/speed.ps1:214-215, nit. Regex `(?:runFlow|file)\s*:` also matches non-runFlow `file:` keys; `GetFullPath`" - nit; no flow in the repo uses such a path, and the lint passes.
 - Skipped #5 (`reviews/s513-check.md`): "tools/emulator/run-flows.ps1:444, nit. `Get-Content $File.FullName -Raw` is wildcard-based; a flow named" - nit; no flow name contains brackets.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-06)
 - `tools/emulator/speed.ps1`: one Maestro run has an overall limit (base 900 s plus the flow's own `timeout:` waits; `RTST_MAESTRO_MAX_SECONDS` overrides). Past it the tree is killed, the flow reports runner stuck and the run stops. (Slice 513: docs/plan/slices/513-emulator-runner-tidy-ups.md)
 
 #### Outstanding work

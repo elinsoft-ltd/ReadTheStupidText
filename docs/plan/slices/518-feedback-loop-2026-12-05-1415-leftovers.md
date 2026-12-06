@@ -1,7 +1,7 @@
 ### Slice 518 — Feedback loop 2026-12-05-1415: tooling and plan leftovers
 **Product:** Shared
 
-*Built 2026-12-06 (wave 2026-12-06), draft PR, not merged. Partly built: this repo's items 12, 13, 23 done, 24 and 25 half done; the other items are not built (the ClaudeSkills items are not wave work). The Maestro helper is not yet run on a device. Touches widened: `.github/workflows/*.yml` (incl. `release-shared.yml`), `.github/scripts/ship-targets.mjs`, `tools/phone/restore-device-state.ps1`, `tools/phone/preflight.ps1`, `docs/plan/unverified.md`.*
+*Built 2026-12-06 (wave 2026-12-06), merged as PR #1580 (08842d3f0). Partly built: this repo's items 12, 13, 23 done, 24 and 25 half done; the other items are not built (the ClaudeSkills items are not wave work). The Maestro helper is not yet run on a device. Touches widened: `.github/workflows/*.yml` (incl. `release-shared.yml`), `.github/scripts/ship-targets.mjs`, `tools/phone/restore-device-state.ps1`, `tools/phone/preflight.ps1`, `docs/plan/unverified.md`.*
 
 *Changed while building:* item 23 also reworded `release-shared.yml` (lines 3, 258, 272-273) and `release-dino.yml` lines 13 and 17, found by the high review (its findings 1 and 2), so the workflows no longer contradict each other. Item 12 widened `contentPaths` to `docs/store-listings/**` rather than editing the run-wave brief template. Item 24 is half built because the `-App auto` filter sits in `tools/emulator/run-flows.ps1`, outside Touches.
 
