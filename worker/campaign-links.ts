@@ -42,7 +42,7 @@ export const TARGETS: Readonly<Record<string, CampaignTarget>> = {
  * Apple's campaign-link provider token (`pt=`), read from App Store Connect's campaign link generator (Analytics > Acquisition)
  * on 2026-12-06 (Slice 508). Empty would mean `ct=` only.
  */
-export const APPLE_PROVIDER_TOKEN = "129596048";
+export const APPLE_PROVIDER_TOKEN: string = "129596048";
 const APPLE_MEDIA_TYPE = "8";
 
 const SLUG = /^([a-z0-9]+)-([a-z0-9]+)-([a-z0-9]+)-(\d{4})(?:-(\d+))?$/;
