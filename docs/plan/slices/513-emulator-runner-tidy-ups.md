@@ -1,6 +1,8 @@
 ### Slice 513 — Emulator runner tidy-ups (follow-ups of Slice 301)
 **Product:** Shared
 
+*In progress (wave 2026-12-06), draft PR.*
+
 *Planned 2026-12-05 by plan cleanup (moved out of the Outstanding work follow-ups of Slice 301); not started.*
 
 Small tooling fixes left by Slice 301's review.
