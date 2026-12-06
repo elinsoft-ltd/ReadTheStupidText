@@ -1,7 +1,7 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
 
-*Built 2026-12-06: items 1 and 2 (the recording lock and the choppy-clip failure) are built and pass the self-tests, not merged. Items 3-5 are live VM or owner steps, not run; item 6 waits on item 5's ids. See Not yet verified.*
+*Built 2026-12-06: items 1 and 2 (the recording lock and the choppy-clip failure) are built and pass the self-tests, merged as PR #1595 (2026-12-06, `[skip ci]`, not live until the next release without the marker). Items 3-5 are live VM or owner steps, not run; item 6 waits on item 5's ids. See Not yet verified.*
 
 *Plan cleanup 2026-12-05: keep open, not started. Read on origin/main: no recording lock under `tools/`, `Save-Clip` still only counts late frames (`dino-store-shots.ps1:198-209`, `$slow++`), only the rule line in `tools/CLAUDE.md` exists. Items 1-4 are this slice's own work and all open. Item 5's push after the owner's go and the YouTube takedown moved to an Outstanding work line (outside wait on the owner's ask). Draft PR #1430 (Slice 403, open) overlaps this slice's Touches, which is why waves have not claimed it.*
 
