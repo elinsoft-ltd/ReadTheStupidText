@@ -121,10 +121,10 @@
       "listenSeconds": 394
     },
     "fa": {
-      "version": 7,
-      "hash": "b1dfc0aa441cf6040aef031345ed0bf210adc199173758c832ffacbaaff2140e",
-      "bytes": 2127274,
-      "listenSeconds": 400
+      "version": 8,
+      "hash": "b9ec610a39b95e7761e7971cbeda9416bf86d05046c064743ff10fb882d6dbd2",
+      "bytes": 2133546,
+      "listenSeconds": 405
     },
     "fi": {
       "version": 1,
