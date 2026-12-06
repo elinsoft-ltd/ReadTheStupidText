@@ -131,7 +131,7 @@ arm64-v8a only. (Slice 72: docs/plan/slices/72-android-deps-r8-obfuscation.md)"
 
 #### Not yet verified
 
-- The Play Console "DEX obfuscation" metric after the next release (target >= 25%).
+- The Play Console "DEX obfuscation" metric, read 2026-12-06 on Dino 1.137.8 (App bundle explorer): optimization 53%, **obfuscation 24% ("Low")**, shrinking 57%; R8 Full Mode and Resource Shrinking Optimized on, Repackage Classes off. Just under the 25% target (deadline Feb 2027): the fix is planned as Slice 522 (docs/plan/slices/522-dino-dex-obfuscation-25.md).
 - The iOS build on MAUI 10.0.120 with workload 10.0.401 (CI).
 - A real-device scan with the GMS document scanner module present.
 
