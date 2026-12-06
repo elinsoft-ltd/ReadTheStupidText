@@ -36,14 +36,15 @@ internal sealed record BookInfo(
     BookKind Kind, string Id, string Title, int Version, int AgeMin, int AgeMax, string Author, string Credits, int Colour, string Added, int Order,
     string[]? Characters, AuthoredCharacter[]? Cast, Dictionary<string, AnimalKind>? Animals, string[]? NotAnimals, string? ContentHash, bool? TextInPictures = null,
     Dictionary<string, string>? CreditsByLanguage = null, string? StoryBy = null, bool? Retold = null, string? Illustration = null,
-    Dictionary<string, Dictionary<string, string>>? NamesByLanguage = null, string[]? Tags = null, string? Access = null, string? ProductId = null)
+    Dictionary<string, Dictionary<string, string>>? NamesByLanguage = null, string[]? Tags = null, string? Access = null, string? ProductId = null,
+    Dictionary<string, string>? ThanksByLanguage = null)
 {
     /// <summary>Slice 346: the closed set <c>access</c> may hold. A book with no <c>access</c> is paid; only <c>free</c> is free.</summary>
     public static readonly string[] AccessValues = ["free", "paid"];
 
     /// <summary>The book's silent back cover (Slice 237) from <c>storyBy</c>, <c>retold</c>, <c>illustration</c> and the month of <see cref="Added"/>; null when it cannot be made (<c>check</c> fails such a book).</summary>
     [JsonIgnore]
-    public BackCover? BackCover => DinoReader.Core.BackCover.TryCreate(StoryBy, Retold == true, Illustration, Added, null, NamesByLanguage);
+    public BackCover? BackCover => DinoReader.Core.BackCover.TryCreate(StoryBy, Retold == true, Illustration, Added, null, NamesByLanguage, ThanksByLanguage);
 }
 
 /// <summary>One free story in the Dino store (Slice 102): its fixed package id, the folder name its files are stored under, the
@@ -206,6 +207,7 @@ internal static class Books
             _ when DinoReader.Core.BackCover.IsTraditional(info.StoryBy) && info.Retold != true => "a traditional tale must be retold: true",
             _ when info.Retold == true && string.Equals(info.StoryBy.Trim(), DinoReader.Core.BackCover.Maker, StringComparison.OrdinalIgnoreCase) => "a retold book must credit the original author in storyBy, not the maker",
             _ when NamesByLanguageProblem(info) is { } names => names,
+            _ when ThanksByLanguageProblem(info) is { } thanks => thanks,
             _ when !File.Exists(Path.Combine(folder, BookFolder.StoryFile)) && !File.Exists(Path.Combine(folder, BookFolder.LinesFile)) => "needs story.md or lines.json",
             _ => null,
         };
@@ -264,6 +266,21 @@ internal static class Books
         return gaps.Length + unknown.Length + latin.Length == 0 ? null
             : gaps.Length + unknown.Length == 0 ? $"namesByLanguage has a name still in Latin letters for a language with its own script (language/name: {string.Join(", ", latin)}); write it in that script"
             : $"namesByLanguage must spell every back-cover name in the {languages.Length} non-English languages (missing: {string.Join(", ", gaps)}; unknown languages: {string.Join(",", unknown)})";
+    }
+
+    /// <summary>Slice 494: <c>thanksByLanguage</c> (when present and not empty) may only use the app's language codes, holds no blank sentence, and has an <c>en</c> entry (the fallback and the older app's credits line).</summary>
+    public static string? ThanksByLanguageProblem(BookInfo info)
+    {
+        if (info.ThanksByLanguage is not { Count: > 0 } thanks)
+        {
+            return null;
+        }
+
+        string[] unknown = thanks.Keys.Except(UiLanguage.Supported, StringComparer.Ordinal).ToArray();
+        string[] blank = thanks.Where(t => string.IsNullOrWhiteSpace(t.Value)).Select(t => t.Key).ToArray();
+        bool noEnglish = !thanks.TryGetValue(DinoReader.Core.BackCover.ThanksFallbackLanguage, out string? english) || string.IsNullOrWhiteSpace(english);
+        return unknown.Length + blank.Length == 0 && !noEnglish ? null
+            : $"thanksByLanguage needs an \"{DinoReader.Core.BackCover.ThanksFallbackLanguage}\" sentence, only the app's language codes and no blank sentence (unknown languages: {string.Join(",", unknown)}; blank: {string.Join(",", blank)}; en missing or blank: {noEnglish})";
     }
 
     /// <summary>Slice 405: the languages whose own script is not Latin, with the letters that script uses; a spelling in these must hold at least one of them.</summary>

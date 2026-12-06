@@ -172,7 +172,7 @@ public static class StoryJson
             return [];
         }
 
-        var file = new BackCoverFile { StoryBy = cover.StoryBy, Retold = cover.Retold ? true : null, Illustration = cover.Illustration, Month = cover.MonthText, Picture = cover.PictureFile, NamesByLanguage = cover.NamesByLanguage };
+        var file = new BackCoverFile { StoryBy = cover.StoryBy, Retold = cover.Retold ? true : null, Illustration = cover.Illustration, Month = cover.MonthText, Picture = cover.PictureFile, NamesByLanguage = cover.NamesByLanguage, ThanksByLanguage = cover.ThanksByLanguage };
         return [new PageFile { Text = BackCoverEnglish.PageText(cover), ImageFile = cover.PictureFile, BackCover = file }]; // Slice 359: an older app shows the picture as the page's own
     }
 
@@ -189,7 +189,7 @@ public static class StoryJson
             throw new StoryFormatException("The story file has a back cover but no story pages.", error: StoryFormatError.NoPages);
         }
 
-        return (pages.Take(lastIndex).ToList(), BackCover.TryCreate(file.StoryBy, file.Retold == true, file.Illustration, file.Month, file.Picture ?? OlderFilePicture(pages[lastIndex].ImageFile), file.NamesByLanguage));
+        return (pages.Take(lastIndex).ToList(), BackCover.TryCreate(file.StoryBy, file.Retold == true, file.Illustration, file.Month, file.Picture ?? OlderFilePicture(pages[lastIndex].ImageFile), file.NamesByLanguage, file.ThanksByLanguage));
     }
 
     // A file from before the Picture field names its back-cover picture as the last page's image; any other image there is not the back cover's.
@@ -615,6 +615,10 @@ public static class StoryJson
         /// <summary>Slice 405: each name as every reading language writes it (<c>{ "fa": { "Aesop": "ازوپ" } }</c>); absent in an older file, whose names then show as written.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, Dictionary<string, string>>? NamesByLanguage { get; set; }
+
+        /// <summary>Slice 494: the book's thanks sentence per reading language; absent in an older file and in a book without one.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, string>? ThanksByLanguage { get; set; }
     }
 
     private sealed class RegionFile
