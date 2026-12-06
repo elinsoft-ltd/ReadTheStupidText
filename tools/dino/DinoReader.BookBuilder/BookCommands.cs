@@ -127,6 +127,7 @@ internal static class BookCommands
         problems.AddRange(CheckBackCovers());
         problems.AddRange(CheckStoreBooksBuild());
         problems.AddRange(CheckStoreTitles());
+        problems.AddRange(CheckFarsiGlossary());
         problems.AddRange(await CheckHighResAsync());
         problems.AddRange(await CheckStartersAsync());
         problems.AddRange(SpeakerFirstLines.CheckBooks(Books.All, strict: true, SpeakerFirstLines.Baseline()));
@@ -289,6 +290,58 @@ internal static class BookCommands
         string[] bad = expected.Where(code => !titles.TryGetValue(code, out string? title) || string.IsNullOrWhiteSpace(title)).Concat(titles.Keys.Except(expected)).ToArray();
         return bad.Length == 0 ? null : $"{stem}/titles.json needs a title for exactly the other languages (problem: {string.Join(",", bad)})";
     }
+
+    /// <summary>Slice 490: the Farsi words the voice misreads without a short-vowel mark, as (plain form, written form). Mirrors the table in
+    /// <c>.claude/skills/dino-storytelling/farsi-vowel-glossary.md</c>; add a row to both when the user reports a misread word.</summary>
+    internal static readonly IReadOnlyList<(string Plain, string Written)> FarsiGlossary =
+        [("کشتی", "کَشتی"), ("گنده", "گُنده")];
+
+    private const string FarsiTranslationFile = "fa.json";
+
+    private static Dictionary<string, string>? ReadFarsiTable(string faJson, out string? error)
+    {
+        try
+        {
+            error = null;
+            Dictionary<string, string> table = JsonSerializer.Deserialize<Dictionary<string, string>>(faJson) ?? [];
+            if (table.Values.Any(v => v is null))
+            {
+                error = "a value is null";
+                return null;
+            }
+
+            return table;
+        }
+        catch (JsonException e)
+        {
+            // no-fallback: the caller reports the malformed table as a check problem
+            error = e.Message;
+            return null;
+        }
+    }
+
+    /// <summary>The glossary words that appear plain (without their mark) in a Farsi table, also inside compounds such as <c>کشتی‌ها</c>; one line per word.</summary>
+    internal static IEnumerable<string> GlossaryProblems(string stem, string faJson)
+    {
+        Dictionary<string, string>? table = ReadFarsiTable(faJson, out string? error);
+        if (table is null)
+        {
+            yield return $"{stem}/translations/{FarsiTranslationFile} is not a plain table of strings ({error}); the Farsi vowel glossary could not be checked";
+            yield break;
+        }
+
+        string text = string.Join("\n", table.Values);
+        foreach (var (plain, written) in FarsiGlossary.Where(g => text.Contains(g.Plain, StringComparison.Ordinal)))
+        {
+            int count = table.Values.Count(v => v.Contains(plain, StringComparison.Ordinal));
+            yield return $"{stem}/translations/{FarsiTranslationFile} writes {plain} plain in {count} line(s); write it as {written} (the Farsi vowel glossary, Slice 490)";
+        }
+    }
+
+    private static IEnumerable<string> CheckFarsiGlossary() =>
+        Books.All.Select(b => (b.Stem, Path: Path.Combine(b.TranslationsPath, FarsiTranslationFile)))
+            .Where(f => File.Exists(f.Path))
+            .SelectMany(f => GlossaryProblems(f.Stem, File.ReadAllText(f.Path)));
 
     private static IEnumerable<string> CheckStoreTitles() =>
         Books.StoreOnly.Select(b => TitlesProblem(b.Stem, b.Titles)).OfType<string>();
