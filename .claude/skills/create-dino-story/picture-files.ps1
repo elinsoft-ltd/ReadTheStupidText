@@ -71,10 +71,9 @@ function Install-Candidate($candidateFile, $companions, [string]$pictureName) {
   $extension = $candidateFile.Extension
   $target = Join-Path $companions.Directory "$pictureName$extension"
   $targetSmall = Join-Path $companions.Directory "$pictureName.small.jpg"
-  # An older <Name>.<other extension> would be picked instead of the new picture: back it up and remove it.
-  Get-ChildItem -LiteralPath $companions.Directory -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.BaseName -eq $pictureName -and $_.Extension -ne $extension -and $_.Name -notlike '*.small.jpg' -and $_.Extension -match '^\.(jpg|jpeg|png|webp)$' } |
-    ForEach-Object { Move-Aside $_.FullName; Remove-Item -LiteralPath $_.FullName -Force }
+  # An older <Name>.<other extension> would be picked instead of the new picture: found now, backed up and removed only after the move worked.
+  $older = @(Get-ChildItem -LiteralPath $companions.Directory -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.BaseName -eq $pictureName -and $_.Extension -ne $extension -and $_.Name -notlike '*.small.jpg' -and $_.Extension -match '^\.(jpg|jpeg|png|webp)$' })
   Move-Aside $target
   Move-Aside $targetSmall
   # The small copy first, and put it back if the picture cannot move: never an unpaired picture.
@@ -84,6 +83,8 @@ function Install-Candidate($candidateFile, $companions, [string]$pictureName) {
     Move-Item -LiteralPath $targetSmall -Destination $companions.Small -Force
     Stop-Files "FAILED: could not move the picture to ${target}: $($_.Exception.Message)"
   }
+  try { $older | ForEach-Object { Move-Aside $_.FullName; Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop } }
+  catch { Stop-Files "FAILED: the new picture is installed as ${target}, but an older copy could not be removed: $($_.Exception.Message)" }
   $companions.Overlays | ForEach-Object { Remove-Item -LiteralPath $_ -Force }
   $target
 }
@@ -131,6 +132,7 @@ if ($Verdict -eq 'fail') {
 if (-not $Name) { Stop-Files 'FAILED: -Name (cover or the page number) is required for pass' }
 if (-not (Test-Path -LiteralPath $companions.Small -PathType Leaf)) { Stop-Files "FAILED: no small copy at $($companions.Small) (a pass renames both files or neither)" }
 if ($companions.Base -eq $Name) { Stop-Files "FAILED: $($candidateFile.Name) is already named $Name (an installed picture, not a candidate)" }
+if ($companions.Base -notmatch '^cand-') { Stop-Files "FAILED: $($candidateFile.Name) is not a candidate (an installed picture or another file); pass renames only cand-* files" }
 Assert-PageNotAccepted $Name
 $installed = Install-Candidate $candidateFile $companions $Name
 $leaf = Split-Path -Leaf $installed

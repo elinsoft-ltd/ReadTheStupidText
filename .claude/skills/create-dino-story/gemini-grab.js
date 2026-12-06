@@ -305,13 +305,20 @@ if (!window.__grabReady) {
     const sent = await window.__setupPicture(prompt, pictures);
     if (!/^ok:/.test(sent)) { if (/^(SENT|UNCONFIRMED)/.test(sent)) window.__drawSent = sentKey; return sent; }
     window.__drawSent = sentKey;
-    window.__draw = { sent, start: Date.now(), maxMs };
+    window.__draw = { sent, start: Date.now(), maxMs, chat: sentKey };
     return finishDraw(options, callStart);
   };
   // Slice 499: Chrome cuts one javascript_tool call at about 45 s, so one call waits at most `callMs` (default DRAW_CALL_MS, 35 s, which leaves about 5 s for the chat-URL wait inside the same 45 s cut) and then answers
   // 'WAITING <n> ... resume with __resumeDraw()'; the draw's whole budget (maxMs, default 150 s) runs from the send. Sends nothing.
   window.__resumeDraw = async options => {
     if (!window.__draw || document.querySelectorAll('user-query').length === 0) return 'REFUSED: no draw was started in this chat (use __drawPicture; never send from here)';
+    // The chat the prompt was sent in: a new chat's path (/app) becomes /app/<id> after the send, which is adopted once; any other change is another chat.
+    const here = chatKey();
+    if (window.__draw.chat !== here) {
+      // The new chat's path ends in /app (also under a multi-account prefix such as /u/1/app); the sent chat is that path plus one id.
+      if (/\/app$/.test(window.__draw.chat) && here.startsWith(`${window.__draw.chat}/`) && /^[^/]+/.test(here.slice(window.__draw.chat.length + 1))) window.__draw.chat = here;
+      else return `REFUSED: this draw was sent in ${window.__draw.chat}, not in ${here} (open that chat; never send from here)`;
+    }
     return finishDraw(options);
   };
   const finishDraw = async (options, callStart = Date.now()) => {
