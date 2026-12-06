@@ -1,0 +1,118 @@
+{
+  "kind": "Store",
+  "id": "8b223ff191e94e13b4940d45f21ed7ad",
+  "title": "Ali Baba and the Forty Thieves",
+  "version": 1,
+  "ageMin": 8,
+  "ageMax": 10,
+  "author": "Traditional",
+  "credits": "Retold traditional tale · free to share",
+  "colour": 3,
+  "added": "2026-12-06",
+  "order": 15,
+  "characters": [
+    "Ali Baba",
+    "Captain",
+    "Cassim",
+    "Morgiana",
+    "Kamal"
+  ],
+  "cast": [
+    {
+      "name": "Ali Baba",
+      "voice": "knight",
+      "gender": "Male",
+      "age": "Adult",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Bright"
+      ]
+    },
+    {
+      "name": "Captain",
+      "voice": "troll",
+      "gender": "Male",
+      "age": "Adult",
+      "being": "Person",
+      "qualities": [
+        "Gruff",
+        "Sly"
+      ]
+    },
+    {
+      "name": "Cassim",
+      "voice": "giant",
+      "gender": "Male",
+      "age": "Adult",
+      "being": "Person",
+      "qualities": [
+        "Gruff",
+        "Booming"
+      ]
+    },
+    {
+      "name": "Morgiana",
+      "voice": "princess",
+      "gender": "Female",
+      "age": "Young",
+      "being": "Person",
+      "qualities": [
+        "Bright",
+        "Bold"
+      ]
+    },
+    {
+      "name": "Kamal",
+      "voice": "fox",
+      "gender": "Male",
+      "age": "Young",
+      "being": "Person",
+      "qualities": [
+        "Whispery",
+        "Sly"
+      ]
+    }
+  ],
+  "notAnimals": [
+    "Ali Baba",
+    "Captain",
+    "Cassim",
+    "Morgiana",
+    "Kamal"
+  ],
+  "creditsByLanguage": {
+    "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",
+    "da": "Genfortalt folkeeventyr · frit at dele",
+    "de": "Nacherzähltes Volksmärchen · frei zum Teilen",
+    "es": "Cuento tradicional recontado · libre para compartir",
+    "fa": "قصهٔ سنتی بازگویی‌شده · آزاد برای اشتراک‌گذاری",
+    "fi": "Uudelleen kerrottu kansansatu · vapaasti jaettavissa",
+    "fr": "Conte traditionnel raconté à nouveau · libre de partage",
+    "ja": "昔話の語りなおし · 自由に共有できます",
+    "nb": "Gjenfortalt folkeeventyr · fri til å dele",
+    "nl": "Navertelde volksvertelling · vrij te delen",
+    "pt": "Conto tradicional recontado · livre para compartilhar",
+    "ru": "Пересказ народной сказки · можно свободно делиться",
+    "sv": "Återberättad folksaga · fri att dela",
+    "zh": "传统故事新编 · 可自由分享"
+  },
+  "storyBy": "traditional",
+  "retold": true,
+  "namesByLanguage": {
+    "ar": { "Ashkan Sirous": "أشكان سيروس" },
+    "da": { "Ashkan Sirous": "Ashkan Sirous" },
+    "de": { "Ashkan Sirous": "Ashkan Sirous" },
+    "es": { "Ashkan Sirous": "Ashkan Sirous" },
+    "fa": { "Ashkan Sirous": "اشکان سیروس" },
+    "fi": { "Ashkan Sirous": "Ashkan Sirous" },
+    "fr": { "Ashkan Sirous": "Ashkan Sirous" },
+    "ja": { "Ashkan Sirous": "アシュカン・シルース" },
+    "nb": { "Ashkan Sirous": "Ashkan Sirous" },
+    "nl": { "Ashkan Sirous": "Ashkan Sirous" },
+    "pt": { "Ashkan Sirous": "Ashkan Sirous" },
+    "ru": { "Ashkan Sirous": "Ашкан Сирус" },
+    "sv": { "Ashkan Sirous": "Ashkan Sirous" },
+    "zh": { "Ashkan Sirous": "阿什坎·西鲁斯" }
+  }
+}
