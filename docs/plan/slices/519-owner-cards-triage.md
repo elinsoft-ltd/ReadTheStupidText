@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*In progress (wave 2026-12-06), draft PR. Tonight: the items in this repo (the unverified.md triage); item 3 is a PR in agent-progress-board, not tonight.*
+*Items 1-2 merged as PR #1581 (344276d23, wave 2026-12-06); items 3-4 open. Tonight: the items in this repo (the unverified.md triage); item 3 is a PR in agent-progress-board, not tonight.*
 
 *Planned 2026-12-06 (owner, on a screenshot of the board with "138 need you", cards such as "Slice 121: check the illustrated books on a phone" and "Slice 112: Read the new store age/author filter strings in English and Farsi": "why the fuck?!").*
 
