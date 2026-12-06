@@ -3,9 +3,9 @@
 
 *Plan cleanup check 2026-12-05:* verdict keep open. Nothing is built on origin/main (no `thanksByLanguage`, no `Thanks` line kind in `src/Dino`, `tools/dino`, `tests/Dino`; `BackCover.cs` last changed by Slice 405). The only trace is the draft text in `content/dino/gol-baghali-cat/art.md` ("Back-cover thanks"). No outside wait; all items are own work and still open.
 
-*Planned.* The owner asked for it on 2026-12-02 for the book «یه گربه بود گُل‌باقالی» (Golbaghali Kitten, `gol-baghali-cat`): "in the credits page, add a line for soudabeh salem for bringing this folk song to children's heart or something like that, basically thanking her." Then: "and do more than this. refer to her composing the song and say to listen to her album search "Ye Gorbe Bud" so something like that".
+*In progress (wave 2026-12-06), draft PR.* The owner asked for it on 2026-12-02 for the book «یه گربه بود گُل‌باقالی» (Golbaghali Kitten, `gol-baghali-cat`): "in the credits page, add a line for soudabeh salem for bringing this folk song to children's heart or something like that, basically thanking her." Then: "and do more than this. refer to her composing the song and say to listen to her album search "Ye Gorbe Bud" so something like that".
 
-**Touches:** `src/Dino/DinoReader.Core/BackCover.cs`, `src/Dino/DinoReader.App/BackCoverText.cs`, the BookBuilder code that reads `book.json` into `BackCover` (`tools/dino/DinoReader.BookBuilder/`), `tests/Dino/DinoReader.Tests/` (back-cover tests), `content/dino/gol-baghali-cat/book.json` (new), this file.
+**Touches:** `src/Dino/DinoReader.Core/BackCover.cs`, `src/Dino/DinoReader.App/BackCoverText.cs`, the BookBuilder code that reads `book.json` into `BackCover` (`tools/dino/DinoReader.BookBuilder/`), `tests/Dino/DinoReader.Tests/` (back-cover tests), `content/dino/gol-baghali-cat/book.json`, `tools/dino/DinoReader.BookBuilder/Books.cs`, `BookHash.cs`, `BookCommands.cs`, the StoryJson reader, `src/Dino/DinoReader.App/BackCoverCard.cs`, `BackCoverPages.cs`, this file.
 
 ## Why
 
