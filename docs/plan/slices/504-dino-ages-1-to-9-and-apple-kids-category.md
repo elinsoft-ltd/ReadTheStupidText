@@ -93,12 +93,14 @@ The owner then decided Dino is for children aged **1 to 9** (was 3 to 9) and agr
 
 #### Not yet verified
 
-- [owner] Kids-category sentence on `site/dino/privacy.html` (5.1.4 wording not checked); Sonos portal service description says 1 to 9 (no API found); `ja`, `ar`, `fa` store text read by hand.
+- [owner] Kids-category sentence on `site/dino/privacy.html` (5.1.4 wording not checked); `ja`, `ar`, `fa` store text read by hand.
 - [phone] Sonos link page gate (refused, then "Try again", then passed) on the S21 and the iOS simulator flow; Store tab chips "1–5" and "6–9" with every book on its shelf.
 - [owner] Store writes and live read-back (item 8): App Store and Google Play text read back equal (8a, 8b); Apple's review answer is open (WAITING_FOR_REVIEW); Microsoft not written (8c).
 - [owner] (a) Reply on the rejection thread https://appstoreconnect.apple.com/apps/6825053435/distribution/reviewsubmissions/details/86dc1e04-fbc5-4db2-b774-89ba0823f880 saying: Kids category, age band 5 and under, and 1.137.3 adds the parental gates (the API has no endpoint). Goes to `docs/plan/unverified.md` as a `**You:**` line in the index pass.
 - [owner] (b) Play Console App content > Target audience set to include ages under 5 and 5-8 (no Publisher API endpoint): https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/app-content/overview . Goes to `docs/plan/unverified.md` as a `**You:**` line in the index pass.
 - [owner] `de.md` App Store description says "Dino Book Reader", live says "Dino"; all non-English store text is machine-written with no native read.
+
+- Done 2026-12-06: the Sonos portal Service Summary (en-US, Localization Resources of the sandbox integration "Dino Book Reader") now reads "Gentle picture-book stories for children aged 1 to 9, read aloud with a voice for every character." and saved; the Service Description and Promo name no ages (Claude in the owner's Chrome).
 
 #### Watch
 
