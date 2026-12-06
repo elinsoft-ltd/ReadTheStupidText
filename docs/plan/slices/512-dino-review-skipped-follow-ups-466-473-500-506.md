@@ -1,9 +1,9 @@
 ### Slice 512 — Dino: small follow-ups skipped in the review passes of Slices 466, 473, 500 and 506
 **Product:** Dino
 
-*Planned 2026-12-05 by plan cleanup (moved out of the Outstanding work lines of Slices 466, 473, 500 and 506); not started.*
+*In progress (wave 2026-12-06), draft PR.* (Planned 2026-12-05 by plan cleanup from the Outstanding work lines of Slices 466, 473, 500 and 506.)
 
-**Touches:** `src/Dino/DinoReader.Core/StoryTranslation.cs`, `tools/dino/promo/youtube/make_voice.py`, `tools/dino/promo/youtube/upload.mjs`, `worker/sonos.ts`, `worker/sonos-link.ts`, `src/Dino/DinoReader.App/Purchases/**`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/UsageLaunchStore.cs`, `worker/stats.ts`, matching tests.
+**Touches:** `src/Dino/DinoReader.Core/StoryTranslation.cs`, `tools/dino/promo/youtube/make_voice.py`, `tools/dino/promo/youtube/upload.mjs`, `worker/sonos.ts`, `worker/sonos-link.ts`, `src/Dino/DinoReader.App/Purchases/**`, `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/UsageLaunchStore.cs`, `worker/stats.ts`, `worker/*.test.mjs`, `tools/dino/promo/youtube/` tests, `tests/Dino/DinoReader.Tests/**`.
 
 **Why:** low findings that four merged slices skipped on purpose; each is real but none was that slice's own work. Read each slice's *From review* block on `origin/main` for the exact finding.
 
