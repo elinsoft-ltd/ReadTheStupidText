@@ -8,9 +8,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *Slice 519 (2026-12-06): these are the only lines that become "Needs you" cards. Each groups one sitting; the detail of every check is the line of the same slice below, tagged `**For the owner (<group>):**`, which makes no card of its own. Claude's own checks (S21 by script, emulator, Windows VM, curl, Chrome, CI and store read APIs) were re-tagged `[phone]`, `[cloud]`, `[chrome]` or `[session]`; RTST lines are `**Parked (RTST, Slice 507):**`.*
 
+*The owner reads and listens only in English and Farsi (owner, 2026-12-06: "I dont review anything other than these 2 languages"). Machine drafts in the other 13 languages ship as they are and are never an owner step; a `(native read)` line below asks only for its Farsi and English parts.*
+
 ### Slice 519: What the owner sits down to do, in 12 groups ([slice](slices/519-owner-cards-triage.md))
 - [owner] **You:** Farsi read and listen | read the machine-drafted Farsi text and listen to the Farsi audio of Slices 112, 159, 228, 230, 260, 286, 291 (Microsoft Store notes), 374 (`fa` store listings), 490 and 491 (ear checks), 343 (comma fix ear check), the Slice 43-95 block (Farsi keyboard and first-run page) and the Farsi halves of the 14-language slices 325, 355, 357, 358, 362, 364, 396, 397, 398, 399, 403, 405, 413, 418, 433 and 494, one slice at a time; each check is the line tagged `(Farsi)` or `(native read)` under its slice below.
-- [owner] **You:** native read in the other 13 languages (ar, da, de, es, fi, fr, ja, nb, nl, pt, ru, sv, zh) | needs someone who reads each language; the machine-drafted store listings (374, 413, 193 German, 291, 454/384 subscription texts, 433 captions), app strings (183, 325, 357, 358, 362, 364, 396, 397, 398, 399, 403, 418, 355), Sonos labels (437, 439) and the book thanks, back-cover and YouTube lines (494, 405, 435); each check is the line tagged `(native read)` under its slice below.
 - [owner] **You:** TestFlight session on your iPhone | one sitting with the newest Dino TestFlight build for the iOS checks of Slices 171, 183, 204, 226, 230, 232, 237, 244, 246, 248, 255, 261, 262, 279, 285, 286, 295, 297, 300, 305, 313, 320, 321, 322, 323, 324, 325, 349, 351, 352, 357, 360, 362, 379, 383, 401, 441 (iPad VoiceOver) and the Slice 43-95 block; each check is the line tagged `(TestFlight)` under its slice below.
 - [owner] **You:** Echo session | on your Echo run the checks of Slices 282 and 457 (open, yes, no, search, favourites, repeat, next, end-of-story clip, a real signed request); each check is the line tagged `(Echo)` under its slice below.
 - [owner] **You:** Sonos session | in your Sonos app and the Sonos portal run the checks of Slices 289, 410 (upload and Self Test), 436 (`/timePlayed`), 437, 438 (switch to AppLink), 439 (bearer token and lapsed home), 440 (search capabilities) and the Sonos service text of 504; each check is the line tagged `(Sonos)` under its slice below.
@@ -106,7 +107,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (console and account steps):** copy the App Store `pt=` provider token | `APPLE_PROVIDER_TOKEN` in `worker/campaign-links.ts` is empty, so `ios` links carry `ct=` without `pt=`. Open [App Store Connect Analytics](https://appstoreconnect.apple.com/analytics/), use the campaign link generator for Dino Reader, copy the `pt=` value and tell the session.
 
 ### Slice 494: Dino: a book's back cover can thank someone, in the reading language ([slice](slices/494-dino-back-cover-thanks-line.md))
-- [owner] **For the owner (native read):** native read of the 13 thanks sentences that are not en or fa (ar, ja, ru and zh transliterate the name) | the sentences are in the `thanksByLanguage` of `content/dino/gol-baghali-cat/book.json`; tell the session any wording to fix.
+- [owner] **For the owner (Farsi):** read the English and Farsi thanks sentences of `gol-baghali-cat` ([book.json line 65](https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/content/dino/gol-baghali-cat/book.json#L65)); the other 13 are machine drafts that ship as they are (owner, 2026-12-06).
 - [phone] The back cover draws the thanks line wrapped, and right to left for fa and ar, on Android, iOS and Windows (Android on the S21 after the batched release).
 
 ### Slice 490: Farsi vowel glossary in every shipped book ([slice](slices/490-farsi-vowel-glossary-shipped-books.md))
@@ -976,7 +977,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** item 16: first install on an unmetered link, turn the link metered mid-download: the standard pack arrives and the log line shows; a brief offline gap must not stop the high-res fetch.
 
 ### Slice 193: German store listings ([slice](slices/193-german-store-listings.md))
-- [owner] **For the owner (native read):** native German read of both files (machine-written).
 - [session] **Device:** after the next RTST release's certification, the Partner Center submission shows the German listing with the `docs/store-listings/de.md` text (it replaces the existing `de` listing). (live check 2026-11-27: unreachable: tonight's release went out at 22:32 UTC, and Store certification hasn't finished)
 
 ### Slice 243: Crash reports: everything missing to explain a crash ([slice](slices/243-crash-report-gaps.md))
@@ -995,19 +995,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 Machine drafts; none of these holds a push. Each line covers the Dino file (`docs/store-listings/dino/<lang>.md`) and the RTST file (`docs/store-listings/<lang>.md`).
 
 - [session] **Release:** Microsoft Store listings in 13 languages reach both apps' Store pages after the next release (read back with `msstore submission get <id>` after the first release run that calls `store-submit.yml`; check the keys, `pt-br`, no duplicate `fr`/`fr-fr`, and that the run's log shows no `::warning::` from the listing step). Built, not yet run live. (live check 2026-11-27: unreachable: tonight's release went out at 22:32 UTC, and Store certification hasn't finished)
-- [owner] **For the owner (native read):** native read of the Arabic store listings (`ar`).
 - [owner] **For the owner (native read):** native read of the Chinese (Simplified) store listings (`zh`).
-- [owner] **For the owner (native read):** native read of the Danish store listings (`da`).
-- [owner] **For the owner (native read):** native read of the Dutch store listings (`nl`).
 - [owner] **For the owner (Farsi):** native read of the Farsi store listings (`fa`; Google Play and Microsoft Store only, the App Store has no Persian).
-- [owner] **For the owner (native read):** native read of the Finnish store listings (`fi`).
-- [owner] **For the owner (native read):** native read of the French store listings (`fr`).
-- [owner] **For the owner (native read):** native read of the Japanese store listings (`ja`).
-- [owner] **For the owner (native read):** native read of the Norwegian store listings (`nb`).
-- [owner] **For the owner (native read):** native read of the Portuguese store listings (`pt`, Brazilian).
-- [owner] **For the owner (native read):** native read of the Russian store listings (`ru`).
-- [owner] **For the owner (native read):** native read of the Spanish store listings (`es`).
-- [owner] **For the owner (native read):** native read of the Swedish store listings (`sv`).
 
 ### Slice 369: One release workflow per product ([slice](slices/369-release-workflow-per-product.md))
 
