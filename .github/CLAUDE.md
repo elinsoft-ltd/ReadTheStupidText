@@ -19,12 +19,13 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > tests (`tests.yml`, `dinoreader.yml`), then the draft release with the product's carry-forward), then runs only its own
 > `windows.yml` / `android.yml` / `ios.yml` or `dinoreader-android.yml` / `-ios.yml` / `-windows.yml` (reusable;
 > they also run on their own PR paths, never signing or uploading on PRs) -> release-publish-rtst / -dino ->
-> store-submit, play-submit, testflight-submit (the `-dino` twins in `release-dino.yml`). `site-checks` (advisory) is in
+> store-submit, testflight-submit (the `-dino` twins in `release-dino.yml`). `site-checks` (advisory) is in
 > `release-rtst.yml` only.
 >
-> **Play uploads never cancel a review (Slice 478):** `play-submit` runs `.github/scripts/play-upload.mjs`
-> (commit with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`; the r0adkll action has no such input); with a submission in review it
-> deletes the edit, writes "Play internal upload skipped: a submission is in review." and passes. A skipped upload is not retried: re-run `play-submit` after the review ends or that version never reaches the internal track.
+> **No release commits to Google Play (Slice 521):** neither release workflow has a Play job. `play-submit.yml` (dispatch only, input `tag` =
+> `dino-v<x.y.z>` or `rtst-v<x.y.z>`) is the only Play write: it downloads that release's `.aab` and runs `.github/scripts/play-upload.mjs`
+> (commit with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`). Run it only on the owner's ask. Why: on 2026-12-05 Google accepted
+> `ERROR_IF_IN_REVIEW` commits while a review waited, so the setting did not protect it (Slice 478 relied on it).
 >
 > **Push `paths`:** (`release-rtst.yml` has none since Slice 507.) `release-rtst.yml` was everything except what only Dino reads (its app, Core, tests,
 > book builder, `GitVersion.dino.yml`, its workflows and scripts) and `content/dino/**`; `release-dino.yml`'s list is derived from
@@ -77,8 +78,8 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > `ship-targets.mjs` include `.github/workflows/release-shared.yml`, `tests.yml`,
 > `.github/scripts/find-release.sh`, `ship-targets.mjs`, `GitVersion.yml`,
 > `global.json` and `Directory.Build.props`, so a PR that edits any of them (even a Dino
-> Reader-only PR adding a project to the solution) builds all platforms, cuts a version and submits to Google Play and
-> TestFlight on merge (the Store only if a Windows path also changed, see above). Expect that, or batch such
+> Reader-only PR adding a project to the solution) builds all platforms, cuts a version and submits to
+> TestFlight on merge (Play uploads only through `play-submit.yml`, Slice 521) (the Store only if a Windows path also changed, see above). Expect that, or batch such
 > edits. (Slice 70: docs/plan/slices/70-split-build-pipeline.md)
 
 > **The SDK is pinned in `global.json`** (`11.0.100` is the floor, `rollForward: latestPatch`, so any installed 11.0.1xx at or above it; Slice 379 part B moved the repo to .NET 11): runner images

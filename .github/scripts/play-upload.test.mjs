@@ -116,13 +116,14 @@ test('findAab returns a plain path and resolves a glob to the .aab', () => {
     assert.throws(() => findAab(join(empty, '*.aab')), /no \.aab/);
 });
 
-test('both release workflows run play-upload.mjs with their package and never use the r0adkll action', () => {
+test('Slice 521: only play-submit.yml runs play-upload.mjs, for both packages, and no workflow uses the r0adkll action', () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    const cases = [['release-rtst.yml', 'uk.sirous.readthestupidtext'], ['release-dino.yml', 'uk.sirous.dinoreader']];
-    for (const [file, pkg] of cases) {
-        const yml = readFileSync(join(here, '..', 'workflows', file), 'utf8');
-        assert.ok(yml.includes(`node .github/scripts/play-upload.mjs ${pkg} `), `${file} must call play-upload.mjs for ${pkg}`);
-        assert.ok(!/uses:\s*r0adkll\/upload-google-play/.test(yml), `${file} must not use r0adkll/upload-google-play`);
+    const yml = readFileSync(join(here, '..', 'workflows', 'play-submit.yml'), 'utf8');
+    for (const pkg of ['uk.sirous.readthestupidtext', 'uk.sirous.dinoreader']) assert.ok(yml.includes(pkg), `play-submit.yml must name ${pkg}`);
+    assert.ok(yml.includes('node .github/scripts/play-upload.mjs "$PACKAGE" '), 'play-submit.yml must call play-upload.mjs');
+    for (const file of ['release-rtst.yml', 'release-dino.yml', 'play-submit.yml']) {
+        const text = readFileSync(join(here, '..', 'workflows', file), 'utf8');
+        assert.ok(!/uses:\s*r0adkll\/upload-google-play/.test(text), `${file} must not use r0adkll/upload-google-play`);
     }
 });
 

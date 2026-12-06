@@ -9,7 +9,7 @@ the four Partner Center secrets (the `STORE_PRODUCT_ID` variable is already set)
 
 > **Google Play (Android/MAUI, Batch 6, Slice 34).** The Android app builds in
 > the same release pipeline (`release-rtst.yml` orchestrates; `android.yml` builds the
-> AAB/APK and `release-rtst.yml`'s `play-submit` job ships it, Batch 8), mirroring this
+> AAB/APK; no release job commits to Play: `play-submit.yml` uploads a release's AAB only on the owner's ask, Slice 521), mirroring this
 > document's trust model (CI-held upload key; Google Play App Signing re-signs
 > for distribution — same shape as this file's [Signing](#signing) section).
 > App id `uk.sirous.readthestupidtext`. The signed `.aab` build already works
