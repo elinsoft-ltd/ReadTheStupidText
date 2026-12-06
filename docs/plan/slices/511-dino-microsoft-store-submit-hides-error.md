@@ -11,6 +11,8 @@
 
 *Cause read 2026-12-05 by the night's feedback loop (`gh run view --log-failed` of `release-dino.yml` runs 47567108761 and 47571575066):* the CLI's hidden message is in the log after "Deleting existing Submission": "Ingestion API can only update, delete, and commit submissions that are created through the API. Please delete the current in-progress submission and create one", naming a `9N9VHRLCZXN5/submissions/115292...` link (cut in the log). Slice 504 item 8c says Microsoft draft 1152921505702585470 (submission 120) sat in Certification at the time, so the likely blocker is that pending submission; item 1 confirms it by a read. The job must never discard it (owner-only, store-publishing rule); it prints the id and link instead.
 
+*Park note (moved back to `planned` by the feedback loop of night 2026-12-06-0113, user answer 2026-11-01):* was parked: outside: an in-progress Dino Partner Center submission created outside the API (id 1152921505702585470) blocks every Store publish; only the owner may delete or finish it, then item 1 (read) and item 2 (rerun) can close.
+
 ## Work
 - [ ] 1. Read Partner Center (read-only, the repo's read script or the public API GET) for a half-made Dino submission (id 1152921505702585470 and the earlier run's) before any retry; a rerun must not create a second one.
 - [ ] 2. Surface the hidden msstore error: rerun the publish locally or in the step with verbose logging and capture stderr and the exit reason; check `-uploadTimeout` (`-ut`) in the step against the action's documented value (context7 / microsoft-store-apppublisher@v1.4).
