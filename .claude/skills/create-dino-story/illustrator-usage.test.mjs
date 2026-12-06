@@ -61,8 +61,30 @@ test('counts saved pictures and the first send from results, not from script tex
     ['window.__clipResult', '1792x2400'],
     ['await window.__grab(1)', 'no blob'],
   ]);
-  assert.match(out, /pictures saved 2\b/);
+  assert.match(out, /pictures saved 1\b/); // the clipboard retry grabbed the same bytes: one picture (Slice 516 item 6)
   assert.match(out, /set-up before the first picture: \d+ s, 2 turns/);
+});
+
+test('distinct byte sizes are distinct pictures, and SAVED lines count instead of grabs when present (Slice 516 item 6)', () => {
+  const grabs = measure([['await window.__grab(1)', 'image/jpeg 100'], ['await window.__grab(1)', 'image/jpeg 100'], ['await window.__grab(1)', 'image/jpeg 200']]);
+  assert.match(grabs, /pictures saved 2\b/);
+  const draw = modelRun('claude-haiku', 'GEMINI-DRAW BRIEF\nowner: demo-3', 1, ['image/jpeg 100', 'image/jpeg 200', 'SAVED C:/w/cand-3.jpg 1792x2400 200 | small x']);
+  const out = execFileSync(process.execPath, [SCRIPT, draw], { encoding: 'utf8' });
+  assert.match(out, /pictures saved by gemini-draw 1\b/); // two grabs, one SAVED line: one picture
+});
+
+test('retries of one page (same SAVED path, different bytes) are separate pictures; loose SAVED text is not a save (review #2, #3)', () => {
+  const draw = modelRun('claude-haiku', 'GEMINI-DRAW BRIEF\nowner: demo-3', 1, [
+    'SAVED C:/w/cand-3.jpg 1792x2400 200 bytes | small a', 'SAVED C:/w/cand-3.jpg 1792x2400 300 bytes | small a',
+    'SAVED C:/w/cand-3.jpg 1792x2400 300 bytes | small a', 'SAVED notes about the picture log', 'SAVED C:/w/x.jpg']);
+  const out = execFileSync(process.execPath, [SCRIPT, draw], { encoding: 'utf8' });
+  assert.match(out, /pictures saved by gemini-draw 2\b/);
+});
+
+test('a run with no brief marker defaults to the illustrator role', () => {
+  const file = modelRun('claude-sonnet', 'Draw page 3', 1, ['image/jpeg 100']);
+  const out = execFileSync(process.execPath, [SCRIPT, file], { encoding: 'utf8' });
+  assert.doesNotMatch(out, /gemini-draw/);
 });
 
 // Slice 499: the cost per picture adds up the illustrator and every gemini-draw run it started, by model.
