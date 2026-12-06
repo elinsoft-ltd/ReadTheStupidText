@@ -1,7 +1,7 @@
 ### Slice 517 — Dino: Slice 504 review nits
 **Product:** Dino
 
-*Built 2026-12-06 (PR pending). Suite PASS: DinoReader.Tests 5718, Shared.Tests 1812, 0 failed. Not yet verified on the S21.*
+*Built 2026-12-06, merged as PR #1571 (eae6833ab, `[skip ci]` batch merge, not yet released). Suite PASS: DinoReader.Tests 5718, Shared.Tests 1812, 0 failed. Not yet verified on the S21.*
 
 Three small leftovers from Slice 504's medium review (`reviews/s504-medium.md`); no rule changes.
 
