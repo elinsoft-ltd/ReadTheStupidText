@@ -15,8 +15,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** TestFlight session on your iPhone | one sitting with the newest Dino TestFlight build for the iOS checks of Slices 171, 183, 204, 226, 230, 232, 237, 244, 246, 248, 255, 261, 262, 279, 285, 286, 295, 297, 300, 305, 313, 320, 321, 322, 323, 324, 325, 349, 351, 352, 357, 360, 362, 379, 383, 401, 441 (iPad VoiceOver) and the Slice 43-95 block; each check is the line tagged `(TestFlight)` under its slice below.
 - [owner] **You:** Echo session | on your Echo run the checks of Slices 282 and 457 (open, yes, no, search, favourites, repeat, next, end-of-story clip, a real signed request); each check is the line tagged `(Echo)` under its slice below.
 - [owner] **You:** Sonos session | in your Sonos app and the Sonos portal run the checks of Slices 289, 410 (upload and Self Test), 436 (`/timePlayed`), 437, 438 (switch to AppLink), 439 (bearer token and lapsed home), 440 (search capabilities) and the Sonos service text of 504; each check is the line tagged `(Sonos)` under its slice below.
-- [owner] **You:** real store purchases and restores | do a real Play, App Store and Microsoft Store purchase, restore and redeem (trial, Grace, Fix paths) for Slices 346, 384, 396, 397 and 455 (iOS TestFlight buy and restore, Windows sandbox buy); each check is the line tagged `(real store purchases)` under its slice below.
-- [owner] **You:** console and account steps | the App Store `pt=` token (508), the YouTube Studio look at titles and thumbnails (473), the privacy and Sonos service sentence for ages 1 to 9 (504), the Play Console privacy URL field and DEX obfuscation metric (Slice 43-95 block); each is the line tagged `(console and account steps)` under its slice below.
+- [owner] **You:** iPhone and Microsoft sandbox purchases | on your iPhone with the TestFlight build: buy, restore (also on a second install), code redemption and the plan's real end date; on Windows: sign in to the Microsoft Store sandbox test account and buy, restore and redeem (Slices 346, 384, 390, 396, 397 and 455); each check is the line tagged `(real store purchases)` under its slice below. The Play purchases are Claude's, on the S21 with Play's test cards (`[phone]` lines; owner, 2026-12-06: "why the fuck does it need me").
+- [owner] **You:** console and account steps | your go for two store writes: the Play Console privacy URL field (Slice 43-95 block) and the first `appstore-submit.yml` run; each is the line tagged `(console and account steps)` under its slice below. The `pt=` token, the DEX metric and the Sonos portal text are Claude's in your Chrome (`[chrome]`), the YouTube look and the privacy sentence are Claude's (`[session]`).
 - [owner] **You:** two decisions | (1) does Dino on Windows sell a Microsoft subscription add-on, and do you want a daily Partner Center polling slice (458); (2) exempt iOS from the Test Harness Mode usage gate, or name a signal (462); and when to switch paid books on for everyone (the `minVersion` of 357 Part D).
 - [owner] **You:** pick the quick first-book package | listen to the side-by-side of 448x600 / AAC 24 kb/s against the standard package in en and de and pick (Slice 463); an interactive session makes the page.
 - [owner] **You:** Windows PC session | on a real Windows PC run the real mouse hover, key repeat, title bar, 1100 x 760 opening and real microphone checks of Slices 235 and 279; each is the line tagged `(Windows PC)` under its slice below.
@@ -103,7 +103,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 508: Dino: campaign short links, counted in Ninjalog, plus a Campaigns dashboard ([slice](slices/508-campaign-short-links.md))
 - [session] Ninjalog dashboard live: upload `docs/analytics/ninjalog-dashboards/campaigns.json` through the Ninjalog connector's `execute` (`NINJALOG_MCP_TOKEN` from `D:\secrets\dinoreader\secrets.env`), run every widget query on `campaigns` once, read the dashboard back (slice item 5; none of it could be run in the build session).
 - [session] After the batched release deploys the Worker: `curl -sI https://go.elinsoft.co.uk/dino/test-check-en-2612` answers 302 with the utm `Location`; the same for `play`, `ios`, `windows`, `books`, `cv`; a `facebookexternalhit/1.1` user agent also 302; the `test-` hits show in Ninjalog index `campaigns_test` with the split fields and none in `campaigns`; the robot hit in neither.
-- [owner] **For the owner (console and account steps):** copy the App Store `pt=` provider token | `APPLE_PROVIDER_TOKEN` in `worker/campaign-links.ts` is empty, so `ios` links carry `ct=` without `pt=`. Open [App Store Connect Analytics](https://appstoreconnect.apple.com/analytics/), use the campaign link generator for Dino Reader, copy the `pt=` value and tell the session.
+- [chrome] Copy the App Store `pt=` provider token: `APPLE_PROVIDER_TOKEN` in `worker/campaign-links.ts` is empty, so `ios` links carry `ct=` without `pt=`. In [App Store Connect Analytics](https://appstoreconnect.apple.com/analytics/) use the campaign link generator for Dino Reader and read the `pt=` value (needs the owner's "use chrome" that turn).
 
 ### Slice 494: Dino: a book's back cover can thank someone, in the reading language ([slice](slices/494-dino-back-cover-thanks-line.md))
 - [phone] The back cover draws the thanks line wrapped, and right to left for fa and ar, on Android, iOS and Windows (Android on the S21 after the batched release).
@@ -136,7 +136,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [chrome] After deploy, `https://dino.elinsoft.co.uk/privacy` and `https://readthestupidtext.sirous.uk/privacy` show `dino.elinsoft.co.uk` in the Server request log paragraph (and Network use on the Dino page). (live check 2026-12-05: unreachable: no .claude/live-checks.local.json names a domain)
 
 ### Slice 473: Dino YouTube tooling follow-ups ([slice](slices/473-dino-youtube-tooling-follow-ups.md))
-- [owner] **For the owner (console and account steps):** check live videos.update / thumbnails.set on the real channel | run the upload tool again for the already-uploaded videos (they have no stored hashes, so each gets one update); then look at the titles, descriptions and thumbnails in [YouTube Studio](https://studio.youtube.com).
+- [session] Check live videos.update / thumbnails.set on the real channel: run the upload tool again for the already-uploaded videos (they have no stored hashes, so each gets one update), then read the titles, descriptions and thumbnails back through the YouTube Data API.
 
 ### Slice 500: Dino: see how long children stay, how often they listen, and what trial users do ([slice](slices/500-dino-retention-buckets.md))
 - [phone] S21 Release build with telemetry on: open the app, listen past 30 s; `/api/events/beta` shows install age, launch range, listen range and plan state filled. (live check 2026-12-05: release not live)
@@ -152,7 +152,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission ([slice](slices/504-dino-ages-1-to-9-and-apple-kids-category.md))
 - [owner] **For the owner (console and account steps):** Slice 504 Microsoft text (item 8c): App Store (8a) and Play (8b) were written on the owner's "go" of 2026-12-05 ~21:30Z; draft 120 was deleted on 2026-12-06 and Dino 1.137.8 is live in the Microsoft Store, so the Microsoft 1-to-9 text now waits only on the owner's own message that turn ([Dino in Partner Center](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/overview)).
-- [owner] **For the owner (console and account steps; the Sonos portal edit is also in the Sonos group):** read the Kids-category sentence on `site/dino/privacy.html` against Apple 5.1.4 and the `ja`, `ar`, `fa` store text; the Sonos portal service description must say 1 to 9 (no API found) | Sonos portal: https://developer.sonos.com/s/ (service description edit); the other two are file reads in the worktree.
+- [session] Read the Kids-category sentence on `site/dino/privacy.html` against Apple 5.1.4 and the `ja`, `ar`, `fa` store text (file reads).
+- [chrome] The Sonos portal service description must say 1 to 9 (no API found): https://developer.sonos.com/s/ (needs the owner's "use chrome" that turn).
 - [phone] Sonos link page gate on the S21 and the iOS simulator flow: refused gate, then "Try again", then the passing case; Store tab chips "1–5" and "6–9" with every book on its shelf. (live check 2026-12-05: release not live)
 - [session] Item 7: re-render the captioned screenshot sets with "For ages 1 to 9. No ads." and run the media check. (live check 2026-12-05: release not live)
 
@@ -241,7 +242,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 455: Dino: buy, restore and subscription outcome events ([slice](slices/455-dino-purchase-outcome-events.md))
 - [phone] S21: the Store card shows `sub_monthly.shown.trial`, and a cancelled buy sends `book.started` then `book.cancelled` with the book GUID (read in `dino_usage_beta` via `analytics-query`). (live check 2026-12-05: release not live)
 - [owner] **For the owner (real store purchases):** A real buy, restore and code redemption on iOS TestFlight.
-- [owner] **For the owner (real store purchases):** Windows sandbox buy: trial versus paid is recorded correctly.
+- [owner] **For the owner (real store purchases):** Windows sandbox buy (needs the sandbox test account sign-in): trial versus paid is recorded correctly.
 
 ### Slice 452: Dino: sound pill device check hook and Part B leftovers ([slice](slices/452-dino-sound-pill-device-check-hook.md))
 - [session] Compare the four shots (`reading-sound-pill-states`) with mock frames 197-199 when `docs/design/dino-reader/frames` exists (only the HTML mock is in the repo today). (live check 2026-12-05: release not live)
@@ -399,7 +400,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 397: Dino: the Store's subscription card in every state ([slice](slices/397-dino-subscription-card-states.md))
 - [phone] **Device:** Windows head build of the Slice 397 changes (wide layout, Ctrl+R hint). (live check 2026-12-05: release not live)
 - [phone] **Device:** layout of the card states on the emulator: no Maestro flow carries a `# layout-check` header, so only titles and log lines were checked. (live check 2026-12-05: release not live)
-- [owner] **For the owner (real store purchases):** real Play, App Store and Microsoft Store purchases: a second trial purchase on one account, the Grace and Fix payment paths.
+- [phone] Play on the S21 with Play's test cards: a second trial purchase on one account, the Grace and Fix payment paths.
+- [owner] **For the owner (real store purchases):** App Store (TestFlight) and Microsoft Store sandbox: a second trial purchase on one account, the Grace and Fix payment paths.
 - [owner] **For the owner (native read):** the 14 non-English trial strings read by a native speaker.
 
 ### Slice 405: Dino back cover names per language ([slice](slices/405-dino-back-cover-names-per-language.md))
@@ -409,7 +411,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 396: Dino Restore and Redeem out of the Store foot ([slice](slices/396-dino-restore-and-redeem-out-of-the-store-foot.md))
 - [owner] **For the owner (TestFlight):** iOS compile and iOS run of the Store's first-line Restore link and the result message.
 - [phone] **Device:** Windows head run on the VM: Ctrl+R and the first-line layout. (live check 2026-12-05: release not live)
-- [owner] **For the owner (real store purchases):** real-store Restore and Redeem on Play, the App Store and the Microsoft Store (sandbox, owner).
+- [phone] Restore and Redeem on Play, on the S21 with a licence-tester account.
+- [owner] **For the owner (real store purchases):** Restore and Redeem on the App Store (TestFlight) and the Microsoft Store sandbox.
 - [owner] **For the owner (native read):** native read of the 14 machine-translated strings.
 - [phone] **Device:** screen reader announcement of the restore result (TalkBack, VoiceOver, Narrator). (live check 2026-12-05: release not live)
 
@@ -431,7 +434,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 384: Dino subscription ([slice](slices/384-dino-subscription.md))
 - [session] **Device:** iOS simulator subscription flow (`.maestro/dino/subscription.yaml`). (live check 2026-12-05: release not live)
 - [phone] **Device:** Windows Hyper-V VM subscription flow. (live check 2026-12-05: release not live)
-- [owner] **For the owner (real store purchases):** real store sandbox (Play licence tester, Apple sandbox) after the store setup.
+- [phone] Play licence-tester purchase on the S21 after the store setup.
+- [owner] **For the owner (real store purchases):** Apple sandbox purchase on your iPhone after the store setup.
 - [chrome] **Device:** Worker route `GET /api/stories/subscription` live, after the batched release deploy. (live check 2026-12-05: unreachable: no .claude/live-checks.local.json names a domain)
 - [phone] **Device:** `store-products.mjs` request shapes: the Apple and Play runs went through live on 2026-11-15; the Microsoft shapes are still unverified. (live check 2026-12-05: release not live)
 - [phone] **Device:** offline 3-day lock on a real device. (live check 2026-12-05: release not live)
@@ -569,7 +573,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (TestFlight; the warning arrives by email or in the upload's CI log, not the ASC read API):** item 4: the next TestFlight upload of Dino is accepted by App Store Connect with no missing purpose-string warning (ITMS-90683); if flagged, restore the three keys.
 
 ### Slice 346: Dino: four free books, the rest $0.99 each ([slice](slices/346-dino-paid-books.md))
-- [owner] **For the owner (real store purchases):** a real Play test-account purchase and restore.
+- [phone] A Play test-account purchase and restore on the S21.
 - [owner] **For the owner (real store purchases):** an iOS StoreKit sandbox or TestFlight purchase and restore.
 - [phone] **Device:** the Windows Store add-on on the VM. (live check 2026-12-05: release not live)
 - [phone] **Device:** the switch-on store page against the real Worker. (live check 2026-12-05: release not live)
@@ -1180,7 +1184,7 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 - [phone] **Device:** Farsi UI mirroring on a device.
 - [owner] **For the owner (console and account steps; read 2026-12-06: `https://dino.elinsoft.co.uk/privacy` and `https://dinoreader.sirous.uk/privacy` both answer 200 with the security headers, so only the Play Console and email part is left):** Slice 74: `/download/android` serves the Dino APK once a Dino release publishes; paste the privacy URL into Play Console's Dino Reader field; Play Families may want an email contact instead of the GitHub issues link ([slice](docs/plan/slices/74-dino-reader-site.md)).
 - [phone] **Device:** Slice 75: desktop acceptance of toggle, pack download and streamed translated read (session was locked); `packs-3` contents after the workflow run; Android/iOS still find their packs in `packs-3` ([slice](docs/plan/slices/75-windows-translation-engine.md)).
-- [owner] **For the owner (console and account steps):** Play Console "DEX obfuscation" metric after the next release (target >= 25%).
+- [chrome] Play Console "DEX obfuscation" metric after the next release (target >= 25%; needs the owner's "use chrome" that turn).
 - [phone] **Device:** Slice 73: Android 14 (API 34) inset path; landscape on both apps; RTST `LanguagePage` on first run; Dino `PageTextPage` with the keyboard up; Play's deprecated-API warning after the next release; follow-up: Dino gallery/Manage tiles re-lay out oddly after toggling night mode ([slice](docs/plan/slices/73-edge-to-edge-safe-areas.md)).
 - [phone] **Device:** Slice 77: page-2 cover pick on a multi-page story; a photo cover surviving an app restart; the Windows live theme switch (`UISettings.ColorValuesChanged`) ([slice](docs/plan/slices/77-dino-covers-and-light-theme.md)).
 - [phone] **Device:** Slice 80: Windows Dino nested taps and window recreate; TalkBack reading "Edit <title>" and "Delete <title>"; the 10-min `AwayTracker.ExternalActivityCap` timer (no test; lives in `DinoApp`) ([slice](docs/plan/slices/80-grownup-gallery-overlay.md)).
