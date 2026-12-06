@@ -2,6 +2,8 @@
 
 **Product:** Shared
 
+*In progress (wave 2026-12-06), draft PR. Tonight: the items in this repo (the unverified.md triage); item 3 is a PR in agent-progress-board, not tonight.*
+
 *Planned 2026-12-06 (owner, on a screenshot of the board with "138 need you", cards such as "Slice 121: check the illustrated books on a phone" and "Slice 112: Read the new store age/author filter strings in English and Farsi": "why the fuck?!").*
 
 **Cause (read 2026-12-06):** `docs/plan/unverified.md` has held about 150 `- [owner] **You:**` lines since at least 2026-12-02 (155 on `origin/main` cda7f0419). The board's sync skipped any line with a leading `[tag]` until ClaudeSkills Slice 67 (agent-progress-board PR #302, merged 2026-12-04) made it show them, one card each. Nobody counted them first. Rough split (keyword count, groups overlap): iOS/TestFlight 56, native reads of machine translations 55, real store purchases/restores 16, Echo/Sonos 15, Android/S21/emulator/Windows VM about 18, parked RTST 6.
