@@ -1,7 +1,9 @@
 ### Slice 511 — Dino: the Microsoft Store submit job fails with `msstore publish failed (-1)` and hides the real error
 **Product:** Dino
 
-*Built 2026-12-06 (PR pending), not yet verified on a real release; items 1 and 2 stay open.*
+*Items 3 and 4 built, merged as PR #1569 (6449b4ed1, 2026-12-06, `[skip ci]` batch merge, not live until the next batched release). Items 1 and 2 stay open and the slice is parked: an in-progress Dino Partner Center submission created outside the API blocks the publish and only the owner may delete or finish it.*
+
+*New evidence, read 2026-12-06 with gh:* release-dino run 47581231556 (workflow_dispatch, sha 2001f2476, started 2026-12-05 23:13Z, before #1569 merged) failed again only at `store-submit-dino / submit`, step "Publish the update to the Store". The log shows the real error: "Ingestion API can only update, delete, and commit submissions that are created through the API. Please delete the current in-progress submission and create one using the API", then `msstore publish failed (-1)`; the step's delete attempt returned HTTP 400. All other jobs succeeded (release-publish-dino success; Play and TestFlight jobs skipped). So a Dino Partner Center submission created outside the API is in progress and blocks every Store publish. Agents may not delete it (store-publishing rule); the owner step is in `docs/plan/unverified.md` under this slice.
 
 **Touches:** `.github/workflows/store-submit.yml`, `.github/workflows/release-dino.yml`.
 

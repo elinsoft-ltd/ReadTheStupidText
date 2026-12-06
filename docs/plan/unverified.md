@@ -78,11 +78,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 514: Dino subscription: 14 other languages for the Microsoft add-ons and the Windows card check ([slice](slices/514-dino-subscription-microsoft-addon-languages.md))
+- [owner] **You:** add the 14 other languages as listings to both Microsoft subscription add-ons (monthly 9NQSJT497RH8, yearly 9MT0B184J9N3) in one Partner Center submission | open [Dino add-ons](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/addons), open each add-on, add one listing per language with the text of `docs/store-listings/dino/subscription-listings.md`, submit both together (the Partner Center API has no subscription route; no agent submits without the owner's ask that turn). Then the Windows card check (item 2) can run.
+
+### Slice 516: Dino: picture tooling nits left over from Slice 499 reviews ([slice](slices/516-dino-picture-tooling-nits-from-499.md))
+- [owner] The next real Gemini draw run confirms gemini-draw's loader hash `0bea07ad` and the resume on a `/u/1/app` tab.
+
 ### Slice 517: Dino: Slice 504 review nits ([slice](slices/517-dino-slice-504-review-nits.md))
 - [phone] The Dino store page shows the age chip "6–9", and after a refused grown-up gate on the Sonos link page, Connect again keeps the Sonos callback (S21 not leased on 2026-12-06: no pre-flight).
 
 ### Slice 511: Dino: the Microsoft Store submit job hides the real error ([slice](slices/511-dino-microsoft-store-submit-hides-error.md))
-- [owner] In Partner Center, confirm whether submission 1152921505702585470 (Slice 504 item 8c, in Certification) blocks the update; delete it or let certification finish.
+- [owner] **You:** delete or finish the in-progress Dino submission in Partner Center; it was created outside the API, so the Store publish step cannot update it (release-dino run 47581231556, read 2026-12-06: "Ingestion API can only update, delete, and commit submissions that are created through the API", delete attempt HTTP 400) | open [Dino submission 1152921505702585470](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/submissions/1152921505702585470), then delete it (or let its certification finish if it is the one you want live), so the next release's `store-submit-dino` can create its own submission. Agents may not delete a submission themselves (store-publishing rule).
 - [owner] The first release after merge: the failed publish step's annotation must name the Ingestion API reason (the `Select-String` patterns are untested against a real msstore failure log).
 - [owner] The `-ut` flag of the publish step is still unchecked against the action docs (item 2).
 
@@ -853,7 +859,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
-- [owner] **You:** rotate the Lets-Call-Mom App Store Connect API key an agent printed into a session log on 2026-12-05 (revoke it, make a new one, save it with `manage-secrets`): [App Store Connect, Integrations](https://appstoreconnect.apple.com/access/integrations/api). ([Slice 518](slices/518-feedback-loop-2026-12-05-1415-leftovers.md) item 4)
 
 ### Slice 478: CI uploads to Play's internal track never cancel a submission in review ([slice](slices/478-play-ci-never-cancels-review.md))
 - [owner] A real CI release run against Play with a submission in review shows the skip notice and leaves the review in place; CI-only, reads live on the next release after a submission.
