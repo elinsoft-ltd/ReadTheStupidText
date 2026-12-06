@@ -12,7 +12,12 @@
     { "pattern": "readthestupidtext.sirous.uk", "custom_domain": true },
     { "pattern": "dinoreader.sirous.uk", "custom_domain": true },
     // Slice 467: the Dino site again on the Elinsoft zone (the Sonos integration's host), chosen by Host like the one above.
-    { "pattern": "dino.elinsoft.co.uk", "custom_domain": true }
+    { "pattern": "dino.elinsoft.co.uk", "custom_domain": true },
+    // Slice 508: campaign short links, go.elinsoft.co.uk/<target>/<campaign> (worker/campaign-links.ts), answered before any site rule.
+    // No run_worker_first entry is added for it: the assets layer hands the Worker every path that is not a file, and no file in site/ has a
+    // campaign slug's name (slugs hold only a-z, 0-9 and "-", the files all carry an extension or are folders). Files in site/ (e.g. /dino/icon.png)
+    // are still served by the assets layer on this host without the Worker: no host check, no security headers, never counted.
+    { "pattern": "go.elinsoft.co.uk", "custom_domain": true }
   ],
 
   // A custom route makes workers_dev default to false; keep the *.workers.dev

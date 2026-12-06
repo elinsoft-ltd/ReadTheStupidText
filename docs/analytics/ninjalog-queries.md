@@ -143,6 +143,23 @@ index=dino_usage name=fallback | timechart count by detail
 
 plus the funnel and where-stopped queries above, and the "Event flow" and "Where sessions end" tables (the span queries above). Seconds are whole seconds of audio heard since the previous paused/stopped row of that reading; a Sonos or Alexa `book_listened` row holds an estimated track length, so those platforms stay out.
 
+## Campaign short links (Slice 508)
+
+Index `campaigns` (a `test-` campaign goes to `campaigns_test` instead, so a live check never counts as an ad). One document per real hit, posted by the Worker after the 302 (`worker/campaign-links.ts`); fields `campaign` (the slug, or `other`), `channel`, `audience`, `lang`, `month`, `n`, `target`, `purpose` (`product` or `career`), `medium` (`qr` or `link`), `country`, `device` (`mobile`, `desktop`, `other`). No IP, cookie or user-agent string. Link-preview robots and HEAD requests are never counted. The list of ads is `docs/marketing/campaigns.md`; the dashboard is `docs/analytics/ninjalog-dashboards/campaigns.json` (slug `campaigns`, hand-written, not made by `tools/dino/ninjalog-dashboards.mjs`).
+
+```
+index=campaigns | timechart count by campaign
+index=campaigns | stats count by channel | sort -count
+index=campaigns | stats count by audience | sort -count
+index=campaigns | stats count by lang | sort -count
+index=campaigns | stats count by purpose | sort -count
+index=campaigns | stats count by medium | sort -count
+index=campaigns | stats count by campaign, target | sort -count | head 20
+index=campaigns | stats count by country | sort -count | head 20
+```
+
+Career (LinkedIn) rows are one filter value: add `purpose=career` to any query. Test links: `index=campaigns_test | stats count by campaign, target, medium, country, device`.
+
 ## Test-looking sessions (Slice 462)
 
 What still counts as a real user although it may be a test: first sessions under 2 s and sessions with 10 or more cancelled downloads (the two criteria the queries apply; version strings that look unreleased are not measured, so the number does not include them). The Worker and the app cannot tell these from people, so they are read here, never dropped. Run over 7 days after a release; the share of first sessions (`installAge=first`) that look like tests should stay under 5%. Cancels are `wait_cancelled` plus `audio_pack_download` with `detail=cancelled`.

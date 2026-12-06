@@ -1,9 +1,9 @@
 ### Slice 508 — Campaign short links: count every ad scan and click, then show them in a Ninjalog "Campaigns" dashboard
 **Product:** Dino
 
-*Planned.* Plan-cleanup check 2026-12-05: keep open, nothing built (no campaign file on origin/main, no `go.elinsoft` in `worker/` or `wrangler.jsonc`; only plan PR 1558 touched it). All 7 items are its own work; no outside wait (Slice 509 starts after this, not the reverse).
+*Built 2026-12-06, not merged; worker tests, typecheck and dashboard tests green, live checks and the dashboard upload not yet run (see Not yet verified).* All 7 items are its own work; no outside wait (Slice 509 starts after this, not the reverse).
 
-**Touches:** `worker/campaign-links.ts` (new), `worker/campaign-links.test.mjs` (new), `worker/index.ts`, `worker/ninjalog.ts`, `worker/check-configs.mjs`, `wrangler.jsonc`, `wrangler.workers-dev.jsonc`, `docs/analytics/ninjalog-dashboards/campaigns.json` (new), `docs/analytics/ninjalog-queries.md`, `docs/marketing/` (new), `docs/marketing/campaigns.md` (new), `docs/DEPLOYING.md`, `docs/plan/slices/508-campaign-short-links.md`
+**Touches:** `worker/campaign-links.ts` (new), `worker/campaign-links.test.mjs` (new), `worker/index.ts`, `worker/ninjalog.ts`, `worker/check-configs.mjs`, `wrangler.jsonc`, `wrangler.workers-dev.jsonc`, `docs/analytics/ninjalog-dashboards/campaigns.json` (new), `docs/analytics/ninjalog-queries.md`, `docs/marketing/` (new), `docs/marketing/campaigns.md` (new), `docs/DEPLOYING.md`, `worker/CLAUDE.md`, `tools/dino/ninjalog-dashboards.mjs` (allow-list line for the hand-written `campaigns.json`), worker test script list and `Env` type, `docs/plan/slices/508-campaign-short-links.md`
 
 ## Why
 
@@ -29,13 +29,35 @@ The owner is starting to market Dino Reader and the Dino books (Facebook, TikTok
 
 ## Work
 
-- [ ] 1. Smallest end-to-end: `campaign-links.ts` with the target table, slug parse, robot test and redirect; wired in `worker/index.ts` by host (`go.elinsoft.co.uk`), before the Dino and RTST site routing; unit tests in `campaign-links.test.mjs` (each target's redirect URL and query, slug split, `other`, `test-`, every robot UA, `HEAD`, `?q=1`).
-- [ ] 2. Custom domain `go.elinsoft.co.uk` in `wrangler.jsonc` and `wrangler.workers-dev.jsonc` (kept in sync; `npm run typecheck` checks it), `check-configs.mjs` knows the new host. Query context7 (wrangler `routes`/`custom_domain`, `run_worker_first`) first: every path on the new host must reach the Worker, never the `site/` assets; pick the narrowest setting that does this and say which in the slice.
-- [ ] 3. Ninjalog post to index `campaigns` / `campaigns_test` (reuse the client in `worker/ninjalog.ts`; add a small exported function, don't fork the HTTP code).
-- [ ] 4. `docs/marketing/campaigns.md` with the header and the `test-` row.
-- [ ] 5. `campaigns.json` dashboard plus its queries in `ninjalog-queries.md`; make it live in Ninjalog (Ninjalog connector `execute`, or the method Slices 429/430 used).
-- [ ] 6. `docs/DEPLOYING.md`: the new custom domain and how to add a target.
-- [ ] 7. Privacy: the counter keeps no personal data (no IP, no cookie); say so in one line in the slice and check that `PRIVACY.md` / `site/privacy.html` need no change (they cover the app; the link counter is a web visit). The Dino privacy page on elinsoft.co.uk is elinsoft-site Slice 6's.
+- [x] 1. Smallest end-to-end: `campaign-links.ts` with the target table, slug parse, robot test and redirect; wired in `worker/index.ts` by host (`go.elinsoft.co.uk`), before the Dino and RTST site routing; unit tests in `campaign-links.test.mjs` (each target's redirect URL and query, slug split, `other`, `test-`, every robot UA, `HEAD`, `?q=1`).
+- [x] 2. Custom domain `go.elinsoft.co.uk` in `wrangler.jsonc` and `wrangler.workers-dev.jsonc` (kept in sync; `npm run typecheck` checks it), `check-configs.mjs` knows the new host. Query context7 (wrangler `routes`/`custom_domain`, `run_worker_first`) first: every path on the new host must reach the Worker, never the `site/` assets; pick the narrowest setting that does this and say which in the slice.
+- [x] 3. Ninjalog post to index `campaigns` / `campaigns_test` (reuse the client in `worker/ninjalog.ts`; add a small exported function, don't fork the HTTP code).
+- [x] 4. `docs/marketing/campaigns.md` with the header and the `test-` row.
+- [~] 5. (file and queries written; live step is under *Not yet verified*) `campaigns.json` dashboard plus its queries in `ninjalog-queries.md`; make it live in Ninjalog (Ninjalog connector `execute`, or the method Slices 429/430 used).
+- [x] 6. `docs/DEPLOYING.md`: the new custom domain and how to add a target.
+- [x] 7. Privacy: the counter keeps no personal data (no IP, no cookie); say so in one line in the slice and check that `PRIVACY.md` / `site/privacy.html` need no change (they cover the app; the link counter is a web visit). The Dino privacy page on elinsoft.co.uk is elinsoft-site Slice 6's.
+  - Privacy line: the counter stores only campaign, channel, audience, language, month, target, purpose, medium, country and a mobile/desktop/other bucket per hit; no IP, no cookie, no user-agent string. `PRIVACY.md` and `site/privacy.html` cover the apps, so no change.
+
+## Built (2026-12-06)
+
+- `worker/campaign-links.ts` (targets table, slug parse, robot and device tests, redirect builder, handler), wired first in `serveAsset` by host; `ninjalog.ts` gains `postDocumentToIndex` (same HTTP code as the Dino counts, index passed in the document's `#index`).
+- Custom domain `go.elinsoft.co.uk` in `wrangler.jsonc` only (`wrangler.workers-dev.jsonc` keeps no routes by design; workers.dev never counts). **`run_worker_first` setting chosen: none added.** Cloudflare invokes the Worker for every request that matches no file in `site/` (context7, Workers static assets "Worker script"), and a slug (`a-z0-9-`) never equals a file name in `site/` (all carry an extension or are folders); `/`, `/index.html`, `/privacy*` already run first and the handler answers the host before any site rule. `check-configs.mjs` requires the custom domain. So "every path reaches the Worker" holds for every path that is not a file in `site/`; files such as `/dino/icon.png` or `/img/*` are still served by the assets layer on this host (no host check, no security headers, never counted), which is accepted.
+- Windows target: bare Microsoft Store URL, no campaign parameter (the decision lists none). `books` anchors to `#paper-h`, the Paperbacks heading id in elinsoft-site `src/pages/dino.astro` (the section has no id of its own). No user agent counts as a robot. An unknown target or the host root answers 404 and is not counted; `/<target>` alone is redirected and counted as `other`.
+- Tests: `worker/campaign-links.test.mjs` (25 after review fixes). Worker suite 788 pass, `npm run typecheck` clean, `tools/dino/ninjalog-dashboards.test.mjs` 9 pass (`reviews/s508-suite.md`).
+
+*Changed while building (from review):* scripts and headless browsers are not counted as visitors; the `test-` check is case- and encoding-insensitive; a `test-` plus a real slug now keeps its parsed fields; `bytedance` is not a robot token (real TikTok ad clicks count); the robot `bot` pattern is `(?<!cu)bot` so Cubot phones count while camel-case crawlers are still dropped; the `wrangler.jsonc` and slice wording no longer claims every path on the host reaches the Worker (files in `site/` bypass it).
+
+## Not yet verified
+
+- [agent-later] Ninjalog dashboard live: upload `docs/analytics/ninjalog-dashboards/campaigns.json` through the Ninjalog connector's `execute` (the way Slices 429/430 did, `NINJALOG_MCP_TOKEN` from `D:\secrets\dinoreader\secrets.env`), run every widget query on `campaigns` once to prove the syntax (none could be run here: no Ninjalog connector in the build session), read the dashboard back.
+- [agent-later] After the Workers Builds deploy of the merge: the curl and Ninjalog checks of *Verification* (302 per target, robot 302, `campaigns_test` rows with the split fields, none in `campaigns`). Needs the Ninjalog connector for the row check.
+- [owner] iOS provider token: `APPLE_PROVIDER_TOKEN` in `worker/campaign-links.ts` is empty, so `ios` links carry `ct=` without `pt=` until it is filled (see the **You:** line under *Outstanding work*).
+
+## Outstanding work
+
+- Apple `pt=` provider token: not readable here (App Store Connect's campaign link generator needs the owner's signed-in account; no API endpoint). `ios` ships `ct=` only; set `APPLE_PROVIDER_TOKEN` in `worker/campaign-links.ts` when read. 
+- **You:** Copy the App Store `pt=` provider token | App Store Connect, [Analytics > Acquisition > campaign link generator](https://appstoreconnect.apple.com/analytics/), copy the `pt=` value of the Dino Reader link and tell the session, which sets `APPLE_PROVIDER_TOKEN` in `worker/campaign-links.ts`.
+- Follow-up: the dashboard's "Top campaigns this month" table uses a rolling `30d` range (month-to-date is not an option of the first dashboard) and counts `campaign=other` rows; retitle or filter `campaign!=other` once real data shows how noisy `other` is.
 
 ## Verification
 
@@ -49,3 +71,23 @@ The owner is starting to market Dino Reader and the Dino books (Facebook, TikTok
 
 - Reading the install source inside the apps (Play Install Referrer, iOS): would need Android and iOS work in the same slice; the stores' own campaign reports cover installs for now (owner accepted, 2026-12-05).
 - Making the ads (Slice 509, the `ad-builder` skill in this repo) and the landing page passing the campaign to its store buttons (elinsoft-site Slice 6).
+
+#### From review
+
+- review read: `reviews/s508-campaign-links-high.md` findings 6/6 "worker/campaign-links.ts:86 (ROBOT_AGENT), important, scripts and headless browsers count as real visitors in `campaigns`." Fixed: 1, 2, 4, 6; the other two are listed below.
+- review read: `reviews/s508-campaign-links-medium.md` findings 2/2 "worker/campaign-links.ts:101, important, `bytedance` in the robot list drops real TikTok ad clicks." Both applied.
+- review read: `reviews/s508-campaign-links-check.md` findings 6/6 "worker/campaign-links.ts:107, important, narrowed `bot` pattern lets camel-case crawlers count as visits (regression from the Cubot fix)." Fixed: 1 and 6; the other four are listed below.
+- review read: `reviews/s508-campaign-links-check2.md` findings 3/3 "The lookbehind exempts "bot" after any "cu", not only the Cubot phone." No blocking findings; all 3 nits skipped below.
+- Skipped #1 (`reviews/s508-campaign-links-check2.md`): "The lookbehind exempts "bot" after any "cu", not only the Cubot phone." - harmless: a UA ending "...cu" plus "bot" that is a real robot is not known to exist, and the regex stays simple.
+- Skipped #2 (`reviews/s508-campaign-links-check2.md`): "Any other phone or in-app browser whose UA carries "bot"" - dropping UAs such as "Robot..." is wanted: the rule is to undercount rather than count a robot.
+- Skipped #3 (`reviews/s508-campaign-links-check2.md`): "The test covers one Cubot UA only." - a `CUBOT_X30` test would be extra coverage of the same regex, no new behaviour.
+- Skipped #3 (`reviews/s508-campaign-links-high.md`): "worker/campaign-links.ts:189 (with :183), nit, every unmatched slug counts as a real hit in the production index." - Decision 3 says an unmatched slug is still counted as campaign=other.
+- Skipped #5 (`reviews/s508-campaign-links-high.md`): "docs/analytics/ninjalog-dashboards/campaigns.json:83, nit, "Top campaigns this month" uses a rolling 30d range." - a rolling 30 days is an acceptable reading of "this month" for a first dashboard; recorded as a follow-up line in Outstanding work.
+- Skipped #2 (`reviews/s508-campaign-links-check.md`): "wrangler.jsonc:17 (worker/campaign-links.ts:94), nit, shared `run_worker_first` paths reach the campaign handler and are counted as `other`." - harmless: counting them as `other` is the intended unmatched-slug behaviour.
+- Skipped #3 (`reviews/s508-campaign-links-check.md`): "worker/campaign-links.ts:72, nit, `parseTestCampaign` fills fields by a guess and `campaign` can exceed the 64-char limit." - the test-campaign slug is a convenience format whose field guess is intended, and a longer `campaign` value only affects a test label.
+- Skipped #4 (`reviews/s508-campaign-links-check.md`): "worker/campaign-links.ts:98, nit, slug is percent-decoded but the target segment is only lower-cased." - the target segment is a fixed list, so no decoding is needed.
+- Skipped #5 (`reviews/s508-campaign-links-check.md`): "worker/campaign-links.ts:207, nit, QR medium detected only by lower-case `q`." - our QR codes never produce an upper-case `?Q=1`.
+
+#### For CLAUDE.md
+
+- `worker/CLAUDE.md`: `go.elinsoft.co.uk` is handled first in `serveAsset` by `worker/campaign-links.ts`; a new target is a row in its one targets table (plus a `docs/DEPLOYING.md` line). Only that host counts (never workers.dev), robots and `HEAD` are redirected but not counted, and a `test-` campaign goes to index `campaigns_test`. Never store IP, cookie or user-agent. (Slice 508: docs/plan/slices/508-campaign-short-links.md)
