@@ -455,9 +455,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (TestFlight):** iOS TestFlight: a book plays to the end with the iPhone locked, the silent beat's delay runs, and `OnDisappearing` does not pause it on lock.
 - [phone] **Device:** Another app in front with the screen on: the read goes on (no device run covers it). (live check 2026-12-05: release not live)
 
-### Slice 391: Dino Windows: Enter on the first-run story-languages step opens no book picker ([slice](slices/391-dino-windows-first-run-enter-on-story-languages.md))
-- [phone] **Device:** `dino-reorder` on the VM (item 3; Slice 382's open Windows check) was not reached: `dino-onboarding-keys` passed on the final build `50c83d7c6389`, but the prerequisite `dino-launch` then failed ("the shelf did not show", app left on onboarding step 5 of 6), so `dino-reorder` stopped with "SETUP FAILURE: need two books on the shelf, found 0". Likely a harness gap in `tools/desktop-vm` (finish or skip onboarding before `dino-launch`), not app code. (live check 2026-12-05: release not live)
-
 ### Slice 381: Dino: first-run tour placement under a tall status bar ([slice](slices/381-dino-tour-shifted-under-tall-status-bar.md))
 - [phone] **Device:** The tall-cutout overlay was enabled for the Pixel-size run but not read back, so the 149 px status bar of the repro may not have been active. (live check 2026-12-05: release not live)
 - [phone] **Device:** The flow was not shown failing on the old build (without the fix). (live check 2026-12-05: release not live)
@@ -467,7 +464,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Small screenshots of the Child's shelf and Grown-ups stops with the copy over the real control. (live check 2026-12-05: release not live)
 
 ### Slice 382: Dino reorder: held book wiggles, plain drag ([slice](slices/382-dino-reorder-held-book-wiggles-plain-drag.md))
-- [phone] **Device:** Windows VM `dino-reorder` (mouse drag, keyboard path, the new hint): blocked by the `dino-onboarding-keys` first-run Enter failure (Slice 391). (live check 2026-12-05: release not live)
 - [owner] **For the owner (TestFlight):** iOS pan (simulator or TestFlight): the scroll view waits for the cover's pan, no scroll before the drag, a tap on a cover still lifts.
 - [phone] **Device:** The drag's drop slot: the Maestro flow only proves that a drag happens, not where the book lands. (live check 2026-12-05: release not live)
 - [phone] **Device:** Tap-lift a cover, then drag another cover: the new drag takes over the lift; look at it on a device. (live check 2026-12-05: release not live)
@@ -491,7 +487,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 362: Dino onboarding shows what Dino can do ([slice](slices/362-dino-onboarding-shows-what-dino-can-do.md))
 
 - [phone] **Device:** `onboarding-tablet`: no tablet instance. (live check 2026-12-05: release not live)
-- [phone] **Device:** VM checks `dino-onboarding` and `dino-launch`: free memory 6.5 GB, below the 8 GB VM rule. (live check 2026-12-05: release not live)
 - [owner] **For the owner (TestFlight):** iOS is compile only; the microphone prompt needs a TestFlight run.
 - [phone] **Device:** WN2 and WN4 wide layouts, and right-to-left (Farsi N4c), on a device. (live check 2026-12-05: release not live)
 - [phone] **Device:** Lion and X Marks demo pages: no such books in the test store. (live check 2026-12-05: release not live)
