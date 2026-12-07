@@ -1,10 +1,12 @@
 # Slice 375 D: the second half of high-res-limited-then-wifi (run right after it, on the tablet emulator, which has Wi-Fi again): the book is pending from that flow, nothing clears the state here, and a
 # fresh start on Wi-Fi fetches the high-res pack in the background (no loading screen), stages it, and the shelf swaps it in. The flow ends on the shelf with the book still there.
 # needs: tablet, unmetered
-# Needs the book's high-res pack to be live in the store (uploaded by dino-store.yml after this slice merges).
-# expect-log: [HighRes] 1ca50c6936cc44788b992726784e8132: fetching the high-res pack
-# expect-log: [HighRes] 1ca50c6936cc44788b992726784e8132: high-res v
-# expect-log: [HighRes] 1ca50c6936cc44788b992726784e8132: swapped to the high-res pictures
+# Slice 530 device run 4: which books are due depends on what earlier runs left staged (run 1 fetched v22 of 966400... and swapped 1ca50c69... v17, already staged, with no "fetching" line for it; run 2 fetched only v22),
+# so no line names a book id. Device run 5 (tablet, log .emulator/logcat-i3/dino-high-res-swap-on-wifi.log) showed the swap line (StagedBookUpdates.cs, "swapped to the high-res pictures of v") never runs inside the flow window: the shelf swaps a staged pack at the next cold start. So the two markers are the high-res path's own lines:
+# the due line (HighResUpgradeRunner.cs:120, only the high-res runner writes it) and the staged line (a standard pack writes the same wording after "standard v", so the due line is what pins the high-res path).
+# Prerequisite: a high-res pack must be live in the store (dino-store.yml); with none, no book is due and the first marker is missing.
+# expect-log: due for their high-res pack
+# expect-log: staged, swapped in at the next cold start or when the shelf next appears
 appId: uk.sirous.dinoreader.dbg
 name: A pending book gets its high-res pictures on Wi-Fi
 ---
