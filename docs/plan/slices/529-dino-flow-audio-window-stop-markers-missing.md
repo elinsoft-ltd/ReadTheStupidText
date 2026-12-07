@@ -1,7 +1,7 @@
 ### Slice 529 — Dino: `silent-piece-beat`, `silent-piece-beat-lock`, `read-while-locked` miss their audio-window log markers
 **Product:** Dino
 
-*Planned 2026-12-07 from the device sweep devsweep-2141. Nothing built.*
+*In progress (wave 2026-12-07), draft PR.*
 
 **Touches:** `.maestro/dino/silent-piece-beat.yaml`, `silent-piece-beat-lock.yaml`, `read-while-locked.yaml`, the AudioPack window code (`[AudioPack] window stopped`, `silent piece shown while the window is stopped`)
 
