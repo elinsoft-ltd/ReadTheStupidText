@@ -1,7 +1,7 @@
 ### Slice 530 — Dino: `high-res-choice-phone`, `high-res-swap-on-wifi`, `lock`, `shelf-audio-on-start` fail on the S21
 **Product:** Dino
 
-*Partly built 2026-12-07 (draft PR #1615): four flows fixed and passing on the S21; `high-res-swap-on-wifi` and the `lock` flake stay open, so the slice stays open.*
+*Partly built 2026-12-07 (merged as PR #1615, 1f8a28e2c): four flows fixed and passing on the S21; `high-res-swap-on-wifi` and the `lock` flake stay open, so the slice stays open.*
 
 **Touches:** `.maestro/dino/high-res-choice-phone.yaml`, `high-res-swap-on-wifi.yaml`, `lock.yaml`, `shelf-audio-on-start.yaml` and the code they cover
 
