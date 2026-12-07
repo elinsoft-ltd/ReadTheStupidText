@@ -1,12 +1,12 @@
 # Slice 280: Three Little Pigs in Farsi says who speaks first, and the reader does not reorder anything: page 4 ("A strong house takes time," said Pim. "I'll play when it's done.") is joined as the
-# translated story is built, so the page shows «پیم گفت: “...”» (tag, colon, then both halves of the quote in one pair of marks) and the pre-made clips play in that same order. The colon is display only
+# translated story is built, so the page shows «پیم گفت: «...»» (tag, colon, then both halves of the quote in one pair of marks) and the pre-made clips play in that same order. The colon is display only
 # (a clip is looked up by the text as translated), so a tag whose clip did not match would be shown for a beat instead of played: the "premade clip plays" lines for page 4 prove the clips still match.
 # The fixture pack (install-audio-pack, Debug only, the real pack store) gives every translated Farsi piece a clip, numbered in the joined (spoken) order: it is joined by the same SpeakerFirst.Join the app runs.
 # run-flows.ps1 checks every expect-log line after the flow; the assertVisible below is the check that the TAG comes first on the page.
-# To see it fail against the old behaviour: with the split order the page reads «“ساختن خونه‌ی محکم وقت می‌خواد.” پیم گفت.», so the "پیم گفت: “" text is never visible.
-# Not yet run on a device (the device stage runs it after the reviews).
-# Keeps the app's data (no clearState), like premade-audio-three-clips; the fixture pack stays installed for the dev install.
+# To see it fail against the old behaviour: with the split order the page reads «“ساختن خونه‌ی محکم وقت می‌خواد.” پیم گفت.», so the "پیم گفت: «" text is never visible.
+# Keeps the app's data (no clearState), like premade-audio-three-clips; the fixture pack (v9999) is removed again when the flow ends.
 # expect-log: HOOK skip-first-run ok
+# expect-log: HOOK import-test-book ok three-little-pigs
 # expect-log: HOOK set-language ok fa
 # expect-log: HOOK install-audio-pack ok
 # expect-log: HOOK read start
@@ -18,6 +18,13 @@ appId: uk.sirous.dinoreader.dbg
 name: Three Little Pigs in Farsi shows and reads the speaker first
 # Runs after the flow pass or fail, so a failure never leaves the app in Farsi for the flows that wait on English labels.
 onFlowComplete:
+  # Slice 524: the fixture pack is v9999 (above any listed version, so the repair cannot replace it mid-read); take it out again, so a later flow without clearState that expects a real fa download or repair is not skipped.
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: remove-audio-pack
+        id: three-little-pigs
+        lang: fa
   - launchApp:
       stopApp: false
       arguments:
@@ -28,10 +35,41 @@ onFlowComplete:
     arguments:
       cmd: skip-first-run
       lang: fa
+# Slice 524 (S21 run 2026-12-07 09:53, logcat): the install had an onboarding step left ("HOOK skip-first-run past-first-run pending=step-Voice"), so the app started on OnboardingResumePage, whose async
+# step load was still running when the hook put the gallery in ("page shown GalleryPage" 09:54:00.394) and then replaced the gallery with the voice step ("page shown OnboardingVoicePage" 09:54:01.019): StoryTile never showed.
+# Wait for that late replacement itself (the voice step's root id, OnboardingVoice, as in dino-fold-onboarding-skip; optional, because an install with no step left never shows it), then skip again: the second hook finds nothing in flight and clears the step the resume wrote.
+- extendedWaitUntil:
+    visible:
+      id: OnboardingVoice
+    timeout: 8000
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: fa
 - extendedWaitUntil:
     visible:
       id: StoryTile
     timeout: 60000
+# Slice 524: an install already past first run keeps whatever books earlier flows left (the second S21 run had only two on the shelf: "HOOK open-book failed no book three-little-pigs"), so the flow
+# puts its own book on the shelf first (the hook imports it as a store book; a book already there is fine, as in dino-fold-record). The wait below is for the book's own cover title.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: import-test-book
+      id: three-little-pigs
+# Waits for the imported book itself (its English cover title; the screens are still English here); a bare StoryTile is already on the shelf before the import ends.
+- extendedWaitUntil:
+    visible: ".*Three Little Pigs.*"
+    timeout: 60000
+# A killed earlier run may have left the v9999 fixture pack installed (onFlowComplete never ran): take it out first, so the install below starts clean.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: remove-audio-pack
+      id: three-little-pigs
+      lang: fa
 # skip-first-run lang=fa is ignored once the install is past first run (the run read the English shelf, translated=False): the set-language hook switches the screens (voice=0: no voice-pack start, as in past-roar).
 - launchApp:
     stopApp: false
@@ -49,6 +87,7 @@ onFlowComplete:
       cmd: install-audio-pack
       id: three-little-pigs
       lang: fa
+      version: "9999"
 # The install runs in the background (a few small files): give it a moment before the read looks the pack up.
 - extendedWaitUntil:
     visible:
@@ -66,9 +105,10 @@ onFlowComplete:
     visible:
       id: ReadingSurface
     timeout: 30000
-# The tag comes first on the page, with its colon, then the opening mark of the whole quote (the colon is display only: the clip text has the full stop).
+# The tag comes first on the page, with its colon, then the opening mark of the quote: Farsi text uses the guillemet « (Slice 491 wrote the Farsi lines speaker-first with « », not “ ”; the first S21 run failed here on the old “).
+# The colon is display only: the clip text has the full stop.
 - extendedWaitUntil:
-    visible: ".*پیم گفت: “.*"
+    visible: ".*پیم گفت: «.*"
     timeout: 30000
 # The Play button describes itself as Pause while the read is Playing; a clip counts as playing.
 - extendedWaitUntil:
