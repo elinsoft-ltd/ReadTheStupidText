@@ -132,7 +132,7 @@ Findings files read to the last finding: high 9 of 9, medium 7 of 7, check 1 9 o
 - `AudioPackStore` takes `_swapLock` only for renames and the version/manifest reads. A folder to remove is renamed to `<name>.trash-<guid>` under the lock and deleted after it is released; leftovers are swept by the next launch's recovery. An unreadable manifest reads as no pack.
 - `QuickUpgradePlan.IsBadStagedPackage` counts only InvalidDataException, StoryPackageException and a manifest JsonException; our own NullReference, KeyNotFound and ArgumentException faults are transient.
 - `StoreClient.UpgradeQuickPackAsync` checks cancel right before `InstallAsync` and passes `CancellationToken.None` into the install (keeps F3's intent; `reviews/pr-1448-medium.md` #4).
-- `FirstBooksPage` logs `[FirstBooks] landed-quick` (Debug); `.maestro/dino/first-book-slow-link.yaml` expects it.
+- `FirstBooksPage` logs `[FirstBooks] landed-quick` (Debug). `.maestro/dino/first-book-slow-link.yaml` no longer expects it (Slice 532, PR #1627: the live store serves no quick packages); put the expect line back once item 2 publishes them.
 
 *Device run 2026-11-27, wave build 690efa2a4717* (emulator-5554; logs `reviews/w10-device/s463f/`): PASS first-book-opens-first, first-books-picker, language-change-fetches-audio. FAIL pack-failure-corrupt (`ShelfAudioFailed-sv` never visible); it fails the same way on an `origin/main` build 9ea9d6bd (`reviews/w10-device/main-baseline/`), so it is not this slice's and becomes its own planned slice in the index pass. high-res-swap-on-wifi asserted nothing: it needs high-res-limited-then-wifi first and a live high-res pack (a setup gap, not run properly). `first-book-slow-link.yaml` was not run: it needs quick packages in the store, and none exist until item 2. D: was under 2 GB during the wave, so builds were rationed.
 
@@ -161,5 +161,5 @@ Findings files read to the last finding: high 9 of 9, medium 7 of 7, check 1 9 o
 - [cloud] The iOS simulator first-books step on a slow link.
 - [session] The Windows VM first-books step throttled to 256 kbit/s.
 - [session] Ninjalog after release: `wait_shown` detail `getting_quick_file:*` appears.
-- [session] `.maestro/dino/first-book-slow-link.yaml` (expects `[FirstBooks] landed-quick`) was not run: it needs quick packages in the store, none exist until item 2.
+- [session] `[FirstBooks] landed-quick` on a slow link is unchecked: `.maestro/dino/first-book-slow-link.yaml` passes without it (Slice 532, PR #1627) because the store has no quick packages until item 2; put the expect line back and rerun then.
 - [session] `high-res-swap-on-wifi` asserted nothing in the 2026-11-27 run: run `high-res-limited-then-wifi` first, with a live high-res pack.

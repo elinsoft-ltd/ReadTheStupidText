@@ -1,7 +1,7 @@
 ### Slice 527 — Dino: `store-not-for-sale` and `store-server-errors` fail on the S21
 **Product:** Dino
 
-*Built 2026-12-07 (PR #1626), verified on the S21 the same day (store-not-for-sale 47.5 s, store-server-errors 75.7 s; reviews/s527-device.md).*
+*Built 2026-12-07, merged as PR #1626 (939fbcbff; [skip ci] batch merge, not live until a later release without the marker), verified on the S21 the same day (store-not-for-sale 47.5 s, store-server-errors 75.7 s; reviews/s527-device.md). No unverified.md lines to remove: the S21 run is recorded under Verified.*
 
 **Touches:** `.maestro/dino/store-not-for-sale.yaml`, `.maestro/dino/store-server-errors.yaml`
 
