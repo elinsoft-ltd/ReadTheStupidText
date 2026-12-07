@@ -6,22 +6,22 @@
 - Audience: shop; language: ar (rtl)
 - Picture: `content/dino/lion-and-mouse/cover.jpg` (the book cover; its `high-res/` copy was only a Git LFS pointer, so the 896 x 1200 cover is used)
 - Store badges: none (the repo has no store badge images); the QR code carries the link.
+- Fonts: rounded OFL fonts (Fredoka; Vazirmatn for fa; Baloo Bhaijaan 2 for ar) embedded in `flyer.html`.
 
 ## Copy (as printed)
 
 **داينو يحكي لأطفالكم من ١ إلى ٩ سنوات أجمل الحكايات!**
 
-كتب مصوّرة لطيفة يعشقها الأطفال!
+كتب مصوّرة جميلة، لكل شخصية فيها صوتها الخاص. وتستطيع الجدة أن تسجّل صوت الذئب بنفسها!
 
-بالعربية والإنجليزية، ولكل شخصية صوتها الخاص. وتستطيع الجدة أن تسجّل صوت الذئب بنفسها! بلا إعلانات، وبلا حساب.
+تعرّف على داينو! امسح الرمز وابدأ. اكتشف الحكايات وأحيِ شخصياتك المفضلة.
 
-امسح الرمز واحصل على داينو!
+## Layout (the owner's mock docs/design/marketing/flyer-mock-owner-2026-12-07.png)
 
-## Offers (red star bubbles on the picture, owner's UK figures 2026-12-07)
-
-- ٤ كتب: مجانًا
-- £0.99: لكل كتاب إضافي
-- £1.99: شهريًا لكل الكتب
+- Badge: ٤ كتب مجانًا
+- Card 1: £0.99، لكل كتاب إضافي
+- Card 2: £1.99، شهريًا: كل الكتب
+- Heading: القصص بـ١٥ لغة (flag and code grid with the Saudi flag for Arabic, Arabic first)
 
 ## Review
 

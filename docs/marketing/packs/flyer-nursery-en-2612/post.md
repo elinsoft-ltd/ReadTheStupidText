@@ -6,22 +6,22 @@
 - Audience: nursery; language: en (ltr)
 - Picture: `content/dino/three-little-pigs/cover.jpg` (the book cover; its `high-res/` copy was only a Git LFS pointer, so the 896 x 1200 cover is used)
 - Store badges: none (the repo has no store badge images); the QR code carries the link.
+- Fonts: rounded OFL fonts (Fredoka; Vazirmatn for fa; Baloo Bhaijaan 2 for ar) embedded in `flyer.html`.
 
 ## Copy (as printed)
 
 **Dino tells classic stories to children aged 1 to 9!**
 
-Cute picture books kids adore!
+Beautiful picture books where every character has their own voice. Grandma can even record herself as the wolf!
 
-Every character has its own voice, and Grandma can even record herself as the wolf. No ads, no account.
+Meet Dino! Scan to get started. Discover stories and bring your favourite characters to life.
 
-Scan the code to get Dino!
+## Layout (the owner's mock docs/design/marketing/flyer-mock-owner-2026-12-07.png)
 
-## Offers (red star bubbles on the picture, owner's UK figures 2026-12-07)
-
-- 4 books: FREE
-- £0.99: per extra book
-- £1.99: a month: all books
+- Badge: 4 BOOKS FREE
+- Card 1: £0.99, per extra book
+- Card 2: £1.99, a month: all books
+- Heading: Stories in 15 languages (flag and code grid, English first)
 
 ## Review
 
