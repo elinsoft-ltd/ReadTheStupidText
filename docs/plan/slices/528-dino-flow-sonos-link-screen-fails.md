@@ -23,6 +23,8 @@
 
 **Follow-up.** Deliver the link straight to the Debug package (`adb shell am start -a android.intent.action.VIEW -d <link> -p uk.sirous.dinoreader.dbg`) from `tools/phone/run-flows.ps1` for this flow, so no chooser position is needed. Not done here: that file is outside this slice's Touches and Slice 532 edits it.
 
+- Live check 2026-12-07 (after wave 4, S21, dino-v1.137.10 code): `sonos-link-screen` failed again at "Tap on 'Just once'" ("Open with" visible, the tap failed; the store Dino and the dbg app both handle `dinoreader://`); log `D:\ReadTheStupidText-worktrees\.tools\maestro-out\phone\phone-sonos-link-screen.log`. This blocks the Slice 504 and 517 Sonos gate checks. Also needed: a Sonos gate flow (refused gate, "Try again", pass, and Connect again keeping the callback), built through its own reviewed slice.
+
 #### From review
 - review read: `reviews/s528-high.md` findings 5/5 "The Debug build is picked by position (`text: "Dino"`, `index: 1`) and both apps are labelled "Dino" (ApplicationTitle is `Dino`)."
 - review read: `reviews/s528-medium.md` findings 6/6 "Debug build picked by position (`text: "Dino"`, `index: 1`), not by identity."
