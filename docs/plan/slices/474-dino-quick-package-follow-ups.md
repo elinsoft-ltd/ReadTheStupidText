@@ -2,13 +2,13 @@
 
 **Product:** Dino
 
-*Planned 2026-11-28 by plan-cleanup, not started.*
+*In progress (wave 2026-12-07), draft PR. Planned 2026-11-28 by plan-cleanup.*
 
 *Plan-cleanup check 2026-12-05: keep open, not started, no waits or outside events. On origin/main: `MoveToTrash` is still void (AudioPackStore.cs:484) with the long `.trash-<guid>` marker (:244), so items 4 and 9 are open; `StoreClient.ListTimeout` is still 20 s (:207), item 2 open; `UpgradeQuickPackAsync` checks cancel only after the download, item 7 unchanged; item 1: StoreClient.cs:648 uses `item.Bytes` with a comment saying standard size, while FirstBooksPage.cs:271 already sets `Bytes` to `BytesFor(size)`, so the builder verifies as item 1 says. All nine items are the slice's own work.*
 
 Moved out of Slice 463 (plan cleanup 2026-11-28). Code is the quick first-book package already on main (#1444, #1448).
 
-**Touches:** `src/Dino/DinoReader.App/StoreClient.cs`, `StagedBookUpdates.cs`, `AudioPackStore.cs`, `FirstBookSwitch.cs`, tests under `tests/Dino/DinoReader.Tests/`.
+**Touches:** `src/Dino/DinoReader.App/StoreClient.cs`, `StagedBookUpdates.cs`, `AudioPackStore.cs`, `src/Dino/DinoReader.Core/FirstBookSwitch.cs`, `src/Dino/DinoReader.App/FirstBooksPage.cs`, `src/Dino/DinoReader.App/HighResUpgradeRunner.cs`, tests under `tests/Dino/DinoReader.Tests/`.
 
 **Work:**
 - [ ] 1. F4: `SlowLinkWatch` (StoreClient.cs:648) uses `item.Bytes`; FirstBooksPage.cs:271 already sets `Bytes` to `BytesFor(size)`, so first check whether a slow high-res fetch can still switch to quick; fix with `item.BytesFor(size)` only if it cannot, and say so if already correct.
