@@ -6,7 +6,7 @@ namespace DinoReader;
 /// Slice 455: where <see cref="BookPurchases"/> records a buy, restore or code outcome (the <c>purchase</c> usage count). <paramref name="BookId"/> and <paramref name="Language"/> are the store book's package id and language
 /// for a book count and null for everything else. Never a price, an account, a transaction or a receipt.
 /// </summary>
-public sealed record PurchaseCount(string What, string Outcome, string? Offer = null, string? BookId = null, string? Language = null)
+public sealed record PurchaseCount(string What, string Outcome, string? Offer = null, string? BookId = null, string? Language = null, PurchaseMark Mark = PurchaseMark.None)
 {
     public string Detail => PurchaseDetail.Of(What, Outcome, Offer);
 }
@@ -40,13 +40,14 @@ public sealed class PurchaseUsage(UsageCounter usage) : IPurchaseUsage
 
     public bool Record(PurchaseCount count)
     {
+        bool? test = count.Mark == PurchaseMark.Test ? true : null;
+        bool? unverified = count.Mark == PurchaseMark.Unverified ? true : null;
         if (count.BookId is { } bookId)
         {
-            usage.RecordShelfBook(UsageEventName.Purchase, bookId, count.Language ?? UsageEvent.NoLanguage, count.Detail);
-            return true; // a book count is never a code redemption; nothing waits on whether it queued
+            return usage.RecordShelfBook(UsageEventName.Purchase, bookId, count.Language ?? UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified); // same meaning as the general count: true only when queued
         }
 
-        return usage.RecordGeneral(UsageEventName.Purchase, UsageEvent.NoLanguage, count.Detail);
+        return usage.RecordGeneral(UsageEventName.Purchase, UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified);
     }
 
     public bool HasCodeBaseline => Preferences.Default.Get(CodeBaselineKey, false);

@@ -332,6 +332,9 @@ const storeDetail = (value: unknown): boolean => {
 const storeSource = (detail: string): string => (oneOf(STORE_BOOK_KINDS, detail.split(STORE_SEPARATOR)[1]) ? SHELF_SOURCE : NO_BOOK);
 
 // Slice 455: a purchase count's detail is "<what>.<outcome>" or, for a subscription, "<what>.<outcome>.<offer>", like "book.bought" or "sub_monthly.shown.trial". Every part comes from a closed list.
+const PURCHASE_EVENT = "purchase";
+const TEST_KEY = "test"; // Slice 502: the app's JSON keys for a flagged purchase count (UsageEvent.Test, UsageEvent.Unverified)
+const UNVERIFIED_KEY = "unverified";
 const PURCHASE_SEPARATOR = ".";
 const PURCHASE_BOOK = "book";
 const PURCHASE_SUBSCRIPTIONS = ["sub_monthly", "sub_yearly"] as const;
@@ -718,14 +721,24 @@ export function runTee(tee: WrittenTee | undefined, written: readonly WrittenCou
   }
 }
 
-/** Answers POST /api/events: 204 when taken or deliberately dropped, 400/413 for a body that is not a batch of counts. `tee` gets the counts written to `DINO_USAGE` (never the beta route's) after a 204. */
+/** Slice 502: a `purchase` count the app marked as a store test purchase (`test`: a Play license tester or an Apple sandbox buy) or whose store check gave no answer (`unverified`). Neither is a sale, so it is only ever written to `DINO_USAGE_BETA`. */
+export function isTestPurchase(raw: unknown): boolean {
+  return isRecord(raw) && raw["name"] === PURCHASE_EVENT && (raw[TEST_KEY] === true || raw[UNVERIFIED_KEY] === true);
+}
+
+/** Answers POST /api/events: 204 when taken or deliberately dropped, 400/413 for a body that is not a batch of counts. `tee` gets the counts written to `DINO_USAGE` (never the beta route's) after a 204. A flagged test purchase (Slice 502) goes to `DINO_USAGE_BETA` on either route, never to `DINO_USAGE`. */
 export async function handleEvents(request: Request, env: EventsEnv, telemetryEnabled: TelemetryCheck, tee?: WrittenTee): Promise<Response> {
   const beta = isBetaPath(new URL(request.url).pathname);
   const written: WrittenCount[] = [];
   const response = await handleBatch(request, beta ? env.DINO_USAGE_BETA : env.DINO_USAGE, telemetryEnabled, (raw, context) => {
     const event = parseEvent(raw);
-    if (event !== null && !beta) written.push({ event, context });
-    return event === null ? null : toDataPoint(event, context);
+    if (event === null) return null;
+    if (!beta && isTestPurchase(raw)) {
+      env.DINO_USAGE_BETA?.writeDataPoint(toDataPoint(event, context)); // no beta binding: the count is dropped, never written to production
+      return null;
+    }
+    if (!beta) written.push({ event, context });
+    return toDataPoint(event, context);
   }, !beta);
   if (response.status === NO_CONTENT && written.length > 0) runTee(tee, written);
   return response;
