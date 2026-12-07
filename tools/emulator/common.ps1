@@ -219,8 +219,10 @@ function Format-FlowsSummary([string]$App, [object[]]$Results, [double]$Seconds)
     $failed = @($Results | Where-Object { $_.Problem }).Count
     $notRun = @($Results | Where-Object { $_.NotRun }).Count
     $passed = $Results.Length - $failed - $notRun
-    $skipped = @($Results | Where-Object { Test-FlowSkipped $_ }).Count   # only a no-voice skip is labelled so, next to the real counts
-    $why = if (@($Results | Where-Object { Test-RunnerStuck $_ }).Count -gt 0) { 'runner stuck' } elseif ($skipped -gt 0 -and $skipped -eq $notRun -and $failed -eq 0) { 'skipped, no voice' } elseif ($skipped -gt 0) { "app crashed; $skipped skipped, no voice" } else { 'app crashed' }
+    $skipResults = @($Results | Where-Object { Test-FlowSkipped $_ })
+    $skipped = $skipResults.Count   # Slice 533: each skip is labelled by its typed SkipReason (no voice, needs tablet), next to the real counts
+    $skipLabel = Format-SkipReasons $skipResults
+    $why = if (@($Results | Where-Object { Test-RunnerStuck $_ }).Count -gt 0) { 'runner stuck' } elseif ($skipped -gt 0 -and $skipped -eq $notRun -and $failed -eq 0) { "skipped, $skipLabel" } elseif ($skipped -gt 0) { "app crashed; $skipped skipped, $skipLabel" } else { 'app crashed' }
     return ('{0}: {1} passed, {2} failed, {3} not run ({4}) in {5:n1} s.' -f $App, $passed, $failed, $notRun, $why, $Seconds)
 }
 
@@ -631,7 +633,23 @@ function Test-NoVoiceSkip([string[]]$Needs, [bool]$EmulatorHasNoTtsEngine) {
 
 # The one place that says whether a result is a skip; the end-of-run summary and run-flows' exit code both ask it, so they cannot drift.
 function Test-FlowSkipped($Result) {
-    return [bool]($Result.NotRun -and "$($Result.NotRun)" -like 'SKIP *')
+    return [bool]($Result.NotRun -and "$($Result.SkipReason)")
+}
+
+# Slice 533: a skip carries a typed reason (SkipReason on the result), never told apart by the wording of its NotRun message.
+$script:SkipReasonNoVoice = 'no voice'
+$script:SkipReasonNeedsTablet = 'needs tablet'
+
+# The distinct reasons of the skipped results, in a fixed order, joined for the summary ("no voice", "needs tablet", "no voice and needs tablet").
+function Format-SkipReasons([object[]]$SkipResults) {
+    $present = @($SkipResults | ForEach-Object { "$($_.SkipReason)" })
+    $ordered = @($script:SkipReasonNoVoice, $script:SkipReasonNeedsTablet | Where-Object { $present -contains $_ })
+    return ($ordered -join ' and ')
+}
+
+# True when at least one skipped result has this reason (run-flows prints the no-voice probe line on it).
+function Test-AnySkipReason([object[]]$Results, [string]$Reason) {
+    return (@($Results | Where-Object { (Test-FlowSkipped $_) -and "$($_.SkipReason)" -eq $Reason }).Count -gt 0)
 }
 
 # Review round 2: one transient "No services found" (package service not yet up) must not skip every needs-voice flow with exit 0. $Probe returns adb's answer; both probes, $WaitSeconds apart, must say no engine.
