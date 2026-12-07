@@ -1,7 +1,7 @@
 ### Slice 531 — Dino: Windows VM check `dino-keyboard` fails at "Esc on the shelf asks to close"
 **Product:** Dino
 
-*Built 2026-12-07 (draft PR #1614, not merged); Windows VM checks passed, the retry path itself not yet seen firing.*
+*Built 2026-12-07 (merged as PR #1614, 9b8b4ba03); Windows VM checks passed, the retry path itself not yet seen firing.*
 
 **Touches:** `tools/desktop-vm/checks/dino-keyboard.ps1`, `tools/desktop-vm/Invoke-DesktopTest.ps1`, `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (the "Done when" means the Hyper-V VM check, not the S21)
 

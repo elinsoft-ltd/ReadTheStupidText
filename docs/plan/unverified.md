@@ -95,6 +95,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 532: Dino: `first-book-slow-link`, `first-books-cancel-real-store`, `high-res-limited-then-wifi` have no passing device run ([slice](slices/532-dino-emulator-slow-link-flows-not-green.md))
+- [phone] `first-book-slow-link` and `first-books-cancel-real-store` still FAIL on a throttled emulator (the prefetch lands in about 1 s, so the wait UI shows for about 1 s); resume: hold the prefetch (for example block the store host from the emulator), run both, then update the "do not count it in the passing set" note in `first-book-slow-link.yaml`.
+- [phone] `high-res-limited-then-wifi` was not run on the emulator.
+
+### Slice 531: Dino: Windows VM check `dino-keyboard` fails at "Esc on the shelf asks to close" ([slice](slices/531-dino-vm-keyboard-esc-on-shelf-fails.md))
+- [session] The UIA retry path never fired in the passing VM runs, so the intermittent "Unrecognized error." failure in "Esc on the shelf asks to close" stays unproven as fixed; watch later full VM runs for a `UIA search for ... failed (attempt` log line and a pass after it.
+
+### Slice 530: Dino: `high-res-choice-phone`, `high-res-swap-on-wifi`, `lock`, `shelf-audio-on-start` fail on the S21 ([slice](slices/530-dino-flow-high-res-and-lock-and-shelf-audio-fail.md))
+- [phone] `high-res-choice-tablet` and `high-res-limited-then-wifi` (tablet and cellular-only emulator flows, changed in fix pass 1) were not run.
+- [phone] `high-res-swap-on-wifi` needs a `# needs: tablet` header after Slice 532 merges (it is not a phone flow); until then it fails on the phone.
+- [phone] The `lock` flake: it passed on every rerun but failed once in run9 with no cause found; if it fails again, read its debug folder.
+
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
 - [session] Item 3: re-record the landscape footage with `Invoke-DesktopTest.ps1 -App dino -Check dino-store-shots` with the machine alone; the run prints `RECORDING LOCK: held` and each clip's repeated-frame count (0 or within the 2% limit); then `media-review` on the clips and the render for jumps.
 - [session] Item 4: render the 1920 x 1080 trailer and thumbnail from `tools/dino/promo/store-landscape/` and pass `store-size-check.ps1` (`windows-trailer`, `windows-thumbnail`), after item 3.
