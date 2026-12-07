@@ -1,0 +1,41 @@
+<!doctype html>
+
+<html lang="fa">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bleed: 3mm; --safe: 8mm; --ink: #2b2540; --paper: #fffaf0; --accent: #3f8f5f; }
+  body.size-a5 { --w: 148mm; --h: 210mm; }
+  body.size-a4 { --w: 210mm; --h: 297mm; }
+  /* @page cannot read custom properties: the skill writes the literal page size (A5: 154mm 216mm, A4: 216mm 303mm). */
+  @page { size: 154mm 216mm; margin: 0; }
+  html, body { margin: 0; }
+  body { width: calc(var(--w) + 2 * var(--bleed)); height: calc(var(--h) + 2 * var(--bleed)); background: var(--paper); color: var(--ink);
+         font-family: "Segoe UI", "Noto Sans", "Noto Naskh Arabic", sans-serif; position: relative; overflow: hidden; }
+  .safe { position: absolute; inset: calc(var(--bleed) + var(--safe)); display: flex; flex-direction: column; gap: 5mm; }
+  .hero { flex: 1 1 auto; min-height: 40mm; background: center / cover no-repeat url("file:///D:/ReadTheStupidText-worktrees/dino-flyers-2612/content/dino/gol-baghali-cat/cover.jpg"); border-radius: 4mm; }
+  h1 { margin: 0; font-size: 8.2mm; line-height: 1.1; }
+  .body-text { margin: 0; font-size: 4.2mm; line-height: 1.4; }
+  .row { display: flex; align-items: center; gap: 6mm; }
+  .qr { width: 33mm; height: 33mm; flex: none; background: #fff; }
+  .scan { font-size: 4mm; font-weight: 600; }
+  .badges { display: flex; gap: 3mm; margin-inline-start: auto; }
+  .badges img { height: 9mm; }
+  body.size-a4 h1 { font-size: 12mm; } body.size-a4 .body-text { font-size: 5mm; } body.size-a4 .qr { width: 40mm; height: 40mm; }
+</style>
+</head>
+<body class="size-a5">
+  <div class="safe">
+    <div class="hero" role="img" aria-label="یه گربه بود گل‌باقالی، یک کتاب تصویری دینو"></div>
+    <div class="copy" dir="rtl" lang="fa">
+      <h1>قصه‌های کودکانه به فارسی و انگلیسی</h1>
+      <p class="body-text">دینو قصه‌های کلاسیک را برای کودکان ۱ تا ۹ سال بلند می‌خواند، با یک تصویر در هر صفحه. هر شخصیت صدای خودش را دارد و کودک وسط قصه می‌تواند بین فارسی و انگلیسی جابه‌جا شود و کلمه‌ها را در هر دو زبان یاد بگیرد. مادربزرگ هم می‌تواند صدای خودش را ضبط کند و گرگ قصه باشد. بدون تبلیغ، بدون حساب کاربری. چهار قصه رایگان است.</p>
+    </div>
+    <div class="row">
+      <img class="qr" src="file:///D:/ReadTheStupidText-worktrees/dino-flyers-2612/docs/marketing/packs/flyer-shop-fa-2612/qr.png" alt="برای دریافت دینو، کد را اسکن کنید">
+      <span class="scan" dir="rtl" lang="fa">برای دریافت دینو، کد را اسکن کنید</span>
+      <div class="badges"></div>
+    </div>
+  </div>
+</body>
+</html>

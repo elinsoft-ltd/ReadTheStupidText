@@ -1,0 +1,41 @@
+<!doctype html>
+
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bleed: 3mm; --safe: 8mm; --ink: #2b2540; --paper: #fffaf0; --accent: #3f8f5f; }
+  body.size-a5 { --w: 148mm; --h: 210mm; }
+  body.size-a4 { --w: 210mm; --h: 297mm; }
+  /* @page cannot read custom properties: the skill writes the literal page size (A5: 154mm 216mm, A4: 216mm 303mm). */
+  @page { size: 154mm 216mm; margin: 0; }
+  html, body { margin: 0; }
+  body { width: calc(var(--w) + 2 * var(--bleed)); height: calc(var(--h) + 2 * var(--bleed)); background: var(--paper); color: var(--ink);
+         font-family: "Segoe UI", "Noto Sans", "Noto Naskh Arabic", sans-serif; position: relative; overflow: hidden; }
+  .safe { position: absolute; inset: calc(var(--bleed) + var(--safe)); display: flex; flex-direction: column; gap: 5mm; }
+  .hero { flex: 1 1 auto; min-height: 40mm; background: center / cover no-repeat url("file:///D:/ReadTheStupidText-worktrees/dino-flyers-2612/content/dino/lion-and-mouse/cover.jpg"); border-radius: 4mm; }
+  h1 { margin: 0; font-size: 9mm; line-height: 1.1; }
+  .body-text { margin: 0; font-size: 4.2mm; line-height: 1.4; }
+  .row { display: flex; align-items: center; gap: 6mm; }
+  .qr { width: 33mm; height: 33mm; flex: none; background: #fff; }
+  .scan { font-size: 4mm; font-weight: 600; }
+  .badges { display: flex; gap: 3mm; margin-inline-start: auto; }
+  .badges img { height: 9mm; }
+  body.size-a4 h1 { font-size: 12mm; } body.size-a4 .body-text { font-size: 5mm; } body.size-a4 .qr { width: 40mm; height: 40mm; }
+</style>
+</head>
+<body class="size-a5">
+  <div class="safe">
+    <div class="hero" role="img" aria-label="الأسد والفأر، كتاب مصوّر من Dino"></div>
+    <div class="copy" dir="rtl" lang="ar">
+      <h1>قصص للأطفال بالعربية والإنجليزية</h1>
+      <p class="body-text">يقرأ Dino الحكايات الكلاسيكية بصوت عالٍ، مرويّة بلطف للأطفال من سنة إلى تسع سنوات، مع صورة في كل صفحة. لكل شخصية صوتها الخاص، ويستطيع طفلك التبديل بين العربية والإنجليزية أثناء القراءة. ويمكن للجدة أن تسجّل صوتها وتكون الذئب. بلا إعلانات، وبلا حساب. أربع قصص مجانية.</p>
+    </div>
+    <div class="row">
+      <img class="qr" src="file:///D:/ReadTheStupidText-worktrees/dino-flyers-2612/docs/marketing/packs/flyer-shop-ar-2612/qr.png" alt="امسح الرمز لتحميل Dino">
+      <span class="scan" dir="rtl" lang="ar">امسح الرمز لتحميل Dino</span>
+      <div class="badges"></div>
+    </div>
+  </div>
+</body>
+</html>
