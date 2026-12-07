@@ -1,9 +1,9 @@
 ### Slice 532 — Dino: `first-book-slow-link`, `first-books-cancel-real-store`, `high-res-limited-then-wifi` have no passing device run
 **Product:** Dino
 
-*Planned 2026-12-07 from the device sweep devsweep-2141. Nothing built.*
+*In progress (wave 2026-12-07), draft PR.*
 
-**Touches:** `.maestro/dino/first-book-slow-link.yaml`, `first-books-cancel-real-store.yaml`, `high-res-limited-then-wifi.yaml`, `tools/emulator/` (no network-speed option)
+**Touches:** `.maestro/dino/first-book-slow-link.yaml`, `.maestro/dino/first-books-cancel-real-store.yaml`, `.maestro/dino/high-res-limited-then-wifi.yaml`, `tools/emulator/start-warm.ps1`, `tools/emulator/run-flows.ps1`, `tools/emulator/common.ps1`, `tools/phone/run-flows.ps1`, `tools/emulator/lint-flows.ps1`
 
 **Why.** The S21 link is fast, so `first-book-slow-link` (`WaitLine`) and `first-books-cancel-real-store` (`WaitCancel`) fail at their first wait step (the book finishes before the wait UI shows; run2.log). `high-res-limited-then-wifi` needs cellular-only and the phone runner skips it (a device-wide network change). On the emulator (`run-flows.ps1 -App dino -Install`, throttled by `adb emu network speed edge` and `delay gprs`, emu1.log) all three failed ("0 passed, 3 failed"); the throttle was set by hand, so this is not a clean result. `tools/emulator/start-warm.ps1` has no throttle option.
 
