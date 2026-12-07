@@ -1,0 +1,4 @@
+# needs: cellular-only, unmetered
+appId: uk.sirous.dinoreader.dbg
+---
+- back

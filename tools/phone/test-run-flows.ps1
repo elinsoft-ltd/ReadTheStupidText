@@ -75,6 +75,7 @@ Assert-Equal 'cellular-only refused' $true ([bool](Get-FlowRefusal $cellular 'di
 Assert-Equal 'tablet refused for its own reason' $true ((Get-FlowRefusal "# needs: tablet`nappId: uk.sirous.dinoreader.dbg`n---" 'dino') -like "*'tablet'*")   # Slice 530
 Assert-Equal 'tablet in a list refused for its own reason' $true ((Get-FlowRefusal "# needs: voice, tablet`nappId: uk.sirous.dinoreader.dbg`n---" 'dino') -like "*'tablet'*")
 Assert-Equal 'tablet refused in CRLF text' $true ((Get-FlowRefusal "# needs: tablet`r`nappId: uk.sirous.dinoreader.dbg`r`n---" 'dino') -like "*'tablet'*")
+Assert-Equal 'unmetered refused (it switches mobile data off)' $true ((Get-FlowRefusal "# needs: unmetered`nappId: uk.sirous.dinoreader.dbg`n---" 'dino') -like "*'unmetered'*")   # Slice 530
 Assert-Equal 'voice need allowed' $null (Get-FlowRefusal "# needs: voice`nappId: uk.sirous.dinoreader.dbg`n---" 'dino')
 
 # --- review check2 1: a network step refuses a flow by its text and through runFlow, with no header
@@ -269,6 +270,26 @@ Assert-Equal 'run-flows clears logcat before starting the cycle job' $true ($run
 Assert-Equal 'run-flows pauses keep-awake during a cycle flow' $true ($runText -match '(?s)function Invoke-OneFlowCycled.*Stop-KeepAwake \$script:Awake')
 Assert-Equal 'run-flows runs flows through the cycle wrapper' $true ($runText -match 'else \{ Invoke-OneFlowCycled \$Maestro \$Phone \$item \}')
 Assert-Equal 'run-flows final stop-keepawake uses the shared handle' $true ($runText -match 'Stop-KeepAwake \$script:Awake\r?\n\s*\}')
+
+# Slice 530 pass 2: the emulator runner's `unmetered` setup connects the Wi-Fi (data off alone leaves no network); its pure helpers are evaluated here with no device.
+$emuRunText = Get-Content -Raw (Join-Path $PSScriptRoot '..\emulator\run-flows.ps1')
+$unmeteredHelpers = [regex]::Match($emuRunText, '(?s)\$script:UnmeteredSsid = .*?(?=\r?\nfunction Wait-WifiConnected)').Value
+Assert-Equal 'unmetered helpers found in the emulator run-flows' $true ($unmeteredHelpers.Length -gt 100)
+. ([scriptblock]::Create($unmeteredHelpers))
+Assert-Equal 'unmetered connect command' 'cmd wifi connect-network AndroidWifi open' (Get-WifiConnectCommand)
+Assert-Equal 'connected: validated WIFI network' $true (Test-WifiNetworkConnected 'NetworkAgentInfo{ nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&VALIDATED] }')
+Assert-Equal 'not connected: only cellular' $false (Test-WifiNetworkConnected 'NetworkAgentInfo{ nc{[ Transports: CELLULAR Capabilities: INTERNET&VALIDATED] }')
+Assert-Equal 'not connected: no network' $false (Test-WifiNetworkConnected 'mDefaultNetwork: null')
+Assert-Equal 'cellular present while a CELLULAR network is registered' $true (Test-CellularNetworkPresent 'NetworkAgentInfo{ nc{[ Transports: CELLULAR Capabilities: INTERNET&VALIDATED] }')
+Assert-Equal 'cellular gone with only Wi-Fi' $false (Test-CellularNetworkPresent 'NetworkAgentInfo{ nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&VALIDATED] }')
+$listenLines = "      NetworkRequest [ LISTEN id=39, [ Transports: CELLULAR|WIFI Capabilities: NOT_VPN RequestorUid: 10186 RequestorPkg: com.android.systemui ] ]`n      NetworkRequest [ LISTEN_FOR_BEST id=65, [ Transports: CELLULAR|WIFI|BLUETOOTH|ETHERNET Capabilities: INTERNET RequestorPkg: com.google.android.gms ] ]`n"
+$wifiAgentLine = "  NetworkAgentInfo{network{101}  handle{1}  ni{WIFI CONNECTED extra: } created=x  nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&VALIDATED] }`n"
+$mobileAgentLine = "  NetworkAgentInfo{network{102}  handle{2}  ni{MOBILE[NR] CONNECTED extra: epc.tmobile.com} created=x  nc{[ Transports: CELLULAR Capabilities: INTERNET&VALIDATED] }`n"
+Assert-Equal 'cellular gone: Wi-Fi agent plus CELLULAR NetworkRequest LISTEN lines (device run 5 dump)' $false (Test-CellularNetworkPresent ($listenLines + $wifiAgentLine))
+Assert-Equal 'cellular present: connected MOBILE agent among LISTEN lines' $true (Test-CellularNetworkPresent ($listenLines + $wifiAgentLine + $mobileAgentLine))
+Assert-Equal 'unmetered setup connects, waits, disables data, then waits for cellular to go' $true ($emuRunText -match '(?s)function Set-UnmeteredLink.*Get-WifiConnectCommand.*Wait-WifiConnected.*svc data disable.*Wait-CellularGone')
+Assert-Equal 'unmetered restore enables data in a try' $true ($emuRunText -match '(?s)function Restore-MobileData \{\s*try \{.*svc data enable.*\} catch \{')
+Assert-Equal 'unmetered restore never forgets the saved Wi-Fi network' $false ($emuRunText -match 'forget-network \$')
 
 if ($script:failed -gt 0) { Write-Host "test-run-flows: $($script:failed) FAILED"; exit 1 }
 Write-Host 'test-run-flows: all passed'

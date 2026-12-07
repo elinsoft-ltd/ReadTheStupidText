@@ -11,6 +11,7 @@
   Slice 242: -NoBuild (or RTST_NO_BUILD=1) starts no build anywhere in the run: a cache miss prints the "cache missed" line and exits 6 (with -App auto: 6 unless a run really failed, then 1).
   Slice 212: before every flow the emulator is woken and its keyguard dismissed; a flow whose header says `# needs: cellular-only` runs with Wi-Fi off (mobile data
   on) and Wi-Fi is switched back on after it, also when it fails.
+  Slice 530: a flow whose header says `# needs: unmetered` runs with the emulator Wi-Fi connected (`cmd wifi connect-network AndroidWifi open`, checked in `dumpsys connectivity`, the flow fails if it does not join within 15 s) and mobile data off (so the app reads an Unmetered link), and after it, also when it fails, mobile data is switched back on and the saved AndroidWifi network is forgotten (a warning prints for each step that fails); the lint rejects it together with `cellular-only`, and the phone runner refuses it.
   Slice 532: a flow whose header says `# needs: slow-link` runs with its DOWNLOAD held, not the link: `adb root`, then a `tc` ingress police on wlan0 starts when logcat shows
   `[Prefetch] downloading` and is removed after -HoldSeconds (default 20) and after the flow, also when it fails (`DOWNLOAD HOLD:` lines say which path ran). The link itself is throttled
   (-NetSpeed kbit/s, -NetDelay) only when you pass one, and reset to full/none after the flow; Wi-Fi is not changed. The phone runner skips such flows.
@@ -217,6 +218,51 @@ function Set-CellularOnly {
 
 function Restore-Wifi { & $script:Adb -s $script:Serial shell svc wifi enable | Out-Null }
 
+# Slice 530: `# needs: unmetered` = Wi-Fi CONNECTED and mobile data off. PictureSizeSource reads Unmetered only when no active connection is Cellular (PackUpdatePolicy.AllowsAutomaticUpdate). The emulator's Wi-Fi radio never joins AndroidWifi by itself (data off alone leaves no network at all, app network=None; data on beside Wi-Fi reads Limited), so the link is joined with `cmd wifi connect-network` first (probe reviews/s530-probe-3.md).
+$script:UnmeteredSsid = 'AndroidWifi'
+function Get-WifiConnectCommand { return "cmd wifi connect-network $($script:UnmeteredSsid) open" }
+function Test-WifiNetworkConnected([string]$Dumpsys) { return [bool]($Dumpsys -match 'Transports:\s*WIFI[^\r\n]*VALIDATED') }
+function Test-CellularNetworkPresent([string]$Dumpsys) { return [bool]($Dumpsys -match '(?m)^\s*NetworkAgentInfo\{[^\r\n]*(ni\{MOBILE|nc\{\[ Transports: CELLULAR)') }   # check5 #2; only a registered network agent counts, never a NetworkRequest LISTEN line that names CELLULAR (device run 5)
+
+function Wait-WifiConnected {
+    $deadline = (Get-Date).AddSeconds(15)
+    do {
+        $dump = (& $script:Adb -s $script:Serial shell dumpsys connectivity | Out-String)
+        if (Test-WifiNetworkConnected $dump) { return }
+        Start-Sleep -Seconds 1
+    } while ((Get-Date) -lt $deadline)
+    $lines = @($dump -split "`r?`n" | Where-Object { $_ -match 'WIFI|mDefaultNetwork|Active default' } | Select-Object -First 4) -join ' | '
+    throw "Slice 530: the emulator Wi-Fi did not connect to $($script:UnmeteredSsid) within 15 s (dumpsys connectivity: $lines)."
+}
+
+# check5 #2: `svc data disable` returns at once and the cellular network goes away later; wait until no CELLULAR network is registered, else the app can still read Limited.
+function Wait-CellularGone {
+    $deadline = (Get-Date).AddSeconds(15)
+    do {
+        $dump = (& $script:Adb -s $script:Serial shell dumpsys connectivity | Out-String)
+        if (-not (Test-CellularNetworkPresent $dump)) { return }
+        Start-Sleep -Seconds 1
+    } while ((Get-Date) -lt $deadline)
+    throw "Slice 530: a Cellular network was still registered 15 s after 'svc data disable' on $($script:Serial)."
+}
+
+function Set-UnmeteredLink {
+    & $script:Adb -s $script:Serial shell svc wifi enable | Out-Null
+    & $script:Adb -s $script:Serial shell (Get-WifiConnectCommand) | Out-Null
+    Wait-WifiConnected
+    & $script:Adb -s $script:Serial shell svc data disable | Out-Null
+    Wait-CellularGone
+}
+
+function Restore-MobileData {
+    try {
+        & $script:Adb -s $script:Serial shell svc data enable | Out-Null
+        $data = (& $script:Adb -s $script:Serial shell settings get global mobile_data | Out-String).Trim()
+        if ($data -ne '1') { Write-Warning "Slice 530: mobile data is still off after an 'unmetered' flow (settings get global mobile_data = '$data'); turn it on with 'adb -s $script:Serial shell svc data enable' or the next flow runs without a cellular link." }
+    } catch { Write-Warning "Slice 530: could not turn mobile data back on after an 'unmetered' flow: $($_.Exception.Message)" }
+    # check5 #1: the saved AndroidWifi network is kept (never forgotten), so the emulator can rejoin it by itself in later flows.
+}
+
 # Slice 322: `# needs: screen-cycle` = while the flow runs, a background job, once the reading page has shown its first silent piece (setup keeps the display on), puts the screen to sleep for 4 s every 12 s and wakes it (Get-ScreenCycleCommands). Returns the job; Stop-ScreenCycle ends it and wakes the screen.
 function Start-ScreenCycle {
     $cmds = @(Get-ScreenCycleCommands)
@@ -389,6 +435,8 @@ function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
     $previousScale = $null
     $scaleSaved = $false    # restore only what was saved: a setup step that threw first changed nothing to put back
     $cellularSet = $false
+    $unmetered = $needs -contains 'unmetered'
+    $unmeteredSet = $false
     $slowLink = $needs -contains 'slow-link'
     $throttleSet = $false
     $holdSet = $false
@@ -400,6 +448,10 @@ function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
         try { foreach ($need in @(Get-StubNeeds $needs)) { $stubs.Add((Start-NeedStub $need $script:RepoRoot)) } }   # Slice 320 item 5
         catch { return New-FlowSetupFailure $File $_.Exception.Message }   # a stub that cannot start fails this flow only; the run goes on (the finally stops any stub already started)
         if ($cellular) { $cellularSet = $true; Set-CellularOnly }   # flagged first: a half-done switch is still undone
+        if ($unmetered) {   # Slice 530: flagged first, like cellular: a half-done switch is still undone
+            $unmeteredSet = $true
+            try { Set-UnmeteredLink } catch { return New-FlowSetupFailure $File $_.Exception.Message }   # the Wi-Fi did not join: this flow fails visibly, the run goes on
+        }
         if ($slowLink) {   # Slice 532: flagged first, like cellular: a half-done throttle is still undone
             # resume pass: the download is held (tc police once `[Prefetch] downloading` shows), the link stays as it is unless -NetSpeed/-NetDelay is passed; root was taken above, before the stubs
             $null = Stop-DownloadHold $null   # review: a police left by a killed run (or a failed release) is removed before this hold starts; prints a warning when it cannot
@@ -426,6 +478,7 @@ function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
         }
         if ($throttleSet) { try { if (-not (Reset-NetThrottle)) { $script:NetResetFailed = $true } } catch { $script:NetResetFailed = $true } }  # a flow never leaves the link slow for the next one; a failed reset is a warning (logged by Reset-NetThrottle), retried by the next slow-link flow
         foreach ($stub in $stubs) { try { Stop-NeedStub $stub } catch { Write-Host "STUB: warning, stop failed: $($_.Exception.Message)" } }   # only a stub this run started; a failed flow never leaves one listening
+        if ($unmeteredSet) { try { Restore-MobileData } catch { Write-Host "MOBILE DATA: warning, restore failed: $($_.Exception.Message)" } }  # Slice 530: mobile data back on for the next flow (the emulator's default)
         if ($cellularSet) { try { Restore-Wifi } catch { Write-Host "WIFI: warning, restore failed: $($_.Exception.Message)" } }  # a failed flow never leaves Wi-Fi off for the next one
         if ($scaleSaved) { try { Restore-FontScale $previousScale } catch { Write-Host "FONT SCALE: warning, restore failed: $($_.Exception.Message)" } }  # ...nor a font scale on; the device's own value comes back
     }
