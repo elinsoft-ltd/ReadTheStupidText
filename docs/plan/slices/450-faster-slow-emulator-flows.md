@@ -2,7 +2,7 @@
 **Product:** Shared
 **Touches:** `.maestro/dino/**`, `tools/emulator/**`
 
-*Built (wave 2026-12-06), PR #1604, awaiting merge.*
+*Built (wave 2026-12-06), merged as PR #1604 (0c30d62b4; [skip ci] batch merge, not live until a release without the marker).*
 
 *Plan-cleanup check 2026-12-05 (night run): keep open, not started. All three items are own work; no outside wait. Checked on origin/main: `PHASES` is still printed in `tools/emulator/run-flows.ps1:449` and `speed.ps1:250`; no commit in `tools/emulator` or `.maestro/dino` shortens waits, so item 2 still picks from a fresh run. Slice is Shared and Dino-relevant (RTST maintenance mode does not park it).*
 

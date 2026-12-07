@@ -1,7 +1,7 @@
 # Slice 502 — Dino: mark store test purchases so they never count as sales
 **Product:** Dino
 
-*Built (wave 2026-12-06), PR #1597, awaiting merge.*
+*Built (wave 2026-12-06), merged as PR #1597 (305bee6c9, 2026-12-07; [skip ci] batch merge, not live until a release without the marker).*
 
 *Redesign (2026-12-06, wave 98), the one design: the device-side ledger is CUT (PendingBoughtLedger, ResolvePendingBought, CountLeftBehindBuys, QueueWriteFailures, ConfigReady are removed). The Android Bought count is recorded ONCE, after the check: the check's answer (Test, None) or Unverified when the read was cancelled or threw, or the ask failed twice; a single `Record` call, so no state can double count (check4 #1), nothing is removed first (#2) and the mark is on the one count (#3). Interrupts: killed inside the check's wait = that buy is not counted (a sales undercount, never inflated); offline = the usage queue holds the count as for every count; retried = there is no retry of the count; failed queue Save = the count is lost, as for every other count (Slice 273 fallback rules). The kill case is Slice 523 (docs/plan/slices/523-dino-keep-buy-count-over-a-kill.md): queue `Unverified` first with a stable id, replace on the answer. Fix pass 1's ledger paragraph below is superseded.*
 
