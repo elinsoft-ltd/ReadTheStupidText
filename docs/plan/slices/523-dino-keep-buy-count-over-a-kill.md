@@ -1,6 +1,8 @@
 ### Slice 523 — Dino: keep an Android buy's count when the app is killed inside the test check
 **Product:** Dino
 
+*Parked 2026-12-07, not started: outside: the Worker has no store for seen event ids (Analytics Engine is write-only), so deduping a re-sent buy needs the owner to choose a KV or D1 binding (it goes in `worker/wrangler.jsonc` and deploys by the pipeline).*
+
 *Planned 2026-12-06 (split out of Slice 502, which went through four review passes on a device-side ledger and cut it back).*
 
 **Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/PurchaseUsage.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Usage/UsageQueueSender.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `worker/events.ts`, `worker/events.test.mjs`, `tests/Dino/DinoReader.Tests/**`
