@@ -94,6 +94,13 @@ name: Record a book a line at a time and read it back
       id: RecordNeverShown
     timeout: 1500
     optional: true
+# Slice 481 (mock RC1): while recording Stop is the only control: no Skip, no Next, no Back.
+- assertNotVisible:
+    id: RecordSkip
+- assertNotVisible:
+    id: RecordNext
+- assertNotVisible:
+    id: GrownUpBack
 - tapOn:
     id: RecordStopButton
     waitToSettleTimeoutMs: 300
@@ -102,6 +109,11 @@ name: Record a book a line at a time and read it back
       id: RecordChip
     timeout: 20000
 - assertVisible: "Recorded"
+# Recorded: Next shows and Skip is gone (they are never on screen together).
+- assertVisible:
+    id: RecordNext
+- assertNotVisible:
+    id: RecordSkip
 - tapOn:
     id: RecordNext
     waitToSettleTimeoutMs: 300
