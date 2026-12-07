@@ -2,6 +2,7 @@
 # Android that close drains the socket and threw NetworkOnMainThreadException (crash reports 3b623c4d and 69f96ea0, 1.123.1). The Debug line below is written when the unfinished body or
 # response is closed on the thread pool, on every route a Cancel can take: a cancel inside a read (the stall-abandon path, logs what=response), between reads (the Dispose path, what=response)
 # or while the request is still waiting for headers (what=request). Against the old code the line is absent (and a device on a strict build crashes). Needs the emulator's network.
+# needs: slow-link
 # expect-log: PACKDL close-off-thread
 appId: uk.sirous.dinoreader.dbg
 name: Cancelling a real first-book download closes it off the UI thread
