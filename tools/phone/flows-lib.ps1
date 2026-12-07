@@ -200,6 +200,7 @@ function Get-FlowRefusal([string]$FlowText, [string]$App, [string]$FlowPath = ''
     if ($unresolved) { return "unresolved include '$unresolved': it cannot be checked for steps that cut the phone's network, so it is not run" }
     foreach ($m in [regex]::Matches($FlowText, '(?m)^#\s*needs:\s*(.+)$')) {
         foreach ($need in $m.Groups[1].Value.Split(',')) {
+            if ($need.Trim() -eq 'tablet') { return "it needs 'tablet' (a phone takes the standard pack, so it cannot pass here); run it on the tablet emulator" }   # Slice 530
             if ($script:FlowNetworkNeeds -contains $need.Trim()) { return "it needs '$($need.Trim())', which would cut the phone's network; run it on the emulator" }
         }
     }
