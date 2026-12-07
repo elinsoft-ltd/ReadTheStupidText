@@ -3,11 +3,11 @@
 
 *Plan-cleanup check 2026-12-05: keep open, not started. Slice 508 is still `planned` on origin/main (no `go.elinsoft.co.uk` answer: curl of https://go.elinsoft.co.uk/dino/test-x returned no response), and `.claude/skills/ad-builder/` and `docs/marketing/` do not exist yet. The only wait is the `Starts after` line, which is a start condition, not a wait inside the work. No claim in the file was wrong and nothing needed moving out.*
 
-*Planned.*
+*In progress (wave 2026-12-07), draft PR. This wave builds items 1, 2, 4 and 6 only; item 3 (ffmpeg, media-review), item 5 (Ninjalog dashboard, connector denied headless) and item 7 (index pass) stay open.*
 
 **Starts after:** Slice 508 is merged and its short links answer live (the skill must not hand out a link that does not work yet). elinsoft-site Slice 6 can land in any order.
 
-**Touches:** `.claude/skills/ad-builder/` (new), `.claude/skills/ad-builder/SKILL.md` (new), `.claude/skills/ad-builder/campaign-link.mjs` (new), `.claude/skills/ad-builder/campaign-link.test.mjs` (new), `.claude/skills/ad-builder/channels.md` (new), `.claude/skills/ad-builder/flyer-template.html` (new), `docs/marketing/packs/` (new), `docs/plan/slices/509-ad-builder-skill.md`
+**Touches:** `.claude/skills/ad-builder/` (new), `.claude/skills/ad-builder/SKILL.md` (new), `.claude/skills/ad-builder/campaign-link.mjs` (new), `.claude/skills/ad-builder/campaign-link.test.mjs` (new), `.claude/skills/ad-builder/channels.md` (new), `.claude/skills/ad-builder/flyer-template.html` (new), `docs/marketing/packs/` (new), `docs/marketing/campaigns.md` (append only), `docs/plan/slices/509-ad-builder-skill.md`
 
 ## Why
 
