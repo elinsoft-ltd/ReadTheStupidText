@@ -9,11 +9,23 @@
 
 ## Copy (as printed)
 
-**Story time, with a voice for every character**
+**Dino tells classic stories to children aged 1 to 9!**
 
-Dino reads classic tales aloud, gently retold for children aged 1 to 9, with a picture on every page. The narrator, the wolf and the little pigs each have their own voice, and each sentence lights up as it is read. No ads, no account. Four stories are free.
+Cute picture books kids adore!
 
-Scan to get Dino on a phone or tablet
+Every character has its own voice, and Grandma can even record herself as the wolf. No ads, no account.
+
+Scan the code to get Dino!
+
+## Offers (red star bubbles on the picture, owner's UK figures 2026-12-07)
+
+- 4 books: FREE
+- £0.99: per extra book
+- £1.99: a month: all books
+
+## Review
+
+English: no extra read needed.
 
 ## Printing notes
 
