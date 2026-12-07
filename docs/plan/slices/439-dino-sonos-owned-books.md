@@ -1,7 +1,7 @@
 # Slice 439 — Dino: a linked Sonos home with an active Dino subscription plays the paid books
 **Product:** Dino
 
-*In progress (wave 2026-12-07), draft PR. C3 script and tests built and reviewed (3 passes); clips not rendered or uploaded yet. Planned 2026-11-24. Corrected the same day (owner: "no fucking owned books! sonos only works with subscriptions!").*
+*Parked 2026-12-07: outside: the C3 clips upload to production R2 needs the owner's auto-mode allow line for `python tools/dino/sonos-subscribe/subscribe_clips.py upload`; the render/upload script is built and merged (PR #1641, 34f7ac4). Left after the allow line: render the 15 clips, upload, read back https://dinoreader.app/sonos/subscribe/en.m4a. C3 script and tests built and reviewed (3 passes); clips not rendered or uploaded yet. Planned 2026-11-24. Corrected the same day (owner: "no fucking owned books! sonos only works with subscriptions!").*
 
 *Plan-cleanup 2026-11-28 (origin/main d3cb55e4): C1, C2, C4, C5, C6 built (PR #1421 merged). Only C3 is own work left: no render script exists in `tools/` (`git ls-tree origin/main` finds none), and `curl https://dinoreader.app/sonos/subscribe/en.m4a` answers 404, so no clip is uploaded. Verdict: keep open on C3 only. The *Low follow-ups* and *From review* items below are moved to Slice 466 (planned, PR #1437); the D1 `ALTER TABLE` is a `[session]` line in `unverified.md`, not slice work; the S21/Sonos, iOS and native-speaker checks stay in `unverified.md`.*
 
