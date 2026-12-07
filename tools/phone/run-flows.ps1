@@ -36,6 +36,7 @@ $script:RequestedSerial = $Serial   # review 1: the emulator common.ps1 below se
 . (Join-Path $PSScriptRoot '..\emulator\common.ps1')   # first: Set-ProcessJavaHome, Find-FlowFiles, Test-LogMarker; the phone helpers below win any shared name
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'flows-lib.ps1')
+. (Join-Path $PSScriptRoot '..\emulator\dialog-guard.ps1')   # Slice 529: Get-ScreenCycleCommands
 
 $script:ExitNoPhone = 2
 $script:ExitLeaseBusy = 4
@@ -67,6 +68,50 @@ function Get-SlowLinkRefusal([string]$FlowText) {
         }
     }
     return $null
+}
+
+# Slice 529: the background job of a screen-cycle flow. Waits (at most 150 s) for the first "silent piece shown" so the flow's setup keeps the display on, then every 12 s: sleep, 4 s, wake, dismiss the
+# swipe keyguard (Get-ScreenCycleCommands, shared with the emulator; the S21 has no secure lock). Output lines (Receive-Job in Stop-PhoneScreenCycle) say which branch ran.
+function Start-PhoneScreenCycle([string]$Phone) {
+    $cmds = @(Get-ScreenCycleCommands)
+    return Start-Job -ArgumentList $script:Adb, $Phone, $cmds, $script:LogTag -ScriptBlock {
+        param($Adb, $Serial, $Cmds, $Tag)
+        $deadline = (Get-Date).AddSeconds(150)
+        Start-Sleep -Seconds 3
+        while ((Get-Date) -lt $deadline -and -not ((& $Adb -s $Serial logcat -d -s $Tag 2>&1 | Out-String) -match 'silent piece shown')) { Start-Sleep -Seconds 2 }
+        if ((Get-Date) -ge $deadline) { Write-Output 'screen-cycle: no "silent piece shown" within 150 s, cycling anyway' } else { Write-Output 'screen-cycle: silent piece shown, cycling' }
+        $n = 0
+        while ($true) {
+            Start-Sleep -Seconds 8
+            & $Adb -s $Serial shell $Cmds[0] | Out-Null
+            Start-Sleep -Seconds 4
+            & $Adb -s $Serial shell $Cmds[1] | Out-Null
+            & $Adb -s $Serial shell $Cmds[2] | Out-Null
+            $n++; Write-Output "screen-cycle: cycle $n done (slept 4 s)"
+        }
+    }
+}
+
+# Ends the job, prints what it said, and wakes the screen so the next flow never starts on a dark phone.
+function Stop-PhoneScreenCycle([string]$Phone, $Job) {
+    if ($Job) { Receive-Job $Job -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "   $_" }; Stop-Job $Job -ErrorAction SilentlyContinue; Remove-Job $Job -Force -ErrorAction SilentlyContinue }
+    $cmds = @(Get-ScreenCycleCommands)
+    foreach ($c in @($cmds[1], $cmds[2])) { try { Invoke-Adb $Phone (@('shell') + $c.Split(' ')) | Out-Null } catch { Write-Host "   cleanup: could not wake the screen: $($_.Exception.Message)" } }
+}
+
+# One flow, with the screen cycle around it when the flow asks for it. The keep-awake job (a wake key every 15 s) is stopped for that flow, else it would cut the 4 s sleep, and started again after it.
+function Invoke-OneFlowCycled([string]$Maestro, [string]$Phone, $Item) {
+    if (-not (Test-FlowNeedsScreenCycle (Get-Content -Raw $Item.File.FullName))) { return (Invoke-OneFlowSafely $Maestro $Phone $Item) }
+    Stop-KeepAwake $script:Awake; $script:Awake = $null
+    $job = $null
+    try {
+        Invoke-Adb $Phone @('logcat', '-b', 'main', '-c') | Out-Null   # review 1: the job must not see an earlier flow's "silent piece shown"
+        $job = Start-PhoneScreenCycle $Phone
+        return (Invoke-OneFlowSafely $Maestro $Phone $Item)
+    } finally {
+        Stop-PhoneScreenCycle $Phone $job
+        try { $script:Awake = Start-KeepAwake $Phone } catch { Write-Host "   WARN: could not restart keep-awake: $($_.Exception.Message)" }   # review 4: never replace the flow verdict
+    }
 }
 
 function New-FlowPlan {
@@ -294,7 +339,7 @@ function Invoke-PlannedFlows([string]$Maestro, [string]$Phone, $Plan, $Rotation 
         if (-not $item.Refusal -and -not $Rotation.Readable -and (Test-FlowChangesOrientation (Get-Content -Raw $item.File.FullName) $item.File.FullName)) {
             $item = [pscustomobject]@{ Name = $item.Name; File = $item.File; Refusal = 'the phone rotation settings could not be read, and this flow changes the orientation (nothing would be put back)' }
         }
-        $result = if ($item.Refusal) { [pscustomobject]@{ Outcome = 'SKIP'; Line = (Format-FlowResultLine 'SKIP' $item.Name 0 $item.Refusal) } } else { Invoke-OneFlowSafely $Maestro $Phone $item }
+        $result = if ($item.Refusal) { [pscustomobject]@{ Outcome = 'SKIP'; Line = (Format-FlowResultLine 'SKIP' $item.Name 0 $item.Refusal) } } else { Invoke-OneFlowCycled $Maestro $Phone $item }
         if (-not $item.Refusal -and -not (Restore-RotationSettings $Phone $Rotation.Saved)) { $script:RotationNotRestored = $true }   # after every outcome: the next flow starts from the phone's own rotation
         Write-Host $result.Line
         $outcomes.Add($result.Outcome)
@@ -333,11 +378,11 @@ function Invoke-LeasedRun([string]$Maestro, [string]$Phone, $Plan, $Stage) {
     if (-not (Invoke-PreflightStep $Phone)) { return $script:ExitNotReady }
     $problem = Get-DevAppProblem $Phone
     if ($problem) { Write-Host "NOT READY: $problem"; return $script:ExitNotReady }
-    $awake = $null
+    $script:Awake = $null
     $rotation = $null
     $finalRestoreDone = $false
     try {
-        $awake = Start-KeepAwake $Phone   # check5 2: inside the try, so the finally always stops it (adb dropping right after it started must not leave stay-awake on)
+        $script:Awake = Start-KeepAwake $Phone   # check5 2: inside the try, so the finally always stops it (adb dropping right after it started must not leave stay-awake on)
         $script:RunStart = Get-Date   # review 1: the budget runs from the first flow; install, the lease wait and preflight keep their own caps
         $script:RotationNotRestored = $false
         $rotation = Save-RotationSettings $Phone
@@ -349,7 +394,7 @@ function Invoke-LeasedRun([string]$Maestro, [string]$Phone, $Plan, $Stage) {
         return $code
     } finally {
         if (-not $finalRestoreDone -and $rotation -and -not (Restore-RotationSettings $Phone $rotation.Saved)) { Write-Host 'WARN rotation restore failed at the end of the run' }   # a run that threw
-        Stop-KeepAwake $awake
+        Stop-KeepAwake $script:Awake
     }
 }
 
