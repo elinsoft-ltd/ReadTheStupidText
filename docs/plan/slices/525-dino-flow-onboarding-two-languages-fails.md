@@ -1,7 +1,7 @@
 ### Slice 525 — Dino: onboarding listen step missing in `onboarding-two-languages`
 **Product:** Dino
 
-*Built 2026-12-07 (wave 5), PR #1633, not merged. S21 run of `onboarding-two-languages` passed (69.1 s, `reviews/s525-w5-device.md`); suite `reviews/s525-w5-suite.md` PASS.*
+*Built 2026-12-07 (wave 5), merged as PR #1633 (f56bf0362). S21 run of `onboarding-two-languages` passed (69.1 s, `reviews/s525-w5-device.md`); suite `reviews/s525-w5-suite.md` PASS.*
 
 **Touches:** `.maestro/dino/onboarding-two-languages.yaml`, the onboarding listen page (`OnboardingListen`), `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`
 

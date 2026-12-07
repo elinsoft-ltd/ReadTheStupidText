@@ -352,6 +352,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 526 | Dino: `store-age-chips` cannot scroll to "Jack and the Beanstalk" | verified on the S21 (store-age-chips 68.4 s, all-taps 114.4 s PASS), merged #1625 (65dca939d, 2026-12-07; [skip ci] batch merge, not live until a later release without the marker) | #1625 | | [526-dino-flow-store-age-chips-fails.md](../slices/526-dino-flow-store-age-chips-fails.md) |
 | 527 | Dino: `store-not-for-sale` and `store-server-errors` fail on the S21 | verified on the S21 (store-not-for-sale 47.5 s, store-server-errors 75.7 s PASS), merged #1626 (939fbcbff, 2026-12-07; [skip ci] batch merge, not live until a later release without the marker) | #1626 | | [527-dino-flow-store-not-for-sale-and-server-errors-fail.md](../slices/527-dino-flow-store-not-for-sale-and-server-errors-fail.md) |
 | 528 | Dino: `sonos-link-screen` never shows the Sonos link title | verified on the S21 (sonos-link-screen 27.6 s PASS), merged #1628 (62b6d4fab, 2026-12-07; [skip ci] batch merge, not live until a later release without the marker) | #1628 | | [528-dino-flow-sonos-link-screen-fails.md](../slices/528-dino-flow-sonos-link-screen-fails.md) |
+| 525 | Dino: onboarding listen step missing in `onboarding-two-languages` | built, merged #1633 (f56bf0362, 2026-12-07; S21 PASS 69.1 s) | #1633 | | [525-dino-flow-onboarding-two-languages-fails.md](../slices/525-dino-flow-onboarding-two-languages-fails.md) |
+| 524 | Dino: flow `farsi-speaker-first-join` fails on the S21 | built, merged #1631 (0c103de0e, 2026-12-07; S21 PASS, run 2); one check in unverified.md | #1631 | | [524-dino-flow-farsi-speaker-first-join-fails.md](../slices/524-dino-flow-farsi-speaker-first-join-fails.md) |
 
 ## Shared
 
