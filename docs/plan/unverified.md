@@ -122,8 +122,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The Dino store page shows the age chip "6–9", and after a refused grown-up gate on the Sonos link page, Connect again keeps the Sonos callback (S21 not leased on 2026-12-06: no pre-flight).
 
 ### Slice 511: Dino: the Microsoft Store submit job hides the real error ([slice](slices/511-dino-microsoft-store-submit-hides-error.md))
+- [session] After merge, check `gh variable list` shows `DINOREADER_STORE_APP_ID` (set it if missing), dispatch `partner-center-read` once on `main` and read the log for submission 1152921505702585470. A "not listed" result is inconclusive (the API may not list a Partner Center-made submission).
+- [owner] Only if that log shows an in-progress UI-made submission: delete it or let certification finish in Partner Center (owner only, never a store write by an agent).
+- [session] The `partner-center-read` script is untested against the live API (mocked fetch only; Bearer header format and the response fields come from the Microsoft docs): the dispatched run above is its first live use.
+- [session] `-ut 300` is not documented anywhere checked: run `msstore publish --help` on the installed CLI.
 - [session] **Check (Claude by the release run log; not the owner's):** The first release after merge: the failed publish step's annotation must name the Ingestion API reason (the `Select-String` patterns are untested against a real msstore failure log).
-- [session] **Check (Claude by the action docs; not the owner's):** The `-ut` flag of the publish step is still unchecked against the action docs (item 2).
 
 ### Slice 506: Dino: Japanese and Chinese pre-made clips ([slice](slices/506-dino-ja-zh-clip-misses.md))
 - [phone] A ja and a zh read plays from the pack (`read_voice` `premade`, no `text_mismatch` row). (live check 2026-12-05: release not live)
@@ -205,6 +208,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] After release, `dino_usage` shows the new reasons (`blob9 LIKE 'library:%'`) and no new `story_unreadable` from builds after this slice. (live check 2026-12-05: release not live)
 
 ### Slice 458: Dino: store server notifications ([slice](slices/458-dino-store-server-notifications.md))
+- [session] Create the dedup KV namespace once (`npx wrangler kv namespace create STORE_DEDUP`, needs a token with KV edit rights) and bind it as `STORE_DEDUP` under `"kv_namespaces"` in both `wrangler.jsonc` and `wrangler.workers-dev.jsonc` in one PR (`node worker/check-configs.mjs` must pass); do this before `set-urls --apply`. Until then dedup counts every delivery.
+- [session] After the pipeline has deployed #1610 (never from a shell), run `node tools/dino/store-notifications/apple-notifications.mjs set-urls --apply`, then `test --apply` and `test --sandbox --apply`, and read the `store` rows back from `dino_usage_beta` with `analytics-query`.
+- [owner] Play Console: set the field "Real-time developer notifications" (Topic name `projects/<project>/topics/dino-play-rtdn`), press "Send test notification", and give the Cloud project id so `STORE_GOOGLE_PUSH_EMAIL` (empty now, so every Google push gets 401) can be filled by PR in both wrangler files: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/monetization-setup
 - [cloud] Apple trial-to-paid detection (`isTrialConversion`: previous period at most 8 days) and the Google trial/conversion heuristic were built on synthetic fixtures; confirm on the first real notifications after item 4 (console wiring). (live check 2026-12-05: unreachable: no Claude Code cloud session in this headless run)
 - [owner] **For the owner (decisions):** decide whether Dino on Windows sells a Microsoft Store subscription add-on, and whether to plan a daily Partner Center analytics-API polling slice | Slice 458 item 6 found no push notification for add-on subscriptions; only daily aggregates by polling exist (see the slice's item 6); answer yes or no to both in chat; the add-ons are listed in Partner Center: https://partner.microsoft.com/dashboard/apps-and-games/overview
 
