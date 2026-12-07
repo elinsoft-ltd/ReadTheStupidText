@@ -1,9 +1,9 @@
 ### Slice 530 — Dino: `high-res-choice-phone`, `high-res-swap-on-wifi`, `lock`, `shelf-audio-on-start` fail on the S21
 **Product:** Dino
 
-*In progress (wave 2026-12-07, driver wave 3), draft PR. Resumes after partial #1619. Earlier partial: PR #1615 (1f8a28e2c) fixed four flows on the S21; `high-res-swap-on-wifi` (needs a `# needs: tablet` header) and the `lock` flake remain.*
+*In progress (wave 2026-12-07, driver wave 5), draft PR. Resumes after partial #1619. Earlier partial: PR #1615 (1f8a28e2c) fixed four flows on the S21; `high-res-swap-on-wifi` (needs a `# needs: tablet` header) and the `lock` flake remain.*
 
-**Touches:** `.maestro/dino/high-res-choice-phone.yaml`, `high-res-swap-on-wifi.yaml`, `lock.yaml`, `shelf-audio-on-start.yaml` and the code they cover, `tools/emulator/lint-flows.ps1`, `tools/phone/run-flows.ps1`, `tools/phone/flows-lib.ps1`, `tools/phone/test-run-flows.ps1`, `tools/emulator/run-flows.ps1`, `tools/emulator/fixtures/lint/needs-ok.yaml`, `high-res-choice-tablet.yaml`, `high-res-limited-then-wifi.yaml`, `.maestro/README.md`, `tools/emulator/README.md` (the `tablet` needs value)
+**Touches:** `.maestro/dino/high-res-choice-phone.yaml`, `high-res-swap-on-wifi.yaml`, `lock.yaml`, `shelf-audio-on-start.yaml` and the code they cover, `tools/emulator/lint-flows.ps1`, `tools/phone/run-flows.ps1`, `tools/phone/flows-lib.ps1`, `tools/phone/test-run-flows.ps1`, `tools/emulator/run-flows.ps1`, `tools/emulator/fixtures/lint/needs-ok.yaml`, `high-res-choice-tablet.yaml`, `high-res-limited-then-wifi.yaml`, `.maestro/README.md`, `tools/emulator/README.md` (the `tablet` needs value), `tools/emulator/test-lint-flows.ps1`, `tools/emulator/fixtures/lint/needs-unmetered-cellular.yaml`, `src/Dino/DinoReader.App/Testing/*`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`
 
 **Why.** run8.log: `high-res-choice-phone` `Assert that id: ReadingSurface is visible` FAILED; `high-res-swap-on-wifi` missing markers `[HighRes] <id>: fetching the high-res pack`, `high-res v`, `swapped` (15 s). run9.log: `lock` `Assert that id: LockChip is not visible` FAILED; `shelf-audio-on-start` missing `[AudioPack] shelf audio fa: finished`. One run each (first failure); rerun once before fixing.
 
