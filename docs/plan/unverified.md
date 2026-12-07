@@ -18,7 +18,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** iPhone and Microsoft sandbox purchases | on your iPhone with the TestFlight build: buy, restore (also on a second install), code redemption and the plan's real end date; on Windows: sign in to the Microsoft Store sandbox test account and buy, restore and redeem (Slices 346, 384, 390, 396, 397 and 455); each check is the line tagged `(real store purchases)` under its slice below. The Play purchases are Claude's, on the S21 with Play's test cards (`[phone]` lines; owner, 2026-12-06: "why the fuck does it need me").
 - [owner] **You:** console and account steps | your go for two store writes: the Play Console privacy URL field (Slice 43-95 block) and the first `appstore-submit.yml` run; each is the line tagged `(console and account steps)` under its slice below. The `pt=` token and the Sonos portal text were done in your Chrome on 2026-12-06; the YouTube look and the privacy sentence are Claude's (`[session]`).
 - [owner] **You:** two decisions | (1) does Dino on Windows sell a Microsoft subscription add-on, and do you want a daily Partner Center polling slice (458); (2) exempt iOS from the Test Harness Mode usage gate, or name a signal (462); and when to switch paid books on for everyone (the `minVersion` of 357 Part D).
-- [owner] **You:** pick the quick first-book package | listen to the side-by-side of 448x600 / AAC 24 kb/s against the standard package in en and de and pick (Slice 463); an interactive session makes the page.
 - [owner] **You:** Windows PC session | on a real Windows PC run the real mouse hover, key repeat, title bar, 1100 x 760 opening and real microphone checks of Slices 235 and 279; each is the line tagged `(Windows PC)` under its slice below.
 - [owner] **You:** real hardware session | with a cellular-only phone and a phone in your hand: the mobile-data prompts of Slices 173, 182, 262 and 278, the drifting-finger gate hold of 234 and the sideways gate sum of 232; each is the line tagged `(real hardware)` under its slice below.
 
@@ -95,6 +94,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Slice 99: full TalkBack walk-through; iOS device run; Settings voice name refresh PASS on the S21 ([S21 night runs](notes/2026-10-29-s21-night-runs.md)) ([slice](slices/99-rtst-mobile-minimal-main-page.md)).
 
 ## Dino Reader
+
+### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
+- [session] Item 3: re-record the landscape footage with `Invoke-DesktopTest.ps1 -App dino -Check dino-store-shots` with the machine alone; the run prints `RECORDING LOCK: held` and each clip's repeated-frame count (0 or within the 2% limit); then `media-review` on the clips and the render for jumps.
+- [session] Item 4: render the 1920 x 1080 trailer and thumbnail from `tools/dino/promo/store-landscape/` and pass `store-size-check.ps1` (`windows-trailer`, `windows-thumbnail`), after item 3.
+- [owner] Item 5: the YouTube upload, the Play preview-video change and the Microsoft Store trailer replacement go only on the owner's own ask that turn, through the `store-listing` agent; no console was touched by an agent.
+- [session] Item 6: record the new video id, the Play edit and the Microsoft Store submission in Slice 291's file, after item 5 gives the ids.
 
 ### Slice 512: Dino: small follow-ups skipped in the review passes of Slices 466, 473, 500 and 506 ([slice](slices/512-dino-review-skipped-follow-ups-466-473-500-506.md))
 - [phone] Sonos claim renew before the callback: with a link still finishing, the app keeps its claim and the later link succeeds (Slice 512 item 3, high #2). Not live until the driver's batched release.
@@ -318,7 +323,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item C: one real book run, read back with `get_item` on the board (steps, process keys, the owner-read wait). (live check 2026-12-05: release not live)
 
 ### Slice 463: Dino: a small "quick" first-book package for slow internet, replaced by the full one in the background ([slice](slices/463-dino-quick-first-book-package-for-slow-internet.md))
-- [owner] **For the owner (listening pick):** pick the quick package's picture size and audio bitrate (quick 448x600 / AAC 24 kb/s mono vs standard, four free books, en and de) | the side-by-side page (private Artifact, answers read with `db_get` answers/picks and answers/done): https://claude.ai/artifact/P7cinmiQPRx2NnfmH4rU4j
 - [phone] The slow-link switch judged after about 3 s on a real slow link, and the 404 fallback to standard (try `emu network speed edge`; the 2026-11-27 `umts` run never got past the store list). (live check 2026-12-05: release not live)
 - [session] The real quick-then-standard swap, once quick packages are published. (live check 2026-12-05: release not live)
 - [cloud] The iOS simulator first-books step on a slow link. (live check 2026-12-05: unreachable: no Claude Code cloud session in this headless run)
