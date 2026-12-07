@@ -3,7 +3,7 @@
 
 $script:FlowAppIds = @{ rtst = 'uk.sirous.readthestupidtext.dbg'; dino = 'uk.sirous.dinoreader.dbg' }
 $script:FlowAliasAppIds = @{ rtst = 'uk.sirous.readthestupidtext'; dino = $null }   # an id the flows of an app may declare instead; the dino flows already declare the dev package
-$script:FlowNetworkNeeds =@('cellular-only')   # a flow that needs the network cut is never run on the phone: the phone keeps its network (user rule 2026-11-13)
+$script:FlowNetworkNeeds =@('cellular-only', 'unmetered')   # Slice 530: unmetered switches mobile data off, so the phone never runs it; a flow that needs the network cut is never run on the phone: the phone keeps its network (user rule 2026-11-13)
 
 # The flow names the caller asked for (comma list or array, .yaml and paths reduced to the name), no empties, no duplicates, in the order given. Pure.
 function ConvertTo-FlowNameList($Names) {

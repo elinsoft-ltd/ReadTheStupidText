@@ -1,7 +1,7 @@
 ### Slice 530 — Dino: `high-res-choice-phone`, `high-res-swap-on-wifi`, `lock`, `shelf-audio-on-start` fail on the S21
 **Product:** Dino
 
-*In progress (wave 2026-12-07), draft PR. Earlier partial: PR #1615 (1f8a28e2c) fixed four flows on the S21; `high-res-swap-on-wifi` (needs a `# needs: tablet` header) and the `lock` flake remain.*
+*In progress (wave 2026-12-07, driver wave 3), draft PR. Resumes after partial #1619. Earlier partial: PR #1615 (1f8a28e2c) fixed four flows on the S21; `high-res-swap-on-wifi` (needs a `# needs: tablet` header) and the `lock` flake remain.*
 
 **Touches:** `.maestro/dino/high-res-choice-phone.yaml`, `high-res-swap-on-wifi.yaml`, `lock.yaml`, `shelf-audio-on-start.yaml` and the code they cover, `tools/emulator/lint-flows.ps1`, `tools/phone/run-flows.ps1`, `tools/phone/flows-lib.ps1`, `tools/phone/test-run-flows.ps1`, `tools/emulator/run-flows.ps1`, `tools/emulator/fixtures/lint/needs-ok.yaml`, `high-res-choice-tablet.yaml`, `high-res-limited-then-wifi.yaml`, `.maestro/README.md`, `tools/emulator/README.md` (the `tablet` needs value)
 
@@ -26,16 +26,21 @@
 
 **Follow-ups.** The `lock` flake (passed on rerun, no cause found) stays open: if it fails again, read its debug folder then. Check-pass nit 1 (`tools/emulator/common.ps1:222`: a tablet-only skip on the phone instance is labelled "skipped, no voice") is a wart outside this slice's files: it needs its own planned slice (not yet written).
 
-**resume:** partial, slice stays in progress. Next: (1) rerun `high-res-swap-on-wifi` on the tablet emulator right after `high-res-limited-then-wifi` (its header says so, and it needs the book's high-res pack live in the store); (2) make the emulator link Unmetered for `high-res-choice-tablet` (it read Limited throughout, so the marker `network=Unmetered highres=True size=High` never appeared); (3) the `lock` flake stays open; (4) write a separate planned slice for the skip-label wart in `common.ps1`.
+**resume:** partial, slice stays in progress. Next: (1) rework `high-res-swap-on-wifi` so its expect-log lines name the book actually due and swapped on that run (read the two logs `reviews/s530-device-4-swap-run1.log` and `-run2.log`: run 1 fetched v22 of `966400...` and swapped `1ca50c69...` v17 with no `fetching` line for it, because v17 was already staged; run 2 alone fetched only v22), then rerun it on the tablet emulator right after `high-res-limited-then-wifi`; (2) the `lock` flake stays open (no cause found by reading); (3) the skip-label wart in `tools/emulator/common.ps1` is its own planned slice, Slice 533, outside this file.
+
+**Built in device round 3: `# needs: unmetered` (2026-12-07).** A flow whose header says `# needs: unmetered` now gets an Unmetered link from `tools/emulator/run-flows.ps1`: the runner enables Wi-Fi, runs `cmd wifi connect-network AndroidWifi open`, waits up to 15 s for a validated WIFI network, then runs `svc data disable`. The `finally` restore turns mobile data back on and forgets the saved network (the `cmd wifi list-networks` row reads `3 AndroidWifi open`, then `forget-network 3`; the format was checked on the device). `tools/emulator/lint-flows.ps1` accepts the value and rejects `cellular-only` together with `unmetered` (fixture `tools/emulator/fixtures/lint/needs-unmetered-cellular.yaml`, case in `test-lint-flows.ps1`); `tools/phone/flows-lib.ps1` makes the phone runner refuse `unmetered`; `high-res-choice-tablet` and `high-res-swap-on-wifi` carry `# needs: tablet, unmetered`. The pure helpers have no-device tests in `tools/phone/test-run-flows.ps1`; `.maestro/README.md` and `tools/emulator/README.md` describe the value.
+
+**Cause found by probe (`reviews/s530-probe-3.md`, `reviews/s530-device-3.md`).** Mobile data off alone leaves no network at all (`network=None`, first try). Mobile data on with Wi-Fi connected still reads Limited, because `PackUpdatePolicy` rejects any Cellular profile. Wi-Fi connected with mobile data off reads `network=Unmetered`. That is why the runner connects Wi-Fi before it turns data off.
+
+**Device run 4 (tablet emulator, `reviews/s530-device-4.md`).** `high-res-limited-then-wifi` PASS and `high-res-choice-tablet` PASS (the Unmetered marker now appears). `high-res-swap-on-wifi` FAIL twice, see the resume line: its expect-log names the fetch of book `1ca50c69...`, but that run fetched v22 of `966400...` and swapped `1ca50c69...` v17 that was already staged. Suites after the round: `reviews/s530-suite-4.md`, all pass.
 
 **Device run 2 (tablet emulator `-Instance tablet`, phone instance 1; `reviews/s530-device-2.md`).** `high-res-limited-then-wifi` PASS (34 s). `high-res-choice-tablet` FAIL: marker `network=Unmetered highres=True size=High` missing, emulator link read Limited throughout. `high-res-swap-on-wifi` FAIL: `StoryTile` not visible in 60 s; it was run first, not right after `high-res-limited-then-wifi`, so no book was pending (not rerun in the right order). Phone instance: the three tablet-only flows print SKIP.
 
 **Verified on the S21 (2026-12-07, after both fix passes).** `shelf-audio-on-start` passed 3 times, `lock` passed, `high-res-choice-phone` passed. `run-checks` PASS (`reviews/s530-suite.md`: lint-flows exit 0, 186 flows, 0 findings; line endings, control chars and review-skips checks exit 0).
 
 **Not yet verified.**
-- [emulator] `high-res-choice-tablet` failed on the tablet emulator (device run 2): the emulator link read Limited, the Unmetered marker never appeared. Needs an Unmetered link, then a rerun.
-- [emulator] `high-res-swap-on-wifi` failed on the tablet emulator because it ran first, not right after `high-res-limited-then-wifi`; rerun in that order with the high-res pack live in the store.
-- [emulator] `high-res-limited-then-wifi` passed once on the tablet emulator (34 s, device run 2); not rerun after that.
+- [emulator] `high-res-swap-on-wifi` passing: it failed twice in device run 4 (expect-log names the wrong book); after the flow is reworked, run it on the tablet emulator right after `high-res-limited-then-wifi`.
+- [emulator] `# needs: unmetered` leaves no saved Wi-Fi network (`AndroidWifi`) and mobile data on after a failing flow: only the passing path was seen.
 - [phone] The phone instance prints 3 SKIP lines for the tablet-only flows and exits 0; check-pass nit 2 (`tools/emulator/run-flows.ps1:672`): a run of only tablet-only flows on the phone exits 0 though nothing ran, so do not read that exit as verified.
 - [phone] The `lock` flake: it passed on every rerun but failed once in run9 with no cause found; if it fails again, read its debug folder.
 
@@ -63,5 +68,20 @@ Reviews high and medium, then a check pass, all done; the fixer applied the othe
 - Skipped #4 (`reviews/s530-medium-2.md`): "`Test-TabletSkip` / `New-TabletSkipResult` have no self-test (sibling `Test-NoVoiceSkip` has `test-no-voice-skip.ps1`)." - the two helpers are a few lines each, `run-flows.ps1` cannot be dot-sourced and moving them to `common.ps1` is outside this slice's files.
 - Skipped #5 (`reviews/s530-medium-2.md`): "`tablet` is covered only inside the combined `cellular-only, tablet` line; no standalone fixture, so a regression in `needs:` list parsing for the lone value is unseen." - the combined needs line in the fixture and the phone runner test already cover the `tablet` value.
 - Skipped #6 (`reviews/s530-medium-2.md`): "The probe-line filter matches the message text `*no voice*` in `$_.NotRun`; rewording `Format-NoVoiceSkipLine` silently drops the probe line, and adding "voice" to the tablet skip text would wrongly trigger it." - the message-text filter follows the existing convention of that block and a typed marker would change `common.ps1`, outside this slice.
+
+Device round 3 reviews (the `unmetered` change):
+- review read: `reviews/s530-high-3.md` findings 7/7 "Mobile data can stay off after an `unmetered` flow; the restore is one unchecked `svc data enable`."
+- review read: `reviews/s530-medium-3.md` findings 2/2 "Set-UnmeteredLink checks nothing after `svc wifi enable` / `svc data disable`; a failed switch makes the flow run on a Limited link and fail like a high-res regression."
+- review read: `reviews/s530-check-3.md` findings 4/4 (item 4 lists three nits, #4 to #6, in one line) "svc data disable is asynchronous and is not verified; the flow may start while cellular is still tearing down (reads Limited)."
+- Applied #1, #3, #6, #7 (`reviews/s530-high-3.md`): its Outcome block lists them fixed (#3: the lint now rejects `cellular-only` with `unmetered`; the other three are as the finding text names them).
+- Skipped #2 (`reviews/s530-high-3.md`): "`Restore-MobileData` always enables data; `Set-UnmeteredLink` never saves the earlier `mobile_data` value" - reconstructed: the emulator's default is data on and the restore warns when it is not.
+- Skipped #4 (`reviews/s530-high-3.md`): "The comment and `.maestro/README.md` state as fact that the emulator keeps a Cellular profile beside Wi-Fi" - reconstructed: the probe (`reviews/s530-probe-3.md`) and the device run read Unmetered with Wi-Fi connected and data off, so the Cellular claim is shown.
+- Skipped #5 (`reviews/s530-high-3.md`): "`Set-UnmeteredLink` returns at once with no wait that the link has settled" - reconstructed: pass 2 added `Wait-WifiConnected` (15 s) after the Wi-Fi connect.
+- Skipped #1 (`reviews/s530-medium-3.md`): "a failed switch makes the flow run on a Limited link" - the device run now proves the switch took effect (Set-UnmeteredLink connects the Wi-Fi, checks dumpsys connectivity and fails the flow visibly), replaced by the pass-2 change.
+- Skipped #2 (`reviews/s530-medium-3.md`): "A failed restore leaves data off for later flows with only a warning." - warning only, nit.
+- Skipped #1 (`reviews/s530-check-3.md`): "the list-networks row format is not in the probe notes" - the list-networks row format was verified by the device run (`3 AndroidWifi open`, forget-network 3 worked).
+- Skipped #2 (`reviews/s530-check-3.md`): "svc data disable is asynchronous and is not verified" - the device run read Unmetered after the asynchronous `svc data disable`, so the wait is not needed.
+- Skipped #3 (`reviews/s530-check-3.md`): "the connected check matches 'Transports: WIFI ... VALIDATED' anywhere in the whole dump" - minor; the run showed the Wi-Fi wait works.
+- Skipped #4 (`reviews/s530-check-3.md`): "forget-network result is not checked, and a pre-saved AndroidWifi would be forgotten." - the saved network is created by this runner only for the flow, the passing device run left none behind, and the failing-flow path is listed under *Not yet verified*.
 
 **Done when.** The named flow passes on the S21 with the Debug build (same command), and, where the fix touches shared code, the other flows named in its header still pass.
