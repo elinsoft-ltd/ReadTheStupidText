@@ -1,9 +1,9 @@
 ### Slice 525 — Dino: onboarding listen step missing in `onboarding-two-languages`
 **Product:** Dino
 
-*Planned 2026-12-07 from the device sweep devsweep-2141. Nothing built.*
+*In progress (wave 2026-12-07), draft PR.*
 
-**Touches:** `.maestro/dino/onboarding-two-languages.yaml`, the onboarding listen page (`OnboardingListen`)
+**Touches:** `.maestro/dino/onboarding-two-languages.yaml`, the onboarding listen page (`OnboardingListen`), `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`
 
 **Why.** Check: `onboarding-two-languages`. Expected (Slice 362/418): step 2 ticks Swedish, the grown-up swaps the picked book, the listen step (`OnboardingListen`, log `[Onboarding] listen enter kind=Listen page=3 language=en`) shows. Seen: run3.log and run10.log (twice, same step): `Assert that id: OnboardingListen is visible` FAILED (run2.log: TIMEOUT at the budget, 72 s in). `onboarding-phone` and `onboarding-one-language` pass on the same build.
 
