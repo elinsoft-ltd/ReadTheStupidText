@@ -72,6 +72,9 @@ Remove-Item Function:\Invoke-Adb
 . (Join-Path $PSScriptRoot 'common.ps1')
 $cellular ="# needs: voice, cellular-only`nappId: uk.sirous.dinoreader.dbg`n---"
 Assert-Equal 'cellular-only refused' $true ([bool](Get-FlowRefusal $cellular 'dino'))
+Assert-Equal 'tablet refused for its own reason' $true ((Get-FlowRefusal "# needs: tablet`nappId: uk.sirous.dinoreader.dbg`n---" 'dino') -like "*'tablet'*")   # Slice 530
+Assert-Equal 'tablet in a list refused for its own reason' $true ((Get-FlowRefusal "# needs: voice, tablet`nappId: uk.sirous.dinoreader.dbg`n---" 'dino') -like "*'tablet'*")
+Assert-Equal 'tablet refused in CRLF text' $true ((Get-FlowRefusal "# needs: tablet`r`nappId: uk.sirous.dinoreader.dbg`r`n---" 'dino') -like "*'tablet'*")
 Assert-Equal 'voice need allowed' $null (Get-FlowRefusal "# needs: voice`nappId: uk.sirous.dinoreader.dbg`n---" 'dino')
 
 # --- review check2 1: a network step refuses a flow by its text and through runFlow, with no header
