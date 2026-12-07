@@ -105,7 +105,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] When the app never writes `silent piece shown`, a screen-cycle flow ends FAIL naming the marker, not TIMEOUT after the 150 s "cycling anyway" (medium review #2).
 
 ### Slice 532: Dino: `first-book-slow-link`, `first-books-cancel-real-store`, `high-res-limited-then-wifi` have no passing device run ([slice](slices/532-dino-emulator-slow-link-flows-not-green.md))
-- [phone] `first-book-slow-link` still FAILS on the tablet emulator on the missing `[FirstBooks] landed-quick` log line; resume: read `SwitchedToQuick` and the store's quick packages, tune the hold or drop the expect-log line, rerun twice, then update the "do not count it in the passing set" note in `first-book-slow-link.yaml`.
+- [phone] A failed or killed download hold leaves no traffic policing on the emulator (only the clean path was seen).
+- [phone] The 20 s default hold length is measured on the first book only.
 
 ### Slice 531: Dino: Windows VM check `dino-keyboard` fails at "Esc on the shelf asks to close" ([slice](slices/531-dino-vm-keyboard-esc-on-shelf-fails.md))
 - [session] The UIA retry path never fired in the passing VM runs, so the intermittent "Unrecognized error." failure in "Esc on the shelf asks to close" stays unproven as fixed; watch later full VM runs for a `UIA search for ... failed (attempt` log line and a pass after it.
@@ -353,7 +354,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] The iOS simulator first-books step on a slow link. (live check 2026-12-05: unreachable: no Claude Code cloud session in this headless run)
 - [session] The Windows VM first-books step throttled to 256 kbit/s. (live check 2026-12-05: release not live)
 - [session] Ninjalog after release: `wait_shown` detail `getting_quick_file:*` appears. (live check 2026-12-05: release not live)
-- [session] `.maestro/dino/first-book-slow-link.yaml` (expects `[FirstBooks] landed-quick`) was not run: it needs quick packages in the store, none exist until item 2. (live check 2026-12-05: release not live)
+- [session] `.maestro/dino/first-book-slow-link.yaml` no longer expects `[FirstBooks] landed-quick` (Slice 532, #1627: the live store lists no quick package; the flow passed twice on the tablet emulator proving only that the book lands after a stalled download): put the line back and rerun once quick packages are published (item 2). (live check 2026-12-05: release not live)
 - [session] `high-res-swap-on-wifi` asserted nothing in the 2026-11-27 run: run `high-res-limited-then-wifi` first, with a live high-res pack. (live check 2026-12-05: release not live)
 
 ### Slice 457: Dino Alexa: finds a book by any part of its name, lists every book, plays only what it can, and keeps favourites ([slice](slices/457-dino-alexa-find-list-favourites.md))
