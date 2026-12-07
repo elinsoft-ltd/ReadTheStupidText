@@ -1,62 +1,99 @@
 <!doctype html>
-<!-- Dino flyer template (Slice 509). Placeholders {{...}} are replaced by the skill ({{pageSize}} is the literal trim plus bleed, see @page); size is chosen by the class on <body>: size-a5 or size-a4.
-     Print: 3 mm bleed on every side, safe area 8 mm inside the trim. Render with Playwright page.pdf({ preferCSSPageSize: true, printBackground: true }) and page.screenshot for the PNG.
-     Persian or other right-to-left text: set dir="rtl" and lang on the .copy block only; the QR and badges stay as they are. -->
-<html lang="{{lang}}">
+<!-- Dino flyer template (Slice 509), house style = the owner's design mock docs/design/marketing/flyer-mock-owner-2026-12-07.png (the mock wins over this file).
+     Placeholders {{...}} are replaced by the skill. {{pageSize}} is the literal trim plus bleed (A5 `154mm 216mm`, A4 `216mm 303mm`); {{sizeClass}} is size-a5 or size-a4 (on <html>: 1rem = 1 mm on A5, scaled up on A4).
+     Print: 3 mm bleed on every side, safe area 8 mm inside the trim. Only the picture and the background run into the bleed. Render with Playwright page.pdf({ preferCSSPageSize: true, printBackground: true }) and page.screenshot for the PNG.
+     {{fontFacesCss}} holds the base64 @font-face rules (OFL fonts from @fontsource, so the pack stays portable); {{fontStack}} and {{latinStack}} are the font-family lists.
+     {{dir}} is ltr or rtl on <body>: the whole layout mirrors. {{heroWidth}} (percent of the page width, 100 = edge to edge) and {{heroPosition}} (`50% Y%`) are the cover crop from the hyperframes locator; a width under 100 keeps a tall group whole inside the band, the faded edges melt it into the cream. -->
+<html lang="{{lang}}" class="{{sizeClass}}">
 <head>
 <meta charset="utf-8">
 <style>
-  :root { --bleed: 3mm; --safe: 8mm; --ink: #2b2540; --paper: #fffaf0; --accent: #3f8f5f; }
-  body.size-a5 { --w: 148mm; --h: 210mm; }
-  body.size-a4 { --w: 210mm; --h: 297mm; }
-  /* @page cannot read custom properties: the skill writes the literal page size (A5: 154mm 216mm, A4: 216mm 303mm). */
+{{fontFacesCss}}
+  :root { --bleed: 3; --navy: #14214f; --cream: #fcf5e1; --card: #fdefc2; --card-edge: #f6dc93; --green: #4c9a45; --brown: #7a3b17; --red: #e5252a; --sun: #ffc933; }
+  html.size-a5 { font-size: 1mm; --w: 148; --h: 210; }
+  html.size-a4 { font-size: 1.4189mm; --w: 210; --h: 297; }
+  /* @page cannot read custom properties: the skill writes the literal page size. */
   @page { size: {{pageSize}}; margin: 0; }
   html, body { margin: 0; }
-  body { width: calc(var(--w) + 2 * var(--bleed)); height: calc(var(--h) + 2 * var(--bleed)); background: var(--paper); color: var(--ink);
-         font-family: "Segoe UI", "Noto Sans", "Noto Naskh Arabic", sans-serif; position: relative; overflow: hidden; }
-  .safe { position: absolute; inset: calc(var(--bleed) + var(--safe)); display: flex; flex-direction: column; gap: 5mm; }
-  .hero { position: relative; flex: 1 1 auto; min-height: 40mm; background: center / cover no-repeat url("{{heroImage}}"); border-radius: 4mm; }
-  /* Offer bubbles: red stars over the picture (owner, 2026-12-07: the prices belong on the picture). */
-  .offers { position: absolute; inset: 0; pointer-events: none; }
-  .offer { position: absolute; width: 34mm; height: 34mm; display: flex; flex-direction: column; align-items: center; justify-content: center;
-           text-align: center; padding: 7mm; box-sizing: border-box; background: #e0262b; color: #fff; font-weight: 800; font-size: 5.2mm; line-height: 1.05;
-           clip-path: polygon(50% 0%, 61% 13%, 77% 6%, 79% 23%, 96% 25%, 88% 40%, 100% 50%, 88% 60%, 96% 75%, 79% 77%, 77% 94%, 61% 87%, 50% 100%, 39% 87%, 23% 94%, 21% 77%, 4% 75%, 12% 60%, 0% 50%, 12% 40%, 4% 25%, 21% 23%, 23% 6%, 39% 13%); }
-  .offer small { display: block; font-size: 3.1mm; font-weight: 700; margin-top: 0.6mm; }
-  .offer:nth-child(1) { top: 3mm; inset-inline-start: 3mm; transform: rotate(-8deg); }
-  .offer:nth-child(2) { top: 3mm; inset-inline-end: 3mm; transform: rotate(7deg); }
-  .offer:nth-child(3) { bottom: 3mm; inset-inline-end: 3mm; transform: rotate(-5deg); width: 38mm; height: 38mm; }
-  body.size-a4 .offer { width: 46mm; height: 46mm; font-size: 7mm; } body.size-a4 .offer small { font-size: 4.2mm; }
-  body.size-a4 .offer:nth-child(3) { width: 52mm; height: 52mm; }
-  h1 { margin: 0; font-size: 9mm; line-height: 1.1; }
-  .body-text { margin: 0; font-size: 4.2mm; line-height: 1.4; }
-  /* Story languages: one flag chip per language, the code written over the flag's centre (owner, 2026-12-07). */
-  .langs { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2mm 1.6mm; }
-  .langs-label { font-size: 3.4mm; font-weight: 700; margin-inline-end: 1.4mm; }
-  .lang { position: relative; width: 9mm; height: 6mm; flex: none; display: block; overflow: hidden; border-radius: 0.8mm; box-shadow: 0 0 0 0.2mm rgba(0,0,0,.25); }
-  .lang img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .lang b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 3mm; font-weight: 800; letter-spacing: 0.1mm; font-family: "Segoe UI", "Noto Sans", sans-serif;
-            text-shadow: 0 0 0.5mm #000, 0 0 0.5mm #000, 0 0 1mm #000; }
-  body.size-a4 .lang { width: 12mm; height: 8mm; } body.size-a4 .lang b { font-size: 4mm; } body.size-a4 .langs-label { font-size: 4.4mm; }
-  .row { display: flex; align-items: center; gap: 6mm; }
-  .qr { width: 33mm; height: 33mm; flex: none; background: #fff; }
-  .scan { font-size: 4mm; font-weight: 600; }
-  .badges { display: flex; gap: 3mm; margin-inline-start: auto; }
-  .badges img { height: 9mm; }
-  body.size-a4 h1 { font-size: 12mm; } body.size-a4 .body-text { font-size: 5mm; } body.size-a4 .qr { width: 40mm; height: 40mm; }
+  body { position: relative; overflow: hidden; width: calc((var(--w) + 2 * var(--bleed)) * 1rem); height: calc((var(--h) + 2 * var(--bleed)) * 1rem);
+         background: var(--cream); color: var(--navy); font-family: {{fontStack}}; }
+  /* every section sits in the safe area (3 mm bleed + 8 mm), the picture runs out to the page edges */
+  .page { position: absolute; inset: 0; padding: 11rem 11rem 11rem; display: flex; flex-direction: column; box-sizing: border-box; }
+  h1 { margin: 0; text-align: center; font-weight: 700; font-size: {{headlineSize}}rem; line-height: 1.1; padding: 0 5rem; text-wrap: balance; position: relative; }
+  .rays { position: absolute; width: 11rem; height: 12rem; }
+  [dir=rtl] .rays { transform: scaleX(-1); } .rays-end { transform: scaleX(-1); } [dir=rtl] .rays-end { transform: none; }
+  h1 .rays { top: 1rem; } h1 .rays-start { inset-inline-start: 0; } h1 .rays-end { inset-inline-end: 0; }
+  .sub { margin: 1.5rem 0 0; width: 96rem; text-align: center; font-weight: 500; font-size: 4.7rem; line-height: 1.3; text-wrap: balance; position: relative; z-index: 2; }
+  .hero { position: relative; flex: 1 1 auto; min-height: 40rem; margin: -3rem -11rem 0; }
+  [dir=rtl] .hero { margin-top: 0; } /* the Arabic-script sublines are taller: no overlap with the picture's faded top */
+  .pic { position: absolute; inset: 0 calc((100% - {{heroWidth}}%) / 2); background: {{heroPosition}} / 100% auto no-repeat url("{{heroImage}}");
+         -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 94%, transparent 100%), linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+         -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 94%, transparent 100%), linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%); mask-composite: intersect; }
+  .badge { position: absolute; top: -12rem; inset-inline-end: 11rem; width: 37rem; height: 37rem; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; z-index: 3; }
+  .badge > svg.scallop { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0.4rem 0.5rem rgba(90,20,20,.18)); }
+  .badge .rays-in { position: absolute; width: 7rem; height: 7rem; top: 5rem; }
+  .badge .rays-in.a { inset-inline-start: 5.5rem; transform: rotate(-35deg); } .badge .rays-in.b { inset-inline-end: 5.5rem; transform: rotate(35deg) scaleX(-1); }
+  .badge b, .badge i { position: relative; font-style: normal; font-weight: 700; line-height: 1; display: block; }
+  .badge .n { font-size: 15.5rem; line-height: .95; margin-top: 2.6rem; } .badge .w { font-size: 5.8rem; margin-top: .2rem; } .badge .f { font-size: 7.8rem; color: var(--sun); margin-top: .5rem; }
+  /* Arabic-script fonts have taller line boxes: a smaller, tighter stack keeps the words inside the scallop */
+  [dir=rtl] .badge .n { font-size: 12.5rem; line-height: .9; margin-top: 1rem; } [dir=rtl] .badge .w { font-size: 5.4rem; line-height: .9; } [dir=rtl] .badge .f { font-size: 7rem; line-height: .9; margin-top: 0; }
+  .cards { display: flex; gap: 5rem; margin-top: 1.5rem; }
+  .card { position: relative; flex: 1; box-sizing: border-box; height: 17.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 7rem; border-radius: 6rem;
+          background: var(--card); box-shadow: inset 0 0 0 .35rem var(--card-edge); line-height: 1; }
+  .card b { font-size: 10.8rem; font-weight: 700; display: block; line-height: 1; } .card span { font-size: 5.2rem; font-weight: 500; display: block; margin-top: .6rem; white-space: nowrap; }
+  .card .rays { top: 3.5rem; width: 8rem; height: 10rem; } .card .rays-start { inset-inline-start: 1.2rem; } .card .rays-end { inset-inline-end: 1.2rem; }
+  .langhead { display: flex; align-items: center; gap: 4rem; margin-top: 2.6rem; font-size: 6.4rem; font-weight: 600; line-height: 1; }
+  .langhead::before, .langhead::after { content: ""; flex: 1; height: .45rem; background: var(--green); border-radius: .3rem; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.3rem 0; margin-top: 1.8rem; }
+  .lang { display: flex; align-items: center; justify-content: center; gap: 2.2rem; }
+  .lang img { width: 11.5rem; height: 7.6rem; object-fit: cover; border-radius: 1rem; box-shadow: 0 0 0 .3rem rgba(20,33,79,.14), 0 .3rem .6rem rgba(0,0,0,.1); display: block; flex: none; }
+  .lang b { font-size: 5.4rem; font-weight: 600; line-height: 1; font-family: {{latinStack}}; }
+  .panel { position: relative; margin-top: 2.6rem; height: 32rem; border-radius: 9rem; box-sizing: border-box; background: var(--card); box-shadow: inset 0 0 0 .35rem var(--card-edge);
+           display: flex; align-items: center; gap: 4.5rem; padding-inline: 6rem 21rem; }
+  .qrbox { flex: none; width: 26rem; height: 26rem; background: #fff; border-radius: 3.5rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 .3rem .8rem rgba(0,0,0,.08); }
+  .qrbox img { width: 22.5rem; height: 22.5rem; display: block; }
+  .ptxt { flex: 1; min-width: 0; text-align: start; }
+  .ptxt h2 { margin: 0; font-size: 8.4rem; font-weight: 700; line-height: 1.05; }
+  .ptxt .scan { margin: 1.4rem 0 0; font-size: 5.6rem; font-weight: 500; line-height: 1.1; }
+  .ptxt .note { margin: 1.6rem 0 0; font-size: 4.5rem; line-height: 1.25; color: var(--brown); font-weight: 500; font-style: {{noteStyle}}; max-width: 76rem; }
+  .panel .rays { top: 11rem; width: 6rem; height: 8rem; inset-inline-start: .3rem; }
+  .flowers { position: absolute; inset-inline-end: 0; bottom: 0; width: 20rem; height: 23rem; }
+  [dir=rtl] .flowers { transform: scaleX(-1); }
 </style>
 </head>
-<body class="{{sizeClass}}">
-  <div class="safe">
-    <div class="hero" role="img" aria-label="{{heroAlt}}"><div class="offers" dir="{{dir}}" lang="{{lang}}">{{offersHtml}}</div></div>
-    <div class="copy" dir="{{dir}}" lang="{{lang}}">
-      <h1>{{headline}}</h1>
-      <p class="body-text">{{body}}</p>
+<body dir="{{dir}}" lang="{{lang}}">
+  <!-- shared drawing: three yellow sun dashes pointing out to the left -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <g id="ray3" fill="none" stroke="#ffc933" stroke-width="3.6" stroke-linecap="round"><path d="M42 6 L22 18"/><path d="M46 28 L14 32"/><path d="M42 50 L22 42"/></g>
+  </defs></svg>
+  <div class="page">
+    <h1>{{headline}}
+      <svg class="rays rays-start" viewBox="0 0 50 56" aria-hidden="true"><use href="#ray3"/></svg><svg class="rays rays-end" viewBox="0 0 50 56" aria-hidden="true"><use href="#ray3"/></svg></h1>
+    <p class="sub">{{subline}}</p>
+    <div class="hero" role="img" aria-label="{{heroAlt}}">
+      <div class="pic"></div>
+      <div class="badge">
+        <svg class="scallop" viewBox="-50 -50 100 100" aria-hidden="true"><path fill="#e5252a" d="M0.00 -40.00A10.56 10.56 0 0 1 20.00 -34.64A10.56 10.56 0 0 1 34.64 -20.00A10.56 10.56 0 0 1 40.00 0.00A10.56 10.56 0 0 1 34.64 20.00A10.56 10.56 0 0 1 20.00 34.64A10.56 10.56 0 0 1 0.00 40.00A10.56 10.56 0 0 1 -20.00 34.64A10.56 10.56 0 0 1 -34.64 20.00A10.56 10.56 0 0 1 -40.00 0.00A10.56 10.56 0 0 1 -34.64 -20.00A10.56 10.56 0 0 1 -20.00 -34.64A10.56 10.56 0 0 1 0.00 -40.00Z"/></svg>
+        <svg class="rays-in a" viewBox="0 0 50 56" aria-hidden="true"><use href="#ray3"/></svg><svg class="rays-in b" viewBox="0 0 50 56" aria-hidden="true"><use href="#ray3"/></svg>
+        <b class="n">{{badgeNumber}}</b><b class="w">{{badgeWord}}</b><b class="f">{{badgeFree}}</b>
+      </div>
     </div>
-    <div class="langs" dir="{{dir}}" lang="{{lang}}">{{languagesHtml}}</div>
-    <div class="row">
-      <img class="qr" src="{{qrPng}}" alt="{{scanLine}}">
-      <span class="scan" dir="{{dir}}" lang="{{lang}}">{{scanLine}}</span>
-      <div class="badges">{{badgesHtml}}</div>
+    <div class="cards">
+      <div class="card"><svg class="rays rays-start" viewBox="0 0 50 56" aria-hidden="true"><use href="#ray3"/></svg><b>{{price1}}</b><span>{{price1Note}}</span></div>
+      <div class="card"><svg class="rays rays-end" viewBox="0 0 50 56" aria-hidden="true"><use href="#ray3"/></svg><b>{{price2}}</b><span>{{price2Note}}</span></div>
+    </div>
+    <div class="langhead">{{languagesHeading}}</div>
+    <div class="grid">{{languagesHtml}}</div>
+    <div class="panel">
+      <svg class="rays rays-start" viewBox="0 0 50 56" aria-hidden="true"><use href="#ray3"/></svg>
+      <div class="qrbox"><img src="{{qrPng}}" alt="{{panelScan}}"></div>
+      <div class="ptxt"><h2>{{panelTitle}}</h2><p class="scan">{{panelScan}}</p><p class="note">{{panelNote}}</p></div>
+      <svg class="flowers" viewBox="0 0 90 104" aria-hidden="true">
+        <g stroke="#4c9a45" stroke-width="2" fill="none" stroke-linecap="round"><path d="M62 98 C62 80 63 60 66 44"/><path d="M34 98 C36 86 40 76 46 70"/></g>
+        <path d="M6 100 C16 78 26 80 40 100 Z M30 100 C40 70 52 74 62 100 Z M52 100 C68 76 80 82 90 100 Z" fill="#7cc25a" stroke="#4c9a45" stroke-width="1.2"/>
+        <g transform="translate(66 36)"><g fill="#fff" stroke="#e9a8c0" stroke-width="1"><circle cx="0" cy="-10" r="7"/><circle cx="9.5" cy="-3" r="7"/><circle cx="6" cy="8" r="7"/><circle cx="-6" cy="8" r="7"/><circle cx="-9.5" cy="-3" r="7"/></g><circle r="5.2" fill="#ffc933" stroke="#e29a1d" stroke-width="1"/></g>
+        <g transform="translate(43 62)"><g fill="#f4a3c4" stroke="#d9709b" stroke-width="1"><circle cx="0" cy="-8" r="6"/><circle cx="7.6" cy="-2.4" r="6"/><circle cx="4.7" cy="6.5" r="6"/><circle cx="-4.7" cy="6.5" r="6"/><circle cx="-7.6" cy="-2.4" r="6"/></g><circle r="4.2" fill="#ffc933" stroke="#e29a1d" stroke-width="1"/></g>
+      </svg>
     </div>
   </div>
 </body>
