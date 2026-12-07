@@ -20,7 +20,10 @@ param(
     # Slice 241: boot cold (no snapshot load) even when the clean snapshot exists; a cold boot of an AVD with no snapshot creates it.
     [switch]$ColdBoot,
     # Slice 241: a build runs beside this boot (run-flows starts it that way), so a slow snapshot resume is not proof that the snapshot is bad.
-    [switch]$UnderLoad
+    [switch]$UnderLoad,
+    # Slice 532: throttle the emulator's network once it is up (`adb emu network speed|delay`; presets such as edge, gprs, or numbers). Applied to a reused emulator too; with neither option the link is not touched. It stays until something changes it (run-flows.ps1 resets the link to full/none after a slow-link flow; -NetSpeed/-NetDelay there set the throttle a slow-link flow runs under).
+    [string]$NetSpeed = '',
+    [string]$NetDelay = ''
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -162,6 +165,8 @@ try {
     } else {
         Start-Emulator
     }
+    # Slice 532: without -NetSpeed/-NetDelay nothing about the link is touched (run-flows.ps1 calls this on every run).
+    if ($NetSpeed -or $NetDelay) { Set-NetThrottle $NetSpeed $NetDelay }
     Write-Host "Instance: $($script:EmuInstance) ($($script:Serial), AVD $($script:AvdName))"
 } finally {
     $mutex.ReleaseMutex()

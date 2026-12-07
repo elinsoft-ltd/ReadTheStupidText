@@ -36,7 +36,10 @@ param(
     [switch]$Install,
     [int]$LogTimeoutSeconds = 40,
     # Slice 207: how long to wait for another run on the same emulator to end before giving up (exit 4, naming the holder).
-    [int]$LeaseWaitMinutes = 15
+    [int]$LeaseWaitMinutes = 15,
+    # Slice 532: the throttle a flow with `# needs: slow-link` runs under (emulator console presets or numbers; default edge and gprs). Set before that flow, reset to full/none after it; other flows run unthrottled.
+    [string]$NetSpeed = '',
+    [string]$NetDelay = ''
 )
 $ErrorActionPreference = 'Stop'
 # A script error ends the run with exit 1 (after the finally blocks), so a run that errored never looks green to a caller that reads the exit code.
@@ -355,6 +358,9 @@ function New-FlowSetupFailure([System.IO.FileInfo]$File, [string]$Message) {
     return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = "Setup failed before the flow ran: $Message"; Crash = @(); CrashLog = ''; NotRun = $null; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
 }
 
+# Slice 532: a reset to full/none that failed twice after a slow-link flow is remembered here; only the next slow-link flow of this run checks it (a flow that needs no throttle is never failed by it).
+$script:NetResetFailed = $false
+
 function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
     $ErrorActionPreference = 'Continue'
     $cellular = (Get-FlowNeeds $File.FullName) -contains 'cellular-only'
@@ -365,15 +371,25 @@ function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
     $previousScale = $null
     $scaleSaved = $false    # restore only what was saved: a setup step that threw first changed nothing to put back
     $cellularSet = $false
+    $slowLink = (Get-FlowNeeds $File.FullName) -contains 'slow-link'
+    $throttleSet = $false
     try {
         try { foreach ($need in @(Get-StubNeeds (Get-FlowNeeds $File.FullName))) { $stubs.Add((Start-NeedStub $need $script:RepoRoot)) } }   # Slice 320 item 5
         catch { return New-FlowSetupFailure $File $_.Exception.Message }   # a stub that cannot start fails this flow only; the run goes on (the finally stops any stub already started)
         if ($cellular) { $cellularSet = $true; Set-CellularOnly }   # flagged first: a half-done switch is still undone
+        if ($slowLink) {   # Slice 532: flagged first, like cellular: a half-done throttle is still undone
+            $throttleSet = $true
+            if ($script:NetResetFailed -and -not (Reset-NetThrottle)) { return New-FlowSetupFailure $File 'the emulator link could not be reset to full/none after an earlier slow-link flow, so this slow-link flow would start from an unknown link' }
+            $script:NetResetFailed = $false
+            try { Set-NetThrottle $(if ($NetSpeed) { $NetSpeed } else { $script:SlowLinkDefaultSpeed }) $(if ($NetDelay) { $NetDelay } else { $script:SlowLinkDefaultDelay }) }
+            catch { return New-FlowSetupFailure $File $_.Exception.Message }
+        }
         if ($fontScale) { $previousScale = Get-FontScale; $scaleSaved = $true; Set-FontScale $fontScale }
         return Invoke-FlowBody $Maestro $File $cycle
     } finally {
         foreach ($stub in $stubs) { Stop-NeedStub $stub }   # only a stub this run started; a failed flow never leaves one listening
         if ($cellularSet) { Restore-Wifi }  # a failed flow never leaves Wi-Fi off for the next one
+        if ($throttleSet -and -not (Reset-NetThrottle)) { $script:NetResetFailed = $true }  # a flow never leaves the link slow for the next one; a failed reset is a warning (logged by Reset-NetThrottle), retried by the next slow-link flow
         if ($scaleSaved) { Restore-FontScale $previousScale }  # ...nor a font scale on; the device's own value comes back
     }
 }
@@ -520,6 +536,8 @@ function Start-SecondHalf($Names, $Boot) {
     $log = Join-Path $script:StateDir 'split-i2.log'
     # This detached call is a whole run-flows run on emulator-5556: it takes its own lease and runs Enable-DialogGuard / Restore-DialogGuard on that serial itself.
     $arguments = "-NoProfile -File `"$PSCommandPath`" -App $App -Instance 2 -Flow `"$($Names -join ',')`" -LogTimeoutSeconds $LogTimeoutSeconds"
+    if ($NetSpeed) { $arguments += " -NetSpeed `"$NetSpeed`"" }   # Slice 532: the slow-link throttle follows the flows to emulator 2
+    if ($NetDelay) { $arguments += " -NetDelay `"$NetDelay`"" }
     Write-Host "SPLIT: $($Names.Count) flow(s) run on emulator-5556 at the same time: $($Names -join ', ') (output $log)."
     return Start-DetachedProcess (Get-Process -Id $PID).Path $arguments $log "$log.err"
 }
