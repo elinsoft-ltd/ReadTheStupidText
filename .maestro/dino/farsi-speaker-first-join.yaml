@@ -37,11 +37,11 @@ onFlowComplete:
       lang: fa
 # Slice 524 (S21 run 2026-12-07 09:53, logcat): the install had an onboarding step left ("HOOK skip-first-run past-first-run pending=step-Voice"), so the app started on OnboardingResumePage, whose async
 # step load was still running when the hook put the gallery in ("page shown GalleryPage" 09:54:00.394) and then replaced the gallery with the voice step ("page shown OnboardingVoicePage" 09:54:01.019): StoryTile never showed.
-# Let that late replacement land (optional wait on an id that never shows, as for the pack install below), then skip again: the second hook finds nothing in flight and clears the step the resume wrote.
+# Wait for that late replacement itself (the voice step's root id, OnboardingVoice, as in dino-fold-onboarding-skip; optional, because an install with no step left never shows it), then skip again: the second hook finds nothing in flight and clears the step the resume wrote.
 - extendedWaitUntil:
     visible:
-      id: SkipFirstRunSettleNeverShown
-    timeout: 5000
+      id: OnboardingVoice
+    timeout: 8000
     optional: true
 - launchApp:
     stopApp: false
