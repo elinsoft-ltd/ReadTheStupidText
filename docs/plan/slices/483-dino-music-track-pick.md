@@ -3,7 +3,7 @@
 
 *Plan-cleanup check 2026-12-05: keep open, unstarted. Read origin/main: no `content/dino/music/`, no `tools/dino/music/`, no music pack workflow change, no commit for this slice. No outside wait inside the work (item 3 is the owner's listening pick, an owner step by design, made through the voice-pick agent). Slice 484 starts after this.*
 
-*Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started.*
+*In progress (wave 2026-12-07), draft PR.*
 
 **Touches:** `content/dino/music/` (new), `tools/dino/music/` (new: fetch, licence record, encode and pack scripts), the packs release workflow under `.github/workflows/` (only to add the music pack).
 
