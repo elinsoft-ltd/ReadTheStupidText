@@ -9,7 +9,7 @@
 
 *Built items 1, 2, 3, 5 (wave 2026-11-27), merged as PR #1449 (5c4cfca2); item 6 (Partner Center research) merged later as PR #1551; item 4 (console wiring) is open. Code written by a cloud session at 33f44bc9 (run cse_012UYzYUZFozXBxTHrqxPhPQ) and fixed locally.*
 
-*Item 4 built 2026-12-07 as far as code and config go, not live (no console write made, no notification sent); both reviews done, suite green; not merged. Item 4 stays unticked until the live steps under *Not yet verified* are done.*
+*Item 4 built 2026-12-07 as far as code and config go, not live (no console write made, no notification sent); both reviews done, suite green; merged as PR #1610 (50a1910f6). Item 4 stays unticked until the live steps under *Not yet verified* are done.*
 
 **Wave 2026-12-07 widening (premise check):** item 4 also touches `tools/dino/store-notifications/*.mjs` (new: ASC `subscriptionStatusUrl` v2 call and `requestTestNotification` proof; check the API with `library-docs` first), and names the `STORE_DEDUP` KV namespace and `STORE_GOOGLE` vars in both wrangler files. `gcloud` is not installed here and the Play Console RTDN topic field likely has no API, so the Play part is recorded as one console field with its deep link. The live ASC write and the test notifications are made by the coordinator, never by a builder.
 

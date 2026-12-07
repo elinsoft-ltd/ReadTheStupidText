@@ -5,7 +5,7 @@
 
 *New evidence, read 2026-12-06 with gh:* release-dino run 47581231556 (workflow_dispatch, sha 2001f2476, started 2026-12-05 23:13Z, before #1569 merged) failed again only at `store-submit-dino / submit`, step "Publish the update to the Store". The log shows the real error: "Ingestion API can only update, delete, and commit submissions that are created through the API. Please delete the current in-progress submission and create one using the API", then `msstore publish failed (-1)`; the step's delete attempt returned HTTP 400. All other jobs succeeded (release-publish-dino success; Play and TestFlight jobs skipped). So a Dino Partner Center submission created outside the API is in progress and blocks every Store publish. Agents may not delete it (store-publishing rule); the owner step is in `docs/plan/unverified.md` under this slice.
 
-*Built 2026-12-07 (wave 2026-12-07), PR not merged yet; items 1 and 2 stay open until the dispatched `partner-center-read` run is read and `-ut` is checked.*
+*Built 2026-12-07 (wave 2026-12-07), merged as PR #1609 (039e08148); items 1 and 2 stay open until the dispatched `partner-center-read` run is read and `-ut` is checked.*
 
 **Touches:** `.github/workflows/store-submit.yml`, `.github/workflows/release-dino.yml`, `.github/workflows/partner-center-read.yml` (new, read-only `workflow_dispatch`), `tools/dino/partner-center-read.mjs` (new, GET only), `tools/dino/partner-center-read.test.mjs` (new), `.github/scripts/**` (workflow tests only).
 
