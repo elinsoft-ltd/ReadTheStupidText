@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Slice 471 (the push notification) merged into this slice 2026-12-07, one request one slice: see "Merged from Slice 471" at the end. Not started.*
+
 *Plan cleanup check 2026-11-28: verdict keep open, not started. Read `origin/main`: no `addedAt`, `NewBooks/` or banner mock in `docs/design/` at that time. No other claim in this file was stale. The user's own words (2026-11-28 12:45) match the Decisions.*
 
 *Plan cleanup check 2026-12-05: verdict keep open, not started. `git grep -i "addedAt\|NewBooks_"` on `origin/main` in `src`, `worker`, `.github/scripts`, `.maestro` finds nothing, so work items 1-8 are all still open. The mock folder `docs/design/dino-reader/2026-11-28-new-books/` is on `origin/main`. No item waits on an outside event and no item is side work. Slice 471 (starts after 470) is unchanged.*
@@ -89,3 +91,59 @@ Source: `docs/design/dino-reader/2026-11-28-new-books/project/`. Eight frames at
 - `new-books-banner` passes on the Android emulator, the S21 and an iOS simulator, and the Windows head is checked with `Build-TestPackage.ps1`.
 - A screenshot of each of 1, 2, 3, 4, 5 and 7 new books on a phone is compared with NB1-NB6+ (widths per the table, no x and no lock), and the Store with NB7.
 - After the first merge, read the live `/api/stories` and check that every item has `addedAt`.
+
+---
+
+## Merged from Slice 471: the push notification when new books are out, with opt-out
+
+*Merged 2026-12-07 (owner: one request is one slice; a part that must wait for another part stays in the same slice). This was Slice 471 (`docs/plan/slices/471-dino-new-books-push.md`, kept there as text only). Its "starts after Slice 470" is dropped: the takeover above is built first, then this part. Every "Slice 470" in the text below means the takeover part of this slice; "Slice 471" anywhere above means this part. Not started.*
+
+**Touches (this part):** `src/Dino/DinoReader.App/DinoReader.App.csproj`, `src/Dino/DinoReader.App/Platforms/Android/` (manifest, `MainActivity.cs`, `google-services.json` (new)), `src/Dino/DinoReader.App/Platforms/iOS/` (`Info.plist`, `Entitlements.plist`, `AppDelegate.cs`, `GoogleService-Info.plist` (new)), `src/Dino/DinoReader.App/NewBooks/` (the push parts), `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/SettingsRows.cs`, `src/Dino/DinoReader.App/Resources/`, `.github/workflows/dino-new-books-push.yml` (new), `tools/dino/new-books-push/` (new), `PRIVACY.md`, `site/dino/privacy.html`, `tests/Dino/DinoReader.Tests/`. The slice's Touches is the union of this and the line at the top.
+
+### Why (push)
+
+Families should hear about new books even when they don't open the app. The owner wants to send the notification and was worried about cost. Firebase Cloud Messaging is free with no message limit, and it also carries iPhone notifications through Apple's service.
+
+### Decisions (push)
+
+**Decisions (user, 2026-12-05):** asked whether the Kids category (Slice 504) blocks Firebase push or analytics, the owner answered: "firebase push is irrelevant to tracking! shut up and implement it". So this part is built as planned: Firebase push is not tracking, and it does not wait on Slice 504's audit. Never re-ask this.
+
+Owner, 2026-11-28, this session:
+
+- **Firebase push** (owner: "firebase push"). This was chosen over a free daily check inside the app after being told that the privacy page and the store privacy forms would need updating.
+- **Ask only inside the grown-up area** (owner: "agreed"). There is one gentle offer the first time a grown-up opens the Store, and a "Tell me about new books" switch in Settings that turns it off at any time. The phone's own permission pop-up appears only after the grown-up says yes, so a child never sees it.
+- **Opening the notification always shows the takeover** (the full-screen new-books page above, no grown-up lock) for the books it announced: from a cold start, from a warm start, and even if it was already seen (owner: "clicking on push notification should still open the banner even if visited once"; the owner's 2026-11-28 mock made that banner a full-screen takeover, and the mock supersedes the word "banner").
+- Android and iOS. The Windows head gets the takeover only (owner: agreed in RefineScope Q1).
+
+Decided by this session (not the owner's words):
+
+- Phones join a **topic**, so the server keeps no list of phone tokens and Decision 140's "no per-device profile on our side" holds. The app moves to the new topic when the app language (or, below, the time zone offset) changes. That way the notification is in the app's own language.
+- ~~The owner sends a notification by running a GitHub workflow by hand.~~ Superseded by the owner's 2026-12-03 decisions below. The words come from a 15-language strings file in the repo.
+
+Owner, 2026-12-03, RefineScope:
+
+- **At most one notification every 7 days, sent automatically each week** (owner: "the notifications also should only be sent every 7 days", then "weekly automatic send"). A scheduled job runs weekly and sends only if books came out since the last send; a quiet week sends nothing. A book released mid-week goes out in the next weekly send.
+- **At 5 p.m. in each family's own time** (owner: "IF we have people's timezone, I prefer to send them at 5p.m their time"). The server has no time zones today (topics only). Decided by this session, to keep no per-device list: the topic name carries the phone's UTC offset as well as the language, `dino-new-books-<lang>-<offset>` (offset in 15-minute steps, e.g. `p0100`, `p0530`, `m0500`). The app re-checks its offset at every start and moves topic if it changed (summer time, travel). The weekly job fixes the batch once, then runs every 15 minutes through the day and sends to each topic when it is 17:00 there, so each topic gets one message that week. Day: Saturday (this session's suggestion, the owner did not object). A phone that has not opened the app since a summer-time change gets it an hour off.
+- **Tapping the notification restarts the 7-day takeover wait** (the takeover Decisions above, 2026-12-03).
+- **The setting to turn notifications off** (owner: "we also need to add a setting for people who want to disable the notifications") is the "Tell me about new books" switch in Settings, already in item P5.
+- The notification carries that release time, and tapping it opens the takeover "for books since <time>" (that entry point ignores "last shown").
+
+### Work (push; items keep their old numbers with a P prefix)
+
+- [ ] P1. **Policy check before code.** Run `web-research` on two questions: (a) Google Play Families policy for Firebase Cloud Messaging in a children's app (is FCM on the self-certified Families SDK list, and what does the Data safety form need), and (b) Apple's rules for push in an app for children. Write the answers here. If either one forbids it, stop and ask the owner one plain question.
+- [ ] P2. **Firebase project.** Create the Firebase project and the Android and iOS apps by tool (`firebase` or `gcloud` CLI), and commit the two config files. Upload the existing Apple push key (the Lets-Call-Mom Apple setup, `reference-apple-and-asc`) to Firebase. Store the service-account key used for sending through `manage-secrets`, and add it as a GitHub secret. Any step no tool can do goes to the owner as one step with its deep link.
+- [ ] P3. **App side, Android.** Add the Firebase Messaging binding for .NET 11 MAUI (check with context7 first). Subscribe to the topic only after a yes. Add the notification channel "New books". A tap opens `MainActivity` with the release time, cold or warm, and shows the takeover.
+- [ ] P4. **App side, iOS.** The same as Android: APNs entitlement, permission asked only after the yes, topic subscription, and the tap handled in `AppDelegate`, cold or warm, showing the takeover.
+- [ ] P5. **The ask and the switch.** On the first Store open, show a gentle one-time offer (words from the app, in the app language; "no" is final until the switch is used). The Settings switch "Tell me about new books" subscribes or unsubscribes and deletes the Firebase token when turned off. If the phone permission is denied, the switch explains how to turn notifications on in the phone settings.
+- [ ] P6. **Sender.** `dino-new-books-push.yml`: a `schedule` every 15 minutes from Saturday 03:00 to Sunday 05:00 UTC (Saturday 17:00 runs from UTC+14 to UTC-12) plus `workflow_dispatch` with a dry-run option and a test-topic option. The first run of the week fixes the batch: books whose `addedAt` in the live `/api/stories` is after the last send time; none means nothing is sent that week. Each run sends one message through the FCM HTTP v1 API to every `dino-new-books-<lang>-<offset>` topic where local time has just reached 17:00 and that has not had this week's message. The last send time and the per-topic progress are saved where the job can read them next run (worker KV or a repo variable; pick by tool). It never sends twice in 7 days. Add a `tools/dino/new-books-push/` script plus the strings file, with unit tests for "which topics are due now" and "is there a batch".
+- [ ] P6a. **App topic by offset.** The app subscribes to `dino-new-books-<lang>-<offset>` and, at every start, unsubscribes from the old topic and subscribes to the new one if the language or UTC offset changed. Unit-test the topic name, including half-hour and negative offsets.
+- [ ] P7. **Privacy.** Update `PRIVACY.md` and `site/dino/privacy.html`: what Firebase receives (a device token held by Google, the topic, which names the app language and the phone's time zone offset) and nothing else. Update the Play Data safety form and the App Store privacy answers by API where one exists, else name each console page with its deep link. Keep the AndroidManifest and Info.plist comments in step with this.
+- [ ] P8. **Tests and flows.** Unit tests for the tap-to-takeover hand-off and the switch state. Add a Debug hook that fakes a notification tap, and a scripted flow `new-books-push-tap` (cold and warm, the takeover shows even after it was seen).
+
+### Verification (push)
+
+- Unit tests, plus `new-books-push-tap` on the emulator and an iOS simulator.
+- A real dry run, then a real send to a test-only topic, received on the S21 and an iPhone.
+- Turning the switch off and sending again: no notification arrives.
+
+*Plan-cleanup checks 2026-11-28 and 2026-12-05 on Slice 471 (kept from its file): not started; `git grep -il firebase origin/main -- src/Dino .github tools/dino` finds nothing; no 471 build PR; no item waits on an outside event; item P6's "pick KV or repo variable by tool" and P1's policy check are own work.*
