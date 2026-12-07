@@ -1,10 +1,10 @@
 # Slice 375 D: on a limited connection (Wi-Fi off, mobile data on) a tablet downloads the standard pack, marks the book pending, and does not start the high-res download while limited.
 # The swap on Wi-Fi is the next flow, high-res-swap-on-wifi: run-flows.ps1 turns Wi-Fi back on after this one. What this flow proves (Slice 532): the decision was "standard now, high-res later"
 # (size=StandardThenHigh) and no high-res download started on the limited link. The pending upgrade is derived from what is on disk and never logged, so only the next flow shows it was left pending.
-# Run on the tablet emulator; high-res-swap-on-wifi still expects a "state ... applied v" line no code writes (outside Slice 532's Touches), so run this one alone until that is fixed:
+# Run on the tablet emulator (the runner skips it on the phone instance):
 #   tools\emulator\run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi
 # Needs the book's high-res pack to be live in the store (uploaded by dino-store.yml after this slice merges).
-# needs: cellular-only
+# needs: cellular-only, tablet
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK fetch-audio-pack ok 1ca50c6936cc44788b992726784e8132 fa
 # expect-log: network=Limited highres=True size=StandardThenHigh
