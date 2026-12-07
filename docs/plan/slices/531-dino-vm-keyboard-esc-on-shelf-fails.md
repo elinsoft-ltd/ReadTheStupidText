@@ -1,9 +1,9 @@
 ### Slice 531 — Dino: Windows VM check `dino-keyboard` fails at "Esc on the shelf asks to close"
 **Product:** Dino
 
-*Planned 2026-12-07 from the device sweep devsweep-2141. Nothing built.*
+*In progress (wave 2026-12-07), draft PR.*
 
-**Touches:** `tools/desktop-vm/checks/dino-keyboard.ps1`, the Dino Windows head Esc handling
+**Touches:** `tools/desktop-vm/checks/dino-keyboard.ps1`, `tools/desktop-vm/Invoke-DesktopTest.ps1`, `src/Dino/DinoReader.App/Platforms/Windows/DinoKeyboard.cs` (the "Done when" means the Hyper-V VM check, not the S21)
 
 **Why.** VM check `dino-keyboard` (full run of `Invoke-DesktopTest.ps1 -App dino`, vm1.log): FAIL in stage "Esc on the shelf asks to close" (passed before it: gate-by-keyboard, ink-title-bar, sheet-esc, esc-from-grown-up-page, Ctrl+1/2/3, Settings arrows) with `Exception calling "FindAll" with "2" argument(s): "Unrecognized error."` (a UIA error in the check, likely when the close dialog opens). The other 11 checks pass. A single-check run (`-Check dino-keyboard`, vm2.log) fails earlier ("lock is not on the shelf") because `-Check` does not finish onboarding first; see the rerun note in the sweep report.
 
