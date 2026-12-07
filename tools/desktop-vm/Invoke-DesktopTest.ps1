@@ -42,6 +42,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\_common.ps1"
 $script:ActiveVmRoot = $VmRoot
 . "$PSScriptRoot\..\emulator\build-cache.ps1"
+. "$PSScriptRoot\..\recording-lock.ps1"   # Slice 480
 
 # -App auto: one run per touched app, each through this same script, so a failing app does not hide the next one.
 if ($App -eq 'auto') {
@@ -306,8 +307,10 @@ $session = $null
 $guestStart = $null
 # Register (and wait for a quiet-machine timing run) before taking the VM lock, so a long wait never holds every other VM run up.
 try { Write-TmpListing 'before the run' } catch { Write-Warning "Tmp listing failed: $($_.Exception.Message)" }   # before Start-Activity: a throw here must not leave the quiet-machine registration held
-$activity = Start-Activity "vm-$App"
-try { Enter-VmLock } catch { Stop-Activity $activity; throw }
+$recordingLock = $null
+if (Test-RecordingRun $AppProfile.Checks) { $recordingLock = Enter-RecordingLock }   # Slice 480: footage is recorded alone on the machine; taken before this run's own Start-Activity
+try { $activity = Start-Activity "vm-$App" } catch { Exit-RecordingLock $recordingLock; throw }
+try { Enter-VmLock } catch { Stop-Activity $activity; Exit-RecordingLock $recordingLock; throw }
 try {
     $runMark = New-WorktreeRunMark 'desktop-test' $PSScriptRoot   # first statement of the try whose finally removes it (Slice 284 design, two strikes)
     Write-Host "Restoring '$($script:CheckpointName)' and starting the VM..."
@@ -358,6 +361,7 @@ try {
     try { Stop-Activity $activity } catch { Write-Warning "Stop-Activity failed: $($_.Exception.Message)" }
     try { Remove-WorktreeRunMark $runMark } catch { Write-Warning "Run mark removal failed: $($_.Exception.Message)" }
     try { Exit-VmLock } catch { Write-Warning "Exit-VmLock failed: $($_.Exception.Message)" }
+    try { Exit-RecordingLock $recordingLock } catch { Write-Warning "Exit-RecordingLock failed: $($_.Exception.Message)" }
     try { Write-TmpListing 'after the run' } catch { Write-Warning "Tmp listing failed: $($_.Exception.Message)" }   # a listing error must not mask the run's own failure
 }
 if ($noGo) { exit $script:PreflightExitCode }
