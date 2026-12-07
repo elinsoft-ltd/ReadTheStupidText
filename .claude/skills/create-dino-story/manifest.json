@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Dino Gemini helper",
+  "version": "1.0.0",
+  "description": "Loads gemini-grab.js into every Gemini tab so the Dino illustrators never inject a script (owner, 2026-12-07).",
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["gemini-grab.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}
