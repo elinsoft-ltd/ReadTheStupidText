@@ -128,10 +128,38 @@ public class PurchaseUsageTests
         Assert.Equal(PurchaseDetail.OfferTrial, bought!.Transaction!.Offer);
     }
 
+    [Theory]
+    [InlineData("\"test\":true,", true)]
+    [InlineData("\"test\":false,", false)]
+    [InlineData("", false)] // an older wrapper sends none: never a test
+    public void A_buy_answer_says_whether_storekit_called_the_transaction_a_test(string field, bool expected)
+    {
+        string transaction = Tx(SubscriptionProducts.Yearly, "1", "paid").Replace("\"revoked\"", field + "\"revoked\"", StringComparison.Ordinal);
+        StoreKitBuyAnswer? bought = StoreKit2Answers.Buy($$"""{"ok":true,"outcome":"bought","transaction":{{transaction}}}""");
+
+        Assert.Equal(expected, bought!.Transaction!.Test);
+    }
+
     [Fact]
     public void The_event_name_is_purchase()
     {
         Assert.Equal("purchase", UsageEventName.Purchase);
+    }
+
+    [Fact]
+    public void A_test_or_unverified_flag_is_sent_in_the_batch_and_left_out_when_not_set()
+    {
+        UsageEvent plain = UsageEvent.ForNoBook(UsageEventName.Purchase, UsageEvent.NoLanguage, "sub_yearly.bought.paid", 1, "1.0.0", AppPlatform.Android, DateTimeOffset.UnixEpoch);
+
+        string withoutFlag = UsageBatch.ToJson([plain]);
+        string tested = UsageBatch.ToJson([plain with { Test = true }]);
+        string unverified = UsageBatch.ToJson([plain with { Unverified = true }]);
+
+        Assert.DoesNotContain("\"test\"", withoutFlag);
+        Assert.DoesNotContain("\"unverified\"", withoutFlag);
+        Assert.Contains("\"test\":true", tested);
+        Assert.Contains("\"unverified\":true", unverified);
+        Assert.True(UsageBatch.ParseQueue(UsageBatch.QueueToJson([plain with { Test = true }]))[0].Test);
     }
 
     private static string RepoRoot()

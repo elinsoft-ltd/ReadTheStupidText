@@ -14,6 +14,9 @@ public interface ISubscriptionEnd
 {
     /// <summary>Asks about the subscription whose proof header is <paramref name="proofHeader"/>; null when there is no answer (offline, a refusal, an error). Never throws.</summary>
     Task<WorkerSubscription?> AskAsync(string proofHeader, CancellationToken cancel);
+
+    /// <summary>Slice 502: asks the Worker whether the store says the purchase behind <paramref name="proofHeader"/> (a book or a plan) was a test one (Play license tester); no answer (with whether asking again could help) otherwise. Never throws.</summary>
+    Task<TestCheckAsk> AskTestAsync(string proofHeader, CancellationToken cancel) => Task.FromResult(new TestCheckAsk(null, false));
 }
 
 /// <summary>
@@ -23,6 +26,7 @@ public interface ISubscriptionEnd
 public sealed class SubscriptionEndClient : ISubscriptionEnd
 {
     private const string Path = "/api/stories/subscription";
+    private const string TestPath = "/api/stories/purchase-test";
     private const int MaxBodyBytes = 4096;
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
     private static readonly HttpClient Http = new(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
@@ -43,6 +47,35 @@ public sealed class SubscriptionEndClient : ISubscriptionEnd
             // no-fallback: no answer keeps the held record; BookPurchases reports one store fallback when the device was online
             return null;
         }
+    }
+
+    /// <summary><c>GET /api/stories/purchase-test</c> (Slice 502): <c>{ "test": true | false }</c>; a reply that is not 200 with that body is no answer (null), which the caller counts as unverified.</summary>
+    public async Task<TestCheckAsk> AskTestAsync(string proofHeader, CancellationToken cancel)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        limit.CancelAfter(Timeout);
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(StoreClient.BaseAddress), TestPath));
+            request.Headers.TryAddWithoutValidation(PurchaseProofs.HeaderName, proofHeader);
+            using var response = new GuardedResponse(await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token));
+            int status = (int)response.Message.StatusCode;
+            bool? test = status == (int)HttpStatusCode.OK ? ParseTest(await CappedBodyReader.ReadAsync(response, Timeout, MaxBodyBytes, limit.Token)) : null;
+            return test is { } answer ? TestCheckAsk.Answered(answer) : TestCheckAsk.NoAnswer(status);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or IOException or TimeoutException)
+        {
+            // no-fallback: no answer means the buy is counted as unverified (beta data), never as a sale; no status came, so a second try may help
+            return TestCheckAsk.NoAnswer(null);
+        }
+    }
+
+    /// <summary>Reads <c>{ "test": true | false }</c>; null for anything else.</summary>
+    internal static bool? ParseTest(byte[] body)
+    {
+        using JsonDocument document = JsonDocument.Parse(body);
+        JsonElement root = document.RootElement;
+        return root.ValueKind == JsonValueKind.Object && root.TryGetProperty("test", out JsonElement test) && test.ValueKind is JsonValueKind.True or JsonValueKind.False ? test.GetBoolean() : null;
     }
 
     /// <summary>Reads <c>{ "state": "...", "expiresAt": "ISO time" | null }</c>; null for anything else.</summary>
