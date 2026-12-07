@@ -3,7 +3,7 @@
 
 *Plan-cleanup check 2026-12-05: keep open, not started. Live reads of origin/main: `RecordStepRules.cs` does not exist, `RecordViews.cs` last changed by Slice 443 and still has the disabled-Skip/`NoSkip` row; no open PR for 481 (PR #481 is an unrelated old merge). No outside waits and no foreign items: all six Work items are own work and still open. Slice 486 starts after this one.*
 
-*Planned 2026-11-29 from parents' reports, settled with the owner in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (RC1): the buttons depend on the step's state, and while recording only Stop shows.*
+*In progress (wave 2026-12-07), draft PR. Planned 2026-11-29 from parents' reports, settled with the owner in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (RC1): the buttons depend on the step's state, and while recording only Stop shows.*
 
 **Touches:** `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/RecordViews.cs`, `src/Dino/DinoReader.Core/RecordStepRules.cs` (new), `tests/Dino/DinoReader.Tests/`, `src/Dino/DinoReader.App/GrownUpHeader.cs` (Back and Done per state: `BackVisible`, `ButtonVisible`), `src/Dino/DinoReader.App/Platforms/Windows/RecordFocus.cs`, `src/Dino/DinoReader.App/Platforms/iOS/RecordingAudio.ios.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.Record.cs`, `tools/desktop-vm/checks/dino-record.ps1`, `.maestro/dino/*record*.yaml`.
 
