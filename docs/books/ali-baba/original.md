@@ -210,34 +210,41 @@ The Dino book `ali-baba` (`content/dino/ali-baba/story.md`) is retold from the t
 
 Rule 1 of `create-dino-story` (nobody gets hurt) and the agreed retelling in `book-plan.md` ("Open sesame!" opens the robbers' cave; clever
 Morgiana fools the thieves, who end up stuck in their jars and are sent away; no boiling oil, nobody cut or killed) beat the classic tale.
+The owner's story review of 2026-12-07 set the plot below (poor Ali Baba, Cassim caught by the thieves, the cobbler leading them to the
+house, the town guards, freeing Cassim).
 
-- **Cassim is never killed or cut up.** He forgets the words ("Open barley! Open wheat! Open rice pudding?") and sits in the cave with a
-  grumpy huff until Ali Baba comes by moonlight, says "Open sesame!" and lets him out. The thieves never find him; no sabres, no body, no
-  cobbler sewing it, no funeral, no lamenting widow.
-- **How the thieves find the house:** in the original, a thief bribes the cobbler Baba Mustapha, who sewed Cassim's body. Here Cassim loads
-  his sacks onto his ten donkeys and goes with Ali Baba to show Morgiana his gold; the sacks are so full that coins fall out all the way, and
-  the thief Kamal follows the trail of coins: Cassim's greed brings the trouble. The chalk X on the door and Morgiana's chalk X on every door
-  are Galland's; she also picks up the coins. The second thief's red chalk is left out. **No thief is beheaded** for failing: the Captain only
-  grumbles "Which one is it?". Then the Captain (in Galland he studies the house himself) sees Cassim, jingling with gold, knock at Ali
-  Baba's door, and wants the gold back.
+- **Ali Baba is poor, and takes a little gold for his daughter** (owner, 2026-12-07). As in Galland he is a poor woodcutter; here he and
+  Morgiana hardly have food. In the cave he thinks of her and takes two small bags of gold (Galland: as many bags as his three asses can
+  carry), buys food, and has their shoes and clothes mended by the old cobbler Baba Mustafa (Galland's Baba Mustapha), paid in gold.
+- **Cassim is never killed or cut up.** He forgets the words ("Open barley! Open wheat! Open rice pudding?"); as in Galland the thieves come
+  back and find him, but here they only shut him in a little room at the back of the cave, with bread and water and a bar across the door,
+  and he says to himself it is because he was greedy. No sabres, no body, no cobbler sewing it, no funeral, no lamenting widow. Ali Baba
+  does not come for him that night (owner, 2026-12-07).
+- **How the thieves find the house** (as in Galland, gently): the thieves know someone else has their secret. The thief Kamal goes into
+  town in disguise, hears Baba Mustafa boast of the man who paid him in gold for mending shoes (in Galland he boasts of sewing a body), gives
+  him a coin to show the house, and chalks an X on the door; Morgiana chalks the same X on every door. The second thief's red chalk is left
+  out. **No thief is beheaded** for failing: the Captain only grumbles "Which one is it?". Then, as in Galland, the Captain has the cobbler
+  show him the house and learns it by heart, and comes as the oil seller.
 - **The jars:** Galland has 38 jars, 37 robbers and one jar of oil, each robber "fully armed" with a knife to cut his way out. Here there are
   forty jars, a thief in every jar but the last (39 thieves and the Captain make the Forty Thieves), and nobody carries anything. The
   whispers stay: "Is it time yet?" and "Not yet!", jar after jar, as in Galland. Morgiana does not take the guest's oil: on her way to fetch
   her own from the store room, the first jar's lid wobbles and she peeks in. **No boiling oil, no lamp, no fire:** Morgiana ties every
   lid down with rope; each lid has a little air hole, so the thieves are fine, only stuck. At midnight the Captain's "Out you come!" only
   makes the jars wobble.
-- **The thieves are sent away, not buried:** in the morning Ali Baba leads the mules, jars and all, to the town gate; the Captain leads them
-  far over the hills, unties the lids there, and the Forty Thieves never come back. The Captain's second plot (Cogia Hassan, the salt, the
-  dagger dance and the stabbing) is left out entirely.
-- **The gold goes back:** in the original Ali Baba carries off as many bags as his asses can hold and his family is rich ever after. Here he
-  takes just one coin "to show at home", and at the end the whole town goes to the cave and takes back what the thieves took; Ali Baba and
-  Morgiana give back every coin they have, and Cassim says sorry for being greedy and gives back his sacks.
+- **The town guards take the thieves away, nobody is buried** (owner, 2026-12-07): that same night, right after Morgiana's "Your trick is
+  over, Captain", Ali Baba sends for the chief of the town guards (Farsi «داروغه»), who comes with his men and takes the Captain and the
+  thieves away, mules, jars and all. Kamal says sorry; the Captain only folds his arms. No jail is named, no chains, nobody hurt. The
+  Captain's second plot (Cogia Hassan, the salt, the dagger dance and the stabbing) is left out entirely.
+- **Cassim is freed and the treasure goes back** (owner, 2026-12-07): the next morning Morgiana remembers Uncle Cassim; she and Ali Baba
+  open the cave and free him ("I'll never be greedy again"), and the three carry the treasure back to town, where everyone gets back what the
+  thieves took. In the original Ali Baba and his family keep the treasure and are rich ever after.
 - **Morgiana is Ali Baba's daughter,** "the cleverest girl in town", not a slave (Lang: "the slave Morgiana"; Galland's title: "exterminés
   par une esclave"), so there is no slavery, no "giving her her freedom" and **no marriage** to Ali Baba's son at the end. She is honoured at
-  a party, with honey cakes she makes for everyone.
-- **Left out:** Ali Baba's wife and the measure with suet, Cassim's wife, Abdallah, the apothecary, Baba Mustapha, Ali Baba's son, the
-  burial of the bodies and the sale of the mules. Ali Baba tells Cassim the secret himself, out of kindness, as in Lang ("more out of
-  kindness than fear").
-- **Added:** the donkey Pistachio, the thief Kamal (named so he has his own voice), Cassim's "All mine, all mine!" and his sorry, the
-  Captain's "Kind sir, may my jars and I stay in your yard tonight?" (Lang: "unless you will do me the favor to take me in"), and the calm
-  evening ending under the stars.
+  a party, with honey cakes she makes for everyone; the whole street, Baba Mustafa among them, thanks her and Ali Baba.
+- **Left out:** Ali Baba's wife and the measure with suet, Cassim's wife, Abdallah, the apothecary, Ali Baba's son, the burial of the
+  bodies and the sale of the mules. Ali Baba tells Cassim the secret himself, out of kindness, as in Lang ("more out of kindness than
+  fear").
+- **Added:** the donkey Pistachio, the thief Kamal (named so he has his own voice), Cassim's "All mine, all mine!", his "This is all
+  because I was so greedy" and "I'll never be greedy again", the Captain's "Kind sir, may my jars and I stay in your yard tonight?" (Lang:
+  "unless you will do me the favor to take me in"), the chief of the town guards, Morgiana remembering Cassim, and the calm evening ending
+  under the stars.
