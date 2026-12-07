@@ -3,7 +3,7 @@
 
 *Plan-cleanup check 2026-12-05: keep open, unstarted. Read origin/main: no `content/dino/music/`, no `tools/dino/music/`, no music pack workflow change, no commit for this slice. No outside wait inside the work (item 3 is the owner's listening pick, an owner step by design, made through the voice-pick agent). Slice 484 starts after this.*
 
-*In progress (wave 2026-12-07), draft PR.*
+*In progress (wave 2026-12-07), draft PR. Agent work built and reviewed; item 3 (the owner's listening pick) and item 4's publish are not done.*
 
 **Touches:** `content/dino/music/` (new), `tools/dino/music/` (new: fetch, licence record, encode and pack scripts), the packs release workflow under `.github/workflows/` (only to add the music pack).
 
@@ -23,11 +23,11 @@ Parents asked for soothing background music while books play (Slice 484 plays it
 
 ## Work
 
-- [ ] 1. Find 20 calm instrumental tracks (lullaby, soft piano, ambient; no words, no sudden loud parts; 2-6 minutes) whose licence allows use in a paid app: CC0 or equivalent first, a licence asking only for a credit second. No GPL/LGPL, CC-BY-SA, NC or ND licences (repo licence rules). Record each track's source URL, author, licence text and date in `tools/dino/music/licences.json`.
-- [ ] 2. Encode all to AAC `.m4a` (like the animal sounds) at the same loudness, with a short fade at start and end so a track change is smooth.
+- [x] 1. Find 20 calm instrumental tracks (lullaby, soft piano, ambient; no words, no sudden loud parts; 2-6 minutes) whose licence allows use in a paid app: CC0 or equivalent first, a licence asking only for a credit second. No GPL/LGPL, CC-BY-SA, NC or ND licences (repo licence rules). Record each track's source URL, author, licence text and date in `tools/dino/music/licences.json`.
+- [x] 2. Encode all to AAC `.m4a` (like the animal sounds) at the same loudness, with a short fade at start and end so a track change is smooth.
 - [ ] 3. Listening page through the `voice-pick` agent: each of the 20 tracks, and one track under a page read in the narrator voice at several music loudness levels. The owner picks 10, sets their order and picks the default loudness. Write the answers under *Owner's picks*.
 - [ ] 4. Build the music pack from the 10 picks in the owner's order (manifest: track id, title, length, hash, default order, default loudness), publish it as a `packs-<n>` release (no ask needed), and record the URL here. Track ids and titles are what Slice 484's music page lists (MU2).
-- [ ] 5. Any credit a licence asks for is recorded here for Slice 484's About page item.
+- [x] 5. Any credit a licence asks for is recorded here for Slice 484's About page item.
 
 ## Design
 
@@ -41,6 +41,35 @@ _(filled by item 3)_
 
 - `licences.json` lists all 20 candidates with licence text; the published pack manifest holds the 10 picks in the owner's order with the owner's loudness; every file's hash matches.
 
+#### Built (agent work, items 1, 2, 4 scripts, 5)
+
+- Item 1 done: `tools/dino/music/licences.json` holds 20 tracks (all CC0 1.0, 2-5 min), each with source page, download URL, author, licence text and URL, date and the download's sha256. `find-candidates.mjs` picks them from Openverse (CC0, PDM, CC BY only; Jamendo left out because its pages do not show the licence to a script); `fetch-tracks.mjs` re-reads each licence on the source page before downloading (all 20 confirmed). The track choice is automatic by title/length/licence, so a few may not be calm: the owner's listening decides.
+- Item 2 done: `encode-tracks.mjs` encodes to AAC `.m4a` (96 kb/s stereo, 44.1 kHz), loudnorm to -20 LUFS (checked: -21 LUFS on one track), 2 s fade in and out. All 20 encoded (54 MB, in the git-ignored `tmp/`; the audio is never committed).
+- Item 4 scripts done, not run: `build-pack.mjs` builds the `dino-music` pack (`music.json`: track id, title, length, sha256, order, default loudness; plus `LICENCES.json`) from `content/dino/music/picks.json`, which item 3 writes. `.github/workflows/packs.yml` has a new optional input `music_version` (empty = no music pack) and a build step; the catalog entry is `kind: music`. No packs release was published.
+- Item 5: all 20 tracks are CC0, so no credit is asked; the manifest's `credits` list stays empty unless a CC BY track is ever added (then it holds the credit line).
+- Tests: `tools/dino/music/music.test.mjs`, run with `node --test tools/dino/music` (12 pass after the review fixes). Suite record: `D:/ReadTheStupidText-worktrees/reviews/s483-suite.md` (PASS).
+
+*Changed while building (review fixes):* the licence re-check on the source page now matches the exact deed URL (no "Attribution" or "CC0" word match); `find-candidates.mjs` refuses to overwrite `licences.json` without `--force`; `packs.yml` has inputs `music_version` and `music_carry_over_from` (a later packs release carries the music entry over, like Kokoro); `picks.json` is checked before any download and only picked ids are fetched and encoded (`--picks`); ffmpeg is installed on the runner if missing and a missing binary gives a clear error; `creditLine` throws for a CC BY pick with no author or attribution; title filter uses word boundaries; downloads retry on network errors and 5xx.
+
 #### Not yet verified
 
+- `[owner]` Item 3, the listening pick: not done and not published. Route: the `voice-pick` agent builds a listening page with the 20 tracks (encode first: `node tools/dino/music/fetch-tracks.mjs <dir>` then `encode-tracks.mjs <dir> <out>`) and one narrator-voice page at several music loudness levels; the owner picks 10, their order and the default loudness, written to *Owner's picks* and to `content/dino/music/picks.json`. Then item 4's publish: run the packs workflow with `music_version` set (a packs release, no ask needed once picks exist).
+- `[agent]` The packs workflow music step has not run on CI (ffmpeg on the ubuntu runner, 20 downloads from freesound and Wikimedia at about 75 KB/s from this PC); first run needs `picks.json` on `main`.
+
 #### Follow-ups
+
+From the medium review (`reviews/s483-medium.md`), nits not fixed:
+
+- `music_carry_over_from` and `music_version` are validated late (at the carry-over step), after the other packs have built; validate both in one early step.
+- The catalog licence string for `dino-music` is hardcoded in `packs.yml`; derive it from the picked tracks.
+- CI accepts a pick with no `sourceSha256` pin (the hash is recorded from the download); in `--picks` mode fail when a pick has no pin.
+- `music.test.mjs` is not wired into CI (`tools-selftests.yml`).
+- `--picks` is missing from the usage text of `fetch-tracks.mjs` and `encode-tracks.mjs`, and a leading `--picks` is read as a directory.
+
+#### From review
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s483-high.md findings 10/10 "A normal (non --dry-run) run overwrites licences.json with fresh Openverse results." Eight findings fixed, two skipped (the skip lines follow).
+- review read: D:/ReadTheStupidText-worktrees/reviews/s483-medium.md findings 5/5 "Music carry-over inputs are validated late and only partly." No blockers; all 5 nits recorded under Follow-ups, none fixed.
+
+- Skipped #6 (`reviews/s483-high.md`): "The catalog license string is hardcoded "CC0-1.0 and CC-BY-4.0 tracks"; the code accepts pdm and any CC BY version (ALLOWED_LICENSES has no version check), and today all 20 tracks are CC0." - the licence string and catalog shape follow the existing packs.yml entries; nothing breaks.
+- Skipped #10 (`reviews/s483-high.md`): "Tests are thin and not run in CI: tools-selftests.yml runs node --test on specific folders and this file is not wired in." - CI wiring of a new selftest belongs to the repo's selftest workflow, outside this slice's Touches.
