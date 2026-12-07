@@ -6,22 +6,22 @@
 - Audience: shop; language: de (ltr)
 - Picture: `content/dino/gingerbread-man/cover.jpg` (the book cover; its `high-res/` copy was only a Git LFS pointer, so the 896 x 1200 cover is used)
 - Store badges: none (the repo has no store badge images); the QR code carries the link.
+- Fonts: rounded OFL fonts (Fredoka; Vazirmatn for fa; Baloo Bhaijaan 2 for ar) embedded in `flyer.html`.
 
 ## Copy (as printed)
 
 **Dino erzählt Kindern von 1 bis 9 die schönsten Märchen!**
 
-Süße Bilderbücher, die Kinder lieben!
+Wunderschöne Bilderbücher, in denen jede Figur ihre eigene Stimme hat. Oma kann sogar selbst den Wolf sprechen!
 
-Auf Deutsch und Englisch, und jede Figur hat ihre eigene Stimme. Oma kann sogar selbst den Wolf sprechen! Keine Werbung, kein Konto.
+Lerne Dino kennen! Scannen und loslegen. Entdecke Geschichten und erwecke deine Lieblingsfiguren zum Leben.
 
-Code scannen und Dino holen!
+## Layout (the owner's mock docs/design/marketing/flyer-mock-owner-2026-12-07.png)
 
-## Offers (red star bubbles on the picture, owner's UK figures 2026-12-07)
-
-- 4 Bücher: GRATIS
-- £0,99: pro weiteres Buch
-- £1,99: im Monat: alle Bücher
+- Badge: 4 BÜCHER GRATIS
+- Card 1: £0,99, pro weiteres Buch
+- Card 2: £1,99, im Monat: alle Bücher
+- Heading: Geschichten in 15 Sprachen (flag and code grid, German first)
 
 ## Review
 
