@@ -206,6 +206,14 @@ function Get-FlowRefusal([string]$FlowText, [string]$App, [string]$FlowPath = ''
     return $null
 }
 
+# Slice 529: `# needs: screen-cycle` = while the flow runs the screen is put to sleep for 4 s every 12 s (the emulator runner does the same, Slice 322), so the app's audio window really stops. Pure.
+function Test-FlowNeedsScreenCycle([string]$FlowText) {
+    foreach ($m in [regex]::Matches($FlowText, '(?m)^#\s*needs:\s*(.+)$')) {
+        if (@($m.Groups[1].Value.Split(',') | ForEach-Object { $_.Trim() }) -contains 'screen-cycle') { return $true }
+    }
+    return $false
+}
+
 # The `# expect-log:` texts of a flow. Pure.
 function Get-FlowExpectedLogs([string]$FlowText) {
     return @([regex]::Matches($FlowText, '(?m)^#\s*expect-log:\s*(.+?)\s*$') | ForEach-Object { $_.Groups[1].Value })
