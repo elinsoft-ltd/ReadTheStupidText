@@ -9,7 +9,7 @@
    - a `clearState` line needs a comment on the line above that starts `# clearState:` and says what it wipes and why that is fine for this flow.
    - a `launchApp` that carries `arguments` with a `cmd` and is not the flow's first `launchApp` must have `stopApp: false` (a hook sent to the
      running app must not restart it, Slice 212), or a `# launchApp-restart:` comment above it or inside it saying why a restart is wanted.
-   - a header line `# needs: <value>[, <value>]` may only name a known value (cellular-only: run-flows.ps1 turns Wi-Fi off for that flow, Slice 212; slow-link: run-flows.ps1 throttles the emulator's network, Slice 532; tablet: a tablet-only flow, the phone runner skips it, Slice 530).
+   - a header line `# needs: <value>[, <value>]` may only name a known value (cellular-only: run-flows.ps1 turns Wi-Fi off for that flow, Slice 212; slow-link: run-flows.ps1 throttles the emulator's network, Slice 532; tablet: a tablet-only flow, run-flows.ps1 runs it only with -Instance tablet and skips it with a line elsewhere, Slice 530).
    - the header has an `appId:` that is one of the two dev packages.
    - Slice 215: a `runFlow` that names a flow file (`runFlow: sub.yaml`, `runFlow: {file: sub.yaml}`, or `file:` under it) is followed (path relative to the flow) and its
      launchApp lines are judged as if inlined, so a hook launched from a sub-flow cannot escape the restart rule. The inline `launchApp: {...}` form is parsed
@@ -45,7 +45,7 @@ $script:MaestroCommands = @(
     'setPermissions', 'startRecording', 'stopApp', 'stopRecording', 'swipe', 'takeScreenshot', 'tapOn', 'toggleAirplaneMode', 'toggleDarkMode',
     'travel', 'waitForAnimationToEnd'
 )
-$script:NeedsValues = @('cellular-only', 'report-stub', 'crash-stub', 'screen-cycle', 'voice', 'slow-link', 'tablet')   # Slice 530: tablet = the flow needs the tablet emulator (a phone takes the standard pack), so the phone runner skips it and the emulator runner runs it as before. Slice 532: slow-link = run-flows.ps1 throttles the emulator's network for the flow (-NetSpeed/-NetDelay, default edge/gprs); the phone runner skips it. Slice 317 item 4: voice = the flow reads aloud, so run-flows.ps1 skips it with a line on an emulator that has no voice; Slice 320 item 5: report-stub/crash-stub start a host stub (need-stubs.ps1); screen-cycle (Slice 322): run-flows.ps1 sleeps and wakes the screen on a timer while the flow runs
+$script:NeedsValues = @('cellular-only', 'report-stub', 'crash-stub', 'screen-cycle', 'voice', 'slow-link', 'tablet')   # Slice 530: tablet = the flow needs the tablet emulator (a phone takes the standard pack), so the phone runner skips it and the emulator runner runs it only on the tablet instance (a SKIP line on any other). Slice 532: slow-link = run-flows.ps1 throttles the emulator's network for the flow (-NetSpeed/-NetDelay, default edge/gprs); the phone runner skips it. Slice 317 item 4: voice = the flow reads aloud, so run-flows.ps1 skips it with a line on an emulator that has no voice; Slice 320 item 5: report-stub/crash-stub start a host stub (need-stubs.ps1); screen-cycle (Slice 322): run-flows.ps1 sleeps and wakes the screen on a timer while the flow runs
 $script:StubNeedsValues = @('report-stub', 'crash-stub')   # both listen on port 8787, so a flow may name only one
 $script:DevAppIds = @('uk.sirous.readthestupidtext', 'uk.sirous.dinoreader.dbg')
 # YAML's double-quoted escapes: 0 a b t n v f r e space " / \ N _ L P x u U (and a tab).

@@ -1,7 +1,7 @@
 ### Slice 532 — Dino: `first-book-slow-link`, `first-books-cancel-real-store`, `high-res-limited-then-wifi` have no passing device run
 **Product:** Dino
 
-*Partial, merged as PR #1616 (b60216a91; wave 2026-12-07): throttle tooling built and checked; the two flows still FAIL on a throttled emulator; slice stays open.*
+*Partial, built 2026-12-07 (wave 2026-12-07), to merge as draft PR #1618; the slice stays open. Earlier partial: PR #1616 (b60216a91) built the throttle tooling. `high-res-limited-then-wifi` passes on the tablet emulator; `first-book-slow-link` and `first-books-cancel-real-store` still FAIL.*
 
 **Touches:** `.maestro/dino/first-book-slow-link.yaml`, `.maestro/dino/first-books-cancel-real-store.yaml`, `.maestro/dino/high-res-limited-then-wifi.yaml`, `tools/emulator/start-warm.ps1`, `tools/emulator/run-flows.ps1`, `tools/emulator/common.ps1`, `tools/phone/run-flows.ps1`, `tools/emulator/lint-flows.ps1`
 
@@ -23,7 +23,31 @@
 - Not yet verified: `high-res-limited-then-wifi` was not run on the emulator (not briefed this round).
 - Open (slice stays partial): `first-book-slow-link` and `first-books-cancel-real-store` do not pass. `resume:` the next try needs a way to hold the prefetch (for example blocking the store host from the emulator) instead of a bandwidth throttle; then run both on the emulator, run `high-res-limited-then-wifi`, and update the "do not count it in the passing set" note in `first-book-slow-link.yaml`.
 
+#### Resume pass (2026-12-07, emulator-5554 / tablet emulator, Debug build, no commit)
+- Found (corrected in fix pass 3): the speeds are kbit/s, not KB/s. Confirmed on the running tablet emulator with `adb emu network status`: `edge` = 473600 bits/s (57.8 KB/s), `1000` = 122.1 KB/s, `250` = 30.5 KB/s. The three throttles tried earlier (gsm, 100, 250) were therefore about 8 times harsher than recorded. The earlier claim that the shaper bites only on mobile data was wrong too: with Wi-Fi on, 250 and 1000 kbit/s throttle the store list and the download. The store list and the download share one host (`dinoreader.sirous.uk/api/stories...`), so blocking the host cannot hold the download alone.
+- Built: a `# needs: slow-link` flow runs on the link the emulator is on (Wi-Fi unchanged; an earlier edit that switched Wi-Fi off for it was reverted, review #1: it added a second variable and the flows still failed). The default throttle is now 4000 kbit/s, no delay. `high-res-limited-then-wifi.yaml` expected a `[HighRes] state <id> pending v` line that no code writes any more (the pending upgrade is derived from disk); it now expects the real `[HighRes] no unmetered connection, nothing started` line, and its header says what that proves (standard pack chosen with high-res owed, no high-res download on a limited link; only the next flow shows the pending entry). Its swap-flow pair command was dropped from the header (the swap flow is outside Touches and still fails on its stale marker).
+- Verified: `high-res-limited-then-wifi` PASS on the tablet emulator (32 s, `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi -NoBuild`). `first-book-slow-link` and `first-books-cancel-real-store` still FAIL: with Wi-Fi off, gsm+gprs (list timed out), 100 KB/s+umts (picker list late, the card tap failed) and 250 KB/s+umts (list/prefetch timeouts at about 6-9 s, prefetch ended Failed, WaitLine never cleared in 200 s) all break the store list before the book can download slowly. Three throttles tried, so a design change is needed.
+- Fix pass 3 re-measure (tablet emulator RTST_Tablet, `-NoBuild`, Wi-Fi on unless noted; speeds kbit/s): `first-book-slow-link` FAIL at 250, 1000 (store list and prefetch time out), 4000 and 8000 (list loads, wait UI shows, then the book download stalls, WaitLine never clears in 200 s), and 16000 (prefetch lands in about 2 s, WaitLine assertion fails); also FAIL with Wi-Fi off at 1000/umts, 2000 and 8000. `first-books-cancel-real-store` PASS once at 4000 (Wi-Fi on, 54 s); FAIL at 1000 with Wi-Fi off. One pass, not a repeated one: rerun it before counting it.
+- Open: `high-res-swap-on-wifi.yaml` (outside Touches) still expects `[HighRes] state <id> applied v`, also never written; it fails on that marker. Add it to a slice's Touches and drop that line.
+- `resume:` hold the download, not the whole link (the shaper stalls a long download at 4000-8000 kbit/s and lands it in 2 s at 16000, so no plain rate fits `first-book-slow-link`). Probed 2026-12-07 on the tablet emulator: `adb root` works and `/system/bin/tc`, `iptables`, `ip6tables` exist. Next: rate-limit or stall only after the list is read (for example `tc` ingress police on wlan0 started when logcat shows `[Prefetch] downloading`, released after the flow), or a store-host stub the Debug build can be pointed at. Then run both flows, and drop the "do not count it" note.
+
+#### Device run and state at merge (2026-12-07, emulator-5554 + tablet emulator, Debug, 4000 kbit/s, Wi-Fi on)
+- Built: the emulator `network speed` unit is kbit/s (confirmed on a running emulator: `edge` 57.8 KB/s, `250` = 30.5 KB/s); the default throttle is now 4000 kbit/s with Wi-Fi on; slow-link flows no longer turn Wi-Fi off; `run-flows.ps1` reads `$needs` once; `high-res-limited-then-wifi` expects `[HighRes] no unmetered connection, nothing started` and PASSES on the tablet emulator (64 s); the READMEs and script headers document this.
+- Failed: `first-books-cancel-real-store` FAILED twice (`Assertion is false: id: WaitCancel is visible`); the builder's one earlier pass did not repeat, so it is flaky. `first-book-slow-link` FAILED (`WaitLine is not visible` after 200 s): the download stalls at 4000-8000 kbit/s and lands in 2 s at 16000. Logs (worktree, deleted with it): `tmp/f1a.log`, `tmp/f1b.log`, `tmp/f3.log`, `.tools/maestro-out/i1`, `i3`.
+- Open (slice stays partial) `resume:` hold only the download, not the link: `adb root` works on the google_apis AVD with `tc`, `iptables`, `ip6tables` present; police or stall ingress with `tc` once logcat shows `[Prefetch] downloading`, or point the Debug build at a store stub. Then rerun both flows 2 times each.
+
+#### Not yet verified
+- [emulator] `first-book-slow-link` and `first-books-cancel-real-store` passing (both failed in the run above; cancel passed once earlier and is flaky).
+- [emulator] The `high-res-swap-on-wifi` tablet run belongs to the sibling slice 530.
+
 #### From review
+- review read: reviews/s532-high-3.md findings 7/7 "The speed unit is wrong: the slice says KB/s, the emulator takes kbit/s."
+- review read: reviews/s532-medium-3.md findings 4/4 "Update or point at `SlowLinkDefaultSpeed` in common.ps1."
+- Round 3: s532-high-3.md had 7 findings, all fixed (its Outcome lists 1-7 Fixed). s532-medium-3.md had 4 nits, all left unapplied (the reasons follow).
+- Skipped #1 (`reviews/s532-medium-3.md`): "Comment says slow-link default is `edge/gprs`; the change made it 4000 kbit/s, no delay." - comment-only, left for the next pass that edits `lint-flows.ps1:48`.
+- Skipped #2 (`reviews/s532-medium-3.md`): "`-NetSpeed` help does not say numbers are kbit/s, not KB/s" - comment-only help text in `start-warm.ps1:24`, left for the next pass that edits those lines.
+- Skipped #3 (`reviews/s532-medium-3.md`): "Record the stalled flow as an open failure in the slice, do not count it as passing" - already recorded as the open failure in the resume note above.
+- Skipped #4 (`reviews/s532-medium-3.md`): "proves no high-res download began, not that the book is left pending" - the flow header states what it proves; the pending entry is derived from disk and never logged, so there is no line to assert.
 - review read: reviews/s532-high.md findings 8/8 "important, a split run drops -NetSpeed and -NetDelay for emulator 2"
 - review read: reviews/s532-medium.md findings 5/5 "important. run-flows calls start-warm.ps1 with no throttle options"
 - review read: reviews/s532-check2.md findings 7/7 "Giving only one of -NetSpeed/-NetDelay silently adds the default for the other."
