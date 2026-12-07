@@ -105,15 +105,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] When the app never writes `silent piece shown`, a screen-cycle flow ends FAIL naming the marker, not TIMEOUT after the 150 s "cycling anyway" (medium review #2).
 
 ### Slice 532: Dino: `first-book-slow-link`, `first-books-cancel-real-store`, `high-res-limited-then-wifi` have no passing device run ([slice](slices/532-dino-emulator-slow-link-flows-not-green.md))
-- [phone] `first-book-slow-link` and `first-books-cancel-real-store` still FAIL on a throttled emulator (the prefetch lands in about 1 s, so the wait UI shows for about 1 s); resume: hold the prefetch (for example block the store host from the emulator), run both, then update the "do not count it in the passing set" note in `first-book-slow-link.yaml`.
-- [phone] `high-res-limited-then-wifi` was not run on the emulator.
+- [phone] `first-book-slow-link` still FAILS on the tablet emulator on the missing `[FirstBooks] landed-quick` log line; resume: read `SwitchedToQuick` and the store's quick packages, tune the hold or drop the expect-log line, rerun twice, then update the "do not count it in the passing set" note in `first-book-slow-link.yaml`.
 
 ### Slice 531: Dino: Windows VM check `dino-keyboard` fails at "Esc on the shelf asks to close" ([slice](slices/531-dino-vm-keyboard-esc-on-shelf-fails.md))
 - [session] The UIA retry path never fired in the passing VM runs, so the intermittent "Unrecognized error." failure in "Esc on the shelf asks to close" stays unproven as fixed; watch later full VM runs for a `UIA search for ... failed (attempt` log line and a pass after it.
 
 ### Slice 530: Dino: `high-res-choice-phone`, `high-res-swap-on-wifi`, `lock`, `shelf-audio-on-start` fail on the S21 ([slice](slices/530-dino-flow-high-res-and-lock-and-shelf-audio-fail.md))
-- [phone] `high-res-choice-tablet` and `high-res-limited-then-wifi` (tablet and cellular-only emulator flows, changed in fix pass 1) were not run.
-- [emulator] `high-res-swap-on-wifi` (now `# needs: tablet`, #1619) passes on the tablet emulator when run right after `high-res-limited-then-wifi`.
+- [emulator] `high-res-swap-on-wifi` (`# needs: tablet`) FAILS on the tablet emulator after #1623: its expect-log names the wrong book (slice device run 4).
 - [phone] The `lock` flake: it passed on every rerun but failed once in run9 with no cause found; if it fails again, read its debug folder.
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
