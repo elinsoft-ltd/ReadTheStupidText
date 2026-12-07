@@ -94,13 +94,8 @@ on:
         default: '1'
         type: string
 
-      music_version:
-        description: 'Version stamped into the Dino background-music pack (Slice 483); leave empty to publish no music pack. Needs content/dino/music/picks.json (the owner''s 10 picks and order).'
-        required: false
-        default: ''
-        type: string
-      music_carry_over_from:
-        description: 'Release tag (e.g. packs-31) to carry the unchanged Dino music pack over from, byte for byte, so a later packs release keeps the music entry; needs music_version to be that release''s version. Leave empty to build (or to publish no music pack).'
+      music_pack:
+        description: 'Dino background-music pack (Slice 483). Empty = no music pack. A version (e.g. 1) = build it from content/dino/music/picks.json (the owner''s 10 picks). version@tag (e.g. 1@packs-31) = carry the unchanged music pack over from that release byte for byte; the version must be that release''s music version.'
         required: false
         default: ''
         type: string
@@ -189,9 +184,13 @@ jobs:
       KOKORO_CARRY_OVER_FROM: ${{ inputs.kokoro_carry_over_from }}
       OCR_VERSION: ${{ inputs.ocr_pack_version }}
       TRANSLATION_VERSION: ${{ inputs.translation_pack_version }}
-      MUSIC_VERSION: ${{ inputs.music_version }}
-      MUSIC_CARRY_OVER_FROM: ${{ inputs.music_carry_over_from }}
+      MUSIC_PACK: ${{ inputs.music_pack }}
     steps:
+      # Slice 483: split music_pack (<version> or <version>@<tag>) into MUSIC_VERSION and MUSIC_CARRY_OVER_FROM (workflow_dispatch allows only 10 inputs).
+      - name: Read the music pack input
+        run: |
+          echo "MUSIC_VERSION=${MUSIC_PACK%%@*}" >> "$GITHUB_ENV"
+          case "$MUSIC_PACK" in *@*) echo "MUSIC_CARRY_OVER_FROM=${MUSIC_PACK#*@}" >> "$GITHUB_ENV" ;; esac
       # Slice 265: no `lfs: true` here. Its fetch may not honour .lfsconfig's fetchexclude, and the Dino audio clips (~510 MB) must never download for a packs release,
       # so the voice model is pulled alone and the clip folders are excluded explicitly.
       - name: Checkout
@@ -1005,7 +1004,7 @@ jobs:
             carry_over "$KOKORO_ID" "$KOKORO_VERSION" "$KOKORO_CARRY_OVER_FROM" sample
           fi
           if [ -n "$MUSIC_CARRY_OVER_FROM" ]; then
-            if [ -z "$MUSIC_VERSION" ]; then echo "::error::music_carry_over_from needs music_version to be that release's music version"; exit 1; fi
+            if [ -z "$MUSIC_VERSION" ]; then echo "::error::music_pack must be <version>@<tag> to carry over"; exit 1; fi
             carry_over dino-music "$MUSIC_VERSION" "$MUSIC_CARRY_OVER_FROM" nosample
           fi
           ls -l out
@@ -1013,9 +1012,9 @@ jobs:
       # Slice 483: the Dino background-music pack. The 20 candidate tracks are fetched from their pinned sources
       # (sha256 recorded in tools/dino/music/licences.json, licence re-read on each source page), encoded to AAC at one
       # loudness with fades, and the 10 the owner picked (content/dino/music/picks.json, in their order) are zipped with
-      # music.json (track id, title, length, sha256, order, default loudness) and LICENCES.json. Skipped when music_version is empty (the input is not named *pack_version: check-packs-defaults.mjs wants a numeric default for those).
+      # music.json (track id, title, length, sha256, order, default loudness) and LICENCES.json. Skipped when music_pack is empty (the input is not named *pack_version: check-packs-defaults.mjs wants a numeric default for those).
       - name: Build the Dino music pack zip
-        if: ${{ inputs.music_version != '' && inputs.music_carry_over_from == '' }}
+        if: ${{ inputs.music_pack != '' && !contains(inputs.music_pack, '@') }}
         run: |
           set -euo pipefail
           mkdir -p out music-work
