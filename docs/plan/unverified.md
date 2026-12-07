@@ -95,6 +95,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 509: Dino: `ad-builder` skill: flyers, social posts and short videos for one audience, each with a tracked link ([slice](slices/509-ad-builder-skill.md))
+- [session] QR decode check, Playwright render of the flyer PDF (page box A5/A4) and a `test-` link scan in campaigns_test (qrcode, Playwright and a QR decoder are not installed)
+- [session] channel facts for Facebook, Instagram and TikTok are UNVERIFIED in channels.md (official pages unreachable)
+- [session] first nursery pack and Persian pack not generated (needs qrcode, Playwright and a QR decoder installed with a recorded decision)
+- [session] the QR test in `campaign-link.test.mjs` was skipped (`qrcode` not installed): run `npm ci` in `tools/dino/promo/youtube`, then the test file; the CLI `qr`/`link` happy path is also untested
+- [session] `farsi-review` pass on the Persian ad copy once a pack exists
+- [owner] native fa/en read of the Persian ad copy once a pack exists (extra step after `farsi-review`)
+
 ### Slice 524: Dino: flow `farsi-speaker-first-join` fails on the S21 ([slice](slices/524-dino-flow-farsi-speaker-first-join-fails.md))
 - [phone] No separate rendered-text check was run for an RLM or NBSP between the colon and « on the Farsi page (the flow's assertion passed with the guillemet, so the regex matched as written; no hierarchy dump was read for hidden characters).
 
@@ -134,6 +142,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The back cover draws the thanks line wrapped, and right to left for fa and ar, on Android, iOS and Windows (Android on the S21 after the batched release).
 
 ### Slice 514: Dino subscription: 14 other languages for the Microsoft add-ons and the Windows card check ([slice](slices/514-dino-subscription-microsoft-addon-languages.md))
+- [owner] **You:** confirm Submission 2 of the Dino add-ons passed certification | open https://partner.microsoft.com/dashboard/apps-and-games/overview, open the Dino Reader add-ons and read Submission 2's state; tell me when it reads Published (then the card check below can run).
 - [phone] Item 2: the Windows subscription card shows the add-on text in the reading language (item 1 done 2026-12-06: both add-ons live in the Store with 17 listings).
 
 ### Slice 516: Dino: picture tooling nits left over from Slice 499 reviews ([slice](slices/516-dino-picture-tooling-nits-from-499.md))
@@ -143,6 +152,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The Dino store page shows the age chip "6–9", and after a refused grown-up gate on the Sonos link page, Connect again keeps the Sonos callback (S21 not leased on 2026-12-06: no pre-flight). (live check 2026-12-07: unreachable: the 6–9 chip passed on the S21; the Connect-again part has no flow and sonos-link-screen fails before the gate (Slice 528 follow-up))
 
 ### Slice 511: Dino: the Microsoft Store submit job hides the real error ([slice](slices/511-dino-microsoft-store-submit-hides-error.md))
+- [owner] **You:** look at submission 1152921505702585470 in Partner Center | open https://partner.microsoft.com/dashboard/apps-and-games/overview, open Dino Reader, then its submission 1152921505702585470, and tell me whether it is an in-progress UI-made submission (the Ingestion API cannot update it).
 - [owner] Only if that log shows an in-progress UI-made submission: delete it or let certification finish in Partner Center (owner only, never a store write by an agent).
 - [session] `-ut 300` is not documented anywhere checked: run `msstore publish --help` on the installed CLI. (live check 2026-12-07: unreachable: the store-publish guard denies even `msstore publish --help` in a headless run)
 - [session] **Check (Claude by the release run log; not the owner's):** The first release after merge: the failed publish step's annotation must name the Ingestion API reason (the `Select-String` patterns are untested against a real msstore failure log).
