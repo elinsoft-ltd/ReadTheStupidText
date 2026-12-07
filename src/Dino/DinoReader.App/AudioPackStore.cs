@@ -242,6 +242,8 @@ public sealed partial class AudioPackStore
 	private const string TmpExtension = ".tmp";
 	private const string AsideExtension = ".old"; // Slice 463 review #3, #9: the installed pack folder set aside while its replacement goes in. NOT a ".tmp": the cleanup never deletes it, the start-up recovery decides (RecoverInterruptedSwaps)
 	private const string TrashMarker = ".trash-"; // Slice 463 check pass 3 #2: a folder that must go is renamed to "<name>.trash-<guid>" under the swap lock and deleted after it; a leftover is swept by the next launch's recovery
+	private const int TrashSuffixAttempts = 5;
+	private const int TrashIdLength = 6; // Slice 474 item 9 (F16): a short suffix (".trash-" + 6 hex) keeps a deep clip path under MAX_PATH while renamed; leftovers with the old 32-hex suffix still match TrashMarker
 	private const string CacheFolder = "audio-packs";
 	private const int MaxEntries = 4000;
 	private const long MaxUnpackedBytes = 400L * 1024 * 1024;
@@ -260,6 +262,7 @@ public sealed partial class AudioPackStore
 	private readonly object _swapLock = new(); // Slice 463 check pass 1, rule 1: held by a swap (both renames) and by the recovery, so the recovery never sees a swap half done. Not the install gate: that one is held across a whole download
 	private bool _recovered;
 	private readonly ConcurrentQueue<string> _trash = new();
+	private readonly ConcurrentDictionary<string, byte> _trashQueued = new(StringComparer.OrdinalIgnoreCase); // the paths in _trash, so none is queued twice
 
 	/// <summary>Test seam: runs between the two renames of a swap, inside the swap lock.</summary>
 	internal Action? BetweenSwapRenames { get; set; }
@@ -373,7 +376,7 @@ public sealed partial class AudioPackStore
 			return null;
 		}
 
-		RecoverInterruptedSwaps(); // Slice 463 check pass 2 #1: before the lock, so its trash deletes (EmptyTrash) never run while _swapLock is held
+		RecoverInterruptedSwaps(emptyTrashInBackground: true); // Slice 463 check pass 2 #1: before the lock, so its trash deletes (EmptyTrash) never run while _swapLock is held. Slice 474 item 8: and never make Open wait for them
 		lock (_swapLock) // Slice 463 check pass 1 #1: the lookup, the manifest read and the cache insert are one step against a swap
 		{
 			return OpenLocked(bookId, language);
@@ -465,7 +468,9 @@ public sealed partial class AudioPackStore
 	/// Slice 463 review #3: once per launch, finishes what a killed same-version replace left. A folder set aside (<see cref="AsideExtension"/>) whose final folder is missing (or has no manifest) is moved back: it is the
 	/// installed pack, the only copy. One whose final folder is whole is the old copy of a replace that completed: it goes. It is the recovery copy, so nothing else ever deletes it before the replacement is in place.
 	/// </summary>
-	public void RecoverInterruptedSwaps()
+	public void RecoverInterruptedSwaps() => RecoverInterruptedSwaps(emptyTrashInBackground: false);
+
+	private void RecoverInterruptedSwaps(bool emptyTrashInBackground)
 	{
 		lock (_swapLock)
 		{
@@ -477,33 +482,88 @@ public sealed partial class AudioPackStore
 			_recovered = RecoverPass(); // done only after a full pass: a pass that met a fault is tried again by the next call
 		}
 
+		if (emptyTrashInBackground)
+		{
+			EmptyTrashInBackground();
+			return;
+		}
+
 		EmptyTrash();
 	}
 
-	// Called with _swapLock held: a rename only, never a delete. A rename that fails leaves the folder where it was (what a failed delete did before).
-	private void MoveToTrash(string path)
+	// Slice 474 item 8 (F15): after a kill the leftover trash can be large; Open (on the way to the reading screen) must not wait for the recursive deletes.
+	private void EmptyTrashInBackground()
 	{
+		if (_trash.IsEmpty)
+		{
+			return;
+		}
+
+		_log($"pack trash: {_trash.Count} leftover folder(s) deleted in the background");
+		_ = Task.Run(EmptyTrash);
+	}
+
+	/// <summary>Test seam: runs just before a set-aside trash folder is deleted (outside the swap lock), with its path.</summary>
+	internal Action<string>? BeforeTrashDelete { get; set; }
+
+	/// <summary>Test seam: the random part of a trash folder's name (default: a short GUID piece).</summary>
+	internal Func<string> TrashSuffix { get; set; } = () => Guid.NewGuid().ToString("N")[..TrashIdLength];
+
+	// Called with _swapLock held: only a rename, never a delete (a recursive delete under the lock stalls Open and can half-delete an installed pack). True when the folder is gone from its place (set aside, or never there);
+	// false when it is still where it was (a held file blocks the rename): the caller's next step then fails cleanly, and a later install or the next launch's recovery settles it.
+	private bool MoveToTrash(string path)
+	{
+		if (!Directory.Exists(path))
+		{
+			return true;
+		}
+
 		try
 		{
-			if (Directory.Exists(path))
-			{
-				string trash = path + TrashMarker + Guid.NewGuid().ToString("N");
-				Directory.Move(path, trash);
-				_trash.Enqueue(trash);
-			}
+			string trash = FreeTrashPath(path);
+			Directory.Move(path, trash);
+			QueueTrash(trash);
+			return true;
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-			// no-fallback: housekeeping; the folder stays and a later install or the next launch's recovery settles it
-			_log($"pack folder {Path.GetFileName(path)}: could not be set aside for deletion ({ex.GetType().Name})");
+			// no-fallback: housekeeping; the folder stays where it was (never deleted under the lock) and a later install or the next launch's recovery settles it
+			_log($"pack folder {Path.GetFileName(path)}: could not be set aside for deletion ({ex.GetType().Name}), left in place");
+			return false;
+		}
+	}
+
+	// The short suffix can meet a folder that is already there (Slice 474 review #4): draw again, a few times, before giving up.
+	private string FreeTrashPath(string path)
+	{
+		for (int attempt = 0; attempt < TrashSuffixAttempts; attempt++)
+		{
+			string candidate = path + TrashMarker + TrashSuffix();
+			if (!Directory.Exists(candidate) && !File.Exists(candidate))
+			{
+				return candidate;
+			}
+		}
+
+		throw new IOException("No free trash folder name.");
+	}
+
+	// Slice 474 item 6 (F13): a path already waiting is not queued twice (a failed recovery pass is run again and lists the same leftovers).
+	internal void QueueTrash(string trash)
+	{
+		if (_trashQueued.TryAdd(trash, 0))
+		{
+			_trash.Enqueue(trash);
 		}
 	}
 
 	// Called outside _swapLock: the slow recursive deletes of what MoveToTrash set aside. Best effort; a leftover is queued again by the next launch's recovery.
-	private void EmptyTrash()
+	internal void EmptyTrash()
 	{
 		while (_trash.TryDequeue(out string? trash))
 		{
+			_trashQueued.TryRemove(trash, out _); // before the delete (review #3): a recovery pass that queues the same path while it runs is then queued again, not dropped
+			BeforeTrashDelete?.Invoke(trash);
 			DeleteFolder(trash);
 		}
 	}
@@ -537,7 +597,7 @@ public sealed partial class AudioPackStore
 	{
 		foreach (string trash in SafeList(() => Directory.EnumerateDirectories(parent, "*" + TrashMarker + "*").ToList(), ref complete))
 		{
-			_trash.Enqueue(trash);
+			QueueTrash(trash);
 		}
 	}
 
@@ -584,7 +644,7 @@ public sealed partial class AudioPackStore
 	/// Installs the listed pack of one book language. Offline, a server error, a wrong size or a broken zip give <see cref="PackInstall.Failed"/> and leave the previous pack (if any) in place: audio is
 	/// optional, so the caller's book is never failed or rolled back for it. <paramref name="bytes"/> reports the zip's bytes as they arrive.
 	/// </summary>
-	public async Task<PackInstall> InstallAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher? fetcher = null, bool replaceSameVersion = false)
+	public async Task<PackInstall> InstallAsync(string bookId, string language, AudioPackInfo pack, IProgress<long>? bytes, CancellationToken cancel, IAudioPackFetcher? fetcher = null, bool replaceSameVersion = false, CancellationToken? gateCancel = null)
 	{
 		if (!IsSafe(bookId, language))
 		{
@@ -592,13 +652,21 @@ public sealed partial class AudioPackStore
 			return PackInstall.Failed;
 		}
 
+		CancellationToken waitToken = gateCancel ?? cancel; // Slice 474 item 7 (F14): a caller whose install runs on None (the zip is already local) still stops at the gate
 		try
 		{
-			await _gate.WaitAsync(cancel);
+			await _gate.WaitAsync(waitToken);
 		}
 		catch (OperationCanceledException)
 		{
 			// no-fallback: cancelled while waiting for another install; this download never started, so nothing is reported
+			return PackInstall.Cancelled;
+		}
+
+		if (waitToken.IsCancellationRequested)
+		{
+			_gate.Release();
+			_log($"pack {bookId}/{language}: cancelled while waiting for the install gate, not installed");
 			return PackInstall.Cancelled;
 		}
 
@@ -653,7 +721,9 @@ public sealed partial class AudioPackStore
 		{
 			lock (_swapLock) // check pass 2 #2 (rule 1)
 			{
-				MoveToTrash(BookFolder(bookId));
+				string folder = BookFolder(bookId);
+				MoveToTrash(folder);
+				ForgetOpened(folder); // Slice 474 item 5 (F12): a cached pack of a deleted version must not be handed out again, nor survive a reinstall of the same folder name; dropped even when the delete failed halfway (a miss only re-reads the manifest)
 			}
 
 			EmptyTrash();
@@ -665,6 +735,16 @@ public sealed partial class AudioPackStore
 		}
 
 		NotifyPacksChanged();
+	}
+
+	// Drops the cached packs whose folder is inside <paramref name="bookFolder"/>.
+	private void ForgetOpened(string bookFolder)
+	{
+		string prefix = bookFolder.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+		foreach (string key in _opened.Keys.Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList())
+		{
+			_opened.TryRemove(key, out _);
+		}
 	}
 
 	/// <summary>Deletes every installed version of one book language's pack (the Debug fixture hook uses it so a fixture install is never skipped as already installed).</summary>
@@ -686,7 +766,7 @@ public sealed partial class AudioPackStore
 					if (match.Success && match.Groups[1].Value == language)
 					{
 						MoveToTrash(dir);
-						_opened.TryRemove(dir, out _);
+						_opened.TryRemove(dir, out _); // Slice 474 item 4: dropped even when the in-place delete failed halfway (clips may be gone); a miss only re-reads the manifest
 					}
 				}
 			}
@@ -859,7 +939,7 @@ public sealed partial class AudioPackStore
 				if (match.Success && match.Groups[1].Value == language && !string.Equals(dir, final, StringComparison.Ordinal))
 				{
 					MoveToTrash(dir);
-					_opened.TryRemove(dir, out _);
+					_opened.TryRemove(dir, out _); // Slice 474 item 4: dropped even when the in-place delete failed halfway (clips may be gone); a miss only re-reads the manifest
 				}
 			}
 		}

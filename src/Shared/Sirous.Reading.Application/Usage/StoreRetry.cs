@@ -9,11 +9,11 @@ public static class StoreRetry
     /// <summary>The gaps before the second, third and fourth attempt.</summary>
     public static IReadOnlyList<TimeSpan> Backoff { get; } = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(7)];
 
-    /// <summary>The most time the whole sequence may spend waiting (attempts and gaps) before the last failure is given back: about 30 s.</summary>
-    public static TimeSpan Budget { get; } = TimeSpan.FromSeconds(30);
+    /// <summary>The most time the whole sequence may spend waiting (attempts and gaps) before the last failure is given back: 120 s (Slice 474 item 2: 30 s left a slow `umts` link two timed-out attempts; a 45 s first try, three 20 s retries and the 1 s, 3 s and 7 s gaps come to 116 s, so all four attempts fit; the wait screen has its Cancel).</summary>
+    public static TimeSpan Budget { get; } = TimeSpan.FromSeconds(120);
 
     /// <summary>The longest a retried attempt may take; the first attempt keeps the caller's own (longer) timeout.</summary>
-    public static TimeSpan RetryAttemptTimeout { get; } = TimeSpan.FromSeconds(8);
+    public static TimeSpan RetryAttemptTimeout { get; } = TimeSpan.FromSeconds(20);
 
     /// <summary>The timeout of attempt number <paramref name="attemptIndex"/> (0 is the first): the caller's <paramref name="first"/> for the first, else <see cref="RetryAttemptTimeout"/> cut to what is left of the <see cref="Budget"/> (never under a second).</summary>
     public static TimeSpan AttemptTimeout(int attemptIndex, TimeSpan first, TimeSpan elapsed)
