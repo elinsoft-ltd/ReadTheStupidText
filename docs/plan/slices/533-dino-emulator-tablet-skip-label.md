@@ -1,7 +1,7 @@
 ### Slice 533 — Dino: emulator flow summary labels a tablet-only skip as "skipped, no voice"
 **Product:** Dino
 
-*Built and verified on the emulator (wave 2026-12-07), PR #1636; the tools/CLAUDE.md line 67 wording is left for the index pass.*
+*Built and verified on the emulator (wave 2026-12-07); merged as PR #1636 (9bfcf2f7a) with the batch marker, not live until the batched release. The tools/CLAUDE.md line 67 wording was fixed in the index pass 2026-12-07.*
 
 **Touches:** `tools/emulator/common.ps1` (`Format-FlowsSummary`, line 222; `Format-NoVoiceSkipLine`, `Test-FlowSkipped`), `tools/emulator/run-flows.ps1` (`New-NoVoiceSkipResult`, `New-TabletSkipResult`, the `*no voice*` filter near line 767), `tools/emulator/test-no-voice-skip.ps1`, `tools/emulator/test-activity.ps1`.
 
@@ -31,7 +31,7 @@
 - Skipped #2 (`reviews/s533-medium.md`): "Format-SkipReasons drops any reason other than the two known." - nit; no producer of an unknown reason exists today.
 - Skipped #3 (`reviews/s533-medium.md`): "regex function extraction fails silently if no match." - nit; regex brittleness in the test only.
 
-*Follow-up (index pass):* `tools/CLAUDE.md` line 67 says the summary prints `skipped, no voice` only for no-voice flows; it should say the summary labels by reason (`no voice`, `needs tablet`) and the probe line follows the reason.
+*Follow-up (index pass, done 2026-12-07):* `tools/CLAUDE.md` line 67 said the summary prints `skipped, no voice` only for no-voice flows; it should say the summary labels by reason (`no voice`, `needs tablet`) and the probe line follows the reason.
 
 *Changed while building:* the first device attempt failed on the 260-character path guard (the worktree folder name was 5 characters too long); the worktree was moved to `s533` and the run repeated.
 

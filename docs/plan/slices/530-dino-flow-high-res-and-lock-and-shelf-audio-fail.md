@@ -1,7 +1,7 @@
 ### Slice 530 — Dino: `high-res-choice-phone`, `high-res-swap-on-wifi`, `lock`, `shelf-audio-on-start` fail on the S21
 **Product:** Dino
 
-*In progress (wave 2026-12-07, driver wave 5), draft PR. Built; partial: `high-res-swap-on-wifi` and `high-res-limited-then-wifi` now pass on the tablet emulator (device run 6); the `lock` flake stays open. Resumes after partial #1619. Earlier partial: PR #1615 (1f8a28e2c) fixed four flows on the S21.*
+*Planned (partial; #1615, #1619, #1623 and #1632 merged, no open PR; left: the `lock` flake, per the resume note). Last wave 2026-12-07 (driver wave 5): built; partial: `high-res-swap-on-wifi` and `high-res-limited-then-wifi` now pass on the tablet emulator (device run 6); the `lock` flake stays open. Resumes after partial #1619. Earlier partial: PR #1615 (1f8a28e2c) fixed four flows on the S21.*
 
 **Touches:** `.maestro/dino/high-res-choice-phone.yaml`, `high-res-swap-on-wifi.yaml`, `lock.yaml`, `shelf-audio-on-start.yaml` and the code they cover, `tools/emulator/lint-flows.ps1`, `tools/phone/run-flows.ps1`, `tools/phone/flows-lib.ps1`, `tools/phone/test-run-flows.ps1`, `tools/emulator/run-flows.ps1`, `tools/emulator/fixtures/lint/needs-ok.yaml`, `high-res-choice-tablet.yaml`, `high-res-limited-then-wifi.yaml`, `.maestro/README.md`, `tools/emulator/README.md` (the `tablet` needs value), `tools/emulator/test-lint-flows.ps1`, `tools/emulator/fixtures/lint/needs-unmetered-cellular.yaml`, `src/Dino/DinoReader.App/Testing/*`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`
 
