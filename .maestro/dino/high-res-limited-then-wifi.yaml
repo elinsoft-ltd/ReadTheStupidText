@@ -4,6 +4,7 @@
 # Needs the book's high-res pack to be live in the store (uploaded by dino-store.yml after this slice merges).
 # needs: cellular-only
 # expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fetch-audio-pack ok 1ca50c6936cc44788b992726784e8132 fa
 # expect-log: network=Limited highres=True size=StandardThenHigh
 # expect-log: [HighRes] state 1ca50c6936cc44788b992726784e8132 pending v
 appId: uk.sirous.dinoreader.dbg
@@ -19,11 +20,18 @@ name: A tablet on a limited connection takes the standard pack and waits for Wi-
     visible:
       id: StoryTile
     timeout: 60000
+# Slice 530: open-book never downloads a book; fetch-audio-pack downloads it from the live listing (32-hex id of lion-and-mouse) through the store client, so the [HighRes] choice line is written.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fetch-audio-pack
+      id: 1ca50c6936cc44788b992726784e8132
+      lang: fa
 - launchApp:
     stopApp: false
     arguments:
       cmd: open-book
-      id: lion-and-mouse
+      id: 1ca50c6936cc44788b992726784e8132
 - extendedWaitUntil:
     visible:
       id: ReadingSurface
