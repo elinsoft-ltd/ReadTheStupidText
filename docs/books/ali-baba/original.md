@@ -235,7 +235,7 @@ house, the town guards, freeing Cassim).
   over, Captain", Ali Baba sends for the chief of the town guards (Farsi «داروغه»), who comes with his men and takes the Captain and the
   thieves away, mules, jars and all. Kamal says sorry; the Captain only folds his arms. No jail is named, no chains, nobody hurt. The
   Captain's second plot (Cogia Hassan, the salt, the dagger dance and the stabbing) is left out entirely.
-- **Cassim is freed and the treasure goes back** (owner, 2026-12-07): the next morning Morgiana remembers Uncle Cassim; she and Ali Baba
+- **Cassim is freed and the treasure goes back** (owner, 2026-12-07): Ali Baba has been worried that Cassim has not come home; now that the thieves are gone it is safe to go to the cave, and Morgiana and Ali Baba
   open the cave and free him ("I'll never be greedy again"), and the three carry the treasure back to town, where everyone gets back what the
   thieves took. In the original Ali Baba and his family keep the treasure and are rich ever after.
 - **Morgiana is Ali Baba's daughter,** "the cleverest girl in town", not a slave (Lang: "the slave Morgiana"; Galland's title: "exterminés
@@ -246,5 +246,5 @@ house, the town guards, freeing Cassim).
   fear").
 - **Added:** the donkey Pistachio, the thief Kamal (named so he has his own voice), Cassim's "All mine, all mine!", his "This is all
   because I was so greedy" and "I'll never be greedy again", the Captain's "Kind sir, may my jars and I stay in your yard tonight?" (Lang:
-  "unless you will do me the favor to take me in"), the chief of the town guards, Morgiana remembering Cassim, and the calm evening ending
+  "unless you will do me the favor to take me in"), the chief of the town guards, Ali Baba's worry for Cassim, and the calm evening ending
   under the stars.

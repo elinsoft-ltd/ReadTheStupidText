@@ -26,7 +26,7 @@ Baba's door, where he chalks an X (as in Galland). Morgiana, Ali Baba's clever d
 Captain has the cobbler show him the house and learns it by heart (as in Galland). Fetching her own oil, Morgiana peeks into the wobbling first
 jar, answers "Not yet!" in the oil seller's gruff voice, and ties every lid down with rope; each lid has an air hole, so the thieves are only
 stuck. That same night Ali Baba sends for the chief of the town guards (Farsi «داروغه»), who comes with his men and takes the Captain and
-the thieves away, mules, jars and all; no jail, no chains, nobody hurt. Next morning Morgiana remembers Uncle Cassim; they free him from the
+the thieves away, mules, jars and all; no jail, no chains, nobody hurt. Ali Baba has been worried that Cassim has not come home; now the thieves are gone it is safe to go to the cave, and Morgiana says so: they free him from the
 cave, and the three carry the treasure back so everyone gets back what the thieves took. The ending is the street's thank-you party with
 honey cakes, calm, under the stars. Full list of changes: `docs/books/ali-baba/original.md`, *What the Dino book changed*.
 
@@ -38,8 +38,8 @@ honey cakes, calm, under the stars. Full list of changes: `docs/books/ali-baba/o
   is. When the trick is over he sends for the town guards at once.
 - **Morgiana** is the cleverest girl in town. She keeps the secret ("Shh!"), sees that a chalk X on the door is a thieves' trick and makes it
   useless. She peeks into the first jar only because its lid wobbles as she passes on her way to fetch her own oil; when it whispers she
-  thinks fast: she answers like the Captain and ties the lids so nobody can come out, with air holes so nobody is hurt. The next morning
-  she remembers Uncle Cassim. She is cheered at the end and makes honey cakes for everyone with her own oil.
+  thinks fast: she answers like the Captain and ties the lids so nobody can come out, with air holes so nobody is hurt. Once the thieves
+  are gone she says it is time to find Uncle Cassim. She is cheered at the end and makes honey cakes for everyone with her own oil.
 - **Cassim** is Ali Baba's big, greedy brother. He takes ten donkeys and twenty sacks because he wants it all ("All mine, all mine!"),
   forgets the word because he is thinking only of gold, is caught by the thieves and shut in the cave, says to himself it is because he was
   greedy, and when he is freed promises never to be greedy again and helps carry the treasure back.
@@ -111,10 +111,12 @@ any Ali Baba film (no fez with a tassel, no curly-toed slippers, no genie, no fl
 - **Ali Baba:** a slim man of about forty, a kind smile, a **short, neat black beard**, warm brown skin. A **sand-coloured knee-length tunic
   with two patches** (one blue on the right elbow), a **green cloth belt**, brown baggy trousers, simple brown sandals, and a **brimmed
   brown felt hat**. His prop: a **bundle of sticks tied with rope** on his back (pages 1-3); on pages 4-6 **two small brown cloth bags**
-  of gold tied with string. From page 6 on the tunic's patches are neatly mended (same sand colour, small tidy stitches).
+  of gold tied with string. Pages 1-6: the patched tunic is worn and frayed (on page 6 he hands the cobbler his torn clothes). From page
+  13 on the tunic is neatly mended (the same two patches, small tidy stitches, no frayed edges).
 - **Morgiana:** his daughter, a girl of about eleven, a head shorter than him; bright, quick eyes, warm brown skin, **two long black plaits
-  with yellow ribbon bows**, bare-headed. A **bright orange dress** to the shins with a **sky-blue apron**; on page 5 her sandals are worn
-  through, from page 6 on she wears **new-mended brown sandals**. Her props: a stick of white chalk (page 11), her own little clay oil jug and
+  with yellow ribbon bows**, bare-headed. A **bright orange dress** to the shins with a **sky-blue apron**; on pages 5 and 6 her sandals are
+  worn through (on page 6 they are still on her feet; the cobbler mends the other pairs), from page 11 on she wears **neatly mended brown
+  sandals**. Her props: a stick of white chalk (page 11), her own little clay oil jug and
   a coil of rope (14), a plate of honey cakes (18).
 - **Cassim:** Ali Baba's big brother, a **big, round man, a head taller and twice as wide** as Ali Baba; a **bushy black beard and big
   curly moustache**, rosy cheeks. A **rich purple robe with shiny gold buttons**, a wide gold belt, red pointed shoes (not curly), and a
@@ -181,7 +183,7 @@ no skulls. Nobody wears a scarf, veil, shawl, bandana or turban. Every picture i
 | 2 | Morning, at the big rock: the Captain (1) stands before the rock with one hand raised as the round door rolls open; seven thieves (7, Kamal among them in his green cap) carry sacks behind him; their horses wait half hidden in a dust cloud behind them; at the left edge Ali Baba (1) peeks out of the leaves of a tree. 9 characters plus the horses in the dust | new |
 | 3 | Late morning, at the big rock: Ali Baba (1) stands before it, both hands cupped round his mouth, as the round door rolls open; Pistachio (1) peeks out from behind him. 2 characters | new |
 | 4 | Late morning, inside the cave: Ali Baba (1) kneels by a heap of gold and ties the string of a small brown cloth bag of coins, a second full bag at his knee, smiling softly as he thinks of home; heaps of gold, jewel chests and silk rolls in the sunbeam; Pistachio (1) peeks in at the open door behind. 2 characters | new |
-| 5 | Evening, inside Ali Baba's house, glow of sunset through the window: Ali Baba (1) tips a few gold coins from a small bag onto the low table; Cassim (1) leans in, eyes as round as plates; Morgiana (1, her sandals worn through) beside them, a finger on her lips. No lamp. 3 characters | new |
+| 5 | Midday, inside Ali Baba's house, bright early-afternoon daylight through the window (no sunset, no lamp): Ali Baba (1) tips a few gold coins from a small bag onto the low table; Cassim (1) leans in, eyes as round as plates; Morgiana (1, her sandals worn through) beside them, a finger on her lips. No lamp. 3 characters | new |
 | 6 | Afternoon, the market, at Baba Mustafa's stall: Baba Mustafa (1) on his low bench holds up a gold coin in delight, a needle and a shoe in his other hand; Ali Baba (1) hands him a little pile of worn-out shoes and a torn tunic; Morgiana (1) beside him bites a fig, a basket of bread and figs on her arm. 3 characters | new |
 | 7 | Morning, inside the cave: Cassim (1) shovels gold coins into a sack with both arms, a greedy grin, jewels poking out of his pockets, bulging sacks all round him. 1 character | new |
 | 8 | Afternoon, inside the cave, the round door shut behind: Cassim (1) sits on his pile of bulging sacks, arms folded, cheeks puffed in a grumpy huff. 1 character | new |
@@ -195,7 +197,7 @@ no skulls. Nobody wears a scarf, veil, shawl, bandana or turban. Every picture i
 | 16 | Night, moonlight, the yard by the open gate: the chief of the town guards (1) points the way out through the gate; two town guards (2) lead the mules (3 shown, tied jars on their backs) out by the halters; the Captain (1, in his disguise, the fake beard hanging crooked off one ear) walks beside them, arms folded, grumpy; Ali Baba (1) and Morgiana (1) watch from the back door. No chains, no ropes on anyone, no weapons. 6 characters plus 3 mules | new |
 | 17 | Morning, inside the cave in the sunbeam: Ali Baba (1) lifts the heavy wooden bar off the little room's door; Cassim (1), rumpled and dusty but well, steps out with his arms wide, a big thankful smile; Morgiana (1) claps beside them; Pistachio (1) peeks in at the round door. 4 characters | new |
 | 18 | Evening, dusk, the yard, the first stars coming out: Morgiana (1) passes round a plate of honey cakes; Ali Baba (1) raises a cup and cheers; Cassim (1) and Baba Mustafa (1) smile on the stone bench, each with a cake; the baker woman (1) hugs a shiny silver pot she got back; Pistachio (1) nibbles a cake. No lamps or lanterns. 6 characters | new |
-| Back cover | Bedtime style (`prompts.md`), an epilogue in Ali Baba's yard: the whitewashed house wall with its blue back door and the fig tree fills the picture, paving to the bottom edge, a soft dusk sky with a few small stars and a pale crescent moon only above the roof (top quarter); an empty plate with a few honey-cake crumbs rests on the stone bench by the wall; at the bottom-left corner Pistachio (1) lies asleep and Morgiana (1) sleeps leaning against him, both wholly inside the bottom fifth; the middle third is the plain wall, open for the credit lines. 2 characters, no words | new |
+| Back cover | Bedtime style (`prompts.md`), an epilogue in Ali Baba's yard: the whitewashed house wall with its blue back door and the fig tree fills the picture, paving to the bottom edge, a soft dusk sky with a few small stars and a round full moon only above the roof (top quarter; never a crescent moon); an empty plate with a few honey-cake crumbs rests on the stone bench by the wall; at the bottom-left corner Pistachio (1) lies asleep and Morgiana (1) sleeps leaning against him, both wholly inside the bottom fifth; the middle third is the plain wall, open for the credit lines. 2 characters, no words | new |
 
 Check (dino-storytelling section 4):
 

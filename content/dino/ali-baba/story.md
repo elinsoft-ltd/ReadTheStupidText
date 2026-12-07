@@ -54,7 +54,7 @@ The thieves shut Cassim in a little room at the back of the cave and put a heavy
 
 "Oh dear. This is all because I was so greedy," said Cassim.
 
-"Somebody else knows our magic words. Find out who!" said the Captain.
+"Two bags of gold are gone, and this man couldn't get out. Somebody else knows our magic words. Find out who!" said the Captain.
 ---
 The next morning, a thief called Kamal went into town in disguise, to find out who knew the secret. In the market sat Baba Mustafa, sewing a shoe.
 
@@ -78,7 +78,7 @@ That night, the Captain and Kamal crept down the street to find the house with t
 
 So the next day, Kamal took the Captain to Baba Mustafa, and the cobbler showed him the house too. This time, the Captain made no mark. He looked and looked, until he knew that blue door by heart.
 ---
-An oil seller came to Ali Baba's gate with forty jars on his mules. It was really the Captain in disguise! He wanted the gold back.
+Uncle Cassim still hadn't come home, and Ali Baba was worried. That evening, an oil seller came to Ali Baba's gate with forty jars on his mules. It was really the Captain in disguise! He wanted the gold back.
 
 "Kind sir, may my jars and I stay in your yard tonight?" said the Captain.
 
@@ -112,7 +112,7 @@ Ali Baba sent for the chief of the town guards at once, and he came running with
 
 The grumpy Captain just folded his arms.
 ---
-The next morning, Morgiana remembered someone.
+Now the thieves were gone, so at last it was safe to go to the cave.
 
 "Father, Uncle Cassim never came home from the cave! Let's go and find him," said Morgiana.
 
