@@ -447,6 +447,47 @@ function Test-LogMarkerCanMatch([string]$Marker) {
     return $false
 }
 
+# Slice 532: `# needs: slow-link` = the emulator's network is throttled for the flow (`adb emu network speed|delay`), so a download lasts long enough for its wait UI to show. The values are the
+# emulator console's presets (speed gsm|hscsd|gprs|umts|edge|hsdpa|lte|evdo|full, delay gprs|edge|umts|none) or numbers (speed KB/s or <up>:<down>, delay ms or <min>:<max>). A flow that needs it
+# and a run that passes no -NetSpeed/-NetDelay gets edge and gprs (the pair the slice's first emulator run was throttled with). Pure: the console commands for a speed and a delay; an empty one is left out.
+$script:SlowLinkDefaultSpeed = 'edge'
+$script:SlowLinkDefaultDelay = 'gprs'
+$script:NetThrottleOffSpeed = 'full'
+$script:NetThrottleOffDelay = 'none'
+function Test-NetThrottleValue([string]$Value) {
+    return ($Value -match '^[a-z0-9]+$' -or $Value -match '^\d+(\.\d+)?:\d+(\.\d+)?$')
+}
+
+function Get-NetThrottleCommands([string]$Speed, [string]$Delay) {
+    foreach ($value in @($Speed, $Delay)) {
+        if ($value -and -not (Test-NetThrottleValue $value)) { throw "'$value' is not an emulator network speed or delay (a preset name, a number, or <a>:<b>)." }
+    }
+    $commands = @()
+    if ($Speed) { $commands += "network speed $Speed" }
+    if ($Delay) { $commands += "network delay $Delay" }
+    return $commands
+}
+
+# Sends the throttle to the running emulator and logs what was set (the Debug-visible proof of which path ran); the console answers OK or KO.
+# Only an answer with a line "OK" and a zero exit code counts (an unreachable emulator, an empty answer or adb's own error text is a failure, never a silent unthrottled run).
+function Set-NetThrottle([string]$Speed, [string]$Delay) {
+    $ErrorActionPreference = 'Continue'   # Windows PowerShell 5.1 turns a native call's stderr under 2>&1 into a terminating error when the caller's preference is Stop: judge by exit code and the OK line instead
+    foreach ($command in @(Get-NetThrottleCommands $Speed $Delay)) {
+        $answer = "$(& $script:Adb -s $script:Serial emu ($command -split ' ') 2>&1 | Out-String)"
+        if ($LASTEXITCODE -ne 0 -or $answer -cnotmatch '(?m)^OK') { throw "The emulator did not accept '$command' on $($script:Serial): $($answer.Trim())" }
+    }
+    Write-Host "NET THROTTLE: $($script:Serial) speed '$Speed', delay '$Delay'."
+}
+
+# Puts the link back to full/none (the emulator's default) with one retry; returns $true when it took, $false (after a warning) when not. Never throws: the caller is a finally block.
+function Reset-NetThrottle {
+    foreach ($attempt in 1, 2) {
+        try { Set-NetThrottle $script:NetThrottleOffSpeed $script:NetThrottleOffDelay; return $true }
+        catch { Write-Host "NET THROTTLE: warning, reset to full/none failed (attempt $attempt of 2): $($_.Exception.Message)"; if ($attempt -eq 1) { Start-Sleep -Seconds 2 } }
+    }
+    return $false
+}
+
 # Slice 317 item 4: a flow whose header says `# needs: voice` reads text aloud. On an emulator with no voice no read ever starts, so the engine's ENGINE_READY marker never appears and the
 # flow fails at a marker or a screen: that is a missing voice, not a bug in the feature the flow checks. Pure: $Needs are the flow's `# needs:` values, $Log the RTST-TEST log of the run.
 # Design changed after review check 1 (two strikes): the emulator's own answer decides, before the flow runs, so a UI failure in a needs-voice flow is never run and then excused.

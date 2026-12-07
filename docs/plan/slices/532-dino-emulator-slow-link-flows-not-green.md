@@ -1,7 +1,7 @@
 ### Slice 532 — Dino: `first-book-slow-link`, `first-books-cancel-real-store`, `high-res-limited-then-wifi` have no passing device run
 **Product:** Dino
 
-*In progress (wave 2026-12-07), draft PR.*
+*Partial, not merged (wave 2026-12-07, draft PR #1616): throttle tooling built and checked; the two flows still FAIL on a throttled emulator; slice stays open.*
 
 **Touches:** `.maestro/dino/first-book-slow-link.yaml`, `.maestro/dino/first-books-cancel-real-store.yaml`, `.maestro/dino/high-res-limited-then-wifi.yaml`, `tools/emulator/start-warm.ps1`, `tools/emulator/run-flows.ps1`, `tools/emulator/common.ps1`, `tools/phone/run-flows.ps1`, `tools/emulator/lint-flows.ps1`
 
@@ -13,4 +13,33 @@
 1. Add a throttle parameter (`-NetSpeed`, `-NetDelay`) to `start-warm.ps1` or `run-flows.ps1` and a flow header `# needs: slow-link`.
 2. Run the three flows with it and read the failures.
 
-**Done when.** The named flow passes on the S21 with the Debug build (same command), and, where the fix touches shared code, the other flows named in its header still pass.
+**Done when.** Each named flow passes on the emulator (`tools/emulator/run-flows.ps1 -App dino`, throttled by `# needs: slow-link`) with the Debug build, and, where the fix touches shared code, the other flows named in its header still pass. (The phone runner skips slow-link flows: the S21 link is fast and a throttle is a device-wide network change.)
+
+#### Built, verified, not yet verified (fix pass 2: no baseline file)
+- Built: `-NetSpeed`/`-NetDelay` on `start-warm.ps1` (applied only when passed; otherwise it touches nothing) and on `run-flows.ps1` (the throttle a flow with `# needs: slow-link` runs under, default edge/gprs). `run-flows.ps1` throttles only such a flow and resets to full/none in the `finally` (`Reset-NetThrottle`: one retry, then a warning); a failed reset marks only the next slow-link flow of that run as failed. No pre-run restore, no baseline file. `Set-NetThrottle` runs adb with a local `ErrorActionPreference` Continue and judges by exit code and the OK line (Windows PowerShell 5.1). The phone runner refuses `slow-link` flows.
+- Changed while building: the first design kept a per-emulator baseline file for the throttle; after the fix rounds it was redesigned once to no baseline file (reset to full/none in the `finally`).
+- Verified: suite check PASS (`reviews/s532-suite.md`: lint, lint self-test, phone runner self-test, parse under pwsh and 5.1; the dotnet suites were not run, no app or test project changed). Emulator run (`reviews/s532-device.md`, emulator-5554 AVD RTST_Test, 2026-12-07, default edge/gprs): `Set-NetThrottle` works (its `OK` answer shape confirmed, NET THROTTLE lines printed, no error).
+- Emulator result: `first-book-slow-link` FAIL (`Assert WaitLine is visible... FAILED`) and `first-books-cancel-real-store` FAIL (`Assert WaitCancel is visible... FAILED`). Logcat: the wait UI is up for only about 1 s (`wait_shown` 0.6-1.1 s after the prefetch starts) because the prefetch lands the book in about 1 s even throttled, so a bandwidth throttle does not hold it. No flow code was changed to chase it.
+- Not yet verified: `high-res-limited-then-wifi` was not run on the emulator (not briefed this round).
+- Open (slice stays partial): `first-book-slow-link` and `first-books-cancel-real-store` do not pass. `resume:` the next try needs a way to hold the prefetch (for example blocking the store host from the emulator) instead of a bandwidth throttle; then run both on the emulator, run `high-res-limited-then-wifi`, and update the "do not count it in the passing set" note in `first-book-slow-link.yaml`.
+
+#### From review
+- review read: reviews/s532-high.md findings 8/8 "important, a split run drops -NetSpeed and -NetDelay for emulator 2"
+- review read: reviews/s532-medium.md findings 5/5 "important. run-flows calls start-warm.ps1 with no throttle options"
+- review read: reviews/s532-check2.md findings 7/7 "Giving only one of -NetSpeed/-NetDelay silently adds the default for the other."
+- Review rounds: high, medium, then two fix rounds, then check2 (no blockers, 7 nits). The important findings of high and medium were applied (the redesign to no baseline file came from them); the skips of the first two rounds are below.
+- Skipped #1 (`reviews/s532-check2.md`): "Giving only one of -NetSpeed/-NetDelay silently adds the default for the other." - nit, check2 has no blockers; left open as a follow-up.
+- Skipped #2 (`reviews/s532-check2.md`): "tools/emulator/run-flows.ps1:384, nit. A mistyped -NetSpeed/-NetDelay is only caught per flow," - a wrong value only costs one failed setup message, and the flows do not pass yet; validating once near the top of the script comes with the next try.
+- Skipped #3 (`reviews/s532-check2.md`): "tools/emulator/start-warm.ps1:169, nit. A throttle set via start-warm stays; run-flows resets" - a throttle passed to start-warm on purpose is meant to stay for the tester; the default call touches nothing.
+- Skipped #4 (`reviews/s532-check2.md`): "The throttle is set once before Invoke-FlowBody; if a retry restarts/cold-boots the emulator the throttle is lost." - unconfirmed nit, the fork did not read the retry path; follow-up.
+- Skipped #5 (`reviews/s532-check2.md`): "Get-SlowLinkRefusal scans the whole file for a `# needs:` line, while the emulator reads the header only; second copy of the logic." - nit; the shared refusal is outside this slice's Touches.
+- Skipped #6 (`reviews/s532-check2.md`): "Docs still name only `cellular-only`; nothing on `slow-link`, -NetSpeed, -NetDelay, or the phone runner skipping slow-link flows." - nit; the README and CLAUDE.md lines are outside Touches; follow-up.
+- Skipped #7 (`reviews/s532-check2.md`): ".maestro/dino/first-books-cancel-real-store.yaml:5, nit. The flow now needs slow-link but its header" - the flow does not pass yet, so its header is rewritten together with the next try.
+- Skipped #5 (`reviews/s532-check.md`): "tools/emulator/common.ps1:476, nit. The '^OK' answer shape was never run on a real emulator (slice records no emulator run); a differently shaped answer fails every slow-link flow." - the console documents the OK answer; the first emulator run confirms it, recorded in Not yet verified.
+- Skipped #6 (`reviews/s532-check.md`): "tools/phone/run-flows.ps1:63, nit. The slow-link refusal is a second mechanism beside Get-FlowRefusal/FlowNetworkNeeds in flows-lib.ps1 (outside Touches); other callers do not refuse." - `flows-lib.ps1` is outside this slice's Touches; follow-up.
+- Skipped #7 (`reviews/s532-check.md`): "tools/emulator/test-lint-flows.ps1:55, nit. No self-test covers the slow-link needs value, the throttle helpers, baseline parsing or the phone refusal." - test files are outside Touches; already a follow-up (see the #6 line of s532-high.md above). Baseline parsing no longer exists.
+- Skipped #5 (`reviews/s532-high.md`): "tools/phone/run-flows.ps1:63, nit, the phone refusal for slow-link is a second mechanism beside Get-FlowRefusal." - the shared refusal lives in `tools/phone/flows-lib.ps1`, which is outside this slice's Touches.
+- Skipped #6 (`reviews/s532-high.md`): "tools/emulator/test-lint-flows.ps1:55, nit, no self-test covers any new code." - a lint fixture and test file are outside Touches. Follow-up: add a lint fixture with `# needs: slow-link`, a no-device test for `Get-NetThrottleCommands`/`Test-NetThrottleValue`/`Get-NetBaseline`, and a phone test for the slow-link refusal.
+- Skipped #8 (`reviews/s532-high.md`): "tools/emulator/common.ps1:455, pre-existing assumption (not a defect of this diff, low), Reset-NetThrottle assumes the AVD's normal state is speed full / delay none." - pre-existing in spirit, not this slice; the assumption is now noted beside the baseline helpers in `common.ps1`.
+- Skipped #3 (`reviews/s532-medium.md`): "tools/emulator/common.ps1:485-488, nit. Set-NetBaseline applies the throttle first and writes the file after; if the apply throws, the stale file from an earlier boot stays and run-flows later restores to that stale throttle." - self-healing: the failed apply aborts start-warm, and the next start-warm rewrites the file.
+- Skipped #4 (`reviews/s532-medium.md`): "tools/emulator/common.ps1:475, nit. Under 5.1 with $ErrorActionPreference='Stop' (run-flows, start-warm), adb stderr text (e.g. "daemon started") captured by 2>&1 raises NativeCommandError before the OK check, giving a misleading error." - the OK check follows the exit code check and adb prints to stdout in these calls; only the wording of an error could differ.

@@ -59,13 +59,24 @@ function Find-MaestroLauncher {
 }
 
 # One entry per requested flow: its file, or why it does not run (missing, wrong app, would cut the network). Reads the flow files only.
+# Slice 532: a flow with `# needs: slow-link` needs a throttled link; the phone's link is fast (and a throttle is a device-wide network change), so it runs on the emulator only. Pure.
+function Get-SlowLinkRefusal([string]$FlowText) {
+    foreach ($m in [regex]::Matches($FlowText, '(?m)^#\s*needs:\s*(.+)$')) {
+        if (@($m.Groups[1].Value.Split(',') | ForEach-Object { $_.Trim() }) -contains 'slow-link') {
+            return "it needs 'slow-link' (a throttled network) and the phone's link is fast: run it on the emulator with tools\emulator\run-flows.ps1 (-NetSpeed/-NetDelay)"
+        }
+    }
+    return $null
+}
+
 function New-FlowPlan {
     $names = ConvertTo-FlowNameList $Flow
     $request = Resolve-FlowRequest $script:FlowDir $names
     $plan = @()
     foreach ($name in $request.Missing) { $plan += [pscustomobject]@{ Name = $name; File = $null; Refusal = "no flow $name.yaml under .maestro\$App" } }
     foreach ($file in $request.Files) {
-        $refusal = Get-FlowRefusal (Get-Content -Raw $file.FullName) $App $file.FullName
+        $refusal = Get-SlowLinkRefusal (Get-Content -Raw $file.FullName)
+        if (-not $refusal) { $refusal = Get-FlowRefusal (Get-Content -Raw $file.FullName) $App $file.FullName }
         $plan += [pscustomobject]@{ Name = $file.BaseName; File = $file; Refusal = $refusal }
     }
     return $plan
