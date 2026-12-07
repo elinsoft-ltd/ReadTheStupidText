@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "narrator": {
+  "voice": "Hali",
+  "style": "warm, gentle, expressive storyteller voice for young children"
+ },
+ "characters": {
+  "Ali Baba": {
+   "voice": "Orus",
+   "style": "a warm, kind grown-up man's voice for young children"
+  },
+  "Morgiana": {
+   "voice": "Leda",
+   "style": "a bright, clever young girl's voice for young children"
+  },
+  "Cassim": {
+   "voice": "Algenib",
+   "style": "a gruff, booming grown-up man's voice for young children"
+  },
+  "Captain": {
+   "voice": "Elio",
+   "style": "a deep, sly, rough grown-up voice, not too scary for young children"
+  },
+  "Kamal": {
+   "voice": "Puck",
+   "style": "a young, whispery, sly boy's voice for young children"
+  },
+  "Baba Mustafa": {
+   "voice": "Charon",
+   "style": "an old, warm, gentle grown-up man's voice, a kindly old cobbler, for young children"
+  }
+ }
+}
