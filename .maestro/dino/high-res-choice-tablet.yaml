@@ -1,6 +1,7 @@
 # Slice 375 C: a tablet (RTST_Tablet, 800 x 1280 dp, Wi-Fi) takes the high-res pack of a book that has one. open-book downloads lion-and-mouse from the live store through the store client's own
 # download and the Debug-only [HighRes] marker names the decision and the pack fetched. Run with: tools\emulator\run-flows.ps1 -App dino -Instance tablet -Flow high-res-choice-tablet
 # Needs the book's high-res pack to be live in the store (uploaded by dino-store.yml after this slice merges).
+# needs: tablet
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK fetch-audio-pack ok 1ca50c6936cc44788b992726784e8132 fa
 # expect-log: device=Tablet
