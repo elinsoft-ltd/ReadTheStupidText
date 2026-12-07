@@ -448,10 +448,11 @@ function Test-LogMarkerCanMatch([string]$Marker) {
 }
 
 # Slice 532: `# needs: slow-link` = the emulator's network is throttled for the flow (`adb emu network speed|delay`), so a download lasts long enough for its wait UI to show. The values are the
-# emulator console's presets (speed gsm|hscsd|gprs|umts|edge|hsdpa|lte|evdo|full, delay gprs|edge|umts|none) or numbers (speed KB/s or <up>:<down>, delay ms or <min>:<max>). A flow that needs it
-# and a run that passes no -NetSpeed/-NetDelay gets edge and gprs (the pair the slice's first emulator run was throttled with). Pure: the console commands for a speed and a delay; an empty one is left out.
-$script:SlowLinkDefaultSpeed = 'edge'
-$script:SlowLinkDefaultDelay = 'gprs'
+# emulator console's presets (speed gsm|hscsd|gprs|umts|edge|hsdpa|lte|evdo|full, delay gprs|edge|umts|none) or numbers (speed kbit/s, NOT KB/s: 1000 = about 122 KB/s, `network status` shows both; or <up>:<down>, delay ms or <min>:<max>). A flow that needs it
+# and a run that passes no -NetSpeed/-NetDelay gets 4000 kbit/s and no delay: measured on the tablet emulator (Slice 532 review #3), Wi-Fi on: at 1000 the store list and prefetch time out; at 4000 first-books-cancel-real-store
+# passes but the book download stalls (first-book-slow-link's WaitLine never clears in 200 s, also at 8000); at 16000 the prefetch lands in about 2 s, before the wait UI matters. Pure: the console commands for a speed and a delay; an empty one is left out.
+$script:SlowLinkDefaultSpeed = '4000'
+$script:SlowLinkDefaultDelay = 'none'
 $script:NetThrottleOffSpeed = 'full'
 $script:NetThrottleOffDelay = 'none'
 function Test-NetThrottleValue([string]$Value) {
