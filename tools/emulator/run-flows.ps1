@@ -11,6 +11,8 @@
   Slice 242: -NoBuild (or RTST_NO_BUILD=1) starts no build anywhere in the run: a cache miss prints the "cache missed" line and exits 6 (with -App auto: 6 unless a run really failed, then 1).
   Slice 212: before every flow the emulator is woken and its keyguard dismissed; a flow whose header says `# needs: cellular-only` runs with Wi-Fi off (mobile data
   on) and Wi-Fi is switched back on after it, also when it fails.
+  Slice 532: a flow whose header says `# needs: slow-link` runs with the emulator's network throttled (-NetSpeed kbit/s, default 4000; -NetDelay, default none) on the link it is on
+  (Wi-Fi is not changed), and the link is reset to full/none after it, also when it fails; the phone runner skips such flows.
   Slice 207: lint-flows.ps1 runs first and stops the run when it finds a problem. A lease on the emulator (tools/lease-common.ps1, owner from
   $env:RTST_DEVICE_OWNER, else $env:RTST_PHONE_OWNER, else run-flows-<pid>) keeps two runs off one serial: the second prints `LEASE waiting on <owner>`
   once a minute for up to -LeaseWaitMinutes (default 15), then exits 4 naming the holder.
@@ -37,7 +39,7 @@ param(
     [int]$LogTimeoutSeconds = 40,
     # Slice 207: how long to wait for another run on the same emulator to end before giving up (exit 4, naming the holder).
     [int]$LeaseWaitMinutes = 15,
-    # Slice 532: the throttle a flow with `# needs: slow-link` runs under (emulator console presets or numbers; default edge and gprs). Set before that flow, reset to full/none after it; other flows run unthrottled.
+    # Slice 532: the throttle a flow with `# needs: slow-link` runs under (emulator console presets or numbers; default 4000 kbit/s and no delay; speeds are kbit/s). Set before that flow, reset to full/none after it; other flows run unthrottled.
     [string]$NetSpeed = '',
     [string]$NetDelay = ''
 )
@@ -363,18 +365,19 @@ $script:NetResetFailed = $false
 
 function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
     $ErrorActionPreference = 'Continue'
-    $cellular = (Get-FlowNeeds $File.FullName) -contains 'cellular-only'
-    $cycle = (Get-FlowNeeds $File.FullName) -contains 'screen-cycle'
+    $needs = @(Get-FlowNeeds $File.FullName)   # read once: every check below derives from this one list (Slice 532 review #6)
+    $cellular = $needs -contains 'cellular-only'   # Slice 532 review #1: slow-link never changes Wi-Fi; a flow runs on the link its header names
+    $cycle = $needs -contains 'screen-cycle'
     $fontScale = Get-FlowFontScale $File.FullName
     Wake-Emulator
     $stubs = New-Object System.Collections.Generic.List[object]
     $previousScale = $null
     $scaleSaved = $false    # restore only what was saved: a setup step that threw first changed nothing to put back
     $cellularSet = $false
-    $slowLink = (Get-FlowNeeds $File.FullName) -contains 'slow-link'
+    $slowLink = $needs -contains 'slow-link'
     $throttleSet = $false
     try {
-        try { foreach ($need in @(Get-StubNeeds (Get-FlowNeeds $File.FullName))) { $stubs.Add((Start-NeedStub $need $script:RepoRoot)) } }   # Slice 320 item 5
+        try { foreach ($need in @(Get-StubNeeds $needs)) { $stubs.Add((Start-NeedStub $need $script:RepoRoot)) } }   # Slice 320 item 5
         catch { return New-FlowSetupFailure $File $_.Exception.Message }   # a stub that cannot start fails this flow only; the run goes on (the finally stops any stub already started)
         if ($cellular) { $cellularSet = $true; Set-CellularOnly }   # flagged first: a half-done switch is still undone
         if ($slowLink) {   # Slice 532: flagged first, like cellular: a half-done throttle is still undone
