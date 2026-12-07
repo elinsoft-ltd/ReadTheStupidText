@@ -1,9 +1,9 @@
 ### Slice 526 — Dino: `store-age-chips` cannot scroll to "Jack and the Beanstalk"
 **Product:** Dino
 
-*Planned 2026-12-07 from the device sweep devsweep-2141. Nothing built.*
+*In progress (wave 2026-12-07), draft PR.*
 
-**Touches:** `.maestro/dino/store-age-chips.yaml`, the Store tab test store, the Jack and the Beanstalk fixture
+**Touches:** `.maestro/dino/store-age-chips.yaml`, `src/Dino/DinoReader.App/Testing/FullShelfPlan.cs`, `src/Dino/DinoReader.App/Testing/TestStore.cs`, `src/Dino/DinoReader.App/Testing/TestStore.Books.cs`, `src/Dino/DinoReader.App/StorePage.xaml`, `tools/dino/full-shelf-books.json`
 
 **Why.** Check: `store-age-chips`. Expected: the "6-9" chip shelf shows Jack and the Beanstalk (log `[AgeChips] visible=True bands=2 selected=0`). Seen twice at the same step (run3.log, run9.log): `Scrolling DOWN until "Jack and the Beanstalk" is visible ... FAILED`. `store-age-chips-all-taps` passes on the same build.
 
