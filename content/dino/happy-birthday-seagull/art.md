@@ -31,6 +31,7 @@ audio exist yet. Every page, the cover and the back cover need a new picture.
 
 ## Accepted by the user
 
+- Page 1: `1.jpg`, 2640443 bytes in high-res (pictures 153852), 2026-12-06, the owner: "yes" (try 4 of the redraw; Seagull about door height; do not redraw).
 - English text, all 18 pages (2026-11-29, with the parents change above).
 - Page 11: `11.jpg`, 216260 bytes in `pictures/` (high-res 697365), 2026-11-30, the user: "Page 11 is ok" (overrides the reviewer's closed-door finding; do not redraw).
 - Page 15: `15.jpg`, 226037 bytes in `pictures/` (high-res 771991), 2026-11-30, the user: "Page 15 is ok" (overrides the reviewer's closed-beak finding; do not redraw).
@@ -277,6 +278,7 @@ Notes for the illustrator:
 | cover | 2 | 3152443 | rejected: two puffins (8 characters), candles look lit; line70 passed |
 | cover | 3 | 3182073 | accepted (best of 3): 7 characters, line70 pass; FLAW: three tiny flames on the cake candles despite 'not lit' (all 3 tries drew them; far from every face) |
 | 1 | 1 | 3014403 | accepted, line70 pass, only Seagull |
+| 1 (redraw 2026-12-06, owner) | 4 | 2640443 | accepted by the owner ("yes"): roof floated in the sky; redrawn (try 1 had a wrong ship and a Seagull bigger than the door, try 3 a Seagull bigger than the door) with a whole grounded house on the quay, nest on the roof by the chimney, 1 Seagull with her striped neckerchief, the book's ship and harbour row, above line70; Seagull about door height (not a third, noted) |
 | 2 | 1 | 2931391 | accepted, line70 pass, 4 characters, bird's-eye view |
 | 3 | 1 | 3105322 | accepted, line70 pass, 4 characters (Kathryn looks ahead not up; minor) |
 | 5 | 1 | 3027907 | Izzy and Billy shook hands with each other, Seagull not held; feet low |
