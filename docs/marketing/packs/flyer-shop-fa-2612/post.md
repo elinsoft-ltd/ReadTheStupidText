@@ -6,22 +6,22 @@
 - Audience: shop; language: fa (rtl)
 - Picture: `content/dino/gol-baghali-cat/cover.jpg` (the book cover; its `high-res/` copy was only a Git LFS pointer, so the 896 x 1200 cover is used)
 - Store badges: none (the repo has no store badge images); the QR code carries the link.
+- Fonts: rounded OFL fonts (Fredoka; Vazirmatn for fa; Baloo Bhaijaan 2 for ar) embedded in `flyer.html`.
 
 ## Copy (as printed)
 
 **داینو برای بچه‌های ۱ تا ۹ ساله قصه می‌گه!**
 
-کتاب‌های تصویری بامزه که بچه‌ها عاشقشون می‌شن!
+کتاب‌های تصویری قشنگ که هر شخصیتش صدای خودشو داره. مامان‌بزرگ هم می‌تونه خودش صدای گرگ قصه رو ضبط کنه!
 
-قصه‌ها رو هم به فارسی می‌شه گوش داد، هم به انگلیسی. هر شخصیت صدای خودشو داره، و مامان‌بزرگ هم می‌تونه خودش صدای گرگ قصه رو ضبط کنه! بدون تبلیغ، بدون ثبت‌نام.
+با داینو آشنا شو! کد رو اسکن کن و شروع کن. قصه‌ها رو بشنو و با شخصیت‌هاشون دوست شو!
 
-کد رو اسکن کن و داینو رو بگیر!
+## Layout (the owner's mock docs/design/marketing/flyer-mock-owner-2026-12-07.png)
 
-## Offers (red star bubbles on the picture, owner's UK figures 2026-12-07)
-
-- ۴ کتاب: رایگان
-- ۰٫۹۹ پوند: هر کتاب اضافه
-- ۱٫۹۹ پوند: ماهی، همه‌ی کتاب‌ها
+- Badge: ۴ کتاب رایگان
+- Card 1: ۰٫۹۹ پوند، هر کتاب اضافه
+- Card 2: ۱٫۹۹ پوند، ماهی، همه‌ی کتاب‌ها
+- Heading: قصه‌ها به ۱۵ زبان (flag and code grid, Farsi first)
 
 ## Review
 
