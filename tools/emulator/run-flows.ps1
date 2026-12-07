@@ -222,7 +222,7 @@ function Restore-Wifi { & $script:Adb -s $script:Serial shell svc wifi enable | 
 $script:UnmeteredSsid = 'AndroidWifi'
 function Get-WifiConnectCommand { return "cmd wifi connect-network $($script:UnmeteredSsid) open" }
 function Test-WifiNetworkConnected([string]$Dumpsys) { return [bool]($Dumpsys -match 'Transports:\s*WIFI[^\r\n]*VALIDATED') }
-function Test-CellularNetworkPresent([string]$Dumpsys) { return [bool]($Dumpsys -match 'Transports:\s*CELLULAR') }   # check5 #2
+function Test-CellularNetworkPresent([string]$Dumpsys) { return [bool]($Dumpsys -match '(?m)^\s*NetworkAgentInfo\{[^\r\n]*(ni\{MOBILE|nc\{\[ Transports: CELLULAR)') }   # check5 #2; only a registered network agent counts, never a NetworkRequest LISTEN line that names CELLULAR (device run 5)
 
 function Wait-WifiConnected {
     $deadline = (Get-Date).AddSeconds(15)
