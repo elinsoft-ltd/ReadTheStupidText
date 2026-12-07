@@ -7,6 +7,7 @@ import { appleChecker, resetAppleTokenCache } from "./entitlements/apple.ts";
 import { GateAnswer, MAX_CACHED, NOT_OWNED_CACHE_MS, createPaidGate, resetOwnedCache } from "./entitlements/gate.ts";
 import { SUBSCRIPTION_REFUSAL_CACHE_MS, createSubscriptionSource, resetSubscriptionCache } from "./entitlements/subscription.ts";
 import { googleChecker, resetGoogleTokenCache } from "./entitlements/google.ts";
+import { createTestSource } from "./entitlements/purchase-test.ts";
 import { microsoftChecker, ownedFromItems, resetMicrosoftTokenCache, serviceTicket } from "./entitlements/microsoft.ts";
 import { base64UrlEncode } from "./entitlements/jwt.ts";
 import { parseProof } from "./entitlements/proof.ts";
@@ -729,4 +730,85 @@ test("subscription route: HEAD answers without a store lookup or a limiter slot;
     console.warn = warn;
   }
   assert.deepEqual(warnings, ["subscription check threw TypeError"]);
+});
+
+// Slice 502: a Play test purchase (license tester) is told apart from a real one.
+test("Google: a subscription with a testPurchase object is a test, a null or absent one is real", async () => {
+  fresh();
+  const proof = parseProof(`android:${SUBSCRIPTION_PRODUCT}:subtok`);
+  const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
+  const line = { productId: SUBSCRIPTION_PRODUCT, expiryTime: new Date(Date.now() + HOUR).toISOString() };
+  const body = (extra) => json({ subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", lineItems: [line], ...extra });
+  assert.equal((await googleChecker.subscription(proof, ENV, recorded([token, ["/subscriptionsv2/", body({ testPurchase: {} })]]).fetcher)).status.test, true);
+  assert.equal((await googleChecker.check(proof, ENV, recorded([token, ["/subscriptionsv2/", body({ testPurchase: {} })]]).fetcher)).test, true);
+  assert.equal((await googleChecker.subscription(proof, ENV, recorded([token, ["/subscriptionsv2/", body({ testPurchase: null })]]).fetcher)).status.test, undefined);
+  assert.equal((await googleChecker.subscription(proof, ENV, recorded([token, ["/subscriptionsv2/", body({})]]).fetcher)).status.test, undefined);
+});
+
+test("Google: a one-time product with purchaseType 0 is a test, any other purchase is real", async () => {
+  fresh();
+  const proof = parseProof(`android:${PRODUCT}:tok123`);
+  const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
+  const answer = (extra) => googleChecker.check(proof, ENV, recorded([token, ["/tokens/tok123", json({ purchaseState: 0, ...extra })]]).fetcher);
+  assert.deepEqual(await answer({ purchaseType: 0 }), { ...checked([PRODUCT]), test: true });
+  assert.deepEqual(await answer({ purchaseType: 1 }), checked([PRODUCT]));
+  assert.deepEqual(await answer({}), checked([PRODUCT]));
+});
+
+const testSource = (overrides = {}) =>
+  createTestSource({ enabled: overrides.enabled ?? (async () => true), env: ENV, fetcher: overrides.fetcher ?? (async () => json({}, 500)), limit: overrides.limit });
+const askTest = (source, header) =>
+  handleStories(new Request("https://x.test/api/stories/purchase-test", { headers: { ...(header ? { "X-Purchase-Proof": header } : {}), "CF-Connecting-IP": "1.2.3.4" } }), { DOWNLOADS: storeBucket() }, "", serveObject, undefined, undefined, undefined, undefined, source);
+
+test("the purchase-test route answers { test } for a plan and for a book, and refuses what it cannot check", async () => {
+  fresh();
+  const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
+  const plan = recorded([token, ["/subscriptionsv2/", json({ subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", lineItems: [{ productId: SUBSCRIPTION_PRODUCT, expiryTime: new Date(Date.now() + HOUR).toISOString() }], testPurchase: {} })]]);
+  const planResponse = await askTest(testSource({ fetcher: plan.fetcher }), `android:${SUBSCRIPTION_PRODUCT}:subtok`);
+  assert.equal(planResponse.status, 200);
+  assert.deepEqual(await planResponse.json(), { test: true });
+  fresh();
+  const book = recorded([token, ["/tokens/", json({ purchaseState: 0, purchaseType: 0 })]]);
+  assert.deepEqual(await (await askTest(testSource({ fetcher: book.fetcher }), `android:${PRODUCT}:tok`)).json(), { test: true });
+  fresh();
+  const real = recorded([token, ["/tokens/", json({ purchaseState: 0 })]]);
+  assert.deepEqual(await (await askTest(testSource({ fetcher: real.fetcher }), `android:${PRODUCT}:tok`)).json(), { test: false });
+  assert.equal((await askTest(testSource({ enabled: async () => false }), `android:${PRODUCT}:tok`)).status, 404);
+  assert.equal((await askTest(testSource(), undefined)).status, 402);
+  assert.equal((await askTest(testSource(), `ios:${PRODUCT}:tok`)).status, 403);
+  assert.equal((await askTest(testSource(), "garbage")).status, 403);
+  assert.equal((await askTest(testSource({ limit: async () => false }), `android:${PRODUCT}:tok`)).status, 429);
+  fresh();
+  assert.equal((await askTest(testSource({ fetcher: recorded([token, ["/tokens/", json({}, 503)]]).fetcher }), `android:${PRODUCT}:tok`)).status, 503);
+  assert.equal((await askTest(undefined, `android:${PRODUCT}:tok`)).status, 404);
+});
+
+test("the purchase-test route: HEAD is 404 with the switch off, 200 with it on, and never asks a store or spends a limiter slot", async () => {
+  let fetched = 0;
+  let limited = 0;
+  const counting = { fetcher: async () => { fetched += 1; return json({}, 500); }, limit: async () => { limited += 1; return true; } };
+  const head = (source) => handleStories(new Request("https://x.test/api/stories/purchase-test", { method: "HEAD" }), { DOWNLOADS: storeBucket() }, "", serveObject, undefined, undefined, undefined, undefined, source);
+  assert.equal((await head(testSource({ ...counting, enabled: async () => false }))).status, 404);
+  assert.equal((await head(testSource(counting))).status, 200);
+  assert.equal(fetched + limited, 0);
+});
+
+test("the purchase-test route never answers test:false for a token Play says does not exist", async () => {
+  const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
+  fresh();
+  const bookGone = recorded([token, ["/tokens/", json({}, 404)]]);
+  assert.equal((await askTest(testSource({ fetcher: bookGone.fetcher }), `android:${PRODUCT}:tok`)).status, 503, "a book token Play does not know is unknown");
+  fresh();
+  const planGone = recorded([token, ["/subscriptionsv2/", json({}, 410)]]);
+  assert.equal((await askTest(testSource({ fetcher: planGone.fetcher }), `android:${SUBSCRIPTION_PRODUCT}:tok`)).status, 503, "a plan token Play does not know is unknown");
+});
+
+test("the subscription route carries test: true only for a Play test purchase", async () => {
+  fresh();
+  resetSubscriptionCache();
+  const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
+  const line = { productId: SUBSCRIPTION_PRODUCT, expiryTime: new Date(Date.now() + HOUR).toISOString() };
+  const store = recorded([token, ["/subscriptionsv2/", json({ subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", lineItems: [line], testPurchase: {} })]]);
+  const body = await (await askSubscription(subscriptionSource({ fetcher: store.fetcher }), `android:${SUBSCRIPTION_PRODUCT}:testtok`)).json();
+  assert.equal(body.test, true);
 });

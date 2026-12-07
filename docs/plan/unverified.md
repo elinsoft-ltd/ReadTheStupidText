@@ -242,6 +242,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 447: Dino story skill: true-size line-up script and accepted-page save guard ([slice](slices/447-dino-story-skill-lineup-script-and-save-guard.md))
 - [session] One real Gemini save of an accepted page is refused, and a `-UserAskedRedo` save backs up to the working folder's `previous/`, in the next illustrator run. (live check 2026-12-05: release not live)
 
+### Slice 502: Dino: mark store test purchases so they never count as sales ([slice](slices/502-dino-test-purchase-flag.md))
+- [phone] S21 (Play license tester, production-track build): one test buy of `sub_yearly`; then `analytics-query` finds a new `purchase` `sub_yearly.bought.paid` row in `dino_usage_beta` and none in `dino_usage` for that time.
+- [owner] **For the owner (real store purchases):** TestFlight sandbox buy on your iPhone of a Dino plan; then `analytics-query` finds the `bought` row in `dino_usage_beta` and none in `dino_usage` for that time.
+- [owner] Item 6: the `analytics-query` note on the 3 Dec 1-3 `purchase` rows (owner test buys) is still untouched.
+
 ### Slice 455: Dino: buy, restore and subscription outcome events ([slice](slices/455-dino-purchase-outcome-events.md))
 - [phone] S21: the Store card shows `sub_monthly.shown.trial`, and a cancelled buy sends `book.started` then `book.cancelled` with the book GUID (read in `dino_usage_beta` via `analytics-query`). (live check 2026-12-05: release not live)
 - [owner] **For the owner (real store purchases):** A real buy, restore and code redemption on iOS TestFlight.

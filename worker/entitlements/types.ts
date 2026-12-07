@@ -23,6 +23,8 @@ export interface CheckResult {
   readonly owned: readonly string[];
   /** The store environment a verified signed purchase named (Apple: "Production" or "Sandbox"); absent for a proof that carries none. */
   readonly environment?: string;
+  /** Slice 502: true when the store says this purchase is a test one (Play: a license tester); absent otherwise. */
+  readonly test?: boolean;
 }
 
 /** The fetch the checkers use; tests pass a recorded one. */
@@ -51,6 +53,8 @@ export type SubscriptionStateName = (typeof SubscriptionState)[keyof typeof Subs
 export interface SubscriptionStatus {
   readonly state: SubscriptionStateName;
   readonly expiresAt: string | null;
+  /** Slice 502: true when the store says this subscription purchase is a test one (Play `testPurchase`); absent otherwise. */
+  readonly test?: boolean;
 }
 
 /** `checked` carries the status; `cannot-verify` carries none. */
