@@ -95,6 +95,20 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 523: Dino: keep an Android buy's count when the app is killed inside the test check ([slice](slices/523-dino-keep-buy-count-over-a-kill.md))
+- [owner] **You:** choose the seen-id store for Slice 523 | pick KV or D1 for the Worker's purchase event ids; the binding goes in wrangler.jsonc and deploys by the pipeline (slice: docs/plan/slices/523-dino-keep-buy-count-over-a-kill.md)
+
+### Slice 481: Dino: Next while recording stops, keeps the take and turns the page; Skip hides while recording ([slice](slices/481-dino-next-while-recording-keeps-take.md))
+- [session] Windows VM: while recording only the Stop key works and Skip, Next, Back and Done are hidden (`tools/desktop-vm/checks/dino-record.ps1`); not run.
+- [phone] S21 flow `.maestro/dino/record-per-character.yaml`: Skip + Record, tap Record shows only Stop, tap Stop shows Record again + Next (Finish on the last step), Next turns the page, Play plays the take; not run.
+- [phone] iOS: `RecordSwipeBack` restores the iOS edge-swipe gesture after recording (`Platforms/iOS/RecordSwipeBack.ios.cs`, not compiled here); iOS code never built or run.
+- [phone] iOS, work item 5: the PlayAndRecord to Playback switch (`Platforms/iOS/RecordingAudio.ios.cs`) is done before the next page plays anything, and the new edge-swipe block (`RecordSwipeBack`) really stops the swipe-back while recording. No tool here can run an iPhone.
+- [phone] Android: Maestro `assertNotVisible: GrownUpBack` relies on the hidden Back (alpha 0, disabled) not counting as visible: confirm on the S21.
+
+### Slice 474: Dino: quick-package follow-ups (review findings and slow-link list timeout) ([slice](slices/474-dino-quick-package-follow-ups.md))
+- [phone] Emulator, tablet `umts` slow-link check: the first-books list should now load (ListTimeout 45 s, retry attempts 20 s, total budget 120 s); the reproduction was not run.
+- [phone] A held pack file on a Windows device: pack Remove with a clip file held open (rename fails, `MoveToTrash` returns false) was not tried on a device.
+
 ### Slice 509: Dino: `ad-builder` skill: flyers, social posts and short videos for one audience, each with a tracked link ([slice](slices/509-ad-builder-skill.md))
 - [session] QR decode check, Playwright render of the flyer PDF (page box A5/A4) and a `test-` link scan in campaigns_test (qrcode, Playwright and a QR decoder are not installed)
 - [session] channel facts for Facebook, Instagram and TikTok are UNVERIFIED in channels.md (official pages unreachable)
@@ -261,6 +275,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (Sonos):** Device and Sonos sandbox: that Sonos sends the `Authorization: Bearer <token>` from `getMediaURI`'s `httpHeaders` to the media route and plays the story (the S21 with a test subscription; a refreshed token is picked up by the next `getMediaURI`, a track already queued with the old token gets 401), that the message clip plays for a lapsed home, and that a renewal on the S21 reaches the Worker (Debug log `[SonosLink] proof renew Renewed`).
 - [cloud] iOS: the shared `BookPurchases` code compiled for Windows and Android only; an iOS compile and a TestFlight run are owed (no Mac here). (live check 2026-12-07: unreachable: no Claude Code cloud session in this headless run)
 - [owner] **For the owner (native read):** the 15 subscribe texts (`SUBSCRIBE_MESSAGES` in `worker/sonos-labels.ts`).
+- [owner] **You:** allow the Sonos clips upload | add an auto-mode allow line for running python tools/dino/sonos-subscribe/subscribe_clips.py upload (writes R2 dinoreader/sonos/subscribe-<lang>.m4a); then a session renders and uploads and reads back https://dinoreader.app/sonos/subscribe/en.m4a
 
 ### Slice 435: Dino: YouTube channel with the four free books as read-aloud videos in 15 languages ([slice](slices/435-dino-youtube-read-aloud-channel.md))
 - [session] PR #1534 live parts (2026-12-05): re-render The Lion and the Mouse in English with the credits line and Elinsoft logo, upload it unlisted, set `Fjo-TUF3EoU` to private; run `batch_voice.py` for the 73 clips (Batch API, not yet run for these lines); rerun `upload.mjs --yes` so the `THUMBNAIL FAILED` line names the 403's reason. (live check 2026-12-05: release not live)
