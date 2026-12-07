@@ -92,4 +92,5 @@ review read: `action-after-high.md` 8/8 and `action-after-medium.md` 6/6 (the ac
 - [owner] Listening to the audio of converted lines (the action-clause and event-order shapes) is not checked by ear.
 - [phone] The highlight never moving back within a page is not seen on the device (frames too sparse); it rests on the unit tests `SpeakerFirst.HighlightSentences` non-decreasing and `TortoiseOwlLineTests`.
 - [phone] Where the stale v16 tortoise text on the device came from (store download or testbook import) is not known; look at it in the next device-test run.
+- Live check 2026-12-07 (after wave 4, S21): `spkfirst-pages` and `spkfirst-play` passed; the tortoise text's source is still unknown: the flows do not log it and the runner clears logcat per flow.
 - [phone] The closing » of the Arabic tortoise-and-hare page 3 is cut off by the two-line text box; not checked whether it shows on a taller box.
