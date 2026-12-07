@@ -3,7 +3,7 @@
 
 *In progress (wave 2026-12-07), draft PR. Earlier partial: PR #1615 (1f8a28e2c) fixed four flows on the S21; `high-res-swap-on-wifi` (needs a `# needs: tablet` header) and the `lock` flake remain.*
 
-**Touches:** `.maestro/dino/high-res-choice-phone.yaml`, `high-res-swap-on-wifi.yaml`, `lock.yaml`, `shelf-audio-on-start.yaml` and the code they cover, `tools/emulator/lint-flows.ps1`, `tools/phone/run-flows.ps1`, `tools/phone/flows-lib.ps1`, `.maestro/README.md`, `tools/emulator/README.md` (the `tablet` needs value)
+**Touches:** `.maestro/dino/high-res-choice-phone.yaml`, `high-res-swap-on-wifi.yaml`, `lock.yaml`, `shelf-audio-on-start.yaml` and the code they cover, `tools/emulator/lint-flows.ps1`, `tools/phone/run-flows.ps1`, `tools/phone/flows-lib.ps1`, `tools/phone/test-run-flows.ps1`, `tools/emulator/run-flows.ps1`, `tools/emulator/fixtures/lint/needs-ok.yaml`, `high-res-choice-tablet.yaml`, `high-res-limited-then-wifi.yaml`, `.maestro/README.md`, `tools/emulator/README.md` (the `tablet` needs value)
 
 **Why.** run8.log: `high-res-choice-phone` `Assert that id: ReadingSurface is visible` FAILED; `high-res-swap-on-wifi` missing markers `[HighRes] <id>: fetching the high-res pack`, `high-res v`, `swapped` (15 s). run9.log: `lock` `Assert that id: LockChip is not visible` FAILED; `shelf-audio-on-start` missing `[AudioPack] shelf audio fa: finished`. One run each (first failure); rerun once before fixing.
 
@@ -22,13 +22,21 @@
 **Same cause, other flows (review finding 1).** `high-res-choice-tablet` and `high-res-limited-then-wifi` also opened `lion-and-mouse` with `open-book` alone; both now run `fetch-audio-pack` (fa, the 32-hex id) first and open by that id, like `high-res-choice-phone`. They are tablet and cellular-only emulator flows.
 `shelf-audio-on-start`: the 5 s settle is now 15 s, and `remove-audio-pack` runs twice with a settle between, so an install still in flight at the first removal is deleted by the second (Maestro cannot wait on a log line; the hook shows nothing on screen).
 
-**Follow-ups.** The emulator runner (`tools/emulator/run-flows.ps1`) does not yet skip a `# needs: tablet` flow on instance 1 (review finding 1, a later fix pass after the other slice's change to that file merges). The `lock` flake (passed on rerun, no cause found) stays open: if it fails again, read its debug folder then.
+**Emulator runner.** `tools/emulator/run-flows.ps1` now skips a `# needs: tablet` flow on any instance but the tablet (`Test-TabletSkip`, `New-TabletSkipResult`; built in fix pass 2, tested in `tools/phone/test-run-flows.ps1`). `high-res-choice-tablet`, `high-res-limited-then-wifi` and `high-res-swap-on-wifi` all carry `# needs: tablet` (fix pass 3).
+
+**Follow-ups.** The `lock` flake (passed on rerun, no cause found) stays open: if it fails again, read its debug folder then. Check-pass nit 1 (`tools/emulator/common.ps1:222`: a tablet-only skip on the phone instance is labelled "skipped, no voice") is a wart outside this slice's files: it needs its own planned slice (not yet written).
+
+**resume:** partial, slice stays in progress. Next: (1) rerun `high-res-swap-on-wifi` on the tablet emulator right after `high-res-limited-then-wifi` (its header says so, and it needs the book's high-res pack live in the store); (2) make the emulator link Unmetered for `high-res-choice-tablet` (it read Limited throughout, so the marker `network=Unmetered highres=True size=High` never appeared); (3) the `lock` flake stays open; (4) write a separate planned slice for the skip-label wart in `common.ps1`.
+
+**Device run 2 (tablet emulator `-Instance tablet`, phone instance 1; `reviews/s530-device-2.md`).** `high-res-limited-then-wifi` PASS (34 s). `high-res-choice-tablet` FAIL: marker `network=Unmetered highres=True size=High` missing, emulator link read Limited throughout. `high-res-swap-on-wifi` FAIL: `StoryTile` not visible in 60 s; it was run first, not right after `high-res-limited-then-wifi`, so no book was pending (not rerun in the right order). Phone instance: the three tablet-only flows print SKIP.
 
 **Verified on the S21 (2026-12-07, after both fix passes).** `shelf-audio-on-start` passed 3 times, `lock` passed, `high-res-choice-phone` passed. `run-checks` PASS (`reviews/s530-suite.md`: lint-flows exit 0, 186 flows, 0 findings; line endings, control chars and review-skips checks exit 0).
 
 **Not yet verified.**
-- [emulator] `high-res-choice-tablet` and `high-res-limited-then-wifi` (tablet and cellular-only emulator flows, changed in fix pass 1) were not run.
-- [emulator] `high-res-swap-on-wifi` (now `# needs: tablet`, refused by the phone runner, checked by `tools/phone/test-run-flows.ps1`) was not run on the tablet emulator.
+- [emulator] `high-res-choice-tablet` failed on the tablet emulator (device run 2): the emulator link read Limited, the Unmetered marker never appeared. Needs an Unmetered link, then a rerun.
+- [emulator] `high-res-swap-on-wifi` failed on the tablet emulator because it ran first, not right after `high-res-limited-then-wifi`; rerun in that order with the high-res pack live in the store.
+- [emulator] `high-res-limited-then-wifi` passed once on the tablet emulator (34 s, device run 2); not rerun after that.
+- [phone] The phone instance prints 3 SKIP lines for the tablet-only flows and exits 0; check-pass nit 2 (`tools/emulator/run-flows.ps1:672`): a run of only tablet-only flows on the phone exits 0 though nothing ran, so do not read that exit as verified.
 - [phone] The `lock` flake: it passed on every rerun but failed once in run9 with no cause found; if it fails again, read its debug folder.
 
 #### From review
@@ -36,6 +44,10 @@ Reviews high and medium, then a check pass, all done; the fixer applied the othe
 - review read: `reviews/s530-high.md` findings 6/6 "Two flows still use `open-book id: lion-and-mouse`, the pattern this slice proves never downloads."
 - review read: `reviews/s530-medium.md` findings 7/7 "fetch-audio-pack downloads the book only if the live listing carries an fa pack"
 - review read: `reviews/s530-check.md` findings 5/5 "Pack removal still timing-based (15 s settle, removals 8 s apart)"
+- review read: `reviews/s530-high-2.md` findings 5/5 "The `tablet` refusal is a one-off string compare inside the needs loop"
+- review read: `reviews/s530-medium-2.md` findings 6/6 "`tablet` is covered only inside the combined `cellular-only, tablet` line"
+- review read: `reviews/s530-check-2.md` findings 3/3 "Format-FlowsSummary labels tablet skips as"
+- Check-2 nits left open, not fixed in this slice: #1 `tools/emulator/common.ps1:222` tablet skips labelled "skipped, no voice" (outside this slice's files, needs its own planned slice); #2 `tools/emulator/run-flows.ps1:672` a phone run of only tablet-only flows exits 0; #3 `.maestro/dino/high-res-swap-on-wifi.yaml:5-7` the `state applied` expect-log was removed, so the flow checks less (the `swapped` line still covers the swap).
 - Skipped #1 (`reviews/s530-check.md`): "Pack removal still timing-based (15 s settle, removals 8 s apart); a slow Farsi install lands after the last removal" - important, repeat of medium #2; the settles are bounded in time, Maestro cannot wait on a log line and the flow passed 3 times on the S21. Check nits #2-#5 are not recorded as applied or skipped by the brief.
 - Skipped #3 (`reviews/s530-high.md`): "The download is triggered through `fetch-audio-pack`, which first requires the live listing to carry a Farsi pack for the book and logs `failed no listed pack ...` before reaching `EnsureOnShelfAsync`; it also installs a Farsi pack the test does not need." - the extra fa pack is harmless and the test books already carry fa.
 - Skipped #4 (`reviews/s530-high.md`): "The 32-hex id `1ca50c6936cc44788b992726784e8132` is repeated three times (lines 5, 28, 34) and nothing says it is lion-and-mouse." - a comment-only nit.
@@ -46,5 +58,8 @@ Reviews high and medium, then a check pass, all done; the fixer applied the othe
 - Skipped #7 (`reviews/s530-medium.md`): "open-book's 120 s pack wait only tracks fetch-audio-pack hook fetches, not the launch-time ShelfAudioPacks run, so the comment is wrong and the read may start on the device voice." - pre-existing in open-book, not this slice.
 - Skipped #1 (`reviews/s530-high-2.md`): "`# needs: tablet` is accepted by lint and skipped by the phone runner (`tools/phone/flows-lib.ps1`), but the emulator runner never reads it." - it needs `tools/emulator/run-flows.ps1`, which another slice changes in a different worktree; done in a later fix pass after that merges.
 - Skipped #4 (`reviews/s530-high-2.md`): "The `tablet` refusal is a one-off string compare inside the needs loop in `Get-FlowRefusal`, beside the `$script:FlowNetworkNeeds` list; `tools/phone/run-flows.ps1:63` has `Get-SlowLinkRefusal` as a third style." - the refusal is one line beside the existing voice refusal; a table for two entries adds structure without a benefit.
+- Skipped #4 (`reviews/s530-medium-2.md`): "`Test-TabletSkip` / `New-TabletSkipResult` have no self-test (sibling `Test-NoVoiceSkip` has `test-no-voice-skip.ps1`)." - the two helpers are a few lines each, `run-flows.ps1` cannot be dot-sourced and moving them to `common.ps1` is outside this slice's files.
+- Skipped #5 (`reviews/s530-medium-2.md`): "`tablet` is covered only inside the combined `cellular-only, tablet` line; no standalone fixture, so a regression in `needs:` list parsing for the lone value is unseen." - the combined needs line in the fixture and the phone runner test already cover the `tablet` value.
+- Skipped #6 (`reviews/s530-medium-2.md`): "The probe-line filter matches the message text `*no voice*` in `$_.NotRun`; rewording `Format-NoVoiceSkipLine` silently drops the probe line, and adding "voice" to the tablet skip text would wrongly trigger it." - the message-text filter follows the existing convention of that block and a typed marker would change `common.ps1`, outside this slice.
 
 **Done when.** The named flow passes on the S21 with the Debug build (same command), and, where the fix touches shared code, the other flows named in its header still pass.
