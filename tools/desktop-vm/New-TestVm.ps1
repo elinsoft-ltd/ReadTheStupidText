@@ -15,6 +15,11 @@
   then swaps it in for the old 'clean' (renames first, the slow merge last; any failure or Ctrl+C restores the old one, and it
   refuses to publish when the guest got no network or the update deadline passed). It downloads no ISO, deletes no VM and does
   not extend the evaluation; it cannot be combined with -Force, -IsoPath or -SkipUpdates.
+  Slice 493: both modes also clean the Windows Update leftovers inside the guest (DISM component cleanup, download caches,
+  logs, temp, hibernation file, trim) before the checkpoint, then shrink the disk file: the checkpoints are merged into
+  disk.vhdx, Optimize-VHD compacts it and 'clean' is taken again (a copy of the disk is kept until that passes, so it needs
+  the disk's size + 5 GB free on its drive, else only the shrink is skipped). The shrink needs an ELEVATED shell; -SkipCompact
+  leaves the disk file alone (then no elevation is needed).
 #>
 [CmdletBinding()]
 param(
@@ -26,7 +31,8 @@ param(
     [int] $StallMin = 10,
     [switch] $SkipUpdates,
     [switch] $KeepIso,
-    [switch] $UpdateOnly
+    [switch] $UpdateOnly,
+    [switch] $SkipCompact
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\_common.ps1"
@@ -54,6 +60,12 @@ $ReadBackPauseSec = 20
 $NewCheckpointName = 'clean-new'      # -UpdateOnly: the refreshed image, renamed to 'clean' only once it exists
 $OldCheckpointName = 'clean-prev'     # -UpdateOnly: the old 'clean' during the swap (an interrupted swap is repaired by name)
 $UpdateOnlyDesktopTimeoutMin = 15
+$CleanupStallMin = 30                  # Slice 493: a low-CPU, I/O-bound cleanup step (DISM, ReTrim) moves nothing the host can see; the stall limit is longer than StallMin
+$CleanupStepTimeoutMin = 40           # Slice 493: one guest cleanup step (DISM /ResetBase is the slow one)
+$ShrinkRoomExtraBytes = 5GB            # Slice 493: free room the disk backup needs on top of the disk's own size
+$ShrinkBackupSuffix = '.shrink-backup' # Slice 493: complete copy of the merged disk; its existence means a shrink was interrupted
+$ShrinkMarkerSuffix = '.shrink-started' # Slice 493: written before the shrink merges the checkpoints, removed when it ends; its existence also means a shrink was interrupted
+$MergeTimeoutMin = 60
 $script:UpdateWarnings = @()           # -UpdateOnly: problems that did not stop the run, repeated in the final summary
 
 # Runs in the guest as SYSTEM (one round): search, then download and install each update on its own so the status moves.
@@ -593,6 +605,62 @@ function Remove-GuestUpdateLeftovers {
     foreach ($p in $problems) { Write-Warning "update leftovers: $p" }
 }
 
+# Slice 493: Windows Update leaves superseded component copies, download caches, logs and temp files behind. Each step is
+# best effort (a warning, never a failed refresh); the trim at the end lets the freed blocks reach the VHDX for the shrink.
+$GuestCleanupSteps = @(
+    @{ Name = 'component store (DISM /StartComponentCleanup /ResetBase)'; Script = {
+        & dism.exe /Online /Cleanup-Image /StartComponentCleanup /ResetBase | Out-Null
+        if ($LASTEXITCODE -notin 0, 3010) { throw "dism.exe exited with $LASTEXITCODE" } } },
+    @{ Name = 'SoftwareDistribution\Download'; Script = {
+        Get-ChildItem 'C:\Windows\SoftwareDistribution\Download' -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue } },
+    @{ Name = 'Delivery Optimization cache'; Script = { Delete-DeliveryOptimizationCache -Force } },
+    @{ Name = 'temp folders and CBS logs'; Script = {
+        foreach ($dir in 'C:\Windows\Temp', $env:TEMP, 'C:\Windows\Logs\CBS') {
+            Get-ChildItem $dir -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        } } },
+    @{ Name = 'hibernation file (powercfg /h off)'; Script = { & powercfg.exe /h off; if ($LASTEXITCODE -ne 0) { throw "powercfg.exe exited with $LASTEXITCODE" } } },
+    @{ Name = 'trim free space (Optimize-Volume -ReTrim)'; Script = { Optimize-Volume -DriveLetter C -ReTrim -ErrorAction Stop } }
+)
+
+function Get-GuestUsedGb {
+    param([pscredential] $Credential)
+    $bytes = Invoke-FreshGuest -Credential $Credential -Script { $v = Get-Volume -DriveLetter C; $v.Size - $v.SizeRemaining }
+    if ($null -eq $bytes) { return 'unknown' }
+    return ('{0:N1} GB' -f ($bytes / 1GB))
+}
+
+function Invoke-GuestCleanupStep {
+    # One guest step as a job with a progress line and a stall limit; $CleanupStepTimeoutMin is the backstop for a step that keeps the CPU busy forever.
+    param([pscredential] $Credential, [string] $Name, [scriptblock] $Script)
+    $session = New-VmSession -Credential $Credential
+    $job = $null
+    try {
+        $job = Invoke-Command -Session $session -ScriptBlock $Script -AsJob
+        $started = Get-Date
+        $watch = New-StallWatch -What "guest cleanup: $Name" -LimitMin $CleanupStallMin
+        while (-not (Wait-Job -Job $job -Timeout 15)) {
+            Write-Host ("  cleaning up: {0}, {1:N0} s" -f $Name, ((Get-Date) - $started).TotalSeconds)
+            Step-StallWatch -Watch $watch -Token "$($job.State)"
+            if (((Get-Date) - $started).TotalMinutes -ge $CleanupStepTimeoutMin) { Stop-Job -Job $job; throw "timed out after $CleanupStepTimeoutMin min" }
+        }
+        try { [void](Receive-Job -Job $job -ErrorAction Stop) }
+        catch { Add-UpdateWarning "guest cleanup step '$Name' failed: $($_.Exception.Message)" }   # only the step's own failure is a warning; a stall or timeout above propagates (the guest may still be servicing)
+    } finally {
+        if ($job) { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue }
+        Remove-PSSession $session -ErrorAction SilentlyContinue
+    }
+}
+
+function Invoke-GuestCleanup {
+    param([pscredential] $Credential)
+    Write-Host ("Cleaning up Windows Update leftovers in the guest (used space before: {0})..." -f (Get-GuestUsedGb -Credential $Credential))
+    foreach ($step in $GuestCleanupSteps) {
+        Write-Host "  cleanup step: $($step.Name)"
+        Invoke-GuestCleanupStep -Credential $Credential -Name $step.Name -Script $step.Script
+    }
+    Write-Host ("Guest used space after the cleanup: {0}" -f (Get-GuestUsedGb -Credential $Credential))
+}
+
 # Runs in the guest: lists everything that would let Windows Update run (empty when the image is frozen).
 $GuestVerifyScript = @'
 param([string[]] $Services, [string[]] $SoftServices)
@@ -696,15 +764,18 @@ function Repair-CheckpointNames {
 }
 
 function Assert-UpdateOnlyReady {
-    # Fails before touching anything; first repairs the checkpoint names an interrupted run left behind.
+    # Fails before touching anything; first repairs the checkpoint names an interrupted run left behind, then a shrink that stopped before the new 'clean'.
+    param([pscredential] $Credential)
     if (-not (Get-VM -Name $script:VmName -ErrorAction SilentlyContinue)) { throw "VM '$($script:VmName)' not found: run without -UpdateOnly." }
     Repair-CheckpointNames
+    if (Test-Checkpoint $script:CheckpointName) { Remove-ShrinkLeftovers }
+    elseif (Test-ShrinkInterrupted) { Resume-InterruptedShrink -Credential $Credential }
     if (-not (Test-Checkpoint $script:CheckpointName)) { throw "Checkpoint '$($script:CheckpointName)' not found: run without -UpdateOnly." }
 }
 
 function Publish-NewCheckpoint {
     # The names swap first (instant), the slow disk merge of the old image comes last: there is always a usable 'clean'.
-    Stop-VM -Name $script:VmName -TurnOff -Force
+    Stop-VmGracefully   # the shrink later merges this disk: it must not carry a power cut
     Rename-VMCheckpoint -VMName $script:VmName -Name $script:CheckpointName -NewName $OldCheckpointName
     Rename-VMCheckpoint -VMName $script:VmName -Name $NewCheckpointName -NewName $script:CheckpointName
     try { Remove-StrayCheckpoint $OldCheckpointName }
@@ -735,10 +806,166 @@ function Read-RefreshInfo {
     return $info
 }
 
+# ---- Slice 493: shrink the disk file. A dynamic VHDX that is the parent of a checkpoint chain cannot be compacted, so every
+# checkpoint is merged into it, it is compacted, and 'clean' is taken again from a fresh boot. Optimize-VHD -Mode
+# Full/Quick/Retrim work only on a disk mounted read-only; Pretrimmed works on an unmounted one and relies on the guest's own
+# ReTrim (done by the cleanup), so that is the mode used (Optimize-VHD docs, Hyper-V module on Microsoft Learn).
+
+function Test-Elevated {
+    $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Assert-CompactAllowed {
+    # Optimize-VHD answers 0x80070522 ("A required privilege is not held by the client") without elevation: say so before any work starts.
+    if ($SkipCompact) { return }
+    if (Test-Elevated) { return }
+    throw 'Shrinking the disk file (Optimize-VHD) needs an elevated PowerShell (Run as administrator). Start an elevated shell, or add -SkipCompact to leave the disk file alone.'
+}
+
+function Get-DiskChain {
+    # The VM's disk files, newest child first, base disk last.
+    $files = @()
+    $path = (Get-VMHardDiskDrive -VMName $script:VmName | Select-Object -First 1).Path
+    while ($path) { $files += $path; $path = (Get-VHD -Path $path).ParentPath }
+    return $files
+}
+
+function Get-ChainBytes {
+    # Hyper-V deletes avhdx files as a merge finishes: a file that vanishes mid-read is a constant token (0), never an error.
+    try { return [long](Get-DiskChain | ForEach-Object { (Get-Item $_ -ErrorAction Stop).Length } | Measure-Object -Sum).Sum }
+    catch { return 0 }   # no-fallback: the chain changed while it was read; the caller only uses this as a progress token
+}
+
+function Stop-VmGracefully {
+    # Shut the guest down through Windows (not a power cut) so the disk the shrink merges and copies is a clean NTFS; power off only if Windows does not finish.
+    if ((Get-VM -Name $script:VmName).State -eq 'Off') { return }
+    try { Stop-VM -Name $script:VmName -Force -ErrorAction Stop }
+    catch { Write-Warning "Windows did not shut down cleanly ($($_.Exception.Message)): turning the VM off." }
+    if ((Get-VM -Name $script:VmName).State -ne 'Off') { Stop-VM -Name $script:VmName -TurnOff -Force }
+}
+
+function Get-FreeBytes([string] $path) { return [long](Get-PSDrive -Name ([IO.Path]::GetPathRoot($path).Substring(0, 1))).Free }
+
+function Wait-CheckpointMerge {
+    # Remove-VMCheckpoint returns before the disk merge finishes: done = no checkpoint left, the VM on the base disk, and no "Merging" status.
+    # -AllowCheckpoints: only wait for a running merge to end (a checkpoint, e.g. 'clean', may remain).
+    param([switch] $AllowCheckpoints)
+    $base = (Get-DiskChain)[-1]
+    $deadline = (Get-Date).AddMinutes($MergeTimeoutMin)
+    $watch = New-StallWatch -What 'merging the checkpoints into the base disk'
+    while ($true) {
+        $vm = Get-VM -Name $script:VmName
+        try { $base = (Get-DiskChain)[-1] }   # re-read every poll: the avhdx files vanish as the merge ends
+        catch { Write-Host "  (the disk chain changed while it was read; reading again)" }   # no-fallback: the base disk path is kept from the last good read
+        $onBase = (Get-VMHardDiskDrive -VMName $script:VmName | Select-Object -First 1).Path -eq $base
+        $idle = "$($vm.Status)" -notmatch 'Merg'
+        if ($AllowCheckpoints -and $idle) { return }
+        if (-not (Get-VMCheckpoint -VMName $script:VmName -ErrorAction SilentlyContinue) -and $onBase -and $idle) { return }
+        if ((Get-Date) -ge $deadline) { throw "The checkpoint merge did not finish within $MergeTimeoutMin min." }
+        Step-StallWatch -Watch $watch -Token ("$($vm.Status)|" + (Get-ChainBytes))
+        Write-Host "  merging the checkpoints: $($vm.Status)"
+        Start-Sleep -Seconds 15
+    }
+}
+
+function Remove-AllCheckpoints {
+    if (Get-VMCheckpoint -VMName $script:VmName -ErrorAction SilentlyContinue) {
+        Write-Host 'Merging every checkpoint into the base disk, this can take several minutes...'
+        Get-VMCheckpoint -VMName $script:VmName | Remove-VMCheckpoint -Confirm:$false
+    }
+    Wait-CheckpointMerge
+}
+
+function Save-CleanFromBoot {
+    # Boot the current disk, prove Windows Update is still off (throws otherwise), take 'clean' on the running desktop, stop.
+    param([pscredential] $Credential)
+    Start-VM -Name $script:VmName | Out-Null
+    Wait-Desktop -Credential $Credential -BootedBefore ([datetime]::MinValue) -TimeoutMin $UpdateOnlyDesktopTimeoutMin -StallLimitMin $UpdateRebootStallMin
+    Assert-WindowsUpdateOff -Credential $Credential
+    Checkpoint-VM -Name $script:VmName -SnapshotName $script:CheckpointName
+    Stop-VM -Name $script:VmName -TurnOff -Force
+}
+
+function Resume-InterruptedShrink {
+    # After a failed or interrupted shrink there is no 'clean': put the backed-up disk back (when one exists) and take 'clean' from it.
+    param([pscredential] $Credential)
+    if (Test-Checkpoint $script:CheckpointName) { Remove-ShrinkLeftovers; return }   # the new 'clean' was already taken: only the copy is left
+    Write-Warning "A disk shrink was interrupted: taking '$($script:CheckpointName)' again."
+    if ((Get-VM -Name $script:VmName).State -ne 'Off') { Stop-VM -Name $script:VmName -TurnOff -Force }
+    Wait-CheckpointMerge
+    $disk = Get-VMHardDiskDrive -VMName $script:VmName | Select-Object -First 1 -ExpandProperty Path
+    $backup = "$disk$ShrinkBackupSuffix"
+    Remove-Item "$backup.partial" -Force -ErrorAction SilentlyContinue
+    if (Test-Path $backup) {
+        Write-Host 'Putting the backed-up disk back...'
+        Move-Item $backup $disk -Force   # one call: a kill in between can never leave the VM without a disk
+    }
+    Save-CleanFromBoot -Credential $Credential
+    Remove-ShrinkLeftovers
+}
+
+function Remove-ShrinkLeftovers {
+    # 'clean' is published: a copy or marker beside the disk is dead weight (the disk's size again). Delete it, or say it stays.
+    $base = (Get-DiskChain)[-1]
+    foreach ($file in "$base$ShrinkBackupSuffix", "$base$ShrinkBackupSuffix.partial", "$base$ShrinkMarkerSuffix") {
+        if (-not (Test-Path $file)) { continue }
+        try { Remove-Item $file -Force }
+        catch { Add-UpdateWarning "could not delete '$file' (the next -UpdateOnly tries again): $($_.Exception.Message)" }
+    }
+}
+
+function Test-ShrinkInterrupted {
+    # No 'clean' and a marker or backup beside the disk: a shrink stopped between its start and the new 'clean'. A VM with neither (a failed full build) is not one.
+    if (-not (Get-VM -Name $script:VmName -ErrorAction SilentlyContinue)) { return $false }
+    if (Test-Checkpoint $script:CheckpointName) { return $false }
+    $disk = Get-VMHardDiskDrive -VMName $script:VmName | Select-Object -First 1 -ExpandProperty Path
+    return ((Test-Path "$disk$ShrinkBackupSuffix") -or (Test-Path "$disk$ShrinkMarkerSuffix"))
+}
+
+function Copy-DiskAside {
+    param([string] $Disk)
+    $backup = "$Disk$ShrinkBackupSuffix"
+    Write-Host ("Copying the merged disk aside ({0:N1} GB) so a failed shrink can be undone..." -f ((Get-Item $Disk).Length / 1GB))
+    Copy-Item $Disk "$backup.partial" -Force
+    Move-Item "$backup.partial" $backup -Force   # the rename is the "backup is complete" mark
+    return $backup
+}
+
+function Invoke-ShrinkDisk {
+    # Runs with the VM off and a published 'clean'. Needs room for the copy; without it only this step is skipped (a warning).
+    param([pscredential] $Credential)
+    if ($SkipCompact) { Write-Host 'Leaving the disk file alone (-SkipCompact).'; return }
+    Wait-CheckpointMerge -AllowCheckpoints   # the merge of 'clean-prev' may still run: measure and remove checkpoints only after it
+    $chain = Get-DiskChain
+    $base = $chain[-1]
+    $before = Get-ChainBytes
+    $free = Get-FreeBytes $base
+    Write-Host ("Disk file before the shrink: {0:N1} GB ({1} file(s)); {2:N1} GB free on the drive." -f ($before / 1GB), $chain.Count, ($free / 1GB))
+    if ($free -lt $before + $ShrinkRoomExtraBytes) {
+        Add-UpdateWarning ("Not enough room on the drive to shrink the disk safely ({0:N1} GB free, {1:N1} GB needed): shrink skipped; the cleanup inside the guest still helps the next time." -f ($free / 1GB), (($before + $ShrinkRoomExtraBytes) / 1GB))
+        return
+    }
+    $done = $false
+    try {
+        Set-Content -Path "$base$ShrinkMarkerSuffix" -Value 'shrink started' -Encoding ASCII
+        Remove-AllCheckpoints
+        $backup = Copy-DiskAside -Disk $base
+        Write-Host 'Compacting the disk file (Optimize-VHD -Mode Pretrimmed)...'
+        Optimize-VHD -Path $base -Mode Pretrimmed
+        Save-CleanFromBoot -Credential $Credential
+        $done = $true
+        Remove-ShrinkLeftovers
+    } finally {
+        if (-not $done) { try { Resume-InterruptedShrink -Credential $Credential } catch { Write-Warning "Could not restore after the failed shrink (the next -UpdateOnly tries again; the backup stays beside the disk): $($_.Exception.Message)" } }
+    }
+    Write-Host ("Disk file after the shrink: {0:N1} GB (before: {1:N1} GB)." -f ((Get-Item $base).Length / 1GB), ($before / 1GB))
+}
+
 function Update-CleanImage {
     # Monthly refresh: the old image plus this month's updates, frozen again. Anything short of a published 'clean' (error or Ctrl+C) restores the old one.
     param([pscredential] $Credential)
-    Assert-UpdateOnlyReady
+    Assert-UpdateOnlyReady -Credential $Credential
     $published = $false
     try {
         Restore-CleanCheckpoint -Start
@@ -746,6 +973,7 @@ function Update-CleanImage {
         Enable-GuestWindowsUpdate -Credential $Credential
         Invoke-OnlineBuild -Credential $Credential
         Disable-GuestWindowsUpdate -Credential $Credential
+        Invoke-GuestCleanup -Credential $Credential
         Complete-Build -Credential $Credential -CheckpointName $NewCheckpointName
         $script:RefreshInfo = Read-RefreshInfo -Credential $Credential
         Publish-NewCheckpoint
@@ -753,6 +981,14 @@ function Update-CleanImage {
     } finally {
         if (-not $published) { Restore-OldClean }
     }
+    Invoke-ShrinkDiskSafely -Credential $Credential
+}
+
+function Invoke-ShrinkDiskSafely {
+    # The new 'clean' is already published (or the build is done): a shrink that failed (and was rolled back) is a warning, so the summary and the licence note still print.
+    param([pscredential] $Credential)
+    try { Invoke-ShrinkDisk -Credential $Credential }
+    catch { Add-UpdateWarning "the disk shrink failed and was rolled back: $($_.Exception.Message)" }   # no-fallback: reported through the warnings list
 }
 
 function Invoke-UpdateOnly {
@@ -767,6 +1003,7 @@ function Invoke-UpdateOnly {
 # ---- main ----
 if ($MyInvocation.InvocationName -eq '.') { return }   # dot-sourced for tests: functions only
 if ($UpdateOnly -and ($Force -or $IsoPath -or $SkipUpdates)) { throw '-UpdateOnly cannot be combined with -Force, -IsoPath or -SkipUpdates (it never rebuilds or downloads, and exists to install updates).' }
+Assert-CompactAllowed
 if ($UpdateOnly) {
     $updateCredential = Get-VmCredential
     Enter-VmLock
@@ -793,9 +1030,12 @@ try {
     Complete-Guest -Credential $credential
     Invoke-OnlineBuild -Credential $credential
     Disable-GuestWindowsUpdate -Credential $credential
+    Invoke-GuestCleanup -Credential $credential
     Complete-Build -Credential $credential
     $windowsVersion = Get-GuestWindowsVersion -Credential $credential
-    Stop-VM -Name $script:VmName -TurnOff -Force
+    Stop-VmGracefully
+    Invoke-ShrinkDiskSafely -Credential $credential
+    foreach ($w in $script:UpdateWarnings) { Write-Warning "Build finished with a problem: $w" }
     if (-not $IsoPath -and -not $KeepIso) { Remove-Item $iso -Force -ErrorAction SilentlyContinue; Write-Host "Deleted the downloaded ISO ($iso); -KeepIso keeps it." }
     Write-Host "Done. Checkpoint '$($script:CheckpointName)' taken; the VM is stopped. Windows: $windowsVersion. Windows Update is off; evaluation licence runs out in 90 days."
 } finally {
