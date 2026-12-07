@@ -1,0 +1,31 @@
+name: partner-center-read
+
+# Slice 511 item 1: read-only look at the Dino app's Partner Center submissions, to tell whether a half-made
+# submission (made outside the API) blocks the Store publish. GET only: it never creates, deletes or commits
+# anything. The Azure AD secrets exist only as CI secrets, so it runs here, started by hand.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/dino
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: List the app's submissions (GET only)
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          STORE_APP_ID: ${{ vars.DINOREADER_STORE_APP_ID }}
+          EXPECT_SUBMISSION_ID: "1152921505702585470"
+        run: node tools/dino/partner-center-read.mjs
