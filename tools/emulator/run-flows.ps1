@@ -13,6 +13,7 @@
   on) and Wi-Fi is switched back on after it, also when it fails.
   Slice 532: a flow whose header says `# needs: slow-link` runs with the emulator's network throttled (-NetSpeed kbit/s, default 4000; -NetDelay, default none) on the link it is on
   (Wi-Fi is not changed), and the link is reset to full/none after it, also when it fails; the phone runner skips such flows.
+  Slice 530: a flow whose header says `# needs: unmetered` runs with the emulator Wi-Fi connected (`cmd wifi connect-network AndroidWifi open`, checked in `dumpsys connectivity`, the flow fails if it does not join within 15 s) and mobile data off (so the app reads an Unmetered link), and after it, also when it fails, mobile data is switched back on and the saved AndroidWifi network is forgotten (a warning prints for each step that fails); the lint rejects it together with `cellular-only`, and the phone runner refuses it.
   Slice 207: lint-flows.ps1 runs first and stops the run when it finds a problem. A lease on the emulator (tools/lease-common.ps1, owner from
   $env:RTST_DEVICE_OWNER, else $env:RTST_PHONE_OWNER, else run-flows-<pid>) keeps two runs off one serial: the second prints `LEASE waiting on <owner>`
   once a minute for up to -LeaseWaitMinutes (default 15), then exits 4 naming the holder.
@@ -215,6 +216,45 @@ function Set-CellularOnly {
 
 function Restore-Wifi { & $script:Adb -s $script:Serial shell svc wifi enable | Out-Null }
 
+# Slice 530: `# needs: unmetered` = Wi-Fi CONNECTED and mobile data off. PictureSizeSource reads Unmetered only when no active connection is Cellular (PackUpdatePolicy.AllowsAutomaticUpdate). The emulator's Wi-Fi radio never joins AndroidWifi by itself (data off alone leaves no network at all, app network=None; data on beside Wi-Fi reads Limited), so the link is joined with `cmd wifi connect-network` first (probe reviews/s530-probe-3.md).
+$script:UnmeteredSsid = 'AndroidWifi'
+function Get-WifiConnectCommand { return "cmd wifi connect-network $($script:UnmeteredSsid) open" }
+function Test-WifiNetworkConnected([string]$Dumpsys) { return [bool]($Dumpsys -match 'Transports:\s*WIFI[^\r\n]*VALIDATED') }
+function Get-SavedNetworkId([string]$ListNetworks) {
+    $m = [regex]::Match($ListNetworks, "(?m)^\s*(\d+)\s+$([regex]::Escape($script:UnmeteredSsid))\b")
+    if ($m.Success) { return $m.Groups[1].Value } else { return $null }
+}
+
+function Wait-WifiConnected {
+    $deadline = (Get-Date).AddSeconds(15)
+    do {
+        $dump = (& $script:Adb -s $script:Serial shell dumpsys connectivity | Out-String)
+        if (Test-WifiNetworkConnected $dump) { return }
+        Start-Sleep -Seconds 1
+    } while ((Get-Date) -lt $deadline)
+    $lines = @($dump -split "`r?`n" | Where-Object { $_ -match 'WIFI|mDefaultNetwork|Active default' } | Select-Object -First 4) -join ' | '
+    throw "Slice 530: the emulator Wi-Fi did not connect to $($script:UnmeteredSsid) within 15 s (dumpsys connectivity: $lines)."
+}
+
+function Set-UnmeteredLink {
+    & $script:Adb -s $script:Serial shell svc wifi enable | Out-Null
+    & $script:Adb -s $script:Serial shell (Get-WifiConnectCommand) | Out-Null
+    Wait-WifiConnected
+    & $script:Adb -s $script:Serial shell svc data disable | Out-Null
+}
+
+function Restore-MobileData {
+    try {
+        & $script:Adb -s $script:Serial shell svc data enable | Out-Null
+        $data = (& $script:Adb -s $script:Serial shell settings get global mobile_data | Out-String).Trim()
+        if ($data -ne '1') { Write-Warning "Slice 530: mobile data is still off after an 'unmetered' flow (settings get global mobile_data = '$data'); turn it on with 'adb -s $script:Serial shell svc data enable' or the next flow runs without a cellular link." }
+    } catch { Write-Warning "Slice 530: could not turn mobile data back on after an 'unmetered' flow: $($_.Exception.Message)" }
+    try {
+        $id = Get-SavedNetworkId ((& $script:Adb -s $script:Serial shell cmd wifi list-networks | Out-String))
+        if ($null -ne $id) { & $script:Adb -s $script:Serial shell cmd wifi forget-network $id | Out-Null }
+    } catch { Write-Warning "Slice 530: could not forget the saved Wi-Fi network $($script:UnmeteredSsid) after an 'unmetered' flow: $($_.Exception.Message)" }
+}
+
 # Slice 322: `# needs: screen-cycle` = while the flow runs, a background job, once the reading page has shown its first silent piece (setup keeps the display on), puts the screen to sleep for 4 s every 12 s and wakes it (Get-ScreenCycleCommands). Returns the job; Stop-ScreenCycle ends it and wakes the screen.
 function Start-ScreenCycle {
     $cmds = @(Get-ScreenCycleCommands)
@@ -385,12 +425,18 @@ function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
     $previousScale = $null
     $scaleSaved = $false    # restore only what was saved: a setup step that threw first changed nothing to put back
     $cellularSet = $false
+    $unmetered = $needs -contains 'unmetered'
+    $unmeteredSet = $false
     $slowLink = $needs -contains 'slow-link'
     $throttleSet = $false
     try {
         try { foreach ($need in @(Get-StubNeeds $needs)) { $stubs.Add((Start-NeedStub $need $script:RepoRoot)) } }   # Slice 320 item 5
         catch { return New-FlowSetupFailure $File $_.Exception.Message }   # a stub that cannot start fails this flow only; the run goes on (the finally stops any stub already started)
         if ($cellular) { $cellularSet = $true; Set-CellularOnly }   # flagged first: a half-done switch is still undone
+        if ($unmetered) {   # Slice 530: flagged first, like cellular: a half-done switch is still undone
+            $unmeteredSet = $true
+            try { Set-UnmeteredLink } catch { return New-FlowSetupFailure $File $_.Exception.Message }   # the Wi-Fi did not join: this flow fails visibly, the run goes on
+        }
         if ($slowLink) {   # Slice 532: flagged first, like cellular: a half-done throttle is still undone
             $throttleSet = $true
             if ($script:NetResetFailed -and -not (Reset-NetThrottle)) { return New-FlowSetupFailure $File 'the emulator link could not be reset to full/none after an earlier slow-link flow, so this slow-link flow would start from an unknown link' }
@@ -402,6 +448,7 @@ function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
         return Invoke-FlowBody $Maestro $File $cycle
     } finally {
         foreach ($stub in $stubs) { Stop-NeedStub $stub }   # only a stub this run started; a failed flow never leaves one listening
+        if ($unmeteredSet) { Restore-MobileData }  # Slice 530: mobile data back on for the next flow (the emulator's default)
         if ($cellularSet) { Restore-Wifi }  # a failed flow never leaves Wi-Fi off for the next one
         if ($throttleSet -and -not (Reset-NetThrottle)) { $script:NetResetFailed = $true }  # a flow never leaves the link slow for the next one; a failed reset is a warning (logged by Reset-NetThrottle), retried by the next slow-link flow
         if ($scaleSaved) { Restore-FontScale $previousScale }  # ...nor a font scale on; the device's own value comes back
