@@ -248,6 +248,18 @@ test("Google: the push token must be Google's, for our audience and the push acc
   assert.equal(await check(oidc(), {}), false, "no audience or email configured: fails closed");
 });
 
+test("Google: an empty push email is refused with its own log line, not a silent 401", async () => {
+  const { fetcher } = recorded();
+  const logged = [];
+  const original = console.error;
+  console.error = (line) => logged.push(String(line));
+  try {
+    resetGoogleStoreCaches();
+    assert.equal(await verifyPushToken(oidc(), { ...GOOGLE_ENV, STORE_GOOGLE_PUSH_EMAIL: "" }, fetcher, nowS), false);
+  } finally { console.error = original; }
+  assert.ok(logged.some((line) => line.includes("STORE_GOOGLE_PUSH_EMAIL is not configured")));
+});
+
 test("Google: a push without a valid token is 401 and writes nothing", async () => {
   const none = await push(subNote(4), { subscription: playSub() }, {});
   assert.equal(none.response.status, 401);

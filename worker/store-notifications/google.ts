@@ -96,6 +96,10 @@ function claimsHold(claims: Record<string, unknown>, env: GoogleStoreEnv, nowS: 
 
 /** True when the Authorization header carries a Google-signed OIDC token for this Worker's audience and the configured push service account. Fails closed: an unset audience or email refuses everything. */
 export async function verifyPushToken(authorization: string | null, env: GoogleStoreEnv, fetcher: Fetcher, nowS: number = Math.floor(Date.now() / 1000)): Promise<boolean> {
+  if (env.STORE_GOOGLE_AUDIENCE === undefined || env.STORE_GOOGLE_AUDIENCE === "" || env.STORE_GOOGLE_PUSH_EMAIL === undefined || env.STORE_GOOGLE_PUSH_EMAIL === "") {
+    console.error("store-notifications: STORE_GOOGLE_AUDIENCE or STORE_GOOGLE_PUSH_EMAIL is not configured; every Google push is refused with 401");
+    return false;
+  }
   const token = authorization !== null && authorization.startsWith("Bearer ") ? authorization.slice("Bearer ".length) : "";
   const parts = token.split(".");
   if (parts.length !== 3) return false;
