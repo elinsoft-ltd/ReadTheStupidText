@@ -280,10 +280,11 @@ Assert-Equal 'unmetered connect command' 'cmd wifi connect-network AndroidWifi o
 Assert-Equal 'connected: validated WIFI network' $true (Test-WifiNetworkConnected 'NetworkAgentInfo{ nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&VALIDATED] }')
 Assert-Equal 'not connected: only cellular' $false (Test-WifiNetworkConnected 'NetworkAgentInfo{ nc{[ Transports: CELLULAR Capabilities: INTERNET&VALIDATED] }')
 Assert-Equal 'not connected: no network' $false (Test-WifiNetworkConnected 'mDefaultNetwork: null')
-Assert-Equal 'saved network id read from list-networks' '3' (Get-SavedNetworkId "Network Id      SSID                         Security type`n0   Other    wpa2`n3   AndroidWifi    open`n")
-Assert-Equal 'no saved AndroidWifi means nothing to forget' $null (Get-SavedNetworkId "Network Id      SSID`n0   Other    wpa2`n")
-Assert-Equal 'unmetered setup connects, waits, then disables data' $true ($emuRunText -match '(?s)function Set-UnmeteredLink.*Get-WifiConnectCommand.*Wait-WifiConnected.*svc data disable')
-Assert-Equal 'unmetered restore enables data and forgets the network, each in a try' $true ($emuRunText -match '(?s)function Restore-MobileData \{\s*try \{.*svc data enable.*\} catch \{.*\}\s*try \{.*forget-network.*\} catch')
+Assert-Equal 'cellular present while a CELLULAR network is registered' $true (Test-CellularNetworkPresent 'NetworkAgentInfo{ nc{[ Transports: CELLULAR Capabilities: INTERNET&VALIDATED] }')
+Assert-Equal 'cellular gone with only Wi-Fi' $false (Test-CellularNetworkPresent 'NetworkAgentInfo{ nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&VALIDATED] }')
+Assert-Equal 'unmetered setup connects, waits, disables data, then waits for cellular to go' $true ($emuRunText -match '(?s)function Set-UnmeteredLink.*Get-WifiConnectCommand.*Wait-WifiConnected.*svc data disable.*Wait-CellularGone')
+Assert-Equal 'unmetered restore enables data in a try' $true ($emuRunText -match '(?s)function Restore-MobileData \{\s*try \{.*svc data enable.*\} catch \{')
+Assert-Equal 'unmetered restore never forgets the saved Wi-Fi network' $false ($emuRunText -match 'forget-network \$')
 
 if ($script:failed -gt 0) { Write-Host "test-run-flows: $($script:failed) FAILED"; exit 1 }
 Write-Host 'test-run-flows: all passed'

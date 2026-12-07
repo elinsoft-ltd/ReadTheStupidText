@@ -222,10 +222,7 @@ function Restore-Wifi { & $script:Adb -s $script:Serial shell svc wifi enable | 
 $script:UnmeteredSsid = 'AndroidWifi'
 function Get-WifiConnectCommand { return "cmd wifi connect-network $($script:UnmeteredSsid) open" }
 function Test-WifiNetworkConnected([string]$Dumpsys) { return [bool]($Dumpsys -match 'Transports:\s*WIFI[^\r\n]*VALIDATED') }
-function Get-SavedNetworkId([string]$ListNetworks) {
-    $m = [regex]::Match($ListNetworks, "(?m)^\s*(\d+)\s+$([regex]::Escape($script:UnmeteredSsid))\b")
-    if ($m.Success) { return $m.Groups[1].Value } else { return $null }
-}
+function Test-CellularNetworkPresent([string]$Dumpsys) { return [bool]($Dumpsys -match 'Transports:\s*CELLULAR') }   # check5 #2
 
 function Wait-WifiConnected {
     $deadline = (Get-Date).AddSeconds(15)
@@ -238,11 +235,23 @@ function Wait-WifiConnected {
     throw "Slice 530: the emulator Wi-Fi did not connect to $($script:UnmeteredSsid) within 15 s (dumpsys connectivity: $lines)."
 }
 
+# check5 #2: `svc data disable` returns at once and the cellular network goes away later; wait until no CELLULAR network is registered, else the app can still read Limited.
+function Wait-CellularGone {
+    $deadline = (Get-Date).AddSeconds(15)
+    do {
+        $dump = (& $script:Adb -s $script:Serial shell dumpsys connectivity | Out-String)
+        if (-not (Test-CellularNetworkPresent $dump)) { return }
+        Start-Sleep -Seconds 1
+    } while ((Get-Date) -lt $deadline)
+    throw "Slice 530: a Cellular network was still registered 15 s after 'svc data disable' on $($script:Serial)."
+}
+
 function Set-UnmeteredLink {
     & $script:Adb -s $script:Serial shell svc wifi enable | Out-Null
     & $script:Adb -s $script:Serial shell (Get-WifiConnectCommand) | Out-Null
     Wait-WifiConnected
     & $script:Adb -s $script:Serial shell svc data disable | Out-Null
+    Wait-CellularGone
 }
 
 function Restore-MobileData {
@@ -251,10 +260,7 @@ function Restore-MobileData {
         $data = (& $script:Adb -s $script:Serial shell settings get global mobile_data | Out-String).Trim()
         if ($data -ne '1') { Write-Warning "Slice 530: mobile data is still off after an 'unmetered' flow (settings get global mobile_data = '$data'); turn it on with 'adb -s $script:Serial shell svc data enable' or the next flow runs without a cellular link." }
     } catch { Write-Warning "Slice 530: could not turn mobile data back on after an 'unmetered' flow: $($_.Exception.Message)" }
-    try {
-        $id = Get-SavedNetworkId ((& $script:Adb -s $script:Serial shell cmd wifi list-networks | Out-String))
-        if ($null -ne $id) { & $script:Adb -s $script:Serial shell cmd wifi forget-network $id | Out-Null }
-    } catch { Write-Warning "Slice 530: could not forget the saved Wi-Fi network $($script:UnmeteredSsid) after an 'unmetered' flow: $($_.Exception.Message)" }
+    # check5 #1: the saved AndroidWifi network is kept (never forgotten), so the emulator can rejoin it by itself in later flows.
 }
 
 # Slice 322: `# needs: screen-cycle` = while the flow runs, a background job, once the reading page has shown its first silent piece (setup keeps the display on), puts the screen to sleep for 4 s every 12 s and wakes it (Get-ScreenCycleCommands). Returns the job; Stop-ScreenCycle ends it and wakes the screen.
