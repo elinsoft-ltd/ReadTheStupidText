@@ -1,9 +1,9 @@
 ### Slice 524 — Dino: flow `farsi-speaker-first-join` fails on the S21
 **Product:** Dino
 
-*Planned 2026-12-07 from the device sweep devsweep-2141. Nothing built.*
+*In progress (wave 2026-12-07), draft PR.*
 
-**Touches:** `.maestro/dino/farsi-speaker-first-join.yaml`, the Farsi reading page, `StoryVoicing`
+**Touches:** `.maestro/dino/farsi-speaker-first-join.yaml`, the Farsi reading page, `StoryVoicing`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands*`
 
 **Why.** Check: `farsi-speaker-first-join`. Steps: `run-flows.ps1 -App dino -Flow farsi-speaker-first-join -Install`. Expected: the Farsi page shows the speaker-first line and the read starts (`ReadingSurface`). Seen: run1.log, step `Assert that ".*پیم گفت: “.*" is visible` FAILED (the earlier stop on onboarding, listed in unverified.md, is gone: onboarding now passes); run10.log (rerun): `Assert that id: ReadingSurface is visible` FAILED, so the two runs failed at different steps (the book page is not reached or not stable).
 
