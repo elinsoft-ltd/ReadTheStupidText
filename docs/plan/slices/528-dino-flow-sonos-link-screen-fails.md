@@ -1,9 +1,9 @@
 ### Slice 528 — Dino: `sonos-link-screen` never shows the Sonos link title
 **Product:** Dino
 
-*Planned 2026-12-07 from the device sweep devsweep-2141. Nothing built.*
+*In progress (wave 2026-12-07), draft PR.*
 
-**Touches:** `.maestro/dino/sonos-link-screen.yaml`, the Sonos link page (`SonosLinkTitle`), the `dinoreader://sonos-link` intent
+**Touches:** `.maestro/dino/sonos-link-screen.yaml`, `src/Dino/DinoReader.App/SonosLinkPage.xaml`, `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs`, `src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs`, `src/Dino/DinoReader.App/Platforms/Android/AndroidManifest.xml`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Info.plist`, `src/Dino/DinoReader.App/MauiProgram.cs`
 
 **Why.** Check: `sonos-link-screen` (Slice 438 B6). Expected: the deep link `dinoreader://sonos-link?code=...` opens the Link screen (`SonosLinkTitle`, log `[SonosLink]`). Seen twice at the same step (run4.log, run10.log; run9.log TIMEOUT): `Assert that id: SonosLinkTitle is visible` FAILED. Also covers unverified.md "The S21 opens the link from the Sonos page and hands back".
 
