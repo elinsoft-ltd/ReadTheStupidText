@@ -74,7 +74,7 @@ From the check pass (`reviews/s483-check.md`, no blockers, none fixed; do these 
 
 #### From review
 
-- review read: D:/ReadTheStupidText-worktrees/reviews/s483-check.md findings 5/5 "dino-music has no check-packs-defaults entry". No blockers; all recorded under Follow-ups.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s483-check.md findings 5/5 "`dino-music` has no entry in check-packs-defaults.mjs INPUT_PACKS". No blockers; all recorded under Follow-ups.
 
 - review read: D:/ReadTheStupidText-worktrees/reviews/s483-high.md findings 10/10 "A normal (non --dry-run) run overwrites licences.json with fresh Openverse results." Eight findings fixed, two skipped (the skip lines follow).
 - review read: D:/ReadTheStupidText-worktrees/reviews/s483-medium.md findings 5/5 "Music carry-over inputs are validated late and only partly." No blockers; all 5 nits recorded under Follow-ups, none fixed.
