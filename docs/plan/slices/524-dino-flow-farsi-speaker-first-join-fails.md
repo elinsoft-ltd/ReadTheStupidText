@@ -1,7 +1,7 @@
 ### Slice 524 — Dino: flow `farsi-speaker-first-join` fails on the S21
 **Product:** Dino
 
-*Built 2026-12-07 (wave 2026-12-07), draft PR, not merged. `farsi-speaker-first-join` PASS on the S21 (run 2).*
+*Built 2026-12-07 (wave 2026-12-07), merged as PR #1631 (0c103de0e). `farsi-speaker-first-join` PASS on the S21 (run 2).*
 
 **Touches:** `.maestro/dino/farsi-speaker-first-join.yaml`, the Farsi reading page, `StoryVoicing`, `src/Dino/DinoReader.App/Testing/DinoTestCommands*`
 
