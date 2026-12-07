@@ -3,14 +3,14 @@
 # so the flow first switches the Debug test store to offline (`test-store mode=offline`, set before the first-run page): the run's store listing then fails, no pack is ever installed, and every piece of
 # Three Little Pigs has no clip. The test books themselves still import (the Debug assets never touch the network).
 # The "[AudioPack] silent piece shown (sentence n)" lines are written by ReadingSession.BeginBeat for each piece (Debug builds reach the test-hook log): sentence 0 and then sentence 1 prove the read went on
-# after the first beat. The fallback line is the sink's first row for the kind (premade_audio:clip_missing). The Play control describes itself as Pause while a beat runs (the state is Playing).
+# after the first beat. The fallback line is the sink's first row for the kind (premade_audio:no_pack since Slice 351: with no pack installed the reason is no_pack; clip_missing needs an opened pack whose file lookup missed, Slice 529). The Play control describes itself as Pause while a beat runs (the state is Playing).
 # To see it fail against the old behaviour: before Slice 278 part B the piece was read by the device voice, so no "silent piece shown" line is ever written.
 # expect-log: HOOK test-store ok offline
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK read start
 # expect-log: [AudioPack] silent piece shown (sentence 0)
 # expect-log: [AudioPack] silent piece shown (sentence 1)
-# expect-log: [Usage] fallback premade_audio:clip_missing times=1 queued
+# expect-log: [Usage] fallback premade_audio:no_pack times=1 queued
 appId: uk.sirous.dinoreader.dbg
 name: A piece with no clip is shown for a beat and the read goes on
 ---

@@ -252,6 +252,21 @@ Assert-Equal 'check4: Maestro runs with a per-flow --debug-output folder and a p
 Assert-Equal 'check4: the first-run hint is gone from run-flows' $false ($runText -match 'FirstRunHint|StoppedAtFirstRun')
 Assert-Equal 'check2 3: any non-zero exit cleans up the driver and forwards' $true ($runText -match 'ExitCode -ne 0\) \{ Stop-MaestroLeftovers')
 
+# --- Slice 529: screen-cycle on the phone runner
+Assert-Equal 'screen-cycle need read' $true (Test-FlowNeedsScreenCycle "# needs: screen-cycle`nappId: x")
+Assert-Equal 'screen-cycle among several needs' $true (Test-FlowNeedsScreenCycle "# needs: voice, screen-cycle`nappId: x")
+Assert-Equal 'no needs, no cycle' $false (Test-FlowNeedsScreenCycle "appId: x`n---")
+Assert-Equal 'other need, no cycle' $false (Test-FlowNeedsScreenCycle "# needs: voice`nappId: x")
+Assert-Equal 'screen-cycle is not refused on the phone' $null (Get-FlowRefusal "# needs: screen-cycle`nappId: uk.sirous.dinoreader.dbg`n---" 'dino')
+. (Join-Path $PSScriptRoot '..\emulator\dialog-guard.ps1')
+Assert-Equal 'shared cycle commands' 'input keyevent KEYCODE_SLEEP|input keyevent KEYCODE_WAKEUP|wm dismiss-keyguard' ((Get-ScreenCycleCommands) -join '|')
+Assert-Equal 'run-flows reuses the shared cycle commands' $true ($runText -match 'dialog-guard\.ps1' -and $runText -match '\$cmds = @\(Get-ScreenCycleCommands\)')
+Assert-Equal 'run-flows stops the cycle and wakes the screen in a finally' $true ($runText -match '(?s)Start-PhoneScreenCycle \$Phone.*\} finally \{\s*Stop-PhoneScreenCycle \$Phone \$job\s*try \{ \$script:Awake = Start-KeepAwake \$Phone \} catch')
+Assert-Equal 'run-flows clears logcat before starting the cycle job' $true ($runText -match '(?s)logcat.{0,40}-c.{0,200}\$job = Start-PhoneScreenCycle')
+Assert-Equal 'run-flows pauses keep-awake during a cycle flow' $true ($runText -match '(?s)function Invoke-OneFlowCycled.*Stop-KeepAwake \$script:Awake')
+Assert-Equal 'run-flows runs flows through the cycle wrapper' $true ($runText -match 'else \{ Invoke-OneFlowCycled \$Maestro \$Phone \$item \}')
+Assert-Equal 'run-flows final stop-keepawake uses the shared handle' $true ($runText -match 'Stop-KeepAwake \$script:Awake\r?\n\s*\}')
+
 if ($script:failed -gt 0) { Write-Host "test-run-flows: $($script:failed) FAILED"; exit 1 }
 Write-Host 'test-run-flows: all passed'
 exit 0
