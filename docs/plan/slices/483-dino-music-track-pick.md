@@ -66,7 +66,15 @@ From the medium review (`reviews/s483-medium.md`), nits not fixed:
 - `music.test.mjs` is not wired into CI (`tools-selftests.yml`).
 - `--picks` is missing from the usage text of `fetch-tracks.mjs` and `encode-tracks.mjs`, and a leading `--picks` is read as a directory.
 
+From the check pass (`reviews/s483-check.md`, no blockers, none fixed; do these when the first music release is cut):
+
+- `dino-music` has no entry in `check-packs-defaults.mjs`; that check fails once a catalog release lists it.
+- `music_pack` defaults to empty, so a later default packs release drops `dino-music` from `packs.json`; pass `<version>@<tag>` every time.
+- No workflow runs `tools/dino/music/music.test.mjs`; the `music_pack` value is not validated; the catalog licence string is hardcoded.
+
 #### From review
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s483-check.md findings 5/5 "dino-music has no check-packs-defaults entry". No blockers; all recorded under Follow-ups.
 
 - review read: D:/ReadTheStupidText-worktrees/reviews/s483-high.md findings 10/10 "A normal (non --dry-run) run overwrites licences.json with fresh Openverse results." Eight findings fixed, two skipped (the skip lines follow).
 - review read: D:/ReadTheStupidText-worktrees/reviews/s483-medium.md findings 5/5 "Music carry-over inputs are validated late and only partly." No blockers; all 5 nits recorded under Follow-ups, none fixed.
