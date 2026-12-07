@@ -1,7 +1,7 @@
 ### Slice 528 — Dino: `sonos-link-screen` never shows the Sonos link title
 **Product:** Dino
 
-*Built 2026-12-07 and verified on the S21 (flow `sonos-link-screen` PASS, 27.6 s), PR #1628, not merged.*
+*Built 2026-12-07 and verified on the S21 (flow `sonos-link-screen` PASS, 27.6 s), merged as PR #1628 (62b6d4fab; [skip ci] batch merge, not live until a later release without the marker).*
 
 **Touches:** `.maestro/dino/sonos-link-screen.yaml`
 

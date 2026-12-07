@@ -1,7 +1,7 @@
 ### Slice 526 — Dino: `store-age-chips` cannot scroll to "Jack and the Beanstalk"
 **Product:** Dino
 
-*Built 2026-12-07 (PR #1625), verified on the S21 Debug build 2026-12-07.*
+*Built 2026-12-07, merged as PR #1625 (65dca939d; [skip ci] batch merge, not live until a later release without the marker), verified on the S21 Debug build 2026-12-07. No unverified.md lines to remove: the S21 check was recorded under Verified, not as a Not yet verified line.*
 
 **Touches:** `.maestro/dino/store-age-chips.yaml`, `docs/plan/slices/526-dino-flow-store-age-chips-fails.md`
 
