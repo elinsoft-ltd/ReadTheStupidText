@@ -1,9 +1,9 @@
 ### Slice 527 — Dino: `store-not-for-sale` and `store-server-errors` fail on the S21
 **Product:** Dino
 
-*Planned 2026-12-07 from the device sweep devsweep-2141. Nothing built.*
+*In progress (wave 2026-12-07), draft PR.*
 
-**Touches:** `.maestro/dino/store-not-for-sale.yaml`, `.maestro/dino/store-server-errors.yaml`, the Debug test-store and fake-purchases hooks, the Store row
+**Touches:** `.maestro/dino/store-not-for-sale.yaml`, `.maestro/dino/store-server-errors.yaml`, `src/Dino/DinoReader.App/Testing/TestStore.cs`, `src/Dino/DinoReader.App/Testing/TestStore.Books.cs`, `src/Dino/DinoReader.App/Testing/FakePurchases.cs`, `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`
 
 **Why.** Check: `store-not-for-sale` (Slice 358) and `store-server-errors` (Slice 357). Expected: a sold book with no price shows the `StoreRowNotForSale` strip; a refused Get (status429 test store) shows its reason. Seen, each twice at the same step (run4.log and run9.log): `Assert that id: StoreRowNotForSale is visible` FAILED; `Assert that "Get" is visible` FAILED. `paid-books`, `store-payment-required`, `store-restore` pass on the same build, so the test store itself works; likely a common cause in the paid-row rendering (not confirmed).
 
