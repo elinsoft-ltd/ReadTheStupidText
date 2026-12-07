@@ -354,6 +354,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 528 | Dino: `sonos-link-screen` never shows the Sonos link title | verified on the S21 (sonos-link-screen 27.6 s PASS), merged #1628 (62b6d4fab, 2026-12-07; [skip ci] batch merge, not live until a later release without the marker) | #1628 | | [528-dino-flow-sonos-link-screen-fails.md](../slices/528-dino-flow-sonos-link-screen-fails.md) |
 | 525 | Dino: onboarding listen step missing in `onboarding-two-languages` | built, merged #1633 (f56bf0362, 2026-12-07; S21 PASS 69.1 s) | #1633 | | [525-dino-flow-onboarding-two-languages-fails.md](../slices/525-dino-flow-onboarding-two-languages-fails.md) |
 | 524 | Dino: flow `farsi-speaker-first-join` fails on the S21 | built, merged #1631 (0c103de0e, 2026-12-07; S21 PASS, run 2); one check in unverified.md | #1631 | | [524-dino-flow-farsi-speaker-first-join-fails.md](../slices/524-dino-flow-farsi-speaker-first-join-fails.md) |
+| 533 | Dino: emulator flow summary labels a tablet-only skip as "skipped, no voice" | built, merged #1636 (9bfcf2f7a, 2026-12-07; [skip ci] batch merge, not live until the batched release); verified on the phone emulator, no open check | #1636 | | [533-dino-emulator-tablet-skip-label.md](../slices/533-dino-emulator-tablet-skip-label.md) |
 
 ## Shared
 

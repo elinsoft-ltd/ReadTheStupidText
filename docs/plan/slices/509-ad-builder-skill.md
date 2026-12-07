@@ -3,7 +3,7 @@
 
 *Plan-cleanup check 2026-12-05: keep open, not started. Slice 508 is still `planned` on origin/main (no `go.elinsoft.co.uk` answer: curl of https://go.elinsoft.co.uk/dino/test-x returned no response), and `.claude/skills/ad-builder/` and `docs/marketing/` do not exist yet. The only wait is the `Starts after` line, which is a start condition, not a wait inside the work. No claim in the file was wrong and nothing needed moving out.*
 
-*In progress (wave 2026-12-07), draft PR #1635. Partial: skill files built (items 1, 2, 4 prerequisites and 6); no pack generated; items 3, 5, 7 open.*
+*Planned, partial: skill files built (item 6 done; items 1, 2, 4 only their skill-side parts), merged as PR #1635 (81433da6f, 2026-12-07) with the batch marker, not live until the batched release. No pack generated; items 3, 5, 7 open. Still starts after Slice 508's short links answer live (the *Starts after* line below stands).*
 
 **Built** in `.claude/skills/ad-builder/`: `SKILL.md` (link check first, three-fact gate, prerequisites, counting rules), `campaign-link.mjs` with `campaign-link.test.mjs` (slug limit 64 chars, QR margin 4), `channels.md`, `flyer-template.html`. Suite: `reviews/s509-suite.md` PASS (11 pass, 1 skipped QR test: `qrcode` not installed).
 
