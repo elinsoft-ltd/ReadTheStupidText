@@ -27,7 +27,7 @@ internal sealed record RecordCardView(string? Says, string Words, string Languag
 /// <summary>What the button row shows and does. <see cref="Clock"/> is the running time, drawn under the stop square while recording.</summary>
 internal sealed record RecordButtons(
 	RecordStep Step, bool Playing, bool IsLast, bool Listening, bool Windows, Label? Clock,
-	Func<Task> Skip, Func<Task> Record, Func<Task> Stop, Func<Task> Redo, Func<Task> Play, Func<Task> Next, bool NoSkip = false);
+	Func<Task> Skip, Func<Task> Record, Func<Task> Stop, Func<Task> Redo, Func<Task> Play, Func<Task> Next, RecordRowShown Shown);
 
 /// <summary>The parts of the Record screen (Slice 111, redrawn by Slice 279 from the Batch 48 mock, frames 180 to 191), built as plain views so <see cref="RecordPage"/> only decides which to show.</summary>
 internal static class RecordViews
@@ -266,7 +266,7 @@ internal static class RecordViews
 
 	// ---- the buttons (frames 180 to 182, 184) ----
 
-	/// <summary>The row under the stage: Skip, Record, Next while nothing is recorded; Skip and Next wait while recording; Re-record, Play, Next once recorded. Every button has its label under it.</summary>
+	/// <summary>The row under the stage: Skip and Record while nothing is recorded; only Stop while recording; Re-record, Play, Next once recorded (Slice 481, RecordStepRules); a hidden button keeps its space. Every button has its label under it.</summary>
 	public static Grid Controls(RecordButtons b)
 	{
 		var row = new Grid
@@ -281,15 +281,23 @@ internal static class RecordViews
 	}
 
 	// Slice 362 (mock N6a): the onboarding's recording has no Skip, so Record is the only way on; an empty slot keeps Record in the middle.
-	private static View LeftButton(RecordButtons b) => b.Step == RecordStep.Recorded
+	private static View LeftButton(RecordButtons b) => b.Shown.Redo
 		? Labelled(RoundIcon(RedoId, IconKind.Mic, SmallButton, DinoTokens.Get(DinoTokens.BrandTint), DinoTokens.Get(DinoTokens.Brand), AppResources.Rec_Redo, b.Redo, enabled: true), Caption(AppResources.Rec_Redo), SmallButton)
-		: b.NoSkip ? new BoxView { WidthRequest = SmallButton, HeightRequest = SmallButton, Color = Colors.Transparent }
-		: Labelled(RoundIcon(SkipId, IconKind.SkipForward, SmallButton, DinoTokens.Get(DinoTokens.BrandTint), DinoTokens.Get(DinoTokens.Brand), AppResources.Record_Skip, b.Skip, enabled: b.Step == RecordStep.Ready && !b.Listening),
+		: !b.Shown.Skip ? KeptSpace()
+		: Labelled(RoundIcon(SkipId, IconKind.SkipForward, SmallButton, DinoTokens.Get(DinoTokens.BrandTint), DinoTokens.Get(DinoTokens.Brand), AppResources.Record_Skip, b.Skip, enabled: true),
 			Caption(b.Windows ? AppResources.Record_SkipKey : AppResources.Record_Skip), SmallButton);
+
+	/// <summary>The space of a hidden small button (Slice 481): nothing drawn, nothing to tap, so Record and Stop do not move.</summary>
+	private static BoxView KeptSpace() => new() { WidthRequest = SmallButton, HeightRequest = SmallButton, Color = Colors.Transparent };
 
 	private static View MiddleButton(RecordButtons b)
 	{
 		double size = b.Windows ? WindowsBigButton : BigButton;
+		if (b.Shown.Stop)
+		{
+			return Labelled(StopButton(size, b.Stop), b.Clock ?? Caption(string.Empty), size); // review 3 #5: Starting shows Stop too, whatever the step is
+		}
+
 		return b.Step switch
 		{
 			RecordStep.Recording => Labelled(StopButton(size, b.Stop), b.Clock ?? Caption(string.Empty), size),
@@ -300,11 +308,13 @@ internal static class RecordViews
 
 	private static View RightButton(RecordButtons b)
 	{
-		bool recorded = b.Step == RecordStep.Recorded;
+		if (!b.Shown.Next)
+		{
+			return KeptSpace();
+		}
+
 		string text = b.IsLast ? AppResources.Record_Finish : AppResources.Record_Next;
-		Color fill = recorded ? DinoTokens.Get(DinoTokens.Brand) : DinoTokens.Get(DinoTokens.BrandTint);
-		Color ink = recorded ? Colors.White : DinoTokens.Get(DinoTokens.Brand);
-		Border next = RoundIcon(NextId, b.IsLast ? IconKind.Check : IconKind.Chevron, SmallButton, fill, ink, text, b.Next, enabled: recorded);
+		Border next = RoundIcon(NextId, b.IsLast ? IconKind.Check : IconKind.Chevron, SmallButton, DinoTokens.Get(DinoTokens.Brand), Colors.White, text, b.Next, enabled: true);
 		return Labelled(next, Caption(b.Windows && !b.IsLast ? AppResources.Record_NextKey : text), SmallButton);
 	}
 
