@@ -64,7 +64,7 @@ function Find-MaestroLauncher {
 function Get-SlowLinkRefusal([string]$FlowText) {
     foreach ($m in [regex]::Matches($FlowText, '(?m)^#\s*needs:\s*(.+)$')) {
         if (@($m.Groups[1].Value.Split(',') | ForEach-Object { $_.Trim() }) -contains 'slow-link') {
-            return "it needs 'slow-link' (a throttled network) and the phone's link is fast: run it on the emulator with tools\emulator\run-flows.ps1 (-NetSpeed/-NetDelay)"
+            return "it needs 'slow-link' (a held download) and the phone's link is fast: run it on the emulator with tools\emulator\run-flows.ps1 (-NetSpeed/-NetDelay)"
         }
     }
     return $null
