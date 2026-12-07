@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-07 (wave), items 1, 2 and 4-9 built, item 3 dropped; suite green (`reviews/s474-suite.md`); not yet verified on an emulator or device (see below); not merged.*
+*Built 2026-12-07 (wave), items 1, 2 and 4-9 built, item 3 dropped; suite green (`reviews/s474-suite.md`); not yet verified on an emulator or device (see below); merged as PR #1640 (412afc031, batch marker: not live until the batched release).*
 
 *Plan-cleanup check 2026-12-05: keep open, not started, no waits or outside events. On origin/main: `MoveToTrash` is still void (AudioPackStore.cs:484) with the long `.trash-<guid>` marker (:244), so items 4 and 9 are open; `StoreClient.ListTimeout` is still 20 s (:207), item 2 open; `UpgradeQuickPackAsync` checks cancel only after the download, item 7 unchanged; item 1: StoreClient.cs:648 uses `item.Bytes` with a comment saying standard size, while FirstBooksPage.cs:271 already sets `Bytes` to `BytesFor(size)`, so the builder verifies as item 1 says. All nine items are the slice's own work.*
 
