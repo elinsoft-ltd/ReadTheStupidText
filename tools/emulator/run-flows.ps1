@@ -400,7 +400,7 @@ function Restore-FontScale([string]$Previous) {
 
 # Slice 317 item 4: the result of a `# needs: voice` flow skipped on an emulator with no TTS engine; NotRun, so it is never counted as PASS.
 function New-NoVoiceSkipResult([System.IO.FileInfo]$File) {
-    return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = (Format-NoVoiceSkipLine $File.BaseName); Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
+    return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = (Format-NoVoiceSkipLine $File.BaseName); SkipReason = $script:SkipReasonNoVoice; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
 }
 
 # Slice 530: a flow with `# needs: tablet` only passes on the tablet emulator (instance 3; a phone takes the standard pack). Pure: $Needs from Get-FlowNeeds, $InstanceNumber the resolved instance.
@@ -411,7 +411,7 @@ function Test-TabletSkip([string[]]$Needs, [string]$InstanceNumber) {
 # The NotRun result of a tablet-only flow on another instance: a SKIP (Test-FlowSkipped), so it never counts as PASS and never fails the run.
 function New-TabletSkipResult([System.IO.FileInfo]$File, [string]$InstanceNumber) {
     $line = "SKIP $($File.BaseName): needs the tablet emulator (-Instance tablet); this is instance $InstanceNumber, a phone takes the standard pack, so the flow cannot pass here; this is not a failure of the feature it checks."
-    return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = $line; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
+    return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = $line; SkipReason = $script:SkipReasonNeedsTablet; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
 }
 
 # The result of a flow whose setup failed before Maestro ran: the same shape Invoke-FlowBody returns, with the setup error as its problem.
@@ -764,7 +764,7 @@ try {
     $failed = @($results | Where-Object { $_.Problem }).Count
     $notRun = @($results | Where-Object { $_.NotRun -and -not (Test-FlowSkipped $_) }).Count   # a no-voice skip does not fail the run; any other not-run flow does (the same Test-FlowSkipped the summary uses)
     Write-Host (Format-FlowsSummary $App $results.ToArray() $total.Elapsed.TotalSeconds)
-    if (@($results | Where-Object { (Test-FlowSkipped $_) -and "$($_.NotRun)" -like '*no voice*' }).Count -gt 0) { Write-Host (Format-NoVoiceProbeLine) }
+    if (Test-AnySkipReason $results.ToArray() $script:SkipReasonNoVoice) { Write-Host (Format-NoVoiceProbeLine) }
     foreach ($crashSummary in @(Format-CrashSummary $results.ToArray())) { Write-Host $crashSummary }
     foreach ($retrySummary in @(Format-RetrySummary $results.ToArray())) { Write-Host $retrySummary }
     foreach ($logLine in @(Format-RetryLogLines $results.ToArray())) { Write-Host $logLine }
