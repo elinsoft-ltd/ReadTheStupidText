@@ -1,7 +1,7 @@
 ### Slice 532 — Dino: `first-book-slow-link`, `first-books-cancel-real-store`, `high-res-limited-then-wifi` have no passing device run
 **Product:** Dino
 
-*Partial, merged as PR #1616 (b60216a91; wave 2026-12-07): throttle tooling built and checked; the two flows still FAIL on a throttled emulator; slice stays open.*
+*In progress (wave 2026-12-07), draft PR. Earlier partial: PR #1616 (b60216a91) built the throttle tooling; the two flows still FAIL on a throttled emulator.*
 
 **Touches:** `.maestro/dino/first-book-slow-link.yaml`, `.maestro/dino/first-books-cancel-real-store.yaml`, `.maestro/dino/high-res-limited-then-wifi.yaml`, `tools/emulator/start-warm.ps1`, `tools/emulator/run-flows.ps1`, `tools/emulator/common.ps1`, `tools/phone/run-flows.ps1`, `tools/emulator/lint-flows.ps1`
 
