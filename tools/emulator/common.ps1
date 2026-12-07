@@ -449,10 +449,10 @@ function Test-LogMarkerCanMatch([string]$Marker) {
 
 # Slice 532: `# needs: slow-link` = the emulator's network is throttled for the flow (`adb emu network speed|delay`), so a download lasts long enough for its wait UI to show. The values are the
 # emulator console's presets (speed gsm|hscsd|gprs|umts|edge|hsdpa|lte|evdo|full, delay gprs|edge|umts|none) or numbers (speed kbit/s, NOT KB/s: 1000 = about 122 KB/s, `network status` shows both; or <up>:<down>, delay ms or <min>:<max>). A flow that needs it
-# and a run that passes no -NetSpeed/-NetDelay gets 4000 kbit/s and no delay: measured on the tablet emulator (Slice 532 review #3), Wi-Fi on: at 1000 the store list and prefetch time out; at 4000 first-books-cancel-real-store
+# and a run that passes no -NetSpeed/-NetDelay gets NO throttle (the default is empty; the download is held by the tc police below instead). Why no plain rate: measured on the tablet emulator (Slice 532 review #3), Wi-Fi on: at 1000 the store list and prefetch time out; at 4000 first-books-cancel-real-store
 # passes but the book download stalls (first-book-slow-link's WaitLine never clears in 200 s, also at 8000); at 16000 the prefetch lands in about 2 s, before the wait UI matters. Pure: the console commands for a speed and a delay; an empty one is left out.
-$script:SlowLinkDefaultSpeed = '4000'
-$script:SlowLinkDefaultDelay = 'none'
+$script:SlowLinkDefaultSpeed = ''   # resume pass: no plain rate fits (see Start-DownloadHold below); a run throttles the link only when it passes -NetSpeed/-NetDelay
+$script:SlowLinkDefaultDelay = ''
 $script:NetThrottleOffSpeed = 'full'
 $script:NetThrottleOffDelay = 'none'
 function Test-NetThrottleValue([string]$Value) {
@@ -487,6 +487,132 @@ function Reset-NetThrottle {
         catch { Write-Host "NET THROTTLE: warning, reset to full/none failed (attempt $attempt of 2): $($_.Exception.Message)"; if ($attempt -eq 1) { Start-Sleep -Seconds 2 } }
     }
     return $false
+}
+
+# Slice 532 (resume): `# needs: slow-link` holds only the DOWNLOAD, not the link: a bandwidth throttle either stalls the store list or lets the book land in about 2 s, so no plain rate fits. Instead, with `adb root`,
+# a `tc` ingress police on wlan0 drops (nearly) all incoming packets once logcat shows `[Prefetch] downloading` (FirstBookPrefetch.cs: the list is already read), for -HoldSeconds, then the police is removed
+# (also by run-flows.ps1's finally). Pure: the tc commands. The emulator's Wi-Fi interface is wlan0; the policer lets 1 kbit/s through, enough to keep the socket open but not to finish the book.
+$script:DownloadHoldInterfaces = @('eth0', 'wlan0')   # probed 2026-12-07 on the tablet emulator: its traffic runs over eth0 (10.0.2.15) while Wi-Fi shows NO-CARRIER; both are policed, a missing one is skipped
+$script:DownloadHoldInterface = 'wlan0'
+$script:DownloadHoldMarker = '[Prefetch] downloading'
+$script:DownloadHoldDefaultSeconds = 20
+$script:DownloadHoldPrio = 4242   # review: a prio no system filter uses, so the release deletes only our police
+function Get-DownloadHoldCommands([string]$Interface = $script:DownloadHoldInterface) {
+    return @(
+        "tc qdisc replace dev $Interface clsact",   # clsact, not ingress: Android already has a clsact on its uplink (eth0 on the emulator), and replace keeps it
+        "tc filter add dev $Interface ingress protocol all prio $script:DownloadHoldPrio u32 match u32 0 0 police rate 1kbit burst 1k conform-exceed drop"
+    )
+}
+function Get-DownloadReleaseCommands([string]$Interface = $script:DownloadHoldInterface) { return @("tc filter del dev $Interface ingress protocol all prio $script:DownloadHoldPrio") }
+function Get-DownloadHoldCommandSets { return @($script:DownloadHoldInterfaces | ForEach-Object { , @(Get-DownloadHoldCommands $_) }) }
+function Get-DownloadReleaseCommandSets { return @($script:DownloadHoldInterfaces | ForEach-Object { , @(Get-DownloadReleaseCommands $_) }) }
+
+# adbd restarts as root (the serial stays); done before Maestro starts so no running flow loses its connection. Throws when the build does not allow it.
+function Enable-EmulatorRoot {
+    $ErrorActionPreference = 'Continue'
+    $answer = "$(& $script:Adb -s $script:Serial root 2>&1 | Out-String)"
+    & $script:Adb -s $script:Serial wait-for-device 2>&1 | Out-Null
+    $who = ''
+    foreach ($try in 1..10) {   # adbd restarts after `adb root`: wait-for-device can still see the old shell, so poll up to ~10 s
+        $who = "$(& $script:Adb -s $script:Serial shell id 2>&1 | Out-String)"
+        if ($who -match 'uid=0\(root\)') { break }
+        Start-Sleep -Seconds 1
+    }
+    if ($who -notmatch 'uid=0\(root\)') { throw "adb root did not give a root shell on $($script:Serial) (the download hold needs a google_apis AVD): $($answer.Trim()) / $($who.Trim())" }
+}
+
+# Gives root back after the hold (adb root leaves adbd as root until the emulator restarts, and later flows, run-as and installs would run on a different device than they were written for). Best effort:
+# returns $true when the shell is no longer root, otherwise prints a warning and returns $false. Never throws (the caller is a finally block).
+function Disable-EmulatorRoot {
+    $ErrorActionPreference = 'Continue'
+    $answer = "$(& $script:Adb -s $script:Serial unroot 2>&1 | Out-String)"
+    & $script:Adb -s $script:Serial wait-for-device 2>&1 | Out-Null
+    foreach ($try in 1..10) {
+        $who = "$(& $script:Adb -s $script:Serial shell id 2>&1 | Out-String)"
+        if ($who -notmatch 'uid=0\(root\)' -and $who -match 'uid=') { return $true }
+        Start-Sleep -Seconds 1
+    }
+    Write-Host "DOWNLOAD HOLD: warning, adb unroot did not give the shell back on $($script:Serial): $($answer.Trim())"
+    return $false
+}
+
+# Pure: $true when a tc problem text only says there was nothing to delete (no filter, no clsact, no such interface), which is fine for a release.
+function Test-TcNothingToRelease([string]$Problem) {
+    return ("$Problem" -match '(?i)(no such file|invalid argument|cannot find specified|cannot find device|does not exist|doesn.t exist)')
+}
+
+# Runs the tc commands (as root) and returns the problem text, or '' when all took. Used by the hold job and the release; each command is a separate adb shell call.
+function Invoke-TcCommands([string]$AdbPath, [string]$Serial, [string[]]$Commands) {
+    $problems = @()
+    foreach ($command in $Commands) {
+        $answer = "$(& $AdbPath -s $Serial shell $command 2>&1 | Out-String)"
+        if ($LASTEXITCODE -ne 0 -or $answer -match '(?i)(error|not found|invalid|cannot|no such)') { $problems += "'$command': $($answer.Trim())" }
+    }
+    return ($problems -join '; ')
+}
+
+# Removes the police on every interface and returns the problem text, or '' when it is gone (a "nothing to delete" answer counts as gone). Retries once. $Sets: each one string[] or one `;;`-joined string.
+function Invoke-TcRelease([string]$AdbPath, [string]$Serial, $Sets) {
+    $problem = ''
+    foreach ($attempt in 1, 2) {
+        $found = @()
+        foreach ($set in @($Sets)) {
+            foreach ($command in @($set | ForEach-Object { $_ -split ';;' })) {
+                $one = Invoke-TcCommands $AdbPath $Serial @($command)
+                if ($one -and -not (Test-TcNothingToRelease $one)) { $found += $one }
+            }
+        }
+        $problem = $found -join '; '
+        if (-not $problem) { return '' }
+        if ($attempt -eq 1) { Start-Sleep -Seconds 1 }
+    }
+    return $problem
+}
+
+# Starts the background hold for one flow: waits (up to -WaitSeconds) for the marker in the RTST-TEST log, applies the police, keeps it for -HoldSeconds, removes it. Returns the job; the log lines
+# `DOWNLOAD HOLD: ...` come back through Stop-DownloadHold (the Debug-visible proof of which path ran). Start it after the flow's logcat clear.
+function Start-DownloadHold([int]$HoldSeconds = $script:DownloadHoldDefaultSeconds, [int]$WaitSeconds = 120) {
+    $body = {
+        param($AdbPath, $Serial, $Marker, $Hold, $Wait, $HoldSets, $ReleaseSets, $TcSource)
+        . ([scriptblock]::Create($TcSource))
+        $deadline = (Get-Date).AddSeconds($Wait)
+        while ((Get-Date) -lt $deadline) {
+            $log = "$(& $AdbPath -s $Serial logcat -d -s RTST-TEST 2>&1 | Out-String)"
+            if ($log.Contains($Marker)) {
+                $null = Invoke-TcRelease $AdbPath $Serial $ReleaseSets   # a police left by an earlier run would make the add fail
+                $held = @(); $failed = @()
+                foreach ($set in $HoldSets) {
+                    $problem = Invoke-TcCommands $AdbPath $Serial @($set -split ';;')
+                    if ($problem) { $failed += $problem } else { $held += ($set -split ' ')[4] }
+                }
+                if ($held.Count -eq 0) { "DOWNLOAD HOLD: could not start: $($failed -join ' | ')"; return }
+                "DOWNLOAD HOLD: started after '$Marker' on $($held -join ', ') for $Hold s"
+                Start-Sleep -Seconds $Hold
+                $left = Invoke-TcRelease $AdbPath $Serial $ReleaseSets
+                if ($left) { "DOWNLOAD HOLD: warning, the police may still be on after $Hold s (release failed): $left" } else { "DOWNLOAD HOLD: released after $Hold s" }
+                return
+            }
+            Start-Sleep -Milliseconds 300
+        }
+        "DOWNLOAD HOLD: marker '$Marker' not seen in $Wait s, nothing held"
+    }
+    $tcSource = "function Invoke-TcCommands { $(${function:Invoke-TcCommands}.ToString()) }`nfunction Test-TcNothingToRelease { $(${function:Test-TcNothingToRelease}.ToString()) }`nfunction Invoke-TcRelease { $(${function:Invoke-TcRelease}.ToString()) }"
+    $holdSets = @(Get-DownloadHoldCommandSets | ForEach-Object { $_ -join ';;' })   # one string per interface: the job gets no nested arrays
+    $releaseSets = @(Get-DownloadReleaseCommandSets | ForEach-Object { $_ -join ';;' })
+    return Start-Job -ScriptBlock $body -ArgumentList $script:Adb, $script:Serial, $script:DownloadHoldMarker, $HoldSeconds, $WaitSeconds, $holdSets, $releaseSets, $tcSource
+}
+
+# Ends the hold: stops the job, removes the police (a missing one is fine), prints the job's DOWNLOAD HOLD lines, returns $true when the release command ran without a problem other than "nothing to delete".
+function Stop-DownloadHold($Job) {
+    if ($Job) {
+        $null = Stop-Job $Job -ErrorAction SilentlyContinue
+        foreach ($line in @(Receive-Job $Job -ErrorAction SilentlyContinue)) { Write-Host $line }
+        Remove-Job $Job -Force -ErrorAction SilentlyContinue
+    }
+    $ErrorActionPreference = 'Continue'
+    $problem = Invoke-TcRelease $script:Adb $script:Serial @(Get-DownloadReleaseCommandSets)
+    if ($problem) { Write-Host "DOWNLOAD HOLD: warning, the release failed twice, the police may still be on: $problem"; return $false }
+    return $true
 }
 
 # Slice 317 item 4: a flow whose header says `# needs: voice` reads text aloud. On an emulator with no voice no read ever starts, so the engine's ENGINE_READY marker never appears and the

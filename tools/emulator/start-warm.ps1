@@ -21,7 +21,7 @@ param(
     [switch]$ColdBoot,
     # Slice 241: a build runs beside this boot (run-flows starts it that way), so a slow snapshot resume is not proof that the snapshot is bad.
     [switch]$UnderLoad,
-    # Slice 532: throttle the emulator's network once it is up (`adb emu network speed|delay`; presets such as edge, gprs, or numbers). Applied to a reused emulator too; with neither option the link is not touched. It stays until something changes it (run-flows.ps1 resets the link to full/none after a slow-link flow; -NetSpeed/-NetDelay there set the throttle a slow-link flow runs under).
+    # Slice 532: throttle the emulator's network once it is up (`adb emu network speed|delay`; presets such as edge, gprs, or numbers; speed numbers are kbit/s, not KB/s). Applied to a reused emulator too; with neither option the link is not touched. It stays until something changes it (run-flows.ps1 resets the link to full/none after a slow-link flow; -NetSpeed/-NetDelay there set the throttle a slow-link flow runs under).
     [string]$NetSpeed = '',
     [string]$NetDelay = ''
 )

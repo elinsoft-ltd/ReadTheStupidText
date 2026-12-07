@@ -11,9 +11,10 @@
   Slice 242: -NoBuild (or RTST_NO_BUILD=1) starts no build anywhere in the run: a cache miss prints the "cache missed" line and exits 6 (with -App auto: 6 unless a run really failed, then 1).
   Slice 212: before every flow the emulator is woken and its keyguard dismissed; a flow whose header says `# needs: cellular-only` runs with Wi-Fi off (mobile data
   on) and Wi-Fi is switched back on after it, also when it fails.
-  Slice 532: a flow whose header says `# needs: slow-link` runs with the emulator's network throttled (-NetSpeed kbit/s, default 4000; -NetDelay, default none) on the link it is on
-  (Wi-Fi is not changed), and the link is reset to full/none after it, also when it fails; the phone runner skips such flows.
   Slice 530: a flow whose header says `# needs: unmetered` runs with the emulator Wi-Fi connected (`cmd wifi connect-network AndroidWifi open`, checked in `dumpsys connectivity`, the flow fails if it does not join within 15 s) and mobile data off (so the app reads an Unmetered link), and after it, also when it fails, mobile data is switched back on and the saved AndroidWifi network is forgotten (a warning prints for each step that fails); the lint rejects it together with `cellular-only`, and the phone runner refuses it.
+  Slice 532: a flow whose header says `# needs: slow-link` runs with its DOWNLOAD held, not the link: `adb root`, then a `tc` ingress police on wlan0 starts when logcat shows
+  `[Prefetch] downloading` and is removed after -HoldSeconds (default 20) and after the flow, also when it fails (`DOWNLOAD HOLD:` lines say which path ran). The link itself is throttled
+  (-NetSpeed kbit/s, -NetDelay) only when you pass one, and reset to full/none after the flow; Wi-Fi is not changed. The phone runner skips such flows.
   Slice 207: lint-flows.ps1 runs first and stops the run when it finds a problem. A lease on the emulator (tools/lease-common.ps1, owner from
   $env:RTST_DEVICE_OWNER, else $env:RTST_PHONE_OWNER, else run-flows-<pid>) keeps two runs off one serial: the second prints `LEASE waiting on <owner>`
   once a minute for up to -LeaseWaitMinutes (default 15), then exits 4 naming the holder.
@@ -40,9 +41,10 @@ param(
     [int]$LogTimeoutSeconds = 40,
     # Slice 207: how long to wait for another run on the same emulator to end before giving up (exit 4, naming the holder).
     [int]$LeaseWaitMinutes = 15,
-    # Slice 532: the throttle a flow with `# needs: slow-link` runs under (emulator console presets or numbers; default 4000 kbit/s and no delay; speeds are kbit/s). Set before that flow, reset to full/none after it; other flows run unthrottled.
+    # Slice 532: the throttle a flow with `# needs: slow-link` runs under (emulator console presets or numbers, speeds in kbit/s). Optional: the default is no throttle (the download is held instead, -HoldSeconds). Set before that flow, reset to full/none after it.
     [string]$NetSpeed = '',
-    [string]$NetDelay = ''
+    [string]$NetDelay = '',
+    [int]$HoldSeconds = 20   # Slice 532: how long a `# needs: slow-link` flow's download is held (tc police on wlan0) once `[Prefetch] downloading` shows; released after that and after the flow
 )
 $ErrorActionPreference = 'Stop'
 # A script error ends the run with exit 1 (after the finally blocks), so a run that errored never looks green to a caller that reads the exit code.
@@ -413,6 +415,8 @@ function New-FlowSetupFailure([System.IO.FileInfo]$File, [string]$Message) {
 
 # Slice 532: a reset to full/none that failed twice after a slow-link flow is remembered here; only the next slow-link flow of this run checks it (a flow that needs no throttle is never failed by it).
 $script:NetResetFailed = $false
+$script:DownloadHoldWanted = $false
+$script:HoldJob = $null
 
 function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
     $ErrorActionPreference = 'Continue'
@@ -429,7 +433,12 @@ function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
     $unmeteredSet = $false
     $slowLink = $needs -contains 'slow-link'
     $throttleSet = $false
+    $holdSet = $false
     try {
+        if ($slowLink) {   # review: root first, before any stub: `adb root` restarts adbd and would drop a stub's `adb reverse`
+            $holdSet = $true
+            try { Enable-EmulatorRoot } catch { return New-FlowSetupFailure $File $_.Exception.Message }
+        }
         try { foreach ($need in @(Get-StubNeeds $needs)) { $stubs.Add((Start-NeedStub $need $script:RepoRoot)) } }   # Slice 320 item 5
         catch { return New-FlowSetupFailure $File $_.Exception.Message }   # a stub that cannot start fails this flow only; the run goes on (the finally stops any stub already started)
         if ($cellular) { $cellularSet = $true; Set-CellularOnly }   # flagged first: a half-done switch is still undone
@@ -438,20 +447,34 @@ function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
             try { Set-UnmeteredLink } catch { return New-FlowSetupFailure $File $_.Exception.Message }   # the Wi-Fi did not join: this flow fails visibly, the run goes on
         }
         if ($slowLink) {   # Slice 532: flagged first, like cellular: a half-done throttle is still undone
-            $throttleSet = $true
-            if ($script:NetResetFailed -and -not (Reset-NetThrottle)) { return New-FlowSetupFailure $File 'the emulator link could not be reset to full/none after an earlier slow-link flow, so this slow-link flow would start from an unknown link' }
-            $script:NetResetFailed = $false
-            try { Set-NetThrottle $(if ($NetSpeed) { $NetSpeed } else { $script:SlowLinkDefaultSpeed }) $(if ($NetDelay) { $NetDelay } else { $script:SlowLinkDefaultDelay }) }
-            catch { return New-FlowSetupFailure $File $_.Exception.Message }
+            # resume pass: the download is held (tc police once `[Prefetch] downloading` shows), the link stays as it is unless -NetSpeed/-NetDelay is passed; root was taken above, before the stubs
+            $null = Stop-DownloadHold $null   # review: a police left by a killed run (or a failed release) is removed before this hold starts; prints a warning when it cannot
+            $script:DownloadHoldWanted = $true
+            $speed = if ($NetSpeed) { $NetSpeed } else { $script:SlowLinkDefaultSpeed }
+            $delay = if ($NetDelay) { $NetDelay } else { $script:SlowLinkDefaultDelay }
+            if ($speed -or $delay) {
+                $throttleSet = $true
+                if ($script:NetResetFailed -and -not (Reset-NetThrottle)) { return New-FlowSetupFailure $File 'the emulator link could not be reset to full/none after an earlier slow-link flow, so this slow-link flow would start from an unknown link' }
+                $script:NetResetFailed = $false
+                try { Set-NetThrottle $speed $delay }
+                catch { return New-FlowSetupFailure $File $_.Exception.Message }
+            }
         }
         if ($fontScale) { $previousScale = Get-FontScale; $scaleSaved = $true; Set-FontScale $fontScale }
         return Invoke-FlowBody $Maestro $File $cycle
     } finally {
-        foreach ($stub in $stubs) { Stop-NeedStub $stub }   # only a stub this run started; a failed flow never leaves one listening
-        if ($unmeteredSet) { Restore-MobileData }  # Slice 530: mobile data back on for the next flow (the emulator's default)
-        if ($cellularSet) { Restore-Wifi }  # a failed flow never leaves Wi-Fi off for the next one
-        if ($throttleSet -and -not (Reset-NetThrottle)) { $script:NetResetFailed = $true }  # a flow never leaves the link slow for the next one; a failed reset is a warning (logged by Reset-NetThrottle), retried by the next slow-link flow
-        if ($scaleSaved) { Restore-FontScale $previousScale }  # ...nor a font scale on; the device's own value comes back
+        # review: the hold comes off first (it needs root), then root is given back; each cleanup has its own try/catch so one that throws never skips the rest
+        if ($holdSet) {
+            $script:DownloadHoldWanted = $false
+            try { $null = Stop-DownloadHold $script:HoldJob } catch { Write-Host "DOWNLOAD HOLD: warning, release threw: $($_.Exception.Message)" }   # the police never outlives the flow
+            $script:HoldJob = $null
+            try { $null = Disable-EmulatorRoot } catch { Write-Host "DOWNLOAD HOLD: warning, unroot threw: $($_.Exception.Message)" }   # root is not left on for the next flows
+        }
+        if ($throttleSet) { try { if (-not (Reset-NetThrottle)) { $script:NetResetFailed = $true } } catch { $script:NetResetFailed = $true } }  # a flow never leaves the link slow for the next one; a failed reset is a warning (logged by Reset-NetThrottle), retried by the next slow-link flow
+        foreach ($stub in $stubs) { try { Stop-NeedStub $stub } catch { Write-Host "STUB: warning, stop failed: $($_.Exception.Message)" } }   # only a stub this run started; a failed flow never leaves one listening
+        if ($unmeteredSet) { try { Restore-MobileData } catch { Write-Host "MOBILE DATA: warning, restore failed: $($_.Exception.Message)" } }  # Slice 530: mobile data back on for the next flow (the emulator's default)
+        if ($cellularSet) { try { Restore-Wifi } catch { Write-Host "WIFI: warning, restore failed: $($_.Exception.Message)" } }  # a failed flow never leaves Wi-Fi off for the next one
+        if ($scaleSaved) { try { Restore-FontScale $previousScale } catch { Write-Host "FONT SCALE: warning, restore failed: $($_.Exception.Message)" } }  # ...nor a font scale on; the device's own value comes back
     }
 }
 
@@ -464,6 +487,7 @@ function Get-FlowLayoutProblems([string]$FlowName) {
 function Invoke-FlowBody([string]$Maestro, [System.IO.FileInfo]$File, [bool]$Cycle = $false) {
     $ErrorActionPreference = 'Continue'
     & $script:Adb -s $script:Serial logcat -b all -c   # every buffer: the crash/events buffers must not carry an earlier flow's ANR into this flow's verdict
+    if ($script:DownloadHoldWanted) { $script:HoldJob = Start-DownloadHold $HoldSeconds }   # Slice 532: after the logcat clear above, so an earlier flow's "downloading" line cannot start it
     $sw = [Diagnostics.Stopwatch]::StartNew()
     # Applied to the Maestro call only (a JVM reads JAVA_TOOL_OPTIONS whatever the launcher does with MAESTRO_OPTS); the Android build's Java must keep the real user.home.
     $env:JAVA_TOOL_OPTIONS = "-Duser.home=$($script:MaestroHome)"
@@ -599,6 +623,7 @@ function Start-SecondHalf($Names, $Boot) {
     $arguments = "-NoProfile -File `"$PSCommandPath`" -App $App -Instance 2 -Flow `"$($Names -join ',')`" -LogTimeoutSeconds $LogTimeoutSeconds"
     if ($NetSpeed) { $arguments += " -NetSpeed `"$NetSpeed`"" }   # Slice 532: the slow-link throttle follows the flows to emulator 2
     if ($NetDelay) { $arguments += " -NetDelay `"$NetDelay`"" }
+    $arguments += " -HoldSeconds $HoldSeconds"
     Write-Host "SPLIT: $($Names.Count) flow(s) run on emulator-5556 at the same time: $($Names -join ', ') (output $log)."
     return Start-DetachedProcess (Get-Process -Id $PID).Path $arguments $log "$log.err"
 }
