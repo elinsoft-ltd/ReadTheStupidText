@@ -346,6 +346,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 494 | Dino: a book's back cover can thank someone, in the reading language (first use: Golbaghali Kitten thanks Soudabeh Salem for the music, with "search Ye Gorbe Bud") | built, merged #1573 (d9c3992b7, 2026-12-06; not yet released, [skip ci] batch merge); native read and device check in unverified.md | #1573 | | [494-dino-back-cover-thanks-line.md](../slices/494-dino-back-cover-thanks-line.md) |
 | 508 | Dino: campaign short links (go.elinsoft.co.uk) counted in Ninjalog, plus a Campaigns dashboard, for the ad-builder skill's flyers and posts | built, merged #1576 (665b60eae, 2026-12-06; not yet released, [skip ci] batch merge); live checks, dashboard upload and Apple pt= token in unverified.md | #1576 | | [508-campaign-short-links.md](../slices/508-campaign-short-links.md) |
 | 512 | Dino: small follow-ups skipped in the review passes of Slices 466, 473, 500 and 506 | built, merged #1575 (c57754edc, 2026-12-06; not yet released, [skip ci] batch merge); phone checks in unverified.md | #1575 | | [512-dino-review-skipped-follow-ups-466-473-500-506.md](../slices/512-dino-review-skipped-follow-ups-466-473-500-506.md) |
+| 502 | Dino: mark store test purchases (Play license tester, Apple sandbox) with a test flag so they go to the beta dataset, never counted as sales | built, merged #1597 (305bee6c9, 2026-12-07; [skip ci] batch merge, not live until a release without the marker); phone and owner checks in unverified.md; the kill-inside-the-check gap is Slice 523 | #1597 | | [502-dino-test-purchase-flag.md](../slices/502-dino-test-purchase-flag.md) |
 
 ## Shared
 
@@ -491,6 +492,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 510 | RTST device-test guard: no device script runs RTST in maintenance mode | built, merged PR #1564 (2026-12-05 22:20Z; row added by the 2026-12-05-1415 feedback loop) | #1564 | | [510-rtst-device-test-guard.md](../slices/510-rtst-device-test-guard.md) |
 | 478 | CI uploads to Play's internal track never cancel a submission in review | built, merged not yet released (check in unverified.md); its rule is superseded by Slice 521 | #1540 | | [478-play-ci-never-cancels-review.md](../slices/478-play-ci-never-cancels-review.md) |
 | 521 | No release commits to Google Play by itself; Play uploads run only on the owner's ask | built, merged 2026-12-06 (0aa13e944) | #1588 | | [521-play-upload-owner-only.md](../slices/521-play-upload-owner-only.md) |
+| 450 | Faster slow emulator flows: re-plan from a fresh PHASES run (Slice 301 item 3) | built, merged #1604 (0c30d62b4, 2026-12-06; [skip ci] batch merge, not live until a release without the marker); next emulator run in unverified.md | #1604 | | [450-faster-slow-emulator-flows.md](../slices/450-faster-slow-emulator-flows.md) |
 
 ## Batch ordering notes
 
