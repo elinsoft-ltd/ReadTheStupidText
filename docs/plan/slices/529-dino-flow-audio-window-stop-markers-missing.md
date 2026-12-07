@@ -1,7 +1,7 @@
 ### Slice 529 — Dino: `silent-piece-beat`, `silent-piece-beat-lock`, `read-while-locked` miss their audio-window log markers
 **Product:** Dino
 
-*Built 2026-12-07 (wave 2026-12-07), draft PR, not merged. Device flows pass on the S21 but the raw logcat markers were not grepped (see Not yet verified).*
+*Built 2026-12-07 (wave 2026-12-07), merged as PR #1620 (c7d5e70ee; batch merge, not live until the batched release). Device flows pass on the S21 but the raw logcat markers were not grepped (see Not yet verified).*
 
 **Touches:** `.maestro/dino/silent-piece-beat.yaml`, `silent-piece-beat-lock.yaml`, `read-while-locked.yaml`, the AudioPack window code (`[AudioPack] window stopped`, `silent piece shown while the window is stopped`), `tools/phone/run-flows.ps1`, `tools/phone/test-run-flows.ps1` (the `screen-cycle` needs value on the phone runner, widened 2026-12-07 after the builder found the S21 runner never sleeps the screen)
 
