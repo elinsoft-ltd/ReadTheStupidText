@@ -40,7 +40,7 @@ honey cakes, calm, under the stars. Full list of changes: `docs/books/ali-baba/o
   useless. She peeks into the first jar only because its lid wobbles as she passes on her way to fetch her own oil; when it whispers she
   thinks fast: she answers like the Captain and ties the lids so nobody can come out, with air holes so nobody is hurt. Once the thieves
   are gone she says it is time to find Uncle Cassim. She is cheered at the end and makes honey cakes for everyone with her own oil.
-- **Cassim** is Ali Baba's big, greedy brother. He takes ten donkeys and twenty sacks because he wants it all ("All mine, all mine!"),
+- **Cassim** is Ali Baba's big, greedy brother. He borrows three donkeys and some sacks from the neighbours because he wants it all ("All mine, all mine!"),
   forgets the word because he is thinking only of gold, is caught by the thieves and shut in the cave, says to himself it is because he was
   greedy, and when he is freed promises never to be greedy again and helps carry the treasure back.
 - **Baba Mustafa** is the old cobbler: chatty and proud of his work. Ali Baba pays him in gold to mend their shoes and clothes, so he boasts
@@ -102,15 +102,18 @@ Cassim's wrong words are «جَو، باز شو! گندم، باز شو! شیر�
 Children's picture book illustration, soft watercolour and coloured pencil, warm gentle colours, simple rounded shapes, no text or letters
 anywhere. Portrait 3:4.
 
-## Characters (canonical until a line-up is accepted; then rewrite from the line-up)
+## Characters (owner-accepted 2026-12-07; the sheets in characters/ match these lines)
 
 **Nobody ever wears a scarf of any kind (owner, 2026-12-02): no headscarf, veil, shawl, kerchief, bandana or turban.** No hat or clothing that reads as religious: no skullcap, prayer cap, kufi, kippah, turban, veil, or any religious clothing or symbol. Men wear
-brimmed hats (never a skullcap, round cap or fez); women and girls are bare-headed, with plaits or a bun and ribbons. Original looks only: nothing from Disney's *Aladdin* or
-any Ali Baba film (no fez with a tassel, no curly-toed slippers, no genie, no flying carpet, no lamp, no palace, no sabres or daggers).
+tall brimless Persian felt hats (never a skullcap, fez or turban; Baba Mustafa's straw hat and Kamal's green cap are the exceptions); women and girls are bare-headed, with plaits or a bun and ribbons. Original looks only: nothing from Disney's *Aladdin* or
+any Ali Baba film (no fez with a tassel, no curly-toed slippers, no genie, no flying carpet, no lamp, no palace, no sabres or daggers; the only blades are the darugheh's and guards' swords, sheathed at the hip). Everyone looks Persian:
+never European, Portuguese or pirate clothes (no wide-brimmed felt hats with a low crown, no waistcoats, no button-front coats).
 
-- **Ali Baba:** a slim man of about forty, a kind smile, a **short, neat black beard**, warm brown skin. A **sand-coloured knee-length tunic
-  with two patches** (one blue on the right elbow), a **green cloth belt**, brown baggy trousers, simple brown sandals, and a **brimmed
-  brown felt hat**. His prop: a **bundle of sticks tied with rope** on his back (pages 1-3); on pages 4-6 **two small brown cloth bags**
+- **Ali Baba (owner's look, 2026-12-07, refs in D:/dino-work/ali-baba/setup/refs/alibaba-ref-*):** a slim man of about forty, a kind
+  smile, a **short, neat black beard**, curly black hair under the hat, warm brown skin. He is poor, so everything is plain, faded and
+  worn: a **brimless grey felt Persian hat** (tall, rounded, the brim folded up into two points at front and back, like a Lori felt hat), a
+  **faded red knee-length coat with a simple woven paisley (boteh) pattern** and embroidered trim at the collar and cuffs, two patches
+  on it (one blue on the right elbow), a **plain cloth sash**, wide dark baggy trousers, simple brown sandals. His prop: a **bundle of sticks tied with rope** on his back (pages 1-3); on pages 4-6 **two small brown cloth bags**
   of gold tied with string. Pages 1-6: the patched tunic is worn and frayed (on page 6 he hands the cobbler his torn clothes). From page
   13 on the tunic is neatly mended (the same two patches, small tidy stitches, no frayed edges).
 - **Morgiana:** his daughter, a girl of about eleven, a head shorter than him; bright, quick eyes, warm brown skin, **two long black plaits
@@ -118,30 +121,37 @@ any Ali Baba film (no fez with a tassel, no curly-toed slippers, no genie, no fl
   worn through (on page 6 they are still on her feet; the cobbler mends the other pairs), from page 11 on she wears **neatly mended brown
   sandals**. Her props: a stick of white chalk (page 11), her own little clay oil jug and
   a coil of rope (14), a plate of honey cakes (18).
-- **Cassim:** Ali Baba's big brother, a **big, round man, a head taller and twice as wide** as Ali Baba; a **bushy black beard and big
-  curly moustache**, rosy cheeks. A **rich purple robe with shiny gold buttons**, a wide gold belt, red pointed shoes (not curly), and a
-  **wide-brimmed purple hat with a gold band**. Gold rings on his fingers. Props: bulging plain cloth sacks (pages 7-9). On page 17 his
-  robe is rumpled and dusty, never torn.
+- **Cassim (owner, 2026-12-07: "cassim is poor like ali baba. he cannot be fat and wearing fancy clothes"; Persian, never European):**
+  Ali Baba's big brother, a little taller than him and **as thin as him** (never fat), older, a **bushy black beard and big curly
+  moustache**, greedy eager eyes. Poor and plain like Ali Baba: a **brimless brown felt Persian hat** (tall, rounded, like Ali Baba's but
+  brown, without the folded points), a **faded, patched dark-green knee-length Persian coat** with a plain woven trim, a **frayed rope
+  sash**, wide grey baggy trousers, worn brown sandals. No gold, no rings, no buttons, no rich cloth. Props: bulging plain cloth sacks
+  (pages 7-9). On page 17 his coat is rumpled and dusty, never torn.
 - **Baba Mustafa (the cobbler):** a **small, round-shouldered old man**, shorter than Ali Baba; a **long white beard**, bushy white eyebrows,
   **small round wire spectacles** on his nose, a merry smile. A **mustard-yellow tunic** under a **brown leather cobbler's apron**, grey
   trousers, brown slippers, and a **wide-brimmed straw hat**. Props: a big needle with thread and a shoe (page 6), a gold coin (6 and
   10), a honey cake (18). Nothing religious anywhere on him.
-- **The chief of the town guards (never speaks):** a tall, broad man with a **big black moustache** (no beard), a **long dark-blue coat
-  with brass buttons**, a wide brass-buckled belt, black boots and a **tall brimmed dark-blue hat** with a brass badge (a plain round disc,
-  no symbol or letter). Prop: a brass whistle on a cord. **No weapon, no stick, no chains, no rope round anyone.**
-- **The town guards (never speak):** men in **plain dark-blue tunics** and **brimmed dark-blue hats**, no weapons, no sticks; at most three
-  shown. They lead the mules by the halter.
-- **The Captain:** a **tall, lean man**, taller than Ali Baba but much thinner than Cassim; a **pointed black beard**, thick bushy eyebrows, a
-  sly half-smile, never teeth. A **red waistcoat** over a black shirt, black baggy trousers, black boots and a **wide-brimmed black hat** with
-  a low crown. **No weapon of any kind.** **Disguise** (pages 13-16): the same red waistcoat under a **long plain brown cloak** (a cloak,
-  never a scarf), a **floppy orange wide-brimmed hat** pulled low and a **fake curly grey beard** over his own; on page 16 the fake beard
+- **The chief of the town guards, the darugheh (never speaks; owner's look, 2026-12-07, refs in D:/dino-work/ali-baba/setup/refs/darugheh-ref-*):**
+  a tall, broad man dressed like an ancient Persian guard: a **full curled black beard**, a **tall ribbed red felt crown-hat**, a **long
+  red robe with wide sleeves and a gold-embroidered hem**, a gold collar necklace, a green sash, soft tan boots, a **sword in its
+  scabbard at his hip** (owner, 2026-12-07: "daroughe and the soldier should have a sward on their hips"); the sword always stays in its
+  scabbard, never drawn, never pointed at anyone. **No spear, no shield, no dagger, no chains, no rope round anyone.** Prop: a small
+  brass horn on a cord.
+- **The town guards (never speak):** dressed like the darugheh but simpler: **long patterned robes** (blue and gold squares), a **tall
+  brimless dark-blue felt Persian hat** (never brimmed, never a headband, turban, fez or skullcap), short curled beards, a **sword in its scabbard at the hip** (never drawn), no spears, no shields, no sticks; at most three shown. They lead the mules by the halter.
+- **The Captain (owner, 2026-12-07: Persian, never European/Portuguese; no wide-brimmed hat, no waistcoat):** a **tall, lean man**, the
+  tallest of the cast; a **pointed black beard**, thick bushy eyebrows, a sly half-smile, never teeth. A **tall brimless black felt
+  Persian hat** (cylinder-shaped, like an old Qajar kolah), a **long black Persian coat (qaba) to the knees with dark-red woven trim**
+  over a dark-red shirt, a **wide dark-red cloth sash**, black baggy trousers, soft black boots. **No weapon of any kind.** **Disguise**
+  (pages 13-16): over his black coat a **long plain brown cloak** (a cloak, never a scarf), a **round brown felt Persian cap** pulled low
+  (brimless, never a skullcap) and a **fake curly grey beard** over his own; on page 16 the fake beard
   hangs crooked off one ear.
 - **Kamal:** a **small, skinny young thief**, shorter than Ali Baba; big ears, a **thin curly moustache**, a cheeky grin. A grey tunic,
   patched brown trousers, bare feet, and a **floppy peaked green cap** (the only green cap among the thieves: it tells him apart). No weapon.
   **Disguise** (page 10): a long dusty brown traveller's cloak over the grey tunic and a small cloth bundle on his back (no staff); he keeps
   the green cap so he can be told apart.
-- **The other thieves (never speak):** men of different shapes, beards and heights in **dark grey and brown tunics** and **brimmed brown
-  hats** (never green); no masks, no weapons, no scarves. Shown at most about eight at once; the rest are "behind the dust cloud" or inside
+- **The other thieves (never speak):** men of different shapes, beards and heights in **dark grey and brown knee-length Persian coats with
+  cloth sashes** and **tall brimless brown felt Persian hats** (never green, never brimmed); no masks, no weapons, no scarves. Shown at most about eight at once; the rest are "behind the dust cloud" or inside
   their jars.
 - **Pistachio (Ali Baba's donkey, never speaks):** a small, soft grey donkey with a white muzzle, big ears, and a **pale pistachio-green
   saddle blanket**. Pages 1, 3, 4, 17, 18, cover and back cover.
@@ -151,6 +161,10 @@ any Ali Baba film (no fez with a tassel, no curly-toed slippers, no genie, no fl
 - **Townspeople (page 18, never speak):** a baker woman (round, rosy, grey bun with a flower in it, yellow dress, bare-headed), a
   boy in a red tunic, a woman with black plaits in a teal dress. No scarves or veils on anyone. (No other white-bearded old man: the white
   beard is Baba Mustafa's.)
+
+## Characters accepted by the owner
+
+- 2026-12-07, owner: "all good now" (after "darughe and alibaba are good"), on the characters page round 4: `characters/sheet-ali-baba-morgiana-pistachio.jpg`, `sheet-cassim-captain.jpg`, `sheet-kamal.jpg`, `sheet-baba-thief-darugheh.jpg`, `lineup.jpg` and the three place sheets. Changes still to apply to sheet C (the owner's own asks, so covered by this OK): a sheathed sword at the hip of the darugheh and the guard; the thief and guard in Persian coats and tall brimless felt hats; the line-up rebuilt from the sheets by script afterwards.
 
 ## Places (the same in every picture)
 

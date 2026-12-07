@@ -32,7 +32,7 @@ That afternoon, Ali Baba bought bread, rice and sweet figs, and he and Morgiana 
 
 "Gold! I'll stitch them as good as new!" said Baba Mustafa.
 ---
-Early the next morning, Cassim hurried to the forest with ten donkeys and twenty empty sacks.
+Early the next morning, Cassim borrowed three donkeys and some empty sacks from the neighbours and hurried to the forest.
 
 "Open sesame!" said Cassim.
 
