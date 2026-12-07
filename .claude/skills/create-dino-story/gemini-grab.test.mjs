@@ -1,7 +1,7 @@
 // Slice 354 item 7: the send check in gemini-grab.js, run against a hand-made page (no browser).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -71,10 +71,35 @@ test('the file stores itself in localStorage, and SKILL.md names the same versio
   assert.match(version, /^[0-9a-f]{8}$/);
   assert.equal(result, 'ready ' + version);
   assert.match(stored.grabsrc, /^\(function grabMain\(\)/);
-  // Slice 499: the loader line lives in the gemini-draw agent file (the one that drives Gemini), not in SKILL.md.
+  // Slice 499: the extension runs the file as a content script, so its return value goes nowhere and the agent file must not promise an answer;
+  // the helper check lives in the gemini-draw agent file (the one that drives Gemini), not in SKILL.md.
   const skill = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'agents', 'gemini-draw.md'), 'utf8');
-  assert.ok(skill.includes(`localStorage.grabver==='${version}'`), `gemini-draw.md loader line must name the hash of gemini-grab.js: ${version} (and its "ready ${version}" text)`);
-  assert.ok(skill.includes(`\`ready ${version}\``), `gemini-draw.md must say the injection answers \`ready ${version}\``);
+  assert.ok(skill.includes(`localStorage.grabver==='${version}'`), `gemini-draw.md helper check must name the hash of gemini-grab.js: ${version}`);
+  assert.ok(!skill.includes(`\`ready ${version}\``), 'gemini-draw.md must not claim the agent sees a `ready <hash>` answer');
+});
+
+test('the helper extension loads gemini-grab.js into the page world of every Gemini tab', () => {
+  const manifest = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'manifest.json'), 'utf8'));
+  assert.equal(manifest.manifest_version, 3);
+  const [script] = manifest.content_scripts;
+  assert.deepEqual(script.matches, ['https://gemini.google.com/*']);
+  assert.deepEqual(script.js, ['gemini-grab.js']);
+  assert.equal(script.world, 'MAIN');
+  assert.equal(script.run_at, 'document_idle');
+  assert.ok(!script.all_frames, 'the helper must not load into iframes');
+});
+
+test('no agent or skill text tells an agent to inject, eval or paste gemini-grab.js, or to use createPolicy', () => {
+  const claude = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const files = [join(claude, 'agents'), join(claude, 'skills', 'create-dino-story')]
+    .flatMap(dir => readdirSync(dir).filter(name => name.endsWith('.md')).map(name => join(dir, name)));
+  assert.ok(files.length >= 3);
+  const banned = /inject|eval\(|createPolicy|re-?paste/i;
+  const forbidding = /never|nobody|no one|not allowed|\bnot\b|don't|without/i;
+  const offenders = files.flatMap(file => readFileSync(file, 'utf8').split(/\r?\n/)
+    .map((line, i) => ({ file, n: i + 1, line }))
+    .filter(({ line }) => banned.test(line) && !forbidding.test(line)));
+  assert.deepEqual(offenders.map(o => `${o.file}:${o.n}`), []);
 });
 
 test('the version changes whenever the source changes', () => {
