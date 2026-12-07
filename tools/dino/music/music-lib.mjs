@@ -73,7 +73,7 @@ export function creditLine(track) {
   return `"${track.title}" by ${track.author}, ${track.licenseText}${version} (${track.licenseUrl}). Adapted: loudness-normalised, faded in and out.`;
 }
 
-export const PICKS_FILE = new URL('../../../content/dino/music/picks.json', import.meta.url);
+export const PICKS_FILE = new URL('./picks.json', import.meta.url);
 export const PICK_COUNT = 10;
 
 export function validatePicks(picks, licences) {
@@ -88,7 +88,7 @@ export function validatePicks(picks, licences) {
 export function selectedTracks(argv, licences = readLicences()) {
   if (!argv.includes('--picks')) return licences;
   let picks;
-  try { picks = JSON.parse(readFileSync(PICKS_FILE, 'utf8')); } catch (e) { throw new Error(`content/dino/music/picks.json is missing or unreadable (${e.message}): the owner's picks must be merged before a music release`); }
+  try { picks = JSON.parse(readFileSync(PICKS_FILE, 'utf8')); } catch (e) { throw new Error(`tools/dino/music/picks.json is missing or unreadable (${e.message}): the owner's picks must be merged before a music release`); }
   validatePicks(picks, licences);
   return picks.order.map((id) => licences.find((t) => t.id === id));
 }

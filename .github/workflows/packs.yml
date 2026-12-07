@@ -95,7 +95,7 @@ on:
         type: string
 
       music_pack:
-        description: 'Dino background-music pack (Slice 483). Empty = no music pack. A version (e.g. 1) = build it from content/dino/music/picks.json (the owner''s 10 picks). version@tag (e.g. 1@packs-31) = carry the unchanged music pack over from that release byte for byte; the version must be that release''s music version.'
+        description: 'Dino background-music pack (Slice 483). Empty = no music pack. A version (e.g. 1) = build it from tools/dino/music/picks.json (the owner''s 10 picks). version@tag (e.g. 1@packs-31) = carry the unchanged music pack over from that release byte for byte; the version must be that release''s music version.'
         required: false
         default: ''
         type: string
@@ -1011,7 +1011,7 @@ jobs:
 
       # Slice 483: the Dino background-music pack. The 20 candidate tracks are fetched from their pinned sources
       # (sha256 recorded in tools/dino/music/licences.json, licence re-read on each source page), encoded to AAC at one
-      # loudness with fades, and the 10 the owner picked (content/dino/music/picks.json, in their order) are zipped with
+      # loudness with fades, and the 10 the owner picked (tools/dino/music/picks.json, in their order) are zipped with
       # music.json (track id, title, length, sha256, order, default loudness) and LICENCES.json. Skipped when music_pack is empty (the input is not named *pack_version: check-packs-defaults.mjs wants a numeric default for those).
       - name: Build the Dino music pack zip
         if: ${{ inputs.music_pack != '' && !contains(inputs.music_pack, '@') }}
@@ -1019,7 +1019,7 @@ jobs:
           set -euo pipefail
           mkdir -p out music-work
           # Fail early, before any download: the owner's picks must be on main, and ffmpeg/ffprobe must exist.
-          test -f content/dino/music/picks.json || { echo "::error::content/dino/music/picks.json is missing: merge the owner's picks before a music release"; exit 1; }
+          test -f tools/dino/music/picks.json || { echo "::error::tools/dino/music/picks.json is missing: merge the owner's picks before a music release"; exit 1; }
           command -v ffmpeg ffprobe > /dev/null || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
           node tools/dino/music/fetch-tracks.mjs music-work/src --picks
           node tools/dino/music/encode-tracks.mjs music-work/src music-work/encoded --picks
