@@ -1,7 +1,7 @@
 ### Slice 534 — Dino: ChatGPT vs Gemini for book pictures (quality, cost, resolution)
 **Product:** Dino Reader
 
-*Planned.*
+*Done 2026-12-07.* Page (private): https://claude.ai/artifact/SjMuZCmDtFszjna7t4KJb7. Findings: `docs/plan/notes/2026-12-07-chatgpt-vs-gemini.md`.
 
 **Touches:** `docs/plan/slices/534-dino-chatgpt-vs-gemini-pictures.md`, `docs/plan/notes/2026-12-07-chatgpt-vs-gemini.md` (new)
 
@@ -18,12 +18,12 @@ The owner drew a cover for *Happy Birthday Seagull* in ChatGPT and found it much
 
 ## Work
 
-- [ ] 1. Collect the Gemini side: the accepted pictures for pages 1, 13, 17, the cover and `characters/seagull.jpg`, their tries and mistakes from `art.md`, and their pixel sizes.
-- [ ] 2. Draw the five in ChatGPT (free, owner's Chrome, new tab), up to 4 tries each; save every try to the scratchpad; record per try what was wrong, judged against the same rules.
-- [ ] 3. Keep drawing (extra pages from `story.md`) until the free limit hits; record pictures made, the message ChatGPT shows and when it resets.
-- [ ] 4. Research (web-research): ChatGPT free, Go and Plus picture limits; OpenAI API image price per picture at each size and quality; the largest size the app and the API return. Every number with its link and the date read.
-- [ ] 5. Score each picture 1-10 on prompt following, scale, character match to the sheet, and art quality; work out cost per usable picture (counting reruns) for Gemini Ultra (~£5 for 3 months), ChatGPT free, Go, Plus and the API; compare native pixel size against 1792×2400 and KDP's 300 dpi.
-- [ ] 6. Publish one private artifact page: side-by-side pictures, scores, tries and mistakes, cost table, resolution table, a recommendation. Write the findings and the page link into `docs/plan/notes/2026-12-07-chatgpt-vs-gemini.md`.
+- [x] 1. Collect the Gemini side: the accepted pictures for pages 1, 13, 17, the cover and `characters/seagull.jpg`, their tries and mistakes from `art.md`, and their pixel sizes.
+- [x] 2. Draw the five in ChatGPT (free, owner's Chrome, new tab), up to 4 tries each; save every try to the scratchpad; record per try what was wrong, judged against the same rules.
+- [x] 3. Keep drawing (extra pages from `story.md`) until the free limit hits; record pictures made, the message ChatGPT shows and when it resets.
+- [x] 4. Research (web-research): ChatGPT free, Go and Plus picture limits; OpenAI API image price per picture at each size and quality; the largest size the app and the API return. Every number with its link and the date read.
+- [x] 5. Score each picture 1-10 on prompt following, scale, character match to the sheet, and art quality; work out cost per usable picture (counting reruns) for Gemini Ultra (~£5 for 3 months), ChatGPT free, Go, Plus and the API; compare native pixel size against 1792×2400 and KDP's 300 dpi.
+- [x] 6. Publish one private artifact page: side-by-side pictures, scores, tries and mistakes, cost table, resolution table, a recommendation. Write the findings and the page link into `docs/plan/notes/2026-12-07-chatgpt-vs-gemini.md`.
 
 ## Verification
 
