@@ -15,7 +15,8 @@
     "Captain",
     "Cassim",
     "Morgiana",
-    "Kamal"
+    "Kamal",
+    "Baba Mustafa"
   ],
   "cast": [
     {
@@ -72,6 +73,17 @@
         "Whispery",
         "Sly"
       ]
+    },
+    {
+      "name": "Baba Mustafa",
+      "voice": "bear",
+      "gender": "Male",
+      "age": "Old",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Booming"
+      ]
     }
   ],
   "notAnimals": [
@@ -79,7 +91,8 @@
     "Captain",
     "Cassim",
     "Morgiana",
-    "Kamal"
+    "Kamal",
+    "Baba Mustafa"
   ],
   "creditsByLanguage": {
     "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",

@@ -1,4 +1,4 @@
-Once upon a time, in a town in old Persia, there lived a kind, poor woodcutter called Ali Baba.
+Once upon a time, in a town in old Persia, there lived a kind, poor woodcutter called Ali Baba. He and his daughter were so poor that, most days, there was hardly any food to eat.
 
 One day, he was gathering sticks in the forest with his donkey, Pistachio, when he heard hooves. Clip-clop, clip-clop! Quick as a squirrel, Ali Baba climbed a tall tree and hid among the leaves.
 ---
@@ -18,15 +18,19 @@ Inside, the cave sparkled. There were heaps of gold coins, chests of jewels and 
 
 "Wow! Nobody will believe this!" said Ali Baba.
 
-So he picked up just one gold coin, to show at home.
+Then he thought of his daughter, Morgiana, at home. With a little of this gold, she could have good food to eat and shoes without holes. So he filled two small bags with gold coins and hurried home.
 ---
-At home, Ali Baba showed the coin to his daughter, Morgiana, the cleverest girl in town, and to his big brother, Cassim. Cassim's eyes went as round as plates.
+At home, Ali Baba showed the gold to Morgiana, the cleverest girl in town, and to his big brother, Cassim. Cassim's eyes went as round as plates.
 
 "Gold! Where did you find it?" said Cassim.
 
 Kind Ali Baba told them all about the cave and the magic words.
 
 "Shh! It's a secret," said Morgiana.
+---
+That afternoon, Ali Baba bought bread, rice and sweet figs, and he and Morgiana ate until they were full. Then he took their worn-out shoes and torn clothes to Baba Mustafa, the old cobbler, and paid him with a gold coin.
+
+"Gold! I'll stitch them as good as new!" said Baba Mustafa.
 ---
 Early the next morning, Cassim hurried to the forest with ten donkeys and twenty empty sacks.
 
@@ -42,19 +46,21 @@ At last, Cassim was ready to go home. But he had forgotten the magic words!
 
 The rock didn't move, not even a wobble. Cassim sat down on his sacks with a grumpy huff.
 ---
-When the moon came up, Ali Baba came looking for his brother.
+Clip-clop, clip-clop! The Forty Thieves came back, and the rock rolled open. There sat Cassim, right on top of their gold!
 
-"Open sesame!" said Ali Baba.
+"Who are you? Catch him!" said the Captain.
 
-Out came Cassim, dragging all his bulging sacks.
+The thieves shut Cassim in a little room at the back of the cave and put a heavy bar across the door. He had bread and water, but no way out.
 
-"Sesame! That's the word!" said Cassim.
+"Oh dear. This is all because I was so greedy," said Cassim.
 
-He loaded the sacks onto his ten donkeys, and off they all went.
+"Somebody else knows our magic words. Find out who!" said the Captain.
 ---
-Cassim went with Ali Baba to show Morgiana his gold. His sacks were so full that coins fell out all the way there. Plink, plink, plink!
+The next morning, a thief called Kamal went into town in disguise, to find out who knew the secret. In the market sat Baba Mustafa, sewing a shoe.
 
-The next morning, a thief called Kamal followed the trail of coins right to Ali Baba's door. With a piece of white chalk, he drew a big X on it.
+"I'm the best cobbler in town! A man even paid me in gold!" said Baba Mustafa.
+
+Kamal gave him a coin to show him the man's house, and off they went, right to Ali Baba's blue door. When Baba Mustafa had gone, Kamal drew a big X on the door with white chalk.
 
 "Got it!" whispered Kamal.
 ---
@@ -63,16 +69,16 @@ Soon, Morgiana spotted the X on their door.
 "Hmm. That looks like a thieves' trick," said Morgiana.
 
 So she took some chalk too, and drew the very same X on every door in the street. Swish, swish, swish!
-
-Then she picked up every coin in the street, so the trail was gone.
 ---
 That night, the Captain and Kamal crept down the street to find the house with the X. But every single door had an X on it!
 
 "Which one is it?" grumbled the Captain.
 
 "Um, all of them?" said Kamal.
+
+So the next day, Kamal took the Captain to Baba Mustafa, and the cobbler showed him the house too. This time, the Captain made no mark. He looked and looked, until he knew that blue door by heart.
 ---
-An oil seller came to Ali Baba's gate with forty jars on his mules. It was really the Captain in disguise! He had seen Cassim, jingling with gold, knock at Ali Baba's door. He wanted the gold back.
+An oil seller came to Ali Baba's gate with forty jars on his mules. It was really the Captain in disguise! He wanted the gold back.
 
 "Kind sir, may my jars and I stay in your yard tonight?" said the Captain.
 
@@ -85,10 +91,8 @@ Late that night, Morgiana went across the yard to fetch her own oil from the sto
 A thief in the jar! Morgiana made her voice low and gruff, just like the oil seller's.
 
 "Not yet!" whispered Morgiana.
----
-Jar after jar, it was the same: there was a thief in every jar but the last one, which was full of oil. Quick as a wink, Morgiana tied every lid down tight with rope.
 
-Each lid had a little air hole, so the thieves were fine. They were just stuck!
+Jar after jar, it was the same: there was a thief in every jar but the last one, which was full of oil. Quick as a wink, Morgiana tied every lid down tight with rope. Each lid had a little air hole, so the thieves were fine. They were just stuck!
 ---
 At midnight, the Captain crept into the yard.
 
@@ -102,21 +106,29 @@ There in the doorway stood Morgiana and Ali Baba.
 
 "Your trick is over, Captain," said Morgiana.
 ---
-In the morning, the whole street came to see. Ali Baba led the mules to the town gate, jars and all.
+Ali Baba sent for the chief of the town guards at once, and he came running with his men. They took the Captain away, with the mules, the jars and every thief inside them.
 
-"Off you go, all forty of you, and never come back!" said Ali Baba.
+"Mmmf! We're sorry!" said Kamal.
 
-The grumpy Captain led the mules far over the hills. There he untied the lids, and the Forty Thieves never came back.
+The grumpy Captain just folded his arms.
 ---
-The next day, Ali Baba went back to the cave with the whole town.
+The next morning, Morgiana remembered someone.
+
+"Father, Uncle Cassim never came home from the cave! Let's go and find him," said Morgiana.
+
+So off they hurried to the big rock.
 
 "Open sesame!" said Ali Baba.
 
-Everyone took back what the thieves had taken from them. Ali Baba and Morgiana gave back every coin they had, too.
+At the back of the cave, Ali Baba lifted the heavy bar, and out came Cassim.
 
-"I'm sorry, Ali Baba. I was too greedy," said Cassim. And he gave back every one of his sacks.
+"Thank you, brother! I'll never be greedy again," said Cassim.
 ---
+Then Ali Baba, Morgiana and Cassim carried the treasure back to town. Everyone took back what the thieves had taken from them.
+
 That evening, the whole street had a party in Ali Baba's yard. Morgiana made a big plate of honey cakes for everyone.
+
+"Thank you, Ali Baba! Thank you, Morgiana!" said Baba Mustafa.
 
 "Hooray for clever Morgiana!" said Ali Baba.
 
