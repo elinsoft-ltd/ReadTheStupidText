@@ -31,7 +31,8 @@ audio exist yet. Every page, the cover and the back cover need a new picture.
 
 ## Accepted by the user
 
-- Page 1: `1.jpg`, 2640443 bytes in high-res (pictures 153852), 2026-12-06, the owner: "yes" (try 4 of the redraw; Seagull about door height; do not redraw).
+- Cover: `cover.jpg`, 280992 bytes in the book folder (`cover-thumb.jpg` 36177, high-res 851607), 2026-12-07, the owner: "good. use them for happy birthday seagull." (high-res redraw of the ChatGPT picture; do not redraw).
+- Page 1: `1.jpg`, 220094 bytes in `pictures/` (high-res 807690), 2026-12-07, the owner: "good. use them for happy birthday seagull." (high-res redraw of the ChatGPT picture; do not redraw).
 - English text, all 18 pages (2026-11-29, with the parents change above).
 - Page 11: `11.jpg`, 216260 bytes in `pictures/` (high-res 697365), 2026-11-30, the user: "Page 11 is ok" (overrides the reviewer's closed-door finding; do not redraw).
 - Page 15: `15.jpg`, 226037 bytes in `pictures/` (high-res 771991), 2026-11-30, the user: "Page 15 is ok" (overrides the reviewer's closed-beak finding; do not redraw).
@@ -39,6 +40,10 @@ audio exist yet. Every page, the cover and the back cover need a new picture.
 - Page 13: `13.jpg`, 228584 bytes in `pictures/` (high-res 766862), 2026-12-01, the user: "good. ship it".
 - Page 17: `17.jpg`, 255925 bytes in `pictures/` (high-res 835532), 2026-12-01, the user: "good. ship it".
 - Back cover: `back-cover.jpg`, 122598 bytes (high-res 607329), 2026-12-01, the user: "good. ship it".
+
+## Withdrawn acceptances
+
+- Page 1: `1.jpg`, 2640443 bytes in high-res (pictures 153852), accepted 2026-12-06, the owner: "yes" (try 4 of the redraw; Seagull about door height). Withdrawn 2026-12-07: replaced by the high-res redraw accepted above.
 
 ## Gentle story (rule 1, Decision 130)
 
