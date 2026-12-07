@@ -9,11 +9,23 @@
 
 ## Copy (as printed)
 
-**Vorlesegeschichten auf Deutsch und Englisch**
+**Dino erzählt Kindern von 1 bis 9 die schönsten Märchen!**
 
-Dino liest klassische Märchen vor, behutsam nacherzählt für Kinder von 1 bis 9 Jahren, mit einem Bild auf jeder Seite. Jede Figur hat ihre eigene Stimme, und Ihr Kind kann beim Lesen zwischen Deutsch und Englisch wechseln. Oma kann sogar ihre eigene Stimme aufnehmen und der Wolf sein. Keine Werbung, kein Konto. Vier Geschichten sind kostenlos.
+Süße Bilderbücher, die Kinder lieben!
 
-Code scannen und Dino laden
+Auf Deutsch und Englisch, und jede Figur hat ihre eigene Stimme. Oma kann sogar selbst den Wolf sprechen! Keine Werbung, kein Konto.
+
+Code scannen und Dino holen!
+
+## Offers (red star bubbles on the picture, owner's UK figures 2026-12-07)
+
+- 4 Bücher: GRATIS
+- £0,99: pro weiteres Buch
+- £1,99: im Monat: alle Bücher
+
+## Review
+
+German: machine-written copy, not read by a native speaker (not an owner step: the owner reads only fa and en).
 
 ## Printing notes
 
