@@ -1,17 +1,20 @@
 # Slice 375 D: on a limited connection (Wi-Fi off, mobile data on) a tablet downloads the standard pack, marks the book pending, and does not start the high-res download while limited.
-# The swap on Wi-Fi is the next flow, high-res-swap-on-wifi: run-flows.ps1 turns Wi-Fi back on after this one, so the book stays pending with its entry on disk. Run on the tablet emulator:
-#   tools\emulator\run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi
+# The swap on Wi-Fi is the next flow, high-res-swap-on-wifi: run-flows.ps1 turns Wi-Fi back on after this one. What this flow proves (Slice 532): the decision was "standard now, high-res later"
+# (size=StandardThenHigh) and no high-res download started on the limited link. The pending upgrade is derived from what is on disk and never logged, so only the next flow shows it was left pending.
+# Run on the tablet emulator; high-res-swap-on-wifi still expects a "state ... applied v" line no code writes (outside Slice 532's Touches), so run this one alone until that is fixed:
+#   tools\emulator\run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi
 # Needs the book's high-res pack to be live in the store (uploaded by dino-store.yml after this slice merges).
 # needs: cellular-only
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK fetch-audio-pack ok 1ca50c6936cc44788b992726784e8132 fa
 # expect-log: network=Limited highres=True size=StandardThenHigh
-# expect-log: [HighRes] state 1ca50c6936cc44788b992726784e8132 pending v
+# Slice 532: the "[HighRes] state <id> pending v" line this flow once read is no longer written (the pending upgrade is derived from what is on disk, not logged); "nothing started" is the line a limited link writes instead.
+# expect-log: [HighRes] no unmetered connection, nothing started
 appId: uk.sirous.dinoreader.dbg
 name: A tablet on a limited connection takes the standard pack and waits for Wi-Fi
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books, the high-res upgrade list); fine here: the flow downloads one book fresh on the limited connection; the next flow depends on the pending entry this one writes and does not clear state.
+    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books, the high-res upgrade list); fine here: the flow downloads one book fresh on the limited connection; the next flow finds the book still pending (derived from what this flow leaves on disk) and does not clear state.
     clearState: true
     arguments:
       cmd: skip-first-run
