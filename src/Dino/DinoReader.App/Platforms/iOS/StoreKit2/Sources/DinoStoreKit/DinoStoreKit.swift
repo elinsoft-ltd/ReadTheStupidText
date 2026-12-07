@@ -44,6 +44,14 @@ private func offerKind(_ transaction: Transaction) -> String {
     return isTrial(transaction) ? "trial" : "paid"
 }
 
+// Slice 502: true when StoreKit says the transaction came from the sandbox (TestFlight and sandbox testers) or from Xcode's StoreKit testing; a production purchase is never a test. Transaction.environment is iOS 16+.
+private func isTestEnvironment(_ transaction: Transaction) -> Bool {
+    if #available(iOS 16.0, *) {
+        return transaction.environment == .sandbox || transaction.environment == .xcode
+    }
+    return false
+}
+
 private func describe(_ transaction: Transaction, jws: String) -> [String: Any] {
     return [
         "productId": transaction.productID,
@@ -54,6 +62,7 @@ private func describe(_ transaction: Transaction, jws: String) -> [String: Any] 
         "expiresAt": millis(transaction.expirationDate),
         "trial": isTrial(transaction),
         "offer": offerKind(transaction),
+        "test": isTestEnvironment(transaction),
         "revoked": transaction.revocationDate != nil,
         "jws": jws,
     ]

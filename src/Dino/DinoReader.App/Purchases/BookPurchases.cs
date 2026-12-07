@@ -160,16 +160,98 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         string detail = BuyOutcomeDetail(outcome, note);
         if (detail == PurchaseDetail.Bought && note.Offer is null && SubscriptionProducts.Is(productId))
         {
-            await ReadThenCountBoughtAsync(productId, listed, detail, askedOffer, cancel);
+            await ReadThenCountBoughtAsync(productId, listed, detail, askedOffer, note.Test ? PurchaseMark.Test : PurchaseMark.None, cancel);
             return;
         }
 
-        RecordBuy(productId, listed, detail, note.Offer ?? askedOffer);
+        string offer = note.Offer ?? askedOffer;
+        if (detail == PurchaseDetail.Bought && !note.Test && CanAskWorkerIfTest)
+        {
+            await ReadThenCountAfterTestCheckAsync(productId, listed, offer, cancel);
+            return;
+        }
+
+        RecordBuy(productId, listed, detail, offer, note.Test ? PurchaseMark.Test : PurchaseMark.None); // iOS: Apple's own sandbox marker came with the buy
         await ReadAsync(listed, restore: false, interactive: false, cancel);
     }
 
-    // A read cut short by Cancel still counts the buy, with the offer the card asked for; the cancellation then goes on to the caller as it always did.
-    private async Task ReadThenCountBoughtAsync(string productId, StoreItem[] listed, string detail, string askedOffer, CancellationToken cancel)
+    // Slice 502: Play's client has no test marker, so a real Android store asks the Worker (which asks Play: testPurchase / purchaseType 0) about the buy's purchase token.
+    private bool CanAskWorkerIfTest => platform.StoreName == PurchaseProofs.AndroidStore && platform is not SwitchablePurchases { Override: not null };
+
+    // Slice 502 (redesign, one count): the Bought count is recorded exactly once, after the check, by RecordBuy. The unlock never waits: the check runs in the background. A read cut short (cancelled or threw) counts the buy as
+    // unverified at once (it has no proof to ask with). A run killed inside the check's wait loses that count (an undercount, never a false sale): Slice 523.
+    private async Task ReadThenCountAfterTestCheckAsync(string productId, StoreItem[] listed, string offer, CancellationToken cancel)
+    {
+        PurchaseSnapshot? after = null;
+        try
+        {
+            after = await ReadAsync(listed, restore: false, interactive: false, cancel);
+        }
+        finally
+        {
+            if (after is null)
+            {
+                RecordBuy(productId, listed, PurchaseDetail.Bought, offer, PurchaseMark.Unverified);
+            }
+        }
+
+        PurchaseSnapshot read = after;
+        _ = Task.Run(() => CountBoughtAfterTestCheckAsync(productId, listed, offer, read));
+    }
+
+    // Slice 502 decision 15: "a check that fails or times out records the count as unverified (also to dino_usage_beta), so an unknown never inflates sales". A failed ask is tried once more before that (review finding 3).
+    private static readonly TimeSpan TestCheckRetryDelay = TimeSpan.FromSeconds(2);
+
+    private async Task<bool?> AskWorkerIfTestAsync(string proofHeader)
+    {
+        TestCheckAsk ask = await _end.AskTestAsync(proofHeader, CancellationToken.None);
+        if (ask.Test is not null || !ask.Retry)
+        {
+            return ask.Test; // an answer, or a refusal (404, 402, 403, 429) a second try cannot change
+        }
+
+        await Task.Delay(TestCheckRetryDelay);
+        return (await _end.AskTestAsync(proofHeader, CancellationToken.None)).Test;
+    }
+
+    // Counts the buy once the Worker answered: a test buy is flagged test, an answer that never came is flagged unverified, a real buy is counted as it always was. Runs after the sheet closed and the read; never throws.
+    private async Task CountBoughtAfterTestCheckAsync(string productId, StoreItem[] listed, string offer, PurchaseSnapshot after)
+    {
+        PurchaseMark mark = PurchaseMark.Unverified;
+        try
+        {
+            string store = platform.StoreName;
+            bool? test = after.Proofs.TryGetValue(productId, out string? token) ? await AskWorkerIfTestAsync($"{store}:{PurchaseProofs.ProductPart(store, productId)}:{token}") : null;
+            mark = TestCheckAsk.MarkOf(test);
+            PurchaseTrace.Line($"buy test check: {mark}"); // Slice 502: which branch ran, so a device check can tell a flagged buy from an unanswered one
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // no-fallback: the buy is still counted, as unverified (beta dataset), never as a sale; nothing the person sees changes
+            PurchaseTrace.Line($"buy test check failed: {ex.GetType().Name}");
+        }
+        finally
+        {
+            RecordBuyOrReport(productId, listed, offer, mark); // the one count
+        }
+    }
+
+    // The count runs fire-and-forget, so a throw from the counter would go unobserved and the buy would never be counted: report it instead (review finding 2).
+    private void RecordBuyOrReport(string productId, StoreItem[] listed, string offer, PurchaseMark mark)
+    {
+        try
+        {
+            RecordBuy(productId, listed, PurchaseDetail.Bought, offer, mark);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            PurchaseTrace.Line($"buy count failed: {ex.GetType().Name}");
+            fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+        }
+    }
+
+    // A read cut short by Cancel still counts the buy, with the offer the card asked for; the cancellation then goes on to the caller as it always did. `mark` is Apple's own sandbox marker (iOS) or none.
+    private async Task ReadThenCountBoughtAsync(string productId, StoreItem[] listed, string detail, string askedOffer, PurchaseMark mark, CancellationToken cancel)
     {
         string offer = askedOffer;
         try
@@ -179,7 +261,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
         finally
         {
-            RecordBuy(productId, listed, detail, offer);
+            RecordBuy(productId, listed, detail, offer, mark);
         }
     }
 
@@ -215,20 +297,24 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     };
 
     // A book count names the store book (its package id) the product unlocks, and nothing else; a book the listing does not know is not counted (the Worker would drop a book count with no id).
-    private void RecordBuy(string productId, StoreItem[] listed, string outcome, string offer)
+    private void RecordBuy(string productId, StoreItem[] listed, string outcome, string offer, PurchaseMark mark = PurchaseMark.None)
+    {
+        if (CountOf(productId, listed, outcome, offer, mark) is { } count)
+        {
+            _usage?.Record(count);
+        }
+    }
+
+    private static PurchaseCount? CountOf(string productId, StoreItem[] listed, string outcome, string offer, PurchaseMark mark)
     {
         string what = PurchaseDetail.WhatOf(productId);
         if (what != PurchaseDetail.Book)
         {
-            _usage?.Record(new PurchaseCount(what, outcome, offer));
-            return;
+            return new PurchaseCount(what, outcome, offer, Mark: mark);
         }
 
         StoreItem? book = listed.FirstOrDefault(i => i.ProductId == productId) ?? listed.FirstOrDefault(i => i.Products.Contains(productId));
-        if (book is not null)
-        {
-            _usage?.Record(new PurchaseCount(what, outcome, BookId: book.Id, Language: book.Language));
-        }
+        return book is null ? null : new PurchaseCount(what, outcome, BookId: book.Id, Language: book.Language, Mark: mark);
     }
 
     // Slice 455: classified from this press's own fresh read alone, never compared with the kept snapshot (the Store tab and launch have already refreshed it): restored when the read holds an owned paid book or an entitled subscription.

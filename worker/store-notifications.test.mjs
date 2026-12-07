@@ -268,6 +268,16 @@ test("Google: the purchase read decides trial or paid, plan, region and test", a
   assert.equal(test.e.beta.length, 1);
 });
 
+test("Google: a purchase read with \"testPurchase\": null is a real sale, in production, and so is its refund", async () => {
+  const sale = await push(subNote(4), { subscription: playSub({ testPurchase: null }) });
+  assert.equal(sale.e.prod.length, 1);
+  assert.equal(sale.e.beta.length, 0);
+  const voided = pubsub({ voidedPurchaseNotification: { purchaseToken: "T", orderId: "GPA.1", productType: 1, refundType: 1 } });
+  const refund = await push(voided, { subscription: playSub({ testPurchase: null }) });
+  assert.equal(refund.e.prod.length, 1);
+  assert.equal(refund.e.beta.length, 0);
+});
+
 test("Google: renewal kinds, conversion after a trial, and the other notification types", async () => {
   const detail = async (type, play) => { const { e } = await push(subNote(type), { subscription: play }); return e.prod[0]?.blobs[8] ?? null; };
   assert.equal(await detail(2, playSub({ latestOrderId: "GPA.1111-2222-3333-44444..3" })), "android.renewed.paid");
