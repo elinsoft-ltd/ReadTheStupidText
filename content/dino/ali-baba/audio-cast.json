@@ -1,33 +1,125 @@
 {
- "version": 1,
- "narrator": {
-  "voice": "Hali",
-  "style": "warm, gentle, expressive storyteller voice for young children"
- },
- "characters": {
-  "Ali Baba": {
-   "voice": "Orus",
-   "style": "a warm, kind grown-up man's voice for young children"
+  "version": 1,
+  "narrator": {
+    "voice": "Hali",
+    "style": "warm, gentle, expressive storyteller voice for young children"
   },
-  "Morgiana": {
-   "voice": "Leda",
-   "style": "a bright, clever young girl's voice for young children"
+  "characters": {
+    "Ali Baba": {
+      "voice": "Orus",
+      "style": "a warm, kind grown-up man's voice for young children"
+    },
+    "Morgiana": {
+      "voice": "Leda",
+      "style": "a bright, clever young girl's voice for young children"
+    },
+    "Cassim": {
+      "voice": "Algenib",
+      "style": "a gruff, booming grown-up man's voice for young children"
+    },
+    "Captain": {
+      "voice": "Elio",
+      "style": "a deep, sly, rough grown-up voice, not too scary for young children"
+    },
+    "Kamal": {
+      "voice": "Puck",
+      "style": "a young, whispery, sly boy's voice for young children"
+    },
+    "Baba Mustafa": {
+      "voice": "Charon",
+      "style": "an old, warm, gentle grown-up man's voice, a kindly old cobbler, for young children"
+    }
   },
-  "Cassim": {
-   "voice": "Algenib",
-   "style": "a gruff, booming grown-up man's voice for young children"
-  },
-  "Captain": {
-   "voice": "Elio",
-   "style": "a deep, sly, rough grown-up voice, not too scary for young children"
-  },
-  "Kamal": {
-   "voice": "Puck",
-   "style": "a young, whispery, sly boy's voice for young children"
-  },
-  "Baba Mustafa": {
-   "voice": "Charon",
-   "style": "an old, warm, gentle grown-up man's voice, a kindly old cobbler, for young children"
+  "audioPacks": {
+    "ar": {
+      "version": 1,
+      "hash": "8553bc2091af4774bd43a4533889c7e38cc5755371aa8932e196289e31f76443",
+      "bytes": 4262500,
+      "listenSeconds": 723
+    },
+    "da": {
+      "version": 1,
+      "hash": "d6d4752ecaa5df77b69f24655d10365769ead100d2fbcb8b8d988fb1c1605c1f",
+      "bytes": 3309840,
+      "listenSeconds": 567
+    },
+    "de": {
+      "version": 1,
+      "hash": "7fec6b4b257d48b076f0b9fdb24ea1dc208d81ef42deeeca42f11d381d5bba8a",
+      "bytes": 3582561,
+      "listenSeconds": 612
+    },
+    "en": {
+      "version": 1,
+      "hash": "b52cfc70d1d5eb492c73fefaa3fa3a791e8bb2895707486a7372674818908f91",
+      "bytes": 3554054,
+      "listenSeconds": 605
+    },
+    "es": {
+      "version": 1,
+      "hash": "bb8adbb6f8f7fa6102cee84e4adf6519153110de879b677ffe18012a56ed46eb",
+      "bytes": 3954443,
+      "listenSeconds": 672
+    },
+    "fa": {
+      "version": 1,
+      "hash": "ba2961693d134bb5657e5828eaf5f791a9d1eeee87d7be197313b854382e4cab",
+      "bytes": 3924362,
+      "listenSeconds": 675
+    },
+    "fi": {
+      "version": 1,
+      "hash": "7de86239d7d8bf00739ac2e158558a767f66a066bdf28c3365f579e0a75e1090",
+      "bytes": 3787111,
+      "listenSeconds": 644
+    },
+    "fr": {
+      "version": 1,
+      "hash": "2b526950c08d1c920666ff03cd60bf382bc086256a3eb8040a46ae6ea60d0c26",
+      "bytes": 3845359,
+      "listenSeconds": 653
+    },
+    "ja": {
+      "version": 1,
+      "hash": "f8d9083d382371755d4c234a537fee2e9fd5b907d4e0278a5134a3f428ca00c5",
+      "bytes": 4148233,
+      "listenSeconds": 713
+    },
+    "nb": {
+      "version": 1,
+      "hash": "d6a14c284db9b70ae6c5b27fb4a349d4ae52628d34a2866a2da1421a55401116",
+      "bytes": 3676020,
+      "listenSeconds": 633
+    },
+    "nl": {
+      "version": 1,
+      "hash": "d8fddbdff23e0d72c78825cb360ede5357e0cdbacf4de9428a24bdea148ce985",
+      "bytes": 3416739,
+      "listenSeconds": 581
+    },
+    "pt": {
+      "version": 1,
+      "hash": "f69af03a8675b055544872a0350ed8b06b6d7970b71ae01301bf3cdb6a8d915f",
+      "bytes": 3867940,
+      "listenSeconds": 658
+    },
+    "ru": {
+      "version": 1,
+      "hash": "9efa29e884adf4ffc8555b11f389e28b9f45872612a7ea89e7b34ae54d39bb65",
+      "bytes": 3956799,
+      "listenSeconds": 674
+    },
+    "sv": {
+      "version": 1,
+      "hash": "7946ace24a56ffa507bfedcb0fdb4fd8da3b390c58f12fcef0d7f1993520bfe8",
+      "bytes": 3715460,
+      "listenSeconds": 635
+    },
+    "zh": {
+      "version": 1,
+      "hash": "47afc064ecc4af1768ec678feb6a4e03dceaedcd3d918f437b81763d7a817331",
+      "bytes": 3740945,
+      "listenSeconds": 641
+    }
   }
- }
 }
