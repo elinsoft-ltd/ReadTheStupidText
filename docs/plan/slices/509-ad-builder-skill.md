@@ -5,7 +5,9 @@
 
 *Planned, partial: skill files built (item 6 done; items 1, 2, 4 only their skill-side parts), merged as PR #1635 (81433da6f, 2026-12-07) with the batch marker, not live until the batched release. No pack generated; items 3, 5, 7 open. Still starts after Slice 508's short links answer live (the *Starts after* line below stands).*
 
-**Built** in `.claude/skills/ad-builder/`: `SKILL.md` (link check first, three-fact gate, prerequisites, counting rules), `campaign-link.mjs` with `campaign-link.test.mjs` (slug limit 64 chars, QR margin 4), `channels.md`, `flyer-template.html`. Suite: `reviews/s509-suite.md` PASS (11 pass, 1 skipped QR test: `qrcode` not installed).
+**Decision (owner, 2026-12-07): flyers and posters are designed by ChatGPT, not rendered by us.** `flyer-template.html` is gone; `SKILL.md` step 5 is the ChatGPT flow, with `chatgpt-prompt-template.md` and `place-qr.mjs` (puts the real QR in the empty white square, decodes it, checks it prints at least 25 mm, writes the picture and the PDF). The four 2612 packs carry the ChatGPT pictures (`chatgpt.png`, `prompt.md`, `flags.png`). Mentions of `flyer-template.html` below are history.
+
+**Built** in `.claude/skills/ad-builder/`: `SKILL.md` (link check first, three-fact gate, prerequisites, counting rules), `campaign-link.mjs` with `campaign-link.test.mjs` (slug limit 64 chars, QR margin 4), `channels.md`, `chatgpt-prompt-template.md`, `place-qr.mjs` (QR placement and decode check, 25 mm printed-size check, A5 or A4 PDF with the whole picture fitted, no crop; `flyer-template.html` was built first and is gone). Suite: `reviews/s509-suite.md` PASS (11 pass, 1 skipped QR test: `qrcode` not installed).
 
 *Changed while building:*
 - The link check comes first: `SKILL.md` requests the `test-check-en-2612` link and stops unless it answers 302.
