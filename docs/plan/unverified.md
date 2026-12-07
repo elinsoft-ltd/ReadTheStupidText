@@ -95,6 +95,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 522: Dino: raise Play's DEX obfuscation score from 24% to at least 25% ([slice](slices/522-dino-dex-obfuscation-25.md))
+- [owner] **You:** decide on a custom R8 target for Dino | read resume note 4 in https://github.com/elinsoft-ltd/ReadTheStupidText/pull/1596/files and reply yes (build it, with a Release smoke test) or no (leave the score at 24%)
+
+### Slice 529: Dino: `silent-piece-beat`, `silent-piece-beat-lock`, `read-while-locked` miss their audio-window log markers ([slice](slices/529-dino-flow-audio-window-stop-markers-missing.md))
+- [phone] Raw logcat (tag RTST-TEST) of a `silent-piece-beat-lock` / `read-while-locked` run on the S21 shows `[AudioPack] window stopped (lock, screen off, Home or another app)` and `[AudioPack] silent piece shown while the window is stopped`; the PASS rests on the flows' own assertions, not a grep of the log.
+- [phone] A `silent-piece-beat` run on the S21 logs exactly `[Usage] fallback premade_audio:no_pack times=1 queued` (the expected line was changed from `clip_missing` by reading code; high review #7), and the emulator runner still passes the flow with it.
+- [phone] On an unplugged S21 or a hand run without a lease take, the display stays on during setup of a screen-cycle flow while keep-awake is paused (medium review #1, low, unconfirmed).
+- [phone] When the app never writes `silent piece shown`, a screen-cycle flow ends FAIL naming the marker, not TIMEOUT after the 150 s "cycling anyway" (medium review #2).
+
 ### Slice 532: Dino: `first-book-slow-link`, `first-books-cancel-real-store`, `high-res-limited-then-wifi` have no passing device run ([slice](slices/532-dino-emulator-slow-link-flows-not-green.md))
 - [phone] `first-book-slow-link` and `first-books-cancel-real-store` still FAIL on a throttled emulator (the prefetch lands in about 1 s, so the wait UI shows for about 1 s); resume: hold the prefetch (for example block the store host from the emulator), run both, then update the "do not count it in the passing set" note in `first-book-slow-link.yaml`.
 - [phone] `high-res-limited-then-wifi` was not run on the emulator.
@@ -104,7 +113,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 530: Dino: `high-res-choice-phone`, `high-res-swap-on-wifi`, `lock`, `shelf-audio-on-start` fail on the S21 ([slice](slices/530-dino-flow-high-res-and-lock-and-shelf-audio-fail.md))
 - [phone] `high-res-choice-tablet` and `high-res-limited-then-wifi` (tablet and cellular-only emulator flows, changed in fix pass 1) were not run.
-- [phone] `high-res-swap-on-wifi` needs a `# needs: tablet` header after Slice 532 merges (it is not a phone flow); until then it fails on the phone.
+- [emulator] `high-res-swap-on-wifi` (now `# needs: tablet`, #1619) passes on the tablet emulator when run right after `high-res-limited-then-wifi`.
 - [phone] The `lock` flake: it passed on every rerun but failed once in run9 with no cause found; if it fails again, read its debug folder.
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
