@@ -1,4 +1,4 @@
-// Slice 483 item 4: build the music pack folder from the owner's picks (content/dino/music/picks.json) and the encoded tracks.
+// Slice 483 item 4: build the music pack folder from the owner's picks (tools/dino/music/picks.json) and the encoded tracks.
 // Usage: node build-pack.mjs <encodedDir> <packDir> <version>
 // picks.json: { "defaultLoudness": 0.5, "order": ["<track id>", ...] }   (written from the owner's listening answers)
 import { readFileSync, mkdirSync, copyFileSync, writeFileSync } from 'node:fs';

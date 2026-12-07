@@ -5,7 +5,7 @@
 
 *In progress (wave 2026-12-07), draft PR. Agent work built and reviewed; item 3 (the owner's listening pick) and item 4's publish are not done.*
 
-**Touches:** `content/dino/music/` (new), `tools/dino/music/` (new: fetch, licence record, encode and pack scripts), the packs release workflow under `.github/workflows/` (only to add the music pack).
+**Touches:** `tools/dino/music/` (new: fetch, licence record, encode and pack scripts), the packs release workflow under `.github/workflows/` (only to add the music pack).
 
 **Starts after:** none. Its work starts with the owner's listening choice (`voice-pick` agent).
 
@@ -45,7 +45,7 @@ _(filled by item 3)_
 
 - Item 1 done: `tools/dino/music/licences.json` holds 20 tracks (all CC0 1.0, 2-5 min), each with source page, download URL, author, licence text and URL, date and the download's sha256. `find-candidates.mjs` picks them from Openverse (CC0, PDM, CC BY only; Jamendo left out because its pages do not show the licence to a script); `fetch-tracks.mjs` re-reads each licence on the source page before downloading (all 20 confirmed). The track choice is automatic by title/length/licence, so a few may not be calm: the owner's listening decides.
 - Item 2 done: `encode-tracks.mjs` encodes to AAC `.m4a` (96 kb/s stereo, 44.1 kHz), loudnorm to -20 LUFS (checked: -21 LUFS on one track), 2 s fade in and out. All 20 encoded (54 MB, in the git-ignored `tmp/`; the audio is never committed).
-- Item 4 scripts done, not run: `build-pack.mjs` builds the `dino-music` pack (`music.json`: track id, title, length, sha256, order, default loudness; plus `LICENCES.json`) from `content/dino/music/picks.json`, which item 3 writes. `.github/workflows/packs.yml` has a new optional input `music_pack` (empty = no music pack; `<version>` builds; `<version>@<tag>` carries over; one input because workflow_dispatch allows only 10) and a build step; the catalog entry is `kind: music`. No packs release was published.
+- Item 4 scripts done, not run: `build-pack.mjs` builds the `dino-music` pack (`music.json`: track id, title, length, sha256, order, default loudness; plus `LICENCES.json`) from `tools/dino/music/picks.json` (not under `content/dino/`: BookBuilder treats every folder there as a book and CI's audio-alignment check failed on `content/dino/music`), which item 3 writes. `.github/workflows/packs.yml` has a new optional input `music_pack` (empty = no music pack; `<version>` builds; `<version>@<tag>` carries over; one input because workflow_dispatch allows only 10) and a build step; the catalog entry is `kind: music`. No packs release was published.
 - Item 5: all 20 tracks are CC0, so no credit is asked; the manifest's `credits` list stays empty unless a CC BY track is ever added (then it holds the credit line).
 - Tests: `tools/dino/music/music.test.mjs`, run with `node --test tools/dino/music` (12 pass after the review fixes). Suite record: `D:/ReadTheStupidText-worktrees/reviews/s483-suite.md` (PASS).
 
@@ -53,7 +53,7 @@ _(filled by item 3)_
 
 #### Not yet verified
 
-- `[owner]` Item 3, the listening pick: not done and not published. Route: the `voice-pick` agent builds a listening page with the 20 tracks (encode first: `node tools/dino/music/fetch-tracks.mjs <dir>` then `encode-tracks.mjs <dir> <out>`) and one narrator-voice page at several music loudness levels; the owner picks 10, their order and the default loudness, written to *Owner's picks* and to `content/dino/music/picks.json`. Then item 4's publish: run the packs workflow with `music_pack` set to a version (a packs release, no ask needed once picks exist).
+- `[owner]` Item 3, the listening pick: not done and not published. Route: the `voice-pick` agent builds a listening page with the 20 tracks (encode first: `node tools/dino/music/fetch-tracks.mjs <dir>` then `encode-tracks.mjs <dir> <out>`) and one narrator-voice page at several music loudness levels; the owner picks 10, their order and the default loudness, written to *Owner's picks* and to `tools/dino/music/picks.json`. Then item 4's publish: run the packs workflow with `music_pack` set to a version (a packs release, no ask needed once picks exist).
 - `[agent]` The packs workflow music step has not run on CI (ffmpeg on the ubuntu runner, 20 downloads from freesound and Wikimedia at about 75 KB/s from this PC); first run needs `picks.json` on `main`.
 
 #### Follow-ups
