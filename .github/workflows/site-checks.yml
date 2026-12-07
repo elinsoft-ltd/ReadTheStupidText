@@ -4,7 +4,7 @@ name: site-checks
 # `test-downloads`): typecheck the Worker and its configs, check the site
 # files' line endings, test the Worker. The R2 publisher's tests live in
 # release-scripts.yml with every other .github/scripts test. Runs on every PR
-# (no path filter, as before), by hand, and from release-rtst.yml when that is
+# except one that changes only book content or picture logs (paths-ignore below), by hand, and from release-rtst.yml when that is
 # run by hand (Slice 507: no longer on every push to main); nothing needs it.
 # Node 24 strips the types of worker/downloads.ts and worker/appconfig.ts.
 
@@ -14,6 +14,8 @@ on:
     # Slice 239: a change that is only Dino book content (a store story) starts no check; nothing here reads content/dino.
     paths-ignore:
       - 'content/dino/**'
+      # Owner, 2026-12-07: the picture logs of a book picture change run no check either.
+      - 'docs/books/**'
   workflow_dispatch:
   workflow_call:
 
