@@ -3,7 +3,8 @@
 # online with a blank price (price " ": the store's answer for a product it did not price), which is what Play gives for an unknown or inactive product. Against the old behaviour both cases said "Connect to the internet to buy",
 # so the red-strip assertion fails there. Order matters: an unreachable read keeps the last answer, so the offline half comes first.
 # Android and iOS alike (the hooks go through the shared dispatcher). The gate is not tapped: the enter-grown-up hook stands in for it.
-# UNVERIFIED on a device: that the hook keeps the blank price " " (the Debug hook parser is not part of this slice).
+# Slice 527: the device log (night devsweep-2141) shows the hook does keep the blank price (row state=NotForSaleNow after "prices missing count=1"). The strip was most likely only below the fold (not yet confirmed by a rerun):
+# the subscription card (Slice 384) heads the list once the pretend store answers online, so the sold book's card is probably scrolled off and the list does not draw it. The online half scrolls to the strip.
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK fake-purchases ok on paid=1 owned=0
 # expect-log: HOOK skip-first-run ok
@@ -80,8 +81,8 @@ onFlowComplete:
     arguments:
       cmd: enter-grown-up
       tab: store
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: StoreRowNotForSale
     timeout: 30000
 - assertVisible: "This book can.t be bought right now\\. Please try again later\\."
