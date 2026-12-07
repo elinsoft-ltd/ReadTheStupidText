@@ -1,8 +1,12 @@
+# after: dino-launch
 # The keyboard of the Windows window (Slice 235 part B, mock Batch 46 frames 158 and 160): the grown-up gate passes with the Space bar held and the sum typed then Enter,
 # Esc closes a book's options sheet, Space and the arrows work on the reading page (the window title names the book), Esc goes back to the shelf, and the title bar
 # changes colour between the kids' shelf (cream) and the grown-ups' corner (ink). Keys are real key events (keybd_event) sent to the focused window.
 # The Release VM build shows no Debug.WriteLine, so a key the pages used is proved by the window-trace.log lines "Dino keyboard: <key> used" and the title bar colour by
-# "title bar tone <tone>" (DinoKeyboard.cs, DinoWindowFrame.cs). Runs after dino-settings (which ends on the kids' shelf) and before dino-window (which closes the app).
+# "title bar tone <tone>" (DinoKeyboard.cs, DinoWindowFrame.cs).
+# Runs before dino-window (which closes the app). Its prerequisite is `# after: dino-launch`, so a single `-Check dino-keyboard` run goes
+# dino-onboarding-keys, dino-onboarding, dino-launch, then this check: it starts on the shelf dino-launch leaves, with no book opened and no page turned.
+# A full run reaches it after dino-settings, which ends on the kids' shelf.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
@@ -97,16 +101,35 @@ function Type-Number {
     foreach ($ch in ([string]$Number).ToCharArray()) { Press-Key ([byte]($VkDigit0 + [int][string]$ch)) }
 }
 
-function Find-GateSum {
-    foreach ($e in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-        if ($e.Current.Name -match 'What is (\d+) plus (\d+)') { return [int]$Matches[1] + [int]$Matches[2] }
+function Invoke-UiaRetry {
+    # Slice 531: a UIA FindAll/FindFirst threw "Unrecognized error." once while a dialog was opening (the tree is rebuilt under the search; UIA clients must expect an element to go away mid-walk).
+    # Runs $Search up to 5 times with a short pause, then throws the last error; a log line says which search was retried. Used for every tree search in this file.
+    param([scriptblock] $Search, [string] $What)
+    $lastError = $null
+    for ($attempt = 1; $attempt -le 5; $attempt++) {
+        try { return (& $Search) }
+        catch {
+            $lastError = $_
+            Write-Host "dino-keyboard: UIA search for $What failed (attempt $attempt of 5): $($_.Exception.Message); retrying"
+            Start-Sleep -Milliseconds 400
+        }
     }
-    return $null
+    throw $lastError
+}
+
+function Find-GateSum {
+    # The whole walk (FindAll and each element's .Current read) is inside the retry: an element can vanish between the two.
+    return Invoke-UiaRetry {
+        foreach ($e in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+            if ($e.Current.Name -match 'What is (\d+) plus (\d+)') { return [int]$Matches[1] + [int]$Matches[2] }
+        }
+        return $null
+    } 'the gate sum'
 }
 
 function Wait-VisibleId {
     param([string] $Id, [int] $TimeoutSec, [string] $Failure)
-    return Wait-Until { Find-UiaVisibleById (Get-DinoWindow) $Id } $TimeoutSec $Failure
+    return Wait-Until { Invoke-UiaRetry { Find-UiaVisibleById (Get-DinoWindow) $Id } "element $Id" } $TimeoutSec $Failure
 }
 
 function Open-GateFromShelf {
@@ -238,9 +261,9 @@ function Test-CornerKeys {
     }
     Focus-DinoWindow
     Press-Key $VkEscape
-    Wait-Until { Find-UiaByName (Get-DinoWindow) 'Close Dino: Kids Books & Stories?' } 10 'FAIL Esc on the Books tab did not ask to close the app' | Out-Null
+    Wait-Until { Find-CloseQuestion $true } 10 'FAIL Esc on the Books tab did not ask to close the app' | Out-Null
     Press-Key $VkEscape
-    Wait-Until { -not (Find-UiaByName (Get-DinoWindow) 'Close Dino: Kids Books & Stories?') } 10 'FAIL Esc on the close question did not keep the shelf' | Out-Null
+    Wait-Until { -not (Find-CloseQuestion $false) } 10 'FAIL Esc on the close question did not keep the shelf' | Out-Null
 }
 
 function Get-FocusedKey {
@@ -276,13 +299,20 @@ function Test-SettingsArrows {
     Wait-VisibleId 'StoryTile' 10 'FAIL Ctrl+1 did not return to Books after the Settings arrows' | Out-Null
 }
 
+function Find-CloseQuestion {
+    # Slice 531: the UIA FindAll threw "Unrecognized error." once while the close dialog was opening (the tree is rebuilt under the search; UIA clients must expect an element to go away mid-walk).
+    # Retried a few times with a short pause, then the last error is thrown; a log line says which path ran. Returns the element, or $null when the question is not there.
+    param([bool] $ExpectOpen)
+    return Invoke-UiaRetry { Find-UiaByName (Get-DinoWindow) 'Close Dino: Kids Books & Stories?' } "the close question (expecting open=$ExpectOpen)"
+}
+
 function Test-EscOnShelf {
     # Slice 325 part C4 (Slice 418: the one shelf, locked or not): Esc on the shelf asks "Close Dino: Kids Books & Stories?"; Esc on the question is Stay and keeps the shelf.
     Focus-DinoWindow
     Press-Key $VkEscape
-    Wait-Until { Find-UiaByName (Get-DinoWindow) 'Close Dino: Kids Books & Stories?' } 10 'FAIL Esc on the kids'' shelf did not ask to close the app' | Out-Null
+    Wait-Until { Find-CloseQuestion $true } 10 'FAIL Esc on the kids'' shelf did not ask to close the app' | Out-Null
     Press-Key $VkEscape
-    Wait-Until { -not (Find-UiaByName (Get-DinoWindow) 'Close Dino: Kids Books & Stories?') } 10 'FAIL Esc on the close question did not keep the shelf' | Out-Null
+    Wait-Until { -not (Find-CloseQuestion $false) } 10 'FAIL Esc on the close question did not keep the shelf' | Out-Null
     Wait-VisibleId 'GalleryLock' 5 'FAIL the shelf is gone after Stay' | Out-Null
 }
 
@@ -313,9 +343,11 @@ function Test-ReadingKeys {
     param($Package)
     Wait-VisibleId 'GalleryLock' 10 'FAIL the shelf is not showing before the reading keys' | Out-Null
     $tile = Wait-Until {
-        foreach ($e in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-            if ($e.Current.AutomationId -eq 'StoryTile' -and -not $e.Current.BoundingRectangle.IsEmpty) { return $e }
-        }
+        Invoke-UiaRetry {
+            foreach ($e in (Get-DinoWindow).FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+                if ($e.Current.AutomationId -eq 'StoryTile' -and -not $e.Current.BoundingRectangle.IsEmpty) { return $e }
+            }
+        } 'a story tile'
     } 15 'FAIL no visible story tile on the shelf'
     Invoke-Uia $tile
     Wait-Until { Find-UiaById (Get-DinoWindow) 'ReadingTransport' } 20 'FAIL the reading page did not open' | Out-Null
