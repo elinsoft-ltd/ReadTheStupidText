@@ -282,6 +282,11 @@ Assert-Equal 'not connected: only cellular' $false (Test-WifiNetworkConnected 'N
 Assert-Equal 'not connected: no network' $false (Test-WifiNetworkConnected 'mDefaultNetwork: null')
 Assert-Equal 'cellular present while a CELLULAR network is registered' $true (Test-CellularNetworkPresent 'NetworkAgentInfo{ nc{[ Transports: CELLULAR Capabilities: INTERNET&VALIDATED] }')
 Assert-Equal 'cellular gone with only Wi-Fi' $false (Test-CellularNetworkPresent 'NetworkAgentInfo{ nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&VALIDATED] }')
+$listenLines = "      NetworkRequest [ LISTEN id=39, [ Transports: CELLULAR|WIFI Capabilities: NOT_VPN RequestorUid: 10186 RequestorPkg: com.android.systemui ] ]`n      NetworkRequest [ LISTEN_FOR_BEST id=65, [ Transports: CELLULAR|WIFI|BLUETOOTH|ETHERNET Capabilities: INTERNET RequestorPkg: com.google.android.gms ] ]`n"
+$wifiAgentLine = "  NetworkAgentInfo{network{101}  handle{1}  ni{WIFI CONNECTED extra: } created=x  nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&VALIDATED] }`n"
+$mobileAgentLine = "  NetworkAgentInfo{network{102}  handle{2}  ni{MOBILE[NR] CONNECTED extra: epc.tmobile.com} created=x  nc{[ Transports: CELLULAR Capabilities: INTERNET&VALIDATED] }`n"
+Assert-Equal 'cellular gone: Wi-Fi agent plus CELLULAR NetworkRequest LISTEN lines (device run 5 dump)' $false (Test-CellularNetworkPresent ($listenLines + $wifiAgentLine))
+Assert-Equal 'cellular present: connected MOBILE agent among LISTEN lines' $true (Test-CellularNetworkPresent ($listenLines + $wifiAgentLine + $mobileAgentLine))
 Assert-Equal 'unmetered setup connects, waits, disables data, then waits for cellular to go' $true ($emuRunText -match '(?s)function Set-UnmeteredLink.*Get-WifiConnectCommand.*Wait-WifiConnected.*svc data disable.*Wait-CellularGone')
 Assert-Equal 'unmetered restore enables data in a try' $true ($emuRunText -match '(?s)function Restore-MobileData \{\s*try \{.*svc data enable.*\} catch \{')
 Assert-Equal 'unmetered restore never forgets the saved Wi-Fi network' $false ($emuRunText -match 'forget-network \$')
