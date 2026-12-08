@@ -7,7 +7,6 @@
 
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/CLAUDE.md`
 
-**resume:** PR #1665 is open and green but the merge gate wants a clean check pass. The check pass (`reviews/s493-medium-check-pass-3.md`, 3 important) found: (1) `New-TestVm.ps1:~643` the cleanup stall token is the constant job state, so a healthy DISM step over 30 min aborts: make the token follow real progress (guest disk/VHD size or a heartbeat) or drop the stall limit for those steps and keep only the 40-min cap; (2) `~863` `Wait-CheckpointMerge -AllowCheckpoints` can return before the `clean-prev` merge has started: wait until no `clean-prev` checkpoint and no `.avhdx` is left; (3) `~896` `Resume-InterruptedShrink` waits 60 min and throws when a leftover checkpoint remains. Items 2 and 3 are the checkpoint-merge wait area, which two fix rounds already touched: redesign it as one function that polls `Get-VMSnapshot` plus the `.avhdx` files with a progress-based stall check, instead of patching again. Nits 4-6 (Get-ChainBytes 0 mid-read, Save-CleanFromBoot ends with a power cut, Get-FreeBytes on UNC) are optional. Then rerun the check pass, list it in the PR Review section and merge (batch release: yes).
 
 ## Why
 
@@ -73,24 +72,35 @@ planning session did not have. Item 1 measures it.
 - The disk copy is taken after the checkpoint merge, not before: the base disk alone lacks the child deltas, so a copy taken first would not be the state of `clean`.
 - The shrink uses `Optimize-VHD -Mode Pretrimmed`: Full, Quick and Retrim need the disk mounted read-only, which this unmounted dynamic VHDX does not allow.
 - The guest shuts down gracefully before the merge (review 2 finding 3).
+- The merge-wait area was redesigned after check passes 3 and 4 into one `Wait-CheckpointMerge` fed by `Get-MergeState`. `Get-MergeState` reads checkpoints, the VM status, the disk chain size and any `.avhd(x)` file outside the chain; the wait is done only after two polls in a row, and its stall token is progress-based (status, chain bytes, file set). The orphan scan is limited to the VM's own `<base>_*.avhd*` files, so another VM's disks in the same folder no longer block it. `Resume-InterruptedShrink` merges leftover checkpoints first through `Remove-AllCheckpoints`.
+- Guest cleanup has only the 40-min cap (`$CleanupStepTimeoutMin`); the stall watch there was removed, because the job state never changed and a healthy `DISM /ResetBase` was aborted.
+- `Stop-VmGracefully` polls up to 3 min for the VM to reach Off before it falls back to a power cut; `Save-CleanFromBoot` uses it too.
+- `Get-FreeBytes` reads the volume through `[IO.DriveInfo]` and supports drive letters only (a UNC or mounted-folder disk path is not handled; the comment no longer says it is).
 
 ## Review
 
 - `reviews/s493-high-pass-1.md`: 3 important, 5 nit; 7 fixed (one a doc rewording), 1 skipped as intended.
 - `reviews/s493-medium-pass-2.md`: 3 important, 2 nit; 4 fixed, 1 skipped.
+- `reviews/s493-medium-check-pass-3.md`: 3 important, 3 nit; all 6 addressed in the redesign above (the file has no Outcome section).
+- `reviews/s493-medium-check-pass-4.md`: 2 important, 4 nit; 5 fixed, 1 skipped (nit 6).
+- `reviews/s493-suite.md`: parse and dry-run checks, see Checks run.
 
 #### From review
 
 review read: reviews/s493-high-pass-1.md findings 8/8 "Resume-InterruptedShrink also runs when 'clean' already exists"
 review read: reviews/s493-medium-pass-2.md findings 5/5 "The merge wait can throw while Hyper-V deletes avhdx files."
+review read: reviews/s493-medium-check-pass-3.md findings 6/6 "so the watch never sees progress"
+review read: reviews/s493-medium-check-pass-4.md findings 6/6 "Orphan detection lists every `*.avhd*` in the base disk's folder, not just this VM's."
 
 - Skipped #7 (`reviews/s493-high-pass-1.md`): "Assert-CompactAllowed stops every non-elevated run before any work" - this is what item 4 asks for (fail early with a plain message when the shell is not elevated), and the message names `-SkipCompact`.
 - Skipped #5 (`reviews/s493-medium-pass-2.md`): "About 300 lines of new recovery logic (backup, marker, resume, merge wait) have no tests." - the decisions need the Hyper-V cmdlets mocked and a real VM; the interrupt test under Verification covers them, and the caller chose to skip it.
+- Skipped #6 (`reviews/s493-medium-check-pass-4.md`): "Guest cleanup step now has no stall limit, only the 40-min $CleanupStepTimeoutMin; the header comment says a healthy DISM can be silent 35 min, leaving little margin." - the 40-min cap is the design; the margin is a tuning call the first real run shows.
 
 #### Checks run
 
 - `tools/desktop-vm/test-check-dryrun.ps1` passes; `New-TestVm.ps1` parses in pwsh and in Windows PowerShell 5.1.
 - No repo suite covers `tools/desktop-vm` (`.github/scripts/run-suite.mjs` does not exist in this repo).
+- `reviews/s493-suite.md`: `New-TestVm.ps1` parses in pwsh and Windows PowerShell 5.1 with 0 errors; `test-check-dryrun.ps1`, `test-memory-guard.ps1` and `test-crash-evidence.ps1` pass in both.
 
 #### Not yet verified
 
@@ -98,4 +108,7 @@ review read: reviews/s493-medium-pass-2.md findings 5/5 "The merge wait can thro
 - [owner/elevated: needs an elevated shell on the real VM] Run `New-TestVm.ps1 -UpdateOnly` and record the guest used space and the `disk.vhdx` size before and after (before: 25.0 GB file).
 - [owner/elevated: needs an elevated shell on the real VM] Run `Invoke-DesktopTest.ps1` against the new `clean`.
 - [owner/elevated: needs an elevated shell on the real VM] Interrupt test: stop the run during the shrink; the next `-UpdateOnly` (or `Reset-TestVm.ps1`) finds a usable `clean`.
+- [owner/elevated: needs an elevated shell on the real VM] The real refresh end to end with the redesigned `Wait-CheckpointMerge` / `Get-MergeState`, and `Resume-InterruptedShrink` merging leftovers.
+- [owner/elevated: needs an elevated shell on the real VM] The `Optimize-VHD` size gain on the real `disk.vhdx`.
+- [owner/elevated: needs an elevated shell on the real VM] That the 3-minute `Stop-VmGracefully` wait for Off is enough for the real guest.
 - [owner/elevated: needs an elevated shell on the real VM] That `Invoke-Command -AsJob` works over PowerShell Direct, and that `Get-VHD` returns `ParentPath` for the disk chain walk.
