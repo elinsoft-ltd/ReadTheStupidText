@@ -22,7 +22,7 @@
 
 - [x] 1. **Claude's checks leave the owner's list.** Every `[owner] **You:**` line that the S21 (by script), the Android emulator or tablet AVD, or the Windows test VM can reach is re-tagged `[phone] **Device:**` (e.g. Slice 121 "check the illustrated books on a phone", the English half of Slice 112). An English read of app strings is a Claude check on a device screenshot, not the owner's. Verify: no `[owner]` line names the S21, Android, the emulator or Windows unless it needs the owner's ear, account or hands (real purchase, listening choice).
 - [x] 2. (done 2026-12-08: 15 `[owner] **You:**` lines after merging the two Partner Center lines; the card count is checked in item 4) **One card per thing the owner sits down to do.** The remaining owner lines are merged into grouped lines under one `## For the owner` block, each listing the slices it covers: one per language for native reads ("Farsi: read the machine-drafted strings of Slices ..."), one "TestFlight session" line, one "Echo session", one "Sonos portal" line, one "real store purchases and restores" line, plus single lines for real decisions. Duplicates ("the 14 non-English strings ... native read" repeated per slice) become one line. Verify: at most 15 `[owner] **You:**` lines in the file, and every removed line's slice is named in a grouped line.
-- [ ] 3. **Parked products send no owner cards.** In agent-progress-board `sync-docs.mjs`, an owner line under a `## ` product section whose lead line says *Parked* (the RTST section, Slice 507) makes no Waiting-for-you item; its checks stay in the file. Test in `sync-docs.test.mjs`. Verify: after the sync, the readthestupidtext board shows no RTST owner card.
+- [x] 3. (built 2026-12-08 as agent-progress-board PR #307, branch `feat/s519`: `parseUnverified` in `plugin/scripts/sync-docs.mjs` flags a `## ` section whose lead line starts with Parked, with or without `*`/`_`; `ownerItems` returns nothing for it; a `# ` heading resets it; a done slice with only parked owner lines makes no empty Built item; tests in `sync-docs.test.mjs`; lint, typecheck, vitest 1285 and node tests 734 green; merge and the post-sync board read are still open, see item 4) **Parked products send no owner cards.** In agent-progress-board `sync-docs.mjs`, an owner line under a `## ` product section whose lead line says *Parked* (the RTST section, Slice 507) makes no Waiting-for-you item; its checks stay in the file. Test in `sync-docs.test.mjs`. Verify: after the sync, the readthestupidtext board shows no RTST owner card.
 - [ ] 4. **Live check.** After items 1-3 merge and the sync runs, read `list_open` for readthestupidtext: "Needs you" count is at most 15 and no card names a check Claude can run. Record the count here.
 
 #### Built (2026-12-06, wave 2026-12-06)
@@ -35,6 +35,19 @@
 #### Not yet verified
 
 #### From review
+
+Item 3 (agent-progress-board PR #307):
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/s519b-high.md findings 6/6 "The test covers only the happy path (parked section with a `*Parked...*` lead, then an open section)."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s519b-medium.md findings 4/4 "The parked skip returns before `withTitle` and the missing-row notice"
+- Applied: high #1 (generic test names), high #3 (a `# ` heading resets the parked state), medium #1 (a done slice with only parked owner lines makes no empty Built item).
+- Skipped #2 (`reviews/s519b-high.md`): "The block also sits between the `### Slice N` doc comment (lines 287-288) and `parseUnverified`, so that comment no longer sits above its function." - comment placement only (style).
+- Skipped #4 (`reviews/s519b-high.md`): "A lead in a blockquote (`> *Parked ...*`), after an HTML comment, or `**Status:** Parked` is not recognised" - speculation about a reformat nobody has made; the accepted lead form is the one the RTST section uses.
+- Skipped #5 (`reviews/s519b-high.md`): "A `**You:**` line under a parked section appears nowhere on the board and nothing says it was dropped." - dropping them silently is the item's purpose; a notice per parked block would be noise (style/speculation).
+- Skipped #6 (`reviews/s519b-high.md`): "The test covers only the happy path" - the other cases are speculative; the cases that changed code (#1, #3, medium #1) got tests.
+- Skipped #2 (`reviews/s519b-medium.md`): "A lead such as `> Parked ...`, `<!-- -->`, `**Status:** Parked` or plain prose is missed" - same as high #4.
+- Skipped #3 (`reviews/s519b-medium.md`): "so owner steps vanish with no notice and the `no status row, not sent` diagnostic is lost for parked blocks" - same as high #5.
+- Skipped #4 (`reviews/s519b-medium.md`): "The new test covers only the happy path" - same as high #6.
 
 - Skipped #4 (`reviews/s519-high.md`): "New `[session] **Session (...)**` line is a config change (add the `IMAGES` binding to both wrangler files plus Cloudflare Images on the account), not a check, and no slice owns it." - writing a new slice is outside this slice's Touches and fix scope; the line stays tagged `[session]` as a found fact for the caller to plan as its own slice.
 - Skipped #6 (`reviews/s519-high.md`): "All 12 owner cards sit under `### Slice 519`, so the board titles them "Slice 519: ..." and ties them to slice 519's row." - Slice 519 stays outstanding (items 3-4 are not done), so its block is not dropped by an index pass until it is closed; the caller should keep the 519 block when closing the slice.
