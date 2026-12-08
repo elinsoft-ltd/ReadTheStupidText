@@ -24,7 +24,7 @@
 
 ## Review
 
-Persian: the owner still has to read it (written in warm colloquial Persian; the name is written "داینو", read "Dai-no").
+Persian: spelling and word check done 2026-12-08 (no change needed); the owner still has to read it (written in warm colloquial Persian; the name is written "داینو", read "Dai-no").
 
 ## Printing notes
 
