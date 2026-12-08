@@ -50,5 +50,5 @@ changes app code. The caller applies the pick (usually through `implement-slice`
   "page: <link>" into the slice file's decisions the moment the page is published); the link is never held back until the answers arrive.
 - Poll `answers` with `ArtifactData` every 5 minutes; stop at `done`, or after 2 hours idle (report "no answer yet",
   the page link, and keep nothing running).
-- Write the picks and the page link into the slice file the caller names (under *Decisions (user, <date>)*).
+- Write the page link into the slice file the caller names under *Listening page (owner has not answered yet)*; only the owner's picks, once given, go under *Decisions (user, <date>)*.
 - Report: page link, each question -> picked voice id, notes, skipped candidates. At most 8 lines.

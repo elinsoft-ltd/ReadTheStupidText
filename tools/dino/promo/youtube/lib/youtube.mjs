@@ -155,7 +155,7 @@ function listenForCode(expectedState) {
 }
 
 /** One authorised call; a 401 refreshes the token once and retries (bodies here are strings or buffers, so they can be resent). */
-async function call(auth, method, url, body, headers = {}) {
+export async function call(auth, method, url, body, headers = {}) {
   let response = await fetch(url, { method, headers: { Authorization: `Bearer ${await auth.get()}`, ...headers }, body });
   if (response.status === HTTP_UNAUTHORIZED) response = await fetch(url, { method, headers: { Authorization: `Bearer ${await auth.get(true)}`, ...headers }, body });
   if (!response.ok) {

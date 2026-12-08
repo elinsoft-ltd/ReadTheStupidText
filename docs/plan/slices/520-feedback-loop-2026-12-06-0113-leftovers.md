@@ -1,6 +1,8 @@
 ### Slice 520 — Feedback loop 2026-12-06-0113: tooling leftovers
 **Product:** Shared
 
+- Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: GitHub Actions on the `ashkansirous` account will not start ClaudeSkills PR #666's jobs (read 2026-12-08 04:2xZ on run 47970621375: "The job was not started because recent account payments have failed or your spending limit needs to be increased"); draft #1663 holds the resume note.
+
 *Planned 2026-12-06 by the night's feedback loop ([note](../notes/2026-12-06-0113-feedback-loop.md)); not started.* The loop's 30-minute budget did not reach these. Each is ClaudeSkills tooling built on a `chore/` or `fix/` branch there and ticked here with its PR. Entry numbers are lines (digest entries) of the loop's digest `D:\ReadTheStupidText-worktrees\run-all-waves\2026-12-06-0113\fl\digest.txt`.
 
 **Touches:** `D:\ClaudeSkills` (skills/run-all-waves/ supervisor text and scripts, skills/run-wave/merge-gate.mjs, skills/run-wave/wave-step.mjs, agents/device-test.md, skills/feedback-loop/device-run-edit-guard.mjs, skills/run-wave/ brief templates and board.mjs, skills/parallel-check/, install.ps1, agents/ship-branch.md); this repo: plan files only (item 22: `docs/plan/unverified.md` and the Slice 508 file).
