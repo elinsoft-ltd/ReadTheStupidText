@@ -1,4 +1,4 @@
-Make a portrait print flyer (a tall image) for the children's picture-book app "Dino", in the same style and layout as the image style.png (the first attached image: same warm cream paper, rounded fonts, red scalloped badge, two rounded price cards, flag grid, bottom panel). Take only the layout and style from style.png, not its words, its QR code or its flag.
+Make a portrait print flyer (a tall image) for the children's picture-book app "Dino", in the same style and layout as the image style.png (the first attached image: same warm cream paper, rounded fonts, red scalloped badge, one rounded price card, flag grid, bottom panel). Take only the layout and style from style.png, not its words, its QR code or its flag. style.png shows two price cards: draw only ONE price card, centred under the picture, and no second card or subscription.
 
 Use cover.jpg (the second attached image) as the main picture in the middle, keeping its characters exactly as drawn (same faces, colours and clothes); extend the scenery around it as needed.
 
