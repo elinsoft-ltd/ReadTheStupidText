@@ -33,6 +33,10 @@ Parents asked for soothing background music while books play (Slice 484 plays it
 
 No screen change in the app (canvas note `noscreen`): "483 music pick: the owner's listening page, made by the voice-pick agent." The track names shown on the music page board (MU2, `Music.dc.html`, `[Track n name]` and `[m:ss]`) are placeholders until this slice's picks; the real titles and lengths come from the pack manifest. Mock: `docs/design/dino-reader/2026-11-29-music-nonstop-recording/project/`.
 
+## Listening page (made 2026-12-08 by the voice-pick agent; the owner has not answered yet)
+
+- page: https://claude.ai/artifact/UFDU6qHuFxQeQy497E9WKM (slug dca2d6fe-3148-4993-b0dc-ca94177c398c; answers under `answers/tracks` {order: track ids}, `answers/loudness` {value 0.2, 0.45 or 0.8}, `answers/done`). Left off the page by ffmpeg measurement: 4 of 20 (Emotional Spiritual Soundtrack - Respect: 14.6 s of silence; Poseidon Above, Chopin Op. 15 no. 1 and no. 2: loudest moments over 12 LU above the median; Op. 15 no. 1 also 14 s of silence). 16 tracks on the page, 45 s excerpts.
+
 ## Owner's picks
 
 _(filled by item 3)_
