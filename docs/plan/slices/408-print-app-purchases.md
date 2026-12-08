@@ -1,6 +1,8 @@
 # Slice 408 — Dino Worker: print-the-damn-book's own print products, a print-access check and its Windows ticket
 **Product:** Dino
 
+- Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: starts only after print-the-damn-book Slice 24 (another repo) is un-parked by the owner; the Partner Center association needs the print app id.
+
 *Parked 2026-12-07: outside: starts only after print-the-damn-book Slice 24 (another repo) is un-parked by the owner; the Partner Center association needs the print app id.*
 
 **Check 2026-12-05 (plan-cleanup-check):** re-read live. `git grep -niE "printProductId|PRINT_PACKAGE_ID|print-access|printthedamnbook" origin/main -- worker site` finds nothing; `git log origin/main -S"print-access" -- worker` is empty. print-the-damn-book `origin/main` row 24 still reads "parked: skipped by the user 2026-11-18"; `user-says` (terms print app, print-the-damn-book, slice 24, 408) shows no message un-parking it. Verdict: keep open, not started; every item is own work and unbuilt. **Starts after:** print-the-damn-book Slice 24 is un-parked by the user. The Partner Center step stays a *Watch* line in plan.md.

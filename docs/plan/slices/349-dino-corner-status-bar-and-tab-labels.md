@@ -148,6 +148,7 @@ name, not read).
 #### Not yet verified
 
 - The `[StatusBar] ... darkIcons=False` log line was not seen in logcat (the flow passed without it).
+  - Live check 2026-12-08 (follow-up): FAILED on emulator-5554, origin/main fb5795278 Debug build. Flow `dino-corner-status-bar-and-tabs` failed after 125.9 s on the missing marker `[StatusBar] page=GalleryPage bg=#2B2540 flag=True darkIcons=False`. The kept logcat only has `page=GalleryPage bg=#FFF6E6 flag=False darkIcons=True` and later `bg=#F3EFE6`; after `HOOK enter-grown-up entered` (04:00:37) no `[StatusBar]` line shows the dark-ink page. Likely cause (not read in code): the corner page never applies the ink status-bar flag, or the hook does not reach the corner page. Logs: `D:\ReadTheStupidText-worktrees\.emulator\logcat-i1\dino-dino-corner-status-bar-and-tabs.log`, `D:\ReadTheStupidText-worktrees\reviews\lc5-statusbar.log`. Needs a fix slice.
 - Farsi screenshots were not inspected (the flow passed).
 - Tab labels at system font scale 1.3.
 - iOS simulator / TestFlight corner screens (status bar and tabs).

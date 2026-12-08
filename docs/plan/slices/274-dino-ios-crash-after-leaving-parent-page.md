@@ -74,3 +74,4 @@ Verified on the Android emulator (emulator-5554): the flow passes (pid 11741 unc
 
 - Bump `MauiVersion` when a MAUI release with dotnet/maui PR #38662 ships (10.0.130 or later), in its own slice. Until then MAUI's own `Loaded` watchers (Buttons etc.) stay exposed.
 - Keep iOS dSYMs per release so crashes can be symbolicated.
+- Live check 2026-12-08: the Android emulator check (drag and release the reading-speed slider, open the Language page) is unreachable: no Maestro flow drags the slider (`settings-reading-speed-row.yaml` only opens the page and reads "1x" and "0.8x · slow"). Needed: a flow that drags and releases the slider, then opens the Language page, built in its own reviewed slice.
