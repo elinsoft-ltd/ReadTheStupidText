@@ -279,8 +279,7 @@ public partial class FirstBooksPage
 		}
 
 		int columns = OnboardingLayout.BookColumns(shape);
-		double available = OnboardingShell.RightWidth(_windowSize.Width, shape);
-		double width = Math.Max(0, (available - (ColumnGap * (columns - 1))) / columns);
+		double width = Math.Max(0, (_cardsRoom - (ColumnGap * (columns - 1))) / columns); // _cardsRoom: Relayout's one answer (Slice 542 review 2 #1)
 		bool tags = OnboardingLayout.TagsShown(shape);
 		_cardsGrid.ColumnDefinitions = [.. Enumerable.Range(0, columns).Select(_ => new ColumnDefinition(GridLength.Auto))];
 		_cardsGrid.RowDefinitions = [.. Enumerable.Range(0, OnboardingLayout.RowsFor(_cards.Count, columns)).Select(_ => new RowDefinition(GridLength.Auto))];
