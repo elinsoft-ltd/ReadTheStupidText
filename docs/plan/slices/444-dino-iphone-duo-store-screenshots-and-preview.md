@@ -28,16 +28,23 @@ Moved from Slice 433 item 8 and Slice 404 item 6. Duo screenshot sets (outer 139
 
 *Changed while building:* the Duo shots also come from `dinoreader-ios-sim.yml` (inputs `duo_store_shots`, `duo_display`), not only from `store-screenshots.yml`; items 4 and 5 stay unticked because their files (`tools/dino/promo/store/**`, `store-captions.ps1`, `store-frames.ps1`, `store-size-check.ps1`) are outside this slice's Touches.
 
-*resume:* PR #1717 is green on CI but the merge gate refuses (code changed after the last review). Two check passes (`D:/ReadTheStupidText-worktrees/reviews/s444-check.md` and `s444-check2.md`) each found real issues in `dinoreader-ios-sim.yml`. Check2's open items to fix next, then run one more check pass at the final sha, list `s444-check3.md` in the PR body `## Review` (`gh pr edit` as its own command), and merge with subject "Merge pull request #1717 from elinsoft-ltd/feat/s444 [skip ci]": (1) `:286` `duo_diagnose` runs `maestro hierarchy` unbounded after a kill: wrap it in `duo_limited 60`; (2) `:296` also kill `$pid` besides the process group; (3) job-wide `contents: write` only needed for the Duo branch; (4) `:341` the video lookup runs for every flow, restrict it to the video flow. Items 4 and 5 of *Work* stay open.
-
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s444-high.md findings 8/8 "A Duo flow that exits 0 but leaves no PNG or mp4 counts as success, and a failed upload is only a warning."
 - review read: D:/ReadTheStupidText-worktrees/reviews/s444-medium.md findings 6/6 "Draft release tag omits run_attempt."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s444-check2.md findings 4/4 "After a time-limit kill (rc 124) duo_diagnose runs `maestro hierarchy` with no limit."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s444-check3.md findings 4/4 "No check that the booted simulator is a Duo device or has the `duo_display` screen size before the long flows."
+- Check2 fixed: #1 `duo_diagnose` bounded by `duo_limited 60`, #2 the timeout kill also hits the child pid, #4 the video lookup runs only for the footage flow.
+- Skipped #3 (`reviews/s444-check2.md`): "Whole simulator job now has contents: write" - Actions cannot set permissions per step; narrowing needs a separate Duo job with its own checkout, Xcode, build and simulator (a large restructure); persist-credentials false and GH_TOKEN in one step remain.
+- Skipped #3 (`reviews/s444-check3.md`): "Job-wide contents: write for every run." - same reason as check2 #3 above.
+- Skipped #1 (`reviews/s444-check3.md`): "No check that the booted simulator is a Duo device" - a wrong device only fails the PNG size check afterwards, with no crash or data loss; same as medium #5.
+- Skipped #2 (`reviews/s444-check3.md`): "Draft release is created before any flow; every early failure leaves an empty draft behind." - a nit with no correctness effect.
+- Skipped #4 (`reviews/s444-check3.md`): "The commands json (cut marks) is looked up after the mp4 is already uploaded." - a nit with no correctness effect.
 - High: findings 1-7 fixed (its Outcome section). Medium: findings 1, 2 and 4 fixed.
 - Skipped #8 (`reviews/s444-high.md`): "record this in the index pass" - reconstructed: the brief says the `.github/CLAUDE.md` line (store shots come only from `store-screenshots.yml`) is lifted later, see *For CLAUDE.md* below.
 - Skipped #3 (`reviews/s444-medium.md`): "Job-level contents: write applies to every run and every step" - reconstructed: the same permission concern was finding 3 of the high review, which was fixed; no separate change was made for this copy.
 - Skipped #5 (`reviews/s444-medium.md`): "No early guard that the booted simulator is an iPhone Duo." - reconstructed: the fixer gave no reason; the Outcome lists it as not fixed.
 - Skipped #6 (`reviews/s444-medium.md`): "Header says it starts on a fresh install" - reconstructed: the reviewer asked for a Not-yet-verified entry, which is added below.
+- Suite (final run): `D:/ReadTheStupidText-worktrees/reviews/s444-suite3.md` (all exit 0: Shared.Tests workflow/maestro/flow filter 61 pass, `lint-flows.ps1` 193 flows 0 findings, actionlint ok).
 - Suite: `D:/ReadTheStupidText-worktrees/reviews/s444-suite.md` (all exit 0: workflow-permission and ios-review-cadence tests, control-chars, line-endings, `lint-flows.ps1` 193 flows 0 findings, Shared.Tests workflow/maestro/flow filter 61 pass, actionlint).
 
 #### For CLAUDE.md

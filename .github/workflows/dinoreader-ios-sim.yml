@@ -283,7 +283,7 @@ jobs:
                 echo "::warning::The app is not running: it crashed or was killed; see the crash reports and log below."
               fi
               echo "::group::maestro hierarchy"
-              maestro --device "$SIM_UDID" hierarchy || true
+              duo_limited 60 maestro --device "$SIM_UDID" hierarchy || true
               echo "::endgroup::"
             }
             # Uploads one file; a failed upload fails the run.
@@ -293,7 +293,7 @@ jobs:
             # Runs a command in its own process group with a time limit (perl: macOS has no timeout command). On the limit the whole group gets TERM, then KILL, so the Maestro JVM and
             # its children die with the launcher; the simulator's recorder and the XCTest driver are stopped by name too. Exit code 124 on the limit.
             duo_limited() {
-              perl -e 'my $t = shift; my $pid = fork(); if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127; } $SIG{ALRM} = sub { kill "TERM", -$pid; sleep 5; kill "KILL", -$pid; waitpid($pid, 0); exit 124; }; alarm $t; waitpid($pid, 0); exit(($? & 127) ? 128 + ($? & 127) : ($? >> 8));' "$@"
+              perl -e 'my $t = shift; my $pid = fork(); if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127; } $SIG{ALRM} = sub { kill "TERM", -$pid, $pid; sleep 5; kill "KILL", -$pid, $pid; waitpid($pid, 0); exit 124; }; alarm $t; waitpid($pid, 0); exit(($? & 127) ? 128 + ($? & 127) : ($? >> 8));' "$@"
               local lrc=$?
               if [ "$lrc" = "124" ]; then
                 pkill -f "simctl io $SIM_UDID recordVideo" || true
@@ -338,7 +338,10 @@ jobs:
                 fi
                 duo_upload "$target"
               done < <(find "$out" -name 'store-dino-ios-duo-*.png')
-              video="$(find "$out" -name "$name.mp4" -o -name 'store-dino-ios-duo-video-*.mp4' | head -n 1)"
+              video=""
+              if [ "$name" = "store-shot-ios-duo-video-1-reading" ]; then
+                video="$(find "$out" -name "$name.mp4" -o -name 'store-dino-ios-duo-video-*.mp4' | head -n 1)"
+              fi
               if [ -n "$video" ]; then
                 found=1
                 vtarget="$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.mp4"
