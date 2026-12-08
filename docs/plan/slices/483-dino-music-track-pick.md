@@ -5,7 +5,7 @@
 
 *Plan-cleanup check 2026-12-05: keep open, unstarted. Read origin/main: no `content/dino/music/`, no `tools/dino/music/`, no music pack workflow change, no commit for this slice. No outside wait inside the work (item 3 is the owner's listening pick, an owner step by design, made through the voice-pick agent). Slice 484 starts after this.*
 
-*In progress (wave 2026-12-07), draft PR. Agent work built and reviewed; item 3 (the owner's listening pick) and item 4's publish are not done.*
+*Built 2026-12-08: all five items done. PRs #1647, #1667, #1677, #1679, #1682, #1684 and #1685 (packs build fixes) and #1686 (docs: music pack published as packs-12). Merged.*
 
 **Touches:** `tools/dino/music/` (new: fetch, licence record, encode and pack scripts), the packs release workflow under `.github/workflows/` (only to add the music pack).
 
@@ -94,8 +94,9 @@ Kept too, but past 10, so not in the pack: `passeggiataviennese-ar14-3-01-a466e4
 
 #### Not yet verified
 
-- `[owner]` Item 3, the listening pick: not done and not published. Route: the `voice-pick` agent builds a listening page with the 20 tracks (encode first: `node tools/dino/music/fetch-tracks.mjs <dir>` then `encode-tracks.mjs <dir> <out>`) and one narrator-voice page at several music loudness levels; the owner picks 10, their order and the default loudness, written to *Owner's picks* and to `tools/dino/music/picks.json`. Then item 4's publish: run the packs workflow with `music_pack` set to a version (a packs release, no ask needed once picks exist).
-- `[agent]` The packs workflow music step has not run on CI (ffmpeg on the ubuntu runner, 20 downloads from freesound and Wikimedia at about 75 KB/s from this PC); first run needs `picks.json` on `main`.
+- Settled 2026-12-08, no check left: item 3 (the owner's picks, #1682) and the CI music step (packs.yml run 48048338692 success, packs-12) are done; the two lines below are history.
+- (done) `[owner]` Item 3, the listening pick: not done and not published. Route: the `voice-pick` agent builds a listening page with the 20 tracks (encode first: `node tools/dino/music/fetch-tracks.mjs <dir>` then `encode-tracks.mjs <dir> <out>`) and one narrator-voice page at several music loudness levels; the owner picks 10, their order and the default loudness, written to *Owner's picks* and to `tools/dino/music/picks.json`. Then item 4's publish: run the packs workflow with `music_pack` set to a version (a packs release, no ask needed once picks exist).
+- (done) `[agent]` The packs workflow music step has not run on CI (ffmpeg on the ubuntu runner, 20 downloads from freesound and Wikimedia at about 75 KB/s from this PC); first run needs `picks.json` on `main`.
 
 #### Follow-ups
 
