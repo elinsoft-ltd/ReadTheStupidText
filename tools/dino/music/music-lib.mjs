@@ -13,7 +13,6 @@ export const MAX_SECONDS = 360;
 export const CANDIDATE_COUNT = 20;
 export const MAX_PER_CREATOR = 3;
 export const QUERIES = ['lullaby piano', 'soft piano', 'calm piano', 'music box', 'gentle guitar', 'harp', 'ambient pad', 'soothing instrumental', 'peaceful ambient', 'sleep music', 'meditation music', 'relaxing instrumental', 'dreamy piano', 'gentle ambient', 'calm instrumental', 'slow piano', 'classical piano', 'nocturne'];
-export const EXTRA_QUERIES = ['piano ambient', 'soft ambient', 'lofi piano', 'solo piano', 'chill instrumental', 'calm guitar', 'acoustic instrumental', 'lullaby', 'ambient piano', 'peaceful piano', 'slow ambient', 'relaxing piano', 'soft pads', 'serene', 'tranquil', 'cinematic calm', 'new age', 'sleepy', 'gymnopedie', 'minimal piano']; // second round: the first round's QUERIES found the 20 already
 // A title that names words, a field recording or a loud genre is not a calm instrumental track.
 // Whole words only (\b), so "Passing", "Window" or "Childhood" are not dropped; "rock", "wind" and "test" are left out (Rock-a-bye, a wind-chime piano, a contest) and "child" stays (a sung children's track).
 export const REJECT_TITLE = /\b(vocals?|vox|sing(ing|er|s)?|voices?|choir|kids|child|speech|talk(ing)?|rain|forest|birds?|stream|fire|crickets?|noise|drone|beat|trap|metal|dubstep|march|epic|horror|dark|scary|battle|drums?|bass|chok\w*|ghosts?|vitriol|zombie|kill\w*|death|haunt\w*|cyberpunk|bonkers|commut\w*|christmas|psyche\w*|alleyway|broken|empty|tribute|sfx|loop|demo)\b|\.wav|\.mp3/i;
@@ -32,7 +31,7 @@ export function licenceRank(license) {
 export function isCandidate(r) {
   const seconds = (r.duration ?? 0) / 1000;
   return ALLOWED_LICENSES.includes(r.license) && !r.mature && seconds >= MIN_SECONDS && seconds <= MAX_SECONDS
-    && !REJECT_TITLE.test(r.title ?? '') && !!r.url && !/\.midi?$/i.test(r.url) && !UNVERIFIABLE_SOURCES.includes(r.source);
+    && !REJECT_TITLE.test(r.title ?? '') && !!r.url && !UNVERIFIABLE_SOURCES.includes(r.source);
 }
 
 export function slugify(text) {
