@@ -1,6 +1,6 @@
 ---
 name: ad-builder
-description: Make a finished ad pack for Dino Reader or the Dino books, aimed at one audience, each with a tracked short link - a printed flyer or poster (designed by ChatGPT, PDF + PNG with the real QR code put in afterwards), or a Facebook or Instagram post (text, hashtags, picture, link), in any store language (English, Persian, German and Arabic so far). Use on "make a flyer", "ad", "post for Facebook/Instagram/TikTok/YouTube", "promote Dino", "market the books", "poster for a nursery". Never posts; hands the owner a pack in docs/marketing/packs/. Slice 509.
+description: Make a finished ad pack for Dino Reader or the Dino books, aimed at one audience, each with a tracked short link - a printed flyer or poster (designed by ChatGPT, PDF + PNG with the real QR code put in afterwards), or a Facebook or Instagram post (text, hashtags, picture, link), in any store language (English, Persian, German, Arabic and Japanese so far). Use on "make a flyer", "ad", "post for Facebook/Instagram/TikTok/YouTube", "promote Dino", "market the books", "poster for a nursery". Never posts; hands the owner a pack in docs/marketing/packs/. Slice 509.
 ---
 
 # ad-builder: Dino ads with a counted link
