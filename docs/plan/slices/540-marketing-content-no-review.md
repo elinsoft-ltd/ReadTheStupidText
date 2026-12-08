@@ -1,7 +1,7 @@
 ### Slice 540 — Flyer and ad packs skip code review and the website checks
 **Product:** Shared
 
-*Planned 2026-12-08 from the owner, after four review passes and three fix rounds were spent on the printed flyers (PRs #1666, #1678): "I am just updating documents/ flyers. they are not even in the app ... there should be no code reviews steps for checking the images and for documents just -mid effort." Answers settled in RefineScope the same day ("agree with all. build it."). The merge-gate support for `singleReviewPaths` is ClaudeSkills Slice 97.*
+*Built 2026-12-08, merged as PR #1681 (afeaed421). Planned 2026-12-08 from the owner, after four review passes and three fix rounds were spent on the printed flyers (PRs #1666, #1678): "I am just updating documents/ flyers. they are not even in the app ... there should be no code reviews steps for checking the images and for documents just -mid effort." Answers settled in RefineScope the same day ("agree with all. build it."). The merge-gate support for `singleReviewPaths` is ClaudeSkills Slice 97.*
 
 **Touches:** `.claude/merge-gate.json`, `.github/workflows/site-checks.yml`, `.github/scripts/site-checks-needed.mjs`, `.github/scripts/site-checks-needed.test.mjs`, `.claude/skills/ad-builder/SKILL.md`
 
