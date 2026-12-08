@@ -102,7 +102,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Dino Reader
 
 ### Slice 535: Dino pictures: draw with ChatGPT, then a high-res copy ([slice](slices/535-dino-chatgpt-draw-gemini-upscale.md))
-- [owner] **You:** reload the Dino picture helper extension | open chrome://extensions, find the Dino picture helper and press its reload button, so the merged chatgpt-grab.js loads
+- [session] **Session:** the owner reloaded the Dino picture helper extension (owner, 2026-12-08: "I already did Reload the picture helper"), so the merged chatgpt-grab.js is loaded.
 - [chrome] **Device:** One live picture end to end (`chatgpt-draw` on a test stem outside `content/`, answers SAVED, check passes, picture log line `model ChatGPT`) was not run for #1691. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json on this PC, so no Chrome domain is allowed)
 - [chrome] **Device:** A live account switch (to the other account and back, both names read from the page, no picture spent) was not run for #1691. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json on this PC, so no Chrome domain is allowed)
 
