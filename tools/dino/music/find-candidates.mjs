@@ -38,11 +38,17 @@ export function parseExtendCount(argv) {
   return count;
 }
 
+// Search results not already in licences.json, by source page and by download URL (the same file can sit on two pages).
+export function notYetKnown(results, existing) {
+  const pages = new Set(existing.map((t) => t.sourcePageUrl));
+  const files = new Set(existing.map((t) => t.downloadUrl));
+  return results.filter((r) => !pages.has(r.foreign_landing_url) && !files.has(r.url));
+}
+
 async function extend(argv) {
   const count = parseExtendCount(argv);
   const existing = readLicences();
-  const known = new Set(existing.map((t) => t.sourcePageUrl));
-  const fresh = (await gather(EXTRA_QUERIES)).filter((r) => !known.has(r.foreign_landing_url));
+  const fresh = notYetKnown(await gather(EXTRA_QUERIES), existing);
   const records = selectTracks(fresh, count, undefined, existing).map((r) => toRecord(r, new Date().toISOString().slice(0, 10)));
   if (records.length < count) throw new Error(`only ${records.length} of ${count} new tracks found: nothing written`);
   const all = [...existing, ...records];

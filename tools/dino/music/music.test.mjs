@@ -4,10 +4,12 @@ import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { selectTracks, isCandidate, creditLine, ALLOWED_LICENSES, readLicences, selectedTracks, PICKS_FILE, licenceVersionAllowed, trackId } from './music-lib.mjs';
-import { parseExtendCount } from './find-candidates.mjs';
-import { filterChain, probeSeconds, isEncoded } from './encode-tracks.mjs';
+import { parseExtendCount, notYetKnown } from './find-candidates.mjs';
+import { filterChain, probeSeconds, isEncoded, needsEncode, tempName } from './encode-tracks.mjs';
 import { validatePicks, buildManifest } from './build-pack.mjs';
-import { pageNamesLicence } from './fetch-tracks.mjs';
+import { pageNamesLicence, isFetched } from './fetch-tracks.mjs';
+import { createHash } from 'node:crypto';
+import { utimesSync } from 'node:fs';
 
 let counter = 0;
 const r = (o) => ({ id: `id${String(++counter).padStart(6, '0')}`, title: 'Soft', creator: 'a', license: 'cc0', duration: 200000, url: 'u', mature: false, ...o });
@@ -124,4 +126,42 @@ test('licences.json: every record carries source, author, licence text and date,
 });
 test('a missing ffprobe is reported as not found, not as an unreadable file', () => {
   assert.throws(() => probeSeconds('no-such-ffprobe-binary', 'x.m4a'), /not found/);
+});
+test('--extend never adds an author who already has 3 or more kept entries, and keeps none out of the list', () => {
+  const existing = [1, 2, 3].map((n) => ({ id: `kept-${n}`, author: 'full' }));
+  const out = selectTracks([r({ creator: 'full' }), r({ creator: 'full' }), r({ creator: 'new' })], 5, 3, existing);
+  assert.deepEqual(out.map((t) => t.creator), ['new']);
+  const four = [1, 2, 3, 4].map((n) => ({ id: `kept-${n}`, author: 'over' })); // round-1 tracks may already exceed the cap
+  assert.deepEqual(selectTracks([r({ creator: 'over' })], 5, 3, four), []);
+});
+test('--extend skips a result whose download URL is already in licences.json', () => {
+  const existing = [{ sourcePageUrl: 'p1', downloadUrl: 'd1' }];
+  const results = [{ foreign_landing_url: 'p2', url: 'd1' }, { foreign_landing_url: 'p1', url: 'd9' }, { foreign_landing_url: 'p3', url: 'd3' }];
+  assert.deepEqual(notYetKnown(results, existing).map((x) => x.url), ['d3']);
+});
+test('fetch --missing: skip only a file on disk that matches its pin; a pin with no file is downloaded', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fetched-'));
+  try {
+    writeFileSync(join(dir, 'a.src'), 'abc');
+    const sha = createHash('sha256').update('abc').digest('hex');
+    assert.equal(isFetched({ id: 'a', sourceSha256: sha }, dir), true);
+    assert.equal(isFetched({ id: 'a', sourceSha256: 'other' }, dir), false);
+    assert.equal(isFetched({ id: 'a' }, dir), false);
+    assert.equal(isFetched({ id: 'b', sourceSha256: sha }, dir), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('encode --missing: encode again when the source is newer than the output', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'newer-'));
+  try {
+    const src = join(dir, 'a.src'); const dest = join(dir, 'a.m4a');
+    writeFileSync(src, 'x'); writeFileSync(dest, 'abc');
+    utimesSync(src, 1000, 1000); utimesSync(dest, 2000, 2000);
+    assert.equal(needsEncode(src, dest, () => 10), false);
+    utimesSync(src, 3000, 3000);
+    assert.equal(needsEncode(src, dest, () => 10), true);
+    assert.equal(needsEncode(src, join(dir, 'none.m4a'), () => 10), true);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('encode writes to a temp name that ffmpeg still reads as m4a, never over the output', () => {
+  assert.equal(tempName('out/a.m4a'), 'out/a.tmp.m4a');
 });

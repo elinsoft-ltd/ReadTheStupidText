@@ -43,6 +43,12 @@ export function pageNamesLicence(html, track) {
   return new RegExp(`${escaped}(?![A-Za-z0-9.-])`).test(html);
 }
 
+// --missing: a track is skipped only when its file is on disk and matches its sha256 pin (a pin with no file is downloaded).
+export function isFetched(track, outDir) {
+  const dest = join(outDir, `${track.id}.src`);
+  return Boolean(track.sourceSha256) && existsSync(dest) && sha256File(dest) === track.sourceSha256;
+}
+
 async function fetchOne(track, outDir) {
   const html = await (await get(track.sourcePageUrl)).text();
   if (!pageNamesLicence(html, track)) return `licence not confirmed on ${track.sourcePageUrl}`;
@@ -62,8 +68,8 @@ export async function main(argv) {
   if (!outDir) throw new Error('usage: fetch-tracks.mjs <outDir>');
   mkdirSync(outDir, { recursive: true });
   const tracks = readLicences();
-  // same objects as in `tracks`, so the pins are saved into the full list; --missing skips tracks already pinned (a second round adds tracks to a downloaded set)
-  const selected = selectedTracks(argv, tracks).filter((t) => !argv.includes('--missing') || !t.sourceSha256);
+  // same objects as in `tracks`, so the pins are saved into the full list; --missing skips tracks whose file is on disk and matches the pin (a second round adds tracks to a downloaded set)
+  const selected = selectedTracks(argv, tracks).filter((t) => !argv.includes('--missing') || !isFetched(t, outDir));
   let failed = 0;
   for (const t of selected) {
     const problem = await fetchOne(t, outDir).catch((e) => e.message);

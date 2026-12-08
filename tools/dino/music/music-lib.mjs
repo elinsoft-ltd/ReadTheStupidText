@@ -60,6 +60,8 @@ export function slugify(text) {
 
 // Picks `count` distinct tracks, licence-free ones first, at most `perCreator` from one author.
 // `existing` (licences.json entries already kept) counts toward the author cap and is never picked again, by generated id.
+// The cap limits only NEW candidates: an author who already has `perCreator` or more kept entries gets no new one, but their
+// existing entries are never removed (some are round-1 tracks the owner already picked).
 export function selectTracks(results, count = CANDIDATE_COUNT, perCreator = MAX_PER_CREATOR, existing = []) {
   const seen = new Set(existing.map((t) => t.id));
   const perAuthor = new Map();
