@@ -1,8 +1,9 @@
 // Slice 483 item 1: search Openverse (which records each source's own licence field) for calm instrumental
 // tracks and write the 20 chosen, with source URL, author, licence text and date, to licences.json.
-// Usage: node find-candidates.mjs [--dry-run] [--force]    (--dry-run prints the choice and writes nothing; --force replaces an existing licences.json, which loses its sha256 pins)
+// Usage: node find-candidates.mjs [--dry-run] [--force] [--extend <n>]  (--extend: keep every entry already in licences.json, add n NEW tracks found with EXTRA_QUERIES; Slice 483 second round)
+// Usage (old): node find-candidates.mjs [--dry-run] [--force]    (--dry-run prints the choice and writes nothing; --force replaces an existing licences.json, which loses its sha256 pins)
 import { writeFileSync, existsSync } from 'node:fs';
-import { OPENVERSE_AUDIO, CANDIDATE_COUNT,ALLOWED_LICENSES, QUERIES, LICENCES_FILE, selectTracks, slugify, isEntryPoint, LICENCE_TEXT } from './music-lib.mjs';
+import { OPENVERSE_AUDIO, CANDIDATE_COUNT,ALLOWED_LICENSES, QUERIES, EXTRA_QUERIES, readLicences, LICENCES_FILE, selectTracks, slugify, isEntryPoint, LICENCE_TEXT } from './music-lib.mjs';
 
 async function search(query, license) {
   const url = new URL(OPENVERSE_AUDIO);
@@ -12,9 +13,9 @@ async function search(query, license) {
   return (await res.json()).results;
 }
 
-async function gather() {
+async function gather(queries = QUERIES) {
   const all = [];
-  for (const q of QUERIES) for (const l of ALLOWED_LICENSES) all.push(...await search(q, l));
+  for (const q of queries) for (const l of ALLOWED_LICENSES) all.push(...await search(q, l));
   return all;
 }
 
@@ -28,7 +29,20 @@ function toRecord(r, dateFound) {
   };
 }
 
+async function extend(argv) {
+  const count = parseInt(argv[argv.indexOf('--extend') + 1], 10);
+  const existing = readLicences();
+  const known = new Set(existing.map((t) => t.sourcePageUrl));
+  const fresh = (await gather(EXTRA_QUERIES)).filter((r) => !known.has(r.foreign_landing_url));
+  const records = selectTracks(fresh, count).map((r) => toRecord(r, new Date().toISOString().slice(0, 10)));
+  if (records.length < count) throw new Error(`only ${records.length} of ${count} new tracks found: nothing written`);
+  if (!argv.includes('--dry-run')) writeFileSync(LICENCES_FILE, JSON.stringify([...existing, ...records], null, 2) + '\n');
+  for (const r of records) console.log(r.license, r.seconds, r.id, '|', r.author);
+  console.log(`${records.length} new tracks${argv.includes('--dry-run') ? ' (dry run)' : ' added'}`);
+}
+
 export async function main(argv) {
+  if (argv.includes('--extend')) return extend(argv);
   const picked = selectTracks(await gather());
   const records = picked.map((r) => toRecord(r, new Date().toISOString().slice(0, 10)));
   if (records.length < CANDIDATE_COUNT) throw new Error(`only ${records.length} of ${CANDIDATE_COUNT} tracks found: nothing written`);
