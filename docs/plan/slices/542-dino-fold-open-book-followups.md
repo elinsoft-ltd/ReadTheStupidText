@@ -1,7 +1,7 @@
 # Slice 542 — Dino: fold open-book follow-ups (Slice 403 review leftovers)
 **Product:** Dino
 
-*Built 2026-12-08, not merged. Checked on the emulator (Fold8 inner profile); a physical foldable is not yet reached.*
+*Built 2026-12-08, merged as PR #1701 (9f75b16). Checked on the emulator (Fold8 inner profile); a physical foldable is not yet reached.*
 
 **Touches:** `src/Dino/DinoReader.App/{FirstBooksPage.cs,FirstBooksPage.Views.cs,ReadingPage.xaml.cs,SpreadPages.cs,ReadingSurface.cs,TextPages.cs,BackCoverPages.cs}`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `tests/Dino/DinoReader.Tests/FoldBookTests.cs`
 
