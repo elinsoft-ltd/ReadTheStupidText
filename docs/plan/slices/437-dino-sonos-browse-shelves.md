@@ -162,5 +162,6 @@ High pass: 7 findings, all fixed. Medium pass: 7 findings, 6 fixed, the other is
 - Check pass 4, follow-up: `savedLanguageItem` sets `canPlay` true for `lang:<code>` while the other rows show it false (`worker/sonos.ts:330`).
 - Skipped #4 (`reviews/pr-1398-medium.md`): "The square crop is inert in production: the `IMAGES` binding is not in `wrangler.jsonc` or the workers.dev config (`worker/CLAUDE.md` says so)." - the wrangler configs are outside this slice's Touches and the account's Images feature is unchecked; covers serve uncropped until then.
 - Follow-up: add the IMAGES binding to worker/wrangler.jsonc and wrangler.workers-dev.jsonc after checking the account has Cloudflare Images.
+  - Note 2026-12-08 (plan-cleanup-check, G3): the wrangler files are at the repo root (`wrangler.jsonc`, `wrangler.workers-dev.jsonc`), not under `worker/`; `git grep -i images origin/main -- wrangler.jsonc wrangler.workers-dev.jsonc` is empty, so the binding is still absent.
   - Live check 2026-12-08: failed. Neither `wrangler.jsonc` nor `wrangler.workers-dev.jsonc` on origin/main fb5795278 has the `IMAGES` binding, so Sonos covers are still served uncropped.
 - Follow-up: a native speaker reads the 13 machine-written label sets (`worker/sonos-labels.ts`).

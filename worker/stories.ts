@@ -40,12 +40,13 @@ import {
 import type { ServedFile } from "./downloads";
 import { GateAnswer } from "./entitlements/gate.ts";
 import type { PaidGate } from "./entitlements/gate.ts";
-import { PROOF_HEADER } from "./entitlements/proof.ts";
+import { PROOF_HEADER, WindowsReference } from "./entitlements/proof.ts";
+import type { WindowsReferenceName } from "./entitlements/proof.ts";
 import { SubscriptionAnswerKind } from "./entitlements/subscription.ts";
 import type { SubscriptionAnswer, SubscriptionSource } from "./entitlements/subscription.ts";
 import { TestAnswerKind } from "./entitlements/purchase-test.ts";
 import type { TestAnswer, TestSource } from "./entitlements/purchase-test.ts";
-import { isProductId, productsUnlocking } from "./products.ts";
+import { ProductFamily, isProductId, printProductOf, productsUnlocking } from "./products.ts";
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
 
 export const STORIES_API_PATH = "/api/stories";
@@ -54,6 +55,7 @@ const COVER_SEGMENT = "cover";
 const DOWNLOAD_SEGMENT = "download";
 const AUDIO_SEGMENT = "audio";
 const LISTEN_SEGMENT = "listen";
+const PRINT_ACCESS_SEGMENT = "print-access";
 const VERSION_PARAM = "v";
 const SIZE_PARAM = "size";
 
@@ -460,6 +462,8 @@ export interface ListItem {
   /** Slice 346: free or paid; the book's own product id and every product that unlocks it (its own plus each bundle that lists it). */
   readonly access: BookAccess;
   readonly productId: string | null;
+  /** Slice 408: the book's print product (the print app's own product, never in `unlockedBy`); null for a free book or one with no reading product. */
+  readonly printProductId: string | null;
   readonly unlockedBy: readonly string[];
   readonly coverUrl: string | null;
   readonly downloadUrl: string;
@@ -530,6 +534,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     bytes: entry.meta.bytes,
     access: entry.meta.access,
     productId: entry.meta.productId,
+    printProductId: entry.meta.access === "paid" ? printProductOf(entry.meta.productId) : null,
     unlockedBy: entry.meta.access === "paid" ? productsUnlocking(entry.id, entry.meta.productId) : [],
     coverUrl: entry.hasCover ? `${base}${COVER_SEGMENT}${versioned}` : null,
     downloadUrl: `${base}${DOWNLOAD_SEGMENT}${versioned}`,
@@ -948,11 +953,12 @@ function serveStoryFile(request: Request, bucket: R2Bucket, entry: StoryEntry, s
 const Gate = { Open: "open", Passed: "passed" } as const;
 
 async function paidDenial(request: Request, entry: StoryEntry, segment: string, paid: PaidGate | undefined): Promise<Response | typeof Gate.Open | typeof Gate.Passed> {
-  const isFile = segment === DOWNLOAD_SEGMENT || segment === AUDIO_SEGMENT || segment === LISTEN_SEGMENT;
+  const isFile = segment === DOWNLOAD_SEGMENT || segment === AUDIO_SEGMENT || segment === LISTEN_SEGMENT || segment === PRINT_ACCESS_SEGMENT; // Slice 408: print-access is checked like a file, with the print family
+  const family = segment === PRINT_ACCESS_SEGMENT ? ProductFamily.Print : ProductFamily.Read;
   if (paid === undefined || !isFile || entry.meta.access !== "paid") return Gate.Open;
   let answer: string;
   try {
-    answer = await paid(request.headers.get(PROOF_HEADER), { id: entry.id, productId: entry.meta.productId }, request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT);
+    answer = await paid(request.headers.get(PROOF_HEADER), { id: entry.id, productId: entry.meta.productId, family }, request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT);
   } catch {
     return statusOnly(503); // the switch is on but a store check broke unexpectedly; never guess "owned"
   }
@@ -967,17 +973,24 @@ async function paidDenial(request: Request, entry: StoryEntry, segment: string, 
 export type WindowsTicketAnswer = { readonly ticket: string } | { readonly none: true } | { readonly limited: true };
 
 /** Slice 346: hands the Windows app the short-lived Entra ID ticket it needs to make a Microsoft Store ID key; `clientKey` only keys the rate limit and is never stored. */
-export type WindowsTicketSource = (clientKey: string) => Promise<WindowsTicketAnswer>;
+export type WindowsTicketSource = (clientKey: string, reference?: WindowsReferenceName) => Promise<WindowsTicketAnswer>;
 
 export const WINDOWS_TICKET_PATH = "/api/stories/windows-ticket";
 const UNKNOWN_CLIENT = "unknown";
 const CLIENT_IP_HEADER = "CF-Connecting-IP";
 const HTTP_TOO_MANY_REQUESTS = 429;
 
+const TICKET_APP_PARAM = "app";
+
+/** Slice 408: `?app=print` asks for the print app's ticket; a missing or any other value is the Dino reader's. */
+function ticketReferenceOf(request: Request): WindowsReferenceName {
+  return new URL(request.url).searchParams.get(TICKET_APP_PARAM) === WindowsReference.Print ? WindowsReference.Print : WindowsReference.Dino;
+}
+
 async function ticketResponse(request: Request, ticket: WindowsTicketSource | undefined): Promise<Response> {
   let answer: WindowsTicketAnswer = { none: true };
   try {
-    answer = ticket === undefined ? answer : await ticket(request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT);
+    answer = ticket === undefined ? answer : await ticket(request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT, ticketReferenceOf(request));
   } catch {
     answer = { none: true }; // no ticket: the app then cannot make a Store ID key, so a Windows book stays unowned (never "owned")
   }
@@ -1053,6 +1066,7 @@ async function route(request: Request, bucket: R2Bucket, pathPrefix: string, ser
   if (entry === null) return statusOnly(404);
   const gate = await paidDenial(request, entry, segment, paid);
   if (gate instanceof Response) return gate;
+  if (segment === PRINT_ACCESS_SEGMENT) return statusOnly(HTTP_OK); // Slice 408: the print app's check; Open (free book or switch off) and Passed both mean "may print"
   return serveFile(request, bucket, { entry, segment, audioLanguage }, gate === Gate.Passed ? privateServer(serve) : serve);
 }
 

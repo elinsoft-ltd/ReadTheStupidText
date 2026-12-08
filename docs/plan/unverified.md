@@ -10,6 +10,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *The owner reads and listens only in English and Farsi (owner, 2026-12-06: "I dont review anything other than these 2 languages"). Machine drafts in the other 13 languages ship as they are and are never an owner step; a `(native read)` line below asks only for its Farsi and English parts.*
 
+### Slice 520: Feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
+
+
 ### Slice 519: What the owner sits down to do, in 10 groups ([slice](slices/519-owner-cards-triage.md))
 - [owner] **You:** Farsi read and listen | read the machine-drafted Farsi text and listen to the Farsi audio of Slices 112, 159, 228, 230, 260, 286, 291 (Microsoft Store notes), 374 (`fa` store listings), 491 (ear check), 343 (comma fix ear check), the Slice 43-95 block (Farsi keyboard and first-run page) and the Farsi halves of the 14-language slices 325, 355, 357, 358, 362, 364, 396, 397, 398, 399, 403, 405, 413, 418 and 433, one slice at a time; each check is the line tagged `(Farsi)` or `(native read)` under its slice below.
 - [owner] **You:** TestFlight session on your iPhone | one sitting with the newest Dino TestFlight build for the iOS checks of Slices 171, 183, 204, 226, 230, 232, 237, 244, 246, 248, 255, 261, 262, 279, 285, 286, 295, 297, 300, 305, 313, 320, 321, 322, 323, 324, 325, 349, 351, 352, 357, 360, 362, 379, 383, 401, 441 (iPad VoiceOver) and the Slice 43-95 block; each check is the line tagged `(TestFlight)` under its slice below.
@@ -17,13 +20,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** Sonos session | in your Sonos app and the Sonos portal run the checks of Slices 289, 410 (upload and Self Test), 436 (`/timePlayed`), 437, 438 (switch to AppLink), 439 (bearer token and lapsed home), 440 (search capabilities); each check is the line tagged `(Sonos)` under its slice below.
 - [owner] **You:** iPhone and Microsoft sandbox purchases | on your iPhone with the TestFlight build: buy, restore (also on a second install), code redemption and the plan's real end date; on Windows: sign in to the Microsoft Store sandbox test account and buy, restore and redeem (Slices 346, 384, 390, 396, 397 and 455); each check is the line tagged `(real store purchases)` under its slice below. The Play purchases are Claude's, on the S21 with Play's test cards (`[phone]` lines; owner, 2026-12-06: "why the fuck does it need me").
 - [owner] **You:** console and account steps | your go for two store writes: the Play Console privacy URL field (Slice 43-95 block) and the first `appstore-submit.yml` run; each is the line tagged `(console and account steps)` under its slice below. The `pt=` token and the Sonos portal text were done in your Chrome on 2026-12-06; the YouTube look and the privacy sentence are Claude's (`[session]`).
-- [owner] **You:** two decisions | (1) does Dino on Windows sell a Microsoft subscription add-on, and do you want a daily Partner Center polling slice (458); (2) exempt iOS from the Test Harness Mode usage gate, or name a signal (462); and when to switch paid books on for everyone (the `minVersion` of 357 Part D).
+- [owner] **You:** three decisions | (1) does Dino on Windows sell a Microsoft subscription add-on, and do you want a daily Partner Center polling slice (458); (2) exempt iOS from the Test Harness Mode usage gate, or name a signal (462); and when to switch paid books on for everyone (the `minVersion` of 357 Part D).
 - [owner] **You:** Windows PC session | on a real Windows PC run the real mouse hover, key repeat, title bar, 1100 x 760 opening and real microphone checks of Slices 235 and 279; each is the line tagged `(Windows PC)` under its slice below.
 - [owner] **You:** real hardware session | with a cellular-only phone and a phone in your hand: the mobile-data prompts of Slices 173, 182, 262 and 278, the drifting-finger gate hold of 234 and the sideways gate sum of 232; each is the line tagged `(real hardware)` under its slice below.
-- [owner] **You:** pick the background music (Slice 483) | open https://claude.ai/artifact/UFDU6qHuFxQeQy497E9WKM, play the 16 tracks and press Keep on 10, put them in order, pick the music loudness under the narrator (quiet, medium or loud), then press Done; Claude writes `tools/dino/music/picks.json` from your answers.
 
 ### Slice 520: feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
-- [owner] **You:** fix GitHub billing for the ClaudeSkills checks | open https://github.com/settings/billing and clear the failed payment or raise the Actions spending limit of the `ashkansirous` account; until then GitHub refuses to start any job of ClaudeSkills PR #666 (https://github.com/ashkansirous/ClaudeSkills/pull/666).
+- [owner] ClaudeSkills checks are off: the owner disabled the `tests` and `tests-windows` workflows (`disabled_manually`, read 2026-12-08 15:04Z, https://github.com/ashkansirous/ClaudeSkills/actions); ClaudeSkills PRs (#666 merged; #671 open) merge on the local suite. No billing step is needed while they stay off.
 
 ## Read The Stupid Text
 
@@ -99,8 +101,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 535: Dino pictures: draw with ChatGPT, then a high-res copy ([slice](slices/535-dino-chatgpt-draw-gemini-upscale.md))
+- [session] **Session:** the owner reloaded the Dino picture helper extension (owner, 2026-12-08: "I already did Reload the picture helper"), so the merged chatgpt-grab.js is loaded.
+- [chrome] **Device:** One live picture end to end (`chatgpt-draw` on a test stem outside `content/`, answers SAVED, check passes, picture log line `model ChatGPT`) was not run for #1691. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json on this PC, so no Chrome domain is allowed)
+- [chrome] **Device:** A live account switch (to the other account and back, both names read from the page, no picture spent) was not run for #1691. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json on this PC, so no Chrome domain is allowed)
+
+### Slice 408: Dino Worker: print-the-damn-book's own print products, a print-access check and the print app's Windows ticket ([slice](slices/408-print-app-purchases.md))
+- [owner] **For the owner (console and account steps, once print-the-damn-book Slice 24 gives the print app id):** Partner Center association of the Worker's Entra app with the print app.
+- [chrome] **Device:** The deployed checks after the pipeline deploys (a release without the batch marker): `GET /api/stories` shows `printProductId` on paid books; `print-access` on a paid book with no proof gives 402, on a free book 200. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json on this PC, so no Chrome domain is allowed)
+
 ### Slice 523: Dino: keep an Android buy's count when the app is killed inside the test check ([slice](slices/523-dino-keep-buy-count-over-a-kill.md))
-- [owner] **You:** choose the seen-id store for Slice 523 | pick KV or D1 for the Worker's purchase event ids; the binding goes in wrangler.jsonc and deploys by the pipeline (slice: docs/plan/slices/523-dino-keep-buy-count-over-a-kill.md)
+- [session] **Session:** decided 2026-12-07 (Slice 523 Decision): the seen purchase ids go in Slice 458's `STORE_DEDUP` KV namespace, no D1; nothing for the owner.
 
 ### Slice 481: Dino: Next while recording stops, keeps the take and turns the page; Skip hides while recording ([slice](slices/481-dino-next-while-recording-keeps-take.md))
 - [session] Windows VM: while recording only the Stop key works and Skip, Next, Back and Done are hidden (`tools/desktop-vm/checks/dino-record.ps1`); not run. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
@@ -156,7 +167,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The back cover draws the thanks line wrapped, and right to left for fa and ar, on Android, iOS and Windows (Android on the S21 after the batched release). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 514: Dino subscription: 14 other languages for the Microsoft add-ons and the Windows card check ([slice](slices/514-dino-subscription-microsoft-addon-languages.md))
-- [owner] **You:** confirm Submission 2 of the Dino add-ons passed certification | open https://partner.microsoft.com/dashboard/apps-and-games/overview, open the Dino Reader add-ons and read Submission 2's state; tell me when it reads Published (then the card check below can run).
+- [owner] **You:** Partner Center: Submission 2 of the Dino add-ons and submission 1152921505702585470 | open https://partner.microsoft.com/dashboard/apps-and-games/overview; (1) open the Dino Reader add-ons and read Submission 2's state, tell me when it reads Published (then the card check below can run); (2) open Dino Reader, then its submission 1152921505702585470, and tell me whether it is an in-progress UI-made submission (the Ingestion API cannot update it).
 - [phone] Item 2: the Windows subscription card shows the add-on text in the reading language (item 1 done 2026-12-06: both add-ons live in the Store with 17 listings). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 516: Dino: picture tooling nits left over from Slice 499 reviews ([slice](slices/516-dino-picture-tooling-nits-from-499.md))
@@ -165,10 +176,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 517: Dino: Slice 504 review nits ([slice](slices/517-dino-slice-504-review-nits.md))
 - [phone] The Dino store page shows the age chip "6–9", and after a refused grown-up gate on the Sonos link page, Connect again keeps the Sonos callback (S21 not leased on 2026-12-06: no pre-flight). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
+### Slice 515: Feedback loop 2026-11-27-0154: ClaudeSkills and board chores ([slice](slices/515-feedback-loop-2026-11-27-0154-claudeskills-and-board-chores.md))
+- [owner] **You:** create a new key for the Play service account and delete the old one (item 1) | open https://console.cloud.google.com/iam-admin/serviceaccounts/details/107194344088170991237/keys?project=read-the-stupid-text , Add key, Create new key, JSON, save it over `D:\secrets\readthestupidtext\readthestupidtext-play-service-account.json`, then delete the key whose id starts `f4e160` on the same page; then tell me, and I update the GitHub secrets `PLAY_SERVICE_ACCOUNT_JSON` and `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` and the secrets store (no `gcloud` here, so this one console step is the owner's).
+
 ### Slice 511: Dino: the Microsoft Store submit job hides the real error ([slice](slices/511-dino-microsoft-store-submit-hides-error.md))
-- [owner] **You:** look at submission 1152921505702585470 in Partner Center | open https://partner.microsoft.com/dashboard/apps-and-games/overview, open Dino Reader, then its submission 1152921505702585470, and tell me whether it is an in-progress UI-made submission (the Ingestion API cannot update it).
+- [session] **Partner Center (merged into the Submission 2 line, Slice 519):** look at submission 1152921505702585470 in Dino Reader's Partner Center page and tell whether it is an in-progress UI-made submission (the Ingestion API cannot update it); the owner step is the single Partner Center line above. (live check 2026-12-08: unreachable: whether a submission was made in the Partner Center UI is not a field the Store API returns (partner-center-read run 47788574432 did not list it) and partner.microsoft.com is not an allowed Chrome domain in .claude/live-checks.local.json; the owner line above holds it)
 - [owner] Only if that log shows an in-progress UI-made submission: delete it or let certification finish in Partner Center (owner only, never a store write by an agent).
-- [session] `-ut 300` is not documented anywhere checked: run `msstore publish --help` on the installed CLI. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] **Check (Claude by the release run log; not the owner's):** The first release after merge: the failed publish step's annotation must name the Ingestion API reason (the `Select-String` patterns are untested against a real msstore failure log). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 506: Dino: Japanese and Chinese pre-made clips ([slice](slices/506-dino-ja-zh-clip-misses.md))
@@ -207,8 +220,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 7: re-render the captioned screenshot sets with "For ages 1 to 9. No ads." and run the media check. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 499: Dino: the illustrator hands Gemini driving to a Haiku agent ([slice](slices/499-illustrator-haiku-drawer.md))
-- [session] First-turn context of a real `gemini-draw` run is below 40k, read with `node .claude/skills/create-dino-story/illustrator-usage.mjs <gemini-draw transcript>` (Work item 1). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [session] `gemini-draw` and the `tools:` names in its front matter (`mcp__claude-in-chrome__*`) start and reach Chrome; not checked against a live Chrome session. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] One live page group through `gemini-draw` in the owner's Chrome: `__resumeDraw` after a 45 s cut, the refusal and limit lines, and the `SAVED` line feeding `picture-files.ps1`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] After numbers (Sonnet and Haiku tokens per picture, turns, peak context) next to the baseline, using `illustrator-usage.mjs` on the illustrator transcript plus every `gemini-draw` transcript (briefs open `GEMINI-DRAW BRIEF`); the illustrator's first-turn context under 35k (from 63k). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] A started `dino-story-illustrator` can call `Agent` with `subagent_type: gemini-draw` (its file has no `tools:` line; not verified live). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
