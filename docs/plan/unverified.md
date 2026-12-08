@@ -278,7 +278,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** allow the Sonos clips upload | add an auto-mode allow line for running python tools/dino/sonos-subscribe/subscribe_clips.py upload (writes R2 dinoreader/sonos/subscribe-<lang>.m4a); then a session renders and uploads and reads back https://dinoreader.app/sonos/subscribe/en.m4a
 
 ### Slice 435: Dino: YouTube channel with the four free books as read-aloud videos in 15 languages ([slice](slices/435-dino-youtube-read-aloud-channel.md))
-- [owner] **You:** set the Dino YouTube channel picture and About links (Slice 435 item 7) | open https://studio.youtube.com/channel/UC1UhTkgJzx8G_nXlPcrHySQ/editing/profile, upload the Dino icon (`src/Dino/Branding/dino-icon-full.png`) as the picture, add the links to https://elinsoft.co.uk/dino and the store pages under Links on the same page, press Publish.
 - (Removed 2026-11-28: the YouTube phone-verification step was a guess, never checked; see Slice 435.)
 - [owner] **For the owner (native read):** the 14 non-English card lines, titles and descriptions in `lib/strings.mjs` were written by Claude, not a native speaker; read the first non-English video you open.
 
