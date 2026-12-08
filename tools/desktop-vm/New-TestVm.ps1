@@ -766,7 +766,7 @@ function Assert-UpdateOnlyReady {
     param([pscredential] $Credential)
     if (-not (Get-VM -Name $script:VmName -ErrorAction SilentlyContinue)) { throw "VM '$($script:VmName)' not found: run without -UpdateOnly." }
     Repair-CheckpointNames
-    if (Test-Checkpoint $script:CheckpointName) { Remove-ShrinkLeftovers }
+    if (Test-Checkpoint $script:CheckpointName) { Stop-VmGracefully; Remove-ShrinkLeftovers }
     elseif (Test-ShrinkInterrupted) { Resume-InterruptedShrink -Credential $Credential }
     if (-not (Test-Checkpoint $script:CheckpointName)) { throw "Checkpoint '$($script:CheckpointName)' not found: run without -UpdateOnly." }
 }
@@ -831,15 +831,22 @@ function Get-DiskChain {
 
 function Get-ChainBytes {
     # Hyper-V deletes avhdx files as a merge finishes: a file that vanishes mid-read is a constant token (0), never an error.
-    try { return [long](Get-DiskChain | ForEach-Object { (Get-Item $_ -ErrorAction Stop).Length } | Measure-Object -Sum).Sum }
-    catch { return 0 }   # no-fallback: the chain changed while it was read; the caller only uses this as a progress token
+    for ($try = 1; $try -le 3; $try++) {
+        try { return [long](Get-DiskChain | ForEach-Object { (Get-Item $_ -ErrorAction Stop).Length } | Measure-Object -Sum).Sum }
+        catch { Start-Sleep -Milliseconds 500 }   # no-fallback: the chain changed while it was read; retried, then 0 below
+    }
+    return 0   # no-fallback: still unreadable; the callers treat 0 as "unknown" (a constant progress token, or a skipped shrink)
 }
 
 function Stop-VmGracefully {
     # Shut the guest down through Windows (not a power cut) so the disk the shrink merges and copies is a clean NTFS; power off only if Windows does not finish.
     if ((Get-VM -Name $script:VmName).State -eq 'Off') { return }
     try { Stop-VM -Name $script:VmName -Force -ErrorAction Stop }
-    catch { Write-Warning "Windows did not shut down cleanly ($($_.Exception.Message)): turning the VM off." }
+    catch {
+        Write-Warning "Windows did not shut down cleanly ($($_.Exception.Message)): turning the VM off."
+        Stop-VM -Name $script:VmName -TurnOff -Force   # no wait: the graceful stop already failed
+        return
+    }
     $until = (Get-Date).AddMinutes(3)   # Stop-VM can return while the guest is still shutting down: give Windows time before the power cut
     while ((Get-VM -Name $script:VmName).State -ne 'Off' -and (Get-Date) -lt $until) { Start-Sleep -Seconds 3 }
     if ((Get-VM -Name $script:VmName).State -ne 'Off') { Stop-VM -Name $script:VmName -TurnOff -Force }
@@ -913,8 +920,9 @@ function Save-CleanFromBoot {
 
 function Resume-InterruptedShrink {
     # After a failed or interrupted shrink there is no 'clean': put the backed-up disk back (when one exists) and take 'clean' from it.
+    # Order when 'clean' exists: (a) the VM is Off, (b) 'clean' is present, (c) only then the backup and marker go; a stop that fails throws and the backup stays.
     param([pscredential] $Credential)
-    if (Test-Checkpoint $script:CheckpointName) { Remove-ShrinkLeftovers; return }   # the new 'clean' was already taken: only the copy is left
+    if (Test-Checkpoint $script:CheckpointName) { Stop-VmGracefully; Remove-ShrinkLeftovers; return }
     Write-Warning "A disk shrink was interrupted: taking '$($script:CheckpointName)' again."
     if ((Get-VM -Name $script:VmName).State -ne 'Off') { Stop-VM -Name $script:VmName -TurnOff -Force }
     Remove-AllCheckpoints   # a checkpoint left by the killed shrink (e.g. 'clean-prev') is merged first; the disk must be the base alone
@@ -943,7 +951,10 @@ function Test-ShrinkInterrupted {
     # No 'clean' and a marker or backup beside the disk: a shrink stopped between its start and the new 'clean'. A VM with neither (a failed full build) is not one.
     if (-not (Get-VM -Name $script:VmName -ErrorAction SilentlyContinue)) { return $false }
     if (Test-Checkpoint $script:CheckpointName) { return $false }
-    $disk = (Get-DiskChain)[-1]   # the base disk: the marker and backup sit beside it, while the drive's own path is the newest avhdx
+    try { $chain = Get-DiskChain }
+    catch { throw "Could not read the VM's disk chain to check for an interrupted shrink: $($_.Exception.Message)" }
+    if (-not $chain) { return $false }
+    $disk = $chain[-1]   # the base disk: the marker and backup sit beside it, while the drive's own path is the newest avhdx
     return ((Test-Path "$disk$ShrinkBackupSuffix") -or (Test-Path "$disk$ShrinkMarkerSuffix"))
 }
 
@@ -1010,10 +1021,10 @@ function Update-CleanImage {
 }
 
 function Invoke-ShrinkDiskSafely {
-    # The new 'clean' is already published (or the build is done): a shrink that failed (and was rolled back) is a warning, so the summary and the licence note still print.
+    # The new 'clean' is already published (or the build is done): a shrink that did not complete is a warning, so the summary and the licence note still print.
     param([pscredential] $Credential)
     try { Invoke-ShrinkDisk -Credential $Credential }
-    catch { Add-UpdateWarning "the disk shrink failed and was rolled back: $($_.Exception.Message)" }   # no-fallback: reported through the warnings list
+    catch { Add-UpdateWarning "the disk shrink did not complete: $($_.Exception.Message)" }   # no-fallback: reported through the warnings list
 }
 
 function Invoke-UpdateOnly {
