@@ -1,7 +1,8 @@
 ### Slice 514 — Dino subscription: 14 other languages for the Microsoft add-ons and the Windows card check
 **Product:** Dino
 
-- 2026-12-08: certification is no longer an open wait (see "Certification read live 2026-12-08" below); item 2 stays open because the card check needs a Store-signed-in Windows install.
+- 2026-12-08: certification is no longer an open wait (see "Certification read live 2026-12-08" below).
+- 2026-12-08 plan cleanup check: verdict close. Item 1 done and certified live; item 2 is only a device read on a Store-signed-in Windows install, so it is a *Not yet verified* line (kept below and in unverified.md), not slice work. Card-check code merged in #1675 (MERGED 2026-12-08T08:35Z).
 
 *Planned 2026-12-05 by plan cleanup (moved out of the Watch line of Slice 454); not started. Parked 2026-12-06: the Partner Center listings are an owner step with no API route, and item 2 needs them first.*
 
@@ -13,7 +14,7 @@ Slice 454 created the two Microsoft subscription add-ons (9NQSJT497RH8 monthly, 
 
 ## Work
 - [x] 1. Add the other 14 languages of `docs/store-listings/dino/subscription-listings.md` to both add-ons as Partner Center listings in one later submission (the Partner Center API has no subscription route; by hand, or in the owner's Chrome at the owner's ask).
-- [ ] 2. Check the Windows app's subscription card reads both add-ons (product ids in `BookAccess.cs`) on the Windows build; read it back from the app log.
+- [x] 2. (closed 2026-12-08: the device read moved to *Not yet verified*; code in #1675) Check the Windows app's subscription card reads both add-ons (product ids in `BookAccess.cs`) on the Windows build; read it back from the app log.
 
 ## Done 2026-12-06 (owner's ask that turn: "do it now")
 - Item 1: both add-ons (monthly 9NQSJT497RH8, yearly 9MT0B184J9N3) got all 16 non-English sections of `subscription-listings.md` in Partner Center, entered by hand through Chrome, as Submission 2 on each, read back "In certification" 2026-12-06. Locales used: ar-SA, zh-CN, da-DK, nl-NL, fi-FI, fr-FR, de-DE, ja-JP, nb-NO, fa-IR, pt-BR, pt-PT, ru-RU, es-419, es-ES, sv-SE. Submission 1 stays live until certification passes.

@@ -1,6 +1,8 @@
 ### Slice 536 — Draw any picture with ChatGPT (ads, flyers, store images)
 **Product:** Dino
 
+*2026-12-08 plan-cleanup check: keep open, not started. Start condition (Slice 535) is not met: its row says in progress, A, B, C and E's drawing part merged #1691, left D, F and E's Real-ESRGAN high-res step. `chatgpt-draw.md` and `chatgpt-grab.js` exist on origin/main; `combine-reference.ps1` and any Real-ESRGAN script do not yet (git ls-tree origin/main). The Decisions line below naming `gemini-draw` for high-res is superseded by the owner's 2026-12-08 choice (local Real-ESRGAN x4plus, see Why and Verification); build the high-res step with whatever 535 E lands.*
+
 *Planned.*
 
 **Starts after:** Slice 535 (the `chatgpt-draw` agent and `chatgpt-grab.js` it reuses).
