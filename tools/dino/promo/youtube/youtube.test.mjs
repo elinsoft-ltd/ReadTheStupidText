@@ -567,7 +567,7 @@ test('after the owner yes a rerun makes an uploaded unlisted video public with v
   const video = (privacyStatus) => json({ items: [{ snippet: { title: 'T', defaultLanguage: 'en' }, status: { ...status, privacyStatus } }] });
   const stub = scriptedUpload([
     video('unlisted'), video('unlisted'), { status: 200, body: '{}' },
-    json({ items: [{ id: 'PL1', snippet: { title: 'T' }, status: { privacyStatus: 'unlisted' } }] }), { status: 200, body: '{}' }, { status: 200, body: '{}' }, video('public'),
+    json({ items: [{ id: 'PL1', snippet: { title: 'T' }, status: { privacyStatus: 'unlisted' } }] }), { status: 200, body: '{}' }, json({ items: [] }), { status: 200, body: '{}' }, video('public'),
   ]);
   const entry = { hash: 'h', id: 'VID1', thumbnail: true, playlist: 'skipped', done: true, privacy: 'unlisted' };
   try {
@@ -578,6 +578,77 @@ test('after the owner yes a rerun makes an uploaded unlisted video public with v
   assert.equal(stub.calls.some((c) => c.url.includes('uploadType=resumable')), false);
   assert.equal(entry.privacy, 'public');
   assert.equal(entry.playlist, true);
+});
+
+test('Slice 543 review 1: a quota stop after a thumbnail failure names it as a thumbnail failure and exits 3', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-thumbquota-'));
+  const a = sidecarItem(join(out, 'book', 'en'));
+  const b = { ...sidecarItem(join(out, 'book', 'de'), 'meta two'), language: 'de' };
+  const record = {};
+  for (const item of [a, b]) {
+    writeFileSync(item.video, `video ${item.language}`);
+    record[item.language] = { hash: await videoHash(item.video), id: `ID-${item.language}`, playlist: true, privacy: 'unlisted', metaHash: item.hashes.meta };
+  }
+  writeFileSync(join(out, 'book', UPLOADED_FILE), JSON.stringify(record));
+  const refusal = { status: 403, body: JSON.stringify({ error: { code: 403, message: 'no custom thumbnails', errors: [{ domain: 'youtube.thumbnail', reason: 'forbidden' }] } }) };
+  const stub = scriptedUpload([refusal, { status: 403, body: '{"error":{"errors":[{"reason":"quotaExceeded"}]}}' }]);
+  const lines = [];
+  const realLog = console.log;
+  console.log = (line) => lines.push(String(line));
+  let left;
+  const report = {};
+  try { left = await uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH, report); } finally { stub.restore(); console.log = realLog; }
+  assert.deepEqual(left, ['de']);
+  assert.deepEqual(report.failed, ['en']);
+  assert.equal(exitCodeFor(left, report.failed), 3);
+  assert.ok(lines.some((line) => /The thumbnail of en failed earlier .*THUMBNAIL FAILED/.test(line)), lines.join('\n'));
+  assert.ok(!lines.some((line) => /Updating en failed earlier/.test(line)), lines.join('\n'));
+});
+
+test('Slice 543 review 2: a thumbnail failure followed by a playlist failure still carries on with the next language and fails at the end', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-thumbplaylist-'));
+  const a = sidecarItem(join(out, 'book', 'en'));
+  const b = { ...sidecarItem(join(out, 'book', 'de'), 'meta two'), language: 'de' };
+  const record = {};
+  for (const item of [a, b]) writeFileSync(item.video, `video ${item.language}`);
+  record.en = { hash: await videoHash(a.video), id: 'ID-en', privacy: 'unlisted', metaHash: a.hashes.meta };
+  record.de = { hash: await videoHash(b.video), id: 'ID-de', thumbnail: true, playlist: true, done: true, privacy: 'unlisted', metaHash: b.hashes.meta, thumbHash: b.hashes.thumb };
+  writeFileSync(join(out, 'book', UPLOADED_FILE), JSON.stringify(record));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => (String(url).includes('/thumbnails/set')
+    ? new Response(JSON.stringify({ error: { code: 403, errors: [{ reason: 'forbidden' }] } }), { status: 403 })
+    : new Response('{}', { status: 500 }));
+  const realLog = console.log;
+  const lines = [];
+  console.log = (line) => lines.push(String(line));
+  const report = {};
+  try {
+    await assert.rejects(() => uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH, report), /The playlist of en failed.*The thumbnail of en failed/s);
+  } finally { globalThis.fetch = realFetch; console.log = realLog; }
+  assert.deepEqual(report.failed, ['en']);
+  assert.ok(lines.some((line) => /^PLAYLIST FAILED en ID-en: .*500/.test(line)), `the playlist error keeps its own line:\n${lines.join('\n')}`);
+  assert.ok(!lines.some((line) => /THUMBNAIL RECORDED/.test(line)), 'a playlist failure is not reported as a thumbnail-only failure');
+});
+
+test('Slice 543 check 3: a quota stop in the playlist step after a thumbnail failure lists the thumbnail failure in the summary', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-thumbquota-'));
+  const a = sidecarItem(join(out, 'book', 'en'));
+  writeFileSync(a.video, 'video en');
+  const record = { en: { hash: await videoHash(a.video), id: 'ID-en', privacy: 'unlisted', metaHash: a.hashes.meta } };
+  writeFileSync(join(out, 'book', UPLOADED_FILE), JSON.stringify(record));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => (String(url).includes('/thumbnails/set')
+    ? new Response(JSON.stringify({ error: { code: 403, errors: [{ reason: 'forbidden' }] } }), { status: 403 })
+    : new Response('{"error":{"errors":[{"reason":"quotaExceeded"}]}}', { status: 403 }));
+  const lines = [];
+  const realLog = console.log;
+  console.log = (line) => lines.push(String(line));
+  const report = {};
+  let left;
+  try { left = await uploadAll([a], { out, book: 'book', privacy: 'unlisted' }, AUTH, report); } finally { globalThis.fetch = realFetch; console.log = realLog; }
+  assert.deepEqual(left, ['en']);
+  assert.deepEqual(report.failed, ['en']);
+  assert.ok(lines.some((line) => /The thumbnail of en failed earlier .*THUMBNAIL FAILED/.test(line)), lines.join('\n'));
 });
 
 test('review 1: a failed update is summarised when a later quota stop returns early; the quota list (exit 2) is kept', async () => {
@@ -776,7 +847,7 @@ test('review 1 finding 3: publishIfNeeded retries the first insert into a playli
   const lag = { status: 404, body: JSON.stringify({ error: { errors: [{ reason: 'playlistNotFound' }] } }) };
   const stub = scriptedUpload([
     video('unlisted'), video('unlisted'), { status: 200, body: '{}' },
-    json({ items: [{ id: 'PL1', snippet: { title: 'T' }, status: { privacyStatus: 'unlisted' } }] }), { status: 200, body: '{}' },
+    json({ items: [{ id: 'PL1', snippet: { title: 'T' }, status: { privacyStatus: 'unlisted' } }] }), { status: 200, body: '{}' }, json({ items: [] }),
     lag, { status: 200, body: '{}' }, video('public'),
   ]);
   const entry = { hash: 'h', id: 'VID1', thumbnail: true, playlist: 'skipped', done: true, privacy: 'unlisted' };
@@ -784,4 +855,47 @@ test('review 1 finding 3: publishIfNeeded retries the first insert into a playli
     assert.equal(await publishIfNeeded(AUTH, { language: 'en', playlist: 'T' }, entry, () => {}, async () => {}), true);
   } finally { stub.restore(); }
   assert.equal(entry.playlist, true);
+});
+
+const videoAnswer = (privacyStatus) => json({ items: [{ snippet: { title: 'T', defaultLanguage: 'en' }, status: { privacyStatus, selfDeclaredMadeForKids: true, madeForKids: true, embeddable: true, uploadStatus: 'processed' } }] });
+
+test('Slice 543 item 3: publishing reads the playlist first and does not insert a video that is already a member', async () => {
+  const stub = scriptedUpload([
+    videoAnswer('unlisted'), videoAnswer('unlisted'), { status: 200, body: '{}' },
+    json({ items: [{ id: 'PL1', snippet: { title: 'T' }, status: { privacyStatus: 'unlisted' } }] }),
+    { status: 200, body: '{}' }, json({ items: [{ contentDetails: { videoId: 'VID1' } }] }), videoAnswer('public'),
+  ]);
+  const entry = { hash: 'h', id: 'VID1', thumbnail: true, playlist: 'skipped', done: true, privacy: 'unlisted' };
+  const realLog = console.log;
+  console.log = () => {};
+  try {
+    assert.equal(await publishIfNeeded(AUTH, { language: 'en', playlist: 'T' }, entry, () => {}, async () => {}), true);
+  } finally { stub.restore(); console.log = realLog; }
+  assert.equal(stub.calls.some((c) => c.method === 'POST' && c.url.includes('/playlistItems')), false, 'no playlistItems.insert');
+  assert.equal(entry.playlist, true);
+});
+
+test('Slice 543 item 4: a thumbnail error on one language is recorded, the next language still runs, and the run fails at the end', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-thumbfail-'));
+  const a = sidecarItem(join(out, 'book', 'en'));
+  const b = { ...sidecarItem(join(out, 'book', 'de'), 'meta two'), language: 'de' };
+  const record = {};
+  for (const item of [a, b]) {
+    writeFileSync(item.video, `video ${item.language}`);
+    record[item.language] = { hash: await videoHash(item.video), id: `ID-${item.language}`, playlist: true, privacy: 'unlisted', metaHash: item.hashes.meta };
+  }
+  const recordFile = join(out, 'book', UPLOADED_FILE);
+  writeFileSync(recordFile, JSON.stringify(record));
+  const refusal = { status: 403, body: JSON.stringify({ error: { code: 403, message: 'no custom thumbnails', errors: [{ domain: 'youtube.thumbnail', reason: 'forbidden' }] } }) };
+  const stub = scriptedUpload([refusal, { status: 200, body: '{}' }, videoAnswer('unlisted')]);
+  const realLog = console.log;
+  console.log = () => {};
+  const report = {};
+  try { await assert.rejects(uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH, report), /thumbnail of en failed/); } finally { stub.restore(); console.log = realLog; }
+  assert.equal(stub.calls.length, 3, 'de was still handled after en failed');
+  assert.deepEqual(report.failed, ['en']);
+  const saved = JSON.parse(readFileSync(recordFile, 'utf8'));
+  assert.equal(saved.en.thumbnailError.reason, 'forbidden');
+  assert.equal(saved.en.done, undefined);
+  assert.equal(saved.de.done, true);
 });
