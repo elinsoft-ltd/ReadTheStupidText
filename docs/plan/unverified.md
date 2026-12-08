@@ -124,9 +124,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 524: Dino: flow `farsi-speaker-first-join` fails on the S21 ([slice](slices/524-dino-flow-farsi-speaker-first-join-fails.md))
 - [phone] No separate rendered-text check was run for an RLM or NBSP between the colon and « on the Farsi page (the flow's assertion passed with the guillemet, so the regex matched as written; no hierarchy dump was read for hidden characters). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
-### Slice 522: Dino: raise Play's DEX obfuscation score from 24% to at least 25% ([slice](slices/522-dino-dex-obfuscation-25.md))
-- [owner] **You:** decide on a custom R8 target for Dino | read resume note 4 in https://github.com/elinsoft-ltd/ReadTheStupidText/pull/1596/files and reply yes (build it, with a Release smoke test) or no (leave the score at 24%)
-
 ### Slice 529: Dino: `silent-piece-beat`, `silent-piece-beat-lock`, `read-while-locked` miss their audio-window log markers ([slice](slices/529-dino-flow-audio-window-stop-markers-missing.md))
 - [phone] On an unplugged S21 or a hand run without a lease take, the display stays on during setup of a screen-cycle flow while keep-awake is paused (medium review #1, low, unconfirmed). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] When the app never writes `silent piece shown`, a screen-cycle flow ends FAIL naming the marker, not TIMEOUT after the 150 s "cycling anyway" (medium review #2). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
