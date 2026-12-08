@@ -96,6 +96,10 @@ function claimsHold(claims: Record<string, unknown>, env: GoogleStoreEnv, nowS: 
 
 /** True when the Authorization header carries a Google-signed OIDC token for this Worker's audience and the configured push service account. Fails closed: an unset audience or email refuses everything. */
 export async function verifyPushToken(authorization: string | null, env: GoogleStoreEnv, fetcher: Fetcher, nowS: number = Math.floor(Date.now() / 1000)): Promise<boolean> {
+  if (env.STORE_GOOGLE_AUDIENCE === undefined || env.STORE_GOOGLE_AUDIENCE === "" || env.STORE_GOOGLE_PUSH_EMAIL === undefined || env.STORE_GOOGLE_PUSH_EMAIL === "") {
+    console.error("store-notifications: STORE_GOOGLE_AUDIENCE or STORE_GOOGLE_PUSH_EMAIL is not configured; every Google push is refused with 401");
+    return false;
+  }
   const token = authorization !== null && authorization.startsWith("Bearer ") ? authorization.slice("Bearer ".length) : "";
   const parts = token.split(".");
   if (parts.length !== 3) return false;
@@ -220,7 +224,12 @@ async function subscriptionOutcome(type: number, token: string, subscriptionId: 
   const item = lineItemFor(read.body, subscriptionId);
   const decided = subscriptionKind(type, read.body, item);
   if (decided === null) return IGNORE;
-  return { type: "count", dedupKey, count: { platform: PLATFORM, ...decided, source: planOfLineItem(item), book: NO_BOOK, country: regionOf(read.body["regionCode"]), test: read.body["testPurchase"] !== undefined } };
+  return { type: "count", dedupKey, count: { platform: PLATFORM, ...decided, source: planOfLineItem(item), book: NO_BOOK, country: regionOf(read.body["regionCode"]), test: isTestPurchaseObject(read.body["testPurchase"]) } };
+}
+
+// Play sends `"testPurchase": null` (or leaves it out) for a real purchase; only an object marks a test one.
+function isTestPurchaseObject(value: unknown): boolean {
+  return typeof value === "object" && value !== null;
 }
 
 const ONE_TIME_PURCHASED = 1;
@@ -245,7 +254,7 @@ async function voidedOutcome(voided: Record<string, unknown>, dedupKey: string, 
   if (read.status !== "ok") return read.status === "gone" ? IGNORE : RETRY;
   const item = lineItemFor(read.body, "");
   if (!isSubscriptionProduct(asText(item?.["productId"]))) return IGNORE;
-  return { type: "count", dedupKey, count: { platform: PLATFORM, kind: "refunded", offer: "paid", source: planOfLineItem(item), book: NO_BOOK, country: regionOf(read.body["regionCode"]), test: read.body["testPurchase"] !== undefined } };
+  return { type: "count", dedupKey, count: { platform: PLATFORM, kind: "refunded", offer: "paid", source: planOfLineItem(item), book: NO_BOOK, country: regionOf(read.body["regionCode"]), test: isTestPurchaseObject(read.body["testPurchase"]) } };
 }
 
 function developerNotification(body: unknown): Record<string, unknown> | null {

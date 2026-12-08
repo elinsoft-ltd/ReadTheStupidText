@@ -2,6 +2,10 @@
 
 **Product:** Dino
 
+- Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.
+
+*Parked 2026-12-07: outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.*
+
 Source: phone scope "Dino: store name, subtitle and keywords that parents search for" (2026-11-18), milestone 4 — https://drive.google.com/file/d/1pSYzLLe3EkJs7rU6VWhTJ6reKgFn_QZ5/view?usp=drivesdk
 
 **Touches:** `docs/store-listings/dino/appstore.md` (keyword line only)
@@ -11,6 +15,8 @@ Starts 4 weeks after Slice 412's English App Store name and subtitle go live; fi
 **Starts after:** 2026-12-22 (4 weeks after Slice 412's English App Store name went live 2026-11-24); finish by about 2027-01-05. This is a start condition, not a wait inside the work.
 
 *Plan cleanup 2026-11-28:* Slice 412 is built and closed 2026-11-24 (slices-done.md row 412 on origin/main), so the start date holds; 24 days to the start. Nothing is started; all three work items are the slice's own work. Verdict: keep open (not started). The old Watch wording is replaced by the Starts after line.
+
+*Plan cleanup 2026-12-05:* rechecked. Slice 412 row is still closed 2026-11-24 in slices-done.md (origin/main); start date 2026-12-22 is 17 days away; no commit touched this file's work since 2026-11-28; all three items are the slice's own work and unstarted. Verdict: keep open (not started, starts after 2026-12-22).
 
 ## Work items
 

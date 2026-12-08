@@ -31,6 +31,13 @@ if (!hasDinoDomain || lacksDinoPaths(main).length > 0 || lacksDinoPaths(dev).len
   process.exit(1);
 }
 
+// Slice 508: the campaign short-link host is one more custom domain (worker/campaign-links.ts CAMPAIGN_HOST; the Worker answers it before any site rule).
+const CAMPAIGN_HOST = "go.elinsoft.co.uk";
+if (!routes.some((route) => route.pattern === CAMPAIGN_HOST && route.custom_domain === true)) {
+  console.error(`wrangler.jsonc needs the ${CAMPAIGN_HOST} custom domain (campaign short links, Slice 508).`);
+  process.exit(1);
+}
+
 for (const [name, config] of [["wrangler.jsonc", main], ["wrangler.workers-dev.jsonc", dev]]) {
   const redundant = redundantPaths(config);
   if (redundant.length > 0) {

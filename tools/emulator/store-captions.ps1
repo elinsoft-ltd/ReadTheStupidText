@@ -23,7 +23,7 @@ param(
     [string]$CaptionsFile,
     [string]$ContactSheet   # optional: also write a small contact sheet PNG of the framed shots here
 )
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'; . (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510 (a dot-sourced self-test passes no -App)
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 if (-not $ShotsRoot) { $ShotsRoot = Join-Path $repoRoot 'docs\store-listings\screenshots' }
 if (-not $CaptionsFile) { $CaptionsFile = Join-Path $ShotsRoot 'captions.json' }

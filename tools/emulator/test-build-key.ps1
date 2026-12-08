@@ -123,6 +123,8 @@ $emptyRoot = Join-Path ([IO.Path]::GetTempPath()) ('rtst-buildkey-' + [guid]::Ne
 $null = New-Item -ItemType Directory -Force $emptyRoot
 $priorRoot = $env:RTST_BUILD_CACHE_LOOKUP_ROOT
 $priorState = $env:RTST_EMULATOR_STATE_DIR
+$priorAllowTests = $env:RTST_ALLOW_TESTS
+$env:RTST_ALLOW_TESTS = '1'   # Slice 510: the -App rtst runs below stop at the cache-miss line, before any device call, so the RTST maintenance guard is lifted for them only
 $env:RTST_BUILD_CACHE_LOOKUP_ROOT = $emptyRoot
 $env:RTST_EMULATOR_STATE_DIR = Join-Path $emptyRoot 'state'   # no installed-key file, so run-flows looks in the cache
 try {
@@ -145,6 +147,7 @@ try {
 } finally {
     $env:RTST_BUILD_CACHE_LOOKUP_ROOT = $priorRoot
     $env:RTST_EMULATOR_STATE_DIR = $priorState
+    $env:RTST_ALLOW_TESTS = $priorAllowTests
     Remove-Item $emptyRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 

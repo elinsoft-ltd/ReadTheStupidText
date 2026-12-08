@@ -12,6 +12,18 @@ const SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 const JWT_BEARER = "urn:ietf:params:oauth:grant-type:jwt-bearer";
 const PURCHASED = 0;
 const GONE = 410;
+// Slice 502 (context7 /websites/developers_google_android-publisher): purchases.products `purchaseType` 0 is a purchase from a license-testing account (it is set only when the buy was not a standard one);
+// purchases.subscriptionsv2 `testPurchase` is an object present only for a test purchase (null or absent otherwise).
+const TEST_PURCHASE_TYPE = 0;
+
+/** Slice 502: the result carrying `test: true` when the store says the purchase is a test one; a real purchase keeps the result as it was. */
+function withTest<T extends { readonly test?: boolean }>(result: T, test: boolean): T {
+  return test ? { ...result, test: true } : result;
+}
+
+function isTestSubscription(body: SubscriptionBody): boolean {
+  return typeof body.testPurchase === "object" && body.testPurchase !== null;
+}
 const ASSERTION_LIFETIME_S = 3600;
 const TOKEN_REUSE_MS = 50 * 60_000;
 
@@ -46,8 +58,8 @@ async function accessToken(account: ServiceAccount, fetcher: Fetcher): Promise<s
 }
 
 // 400/404/410 is Google saying this token is not a purchase of this product; anything else unexpected means we could not ask.
-function resultOf(status: number, body: { purchaseState?: unknown }, productId: string): CheckResult {
-  if (status === 200) return checked(body.purchaseState === PURCHASED ? [productId] : []);
+function resultOf(status: number, body: { purchaseState?: unknown; purchaseType?: unknown }, productId: string): CheckResult {
+  if (status === 200) return withTest(checked(body.purchaseState === PURCHASED ? [productId] : []), body.purchaseType === TEST_PURCHASE_TYPE);
   return status === 400 || status === 404 || status === 410 ? checked([]) : CANNOT_VERIFY;
 }
 
@@ -57,6 +69,7 @@ const SUBSCRIPTION_ENTITLED_STATES: readonly string[] = ["SUBSCRIPTION_STATE_ACT
 interface SubscriptionBody {
   readonly subscriptionState?: unknown;
   readonly lineItems?: unknown;
+  readonly testPurchase?: unknown;
 }
 
 const GRACE_STATE = "SUBSCRIPTION_STATE_IN_GRACE_PERIOD";
@@ -89,7 +102,8 @@ async function askSubscriptionStatus(proof: Proof, token: string, fetcher: Fetch
   const url = `${SUBSCRIPTIONS_URL}/${encodeURIComponent(proof.token)}`;
   const response = await fetcher(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
   if (response.status !== 200) return response.status === GONE ? checkedSubscription(NO_SUBSCRIPTION) : CANNOT_VERIFY_SUBSCRIPTION; // only 410 is "expired"; a 400 or 404 (not yet propagated, a bad token) keeps the app's record
-  return checkedSubscription(subscriptionStatusOf((await response.json()) as SubscriptionBody, proof.productId, Date.now()));
+  const body = (await response.json()) as SubscriptionBody;
+  return checkedSubscription(withTest(subscriptionStatusOf(body, proof.productId, Date.now()), isTestSubscription(body)));
 }
 
 async function askSubscription(proof: Proof, token: string, fetcher: Fetcher): Promise<CheckResult> {
@@ -97,14 +111,14 @@ async function askSubscription(proof: Proof, token: string, fetcher: Fetcher): P
   const response = await fetcher(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
   if (response.status !== 200) return response.status === 400 || response.status === 404 || response.status === 410 ? checked([]) : CANNOT_VERIFY;
   const body = (await response.json()) as SubscriptionBody;
-  return checked(subscriptionOwns(body, proof.productId, Date.now()) ? [proof.productId] : []);
+  return withTest(checked(subscriptionOwns(body, proof.productId, Date.now()) ? [proof.productId] : []), isTestSubscription(body));
 }
 
 async function ask(proof: Proof, token: string, fetcher: Fetcher): Promise<CheckResult> {
   if (isSubscriptionProduct(proof.productId)) return askSubscription(proof, token, fetcher);
   const url = `${PRODUCTS_URL}/${encodeURIComponent(proof.productId)}/tokens/${encodeURIComponent(proof.token)}`;
   const response = await fetcher(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
-  const body = response.status === 200 ? ((await response.json()) as { purchaseState?: unknown }) : {};
+  const body = response.status === 200 ? ((await response.json()) as { purchaseState?: unknown; purchaseType?: unknown }) : {};
   return resultOf(response.status, body, proof.productId);
 }
 

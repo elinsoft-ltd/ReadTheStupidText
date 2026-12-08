@@ -106,6 +106,14 @@ export async function postToNinjalog(token: string, documents: readonly Record<s
   }
 }
 
+/**
+ * Slice 508: one named document to a given index (the campaign short links post to `campaigns` / `campaigns_test`), through the same
+ * HTTP code, timeout and never-throw rule as the Dino counts. `fields` with an undefined value are left out.
+ */
+export function postDocumentToIndex(token: string, index: string, fields: Record<string, unknown>, send: NinjalogFetch = fetch, receivedAt: Date = new Date()): Promise<boolean> {
+  return postToNinjalog(token, [{ "#index": index, timestamp: receivedAt.toISOString(), ...fields }], send);
+}
+
 /** Slice 421: the same counts as one OTLP traces request, deferred beside the log post; nothing is sent when no count can be a span. */
 function deferSpans(token: string, sent: readonly SentCount[], receivedAt: Date, defer: (work: Promise<unknown>) => void, send: NinjalogFetch): void {
   const traces = ninjalogTraces(sent, receivedAt);

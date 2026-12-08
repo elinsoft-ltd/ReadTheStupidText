@@ -3,7 +3,7 @@
 
 $script:FlowAppIds = @{ rtst = 'uk.sirous.readthestupidtext.dbg'; dino = 'uk.sirous.dinoreader.dbg' }
 $script:FlowAliasAppIds = @{ rtst = 'uk.sirous.readthestupidtext'; dino = $null }   # an id the flows of an app may declare instead; the dino flows already declare the dev package
-$script:FlowNetworkNeeds =@('cellular-only')   # a flow that needs the network cut is never run on the phone: the phone keeps its network (user rule 2026-11-13)
+$script:FlowNetworkNeeds =@('cellular-only', 'unmetered')   # Slice 530: unmetered switches mobile data off, so the phone never runs it; a flow that needs the network cut is never run on the phone: the phone keeps its network (user rule 2026-11-13)
 
 # The flow names the caller asked for (comma list or array, .yaml and paths reduced to the name), no empties, no duplicates, in the order given. Pure.
 function ConvertTo-FlowNameList($Names) {
@@ -200,10 +200,19 @@ function Get-FlowRefusal([string]$FlowText, [string]$App, [string]$FlowPath = ''
     if ($unresolved) { return "unresolved include '$unresolved': it cannot be checked for steps that cut the phone's network, so it is not run" }
     foreach ($m in [regex]::Matches($FlowText, '(?m)^#\s*needs:\s*(.+)$')) {
         foreach ($need in $m.Groups[1].Value.Split(',')) {
+            if ($need.Trim() -eq 'tablet') { return "it needs 'tablet' (a phone takes the standard pack, so it cannot pass here); run it on the tablet emulator" }   # Slice 530
             if ($script:FlowNetworkNeeds -contains $need.Trim()) { return "it needs '$($need.Trim())', which would cut the phone's network; run it on the emulator" }
         }
     }
     return $null
+}
+
+# Slice 529: `# needs: screen-cycle` = while the flow runs the screen is put to sleep for 4 s every 12 s (the emulator runner does the same, Slice 322), so the app's audio window really stops. Pure.
+function Test-FlowNeedsScreenCycle([string]$FlowText) {
+    foreach ($m in [regex]::Matches($FlowText, '(?m)^#\s*needs:\s*(.+)$')) {
+        if (@($m.Groups[1].Value.Split(',') | ForEach-Object { $_.Trim() }) -contains 'screen-cycle') { return $true }
+    }
+    return $false
 }
 
 # The `# expect-log:` texts of a flow. Pure.

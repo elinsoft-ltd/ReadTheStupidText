@@ -9,7 +9,8 @@ public sealed record StoreItem(
     IReadOnlyDictionary<string, string>? CreditsByLanguage = null, IReadOnlyDictionary<string, AudioPackInfo>? Audio = null,
     IReadOnlyList<StoreTag>? Tags = null, long? Bytes = null,
     BookSale Sale = BookSale.Free, string? ProductId = null, IReadOnlyList<string>? UnlockedBy = null,
-    string? HdDownloadUrl = null, long? HdBytes = null, string? QuickDownloadUrl = null, long? QuickBytes = null)
+    string? HdDownloadUrl = null, long? HdBytes = null, string? QuickDownloadUrl = null, long? QuickBytes = null,
+    long? ListedBytes = null)
 {
     /// <summary>Slice 463: whether the store offers this version of the book as the small quick package too (448x600 pictures, AAC 24 kb/s); an older Worker lists none.</summary>
     public bool HasQuick => !string.IsNullOrWhiteSpace(QuickDownloadUrl);
@@ -17,12 +18,12 @@ public sealed record StoreItem(
     /// <summary>Slice 375: whether the store offers this version of the book as a high-res package too (older Workers and books without print-size pictures: no).</summary>
     public bool HasHighRes => !string.IsNullOrWhiteSpace(HdDownloadUrl);
 
-    /// <summary>The size of the package a download fetches for <paramref name="size"/> (Slice 375): the high-res pack's for High when the listing knows it, else the standard one's (also for StandardThenHigh, which fetches standard first).</summary>
+    /// <summary>The size of the package a download fetches for <paramref name="size"/> (Slice 375): the high-res pack's for High when the listing knows it, else the standard one's (<c>ListedBytes</c>, Slice 474 item 1: the standard size kept when the first-books list rewrote <see cref="Bytes"/> to another package's size line) (also for StandardThenHigh, which fetches standard first).</summary>
     public long? BytesFor(PictureSize size) => size switch
     {
         PictureSize.High when HdBytes is > 0 => HdBytes,
         PictureSize.Quick when QuickBytes is > 0 => QuickBytes,
-        _ => Bytes,
+        _ => ListedBytes ?? Bytes,
     };
 
     /// <summary>Slice 346: every store product that unlocks this book (its own plus each bundle that lists it); empty for a free book or an older Worker.</summary>

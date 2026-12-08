@@ -21,6 +21,9 @@ public class MainActivity : MauiAppCompatActivity
 	{
 		base.OnCreate(savedInstanceState);
 		SystemBarIcons.Applier = ApplyDarkIcons;
+		// Slice 403 item 2: the fold's bounds feed FoldState. Item 3: ConfigurationChanges above already lists screen size, layout and orientation, so a fold or unfold keeps this activity (and the reading session in it).
+		_fold = new Folding.AndroidFoldAdapter(this);
+		_fold.Start();
 		// Opened from Recents, Android hands back the original intent: its link was used already.
 		if (savedInstanceState is null && Intent?.Flags.HasFlag(ActivityFlags.LaunchedFromHistory) != true)
 		{
@@ -35,8 +38,12 @@ public class MainActivity : MauiAppCompatActivity
 		SonosLinkRouter.Receive(intent?.DataString);
 	}
 
+	private Folding.AndroidFoldAdapter? _fold;
+
 	protected override void OnDestroy()
 	{
+		_fold?.Stop();
+		_fold = null;
 		SystemBarIcons.Applier = null;
 		base.OnDestroy();
 	}
@@ -62,6 +69,10 @@ public class MainActivity : MauiAppCompatActivity
 	public override void OnConfigurationChanged(Configuration newConfig)
 	{
 		base.OnConfigurationChanged(newConfig);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] configuration changed, activity kept width={newConfig.ScreenWidthDp}dp"); // item 3: a fold or unfold never recreates the activity
+#endif
+		_fold?.OnConfigurationChanged(newConfig); // review 1 #5: the device class is read again from the new size, whichever of this and the WindowManager callback came first
 		SystemBarIcons.Reapply();
 		SystemTheme.Raise();
 	}

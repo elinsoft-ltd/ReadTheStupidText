@@ -1,7 +1,9 @@
 ### Slice 481 — Dino: Next while recording stops, keeps the take and turns the page; Skip hides while recording
 **Product:** Dino
 
-*Planned 2026-11-29 from parents' reports, settled with the owner in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (RC1): the buttons depend on the step's state, and while recording only Stop shows.*
+*Plan-cleanup check 2026-12-05: keep open, not started. Live reads of origin/main: `RecordStepRules.cs` does not exist, `RecordViews.cs` last changed by Slice 443 and still has the disabled-Skip/`NoSkip` row; no open PR for 481 (PR #481 is an unrelated old merge). No outside waits and no foreign items: all six Work items are own work and still open. Slice 486 starts after this one.*
+
+*Built 2026-12-07 (wave), merged as PR #1642 (957ed28c2, batch marker: not live until the batched release). Suite `reviews/s481-suite.md` PASS (5786 tests, Windows head build, lint-flows clean). No device run was made: the device checks are under Not yet verified. Planned 2026-11-29 from parents' reports, settled with the owner in RefineScope. Reworked 2026-11-29 to the owner's Claude Design mock (RC1): the buttons depend on the step's state, and while recording only Stop shows.*
 
 **Touches:** `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/RecordViews.cs`, `src/Dino/DinoReader.Core/RecordStepRules.cs` (new), `tests/Dino/DinoReader.Tests/`, `src/Dino/DinoReader.App/GrownUpHeader.cs` (Back and Done per state: `BackVisible`, `ButtonVisible`), `src/Dino/DinoReader.App/Platforms/Windows/RecordFocus.cs`, `src/Dino/DinoReader.App/Platforms/iOS/RecordingAudio.ios.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.Record.cs`, `tools/desktop-vm/checks/dino-record.ps1`, `.maestro/dino/*record*.yaml`.
 
@@ -47,6 +49,27 @@ Mock: Claude Design canvas "Dino Reader 2026-11-29 Music, Non-stop Reading and R
 - Unit tests above pass.
 - S21 and iPhone (or iOS simulator) scripted flow: on a line not yet recorded, Skip and Record show; tap Record, only Stop shows (no Back, Done, Skip, Next); tap Stop, Record again and Next show (Finish on the last step) and Skip is gone; Next turns the page; go back, Play plays the take. Windows: while recording only the Stop key works.
 
+#### Changed while building
+
+- Built to the per-state button rule of the mock (items 1 and 2 stay superseded). New files: `src/Dino/DinoReader.Core/RecordStepRules.cs` with `tests/Dino/DinoReader.Tests/RecordStepRulesTests.cs`, and `src/Dino/DinoReader.App/RecordSwipeBack.cs` with `Platforms/iOS/RecordSwipeBack.ios.cs` (blocks the iOS edge swipe-back while recording; not compiled here). Also changed: `GrownUpHeader.cs` (Back and Done hidden while keeping their space), `RecordPage.cs`, `RecordViews.cs`, `tools/desktop-vm/checks/dino-record.ps1`, `.maestro/dino/record-per-character.yaml`.
+
 #### Not yet verified
+
+- [vm] Windows: while recording only the Stop key works and Skip, Next, Back and Done are hidden (`tools/desktop-vm/checks/dino-record.ps1`); not run tonight.
+- [phone-android] S21 flow `.maestro/dino/record-per-character.yaml`: Skip + Record, tap Record shows only Stop, tap Stop shows Record again + Next (Finish on the last step), Next turns the page, Play plays the take; not run tonight.
+- [phone-ios] `RecordSwipeBack` restores the iOS edge-swipe gesture after recording (`Platforms/iOS/RecordSwipeBack.ios.cs`, not compiled here); iOS code never built or run.
+- [phone-ios] Work item 5: the iOS PlayAndRecord to Playback switch (`Platforms/iOS/RecordingAudio.ios.cs`) is done before the next page plays anything; and the new edge-swipe block (`RecordSwipeBack`) really stops the swipe-back while recording. No tool here can run an iPhone.
+- [phone-android] Maestro `assertNotVisible: GrownUpBack` relies on the hidden Back (alpha 0, disabled) not counting as visible: confirm on the S21.
+
+#### From review
+
+- review read: reviews/s481-high.md findings 9/9 "src/Dino/DinoReader.App/GrownUpHeader.cs:150, important" (Outcome: 1, 2, 4, 6, 7, 8 fixed; 3, 5, 9 skipped below)
+- review read: reviews/s481-medium.md findings 4/4 "src/Dino/DinoReader.App/RecordPage.cs:720, important" (Outcome: 1, 2, 3 fixed; 4 skipped below)
+- review read: reviews/s481-check.md findings 7/7 "StopTimeout ends the page as a failed take" (Outcome: 1, 2, 3, 4, 5, 7 fixed; 6 skipped below, not in its Outcome block)
+- Skipped #3 (`reviews/s481-high.md`): "In the onboarding recording, the "Skip this step" link stays visible and tappable while recording." - the mock RC1 and the work items say only Stop shows for the record row; the onboarding Skip this step link is outside that row and the slice names no change to it.
+- Skipped #5 (`reviews/s481-high.md`): "Shown() counts Starting as Recording, but StartRecordingAsync sets Starting without calling Render(), so Skip, Record, Back and Done stay active on screen until the recorder opens (a microphone permission prompt makes this long)." - Starting is the short wait for the microphone before recording; the slice says Stop-only while recording, and a Stop tap during Starting did nothing before this slice.
+- Skipped #4 (`reviews/s481-medium.md`): "Tests cover only the pure RecordStepRules table." - the page wiring (header refresh, back guards) has no unit harness in this repo (RecordPage is a MAUI page); the state-to-row mapping is a one-line expression and the pure rules are covered by RecordStepRulesTests.
+- Skipped #9 (`reviews/s481-high.md`): "Work item 5 asks to check that the iOS PlayAndRecord to Playback switch (`Platforms/iOS/RecordingAudio.ios.cs:19, 52`) is done before the next page plays anything." - an iOS device check that no tool here can run; recorded under Not yet verified as [phone-ios].
+- Skipped #6 (`reviews/s481-check.md`): "Hold sets IsEnabled = !hidden, overriding any IsEnabled the owner set on Back/Done; un-hiding forces true." - nothing else sets IsEnabled on the header's Back or Done, so the override changes no behaviour; the hide is the only writer.
 
 #### Follow-ups

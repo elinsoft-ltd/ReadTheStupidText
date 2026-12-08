@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-05 (Cause A only), draft PR #1545, not merged; Farsi tag-start read not yet checked on a device. Cause B (Freddy) is item 4, open, needs its own slice.*
+*Built 2026-12-05 (Cause A only), merged as PR #1545 (f37e065fd; not yet released); Farsi tag-start read not yet checked on a device. Cause B (Freddy) is item 4, moved to Slice 505.*
 
 **Why:** the Watch line "Dino fa pack text mismatch" fired on 2026-11-28. Query (`dino_usage`, `blob1='fallback'`, `blob9='premade_audio:text_mismatch'`, `blob3='fa'`, 7 days, token `CF_ANALYTICS_READ_TOKEN`, `docs/analytics/dino-voice-queries.md`) shows 13 rows on 1.136.0 (was 1 on 2026-11-25) plus 2 on 1.131.1; `premade_audio:clip_missing` 0. By session (MAX(double3) per `blob16`): 1.136.0 book `32d04b935a5649088293314cc648c825` in 4 sessions (47, 19, 18 and 18 times; latest 2026-11-28 10:16Z), book `af402c9974294fcb91a2c8a985c17558` once (1 time); 1.131.1 book `966400017c494fb5b045786f53852c9e` once (11 times). So the mismatch is on the current build, in repeated sessions, mostly one book.
 
@@ -10,7 +10,7 @@
 - [x] 1. (Diagnosed, see Diagnosis.) Find why the fa pack for book `32d04b935a5649088293314cc648c825` (and `af402c99...`) does not line up with the book text: compare the pack's piece list with the text the app splits, in the same form the app uses (`AudioPackUsage`, premade-audio alignment code).
 - [x] 2. Fix the pack or the splitter so `read_voice` is `premade` for fa; add a test with the failing text. (Cause A built: `PremadeAudio.ClipPositions` finds each piece's place in the whole book's order, `StoryVoicing` uses it with the old count as fallback, no pack change and no re-upload; tests in `PremadeAudioTests`: two pure ones and a real-manifest theory for billy-goats-gruff and three-little-pigs over every 5th start. Cause B (Freddy) is item 4.)
 - [ ] 3. After release, the same query shows no new fa `text_mismatch` rows on the fixed build (a Watch line, not a wait inside this slice).
-- [ ] 4. Cause B (Freddy): make `SentenceDump.cs` cut pieces the way the app does, or keep the line break in `StoryTranslation.SplitSpoken`; re-line Freddy's fa manifest (`content/dino/freddy-and-the-slipper/audio/fa/`), re-upload. A probe over the real fa manifest after item 2 still finds 50 start positions of Freddy with a piece without a clip.
+- [ ] 4. (Moved to Slice 505: docs/plan/slices/505-dino-freddy-fa-line-break-clip-mismatch.md.) Cause B (Freddy): make `SentenceDump.cs` cut pieces the way the app does, or keep the line break in `StoryTranslation.SplitSpoken`; re-line Freddy's fa manifest (`content/dino/freddy-and-the-slipper/audio/fa/`), re-upload. A probe over the real fa manifest after item 2 still finds 50 start positions of Freddy with a piece without a clip.
 
 **Diagnosis (2026-12-05):** book ids map to `billy-goats-gruff` (`32d04b93...`), `freddy-and-the-slipper` (`af402c99...`), `three-little-pigs` (`96640001...`). The packs are not stale: `check-audio` passes for all three fa manifests on the current tree, and at tag `dino-v1.136.10` with that tag's own content (run from a `git archive` copy under `tmp/`).
 - **Cause A (Billy Goats, Pigs; the 47/19/18/18 sessions):** a read that starts mid-book looks its clips up at `ClipOffset` = whole spoken count minus partial spoken count (`StoryVoicing.cs` `ClipOffsetAsync` -> `PremadeSource.PathOf`, `PremadeAudio.cs` `ClipOffset`). That assumes the partial read is a suffix of the whole read's order. Farsi joins a dialogue line speaker first (tag, then quote), so a read that starts on the tag piece ("ترول گفت.") leaves its quote out: the tag is looked up at the quote's clip position, hash differs, the tag is read by the device voice, `read_voice` is `partial` with `text_mismatch`. Reproduced with the real manifests, starting a Farsi read at every 7th character: billy-goats-gruff 51 start positions miss one piece (first: `ترول گفت.`, from 658), three-little-pigs 31 (`پیپ گفت.`), the first piece of the read each time. `check-audio` and the old `FarsiClipKeyTests` only read from the top or from the middle of the text, so neither saw it.
@@ -30,10 +30,11 @@
 
 - Skipped #3 (`reviews/s476-high.md`): "The real-manifest theory covers only fa and two books." - the real-manifest test skips on LFS pointers (a default checkout has none of the real manifests) and covers the two books the analytics named; other languages follow the same code path with no platform branch.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-05)
 
 - A mid-book read of a speaker-first language (Farsi, Arabic) finds each piece's clip by the piece's place in the whole book's order (`PremadeAudio.ClipPositions`, used by `StoryVoicing.cs`), never by "whole spoken count minus partial spoken count" alone: a read starting on a dialogue tag leaves its quote out, so the count shifts and the tag misses its clip. The count stays only as the fallback for a piece with no place. Put this in `src/Dino/DinoReader.Core/CLAUDE.md` (the builder already edited that file in this worktree). (Slice 476: docs/plan/slices/476-dino-farsi-pack-text-mismatch.md)
 
 #### Not yet verified
 
 - [phone] A Farsi read that starts on a dialogue tag piece (e.g. billy-goats-gruff from "ترول گفت.") plays that piece from the pack: `read_voice` `premade`, no fa `text_mismatch` row (runtime change in `StoryVoicing`; only fast tests and a probe over the real manifests were run).
+- Live check 2026-12-07 (after wave 4): not run, no scripted phone flow reads this text and asserts `read_voice` `premade`. Needed: a Dino phone flow that opens billy-goats-gruff in Farsi at "ترول گفت.", starts the read and greps the usage line; it goes through its own reviewed slice (this docs run ships no code).

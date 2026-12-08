@@ -9,7 +9,7 @@
    - a `clearState` line needs a comment on the line above that starts `# clearState:` and says what it wipes and why that is fine for this flow.
    - a `launchApp` that carries `arguments` with a `cmd` and is not the flow's first `launchApp` must have `stopApp: false` (a hook sent to the
      running app must not restart it, Slice 212), or a `# launchApp-restart:` comment above it or inside it saying why a restart is wanted.
-   - a header line `# needs: <value>[, <value>]` may only name a known value (cellular-only: run-flows.ps1 turns Wi-Fi off for that flow, Slice 212).
+   - a header line `# needs: <value>[, <value>]` may only name a known value (cellular-only: run-flows.ps1 turns Wi-Fi off for that flow, Slice 212; slow-link: run-flows.ps1 throttles the emulator's network, Slice 532; tablet: a tablet-only flow, run-flows.ps1 runs it only with -Instance tablet and skips it with a line elsewhere, Slice 530; unmetered: run-flows.ps1 connects the emulator Wi-Fi and turns mobile data off for that flow, Slice 530).
    - the header has an `appId:` that is one of the two dev packages.
    - Slice 215: a `runFlow` that names a flow file (`runFlow: sub.yaml`, `runFlow: {file: sub.yaml}`, or `file:` under it) is followed (path relative to the flow) and its
      launchApp lines are judged as if inlined, so a hook launched from a sub-flow cannot escape the restart rule. The inline `launchApp: {...}` form is parsed
@@ -19,7 +19,7 @@
    - Slice 376 item 4 (Slice 354 item 3): every `- takeScreenshot: <name>` of a flow (not under an `rtst` folder: RTST has no mock frames) is listed in
      screenshot-frames.json (the contact-sheet manifest, -Manifest), so a shot nobody lays out fails here and not first in CI's test-contact-sheet.ps1.
    - Slice 406 item 3: every fixed word of every `# expect-log:` marker (the words up to its first run-time value: digit, `{`, `<`, `(`, or what follows an `=`) appears somewhere in the C#, Swift, Kotlin or Java
-     source under src (each word is checked against the source as a whole, not on one line; same-line is open item 3b) (-SourceRoot, Testing/ included), so a reworded log line fails here and not in an 8-minute emulator run. It runs when linting a folder, or flows with -CheckSource
+     source under src (each word is checked against the source as a whole, not on one line; item 3b adds the log-template registry: two side-by-side marker words that the templates only hold swapped fail) (-SourceRoot, Testing/ included), so a reworded log line fails here and not in an 8-minute emulator run. It runs when linting a folder, or flows with -CheckSource
      (run-flows.ps1 passes all its flows in one call joined with ';', so the source is read once: reading it costs seconds). Marker text in a C# verbatim string (`""`), or a Kotlin
      string with `\$` or `\'`, is matched unescaped too (item 3d); an unreadable folder while walking the source is skipped (item 3e). A marker that starts with a value is printed as a warning (unchecked); a missing source folder is a warning too.
   Used by run-flows.ps1 (before any build). Its self-test, test-lint-flows.ps1, runs in CI (tools-selftests.yml, Slice 212) and by hand.
@@ -45,7 +45,7 @@ $script:MaestroCommands = @(
     'setPermissions', 'startRecording', 'stopApp', 'stopRecording', 'swipe', 'takeScreenshot', 'tapOn', 'toggleAirplaneMode', 'toggleDarkMode',
     'travel', 'waitForAnimationToEnd'
 )
-$script:NeedsValues = @('cellular-only', 'report-stub', 'crash-stub', 'screen-cycle', 'voice')   # Slice 317 item 4: voice = the flow reads aloud, so run-flows.ps1 skips it with a line on an emulator that has no voice; Slice 320 item 5: report-stub/crash-stub start a host stub (need-stubs.ps1); screen-cycle (Slice 322): run-flows.ps1 sleeps and wakes the screen on a timer while the flow runs
+$script:NeedsValues = @('cellular-only', 'report-stub', 'crash-stub', 'screen-cycle', 'voice', 'slow-link', 'tablet', 'unmetered')   # Slice 530: unmetered = run-flows.ps1 connects the emulator Wi-Fi (cmd wifi connect-network) and turns mobile data off, so the app reads an Unmetered link (the emulator keeps a Cellular profile beside Wi-Fi otherwise); the phone runner refuses it. tablet = the flow needs the tablet emulator (a phone takes the standard pack), so the phone runner skips it and the emulator runner runs it only on the tablet instance (a SKIP line on any other). Slice 532: slow-link = run-flows.ps1 holds the flow's download (tc police once the prefetch starts; -NetSpeed/-NetDelay throttle the link only when passed, no default); the phone runner skips it. Slice 317 item 4: voice = the flow reads aloud, so run-flows.ps1 skips it with a line on an emulator that has no voice; Slice 320 item 5: report-stub/crash-stub start a host stub (need-stubs.ps1); screen-cycle (Slice 322): run-flows.ps1 sleeps and wakes the screen on a timer while the flow runs
 $script:StubNeedsValues = @('report-stub', 'crash-stub')   # both listen on port 8787, so a flow may name only one
 $script:DevAppIds = @('uk.sirous.readthestupidtext', 'uk.sirous.dinoreader.dbg')
 # YAML's double-quoted escapes: 0 a b t n v f r e space " / \ N _ L P x u U (and a tab).
@@ -161,11 +161,14 @@ function Test-Header([string]$File, [string[]]$Lines, [int]$Separator) {
 # Slice 212: every `# needs:` header comment must name only known values, so a typo never silently runs a flow on the wrong network.
 function Test-Needs([string]$File, [string[]]$Lines, [int]$Separator) {
     $stubValues = New-Object System.Collections.Generic.List[string]
+    $named = New-Object System.Collections.Generic.List[string]
     for ($i = 0; $i -lt $Separator; $i++) {
         if ($Lines[$i] -notmatch '^#\s*needs:\s*(.*?)\s*$') { continue }
         $values = @($Matches[1] -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
         if ($values.Count -eq 0) { Add-Problem $File ($i + 1) "'# needs:' names no value (allowed: $($script:NeedsValues -join ', '))" }
         foreach ($v in $values) {
+            $named.Add($v)
+            if (($v -ceq 'unmetered' -and $named -ccontains 'cellular-only') -or ($v -ceq 'cellular-only' -and $named -ccontains 'unmetered')) { Add-Problem $File ($i + 1) "'# needs: unmetered' contradicts 'cellular-only' (Wi-Fi off with data on versus Wi-Fi on with data off): name only one" }
             if ($script:NeedsValues -cnotcontains $v) { Add-Problem $File ($i + 1) "'# needs: $v' is not a known value (allowed: $($script:NeedsValues -join ', '))" }
             elseif ($script:StubNeedsValues -ccontains $v) {
                 $stubValues.Add($v)
@@ -191,7 +194,9 @@ function Test-ExpectLogMarkers([string]$File, [string[]]$Lines) {
 # The rule runs for a whole folder, or for one flow with -CheckSource: run-flows.ps1 lints each flow in its own process and must not read ~940 files every time.
 function Get-SourceFiles([string]$Dir) {
     # Slice 406 item 3e: an unreadable folder (access denied, an IOException, a path past the length limit, a folder removed mid-walk) holds no source we can lint; it never aborts the lint.
-    $entries = try { @([IO.Directory]::EnumerateFileSystemEntries($Dir)) } catch [UnauthorizedAccessException], [IO.IOException], [ArgumentException], [NotSupportedException] { @() }
+    # Slice 406 item 3f: every folder dropped for being unreadable, a junction or a symlink is collected in $script:SkippedFolders and reported once by Write-SkippedFoldersWarning (obj/bin are skipped on purpose and not counted).
+    try { $entries = @([IO.Directory]::EnumerateFileSystemEntries($Dir)) }
+    catch [UnauthorizedAccessException], [IO.IOException], [ArgumentException], [NotSupportedException] { $script:SkippedFolders.Add($Dir); $entries = @() }
     foreach ($item in $entries) {
         $name = [IO.Path]::GetFileName($item)
         if (Test-WalkableFolder $item $name) { Get-SourceFiles $item }
@@ -199,11 +204,19 @@ function Get-SourceFiles([string]$Dir) {
     }
 }
 
-# A folder worth walking: not obj/bin, not a junction or symlink (it could loop), and its attributes readable.
+# A folder worth walking: not obj/bin, not a junction or symlink (it could loop), and its attributes readable. A folder skipped for the last two reasons is recorded.
 function Test-WalkableFolder([string]$Item, [string]$Name) {
     if (-not [IO.Directory]::Exists($Item) -or $Name -eq 'obj' -or $Name -eq 'bin') { return $false }
-    try { return -not ([IO.File]::GetAttributes($Item) -band [IO.FileAttributes]::ReparsePoint) }
-    catch { return $false }   # no-fallback: unreadable attributes mean the folder is skipped, like any unreadable folder
+    try { $walkable = -not ([IO.File]::GetAttributes($Item) -band [IO.FileAttributes]::ReparsePoint) }
+    catch { $walkable = $false }   # no-fallback: unreadable attributes mean the folder is skipped, like any unreadable folder; it is reported by Write-SkippedFoldersWarning
+    if (-not $walkable) { $script:SkippedFolders.Add($Item) }
+    return $walkable
+}
+
+# One warning line when the walk skipped folders: a marker living in one of them would otherwise be reported "appears nowhere in the app source".
+function Write-SkippedFoldersWarning {
+    if (-not $script:SkippedFolders.Count) { return }
+    Write-Host ("lint-flows: warning: {0} source folder(s) were skipped (unreadable, junction or symlink), so a '# expect-log:' marker that lives only in one can be reported as missing; the first is '{1}'." -f $script:SkippedFolders.Count, $script:SkippedFolders[0])
 }
 
 # One source file's text, or nothing plus a warning line when it is locked or unreadable: one bad file must not abort the whole lint.
@@ -218,6 +231,7 @@ function Get-SourceText {
     if (-not (Test-Path -LiteralPath $SourceRoot -PathType Container)) { Write-Host $off; return $null }
     $raw = ((Get-SourceFiles (Resolve-Path -LiteralPath $SourceRoot).Path | ForEach-Object { Read-SourceFile $_ }) -join "`n")
     if (-not $raw) { Write-Host $off; return $null }
+    $script:RawSource = $raw   # the log-template registry reads this copy only: each literal is unescaped on its own (Slice 406 item 3b)
     # A log line in C# source is written escaped (`\"`, `\\`, `{{`, `}}`), the marker is the text the app prints: search both forms.
     # Slice 406 item 3d: a C# verbatim or raw string doubles its quote (`""`), a Kotlin string escapes `\$` and `\'`: those forms are unescaped in a third copy.
     $plain = $raw.Replace('\"', '"').Replace('\\', '\').Replace('{{', '{').Replace('}}', '}')
@@ -242,13 +256,45 @@ function Get-MarkerWords([string]$Marker) {
 }
 
 # A marker with a fixed word that appears nowhere in the source can never match: a reworded log line left the flow expecting the old text (Slice 406 item 3).
-# Every fixed word is checked (not the first two), but each only against the source as a whole, so a changed word order is not caught.
+# Every fixed word is checked (not the first two), but each only against the source as a whole; the word order is then checked against the log templates (Get-SwappedWordPair, item 3b).
 function Test-MarkerInSource([string]$File, [int]$Index, [string]$Marker) {
     if ($null -eq $script:SourceText) { return }
     $words = @(Get-MarkerWords $Marker)
     if ($words.Count -eq 0) { $script:Unchecked.Add(('{0}:{1}' -f $File, ($Index + 1))); return }
     $missing = @($words | Where-Object { -not $script:SourceText.Contains($_) })
-    if ($missing.Count) { Add-Problem $File ($Index + 1) "'# expect-log:' marker '$Marker' has text that appears nowhere in the app source or Testing/ under $(Split-Path $SourceRoot -Leaf) ($($missing -join ', ')): the log line was reworded or removed" }
+    if ($missing.Count) { Add-Problem $File ($Index + 1) "'# expect-log:' marker '$Marker' has text that appears nowhere in the app source or Testing/ under $(Split-Path $SourceRoot -Leaf) ($($missing -join ', ')): the log line was reworded or removed"; return }
+    $swapped = Get-SwappedWordPair $words
+    if ($swapped) { Add-Problem $File ($Index + 1) "'# expect-log:' marker '$Marker' has its words in another order than the app logs them: the app's log templates hold '$($swapped[1]) ... $($swapped[0])' but never '$($swapped[0]) ... $($swapped[1])'" }
+}
+
+# Slice 406 item 3b: the log-template registry. Every string literal of the source with a space in it is a template (a log line, or text near one), kept one per line with each
+# interpolation hole `{expr}` collapsed to `{}`, or to its value when the hole is exactly the name of a `const string` (the hook and marker prefixes). Enum values and holes built
+# in other literals stay `{}`: the real markers are built from constants and enums across files, so a whole-text match gave 139 to 403 false findings on the real flows (item 3).
+function Get-LogTemplates([string]$Source) {
+    $consts = @{}
+    foreach ($found in [regex]::Matches($Source, '\bconst\s+string\s+(\w+)\s*=\s*"([^"\\\r\n]*)"')) { $consts[$found.Groups[1].Value] = $found.Groups[2].Value }
+    $evaluator = [Text.RegularExpressions.MatchEvaluator]{ param($hole) if ($consts.ContainsKey($hole.Groups[1].Value)) { $consts[$hole.Groups[1].Value] } else { '{}' } }
+    $templates = New-Object Collections.Generic.HashSet[string]
+    foreach ($found in [regex]::Matches($Source, '"(?:[^"\\\r\n]|\\.|"")*"')) {
+        $text = $found.Value.Substring(1, $found.Value.Length - 2)
+        if (-not $text.Contains(' ')) { continue }
+        for ($pass = 0; $pass -lt 4 -and $text.Contains('{'); $pass++) { $text = [regex]::Replace($text, '\{([^{}]*)\}', $evaluator) }
+        [void]$templates.Add($text.Replace('\"', '"').Replace('""', '"').Replace('\\', '\').Replace('\$', '$').Replace("\'", "'").Replace('{{', '{').Replace('}}', '}'))
+    }
+    return ($templates -join "`n")
+}
+
+# The first adjacent pair of fixed marker words that the templates only hold the other way round (`clip animal` in the marker, `animal clip` in the templates that carry the marker's
+# first word and have the two words side by side), or $null. A pair no template holds in either order spans constants or enums and is left alone, so this cannot fail a marker the registry cannot see into.
+function Get-SwappedWordPair([string[]]$Words) {
+    for ($i = 0; $i -lt $Words.Count - 1; $i++) {
+        $tag = [regex]::Escape($Words[0]); $first = [regex]::Escape($Words[$i]); $second = [regex]::Escape($Words[$i + 1])
+        $line = "(?m)^(?=[^\n]*$tag)[^\n]*?"   # only the templates that carry the marker's first word (its tag or hook prefix), the two words side by side
+        # A template that holds the pair, or has a hole where one of the two words stands (`{} second`, `first {}`), is the marker's order: left alone.
+        if ([regex]::IsMatch($script:Templates, "$line(?:(?<!\S)$first(?: \{\})? $second|(?<!\S)\{\} $second(?!\S)|(?<!\S)$first \{\})")) { continue }
+        if ([regex]::IsMatch($script:Templates, "$line(?<!\S)$second(?: \{\})? $first(?!\S)")) { return @($Words[$i], $Words[$i + 1]) }
+    }
+    return $null
 }
 
 # The `- ` item line that holds the key on line $Index (the line itself when it is the item), or -1.
@@ -439,7 +485,10 @@ $script:ManifestShots = Get-ManifestShots
 $files = @($paths | ForEach-Object { Get-FlowFiles $_ })
 $script:CheckSourceRule = $CheckSource -or [bool]@($paths | Where-Object { (Get-Item $_).PSIsContainer })
 $script:Unchecked = New-Object Collections.Generic.List[string]
+$script:SkippedFolders = New-Object Collections.Generic.List[string]
 $script:SourceText = Get-SourceText
+$script:Templates = if ($null -eq $script:SourceText) { '' } else { Get-LogTemplates $script:RawSource }
+Write-SkippedFoldersWarning
 foreach ($file in $files) { Test-FlowFile $file }
 foreach ($problem in $script:Problems) { Write-Host $problem }
 if ($script:Unchecked.Count) { Write-Host ("lint-flows: warning: {0} '# expect-log:' marker(s) start with a run-time value and are not checked against the source (unchecked marker), the first at {1}" -f $script:Unchecked.Count, $script:Unchecked[0]) }

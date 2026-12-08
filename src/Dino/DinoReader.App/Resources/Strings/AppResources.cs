@@ -63,6 +63,14 @@ public static class AppResources
 	public static string Update_Button => Get();
 	public static string Update_OpenTestFlight => Get();
 	public static string Update_OpenAppStore => Get();
+	public static string RateReminder_Title => Get();
+	public static string RateReminder_Body => Get();
+	public static string RateReminder_Rate => Get();
+	public static string RateReminder_NotNow => Get();
+	public static string RateReminder_Never => Get();
+	public static string RateReminder_StoreGooglePlay => Get();
+	public static string RateReminder_StoreAppStore => Get();
+	public static string RateReminder_StoreMicrosoft => Get();
 	public static string Version_NewReady => Get();
 	public static string Version_Title => Get();
 	public static string Usage_Title => Get();
@@ -210,7 +218,7 @@ public static class AppResources
 	public static string Store_GetStory => Get();
 	public static string Store_AllAges => Get();
 	public static string Store_AgeUpTo5 => Get();
-	public static string Store_Age6To8 => Get();
+	public static string Store_Age6To9 => Get();
 	public static string Store_Author => Get();
 	public static string Store_Anyone => Get();
 	public static string Store_Ages => Get();

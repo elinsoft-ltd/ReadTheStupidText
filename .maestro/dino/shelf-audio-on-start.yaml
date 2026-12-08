@@ -5,6 +5,7 @@
 # "shelf audio fa" line is ever written and the read uses the device voice ("[ReadStart] first sound ... (device voice)", no "[AudioPack] premade clip plays").
 # Not covered here: installing the previous release build and the new one over it (the harness cannot install two builds); this models the state the upgrade leaves, books with no packs.
 # expect-log: HOOK skip-first-run ok
+# expect-log: HOOK remove-audio-pack ok
 # expect-log: [AudioPack] shelf audio fa: run starts (launch)
 # expect-log: [AudioPack] shelf audio fa: finished,
 # expect-log: [AudioPack] premade clip plays
@@ -28,6 +29,38 @@ name: Shelf books get their audio in the family's languages at a cold start
     arguments:
       cmd: shelf-audio
       lang: en
+# Slice 530: the first launch above already fetched the Farsi packs (importing a book installs the family's packs, 2026-12-07 phone log: "pack <book>/fa v4: installed" before this step), so the cold start found
+# "shelf audio fa: nothing to fetch" and never wrote "finished,". Delete the Farsi pack of three-little-pigs after those installs are done (the hook runs in the background: give each step a moment), so the
+# cold start is the only thing that can bring it back: the state an old install had.
+# Maestro cannot wait on a log line and the hook shows nothing on screen, so the wait is bounded two ways: a long settle (the installs take seconds on Wi-Fi), then the removal runs TWICE with a second settle
+# between: a Farsi install still in flight at the first removal lands before the second, which deletes it (RemoveAsync of a missing pack is a no-op). expect-log fails the flow if neither removal ran.
+- extendedWaitUntil:
+    visible:
+      id: PackSettleNeverShown
+    timeout: 15000
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: remove-audio-pack
+      id: three-little-pigs
+      lang: fa
+- extendedWaitUntil:
+    visible:
+      id: PackRemoveNeverShown
+    timeout: 8000
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: remove-audio-pack
+      id: three-little-pigs
+      lang: fa
+- extendedWaitUntil:
+    visible:
+      id: PackRemoveNeverShown
+    timeout: 3000
+    optional: true
 # The cold start: the app is stopped and started again with no hook, so only the launch code can fetch the packs.
 - stopApp
 - launchApp

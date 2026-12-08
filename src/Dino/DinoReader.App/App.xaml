@@ -71,6 +71,9 @@
         <Color x:Key="MergeBorder">#c9c0f5</Color>
         <Color x:Key="StorytellerOn">#2E7D32</Color>
         <Color x:Key="SheetScrim">#802b2540</Color>
+        <!-- Slice 503 (Batch 51 mock, frame 207): the bedtime rate card's scrim rgba(10,8,20,.6) and the Not now fill rgba(243,233,210,.1). -->
+        <Color x:Key="NightScrim">#990A0814</Color>
+        <Color x:Key="NightControlFill">#1AF3E9D2</Color>
 
         <!-- Language rows (mock screens 9, 8b): the off track of the translate switch. -->
         <Color x:Key="SwitchOff">#d9d2c4</Color>

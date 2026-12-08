@@ -252,6 +252,7 @@ public class PremadeAudioTests
     [Theory]
     [InlineData("billy-goats-gruff")]
     [InlineData("three-little-pigs")]
+    [InlineData("freddy-and-the-slipper")]
     public async Task EveryMidBookStart_OfAFarsiRead_FindsItsClipsByPlace(string stem)
     {
         string manifest = Path.Combine(DinoReader.BookBuilder.Books.Folder(stem).Dir, "audio", "fa", PremadeAudio.ManifestFile);
@@ -277,8 +278,65 @@ public class PremadeAudioTests
         Assert.True(misses.Count == 0, $"{misses.Count} pieces found no clip, first: {string.Join(" | ", misses.Take(5))}");
     }
 
-    // The pieces a Farsi read plays and keys its clips by, as StoryVoicing builds them (whole pieces from a start, the book's table through the translate-and-join with its written lines).
-    private static async Task<IReadOnlyList<SplitSegment>> FarsiPiecesAsync(Story story, int fromPosition)
+    // Slice 506: the same mid-book probe for the Japanese and Chinese packs (every book that has the manifest pulled).
+    [Theory]
+    [MemberData(nameof(CjkBooks))]
+    public async Task EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(string stem, string language)
+    {
+        string manifest = Path.Combine(DinoReader.BookBuilder.Books.Folder(stem).Dir, "audio", language, PremadeAudio.ManifestFile);
+        Assert.SkipWhen(!File.Exists(manifest) || DinoReader.BookBuilder.AudioPacks.IsLfsPointer(manifest), $"No manifest, or a Git LFS pointer: git lfs pull --include \"content/dino/*/audio/{language}/manifest.json\" --exclude \"\"");
+        Story story = DinoReader.BookBuilder.StoreBuilder.Build(DinoReader.BookBuilder.Books.SpecOf(stem));
+        string json = File.ReadAllText(manifest);
+        PremadeAudio audio = PremadeAudio.Parse(json);
+        IReadOnlyList<SplitSegment> whole = await PiecesAsync(story, language, 0);
+        var misses = new List<string>();
+
+        for (int from = 0; from < story.Text.Length; from += 5)
+        {
+            IReadOnlyList<SplitSegment> partial = await PiecesAsync(story, language, from);
+            IReadOnlyList<int?> places = PremadeAudio.ClipPositions(whole, partial);
+            for (int i = 0; i < partial.Count; i++)
+            {
+                if (PremadeAudio.IsSpoken(partial[i].Segment.Text) && audio.ClipAt(places[i] ?? -1, partial[i].Segment.Text) is null)
+                {
+                    misses.Add($"from {from} place {places[i]}: app [{Escaped(partial[i].Segment.Text)}] table [{Escaped(TableTextAt(json, places[i] ?? -1))}]");
+                }
+            }
+        }
+
+        Assert.True(misses.Count == 0, $"{stem} {language}: {misses.Count} pieces found no clip, first: {string.Join(" | ", misses.Take(3))}");
+    }
+
+    public static IEnumerable<TheoryDataRow<string, string>> CjkBooks() =>
+        new[] { "ja", "zh" }.SelectMany(language => Directory.GetDirectories(Path.Combine(RepoRoot(), "content", "dino"))
+            .Where(dir => Path.GetFileName(dir) != "good-enough") // not a store book: StoreBuilder cannot build it (1 page, 11 pictures)
+            .Select(dir => new TheoryDataRow<string, string>(Path.GetFileName(dir), language))
+            .Where(row => File.Exists(Path.Combine(RepoRoot(), "content", "dino", row.Data.Item1, "audio", language, PremadeAudio.ManifestFile))));
+
+    private static string RepoRoot()
+    {
+        string dir = AppContext.BaseDirectory;
+        while (!Directory.Exists(Path.Combine(dir, "content", "dino"))) dir = Path.GetDirectoryName(dir)!;
+        return dir;
+    }
+
+    private static string Escaped(string text) => text.Replace("\r", "\\r").Replace("\n", "\\n");
+
+    private static string TableTextAt(string manifestJson, int index)
+    {
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(manifestJson);
+        foreach (System.Text.Json.JsonElement entry in document.RootElement.GetProperty("entries").EnumerateArray())
+        {
+            if (entry.GetProperty("index").GetInt32() == index) return entry.GetProperty("text").GetString() ?? "";
+        }
+
+        return "";
+    }
+
+    private static Task<IReadOnlyList<SplitSegment>> FarsiPiecesAsync(Story story, int fromPosition) => PiecesAsync(story, "fa", fromPosition);
+
+    // The pieces a read plays and keys its clips by, as StoryVoicing builds them (whole pieces from a start, the book's table through the translate-and-join with its written lines).
+    private static async Task<IReadOnlyList<SplitSegment>> PiecesAsync(Story story, string language, int fromPosition)
     {
         LanguageRules rules = LanguageRules.For(UiLanguage.Resolve(story.Language));
         LineBreakMap breaks = story.BreakMap();
@@ -286,6 +344,6 @@ public class PremadeAudioTests
         AttributionResult resolved = StoryCast.Resolve(new SpeakerAttributor(rules).Attribute(story.Text, new StorySegmenter(rules).Split(story.Text, breaks)), story.Cast);
         IReadOnlyList<SplitSegment> pieces = StoryPieces.Split(story, resolved, spans, fromPosition, wholePieces: true);
         return await StoryTranslation.TranslateJoinedAsync(
-            pieces, BundledTranslations.Compose(story, "fa", null), "fa", story.Language, story.Text, spans, CancellationToken.None, writtenLines: BundledTranslations.TableFor(story, "fa"));
+            pieces, BundledTranslations.Compose(story, language, null), language, story.Language, story.Text, spans, CancellationToken.None, writtenLines: BundledTranslations.TableFor(story, language));
     }
 }

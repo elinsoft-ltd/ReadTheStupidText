@@ -28,8 +28,11 @@ import { createPaidGate } from "./entitlements/gate";
 import type { PaidGate, StoreCallLimit } from "./entitlements/gate";
 import { createSubscriptionSource } from "./entitlements/subscription";
 import type { SubscriptionSource } from "./entitlements/subscription";
+import { createTestSource } from "./entitlements/purchase-test";
+import type { TestSource } from "./entitlements/purchase-test";
 import type { EntitlementEnv } from "./entitlements/types";
 import { handleBookLink, isBookLinkPath } from "./book-links";
+import { CAMPAIGN_HOST, handleCampaignLink } from "./campaign-links";
 import { LEGACY_REDIRECT_STATUS, legacyHostRedirect } from "./legacy-host-redirect.mjs";
 import { handleSonos, isSonosPath } from "./sonos";
 import { handleSonosReporting, isSonosReportingPath } from "./sonos-reporting";
@@ -73,11 +76,11 @@ function withPath(request: Request, url: URL, pathname: string): Request {
 // TICKET_LIMITER's rate per connection (no limiter bound = no ticket, fail closed); only then is the Entra token (Store collections audience) requested.
 // The connection's IP is only the limiter's key; nothing is logged.
 function windowsTicketFor(env: Env, enabled: () => Promise<boolean>, fetcher: (input: string, init?: RequestInit) => Promise<Response>): WindowsTicketSource {
-  return async (clientKey) => {
+  return async (clientKey, reference) => {
     const limiter = (env as Env & TicketLimiterEnv).TICKET_LIMITER;
     if (!(await enabled()) || limiter === undefined) return { none: true };
     if (!(await limiter.limit({ key: clientKey })).success) return { limited: true };
-    const ticket = await serviceTicket(env as Env & EntitlementEnv, fetcher);
+    const ticket = await serviceTicket(env as Env & EntitlementEnv, fetcher, reference); // Slice 408: the reference ("dino" or "print") picks the Entra app
     return ticket === null ? { none: true } : { ticket };
   };
 }
@@ -92,18 +95,18 @@ function storeCallLimitFor(env: Env): StoreCallLimit {
 
 // Slice 346: paid books. `paidBooks.enabled` (default off) in the Dino config object, read through the same short cache as the other switches;
 // the store keys are Worker secrets, and while one is missing that store answers "cannot verify" (403), never "owned".
-function paidGateFor(env: Env): { readonly gate: PaidGate; readonly ticket: WindowsTicketSource; readonly subscription: SubscriptionSource } {
+function paidGateFor(env: Env): { readonly gate: PaidGate; readonly ticket: WindowsTicketSource; readonly subscription: SubscriptionSource; readonly purchaseTest: TestSource } {
   const enabled = configCheck(env, APP_CONFIG_KEY, "paidBooks", (config) => config.paidBooks.enabled);
   const fetcher = (input: string, init?: RequestInit) => fetch(input, init);
   const options = { enabled, env: env as Env & EntitlementEnv, fetcher, limit: storeCallLimitFor(env) };
-  return { gate: createPaidGate(options), ticket: windowsTicketFor(env, enabled, fetcher), subscription: createSubscriptionSource(options) }; // Slice 384: the subscription route shares the gate's switch and store-call limit
+  return { gate: createPaidGate(options), ticket: windowsTicketFor(env, enabled, fetcher), subscription: createSubscriptionSource(options), purchaseTest: createTestSource(options) }; // Slice 502: the purchase-test route too; Slice 384: the subscription route shares the gate's switch and store-call limit
 }
 
 function serveStories(request: Request, url: URL, env: Env, site: ResolvedSite): Promise<Response> | Response {
   if (site.product !== Product.DinoReader) return new Response("Not found", { status: 404 });
   const pathPrefix = site.home === "/" ? "" : DINO_PATH_PREFIX;
   const paid = paidGateFor(env);
-  return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription);
+  return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription, undefined, paid.purchaseTest);
 }
 
 // Slice 283: Dino Reader's anonymous Sonos music service (worker/sonos.ts).
@@ -198,6 +201,8 @@ function serveStats(request: Request, url: URL, env: StatsEnv, site: ResolvedSit
 
 async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
+  // Slice 508: campaign short links (go.elinsoft.co.uk/<target>/<campaign>), before every Dino and RTST site rule.
+  if (url.hostname === CAMPAIGN_HOST) return handleCampaignLink(request, url, env, (work) => ctx.waitUntil(work));
   if (isHiddenDinoPath(url.hostname, url.pathname)) return new Response("Not found", { status: 404 });
   // Slice 501: the old Dino host's home and download pages moved to elinsoft.co.uk/dino (permanent); everything else there keeps serving.
   const moved = legacyHostRedirect(url.hostname, url.pathname);

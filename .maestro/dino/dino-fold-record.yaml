@@ -1,0 +1,91 @@
+# Slice 403 item 4 (mocks DI6, FI6, UI6): on a foldable's inner screen the recording page has the picture on the left page and the line card, timer and Skip / Record / Next on the right. Run it on an AVD of the Fold8 inner
+# size (`new-avd.ps1 -Fold RTST_Fold8-inner`); the fold comes from the Debug `fold-state` hook (the real hinge is owed to a foldable). Folding keeps the line: the page is folded and unfolded and the same card words show again.
+# The check fails against the old behaviour: before this slice no [Fold] record line is written and no RecordBookPicture view exists.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fold-state ok fold8-inner
+# expect-log: HOOK enter-grown-up ok
+# expect-log: HOOK import-test-book ok three-little-pigs
+# expect-log: [Fold] record book=open line=1
+# expect-log: [Fold] record book=closed line=1
+appId: uk.sirous.dinoreader.dbg
+name: Recording on a foldable's inner screen is an open book and folding keeps the line
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow imports one test book and records nothing.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: import-test-book
+      id: three-little-pigs
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fold-state
+      mode: fold8-inner
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: TileMore
+    index: 0
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: BookSheetRemove
+    timeout: 10000
+- tapOn:
+    text: "Record your voice"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordIntroStart
+    timeout: 20000
+- tapOn:
+    id: RecordIntroStart
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordPageWords
+    timeout: 15000
+- assertVisible:
+    id: RecordBookPicture
+- assertVisible:
+    id: RecordButton
+# Fold and unfold: the same line, now without and then with the left page's picture.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fold-state
+      mode: fold8-outer
+- extendedWaitUntil:
+    visible:
+      id: RecordPageWords
+    timeout: 15000
+- assertNotVisible:
+    id: RecordBookPicture
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fold-state
+      mode: fold8-inner
+- extendedWaitUntil:
+    visible:
+      id: RecordBookPicture
+    timeout: 15000

@@ -53,6 +53,7 @@ Assert-Findings 'plain-dino-appid.yaml' @(New-Expect 1 'is not a dev package')  
 Assert-Findings 'no-separator.yaml' @(New-Expect 1 'no --- line')
 Assert-Findings 'no-appid.yaml' @(New-Expect 2 'the header has no appId')
 Assert-Findings 'needs-ok.yaml' @()
+Assert-Findings 'needs-unmetered-cellular.yaml' @(New-Expect 1 "'# needs: unmetered' contradicts 'cellular-only'")   # Slice 530
 Assert-Findings 'needs-stub-ok.yaml' @()   # Slice 320 item 5: report-stub and crash-stub are known needs
 Assert-Findings 'needs-two-stubs.yaml' @(New-Expect 1 'is a second host stub')   # Slice 320 check 1 #3: both stubs use port 8787
 Assert-Findings 'needs-unknown.yaml' @((New-Expect 1 "'# needs: wifi-only' is not a known value"), (New-Expect 2 "'# needs: offline' is not a known value"))
@@ -63,6 +64,11 @@ Assert-Findings 'expect-log-missing-source.yaml' @(New-Expect 2 'appears nowhere
 Assert-Findings 'expect-log-missing-source.yaml' @() '' (Join-Path $fixtures 'no-such-src')   # no source folder switches the rule off
 # Review #2: the old check looked only at the first two fixed words; '[Reading] animal zebra clip Pig plays' passed it ('[Reading]' and 'animal' exist) and must fail now ('zebra' is nowhere in the source).
 Assert-Findings 'expect-log-two-words.yaml' @(New-Expect 2 'appears nowhere in the app source')
+Assert-Findings 'expect-log-order-swapped.yaml' @(New-Expect 2 'another order than the app logs them')   # Slice 406 item 3b: every word exists in the source, the order is the template's reversed
+Assert-Findings 'expect-log-order-ok.yaml' @()   # the template order, and a pair that spans a constant and a run-time value (`HOOK {name} fixture-done`) is left alone
+Assert-Findings 'expect-log-order-left-alone.yaml' @()   # review #6: `Pig home` spans a run-time value (`[Reading] {} went home`), no template holds it in either order
+Assert-Findings 'expect-log-order-hole-value.yaml' @()   # review #3: `[Reading] {} sleeps` holds the marker's order (the hole is `Pig`); `sleeps Pig quietly` elsewhere is not a swap
+Assert-Findings 'expect-log-order-const-swapped.yaml' @(New-Expect 2 'another order than the app logs them')   # review #6: the tag HOOK reaches the template only through the resolved `{HookPrefix}` const
 Assert-Findings 'expect-log-source-kinds.yaml' @()   # a marker logged by a Swift file, a literal cut at its first value, and one starting with a value (a warning, not a finding)
 Assert-Findings 'expect-log-escapes.yaml' @()   # Slice 406 item 3d: a marker in a C# verbatim string and one in a Kotlin-escaped string are found
 # Slice 406 item 3c: several flows joined with ';' are linted in one call, markers checked against the source.
@@ -87,6 +93,22 @@ Assert-Equal 'an empty source folder switches the rule off with a warning' 1 @($
 Assert-Equal 'an empty source folder gives no finding' 0 @($emptyRun | Where-Object { $_ -match 'appears nowhere' }).Count
 $fileRun = @(& $lint -Path (Join-Path $fixtures 'expect-log-missing-source.yaml') -SourceRoot (Join-Path $PSScriptRoot 'fixtures\lint-src\markers.cs') -CheckSource 6>&1 | ForEach-Object { "$_" })
 Assert-Equal 'a file as source root switches the rule off with a warning' 1 @($fileRun | Where-Object { $_ -match 'warning: source folder' }).Count
+# Slice 406 item 3f: a junction under the source root is skipped and reported once with a count; a clean root prints no such warning. The junction is made at run time.
+$skipRoot = Join-Path ([IO.Path]::GetTempPath()) ('rtst-lint-skip-' + [guid]::NewGuid().ToString('N'))
+try {
+    New-Item -ItemType Directory -Force -Path $skipRoot | Out-Null
+    Copy-Item (Join-Path $PSScriptRoot 'fixtures\lint-src\markers.cs') $skipRoot
+    $cleanRun = @(& $lint -Path (Join-Path $fixtures 'expect-log-ok.yaml') -SourceRoot $skipRoot -CheckSource 6>&1 | ForEach-Object { "$_" })
+    Assert-Equal 'a source root with no skipped folder prints no skip warning' 0 @($cleanRun | Where-Object { $_ -match 'source folder\(s\) were skipped' }).Count
+    New-Item -ItemType Junction -Path (Join-Path $skipRoot 'linked') -Target (Join-Path $PSScriptRoot 'fixtures\lint-src') | Out-Null
+    $skipRun = @(& $lint -Path (Join-Path $fixtures 'expect-log-ok.yaml') -SourceRoot $skipRoot -CheckSource 6>&1 | ForEach-Object { "$_" })
+    $skipWarn = @($skipRun | Where-Object { $_ -match 'source folder\(s\) were skipped' })
+    Assert-Equal 'a junction under the source root prints one skip warning' 1 $skipWarn.Count
+    Assert-Equal 'the skip warning carries the count and the folder' $true ([bool]($skipWarn -match '^lint-flows: warning: 1 source folder.*linked'))
+} finally {
+    if (Test-Path -LiteralPath (Join-Path $skipRoot 'linked')) { (Get-Item -LiteralPath (Join-Path $skipRoot 'linked')).Delete() }
+    Remove-Item $skipRoot -Recurse -Force -ErrorAction SilentlyContinue
+}
 Assert-Equal 'an empty marker can never match' $false (Test-LogMarkerCanMatch '')
 Assert-Equal 'a non-empty marker can match' $true (Test-LogMarkerCanMatch '(cached) hit')
 

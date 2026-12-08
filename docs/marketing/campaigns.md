@@ -1,0 +1,14 @@
+# Campaigns
+
+One row per ad (Slice 508). The `ad-builder` skill appends rows; never rename a slug once it is printed or posted, because the counter and the stores' reports are keyed by it.
+
+Short link: `https://go.elinsoft.co.uk/<target>/<campaign>` (QR codes add `?q=1`). Targets: `dino`, `play`, `ios`, `windows`, `books` (product) and `cv` (career). Slug: `<channel>-<audience>-<lang>-<yymm>[-<n>]`, lower-case `a-z0-9`. A slug starting `test-` is a test link (counted in the Ninjalog index `campaigns_test`, never in `campaigns`). Counts: Ninjalog dashboard `campaigns`, see `docs/analytics/ninjalog-queries.md`.
+
+| Slug | Short link | Target | Purpose | Channel | Audience | Language | Posted or handed out | Date | Pack folder |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `test-check-en-2612` | `https://go.elinsoft.co.uk/dino/test-check-en-2612` | dino | product | test | check | en | live check of the counter, not an ad | 2026-12 | none |
+| `flyer-nursery-en-2612` | `https://go.elinsoft.co.uk/dino/flyer-nursery-en-2612` | dino | product | flyer | nursery | en | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-nursery-en-2612/ |
+| `flyer-shop-fa-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-fa-2612` | dino | product | flyer | shop | fa | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-shop-fa-2612/ |
+| `flyer-shop-de-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-de-2612` | dino | product | flyer | shop | de | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-shop-de-2612/ |
+| `flyer-shop-ar-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-ar-2612` | dino | product | flyer | shop | ar | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-shop-ar-2612/ |
+| `flyer-shop-ja-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-ja-2612` | dino | product | flyer | shop | ja | not posted yet, pack ready | 2026-12-08 | docs/marketing/packs/flyer-shop-ja-2612/ |

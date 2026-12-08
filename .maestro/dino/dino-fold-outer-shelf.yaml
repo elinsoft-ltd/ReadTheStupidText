@@ -1,0 +1,40 @@
+# Slice 403 item 6 + Slice 418 (one shelf grid, the same column count locked and unlocked): on a foldable's outer screen the kids' shelf is 3 columns (Fold8; the Ultra's is 2), locked and again unlocked (grown-up mode).
+# Run with the emulator at the Fold8 outer size (`wm size 1079x1727`, density 420, or an AVD from `new-avd.ps1 -Fold RTST_Fold8-outer`); the fold comes from the Debug `fold-state` hook (the real hinge is owed to a foldable).
+# The shelf's own marker is written once per layout (so it stays silent when only the lock changes); the unlocked count is the one the corner logs when the grown-up tab opens (same ShelfColumns call, unlocked).
+# Fails against the old behaviour: before Slice 418 the unlocked grid drew a different column count than the locked one, and before this slice no fold-state hook existed.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fold-state ok fold8-outer
+# expect-log: [Subscription] shelf columns=3 grownUp=False
+# expect-log: HOOK enter-grown-up ok
+# expect-log: [Redesign] corner tab=settings chrome=bar railWidth=0 columns=3
+appId: uk.sirous.dinoreader.dbg
+name: The shelf on a foldable's outer screen has 3 columns, locked and unlocked
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow uses the starter shelf only and downloads nothing.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fold-state
+      mode: fold8-outer
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 15000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: settings
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000

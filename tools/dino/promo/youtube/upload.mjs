@@ -17,6 +17,7 @@ import { LANGUAGES } from './lib/strings.mjs';
 import { PRIVACY, accessToken, addToPlaylist, apiErrorDetail, authorize, ensurePlaylist, insertBody, isQuotaExceeded, playlistHasVideo, quotaKind, readBack, setPrivacy, setThumbnail, updateSnippet, uploadVideo } from './lib/youtube.mjs';
 
 const EXIT_QUOTA_STOP = 2;
+const EXIT_QUOTA_STOP_AFTER_FAILURE = 3; // a quota stop that followed an UPDATE FAILED in the same run: a plain rerun will not fix that language
 const SKIPPED_PLAYLIST = 'skipped';
 export const UPLOADED_FILE ='uploaded.json'; // <out>/<book>/uploaded.json: language -> { hash (of video.mp4), id, thumbnail, playlist, done }; the git-ignored out folder
 
@@ -138,6 +139,21 @@ export async function listedAfterAdd(auth, playlistId, videoId, pause = sleepMs)
   return false;
 }
 
+const NEW_PLAYLIST_TRIES = 6;
+const NEW_PLAYLIST_PAUSE_MS = 5000;
+
+/** A playlist created a moment ago can answer 404 `playlistNotFound` on its first list or insert (live run 2026-12-07, the German playlist: the whole run stopped). Retries that one answer a few times with a pause; any other error, and the last 404, is thrown. */
+export async function whileNew(call, pause = sleepMs) {
+  for (let attempt = 1; ; attempt++) {
+    try { return await call(); } catch (error) {
+      const lagging = error?.status === 404 && /playlistNotFound/.test(error.body ?? '');
+      if (!lagging || attempt >= NEW_PLAYLIST_TRIES) throw error;
+      console.log(`playlist not visible yet (attempt ${attempt} of ${NEW_PLAYLIST_TRIES}); waiting`);
+      await pause(NEW_PLAYLIST_PAUSE_MS);
+    }
+  }
+}
+
 /** The playlist step; when it throws, the thumbnail error held back until after it is printed first, so neither failure is hidden. */
 async function playlistStepKeepingThumbnailError(auth, item, privacy, videoId, thumbnailFailure) {
   try {
@@ -192,7 +208,7 @@ export async function playlistStep(auth, item, privacy, videoId, pause = sleepMs
     console.log(`PLAYLIST SKIPPED ${item.language}: "${item.playlist}" is public and ${videoId} is ${privacy}; it joins the playlist when it is made public.`);
     return SKIPPED_PLAYLIST;
   }
-  if (!await playlistHasVideo(auth, playlistId, videoId)) await addToPlaylist(auth, playlistId, videoId);
+  if (!await whileNew(() => playlistHasVideo(auth, playlistId, videoId), pause)) await whileNew(() => addToPlaylist(auth, playlistId, videoId), pause);
   if (!await listedAfterAdd(auth, playlistId, videoId, pause)) throw new Error(`${videoId} was added to playlist ${playlistId} but playlistItems.list does not list it`);
   console.log(`PLAYLIST OK ${item.language}: ${videoId} is in "${item.playlist}" (${playlistId})`);
   return true;
@@ -202,11 +218,15 @@ export async function playlistStep(auth, item, privacy, videoId, pause = sleepMs
  * A rerun with --privacy public after the owner's yes: an already uploaded video that is not public yet is made public with
  * videos.update (never uploaded again), then joins its (now public) playlist if it was kept out of it. Returns true when it changed.
  */
-export async function publishIfNeeded(auth, item, entry, save) {
+export async function publishIfNeeded(auth, item, entry, save, pause = sleepMs) {
   const back = await readBack(auth, entry.id);
   if (back.privacy === PRIVACY.public) { entry.privacy = PRIVACY.public; save(); return false; }
   await setPrivacy(auth, entry.id, PRIVACY.public);
-  if (entry.playlist !== true) { await addToPlaylist(auth, await ensurePlaylist(auth, item.playlist, item.language, PRIVACY.public), entry.id); entry.playlist = true; }
+  if (entry.playlist !== true) {
+    const playlistId = await ensurePlaylist(auth, item.playlist, item.language, PRIVACY.public);
+    await whileNew(() => addToPlaylist(auth, playlistId, entry.id), pause);
+    entry.playlist = true;
+  }
   const after = await readBack(auth, entry.id);
   if (after.privacy !== PRIVACY.public) throw new Error(`${item.language} ${entry.id}: made public, YouTube shows ${after.privacy}`);
   entry.privacy = PRIVACY.public;
@@ -239,13 +259,14 @@ export function quotaStopLine(kind, language, left, recordFile) {
   return `STOPPED at ${language}: ${cap}. Languages left: ${left.join(', ')}. What is up so far is in ${recordFile}; rerun later and it resumes.`;
 }
 
-/** Returns the languages NOT finished because the daily quota ran out (empty = all done). */
-export async function uploadAll(items, options, auth = accessToken()) {
+/** Returns the languages NOT finished because the daily quota ran out (empty = all done). `report.failed` receives the languages whose update failed in this run. */
+export async function uploadAll(items, options, auth = accessToken(), report = {}) {
   const refused = items.filter((i) => i.refusal);
   if (refused.length) throw new Error(`Nothing uploaded. Refused: ${refused.map((i) => `${i.language} (${i.refusal})`).join('; ')}`);
   const recordFile = join(resolve(options.out, options.book), UPLOADED_FILE);
   const record = readRecord(recordFile);
   const failed = [];
+  report.failed = failed;
   const save = () => writeFileSync(recordFile, JSON.stringify(record, null, 2));
   for (const [index, item] of items.entries()) {
     item.hashes = sidecarHashes(item);
@@ -271,14 +292,21 @@ export async function uploadAll(items, options, auth = accessToken()) {
   return [];
 }
 
-/** Returns the process exit code: 0 done, 2 when a quota stop left languages undone. */
+export function exitCodeFor(left, failed) {
+  if (!left.length) return 0;
+  return failed.length ? EXIT_QUOTA_STOP_AFTER_FAILURE : EXIT_QUOTA_STOP;
+}
+
+/** Returns the process exit code: 0 done, 2 when a quota stop left languages undone, 3 when that quota stop also followed a failed update. */
 export async function main(argv) {
   const options = parseArgs(argv);
   if (options.authorize) { await authorize(); return 0; }
   if (!options.out || !options.book) throw new Error('--out and --book are required');
   const items = plan(options);
   if (!options.yes) { printDryRun(items, options); return 0; }
-  return (await uploadAll(items, options)).length ? EXIT_QUOTA_STOP : 0;
+  const report = {};
+  const left = await uploadAll(items, options, undefined, report);
+  return exitCodeFor(left, report.failed);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -21,10 +21,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Slice 503: the rate reminder's schedule, plain .NET, tested on the real file. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\RateReminder\RateReminderSchedule.cs" Link="Linked\RateReminderSchedule.cs" />
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\RateReminder\RateStoreWait.cs" Link="Linked\RateStoreWait.cs" />
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\RateReminder\RateCardLifecycle.cs" Link="Linked\RateCardLifecycle.cs" />
     <!-- The app's string holder is plain .NET (no MAUI), so the culture rule is tested on the real file (Slice 159). -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Resources\Strings\AppResources.cs" Link="Linked\AppResources.cs" />
     <!-- Slice 399: the Settings "Books and buying" lines, plain .NET, tested on the real file. -->
@@ -44,6 +48,7 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\SonosProofRenewal.cs" Link="Linked\SonosProofRenewal.cs" />
     <!-- Slice 466 item 3: the one-time move of the proof from Preferences to the secret store; plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\SonosProofVault.cs" Link="Linked\SonosProofVault.cs" />
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\TrialSeenDay.cs" Link="Linked\TrialSeenDay.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\DownloadCancelSlot.cs" Link="Linked\DownloadCancelSlot.cs" />
     <!-- The pure rules of the Debug-only forced book update (Slice 225 item 16). -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\ForcedUpdateRules.cs" Link="Linked\ForcedUpdateRules.cs" />

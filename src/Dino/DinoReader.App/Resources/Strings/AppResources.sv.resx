@@ -67,7 +67,7 @@
   <!-- Slice 112: store age and author filters -->
   <data name="Store_AllAges" xml:space="preserve"><value>Alla åldrar</value></data>
   <data name="Store_AgeUpTo5" xml:space="preserve"><value>1–5</value></data>
-  <data name="Store_Age6To8" xml:space="preserve"><value>6–9</value></data>
+  <data name="Store_Age6To9" xml:space="preserve"><value>6–9</value></data>
   <data name="Store_Author" xml:space="preserve"><value>Författare</value></data>
   <data name="Store_Anyone" xml:space="preserve"><value>Alla</value></data>
   <data name="Store_Ages" xml:space="preserve"><value>Ålder {0}–{1}</value></data>
@@ -313,7 +313,7 @@
   <data name="Update_Button" xml:space="preserve"><value>Uppdatera Dino</value></data>
   <data name="Update_OpenTestFlight" xml:space="preserve"><value>Öppna TestFlight</value></data>
   <data name="Update_OpenAppStore" xml:space="preserve"><value>Öppna App Store</value></data>
-  <data name="Version_NewReady" xml:space="preserve"><value>En ny version är klar</value></data>
+  <data name="RateReminder_Title" xml:space="preserve"><value>Hjälp andra föräldrar att hitta Dino</value></data><data name="RateReminder_Body" xml:space="preserve"><value>Dino görs av ett litet team. Ett betyg i {0} hjälper andra föräldrar att hitta den.</value></data><data name="RateReminder_Rate" xml:space="preserve"><value>Betygsätt Dino</value></data><data name="RateReminder_NotNow" xml:space="preserve"><value>Inte nu</value></data><data name="RateReminder_Never" xml:space="preserve"><value>Fråga inte igen</value></data><data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data><data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data><data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>  <data name="Version_NewReady" xml:space="preserve"><value>En ny version är klar</value></data>
   <data name="Version_Title" xml:space="preserve"><value>Version</value></data>
   <data name="Usage_Title" xml:space="preserve"><value>Hjälp till att göra Dino bättre</value></data>
   <data name="Usage_Helper" xml:space="preserve"><value>Skickar antal som "en bok från butiken lästes klart". Inga namn, inga id:n, inget du har skrivit. Det lägger också till ditt land och en grov enhetstyp (telefon eller surfplatta, minnesintervall). Om appen kraschar kan den också skicka en kraschrapport: felet och en kort teknisk logg, aldrig något du har läst eller skrivit.</value></data>

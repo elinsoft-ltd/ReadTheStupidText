@@ -98,6 +98,8 @@ public sealed class StoreRecoveryTests
         Assert.Equal(StoreCause.Other, StoreCauses.Of(Ios(new Foundation.WithProperties.NSErrorExceptionWithNativeCode("NSURLErrorDomain", -1011))));
     }
 
+    private static readonly TimeSpan ListTimeout = TimeSpan.FromSeconds(45); // StoreClient.ListTimeout, the first attempt's real timeout
+
     [Fact]
     public async Task A_hung_server_ends_the_retries_inside_the_budget()
     {
@@ -105,15 +107,26 @@ public sealed class StoreRecoveryTests
         TimeSpan now = TimeSpan.Zero;
 
         int result = await StoreRetry.RunAsync(
-            last => { now += StoreRetry.AttemptTimeout(recorder.Attempts, TimeSpan.FromSeconds(20), now); return recorder.Attempt(last, failures: 99); },
+            last => { now += StoreRetry.AttemptTimeout(recorder.Attempts, ListTimeout, now); return recorder.Attempt(last, failures: 99); },
             failed: value => value < 0,
             CancellationToken.None,
             (span, _) => { now += span; return Task.CompletedTask; },
             elapsed: () => now);
 
         Assert.Equal(-1, result);
-        Assert.True(recorder.Attempts < 4);
+        Assert.Equal(4, recorder.Attempts); // Slice 474 item 2: a 45 s first try still leaves three real retries (20 s each) inside the 120 s budget
         Assert.True(now <= StoreRetry.Budget);
+    }
+
+    [Fact]
+    public void A_retry_after_a_45_second_first_attempt_gets_its_full_time()
+    {
+        TimeSpan elapsed = ListTimeout + StoreRetry.Backoff[0];
+        Assert.Equal(StoreRetry.RetryAttemptTimeout, StoreRetry.AttemptTimeout(1, ListTimeout, elapsed));
+        elapsed += StoreRetry.RetryAttemptTimeout + StoreRetry.Backoff[1];
+        Assert.Equal(StoreRetry.RetryAttemptTimeout, StoreRetry.AttemptTimeout(2, ListTimeout, elapsed));
+        elapsed += StoreRetry.RetryAttemptTimeout + StoreRetry.Backoff[2];
+        Assert.Equal(StoreRetry.RetryAttemptTimeout, StoreRetry.AttemptTimeout(3, ListTimeout, elapsed));
     }
 
     [Fact]
@@ -131,8 +144,8 @@ public sealed class StoreRecoveryTests
     {
         Assert.Equal(TimeSpan.FromSeconds(20), StoreRetry.AttemptTimeout(0, TimeSpan.FromSeconds(20), TimeSpan.Zero));
         Assert.Equal(StoreRetry.RetryAttemptTimeout, StoreRetry.AttemptTimeout(1, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(21)));
-        Assert.Equal(TimeSpan.FromSeconds(3), StoreRetry.AttemptTimeout(2, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(27)));
-        Assert.Equal(TimeSpan.FromSeconds(1), StoreRetry.AttemptTimeout(3, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(40)));
+        Assert.Equal(TimeSpan.FromSeconds(3), StoreRetry.AttemptTimeout(2, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(117)));
+        Assert.Equal(TimeSpan.FromSeconds(1), StoreRetry.AttemptTimeout(3, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(125)));
     }
 
     [Fact]
@@ -366,7 +379,7 @@ public sealed class StoreRecoveryTests
     [Fact]
     public void No_wait_is_scheduled_when_it_would_start_after_the_budget()
     {
-        Assert.Equal(TimeSpan.Zero, StoreRetry.NextWait(3, TimeSpan.FromSeconds(24)));
+        Assert.Equal(TimeSpan.Zero, StoreRetry.NextWait(3, TimeSpan.FromSeconds(115)));
     }
 
     [Fact]

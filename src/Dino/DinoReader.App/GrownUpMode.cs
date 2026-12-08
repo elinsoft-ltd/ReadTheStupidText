@@ -30,6 +30,7 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 		Clock.Unlock();
 		Set(true);
 		RaiseCountdown();
+		RateReminderHost.OnUnlocked(); // Slice 503: the rate card, only right after a passed grown-up gate and only when due
 	}
 
 	/// <summary>Locks without a message: the app left the foreground, a new window opened, or the update page took over.</summary>

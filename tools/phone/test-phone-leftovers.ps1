@@ -472,6 +472,7 @@ try {
     $preflightStub = Join-Path $script:LeaseDir 'preflight-stubbed.ps1'
     $preflightLoad = ". '$((Join-Path $PSScriptRoot 'common.ps1'))'; function Find-Phone { 'stub-serial' }; function Get-PhoneLeaseKey { '$preflightKey' }; function Invoke-Adb { @() }; function Get-PowerState { throw 'no phone' }; `$script:LeaseDir = '$($script:LeaseDir)'"
     $preflightStubText = $preflightScript.Replace('. (Join-Path $PSScriptRoot ''common.ps1'')', $preflightLoad)
+    $preflightStubText = $preflightStubText.Replace('(Join-Path $PSScriptRoot ''..\rtst-maintenance.ps1'')', "'$((Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'))'")   # Slice 510: the stub runs from the lease folder, so the guard is loaded by absolute path
     Assert-Equal 'slice 442: the preflight stub replaced the common.ps1 load line' $true ($preflightStubText -ne $preflightScript)
     Set-Content -Path $preflightStub -Value $preflightStubText
     function Invoke-StubbedPreflight {
@@ -496,7 +497,44 @@ try {
         $own = Invoke-StubbedPreflight
         Assert-Equal 'slice 442: this session''s own lease is no WARN verdict' $true (($own.Exit -ne 3) -and ($own.Last -notlike 'PREFLIGHT WARN*'))
         Assert-Equal 'slice 442: tidy the own lease' $true (Remove-Lease $preflightKey 'agent-me')
+        # Slice 518 item 24: the Slice 510 `-App both` mapping, by running the stubbed preflight as a child. Default: `both` becomes dino (no RTST line at all); RTST_ALLOW_TESTS=1: both apps are checked; an explicit rtst stops at the guard.
+        $savedAllow = $env:RTST_ALLOW_TESTS
+        try {
+            Remove-Item Env:RTST_ALLOW_TESTS -ErrorAction SilentlyContinue
+            $mapped = Invoke-StubbedPreflight
+            Assert-Equal 'slice 518 item 24: preflight -App both skips RTST (no rtst dev app line)' $false ($mapped.Text -match 'rtst dev app')
+            Assert-Equal 'slice 518 item 24: preflight -App both checks dino alone, and a missing one is a FAIL (not the both-apps WARN)' $true ($mapped.Text -match '\[FAIL\] dino dev app')
+            $env:RTST_ALLOW_TESTS = '1'
+            $mappedAll = Invoke-StubbedPreflight
+            Assert-Equal 'slice 518 item 24: with RTST_ALLOW_TESTS=1 preflight -App both checks rtst and dino' $true (($mappedAll.Text -match '\[WARN\] rtst dev app') -and ($mappedAll.Text -match '\[WARN\] dino dev app'))
+            Remove-Item Env:RTST_ALLOW_TESTS -ErrorAction SilentlyContinue
+            $rtstStub = Join-Path $script:LeaseDir 'preflight-rtst.ps1'
+            Set-Content -Path $rtstStub -Value $preflightStubText.Replace("[string]`$App = 'both'", "[string]`$App = 'rtst'")
+            $savedPref = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+            try { $rtstOut = @(& $self -NoProfile -File $rtstStub 2>&1 | ForEach-Object { "$_" }); $rtstExit = $LASTEXITCODE } finally { $ErrorActionPreference = $savedPref }
+            Assert-Equal 'slice 518 item 24: preflight -App rtst stops at the maintenance guard' $true (($rtstExit -ne 0) -and (($rtstOut -join "`n") -match 'maintenance mode'))
+        } finally { if ($null -eq $savedAllow) { Remove-Item Env:RTST_ALLOW_TESTS -ErrorAction SilentlyContinue } else { $env:RTST_ALLOW_TESTS = $savedAllow } }
     } finally { $env:RTST_PHONE_OWNER = $savedPreflightOwner }
+    # Slice 518 item 24: restore-device-state.ps1's `-App both` mapping, run as a child with Clear-DeviceLeftovers stubbed to print the packages it was given.
+    $restoreText = (Get-Content (Join-Path $PSScriptRoot 'restore-device-state.ps1') -Raw).Replace('. (Join-Path $PSScriptRoot ''common.ps1'')', ". '$((Join-Path $PSScriptRoot 'common.ps1'))'; function Find-Phone { 'stub-serial' }; function Assert-PhoneLease { }; function Clear-DeviceLeftovers { Write-Host ('PACKAGES: ' + ((`$args[1]) -join ',')); [pscustomobject]@{ Leftovers = @(); Remaining = @(); Unknown = @() } }")
+    $restoreText = $restoreText.Replace('(Join-Path $PSScriptRoot ''..\rtst-maintenance.ps1'')', "'$((Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'))'")
+    Assert-Equal 'slice 518 item 24: the restore stub replaced the common.ps1 load line' $true ($restoreText -match 'PACKAGES:')
+    $restoreStub = Join-Path $script:LeaseDir 'restore-stubbed.ps1'
+    Set-Content -Path $restoreStub -Value $restoreText
+    function Invoke-StubbedRestore {
+        $saved = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        try { $lines = @(& $self -NoProfile -File $restoreStub 2>&1 | ForEach-Object { "$_" }); return [pscustomobject]@{ Text = $lines -join "`n"; Exit = $LASTEXITCODE } }
+        finally { $ErrorActionPreference = $saved }
+    }
+    $savedAllowRestore = $env:RTST_ALLOW_TESTS
+    try {
+        Remove-Item Env:RTST_ALLOW_TESTS -ErrorAction SilentlyContinue
+        $restoreDino = Invoke-StubbedRestore
+        Assert-Equal 'slice 518 item 24: restore -App both clears the dino package only' $true (($restoreDino.Exit -eq 0) -and ($restoreDino.Text -match 'PACKAGES: ' + [regex]::Escape((Get-DevPackage 'dino')) + '\s') -and ($restoreDino.Text -notmatch [regex]::Escape((Get-DevPackage 'rtst'))))
+        $env:RTST_ALLOW_TESTS = '1'
+        $restoreAll = Invoke-StubbedRestore
+        Assert-Equal 'slice 518 item 24: with RTST_ALLOW_TESTS=1 restore -App both clears both packages' $true (($restoreAll.Exit -eq 0) -and ($restoreAll.Text -match [regex]::Escape((Get-DevPackage 'rtst'))) -and ($restoreAll.Text -match [regex]::Escape((Get-DevPackage 'dino'))))
+    } finally { if ($null -eq $savedAllowRestore) { Remove-Item Env:RTST_ALLOW_TESTS -ErrorAction SilentlyContinue } else { $env:RTST_ALLOW_TESTS = $savedAllowRestore } }
     Assert-Equal 'review 3: a foreign lease is a WARN check that sets the ForeignLease flag' $true ($preflightScript -match "(?s)ForeignLease = \`$true.*?Write-Check \`$name 'WARN' ""held by")
     Assert-Equal 'review 3 / review 1: preflight decides the foreign lease (WARN, exit 3) before the NO-GO test, and GO comes last' $true ($preflightScript -match "(?s)if \(\`$script:ForeignLease\) \{.*?Write-Host 'PREFLIGHT WARN[^\r\n]*exit 3\s*\}.*?Reasons\.Count -gt 0\).*?exit 1 \}.*?Write-Host 'PREFLIGHT GO'")
     Assert-Equal 'second pass 3: the NO-GO reasons are printed above the WARN line, not dropped' $true ($preflightScript -match "(?s)if \(\`$script:ForeignLease\) \{\s*if \(\`$script:Reasons\.Count -gt 0\) \{ Write-Host ""PREFLIGHT NO-GO[^\r\n]*\}\s*Write-Host 'PREFLIGHT WARN")

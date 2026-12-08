@@ -1,6 +1,8 @@
 # Slice 500 — Dino: see how long children stay, how often they listen, and what trial users do
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-05: own work done, merged PR #1539. The five skipped *From review* follow-ups moved to a proposed new follow-up slice (item 4); the D1 schema step and device checks stay in unverified.md. Verdict: close.*
+
 *Built 2026-12-05, merged as PR #1539 (a8dbaec75, 2026-12-05), merged, not yet released. Not yet run on a device or against real data; the D1 schema must be applied before the Worker deploys (see Not yet verified).*
 
 **Touches:** `worker/ninjalog.ts`, `worker/ninjalog*.test.mjs`, `docs/DEPLOYING.md`, `src/Dino/DinoReader.App/UsageLaunch.cs`, `src/Dino/DinoReader.App/UsageLaunchStore.cs`,
@@ -94,7 +96,7 @@ the same local preferences as the launch counter and is never sent raw.
 
 #### Not yet verified
 
-- **You:** run the stats.sql D1 schema | `npx wrangler d1 execute dino-stats --remote --file worker/schema/stats.sql` (do this before the Worker deploys; direct link: https://dash.cloudflare.com/?to=/:account/workers/d1)
+- [x] The stats.sql D1 schema is applied: read live 2026-12-05 ~23:00Z by the night's feedback loop (`wrangler d1 execute dino-stats --remote`, read-only): `daily_stats`, `retention_stats`, `rollup_days`, `meta`, `alexa_*` present, and every Sonos ALTER column of Slice 466 on `sonos_homes` and `sonos_pending_links`.
 - [phone] S21 Release build with telemetry on: open the app, listen past 30 s; `/api/events/beta` shows install age, launch range, listen range and plan state filled.
 - [owner] iOS (TestFlight or simulator, Release): the same check as the S21 for the new events.
 - [owner] After the Worker deploy and one nightly rollup: the D1 `retention_stats` table has rows with the new columns and the "Staying with you" view on the stats page shows real data.

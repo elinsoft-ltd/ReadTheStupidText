@@ -1,0 +1,88 @@
+# Slice 403 items 2, 3, 5 (mocks DI5, FI5, UI5, DI7): on a foldable's inner screen the reading page is an open book: the picture on the left page, the words (Andika 24) and the controls on the right
+# (text only puts the words on both pages, picture only spans the picture across; the view the book opens in is the saved one).
+# Run it on an AVD of the Fold8 inner size (`new-avd.ps1 -Fold RTST_Fold8-inner`) or the Ultra's (`-Fold RTST_Fold8Ultra-inner`): the AVD has no hinge sensor, so the fold comes from the Debug `fold-state` hook
+# (the real hinge is owed to a foldable, Not yet verified). Folding keeps the page: the book is opened on page 2, folded and unfolded, and PAGE 2 is still the page shown.
+# The check fails against the old behaviour: before this slice no [Fold] line is written, no ReadingBookWords view exists and the fold-state hook is unknown.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fold-state ok fold8-inner
+# expect-log: [Fold] reading book=open
+# expect-log: [Fold] reading arranged
+# expect-log: HOOK fold-state ok fold8-outer
+# expect-log: [Fold] reading book=closed
+# expect-log: backCover=True pictureCol=1
+appId: uk.sirous.dinoreader.dbg
+name: Reading on a foldable's inner screen is an open book, and folding keeps the page
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow reads a starter book silently (no play) and records nothing.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fold-state
+      mode: fold8-inner
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "2"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+# Fold: the cover screen shows the plain phone page; unfold: the book again, on the same page.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fold-state
+      mode: fold8-outer
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 15000
+- assertNotVisible:
+    id: ReadingBookWords
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fold-state
+      mode: fold8-inner
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 15000
+# Back cover on the open book: the drawn cover on the right page, "The end" on the left.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "16"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: turn-page
+      dir: next
+- extendedWaitUntil:
+    visible:
+      id: ReadingBookEnd
+    timeout: 15000
+- assertVisible: The end
+- assertVisible:
+    id: BackCover

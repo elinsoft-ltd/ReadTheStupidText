@@ -33,15 +33,39 @@ export function isProductId(value: string): boolean {
   return PRODUCT_ID_PATTERN.test(value);
 }
 
-/** Every product that unlocks the paid book: its own product (when it has one), each bundle that lists it, then the subscription products (Slice 384; last, so a bought book's own product is the proof the app sends first). */
-export function productsUnlocking(bookId: string, bookProductId: string | null, bundles: Readonly<Record<string, readonly string[]>> = BUNDLES): string[] {
+/** Slice 408: the print app (print-the-damn-book) has its own package id and its own products, one per paid book: a print product is bought for printing, a reading product for reading. */
+export const PRINT_PACKAGE_ID = "uk.sirous.printthedamnbook";
+
+export const PRINT_PRODUCT_PREFIX = `${PRINT_PACKAGE_ID}.print.`;
+
+/** Slice 408: which purchase family a check is made for. `read` is the Dino reader (download); `print` is the print app's print-access check. */
+export const ProductFamily = { Read: "read", Print: "print" } as const;
+export type ProductFamilyName = (typeof ProductFamily)[keyof typeof ProductFamily];
+
+/** Slice 408: a book's print product id, `uk.sirous.printthedamnbook.print.<stem, hyphens as _>`. */
+export function printProductIdFor(stem: string): string {
+  return `${PRINT_PRODUCT_PREFIX}${stem.replaceAll("-", "_")}`;
+}
+
+/** Slice 408: the print product of the book whose reading product is `bookProductId` (it ends in the same stem); null for a book with no reading product, whose stem the Worker does not know. */
+export function printProductOf(bookProductId: string | null): string | null {
+  return bookProductId !== null && bookProductId.startsWith(BOOK_PRODUCT_PREFIX) ? printProductIdFor(bookProductId.slice(BOOK_PRODUCT_PREFIX.length)) : null;
+}
+
+/**
+ * Every product that unlocks the paid book. `read` (Slice 346): its own product (when it has one), each bundle that lists it, then the subscription products (Slice 384; last, so a bought book's own product is the proof the app sends first).
+ * `print` (Slice 408): only the book's print product; no bundle, subscription or reading product ever unlocks printing.
+ */
+export function productsUnlocking(bookId: string, bookProductId: string | null, bundles: Readonly<Record<string, readonly string[]>> = BUNDLES, family: ProductFamilyName = ProductFamily.Read): string[] {
+  if (family === ProductFamily.Print) return [printProductOf(bookProductId)].filter((productId): productId is string => productId !== null);
   const own = bookProductId === null ? [] : [bookProductId];
   const bundled = Object.entries(bundles).filter(([, books]) => books.includes(bookId)).map(([productId]) => productId);
   return [...own, ...bundled, ...SUBSCRIPTION_PRODUCTS];
 }
 
-/** Whether any owned product unlocks the book. */
-export function unlocksBook(owned: readonly string[], bookId: string, bookProductId: string | null, bundles: Readonly<Record<string, readonly string[]>> = BUNDLES): boolean {
-  const unlocking = productsUnlocking(bookId, bookProductId, bundles);
+/** Whether any owned product unlocks the book. The download (`read`) also accepts the book's print product (Slice 408), so the print app can fetch a book it bought printing for; `print` accepts only the print product. */
+export function unlocksBook(owned: readonly string[], bookId: string, bookProductId: string | null, bundles: Readonly<Record<string, readonly string[]>> = BUNDLES, family: ProductFamilyName = ProductFamily.Read): boolean {
+  const printing = productsUnlocking(bookId, bookProductId, bundles, ProductFamily.Print);
+  const unlocking = family === ProductFamily.Print ? printing : [...productsUnlocking(bookId, bookProductId, bundles), ...printing];
   return owned.some((productId) => unlocking.includes(productId));
 }
