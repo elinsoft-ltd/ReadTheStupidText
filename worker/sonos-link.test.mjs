@@ -1113,7 +1113,7 @@ test("the subscribe message has words in exactly the 15 story languages, each sh
   assert.deepEqual(Object.keys(SUBSCRIBE_MESSAGES).sort(), [...STORY_LANGUAGES].sort());
   for (const [language, words] of Object.entries(SUBSCRIBE_MESSAGES)) {
     assert.ok(words.length > 20 && words.length <= 140, `${language} is a sentence or two`);
-    assert.match(words, /Dino|دینو|دينو/, `${language} names the app`);
+    assert.match(words, /Dino|داینو|داينو/, `${language} names the app`);
   }
 });
 
