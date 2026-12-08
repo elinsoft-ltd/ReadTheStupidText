@@ -1,9 +1,9 @@
 ### Slice 514 — Dino subscription: 14 other languages for the Microsoft add-ons and the Windows card check
 **Product:** Dino
 
-- Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: item 2 waits for Partner Center certification of Submission 2 and a Windows card check on a device (item 1 done 2026-12-06: both add-ons carry 17 listings).
+- 2026-12-08: certification is no longer an open wait (see "Certification read live 2026-12-08" below); item 2 stays open because the card check needs a Store-signed-in Windows install.
 
-*Parked 2026-12-07: outside: item 2 waits for Partner Center certification of Submission 2 and a Windows card check on a device.* *Planned 2026-12-05 by plan cleanup (moved out of the Watch line of Slice 454); not started. Parked 2026-12-06: the Partner Center listings are an owner step with no API route, and item 2 needs them first.*
+*Planned 2026-12-05 by plan cleanup (moved out of the Watch line of Slice 454); not started. Parked 2026-12-06: the Partner Center listings are an owner step with no API route, and item 2 needs them first.*
 
 **Touches:** `docs/store-listings/dino/subscription-listings.md`, Partner Center (owner step), Windows subscription card
 
@@ -18,3 +18,13 @@ Slice 454 created the two Microsoft subscription add-ons (9NQSJT497RH8 monthly, 
 ## Done 2026-12-06 (owner's ask that turn: "do it now")
 - Item 1: both add-ons (monthly 9NQSJT497RH8, yearly 9MT0B184J9N3) got all 16 non-English sections of `subscription-listings.md` in Partner Center, entered by hand through Chrome, as Submission 2 on each, read back "In certification" 2026-12-06. Locales used: ar-SA, zh-CN, da-DK, nl-NL, fi-FI, fr-FR, de-DE, ja-JP, nb-NO, fa-IR, pt-BR, pt-PT, ru-RU, es-419, es-ES, sv-SE. Submission 1 stays live until certification passes.
 - Item 2 stays open: check the Windows card after certification.
+
+## Certification read live 2026-12-08
+- The public displaycatalog (`v7.0/products?bigIds=9NQSJT497RH8`, market DE lang de-DE and market JP lang ja-JP) returns the add-on title and description in German ("Alle Bücher") and Japanese ("すべての本"), `LastModifiedDate` 2026-12-06T10:26Z. So Submission 2 passed certification and the 14+ languages are live.
+- Item 2 (Windows card check) could not run here: the desktop VM `rtst-desktop-test` has no network by design (`tools/desktop-vm/README.md` line 4). The card loads the add-ons through `StoreContext.GetAssociatedStoreProductsAsync` (`WindowsPurchases.cs:176`, which logs `product details: hresult=.. got=N priced=M` at line 188), and that needs a Store-signed-in install. No desktop-vm check covers the card. `BookAccess.cs` holds the app's own ids; the Store ids 9NQSJT497RH8 and 9MT0B184J9N3 are not in `src/`. Item 2 stays unticked.
+
+## Not yet verified
+- [owner] On a Store-installed Windows build signed in to the Store, with the reading language set to de or ja, open the subscription card and read the `product details:` line from the purchase trace: it must show `got=2` and the card text in that language.
+
+## Review
+Docs-only change: no code reviews apply.
