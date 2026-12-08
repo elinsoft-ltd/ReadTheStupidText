@@ -25,7 +25,7 @@
 #   pwsh gemini-step.ps1 refused -Stem <stem> -Page <p> -Reason "<Gemini's reply>" [the picture-log fields below]
 #       logs a `refused` try (Gemini said it can't edit images, a policy refusal, 1095, "something went wrong"); touches nothing else.
 # Picture log (Slice 495): save and refused also append one line to docs/books/<stem>/picture-log.jsonl through tools/dino/picture-log.ps1, when
-# -Stem and -Page are given: -Stem <stem> -Page <p> [-Group r8] [-Account <email>] [-Model Hydrogen] [-Chat new|same]
+# -Stem and -Page are given: -Stem <stem> -Page <p> [-Group r8] [-Account <email>] [-Model Hydrogen|ChatGPT] [-Chat new|same]  (Slice 535: a ChatGPT picture is saved the same way: -Model ChatGPT -Account <Elinsoft|ashkansirous>; its .png download is converted to <page>.jpg at quality 92 by chatgpt-png-to-jpg.ps1, and the original .png is kept in <out folder>/chatgpt-png/)
 # [-Attachments a.jpg,b.jpg] [-PromptFile <file with the exact text sent> | -Prompt <text>] [-Reason <text>]. A logging error never stops a save:
 # it prints one "LOG WARNING" line and the step carries on (its SAVED line and exit code are unchanged).
 # Exit codes: 0 done; 1 a step failed (the line says which); 2 saved but the small copy failed (never download again).
@@ -45,6 +45,7 @@ $here = $PSScriptRoot
 $usageCheck = Join-Path $HOME '.claude/skills/usage-check/usage-check.mjs'
 $usageStopAt = '99'
 $collectFreshSeconds = 3600
+$chatGptModel = 'ChatGPT'
 $pictures = @($Picture -split ',' | Where-Object { $_ })
 
 # Each -Bytes entry must be a whole number (not below zero; `save` also needs above zero). A bad entry gives $null, so the verb stops before the lock.
@@ -68,6 +69,7 @@ function Invoke-Script([string]$script, [string[]]$arguments, [switch]$Sta) {
 # gemini-take-download.ps1 runs in this process (typed arguments; its `exit 2` ends only that script); Write-Host output is captured.
 function Invoke-Take([string]$target, [long[]]$wanted, [int]$fresh) {
   $arguments = @{ Path = $target; Untouched = $true; FreshSeconds = $fresh }
+  if ($Model -eq $chatGptModel) { $arguments.Model = $Model }   # only picks the download's name pattern: no -Stem/-Page, so the take logs nothing
   if ($wanted.Count) { $arguments.Bytes = $wanted }
   if ($UserAskedRedo) { $arguments.UserAskedRedo = $true }
   if ($BackupFolder) { $arguments.BackupFolder = $BackupFolder }
@@ -165,6 +167,24 @@ function Get-OverlayPath([string]$picture) {
   $png.Trim()
 }
 
+# Slice 535: a ChatGPT download that is not a .jpg becomes <page>.jpg (chatgpt-png-to-jpg.ps1 keeps the original in chatgpt-png/). A failed conversion
+# never loses the saved picture: the download stays where the take put it (cand-<n>.png), no cand-<n>.jpg is left that could pass for the new picture, the
+# replaced old .jpg stays in previous/ and its path is named in the message, the try is logged for that file, and the step exits 2 with the retry command
+# (never download again). Returns $null when nothing failed, else the failure message (save stops with it; collect prints it and counts the picture missing).
+function Convert-ChatGptPicture($saved, [string]$takeText) {
+  if ($Model -ne $chatGptModel -or $saved.Path -match '\.jpe?g$') { return $null }
+  $jpg = Invoke-Script 'chatgpt-png-to-jpg.ps1' @($saved.Path)
+  if ($jpg.Code -eq 0) {
+    $saved.Path = ($jpg.Text -split "`n" | Select-Object -Last 1).Trim()
+    $saved.Bytes = (Get-Item -LiteralPath $saved.Path).Length
+    return $null
+  }
+  $previous = [regex]::Match($takeText, 'Previous picture kept at (?<p>[^\r\n]+\.jpe?g)')
+  $old = if ($previous.Success) { " | the previous picture is only at $($previous.Groups['p'].Value); there is no cand .jpg until the retry works" } else { '' }
+  Write-PictureLog 'saved' $saved.Path | Out-Null
+  "SAVED $($saved.Path); conversion to jpg failed: $($jpg.Text -replace '\s+', ' ') | retry: pwsh chatgpt-png-to-jpg.ps1 $($saved.Path)$old"
+}
+
 function Invoke-Save {
   Assert-Owner
   if (-not $Path) { Stop-Step 'FAILED: -Path is required' }
@@ -176,6 +196,8 @@ function Invoke-Save {
   $saved = Read-SavedLine $take.Text
   if (-not $saved) { Stop-Step "FAILED: no picture saved: $($take.Text -replace '\s+', ' ')" }
   $warning = if ($take.Text -match 'WARNING: [^\n]*') { " | $($Matches[0])" } else { '' }
+  $failed = Convert-ChatGptPicture $saved $take.Text
+  if ($failed) { Stop-Step $failed 2 }
   Write-PictureLog 'saved' $saved.Path | Out-Null
   Stop-Step "SAVED $($saved.Path) $($saved.Dims) $($saved.Bytes) bytes | small $($saved.Small) | line70 $(Get-OverlayPath $saved.Path)$warning" $(if ($take.Code -eq 2) { 2 } else { 0 })
 }
@@ -206,6 +228,8 @@ function Invoke-Collect {
       if ($sizes[$i] -le 0) { $missing++; Write-Host "$($i + 1): MISSING (Gemini gave no blob for this picture)"; continue }
       $take = Invoke-Take $target @($sizes[$i]) $collectFreshSeconds
       $saved = Read-SavedLine $take.Text
+      $failed = if ($saved) { Convert-ChatGptPicture $saved $take.Text } else { $null }
+      if ($failed) { $missing++; Write-Host "$($i + 1): $failed"; continue }
       if ($saved) {
         Write-Host "$($i + 1): SAVED $($saved.Path) $($saved.Dims) $($saved.Bytes) bytes | small $($saved.Small)"
         if ($Stem -and $pageList.Count -and -not $pageMismatch) { Write-PictureLog 'saved' $saved.Path $(if ($pageList.Count -eq $sizes.Count) { $pageList[$i] } else { $pageList[0] }) | Out-Null }
