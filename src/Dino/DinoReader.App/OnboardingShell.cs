@@ -203,6 +203,8 @@ internal sealed class OnboardingShell : Grid
 	}
 
 	/// <summary>The width the right view gets in a window this wide: the page less the stack's sides, or the window less the left pane and the right pane's sides. Pages size their covers from it.</summary>
+	public static double RightSidePad(OnboardingShape shape) => SplitPadding(shape.Family).Right.Left;
+
 	public static double RightWidth(double windowWidth, OnboardingShape shape)
 	{
 		if (!shape.Split)

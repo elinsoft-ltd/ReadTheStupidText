@@ -315,6 +315,10 @@ public static class FoldLayout
 
     public const double DuoInnerAspectMin = 1.25;
     public const double DuoInnerAspectMax = 1.6;
+    /// <summary>The width a split onboarding's right host gives its cards on the open book (Slice 542 review 3 #1): the host starts at the left page's end and keeps <paramref name="sidePad"/> on each side, but a wide gutter reaches further, so the cards start no earlier than the right page and stop <paramref name="sidePad"/> short of the window's edge.</summary>
+    public static double OpenBookCardsRoom(BookPages pages, double windowWidth, double sidePad) =>
+        Math.Max(0, windowWidth - sidePad - Math.Max(pages.Left.X + pages.Left.Width + sidePad, pages.Right.X));
+
     public const double DuoOuterMinWidth = 400;
     public const double DuoOuterAspectMin = 0.6;
     public const double DuoOuterAspectMax = 0.8;

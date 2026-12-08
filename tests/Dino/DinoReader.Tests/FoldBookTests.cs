@@ -359,6 +359,16 @@ public class FoldBookTests
         Assert.Equal(width / 2, shape.LeftPane);
     }
 
+    [Theory]
+    [InlineData(0, 321.5)]   // no gutter: the host's width between its two paddings (867 - 433.5 - 2 * 56)
+    [InlineData(200, 277.5)] // a wide gutter: the cards start at the right page (533.5), not in the crease
+    public void The_first_books_cards_room_is_the_right_pages_usable_width(double gutterWidth, double expected)
+    {
+        BookPages pages = FoldLayout.PagesOf(867, 613, new FoldGutter(433.5, gutterWidth))!.Value;
+
+        Assert.Equal(expected, FoldLayout.OpenBookCardsRoom(pages, 867, 56), 3);
+    }
+
     [Fact]
     public void On_the_Duo_the_left_pane_ends_at_the_crease_after_the_islands_strip()
     {

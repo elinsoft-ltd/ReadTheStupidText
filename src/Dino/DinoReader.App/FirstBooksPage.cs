@@ -210,7 +210,7 @@ public partial class FirstBooksPage : ContentPage, IDinoKeyTarget
 		Padding = new Thickness(FoldLayout.ContentLeftInset(screen), 0, 0, 0); // content clears the Duo's island strip, as on the other onboarding pages
 		OnboardingShape shape = OnboardingLayout.Shape(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, intro: false, screen, gutter);
 		double room = FoldLayout.OpenBookOf(screen, _windowSize.Width, _windowSize.Height, gutter) is { } pages
-			? pages.Right.Width
+			? FoldLayout.OpenBookCardsRoom(pages, _windowSize.Width, OnboardingShell.RightSidePad(shape)) // the host's padding and the gutter, not the bare page (Slice 542 review 3 #1)
 			: Math.Max(0, OnboardingShell.RightWidth(_windowSize.Width, shape) - Padding.Left);
 		if (shape == _shape && room == _cardsRoom)
 		{
