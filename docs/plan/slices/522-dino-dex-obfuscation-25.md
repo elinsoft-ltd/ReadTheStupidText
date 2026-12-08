@@ -1,7 +1,9 @@
 ### Slice 522 — Dino: raise Play's DEX obfuscation score from 24% to at least 25%
 **Product:** Dino
 
-*In progress (wave 2026-12-06), draft PR.*
+*In progress 2026-12-06: draft PR #1596. `-repackageclasses` gave no lift in obfuscation (resume note on the branch).*
+
+*Plan-cleanup check 2026-12-08: keep open. Draft PR #1596 is OPEN (branch feat/s522, last push 2026-12-07 15:00Z, resume notes 1-5 on the branch). Own work left: item 3, the custom R8 target (`-keep,allowobfuscation` for non-JNI classes) plus the Release emulator smoke test. Nothing shipped on main. The Play read-back moved to a Watch line.*
 
 **Touches:** `docs/plan/slices/522-dino-dex-obfuscation-25.md` (the only file this slice changes so far). Read-only so far: `src/Shared/AndroidRelease.props`, `src/Dino/DinoReader.App/DinoReader.App.csproj`, `src/Dino/DinoReader.App/Platforms/Android/Folding/proguard-window.cfg`, `docs/plan/slices/72-android-deps-r8-obfuscation.md`; a follow-up change to the first three would be re-declared here.
 
@@ -23,9 +25,8 @@
 
 **resume (5, coordinator 2026-12-07):** No owner decision is needed. Per the obvious-product-choice rule, the next wave builds route (1) from resume (4) on this branch: a custom target replacing the SDK's `_CompileToDalvik` R8 config with `-keep,allowobfuscation` variants for classes not reached over JNI. The safety gate is the Release emulator smoke test (launch, open a book, play audio, store page, logcat clean of NoSuchFieldError and ClassNotFoundException): the Release-only JNI-by-name crash risk is exactly what that test catches. It ships only if the smoke test passes; if it crashes, revert and record it here. The PR stays a draft until then.
 
-**Done when.** The next Dino release shows obfuscation >= 25% in Play's App bundle explorer, read back in Chrome.
-
 #### From review
 
 - Skipped #4 (`reviews/s522-dex-obfuscation-high.md`): "The Release smoke test is not done (launch, open a book, play audio, store page are "owed to the device stage")." - the smoke test belongs to the device stage after both reviews, not the fixer; the repackaging rule is also removed now, so it applies to whichever change replaces it.
 - Skipped #5 (`reviews/s522-dex-obfuscation-high.md`): "A global option (`-repackageclasses ''`, affects every class) sits at the end of a file named and documented for the fold feature's WindowManager keep rules." - moot: the rule gave no lift and was removed; also `proguard-window.cfg` is the only Dino R8 rules file wired at `DinoReader.App.csproj:182`, and a new file would need a csproj change.
+**Done when.** The Release `.aab` built from the shipped change has a lower pinned-class share than baseline, and the Release emulator smoke test (launch, open a book, play audio, store page, logcat clean) passes. *(2026-12-08 plan-cleanup: the Play App bundle explorer read-back (>= 25%) after the next Dino release moved out of the slice as a Watch line; it is an outside event.)*

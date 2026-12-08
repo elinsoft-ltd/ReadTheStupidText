@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Dino picture helper",
+  "version": "1.1.0",
+  "description": "Loads gemini-grab.js into every Gemini tab and chatgpt-grab.js into every ChatGPT tab so the Dino illustrators never inject a script (owner, 2026-12-07; ChatGPT Slice 541).",
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["gemini-grab.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://chatgpt.com/*"],
+      "js": ["chatgpt-grab.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}

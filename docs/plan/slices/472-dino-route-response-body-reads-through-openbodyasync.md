@@ -31,3 +31,4 @@ Moved out of Slice 400 (plan-cleanup 2026-11-28). Slice 400's stream-close fix (
 #### Not yet verified
 - [phone] RemoteConfigClient: the config fetch through `CappedBodyReader` was not run on a device or the WinUI app.
 - [phone] SubscriptionEndClient: the subscription-end read through `CappedBodyReader` was not run on a device or the WinUI app.
+- Live check 2026-12-07 (after wave 4, S21): not provable from logcat: `CappedBodyReader` and its two callers write no log line, and five flow runs showed no RemoteConfig, SubscriptionEnd or CappedBody lines. Needed: a log line on each read (or a test hook), built through its own reviewed slice.

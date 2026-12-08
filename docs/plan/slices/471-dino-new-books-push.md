@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+*Merged into Slice 470 (2026-12-07, one request one slice).*
+
 *Planned 2026-11-28 from the owner's RefineScope answers (this session). **Starts after:** Slice 470, which provides the full-screen new-books takeover the notification opens (the owner's 2026-11-28 mock turned the earlier "banner" into a takeover, Slice 470's Decisions; every "banner" below means that takeover).*
 
 *Plan-cleanup check 2026-12-05: keep open, not started. Read from `origin/main` this run: `git grep -il firebase origin/main -- src/Dino .github tools/dino` finds nothing, so items 1-8 are still unbuilt; no 471 build PR exists (`gh pr list --search 471` shows only the merged plan PRs 1467, 1469, 1524, 1533). Start condition Slice 470 is still `planned` in `plan.md`; its mock is on `origin/main` (`docs/design/dino-reader/2026-11-28-new-books/`), so 470 no longer waits on mocks, it just is not built. The owner's 2026-12-05 answer (Firebase push is not tracking, build it, do not wait on Slice 504) is already under Decisions. No item waits on an outside event. Item 6's "pick KV or repo variable by tool" and item 1's policy check are own work.*

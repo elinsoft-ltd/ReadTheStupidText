@@ -130,6 +130,28 @@ public sealed class GrownUpHeader : Grid
 		set => _button.IsVisible = value;
 	}
 
+	/// <summary>True hides the Back button but keeps its space (Slice 481, the Record screen while recording): nothing drawn, nothing to tap, not read out.</summary>
+	public bool BackHidden
+	{
+		get => _back.Opacity == 0;
+		set => Hold(_back, value);
+	}
+
+	/// <summary>True hides the Done/Continue button but keeps its space (Slice 481).</summary>
+	public bool ButtonHidden
+	{
+		get => _button.Opacity == 0;
+		set => Hold(_button, value);
+	}
+
+	private static void Hold(VisualElement view, bool hidden)
+	{
+		view.Opacity = hidden ? 0 : 1;
+		view.InputTransparent = hidden;
+		view.IsEnabled = !hidden; // review 1 #1: a hidden button also leaves the keyboard tab order and cannot be invoked through UI Automation
+		AutomationProperties.SetIsInAccessibleTree(view, !hidden);
+	}
+
 	/// <summary>True when the intro wizard pushed this page: the button reads "Continue" (with a chevron) and means "back to the intro, next step".</summary>
 	public bool Continue
 	{

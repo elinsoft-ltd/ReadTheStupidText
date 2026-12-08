@@ -238,6 +238,10 @@ function Test-FlowsSummary {
     $results.Add([pscustomobject]@{ Name = 'b'; Seconds = 1; Problem = 'boom'; Crash = @(); NotRun = $null })
     $results.Add([pscustomobject]@{ Name = 'c'; Seconds = 0; Problem = $null; Crash = @(); NotRun = 'app crashed' })
     Assert-Equal 'summary counts passed, failed and not run' 'dino: 1 passed, 1 failed, 1 not run (app crashed) in 2.5 s.' (Format-FlowsSummary 'dino' $results.ToArray() 2.5)
+    $tablet = New-Object System.Collections.Generic.List[object]   # Slice 533: a tablet-only skip on a phone instance prints a tablet label, not "no voice"
+    $tablet.Add([pscustomobject]@{ Name = 'a'; Seconds = 1; Problem = $null; Crash = @(); NotRun = $null })
+    $tablet.Add([pscustomobject]@{ Name = 't'; Seconds = 0; Problem = $null; Crash = @(); NotRun = 'SKIP t: needs the tablet emulator'; SkipReason = 'needs tablet' })
+    Assert-Equal 'summary labels a tablet skip as needs tablet' 'dino: 1 passed, 0 failed, 1 not run (skipped, needs tablet) in 2.5 s.' (Format-FlowsSummary 'dino' $tablet.ToArray() 2.5)
     # The last flow of a run crashed (a native SIGSEGV): the result and the summary both name the flow and the crash line.
     $last = New-Object System.Collections.Generic.List[object]
     $last.Add([pscustomobject]@{ Name = 'ok'; Seconds = 1; Problem = $null; Crash = @(); NotRun = $null })

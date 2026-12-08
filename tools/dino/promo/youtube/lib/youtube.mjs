@@ -8,6 +8,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { youtubeLanguage } from './metadata.mjs';
 
 const DEFAULT_SECRETS_FOLDER = 'D:/secrets/dinoreader';
 const REPO_ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
@@ -155,7 +156,7 @@ function listenForCode(expectedState) {
 }
 
 /** One authorised call; a 401 refreshes the token once and retries (bodies here are strings or buffers, so they can be resent). */
-async function call(auth, method, url, body, headers = {}) {
+export async function call(auth, method, url, body, headers = {}) {
   let response = await fetch(url, { method, headers: { Authorization: `Bearer ${await auth.get()}`, ...headers }, body });
   if (response.status === HTTP_UNAUTHORIZED) response = await fetch(url, { method, headers: { Authorization: `Bearer ${await auth.get(true)}`, ...headers }, body });
   if (!response.ok) {
@@ -329,11 +330,12 @@ export async function ensurePlaylist(token, title, language, privacy) {
   if (found && foundPublic && privacy !== PRIVACY.public) return null;
   if (found && !(privacy === PRIVACY.public && !foundPublic)) return found.id;
   const headers = { 'Content-Type': 'application/json' };
+  const defaultLanguage = youtubeLanguage(language);
   if (found) {
-    await call(token, 'PUT', `${API}/playlists?part=snippet,status`, JSON.stringify({ id: found.id, snippet: { title, defaultLanguage: language }, status: { privacyStatus: privacy } }), headers);
+    await call(token, 'PUT', `${API}/playlists?part=snippet,status`, JSON.stringify({ id: found.id, snippet: { title, defaultLanguage }, status: { privacyStatus: privacy } }), headers);
     return found.id;
   }
-  const created = await (await call(token, 'POST', `${API}/playlists?part=snippet,status`, JSON.stringify({ snippet: { title, defaultLanguage: language }, status: { privacyStatus: privacy } }), headers)).json();
+  const created = await (await call(token, 'POST', `${API}/playlists?part=snippet,status`, JSON.stringify({ snippet: { title, defaultLanguage }, status: { privacyStatus: privacy } }), headers)).json();
   return created.id;
 }
 

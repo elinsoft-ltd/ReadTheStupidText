@@ -440,15 +440,15 @@ public sealed class UsageCounter
 			.ToList());
 
 	/// <summary>Queues a count about no book (a voice change, a launch, a language change); <paramref name="language"/> is the one the count is about.</summary>
-	public bool RecordGeneral(string name, string language, string detail = "", int? count = null) =>
+	public bool RecordGeneral(string name, string language, string detail = "", int? count = null, bool? test = null, bool? unverified = null) =>
 		_sender.Enqueue((sampleRate, now) =>
-			Stamp(UsageEvent.ForNoBook(name, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) with { Count = count }));
+			Stamp(UsageEvent.ForNoBook(name, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) with { Count = count, Test = test, Unverified = unverified }));
 
 	/// <summary>Slice 267: queues a count about one store book by its package id (never its title), in <paramref name="language"/>, with a closed <paramref name="detail"/> (an audio pack download's outcome).</summary>
-	public void RecordShelfBook(string name, string bookId, string language, string detail, int? count = null)
+	public bool RecordShelfBook(string name, string bookId, string language, string detail, int? count = null, bool? test = null, bool? unverified = null)
 	{
-		_sender.Enqueue((sampleRate, now) => UsageEvent.ForShelfBook(
-			name, bookId, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) is { } counted ? Stamp(count is null ? counted : counted with { Count = count }) : null);
+		return _sender.Enqueue((sampleRate, now) => UsageEvent.ForShelfBook(
+			name, bookId, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) is { } counted ? Stamp(counted with { Count = count, Test = test, Unverified = unverified }) : null);
 	}
 
 	/// <summary>Queues a count about a store story (by its id, never its title) with the store filters in use.</summary>

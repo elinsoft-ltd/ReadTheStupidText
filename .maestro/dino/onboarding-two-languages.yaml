@@ -48,15 +48,15 @@ name: First run with two story languages, the listen step plays once with no lan
     visible:
       id: FirstBooksPicker
     timeout: 30000
-# Pigs is card 0 (ticked at the start): unticked; Gingerbread (card 2) and card 3 are ticked.
+# Pigs is card 0 (ticked at the start): unticked. The card order comes from TestStore.Stems plus StoreTags.TaggedFirst (tagged books first): Pigs, Tortoise and the Hare, Good Enough, The Gingerbread Man. Change either and these indexes shift. The first book ticked is the only one on the shelf when the listen step looks for its demo page (the rest download in the background), so Gingerbread (card 3) is ticked first and card 2 second.
 - tapOn:
     id: FirstBookCard-0
     waitToSettleTimeoutMs: 300
 - tapOn:
-    id: FirstBookCard-2
+    id: FirstBookCard-3
     waitToSettleTimeoutMs: 300
 - tapOn:
-    id: FirstBookCard-3
+    id: FirstBookCard-2
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: FirstBooksContinue

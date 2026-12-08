@@ -1,7 +1,7 @@
 # Slice 246 C2: a store book read with an installed pre-made audio pack plays the pack's clip for a piece whose text has one, instead of the device voice.
 # The install-audio-pack hook (Debug only) builds a small fixture pack for the starter book (every translated Farsi piece maps to one short bundled recording) and installs it through the
 # real pack store, so the size check, unzip, completeness check and rename all run; no network is used. The flow fails when the "[AudioPack] premade clip plays" line is missing:
-# run-flows.ps1 checks every expect-log line after the flow (the wait below is only a delay for the read to reach the first piece).
+# run-flows.ps1 checks every expect-log line after the flow (the wait below ends when the first clip plays; every expect-log line here needs only the first piece, so no longer dwell is kept).
 # To see it fail against the old behaviour: on a build without the clip path the pack is never looked up, so "[AudioPack] premade clip plays" never appears (and the book has no
 # "pieces have a clip" coverage line either).
 # Keeps the app's data (no clearState), like animal-clip-plays; the fixture pack stays installed for the dev install and is replaced by the real pack on the next real download or update check.
@@ -47,12 +47,17 @@ name: A store book with an audio pack plays the pack's clips
 - extendedWaitUntil:
     visible: "Pause|توقف"
     timeout: 90000
-# Keep reading a while: the first clip plays at once, then the read goes on with the next piece.
+# The proof of a pack-backed read (as in ios-read-audio): the sound pill (ReadingAudioStatus) shows only while the current piece has no clip, so waiting for it to go (120 s covers the pack install) means a clip is playing.
+# First give the pill up to 3 s to be drawn (optional: a pack clip from the start never shows it), so the notVisible wait below cannot pass only because the pill was not drawn yet.
 - extendedWaitUntil:
     visible:
-      id: PremadeAudioNeverShown
-    timeout: 15000
+      id: ReadingAudioStatus
+    timeout: 3000
     optional: true
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingAudioStatus
+    timeout: 120000
 - assertVisible:
     id: ReadingSurface
 # Put the screens back in English, so later flows that wait on English labels (Pause) still match.

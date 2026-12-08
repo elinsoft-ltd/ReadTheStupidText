@@ -7,3 +7,9 @@ Short link: `https://go.elinsoft.co.uk/<target>/<campaign>` (QR codes add `?q=1`
 | Slug | Short link | Target | Purpose | Channel | Audience | Language | Posted or handed out | Date | Pack folder |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `test-check-en-2612` | `https://go.elinsoft.co.uk/dino/test-check-en-2612` | dino | product | test | check | en | live check of the counter, not an ad | 2026-12 | none |
+| `flyer-nursery-en-2612` | `https://go.elinsoft.co.uk/dino/flyer-nursery-en-2612` | dino | product | flyer | nursery | en | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-nursery-en-2612/ |
+| `flyer-shop-fa-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-fa-2612` | dino | product | flyer | shop | fa | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-shop-fa-2612/ |
+| `flyer-shop-de-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-de-2612` | dino | product | flyer | shop | de | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-shop-de-2612/ |
+| `flyer-shop-ar-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-ar-2612` | dino | product | flyer | shop | ar | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-shop-ar-2612/ |
+| `flyer-shop-ja-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-ja-2612` | dino | product | flyer | shop | ja | not posted yet, pack ready | 2026-12-08 | docs/marketing/packs/flyer-shop-ja-2612/ |
+| `fb-parents-en-2612` | `https://go.elinsoft.co.uk/dino/fb-parents-en-2612` | dino | product | fb | parents | en | not posted yet, pack ready | 2026-12-08 | docs/marketing/packs/fb-parents-en-2612/ |

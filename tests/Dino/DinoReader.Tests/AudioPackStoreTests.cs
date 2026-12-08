@@ -737,6 +737,134 @@ public sealed class AudioPackStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task DeleteBook_ForgetsTheCachedPacksOfThatBook() // Slice 474 item 5
+    {
+        byte[] zip = Zip();
+        AudioPackStore store = Store(new FakeFetcher(zip));
+        await store.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None);
+        Assert.NotNull(store.Open(Book, "fa")); // cached
+
+        await store.DeleteBookAsync(Book, TestContext.Current.CancellationToken);
+        await store.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None); // the same folder name again
+
+        Assert.NotNull(store.Open(Book, "fa")); // a fresh read of the new folder, not the dead cache entry
+        Assert.Empty(Directory.GetDirectories(Path.Combine(Root, Book), "*.trash-*"));
+    }
+
+    [Fact]
+    public async Task Trash_FoldersCarryAShortSuffix() // Slice 474 item 9
+    {
+        byte[] quick = Zip(clipsInManifest: ["q.m4a"]);
+        byte[] standard = Zip(clipsInManifest: ["s.m4a"]);
+        AudioPackStore store = Store(new FakeFetcher(quick));
+        await store.InstallAsync(Book, "fa", Info(quick), null, CancellationToken.None);
+        var seen = new List<string>();
+        store.BeforeTrashDelete = seen.Add; // the folder still exists here, on every OS (review #2)
+        await store.InstallAsync(Book, "fa", Info(standard), null, CancellationToken.None, new FakeFetcher(standard), replaceSameVersion: true);
+
+        string trash = Path.GetFileName(Assert.Single(seen));
+
+        Assert.Equal(6, trash[(trash.IndexOf(".trash-", StringComparison.Ordinal) + ".trash-".Length)..].Length);
+    }
+
+    [Fact]
+    public async Task Remove_WhenAFileIsHeld_LeavesThePackWholeInsteadOfDeletingItInPlace() // Slice 474 review #1
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return; // an open file blocks a folder rename on Windows
+        }
+
+        byte[] zip = Zip(clipsInManifest: ["a.m4a", "b.m4a"]);
+        AudioPackStore store = Store(new FakeFetcher(zip));
+        await store.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None);
+
+        using (new FileStream(Path.Combine(FaFolder, "a.m4a"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            await store.RemoveAsync(Book, "fa", TestContext.Current.CancellationToken);
+
+            Assert.True(File.Exists(Path.Combine(FaFolder, "b.m4a"))); // never half-deleted under the lock
+            Assert.True(File.Exists(Path.Combine(FaFolder, "manifest.json")));
+        }
+    }
+
+    [Fact]
+    public async Task Trash_ASuffixAlreadyTaken_IsDrawnAgain_NotTheLiveFolderDeleted() // Slice 474 review #4
+    {
+        byte[] quick = Zip(clipsInManifest: ["q.m4a"]);
+        byte[] standard = Zip(clipsInManifest: ["s.m4a"]);
+        AudioPackStore store = Store(new FakeFetcher(quick));
+        await store.InstallAsync(Book, "fa", Info(quick), null, CancellationToken.None);
+        Directory.CreateDirectory(FaFolder + ".old.trash-aaaaaa"); // the name the first draw gives is taken
+        string[] draws = ["aaaaaa", "bbbbbb"];
+        int next = 0;
+        store.TrashSuffix = () => draws[Math.Min(next++, draws.Length - 1)];
+
+        PackInstall result = await store.InstallAsync(Book, "fa", Info(standard), null, CancellationToken.None, new FakeFetcher(standard), replaceSameVersion: true);
+
+        Assert.Equal(PackInstall.Installed, result);
+        Assert.NotNull(store.Open(Book, "fa")!.PathOf(0, Text + "s.m4a"));
+        Assert.True(next >= 2);
+    }
+
+    [Fact]
+    public void Trash_APathQueuedWhileItsDeleteRuns_IsQueuedAgain() // Slice 474 review #3
+    {
+        AudioPackStore store = Store(new FakeFetcher(Zip()));
+        string trash = Path.Combine(Root, Book, "fa-v1.old.trash-cccccc");
+        Directory.CreateDirectory(trash);
+        int calls = 0;
+        store.BeforeTrashDelete = path =>
+        {
+            if (calls++ == 0)
+            {
+                store.QueueTrash(path); // a recovery pass meets the same leftover while it is being deleted
+            }
+        };
+        store.QueueTrash(trash);
+
+        store.EmptyTrash();
+
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task Install_CancelledWhileWaitingForTheGate_InstallsNothing() // Slice 474 item 7
+    {
+        byte[] zip = Zip();
+        AudioPackStore store = Store(new FakeFetcher(zip));
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        PackInstall result = await store.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None, gateCancel: cancelled.Token);
+
+        Assert.Equal(PackInstall.Cancelled, result);
+        Assert.Null(store.InstalledVersion(Book, "fa"));
+    }
+
+    [Fact]
+    public async Task Install_CancelledWhileAnotherInstallHoldsTheGate_LeavesTheGateFree() // Slice 474 item 7 (review #7): the wait is really a wait, and the gate is not leaked
+    {
+        byte[] zip = Zip();
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        AudioPackStore store = Store(new FakeFetcher(zip) { OnFetch = () => { started.Set(); release.Wait(TimeSpan.FromSeconds(30)); } });
+        Task<PackInstall> first = Task.Run(() => store.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None), TestContext.Current.CancellationToken);
+        Assert.True(started.Wait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken)); // the first install holds the gate
+
+        using var cancelled = new CancellationTokenSource();
+        Task<PackInstall> second = store.InstallAsync(Book, "en", Info(zip), null, CancellationToken.None, gateCancel: cancelled.Token);
+        await cancelled.CancelAsync();
+        release.Set();
+
+        Assert.Equal(PackInstall.Cancelled, await second);
+        Assert.NotEqual(PackInstall.Cancelled, await first);
+        PackInstall later = await store.InstallAsync(Book, "de", Info(zip), null, CancellationToken.None);
+        Assert.NotEqual(PackInstall.Cancelled, later);
+        Assert.Null(store.InstalledVersion(Book, "en"));
+    }
+
+    [Fact]
     public async Task Install_ReportsTheBytesAsTheyArrive()
     {
         byte[] zip = Zip();

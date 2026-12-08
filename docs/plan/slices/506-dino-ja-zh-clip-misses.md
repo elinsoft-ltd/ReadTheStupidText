@@ -28,6 +28,7 @@
 **Not yet verified:**
 - [phone] a ja and a zh read plays from the pack (`read_voice` `premade`, no `text_mismatch` row).
 - [phone] the Farsi probe cases were not rerun here (needs `git lfs pull` of the `audio/fa` manifests).
+- Live check 2026-12-07 (after wave 4): not run, no scripted phone flow reads this text and asserts `read_voice` `premade`. Needed: a Dino phone flow that opens a ja and a zh book, starts the read and greps the usage line; it goes through its own reviewed slice (this docs run ships no code).
 
 **Follow-up:** `CutLong` hard-cut fragments keep a " " gap in ja/zh (high #3; shipped books show 0 misses).
 

@@ -1,7 +1,9 @@
-# Slice 375 C: a phone always takes the standard pack. open-book downloads lion-and-mouse from the live store through the store client's own download (the code path under test) and the
+# Slice 375 C: a phone always takes the standard pack. fetch-audio-pack downloads lion-and-mouse from the live store through the store client's own download (the code path under test) and the
 # Debug-only [HighRes] marker names the decision. Run on the phone emulator (instance 1 or 2). Against a build from before the slice the marker never appears, so the flow fails there.
 # Needs the book's high-res pack to be live in the store (uploaded by dino-store.yml after this slice merges); with no pack live the marker says highres=False and this flow fails.
+# Precondition: the live store listing must carry an fa pack for this book. With none, fetch-audio-pack logs "failed no listed pack" before it downloads the book, the expect-log below for "HOOK fetch-audio-pack ok" is missing and this flow fails there (not at ReadingSurface).
 # expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fetch-audio-pack ok 1ca50c6936cc44788b992726784e8132 fa
 # expect-log: [HighRes] choice
 # expect-log: device=Phone
 # expect-log: highres=True size=Standard
@@ -18,11 +20,19 @@ name: A phone takes the standard pack of a book that has a high-res one
     visible:
       id: StoryTile
     timeout: 60000
+# Slice 530: open-book never downloads a book (it waits 20 s for one that is on the shelf, then logs "failed no book"; the Debug shelf holds only the four test books). fetch-audio-pack downloads
+# the book from the live listing when the shelf lacks it (EnsureOnShelfAsync, through the store client, so the [HighRes] choice line is written) and then installs a pack; the listing keys the book by its 32-hex id.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fetch-audio-pack
+      id: 1ca50c6936cc44788b992726784e8132
+      lang: fa
 - launchApp:
     stopApp: false
     arguments:
       cmd: open-book
-      id: lion-and-mouse
+      id: 1ca50c6936cc44788b992726784e8132
 - extendedWaitUntil:
     visible:
       id: ReadingSurface

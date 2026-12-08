@@ -40,10 +40,13 @@ import {
 import type { ServedFile } from "./downloads";
 import { GateAnswer } from "./entitlements/gate.ts";
 import type { PaidGate } from "./entitlements/gate.ts";
-import { PROOF_HEADER } from "./entitlements/proof.ts";
+import { PROOF_HEADER, WindowsReference } from "./entitlements/proof.ts";
+import type { WindowsReferenceName } from "./entitlements/proof.ts";
 import { SubscriptionAnswerKind } from "./entitlements/subscription.ts";
 import type { SubscriptionAnswer, SubscriptionSource } from "./entitlements/subscription.ts";
-import { isProductId, productsUnlocking } from "./products.ts";
+import { TestAnswerKind } from "./entitlements/purchase-test.ts";
+import type { TestAnswer, TestSource } from "./entitlements/purchase-test.ts";
+import { ProductFamily, isProductId, printProductOf, productsUnlocking } from "./products.ts";
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
 
 export const STORIES_API_PATH = "/api/stories";
@@ -52,6 +55,7 @@ const COVER_SEGMENT = "cover";
 const DOWNLOAD_SEGMENT = "download";
 const AUDIO_SEGMENT = "audio";
 const LISTEN_SEGMENT = "listen";
+const PRINT_ACCESS_SEGMENT = "print-access";
 const VERSION_PARAM = "v";
 const SIZE_PARAM = "size";
 
@@ -458,6 +462,8 @@ export interface ListItem {
   /** Slice 346: free or paid; the book's own product id and every product that unlocks it (its own plus each bundle that lists it). */
   readonly access: BookAccess;
   readonly productId: string | null;
+  /** Slice 408: the book's print product (the print app's own product, never in `unlockedBy`); null for a free book or one with no reading product. */
+  readonly printProductId: string | null;
   readonly unlockedBy: readonly string[];
   readonly coverUrl: string | null;
   readonly downloadUrl: string;
@@ -528,6 +534,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     bytes: entry.meta.bytes,
     access: entry.meta.access,
     productId: entry.meta.productId,
+    printProductId: entry.meta.access === "paid" ? printProductOf(entry.meta.productId) : null,
     unlockedBy: entry.meta.access === "paid" ? productsUnlocking(entry.id, entry.meta.productId) : [],
     coverUrl: entry.hasCover ? `${base}${COVER_SEGMENT}${versioned}` : null,
     downloadUrl: `${base}${DOWNLOAD_SEGMENT}${versioned}`,
@@ -946,11 +953,12 @@ function serveStoryFile(request: Request, bucket: R2Bucket, entry: StoryEntry, s
 const Gate = { Open: "open", Passed: "passed" } as const;
 
 async function paidDenial(request: Request, entry: StoryEntry, segment: string, paid: PaidGate | undefined): Promise<Response | typeof Gate.Open | typeof Gate.Passed> {
-  const isFile = segment === DOWNLOAD_SEGMENT || segment === AUDIO_SEGMENT || segment === LISTEN_SEGMENT;
+  const isFile = segment === DOWNLOAD_SEGMENT || segment === AUDIO_SEGMENT || segment === LISTEN_SEGMENT || segment === PRINT_ACCESS_SEGMENT; // Slice 408: print-access is checked like a file, with the print family
+  const family = segment === PRINT_ACCESS_SEGMENT ? ProductFamily.Print : ProductFamily.Read;
   if (paid === undefined || !isFile || entry.meta.access !== "paid") return Gate.Open;
   let answer: string;
   try {
-    answer = await paid(request.headers.get(PROOF_HEADER), { id: entry.id, productId: entry.meta.productId }, request.headers.get("CF-Connecting-IP") ?? UNKNOWN_CLIENT);
+    answer = await paid(request.headers.get(PROOF_HEADER), { id: entry.id, productId: entry.meta.productId, family }, request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT);
   } catch {
     return statusOnly(503); // the switch is on but a store check broke unexpectedly; never guess "owned"
   }
@@ -965,16 +973,24 @@ async function paidDenial(request: Request, entry: StoryEntry, segment: string, 
 export type WindowsTicketAnswer = { readonly ticket: string } | { readonly none: true } | { readonly limited: true };
 
 /** Slice 346: hands the Windows app the short-lived Entra ID ticket it needs to make a Microsoft Store ID key; `clientKey` only keys the rate limit and is never stored. */
-export type WindowsTicketSource = (clientKey: string) => Promise<WindowsTicketAnswer>;
+export type WindowsTicketSource = (clientKey: string, reference?: WindowsReferenceName) => Promise<WindowsTicketAnswer>;
 
 export const WINDOWS_TICKET_PATH = "/api/stories/windows-ticket";
 const UNKNOWN_CLIENT = "unknown";
+const CLIENT_IP_HEADER = "CF-Connecting-IP";
 const HTTP_TOO_MANY_REQUESTS = 429;
+
+const TICKET_APP_PARAM = "app";
+
+/** Slice 408: `?app=print` asks for the print app's ticket; a missing or any other value is the Dino reader's. */
+function ticketReferenceOf(request: Request): WindowsReferenceName {
+  return new URL(request.url).searchParams.get(TICKET_APP_PARAM) === WindowsReference.Print ? WindowsReference.Print : WindowsReference.Dino;
+}
 
 async function ticketResponse(request: Request, ticket: WindowsTicketSource | undefined): Promise<Response> {
   let answer: WindowsTicketAnswer = { none: true };
   try {
-    answer = ticket === undefined ? answer : await ticket(request.headers.get("CF-Connecting-IP") ?? UNKNOWN_CLIENT);
+    answer = ticket === undefined ? answer : await ticket(request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT, ticketReferenceOf(request));
   } catch {
     answer = { none: true }; // no ticket: the app then cannot make a Store ID key, so a Windows book stays unowned (never "owned")
   }
@@ -989,20 +1005,49 @@ async function subscriptionResponse(request: Request, source: SubscriptionSource
   if (request.method === "HEAD") return statusOnly(source === undefined ? HTTP_NOT_FOUND : HTTP_OK); // review finding 8: a HEAD never asks a store or spends a rate-limit slot
   let answer: SubscriptionAnswer = { kind: SubscriptionAnswerKind.Off };
   try {
-    answer = source === undefined ? answer : await source(request.headers.get(PROOF_HEADER), request.headers.get("CF-Connecting-IP") ?? UNKNOWN_CLIENT);
+    answer = source === undefined ? answer : await source(request.headers.get(PROOF_HEADER), request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT);
   } catch (error) {
     // no-fallback: a store check broke unexpectedly (a bad proof, a signing failure); the app keeps what it holds. The error's name is logged (never the proof) so it is not mistaken for a store outage.
     console.warn(`subscription check threw ${error instanceof Error ? error.name : typeof error}`);
     return statusOnly(HTTP_UNAVAILABLE);
   }
-  if (answer.kind === SubscriptionAnswerKind.Status && answer.status !== undefined) return jsonResponse({ state: answer.status.state, expiresAt: answer.status.expiresAt }, 200, NO_CACHE);
+  if (answer.kind === SubscriptionAnswerKind.Status && answer.status !== undefined) return jsonResponse({ state: answer.status.state, expiresAt: answer.status.expiresAt, ...(answer.status.test === true ? { test: true } : {}) }, 200, NO_CACHE); // Slice 502: `test` only when Play says the subscription purchase is a test one
   const codes: Record<string, number> = { [SubscriptionAnswerKind.NoProof]: HTTP_PAYMENT_REQUIRED, [SubscriptionAnswerKind.BadProof]: HTTP_FORBIDDEN, [SubscriptionAnswerKind.CannotVerify]: HTTP_UNAVAILABLE, [SubscriptionAnswerKind.RateLimited]: HTTP_TOO_MANY_REQUESTS };
   return statusOnly(codes[answer.kind] ?? 404);
 }
 
-async function route(request: Request, bucket: R2Bucket, pathPrefix: string, serve: ObjectServer, paid?: PaidGate, ticket?: WindowsTicketSource, subscription?: SubscriptionSource, catalogue?: CatalogueRuntime): Promise<Response> {
+export const PURCHASE_TEST_PATH = "/api/stories/purchase-test";
+
+/** Slice 502 (review finding 8): a HEAD is 404 when the paid-books switch is off, as GET. It asks the source with no proof, which answers off or "no proof" before any store call or rate-limit slot. */
+async function purchaseTestHead(source: TestSource | undefined): Promise<Response> {
+  if (source === undefined) return statusOnly(HTTP_NOT_FOUND);
+  try {
+    return statusOnly((await source(null, UNKNOWN_CLIENT)).kind === TestAnswerKind.Off ? HTTP_NOT_FOUND : HTTP_OK);
+  } catch {
+    return statusOnly(HTTP_UNAVAILABLE); // no-fallback: a probe only; the switch could not be read
+  }
+}
+
+/** Slice 502: `{ test }`, whether Play says the purchase behind the proof was a test one; never cached, error codes as the subscription route's (404 off, 402 no proof, 403 bad proof, 429, 503). */
+async function purchaseTestResponse(request: Request, source: TestSource | undefined): Promise<Response> {
+  if (request.method === "HEAD") return purchaseTestHead(source);
+  let answer: TestAnswer = { kind: TestAnswerKind.Off };
+  try {
+    answer = source === undefined ? answer : await source(request.headers.get(PROOF_HEADER), request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT);
+  } catch (error) {
+    // no-fallback: the store check broke unexpectedly; the app counts the buy as unverified. The error's name is logged (never the proof).
+    console.warn(`purchase test check threw ${error instanceof Error ? error.name : typeof error}`);
+    return statusOnly(HTTP_UNAVAILABLE);
+  }
+  if (answer.kind === TestAnswerKind.Answer && answer.test !== undefined) return jsonResponse({ test: answer.test }, 200, NO_CACHE);
+  const codes: Record<string, number> = { [TestAnswerKind.NoProof]: HTTP_PAYMENT_REQUIRED, [TestAnswerKind.BadProof]: HTTP_FORBIDDEN, [TestAnswerKind.CannotVerify]: HTTP_UNAVAILABLE, [TestAnswerKind.RateLimited]: HTTP_TOO_MANY_REQUESTS };
+  return statusOnly(codes[answer.kind] ?? 404);
+}
+
+async function route(request: Request, bucket: R2Bucket, pathPrefix: string, serve: ObjectServer, paid?: PaidGate, ticket?: WindowsTicketSource, subscription?: SubscriptionSource, catalogue?: CatalogueRuntime, purchaseTest?: TestSource): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === SUBSCRIPTION_PATH) return subscriptionResponse(request, subscription);
+  if (pathname === PURCHASE_TEST_PATH) return purchaseTestResponse(request, purchaseTest);
   if (pathname === STORIES_API_PATH) {
     const entries = await currentEntries(bucket, catalogue);
     return entries === null ? statusOnly(503) : listResponse(entries, pathPrefix, request.method === "HEAD");
@@ -1021,6 +1066,7 @@ async function route(request: Request, bucket: R2Bucket, pathPrefix: string, ser
   if (entry === null) return statusOnly(404);
   const gate = await paidDenial(request, entry, segment, paid);
   if (gate instanceof Response) return gate;
+  if (segment === PRINT_ACCESS_SEGMENT) return statusOnly(HTTP_OK); // Slice 408: the print app's check; Open (free book or switch off) and Passed both mean "may print"
   return serveFile(request, bucket, { entry, segment, audioLanguage }, gate === Gate.Passed ? privateServer(serve) : serve);
 }
 
@@ -1054,6 +1100,7 @@ export async function handleStories(
   ticket?: WindowsTicketSource,
   subscription?: SubscriptionSource,
   catalogue?: CatalogueRuntime,
+  purchaseTest?: TestSource,
 ): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(null, { status: 405, headers: { Allow: ALLOWED_METHODS } });
@@ -1061,7 +1108,7 @@ export async function handleStories(
   if (!env.DOWNLOADS) return statusOnly(503);
   const kept = await keptSquareCover(request, env); // Slice 437: a kept crop is answered before any R2 read
   if (kept !== undefined) return kept;
-  const routed = await route(request, env.DOWNLOADS, pathPrefix, serve, paid, ticket, subscription, catalogue);
+  const routed = await route(request, env.DOWNLOADS, pathPrefix, serve, paid, ticket, subscription, catalogue, purchaseTest);
   const response = await squareCoverResponse(request, env, routed); // Slice 437: ?sq=1 on a cover asks for the square crop Sonos shows
   if (request.method !== "HEAD" || response.status < 400) return response;
   return new Response(null, { status: response.status, headers: response.headers });

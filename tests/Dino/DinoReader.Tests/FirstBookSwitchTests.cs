@@ -119,6 +119,29 @@ public sealed class FirstBookSwitchTests
     }
 
     [Fact]
+    public void SlowLinkWatch_Restart_JudgesAgainstTheNewPackagesSize() // Slice 474 item 1
+    {
+        using var caller = new CancellationTokenSource();
+        TimeSpan now = TimeSpan.Zero;
+        using var watch = new SlowLinkWatch(caller.Token, Total * 10, TimeSpan.FromSeconds(3), () => now);
+        watch.Restart(Total); // the high-res fetch fell back to the (smaller) standard package
+        now = TimeSpan.FromSeconds(3);
+        watch.Observe(Total - 100_000); // 100 kB left at 460 kB/s: well within 10 s of the standard size; against the old size it would be 90 s left
+
+        Assert.False(watch.Switched);
+    }
+
+    [Fact]
+    public void StandardSize_SurvivesTheFirstBooksListRewritingBytes() // Slice 474 item 1 (review #1)
+    {
+        var listed = new StoreItem("b", "B", "en", 1, 1, null, null, null, "/d", Bytes: 3_000_000, HdDownloadUrl: "/d?hd", HdBytes: 10_000_000);
+        StoreItem shown = listed with { Bytes = listed.BytesFor(PictureSize.High), ListedBytes = listed.BytesFor(PictureSize.Standard) }; // what FirstBooksPage.ShowListAsync does
+
+        Assert.Equal(10_000_000, shown.BytesFor(PictureSize.High));
+        Assert.Equal(3_000_000, shown.BytesFor(PictureSize.Standard));
+    }
+
+    [Fact]
     public async Task SlowLinkWatch_LeavesAFastDownloadAlone()
     {
         using var caller = new CancellationTokenSource();
