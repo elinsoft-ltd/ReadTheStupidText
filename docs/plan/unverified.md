@@ -20,6 +20,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** two decisions | (1) does Dino on Windows sell a Microsoft subscription add-on, and do you want a daily Partner Center polling slice (458); (2) exempt iOS from the Test Harness Mode usage gate, or name a signal (462); and when to switch paid books on for everyone (the `minVersion` of 357 Part D).
 - [owner] **You:** Windows PC session | on a real Windows PC run the real mouse hover, key repeat, title bar, 1100 x 760 opening and real microphone checks of Slices 235 and 279; each is the line tagged `(Windows PC)` under its slice below.
 - [owner] **You:** real hardware session | with a cellular-only phone and a phone in your hand: the mobile-data prompts of Slices 173, 182, 262 and 278, the drifting-finger gate hold of 234 and the sideways gate sum of 232; each is the line tagged `(real hardware)` under its slice below.
+- [owner] **You:** pick the background music (Slice 483) | open https://claude.ai/artifact/UFDU6qHuFxQeQy497E9WKM, play the 16 tracks and press Keep on 10, put them in order, pick the music loudness under the narrator (quiet, medium or loud), then press Done; Claude writes `tools/dino/music/picks.json` from your answers.
 
 ## Read The Stupid Text
 
