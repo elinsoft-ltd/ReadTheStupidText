@@ -796,7 +796,7 @@ jobs:
             fetch "$repo" "$rev" model.safetensors "$safetensors_sha" "$work/model/model.safetensors"
             cp "$cfg_file" "$work/model/config.json"
             python3 -m venv "$work/venv"
-            "$work/venv/bin/pip" install --quiet --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple               torch==2.8.0 "optimum[onnxruntime]==1.27.0" transformers==4.53.3 onnx==1.18.0 onnxruntime==1.22.0               numpy==2.5.4 huggingface-hub==0.36.2 sentencepiece==0.2.0 safetensors==0.8.0 tokenizers==0.21.4
+            "$work/venv/bin/pip" install --quiet --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple               torch==2.8.0 "optimum[onnxruntime]==1.27.0" transformers==4.53.3 onnx==1.18.0 onnxruntime==1.22.0               numpy==2.5.4 huggingface-hub==0.36.2 sentencepiece==0.2.1 safetensors==0.8.0 tokenizers==0.21.4
             "$work/venv/bin/optimum-cli" export onnx --model "$work/model" --task text2text-generation-with-past --opset 17 "$work/onnx"
             cat > "$work/quantize.py" <<'QUANTIZE_PY'
           import sys

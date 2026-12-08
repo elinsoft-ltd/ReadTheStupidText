@@ -31,6 +31,7 @@ Parents asked for soothing background music while books play (Slice 484 plays it
 - [x] 2. Encode all to AAC `.m4a` (like the animal sounds) at the same loudness, with a short fade at start and end so a track change is smooth.
 - [x] 3. Listening page through the `voice-pick` agent: each of the 20 tracks, and one track under a page read in the narrator voice at several music loudness levels. The owner picks 10, sets their order and picks the default loudness. Write the answers under *Owner's picks*.
 - [ ] 4. Build the music pack from the 10 picks in the owner's order (manifest: track id, title, length, hash, default order, default loudness), publish it as a `packs-<n>` release (no ask needed), and record the URL here. Track ids and titles are what Slice 484's music page lists (MU2).
+  - Item 4 fix needed (run 48040317782): `packs.yml` pinned `sentencepiece==0.2.0`, which has no cp313 wheel, so pip built it from source on Python 3.13 and CMake 4 refused it; pinned `0.2.1` (ships cp313 manylinux wheels) so the translation pack step installs again with the same models.
 - [x] 5. Any credit a licence asks for is recorded here for Slice 484's About page item.
 
 ## Design
