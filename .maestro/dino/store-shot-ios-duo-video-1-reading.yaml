@@ -1,0 +1,64 @@
+# Slice 444: iPhone Duo preview footage, clip 1, "reading": page 5 of Three Little Pigs, then the page turns. Raw app footage only (App Store guideline 2.3.4); the 886 x 1920 preview is composed and captioned from it afterwards (tools/dino/promo/store/, the look of Slice 433), never cropped or stretched here.
+# Recorded inside the flow (startRecording / stopRecording: Maestro 2.12.0 runs `xcrun simctl io <udid> recordVideo` on a simulator). The file ends at the simulator's last changed frame (simctl writes a frame only when the screen changes). Run after Duo shot 1 (full shelf kept).
+# The footage covers one display (outer or inner, the workflow's duo_display input).
+appId: uk.sirous.dinoreader.dbg
+name: Store preview footage Duo 1, reading, Dino Reader, iOS
+---
+- launchApp:
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- openLink: "dino-test://set-language?lang=en&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: ".*Jack and the Beanstalk.*"
+    timeout: 30000
+- openLink: "dino-test://open-book?id=three-little-pigs&page=5"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- startRecording: store-dino-ios-duo-video-1-reading
+- waitForAnimationToEnd:
+    timeout: 3000
+- openLink: "dino-test://turn-page?dir=next"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- waitForAnimationToEnd:
+    timeout: 4000
+- stopRecording
