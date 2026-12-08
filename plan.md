@@ -25,6 +25,7 @@ Open slices only. Finished slices (499 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 547 | Dino: spoken and YouTube copies of the new Dino name (fa, ar): re-render the Sonos subscribe clips, rename the YouTube playlists | planned (depends on 439 for the clip upload) | | | [547-dino-name-spoken-clips-and-youtube.md](docs/plan/slices/547-dino-name-spoken-clips-and-youtube.md) |
 | 546 | Dino: follow-ups left only in merged slices' text (490 orphan fa clips, 508 dashboard campaigns table, 512 renew limit) | planned | | | [546-dino-followups-left-in-merged-slices-490-508-512.md](docs/plan/slices/546-dino-followups-left-in-merged-slices-490-508-512.md) |
 | 543 | Dino: YouTube tooling nits from the Slice 435 PR #1534 check2 review | planned | | | [543-dino-youtube-tooling-nits-from-435.md](docs/plan/slices/543-dino-youtube-tooling-nits-from-435.md) |
 | 537 | Dino's name in Persian and Arabic script: داینو / داينو, never دینو / دينو | planned (nothing built 2026-12-08: fa 23, ar 24, ja 14 lines and fa.md 2 lines still old spelling; item 4 also covers worker/sonos-labels.ts and two worker tests) | | | [537-dino-name-spelling-fa-ar.md](docs/plan/slices/537-dino-name-spelling-fa-ar.md) |
