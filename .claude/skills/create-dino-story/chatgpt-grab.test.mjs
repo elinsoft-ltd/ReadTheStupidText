@@ -20,7 +20,7 @@ function page(overrides = {}) {
   };
   const box = {
     disabled: false, innerText: '', getAttribute: () => (state.composerEnabled ? null : 'true'),
-    focus: () => { }, closest: sel => (sel === 'form' ? { querySelectorAll: () => Array.from({ length: state.thumbnails }, (_, i) => picture(40, 'https://chatgpt.com/attached/' + i)) } : null),
+    focus: () => { }, closest: sel => (sel === 'form' ? { querySelector: s => (state.sendMode === 'form' && /type="submit"/.test(s) ? send : null), querySelectorAll: () => Array.from({ length: state.thumbnails }, (_, i) => picture(40, 'https://chatgpt.com/attached/' + i)) } : null),
   };
   const send = { disabled: false, getAttribute: () => null, click: () => { state.sent = true; if (state.onSend) state.onSend(state); } };
   // Measured live: two "Open profile menu" buttons (a hidden empty one first); the profile menu's first row opens a submenu of "<name> / <email>" rows.
@@ -43,6 +43,8 @@ function page(overrides = {}) {
     querySelector: sel => {
       if (/prompt-textarea/.test(sel)) return box;
       if (/type=file/.test(sel)) return state.fileInput ? {} : null;
+      // sendMode 'aria': only <button aria-label="Send"> matches; 'form': nothing in the document matches, only the form's submit button.
+      if (state.sendMode && /aria-label="Send/.test(sel)) return state.sendMode === 'aria' && /aria-label="Send"\]/.test(sel) ? send : null;
       if (/send-button/.test(sel)) return send;
       if (/stop-button/.test(sel)) return state.streaming ? {} : null;
       if (/login-button/.test(sel)) return state.login ? {} : null;
@@ -141,6 +143,14 @@ test('draw refuses when the composer text differs from the prompt', async () => 
 test('draw without a new user message is UNCONFIRMED', async () => {
   const p = page();
   assert.match(await load(p).window.__chatgptDraw(PROMPT, 1), /^UNCONFIRMED/);
+});
+
+test('draw finds the live send button: <button type="submit" aria-label="Send"> by its label, or as the composer form\'s submit button', async () => {
+  for (const sendMode of ['aria', 'form']) {
+    const p = page({ sendMode, onSend: s => { s.users = 1; s.assistant = assistantTurn('', [picture(1024)]); } });
+    assert.equal(await load(p).window.__chatgptDraw(PROMPT, 1), 'READY | chat=https://chatgpt.com/c/abc', sendMode);
+    assert.ok(p.state.sent, sendMode);
+  }
 });
 
 test('draw: sent, new message, picture appears -> READY with the chat url (whitespace in the prompt is normalised)', async () => {
