@@ -35,13 +35,29 @@ Parents asked for soothing background music while books play (Slice 484 plays it
 
 No screen change in the app (canvas note `noscreen`): "483 music pick: the owner's listening page, made by the voice-pick agent." The track names shown on the music page board (MU2, `Music.dc.html`, `[Track n name]` and `[m:ss]`) are placeholders until this slice's picks; the real titles and lengths come from the pack manifest. Mock: `docs/design/dino-reader/2026-11-29-music-nonstop-recording/project/`.
 
-## Listening page (made 2026-12-08 by the voice-pick agent; the owner has not answered yet)
+## Listening page, round 2 (made 2026-12-08 by the voice-pick agent; the owner has not answered yet)
 
-- page: https://claude.ai/artifact/UFDU6qHuFxQeQy497E9WKM (slug dca2d6fe-3148-4993-b0dc-ca94177c398c; answers under `answers/tracks` {order: track ids}, `answers/loudness` {value 0.2, 0.45 or 0.8}, `answers/done`). Left off the page by ffmpeg measurement: 4 of 20 (Emotional Spiritual Soundtrack - Respect: 14.6 s of silence; Poseidon Above, Chopin Op. 15 no. 1 and no. 2: loudest moments over 12 LU above the median; Op. 15 no. 1 also 14 s of silence). 16 tracks on the page, 45 s excerpts.
+- page: https://claude.ai/artifact/EpRauVFm6hKhhhdRM1cz6Q (slug 6fe5e919-b103-414d-8665-4e660b762a35; answers under `answers/tracks` {order: the first 10 track ids in the owner's order, all: every id in order}, `answers/done`). Only new tracks, 45 s excerpts, plus one order list of the 7 kept tracks and the new keeps. The owner needs 3 more to reach 10 and may keep more. No loudness question (settled). 17 new tracks are on the page: 20 new candidates were added to `licences.json` in this round (now 40 entries; that file and the `--extend`/`--missing` script options are in a separate tooling PR from branch `chore/s483-tools-round2`, which needs the two review passes before it merges) after dropping ones that were MIDI files (2), failed the licence re-read (2), or were field recordings or off-mood by title; ffmpeg measurement then left off 3 (2020-04-12 Keys: 14.8 s of silence; Ambient Piano Guitar Texture G Sharp: 11.3 s of silence; Returning to the Surface: 9.1 s of silence). 6 of the 17 are CC BY 4.0 (credit only, allowed by the repo rules): their credit line goes into the pack's `credits` and Slice 484's About page if the owner keeps one.
+
+*Earlier page (round 1), answered 2026-12-08:* https://claude.ai/artifact/UFDU6qHuFxQeQy497E9WKM (16 tracks; 4 of the first 20 were left off by ffmpeg measurement: Emotional Spiritual Soundtrack - Respect 14.6 s of silence; Poseidon Above, Chopin Op. 15 no. 1 and no. 2 loudest moments over 12 LU above the median).
 
 ## Owner's picks
 
-_(filled by item 3)_
+Round 1, owner, 2026-12-08 (in chat, on page https://claude.ai/artifact/UFDU6qHuFxQeQy497E9WKM, tracks numbered as the page numbered them): "track 2,5,6,7,9,10 and 12 are ok, loudness is medium." These 7 are accepted and final; never ask about them again. The order is not given yet.
+
+| Page no. | Track id | Title |
+|---|---|---|
+| 2 | `ambient-space-texture-20502270` | Ambient Space Texture |
+| 5 | `dunes-0ce95b3a` | Dunes |
+| 6 | `petricore-ar16-2-41-25c0f2ea` | Petricore-AR16-2_41 |
+| 7 | `summer21-737c48e5` | Summer21 |
+| 9 | `space-ambient-voyage-021f9690` | Space Ambient Voyage |
+| 10 | `celestial-melody-4b498380` | Celestial Melody |
+| 12 | `passeggiataviennese-ar14-3-01-a466e46b` | PasseggiataViennese-AR14-3_01 |
+
+- Default loudness: **medium = 0.45** (the page's middle value: quiet 0.2, medium 0.45, loud 0.8). Owner, 2026-12-08: "loudness is medium." Settled.
+- Owner, 2026-12-08: "you gave me 16 expecting me to be able to select 10? give me more". Answered by the round 2 page above (3 more needed to reach 10).
+- Still open: 3 more tracks and the order of all 10 (round 2 page).
 
 ## Verification
 
