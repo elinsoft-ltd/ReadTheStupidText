@@ -104,8 +104,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 535: Dino pictures: draw with ChatGPT, then a high-res copy ([slice](slices/535-dino-chatgpt-draw-gemini-upscale.md))
 - [owner] **You:** reload the Dino picture helper extension | open chrome://extensions, find the Dino picture helper and press its reload button, so the merged chatgpt-grab.js loads
-- [chrome] **Device:** One live picture end to end (`chatgpt-draw` on a test stem outside `content/`, answers SAVED, check passes, picture log line `model ChatGPT`) was not run for #1691.
-- [chrome] **Device:** A live account switch (to the other account and back, both names read from the page, no picture spent) was not run for #1691.
+- [chrome] **Device:** One live picture end to end (`chatgpt-draw` on a test stem outside `content/`, answers SAVED, check passes, picture log line `model ChatGPT`) was not run for #1691. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json on this PC, so no Chrome domain is allowed)
+- [chrome] **Device:** A live account switch (to the other account and back, both names read from the page, no picture spent) was not run for #1691. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json on this PC, so no Chrome domain is allowed)
 
 ### Slice 408: Dino Worker: print-the-damn-book's own print products, a print-access check and the print app's Windows ticket ([slice](slices/408-print-app-purchases.md))
 - [owner] **You:** Partner Center association of the Worker's Entra app with the print app (needs the print app id; reserved in print-the-damn-book Slice 24).
