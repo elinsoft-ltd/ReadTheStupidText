@@ -29,7 +29,7 @@ Parents asked for soothing background music while books play (Slice 484 plays it
 
 - [x] 1. Find 20 calm instrumental tracks (lullaby, soft piano, ambient; no words, no sudden loud parts; 2-6 minutes) whose licence allows use in a paid app: CC0 or equivalent first, a licence asking only for a credit second. No GPL/LGPL, CC-BY-SA, NC or ND licences (repo licence rules). Record each track's source URL, author, licence text and date in `tools/dino/music/licences.json`.
 - [x] 2. Encode all to AAC `.m4a` (like the animal sounds) at the same loudness, with a short fade at start and end so a track change is smooth.
-- [ ] 3. Listening page through the `voice-pick` agent: each of the 20 tracks, and one track under a page read in the narrator voice at several music loudness levels. The owner picks 10, sets their order and picks the default loudness. Write the answers under *Owner's picks*.
+- [x] 3. Listening page through the `voice-pick` agent: each of the 20 tracks, and one track under a page read in the narrator voice at several music loudness levels. The owner picks 10, sets their order and picks the default loudness. Write the answers under *Owner's picks*.
 - [ ] 4. Build the music pack from the 10 picks in the owner's order (manifest: track id, title, length, hash, default order, default loudness), publish it as a `packs-<n>` release (no ask needed), and record the URL here. Track ids and titles are what Slice 484's music page lists (MU2).
 - [x] 5. Any credit a licence asks for is recorded here for Slice 484's About page item.
 
@@ -37,15 +37,16 @@ Parents asked for soothing background music while books play (Slice 484 plays it
 
 No screen change in the app (canvas note `noscreen`): "483 music pick: the owner's listening page, made by the voice-pick agent." The track names shown on the music page board (MU2, `Music.dc.html`, `[Track n name]` and `[m:ss]`) are placeholders until this slice's picks; the real titles and lengths come from the pack manifest. Mock: `docs/design/dino-reader/2026-11-29-music-nonstop-recording/project/`.
 
-## Listening page, round 2 (made 2026-12-08 by the voice-pick agent; the owner has not answered yet)
+## Listening page, round 2 (made 2026-12-08 by the voice-pick agent; answered 2026-12-08 10:05 UTC)
 
+- Update 2026-12-08: answered (see *Owner's picks*); the tooling PR merged as #1679. The paragraph below is the page as made.
 - page: https://claude.ai/artifact/EpRauVFm6hKhhhdRM1cz6Q (slug 6fe5e919-b103-414d-8665-4e660b762a35; answers under `answers/tracks` {order: the first 10 track ids in the owner's order, all: every id in order}, `answers/done`). Only new tracks, 45 s excerpts, plus one order list of the 7 kept tracks and the new keeps. The owner needs 3 more to reach 10 and may keep more. No loudness question (settled). 17 new tracks are on the page: 20 new candidates were added to `licences.json` in this round (now 40 entries; that file and the `--extend`/`--missing` script options are in a separate tooling PR from branch `chore/s483-tools2`, which needs the two review passes before it merges) after dropping ones that were MIDI files (2), failed the licence re-read (2), or were field recordings or off-mood by title; ffmpeg measurement then left off 3 (2020-04-12 Keys: 14.8 s of silence; Ambient Piano Guitar Texture G Sharp: 11.3 s of silence; Returning to the Surface: 9.1 s of silence). 6 of the 17 are CC BY 4.0 (credit only, allowed by the repo rules): their credit line goes into the pack's `credits` and Slice 484's About page if the owner keeps one.
 
 *Earlier page (round 1), answered 2026-12-08:* https://claude.ai/artifact/UFDU6qHuFxQeQy497E9WKM (16 tracks; 4 of the first 20 were left off by ffmpeg measurement: Emotional Spiritual Soundtrack - Respect 14.6 s of silence; Poseidon Above, Chopin Op. 15 no. 1 and no. 2 loudest moments over 12 LU above the median).
 
 ## Owner's picks
 
-Round 1, owner, 2026-12-08 (in chat, on page https://claude.ai/artifact/UFDU6qHuFxQeQy497E9WKM, tracks numbered as the page numbered them): "track 2,5,6,7,9,10 and 12 are ok, loudness is medium." These 7 are accepted and final; never ask about them again. The order is not given yet.
+Round 1, owner, 2026-12-08 (in chat, on page https://claude.ai/artifact/UFDU6qHuFxQeQy497E9WKM, tracks numbered as the page numbered them): "track 2,5,6,7,9,10 and 12 are ok, loudness is medium." These 7 are accepted and final; never ask about them again. The order is not given yet. Note: pick no. 12 (`passeggiataviennese-ar14-3-01-a466e46b`) was left out of the pack by the owner's own round-2 order of 10 (answers/tracks, 2026-12-08 10:05 UTC); it is kept but not in the pack.
 
 | Page no. | Track id | Title |
 |---|---|---|
@@ -59,18 +60,32 @@ Round 1, owner, 2026-12-08 (in chat, on page https://claude.ai/artifact/UFDU6qHu
 
 - Default loudness: **medium = 0.45** (the page's middle value: quiet 0.2, medium 0.45, loud 0.8). Owner, 2026-12-08: "loudness is medium." Settled.
 - Owner, 2026-12-08: "you gave me 16 expecting me to be able to select 10? give me more". Answered by the round 2 page above (3 more needed to reach 10).
-- Still open: 3 more tracks and the order of all 10 (round 2 page).
+
+Round 2, owner, 2026-12-08 10:05 UTC (page https://claude.ai/artifact/EpRauVFm6hKhhhdRM1cz6Q, answers/tracks; note empty). Final 10, in the default play order (also written to `tools/dino/music/picks.json`):
+
+1. `esta-tarde-vi-llover-solo-piano-arrageme-1d89336f` (CC0)
+2. `soundscape-dust-ambient-guitar-682d4663` (**CC BY 4.0, Tri-Tachyon: credit in the manifest `credits`**)
+3. `relaxing-piano-ar22-2-43-6232f717` (CC0)
+4. `petricore-ar16-2-41-25c0f2ea` (CC0)
+5. `dunes-0ce95b3a` (CC0)
+6. `summer21-737c48e5` (CC0)
+7. `ambient-space-texture-20502270` (CC0)
+8. `space-ambient-voyage-021f9690` (CC0)
+9. `celestial-melody-4b498380` (CC0)
+10. `emotional-original-soundtrack-forgivenes-549c050a` (CC0)
+
+Kept too, but past 10, so not in the pack: `passeggiataviennese-ar14-3-01-a466e46b` (the round 1 pick no. 12), `andrew-kn-at-the-edge-of-space-ii-74d58601`, `drops-e3914c30`, `amberque-3dc439e0`.
 
 ## Verification
 
-- `licences.json` lists all 20 candidates with licence text; the published pack manifest holds the 10 picks in the owner's order with the owner's loudness; every file's hash matches.
+- `licences.json` lists every candidate (40 after round 2) with licence text; the published pack manifest holds the 10 picks in the owner's order with the owner's loudness; every file's hash matches.
 
 #### Built (agent work, items 1, 2, 4 scripts, 5)
 
 - Item 1 done: `tools/dino/music/licences.json` holds 20 tracks (all CC0 1.0, 2-5 min), each with source page, download URL, author, licence text and URL, date and the download's sha256. `find-candidates.mjs` picks them from Openverse (CC0, PDM, CC BY only; Jamendo left out because its pages do not show the licence to a script); `fetch-tracks.mjs` re-reads each licence on the source page before downloading (all 20 confirmed). The track choice is automatic by title/length/licence, so a few may not be calm: the owner's listening decides.
 - Item 2 done: `encode-tracks.mjs` encodes to AAC `.m4a` (96 kb/s stereo, 44.1 kHz), loudnorm to -20 LUFS (checked: -21 LUFS on one track), 2 s fade in and out. All 20 encoded (54 MB, in the git-ignored `tmp/`; the audio is never committed).
 - Item 4 scripts done, not run: `build-pack.mjs` builds the `dino-music` pack (`music.json`: track id, title, length, sha256, order, default loudness; plus `LICENCES.json`) from `tools/dino/music/picks.json` (not under `content/dino/`: BookBuilder treats every folder there as a book and CI's audio-alignment check failed on `content/dino/music`), which item 3 writes. `.github/workflows/packs.yml` has a new optional input `music_pack` (empty = no music pack; `<version>` builds; `<version>@<tag>` carries over; one input because workflow_dispatch allows only 10) and a build step; the catalog entry is `kind: music`. No packs release was published.
-- Item 5: all 20 tracks are CC0, so no credit is asked; the manifest's `credits` list stays empty unless a CC BY track is ever added (then it holds the credit line).
+- Item 5: of the final 10 picks, 9 are CC0 and 1 is CC BY 4.0 (Soundscape Dust by Tri-Tachyon), so the manifest's `credits` list holds one line, as build-pack writes it: `"Soundscape - Dust - Ambient Guitar" by Tri-Tachyon, Creative Commons Attribution (CC BY) 4.0 (https://creativecommons.org/licenses/by/4.0/). Adapted: loudness-normalised, faded in and out.` Slice 484's About page must show it.
 - Tests: `tools/dino/music/music.test.mjs`, run with `node --test tools/dino/music` (12 pass after the review fixes). Suite record: `D:/ReadTheStupidText-worktrees/reviews/s483-suite.md` (PASS).
 
 *Changed while building (review fixes):* the licence re-check on the source page now matches the exact deed URL (no "Attribution" or "CC0" word match); `find-candidates.mjs` refuses to overwrite `licences.json` without `--force`; `packs.yml` has the input `music_pack` (a later packs release carries the music entry over, like Kokoro); `picks.json` is checked before any download and only picked ids are fetched and encoded (`--picks`); ffmpeg is installed on the runner if missing and a missing binary gives a clear error; `creditLine` throws for a CC BY pick with no author or attribution; title filter uses word boundaries; downloads retry on network errors and 5xx.
