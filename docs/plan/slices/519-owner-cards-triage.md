@@ -6,6 +6,8 @@
 
 *Back to planned 2026-12-08 (feedback loop 2026-12-08-1903). Park reason, kept: "outside: item 3 is a PR in agent-progress-board (sync-docs.mjs); item 4 (live Needs-you count) waits on it". The next run opens item 3's PR in agent-progress-board (the owner's own repo, ashkansirous/*) from this slice, then reads the live count for item 4.*
 
+*Claimed 2026-12-08 (run-all-waves slice session, branch feat/s519-3): item 3 is built as a PR in agent-progress-board (`sync-docs.mjs` parked-section rule); item 4 runs after that PR merges and the sync runs.*
+
 *Items 1-2 merged as PR #1581 (344276d23, wave 2026-12-06); items 3-4 open. Tonight: the items in this repo (the unverified.md triage); item 3 is a PR in agent-progress-board, not tonight.*
 
 *Planned 2026-12-06 (owner, on a screenshot of the board with "138 need you", cards such as "Slice 121: check the illustrated books on a phone" and "Slice 112: Read the new store age/author filter strings in English and Farsi": "why the fuck?!").*
