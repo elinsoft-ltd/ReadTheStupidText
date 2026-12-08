@@ -10,6 +10,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *The owner reads and listens only in English and Farsi (owner, 2026-12-06: "I dont review anything other than these 2 languages"). Machine drafts in the other 13 languages ship as they are and are never an owner step; a `(native read)` line below asks only for its Farsi and English parts.*
 
+### Slice 520: Feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
+
+- **You:** fix GitHub billing for the ashkansirous account | ClaudeSkills PR #666 checks do not start ("recent account payments have failed or your spending limit needs to be increased"). Open https://github.com/settings/billing , clear the failed payment or raise the Actions spending limit; the next wave reruns the checks and merges https://github.com/ashkansirous/ClaudeSkills/pull/666
+
 ### Slice 519: What the owner sits down to do, in 10 groups ([slice](slices/519-owner-cards-triage.md))
 - [owner] **You:** Farsi read and listen | read the machine-drafted Farsi text and listen to the Farsi audio of Slices 112, 159, 228, 230, 260, 286, 291 (Microsoft Store notes), 374 (`fa` store listings), 491 (ear check), 343 (comma fix ear check), the Slice 43-95 block (Farsi keyboard and first-run page) and the Farsi halves of the 14-language slices 325, 355, 357, 358, 362, 364, 396, 397, 398, 399, 403, 405, 413, 418 and 433, one slice at a time; each check is the line tagged `(Farsi)` or `(native read)` under its slice below.
 - [owner] **You:** TestFlight session on your iPhone | one sitting with the newest Dino TestFlight build for the iOS checks of Slices 171, 183, 204, 226, 230, 232, 237, 244, 246, 248, 255, 261, 262, 279, 285, 286, 295, 297, 300, 305, 313, 320, 321, 322, 323, 324, 325, 349, 351, 352, 357, 360, 362, 379, 383, 401, 441 (iPad VoiceOver) and the Slice 43-95 block; each check is the line tagged `(TestFlight)` under its slice below.
