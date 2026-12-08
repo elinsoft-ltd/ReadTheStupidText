@@ -1,0 +1,24 @@
+# Slice 547 — Dino: spoken and YouTube copies of the new Dino name (fa, ar)
+**Product:** Dino
+
+*Planned 2026-12-08 from Slice 537's session report (PR #1714, merged): 537 respelled Dino's name to داینو (fa), داينو (ar), ダイノ (ja) in strings and listing text. Two copies of the old name live outside the repo's text and were left out.*
+
+**Touches:** `tools/dino/sonos-subscribe/subscribe_clips.py` (run, not edited), `tools/dino/promo/youtube/lib/youtube.mjs`, `tools/dino/promo/youtube/lib/strings.mjs`, `tools/dino/promo/youtube/upload.mjs`, `tools/dino/promo/youtube/channel.mjs`
+
+**Depends on:** Slice 439 (its C3 upload of the Sonos subscribe clips to R2 is the upload route; the owner's auto-mode allow line for `python tools/dino/sonos-subscribe/subscribe_clips.py upload` is Slice 439's open point).
+
+*Watch:* Slice 439's C3 upload. When 439's clips are live (`curl -I https://dinoreader.app/sonos/subscribe/fa.m4a` answers 200), item 1 re-renders and re-uploads fa and ar. If 439 has not uploaded yet, item 1 folds into 439's own run (render after 537's text is on main, which it is) and only needs the read-back.
+
+## Why
+
+The owner says the name "Dai-no" (داینو). The spoken Sonos subscribe clips for fa and ar were rendered from the old text and are kept in R2 as audio, so they still say دینو / دينو. Already published YouTube playlists (and any video titles and descriptions) for fa, ar and ja keep the old spelling too.
+
+## Work
+
+1. [ ] Sonos clips: re-render `subscribe-fa` and `subscribe-ar` from the current `worker/sonos-labels.ts` text with the repo's own voice packs (`python tools/dino/sonos-subscribe/subscribe_clips.py render --lang fa`, then `--lang ar`), listen to a 3-sample check of each, and upload with the same script's `upload --lang <code>` step (key `dinoreader/sonos/subscribe-<lang>.m4a`). Read back: the live URL answers 200 and the file's size/hash differs from the old clip. Not an owner step; if the upload waits on Slice 439, follow its *Watch*.
+2. [ ] YouTube: list the channel's playlists with `playlists.list` (`mine=true`), and for each fa, ar and ja playlist (and any video title or description) that still holds دینو / دينو / ディノ, update the title with `playlists.update` (and `videos.update` for videos) through `tools/dino/promo/youtube/lib/youtube.mjs`, using the new text from `lib/strings.mjs`. Quota: 50 units per update. Read back each new title with a second `list` call and write the ids and titles into this file. Not an owner step.
+3. [ ] If the existing tooling cannot rename an existing playlist by id (today `ensurePlaylist` finds by title), add that one small function with a test (`youtube.test.mjs`), run `npm test` there.
+
+## Not yet verified
+
+Nothing yet.
