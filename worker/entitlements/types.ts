@@ -44,6 +44,10 @@ export interface EntitlementEnv {
   readonly MS_STORE_TENANT_ID?: string;
   readonly MS_STORE_CLIENT_ID?: string;
   readonly MS_STORE_CLIENT_SECRET?: string;
+  /** Slice 408: a second Entra app for the print app's Partner Center app, used only when the one above cannot be associated with both; the print reference uses it when all three are set, else the one above. */
+  readonly MS_STORE_PRINT_TENANT_ID?: string;
+  readonly MS_STORE_PRINT_CLIENT_ID?: string;
+  readonly MS_STORE_PRINT_CLIENT_SECRET?: string;
 }
 
 /** Slice 384: what the store says about a subscription right now. `expiresAt` is an ISO time (the end of the paid, trial or grace period), null when the store gave none. */
