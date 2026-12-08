@@ -22,6 +22,8 @@ Parents asked for soothing background music while books play (Slice 484 plays it
 3. Accepted in RefineScope: the tracks are downloaded once, like audio packs, not built into the app.
 4. "I will set the default loudness myself."
 5. Owner, 2026-11-29, Claude Design canvas (note `noscreen`): this slice has no app screen; the owner's listening page is made by the `voice-pick` agent.
+6. CC BY 3.0 is accepted as credit-only (2026-12-08; Colorless Aura, N16).
+7. The per-author cap (3) limits only the new candidates `--extend` adds; entries already in `licences.json` are never removed (round-1 tracks, some already picked by the owner), even when an author already has more than 3.
 
 ## Work
 
