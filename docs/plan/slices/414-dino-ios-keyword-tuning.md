@@ -2,6 +2,8 @@
 
 **Product:** Dino
 
+- Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.
+
 *Parked 2026-12-07: outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.*
 
 Source: phone scope "Dino: store name, subtitle and keywords that parents search for" (2026-11-18), milestone 4 — https://drive.google.com/file/d/1pSYzLLe3EkJs7rU6VWhTJ6reKgFn_QZ5/view?usp=drivesdk

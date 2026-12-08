@@ -1,6 +1,8 @@
 ### Slice 483 — Dino: pick the background music (20 free tracks, the owner keeps 10 and sets the order and loudness), hosted as a music pack
 **Product:** Dino
 
+- Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: the owner's listening pick (item 3, page https://claude.ai/artifact/UFDU6qHuFxQeQy497E9WKM); item 4 (build and publish the music pack) follows the pick; items 1, 2, 5 built in #1647 and #1667.
+
 *Plan-cleanup check 2026-12-05: keep open, unstarted. Read origin/main: no `content/dino/music/`, no `tools/dino/music/`, no music pack workflow change, no commit for this slice. No outside wait inside the work (item 3 is the owner's listening pick, an owner step by design, made through the voice-pick agent). Slice 484 starts after this.*
 
 *In progress (wave 2026-12-07), draft PR. Agent work built and reviewed; item 3 (the owner's listening pick) and item 4's publish are not done.*
