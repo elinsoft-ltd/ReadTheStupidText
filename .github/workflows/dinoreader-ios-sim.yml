@@ -185,7 +185,7 @@ jobs:
           count=0
           for dir in "$SHELF_ROOT"/*/; do
             id="$(basename "$dir")"
-            newest="$(ls "$dir"story-v*.dino 2>/dev/null | sed -n 's/.*story-v\([0-9][0-9]*\)\.dino$/\1 &/p' | sort -n | tail -n 1 | cut -d' ' -f2- || true)"
+            newest="$(find "$dir" -maxdepth 1 -name 'story-v*.dino' 2>/dev/null | sed -n 's/.*story-v\([0-9][0-9]*\)\.dino$/\1 &/p' | sort -n | tail -n 1 | cut -d' ' -f2- || true)"
             [ -n "$newest" ] || continue
             cp "$newest" "$folder/$id.dino"
             count=$((count + 1))
