@@ -25,9 +25,11 @@ const RESET_TIME = /\d{1,2}(:\d{2})?\s*(am|pm)/i;
 const SELECTOR = {
   // Measured live 2026-12-08: no #prompt-textarea on this build; the composer is the one div[contenteditable] (aria-label "Ask ChatGPT"); 4 hidden input[type=file]
   // (the last accepts any file, the others images); the send button exists only while the composer holds text (empty: "Dictate" and "Start Voice" show instead).
+  // Measured live 2026-12-08: with text in the composer the send button is <button type="submit" aria-label="Send">, no id, no data-testid; the only submit button in the composer's form (measured with text in the composer; the empty composer was not checked).
   composer: '#prompt-textarea, div[contenteditable="true"]',
   fileInput: 'input[type=file]',
-  send: '[data-testid="send-button"], button[aria-label="Send prompt"], button[aria-label="Send message"]',
+  send: '[data-testid="send-button"], button[aria-label="Send prompt"], button[aria-label="Send message"], button[aria-label="Send"]',
+  formSubmit: 'button[type="submit"]',
   stop: '[data-testid="stop-button"]',
   login: '[data-testid="login-button"]',
   profile: '[data-testid="accounts-profile-button"], button[aria-label="Open profile menu"]',
@@ -156,10 +158,15 @@ const putPrompt = prompt => {
   return normal(box.innerText || box.textContent) === normal(prompt);
 };
 
+const usable = el => enabled(el) && !!el.offsetParent;
+const sendLabel = el => /^(|.*send.*)$/i.test(el.getAttribute('aria-label') || '');
+// The composer form's own buttons first (a labelled Send, then a submit button that is empty-labelled or says send), then the page's labelled Send buttons; the first one enabled and visible wins.
+const sendCandidates = form => (form ? all(form, SELECTOR.send).concat(all(form, SELECTOR.formSubmit).filter(sendLabel)) : []).concat(all(document, SELECTOR.send));
 const findSend = async () => {
   for (let waited = 0; waited < 5000; waited += POLL_MS) {
-    const button = document.querySelector(SELECTOR.send);
-    if (enabled(button)) return button;
+    const form = composer() && composer().closest('form');
+    const button = sendCandidates(form).find(usable);
+    if (button) return button;
     await pause(POLL_MS);
   }
   return null;
