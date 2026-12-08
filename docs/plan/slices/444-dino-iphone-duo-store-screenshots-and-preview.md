@@ -28,6 +28,8 @@ Moved from Slice 433 item 8 and Slice 404 item 6. Duo screenshot sets (outer 139
 
 *Changed while building:* the Duo shots also come from `dinoreader-ios-sim.yml` (inputs `duo_store_shots`, `duo_display`), not only from `store-screenshots.yml`; items 4 and 5 stay unticked because their files (`tools/dino/promo/store/**`, `store-captions.ps1`, `store-frames.ps1`, `store-size-check.ps1`) are outside this slice's Touches.
 
+*resume:* PR #1717 is green on CI but the merge gate refuses (code changed after the last review). Two check passes (`D:/ReadTheStupidText-worktrees/reviews/s444-check.md` and `s444-check2.md`) each found real issues in `dinoreader-ios-sim.yml`. Check2's open items to fix next, then run one more check pass at the final sha, list `s444-check3.md` in the PR body `## Review` (`gh pr edit` as its own command), and merge with subject "Merge pull request #1717 from elinsoft-ltd/feat/s444 [skip ci]": (1) `:286` `duo_diagnose` runs `maestro hierarchy` unbounded after a kill: wrap it in `duo_limited 60`; (2) `:296` also kill `$pid` besides the process group; (3) job-wide `contents: write` only needed for the Duo branch; (4) `:341` the video lookup runs for every flow, restrict it to the video flow. Items 4 and 5 of *Work* stay open.
+
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s444-high.md findings 8/8 "A Duo flow that exits 0 but leaves no PNG or mp4 counts as success, and a failed upload is only a warning."
 - review read: D:/ReadTheStupidText-worktrees/reviews/s444-medium.md findings 6/6 "Draft release tag omits run_attempt."
