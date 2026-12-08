@@ -7,6 +7,8 @@
 
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/CLAUDE.md`
 
+**resume:** Review pass 6 (`reviews/s493-medium-pass-6.md`) found 1 important: New-TestVm.ps1 ~917 Resume-InterruptedShrink: if Stop-VmGracefully throws after the new 'clean' is taken, recovery only deletes the backup and marker, so the VM stays running and the old disk is gone; fix it (finish or roll back the shrink in a defined order), plus nits 2-5 of that file (rolled-back message for pre-change failures, empty chain from Get-DiskChain in Assert-UpdateOnlyReady, Stop-VmGracefully waiting 3 min after Stop-VM threw, Get-ChainBytes 0 on transient read error). Then run one more medium code-review-pass on the final sha (the merge gate needs a review newer than the last code change), list its file in the PR Review section with pass 5 and 6 files (`reviews/s493-medium-pass-5.md`, `-pass-6.md`), and merge with batch release: yes. The shrink/merge-wait area has had 3 fix rounds: if pass 7 again finds an important bug, redesign Resume-InterruptedShrink as one ordered state machine rather than patching.
+
 
 ## Why
 
@@ -95,6 +97,9 @@ review read: reviews/s493-medium-check-pass-4.md findings 6/6 "Orphan detection 
 - Skipped #7 (`reviews/s493-high-pass-1.md`): "Assert-CompactAllowed stops every non-elevated run before any work" - this is what item 4 asks for (fail early with a plain message when the shell is not elevated), and the message names `-SkipCompact`.
 - Skipped #5 (`reviews/s493-medium-pass-2.md`): "About 300 lines of new recovery logic (backup, marker, resume, merge wait) have no tests." - the decisions need the Hyper-V cmdlets mocked and a real VM; the interrupt test under Verification covers them, and the caller chose to skip it.
 - Skipped #6 (`reviews/s493-medium-check-pass-4.md`): "Guest cleanup step now has no stall limit, only the 40-min $CleanupStepTimeoutMin; the header comment says a healthy DISM can be silent 35 min, leaving little margin." - the 40-min cap is the design; the margin is a tuning call the first real run shows.
+- Skipped #3 (`reviews/s493-medium-pass-5.md`): "Cleanup step timeout is not a warning" - a stuck step must abandon the refresh and restore the old clean image, so the throw is intended; the margin is tuned after the first real run.
+- Skipped #6 (`reviews/s493-medium-pass-5.md`): "Get-FreeBytes throws on UNC / mounted-folder disk paths" - drive-letter paths only is documented on the function; the VM's disk lives on a local drive, and the limit is stated on the function.
+- Skipped #7 (`reviews/s493-medium-pass-5.md`): "A stale own-VM `<base>_<guid>.avhdx` counts as an unfinished merge forever" - a leftover avhdx of this VM is real leftover and should block until looked at.
 
 #### Checks run
 
