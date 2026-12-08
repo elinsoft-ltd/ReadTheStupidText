@@ -401,6 +401,7 @@
   <data name="Store_Free" xml:space="preserve"><value>Ilmainen</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>Palautetaan…</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>Tällä Google-tilillä ei ole vielä ostettu mitään.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Ilmaiset kirjasi odottavat hyllyssä.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Tällä Apple ID:llä ei ole vielä ostettu mitään.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Tällä Microsoft-tilillä ei ole vielä ostettu mitään.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>Ostit sen jo? Palauta ostot</value></data>
@@ -414,6 +415,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>Jotkin kirjat maksavat vähän. Ne ostetaan kauppatililläsi, eikä meille lähetetä mitään sinusta tai lapsestasi.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Odotetaan kauppaa…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Tarkistetaan ostoksiasi…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Tarkistetaan hintoja…</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>Kaikki kirjat yhdellä tilauksella</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Avaa kaikki kirjat tilauksen ajan. Ostamasi kirjat pysyvät sinun ikuisesti.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Kokeile ilmaiseksi, sitten {0} kuukaudessa</value></data>

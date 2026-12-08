@@ -101,3 +101,7 @@ The timeline of one launch, with the screen and the button presses in time order
 ## First-book wait before and after Slice 459
 
 The first-run `first_books` screen waits only for the first book (prefetched during the intro) since Slice 459; `wait_shown` keeps its `getting_file:<bucket>` details (`>20`, `10-20`, `5-10`...), so the 19-26 Nov counts compare directly. Ninjalog (`dino_usage`): `index=dino_usage event=wait_shown screen=first_books detail=getting_file:* | stats dc(session) by detail, version`. Real first launches with `getting_file:>20` should be rare after the release (14 in 19-26 Nov) and `10-20` should shrink with them.
+
+## Shelf Play after the intro (Slice 461)
+
+After the intro the shelf shows its first readable book with a large Play button until a book is opened. The Play press is the existing `tap` event, detail `shelf:play` (screen `shelf`, control `play`); the read it starts is a `book_opened` / `read_started` with origin `shelf`. Ninjalog: `index=dino_usage event=tap detail=shelf:play | stats dc(session) by version`, and for the share of first launches that open a book within 2 minutes of `intro_ended`: `index=dino_usage event=intro_ended OR event=book_opened | transaction session maxspan=120s`. No new event name was added (that needs the Worker's closed lists).

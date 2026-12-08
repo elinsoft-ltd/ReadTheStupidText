@@ -405,6 +405,7 @@
   <data name="Store_Free" xml:space="preserve"><value>Free</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>Restoring…</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>Nothing bought with this Google account yet.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Your free books are waiting on the shelf.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Nothing bought with this Apple ID yet.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Nothing bought with this Microsoft account yet.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>Bought it already? Restore purchases</value></data>
@@ -418,6 +419,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>Some books cost a little. They are bought through your store account, and nothing about you or your child is sent to us.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Waiting for the store…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Checking your purchases…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Checking prices…</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>Every book, one subscription</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Open every book while you subscribe. Books you buy stay yours for good.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Try free, then {0} a month</value></data>

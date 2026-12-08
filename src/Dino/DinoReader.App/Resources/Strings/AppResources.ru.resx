@@ -402,6 +402,7 @@
   <data name="Store_Free" xml:space="preserve"><value>Бесплатно</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>Восстанавливаем…</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>С этим аккаунтом Google пока ничего не куплено.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Ваши бесплатные книги ждут на полке.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>С этим Apple ID пока ничего не куплено.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>С этим аккаунтом Microsoft пока ничего не куплено.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>Уже купили? Восстановить покупки</value></data>
@@ -415,6 +416,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>Некоторые книги стоят немного. Их покупают через аккаунт магазина, и ничего о вас или вашем ребёнке нам не отправляется.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Ждём ответа магазина…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Проверяем ваши покупки…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Проверяем цены…</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>Все книги по одной подписке</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Пока действует подписка, открыты все книги. Купленные вами книги остаются у вас навсегда.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Попробуйте бесплатно, затем {0} в месяц</value></data>

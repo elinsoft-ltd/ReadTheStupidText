@@ -5,7 +5,7 @@
 
 *Plan-cleanup check 2026-12-05: keep open, items 1-5 still unbuilt. `git grep` of origin/main src/Dino for highlight-first-book, free-first store order and an onboarding_done shelf event finds nothing; the last commits on StorePage, GalleryPage and OnboardingSteps.Route are Slices 504, 425, 465 and 455, none of them this work. The German free-book question is answered (no, see Decisions 2026-12-05), so nothing waits on the owner. The post-release Ninjalog share Watch (Verification bullet) stays outside the slice and is already a Watch line in plan.md Outstanding work.*
 
-*In progress (wave 2026-12-07), draft PR.*
+*Built 2026-12-07 (items 2-5), draft PR, not merged. Item 1 (fresh German/English install check) is not done: it needs a device. Not yet verified on any device or the Windows VM.*
 
 *Planned 2026-11-27 from the 2026-11-26 usage analysis (Ninjalog `ashkan-sirous/dino-book-reader`, index `dino_usage`, 19-26 Nov).*
 
@@ -36,12 +36,38 @@
 
 **Work:**
 - [ ] 1. Check a fresh install in German, then English, on Android and Windows, with scripted flows and screenshots. Look at the shelf after the intro, the corner store (prices loading, prices failed, offline) and Restore with nothing bought. Count which books have German text and German audio. Write the findings into this file.
-- [ ] 2. End of the intro: land on the shelf with the first downloaded book highlighted and a large Play button. Log it as a `ui` event so it can be counted.
-- [ ] 3. Corner store: free books first, a loading state while prices load (over 500 ms), and the existing offline notice when prices fail. Nothing shows as an empty slot.
-- [ ] 4. Restore on a fresh install: keep the current "nothing bought" message, and add a line pointing back to the free books on the shelf. The text is composed in the UI. The backend returns only the state.
-- [ ] 5. iOS gets the same changes as Android (both are the MAUI app). Windows too.
+- [x] 2. End of the intro: land on the shelf with the first downloaded book highlighted and a large Play button. Built: `GalleryPage.xaml.cs` shows a banner with the first readable book's cover and Play after onboarding (`OnboardingShelfHighlight`, armed in `OnboardingSteps.Route.cs`). The "log it as a `ui` event" part is NOT built: `worker/events.ts` and `UiUsage.cs` are outside Touches. The existing tap `shelf:play` plus `intro_ended` can count it (see `docs/analytics/dino-session-queries.md`); a real `ui` event is a follow-up.
+- [x] 3. Corner store: free books first (`BookAccess.FreeFirst`), a cancellable "Checking prices…" wait (`Wait_CheckingPrices`) while prices load (over 500 ms), and the existing offline notice when prices fail. Nothing shows as an empty slot.
+- [x] 4. Restore on a fresh install: keep the current "nothing bought" message, and add a line pointing back to the free books on the shelf (`Store_NothingBought_FreeBooks`, joined by `NothingFoundMessage` via `SentenceJoin`). The text is composed in the UI. The backend returns only the state.
+- [x] 5. iOS gets the same changes as Android (both are the MAUI app). Windows too. Shared MAUI code with no platform `#if`; strings in all 15 resx; iOS is not compiled here.
 
 **Verification:**
 - Unit tests for the store ordering and for the loading and failed states.
 - Scripted device flows on Android, iOS and the Windows VM show the shelf highlight and the store order on a fresh install.
 - (Moved to a Watch line 2026-11-28, not slice work) Ninjalog, after release, for first-launch real sessions that finished the intro: the share that opens a book within 2 minutes (`index=dino_usage event=book_opened` within 120 s of `onboarding_done`, by session), against the 19-26 Nov baseline of 15 of 21. Also the share that leaves right after `corner_store`, against 5 of 9.
+
+*Changed while building:* the `ui` event of item 2 is not added (outside Touches); `AppResources.cs` (outside Touches) was edited for the typed accessors of the two new strings. Suite: DinoReader.Tests 5808 succeeded, 0 failed; build 0 errors; hygiene scripts exit 0 (`reviews/s461-suite.md`).
+
+#### From review
+- review read: D:/ReadTheStupidText-worktrees/reviews/s461-high.md findings 8/8 "Failure: a parent with a stalled Play or App Store connection opens the Store tab"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s461-medium.md findings 6/6 "The highlight is cleared only on a cover tap, the corner read and the banner's Play."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s461-check.md findings 6/6 "RefreshPricesAsync disposes `both` while `work` may still run after Cancel"
+- High: #1-#5, #7, #8 fixed (price wait cancellable, Play pill labelled, cover reload guarded, Play text refreshed, more tests, ja/zh sentence join, comments). Medium: #1, #2, #4, #6 fixed. Check pass: 6 nits/minor, none fixed, all recorded under *Follow-ups* below.
+- Skipped #6 (`reviews/s461-high.md`): "The file says only "In progress"." - the item ticks and notes are written by the update-docs step later, not by code fixes.
+- Skipped #3 (`reviews/s461-medium.md`): "`ApplyNextBookBanner(booksTab)` needs `_mode.Tab == CornerTab.Books`." - unconfirmed nit; the builder's report and the slice settle the banner's placement, no evidence of a defect.
+- Skipped #5 (`reviews/s461-medium.md`): "`SentenceJoin` keeps a hard-coded `["ja","zh"]` list in Core, user-facing-copy logic outside resources." - SentenceJoin is a pure rule in Core and a two-language list is the smallest correct form; no locale service exists in Core.
+
+#### Follow-ups (from `reviews/s461-check.md`, not fixed)
+- `RefreshPricesAsync` disposes its cancellation sources while the lookup task can still fault unobserved after Cancel (Android ignores its token): keep them alive until the work ends and observe `work.Exception`.
+- `NothingFoundMessage` joins with `CurrentUICulture`, not `AppResources.Culture`: pass `AppResources.Culture.TwoLetterISOLanguageName`.
+- The highlight ends after `ReadFromShelfAsync` even if nothing opened (a lapsed book), and is not cleared when a book opens by another route (`StoryActions.cs`, outside Touches).
+- The banner is armed before `ReplaceRoot`; unconfirmed that a reused Gallery re-runs `ApplyShelfBanners`.
+- Two tests in `StoreFreeFirstTests.cs` assert source text with literal CRLF/tab layout: fragile.
+- A cancelled price wait leaves `_loaded` false, but a queued restore request still runs against empty rows and shows "Nothing found".
+- Item 2's `ui` event (`worker/events.ts`, `UiUsage.cs`) if counting by `shelf:play` + `intro_ended` is not enough.
+
+#### Not yet verified
+- [phone-android] Item 1: a fresh German, then English, install shows the shelf highlight and a free-first store; count which books have German text and audio (item 1 is not done).
+- [phone-android] The highlight's Play opens the book; Cancel on the "Checking prices…" wait stops the wait and shows the offline view.
+- [phone-ios] The same checks on an iPhone (iOS is not compiled here).
+- [vm] The same checks on Windows.
