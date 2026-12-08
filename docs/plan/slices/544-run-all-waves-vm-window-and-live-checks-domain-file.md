@@ -1,7 +1,7 @@
 # Slice 544 — Run-all-waves VM window and live-checks domain file
 **Product:** Shared
 
-*Parked 2026-12-08: outside: owner decision (the allowed Chrome domain list is in no file; the owner step is in docs/plan/unverified.md, console and account steps). Planned 2026-12-08 (plan-cleanup, moved out of Slice 515 item 11). Not started.*
+*Planned 2026-12-08 (plan-cleanup, moved out of Slice 515 item 11). Part (b) done 2026-12-08 by the coordinator: .claude/live-checks.local.json written in the primary checkout with the three domains the open [chrome] lines of docs/plan/unverified.md use (dino.elinsoft.co.uk, readthestupidtext.sirous.uk, play.google.com), git-ignored through .git/info/exclude (git check-ignore -v confirms). No owner question: the list is exactly the sites the checks name. Part (a) is still open.*
 
 *Back to planned 2026-12-08 (feedback loop 2026-12-08-1903; park reason kept above). Part (b): the interactive session wrote the domain file and recorded it in PR #1705. Part (a): the "design it first" step is the wave's own work, not an owner question: the wave writes the design in this file and builds it (owner, 2026-12-08: "what is the point of refine and plan if you are going to stop every minute to ask a question").*
 
