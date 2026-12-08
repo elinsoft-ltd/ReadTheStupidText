@@ -1,7 +1,7 @@
 # Slice 548 — Phone harness: tap and find work when uiautomator dump is killed on the S21
 **Product:** Shared
 
-**Status:** planned
+**Status:** in progress
 
 **Touches:** `tools/phone/tap.ps1`, `tools/phone/common.ps1`, `tools/phone/test-tap.ps1`, `tools/phone/checks/tap-by-text.ps1` (new), `tools/phone/run-checks.ps1`, `tools/CLAUDE.md` (only if a rule changes).
 
