@@ -169,6 +169,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 517: Dino: Slice 504 review nits ([slice](slices/517-dino-slice-504-review-nits.md))
 - [phone] The Dino store page shows the age chip "6–9", and after a refused grown-up gate on the Sonos link page, Connect again keeps the Sonos callback (S21 not leased on 2026-12-06: no pre-flight). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
+### Slice 515: Feedback loop 2026-11-27-0154: ClaudeSkills and board chores ([slice](slices/515-feedback-loop-2026-11-27-0154-claudeskills-and-board-chores.md))
+- [owner] **You:** create a new key for the Play service account and delete the old one (item 1) | open https://console.cloud.google.com/iam-admin/serviceaccounts/details/107194344088170991237/keys?project=read-the-stupid-text , Add key, Create new key, JSON, save it over `D:\secrets\readthestupidtext\readthestupidtext-play-service-account.json`, then delete the key whose id starts `f4e160` on the same page; then tell me, and I update the GitHub secrets `PLAY_SERVICE_ACCOUNT_JSON` and `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` and the secrets store (no `gcloud` here, so this one console step is the owner's).
+
 ### Slice 511: Dino: the Microsoft Store submit job hides the real error ([slice](slices/511-dino-microsoft-store-submit-hides-error.md))
 - [owner] **You:** look at submission 1152921505702585470 in Partner Center | open https://partner.microsoft.com/dashboard/apps-and-games/overview, open Dino Reader, then its submission 1152921505702585470, and tell me whether it is an in-progress UI-made submission (the Ingestion API cannot update it).
 - [owner] Only if that log shows an in-progress UI-made submission: delete it or let certification finish in Partner Center (owner only, never a store write by an agent).
