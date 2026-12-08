@@ -1,7 +1,7 @@
 # Slice 408 — Dino Worker: print-the-damn-book's own print products, a print-access check and its Windows ticket
 **Product:** Dino
 
-*Built 2026-12-08 on `feat/s408`, not merged; Partner Center association and deployed checks not yet verified.*
+*Built 2026-12-08, merged as PR #1676 (5f6324744) with the batch-release marker (not live until a release without it); Partner Center association and deployed checks not yet verified.*
 
 *Changed while building:* the print product id is derived from the book's reading `productId` in `meta.json` (`printProductId` is null when the book has none). `MS_STORE_PRINT_*` Entra keys are used only when all three are set; otherwise the main `MS_STORE_*` keys are used. `upload-worker-secrets.mjs` has no `MS_STORE_PRINT_*` entries (add only if Partner Center needs the second Entra app). The new tests are all in `worker/entitlements.test.mjs`; `worker/stories.test.mjs` was not changed, though **Touches** still names it.
 
