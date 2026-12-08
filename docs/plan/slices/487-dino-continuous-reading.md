@@ -1,6 +1,8 @@
 ### Slice 487 — Dino: non-stop reading (the same book again or the next book on the shelf), with the music carrying on
 **Product:** Dino
 
+*Plan cleanup check 2026-12-08: verdict keep open (not started). The same `git grep` on origin/main still finds nothing, so items 1-8 are open. Slice 482 is still `planned` (unpushed local commit f19faefff) and 484 is `planned` (starts after 483), so the start condition is unmet. No outside waits or side items.*
+
 *Plan cleanup check 2026-12-05: verdict keep open (not started). `git grep -E "ContinuousReading|dino.continuous" origin/main -- src tests` finds nothing, so items 1-8 are all open. Start condition: Slice 482 and Slice 484 are both still `planned` on origin/main (484 itself starts after 483), so this slice cannot start yet. No outside waits or side items in the file; "Not yet verified" and "Follow-ups" are empty.*
 
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (MU1, MU3, MU4).*

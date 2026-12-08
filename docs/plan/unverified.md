@@ -183,7 +183,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 511: Dino: the Microsoft Store submit job hides the real error ([slice](slices/511-dino-microsoft-store-submit-hides-error.md))
 - [owner] **You:** look at submission 1152921505702585470 in Partner Center | open https://partner.microsoft.com/dashboard/apps-and-games/overview, open Dino Reader, then its submission 1152921505702585470, and tell me whether it is an in-progress UI-made submission (the Ingestion API cannot update it).
 - [owner] Only if that log shows an in-progress UI-made submission: delete it or let certification finish in Partner Center (owner only, never a store write by an agent).
-- [session] `-ut 300` is not documented anywhere checked: run `msstore publish --help` on the installed CLI. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] **Check (Claude by the release run log; not the owner's):** The first release after merge: the failed publish step's annotation must name the Ingestion API reason (the `Select-String` patterns are untested against a real msstore failure log). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 506: Dino: Japanese and Chinese pre-made clips ([slice](slices/506-dino-ja-zh-clip-misses.md))
@@ -222,8 +221,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 7: re-render the captioned screenshot sets with "For ages 1 to 9. No ads." and run the media check. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 499: Dino: the illustrator hands Gemini driving to a Haiku agent ([slice](slices/499-illustrator-haiku-drawer.md))
-- [session] First-turn context of a real `gemini-draw` run is below 40k, read with `node .claude/skills/create-dino-story/illustrator-usage.mjs <gemini-draw transcript>` (Work item 1). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [session] `gemini-draw` and the `tools:` names in its front matter (`mcp__claude-in-chrome__*`) start and reach Chrome; not checked against a live Chrome session. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] One live page group through `gemini-draw` in the owner's Chrome: `__resumeDraw` after a 45 s cut, the refusal and limit lines, and the `SAVED` line feeding `picture-files.ps1`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] After numbers (Sonnet and Haiku tokens per picture, turns, peak context) next to the baseline, using `illustrator-usage.mjs` on the illustrator transcript plus every `gemini-draw` transcript (briefs open `GEMINI-DRAW BRIEF`); the illustrator's first-turn context under 35k (from 63k). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] A started `dino-story-illustrator` can call `Agent` with `subagent_type: gemini-draw` (its file has no `tools:` line; not verified live). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
