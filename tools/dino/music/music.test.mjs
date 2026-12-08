@@ -63,14 +63,14 @@ test('titles: whole words only, so calm tracks are not dropped', () => {
   for (const title of ['Vocal Mix', 'Forest Rain', 'Dark Drums']) assert.equal(isCandidate(r({ title })), false, title);
 });
 test('--picks fails at once with a clear error when picks.json is missing or wrong', () => {
-  assert.equal(selectedTracks([]).length, 20);
+  assert.equal(selectedTracks([]).length, 40);
   if (!existsSync(PICKS_FILE)) assert.throws(() => selectedTracks(['--picks']), /picks\.json is missing/);
   const lic = [{ id: 'a' }];
   assert.throws(() => selectedTracks(['--picks'], lic));
 });
 test('licences.json: every record carries source, author, licence text and date, and no restricted licence', () => {
   const ts = readLicences();
-  assert.equal(ts.length, 20);
+  assert.equal(ts.length, 40); // 20 from round 1 plus 20 added in round 2 (Slice 483)
   for (const t of ts) {
     for (const k of ['sourcePageUrl', 'downloadUrl', 'author', 'licenseText', 'licenseUrl', 'dateFound']) assert.ok(t[k], `${t.id} ${k}`);
     assert.ok(ALLOWED_LICENSES.includes(t.license));
