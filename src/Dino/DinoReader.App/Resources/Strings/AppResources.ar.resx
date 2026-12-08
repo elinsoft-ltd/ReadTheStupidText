@@ -11,7 +11,7 @@
   <data name="ShelfAudio_NoneMany" xml:space="preserve"><value>{0} و{2} كتب أخرى ليس لها صوت بلغة {1} بعد. ستُقرأ بصوتها الخاص بعد تنزيله.</value><comment>Machine draft: needs native review</comment></data>
   <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>في انتظار الإنترنت…</value><comment>Machine draft: needs native review</comment></data>
   <data name="ShelfAudio_Preparing" xml:space="preserve"><value>جارٍ التحضير…</value><comment>Machine draft: needs native review</comment></data>
-  <data name="ShelfAudio_Failed" xml:space="preserve"><value>تعذّر تنزيل بعض الصوت بلغة {0} حتى الآن. سيحاول دينو مرة أخرى لاحقًا.</value><comment>Machine draft: needs native review</comment></data>
+  <data name="ShelfAudio_Failed" xml:space="preserve"><value>تعذّر تنزيل بعض الصوت بلغة {0} حتى الآن. سيحاول داينو مرة أخرى لاحقًا.</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_AudioUnavailable" xml:space="preserve"><value>لا يوجد صوت لهذا الكتاب بهذه اللغة بعد.</value></data>
   <data name="Reading_NoSound" xml:space="preserve"><value>لا يوجد صوت لهذا الجزء</value></data>
   <data name="Reading_GettingSound" xml:space="preserve"><value>جارٍ تنزيل صوت {0} لكتبك</value><comment>Machine draft: needs native review</comment></data>
@@ -48,7 +48,7 @@
   <data name="Gallery_ExportStory" xml:space="preserve"><value>تصدير القصة</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>الشخصيات</value></data>
   <data name="Store_Title" xml:space="preserve"><value>المتجر</value></data>
-  <data name="Store_Subtitle" xml:space="preserve"><value>مختارة وموزّعة الأدوار من أجل دينو</value></data>
+  <data name="Store_Subtitle" xml:space="preserve"><value>مختارة وموزّعة الأدوار من أجل داينو</value></data>
   <data name="Store_Get" xml:space="preserve"><value>تنزيل</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>على الرف</value></data>
   <data name="Store_Tag_Hot" xml:space="preserve"><value>رائج</value></data>
@@ -98,7 +98,7 @@
   <data name="Backup_Failed" xml:space="preserve"><value>لم تنجح النسخة الاحتياطية. حاول مرة أخرى.</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>كبيرة جدًا للاستعادة</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>تعذّرت إضافة {0} إلى النسخة الاحتياطية.</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>مرحبًا! أي لغة يستخدمها دينو؟</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>مرحبًا! أي لغة يستخدمها داينو؟</value></data>
   <data name="FirstRun_HelloBody" xml:space="preserve"><value>لأزرار التطبيق وكلماته. يمكنك تغييرها لاحقًا في الإعدادات.</value></data>
   <data name="FirstRun_Continue" xml:space="preserve"><value>متابعة</value></data>
   <data name="FirstBooks_Title" xml:space="preserve"><value>اختر كتبك الأولى</value><comment>Machine draft: needs native review</comment></data>
@@ -122,8 +122,8 @@
   <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>يسمع كثير من الأطفال لغة في البيت ولغة أخرى في المدرسة أو عند الأجداد. يُقرأ كل كتاب بكل لغة تختارها، ويستطيع طفلك التبديل في أي صفحة. اختر حتى ثلاث لغات.</value></data>
   <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>لغة التطبيق · مفعّلة دائمًا</value></data>
   <data name="FirstBooks_GetThese" xml:space="preserve"><value>احصل على هذه الكتب</value></data>
-  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>استمع إلى قراءة دينو</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>لكل شخصية صوتها الخاص، ويقرأ دينو بإحساس.</value></data>
+  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>استمع إلى قراءة داينو</value></data>
+  <data name="Onboarding_ListenBody" xml:space="preserve"><value>لكل شخصية صوتها الخاص، ويقرأ داينو بإحساس.</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>تخطَّ هذه الخطوة</value></data>
   <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>كن صوت إحدى الشخصيات</value></data>
   <data name="Onboarding_VoiceBody" xml:space="preserve"><value>سجّل جمل {0} في هذه الصفحة، ثم استمع إلى الصفحة وقد صار **صوتك** هو صوت {0}. يمكنك تخطي هذه الخطوة.</value></data>
@@ -131,9 +131,9 @@
   <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>يبقى صوتك على هذا الجهاز اللوحي</value></data>
   <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>يبقى صوتك على هذا الحاسوب</value></data>
   <data name="Onboarding_StaysBody" xml:space="preserve"><value>لا يُرفع أبدًا، لا إلينا ولا إلى السحابة. تُحذف هذه التجربة عند انتهاء الإعداد.</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>سيطلب دينو إذن الميكروفون.</value></data>
+  <data name="Onboarding_MicAsk" xml:space="preserve"><value>سيطلب داينو إذن الميكروفون.</value></data>
   <data name="Onboarding_RecordLines" xml:space="preserve"><value>سجّل جمل {0}</value></data>
-  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>يحتاج دينو إلى الميكروفون ليسجّل. يمكنك السماح به من الإعدادات.</value></data>
+  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>يحتاج داينو إلى الميكروفون ليسجّل. يمكنك السماح به من الإعدادات.</value></data>
   <data name="Onboarding_OpenSettings" xml:space="preserve"><value>افتح الإعدادات</value></data>
   <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>المتابعة بدون تسجيل</value></data>
   <data name="Onboarding_LinesTitle" xml:space="preserve"><value>جمل {0}</value></data>
@@ -142,7 +142,7 @@
   <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · بصوتك</value></data>
   <data name="Onboarding_PlayAgain" xml:space="preserve"><value>شغّل مرة أخرى</value></data>
   <data name="Tour_StartReading" xml:space="preserve"><value>ابدأ القراءة</value></data>
-  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>يحتاج دينو إلى كتابين قبل أن تبدأ. شغّل الواي فاي أو بيانات الجوال ثم حاول مرة أخرى.</value><comment>Machine draft: needs native review</comment></data>
+  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>يحتاج داينو إلى كتابين قبل أن تبدأ. شغّل الواي فاي أو بيانات الجوال ثم حاول مرة أخرى.</value><comment>Machine draft: needs native review</comment></data>
   <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>لم يكتمل تحميل الكتب</value><comment>Machine draft: needs native review</comment></data>
   <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>أوقفت القائمة قبل أن تصبح جاهزة. اضغط «حاول مرة أخرى» لاختيار كتبك الأولى.</value><comment>Machine draft: needs native review</comment></data>
   <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>تعذّر تحميل الكتب</value><comment>Machine draft: needs native review</comment></data>
@@ -245,7 +245,7 @@
   <data name="Rec_Start" xml:space="preserve"><value>تسجيل</value></data>
   <data name="Rec_Redo" xml:space="preserve"><value>إعادة التسجيل</value></data>
   <data name="Rec_UseVoice" xml:space="preserve"><value>اقرأ بصوتي</value></data>
-  <data name="Rec_UseVoiceHint" xml:space="preserve"><value>تم تسجيل {0} من {1} صفحات. باقي الصفحات تستخدم أصوات دينو.</value></data>
+  <data name="Rec_UseVoiceHint" xml:space="preserve"><value>تم تسجيل {0} من {1} صفحات. باقي الصفحات تستخدم أصوات داينو.</value></data>
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>الميكروفون مغلق</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>اسمح بالميكروفون لتطبيق Dino: Kids Books &amp; Stories في إعدادات جهازك، ثم حاول مجدداً.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>لم ينجح التسجيل. حاول مرة أخرى.</value></data>
@@ -254,7 +254,7 @@
   <data name="Record_Title" xml:space="preserve"><value>سجّل صوتك</value></data>
   <data name="Record_YourVoice" xml:space="preserve"><value>صوتك</value></data>
   <data name="Record_NoteRead" xml:space="preserve"><value>اقرأ بصوت عالٍ الكلمات الظاهرة على كل شاشة.</value></data>
-  <data name="Record_NoteSkip" xml:space="preserve"><value>تخطَّ أي جزء تفضّل أن يقرأه دينو.</value></data>
+  <data name="Record_NoteSkip" xml:space="preserve"><value>تخطَّ أي جزء تفضّل أن يقرأه داينو.</value></data>
   <data name="Record_NoteStays" xml:space="preserve"><value>يبقى صوتك على هذا الهاتف ولا يُرفع أبدًا.</value></data>
   <data name="Record_NoteStaysDevice" xml:space="preserve"><value>يبقى صوتك على هذا الجهاز ولا يُرفع أبدًا.</value></data>
   <data name="Record_ModeCharacter" xml:space="preserve"><value>شخصية واحدة في كل مرة</value></data>
@@ -286,7 +286,7 @@
   <data name="Record_ReplacesRest" xml:space="preserve"><value>سيتم استبدال تسجيلك لباقي هذه الصفحة.</value></data>
   <data name="Record_WiderClipPlays" xml:space="preserve"><value>يُشغَّل هنا تسجيلك للجملة كاملة. احذفه لتسمع هذا الجزء.</value></data>
   <data name="Record_KeepOld" xml:space="preserve"><value>أبقِ القديم</value></data>
-  <data name="Record_UseDino" xml:space="preserve"><value>استخدم صوت دينو</value></data>
+  <data name="Record_UseDino" xml:space="preserve"><value>استخدم صوت داينو</value></data>
   <data name="Record_Undo" xml:space="preserve"><value>تراجع</value></data>
   <data name="Record_Change" xml:space="preserve"><value>غيّر طريقة التسجيل</value></data>
   <data name="Record_Listen" xml:space="preserve"><value>استمع وعدّل</value></data>
@@ -295,8 +295,8 @@
   <data name="Record_YourRecordings" xml:space="preserve"><value>تسجيلاتك · {0} من {1}</value></data>
   <data name="Record_LinesRecorded" xml:space="preserve"><value>تم تسجيل {0} من {1} أسطر</value></data>
   <data name="Record_PagesRecorded" xml:space="preserve"><value>تم تسجيل {0} من {1} صفحات</value></data>
-  <data name="Record_RestByDino" xml:space="preserve"><value>يقرأ دينو الباقي. يبقى صوتك على هذا الهاتف.</value></data>
-  <data name="Record_RestByDinoDevice" xml:space="preserve"><value>يقرأ دينو الباقي. يبقى صوتك على هذا الجهاز.</value></data>
+  <data name="Record_RestByDino" xml:space="preserve"><value>يقرأ داينو الباقي. يبقى صوتك على هذا الهاتف.</value></data>
+  <data name="Record_RestByDinoDevice" xml:space="preserve"><value>يقرأ داينو الباقي. يبقى صوتك على هذا الجهاز.</value></data>
   <data name="Record_You" xml:space="preserve"><value>أنت</value></data>
   <data name="Record_RemoveWarn" xml:space="preserve"><value>ستُحذف أيضًا تسجيلاتك لهذا الكتاب.</value></data>
   <data name="Record_SkipKey" xml:space="preserve"><value>تخطَّ · S</value></data>
@@ -307,14 +307,14 @@
   <data name="Cast_Pair" xml:space="preserve"><value>{0}: {1}</value></data>
   <!-- /Slice 113 -->
   <!-- Slice 115 -->
-  <data name="Update_Title" xml:space="preserve"><value>دينو يحتاج إلى تحديث</value></data>
+  <data name="Update_Title" xml:space="preserve"><value>داينو يحتاج إلى تحديث</value></data>
   <data name="Update_Body" xml:space="preserve"><value>اطلب من شخص بالغ تثبيت الإصدار الجديد. تبقى كتبك وتسجيلاتك كما هي.</value></data>
-  <data name="Update_Button" xml:space="preserve"><value>تحديث دينو</value></data>
+  <data name="Update_Button" xml:space="preserve"><value>تحديث داينو</value></data>
   <data name="Update_OpenTestFlight" xml:space="preserve"><value>افتح TestFlight</value></data>
   <data name="Update_OpenAppStore" xml:space="preserve"><value>افتح App Store</value></data>
-  <data name="RateReminder_Title" xml:space="preserve"><value>ساعد الآباء الآخرين في العثور على دينو</value></data><data name="RateReminder_Body" xml:space="preserve"><value>دينو من صنع فريق صغير. تقييمك على {0} يساعد الآباء الآخرين في العثور عليه.</value></data><data name="RateReminder_Rate" xml:space="preserve"><value>قيّم دينو</value></data><data name="RateReminder_NotNow" xml:space="preserve"><value>ليس الآن</value></data><data name="RateReminder_Never" xml:space="preserve"><value>لا تسألني مرة أخرى</value></data><data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data><data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data><data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>  <data name="Version_NewReady" xml:space="preserve"><value>يتوفر إصدار جديد</value></data>
+  <data name="RateReminder_Title" xml:space="preserve"><value>ساعد الآباء الآخرين في العثور على داينو</value></data><data name="RateReminder_Body" xml:space="preserve"><value>داينو من صنع فريق صغير. تقييمك على {0} يساعد الآباء الآخرين في العثور عليه.</value></data><data name="RateReminder_Rate" xml:space="preserve"><value>قيّم داينو</value></data><data name="RateReminder_NotNow" xml:space="preserve"><value>ليس الآن</value></data><data name="RateReminder_Never" xml:space="preserve"><value>لا تسألني مرة أخرى</value></data><data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data><data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data><data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>  <data name="Version_NewReady" xml:space="preserve"><value>يتوفر إصدار جديد</value></data>
   <data name="Version_Title" xml:space="preserve"><value>الإصدار</value></data>
-  <data name="Usage_Title" xml:space="preserve"><value>ساعد في تحسين دينو</value></data>
+  <data name="Usage_Title" xml:space="preserve"><value>ساعد في تحسين داينو</value></data>
   <data name="Usage_Helper" xml:space="preserve"><value>يرسل أعدادًا مثل «تم إنهاء كتاب من المتجر». بلا أسماء ولا معرّفات ولا شيء كتبته. ويضيف أيضًا بلدك ونوع جهازك التقريبي (هاتف أو جهاز لوحي، ونطاق الذاكرة). وإذا تعطّل التطبيق، فقد يرسل أيضًا تقرير تعطّل: الخطأ وسجلًّا تقنيًا قصيرًا، وليس أبدًا أي شيء قرأته أو كتبته.</value></data>
   <!-- Slice 249: Report a problem -->
   <data name="ReportProblem_Title" xml:space="preserve"><value>الإبلاغ عن مشكلة</value></data>
@@ -372,7 +372,7 @@
   <data name="Reading_GettingBookSound" xml:space="preserve"><value>جارٍ تنزيل صوت {0} لهذا الكتاب · {1}%</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_NoInternetSound" xml:space="preserve"><value>لا يوجد إنترنت، لذا لا يمكن تنزيل صوت {0} لهذا الكتاب الآن.</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_ReadIn" xml:space="preserve"><value>اقرأ بـ{0}</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Reading_SoundFailed" xml:space="preserve"><value>تعذّر الحصول على صوت {0}. سيحاول دينو مرة أخرى قريبًا.</value><comment>Machine draft: needs native review</comment></data>
+  <data name="Reading_SoundFailed" xml:space="preserve"><value>تعذّر الحصول على صوت {0}. سيحاول داينو مرة أخرى قريبًا.</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>لا يوجد إنترنت. ستبقى الكلمات ظاهرة، وسيصل الصوت عندما تعود إلى الإنترنت.</value><comment>Machine draft: needs native review</comment></data>
   <!-- Slice 181: staged book update wait (machine draft, needs native review) -->
   <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>جارٍ تحديث كتبك…</value></data>
@@ -462,15 +462,15 @@
   <data name="Backup_SaveBodyState_Other" xml:space="preserve"><value>تسجيلات القصص الـ {0} وإعداداتها في ملف واحد. أما الكتب نفسها فتعود من المتجر. احفظه في Drive أو الملفات أو أرسله إلى نفسك.</value></data>
   <data name="Backup_RestoreBodyState" xml:space="preserve"><value>يعيد التسجيلات والإعدادات من ملف ويجلب الكتب من المتجر مرة أخرى. الكتب المشتراة تحتاج أولاً إلى استعادة المشتريات.</value></data>
   <!-- Slice 438: machine draft, for native review -->
-  <data name="SonosLink_Opened" xml:space="preserve"><value>تطبيق دينو · فتحه Sonos</value></data>
-  <data name="SonosLink_Title" xml:space="preserve"><value>شغّل قصص دينو على Sonos</value></data>
-  <data name="SonosLink_Body" xml:space="preserve"><value>طلب Sonos الاتصال بدينو. اختر اللغة التي تُروى بها القصص. يمكنك تغييرها لاحقًا في Sonos أو هنا.</value></data>
-  <data name="SonosLink_Note" xml:space="preserve"><value>يحتفظ دينو بشيئين لمنزل Sonos: لغة القصص هذه واشتراكك. لا شيء عن طفلك.</value></data>
+  <data name="SonosLink_Opened" xml:space="preserve"><value>تطبيق داينو · فتحه Sonos</value></data>
+  <data name="SonosLink_Title" xml:space="preserve"><value>شغّل قصص داينو على Sonos</value></data>
+  <data name="SonosLink_Body" xml:space="preserve"><value>طلب Sonos الاتصال بداينو. اختر اللغة التي تُروى بها القصص. يمكنك تغييرها لاحقًا في Sonos أو هنا.</value></data>
+  <data name="SonosLink_Note" xml:space="preserve"><value>يحتفظ داينو بشيئين لمنزل Sonos: لغة القصص هذه واشتراكك. لا شيء عن طفلك.</value></data>
   <data name="SonosLink_Connect" xml:space="preserve"><value>الاتصال بـ Sonos</value></data>
   <data name="SonosLink_Connecting" xml:space="preserve"><value>جارٍ الاتصال بـ Sonos…</value></data>
-  <data name="SonosLink_Failed" xml:space="preserve"><value>تعذّر على دينو الوصول إلى خادمه. تحقق من الإنترنت وحاول مرة أخرى.</value></data>
+  <data name="SonosLink_Failed" xml:space="preserve"><value>تعذّر على داينو الوصول إلى خادمه. تحقق من الإنترنت وحاول مرة أخرى.</value></data>
   <data name="SonosLink_Expired" xml:space="preserve"><value>انتهت صلاحية هذا الرابط. ابدأ من جديد من تطبيق Sonos.</value></data>
   <data name="SonosLink_Busy" xml:space="preserve"><value>متجر Dino مشغول الآن. حاول مرة أخرى بعد قليل.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>حاول مرة أخرى</value></data>
-  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>تم الاتصال، لكن الكتب المجانية فقط ستعمل على Sonos. لم يتمكن دينو من تأكيد اشتراكك. افتح دينو مرة أخرى عندما يظهر الاشتراك نشطًا وستلحق به الكتب المدفوعة.</value></data>
+  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>تم الاتصال، لكن الكتب المجانية فقط ستعمل على Sonos. لم يتمكن داينو من تأكيد اشتراكك. افتح داينو مرة أخرى عندما يظهر الاشتراك نشطًا وستلحق به الكتب المدفوعة.</value></data>
 </root>

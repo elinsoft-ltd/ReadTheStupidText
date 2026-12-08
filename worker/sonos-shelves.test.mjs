@@ -94,7 +94,7 @@ test("book subtitle: ages, whole minutes (at least 1), then Free or In the Dino 
   assert.equal(bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 360 }), "en"), "Ages 3–5 · 6 min · Free");
   assert.equal(bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 360, paid: true }), "en"), "Ages 3–5 · 6 min · In the Dino app");
   assert.equal(bookSubtitle(book("a", { seconds: 10 }), "en"), "1 min · Free");
-  assert.equal(bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 360, paid: true }), "fa"), "۳ تا ۵ سال · ۶ دقیقه · در برنامه‌ی دینو");
+  assert.equal(bookSubtitle(book("a", { ageMin: 3, ageMax: 5, seconds: 360, paid: true }), "fa"), "۳ تا ۵ سال · ۶ دقیقه · در برنامه‌ی داینو");
 });
 
 test("fa and ar use their own digits; every other language keeps ASCII", () => {
