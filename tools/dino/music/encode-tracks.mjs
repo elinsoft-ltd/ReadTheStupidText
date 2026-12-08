@@ -1,6 +1,6 @@
 // Slice 483 item 2: encode every downloaded track to AAC .m4a at one loudness, with a fade in and a fade out.
 // Usage: node encode-tracks.mjs <srcDir> <outDir> [--picks]     (--picks: only the owner's picks;ffmpeg and ffprobe on PATH, or $FFMPEG / $FFPROBE)
-import { mkdirSync, existsSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { selectedTracks, SAMPLE_RATE, BITRATE, TARGET_LUFS, FADE_SECONDS, trackFileName, isEntryPoint } from './music-lib.mjs';
@@ -33,7 +33,6 @@ export function main(argv) {
   for (const t of selectedTracks(argv)) {
     const src = join(srcDir, `${t.id}.src`);
     const dest = join(outDir, trackFileName(t));
-    if (argv.includes('--missing') && existsSync(dest)) continue; // --missing: a second round encodes only the new tracks
     const r = spawnSync(ffmpeg, encodeArgs(src, dest, probeSeconds(ffprobe, src)), { encoding: 'utf8' });
     if (r.error) throw new Error(`ffmpeg not found or not runnable (${r.error.code}): install ffmpeg or set $FFMPEG`);
     if (r.status !== 0) throw new Error(`ffmpeg failed for ${t.id}: ${r.stderr}`);
