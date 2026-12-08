@@ -23,6 +23,7 @@ param(
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510 (a dot-sourced self-test passes no -App)
 # common.ps1 sets $script:Serial (the warm emulator's serial), which is this script's -Serial parameter variable: keep the asked-for value first.
 $requestedSerial = $Serial
 . (Join-Path $PSScriptRoot 'common.ps1')

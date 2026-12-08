@@ -61,15 +61,19 @@ onFlowComplete:
     visible:
       id: GalleryStoreSub
     timeout: 30000
-- extendedWaitUntil:
-    visible: "Get"
+# Slice 527: the subscription card (Slice 384) and the Restore line head the list and push the Get row below the fold (the list does not draw it), so scroll to it (as store-payment-required does).
+- scrollUntilVisible:
+    element: "Get"
+    centerElement: true
     timeout: 30000
 # 429: the strip says so inside the card and the row offers Try again.
 - tapOn:
     text: "Get"
     waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible: "Too many tries.*"
+# The strip is drawn below the row: scroll to it rather than assume it is on screen.
+- scrollUntilVisible:
+    element: "Too many tries.*"
+    centerElement: true
     timeout: 30000
 # 503 (and every 5xx): the general line.
 - launchApp:
@@ -77,11 +81,27 @@ onFlowComplete:
     arguments:
       cmd: test-store
       mode: status503
+# The list keeps its scroll offset across launchApp, so Try again may sit above the viewport: look up first, then down.
+- runFlow:
+    when:
+      notVisible: "Try again"
+    commands:
+      - scrollUntilVisible:
+          element: "Try again"
+          direction: UP
+          centerElement: true
+          timeout: 10000
+          optional: true
+- scrollUntilVisible:
+    element: "Try again"
+    centerElement: true
+    timeout: 30000
 - tapOn:
     text: "Try again"
     waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible: "Something went wrong on the server.*"
+- scrollUntilVisible:
+    element: "Something went wrong on the server.*"
+    centerElement: true
     timeout: 30000
 # The test store answers again: Try again downloads the book and the line is gone.
 - launchApp:
@@ -89,10 +109,28 @@ onFlowComplete:
     arguments:
       cmd: test-store
       mode: ok
+- runFlow:
+    when:
+      notVisible: "Try again"
+    commands:
+      - scrollUntilVisible:
+          element: "Try again"
+          direction: UP
+          centerElement: true
+          timeout: 10000
+          optional: true
+- scrollUntilVisible:
+    element: "Try again"
+    centerElement: true
+    timeout: 30000
 - tapOn:
     text: "Try again"
     waitToSettleTimeoutMs: 300
+# The tap centred the card, so the strip is on screen right now: the strip must go while it is where it was drawn (a later scroll to "On the shelf" could hide it and make a bare assert pass).
 - extendedWaitUntil:
-    visible: "On the shelf"
+    notVisible: "Something went wrong on the server.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "On the shelf"
     timeout: 60000
 - assertNotVisible: "Something went wrong on the server.*"

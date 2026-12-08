@@ -24,7 +24,7 @@ Geen reclame. Geen account. Een gedownload verhaal werkt offline, en je opnames 
 
 Vier geïllustreerde verhalen zijn gratis: De leeuw en de muis, Het peperkoekmannetje, De drie biggetjes en X markeert de schat. Elk ander verhaal koop je één keer en blijft van jou, 0,99 USD per stuk (Google Play toont de prijs in je eigen valuta). Een volwassene koopt achter de volwassenenpoort en kan eerdere aankopen op elk moment herstellen.
 
-VOOR KINDEREN VAN 3 TOT 9 JAAR
+VOOR KINDEREN VAN 1 TOT 9 JAAR
 Kinderen luisteren, kijken naar de plaatjes en lezen mee: fijn voor het verhaaltje voor het slapen en voor tweetalige kinderen die woorden in twee talen leren. Een volwassene stelt alles in, kiest de boeken en neemt stemmen op achter de volwassenenpoort.
 
 KLASSIEKE VERHALEN, ZACHT HERVERTELD

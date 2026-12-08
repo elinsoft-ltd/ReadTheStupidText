@@ -204,7 +204,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private const long MaxListBytes = 1024 * 1024;
 	private const long MaxCoverBytes = 5 * 1024 * 1024;
 	private const long MaxPackBytes = 400L * 1024 * 1024;
-	private static readonly TimeSpan ListTimeout = TimeSpan.FromSeconds(20);
+	private static readonly TimeSpan ListTimeout = TimeSpan.FromSeconds(45); // Slice 474 item 2: a slow link (emulator umts) needs more than 20 s for the first try
 	private static readonly TimeSpan PurchaseReadBudget = TimeSpan.FromMilliseconds(400);
 	private static readonly TimeSpan PurchaseSettleBudget = TimeSpan.FromSeconds(25);
 	private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
@@ -645,7 +645,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			return await FetchBookPackageAsync(item, size, part, summed, null, cancel);
 		}
 
-		using var watch = new SlowLinkWatch(cancel, item.Bytes); // review #5: judged against the STANDARD package's size, the one the quick package stands in for (a high-res fetch that is slow also switches, and one that falls back to standard restarts the watch)
+		using var watch = new SlowLinkWatch(cancel, item.BytesFor(size)); // review #5: a slow fetch switches to quick. Slice 474 item 1: judged against the size of the package fetched (BytesFor), not item.Bytes: a caller that passes the listed item (FirstBookPrefetch) holds the STANDARD size there, which a high-res fetch passes at once ("every byte already here: keep"); a fall back to standard restarts the watch on the standard size
 		try
 		{
 			PictureSize fetched = await FetchBookPackageAsync(item, size, part, summed, watch, watch.Token);
@@ -702,14 +702,14 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 				}
 
 				size = PictureSize.Standard;
-				watch?.Restart(); // the metered stop dropped the high-res bytes: the standard fetch starts at zero
+				watch?.Restart(item.BytesFor(PictureSize.Standard)); // the metered stop dropped the high-res bytes: the standard fetch starts at zero
 			}
 			catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound && !cancel.IsCancellationRequested)
 			{
 				// no-fallback: the store lists a high-res pack it cannot serve; the standard pack is fetched instead and the book is not marked for an upgrade
 				HighResLog.Write($"high-res pack of {item.Id} v{item.Version} is gone (404), standard instead");
 				size = PictureSize.Standard;
-				watch?.Restart();
+				watch?.Restart(item.BytesFor(PictureSize.Standard));
 			}
 		}
 
@@ -961,7 +961,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			await SettlePurchasesAsync(cancel);
 			await FetchPackAsync(standard.Url, zip, new Progress<long>(), cancel);
 			cancel.ThrowIfCancellationRequested(); // Slice 463 check pass 2 #2: a cancel before the install stops the upgrade; once it starts the token is None (below)
-			PackInstall result = await packs.InstallAsync(bookId, language, standard, null, CancellationToken.None, new LocalFileAudioPackFetcher(zip), replaceSameVersion: true); // Slice 463 check pass 3 #4: the token goes only to the download above; once the zip is local the install finishes, so a late cancel never reports PackCancelled for an installed pack. Unpacked and verified beside the quick pack, then switched: a failure keeps the quick pack
+			PackInstall result = await packs.InstallAsync(bookId, language, standard, null, CancellationToken.None, new LocalFileAudioPackFetcher(zip), replaceSameVersion: true, gateCancel: cancel); // Slice 474 item 7 (F14): the cancel is re-checked once the install gate is won (a wait behind another install can be long). Slice 463 check pass 3 #4: the token goes only to the download above; once the zip is local the install finishes, so a late cancel never reports PackCancelled for an installed pack. Unpacked and verified beside the quick pack, then switched: a failure keeps the quick pack
 			return QuickPackUpgradeOf(bookId, language, result);
 		}
 		catch (OperationCanceledException) when (cancel.IsCancellationRequested)

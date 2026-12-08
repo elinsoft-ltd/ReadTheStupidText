@@ -32,6 +32,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 {
 	private static readonly TimeSpan ClockTick = TimeSpan.FromMilliseconds(250);
 	private static readonly TimeSpan UndoWindow = TimeSpan.FromSeconds(4);
+	private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
 	private const double ColumnMaxWidth = RecordCard.ColumnMaxWidth;
 	private const double ButtonRowSpace = 14;
 	private const double SwipeThreshold = 40;
@@ -127,6 +128,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private readonly Grid _root;
 	private OnboardingStepBar? _onboardingBar;
+	private Button? _onboardingSkip;
 
 	/// <summary>Set by the intro wizard when it pushes the pages: the header button then reads "Continue" (Slice 229).</summary>
 	public bool LaunchedFromIntro { get; set; }
@@ -188,6 +190,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	private void AddOnboardingSkip()
 	{
 		Button skip = OnboardingText.SkipStepLink(() => _ = RunHandlerAsync(SkipOnboardingAsync));
+		_onboardingSkip = skip;
 		skip.Margin = new Thickness(20, 0, 20, 30);
 		_root.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 		_root.Add(skip, 0, 3);
@@ -218,7 +221,20 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		base.OnAppearing();
 		_visible = true;
+		bool returning = _appeared;
 		_appeared = true;
+		if (returning && _setup is not null && Idle)
+		{
+			Render(); // review 1 #2: a take stopped while another page was on top skipped its Render, so the row and the header buttons are refreshed on return
+		}
+
+		if (!Idle)
+		{
+			ShowHeaderButtons(); // review 3 #3: OnDisappearing gave the edge swipe back; a recording still running switches it off again
+		}
+
+		FoldState.Changed -= OnFoldChanged;
+		FoldState.Changed += OnFoldChanged; // a fold or unfold keeps the line (the page is not rebuilt, only laid out again)
 		if (Window is { } window)
 		{
 			window.Stopped += OnWindowStopped;
@@ -235,6 +251,8 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		base.OnDisappearing();
 		_visible = false;
+		RecordSwipeBack.Allow(true); // the edge swipe is only ever off for this page while it records
+		FoldState.Changed -= OnFoldChanged;
 		if (Window is { } window)
 		{
 			window.Stopped -= OnWindowStopped;
@@ -262,6 +280,12 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	protected override bool OnBackButtonPressed()
 	{
+		if (!Idle) // Starting, Recording and Stopping all count (review 2 #1)
+		{
+			Log("[Record] back ignored while recording"); // Slice 481: Back is hidden while recording; the system back does nothing either
+			return true;
+		}
+
 		_ = LeaveOnceAsync(toCaller: false); // never throws; the one leave, queued behind a running action
 		return true;
 	}
@@ -273,9 +297,19 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		KeepRunningRecording();
 	}
 
+	private void OnFoldChanged() => Dispatcher.Dispatch(() =>
+	{
+		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // review 2 #3: the Duo's inset follows the fold state before the columns that read it live
+		if (_setup is not null && !Recording)
+		{
+			Render(); // a running recording is never rebuilt under the child's voice; it follows at the next render
+		}
+	});
+
 	protected override void OnSizeAllocated(double width, double height)
 	{
 		base.OnSizeAllocated(width, height);
+		Padding = new Thickness(FoldLayout.ContentLeftInset(FoldState.Screen), 0, 0, 0); // item 10 (review 1 #7): content clears the Duo's island strip, the page colour runs under it
 		if (width > 0 && height > 0 && _setup is not null && (width != _windowSize.Width || height != _windowSize.Height))
 		{
 			_windowSize = new Size(width, height);
@@ -399,11 +433,64 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		ShowHeaderLine(setup, story, piece);
 		_column.Children.Clear();
-		var stage = RecordViews.Stage(PicturePathOf(story, piece), WordsCardFor(setup, piece), RecordCard.MaxCardHeight(Height > 0 ? Height : 667));
+		BookPages? book = FoldLayout.OpenBookOf(FoldState.Screen, Width, Height, FoldState.Gutter);
+		ArrangeBook(book, PicturePathOf(story, piece));
+		var stage = RecordViews.Stage(book is null ? PicturePathOf(story, piece) : null, WordsCardFor(setup, piece), RecordCard.MaxCardHeight(Height > 0 ? Height : 667));
 		AttachSwipe(stage);
+		if (book is not null && stage.Children.FirstOrDefault() is View bookCard)
+		{
+			bookCard.VerticalOptions = LayoutOptions.Center; // the line card sits in the middle of the right page (DI6)
+		}
+
 		_column.Add(stage, 0, 0);
 		_column.Add(Bottom(), 0, 1);
+		ShowHeaderButtons();
 		FocusRecordButton();
+	}
+
+	private Border? _bookPicture;
+
+	// Slice 403 item 4 (DI6, FI6, UI6): on a foldable's inner screen the picture fills the left page and the title, line card, timer and Skip / Record / Next sit on the right. Slice 395's card text is unchanged (only its place moves).
+	private void ArrangeBook(BookPages? book, string? picture)
+	{
+		if (_bookPicture is not null)
+		{
+			_root.Children.Remove(_bookPicture);
+			_bookPicture = null;
+		}
+
+		_root.ColumnDefinitions = book is { } pages ? [new ColumnDefinition(new GridLength(Math.Max(1, pages.Right.X - FoldLayout.ContentLeftInset(FoldState.Screen)))), new ColumnDefinition(GridLength.Star)] : [];
+		int right = book is null ? 0 : 1;
+		Grid.SetColumn(_header, right);
+		Grid.SetColumn(_column, right);
+		if (_onboardingBar is not null)
+		{
+			Grid.SetColumn(_onboardingBar, right);
+		}
+
+		if (_onboardingSkip is not null)
+		{
+			Grid.SetColumn(_onboardingSkip, right); // on the open book the picture covers the left page, so the Skip link goes to the right page with the rest
+		}
+
+		Log($"[Fold] record book={(book is null ? "closed" : "open")} line={_index + 1}");
+		if (book is null || picture is null)
+		{
+			return;
+		}
+
+		_bookPicture = new Border
+		{
+			StrokeThickness = 0,
+			BackgroundColor = Colors.Transparent,
+			Margin = new Thickness(RecordCard.PictureSideMargin),
+			StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
+			Content = new Image { Source = ImageSource.FromFile(picture), Aspect = Aspect.AspectFit },
+			AutomationId = "RecordBookPicture",
+			InputTransparent = true, // a picture never takes a tap meant for a control under it
+		};
+		_root.Add(_bookPicture, 0, 0);
+		Grid.SetRowSpan(_bookPicture, _root.RowDefinitions.Count);
 	}
 
 	// Frame 184 (Windows head): the keyboard lands on the Record button, with a focus ring, whenever a piece waiting to be recorded opens. Nothing happens elsewhere.
@@ -520,7 +607,23 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		return new RecordButtons(
 			Step, _playing != Playing.None, IsLast: _index >= _pieces.Count - 1, Listening, DesktopTips.IsWindows, running ? _clock : null,
-			SkipAsync, StartRecordingAsync, StopRecordingAsync, RecordAgainAsync, TogglePlaybackAsync, NextAsync, NoSkip: Onboarding is not null);
+			SkipAsync, StartRecordingAsync, StopRecordingAsync, RecordAgainAsync, TogglePlaybackAsync, NextAsync, Shown());
+	}
+
+	// Slice 481 (mock RC1): what shows follows the step; Starting counts as recording. Back and Done keep their space while hidden.
+	private RecordRowShown Shown()
+	{
+		RecordRowState state = _state != RecorderState.Idle ? RecordRowState.Recording : Step == RecordStep.Recorded ? RecordRowState.Recorded : RecordRowState.NotRecorded;
+		return RecordStepRules.ShownFor(state, Onboarding is not null, Listening);
+	}
+
+	private void ShowHeaderButtons()
+	{
+		RecordRowShown shown = Shown();
+		_header.BackHidden = !shown.Back;
+		RecordSwipeBack.Allow(shown.Back); // review 1 #4: the iOS edge swipe pops the page like Back, so it is off while only Stop works
+		_header.ButtonHidden = Onboarding is null && !shown.Done; // the onboarding has no Done at all (ButtonVisible), so there is no space to keep
+		Log($"[Record] buttons skip={shown.Skip} record={shown.Record} stop={shown.Stop} redo={shown.Redo} next={shown.Next} back={shown.Back} done={shown.Done}");
 	}
 
 	private TimeSpan Elapsed() => Stopwatch.GetElapsedTime(_recordingStart);
@@ -581,14 +684,13 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private Task SwipeBackAsync()
 	{
-		if (_index <= 0 || _state == RecorderState.Starting)
+		if (_index <= 0 || !Idle) // Slice 481: while recording (or starting or stopping) only Stop works, so a swipe does nothing
 		{
 			return Task.CompletedTask;
 		}
 
 		return _busy.RunAsync(async () =>
 		{
-			await StopRecordingAsync(); // a running recording is kept as its own piece's take first
 			await CommitTakeAsync();
 			await GoToAsync(_index - 1);
 		});
@@ -622,6 +724,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		}
 
 		_state = RecorderState.Starting;
+		ShowHeaderButtons(); // review 2 #1: Starting counts as recording, so Back and Done go at once, not at the next Render
 		try
 		{
 			StopPlayback();
@@ -632,6 +735,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			if (_state == RecorderState.Starting)
 			{
 				_state = RecorderState.Idle;
+				ShowHeaderButtons(); // a start that fell back (permission refused, recorder failed) gives Back and Done back
 			}
 		}
 	}
@@ -759,6 +863,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		if (_state == RecorderState.Recording)
 		{
 			_state = RecorderState.Stopping;
+			ShowHeaderButtons(); // review 2 #1: Back and Done stay gone while the stop runs
 			_stopTask = StopAndKeepAsync();
 		}
 
@@ -773,13 +878,14 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		_active = null;
 		try
 		{
-			TimeSpan length = await _recorder.StopAsync();
+			TimeSpan length = await _recorder.StopAsync().WaitAsync(StopTimeout); // review 2 #3: a recorder that never returns ends as a failed recording, so the page can be left
 			await KeepTakeAsync(new Take(active.Piece, active.Path, length));
 		}
 		catch (Exception ex)
 		{
 			// no-fallback: the person is told the recording failed; nothing is saved
 			Debug.WriteLine($"Dino Reader could not save the recording: {ex}");
+			await CancelRecorderAsync(); // review 3 #1: a recorder that did not stop is cancelled before its file is deleted, so no native session stays open on it
 			if (_take?.Path != active.Path)
 			{
 				TryDelete(active.Path); // a take that failed to save stays as the New take
@@ -796,6 +902,19 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			{
 				Render();
 			}
+		}
+	}
+
+	private async Task CancelRecorderAsync()
+	{
+		try
+		{
+			await _recorder.CancelAsync().WaitAsync(StopTimeout);
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: the recorder is already being given up; the failure alert is shown either way
+			Debug.WriteLine($"Dino Reader could not cancel the recorder: {ex}");
 		}
 	}
 
@@ -1248,6 +1367,12 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		if (key == RecordKey.Leave)
 		{
+			if (!Idle)
+			{
+				Log("[Record] key Leave ignored while recording"); // review 3 #2: also while starting or stopping, like the back button // Slice 481: only Stop works while recording
+				return true;
+			}
+
 			_ = LeaveOnceAsync(toCaller: false); // Esc is Back; the one leave waits for a running action and never throws
 			return true;
 		}
@@ -1262,16 +1387,16 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			case RecordKey.Record when Recording:
 				_ = StopRecordingAsync();
 				return true;
-			case RecordKey.Record when Idle && Step != RecordStep.Recording && !Listening:
+			case RecordKey.Record when Idle && !Listening && (Shown().Record || Shown().Redo): // review 3 #7: never while listening; review 1 #8: R follows the Record or Record again button that is drawn (also while listening)
 				_ = StartRecordingAsync();
 				return true;
-			case RecordKey.Play when Step == RecordStep.Recorded:
+			case RecordKey.Play when Shown().Play && Idle:
 				_ = TogglePlaybackAsync();
 				return true;
-			case RecordKey.Skip when Step == RecordStep.Ready && !Listening:
+			case RecordKey.Skip when Shown().Skip && Idle: // Slice 481: a key whose button is hidden does nothing
 				_ = SkipAsync();
 				return true;
-			case RecordKey.Next when Step == RecordStep.Recorded:
+			case RecordKey.Next when Shown().Next && Idle:
 				_ = NextAsync();
 				return true;
 			default:

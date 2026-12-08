@@ -4,12 +4,12 @@ name: tests
 # tests/Shared/Shared.Tests (the engine both apps ship) and tests/Rtst/ReadTheStupidText.Tests (RTST's own). Slice 128: they run for
 # RTST targets only (windows, android, ios); Dino Reader's suite is dinoreader.yml. release-shared.yml calls this workflow twice:
 # `shared-test` (suite: shared) whenever any product output builds, and `rtst-test` (suite: rtst) when an RTST output builds,
-# so the shared suite runs once per product run (twice for a push that starts both products) and every build gate needs `success` from each test job it depends on.
+# so the shared suite runs once per product run (release-rtst.yml is hand-run only since Slice 507, so a push starts Dino alone) and every build gate needs `success` from each test job it depends on.
 # The check names are `shared-test / shared` and `rtst-test / rtst` in a release run, `shared` and `rtst` (under `tests`) on a PR.
-# Slice 70: split out of build.yml. Runs on its own PRs (when anything that
-# build-windows or build-android compiles changes), by hand, and as the test
+# Slice 70: split out of build.yml. Runs on its own PRs (shared and Dino paths only), by hand, and as the test
 # jobs of release-shared.yml, where they gate every product build and so every
 # release. No LFS: the tests don't load the voice model.
+# RTST is in maintenance mode (Slice 507): its pull-request path triggers are gone and the `rtst` job never runs on a pull request.
 
 on:
   pull_request:
@@ -18,7 +18,6 @@ on:
       - 'src/Shared/Sirous.Reading.Domain/**'
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'src/Shared/Sirous.Reading.Documents/**'
-      - 'tests/Rtst/ReadTheStupidText.Tests/**'
       - 'tests/Shared/Shared.Tests/**'
       - 'global.json'
       - 'Directory.Build.props'
@@ -26,7 +25,6 @@ on:
       - 'GitVersion.yml'
       - '.gitattributes'
       - '.github/workflows/release-shared.yml'
-      - '.github/workflows/release-rtst.yml'
       - '.github/workflows/release-dino.yml'
       - '.github/workflows/tests.yml'
       - '.github/scripts/find-release.sh'
@@ -34,15 +32,8 @@ on:
       - '.github/scripts/check-sherpa-pins.mjs'
       - '.github/workflows/packs.yml'
       - 'tools/dino/sound-words-test/requirements.txt'
-      - 'src/Rtst/ReadTheStupidText.App/**'
-      - 'src/Rtst/ReadTheStupidText.Windows.Tray/**'
       - 'src/Shared/Sirous.Reading.Infrastructure/**'
       - '.github/workflows/store-submit.yml'
-      - '.github/workflows/windows.yml'
-      - 'src/Rtst/ReadTheStupidText.Mobile/**'
-      - '!src/Rtst/ReadTheStupidText.Mobile/Platforms/**'
-      - 'src/Rtst/ReadTheStupidText.Mobile/Platforms/Android/**'
-      - 'src/Rtst/ReadTheStupidText.Mobile/Platforms/iOS/**'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/**'
       - '!src/Shared/Sirous.Reading.Mobile.Shared/Platforms/**'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/**'
@@ -52,10 +43,8 @@ on:
       - 'src/Shared/AndroidProguard.cfg'
       - '.github/scripts/stage-android-package.sh'
       - '.github/scripts/check-android-natives.sh'
-      - '.github/workflows/android.yml'
       - '.github/scripts/ios-signing.sh'
       - '.github/scripts/testflight-upload.sh'
-      - '.github/workflows/ios.yml'
       # Slice 368: the Dino groups (dinoapp, dinoios, dinowin) also select the shared suite (its repo-wide guards scan all of src/),
       # so a Dino-only pull request must start this workflow too.
       - 'GitVersion.dino.yml'
@@ -122,14 +111,22 @@ jobs:
         with:
           global-json-file: global.json # Slice 353: one SDK pin for every job
 
+      # Slice 507: moved here from the `rtst` job; Dino's phone runs use these scripts too.
+      - name: Phone script self-tests
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          ./tools/phone/test-quoting.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/phone/test-timing.ps1
+
       - name: Run shared unit tests
         run: dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj --configuration Release
 
-  # RTST's own tests (tray, control panel, the RTST phone app). Gates RTST's builds only.
+  # RTST's own tests (tray, control panel, the RTST phone app). Slice 507: RTST is in maintenance mode, so this job never runs on a
+  # pull request (and `select` no longer decides it); it runs only when a caller or a hand run asks for it (inputs.suite rtst or all).
   rtst:
-    needs: select
-    # Same fail-closed rule as `shared`.
-    if: ${{ !cancelled() && (github.event_name == 'pull_request' && (needs.select.result != 'success' || needs.select.outputs.rtst == 'true') || github.event_name != 'pull_request' && inputs.suite != 'shared') }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && inputs.suite != 'shared' }}
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -139,14 +136,6 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json # Slice 353: one SDK pin for every job
-
-      - name: Phone script self-tests
-        timeout-minutes: 5
-        shell: pwsh
-        run: |
-          ./tools/phone/test-quoting.ps1
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ./tools/phone/test-timing.ps1
 
       - name: Run RTST unit tests
         run: dotnet test tests/Rtst/ReadTheStupidText.Tests/ReadTheStupidText.Tests.csproj --configuration Release

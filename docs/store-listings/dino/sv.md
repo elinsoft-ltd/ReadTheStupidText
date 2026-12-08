@@ -24,7 +24,7 @@ Inga annonser. Inget konto. En nedladdad saga fungerar offline, och dina inspeln
 
 Fyra illustrerade sagor är gratis: Lejonet och musen, Pepparkaksgubben, De tre små grisarna och X markerar skatten. Varje annan saga köper du en gång och behåller, 0,99 USD styck (Google Play visar priset i din egen valuta). En vuxen köper bakom de vuxnas spärr och kan återställa tidigare köp när som helst.
 
-FÖR BARN FRÅN 3 TILL 9 ÅR
+FÖR BARN FRÅN 1 TILL 9 ÅR
 Barnen lyssnar, tittar på bilderna och följer med: bra för godnattsagor och för tvåspråkiga barn som lär sig ord på två språk. En vuxen ställer in allt, väljer böckerna och spelar in röster bakom de vuxnas spärr.
 
 KLASSISKA SAGOR, SAKTMODIGT ÅTERBERÄTTADE

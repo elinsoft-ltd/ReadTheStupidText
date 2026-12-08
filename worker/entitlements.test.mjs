@@ -7,11 +7,12 @@ import { appleChecker, resetAppleTokenCache } from "./entitlements/apple.ts";
 import { GateAnswer, MAX_CACHED, NOT_OWNED_CACHE_MS, createPaidGate, resetOwnedCache } from "./entitlements/gate.ts";
 import { SUBSCRIPTION_REFUSAL_CACHE_MS, createSubscriptionSource, resetSubscriptionCache } from "./entitlements/subscription.ts";
 import { googleChecker, resetGoogleTokenCache } from "./entitlements/google.ts";
+import { createTestSource } from "./entitlements/purchase-test.ts";
 import { microsoftChecker, ownedFromItems, resetMicrosoftTokenCache, serviceTicket } from "./entitlements/microsoft.ts";
 import { base64UrlEncode } from "./entitlements/jwt.ts";
-import { parseProof } from "./entitlements/proof.ts";
+import { parseProof, windowsReferenceOf } from "./entitlements/proof.ts";
 import { CANNOT_VERIFY, Verdict, checked } from "./entitlements/types.ts";
-import { APP_PACKAGE_ID, SUBSCRIPTION_MONTHLY_PRODUCT, SUBSCRIPTION_PRODUCT, SUBSCRIPTION_PRODUCTS, SUBSCRIPTION_YEARLY_PRODUCT, productsUnlocking, unlocksBook } from "./products.ts";
+import { APP_PACKAGE_ID, SUBSCRIPTION_MONTHLY_PRODUCT, SUBSCRIPTION_PRODUCT, SUBSCRIPTION_PRODUCTS, SUBSCRIPTION_YEARLY_PRODUCT, printProductIdFor, printProductOf, productsUnlocking, unlocksBook } from "./products.ts";
 import { serveObject } from "./downloads.ts";
 import { handleStories, parseMeta, toListItem } from "./stories.ts";
 
@@ -729,4 +730,184 @@ test("subscription route: HEAD answers without a store lookup or a limiter slot;
     console.warn = warn;
   }
   assert.deepEqual(warnings, ["subscription check threw TypeError"]);
+});
+
+// Slice 502: a Play test purchase (license tester) is told apart from a real one.
+test("Google: a subscription with a testPurchase object is a test, a null or absent one is real", async () => {
+  fresh();
+  const proof = parseProof(`android:${SUBSCRIPTION_PRODUCT}:subtok`);
+  const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
+  const line = { productId: SUBSCRIPTION_PRODUCT, expiryTime: new Date(Date.now() + HOUR).toISOString() };
+  const body = (extra) => json({ subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", lineItems: [line], ...extra });
+  assert.equal((await googleChecker.subscription(proof, ENV, recorded([token, ["/subscriptionsv2/", body({ testPurchase: {} })]]).fetcher)).status.test, true);
+  assert.equal((await googleChecker.check(proof, ENV, recorded([token, ["/subscriptionsv2/", body({ testPurchase: {} })]]).fetcher)).test, true);
+  assert.equal((await googleChecker.subscription(proof, ENV, recorded([token, ["/subscriptionsv2/", body({ testPurchase: null })]]).fetcher)).status.test, undefined);
+  assert.equal((await googleChecker.subscription(proof, ENV, recorded([token, ["/subscriptionsv2/", body({})]]).fetcher)).status.test, undefined);
+});
+
+test("Google: a one-time product with purchaseType 0 is a test, any other purchase is real", async () => {
+  fresh();
+  const proof = parseProof(`android:${PRODUCT}:tok123`);
+  const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
+  const answer = (extra) => googleChecker.check(proof, ENV, recorded([token, ["/tokens/tok123", json({ purchaseState: 0, ...extra })]]).fetcher);
+  assert.deepEqual(await answer({ purchaseType: 0 }), { ...checked([PRODUCT]), test: true });
+  assert.deepEqual(await answer({ purchaseType: 1 }), checked([PRODUCT]));
+  assert.deepEqual(await answer({}), checked([PRODUCT]));
+});
+
+const testSource = (overrides = {}) =>
+  createTestSource({ enabled: overrides.enabled ?? (async () => true), env: ENV, fetcher: overrides.fetcher ?? (async () => json({}, 500)), limit: overrides.limit });
+const askTest = (source, header) =>
+  handleStories(new Request("https://x.test/api/stories/purchase-test", { headers: { ...(header ? { "X-Purchase-Proof": header } : {}), "CF-Connecting-IP": "1.2.3.4" } }), { DOWNLOADS: storeBucket() }, "", serveObject, undefined, undefined, undefined, undefined, source);
+
+test("the purchase-test route answers { test } for a plan and for a book, and refuses what it cannot check", async () => {
+  fresh();
+  const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
+  const plan = recorded([token, ["/subscriptionsv2/", json({ subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", lineItems: [{ productId: SUBSCRIPTION_PRODUCT, expiryTime: new Date(Date.now() + HOUR).toISOString() }], testPurchase: {} })]]);
+  const planResponse = await askTest(testSource({ fetcher: plan.fetcher }), `android:${SUBSCRIPTION_PRODUCT}:subtok`);
+  assert.equal(planResponse.status, 200);
+  assert.deepEqual(await planResponse.json(), { test: true });
+  fresh();
+  const book = recorded([token, ["/tokens/", json({ purchaseState: 0, purchaseType: 0 })]]);
+  assert.deepEqual(await (await askTest(testSource({ fetcher: book.fetcher }), `android:${PRODUCT}:tok`)).json(), { test: true });
+  fresh();
+  const real = recorded([token, ["/tokens/", json({ purchaseState: 0 })]]);
+  assert.deepEqual(await (await askTest(testSource({ fetcher: real.fetcher }), `android:${PRODUCT}:tok`)).json(), { test: false });
+  assert.equal((await askTest(testSource({ enabled: async () => false }), `android:${PRODUCT}:tok`)).status, 404);
+  assert.equal((await askTest(testSource(), undefined)).status, 402);
+  assert.equal((await askTest(testSource(), `ios:${PRODUCT}:tok`)).status, 403);
+  assert.equal((await askTest(testSource(), "garbage")).status, 403);
+  assert.equal((await askTest(testSource({ limit: async () => false }), `android:${PRODUCT}:tok`)).status, 429);
+  fresh();
+  assert.equal((await askTest(testSource({ fetcher: recorded([token, ["/tokens/", json({}, 503)]]).fetcher }), `android:${PRODUCT}:tok`)).status, 503);
+  assert.equal((await askTest(undefined, `android:${PRODUCT}:tok`)).status, 404);
+});
+
+test("the purchase-test route: HEAD is 404 with the switch off, 200 with it on, and never asks a store or spends a limiter slot", async () => {
+  let fetched = 0;
+  let limited = 0;
+  const counting = { fetcher: async () => { fetched += 1; return json({}, 500); }, limit: async () => { limited += 1; return true; } };
+  const head = (source) => handleStories(new Request("https://x.test/api/stories/purchase-test", { method: "HEAD" }), { DOWNLOADS: storeBucket() }, "", serveObject, undefined, undefined, undefined, undefined, source);
+  assert.equal((await head(testSource({ ...counting, enabled: async () => false }))).status, 404);
+  assert.equal((await head(testSource(counting))).status, 200);
+  assert.equal(fetched + limited, 0);
+});
+
+test("the purchase-test route never answers test:false for a token Play says does not exist", async () => {
+  const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
+  fresh();
+  const bookGone = recorded([token, ["/tokens/", json({}, 404)]]);
+  assert.equal((await askTest(testSource({ fetcher: bookGone.fetcher }), `android:${PRODUCT}:tok`)).status, 503, "a book token Play does not know is unknown");
+  fresh();
+  const planGone = recorded([token, ["/subscriptionsv2/", json({}, 410)]]);
+  assert.equal((await askTest(testSource({ fetcher: planGone.fetcher }), `android:${SUBSCRIPTION_PRODUCT}:tok`)).status, 503, "a plan token Play does not know is unknown");
+});
+
+test("the subscription route carries test: true only for a Play test purchase", async () => {
+  fresh();
+  resetSubscriptionCache();
+  const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
+  const line = { productId: SUBSCRIPTION_PRODUCT, expiryTime: new Date(Date.now() + HOUR).toISOString() };
+  const store = recorded([token, ["/subscriptionsv2/", json({ subscriptionState: "SUBSCRIPTION_STATE_ACTIVE", lineItems: [line], testPurchase: {} })]]);
+  const body = await (await askSubscription(subscriptionSource({ fetcher: store.fetcher }), `android:${SUBSCRIPTION_PRODUCT}:testtok`)).json();
+  assert.equal(body.test, true);
+});
+
+// Slice 408: the print app's own products, print-access, the print ticket reference.
+const PRINT_PRODUCT = printProductIdFor("goldilocks");
+const PRINT_BOOK = "7d0e5a4e000040008000000000000003";
+
+function printBucket(access = "paid") {
+  const folder = `dinoreader/stories/${PRINT_BOOK}/`;
+  const meta = { schemaVersion: 1, title: "Goldilocks", language: "en", version: 1, access, productId: access === "paid" ? PRODUCT : undefined };
+  const objects = new Map([[`${folder}meta.json`, Buffer.from(JSON.stringify(meta))], [`${folder}story-v1.dino`, Buffer.from("pkg")]]);
+  return {
+    async list({ prefix }) { return { objects: [...objects.keys()].filter((key) => key.startsWith(prefix)).map((key) => ({ key })), truncated: false }; },
+    async head(key) { const body = objects.get(key); return body ? { size: body.length, httpEtag: '"e"' } : null; },
+    async get(key) {
+      const body = objects.get(key);
+      return body ? { size: body.length, httpEtag: '"e"', body: new Response(body).body, json: async () => JSON.parse(body.toString()) } : null;
+    },
+  };
+}
+
+const callBook = (path, gate, proof, bucket = printBucket()) => handleStories(new Request(`https://x.test/api/stories/${PRINT_BOOK}/${path}`, { headers: proof ? { "X-Purchase-Proof": proof } : {} }), { DOWNLOADS: bucket }, "", serveObject, gate);
+
+test("print products: one per paid book, hyphens as underscores, derived from the reading product", () => {
+  assert.equal(PRINT_PRODUCT, "uk.sirous.printthedamnbook.print.goldilocks");
+  assert.equal(printProductIdFor("red-riding-hood"), "uk.sirous.printthedamnbook.print.red_riding_hood");
+  assert.equal(printProductOf(`${APP_PACKAGE_ID}.book.red_riding_hood`), "uk.sirous.printthedamnbook.print.red_riding_hood");
+  assert.equal(printProductOf(null), null);
+  assert.equal(printProductOf("uk.other.book.x"), null);
+});
+
+test("print family: only the book's print product unlocks it; reading, bundle and subscription products do not", () => {
+  const bundles = { [BUNDLE]: [BOOK] };
+  assert.deepEqual(productsUnlocking(BOOK, PRODUCT, bundles, "print"), [PRINT_PRODUCT]);
+  assert.deepEqual(productsUnlocking(BOOK, null, bundles, "print"), []);
+  assert.equal(unlocksBook([PRINT_PRODUCT], BOOK, PRODUCT, bundles, "print"), true);
+  for (const refused of [PRODUCT, BUNDLE, SUBSCRIPTION_PRODUCT, SUBSCRIPTION_YEARLY_PRODUCT, printProductIdFor("red-riding-hood")]) assert.equal(unlocksBook([refused], BOOK, PRODUCT, bundles, "print"), false, refused);
+  assert.equal(unlocksBook([PRINT_PRODUCT], BOOK, PRODUCT, bundles), true); // the download accepts the print product too
+  assert.equal(unlocksBook([PRODUCT], BOOK, PRODUCT, bundles), true); // and still the reading product
+  assert.ok(!productsUnlocking(BOOK, PRODUCT, bundles).includes(PRINT_PRODUCT)); // unlockedBy never lists it
+});
+
+test("print-access: a print product opens it and the download; the other families are 403", async () => {
+  fresh();
+  const owns = (products) => gateWith({ owned: products }).gate;
+  assert.equal((await callBook("print-access", owns([PRINT_PRODUCT]), `windows:print:KEY`)).status, 200);
+  assert.equal((await callBook("download?v=1", owns([PRINT_PRODUCT]), `windows:print:KEY`)).status, 200);
+  for (const [index, other] of [PRODUCT, BUNDLE, SUBSCRIPTION_MONTHLY_PRODUCT, SUBSCRIPTION_PRODUCT].entries()) {
+    fresh();
+    const response = await callBook("print-access", owns([other]), `windows:print:KEY${index}`);
+    assert.equal(response.status, 403, other);
+    assert.equal(await response.text(), "");
+  }
+});
+
+test("print-access: a free book and the switch off are 200; no proof 402, 429 and a store that cannot answer 503 as on download", async () => {
+  fresh();
+  assert.equal((await callBook("print-access", gateWith().gate, undefined, printBucket("free"))).status, 200); // free: no store asked
+  assert.equal((await callBook("print-access", gateWith({ enabled: false }).gate, undefined)).status, 200);
+  assert.equal((await callBook("print-access", gateWith().gate, undefined)).status, 402);
+  assert.equal((await callBook("print-access", gateWith({ verdict: CANNOT_VERIFY }).gate, "windows:print:K")).status, 503);
+  const limited = createPaidGate({ enabled: async () => true, env: ENV, fetcher: async () => json({}), limit: async () => false, checkers: { android: { check: async () => checked([]) }, ios: { check: async () => checked([]) }, windows: { check: async () => checked([]) } } });
+  assert.equal((await callBook("print-access", limited, "windows:print:LIM")).status, 429);
+  assert.equal((await callBook("print-access/extra", gateWith().gate, undefined)).status, 404);
+});
+
+test("the list carries printProductId on a paid book only, outside unlockedBy", () => {
+  const paid = toListItem({ id: BOOK, meta: parseMeta({ schemaVersion: 1, title: "t", language: "en", access: "paid", productId: `${APP_PACKAGE_ID}.book.goldilocks` }), version: 1, hasCover: false }, "");
+  assert.equal(paid.printProductId, PRINT_PRODUCT);
+  assert.ok(!paid.unlockedBy.includes(PRINT_PRODUCT));
+  const free = toListItem({ id: BOOK, meta: parseMeta({ schemaVersion: 1, title: "t", language: "en", access: "free" }), version: 1, hasCover: false }, "");
+  assert.equal(free.printProductId, null);
+});
+
+test("windows-ticket: ?app=print asks for the print reference; missing or another value is dino", async () => {
+  const seen = [];
+  const source = async (_key, reference) => { seen.push(reference); return { ticket: "t" }; };
+  for (const query of ["?app=print", "", "?app=dino", "?app=other"]) await handleStories(new Request(`https://x.test/api/stories/windows-ticket${query}`), { DOWNLOADS: printBucket() }, "", serveObject, undefined, source);
+  assert.deepEqual(seen, ["print", "dino", "dino", "dino"]);
+});
+
+test("Microsoft: both proof forms parse, and the collections query and ticket carry the reference", async () => {
+  fresh();
+  assert.deepEqual(parseProof("windows:print:KEYKEY"), { store: "windows", productId: "print", token: "KEYKEY" });
+  assert.equal(windowsReferenceOf(parseProof("windows:print:K")), "print");
+  assert.equal(windowsReferenceOf(parseProof("windows::K")), "dino"); // an old proof stays dino
+  assert.equal(windowsReferenceOf(parseProof(`windows:${OTHER}:K`)), "dino");
+  const store = recorded([["login.microsoftonline.com", (_url, init) => json({ access_token: `tok-${new URLSearchParams(init.body).get("client_id")}` })], ["collections.mp.microsoft.com", json({ items: [{ productType: "Durable", status: "Active", inAppOfferToken: PRINT_PRODUCT }] })]]);
+  for (const text of ["windows:print:K1", "windows::K2"]) {
+    const result = await microsoftChecker.check(parseProof(text), ENV, store.fetcher);
+    assert.deepEqual(result.owned, [PRINT_PRODUCT]);
+  }
+  const references = store.calls.filter((call) => call.url.includes("collections.mp")).map((call) => JSON.parse(call.init.body).beneficiaries[0].localTicketReference);
+  assert.deepEqual(references, ["print", "dino"]);
+  // the print app's own Entra keys are used for the print reference only when all three are set
+  fresh();
+  const own = { ...ENV, MS_STORE_PRINT_TENANT_ID: "pt", MS_STORE_PRINT_CLIENT_ID: "print-client", MS_STORE_PRINT_CLIENT_SECRET: "ps" };
+  assert.equal(await serviceTicket(own, store.fetcher, "print"), "tok-print-client");
+  assert.equal(await serviceTicket(own, store.fetcher), "tok-client");
+  assert.equal(await serviceTicket(ENV, store.fetcher, "print"), "tok-client");
 });

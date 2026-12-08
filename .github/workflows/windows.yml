@@ -2,8 +2,8 @@ name: windows
 
 # Windows MSIX build (x64 + ARM64). Slice 70: split out of build.yml's
 # `build-windows`. Three entry points:
-#   * pull_request (own paths): compiles and packages, uploads nothing.
-#   * workflow_dispatch: same, by hand.
+# RTST is in maintenance mode (Slice 507): no pull_request trigger, hand-run only.
+#   * workflow_dispatch: compiles and packages, uploads nothing.
 #   * workflow_call from release-rtst.yml: the same build, plus `upload` = true when
 #     release-draft has a draft to fill, which sends each MSIX straight to the
 #     draft release. Zero Actions artifacts (Batch 8): don't add
@@ -12,28 +12,6 @@ name: windows
 # manifest stamp is exercised too.
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'src/Shared/Sirous.Reading.Domain/**'
-      - 'src/Shared/Sirous.Reading.Application/**'
-      - 'src/Shared/Sirous.Reading.Documents/**'
-      - 'global.json'
-      - 'Directory.Build.props'
-      - 'src/Shared/SherpaOnnxVersion.props'
-      - 'GitVersion.yml'
-      - '.gitattributes'
-      - '.github/workflows/release-shared.yml'
-      - '.github/workflows/release-rtst.yml'
-      - '.github/workflows/tests.yml'
-      - '.github/scripts/find-release.sh'
-      - '.github/scripts/ship-targets.mjs'
-      - 'src/Rtst/ReadTheStupidText.App/**'
-      - 'src/Rtst/ReadTheStupidText.Windows.Tray/**'
-      - 'src/Shared/Sirous.Reading.Infrastructure/**'
-      - '.github/workflows/store-submit.yml'
-      - '.github/workflows/windows.yml'
-      - '!**/*.md'
   workflow_dispatch:
   workflow_call:
     inputs:

@@ -81,18 +81,19 @@ Assert-Equal 'centre y' 460 $centre.Y
 # tap.ps1 itself against the saved dump, in a child of the same PowerShell edition.
 $dump = Join-Path ([IO.Path]::GetTempPath()) ('rtst-tap-test-' + [guid]::NewGuid().ToString('N') + '.xml')
 $engine = (Get-Process -Id $PID).Path
+$savedAllowTests = $env:RTST_ALLOW_TESTS; $env:RTST_ALLOW_TESTS = '1'   # Slice 510: the saved dump is an RTST screen and tap reads only the dump (no device), so the maintenance guard is lifted for this self-test only
 try {
     Set-Content $dump $xml -Encoding UTF8
     $tap = Join-Path $PSScriptRoot 'tap.ps1'
-    $out = & $engine -NoProfile -File $tap -Text 'Norsk' -XmlFile $dump
+    $out = & $engine -NoProfile -File $tap -Text 'Norsk' -App rtst -XmlFile $dump
     Assert-Equal 'tap finds the node: exit 0' 0 $LASTEXITCODE
     Assert-Equal 'tap prints the centre' $true (($out -join ' ') -match '\(540, 460\)')
-    $out = & $engine -NoProfile -File $tap -Text 'NORSK' -Index 2 -XmlFile $dump
+    $out = & $engine -NoProfile -File $tap -Text 'NORSK' -Index 2 -App rtst -XmlFile $dump
     Assert-Equal 'tap -Index 2 of the contains list: exit 0' 0 $LASTEXITCODE
-    $out = & $engine -NoProfile -File $tap -Text 'NORSK' -XmlFile $dump
+    $out = & $engine -NoProfile -File $tap -Text 'NORSK' -App rtst -XmlFile $dump
     Assert-Equal 'tap contains with several hits and no -Index: exit 3' 3 $LASTEXITCODE
     Assert-Equal 'tap lists the ambiguous hits' $true (($out -join ' ') -match '\[2\] norsk')
-    $out = & $engine -NoProfile -File $tap -Text 'ound' -XmlFile $dump
+    $out = & $engine -NoProfile -File $tap -Text 'ound' -App rtst -XmlFile $dump
     Assert-Equal 'tap a single contains hit: exit 0' 0 $LASTEXITCODE
     $out = & $engine -NoProfile -File $tap -Text 'Norsk' -App dino -XmlFile $dump
     Assert-Equal 'tap with another app expected: exit 6' 6 $LASTEXITCODE
@@ -100,10 +101,11 @@ try {
     $out = & $engine -NoProfile -File $tap -Text 'Norsk' -Package 'com.android.settings' -XmlFile $dump 2>&1
     $ErrorActionPreference = 'Stop'
     Assert-Equal 'tap refuses a package outside the dev allow-list' $true ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 6)
-    $out = & $engine -NoProfile -File $tap -Text 'Svenska' -XmlFile $dump
+    $out = & $engine -NoProfile -File $tap -Text 'Svenska' -App rtst -XmlFile $dump
     Assert-Equal 'tap not found: exit 3' 3 $LASTEXITCODE
     Assert-Equal 'tap lists the clickable texts' $true (($out -join ' ') -match 'Norsk bokm')
 } finally {
+    $env:RTST_ALLOW_TESTS = $savedAllowTests
     Remove-Item $dump -Force -ErrorAction SilentlyContinue
 }
 

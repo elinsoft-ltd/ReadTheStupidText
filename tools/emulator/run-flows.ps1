@@ -11,6 +11,10 @@
   Slice 242: -NoBuild (or RTST_NO_BUILD=1) starts no build anywhere in the run: a cache miss prints the "cache missed" line and exits 6 (with -App auto: 6 unless a run really failed, then 1).
   Slice 212: before every flow the emulator is woken and its keyguard dismissed; a flow whose header says `# needs: cellular-only` runs with Wi-Fi off (mobile data
   on) and Wi-Fi is switched back on after it, also when it fails.
+  Slice 530: a flow whose header says `# needs: unmetered` runs with the emulator Wi-Fi connected (`cmd wifi connect-network AndroidWifi open`, checked in `dumpsys connectivity`, the flow fails if it does not join within 15 s) and mobile data off (so the app reads an Unmetered link), and after it, also when it fails, mobile data is switched back on and the saved AndroidWifi network is forgotten (a warning prints for each step that fails); the lint rejects it together with `cellular-only`, and the phone runner refuses it.
+  Slice 532: a flow whose header says `# needs: slow-link` runs with its DOWNLOAD held, not the link: `adb root`, then a `tc` ingress police on wlan0 starts when logcat shows
+  `[Prefetch] downloading` and is removed after -HoldSeconds (default 20) and after the flow, also when it fails (`DOWNLOAD HOLD:` lines say which path ran). The link itself is throttled
+  (-NetSpeed kbit/s, -NetDelay) only when you pass one, and reset to full/none after the flow; Wi-Fi is not changed. The phone runner skips such flows.
   Slice 207: lint-flows.ps1 runs first and stops the run when it finds a problem. A lease on the emulator (tools/lease-common.ps1, owner from
   $env:RTST_DEVICE_OWNER, else $env:RTST_PHONE_OWNER, else run-flows-<pid>) keeps two runs off one serial: the second prints `LEASE waiting on <owner>`
   once a minute for up to -LeaseWaitMinutes (default 15), then exits 4 naming the holder.
@@ -36,11 +40,16 @@ param(
     [switch]$Install,
     [int]$LogTimeoutSeconds = 40,
     # Slice 207: how long to wait for another run on the same emulator to end before giving up (exit 4, naming the holder).
-    [int]$LeaseWaitMinutes = 15
+    [int]$LeaseWaitMinutes = 15,
+    # Slice 532: the throttle a flow with `# needs: slow-link` runs under (emulator console presets or numbers, speeds in kbit/s). Optional: the default is no throttle (the download is held instead, -HoldSeconds). Set before that flow, reset to full/none after it.
+    [string]$NetSpeed = '',
+    [string]$NetDelay = '',
+    [int]$HoldSeconds = 20   # Slice 532: how long a `# needs: slow-link` flow's download is held (tc police on wlan0) once `[Prefetch] downloading` shows; released after that and after the flow
 )
 $ErrorActionPreference = 'Stop'
 # A script error ends the run with exit 1 (after the finally blocks), so a run that errored never looks green to a caller that reads the exit code.
 trap { Write-Host "run-flows.ps1: $($_.Exception.Message)"; exit 1 }
+. (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'build-cache.ps1')
 . (Join-Path $PSScriptRoot 'need-stubs.ps1')   # Slice 320 item 5: the host stubs a flow's `# needs: report-stub|crash-stub` asks for
@@ -88,6 +97,7 @@ $runMark = New-WorktreeRunMark 'run-flows' $PSScriptRoot
 # -App auto: one run per touched app, each through this same script, so a failing app does not hide the next one.
 if ($App -eq 'auto') {
     $touched = @(& (Join-Path $PSScriptRoot '..\test-targets.ps1') -Platform android -Raw)
+    if ($env:RTST_ALLOW_TESTS -ne '1') { $touched = @($touched | Where-Object { "$_" -ne 'rtst' }) }   # Slice 510: RTST is skipped, not failed
     if ($touched.Count -eq 0) { Write-Host 'NO ANDROID APP IS TOUCHED BY THIS CHANGE: no flows ran. That is a skip, not a test pass.'; exit 0 }
     $worst = 0
     foreach ($name in $touched) {
@@ -207,6 +217,51 @@ function Set-CellularOnly {
 }
 
 function Restore-Wifi { & $script:Adb -s $script:Serial shell svc wifi enable | Out-Null }
+
+# Slice 530: `# needs: unmetered` = Wi-Fi CONNECTED and mobile data off. PictureSizeSource reads Unmetered only when no active connection is Cellular (PackUpdatePolicy.AllowsAutomaticUpdate). The emulator's Wi-Fi radio never joins AndroidWifi by itself (data off alone leaves no network at all, app network=None; data on beside Wi-Fi reads Limited), so the link is joined with `cmd wifi connect-network` first (probe reviews/s530-probe-3.md).
+$script:UnmeteredSsid = 'AndroidWifi'
+function Get-WifiConnectCommand { return "cmd wifi connect-network $($script:UnmeteredSsid) open" }
+function Test-WifiNetworkConnected([string]$Dumpsys) { return [bool]($Dumpsys -match 'Transports:\s*WIFI[^\r\n]*VALIDATED') }
+function Test-CellularNetworkPresent([string]$Dumpsys) { return [bool]($Dumpsys -match '(?m)^\s*NetworkAgentInfo\{[^\r\n]*(ni\{MOBILE|nc\{\[ Transports: CELLULAR)') }   # check5 #2; only a registered network agent counts, never a NetworkRequest LISTEN line that names CELLULAR (device run 5)
+
+function Wait-WifiConnected {
+    $deadline = (Get-Date).AddSeconds(15)
+    do {
+        $dump = (& $script:Adb -s $script:Serial shell dumpsys connectivity | Out-String)
+        if (Test-WifiNetworkConnected $dump) { return }
+        Start-Sleep -Seconds 1
+    } while ((Get-Date) -lt $deadline)
+    $lines = @($dump -split "`r?`n" | Where-Object { $_ -match 'WIFI|mDefaultNetwork|Active default' } | Select-Object -First 4) -join ' | '
+    throw "Slice 530: the emulator Wi-Fi did not connect to $($script:UnmeteredSsid) within 15 s (dumpsys connectivity: $lines)."
+}
+
+# check5 #2: `svc data disable` returns at once and the cellular network goes away later; wait until no CELLULAR network is registered, else the app can still read Limited.
+function Wait-CellularGone {
+    $deadline = (Get-Date).AddSeconds(15)
+    do {
+        $dump = (& $script:Adb -s $script:Serial shell dumpsys connectivity | Out-String)
+        if (-not (Test-CellularNetworkPresent $dump)) { return }
+        Start-Sleep -Seconds 1
+    } while ((Get-Date) -lt $deadline)
+    throw "Slice 530: a Cellular network was still registered 15 s after 'svc data disable' on $($script:Serial)."
+}
+
+function Set-UnmeteredLink {
+    & $script:Adb -s $script:Serial shell svc wifi enable | Out-Null
+    & $script:Adb -s $script:Serial shell (Get-WifiConnectCommand) | Out-Null
+    Wait-WifiConnected
+    & $script:Adb -s $script:Serial shell svc data disable | Out-Null
+    Wait-CellularGone
+}
+
+function Restore-MobileData {
+    try {
+        & $script:Adb -s $script:Serial shell svc data enable | Out-Null
+        $data = (& $script:Adb -s $script:Serial shell settings get global mobile_data | Out-String).Trim()
+        if ($data -ne '1') { Write-Warning "Slice 530: mobile data is still off after an 'unmetered' flow (settings get global mobile_data = '$data'); turn it on with 'adb -s $script:Serial shell svc data enable' or the next flow runs without a cellular link." }
+    } catch { Write-Warning "Slice 530: could not turn mobile data back on after an 'unmetered' flow: $($_.Exception.Message)" }
+    # check5 #1: the saved AndroidWifi network is kept (never forgotten), so the emulator can rejoin it by itself in later flows.
+}
 
 # Slice 322: `# needs: screen-cycle` = while the flow runs, a background job, once the reading page has shown its first silent piece (setup keeps the display on), puts the screen to sleep for 4 s every 12 s and wakes it (Get-ScreenCycleCommands). Returns the job; Stop-ScreenCycle ends it and wakes the screen.
 function Start-ScreenCycle {
@@ -345,7 +400,18 @@ function Restore-FontScale([string]$Previous) {
 
 # Slice 317 item 4: the result of a `# needs: voice` flow skipped on an emulator with no TTS engine; NotRun, so it is never counted as PASS.
 function New-NoVoiceSkipResult([System.IO.FileInfo]$File) {
-    return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = (Format-NoVoiceSkipLine $File.BaseName); Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
+    return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = (Format-NoVoiceSkipLine $File.BaseName); SkipReason = $script:SkipReasonNoVoice; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
+}
+
+# Slice 530: a flow with `# needs: tablet` only passes on the tablet emulator (instance 3; a phone takes the standard pack). Pure: $Needs from Get-FlowNeeds, $InstanceNumber the resolved instance.
+function Test-TabletSkip([string[]]$Needs, [string]$InstanceNumber) {
+    return (@($Needs) -contains 'tablet') -and $InstanceNumber -ne '3'
+}
+
+# The NotRun result of a tablet-only flow on another instance: a SKIP (Test-FlowSkipped), so it never counts as PASS and never fails the run.
+function New-TabletSkipResult([System.IO.FileInfo]$File, [string]$InstanceNumber) {
+    $line = "SKIP $($File.BaseName): needs the tablet emulator (-Instance tablet); this is instance $InstanceNumber, a phone takes the standard pack, so the flow cannot pass here; this is not a failure of the feature it checks."
+    return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = $null; Crash = @(); CrashLog = ''; NotRun = $line; SkipReason = $script:SkipReasonNeedsTablet; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
 }
 
 # The result of a flow whose setup failed before Maestro ran: the same shape Invoke-FlowBody returns, with the setup error as its problem.
@@ -353,26 +419,68 @@ function New-FlowSetupFailure([System.IO.FileInfo]$File, [string]$Message) {
     return [pscustomobject]@{ Name = $File.BaseName; Seconds = 0.0; Problem = "Setup failed before the flow ran: $Message"; Crash = @(); CrashLog = ''; NotRun = $null; Phases = ''; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = $false; StuckPid = 0; RetryLogs = @() }
 }
 
+# Slice 532: a reset to full/none that failed twice after a slow-link flow is remembered here; only the next slow-link flow of this run checks it (a flow that needs no throttle is never failed by it).
+$script:NetResetFailed = $false
+$script:DownloadHoldWanted = $false
+$script:HoldJob = $null
+
 function Invoke-Flow([string]$Maestro, [System.IO.FileInfo]$File) {
     $ErrorActionPreference = 'Continue'
-    $cellular = (Get-FlowNeeds $File.FullName) -contains 'cellular-only'
-    $cycle = (Get-FlowNeeds $File.FullName) -contains 'screen-cycle'
+    $needs = @(Get-FlowNeeds $File.FullName)   # read once: every check below derives from this one list (Slice 532 review #6)
+    $cellular = $needs -contains 'cellular-only'   # Slice 532 review #1: slow-link never changes Wi-Fi; a flow runs on the link its header names
+    $cycle = $needs -contains 'screen-cycle'
     $fontScale = Get-FlowFontScale $File.FullName
     Wake-Emulator
     $stubs = New-Object System.Collections.Generic.List[object]
     $previousScale = $null
     $scaleSaved = $false    # restore only what was saved: a setup step that threw first changed nothing to put back
     $cellularSet = $false
+    $unmetered = $needs -contains 'unmetered'
+    $unmeteredSet = $false
+    $slowLink = $needs -contains 'slow-link'
+    $throttleSet = $false
+    $holdSet = $false
     try {
-        try { foreach ($need in @(Get-StubNeeds (Get-FlowNeeds $File.FullName))) { $stubs.Add((Start-NeedStub $need $script:RepoRoot)) } }   # Slice 320 item 5
+        if ($slowLink) {   # review: root first, before any stub: `adb root` restarts adbd and would drop a stub's `adb reverse`
+            $holdSet = $true
+            try { Enable-EmulatorRoot } catch { return New-FlowSetupFailure $File $_.Exception.Message }
+        }
+        try { foreach ($need in @(Get-StubNeeds $needs)) { $stubs.Add((Start-NeedStub $need $script:RepoRoot)) } }   # Slice 320 item 5
         catch { return New-FlowSetupFailure $File $_.Exception.Message }   # a stub that cannot start fails this flow only; the run goes on (the finally stops any stub already started)
         if ($cellular) { $cellularSet = $true; Set-CellularOnly }   # flagged first: a half-done switch is still undone
+        if ($unmetered) {   # Slice 530: flagged first, like cellular: a half-done switch is still undone
+            $unmeteredSet = $true
+            try { Set-UnmeteredLink } catch { return New-FlowSetupFailure $File $_.Exception.Message }   # the Wi-Fi did not join: this flow fails visibly, the run goes on
+        }
+        if ($slowLink) {   # Slice 532: flagged first, like cellular: a half-done throttle is still undone
+            # resume pass: the download is held (tc police once `[Prefetch] downloading` shows), the link stays as it is unless -NetSpeed/-NetDelay is passed; root was taken above, before the stubs
+            $null = Stop-DownloadHold $null   # review: a police left by a killed run (or a failed release) is removed before this hold starts; prints a warning when it cannot
+            $script:DownloadHoldWanted = $true
+            $speed = if ($NetSpeed) { $NetSpeed } else { $script:SlowLinkDefaultSpeed }
+            $delay = if ($NetDelay) { $NetDelay } else { $script:SlowLinkDefaultDelay }
+            if ($speed -or $delay) {
+                $throttleSet = $true
+                if ($script:NetResetFailed -and -not (Reset-NetThrottle)) { return New-FlowSetupFailure $File 'the emulator link could not be reset to full/none after an earlier slow-link flow, so this slow-link flow would start from an unknown link' }
+                $script:NetResetFailed = $false
+                try { Set-NetThrottle $speed $delay }
+                catch { return New-FlowSetupFailure $File $_.Exception.Message }
+            }
+        }
         if ($fontScale) { $previousScale = Get-FontScale; $scaleSaved = $true; Set-FontScale $fontScale }
         return Invoke-FlowBody $Maestro $File $cycle
     } finally {
-        foreach ($stub in $stubs) { Stop-NeedStub $stub }   # only a stub this run started; a failed flow never leaves one listening
-        if ($cellularSet) { Restore-Wifi }  # a failed flow never leaves Wi-Fi off for the next one
-        if ($scaleSaved) { Restore-FontScale $previousScale }  # ...nor a font scale on; the device's own value comes back
+        # review: the hold comes off first (it needs root), then root is given back; each cleanup has its own try/catch so one that throws never skips the rest
+        if ($holdSet) {
+            $script:DownloadHoldWanted = $false
+            try { $null = Stop-DownloadHold $script:HoldJob } catch { Write-Host "DOWNLOAD HOLD: warning, release threw: $($_.Exception.Message)" }   # the police never outlives the flow
+            $script:HoldJob = $null
+            try { $null = Disable-EmulatorRoot } catch { Write-Host "DOWNLOAD HOLD: warning, unroot threw: $($_.Exception.Message)" }   # root is not left on for the next flows
+        }
+        if ($throttleSet) { try { if (-not (Reset-NetThrottle)) { $script:NetResetFailed = $true } } catch { $script:NetResetFailed = $true } }  # a flow never leaves the link slow for the next one; a failed reset is a warning (logged by Reset-NetThrottle), retried by the next slow-link flow
+        foreach ($stub in $stubs) { try { Stop-NeedStub $stub } catch { Write-Host "STUB: warning, stop failed: $($_.Exception.Message)" } }   # only a stub this run started; a failed flow never leaves one listening
+        if ($unmeteredSet) { try { Restore-MobileData } catch { Write-Host "MOBILE DATA: warning, restore failed: $($_.Exception.Message)" } }  # Slice 530: mobile data back on for the next flow (the emulator's default)
+        if ($cellularSet) { try { Restore-Wifi } catch { Write-Host "WIFI: warning, restore failed: $($_.Exception.Message)" } }  # a failed flow never leaves Wi-Fi off for the next one
+        if ($scaleSaved) { try { Restore-FontScale $previousScale } catch { Write-Host "FONT SCALE: warning, restore failed: $($_.Exception.Message)" } }  # ...nor a font scale on; the device's own value comes back
     }
 }
 
@@ -385,6 +493,7 @@ function Get-FlowLayoutProblems([string]$FlowName) {
 function Invoke-FlowBody([string]$Maestro, [System.IO.FileInfo]$File, [bool]$Cycle = $false) {
     $ErrorActionPreference = 'Continue'
     & $script:Adb -s $script:Serial logcat -b all -c   # every buffer: the crash/events buffers must not carry an earlier flow's ANR into this flow's verdict
+    if ($script:DownloadHoldWanted) { $script:HoldJob = Start-DownloadHold $HoldSeconds }   # Slice 532: after the logcat clear above, so an earlier flow's "downloading" line cannot start it
     $sw = [Diagnostics.Stopwatch]::StartNew()
     # Applied to the Maestro call only (a JVM reads JAVA_TOOL_OPTIONS whatever the launcher does with MAESTRO_OPTS); the Android build's Java must keep the real user.home.
     $env:JAVA_TOOL_OPTIONS = "-Duser.home=$($script:MaestroHome)"
@@ -421,8 +530,9 @@ function Invoke-FlowBody([string]$Maestro, [System.IO.FileInfo]$File, [bool]$Cyc
         $crash = @(Find-AppCrashLines $crashLog $logs.Anr $packages[$App])
     }
     $notRun = $null   # a no-voice skip never reaches here: such a flow is skipped before it runs (New-NoVoiceSkipResult, Slice 317 item 4)
-    if ($run.Killed) { $problem += "`nMaestro was killed by the crash watch as soon as the app crashed (Slice 247)." }
-    if ($run.RunnerStuck) { $problem += "`n" + (Format-RunnerStuckLine $run.StuckPid $script:CrashKillWaitSeconds) }
+    if ($run.TimedOut) { $problem += "`nrunner stuck: Maestro ran past $($run.TimeoutSeconds) s without ending or crashing the app; its process tree was killed and the run stops (Slice 513)." }
+    elseif ($run.Killed) { $problem += "`nMaestro was killed by the crash watch as soon as the app crashed (Slice 247)." }
+    if ($run.TreeStuck) { $problem += "`n" + (Format-RunnerStuckLine $run.StuckPid $script:CrashKillWaitSeconds) }
     if ($crash.Count -gt 0) { $problem += "`nAPP CRASH/ANR during the flow:`n" + (($crash | ForEach-Object { "  $_" }) -join "`n") }
     return [pscustomobject]@{ Name = $File.BaseName; Seconds = $sw.Elapsed.TotalSeconds; Problem = $problem; Crash = $crash; CrashLog = $crashLog; NotRun = $notRun; Phases = $phasesLine; Retried = $null; FirstRunSeconds = 0.0; RunnerStuck = [bool]$run.RunnerStuck; StuckPid = [int]$run.StuckPid; RetryLogs = @() }
 }
@@ -438,12 +548,15 @@ function Invoke-MaestroWatched([string]$Maestro, [System.IO.FileInfo]$File) {
     $null = $p.Handle
     $seen = @{ CrashLog = '' }
     $probe = New-AppCrashProbe $script:Serial $packages[$App] $seen
-    $killed = Wait-ProcessWithCrashWatch $p $probe $script:CrashWatchPollSeconds
-    $end = Resolve-MaestroEnd $p $killed   # Slice 301: every exit path ends in the same bounded wait-and-rekill; a tree still alive after it is RunnerStuck (common.ps1)
+    $limit = Get-MaestroMaxSeconds (Get-Content $File.FullName -Raw) $script:MaestroMaxRunSeconds $File.DirectoryName   # Slice 513 item 3: base limit plus the waits of the flow and its runFlow sub-flows
+    $watch = Wait-ProcessWithCrashWatch $p $probe $script:CrashWatchPollSeconds $limit
+    $killed = $watch.Killed
+    $timedOut = $watch.TimedOut   # Slice 513 item 1: a timeout kill is reported as runner stuck, not as a crash kill
+    $end = Resolve-MaestroEnd $p $killed  # Slice 301: every exit path ends in the same bounded wait-and-rekill; a tree still alive after it is RunnerStuck (common.ps1)
     # The two streams stay apart: the "Maestro failed:" text quotes the last lines of each, labelled, so neither stream's failure line is pushed out by the other's noise.
     $stdout = "$(Get-Content $outFile -Raw -ErrorAction SilentlyContinue)"
     $stderr = "$(Get-Content $errFile -Raw -ErrorAction SilentlyContinue)"
-    return [pscustomobject]@{ Stdout = $stdout; Stderr = $stderr; ExitCode = $end.ExitCode; Killed = $killed; RunnerStuck = $end.RunnerStuck; StuckPid = $end.StuckPid; CrashLog = $seen.CrashLog }
+    return [pscustomobject]@{ Stdout = $stdout; Stderr = $stderr; ExitCode = $end.ExitCode; Killed = $killed; TimedOut = $timedOut; TimeoutSeconds = $limit; TreeStuck = $end.RunnerStuck; RunnerStuck = ($end.RunnerStuck -or $timedOut); StuckPid = $(if ($end.RunnerStuck) { $end.StuckPid } else { [int]$p.Id }); CrashLog = $seen.CrashLog }
 }
 
 # Slice 247 item a: the PHASES line of the flow just run (from Maestro's commands.json), printed after the PASS/FAIL line; $null when Maestro wrote none.
@@ -514,6 +627,9 @@ function Start-SecondHalf($Names, $Boot) {
     $log = Join-Path $script:StateDir 'split-i2.log'
     # This detached call is a whole run-flows run on emulator-5556: it takes its own lease and runs Enable-DialogGuard / Restore-DialogGuard on that serial itself.
     $arguments = "-NoProfile -File `"$PSCommandPath`" -App $App -Instance 2 -Flow `"$($Names -join ',')`" -LogTimeoutSeconds $LogTimeoutSeconds"
+    if ($NetSpeed) { $arguments += " -NetSpeed `"$NetSpeed`"" }   # Slice 532: the slow-link throttle follows the flows to emulator 2
+    if ($NetDelay) { $arguments += " -NetDelay `"$NetDelay`"" }
+    $arguments += " -HoldSeconds $HoldSeconds"
     Write-Host "SPLIT: $($Names.Count) flow(s) run on emulator-5556 at the same time: $($Names -join ', ') (output $log)."
     return Start-DetachedProcess (Get-Process -Id $PID).Path $arguments $log "$log.err"
 }
@@ -630,7 +746,8 @@ try {
                 continue
             }
             Assert-LeaseHeld $leaseOwner 'during the flows'  # renewed between flows
-            $r = if (Test-NoVoiceSkip @(Get-FlowNeeds $file.FullName) $noTtsEngine) { New-NoVoiceSkipResult $file } else { Invoke-FlowCrashRetry $maestro $file }
+            $fileNeeds = @(Get-FlowNeeds $file.FullName)
+            $r = if (Test-TabletSkip $fileNeeds $Instance) { New-TabletSkipResult $file $Instance } elseif (Test-NoVoiceSkip $fileNeeds $noTtsEngine) { New-NoVoiceSkipResult $file } else { Invoke-FlowCrashRetry $maestro $file }
             Write-Host ("{0,-5} {1} ({2:n1} s){3}" -f $(if ($r.Problem) { 'FAIL' } elseif ($r.NotRun) { 'SKIP' } else { 'PASS' }), $r.Name, $r.Seconds, $(if ($r.Retried) { ' [crash-retried]' } else { '' }))
             if ($r.Phases) { Write-Host $r.Phases }
             if ($r.Problem) { Write-Host ($r.Problem -replace '(?m)^', '      ') }
@@ -647,7 +764,7 @@ try {
     $failed = @($results | Where-Object { $_.Problem }).Count
     $notRun = @($results | Where-Object { $_.NotRun -and -not (Test-FlowSkipped $_) }).Count   # a no-voice skip does not fail the run; any other not-run flow does (the same Test-FlowSkipped the summary uses)
     Write-Host (Format-FlowsSummary $App $results.ToArray() $total.Elapsed.TotalSeconds)
-    if (@($results | Where-Object { Test-FlowSkipped $_ }).Count -gt 0) { Write-Host (Format-NoVoiceProbeLine) }
+    if (Test-AnySkipReason $results.ToArray() $script:SkipReasonNoVoice) { Write-Host (Format-NoVoiceProbeLine) }
     foreach ($crashSummary in @(Format-CrashSummary $results.ToArray())) { Write-Host $crashSummary }
     foreach ($retrySummary in @(Format-RetrySummary $results.ToArray())) { Write-Host $retrySummary }
     foreach ($logLine in @(Format-RetryLogLines $results.ToArray())) { Write-Host $logLine }

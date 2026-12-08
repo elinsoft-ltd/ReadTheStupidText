@@ -59,11 +59,11 @@ public partial class SonosLinkPage : ContentPage
 		{
 			_claim = null;
 			_claimResolved = false;
+			_pendingCallback = null;
 		}
 
 		_code = code;
 		_done = false;
-		_pendingCallback = null;
 		ErrorLabel.IsVisible = false;
 	}
 

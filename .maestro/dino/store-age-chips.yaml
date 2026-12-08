@@ -34,26 +34,25 @@ name: Store age chips show only bands with books and switching never crashes
     timeout: 30000
 - assertVisible: "All ages"
 - assertVisible: "6–9"
-- assertNotVisible: "9–12"
-- assertNotVisible: "5 & under"
-- tapOn: "1–5"
-# The rows sit below the subscription card, so scroll to them before asserting.
-- scrollUntilVisible:
-    element: "Freddy and the Slipper"
-    timeout: 30000
-- assertNotVisible: "Jack and the Beanstalk"
-- scrollUntilVisible:
-    element: "1–5"
-    direction: UP
-    timeout: 30000
+# Slice 526: the chips sit OUTSIDE the scrolling list, so "scroll UP until a chip is visible"
+# never scrolls the list. The old order scrolled the long "1–5" list down to Freddy, then
+# tapped "6–9": the short list kept that offset, Jack (the second row) was already above the
+# screen and scrolling DOWN never reached it (run3.log, run9.log; live data was right: Jack
+# is 6-8). So "6–9" goes first, from the top of the list, and "1–5" second, where Freddy
+# (further down the longer list) is still below the screen and scrolling DOWN reaches it.
+# Do not add a scroll before a chip tap: it brings the kept-offset problem back.
 - tapOn: "6–9"
+# The rows sit below the subscription card, so scroll to them before asserting.
 - scrollUntilVisible:
     element: "Jack and the Beanstalk"
     timeout: 30000
 - assertNotVisible: "Freddy and the Slipper"
+- tapOn: "1–5"
+# Assert Jack's absence NOW, while the kept offset still shows his row: after the scroll
+# below he is above the screen and this check could never fail.
+- assertNotVisible: "Jack and the Beanstalk"
 - scrollUntilVisible:
-    element: "All ages"
-    direction: UP
+    element: "Freddy and the Slipper"
     timeout: 30000
 - tapOn: "All ages"
 - extendedWaitUntil:

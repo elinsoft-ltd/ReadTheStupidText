@@ -1,6 +1,8 @@
 ### Slice 252 — Release CI: a hung signed iOS build can't hold the release queue for hours, and the signed iOS build gets faster
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-05:* items 1-4 are done (see ticks). Only item 5 is left (forced short timeout; a dispatched run shares the release concurrency group, so the next builder picks a quiet moment). The "parked, waits for the user" line below is a parking note, not own work. Verdict: keep open for item 5.
+
 *Parked 2026-11-02 by the final feedback loop of night 2026-11-01-2355: `parked: feedback loop, waits for the user`. Product/CI code found by the loop is never built unreviewed; the user un-parks it.*
 
 *Planned again 2026-11-03: the user un-parked it ("Yes, un-park both") before a run-all-waves run.*

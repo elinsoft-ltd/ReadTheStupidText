@@ -118,10 +118,10 @@
       "listenSeconds": 405
     },
     "fa": {
-      "version": 6,
-      "hash": "5dfb180de5459b40a4a10a195ce42becb8b436d1227b4dda8eae14876cc9765a",
-      "bytes": 2321897,
-      "listenSeconds": 409
+      "version": 7,
+      "hash": "8d0b0155e2b6068b48964811c7363f33ca10ea2d1efbcbd06e3f06ebee82cca9",
+      "bytes": 2310114,
+      "listenSeconds": 411
     },
     "fi": {
       "version": 1,

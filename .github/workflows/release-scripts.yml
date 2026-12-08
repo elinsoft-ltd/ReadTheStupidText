@@ -1,6 +1,6 @@
 name: release-scripts
 
-# Guards the release pipeline itself. the release workflows (release-rtst.yml, release-dino.yml) only run on main, so
+# Guards the release pipeline itself. the release workflows (release-dino.yml on push to main; release-rtst.yml by hand only, Slice 507) only run on main, so
 # without this a PR that breaks a script or a workflow would look green and
 # then stop every release after merge.
 #   * test: every .github/scripts/*.test.mjs (ship-targets decides what a

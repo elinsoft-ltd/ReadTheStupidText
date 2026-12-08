@@ -24,7 +24,7 @@ Sem anúncios. Sem conta. Uma história baixada funciona offline, e as suas grav
 
 Quatro histórias ilustradas são grátis: O Leão e o Ratinho, O Homem-Biscoito, Os Três Porquinhos e X Marca o Tesouro. Qualquer outra história você compra uma vez e fica com ela, por US$ 0,99 cada (o Google Play mostra o preço na sua moeda). Um adulto compra atrás do portão dos adultos e pode restaurar compras anteriores a qualquer momento.
 
-PARA CRIANÇAS DE 3 A 9 ANOS
+PARA CRIANÇAS DE 1 A 9 ANOS
 As crianças ouvem, olham as imagens e acompanham: bom para histórias de dormir e para crianças bilíngues que aprendem palavras em dois idiomas. Um adulto configura, escolhe os livros e grava vozes atrás do portão dos adultos.
 
 CONTOS CLÁSSICOS, RECONTADOS COM CARINHO

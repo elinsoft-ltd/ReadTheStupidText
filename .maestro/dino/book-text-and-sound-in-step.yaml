@@ -64,11 +64,17 @@ name: A book behind the store updates at once and keeps its sound
 - extendedWaitUntil:
     visible: "Pause|توقف"
     timeout: 90000
+# The proof of a pack-backed read (as in ios-read-audio): the sound pill (ReadingAudioStatus) shows only while the current piece has no clip, so waiting for it to go (120 s covers the pack install) means a clip is playing.
+# First give the pill up to 3 s to be drawn (optional: a pack clip from the start never shows it), so the notVisible wait below cannot pass only because the pill was not drawn yet.
 - extendedWaitUntil:
     visible:
-      id: PremadeAudioNeverShown
-    timeout: 15000
+      id: ReadingAudioStatus
+    timeout: 3000
     optional: true
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingAudioStatus
+    timeout: 120000
 - assertVisible:
     id: ReadingSurface
 # Put the screens back in English, so later flows that wait on English labels (Pause) still match.

@@ -7,7 +7,7 @@
 //
 // Without the STATS binding, or when D1 fails, it answers 503 with `{ "error": "data_unavailable" }`.
 
-import { DAY_MS, META_LAST_RUN, METRICS, Metric, PLATFORM_IDS, isoDay } from "./stats-rollup.ts";
+import { DAY_MS, META_LAST_RUN, METRICS, Metric, PLATFORM_IDS, Platform, isoDay } from "./stats-rollup.ts";
 import type { MetricName, StatsEnv } from "./stats-rollup.ts";
 import { INSTALL_AGES, LISTEN_NUMBERS, NO_CONTEXT_FIELD, OLD_INSTALL_AGES, PLAN_STATES } from "./events.ts";
 
@@ -196,7 +196,14 @@ export function toStaying(lines: readonly RetentionLine[]): Staying {
 
 const STAYING_SQL = "SELECT event, install_age, listen_no, plan_state, SUM(value) AS value FROM retention_stats WHERE day BETWEEN ? AND ? GROUP BY event, install_age, listen_no, plan_state";
 
+/** Slice 512 (Slice 500 review): the retention table has no platform or book column, so its totals cannot follow either filter; with one set the answer carries `staying: null` rather than all-platform totals beside filtered series. */
+export function stayingFollowsFilter(query: StatsQuery): boolean {
+  // The retention totals are phones only (no Alexa or Sonos share), so a set that holds every other platform counts as unfiltered.
+  return query.book === null && PLATFORM_IDS.filter((id) => id !== Platform.Alexa && id !== Platform.Sonos).every((id) => query.platforms.includes(id));
+}
+
 async function readStaying(db: D1Database, query: StatsQuery): Promise<Staying | null> {
+  if (!stayingFollowsFilter(query)) return null;
   try {
     const result = await db.prepare(STAYING_SQL).bind(query.from, query.to).all<RetentionLine>();
     return toStaying((result.results ?? []).filter((line) => typeof line.event === "string"));

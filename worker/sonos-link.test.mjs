@@ -809,6 +809,18 @@ test("a database without the previous-token columns still refreshes and plays wi
   }
 });
 
+test("a claim held only by a pending link (callback not run yet) answers unknown_home, not unknown_claim (Slice 512 review #2)", async () => {
+  const w = world();
+  const claim = "e".repeat(32);
+  const code = await startLink(w);
+  assert.equal((await w.api({ op: "confirm", code, language: "en", claim })).status, 200);
+  assert.equal(rows(w.db, "sonos_homes").length, 0);
+  const early = await w.api({ op: "renew", claim, newProof: PROOF });
+  assert.deepEqual([early.status, early.json.error], [404, "unknown_home"], "the app keeps its claim until the home exists");
+  const other = await w.api({ op: "renew", claim: "f".repeat(32), newProof: PROOF });
+  assert.equal(other.json.error, "unknown_claim");
+});
+
 test("a proof is attached to a home linked without one by its claim, with no old proof and no relink (Slice 466 item 1)", async () => {
   const w = world();
   const claim = "c".repeat(32);
@@ -820,7 +832,7 @@ test("a proof is attached to a home linked without one by its claim, with no old
   assert.notEqual(home.claim_hash, null);
   assert.ok(!JSON.stringify(rows(w.db, "sonos_homes")).includes(claim), "only the claim's hash is kept");
   const wrong = await w.api({ op: "renew", claim: "d".repeat(32), newProof: PROOF });
-  assert.deepEqual([wrong.status, wrong.json.error], [404, "unknown_home"]);
+  assert.deepEqual([wrong.status, wrong.json.error], [404, "unknown_claim"], "Slice 512: a claim no home holds has its own answer, so the app drops it");
   const attached = await w.api({ op: "renew", claim, newProof: PROOF });
   assert.deepEqual([attached.status, attached.json.renewed], [200, 1]);
   assert.equal(rows(w.db, "sonos_homes")[0].proof, PROOF);
@@ -900,6 +912,42 @@ test("a claim cannot take a proof another home holds; a renew with neither claim
   assert.deepEqual([taken.status, taken.json.error], [409, "proof_taken"]);
   assert.equal((await w.api({ op: "renew", newProof: PROOF })).status, 400);
   assert.equal((await w.api({ op: "renew", claim: "not-hex", newProof: PROOF })).status, 400);
+});
+
+test("Slice 512: a homes table without claim_hash reports claimStored false even though the pending row kept the claim (s466 check pass)", async () => {
+  const w = world();
+  w.db.sqlite.exec("ALTER TABLE sonos_homes DROP COLUMN claim_hash");
+  const confirmed = await w.api({ op: "confirm", code: await startLink(w), language: "en", claim: "a".repeat(32) });
+  assert.equal(confirmed.status, 200);
+  assert.equal(confirmed.json.claimStored, false, "the claim would be dropped when the link copies it into the homes table");
+});
+
+test("Slice 512: a fallback log names the column that was really missing (s466 review, pr-1437-check-2 #6)", async () => {
+  const w = world();
+  w.db.sqlite.exec("ALTER TABLE sonos_homes DROP COLUMN claim_hash");
+  const warned = [];
+  const original = console.warn;
+  console.warn = (line) => warned.push(String(line));
+  try {
+    const code = await startLink(w);
+    await w.api({ op: "confirm", code, language: "en", proof: PROOF, claim: "a".repeat(32) });
+    await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+  } finally { console.warn = original; }
+  assert.ok(warned.some((line) => line.includes("fallback=no-claim-column column=")), warned.join("\n"));
+  assert.ok(warned.every((line) => !line.includes("column=unknown")), warned.join("\n"));
+});
+
+test("Slice 512: renew lookups are limited per client before any D1 read, and the limit resets with the window (s466 check pass)", async () => {
+  const w = world();
+  const headers = { "CF-Connecting-IP": "198.51.100.9" };
+  const renew = () => w.api({ op: "renew", claim: "e".repeat(32), newProof: PROOF }, headers);
+  for (let i = 0; i < 20; i += 1) assert.equal((await renew()).status, 404);
+  const limited = await renew();
+  assert.deepEqual([limited.status, limited.json.error], [429, "rate_limited"]);
+  const other = await w.api({ op: "renew", claim: "e".repeat(32), newProof: PROOF }, { "CF-Connecting-IP": "198.51.100.10" });
+  assert.equal(other.status, 404, "another client has its own count");
+  w.clock.now += 61_000;
+  assert.equal((await renew()).status, 404, "a new window");
 });
 
 test("withHttpHeader refuses a body without the closing tag instead of dropping the header silently (Slice 466 item 9)", async () => {

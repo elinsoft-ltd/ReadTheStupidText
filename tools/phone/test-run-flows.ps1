@@ -72,6 +72,10 @@ Remove-Item Function:\Invoke-Adb
 . (Join-Path $PSScriptRoot 'common.ps1')
 $cellular ="# needs: voice, cellular-only`nappId: uk.sirous.dinoreader.dbg`n---"
 Assert-Equal 'cellular-only refused' $true ([bool](Get-FlowRefusal $cellular 'dino'))
+Assert-Equal 'tablet refused for its own reason' $true ((Get-FlowRefusal "# needs: tablet`nappId: uk.sirous.dinoreader.dbg`n---" 'dino') -like "*'tablet'*")   # Slice 530
+Assert-Equal 'tablet in a list refused for its own reason' $true ((Get-FlowRefusal "# needs: voice, tablet`nappId: uk.sirous.dinoreader.dbg`n---" 'dino') -like "*'tablet'*")
+Assert-Equal 'tablet refused in CRLF text' $true ((Get-FlowRefusal "# needs: tablet`r`nappId: uk.sirous.dinoreader.dbg`r`n---" 'dino') -like "*'tablet'*")
+Assert-Equal 'unmetered refused (it switches mobile data off)' $true ((Get-FlowRefusal "# needs: unmetered`nappId: uk.sirous.dinoreader.dbg`n---" 'dino') -like "*'unmetered'*")   # Slice 530
 Assert-Equal 'voice need allowed' $null (Get-FlowRefusal "# needs: voice`nappId: uk.sirous.dinoreader.dbg`n---" 'dino')
 
 # --- review check2 1: a network step refuses a flow by its text and through runFlow, with no header
@@ -205,8 +209,14 @@ $missingLines = @(& $engine -NoProfile -File (Join-Path $PSScriptRoot 'run-flows
 Assert-Equal 'unknown flow is a SKIP line' $true ([bool]($missingLines -match 'SKIP no-such-flow: no flow'))
 
 # --- review 3: -App rtst takes the RTST flows (they declare the package without .dbg)
-$rtstLines = @(& $engine -NoProfile -File (Join-Path $PSScriptRoot 'run-flows.ps1') -App rtst -Flow 'first-run' -DryRun 2>&1 | ForEach-Object { "$_" })
-Assert-Equal 'rtst dry run exit' 0 $LASTEXITCODE
+$savedAllowTests = $env:RTST_ALLOW_TESTS; $env:RTST_ALLOW_TESTS = '1'   # Slice 510: a dry run never reaches a device, so the RTST maintenance guard is lifted for it only
+try {
+    $rtstLines = @(& $engine -NoProfile -File (Join-Path $PSScriptRoot 'run-flows.ps1') -App rtst -Flow 'first-run' -DryRun 2>&1 | ForEach-Object { "$_" })
+    $rtstExit = $LASTEXITCODE
+} finally {
+    $env:RTST_ALLOW_TESTS = $savedAllowTests
+}
+Assert-Equal 'rtst dry run exit' 0 $rtstExit
 Assert-Equal 'rtst flow is planned, not skipped' 1 @($rtstLines | Where-Object { $_ -match '^\s+RUN\s+first-run' }).Count
 
 $emptyLines =@(& $engine -NoProfile -File (Join-Path $PSScriptRoot 'run-flows.ps1') -App dino -Flow ',' -DryRun 2>&1 | ForEach-Object { "$_" })
@@ -245,6 +255,41 @@ Assert-Equal 'check4 5: the final rotation restore runs before the exit code is 
 Assert-Equal 'check4: Maestro runs with a per-flow --debug-output folder and a per-flow log' $true ($runText -match 'debug-\$\(\$File\.BaseName\)' -and $runText -match 'phone-\$\(\$File\.BaseName\)\.log')
 Assert-Equal 'check4: the first-run hint is gone from run-flows' $false ($runText -match 'FirstRunHint|StoppedAtFirstRun')
 Assert-Equal 'check2 3: any non-zero exit cleans up the driver and forwards' $true ($runText -match 'ExitCode -ne 0\) \{ Stop-MaestroLeftovers')
+
+# --- Slice 529: screen-cycle on the phone runner
+Assert-Equal 'screen-cycle need read' $true (Test-FlowNeedsScreenCycle "# needs: screen-cycle`nappId: x")
+Assert-Equal 'screen-cycle among several needs' $true (Test-FlowNeedsScreenCycle "# needs: voice, screen-cycle`nappId: x")
+Assert-Equal 'no needs, no cycle' $false (Test-FlowNeedsScreenCycle "appId: x`n---")
+Assert-Equal 'other need, no cycle' $false (Test-FlowNeedsScreenCycle "# needs: voice`nappId: x")
+Assert-Equal 'screen-cycle is not refused on the phone' $null (Get-FlowRefusal "# needs: screen-cycle`nappId: uk.sirous.dinoreader.dbg`n---" 'dino')
+. (Join-Path $PSScriptRoot '..\emulator\dialog-guard.ps1')
+Assert-Equal 'shared cycle commands' 'input keyevent KEYCODE_SLEEP|input keyevent KEYCODE_WAKEUP|wm dismiss-keyguard' ((Get-ScreenCycleCommands) -join '|')
+Assert-Equal 'run-flows reuses the shared cycle commands' $true ($runText -match 'dialog-guard\.ps1' -and $runText -match '\$cmds = @\(Get-ScreenCycleCommands\)')
+Assert-Equal 'run-flows stops the cycle and wakes the screen in a finally' $true ($runText -match '(?s)Start-PhoneScreenCycle \$Phone.*\} finally \{\s*Stop-PhoneScreenCycle \$Phone \$job\s*try \{ \$script:Awake = Start-KeepAwake \$Phone \} catch')
+Assert-Equal 'run-flows clears logcat before starting the cycle job' $true ($runText -match '(?s)logcat.{0,40}-c.{0,200}\$job = Start-PhoneScreenCycle')
+Assert-Equal 'run-flows pauses keep-awake during a cycle flow' $true ($runText -match '(?s)function Invoke-OneFlowCycled.*Stop-KeepAwake \$script:Awake')
+Assert-Equal 'run-flows runs flows through the cycle wrapper' $true ($runText -match 'else \{ Invoke-OneFlowCycled \$Maestro \$Phone \$item \}')
+Assert-Equal 'run-flows final stop-keepawake uses the shared handle' $true ($runText -match 'Stop-KeepAwake \$script:Awake\r?\n\s*\}')
+
+# Slice 530 pass 2: the emulator runner's `unmetered` setup connects the Wi-Fi (data off alone leaves no network); its pure helpers are evaluated here with no device.
+$emuRunText = Get-Content -Raw (Join-Path $PSScriptRoot '..\emulator\run-flows.ps1')
+$unmeteredHelpers = [regex]::Match($emuRunText, '(?s)\$script:UnmeteredSsid = .*?(?=\r?\nfunction Wait-WifiConnected)').Value
+Assert-Equal 'unmetered helpers found in the emulator run-flows' $true ($unmeteredHelpers.Length -gt 100)
+. ([scriptblock]::Create($unmeteredHelpers))
+Assert-Equal 'unmetered connect command' 'cmd wifi connect-network AndroidWifi open' (Get-WifiConnectCommand)
+Assert-Equal 'connected: validated WIFI network' $true (Test-WifiNetworkConnected 'NetworkAgentInfo{ nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&VALIDATED] }')
+Assert-Equal 'not connected: only cellular' $false (Test-WifiNetworkConnected 'NetworkAgentInfo{ nc{[ Transports: CELLULAR Capabilities: INTERNET&VALIDATED] }')
+Assert-Equal 'not connected: no network' $false (Test-WifiNetworkConnected 'mDefaultNetwork: null')
+Assert-Equal 'cellular present while a CELLULAR network is registered' $true (Test-CellularNetworkPresent 'NetworkAgentInfo{ nc{[ Transports: CELLULAR Capabilities: INTERNET&VALIDATED] }')
+Assert-Equal 'cellular gone with only Wi-Fi' $false (Test-CellularNetworkPresent 'NetworkAgentInfo{ nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&VALIDATED] }')
+$listenLines = "      NetworkRequest [ LISTEN id=39, [ Transports: CELLULAR|WIFI Capabilities: NOT_VPN RequestorUid: 10186 RequestorPkg: com.android.systemui ] ]`n      NetworkRequest [ LISTEN_FOR_BEST id=65, [ Transports: CELLULAR|WIFI|BLUETOOTH|ETHERNET Capabilities: INTERNET RequestorPkg: com.google.android.gms ] ]`n"
+$wifiAgentLine = "  NetworkAgentInfo{network{101}  handle{1}  ni{WIFI CONNECTED extra: } created=x  nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&VALIDATED] }`n"
+$mobileAgentLine = "  NetworkAgentInfo{network{102}  handle{2}  ni{MOBILE[NR] CONNECTED extra: epc.tmobile.com} created=x  nc{[ Transports: CELLULAR Capabilities: INTERNET&VALIDATED] }`n"
+Assert-Equal 'cellular gone: Wi-Fi agent plus CELLULAR NetworkRequest LISTEN lines (device run 5 dump)' $false (Test-CellularNetworkPresent ($listenLines + $wifiAgentLine))
+Assert-Equal 'cellular present: connected MOBILE agent among LISTEN lines' $true (Test-CellularNetworkPresent ($listenLines + $wifiAgentLine + $mobileAgentLine))
+Assert-Equal 'unmetered setup connects, waits, disables data, then waits for cellular to go' $true ($emuRunText -match '(?s)function Set-UnmeteredLink.*Get-WifiConnectCommand.*Wait-WifiConnected.*svc data disable.*Wait-CellularGone')
+Assert-Equal 'unmetered restore enables data in a try' $true ($emuRunText -match '(?s)function Restore-MobileData \{\s*try \{.*svc data enable.*\} catch \{')
+Assert-Equal 'unmetered restore never forgets the saved Wi-Fi network' $false ($emuRunText -match 'forget-network \$')
 
 if ($script:failed -gt 0) { Write-Host "test-run-flows: $($script:failed) FAILED"; exit 1 }
 Write-Host 'test-run-flows: all passed'

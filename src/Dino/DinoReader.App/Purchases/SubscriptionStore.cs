@@ -20,6 +20,8 @@ public sealed class SubscriptionStore
     private readonly object _gate = new();
     private SubscriptionRecord? _record;
     private Dictionary<string, BookUnlock>? _unlocks;
+    private DateOnly? _trialSeen; // Slice 512: the day the current trial was first seen, held after one preference read
+    private bool _trialSeenLoaded;
 
     /// <summary>The store's last answer about the subscription; null when never read. Read once from preferences, then held.</summary>
     public SubscriptionRecord? Record
@@ -48,7 +50,7 @@ public sealed class SubscriptionStore
                 Save(after);
             }
 
-            NoteTrialSeen(after);
+            SyncTrialSeen(after);
 
             return (before, after);
         }
@@ -62,33 +64,56 @@ public sealed class SubscriptionStore
     {
         get
         {
-            try
+            lock (_gate)
             {
-                string seen = Preferences.Default.Get(TrialSeenKey, string.Empty);
-                DateOnly? trialSeen = DateOnly.TryParseExact(seen, TrialSeenFormat, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateOnly day) ? day : null;
-                return UsageContext.PlanStateOf(Record, DateTimeOffset.UtcNow, trialSeen);
-            }
-            catch (Exception)
-            {
-                // no-fallback: a count's plan state is "none" when the preference cannot be read; the count is never stopped for it
-                return UsageSource.None;
+                try
+                {
+                    SubscriptionRecord? record = Record;
+                    SyncTrialSeen(record); // Slice 512: a trial the app already held at update time (no Merge since) is noted at its first count; this only touches preferences when the kept day changes
+                    return UsageContext.PlanStateOf(record, DateTimeOffset.UtcNow, _trialSeen);
+                }
+                catch (Exception)
+                {
+                    // no-fallback: a count's plan state is "none" when the preference cannot be read; the count is never stopped for it
+                    return UsageSource.None;
+                }
             }
         }
     }
 
-    // Slice 500: remembers the day a Trial record was first held, once (the usage plan state's trial day when the record has no end date). Called under _gate.
-    private static void NoteTrialSeen(SubscriptionRecord? record)
+    // Slice 512 (Slice 500 review): the trial day is read from preferences once and held (every stamped count asks for the plan state), and follows the record: kept for a Trial, cleared for Active, InGrace or Expired
+    // (the next trial then starts its own day 1), written only when the day changes. Called under _gate, from Merge and from PlanState.
+    private void SyncTrialSeen(SubscriptionRecord? record)
     {
         try
         {
-            if (record?.State == SubscriptionState.Trial && Preferences.Default.Get(TrialSeenKey, string.Empty).Length == 0)
+            if (!_trialSeenLoaded)
             {
-                Preferences.Default.Set(TrialSeenKey, DateTimeOffset.UtcNow.ToString(TrialSeenFormat, System.Globalization.CultureInfo.InvariantCulture));
+                string seen = Preferences.Default.Get(TrialSeenKey, string.Empty);
+                _trialSeen = DateOnly.TryParseExact(seen, TrialSeenFormat, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateOnly day) ? day : null;
+                _trialSeenLoaded = true;
             }
+
+            DateOnly? next = TrialSeenDay.After(record, _trialSeen, DateOnly.FromDateTime(DateTime.UtcNow));
+            if (next == _trialSeen)
+            {
+                return;
+            }
+
+            if (next is { } noted)
+            {
+                Preferences.Default.Set(TrialSeenKey, noted.ToString(TrialSeenFormat, System.Globalization.CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                Preferences.Default.Remove(TrialSeenKey);
+            }
+
+            _trialSeen = next;
         }
         catch (Exception)
         {
-            // no-fallback: the trial day is only for usage counting; a preference that cannot be read or saved leaves the plan state "none", and the merge that already saved the record never fails for it
+            // no-fallback: the trial day is only for usage counting; a preference that cannot be read or saved leaves the plan state as it was (or "none"), and a merge that already saved the record never fails for it
         }
     }
 

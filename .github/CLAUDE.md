@@ -13,20 +13,21 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > Release** (Release assets don't count toward the quota), which `release-publish`
 > publishes (creating the tag) once every affected build succeeds; repo artifact
 > retention stays at 1 day as a safety net (Slice 42). **One release workflow per product (Slice 369; `release.yml` is gone):**
-> `release-rtst.yml` (Read The Stupid Text) and `release-dino.yml` (Dino Reader) are the workflows on push to `main` (plus a
+> Since Slice 507 (RTST maintenance mode) `release-rtst.yml` runs only by hand; the rest of this note describes it as it was. `release-rtst.yml` (Read The Stupid Text) and `release-dino.yml` (Dino Reader) are the workflows on push to `main` (plus a
 > main-only `workflow_dispatch` with `force_all`, which builds only that product's targets). Each calls `release-shared.yml`
 > (`workflow_call` only: version = GitVersion + versionCode + `.github/scripts/ship-targets.mjs` with `PRODUCT=rtst|dino`, then the
 > tests (`tests.yml`, `dinoreader.yml`), then the draft release with the product's carry-forward), then runs only its own
 > `windows.yml` / `android.yml` / `ios.yml` or `dinoreader-android.yml` / `-ios.yml` / `-windows.yml` (reusable;
 > they also run on their own PR paths, never signing or uploading on PRs) -> release-publish-rtst / -dino ->
-> store-submit, play-submit, testflight-submit (the `-dino` twins in `release-dino.yml`). `site-checks` (advisory) is in
+> store-submit, testflight-submit (the `-dino` twins in `release-dino.yml`). `site-checks` (advisory) is in
 > `release-rtst.yml` only.
 >
-> **Play uploads never cancel a review (Slice 478):** `play-submit` runs `.github/scripts/play-upload.mjs`
-> (commit with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`; the r0adkll action has no such input); with a submission in review it
-> deletes the edit, writes "Play internal upload skipped: a submission is in review." and passes. A skipped upload is not retried: re-run `play-submit` after the review ends or that version never reaches the internal track.
+> **No release commits to Google Play (Slice 521):** neither release workflow has a Play job. `play-submit.yml` (dispatch only, input `tag` =
+> `dino-v<x.y.z>` or `rtst-v<x.y.z>`) is the only Play write: it downloads that release's `.aab` and runs `.github/scripts/play-upload.mjs`
+> (commit with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`). Run it only on the owner's ask. Why: on 2026-12-05 Google accepted
+> `ERROR_IF_IN_REVIEW` commits while a review waited, so the setting did not protect it (Slice 478 relied on it).
 >
-> **Push `paths`:** `release-rtst.yml` is everything except what only Dino reads (its app, Core, tests,
+> **Push `paths`:** (`release-rtst.yml` has none since Slice 507.) `release-rtst.yml` was everything except what only Dino reads (its app, Core, tests,
 > book builder, `GitVersion.dino.yml`, its workflows and scripts) and `content/dino/**`; `release-dino.yml`'s list is derived from
 > `ship-targets.mjs`'s `GROUPS` (core, every Dino group, `sharedroot`, `dinorelease`). A shared code path starts both, a Dino-only
 > file only Dino, a tray-only file only RTST; `ship-targets.test.mjs` fails on drift. `batch-release.mjs` (ClaudeSkills, run-wave)
@@ -54,7 +55,7 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > `ship-targets.mjs` holds the path -> platform mapping (`Mobile/Platforms/Android` ->
 > Android, `Mobile/Platforms/iOS` -> iOS, rest of `Mobile` -> both; `App`/`Infrastructure`
 > -> Windows; core paths -> all; a major bump -> all). `ship-targets.test.mjs` checks
-> every platform workflow's `pull_request.paths` matches it, so change them together.
+> every Dino workflow's `pull_request.paths` matches it, so change them together. **RTST is in maintenance mode (Slice 507):** `windows.yml`, `android.yml`, `ios.yml` and `release-rtst.yml` have no `pull_request` or `push` trigger (hand-run only), the `rtst` job of `tests.yml` never runs on a pull request, and `testflight-external.yml` and `store-screenshots.yml` default to Dino.
 > `release-scripts.yml` runs all script tests (`node --test .github/scripts/*.test.mjs`, the glob form,
 > as `release-scripts.yml:52` runs it; a bare directory fails on Node 24) and actionlint (`.github/actionlint.yaml`)
 > on PRs touching `.github/**`. An untouched platform is neither built nor submitted;
@@ -77,8 +78,8 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > `ship-targets.mjs` include `.github/workflows/release-shared.yml`, `tests.yml`,
 > `.github/scripts/find-release.sh`, `ship-targets.mjs`, `GitVersion.yml`,
 > `global.json` and `Directory.Build.props`, so a PR that edits any of them (even a Dino
-> Reader-only PR adding a project to the solution) builds all platforms, cuts a version and submits to Google Play and
-> TestFlight on merge (the Store only if a Windows path also changed, see above). Expect that, or batch such
+> Reader-only PR adding a project to the solution) builds all platforms, cuts a version and submits to
+> TestFlight on merge (Play uploads only through `play-submit.yml`, Slice 521) (the Store only if a Windows path also changed, see above). Expect that, or batch such
 > edits. (Slice 70: docs/plan/slices/70-split-build-pipeline.md)
 
 > **The SDK is pinned in `global.json`** (`11.0.100` is the floor, `rollForward: latestPatch`, so any installed 11.0.1xx at or above it; Slice 379 part B moved the repo to .NET 11): runner images
@@ -114,7 +115,7 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 
 > **Dino Windows toolchain pin (Slice 240):** `dinoreader-windows.yml` pins `SDK_VERSION` and `WORKLOAD_SET` (job `env`, both 11.0.100) and caches the whole job-local dotnet root (SDK + file-based maui-windows workload, installed by `setup-dotnet` into `DOTNET_INSTALL_DIR`; no MSI marker, so no `userlocal` or `DOTNET_CLI_HOME`) plus NuGet packages per matrix arch. The two pins must match each other and both are in the cache key; never use `10.0.x` there. The key includes `ImageOS` but not `ImageVersion` (jobs of one run can get different image versions). A restore is validated (version, `maui-windows`, a Microsoft.Maui folder in `packs\`); a bad exact hit is reinstalled, its entry deleted (`gh cache delete`, job needs `actions: write`) and saved again under the same key. A called workflow can only downgrade its caller's token permissions, so every `permissions:` scope a reusable workflow's job asks for must also be granted on the caller job in `release-dino.yml` (`build-dinowin`; and the `shared` job of each release file must grant what `release-shared.yml`'s jobs ask for), or the whole release run ends `startup_failure` with 0 jobs. `release-scripts.yml` enforces it: `.github/scripts/check-called-workflow-permissions.mjs` fails a PR when a called workflow (top level or any job) asks for more than its caller job grants (Slice 242). (Slice 240: docs/plan/slices/240-dino-windows-ci-setup-cache.md)
 
-> **iOS signing (Slice 48, lifted 2026-10-21):** `ios.yml` compiles unsigned on PRs; on main with the six iOS secrets it signs (`.github/scripts/ios-signing.sh`, identity by SHA-1), attaches the `.ipa` to the draft and `testflight-submit` uploads it after `release-publish`. Signing scripts must run on macOS bash 3.2. (Slice 48: docs/plan/slices/48-ios-target-testflight.md)
+> **iOS signing (Slice 48, lifted 2026-10-21):** `ios.yml` compiles unsigned when run by hand (no PR trigger since Slice 507); on main with the six iOS secrets it signs (`.github/scripts/ios-signing.sh`, identity by SHA-1), attaches the `.ipa` to the draft and `testflight-submit` uploads it after `release-publish`. Signing scripts must run on macOS bash 3.2. (Slice 48: docs/plan/slices/48-ios-target-testflight.md)
 
 > **Stuck and old release runs are cancelled (user, 2026-11-02).** Every build job a release calls (`android.yml`, `ios.yml`, `windows.yml`, `dinoreader-android.yml`, `dinoreader-ios.yml`, `dinoreader-windows.yml`) has `timeout-minutes: 90` (the Dino iOS signed build normally takes about 50; a hung iOS build can sit silent for hours and hold every newer release in the queue). Whoever watches a release cancels, without asking, any `release-rtst.yml` or `release-dino.yml` run that has been on one job for more than 90 minutes, and any unfinished run of either that is not on the newest `main` commit: only the latest version matters. A run that ignores `gh run cancel` gets `gh api -X POST repos/<owner>/<repo>/actions/runs/<id>/force-cancel`. A new build job gets the same timeout. The 90-minute watch matters most for the jobs without a timeout (the Windows `version` jobs, `release-draft`, `release-publish`, the submit jobs; GitHub's default is 360 min). Never cancel a run, newest or older, once its `release-publish` job has succeeded: its `store-submit` or `testflight-submit` would be cut off and the published release never submitted. When an iOS job times out or fails, re-run only the failed jobs (`gh run rerun <id> --failed`), not the whole run. A release run that is `pending` with no jobs waits on the `in_progress` run of the same concurrency group: find that run (`gh run list --workflow release-rtst.yml --status in_progress`, or `release-dino.yml`) and check its current step's age instead of calling it "pending". The signed iOS Release build steps print a per-target/per-task performance summary into the job summary and the .ipa upload retries 5 times with back-off. (Slice 252: docs/plan/slices/252-release-ios-build-timeout-and-speed.md)
 

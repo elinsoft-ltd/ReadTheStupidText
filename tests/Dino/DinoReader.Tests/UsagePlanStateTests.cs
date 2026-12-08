@@ -11,6 +11,44 @@ public class UsagePlanStateTests
     private static SubscriptionRecord Record(SubscriptionState state, DateTimeOffset? endsAt = null, string? product = "dino.sub.monthly") =>
         new(state, endsAt, Now, product);
 
+    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly DateOnly Earlier = new(2026, 12, 2);
+
+    // Slice 512: the day the trial was first seen follows the record.
+    [Fact]
+    public void TrialSeen_ATrialKeepsItsDay_OrTakesToday()
+    {
+        Assert.Equal(Earlier, TrialSeenDay.After(Record(SubscriptionState.Trial), Earlier, Today));
+        Assert.Equal(Today, TrialSeenDay.After(Record(SubscriptionState.Trial), null, Today));
+    }
+
+    [Fact]
+    public void TrialSeen_ARecordThatLeftTheTrialForGood_ClearsTheDay_SoTheNextTrialStartsAtDay1()
+    {
+        Assert.Null(TrialSeenDay.After(Record(SubscriptionState.Active, Now.AddDays(5)), Earlier, Today));
+        Assert.Null(TrialSeenDay.After(Record(SubscriptionState.Expired, Now.AddDays(-1)), Earlier, Today));
+    }
+
+    // Slice 512 review #6: a store read that shows InGrace or an Expired record without a past end, then the Trial again, must not restart the trial's day count.
+    [Theory]
+    [InlineData(SubscriptionState.InGrace, 5)]
+    [InlineData(SubscriptionState.Expired, 5)]
+    public void TrialSeen_ATransientRecord_KeepsTheDay(SubscriptionState state, int? endsInDays) =>
+        Assert.Equal(Earlier, TrialSeenDay.After(Record(state, endsInDays is { } d ? Now.AddDays(d) : null), Earlier, Today));
+
+    // Slice 512 pass 2 #1: an Expired record with no end date (Android) is over for good too, so a later trial starts at day 1.
+    [Fact]
+    public void TrialSeen_ExpiredWithNoEndDate_ClearsTheDay() =>
+        Assert.Null(TrialSeenDay.After(Record(SubscriptionState.Expired), Earlier, Today));
+
+    [Fact]
+    public void TrialSeen_NoRecordOrAnUnknownOne_LeavesTheDayAlone()
+    {
+        Assert.Equal(Earlier, TrialSeenDay.After(null, Earlier, Today));
+        Assert.Equal(Earlier, TrialSeenDay.After(Record(SubscriptionState.Unknown), Earlier, Today));
+        Assert.Null(TrialSeenDay.After(null, null, Today));
+    }
+
     [Fact]
     public void NoRecord_IsNever() => Assert.Equal("never", UsageContext.PlanStateOf(null, Now));
 

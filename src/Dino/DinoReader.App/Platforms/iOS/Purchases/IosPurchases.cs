@@ -98,7 +98,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
 
         StoreKitBuyAnswer? bought = StoreKit2Answers.Buy(answer);
         PurchaseTrace.Line($"buy answer outcome={bought?.Outcome ?? "unreadable"}");
-        LastBuyNote = new BuyNote(bought?.Transaction?.Offer); // Slice 455: the offer Apple says applied (null from an older wrapper or a buy with no transaction)
+        LastBuyNote = new BuyNote(bought?.Transaction?.Offer, Test: bought?.Transaction?.Test == true); // Slice 502: a sandbox or Xcode buy is a test one; Slice 455: the offer Apple says applied (null from an older wrapper or a buy with no transaction)
         return bought is null ? BuyOutcome.Failed : OutcomeOf(productId, bought.Outcome);
     }
 
