@@ -103,6 +103,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 408: Dino Worker: print-the-damn-book's own print products, a print-access check and the print app's Windows ticket ([slice](slices/408-print-app-purchases.md))
+- [owner] **You:** Partner Center association of the Worker's Entra app with the print app (needs the print app id; reserved in print-the-damn-book Slice 24).
+- [chrome] **Device:** The deployed checks after the pipeline deploys (a release without the batch marker): `GET /api/stories` shows `printProductId` on paid books; `print-access` on a paid book with no proof gives 402, on a free book 200.
+
 ### Slice 523: Dino: keep an Android buy's count when the app is killed inside the test check ([slice](slices/523-dino-keep-buy-count-over-a-kill.md))
 - [owner] **You:** choose the seen-id store for Slice 523 | pick KV or D1 for the Worker's purchase event ids; the binding goes in wrangler.jsonc and deploys by the pipeline (slice: docs/plan/slices/523-dino-keep-buy-count-over-a-kill.md)
 
