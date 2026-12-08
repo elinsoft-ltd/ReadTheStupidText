@@ -29,10 +29,29 @@ export function licenceRank(license) {
   return license === 'by' ? 1 : 0;
 }
 
+// CC BY asks only for a credit; 3.0 and 4.0 both do (slice item 1: credit-only second, never SA/NC/ND). No other version is taken.
+export const ALLOWED_BY_VERSIONS = ['3.0', '4.0'];
+
+export function licenceVersionAllowed(license, version) {
+  return license !== 'by' || ALLOWED_BY_VERSIONS.includes(String(version));
+}
+
+// MIDI is not a recording: judged by Openverse's filetype when it has one, and by the URL path without its query string.
+export function isMidi(r) {
+  if (/^midi?$/i.test(r.filetype ?? '')) return true;
+  const path = (r.url ?? '').split(/[?#]/)[0];
+  return /\.midi?$/i.test(path);
+}
+
+export function trackId(r) {
+  return `${slugify(r.title)}-${r.id.slice(0, 8)}`;
+}
+
 export function isCandidate(r) {
   const seconds = (r.duration ?? 0) / 1000;
-  return ALLOWED_LICENSES.includes(r.license) && !r.mature && seconds >= MIN_SECONDS && seconds <= MAX_SECONDS
-    && !REJECT_TITLE.test(r.title ?? '') && !!r.url && !/\.midi?$/i.test(r.url) && !UNVERIFIABLE_SOURCES.includes(r.source);
+  return ALLOWED_LICENSES.includes(r.license) && licenceVersionAllowed(r.license, r.license_version) && !r.mature
+    && seconds >= MIN_SECONDS && seconds <= MAX_SECONDS
+    && !REJECT_TITLE.test(r.title ?? '') && !!r.url && !isMidi(r) && !UNVERIFIABLE_SOURCES.includes(r.source);
 }
 
 export function slugify(text) {
@@ -40,15 +59,17 @@ export function slugify(text) {
 }
 
 // Picks `count` distinct tracks, licence-free ones first, at most `perCreator` from one author.
-export function selectTracks(results, count = CANDIDATE_COUNT, perCreator = MAX_PER_CREATOR) {
-  const seen = new Set();
+// `existing` (licences.json entries already kept) counts toward the author cap and is never picked again, by generated id.
+export function selectTracks(results, count = CANDIDATE_COUNT, perCreator = MAX_PER_CREATOR, existing = []) {
+  const seen = new Set(existing.map((t) => t.id));
   const perAuthor = new Map();
+  for (const t of existing) perAuthor.set(t.author ?? 'unknown', (perAuthor.get(t.author ?? 'unknown') ?? 0) + 1);
   const sorted = results.filter(isCandidate).sort((a, b) => licenceRank(a.license) - licenceRank(b.license));
   const picked = [];
   for (const r of sorted) {
     const author = r.creator ?? 'unknown';
-    if (seen.has(r.id) || (perAuthor.get(author) ?? 0) >= perCreator) continue;
-    seen.add(r.id);
+    if (seen.has(trackId(r)) || (perAuthor.get(author) ?? 0) >= perCreator) continue;
+    seen.add(trackId(r));
     perAuthor.set(author, (perAuthor.get(author) ?? 0) + 1);
     picked.push(r);
     if (picked.length === count) break;
