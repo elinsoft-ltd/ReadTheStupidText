@@ -5,7 +5,7 @@ import { checkVideo } from './lib/check.mjs';
 import { OVERFLOW_MARK, PANEL_TOLERANCE_PX, SITE_ADDRESS, SITE_URL, closingStill, openingStill, pageStill, textOverflowOf, textSizePx } from './lib/frame.mjs';
 import { readLogoSvg } from './lib/logo.mjs';
 import { qrSvg } from './lib/qr.mjs';
-import { playlistTitle, videoMetadata } from './lib/metadata.mjs';
+import { playlistTitle, videoMetadata, youtubeLanguage } from './lib/metadata.mjs';
 import { groupByPage, piecesOfLanguage, placePieces, splitPages } from './lib/pages.mjs';
 import { LANGUAGES, STRINGS, fill } from './lib/strings.mjs';
 import { FPS, PAGE_GAP_SEC, SENTENCE_GAP_SEC, buildTimeline, sceneFrames } from './lib/timeline.mjs';
@@ -46,6 +46,21 @@ test('piecesOfLanguage takes the English page and refuses a count mismatch', () 
   const translated = ENGLISH.map((e) => ({ ...e, text: `T${e.index}` }));
   assert.equal(piecesOfLanguage(placed, translated, 'de')[3].page, 1);
   assert.throws(() => piecesOfLanguage(placed, translated.slice(1), 'de'), /manifest entries/);
+});
+
+test('piecesOfLanguage matches by sentence when a speaker-first language splits a piece (Slice 491)', () => {
+  const english = ENGLISH.map((e) => ({ ...e, sentence: e.index < 3 ? e.index : e.index < 5 ? 3 : 4 })); // pieces 3 and 4 are one sentence ("Four?" said Lion.)
+  const placed = placePieces(splitPages(STORY_MD), english);
+  const arabic = [
+    { index: 0, sentence: 0, text: 'A', clip: 'a' }, { index: 1, sentence: 1, text: 'B', clip: 'b' }, { index: 2, sentence: 2, text: 'C', clip: 'c' },
+    { index: 3, sentence: 3, text: 'D1', clip: 'd1' }, { index: 4, sentence: 3, text: 'D2', clip: 'd2' }, { index: 5, sentence: 3, text: 'D3', clip: 'd3' }, { index: 6, sentence: 4, text: 'E', clip: 'e' },
+  ];
+  const pieces = piecesOfLanguage(placed, arabic, 'ar');
+  assert.deepEqual(pieces.map((p) => p.page), [0, 0, 0, 1, 1, 1, 1]);
+  assert.deepEqual(pieces.map((p) => p.breakBefore), [false, false, true, false, false, false, false]);
+  assert.throws(() => piecesOfLanguage(placed, arabic.slice(0, 3), 'ar'), /covers 3 sentences/);
+  assert.throws(() => piecesOfLanguage(placed, [...arabic, { index: 7, sentence: 9, text: 'X', clip: 'x' }], 'ar'), /no English sentence/);
+  assert.throws(() => piecesOfLanguage(placed, [arabic[3], arabic[0], ...arabic.slice(1)], 'ar'), /goes back/);
 });
 
 const timelineInput = () => ({
@@ -133,6 +148,14 @@ test('metadata is in the video language and within YouTube limits', () => {
     assert.ok(playlistTitle(language).includes(STRINGS[language].name));
   }
   assert.equal(videoMetadata(STORY, 'zh').defaultLanguage, 'zh-Hans');
+});
+
+test('every language maps to a code YouTube accepts (nb is no; i18nLanguages has no nb)', () => {
+  const accepted = new Set(['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'ja', 'no', 'nl', 'pt', 'ru', 'sv', 'zh-Hans']);
+  assert.deepEqual(new Set(LANGUAGES.map(youtubeLanguage)), accepted);
+  const meta = videoMetadata(STORY, 'nb');
+  assert.equal(meta.defaultLanguage, 'no');
+  assert.equal(meta.defaultAudioLanguage, 'no');
 });
 
 test('the upload body is always made for kids and unlisted by default', () => {
@@ -270,7 +293,9 @@ test('item 3: the page-text overflow probe is only in a probe still, and its mar
   assert.doesNotMatch(pageStill({ ...args, probe: true }), /scrollWidth/);
   // a word wider than its panel spills into the page padding, far from the page edge: the probe also compares each piece with the .panel box
   assert.match(pageStill({ ...args, probe: true }), /querySelector\('\.panel'\)\.getBoundingClientRect\(\)/);
-  assert.match(pageStill({ ...args, probe: true }), new RegExp(`b\\.right>pn\\.right\\+${PANEL_TOLERANCE_PX}`));
+  assert.match(pageStill({ ...args, probe: true }), /b\.right>pn\.right\+tol/);
+  // a line-ending piece overshoots the panel by its own clone padding (12-14 px at 54-62 px text, pt/ru/sv 2026-12-08): the tolerance adds that padding
+  assert.match(pageStill({ ...args, probe: true }), new RegExp(`var tol=parseFloat\\(getComputedStyle\\(p\\)\\.paddingRight\\)\\+${PANEL_TOLERANCE_PX};`));
   assert.equal(textOverflowOf(`<html lang="en" ${OVERFLOW_MARK}="1"><body></body></html>`), true);
   assert.equal(textOverflowOf(`<html lang="en" ${OVERFLOW_MARK}="0"><body></body></html>`), false);
   assert.equal(textOverflowOf('<html lang="en"><body></body></html>'), null);
