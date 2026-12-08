@@ -119,7 +119,7 @@
                 </Label>
                 <!-- Slice 396 (mock RR1): the Store tab's sub-line "Picked and cast for Dino" lives in StorePage's first line, beside Restore purchases. -->
             </Grid>
-            <!-- Slice 398 (mock SB6, SB7): the Books tab's two banners, the parents' only. The locked books' "why" (a tinted card with two links) and the calm sand "can't check your subscription" notice. Filled by ApplyShelfBanners. -->
+            <!-- Slice 398 (mock SB6, SB7): the Books tab's two banners, the parents' only (the Slice 461 next-book highlight, built in code, also shows in child mode). The locked books' "why" (a tinted card with two links) and the calm sand "can't check your subscription" notice. Filled by ApplyShelfBanners. -->
             <VerticalStackLayout x:Name="ShelfBanners" Grid.Row="1" Spacing="8" IsVisible="False">
                 <Border x:Name="LockedBanner" AutomationId="LockedBanner" IsVisible="False" Padding="14,12" BackgroundColor="{StaticResource SandFill}" StrokeThickness="0">
                     <Border.StrokeShape>

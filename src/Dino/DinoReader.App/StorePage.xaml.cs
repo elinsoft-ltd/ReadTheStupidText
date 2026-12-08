@@ -341,6 +341,10 @@ public static class StoreText
 
 		return platform == DevicePlatform.WinUI ? AppResources.Store_NothingBought_Microsoft : AppResources.Store_NothingBought_Google;
 	}
+
+	/// <summary>Slice 461: the "nothing found" message: the account line, then a line pointing back to the free books already on the shelf. Composed here; the backend only reports the state.</summary>
+	public static string NothingFoundMessage(DevicePlatform platform) =>
+		SentenceJoin.Join(NothingBoughtLine(platform), AppResources.Store_NothingBought_FreeBooks, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName); // ja and zh carry no space between sentences
 }
 
 /// <summary>
@@ -757,8 +761,7 @@ public partial class StorePage : ContentView, ICornerTabView
 				return true;
 			}
 
-			await ShowItemsAsync(listing.Items, cancel);
-			return true;
+			return await ShowItemsAsync(listing.Items, cancel);
 		}
 		catch (OperationCanceledException)
 		{
@@ -790,20 +793,52 @@ public partial class StorePage : ContentView, ICornerTabView
 		Show(OfflineView);
 	}
 
-	private async Task ShowItemsAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
+	// False when the grown-up cancelled the price wait: the offline view is up and the next appearance loads again, as after a left page.
+	private async Task<bool> ShowItemsAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
 	{
 		HashSet<string> onShelf = await _client.InstalledIdsAsync();
 		if (_client.Sales.SwitchKnownOn)
 		{
-			await _client.Sales.Purchases.RefreshAsync(items, cancel, interactive: true); // the grown-up opened the store page: the store may be asked in full (iOS replays the account's purchases once per run)
+			// Slice 461: the prices come from the store account and can take seconds; past 500 ms the shared wait overlay says so, so no price slot ever shows empty while they load.
+			// Cancel stops the wait and leaves the store on its calm offline view (Try again stays), so a stalled store account never traps the grown-up behind the overlay. LoadAsync runs once at a time (_loading), so this wait is never replaced.
+			try
+			{
+				await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPrices, canCancel: true,
+					waitCancel => RefreshPricesAsync(items, waitCancel, cancel)); // the grown-up opened the store page: the store may be asked in full (iOS replays the account's purchases once per run)
+			}
+			catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+			{
+				// no-fallback: the grown-up tapped Cancel on the price wait; the page was not left
+				ShowOffline(null);
+				return false;
+			}
 		}
 
+		// Slice 461: free books first (BookAccess.FreeFirst), so the first rows are the ones that need no price.
+		IReadOnlyList<StoreItem> ordered = BookAccess.FreeFirst(_client.Sales.SwitchKnownOn, items, item => item);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreOrder] free={ordered.Count(i => i.Sale == BookSale.Free)} sold={ordered.Count(i => i.Sale == BookSale.Paid)} firstFree={ordered.Count > 0 && ordered[0].Sale == BookSale.Free}");
+#endif
 		_allRows.Clear();
-		_allRows.AddRange(items.Select(item => NewRow(item, onShelf)));
+		_allRows.AddRange(ordered.Select(item => NewRow(item, onShelf)));
 		ApplyPurchaseChrome();
 		RenderFilter();
 		Show(_allRows.Count == 0 ? EmptyView : ListPanel);
 		_ = LoadCoversAsync(_allRows.ToList(), cancel);
+		return true;
+	}
+
+	private async Task<PurchaseSnapshot> RefreshPricesAsync(IReadOnlyList<StoreItem> items, CancellationToken waitCancel, CancellationToken pageCancel)
+	{
+		using CancellationTokenSource both = CancellationTokenSource.CreateLinkedTokenSource(waitCancel, pageCancel);
+		Task<PurchaseSnapshot> work = _client.Sales.Purchases.RefreshAsync(items, both.Token, interactive: true);
+		// Android's lookup never reads its token and iOS may return normally when cancelled: race the lookup against the wait's Cancel so Cancel always ends the wait.
+		using CancellationTokenSource stopRace = new();
+		Task cancelled = Task.Delay(Timeout.Infinite, CancellationTokenSource.CreateLinkedTokenSource(waitCancel, stopRace.Token).Token);
+		await Task.WhenAny(work, cancelled);
+		stopRace.Cancel();
+		waitCancel.ThrowIfCancellationRequested();
+		return await work;
 	}
 
 	private StoreRow NewRow(StoreItem item, HashSet<string> onShelf)
@@ -1263,7 +1298,7 @@ public partial class StorePage : ContentView, ICornerTabView
 				ShowRestoreMessage(AppResources.Store_OnShelf, RestoreMessageKind.Restored);
 				break;
 			case RestoreLine.NothingFound:
-				ShowRestoreMessage(StoreText.NothingBoughtLine(DeviceInfo.Platform), RestoreMessageKind.NothingFound);
+				ShowRestoreMessage(StoreText.NothingFoundMessage(DeviceInfo.Platform), RestoreMessageKind.NothingFound);
 				break;
 			default:
 				HideRestoreMessage(); // every book failed: the rows' own strips say why

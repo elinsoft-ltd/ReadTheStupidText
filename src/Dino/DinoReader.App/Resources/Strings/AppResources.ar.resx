@@ -402,6 +402,7 @@
   <data name="Store_Free" xml:space="preserve"><value>مجاني</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>جارٍ الاستعادة…</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>لم يتم شراء أي شيء بحساب Google هذا بعد.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>كتبك المجانية في انتظارك على الرف.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>لم يتم شراء أي شيء بمعرّف Apple هذا بعد.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>لم يتم شراء أي شيء بحساب Microsoft هذا بعد.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>اشتريته من قبل؟ استعادة المشتريات</value></data>
@@ -415,6 +416,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>بعض الكتب لها ثمن بسيط. تُشترى عبر حساب المتجر الخاص بك، ولا يُرسل إلينا أي شيء عنك أو عن طفلك.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>في انتظار المتجر…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>جارٍ فحص مشترياتك…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>جارٍ فحص الأسعار…</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>كل الكتب باشتراك واحد</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>افتح كل الكتب ما دام اشتراكك قائمًا. الكتب التي تشتريها تبقى لك دائمًا.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>جرّب مجانًا، ثم {0} شهريًا</value></data>

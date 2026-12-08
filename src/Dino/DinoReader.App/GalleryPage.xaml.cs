@@ -75,6 +75,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_services = services;
 		StoryList.ItemsSource = _items;
 		BuildQueueBanner();
+		BuildNextBookBanner();
 		WireDesktopShelf();
 		StoryList.Scrolled += (_, e) =>
 		{
@@ -1521,7 +1522,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return Task.CompletedTask; // Slice 384: a greyed book opens nothing; its tile carries its two actions (Subscribe again, Buy this book)
 		}
 
-		return _busy.RunAsync(() => _actions.ReadAsync(Navigation, tile.Story)); // Slice 418 decision 6: a tap on a cover reads, unlocked too; the ••• opens the options
+		return _busy.RunAsync(() => ReadFromShelfAsync(tile.Story)); // Slice 418 decision 6: a tap on a cover reads, unlocked too; the ••• opens the options
 	}
 
 	// Slice 235 part C: Windows-only wiring on the native list (Enter, Space, right-click, focus return after a sheet), in Platforms/Windows/GalleryPage.Desktop.cs. No-ops elsewhere.
@@ -1715,7 +1716,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		// Slice 418 decision 6: reading neither resets nor locks, as a cover tap; the shelf stays unlocked and says nothing when the grown-up comes back.
-		await _actions.ReadAsync(Navigation, story, ReadOrigins.Corner);
+		await ReadFromShelfAsync(story, ReadOrigins.Corner);
 	}
 
 	// Slice 384: the greyed book's two actions on the parents' shelf. Subscribe again opens the Store tab where the plans are; Buy this book opens the store's own sheet for the book (the wait overlay shows past 500 ms).
@@ -1743,6 +1744,119 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		row.Add(column, 1);
 		_queueBanner = new Border { AutomationId = "QueueBanner", IsVisible = false, Padding = new Thickness(14, 12), BackgroundColor = Color.FromArgb("#F0E8D8"), StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 16 }, Content = row };
 		ShelfBanners.Children.Add(_queueBanner);
+	}
+
+	private Border _nextBanner = null!;
+	private Image _nextCover = null!;
+	private Border _nextCoverFrame = null!;
+	private Label _nextTitle = null!;
+	private StoryTile? _nextTile;
+	private string? _nextLoggedId;
+	private string? _nextCoverKey;
+	private Label _nextPlayLabel = null!;
+	private Border _nextPlay = null!;
+
+	private const double NextCoverWidth = 72;
+	private const double NextCoverHeight = 96;
+	private const double NextPlayHeight = 56;
+
+	// Slice 461: right after the intro the shelf offers the first book that can be read now, highlighted above the grid with a large coral Play pill (the same pill as the sheet's Read now). Built in code beside the other
+	// banners; shown only while OnboardingShelfHighlight is armed (the intro just ended), and gone for good once any book is opened.
+	private void BuildNextBookBanner()
+	{
+		_nextCover = new Image { Aspect = Aspect.AspectFill, WidthRequest = NextCoverWidth, HeightRequest = NextCoverHeight, AutomationId = "NextBookCover" };
+		_nextCoverFrame = new Border { StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 }, WidthRequest = NextCoverWidth, HeightRequest = NextCoverHeight, VerticalOptions = LayoutOptions.Start, Content = _nextCover };
+		_nextTitle = new Label { AutomationId = "NextBookTitle", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Ink), MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation, VerticalOptions = LayoutOptions.Center };
+		_nextPlayLabel = new Label { Text = AppResources.Reading_Play, FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center };
+		Label playLabel = _nextPlayLabel;
+		var play = _nextPlay = new Border
+		{
+			AutomationId = "NextBookPlay", HeightRequest = NextPlayHeight, StrokeThickness = 0, BackgroundColor = DinoTokens.Get(DinoTokens.Coral), StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = NextPlayHeight / 2 },
+			Content = new HorizontalStackLayout
+			{
+				Spacing = 10, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
+				Children = { new IconView { Kind = IconKind.Play, Color = Colors.White, Filled = true, Size = 20, VerticalOptions = LayoutOptions.Center }, playLabel },
+			},
+		};
+		SemanticProperties.SetDescription(play, AppResources.Reading_Play);
+		Taps.AddTap(play, PlayNextBookAsync, UiControls.Play);
+		var column = new VerticalStackLayout { Spacing = 10, VerticalOptions = LayoutOptions.Center, Children = { _nextTitle, play } };
+		var row = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 14 };
+		row.Add(_nextCoverFrame, 0);
+		row.Add(column, 1);
+		_nextBanner = new Border { AutomationId = "NextBookBanner", IsVisible = false, Padding = new Thickness(14), BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint), StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 20 }, Content = row };
+		ShelfBanners.Children.Insert(0, _nextBanner);
+	}
+
+	// Taps.AddTap counted the Play press, so the read starts here and not through OpenTileAsync (which would count a second press, the Book one).
+	private Task PlayNextBookAsync()
+	{
+		if (_nextTile is not { } tile)
+		{
+			return Task.CompletedTask;
+		}
+
+		return _busy.RunAsync(() => ReadFromShelfAsync(tile.Story));
+	}
+
+	// The one way the shelf opens a book (cover tap, Play banner, corner Read now): the highlight ends only once the reader has opened, so a blocked or failed read keeps the prompt.
+	private async Task ReadFromShelfAsync(Story story, string origin = ReadOrigins.Shelf)
+	{
+		await _actions.ReadAsync(Navigation, story, origin);
+		EndNextBookHighlight();
+	}
+
+	// Any read from the shelf ends the highlight for the rest of the run: the child has found a book.
+	private void EndNextBookHighlight()
+	{
+		if (OnboardingShelfHighlight.Pending)
+		{
+			OnboardingShelfHighlight.Clear();
+			_nextBanner.IsVisible = false;
+			ApplyShelfBanners();
+		}
+	}
+
+	// The banner follows the shelf: the first readable tile, or nothing when the highlight is not armed or the shelf has no readable book.
+	private void ApplyNextBookBanner(bool booksTab)
+	{
+		StoryTile? tile = booksTab && OnboardingShelfHighlight.Pending
+			? BookAccess.FirstPlayable(_items.OfType<StoryTile>(), item => !item.IsLapsed)
+			: null;
+		_nextTile = tile;
+		_nextBanner.IsVisible = tile is not null;
+		if (tile is null)
+		{
+			return;
+		}
+
+		_nextTitle.Text = tile.Title;
+		_nextPlayLabel.Text = AppResources.Reading_Play; // re-set on every apply so a language change shows
+		string playDescription = string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0}, {1}", AppResources.Reading_Play, tile.Title);
+		SemanticProperties.SetDescription(_nextPlay, playDescription); // the Play pill carries the label; the banner container has none, so a screen reader reaches the pill
+		string coverKey = tile.Story.Id + "|" + tile.CoverImagePath;
+		if (_nextCoverKey != coverKey)
+		{
+			_nextCoverKey = coverKey; // a new ImageSource makes MAUI reload the cover: only when the book or its picture changed
+			_nextCover.Source = tile.CoverImagePath is { } path ? ImageSource.FromFile(path) : null;
+			_nextCoverFrame.BackgroundColor = tile.CoverFill;
+		}
+
+		LogNextBook(tile);
+	}
+
+	private void LogNextBook(StoryTile tile)
+	{
+		if (_nextLoggedId == tile.Story.Id)
+		{
+			return;
+		}
+
+		_nextLoggedId = tile.Story.Id;
+		Debug.WriteLine($"Dino Reader shelf highlights the first book after the intro: {tile.Story.Id}");
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Onboarding] shelf highlight book={tile.Story.Id}"); // the onboarding flows' expect-log marker (RTST-TEST tag)
+#endif
 	}
 
 	private void OnBackgroundBooksChanged() => MainThread.BeginInvokeOnMainThread(ApplyShelfBanners);
@@ -1778,7 +1892,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 #endif
 
 	// Slice 398 (mock SB6, SB7): the Books tab's two banners. The "why" banner shows while any book is locked (it says it once for all of them); the calm sand notice shows only while offline, past the last end date the store
-	// gave and inside the 3 days (SubscriptionAccess.OfflineNotice). Both are the parents' Books tab only; the child's shelf never sees either.
+	// gave and inside the 3 days (SubscriptionAccess.OfflineNotice). Both are the parents' Books tab only; the child's shelf never sees either. The Slice 461 next-book highlight is the exception: it also shows in child mode.
 	private void ApplyShelfBanners()
 	{
 		BookSales sales = _services.GetRequiredService<BookSales>();
@@ -1788,7 +1902,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		LockedBanner.IsVisible = locked > 0;
 		OfflineBanner.IsVisible = locksOn is not null;
 		ApplyQueueBanner(books);
-		ShelfBanners.IsVisible = LockedBanner.IsVisible || OfflineBanner.IsVisible || _queueBanner.IsVisible;
+		ApplyNextBookBanner(_mode.Tab == CornerTab.Books); // Slice 461: the intro's highlight shows on the locked shelf too, so it is not tied to grown-up mode
+		ShelfBanners.IsVisible = LockedBanner.IsVisible || OfflineBanner.IsVisible || _queueBanner.IsVisible || _nextBanner.IsVisible;
 		ApplyShelfMargin(_shelfGeometry); // the list's own top follows whether a banner stands above it
 		if (locked > 0)
 		{
