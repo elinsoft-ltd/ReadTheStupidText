@@ -26,7 +26,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** real hardware session | with a cellular-only phone and a phone in your hand: the mobile-data prompts of Slices 173, 182, 262 and 278, the drifting-finger gate hold of 234 and the sideways gate sum of 232; each is the line tagged `(real hardware)` under its slice below.
 
 ### Slice 520: feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
-- [owner] **You:** fix GitHub billing for the ClaudeSkills checks | open https://github.com/settings/billing and clear the failed payment or raise the Actions spending limit of the `ashkansirous` account; until then GitHub refuses to start any job of ClaudeSkills PR #666 (https://github.com/ashkansirous/ClaudeSkills/pull/666).
+- [owner] ClaudeSkills checks are off: the owner disabled the `tests` and `tests-windows` workflows (`disabled_manually`, read 2026-12-08 15:04Z, https://github.com/ashkansirous/ClaudeSkills/actions); ClaudeSkills PRs (#666 merged; #671 open) merge on the local suite. No billing step is needed while they stay off.
 
 ## Read The Stupid Text
 
