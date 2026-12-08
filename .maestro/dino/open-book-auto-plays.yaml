@@ -1,0 +1,29 @@
+# Slice 482: opening a book from the shelf starts the read by itself, with no tap on Play, once per open.
+# The check fails against the old behaviour: before this slice a plain open wrote no [Reading] autoplay start and no [Reading] read starts line until Play was tapped.
+# Not run here: the S21, iPhone and Windows VM runs are the device stage's.
+# expect-log: [Reading] autoplay start
+# expect-log: [Reading] read starts story=
+appId: uk.sirous.dinoreader.dbg
+name: A book opened from the shelf reads by itself
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow starts from the skipped first run and opens a starter book.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- tapOn:
+    id: StoryTile
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+# No tap on Play: the reading starts by itself, so the control offers Pause and no longer Play.
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 90000
+- assertNotVisible: Play

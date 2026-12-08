@@ -114,6 +114,12 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		return card;
 	}
 
+	private AutoPlayRules _autoPlay = new(); // Slice 482: replaced in Load, one claim per open
+	private int _readRequests; // Slice 482: counts StartReadAtAsync calls, so the auto-start can tell a tap got in first
+#if DEBUG
+	// Slice 482: the open-book test hook sets this so a plain hook open stays idle (existing flows tap Play themselves); play=auto opts in.
+	internal static bool SuppressAutoPlayForTests;
+#endif
 	private bool _introRead; // Slice 228: opened by the intro's read step, which plays at once and goes back to the intro when the book ends
 	private bool _demoRead; // Slice 228: never cleared, so the demo read counts no book open or finish even after the page started leaving
 	private bool _introPopQueued; // Slice 228: the one pop back to the intro; consumed by the first Finished, cancelled by any touch or by leaving the page
@@ -205,6 +211,45 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		{
 			_session.MoveTo(0);
 		}
+
+		_autoPlay = new AutoPlayRules(); // Slice 482: one auto-start per open, never per OnAppearing
+#if DEBUG
+		if (SuppressAutoPlayForTests)
+		{
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[Reading] autoplay suppressed by the test hook");
+			return;
+		}
+#endif
+		_ = AutoPlayWhenShownAsync();
+	}
+
+	// Slice 482: a plain open reads by itself once the page shows, the same path a Play tap takes (loading state, missing pack and all). The intro, demo and onboarding reads keep their own start.
+	private async Task AutoPlayWhenShownAsync()
+	{
+		AutoPlayRules rules = _autoPlay;
+		try
+		{
+			await _appeared.Task;
+			if (!_onStack)
+			{
+				return; // left again before the first read could start: the claim stays unspent, and a read must not start behind a closed page (the next open is a new Load with its own claim)
+			}
+
+			bool started = _session.State != SessionState.Idle || _sentences.Count == 0;
+			bool go = rules.TryClaim(_introRead, _demoRead, _onboarding is not null, started);
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] autoplay {(go ? "start" : "skip")}");
+#endif
+			if (go)
+			{
+				await StartAutoPlayAsync();
+			}
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			// no-fallback: logged only; the book stays idle and Play starts it as before
+			Debug.WriteLine($"Dino Reader could not auto-play the book: {ex}");
+		}
 	}
 
 	// Slice 173: which story languages this book can be read in is settled first, so the screen and the voice start in the right one and the count names it.
@@ -232,12 +277,30 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	// A read never starts before the book's reading language is settled: Play tapped at once would otherwise read in the app language while the button shows the pick.
 	private async Task StartReadAtAsync(int sentence)
 	{
+		_readRequests++;
 		await _languageReady;
 		RetryFailedTranslation();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] read starts story={DinoReader.Core.BookMatch.Slug(_story?.Title ?? string.Empty)}");
 #endif
 		await _session.StartAtAsync(sentence);
+	}
+
+	// Slice 482: the auto-start waits for the language like a Play tap, then starts only if the page is still shown and nobody asked for a read meanwhile (a tap in that gap owns the start).
+	private async Task StartAutoPlayAsync()
+	{
+		int requests = _readRequests;
+		await _languageReady;
+		if (!_onStack || requests != _readRequests || _session.State != SessionState.Idle)
+		{
+			return;
+		}
+
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.NoteReadRequested();
+#endif
+		// Counted like a Play tap's read: StartFromPlayAsync records read_started with ReadOrigin, the same detail either way. No UiUsage Play tap is recorded on purpose (nobody tapped).
+		await StartFromPlayAsync();
 	}
 
 	// Slice 286: a translation that failed leaves that language's recordings off (the screen shows the story as written). Every Play tries it again in the background, once at a time, and the session

@@ -53,6 +53,7 @@ internal static partial class DinoTestCommands
 	private const string PlayKey = "play";
 	private const string PlayOn = "1";
 	private const string PlayPageOnly = "page";
+	private const string PlayAuto = "auto"; // Slice 482: leave the start to the page's auto-play
 	private const string SessionField = "_session";
 	private const int RetryMilliseconds = 250;
 	private const int StableChecks = 4;
@@ -656,7 +657,18 @@ internal static partial class DinoTestCommands
 			return;
 		}
 
-		ReadingPage? reading = await MainThread.InvokeOnMainThreadAsync(() => ReadingForAsync(services, root, story));
+		// Slice 482: a hook open stays idle (flows tap Play themselves) unless play=auto asks for the real open path's own auto-start.
+		ReadingPage.SuppressAutoPlayForTests = play != PlayAuto;
+		ReadingPage? reading;
+		try
+		{
+			reading = await MainThread.InvokeOnMainThreadAsync(() => ReadingForAsync(services, root, story, play));
+		}
+		finally
+		{
+			ReadingPage.SuppressAutoPlayForTests = false;
+		}
+
 		if (reading is null)
 		{
 			Log($"{Name} failed no reading screen");
@@ -693,10 +705,16 @@ internal static partial class DinoTestCommands
 	// Slice 177: the reading screen on top of the stack is reused only when it is a ReadingPage loaded for this same book (a second read in the same
 	// process, the warm timing run). Any other ReadingPage in the stack (under another page, or for another book) is closed first by going back to the
 	// gallery, so a second reading screen is never pushed. On the UI thread, which owns the navigation stack.
-	private static async Task<ReadingPage?> ReadingForAsync(IServiceProvider services, NavigationPage root, Story story)
+	private static async Task<ReadingPage?> ReadingForAsync(IServiceProvider services, NavigationPage root, Story story, string play)
 	{
 		if (root.Navigation.NavigationStack.LastOrDefault() is ReadingPage top && top.LoadedStoryId == story.Id)
 		{
+			if (play == PlayAuto)
+			{
+				// Slice 482: a reused page never runs Load again, so its open-time auto-start is not exercised; say so instead of leaving a flow to time out.
+				Log($"{Name} play=auto not exercised: the book's page was reused");
+			}
+
 			return top;
 		}
 
@@ -738,6 +756,11 @@ internal static partial class DinoTestCommands
 		}
 
 		Log($"{Name} opened page={page} of={story.Pages.Count} sentence={sentences.First}");
+		if (play == PlayAuto)
+		{
+			return; // the page's own auto-start reads from sentence 1
+		}
+
 		if (play != PlayOn && play != PlayPageOnly)
 		{
 			session.MoveTo(sentences.First);
