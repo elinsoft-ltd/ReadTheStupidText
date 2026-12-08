@@ -181,6 +181,8 @@
 	<ItemGroup Condition="'$(Configuration)' == 'Release' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
 		<ProguardConfiguration Include="Platforms\Android\Folding\proguard-window.cfg" />
 	</ItemGroup>
+	<!-- Slice 522 item 3: R8 pins only the Java classes the managed side reaches over JNI, not every class (Play's DEX obfuscation share). -->
+	<Import Project="Platforms\Android\R8\DinoR8Obfuscation.targets" Condition="'$(Configuration)' == 'Release' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
 
 	<!-- Slice 305: no AndroidSherpaPackaging.props and no IosSherpaPackaging.props here any more: Mobile.Shared is built with IncludeSpeechEngines=false for Dino, so no sherpa-onnx or onnxruntime
 	     package reaches the Android and iOS builds and there is nothing to neutralise. Only the Windows head still gets the engine, through Infrastructure (below). -->
