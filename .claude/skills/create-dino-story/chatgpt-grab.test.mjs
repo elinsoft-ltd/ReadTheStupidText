@@ -20,9 +20,14 @@ function page(overrides = {}) {
   };
   const box = {
     disabled: false, innerText: '', getAttribute: () => (state.composerEnabled ? null : 'true'),
-    focus: () => { }, closest: sel => (sel === 'form' ? { querySelector: s => (state.sendMode === 'form' && /type="submit"/.test(s) ? send : null), querySelectorAll: () => Array.from({ length: state.thumbnails }, (_, i) => picture(40, 'https://chatgpt.com/attached/' + i)) } : null),
+    focus: () => { }, closest: sel => (sel === 'form' ? { querySelectorAll: s => (/button/.test(s) ? formButtons(s) : Array.from({ length: state.thumbnails }, (_, i) => picture(40, 'https://chatgpt.com/attached/' + i))) } : null),
   };
-  const send = { disabled: false, getAttribute: () => null, click: () => { state.sent = true; if (state.onSend) state.onSend(state); } };
+  const send = { disabled: false, offsetParent: {}, getAttribute: () => 'Send', click: () => { state.sent = true; if (state.onSend) state.onSend(state); } };
+  // A "Send" button outside the composer form (a dialog); clicking it sends nothing.
+  const foreignSend = { disabled: false, offsetParent: {}, getAttribute: () => 'Send', click: () => { state.foreignClicked = true; } };
+  // The composer form's buttons, as measured live: the real Send is the only submit button; the others are plain buttons.
+  const formButtons = s => (/type="submit"/.test(s) ? (state.sendMode === 'form' || state.sendMode === 'dialog' ? [send] : []) : (state.sendMode === 'dialog' && /aria-label="Send"/.test(s) ? [send] : []));
+  const pageSends = () => (state.sendMode === 'dialog' ? [foreignSend, send] : (state.sendMode === 'form' ? [] : [send]));
   // Measured live: two "Open profile menu" buttons (a hidden empty one first); the profile menu's first row opens a submenu of "<name> / <email>" rows.
   const hiddenProfile = { disabled: false, innerText: '', offsetWidth: 0, offsetHeight: 0, getAttribute: () => null, dispatchEvent: () => { }, click: () => { } };
   const profile = {
@@ -52,6 +57,7 @@ function page(overrides = {}) {
       return null;
     },
     querySelectorAll: sel => {
+      if (/aria-label="Send"/.test(sel)) return pageSends();
       if (/Open profile menu/.test(sel)) return [hiddenProfile, profile];
       if (/role="menu"/.test(sel)) return state.menuOpen === 2 ? ['Elinsoft', 'ashkansirous'].map(row) : (state.menuOpen === 1 ? [trigger()] : []);
       if (/role="dialog"/.test(sel)) return state.notices.map(n => ({ innerText: n.text, closest: s => (n.sidebar && /nav/.test(s) ? {} : null) }));
@@ -151,6 +157,13 @@ test('draw finds the live send button: <button type="submit" aria-label="Send"> 
     assert.equal(await load(p).window.__chatgptDraw(PROMPT, 1), 'READY | chat=https://chatgpt.com/c/abc', sendMode);
     assert.ok(p.state.sent, sendMode);
   }
+});
+
+test('draw clicks the composer form\'s own Send, never a page-level "Send" button outside the form (a dialog)', async () => {
+  const p = page({ sendMode: 'dialog', onSend: s => { s.users = 1; s.assistant = assistantTurn('', [picture(1024)]); } });
+  assert.equal(await load(p).window.__chatgptDraw(PROMPT, 1), 'READY | chat=https://chatgpt.com/c/abc');
+  assert.ok(p.state.sent);
+  assert.ok(!p.state.foreignClicked);
 });
 
 test('draw: sent, new message, picture appears -> READY with the chat url (whitespace in the prompt is normalised)', async () => {
