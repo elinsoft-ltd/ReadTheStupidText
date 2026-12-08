@@ -3,7 +3,9 @@
 
 *Plan-cleanup check 2026-12-05: keep open. `git grep -i autoplay|AutoPlayRules` on origin/main finds nothing in src/Dino, tests/Dino or .maestro; no commit to ReadingPage auto-plays a plain open. All five work items are open and are this slice's own work; no outside wait, no unverified line to move. Not started, no blocker.*
 
-*In progress (wave 2026-12-07), draft PR.*
+*In progress (wave 2026-12-07), draft PR. Built 2026-12-07 (items 1-5), reviewed, fast checks green; device checks not run yet.*
+
+*Changed while building:* `ReadingSession.cs` and `tools/desktop-vm/checks/dino-open-book.ps1` were not changed (the auto-start sits in `ReadingPage.xaml.cs` and reuses the Play path). The Debug `open-book` hook (`Testing/DinoTestCommands.cs`) now stays idle unless the flow passes `play=auto`, so the ~60 flows that open a book with it and then expect or tap Play are unchanged; the only shelf-tile open, `unlocked-cover-reads.yaml`, got a comment only (0 flows needed a behaviour change). New flow `.maestro/dino/open-book-auto-plays.yaml`. Auto-start is logged as a read start with its origin, with no UiUsage Play tap, on purpose.
 
 **Touches:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.Core/AutoPlayRules.cs` (new), `tests/Dino/DinoReader.Tests/`, `.maestro/dino/` reading flows (for example `first-book-opens-first.yaml`), `tools/desktop-vm/checks/dino-open-book.ps1`.
 
@@ -23,11 +25,11 @@ Opening a book should read it straight away. Today `OnAppearing` (`ReadingPage.x
 
 ## Work
 
-- [ ] 1. Opening a book (from the shelf or any other entry that opens the reading page on a book) starts the read from the page it opens on, as if Play were tapped once the page and its audio are ready. While audio is still loading, the existing loading state shows.
-- [ ] 2. Coming back to a page kept alive between visits (`ReadingPage.xaml.cs:1000`), closing a sheet, a lock or the app returning from the background never restarts or double-starts: auto-play fires once per book open.
-- [ ] 3. A book whose audio pack is missing or failed behaves as Play does today in that state (no new error path).
-- [ ] 4. Android, iOS and the Windows head the same.
-- [ ] 5. Tests for item 2's once-per-open rule; flow script: open a book, the first clip starts with no tap.
+- [x] 1. Opening a book (from the shelf or any other entry that opens the reading page on a book) starts the read from the page it opens on, as if Play were tapped once the page and its audio are ready. While audio is still loading, the existing loading state shows.
+- [x] 2. Coming back to a page kept alive between visits (`ReadingPage.xaml.cs:1000`), closing a sheet, a lock or the app returning from the background never restarts or double-starts: auto-play fires once per book open.
+- [x] 3. A book whose audio pack is missing or failed behaves as Play does today in that state (no new error path).
+- [x] 4. Android, iOS and the Windows head the same (shared page code; only the Windows head Debug build ran here, see *Not yet verified*).
+- [x] 5. Tests for item 2's once-per-open rule; flow script: open a book, the first clip starts with no tap.
 
 ## Design
 
@@ -37,6 +39,29 @@ No screen change (canvas note `noscreen`): "482 auto-play: the book opens and re
 
 - S21 and iPhone: open a free book, reading starts without a tap and the button shows Pause; open the book sheet and close it, no second start; lock and unlock, reading carries on as today.
 
+#### For CLAUDE.md
+
+- The Debug `open-book` test hook (`src/Dino/DinoReader.App/Testing/DinoTestCommands.cs`) opens a book idle unless the flow passes `play=auto`; a real open auto-plays once per `Load` (`AutoPlayRules` in `Dino.Core`, `ReadingPage.AutoPlayWhenShownAsync`), so a flow that opens through a tile tap and expects idle Play must account for it. (Slice 482: docs/plan/slices/482-dino-book-auto-plays-on-open.md)
+
 #### Not yet verified
 
+- [phone-android] S21: `.maestro/dino/open-book-auto-plays.yaml` (reading starts without a tap and Pause shows; opening and closing the book sheet gives no second start; lock and unlock carries on).
+- [phone-ios] The same flow on an iPhone; the iOS and Android heads were not compiled here.
+- [vm] Windows VM: `tools/desktop-vm/checks/dino-open-book.ps1`.
+
 #### Follow-ups
+
+- `SwitchLanguageAsync` starts through `_session.StartAtAsync` without bumping `_readRequests`, so an auto-start could in theory run over a restart switch while idle (unlikely: a restart switch needs an active read).
+- `ReadingPage.SuppressAutoPlayForTests` is a process-wide DEBUG static; it works only because `Load` runs synchronously inside `ReadingForAsync`.
+
+#### Fast checks
+
+- `dotnet build` and `dotnet test tests/Dino/DinoReader.Tests --no-build`: 5841 total, 5802 passed, 39 skipped, 0 failed. Windows head Debug build 0 errors. `lint-flows`: 187 checked, 0 findings. Line endings and control characters exit 0. Suite record: `reviews/s482-suite.md`.
+
+#### From review
+
+review read: `reviews/s482-high.md` findings 7/7 "Autoplay never checks that the page is still on screen." Applied #1-#5 and #7; #6 skipped.
+review read: `reviews/s482-medium.md` findings 4/4 "Real opens now auto-play; only the `open-book` hook suppresses it." All four applied.
+review read: `reviews/s482-check.md` findings 2/2 "SwitchLanguageAsync starts via _session.StartAtAsync without bumping _readRequests" Both nits recorded under Follow-ups.
+
+- Skipped #6 (`reviews/s482-high.md`): "The slice file does not match what the diff built." - the slice's status, work items and Not yet verified are written by the update-docs step after the fixes, not by a code fix.
