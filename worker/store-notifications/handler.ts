@@ -28,7 +28,7 @@ export interface StoreNotificationsEnv extends GoogleStoreEnv {
   readonly DINO_USAGE?: AnalyticsEngineDataset;
   readonly DINO_USAGE_BETA?: AnalyticsEngineDataset;
   readonly DOWNLOADS?: R2Bucket;
-  /** The KV namespace that holds notification ids for seven days (item 4 creates it). */
+  /** The KV namespace that holds notification ids for seven days (the namespace exists and is bound in the wrangler files). */
   readonly STORE_DEDUP?: DedupStore;
 }
 

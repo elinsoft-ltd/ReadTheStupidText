@@ -59,7 +59,8 @@
   "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "readthestupidtext-downloads" }],
   // Slice 287: the dashboard's daily rollup table (worker/schema/stats.sql), created 2026-11-08.
   "d1_databases": [{ "binding": "STATS", "database_name": "dino-stats", "database_id": "e7fe3a48-af07-4331-ab1c-15882b802599" }],
-  // Slice 458: STORE_DEDUP is not bound yet (see wrangler.jsonc); add it to both files together.
+  // Slice 458: the notification-id dedup namespace (same id as wrangler.jsonc).
+  "kv_namespaces": [{ "binding": "STORE_DEDUP", "id": "3834f1ec9e454fc69996736b90bd2f77" }],
   "analytics_engine_datasets": [
     { "binding": "DINO_USAGE", "dataset": "dino_usage" },
     // Slice 251: Dino counts from TestFlight builds, never mixed into dino_usage.
