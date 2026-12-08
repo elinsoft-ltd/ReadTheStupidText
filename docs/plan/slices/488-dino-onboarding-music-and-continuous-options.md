@@ -9,7 +9,7 @@
 
 **Touches:** `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/`, the Dino onboarding flow script under `tools/`.
 
-**Starts after:** Slice 484 (music settings). (Slice 487 is dropped: the card only points to Settings and writes no non-stop setting.)
+**Starts after:** Slice 484 (music settings). (Slice 487 is not a start condition: the card only points to Settings and writes no non-stop setting. Slice 487 itself stays planned: the owner's mocks MU1, MU3 and MU4 show the non-stop setting in Settings, and this card's "Turn it on any time in Settings" needs it; recorded by the feedback loop 2026-12-08-1903.)
 
 ## Why
 
