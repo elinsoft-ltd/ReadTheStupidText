@@ -2,6 +2,8 @@
 **Product:** Dino
 **Touches:** `.maestro/dino/store-shot-ios-duo-*.yaml`, `.github/workflows/dinoreader-ios-sim.yml`, `docs/store-listings/screenshots/dino/**`
 
+*Plan-cleanup check 2026-12-08: keep open, not started. Start condition read live: Slice 403 still `planned` on origin/main plan.md (6 items unticked); its PR #1430 is MERGED (2026-12-05), not draft/open as the older notes said. `git ls-tree` finds 0 `store-shot-ios-duo-*` files and `dinoreader-ios-sim.yml` has no Duo reference. All work items are this slice's own; the device line stays in `unverified.md`.*
+
 *Plan-cleanup check 2026-12-05: keep open, not started. Start condition read live: Slice 403 still `planned` on origin/main plan.md (items 2-5, 7-10, 13 open), draft PR #1430 OPEN. `git ls-tree` finds no `store-shot-ios-duo-*` flow (only the design file). Verdict unchanged; the device line stays in `unverified.md`.*
 
 *Planned 2026-11-25 (plan-cleanup of that day; not built).*

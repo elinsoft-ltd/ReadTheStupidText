@@ -1,9 +1,13 @@
 # Slice 461 — Dino: after onboarding a new parent sees a book to play, and the store doesn't look empty
 **Product:** Dino
 
+- resume: (feedback loop 2026-12-08-0824) worktree `D:\ReadTheStupidText-worktrees\s461` held 25 uncommitted changed files from 2026-12-07 14:31-14:51 (GalleryPage, OnboardingSteps.Route, every AppResources resx, BookAccess, UiUsageTests); the claim session died before committing. They are saved, unreviewed, as local commit a9fca304e on `feat/s461` (not pushed) and the worktree is locked. The next session continues from that commit: check it against items 1-5, then the full gate.
+
 *Plan-cleanup check 2026-11-28: keep open, nothing built yet. Slice 453 is built (plan.md row 453, PR #1390), so the start condition is met. No highlight-first-book, large Play or free-first store ordering code exists on origin/main (git grep of GalleryPage, StorePage, OnboardingSteps.Route). The post-release Ninjalog share check is moved out of this slice as a Watch line (it waits on a release reaching users).*
 
 *Plan-cleanup check 2026-12-05: keep open, items 1-5 still unbuilt. `git grep` of origin/main src/Dino for highlight-first-book, free-first store order and an onboarding_done shelf event finds nothing; the last commits on StorePage, GalleryPage and OnboardingSteps.Route are Slices 504, 425, 465 and 455, none of them this work. The German free-book question is answered (no, see Decisions 2026-12-05), so nothing waits on the owner. The post-release Ninjalog share Watch (Verification bullet) stays outside the slice and is already a Watch line in plan.md Outstanding work.*
+
+*Plan-cleanup check 2026-12-08: keep open, items 1-5 still unbuilt on origin/main (git grep of src/Dino for onboarding_done, highlight-first, free-first finds nothing; last commits on StorePage/GalleryPage are Slices 403 and 517). Draft claim PR #1649 (feat/s461) is open; local commit a9fca304e holds unreviewed WIP, not pushed. Nothing waits on an outside event; the post-release Ninjalog share stays a Watch line in plan.md Outstanding work.*
 
 *Planned 2026-11-27 from the 2026-11-26 usage analysis (Ninjalog `ashkan-sirous/dino-book-reader`, index `dino_usage`, 19-26 Nov).*
 

@@ -12,6 +12,7 @@
 - [x] 4. `gemini-grab.js` (~313-327): store the chat key in `window.__draw`; `__resumeDraw` refuses when it differs.
 - [x] 5. `gemini-draw.md` (~33,46): pass the account actually drawn with to `gemini-step.ps1 save -Account` and add it to the answer line.
 - [x] 6. `illustrator-usage.mjs` (~70-84): count pictures from distinct byte sizes or SAVED lines; default `run.role` to 'illustrator'.
+- [ ] 7. (planned, from Slice 520 item 29; review high finding 4 below was skipped as pre-existing but it is a data-loss path) `picture-files.ps1` Install-Candidate: write the new `<Name>.small.jpg` to a temp name first, move the picture, and only then swap the temp name over `<Name>.small.jpg`, so a failed picture move leaves the old picture with its own small copy. Test in the matching `*.test.mjs` that makes the picture move fail and asserts the old `<Name>.small.jpg` is untouched (it fails against the current overwrite-first code).
 
 Each with a test in the matching `*.test.mjs`.
 

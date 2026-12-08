@@ -4,6 +4,8 @@
 
 *Slice 471 (the push notification) merged into this slice 2026-12-07, one request one slice: see "Merged from Slice 471" at the end. Not started.*
 
+*Plan cleanup check 2026-12-08: verdict keep open, not started. On `origin/main`, `git grep -il "addedAt\|NewBooks_\|firebase" -- src worker .github tools .maestro` finds only unrelated hits (Crash/Usage gates, worker/CLAUDE.md), so items 1-8 and P1-P8 are all open. The mock folder is still on `origin/main`. No item waits on an outside event; nothing moved out.*
+
 *Plan cleanup check 2026-11-28: verdict keep open, not started. Read `origin/main`: no `addedAt`, `NewBooks/` or banner mock in `docs/design/` at that time. No other claim in this file was stale. The user's own words (2026-11-28 12:45) match the Decisions.*
 
 *Plan cleanup check 2026-12-05: verdict keep open, not started. `git grep -i "addedAt\|NewBooks_"` on `origin/main` in `src`, `worker`, `.github/scripts`, `.maestro` finds nothing, so work items 1-8 are all still open. The mock folder `docs/design/dino-reader/2026-11-28-new-books/` is on `origin/main`. No item waits on an outside event and no item is side work. Slice 471 (starts after 470) is unchanged.*

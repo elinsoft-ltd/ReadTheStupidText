@@ -1,6 +1,8 @@
 ### Slice 511 — Dino: the Microsoft Store submit job fails with `msstore publish failed (-1)` and hides the real error
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-08: verdict close. Item 1: the read script ran live (run 47788574432 success); the one open question (is 1152921505702585470 still in progress in Partner Center) is an owner look, moved to a Watch line, not slice work. Item 2: `-ut 300` is in use and release-dino runs 47978344533 (2026-12-08 03:22Z) and 48084423687 (14:41Z) concluded success with it; `store-submit.yml` lines 245-250 document why `-ut` is required; `msstore publish --help` is denied to agents and not needed. The parked and "waits" lines below are superseded.*
+
 - Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: items 1-2 need a Partner Center look at submission 1152921505702585470 (owner) and `msstore publish --help`, denied by the store-publish guard in a headless run (items 3-4 built #1569; read-only partner-center-read workflow built #1609).
 
 *Parked 2026-12-07: outside: items 1-2 need a Partner Center look at submission 1152921505702585470 (owner) and `msstore publish --help`, denied by the store-publish guard in a headless run.*
@@ -22,8 +24,8 @@
 *Park note (moved back to `planned` by the feedback loop of night 2026-12-06-0113, user answer 2026-11-01):* was parked: outside: an in-progress Dino Partner Center submission created outside the API (id 1152921505702585470) blocks every Store publish; only the owner may delete or finish it, then item 1 (read) and item 2 (rerun) can close.
 
 ## Work
-- [ ] 1. (script built and mock-tested, wave 2026-12-07; NOT yet run live: close only after the dispatched `partner-center-read` run's log is read) Read Partner Center (read-only, the repo's read script or the public API GET) for a half-made Dino submission (id 1152921505702585470 and the earlier run's) before any retry; a rerun must not create a second one.
-- [ ] 2. (reduced per the wave design: the `-ut` check only; no verbose rerun; the hidden error is surfaced by item 3, but `-ut 300` is still unverified: close after `msstore publish --help` on the installed CLI) Surface the hidden msstore error: rerun the publish locally or in the step with verbose logging and capture stderr and the exit reason; check `-uploadTimeout` (`-ut`) in the step against the action's documented value (context7 / microsoft-store-apppublisher@v1.4).
+- [x] 1. (done 2026-12-08: live run 47788574432 read; open Partner Center question moved to Watch) (script built and mock-tested, wave 2026-12-07; NOT yet run live: close only after the dispatched `partner-center-read` run's log is read) Read Partner Center (read-only, the repo's read script or the public API GET) for a half-made Dino submission (id 1152921505702585470 and the earlier run's) before any retry; a rerun must not create a second one, and must not delete an API-made pending submission either (the CLI's "Deleting existing Submission" step is what failed with HTTP 400 in the cause section above).
+- [x] 2. (done 2026-12-08: -ut 300 required per store-submit.yml comment, releases green with it) (reduced per the wave design: the `-ut` check only; no verbose rerun; the hidden error is surfaced by item 3, but `-ut 300` is still unverified: close after `msstore publish --help` on the installed CLI) Surface the hidden msstore error: rerun the publish locally or in the step with verbose logging and capture stderr and the exit reason; check `-uploadTimeout` (`-ut`) in the step against the action's documented value (context7 / microsoft-store-apppublisher@v1.4).
 - [x] 3. Fix the step so a failure prints the CLI's message; then the next release's store job is the proof (store-submit-dino-mark runs instead of skipping).
 - [x] 4. Test: the workflow tests in `.github/scripts` still pass (14 permissions tests, actionlint 0; `reviews/s511-suite.md` PASS).
 
@@ -47,7 +49,7 @@
 - Skipped #2 (`reviews/s511-medium.md`): "unlikely under shell: pwsh 7" - pwsh 7 is the default here and does not turn native stderr into a terminating error; not an issue.
 - Skipped #3 (`reviews/s511-medium.md`): "go into the ::error:: annotation unfiltered" - the annotation carries only the keyword-filtered reason lines, capped in length.
 - Skipped #4 (`reviews/s511-medium.md`): "Reason filter is wording-based" - a wording-based filter is a best effort; the full `-v` log stays in the step output.
-- Skipped #5 (`reviews/s511-medium.md`): "low (unconfirmed, from the CLI behaviour the slice itself cites)" - unconfirmed; this workflow never deletes, and a status read is a store call outside this slice.
+- Skipped #5 (`reviews/s511-medium.md`): "low (unconfirmed, from the CLI behaviour the slice itself cites)" - unconfirmed; WRONG as first written (corrected 2026-12-08, Slice 520 item 28): the workflow does delete, through the CLI's "Deleting existing Submission" step quoted in the cause section, so item 1 now also forbids a rerun deleting an API-made pending submission; a status read is a store call outside this slice.
 
 #### Not yet verified
 - [session] After merge, check `gh variable list` shows `DINOREADER_STORE_APP_ID` (set it if missing), dispatch `partner-center-read` once on `main` and read the log for submission 1152921505702585470. A "not listed" result is inconclusive (the API may not list a Partner Center-made submission).

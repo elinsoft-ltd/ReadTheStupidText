@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { findLowerDefaults, readCatalogUrl, readDefaults, INPUT_PACKS } from './check-packs-defaults.mjs';
+import { findConditionalEnvReads, findLowerDefaults, readCatalogUrl, readDefaults, INPUT_PACKS } from './check-packs-defaults.mjs';
 
 const CATALOG = [
     { id: 'supertonic-3', version: '4' },
@@ -88,4 +88,43 @@ test('the catalog url is read from PackConstants', () => {
 test('every version input in the real packs.yml is mapped and parsed', () => {
     const defaults = readDefaults(readFileSync('.github/workflows/packs.yml', 'utf8'));
     assert.deepEqual(Object.keys(defaults).sort(), Object.keys(INPUT_PACKS).sort());
+});
+
+const CONDITIONAL_WRITE = `case "$P" in *@*) echo "CARRY=\${P#*@}" >> "$GITHUB_ENV" ;; esac\n`;
+
+test('a conditionally exported env var read bare is reported, one read with a default is not', () => {
+    const bare = findConditionalEnvReads(`${CONDITIONAL_WRITE}if [ -n "$CARRY" ]; then x; fi\n`);
+    assert.equal(bare.length, 1);
+    assert.match(bare[0], /CARRY is exported only conditionally/);
+    assert.deepEqual(findConditionalEnvReads(`${CONDITIONAL_WRITE}if [ -n "\${CARRY:-}" ]; then x; fi\n`), []);
+});
+
+const bareRead = '\nset -u\necho "$CARRY"\n';
+const WRITE_FORMS = {
+    'multi-line if': 'if [ -n "$A" ]; then\n  echo "CARRY=1" >> "$GITHUB_ENV"\nfi',
+    'multi-line case': 'case "$A" in\n  *@*)\n    echo "CARRY=1" >> "$GITHUB_ENV" ;;\nesac',
+    printf: 'test -n "$A" && printf "CARRY=1\\n" >> "$GITHUB_ENV"',
+    'single quotes': "test -n \"$A\" && echo 'CARRY=1' >> \"$GITHUB_ENV\"",
+    'braced GITHUB_ENV': 'test -n "$A" && echo "CARRY=1" >> "${GITHUB_ENV}"',
+    tee: 'test -n "$A" && echo "CARRY=1" | tee -a "$GITHUB_ENV"',
+};
+
+for (const [form, write] of Object.entries(WRITE_FORMS)) {
+    test(`a conditional write (${form}) read bare is reported`, () => {
+        assert.equal(findConditionalEnvReads(write + bareRead).length, 1);
+    });
+}
+
+test('a variable also written unconditionally is not reported', () => {
+    const text = 'echo "CARRY=" >> "$GITHUB_ENV"\n' + WRITE_FORMS['multi-line if'] + bareRead;
+    assert.deepEqual(findConditionalEnvReads(text), []);
+});
+
+test('dino-music in the catalog is mapped by music_pack', () => {
+    const catalog = [...CATALOG, { id: 'dino-music', version: '1' }];
+    assert.deepEqual(findLowerDefaults(readDefaults(workflow('2')), catalog), []);
+});
+
+test('the real packs.yml reads no conditionally exported env var bare', () => {
+    assert.deepEqual(findConditionalEnvReads(readFileSync('.github/workflows/packs.yml', 'utf8')), []);
 });

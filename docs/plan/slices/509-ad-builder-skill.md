@@ -3,9 +3,13 @@
 
 *Plan-cleanup check 2026-12-05: keep open, not started. Slice 508 is still `planned` on origin/main (no `go.elinsoft.co.uk` answer: curl of https://go.elinsoft.co.uk/dino/test-x returned no response), and `.claude/skills/ad-builder/` and `docs/marketing/` do not exist yet. The only wait is the `Starts after` line, which is a start condition, not a wait inside the work. No claim in the file was wrong and nothing needed moving out.*
 
+*Plan-cleanup check 2026-12-08: keep open. Start condition met: `curl https://go.elinsoft.co.uk/dino/test-check-en-2612` returns 302 and Slice 508 merged (#1576). The "No pack generated" claim in the next paragraph is wrong: origin/main holds five flyer packs in `docs/marketing/packs/` (`flyer-nursery-en-2612`, `flyer-shop-fa/de/ar/ja-2612`, each with PDF, JPG, QR, post.md) and six rows in `docs/marketing/campaigns.md`. Item 1 ticked; item 4's flyer part exists. Real own work left: item 2 (Facebook and Instagram post packs; channel facts still unverified), item 3 (video pack), item 5 (Ninjalog read-back). Item 7 moves to the index pass (`git grep ad-builder origin/main -- README.md CLAUDE.md` finds nothing). The Not yet verified lines stay in unverified.md and do not hold the slice.*
+
 *Planned, partial: skill files built (item 6 done; items 1, 2, 4 only their skill-side parts), merged as PR #1635 (81433da6f, 2026-12-07) with the batch marker, not live until the batched release. No pack generated; items 3, 5, 7 open. Still starts after Slice 508's short links answer live (the *Starts after* line below stands).*
 
 **Decision (owner, 2026-12-07): flyers and posters are designed by ChatGPT, not rendered by us.** `flyer-template.html` is gone; `SKILL.md` step 5 is the ChatGPT flow, with `chatgpt-prompt-template.md` and `place-qr.mjs` (puts the real QR in the empty white square, decodes it, checks it prints at least 25 mm, writes the picture and the PDF). The four 2612 packs carry the ChatGPT pictures (`chatgpt.png`, `prompt.md`, `flags.png`). Mentions of `flyer-template.html` below are history.
+
+**Decision (owner, 2026-12-08): no subscription on a flyer.** The offer is "4 books free" (the badge) and ONE price card "£0.99 per extra book"; the Grandma/wolf sentence is replaced by "record your own voice for the characters; it never leaves your phone" (store listing: "the recording stays on your device"). `SKILL.md` step 1, the prompt template and the five 2612 flyer packs (`flyer-nursery-en`, `flyer-shop-de`, `-ar`, `-fa`, `-ja`) are redone to it; slugs, links and QR files unchanged.
 
 **Built** in `.claude/skills/ad-builder/`: `SKILL.md` (link check first, three-fact gate, prerequisites, counting rules), `campaign-link.mjs` with `campaign-link.test.mjs` (slug limit 64 chars, QR margin 4), `channels.md`, `chatgpt-prompt-template.md`, `place-qr.mjs` (QR placement and decode check, 25 mm printed-size check, A5 or A4 PDF with the whole picture fitted, no crop; `flyer-template.html` was built first and is gone). Suite: `reviews/s509-suite.md` PASS (11 pass, 1 skipped QR test: `qrcode` not installed).
 
@@ -46,13 +50,13 @@ This slice replaces ClaudeSkills Slice 86, which planned the same skill as a glo
 
 ## Work
 
-- [ ] 1. Smallest end-to-end: `campaign-link.mjs` (slug, link, QR) with tests, and a first `SKILL.md` that runs the three-fact gate and produces one English nursery flyer pack (PDF + PNG + campaigns row). Done: `campaign-link.mjs`, tests, `SKILL.md`, `flyer-template.html`. Left: the nursery pack itself (needs `qrcode`, Playwright and a QR decoder installed), the QR decode check.
+- [x] 1. (nursery pack `flyer-nursery-en-2612` exists on origin/main, checked 2026-12-08) Smallest end-to-end: `campaign-link.mjs` (slug, link, QR) with tests, and a first `SKILL.md` that runs the three-fact gate and produces one English nursery flyer pack (PDF + PNG + campaigns row). Done: `campaign-link.mjs`, tests, `SKILL.md`, `flyer-template.html`. Left: the nursery pack itself (needs `qrcode`, Playwright and a QR decoder installed), the QR decode check.
 - [ ] 2. Social posts: `channels.md` and post packs for Facebook and Instagram, each with the right link. Done: `channels.md` (Facebook, Instagram and TikTok facts unverified). Left: the post packs.
 - [ ] 3. Short video pack (TikTok / Reels / Shorts) with `media-review`.
 - [ ] 4. Persian path: Persian flyer and post, `farsi-review` pass, right-to-left layout check in the rendered PDF. Done: `SKILL.md` Persian rules (`dir="rtl"`, `farsi-review` pass, then the owner's native fa/en read as an extra step). Left: the Persian pack and the rendered right-to-left check.
 - [ ] 5. "How are my ads doing" read-back from Ninjalog.
 - [x] 6. The skill's description triggers on "make a flyer", "ad", "post for Facebook/Instagram/TikTok/YouTube", "promote Dino", "market the books".
-- [ ] 7. The `README.md` / `CLAUDE.md` line naming the skill is written by the `update-docs` index pass (those files change only there).
+- [ ] 7. (moved to the index pass 2026-12-08, not slice work) The `README.md` / `CLAUDE.md` line naming the skill is written by the `update-docs` index pass (those files change only there).
 
 ## Verification
 

@@ -295,6 +295,8 @@ The sound-effect, window, clothing, teeth and repeated-wrong-picture traps (Slic
 
 Before viewing or reviewing a book's high-res files, fetch them: they are ~130-byte LFS pointers until then. Run the command from the comment in `.lfsconfig`: `git lfs pull --include "content/dino/<book>/high-res/**" --exclude ""`.
 
+**A picture not drawn by Gemini at 1792x2400 (a ChatGPT picture) gets its high-res copy from Real-ESRGAN, never a Gemini redraw** (owner, 2026-12-08: Gemini's faithful copy drifted, Real-ESRGAN kept the picture exactly; Slice 535: docs/plan/slices/535-dino-chatgpt-draw-gemini-upscale.md). Unzip the official `realesrgan-ncnn-vulkan-20220424-windows.zip` (xinntao/Real-ESRGAN release v0.2.5.0) into the git-ignored `tmp/realesrgan/` if missing, then run `realesrgan-ncnn-vulkan.exe -i <passed ChatGPT png> -o <work>/<name>.x4.png -n realesrgan-x4plus -s 4` (never the anime model) and put the `.x4.png` through `tools/dino/prepare-story-pictures.ps1`'s high-res path (3:4 crop, 1792x2400 cap, JPEG 85). Glance once for light halos; the picture log's model is `Real-ESRGAN x4plus`.
+
 `gemini-take-download.ps1` writes `<name>.small.jpg` (896x1200, JPEG 85, `tools/dino/picture-review-copy.ps1`) beside every saved picture, and the two always move, rename and get deleted together. Read the small copy (not the chat preview, never the whole full-size original) and check each item; when one item needs a closer look, open a full-size crop of that one place only and name the fault. Any fail means: say what
 is wrong, ask for that page again (a new chat; a small patch may continue the chat only while it stays at or under 3 picture requests), and check the new one
 from the top. Compare outfits against the line-up picture, item by item (hat type, shirt or no shirt,
@@ -340,6 +342,11 @@ Record each pass in the art record table (page, attempt number, why earlier atte
   `await window.__waitForPicture()` right after: it returns `READY <n>` the moment the new picture exists (call it again
   on `WAITING`). Grab and save at once. Wait for anything else the same way (a thumbnail after a paste, a menu): check
   for it in a short loop, don't sleep a fixed time.
+- **Drawing with ChatGPT instead (Slices 535 and 541).** A brief line `draw with: chatgpt | gemini` (default `gemini`) picks the drawer: with `chatgpt` the illustrator starts the Haiku agent `chatgpt-draw`
+  (`.claude/agents/chatgpt-draw.md`) per picture instead of `gemini-draw`. The "Dino picture helper" extension (this folder's `manifest.json`) loads `chatgpt-grab.js` into every chatgpt.com tab
+  (no key events; `__chatgptReady` waits for the slow page, `__chatgptDraw`, `__chatgptResume`, `__chatgptGrab`, `__chatgptAccount`, `__chatgptSwitchAccount`); two Free ChatGPT accounts (`Elinsoft`, `ashkansirous`) are signed in, 25 pictures each per 24 h, and the agent switches
+  (under the lock) when one is out; saving still goes through `gemini-step.ps1 save -Account <account> -Model ChatGPT` (the `.png` download becomes `<page>.jpg` at quality 92; the original stays in `<out folder>/chatgpt-png/`),
+  so the picture log, `-UserAskedRedo` and the accepted-page guards apply unchanged. After editing `chatgpt-grab.js` the owner presses Reload on the extension.
 - **Driving Gemini for one picture is the `gemini-draw` agent's job (Slice 499; Haiku, `.claude/agents/gemini-draw.md`).** The illustrator starts one per picture
   with a brief that opens `GEMINI-DRAW BRIEF` and gets one line back (`SAVED <path> <bytes> | small <path> | line70 <overlay> | account <account>`, `REFUSED <reply>`, `LIMIT <reset times>`
   or `FAILED <step>: <reason>`). The sequence (new chat, model check, helper check and its hash, clipboard lock, paste, `__drawPicture`/`__resumeDraw`, fresh-tab grab,
