@@ -74,16 +74,16 @@ planning session did not have. Item 1 measures it.
 
 ## Review
 
-- `reviews/s493-review-1.md`: 3 important, 5 nit; 7 fixed (one a doc rewording), 1 skipped as intended.
-- `reviews/s493-review-2.md`: 3 important, 2 nit; 4 fixed, 1 skipped.
+- `reviews/s493-high-pass-1.md`: 3 important, 5 nit; 7 fixed (one a doc rewording), 1 skipped as intended.
+- `reviews/s493-medium-pass-2.md`: 3 important, 2 nit; 4 fixed, 1 skipped.
 
 #### From review
 
-review read: reviews/s493-review-1.md findings 8/8 "Resume-InterruptedShrink also runs when 'clean' already exists"
-review read: reviews/s493-review-2.md findings 5/5 "The merge wait can throw while Hyper-V deletes avhdx files."
+review read: reviews/s493-high-pass-1.md findings 8/8 "Resume-InterruptedShrink also runs when 'clean' already exists"
+review read: reviews/s493-medium-pass-2.md findings 5/5 "The merge wait can throw while Hyper-V deletes avhdx files."
 
-- Skipped #7 (`reviews/s493-review-1.md`): "Assert-CompactAllowed stops every non-elevated run before any work" - this is what item 4 asks for (fail early with a plain message when the shell is not elevated), and the message names `-SkipCompact`.
-- Skipped #5 (`reviews/s493-review-2.md`): "About 300 lines of new recovery logic (backup, marker, resume, merge wait) have no tests." - the decisions need the Hyper-V cmdlets mocked and a real VM; the interrupt test under Verification covers them, and the caller chose to skip it.
+- Skipped #7 (`reviews/s493-high-pass-1.md`): "Assert-CompactAllowed stops every non-elevated run before any work" - this is what item 4 asks for (fail early with a plain message when the shell is not elevated), and the message names `-SkipCompact`.
+- Skipped #5 (`reviews/s493-medium-pass-2.md`): "About 300 lines of new recovery logic (backup, marker, resume, merge wait) have no tests." - the decisions need the Hyper-V cmdlets mocked and a real VM; the interrupt test under Verification covers them, and the caller chose to skip it.
 
 #### Checks run
 
