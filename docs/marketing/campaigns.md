@@ -12,3 +12,4 @@ Short link: `https://go.elinsoft.co.uk/<target>/<campaign>` (QR codes add `?q=1`
 | `flyer-shop-de-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-de-2612` | dino | product | flyer | shop | de | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-shop-de-2612/ |
 | `flyer-shop-ar-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-ar-2612` | dino | product | flyer | shop | ar | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-shop-ar-2612/ |
 | `flyer-shop-ja-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-ja-2612` | dino | product | flyer | shop | ja | not posted yet, pack ready | 2026-12-08 | docs/marketing/packs/flyer-shop-ja-2612/ |
+| `fb-parents-en-2612` | `https://go.elinsoft.co.uk/dino/fb-parents-en-2612` | dino | product | fb | parents | en | not posted yet, pack ready | 2026-12-08 | docs/marketing/packs/fb-parents-en-2612/ |
