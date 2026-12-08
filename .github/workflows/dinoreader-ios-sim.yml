@@ -45,10 +45,10 @@ permissions:
 
 jobs:
   simulator:
-    timeout-minutes: 240   # Slice 444: a Duo run is 7 flows x 900 s alarm (105 min) plus build, boot, warm-up and the shelf; 90 cut it mid-set
+    timeout-minutes: 240   # Slice 444: a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
     permissions:
-      contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run (a per-run permission is not possible); only the "Run the flow" step gets GH_TOKEN, and only a Duo run uses it
+      contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the "Run the flow" step gets GH_TOKEN, and only a Duo run uses it
     env:
       DUO: ${{ inputs.duo_store_shots && 'yes' || 'no' }}
       DUO_DISPLAY: ${{ inputs.duo_display }}
@@ -59,6 +59,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false   # Slice 444: the job has contents: write for the Duo draft release; no step needs the token in .git/config (gh gets GH_TOKEN in one step only)
 
       # The input is untrusted text: it must be a file directly under .maestro/dino/ before any step uses it.
       - name: Check the flow input
@@ -256,7 +258,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}   # Slice 444: only this step (the Duo branch's gh release calls)
         run: |
           set -uo pipefail
-          # Slice 444: the iPhone Duo store set. One Maestro run per flow (the first failed flow stops the set, 15 minutes at most per flow; the step fails at the end), the shot files named
+          # Slice 444: the iPhone Duo store set. One Maestro run per flow (the first failed flow stops the set; 40 minutes at most for flow 1, 20 for each other flow; the step fails at the end), the shot files named
           # store-dino-iphone-duo-<display>-<n>-<screen>.png and checked for the Duo display's exact portrait size (a wrong size is a failure: never cropped, stretched or rotated),
           # the footage flow's recording (+ its commands.json, the cut marks) named store-dino-iphone-duo-<display>-video-1-reading.mp4. Everything goes to the draft release as it is taken.
           if [ "$DUO" = "yes" ]; then
@@ -288,6 +290,17 @@ jobs:
             duo_upload() {
               gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; rc=1; }
             }
+            # Runs a command in its own process group with a time limit (perl: macOS has no timeout command). On the limit the whole group gets TERM, then KILL, so the Maestro JVM and
+            # its children die with the launcher; the simulator's recorder and the XCTest driver are stopped by name too. Exit code 124 on the limit.
+            duo_limited() {
+              perl -e 'my $t = shift; my $pid = fork(); if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127; } $SIG{ALRM} = sub { kill "TERM", -$pid; sleep 5; kill "KILL", -$pid; waitpid($pid, 0); exit 124; }; alarm $t; waitpid($pid, 0); exit(($? & 127) ? 128 + ($? & 127) : ($? >> 8));' "$@"
+              local lrc=$?
+              if [ "$lrc" = "124" ]; then
+                pkill -f "simctl io $SIM_UDID recordVideo" || true
+                pkill -f "xcodebuild.*$SIM_UDID" || true
+              fi
+              return $lrc
+            }
             for f in .maestro/dino/store-shot-ios-duo-[1-6]-*.yaml .maestro/dino/store-shot-ios-duo-video-1-reading.yaml; do
               name="$(basename "$f" .yaml)"
               run="$RUNNER_TEMP/$name.yaml"
@@ -297,8 +310,10 @@ jobs:
               grep -q "^appId: $BUNDLE_ID\$" "$run" || { echo "::error::the appId line of $f was not swapped for $BUNDLE_ID"; exit 1; }
               echo "::group::$name"
               step_rc=0
-              # 900 s per flow (perl's alarm survives the exec; macOS has no timeout command): one hung flow cannot use the whole job.
-              (cd "$out" && perl -e 'alarm shift; exec @ARGV' 900 maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
+              # Flow 1 waits up to 600 s for the full shelf and the driver start may take 600 s, so it gets 2400 s; the others 1200 s: one hung flow cannot use the whole job.
+              limit=1200
+              case "$name" in store-shot-ios-duo-1-*) limit=2400 ;; esac
+              (cd "$out" && duo_limited "$limit" maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
               echo "::endgroup::"
               echo "$name: exit code $step_rc"
               if [ "$step_rc" != "0" ]; then
@@ -330,10 +345,14 @@ jobs:
                 cp "$video" "$vtarget"
                 echo "DUO footage $(basename "$vtarget"): $(wc -c < "$vtarget") bytes"
                 duo_upload "$vtarget"
-                cmds="$(dirname "$(dirname "$video")")/commands.json"
-                if [ -f "$cmds" ]; then
+                # Maestro writes commands-<flow>.json under the test output dir; the cut marks are required for the footage.
+                cmds="$(find "$out" -name 'commands*.json' | head -n 1)"
+                if [ -n "$cmds" ]; then
                   cp "$cmds" "$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.commands.json"
                   duo_upload "$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.commands.json"
+                else
+                  echo "::error::no commands*.json (the cut marks) under $out for $name: the footage cannot be cut"
+                  rc=1
                 fi
               fi
               # A flow that exits 0 but leaves no file is a failure (as collect_unit in ios-sim-store-shots.sh).
@@ -346,7 +365,8 @@ jobs:
             echo "rc=$rc" >> "$GITHUB_OUTPUT"
             echo "### iPhone Duo $DUO_DISPLAY" >> "$GITHUB_STEP_SUMMARY"
             echo "Draft release \`$TAG\`: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(", ")')" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            # A failed flow fails this step (the later steps all run with always()).
+            exit "$rc"
           fi
           FLOW_RUN="$RUNNER_TEMP/flow.yaml"
           # Drop the expect-log markers: nothing on iOS reads them (Console output may not reach the unified log), so the job judges by the flow result and the crash reports.
@@ -411,7 +431,7 @@ jobs:
       # log is Console output on iOS and may not reach the unified log, and the rolling log file is not written in a Debug build (crash reporting is off there), so there is no file to read;
       # a missing line is therefore a warning, not proof the clip never played.
       - name: Check the pack clips played
-        if: ${{ always() && steps.flow.outcome != 'skipped' }}
+        if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
         run: |
           set -uo pipefail
           if ! grep -q '^# expect-clips' "$FLOW"; then
