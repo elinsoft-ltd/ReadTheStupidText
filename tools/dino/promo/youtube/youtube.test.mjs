@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkVideo } from './lib/check.mjs';
-import { OVERFLOW_MARK, SITE_ADDRESS, SITE_URL, closingStill, openingStill, pageStill, textOverflowOf, textSizePx } from './lib/frame.mjs';
+import { OVERFLOW_MARK, PANEL_TOLERANCE_PX, SITE_ADDRESS, SITE_URL, closingStill, openingStill, pageStill, textOverflowOf, textSizePx } from './lib/frame.mjs';
 import { readLogoSvg } from './lib/logo.mjs';
 import { qrSvg } from './lib/qr.mjs';
 import { playlistTitle, videoMetadata } from './lib/metadata.mjs';
@@ -266,6 +266,11 @@ test('item 3: the page-text overflow probe is only in a probe still, and its mar
   const args = { language: 'en', pictureUrl: 'file:///x.jpg', pieces, activeIndex: 0 };
   assert.doesNotMatch(pageStill(args), /<script/);
   assert.match(pageStill({ ...args, probe: true }), new RegExp(`<script>.*${OVERFLOW_MARK}`));
+  assert.match(pageStill({ ...args, probe: true }), /querySelectorAll\('\.piece'\)/); // horizontal check uses the pieces' real boxes, not scrollWidth (a padded piece ending a line tripped it, 2026-12-07)
+  assert.doesNotMatch(pageStill({ ...args, probe: true }), /scrollWidth/);
+  // a word wider than its panel spills into the page padding, far from the page edge: the probe also compares each piece with the .panel box
+  assert.match(pageStill({ ...args, probe: true }), /querySelector\('\.panel'\)\.getBoundingClientRect\(\)/);
+  assert.match(pageStill({ ...args, probe: true }), new RegExp(`b\\.right>pn\\.right\\+${PANEL_TOLERANCE_PX}`));
   assert.equal(textOverflowOf(`<html lang="en" ${OVERFLOW_MARK}="1"><body></body></html>`), true);
   assert.equal(textOverflowOf(`<html lang="en" ${OVERFLOW_MARK}="0"><body></body></html>`), false);
   assert.equal(textOverflowOf('<html lang="en"><body></body></html>'), null);
@@ -520,6 +525,18 @@ test('a lagging playlist read-back is retried before it counts as missing', asyn
   assert.equal(pauses.length, 1);
 });
 
+test('a playlist created a moment ago that answers 404 playlistNotFound is retried; any other error is thrown at once', async () => {
+  const { whileNew } = await import('./upload.mjs');
+  const lag = () => Object.assign(new Error('404'), { status: 404, body: '{"reason":"playlistNotFound"}' });
+  let calls = 0;
+  const pauses = [];
+  const value = await whileNew(async () => { calls += 1; if (calls < 3) throw lag(); return 'ok'; }, async (ms) => { pauses.push(ms); });
+  assert.equal(value, 'ok');
+  assert.equal(pauses.length, 2);
+  await assert.rejects(() => whileNew(async () => { throw Object.assign(new Error('403'), { status: 403, body: 'forbidden' }); }, async () => { throw new Error('must not wait'); }), /403/);
+  await assert.rejects(() => whileNew(async () => { throw lag(); }, async () => {}), /404/);
+});
+
 test('after the owner yes a rerun makes an uploaded unlisted video public with videos.update, without uploading again', async () => {
   const status = { privacyStatus: 'unlisted', selfDeclaredMadeForKids: true, madeForKids: true, embeddable: true, uploadStatus: 'processed' };
   const video = (privacyStatus) => json({ items: [{ snippet: { title: 'T', defaultLanguage: 'en' }, status: { ...status, privacyStatus } }] });
@@ -684,4 +701,62 @@ test('item 4: playlist membership is read back through every page of playlistIte
 test('an apostrophe in an ffconcat path is escaped the ffmpeg way', () => {
   assert.equal(concatFileLine("C:\\out\\Tom's book\\a.png"), "file 'C:/out/Tom'\\''s book/a.png'");
   assert.equal(concatFileLine('/plain/a.png'), "file '/plain/a.png'");
+});
+
+test('item 7: channel set-up bodies keep what the channel has, set the text and the kids flag, and the banner is 16:9 at 2560x1440', async () => {
+  const { BANNER_HEIGHT, BANNER_WIDTH, CHANNEL_DESCRIPTION, bannerHtml, brandingBody, keywordsString, statusBody } = await import('./lib/channel.mjs');
+  const { parseArgs } = await import('./channel.mjs');
+  const channel = { id: 'UC1', brandingSettings: { channel: { title: 'Dino', profileColor: '#006600' }, image: { bannerExternalUrl: 'old' } } };
+  const body = brandingBody(channel, { bannerUrl: 'new' });
+  assert.equal(body.id, 'UC1');
+  assert.equal(body.brandingSettings.channel.title, 'Dino');
+  assert.equal(body.brandingSettings.channel.profileColor, '#006600');
+  assert.equal(body.brandingSettings.channel.description, CHANNEL_DESCRIPTION);
+  assert.equal(body.brandingSettings.channel.defaultLanguage, 'en');
+  assert.equal(body.brandingSettings.image.bannerExternalUrl, 'new');
+  assert.equal(brandingBody(channel).brandingSettings.image.bannerExternalUrl, 'old');
+  assert.ok(CHANNEL_DESCRIPTION.includes(SITE_URL));
+  assert.equal(keywordsString(['a b', 'c']), '"a b" c');
+  assert.deepEqual(statusBody(channel), { id: 'UC1', status: { selfDeclaredMadeForKids: true } });
+  assert.equal(BANNER_WIDTH / BANNER_HEIGHT, 16 / 9);
+  assert.match(bannerHtml('file:///i.png'), /Dino: Kids Books &amp; Stories/);
+  assert.throws(() => parseArgs([]), /--out/);
+  assert.equal(parseArgs(['--out', 'x']).yes, false);
+});
+
+test('review 1 finding 1: the banner content is sized to sit inside the 773 x 211 safe area', async () => {
+  const { BANNER_SAFE_HEIGHT, BANNER_SAFE_WIDTH, bannerHtml } = await import('./lib/channel.mjs');
+  const html = bannerHtml('file:///i.png');
+  const icon = Number(/img\{height:(\d+)px/.exec(html)[1]);
+  const gap = Number(/gap:(\d+)px/.exec(html)[1]);
+  const name = Number(/\.name\{font-size:(\d+)px/.exec(html)[1]);
+  const tag = Number(/\.tag\{[^}]*font-size:(\d+)px/.exec(html)[1]);
+  const wide = (font, text) => font * 0.62 * text.length; // generous bold-sans estimate
+  const textWidth = Math.max(wide(name, 'Dino: Kids Books & Stories'), wide(tag * 0.9, 'Read-aloud stories in 15 languages - dinoreader.sirous.uk'));
+  assert.ok(icon + gap + textWidth <= BANNER_SAFE_WIDTH, `content ${icon + gap + textWidth} px wide`);
+  assert.ok(icon <= BANNER_SAFE_HEIGHT);
+});
+
+test('review 1 finding 2: the channel read-back names every wrong field and is empty only when all took', async () => {
+  const { CHANNEL_DESCRIPTION, readBackProblems } = await import('./lib/channel.mjs');
+  const good = { brandingSettings: { channel: { description: CHANNEL_DESCRIPTION }, image: { bannerExternalUrl: 'u' } }, status: { selfDeclaredMadeForKids: true } };
+  assert.deepEqual(readBackProblems(good), []);
+  assert.equal(readBackProblems({}).length, 3);
+  assert.match(readBackProblems({ ...good, status: { selfDeclaredMadeForKids: false } })[0], /selfDeclaredMadeForKids/);
+});
+
+test('review 1 finding 3: publishIfNeeded retries the first insert into a playlist it just created', async () => {
+  const status = { privacyStatus: 'unlisted', selfDeclaredMadeForKids: true, madeForKids: true, embeddable: true, uploadStatus: 'processed' };
+  const video = (privacyStatus) => json({ items: [{ snippet: { title: 'T', defaultLanguage: 'en' }, status: { ...status, privacyStatus } }] });
+  const lag = { status: 404, body: JSON.stringify({ error: { errors: [{ reason: 'playlistNotFound' }] } }) };
+  const stub = scriptedUpload([
+    video('unlisted'), video('unlisted'), { status: 200, body: '{}' },
+    json({ items: [{ id: 'PL1', snippet: { title: 'T' }, status: { privacyStatus: 'unlisted' } }] }), { status: 200, body: '{}' },
+    lag, { status: 200, body: '{}' }, video('public'),
+  ]);
+  const entry = { hash: 'h', id: 'VID1', thumbnail: true, playlist: 'skipped', done: true, privacy: 'unlisted' };
+  try {
+    assert.equal(await publishIfNeeded(AUTH, { language: 'en', playlist: 'T' }, entry, () => {}, async () => {}), true);
+  } finally { stub.restore(); }
+  assert.equal(entry.playlist, true);
 });
