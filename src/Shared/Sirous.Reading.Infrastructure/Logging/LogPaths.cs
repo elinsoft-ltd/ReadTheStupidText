@@ -20,8 +20,14 @@ public sealed class LogPaths : ILogFolder
     private const string LogExtension = ".log";
 
     public LogPaths()
+        : this(System.IO.Path.Combine(ApplicationData.Current.TemporaryFolder.Path, LogsSubfolder))
     {
-        Path = System.IO.Path.Combine(ApplicationData.Current.TemporaryFolder.Path, LogsSubfolder);
+    }
+
+    /// <summary>Uses the given folder (created if missing); tests use it, as the packaged ApplicationData is not there.</summary>
+    internal LogPaths(string folder)
+    {
+        Path = folder;
         Directory.CreateDirectory(Path);
     }
 
