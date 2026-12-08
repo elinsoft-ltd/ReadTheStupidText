@@ -11,3 +11,4 @@ Short link: `https://go.elinsoft.co.uk/<target>/<campaign>` (QR codes add `?q=1`
 | `flyer-shop-fa-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-fa-2612` | dino | product | flyer | shop | fa | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-shop-fa-2612/ |
 | `flyer-shop-de-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-de-2612` | dino | product | flyer | shop | de | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-shop-de-2612/ |
 | `flyer-shop-ar-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-ar-2612` | dino | product | flyer | shop | ar | not posted yet, pack ready | 2026-12-07 | docs/marketing/packs/flyer-shop-ar-2612/ |
+| `flyer-shop-ja-2612` | `https://go.elinsoft.co.uk/dino/flyer-shop-ja-2612` | dino | product | flyer | shop | ja | not posted yet, pack ready | 2026-12-08 | docs/marketing/packs/flyer-shop-ja-2612/ |
