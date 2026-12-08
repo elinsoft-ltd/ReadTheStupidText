@@ -1,6 +1,8 @@
 # Slice 287 — Dino: a public usage dashboard at dinoreader.sirous.uk/stats
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-08:* /stats HTTP 200 (curl); `support.js` still absent from docs/design/dino-reader; item 3b cannot be done and is closed with that reason. Verdict: close.
+
 *Plan-cleanup check 2026-12-05:* dashboard live (`curl` of /stats: HTTP 200); user 2026-11-08: "its not private! I want everyone to see that dashboard". The "nothing is live" line in the Built note below is stale. Only 3b is left; the mock source is in the repo (`docs/design/dino-reader/Dino Reader Stats Dashboard.dc.html`), only the mock's `support.js` is missing. Verdict: keep open for 3b.
 
 **Plan-cleanup check 2026-11-25:** the Worker is deployed and live: https://dinoreader.sirous.uk/stats returns 200 and `/api/stats?from=2026-11-18&to=2026-11-24&group=day` returns real D1 rows (android, iphone, sonos). The "live setup still waits" line is stale. Left own work: item 3b (side-by-side check against frame 200) and the Not yet verified lines. Verdict: keep open for 3b only.
@@ -141,7 +143,7 @@ One design replaces the earlier backfill cursor (`last_rollup_at`, dropped):
       "counts from" note as in the mock).
 - [x] 3. Week and month grouping with the mock's rules, the book picker, the sortable top-books table, the iPhone/iPad
       split, the dimmed Alexa chip, and the phone layout from the mock's States note.
-- [ ] 3b. Side-by-side check: the built page next to frame 200 at 1280 wide (screenshot of each), every difference fixed
+- [x] 3b (closed 2026-12-08 by plan-cleanup: the mock's `support.js` is not on `origin/main`, so no tool can render frame 200; the six-state check at 1280 stands). Side-by-side check: the built page next to frame 200 at 1280 wide (screenshot of each), every difference fixed
       before review. (Not done: the mock's `support.js` is not in the repo, so frame 200 could not be rendered; the page was checked in six states at 1280 instead.)
 - [x] 4. Backfill on the first run; a test that re-running a day gives the same rows.
 - [x] 5. `docs/analytics/dino-dashboard-queries.md`: the rollup SQL, for the `analytics-query` agent to cross-check.
