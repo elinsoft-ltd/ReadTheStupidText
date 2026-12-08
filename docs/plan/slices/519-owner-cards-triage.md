@@ -4,6 +4,8 @@
 
 *Plan-cleanup check 2026-12-08 (verdict: keep open), read from origin/main. Item 3 is still not built: `git grep -i parked origin/main -- plugin/scripts/sync-docs.mjs` in agent-progress-board shows only the status and park-note rules, no rule that drops owner lines under a parked `## ` product section (last sync-docs change is PR #306, Slice 515). RTST owner lines carry `**Parked (RTST, Slice 507):**`, not `**You:**`, so they make no card today; item 3 is hardening only. Item 4 could not be read by a tool in this run (board `list_open` not reachable) and waits on item 3 plus a sync: moved to a Watch line in the cleanup index. `unverified.md` has 16 `[owner] **You:**` lines (9 in `## For the owner`, 7 single lines added by later slices: extension reload, Partner Center association, Slice 523 store choice, Submission 2, Play key, submission 1152921505702585470, Sonos clips allow), so item 2's "at most 15" is 1 over: merge the two Partner Center submission lines.*
 
+*Back to planned 2026-12-08 (feedback loop 2026-12-08-1903). Park reason, kept: "outside: item 3 is a PR in agent-progress-board (sync-docs.mjs); item 4 (live Needs-you count) waits on it". The next run opens item 3's PR in agent-progress-board (the owner's own repo, ashkansirous/*) from this slice, then reads the live count for item 4.*
+
 *Items 1-2 merged as PR #1581 (344276d23, wave 2026-12-06); items 3-4 open. Tonight: the items in this repo (the unverified.md triage); item 3 is a PR in agent-progress-board, not tonight.*
 
 *Planned 2026-12-06 (owner, on a screenshot of the board with "138 need you", cards such as "Slice 121: check the illustrated books on a phone" and "Slice 112: Read the new store age/author filter strings in English and Farsi": "why the fuck?!").*
