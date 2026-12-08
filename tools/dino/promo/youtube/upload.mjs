@@ -161,7 +161,7 @@ async function playlistStepKeepingThumbnailError(auth, item, privacy, videoId, t
   } catch (error) {
     if (thumbnailFailure) {
       console.log(`THUMBNAIL ALSO FAILED ${item.language} ${videoId}: ${thumbnailFailure.message}`);
-      if (!isQuotaExceeded(error)) error.thumbnailFailed = true; // both failures are logged; uploadAll records it and carries on with the next language (Slice 543 review 2)
+      error.alsoThumbnailFailure = thumbnailFailure; // the two failures stay apart: uploadAll records the playlist error as its own and the thumbnail as its own (Slice 543 check 1-3)
     }
     throw error;
   }
@@ -272,6 +272,7 @@ export async function uploadAll(items, options, auth = accessToken(), report = {
   const record = readRecord(recordFile);
   const failed = [];
   const thumbnailFailed = [];
+  const playlistFailed = [];
   report.failed = failed;
   const save = () => writeFileSync(recordFile, JSON.stringify(record, null, 2));
   for (const [index, item] of items.entries()) {
@@ -282,6 +283,15 @@ export async function uploadAll(items, options, auth = accessToken(), report = {
     try {
       await handleItem(auth, item, options, entry, save);
     } catch (error) {
+      if (error.alsoThumbnailFailure) { // the thumbnail failed earlier in this language and the playlist step failed too (the thumbnail is already logged)
+        failed.push(item.language);
+        thumbnailFailed.push(item.language);
+        if (!isQuotaExceeded(error)) {
+          console.log(`PLAYLIST FAILED ${item.language} ${entry.id}: ${JSON.stringify(apiErrorDetail(error))}; the run goes on with the next language and fails at the end; a rerun retries the playlist and the thumbnail`);
+          playlistFailed.push(item.language);
+          continue;
+        }
+      }
       if (error.thumbnailFailed && !isQuotaExceeded(error)) { // the thumbnail of a new upload failed (already logged in full): the other languages still go on
         console.log(`THUMBNAIL RECORDED ${item.language} ${entry.id}: the run goes on with the next language and fails at the end; a rerun retries only the thumbnail`);
         failed.push(item.language);
@@ -307,6 +317,7 @@ export async function uploadAll(items, options, auth = accessToken(), report = {
   const updateFailed = failed.filter((language) => !thumbnailFailed.includes(language));
   const parts = [];
   if (updateFailed.length) parts.push(`Updating ${updateFailed.join(', ')} failed (see UPDATE FAILED above)`);
+  if (playlistFailed.length) parts.push(`The playlist of ${playlistFailed.join(', ')} failed (see PLAYLIST FAILED above)`);
   if (thumbnailFailed.length) parts.push(`The thumbnail of ${thumbnailFailed.join(', ')} failed (see THUMBNAIL FAILED above)`);
   if (parts.length) throw new Error(`${parts.join('; ')}; the other languages were done. Fix the cause and rerun.`);
   return [];

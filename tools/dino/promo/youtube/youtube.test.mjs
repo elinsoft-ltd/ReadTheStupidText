@@ -619,12 +619,36 @@ test('Slice 543 review 2: a thumbnail failure followed by a playlist failure sti
     ? new Response(JSON.stringify({ error: { code: 403, errors: [{ reason: 'forbidden' }] } }), { status: 403 })
     : new Response('{}', { status: 500 }));
   const realLog = console.log;
-  console.log = () => {};
+  const lines = [];
+  console.log = (line) => lines.push(String(line));
   const report = {};
   try {
-    await assert.rejects(() => uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH, report), /The thumbnail of en failed/);
+    await assert.rejects(() => uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH, report), /The playlist of en failed.*The thumbnail of en failed/s);
   } finally { globalThis.fetch = realFetch; console.log = realLog; }
   assert.deepEqual(report.failed, ['en']);
+  assert.ok(lines.some((line) => /^PLAYLIST FAILED en ID-en: .*500/.test(line)), `the playlist error keeps its own line:\n${lines.join('\n')}`);
+  assert.ok(!lines.some((line) => /THUMBNAIL RECORDED/.test(line)), 'a playlist failure is not reported as a thumbnail-only failure');
+});
+
+test('Slice 543 check 3: a quota stop in the playlist step after a thumbnail failure lists the thumbnail failure in the summary', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-thumbquota-'));
+  const a = sidecarItem(join(out, 'book', 'en'));
+  writeFileSync(a.video, 'video en');
+  const record = { en: { hash: await videoHash(a.video), id: 'ID-en', privacy: 'unlisted', metaHash: a.hashes.meta } };
+  writeFileSync(join(out, 'book', UPLOADED_FILE), JSON.stringify(record));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => (String(url).includes('/thumbnails/set')
+    ? new Response(JSON.stringify({ error: { code: 403, errors: [{ reason: 'forbidden' }] } }), { status: 403 })
+    : new Response('{"error":{"errors":[{"reason":"quotaExceeded"}]}}', { status: 403 }));
+  const lines = [];
+  const realLog = console.log;
+  console.log = (line) => lines.push(String(line));
+  const report = {};
+  let left;
+  try { left = await uploadAll([a], { out, book: 'book', privacy: 'unlisted' }, AUTH, report); } finally { globalThis.fetch = realFetch; console.log = realLog; }
+  assert.deepEqual(left, ['en']);
+  assert.deepEqual(report.failed, ['en']);
+  assert.ok(lines.some((line) => /The thumbnail of en failed earlier .*THUMBNAIL FAILED/.test(line)), lines.join('\n'));
 });
 
 test('review 1: a failed update is summarised when a later quota stop returns early; the quota list (exit 2) is kept', async () => {
