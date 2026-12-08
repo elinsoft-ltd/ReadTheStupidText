@@ -139,6 +139,21 @@ export async function listedAfterAdd(auth, playlistId, videoId, pause = sleepMs)
   return false;
 }
 
+const NEW_PLAYLIST_TRIES = 6;
+const NEW_PLAYLIST_PAUSE_MS = 5000;
+
+/** A playlist created a moment ago can answer 404 `playlistNotFound` on its first list or insert (live run 2026-12-07, the German playlist: the whole run stopped). Retries that one answer a few times with a pause; any other error, and the last 404, is thrown. */
+export async function whileNew(call, pause = sleepMs) {
+  for (let attempt = 1; ; attempt++) {
+    try { return await call(); } catch (error) {
+      const lagging = error?.status === 404 && /playlistNotFound/.test(error.body ?? '');
+      if (!lagging || attempt >= NEW_PLAYLIST_TRIES) throw error;
+      console.log(`playlist not visible yet (attempt ${attempt} of ${NEW_PLAYLIST_TRIES}); waiting`);
+      await pause(NEW_PLAYLIST_PAUSE_MS);
+    }
+  }
+}
+
 /** The playlist step; when it throws, the thumbnail error held back until after it is printed first, so neither failure is hidden. */
 async function playlistStepKeepingThumbnailError(auth, item, privacy, videoId, thumbnailFailure) {
   try {
@@ -193,7 +208,7 @@ export async function playlistStep(auth, item, privacy, videoId, pause = sleepMs
     console.log(`PLAYLIST SKIPPED ${item.language}: "${item.playlist}" is public and ${videoId} is ${privacy}; it joins the playlist when it is made public.`);
     return SKIPPED_PLAYLIST;
   }
-  if (!await playlistHasVideo(auth, playlistId, videoId)) await addToPlaylist(auth, playlistId, videoId);
+  if (!await whileNew(() => playlistHasVideo(auth, playlistId, videoId), pause)) await whileNew(() => addToPlaylist(auth, playlistId, videoId), pause);
   if (!await listedAfterAdd(auth, playlistId, videoId, pause)) throw new Error(`${videoId} was added to playlist ${playlistId} but playlistItems.list does not list it`);
   console.log(`PLAYLIST OK ${item.language}: ${videoId} is in "${item.playlist}" (${playlistId})`);
   return true;
@@ -203,11 +218,15 @@ export async function playlistStep(auth, item, privacy, videoId, pause = sleepMs
  * A rerun with --privacy public after the owner's yes: an already uploaded video that is not public yet is made public with
  * videos.update (never uploaded again), then joins its (now public) playlist if it was kept out of it. Returns true when it changed.
  */
-export async function publishIfNeeded(auth, item, entry, save) {
+export async function publishIfNeeded(auth, item, entry, save, pause = sleepMs) {
   const back = await readBack(auth, entry.id);
   if (back.privacy === PRIVACY.public) { entry.privacy = PRIVACY.public; save(); return false; }
   await setPrivacy(auth, entry.id, PRIVACY.public);
-  if (entry.playlist !== true) { await addToPlaylist(auth, await ensurePlaylist(auth, item.playlist, item.language, PRIVACY.public), entry.id); entry.playlist = true; }
+  if (entry.playlist !== true) {
+    const playlistId = await ensurePlaylist(auth, item.playlist, item.language, PRIVACY.public);
+    await whileNew(() => addToPlaylist(auth, playlistId, entry.id), pause);
+    entry.playlist = true;
+  }
   const after = await readBack(auth, entry.id);
   if (after.privacy !== PRIVACY.public) throw new Error(`${item.language} ${entry.id}: made public, YouTube shows ${after.privacy}`);
   entry.privacy = PRIVACY.public;
