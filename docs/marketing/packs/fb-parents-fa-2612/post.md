@@ -26,7 +26,7 @@ Dino tells stories to children aged 1 to 9! Beautiful picture books where every 
 
 ## Review status
 
-NOT reviewed: the `farsi-review` pass (words and spelling against the earlier answers) and the owner's native fa/en read are still owed (see the slice's Not yet verified). The offline and no-account lines are from `docs/store-listings/dino/play.md`, the rest repeats the flyer copy.
+Spelling and word check done 2026-12-08 (name `داینو`, no `سابید`, ZWNJ and digits right; no change needed; open point: polite plural `می‌تونید` vs singular informal in the flyer panel). The owner's native fa/en read is still owed (see the slice's Not yet verified). The offline and no-account lines are from `docs/store-listings/dino/play.md`, the rest repeats the flyer copy.
 
 ## Known flaws
 
