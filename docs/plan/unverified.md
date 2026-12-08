@@ -101,6 +101,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 542: Dino: fold open-book follow-ups (Slice 403 review leftovers) ([slice](slices/542-dino-fold-open-book-followups.md))
+- [owner] **You:** A physical foldable: the real hinge was not reached; the emulator Fold8 inner profile and the flow-hook fold and unfold passed. ([slice](slices/542-dino-fold-open-book-followups.md))
+
 ### Slice 535: Dino pictures: draw with ChatGPT, then a high-res copy ([slice](slices/535-dino-chatgpt-draw-gemini-upscale.md))
 - [session] **Session:** the owner reloaded the Dino picture helper extension (owner, 2026-12-08: "I already did Reload the picture helper"), so the merged chatgpt-grab.js is loaded.
 - [chrome] **Device:** One live picture end to end (`chatgpt-draw` on a test stem outside `content/`, answers SAVED, check passes, picture log line `model ChatGPT`) was not run for #1691. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json on this PC, so no Chrome domain is allowed)
