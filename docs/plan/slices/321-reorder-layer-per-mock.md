@@ -75,6 +75,7 @@ Review files read: `reviews/s321-high.md` 8/8, `s321-medium.md` 8/8, `s321-check
 ## Not yet verified
 
 - The tablet AVD (`dino-tablet-upright-shelf`): the layer uses the shelf's grid, hint aligned with its left edge, also beside the grown-ups' rail.
+  - Live check 2026-12-08: unreachable. No Maestro flow asserts the reorder layer's grid or the hint's left-edge alignment (`dino-tablet-upright-shelf` and `shelf-reorder` do not). Needed: a tablet flow (or a log marker the app writes) that checks both, built in its own reviewed slice.
 - Phone portrait: 3 across, 14 dp sides, 27 dp row gap (no flow asserts the measurements).
 - Windows VM with 6 or more books (only 2 books were used; 2026-11-13 VM run: `dino-reorder` passed, the VM still has 2 books and no 6-book + resize check exists), and a window resize while the layer is open (columns change, no layout cycle).
 - A narrow Windows window after recheck fix 1.
