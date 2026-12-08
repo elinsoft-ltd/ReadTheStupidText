@@ -188,6 +188,8 @@ public sealed class ReadingSurface : Border
 		_anchor = -1;
 		_anchorPosition = -1;
 		_position = -1;
+		_sentence = -1; // Slice 542 review 1: a new book never anchors a fold on the last book's sentence
+		_lastSentence = -1;
 		_laidOutFor = default;
 		_ = RelayoutAsync();
 	}
@@ -265,8 +267,18 @@ public sealed class ReadingSurface : Border
 
 		_page = Math.Clamp(page, 0, _renderer.PageCount - 1);
 		_onBackCover = _page == BackPageOf(_renderer);
-		_anchor = _renderer.FirstSentenceOf(_page);
-		_anchorPosition = _renderer.FirstPositionOf(_page);
+		if (_renderer is SpreadPages spread && !_onBackCover)
+		{
+			int shown = spread.ShownTextPageOf(_page, _sentence, _position); // Slice 542 item 5: a fold keeps the page being read, not always the spread's left page
+			_anchor = spread.FirstSentenceOfTextPage(shown);
+			_anchorPosition = spread.FirstPositionOfTextPage(shown);
+		}
+		else
+		{
+			_anchor = _renderer.FirstSentenceOf(_page);
+			_anchorPosition = _renderer.FirstPositionOf(_page);
+		}
+
 		BackgroundColor = _renderer.CardColour(_page);
 		_renderer.DrawPage(_layers, _page);
 		ApplyMark();
