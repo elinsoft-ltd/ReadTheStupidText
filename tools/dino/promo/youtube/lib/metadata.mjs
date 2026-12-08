@@ -7,7 +7,9 @@ import { creditsIn, titleIn } from './story.mjs';
 
 export const TITLE_LIMIT = 100;
 export const DESCRIPTION_LIMIT = 5000;
-const YOUTUBE_LANGUAGE = { zh: 'zh-Hans' };
+// i18nLanguages.list (read live 2026-12-08) has `no` but not `nb`: videos.insert answered 400 INVALID_REQUEST_METADATA for `nb`.
+// `zh-Hans` is not listed either but the live upload accepted it.
+const YOUTUBE_LANGUAGE = { zh: 'zh-Hans', nb: 'no' };
 export const youtubeLanguage = (language) => YOUTUBE_LANGUAGE[language] ?? language;
 
 export function videoMetadata(story, language) {
