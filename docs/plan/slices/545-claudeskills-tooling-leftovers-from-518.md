@@ -1,7 +1,7 @@
 # Slice 545 — ClaudeSkills tooling leftovers from Slice 518
 **Product:** Shared
 
-*Built 2026-12-08 in D:\ClaudeSkills-worktrees/s545 (uncommitted until shipped): items 1-6, 8, 9, 10 done; 7 and 11 partly built; 12 left. Not merged.*
+*Items 1-6, 8, 9, 10 merged 2026-12-08 as PR #1702; 7 and 11 partly built; 12 left (open).*
 
 **Touches:** none in this repo (ClaudeSkills, `D:\ClaudeSkills`).
 
