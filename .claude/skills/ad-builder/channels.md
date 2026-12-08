@@ -13,17 +13,20 @@ Not a channel: LinkedIn. The owner's rule: LinkedIn is only for getting the owne
 
 ## Facebook (page post)
 
-- Text: short; lead with the angle in the first line. Image 1:1 or 4:5 for feed; link allowed in the text. UNVERIFIED: caption limit, image sizes, hashtags (use at most 3).
+- Text: short; lead with the angle in the first line. Image 1:1 or 4:5 for feed; link allowed in the text. UNVERIFIED: caption limit, hashtags (use at most 3).
+- Checked 2026-12-08 (https://www.facebook.com/business/ads-guide/update/image): feed image ad 4:5, 1440 x 1800 px, min width 600 px, max 30 MB. Link-share image about 1.91:1, at least 1200 x 630 px (https://developers.facebook.com/documentation/sharing/webmasters/images). Plain page-post sizes: still UNVERIFIED (no official page read).
 - Kids: the audience is parents, not children. UNVERIFIED: Meta's rules for ads aimed at minors; the pack is for the owner's own page posts.
 
 ## Instagram (feed post, Reel)
 
 - Feed: 4:5 (1080x1350) or 1:1; Reel: 9:16 (1080x1920). UNVERIFIED (secondary sources only): caption cap 2,200 characters; hashtag cap and Reel length disagree between sources.
+- Checked 2026-12-08, from search snippets of help.instagram.com only (the pages returned shells, so not a full read): feed photo at least 1080 px wide, ratio between 1.91:1 and 4:5 (outside it is cropped); up to 30 hashtags per post. Caption limit, Reels length and clickable links: still UNVERIFIED.
 - A link in a caption is not clickable: say "link in bio" and put the tracked link in the pack for the owner's bio. Hashtags: 5 to 10 relevant ones, at the end.
 
 ## TikTok
 
 - Video 9:16, 1080x1920, 15 to 45 s for this skill (Slice 509 item 3). UNVERIFIED: length limit, caption limit, hashtag advice, clickable links (assume not clickable: "link in bio").
+- Checked 2026-12-08: no official organic-upload page was readable. Ad specs (snippet only): 9:16 preferred; Spark Ad caption 150 characters. Everything else stays UNVERIFIED.
 - UNVERIFIED: TikTok rules for under-18 audiences. Aim at parents.
 
 ## YouTube (Shorts or long)
