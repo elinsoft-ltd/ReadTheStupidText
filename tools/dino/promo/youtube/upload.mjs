@@ -113,12 +113,14 @@ export async function applyChanges(auth, item, entry, save) {
 
 /**
  * The record entry to work on for a language, keyed on the video's content hash. Same hash: the entry carries on (done = skipped,
- * half done = resumed). A different hash (a re-rendered video, or an entry from before hashes were stored): a fresh entry, and
- * `replaced` names the old video, which stays on the channel until the owner deletes it by hand. Never an upload without a line.
+ * half done = resumed). A half-done entry (id, not done) keeps its id and is finished from it even when the hash differs: a
+ * re-render never makes a second upload. A different hash on a done entry (a re-rendered video, or an entry from before hashes
+ * were stored): a fresh entry, and `replaced` names the old video, which stays on the channel until the owner deletes it by hand.
+ * Never an upload without a line.
  */
 export function entryFor(record, language, hash) {
   const old = record[language];
-  if (!old || !old.id || old.hash === hash) {
+  if (!old || !old.id || old.hash === hash || !old.done) { // a half-done video (id, not done) is finished from its id: a re-render never makes a second upload
     record[language] = { ...(old ?? {}), hash };
     return { entry: record[language], replaced: null };
   }

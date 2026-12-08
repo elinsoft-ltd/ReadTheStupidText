@@ -20,6 +20,9 @@ import { UPLOADED_FILE, exitCodeFor, applyChanges, quotaStopLine, sidecarHashes,
 import { voicePath } from './lib/render-video.mjs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs as parseRender } from './render.mjs';
+import { BOOK_CACHE, EXIT_UPLOAD_STOP, WORK_ROOT, alreadyUp, assertWorkRoot, bookCacheDir, matchUploads, runLoop } from './lib/loop.mjs';
+import { listUploads } from './lib/youtube.mjs';
+import { jobsOf, parseArgs as parseRun } from './run.mjs';
 
 const STORY_MD = 'One. Two.\n\nThree.\n---\n"Four?" said Lion. Five & six.\n---\n';
 const ENGLISH = [
@@ -873,6 +876,124 @@ test('Slice 543 item 3: publishing reads the playlist first and does not insert 
   } finally { stub.restore(); console.log = realLog; }
   assert.equal(stub.calls.some((c) => c.method === 'POST' && c.url.includes('/playlistItems')), false, 'no playlistItems.insert');
   assert.equal(entry.playlist, true);
+});
+
+const LOOP_STORIES = [{ ...STORY, stem: 'book-a' }, { ...STORY, stem: 'book-b', title: 'Other', titles: Object.fromEntries(LANGUAGES.map((l) => [l, `O-${l}`])) }];
+const uploadsFor = (story, languages) => languages.map((l, i) => ({ id: `${story.stem}-${l}`, title: videoMetadata(story, l).title }));
+
+test('item 10a: the channel\'s uploads (all pages, via the uploads playlist) say which book/language is already up', async () => {
+  const stub = scriptedUpload([
+    { status: 200, body: JSON.stringify({ items: [{ contentDetails: { relatedPlaylists: { uploads: 'UU1' } } }] }) },
+    { status: 200, body: JSON.stringify({ items: [{ snippet: { title: 'p1', resourceId: { videoId: 'V1' } } }], nextPageToken: 'NEXT' }) },
+    { status: 200, body: JSON.stringify({ items: [{ snippet: { title: 'p2', resourceId: { videoId: 'V2' } } }] }) },
+  ]);
+  let uploads;
+  try { uploads = await listUploads(AUTH); } finally { stub.restore(); }
+  assert.deepEqual(uploads, [{ id: 'V1', title: 'p1' }, { id: 'V2', title: 'p2' }]);
+  assert.match(stub.calls[0].url, /channels\?part=contentDetails&mine=true/);
+  assert.match(stub.calls[1].url, /playlistItems\?part=snippet&playlistId=UU1&maxResults=50$/);
+  assert.match(stub.calls[2].url, /pageToken=NEXT/);
+  const found = matchUploads([...uploadsFor(LOOP_STORIES[0], ['en', 'de']), { id: 'X', title: 'unrelated' }], LOOP_STORIES, ['en', 'de', 'fr']);
+  assert.deepEqual([...found], [['book-a/en', 'book-a-en'], ['book-a/de', 'book-a-de']]);
+});
+
+function loopHarness({ onChannel = new Map(), cache = {}, limitAt = null, failRender = null } = {}) {
+  const events = [];
+  const onDisk = new Set();
+  let maxOnDisk = 0;
+  const deps = {
+    onChannel, cache: (stem) => cache[stem] ?? {}, log: (line) => events.push(`log ${line}`),
+    render: async (job) => { onDisk.add(`${job.stem}/${job.language}`); maxOnDisk = Math.max(maxOnDisk, onDisk.size); events.push(`render ${job.stem}/${job.language}`); return failRender === job.language ? { pass: false, line: `FAIL ${job.language}` } : { pass: true, line: `PASS ${job.language}` }; },
+    upload: async (job) => { events.push(`upload ${job.stem}/${job.language}`); return { left: limitAt === job.language ? [job.language] : [] }; },
+    removeDir: (job) => { onDisk.delete(`${job.stem}/${job.language}`); events.push(`remove ${job.stem}/${job.language}`); },
+  };
+  return { deps, events, maxOnDisk: () => maxOnDisk, onDisk };
+}
+const jobsFor = (stem, languages) => languages.map((language) => ({ stem, language, story: LOOP_STORIES[0] }));
+const RUN_OPTIONS = { out: 'W', book: 'book-a', lang: 'en,de,fr' };
+
+test('item 10: one loop per video: render, upload, delete, before the next render; never two videos on disk', async () => {
+  const h = loopHarness();
+  const result = await runLoop(jobsFor('book-a', ['en', 'de', 'fr']), RUN_OPTIONS, h.deps);
+  assert.deepEqual(h.events.filter((e) => !e.startsWith('log')), ['render book-a/en', 'upload book-a/en', 'remove book-a/en', 'render book-a/de', 'upload book-a/de', 'remove book-a/de', 'render book-a/fr', 'upload book-a/fr', 'remove book-a/fr']);
+  assert.equal(h.maxOnDisk(), 1);
+  assert.deepEqual([result.code, result.uploaded, result.skipped], [0, 3, 0]);
+});
+
+test('item 10b: when the upload limit is hit the loop stops at once, deletes that folder, renders nothing more and prints the resume command', async () => {
+  const h = loopHarness({ limitAt: 'de' });
+  const result = await runLoop(jobsFor('book-a', ['en', 'de', 'fr']), RUN_OPTIONS, h.deps);
+  const steps = h.events.filter((e) => !e.startsWith('log'));
+  assert.deepEqual(steps.slice(-2), ['upload book-a/de', 'remove book-a/de']);
+  assert.equal(steps.includes('render book-a/fr'), false);
+  assert.equal(h.onDisk.size, 0);
+  assert.equal(result.code, EXIT_UPLOAD_STOP);
+  assert.ok(h.events.includes('log resume: node run.mjs --out W --book book-a --lang en,de,fr --yes'));
+});
+
+test('s435-4 high 1: a half-done video (id, not done) keeps its entry when the re-rendered mp4 differs, so no second videos.insert', () => {
+  const record = { en: { hash: 'old', id: 'HALF', thumbnail: true } };
+  const result = entryFor(record, 'en', 'new-render');
+  assert.equal(result.replaced, null);
+  assert.equal(result.entry.id, 'HALF');
+});
+
+test('s435-4 high 2: an upload that throws (thumbnail or playlist failure) marks that video incomplete; the loop goes on and exits 1', async () => {
+  const h = loopHarness();
+  h.deps.upload = async (job) => { h.events.push(`upload ${job.stem}/${job.language}`); if (job.language === 'de') throw new Error('The thumbnail of de failed'); return { left: [] }; };
+  const result = await runLoop(jobsFor('book-a', ['en', 'de', 'fr']), RUN_OPTIONS, h.deps);
+  assert.ok(h.events.includes('render book-a/fr'));
+  assert.ok(h.events.includes('remove book-a/de'));
+  assert.ok(h.events.some((e) => e.startsWith('log INCOMPLETE book-a/de')));
+  assert.deepEqual([result.code, result.failed, result.uploaded], [1, 1, 2]);
+});
+
+test('s435-4 high 3: a failed render check prints its problems before the folder is deleted', async () => {
+  const h = loopHarness({ failRender: 'de' });
+  const render = h.deps.render;
+  h.deps.render = async (job) => { const r = await render(job); return r.pass ? r : { ...r, problems: ['ar has 110 manifest entries; English has 107'] }; };
+  await runLoop(jobsFor('book-a', ['en', 'de']), RUN_OPTIONS, h.deps);
+  assert.ok(h.events.some((e) => e.includes('problem book-a/de: ar has 110')));
+});
+
+test('item 10b: a video that fails its render check is deleted, not uploaded, and the loop goes on; the run exits 1', async () => {
+  const h = loopHarness({ failRender: 'de' });
+  const result = await runLoop(jobsFor('book-a', ['en', 'de', 'fr']), RUN_OPTIONS, h.deps);
+  assert.equal(h.events.includes('upload book-a/de'), false);
+  assert.ok(h.events.includes('render book-a/fr'));
+  assert.deepEqual([result.code, result.failed, result.uploaded], [1, 1, 2]);
+  assert.equal(h.onDisk.size, 0);
+});
+
+test('item 10c: the book cache folder is one per book (not per language), inside the work folder', () => {
+  const out = resolve('W');
+  assert.equal(bookCacheDir(out, 'book-a'), join(out, BOOK_CACHE, 'book-a'));
+  assert.notEqual(bookCacheDir(out, 'book-a'), bookCacheDir(out, 'book-b'));
+  const source = readFileSync(new URL('./lib/render-video.mjs', import.meta.url), 'utf8');
+  assert.match(source, /sharedDir: cacheDir \? resolve\(cacheDir\) : workDir/);
+  assert.match(source, /join\(sharedDir, 'pictures', name\)/);
+  assert.match(source, /join\(sharedDir, 'chrome-profile'\)/);
+});
+
+test('item 10d: a rerun skips every language the channel already has, and finishes a half-done one the cache knows', async () => {
+  const onChannel = new Map([['book-a/en', 'ID1'], ['book-a/de', 'ID2']]);
+  assert.equal(alreadyUp('book-a/en', onChannel, { 'book-a': {} }), true, 'on the channel, no local file: skipped (a lost uploaded.json never makes a duplicate)');
+  assert.equal(alreadyUp('book-a/fr', onChannel, { 'book-a': {} }), false);
+  assert.equal(alreadyUp('book-a/de', onChannel, { 'book-a': { de: { id: 'ID2', done: false } } }), false, 'thumbnail or playlist still missing: resumed');
+  const h = loopHarness({ onChannel, cache: { 'book-a': { de: { id: 'ID2', done: false } } } });
+  const result = await runLoop(jobsFor('book-a', ['en', 'de', 'fr']), RUN_OPTIONS, h.deps);
+  assert.deepEqual(h.events.filter((e) => e.startsWith('render')), ['render book-a/de', 'render book-a/fr']);
+  assert.equal(result.skipped, 1);
+});
+
+test('item 10e: the work folder is D:/ReadTheStupidText-worktrees/youtube-work/, and a tmp/ folder is refused', () => {
+  assert.equal(WORK_ROOT, 'D:/ReadTheStupidText-worktrees/youtube-work/');
+  assert.equal(parseRun([]).out, resolve(WORK_ROOT));
+  assert.throws(() => parseRun(['--out', 'D:/ReadTheStupidText-worktrees/s435-3/tmp/youtube']), /tmp\//);
+  assert.throws(() => assertWorkRoot(join('x', 'tmp')), /cleanup session/);
+  assert.deepEqual(parseRun(['--book', 'book-a', '--lang', 'en', '--yes']).yes, true);
+  assert.deepEqual(jobsOf({ book: 'all', lang: 'en,de' }, LOOP_STORIES).map((j) => `${j.stem}/${j.language}`), ['book-a/en', 'book-a/de', 'book-b/en', 'book-b/de']);
+  assert.throws(() => jobsOf({ book: 'nope', lang: 'en' }, LOOP_STORIES), /not a free book/);
 });
 
 test('Slice 543 item 4: a thumbnail error on one language is recorded, the next language still runs, and the run fails at the end', async () => {
