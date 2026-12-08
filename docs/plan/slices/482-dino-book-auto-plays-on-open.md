@@ -1,6 +1,8 @@
 ### Slice 482 — Dino: every book starts reading by itself when opened
 **Product:** Dino
 
+- resume: (feedback loop 2026-12-08-0824) worktree `D:\ReadTheStupidText-worktrees\s482` held 7 uncommitted changed files from 2026-12-07 (ReadingPage.xaml.cs, DinoTestCommands.cs, AutoPlayRules.cs and tests, new `.maestro/dino/open-book-auto-plays.yaml`); the claim session died before committing. They are saved, unreviewed, as local commit f19faefff on `feat/s482` (not pushed) and the worktree is locked. The next session continues from that commit, then the full gate.
+
 *Plan-cleanup check 2026-12-05: keep open. `git grep -i autoplay|AutoPlayRules` on origin/main finds nothing in src/Dino, tests/Dino or .maestro; no commit to ReadingPage auto-plays a plain open. All five work items are open and are this slice's own work; no outside wait, no unverified line to move. Not started, no blocker.*
 
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started.*
