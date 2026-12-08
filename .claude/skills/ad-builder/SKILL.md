@@ -43,7 +43,7 @@ Ask only what the request does not already say, all in one message, one plain qu
 6. **Social post.** Text per platform from `channels.md`, hashtags, the picture, the tracked link (Instagram: "link in bio" and the link in the pack).
 7. **Pack.** `docs/marketing/packs/<slug>/`: picture or PDF + PNG (flyers: `flyer.jpg` or `flyer.png`, `flyer.pdf`, and also `chatgpt.png`, `prompt.md`, `flags.png`), `post.md` (text per platform, hashtags, link, known flaws), `qr.svg`/`qr.png` for print. Check: decode `qr.png` and confirm it equals the link (don't eyeball it).
 8. **Campaigns row.** Before choosing `-n` in step 3, grep `docs/marketing/campaigns.md` for the slug (a taken one needs the next number). Append one row (append only): `campaign-link.mjs row ...` prints it. The `posted` column holds `not posted yet, pack ready` until the owner posts or prints it (the owner or a later pass updates the cell; the slug never changes).
-9. **Ship** as a docs-only PR through `ship-branch`, auto-merged. Hand the owner the pack path.
+9. **Ship** as a docs-only PR through `ship-branch`, auto-merged. A pack PR is content only (`docs/marketing/**`): no code review. A change to `place-qr.mjs` or another script under `.claude/skills/ad-builder/` gets one medium review pass (Slice 540). Hand the owner the pack path.
 
 ## Counting rules
 
