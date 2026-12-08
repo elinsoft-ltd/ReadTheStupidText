@@ -824,8 +824,8 @@ function Assert-CompactAllowed {
 function Get-DiskChain {
     # The VM's disk files, newest child first, base disk last.
     $files = @()
-    $path = (Get-VMHardDiskDrive -VMName $script:VmName | Select-Object -First 1).Path
-    while ($path) { $files += $path; $path = (Get-VHD -Path $path).ParentPath }
+    $path = (Get-VMHardDiskDrive -VMName $script:VmName -ErrorAction Stop | Select-Object -First 1).Path
+    while ($path) { $files += $path; $path = (Get-VHD -Path $path -ErrorAction Stop).ParentPath }   # a vanished avhdx throws: a short chain would pass for the base disk
     return ,$files   # the comma keeps a one-disk chain an array (a bare return unrolls it to a string)
 }
 
@@ -881,13 +881,14 @@ function Wait-CheckpointMerge {
         $s = Get-MergeState
         $unreadable = if ($s) { 0 } else { $unreadable + 1 }
         if ($unreadable -ge 8) { throw "The disk chain could not be read for $unreadable polls in a row: $script:MergeStateError" }
-        $done =$s -and -not $s.Merging -and -not $s.Orphans -and -not @($s.Names | Where-Object { $KeepCheckpoint -notcontains $_ }) -and ($KeepCheckpoint -or $s.OnBase)
+        $done = $s -and -not $s.Merging -and -not $s.Orphans -and -not @($s.Names | Where-Object { $KeepCheckpoint -notcontains $_ }) -and ($KeepCheckpoint -or $s.OnBase)
         $settled = if ($done) { $settled + 1 } else { 0 }
         if ($settled -ge 2) { return }
         if ((Get-Date) -ge $deadline) { throw "The checkpoint merge did not finish within $MergeTimeoutMin min." }
         $token = if ($s) { "$($s.Merging)|$($s.Bytes)|$($s.Names -join ',')|$($s.Orphans -join ',')" } else { 'chain-moving' }
         Step-StallWatch -Watch $watch -Token $token
-        Write-Host ("  merging the checkpoints: {0} checkpoint(s), {1} merge file(s) left" -f @($s.Names).Count, @($s.Orphans).Count)
+        if ($s) { Write-Host ("  merging the checkpoints: {0} checkpoint(s), {1} merge file(s) left" -f @($s.Names).Count, @($s.Orphans).Count) }
+        else { Write-Host '  merging the checkpoints: the disk chain is unreadable right now' }
         Start-Sleep -Seconds 15
     }
 }
@@ -942,7 +943,7 @@ function Test-ShrinkInterrupted {
     # No 'clean' and a marker or backup beside the disk: a shrink stopped between its start and the new 'clean'. A VM with neither (a failed full build) is not one.
     if (-not (Get-VM -Name $script:VmName -ErrorAction SilentlyContinue)) { return $false }
     if (Test-Checkpoint $script:CheckpointName) { return $false }
-    $disk = Get-VMHardDiskDrive -VMName $script:VmName | Select-Object -First 1 -ExpandProperty Path
+    $disk = (Get-DiskChain)[-1]   # the base disk: the marker and backup sit beside it, while the drive's own path is the newest avhdx
     return ((Test-Path "$disk$ShrinkBackupSuffix") -or (Test-Path "$disk$ShrinkMarkerSuffix"))
 }
 
