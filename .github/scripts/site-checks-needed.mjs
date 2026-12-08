@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Whether release-rtst.yml's `site-checks` job (the downloads Worker's tests) runs for a push to main (Slice 239). A push that changes only
- * Dino book content (content/dino/**, a store story) must start no test, so the job is skipped; anything else, an unknown range and a manual run run it.
+ * Dino book content (content/dino/**, a store story), flyers and ad packs (docs/marketing/**) or Claude config (.claude/**, Slice 540) must start no test, so the job is skipped; anything else, an unknown range and a manual run run it.
  * Measured from the push's own `before` commit: the job is advisory (no other job needs it), so a skipped run's changes need not carry over.
  *
  * Env: EVENT (github.event_name), BEFORE (github.event.before), SHA (github.sha), GITHUB_OUTPUT. Writes `site_checks=true|false`.
@@ -11,16 +11,16 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const CONTENT_PREFIX = 'content/dino/';
+const SKIP_PREFIXES = ['content/dino/', 'docs/marketing/', '.claude/'];
 const PUSH_EVENT = 'push';
 const NO_COMMIT = /^0+$/;
 /** Node's default 1 MB would fail an 18k-path diff with ENOBUFS (Slice 269). */
 const GIT_MAX_BUFFER = 256 * 1024 * 1024;
 
-/** Pure: false only for a non-empty change set that lies entirely under content/dino/. */
+/** Pure: false only for a non-empty change set that lies entirely under SKIP_PREFIXES. */
 export function siteChecksNeeded(changedFiles) {
     if (changedFiles === null || changedFiles.length === 0) return true;
-    return changedFiles.some((file) => !file.startsWith(CONTENT_PREFIX));
+    return changedFiles.some((file) => !SKIP_PREFIXES.some((prefix) => file.startsWith(prefix)));
 }
 
 /** The files changed between two commits, or null when git cannot say (a missing commit, a force push). */

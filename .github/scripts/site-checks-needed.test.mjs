@@ -7,6 +7,15 @@ test('Slice 239: a push that only touches Dino book content needs no site checks
     assert.equal(siteChecksNeeded(['content/dino/new-book/story.md', 'content/dino/new-book/pictures/1.jpg', 'content/dino/old/book.json']), false);
 });
 
+test('Slice 540: a push that only touches flyers and ad packs needs no site checks', () => {
+    assert.equal(siteChecksNeeded(['docs/marketing/packs/a/flyer.pdf', 'docs/marketing/packs/a/qr.png']), false);
+});
+
+test('Slice 540: a push that only touches Claude config needs no site checks', () => {
+    assert.equal(siteChecksNeeded(['.claude/merge-gate.json', '.claude/skills/ad-builder/SKILL.md']), false);
+    assert.equal(siteChecksNeeded(['.claude/merge-gate.json', 'worker/stories.ts']), true);
+});
+
 test('anything else, an empty or an unknown change set runs the site checks', () => {
     assert.equal(siteChecksNeeded(['content/dino/new-book/story.md', 'worker/stories.ts']), true);
     assert.equal(siteChecksNeeded(['README.md']), true);
