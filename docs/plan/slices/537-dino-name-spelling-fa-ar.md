@@ -34,7 +34,7 @@
 
 ## Not yet verified
 
-- [phone] Item 5 (the S21 check of the fa, ar and ja screens): not reached; no cached Dino dev build, a cold build takes about 7 minutes, and no script reads the app name per language. Static grep found 0 old spellings left.
+- [x] [phone] Item 5 (the S21 check of the fa, ar and ja screens): verified on the S21, 2026-12-08 ~23:10 UTC, Debug arm64 build of origin/main including PR #1714. The Store tab subtitle shows داینو (fa), داينو (ar) and ダイノ (ja): PASS all three. The onboarding/first-run and title/about screens were not reached (the dev app was past first run). The resx grep found 0 old spellings. Screenshots: `D:\ReadTheStupidText-worktrees\reviews\dt537\`. Note: on the S21 `uiautomator dump` is killed (rc 137), so `tools/phone` `tap.ps1` fails; hooks plus screenshots were used instead.
 
 ## Follow-up (from review, `reviews/s537-high.md`)
 
