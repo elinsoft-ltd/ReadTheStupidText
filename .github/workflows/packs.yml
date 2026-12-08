@@ -189,6 +189,11 @@ jobs:
       # Slice 483: split music_pack (<version> or <version>@<tag>) into MUSIC_VERSION and MUSIC_CARRY_OVER_FROM (workflow_dispatch allows only 10 inputs).
       - name: Read the music pack input
         run: |
+          # Empty, <digits> or <digits>@<tag>; anything else would be written into the env file unchecked.
+          if [ -n "$MUSIC_PACK" ] && ! printf '%s' "$MUSIC_PACK" | grep -Eq '^[0-9]+(@[A-Za-z0-9._-]+)?$'; then
+            echo "::error::music_pack must be empty, <version> or <version>@<tag> (digits, then an optional @ and a release tag of letters, digits, . _ -), got: $MUSIC_PACK"
+            exit 1
+          fi
           echo "MUSIC_VERSION=${MUSIC_PACK%%@*}" >> "$GITHUB_ENV"
           case "$MUSIC_PACK" in *@*) echo "MUSIC_CARRY_OVER_FROM=${MUSIC_PACK#*@}" >> "$GITHUB_ENV" ;; esac
       # Slice 265: no `lfs: true` here. Its fetch may not honour .lfsconfig's fetchexclude, and the Dino audio clips (~510 MB) must never download for a packs release,
@@ -1003,9 +1008,9 @@ jobs:
           if [ -n "$KOKORO_CARRY_OVER_FROM" ]; then
             carry_over "$KOKORO_ID" "$KOKORO_VERSION" "$KOKORO_CARRY_OVER_FROM" sample
           fi
-          if [ -n "$MUSIC_CARRY_OVER_FROM" ]; then
+          if [ -n "${MUSIC_CARRY_OVER_FROM:-}" ]; then
             if [ -z "$MUSIC_VERSION" ]; then echo "::error::music_pack must be <version>@<tag> to carry over"; exit 1; fi
-            carry_over dino-music "$MUSIC_VERSION" "$MUSIC_CARRY_OVER_FROM" nosample
+            carry_over dino-music "$MUSIC_VERSION" "${MUSIC_CARRY_OVER_FROM:-}" nosample
           fi
           ls -l out
 
