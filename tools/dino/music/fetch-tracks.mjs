@@ -62,7 +62,8 @@ export async function main(argv) {
   if (!outDir) throw new Error('usage: fetch-tracks.mjs <outDir>');
   mkdirSync(outDir, { recursive: true });
   const tracks = readLicences();
-  const selected = selectedTracks(argv, tracks); // same objects as in `tracks`, so the pins are saved into the full list
+  // same objects as in `tracks`, so the pins are saved into the full list; --missing skips tracks already pinned (a second round adds tracks to a downloaded set)
+  const selected = selectedTracks(argv, tracks).filter((t) => !argv.includes('--missing') || !t.sourceSha256);
   let failed = 0;
   for (const t of selected) {
     const problem = await fetchOne(t, outDir).catch((e) => e.message);
