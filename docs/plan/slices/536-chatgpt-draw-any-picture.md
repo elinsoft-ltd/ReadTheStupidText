@@ -9,7 +9,7 @@
 
 ## Why
 
-Owner, 2026-12-07, asked whether ChatGPT drawing is for the Dino books only or for any picture (quoted as data): "for any picture". Slice 535 builds ChatGPT drawing (two signed-in Free accounts, switch on the limit, then a Gemini high-res copy) only inside the book illustrator.
+Owner, 2026-12-07, asked whether ChatGPT drawing is for the Dino books only or for any picture (quoted as data): "for any picture". Slice 535 builds ChatGPT drawing (two signed-in Free accounts, switch on the limit, then a local Real-ESRGAN high-res copy, owner 2026-12-08) only inside the book illustrator.
 
 ## Decisions
 
@@ -26,5 +26,5 @@ Owner, 2026-12-07, asked whether ChatGPT drawing is for the Dino books only or f
 
 ## Verification
 
-- One live flyer picture drawn through `chatgpt-picture` with a high-res copy, saved at 1792x2400 (or the size the brief asks), in the implementer's own tabs.
+- One live flyer picture drawn through `chatgpt-picture` with a Real-ESRGAN x4plus high-res copy, saved at 1792x2400 (or the size the brief asks), in the implementer's own tabs.
 - The book tests (`node --test .claude/skills/create-dino-story/*.test.mjs`) still pass.
