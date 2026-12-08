@@ -359,6 +359,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 481 | Dino: Next while recording stops, keeps the take and turns the page; Skip hides while recording | built, merged #1642 (957ed28c2, 2026-12-07; [skip ci] batch merge, not live until the batched release); device checks are in unverified.md | #1642 | | [481-dino-next-while-recording-keeps-take.md](../slices/481-dino-next-while-recording-keeps-take.md) |
 | 408 | Dino Worker: print-the-damn-book's own $0.99 print products per paid book, a print-access check and the print app's Windows ticket | built, merged #1676 (5f6324744, 2026-12-08; batch-release marker, not live until a release without it); two checks in unverified.md | #1676 | | [408-print-app-purchases.md](../slices/408-print-app-purchases.md) |
 | 534 | Dino: ChatGPT vs Gemini for book pictures (quality, cost, resolution) | built, done 2026-12-07 (plan #1637, notes #1643, #1644, #1645) | #1637, #1643, #1644, #1645 | | [534-dino-chatgpt-vs-gemini-pictures.md](../slices/534-dino-chatgpt-vs-gemini-pictures.md) |
+| 483 | Dino: pick the background music (20 free tracks, the owner keeps 10, order and loudness), hosted as a music pack | built, merged 2026-12-08: music pack published as packs-12 (packs.yml run 48048338692, success); no check left | #1647, #1667, #1677, #1679, #1682, #1684, #1685, #1686 | | [483-dino-music-track-pick.md](../slices/483-dino-music-track-pick.md) |
 
 ## Shared
 
