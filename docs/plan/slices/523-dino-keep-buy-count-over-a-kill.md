@@ -1,6 +1,9 @@
 ### Slice 523 — Dino: keep an Android buy's count when the app is killed inside the test check
 **Product:** Dino
 
+- Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: the Worker has no store for seen event ids (Analytics Engine is write-only); dedupe needs an owner decision on a KV or D1 binding.
+- Decision (feedback loop 2026-12-07-2319, an obvious choice already taken, not an owner question): use the `STORE_DEDUP` KV namespace that Slice 458 already plans (`docs/plan/slices/458-dino-store-server-notifications.md`, the `[session]` step creating it and binding it in both `wrangler.jsonc` and `wrangler.workers-dev.jsonc`). 523 starts after that 458 step merges and keys the seen purchase ids in the same namespace; no D1.
+
 *Parked 2026-12-07, not started: outside: the Worker has no store for seen event ids (Analytics Engine is write-only), so deduping a re-sent buy needs the owner to choose a KV or D1 binding (it goes in `worker/wrangler.jsonc` and deploys by the pipeline).*
 
 *Planned 2026-12-06 (split out of Slice 502, which went through four review passes on a device-side ledger and cut it back).*

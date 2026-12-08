@@ -1,6 +1,8 @@
 ### Slice 511 — Dino: the Microsoft Store submit job fails with `msstore publish failed (-1)` and hides the real error
 **Product:** Dino
 
+- Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: items 1-2 need a Partner Center look at submission 1152921505702585470 (owner) and `msstore publish --help`, denied by the store-publish guard in a headless run (items 3-4 built #1569; read-only partner-center-read workflow built #1609).
+
 *Parked 2026-12-07: outside: items 1-2 need a Partner Center look at submission 1152921505702585470 (owner) and `msstore publish --help`, denied by the store-publish guard in a headless run.*
 
 *Items 3 and 4 built, merged as PR #1569 (6449b4ed1, 2026-12-06, `[skip ci]` batch merge). Unblocked 2026-12-06: the Store submit succeeded in release-dino run 47614676386 (sha 2c81bb4c6, started 2026-12-06 05:46Z, read live with gh): every job green, including `store-submit-dino / submit` and `store-submit-dino-mark`; run 47581231556 (sha 2001f2476) was the last failure. Items 1 and 2 stay open (the run does not prove the Partner Center read or the verbose-error rerun were done); the planned status stays.*
