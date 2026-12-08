@@ -2,6 +2,7 @@
 
 **Product:** Dino
 
+- Park note (night 2026-12-08-0824, parked twice again with the same reason; moved back to planned by that night's feedback loop): outside: starts after 2026-12-22 (today 2026-12-08); needs an App Store Connect analytics credential and an owner-asked iOS submission.
 - Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.
 
 *Parked 2026-12-07: outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.*
