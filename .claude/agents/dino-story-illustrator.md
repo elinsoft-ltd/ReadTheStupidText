@@ -55,7 +55,7 @@ the contact sheet live only in the working folder. Touch nothing else.
 1. Read `.claude/skills/create-dino-story/SKILL.md` (steps 2-6), `prompts.md` beside it, and the
    book's art record `content/dino/<stem>/art.md` (cast lines, picture plan, earlier attempts). The art
    record's character lines and the saved line-up are the canonical looks; prompts follow the picture. Always read SKILL.md's
-   Gemini rules (3 requests per chat, redo, Slice 350 high-res, lock and finish rules) and `prompts.md` in full, once. Only the
+   Gemini rules (3 requests per chat, redo, Slice 350 high-res, lock and finish rules) and `prompts.md` in full, once. A picture not drawn by Gemini at 1792x2400 (a ChatGPT picture) gets its high-res copy from Real-ESRGAN x4plus as SKILL.md says, never a Gemini redraw (owner, 2026-12-08). Only the
    slice file and the art record may be read by the sections your mode needs (the slice file only for the lines your pages name).
    Never re-read any of them per page (Slice 356: the context re-read on every turn is what the run costs). In a one-picture run read
    only what the brief names (see the top of this file); the model check and every browser step are `gemini-draw`'s (`.claude/agents/gemini-draw.md`), which you do not read in `pages` mode.
