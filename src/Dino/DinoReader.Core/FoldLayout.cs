@@ -247,6 +247,20 @@ public static class FoldLayout
     public static int SpreadOfPage(int page) => page < 0 ? -1 : page / 2;
 
     /// <summary>
+    /// The page number the wander pill prints for the page being read (Slice 542 item 2): the text-only open book counts spreads, so spread k starts at page 2k + 1; every other view counts pages.
+    /// <paramref name="readingPage"/> is the follower's zero-based index; <paramref name="spreadCount"/> is the book's text spreads (the back cover is not one), so the pill never names a page past the last.
+    /// </summary>
+    public static int PageNumberShown(int readingPage, ReadingMode mode, int spreadCount = int.MaxValue) =>
+        ViewOf(mode) == OpenBookView.WordsAcross ? 2 * Math.Clamp(readingPage, 0, Math.Max(0, spreadCount - 1)) + 1 : readingPage + 1;
+
+    /// <summary>
+    /// The page of the spread a fold or unfold keeps (Slice 542 item 5): the page holding the sentence being read when it is one of the spread's two pages, else the spread's first page.
+    /// <paramref name="sentencePage"/> is the page holding that sentence (-1 when none).
+    /// </summary>
+    public static int ShownPageOfSpread(int spread, int sentencePage) =>
+        sentencePage >= 0 && SpreadOfPage(sentencePage) == spread ? sentencePage : 2 * spread;
+
+    /// <summary>
     /// The pages of a spread of the text-only open book (item 2): spread k holds pages 2k and 2k+1. A left-to-right book shows 2k on the left and 2k+1 on the right; a right-to-left book the other
     /// way round, so the first page is on the right. A last odd page is shown alone (its partner column is null). Nothing for a spread outside the book.
     /// </summary>

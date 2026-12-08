@@ -84,6 +84,7 @@ public partial class FirstBooksPage : ContentPage, IDinoKeyTarget
 	private bool _reloadsOnReconnect; // the shown load copy (offline or failed, not cancelled) reloads by itself when the connection returns
 	private Size _windowSize;
 	private OnboardingShape? _shape;
+	private double _cardsRoom;
 
 	public FirstBooksPage(StoreClient store, IStoryLibrary library, UsageCounter usage, FirstBookPrefetch prefetch)
 	{
@@ -125,6 +126,9 @@ public partial class FirstBooksPage : ContentPage, IDinoKeyTarget
 
 		Connectivity.Current.ConnectivityChanged -= OnConnectivityChanged; // OnAppearing can fire twice without OnDisappearing
 		Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
+		FoldState.Changed -= OnFoldChanged;
+		FoldState.Changed += OnFoldChanged;
+		Relayout(); // a fold change while the page was away
 		if (!_loaded)
 		{
 			await _busy.RunAsync(LoadAsync);
@@ -175,6 +179,7 @@ public partial class FirstBooksPage : ContentPage, IDinoKeyTarget
 	{
 		base.OnDisappearing();
 		Connectivity.Current.ConnectivityChanged -= OnConnectivityChanged;
+		FoldState.Changed -= OnFoldChanged;
 		_lifetime.Cancel();
 		StopHop(); // the getting page can stay up after success; its endless hop must not outlive the page
 	}
@@ -183,19 +188,41 @@ public partial class FirstBooksPage : ContentPage, IDinoKeyTarget
 	{
 		base.OnSizeAllocated(width, height);
 		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
-		if (width <= 0 || height <= 0 || (width == _windowSize.Width && height == _windowSize.Height))
+		if (width <= 0 || height <= 0)
 		{
 			return;
 		}
 
 		_windowSize = new Size(width, height);
-		OnboardingShape shape = OnboardingLayout.Shape(width, height, DesktopTips.IsWindows, intro: false);
-		if (shape != _shape)
-		{
-			_shape = shape;
-			ApplyShape(shape);
-		}
+		Relayout();
 	}
+
+	// Slice 542 review 2 #1/#2: the Padding, the shape and the cards' room all come from this one place (the same fold state), run on a size change and on a fold or unfold.
+	private void Relayout()
+	{
+		if (_windowSize.Width <= 0 || _windowSize.Height <= 0)
+		{
+			return;
+		}
+
+		FoldScreen screen = FoldState.Screen;
+		FoldGutter? gutter = FoldState.Gutter;
+		Padding = new Thickness(FoldLayout.ContentLeftInset(screen), 0, 0, 0); // content clears the Duo's island strip, as on the other onboarding pages
+		OnboardingShape shape = OnboardingLayout.Shape(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, intro: false, screen, gutter);
+		double room = FoldLayout.OpenBookOf(screen, _windowSize.Width, _windowSize.Height, gutter) is { } pages
+			? pages.Right.Width
+			: Math.Max(0, OnboardingShell.RightWidth(_windowSize.Width, shape) - Padding.Left);
+		if (shape == _shape && room == _cardsRoom)
+		{
+			return;
+		}
+
+		_cardsRoom = room;
+		_shape = shape;
+		ApplyShape(shape);
+	}
+
+	private void OnFoldChanged() => MainThread.BeginInvokeOnMainThread(Relayout);
 
 	// A list that could not load comes back by itself when the connection does; a download in progress only re-words its page.
 	private async void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)

@@ -181,6 +181,27 @@ public class FoldBookTests
     public void A_page_belongs_to_one_spread_so_a_fold_keeps_the_reading_position(int page, int spread) => Assert.Equal(spread, FoldLayout.SpreadOfPage(page));
 
     [Theory]
+    [InlineData(ReadingMode.Text, 0, 1)]
+    [InlineData(ReadingMode.Text, 1, 3)] // Slice 542 item 2: the text-only spread 1 holds pages 3 and 4
+    [InlineData(ReadingMode.Text, 2, 5)]
+    [InlineData(ReadingMode.PictureOnly, 1, 2)]
+    public void The_wander_pill_counts_pages_not_spreads(ReadingMode mode, int readingPage, int shown) => Assert.Equal(shown, FoldLayout.PageNumberShown(readingPage, mode));
+
+    [Theory]
+    [InlineData(2, 5)] // 3 spreads (5 or 6 pages): the last spread starts at page 5
+    [InlineData(3, 5)] // the back-cover spread index is clamped to the last real spread
+    [InlineData(9, 5)]
+    [InlineData(1, 3)]
+    public void The_wander_pill_never_shows_a_page_past_the_last_spread(int readingPage, int shown) => Assert.Equal(shown, FoldLayout.PageNumberShown(readingPage, ReadingMode.Text, 3));
+
+    [Theory]
+    [InlineData(1, 3, 3)] // the sentence is on the spread's second page: that page is kept
+    [InlineData(1, 2, 2)]
+    [InlineData(1, 5, 2)] // the sentence is elsewhere: the spread's first page
+    [InlineData(1, -1, 2)]
+    public void A_fold_keeps_the_page_being_read_not_always_the_left_page(int spread, int sentencePage, int kept) => Assert.Equal(kept, FoldLayout.ShownPageOfSpread(spread, sentencePage));
+
+    [Theory]
     [InlineData(0, true, 3, 1)]
     [InlineData(2, true, 3, 2)] // the last spread stays
     [InlineData(0, false, 3, 0)] // the first spread stays

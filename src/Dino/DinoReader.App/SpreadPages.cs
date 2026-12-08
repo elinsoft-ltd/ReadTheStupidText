@@ -49,14 +49,17 @@ public sealed class SpreadPages : IPageRenderer
 		_height = card.Height;
 		var column = new Size(_columns.Width, card.Height);
 		_left.Compose(column);
-		if (_back is not null)
-		{
-			_back.Compose(column); // composes the right column's text too
-			return;
-		}
-
-		_right.Compose(column);
+		_right.AdoptLayout(_left); // Slice 542 item 3: both columns hold the same text at the same width, so it is paginated once
+		_back?.SetCard(column);
 	}
+
+	/// <summary>The text page the spread keeps on a fold or unfold (Slice 542 item 5): the one holding the sentence being read when it is in this spread, else the spread's first page.</summary>
+	public int ShownTextPageOf(int spread, int sentence, int position) =>
+		FoldLayout.ShownPageOfSpread(spread, sentence < 0 ? -1 : _left.PageOf(sentence, position));
+
+	public int FirstSentenceOfTextPage(int textPage) => _left.FirstSentenceOf(textPage);
+
+	public int FirstPositionOfTextPage(int textPage) => _left.FirstPositionOf(textPage);
 
 	public void SetTheme(ReadingTheme theme)
 	{
