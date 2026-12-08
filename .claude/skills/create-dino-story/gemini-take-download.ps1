@@ -37,7 +37,7 @@ Add-Type -AssemblyName System.Drawing
 $saveQuality = 95L
 $freshSeconds = $FreshSeconds
 $downloads = if ($DownloadsFolder) { $DownloadsFolder } else { Join-Path $env:USERPROFILE 'Downloads' }
-$namePattern = 'Gemini_Generated_Image_*'
+$namePattern = if ($Model -eq 'ChatGPT') { 'chatgpt-*' } else { 'Gemini_Generated_Image_*' }   # Slice 535: a ChatGPT picture downloads as chatgpt-<time>.png or .jpg
 $failedFolder = Join-Path $downloads '.gemini-failed'
 
 function Find-FreshDownload {
