@@ -58,17 +58,30 @@ const composerImages = () => {
   return form ? all(form, 'img') : [];
 };
 const attachedCount = () => composerImages().length;
-let attachedSrcs = [];   // the pictures the user attached, noted when the prompt is sent: they may sit beside the bubble in the turn, and are never the drawing
-const lastAssistant = () => { const turns = all(document, SELECTOR.assistant); return turns.length ? turns[turns.length - 1] : null; };
-// Pictures of the newest answer: the answer body when the turn has one, else the whole turn; never a picture inside the user's own message
-// or one of the pictures the user attached (the attached line-up is not the drawing).
+// The pictures the user attached, noted when the prompt is sent (and kept in sessionStorage, so a reloaded page still knows them): they may sit beside
+// the bubble in the turn, and are never the drawing. An extra filter only: the structure below is the main one.
+const ATTACHED_KEY = 'chatattached';
+const readAttached = () => { try { const list = JSON.parse(sessionStorage.getItem(ATTACHED_KEY)); return Array.isArray(list) ? list : []; } catch (e) { return []; } };
+const saveAttached = list => { try { sessionStorage.setItem(ATTACHED_KEY, JSON.stringify(list)); } catch (e) { } };
+let attachedSrcs = readAttached();
+const assistantTurns = () => all(document, SELECTOR.assistant);
+const lastAssistant = () => { const turns = assistantTurns(); return turns.length ? turns[turns.length - 1] : null; };
+// A picture counts only when it follows the newest user message in the page (the answer comes after it); a page without that information passes.
+const afterNewestUser = img => {
+  const users = all(document, SELECTOR.userBubble);
+  const last = users[users.length - 1];
+  return !last || typeof last.compareDocumentPosition !== 'function' || !!(last.compareDocumentPosition(img) & 4);
+};
+const isAnswerPicture = img => !(img.closest && img.closest(SELECTOR.userBubble)) && !attachedSrcs.includes(img.src) && afterNewestUser(img);
+// Pictures of the newest answer: those of the answer body when it holds any, else of the whole turn; never a picture inside a user message,
+// before the newest user message, or one of the pictures the user attached.
 const answerImages = () => {
   const turn = lastAssistant();
   const scope = turn && turn.closest && turn.closest(SELECTOR.turn) || turn;
   if (!scope) return [];
   const bodies = all(scope, SELECTOR.responseBody);
-  const pool = bodies.length ? all(bodies[bodies.length - 1], 'img') : all(scope, 'img');
-  return pool.filter(img => !(img.closest && img.closest(SELECTOR.userBubble)) && !attachedSrcs.includes(img.src));
+  const inBody = bodies.length ? all(bodies[bodies.length - 1], 'img').filter(isAnswerPicture) : [];
+  return inBody.length ? inBody : all(scope, 'img').filter(isAnswerPicture);
 };
 const drawnPictures = () => answerImages().filter(img => img.complete && (img.naturalWidth || 0) >= MIN_PICTURE_WIDTH);
 const loadingPictures = () => answerImages().filter(img => !img.complete).length;
@@ -106,7 +119,9 @@ window.__chatgptHealth = () => health();
 const shown = el => !!(el.offsetWidth || el.offsetHeight);
 const GENERIC_LABEL = /^open profile menu$/i;   // the button's own label, not an account name
 const labelName = b => [b.getAttribute && b.getAttribute('aria-label'), b.getAttribute && b.getAttribute('title')].map(normal).find(t => t && !GENERIC_LABEL.test(t)) || '';
-const buttonName = b => normal(String(b.innerText || '').split('\n')[0]) || labelName(b) || normal(String(b.textContent || '').split('\n')[0]);
+// The child texts are joined with a newline, so "Elinsoft" and "Free" in two elements never run together as "ElinsoftFree".
+const childLines = b => (b.childNodes && b.childNodes.length ? Array.from(b.childNodes).map(n => n.textContent || '').join('\n') : String(b.textContent || ''));
+const buttonName = b => normal(String(b.innerText || '').split('\n')[0]) || labelName(b) || normal(childLines(b).split('\n').find(line => normal(line)) || '');
 const profileButton = () => { const list = all(document, SELECTOR.profile).filter(shown); return list.find(b => buttonName(b)) || list[0] || null; };
 // '' when no name can be read (a collapsed sidebar shows an avatar only): the caller treats that as "cannot tell", never as a changed account.
 const accountName = () => { const b = profileButton(); return b ? buttonName(b) : ''; };
@@ -167,7 +182,10 @@ const refusal = (prompt, pictures) => {
 };
 
 let drawStartedAt = 0;
-let drawBefore = 0;
+let drawBefore = 0;       // pictures already in the newest answer when the prompt was sent
+let answersBefore = 0;    // answers on the page when the prompt was sent
+// Once the page holds a newer answer than at send time, the newest answer is the new one and starts from no pictures.
+const drawBaseline = () => (assistantTurns().length > answersBefore ? 0 : drawBefore);
 let answerSignature = '';
 let answerChangedAt = 0;
 // What the newest answer looks like right now: when this stops changing the answer is finished (a progressive preview keeps changing it).
@@ -187,11 +205,12 @@ const waitForDrawing = async () => {
     const streaming = !!document.querySelector(SELECTOR.stop);
     const unchangedMs = answerState(words, pictures, streaming);
     const limit = limitText();
-    if (pictures.length > drawBefore && !streaming && unchangedMs >= SETTLE_MS) return `READY | chat=${chatUrl()}`;
-    if (limit && pictures.length <= drawBefore) return 'LIMIT: ' + limit;
+    const baseline = drawBaseline();
+    if (pictures.length > baseline && !streaming && unchangedMs >= SETTLE_MS) return `READY | chat=${chatUrl()}`;
+    if (limit && pictures.length <= baseline) return 'LIMIT: ' + limit;
     const finished = loadingPictures() === 0 && unchangedMs >= TEXT_GRACE_MS && elapsed >= TEXT_GRACE_MS;
     // Never TEXT or NOT DRAWN while the stop button shows: ChatGPT is still drawing, so the call ends WAITING and the caller resumes.
-    if (words && pictures.length <= drawBefore && !streaming && (finished || elapsed >= DRAW_TOTAL_MS)) return 'TEXT: ' + words.slice(0, 200);
+    if (words && pictures.length <= baseline && !streaming && (finished || elapsed >= DRAW_TOTAL_MS)) return 'TEXT: ' + words.slice(0, 200);
     if (elapsed >= DRAW_TOTAL_MS && !streaming) return `NOT DRAWN: no picture within ${DRAW_TOTAL_MS / 1000} s | chat=${chatUrl()}`;
     await pause(POLL_MS);
   }
@@ -208,6 +227,8 @@ window.__chatgptDraw = async (prompt, pictures) => {
   if (!button) return 'MISSING: send button';
   const before = userCount();
   attachedSrcs = composerImages().map(img => img.src).filter(Boolean);
+  saveAttached(attachedSrcs);
+  answersBefore = assistantTurns().length;
   drawBefore = drawnPictures().length;
   drawStartedAt = Date.now();
   answerSignature = '';

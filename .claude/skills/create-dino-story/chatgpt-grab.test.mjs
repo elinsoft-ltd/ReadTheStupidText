@@ -27,7 +27,8 @@ function page(overrides = {}) {
   const hiddenProfile = { disabled: false, innerText: '', offsetWidth: 0, offsetHeight: 0, getAttribute: () => null, dispatchEvent: () => { }, click: () => { } };
   const profile = {
     disabled: false, get innerText() { return state.profileText !== undefined ? state.profileText : state.account + '\nFree'; }, offsetWidth: 10, offsetHeight: 10,
-    getAttribute: a => (a === 'aria-label' ? state.profileLabel || null : null),
+    getAttribute: a => (a === 'aria-label' ? state.profileLabel || null : (a === 'title' ? state.profileTitle || null : null)),
+    get childNodes() { return state.profileChildren || []; }, get textContent() { return (state.profileChildren || []).map(n => n.textContent).join(''); },
     dispatchEvent: () => { }, click: () => { state.menuOpen = 1; },
   };
   const trigger = () => ({ get innerText() { return state.account + ' / Free'; }, offsetWidth: 10, getAttribute: a => (a === 'aria-haspopup' ? 'menu' : null), dispatchEvent: () => { }, click: () => { state.menuOpen = 2; } });
@@ -52,8 +53,8 @@ function page(overrides = {}) {
       if (/Open profile menu/.test(sel)) return [hiddenProfile, profile];
       if (/role="menu"/.test(sel)) return state.menuOpen === 2 ? ['Elinsoft', 'ashkansirous'].map(row) : (state.menuOpen === 1 ? [trigger()] : []);
       if (/role="dialog"/.test(sel)) return state.notices.map(n => ({ innerText: n.text, closest: s => (n.sidebar && /nav/.test(s) ? {} : null) }));
-      if (/author-role="user"/.test(sel)) return Array.from({ length: state.users }, () => ({}));
-      if (/author-role="assistant"/.test(sel)) return state.assistant ? [state.assistant] : [];
+      if (/author-role="user"/.test(sel)) return state.userNodes || Array.from({ length: state.users }, () => ({}));
+      if (/author-role="assistant"/.test(sel)) return state.assistants || (state.assistant ? [state.assistant] : []);
       return [];
     },
     createElement: () => ({ click() { state.downloaded = { href: this.href, name: this.download }; }, remove() { } }),
@@ -73,6 +74,7 @@ function load(p, extra = {}) {
     Date: { now: () => clock.now },
     setTimeout: (fn, ms) => { clock.now += ms; fn(); return 0; },
     localStorage: { setItem: (k, v) => { stored[k] = v; } },
+    sessionStorage: extra.session || { getItem: () => null, setItem: () => { } },
     URL: { createObjectURL: () => 'blob:chatgpt' },
     ...extra,
   };
@@ -349,4 +351,51 @@ test('pictures inside the user message (the attached line-up) are not the drawin
   const attached = { ...picture(1024, 'https://chatgpt.com/img/lineup'), closest: sel => (/user-message-bubble/.test(sel) ? {} : null) };
   const p = page({ onSend: s => { s.users = 1; s.assistant = assistantTurn('', [attached]); } });
   assert.match(await load(p).window.__chatgptDraw(PROMPT, 1), /^(WAITING|NOT DRAWN|TEXT)/);
+});
+
+const grabbed = async (p, extra = {}) => {
+  const fetched = [];
+  const fetchStub = async url => { fetched.push(url); return { ok: true, blob: async () => new Blob([new Uint8Array(5)], { type: 'image/png' }) }; };
+  const answer = await load(p, { fetch: fetchStub, ...extra }).window.__chatgptGrab();
+  return { fetched, answer };
+};
+
+test('a second draw: the new answer starts from no pictures, a chat whose answer did not change is not READY (check4 #1, #5)', async () => {
+  const oldTurn = assistantTurn('', [picture(1024, 'https://chatgpt.com/img/old')]);
+  const fresh = page({ assistants: [oldTurn], onSend: s => { s.users = 1; s.assistants = [oldTurn, assistantTurn('', [picture(1024, 'https://chatgpt.com/img/new')])]; } });
+  assert.match(await load(fresh).window.__chatgptDraw(PROMPT, 1), /^READY/);
+  const unchanged = page({ assistants: [oldTurn], onSend: s => { s.users = 1; } });
+  const { window } = load(unchanged);
+  assert.match(await window.__chatgptDraw(PROMPT, 1), /^(WAITING|UNCONFIRMED)/);
+  assert.ok(!/^READY/.test(await window.__chatgptResume()));
+});
+
+test('a [data-response-body] with no picture falls back to the pictures of the whole turn (check4 #2, #5)', async () => {
+  const body = { querySelectorAll: () => [] };
+  const turn = { innerText: '', closest: () => null, querySelectorAll: sel => (/data-response-body/.test(sel) ? [body] : (sel === 'img' ? [picture(1024, 'https://chatgpt.com/img/outside')] : [])) };
+  assert.deepEqual((await grabbed(page({ assistant: turn }))).fetched, ['https://chatgpt.com/img/outside']);
+});
+
+test('only a picture after the newest user message counts; one before it is not the drawing (check4 #3, #5)', async () => {
+  const before = { ...picture(1024, 'https://chatgpt.com/img/before'), after: false };
+  const after = { ...picture(1024, 'https://chatgpt.com/img/after'), after: true };
+  const userNodes = [{ compareDocumentPosition: img => (img.after ? 4 : 2) }];
+  assert.deepEqual((await grabbed(page({ userNodes, assistant: assistantTurn('', [before, after]) }))).fetched, ['https://chatgpt.com/img/after']);
+  assert.match((await grabbed(page({ userNodes, assistant: assistantTurn('', [before]) }))).answer, /^MISSING/);
+});
+
+test('the attached pictures are remembered in sessionStorage: a reloaded page still ignores the line-up (check4 #3, #5)', async () => {
+  const store = {};
+  const session = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } };
+  const lineup = picture(1024, 'https://chatgpt.com/attached/0');
+  const sent = page({ onSend: s => { s.users = 1; s.assistant = assistantTurn('', [lineup]); } });
+  assert.match(await load(sent, { session }).window.__chatgptDraw(PROMPT, 1), /^WAITING/);
+  assert.match((await grabbed(page({ assistant: assistantTurn('', [lineup]) }), { session })).answer, /^MISSING/);
+  assert.match((await grabbed(page({ assistant: assistantTurn('', [lineup]) }))).answer, /^image\/png/);
+});
+
+test('account falls back to the title, then to the first child text; child texts never run together (check4 #4, #5)', () => {
+  assert.equal(load(page({ profileText: '', profileTitle: 'Elinsoft' })).window.__chatgptAccount(), 'Elinsoft');
+  const children = [{ textContent: 'Elinsoft' }, { textContent: 'Free' }];
+  assert.equal(load(page({ profileText: '', profileChildren: children })).window.__chatgptAccount(), 'Elinsoft');
 });
