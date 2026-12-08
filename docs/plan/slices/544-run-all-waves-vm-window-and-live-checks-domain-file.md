@@ -3,6 +3,8 @@
 
 *Parked 2026-12-08: outside: owner decision (the allowed Chrome domain list is in no file; the owner step is in docs/plan/unverified.md, console and account steps). Planned 2026-12-08 (plan-cleanup, moved out of Slice 515 item 11). Not started.*
 
+*Back to planned 2026-12-08 (feedback loop 2026-12-08-1903; park reason kept above). Part (b): the interactive session wrote the domain file and recorded it in PR #1705. Part (a): the "design it first" step is the wave's own work, not an owner question: the wave writes the design in this file and builds it (owner, 2026-12-08: "what is the point of refine and plan if you are going to stop every minute to ask a question").*
+
 **Touches:** none in this repo (ClaudeSkills `skills/run-all-waves/`).
 
 Moved out of Slice 515 item 11 (not built). Work: (a) `run-all-waves.ps1` leaves a window at a wave boundary for the VM when memory is low (today it only records `status.json lowMemory`); design it first. (b) Create `.claude/live-checks.local.json` once the owner's allowed Chrome domains are listed in a file or note; check it is git-ignored (`run-all-waves.ps1` reports `not-ignored`).
