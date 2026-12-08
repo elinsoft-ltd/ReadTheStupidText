@@ -60,7 +60,6 @@ $ReadBackPauseSec = 20
 $NewCheckpointName = 'clean-new'      # -UpdateOnly: the refreshed image, renamed to 'clean' only once it exists
 $OldCheckpointName = 'clean-prev'     # -UpdateOnly: the old 'clean' during the swap (an interrupted swap is repaired by name)
 $UpdateOnlyDesktopTimeoutMin = 15
-$CleanupStallMin = 30                  # Slice 493: a low-CPU, I/O-bound cleanup step (DISM, ReTrim) moves nothing the host can see; the stall limit is longer than StallMin
 $CleanupStepTimeoutMin = 40           # Slice 493: one guest cleanup step (DISM /ResetBase is the slow one)
 $ShrinkRoomExtraBytes = 5GB            # Slice 493: free room the disk backup needs on top of the disk's own size
 $ShrinkBackupSuffix = '.shrink-backup' # Slice 493: complete copy of the merged disk; its existence means a shrink was interrupted
@@ -630,17 +629,16 @@ function Get-GuestUsedGb {
 }
 
 function Invoke-GuestCleanupStep {
-    # One guest step as a job with a progress line and a stall limit; $CleanupStepTimeoutMin is the backstop for a step that keeps the CPU busy forever.
+    # One guest step as a job with a progress line. No stall limit: a healthy DISM /ResetBase shows the host no progress for 35 min, so
+    # the only limit is $CleanupStepTimeoutMin (the job state is always "Running", it is no progress token).
     param([pscredential] $Credential, [string] $Name, [scriptblock] $Script)
     $session = New-VmSession -Credential $Credential
     $job = $null
     try {
         $job = Invoke-Command -Session $session -ScriptBlock $Script -AsJob
         $started = Get-Date
-        $watch = New-StallWatch -What "guest cleanup: $Name" -LimitMin $CleanupStallMin
         while (-not (Wait-Job -Job $job -Timeout 15)) {
             Write-Host ("  cleaning up: {0}, {1:N0} s" -f $Name, ((Get-Date) - $started).TotalSeconds)
-            Step-StallWatch -Watch $watch -Token "$($job.State)"
             if (((Get-Date) - $started).TotalMinutes -ge $CleanupStepTimeoutMin) { Stop-Job -Job $job; throw "timed out after $CleanupStepTimeoutMin min" }
         }
         try { [void](Receive-Job -Job $job -ErrorAction Stop) }
@@ -828,7 +826,7 @@ function Get-DiskChain {
     $files = @()
     $path = (Get-VMHardDiskDrive -VMName $script:VmName | Select-Object -First 1).Path
     while ($path) { $files += $path; $path = (Get-VHD -Path $path).ParentPath }
-    return $files
+    return ,$files   # the comma keeps a one-disk chain an array (a bare return unrolls it to a string)
 }
 
 function Get-ChainBytes {
@@ -842,29 +840,54 @@ function Stop-VmGracefully {
     if ((Get-VM -Name $script:VmName).State -eq 'Off') { return }
     try { Stop-VM -Name $script:VmName -Force -ErrorAction Stop }
     catch { Write-Warning "Windows did not shut down cleanly ($($_.Exception.Message)): turning the VM off." }
+    $until = (Get-Date).AddMinutes(3)   # Stop-VM can return while the guest is still shutting down: give Windows time before the power cut
+    while ((Get-VM -Name $script:VmName).State -ne 'Off' -and (Get-Date) -lt $until) { Start-Sleep -Seconds 3 }
     if ((Get-VM -Name $script:VmName).State -ne 'Off') { Stop-VM -Name $script:VmName -TurnOff -Force }
 }
 
-function Get-FreeBytes([string] $path) { return [long](Get-PSDrive -Name ([IO.Path]::GetPathRoot($path).Substring(0, 1))).Free }
+function Get-FreeBytes([string] $path) { return [IO.DriveInfo]::new([IO.Path]::GetPathRoot($path)).AvailableFreeSpace }   # drive-letter paths only: a UNC path throws and a mounted-folder path reads the parent drive
+
+function Get-MergeState {
+    # One snapshot of everything a checkpoint merge changes: checkpoints, the VM status, the disk chain and any .avhd(x) file
+    # that is on disk but no longer in the chain (a merge's input, deleted when it ends). $null when the chain moved while it was read.
+    try {
+        $chain = Get-DiskChain
+        $base = $chain[-1]
+        $ownName = [IO.Path]::GetFileNameWithoutExtension($base)   # Hyper-V names this VM's checkpoint disks <base name>_<guid>.avhdx
+        $files = Get-ChildItem -Path (Split-Path $base) -Filter "${ownName}_*.avhd*" -ErrorAction Stop | Select-Object -ExpandProperty FullName
+        $bytes = [long]($chain | ForEach-Object { (Get-Item $_ -ErrorAction Stop).Length } | Measure-Object -Sum).Sum
+    } catch { $script:MergeStateError = $_.Exception.Message; return $null }   # no-fallback: the avhdx files vanish as a merge ends; the caller polls again and throws this if it persists
+    $inChain = @($chain | ForEach-Object { $_.ToLowerInvariant() })
+    return [pscustomobject]@{
+        Names   = @(Get-VMCheckpoint -VMName $script:VmName -ErrorAction SilentlyContinue | ForEach-Object Name)
+        Merging = "$((Get-VM -Name $script:VmName).Status)" -match 'Merg'
+        OnBase  = $chain.Count -eq 1
+        Orphans = @($files | Where-Object { $inChain -notcontains $_.ToLowerInvariant() })
+        Bytes   = $bytes
+    }
+}
 
 function Wait-CheckpointMerge {
-    # Remove-VMCheckpoint returns before the disk merge finishes: done = no checkpoint left, the VM on the base disk, and no "Merging" status.
-    # -AllowCheckpoints: only wait for a running merge to end (a checkpoint, e.g. 'clean', may remain).
-    param([switch] $AllowCheckpoints)
-    $base = (Get-DiskChain)[-1]
+    # The one wait for checkpoint merges (Remove-VMCheckpoint returns before the disk merge starts or ends). Done = no checkpoint
+    # except -KeepCheckpoint, no "Merging" status, no .avhd(x) file outside the chain, and (with nothing kept) the VM on the base
+    # disk, seen on two polls in a row. Progress for the stall watch = the status, the chain's bytes or the set of files changing;
+    # $MergeTimeoutMin is the backstop.
+    param([string[]] $KeepCheckpoint = @())
     $deadline = (Get-Date).AddMinutes($MergeTimeoutMin)
     $watch = New-StallWatch -What 'merging the checkpoints into the base disk'
+    $settled = 0
+    $unreadable = 0
     while ($true) {
-        $vm = Get-VM -Name $script:VmName
-        try { $base = (Get-DiskChain)[-1] }   # re-read every poll: the avhdx files vanish as the merge ends
-        catch { Write-Host "  (the disk chain changed while it was read; reading again)" }   # no-fallback: the base disk path is kept from the last good read
-        $onBase = (Get-VMHardDiskDrive -VMName $script:VmName | Select-Object -First 1).Path -eq $base
-        $idle = "$($vm.Status)" -notmatch 'Merg'
-        if ($AllowCheckpoints -and $idle) { return }
-        if (-not (Get-VMCheckpoint -VMName $script:VmName -ErrorAction SilentlyContinue) -and $onBase -and $idle) { return }
+        $s = Get-MergeState
+        $unreadable = if ($s) { 0 } else { $unreadable + 1 }
+        if ($unreadable -ge 8) { throw "The disk chain could not be read for $unreadable polls in a row: $script:MergeStateError" }
+        $done =$s -and -not $s.Merging -and -not $s.Orphans -and -not @($s.Names | Where-Object { $KeepCheckpoint -notcontains $_ }) -and ($KeepCheckpoint -or $s.OnBase)
+        $settled = if ($done) { $settled + 1 } else { 0 }
+        if ($settled -ge 2) { return }
         if ((Get-Date) -ge $deadline) { throw "The checkpoint merge did not finish within $MergeTimeoutMin min." }
-        Step-StallWatch -Watch $watch -Token ("$($vm.Status)|" + (Get-ChainBytes))
-        Write-Host "  merging the checkpoints: $($vm.Status)"
+        $token = if ($s) { "$($s.Merging)|$($s.Bytes)|$($s.Names -join ',')|$($s.Orphans -join ',')" } else { 'chain-moving' }
+        Step-StallWatch -Watch $watch -Token $token
+        Write-Host ("  merging the checkpoints: {0} checkpoint(s), {1} merge file(s) left" -f @($s.Names).Count, @($s.Orphans).Count)
         Start-Sleep -Seconds 15
     }
 }
@@ -884,7 +907,7 @@ function Save-CleanFromBoot {
     Wait-Desktop -Credential $Credential -BootedBefore ([datetime]::MinValue) -TimeoutMin $UpdateOnlyDesktopTimeoutMin -StallLimitMin $UpdateRebootStallMin
     Assert-WindowsUpdateOff -Credential $Credential
     Checkpoint-VM -Name $script:VmName -SnapshotName $script:CheckpointName
-    Stop-VM -Name $script:VmName -TurnOff -Force
+    Stop-VmGracefully   # not a power cut: this disk is the one a later shrink copies
 }
 
 function Resume-InterruptedShrink {
@@ -893,7 +916,7 @@ function Resume-InterruptedShrink {
     if (Test-Checkpoint $script:CheckpointName) { Remove-ShrinkLeftovers; return }   # the new 'clean' was already taken: only the copy is left
     Write-Warning "A disk shrink was interrupted: taking '$($script:CheckpointName)' again."
     if ((Get-VM -Name $script:VmName).State -ne 'Off') { Stop-VM -Name $script:VmName -TurnOff -Force }
-    Wait-CheckpointMerge
+    Remove-AllCheckpoints   # a checkpoint left by the killed shrink (e.g. 'clean-prev') is merged first; the disk must be the base alone
     $disk = Get-VMHardDiskDrive -VMName $script:VmName | Select-Object -First 1 -ExpandProperty Path
     $backup = "$disk$ShrinkBackupSuffix"
     Remove-Item "$backup.partial" -Force -ErrorAction SilentlyContinue
@@ -936,10 +959,11 @@ function Invoke-ShrinkDisk {
     # Runs with the VM off and a published 'clean'. Needs room for the copy; without it only this step is skipped (a warning).
     param([pscredential] $Credential)
     if ($SkipCompact) { Write-Host 'Leaving the disk file alone (-SkipCompact).'; return }
-    Wait-CheckpointMerge -AllowCheckpoints   # the merge of 'clean-prev' may still run: measure and remove checkpoints only after it
+    Wait-CheckpointMerge -KeepCheckpoint $script:CheckpointName   # the merge of 'clean-prev' may still run: measure and remove checkpoints only after it
     $chain = Get-DiskChain
     $base = $chain[-1]
     $before = Get-ChainBytes
+    if ($before -le 0) { Add-UpdateWarning 'Could not read the disk file sizes: shrink skipped (nothing was changed).'; return }
     $free = Get-FreeBytes $base
     Write-Host ("Disk file before the shrink: {0:N1} GB ({1} file(s)); {2:N1} GB free on the drive." -f ($before / 1GB), $chain.Count, ($free / 1GB))
     if ($free -lt $before + $ShrinkRoomExtraBytes) {
