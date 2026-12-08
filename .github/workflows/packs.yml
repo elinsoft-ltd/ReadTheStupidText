@@ -1056,7 +1056,7 @@ jobs:
               entry "translation-$pair" "$pair" "$TRANSLATION_VERSION" "$(cat "tr-src/$pair.license")" translation
             done
             if [ -n "$MUSIC_VERSION" ]; then
-              entry dino-music und "$MUSIC_VERSION" "CC0-1.0 and CC-BY-4.0 tracks; credits and licences in LICENCES.json" music
+              entry dino-music und "$MUSIC_VERSION" "CC0-1.0 tracks and one CC-BY-4.0 track (Soundscape Dust by Tri-Tachyon); credit and licences in LICENCES.json" music
             fi
           } | jq -s . > out/packs.json
           cat out/packs.json
