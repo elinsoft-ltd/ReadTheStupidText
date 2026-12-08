@@ -7,6 +7,8 @@
 
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/CLAUDE.md`
 
+**resume:** PR #1665 is open and green but the merge gate wants a clean check pass. The check pass (`reviews/s493-medium-check-pass-3.md`, 3 important) found: (1) `New-TestVm.ps1:~643` the cleanup stall token is the constant job state, so a healthy DISM step over 30 min aborts: make the token follow real progress (guest disk/VHD size or a heartbeat) or drop the stall limit for those steps and keep only the 40-min cap; (2) `~863` `Wait-CheckpointMerge -AllowCheckpoints` can return before the `clean-prev` merge has started: wait until no `clean-prev` checkpoint and no `.avhdx` is left; (3) `~896` `Resume-InterruptedShrink` waits 60 min and throws when a leftover checkpoint remains. Items 2 and 3 are the checkpoint-merge wait area, which two fix rounds already touched: redesign it as one function that polls `Get-VMSnapshot` plus the `.avhdx` files with a progress-based stall check, instead of patching again. Nits 4-6 (Get-ChainBytes 0 mid-read, Save-CleanFromBoot ends with a power cut, Get-FreeBytes on UNC) are optional. Then rerun the check pass, list it in the PR Review section and merge (batch release: yes).
+
 ## Why
 
 D: filled up on 2026-12-01 (0.8 GB free on a ~98 GB drive). The desktop test VM's base disk
