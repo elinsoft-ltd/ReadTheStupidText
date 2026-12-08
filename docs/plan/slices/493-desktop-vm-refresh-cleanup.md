@@ -3,6 +3,8 @@
 
 *Plan-cleanup check 2026-12-05 (verdict: keep open):* nothing built. `git grep SkipCompact|StartComponentCleanup|Optimize-VHD origin/main -- tools/desktop-vm` finds nothing; `New-TestVm.ps1` last changed by the -UpdateOnly commit 1cd51ca09. No PR beyond the planning PR #1498. Live: `disk.vhdx` is still 26,881,294,336 bytes (25.0 GB, written 2026-10-28), child `.avhdx` 4 MB; D: now 20 GB free (80% used), so the 2026-12-01 emergency has eased but the slice's goal stands. The VM is shared with Dino (maintenance mode applies to RTST only). Items 1-5 are all own work; item 1 and the Verification run need an elevated shell (an owner-run or elevated session step, not a wait). No outside waits.
 
+*Plan-cleanup check 2026-12-08 (verdict: keep open):* still nothing on `origin/main` (`git grep SkipCompact|StartComponentCleanup|Optimize-VHD origin/main -- tools/desktop-vm` finds nothing). PR #1665 (`feat/s493`, 7 commits, last update 2026-12-08 15:05Z) is OPEN and unmerged; the branch holds code for items 2-5 (`-SkipCompact`, DISM cleanup steps, `Optimize-VHD -Mode Pretrimmed`, CLAUDE.md line), size gain not verified on the VM. Live: `disk.vhdx` is still 26,881,294,336 bytes (2026-10-28). Remaining own work: finish the checkpoint-merge redesign in the PR, merge, item 1 measure and the Verification runs (elevated shell, a session step, not a wait). No outside waits.
+
 *Planned.* Owner asked for it 2026-12-01 ("yes" to: write a planned slice that adds cleanup and shrinking to the VM's monthly refresh).
 
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/CLAUDE.md`
