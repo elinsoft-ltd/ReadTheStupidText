@@ -22,6 +22,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** real hardware session | with a cellular-only phone and a phone in your hand: the mobile-data prompts of Slices 173, 182, 262 and 278, the drifting-finger gate hold of 234 and the sideways gate sum of 232; each is the line tagged `(real hardware)` under its slice below.
 - [owner] **You:** pick the background music (Slice 483) | open https://claude.ai/artifact/UFDU6qHuFxQeQy497E9WKM, play the 16 tracks and press Keep on 10, put them in order, pick the music loudness under the narrator (quiet, medium or loud), then press Done; Claude writes `tools/dino/music/picks.json` from your answers.
 
+### Slice 520: feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
+- [owner] **You:** fix GitHub billing for the ClaudeSkills checks | open https://github.com/settings/billing and clear the failed payment or raise the Actions spending limit of the `ashkansirous` account; until then GitHub refuses to start any job of ClaudeSkills PR #666 (https://github.com/ashkansirous/ClaudeSkills/pull/666).
+
 ## Read The Stupid Text
 
 *Parked, maintenance mode (Slice 507, owner 2026-12-05): no RTST device check is run or chased; the lines below stay as they are.*
