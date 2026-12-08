@@ -159,7 +159,10 @@ async function playlistStepKeepingThumbnailError(auth, item, privacy, videoId, t
   try {
     return await playlistStep(auth, item, privacy, videoId);
   } catch (error) {
-    if (thumbnailFailure) console.log(`THUMBNAIL ALSO FAILED ${item.language} ${videoId}: ${thumbnailFailure.message}`);
+    if (thumbnailFailure) {
+      console.log(`THUMBNAIL ALSO FAILED ${item.language} ${videoId}: ${thumbnailFailure.message}`);
+      if (!isQuotaExceeded(error)) error.thumbnailFailed = true; // both failures are logged; uploadAll records it and carries on with the next language (Slice 543 review 2)
+    }
     throw error;
   }
 }
@@ -192,6 +195,7 @@ export async function thumbnailStep(auth, item, entry, save) {
     entry.thumbnailError = detail;
     save();
     console.log(`THUMBNAIL FAILED ${item.language} ${entry.id}: HTTP ${detail.status} reason=${detail.reason} domain=${detail.domain} message=${detail.message}\nresponse body: ${detail.body}`);
+    error.thumbnailFailed = true; // uploadAll records it and carries on with the next language
     return error;
   }
   entry.thumbnail = true;
@@ -224,7 +228,8 @@ export async function publishIfNeeded(auth, item, entry, save, pause = sleepMs) 
   await setPrivacy(auth, entry.id, PRIVACY.public);
   if (entry.playlist !== true) {
     const playlistId = await ensurePlaylist(auth, item.playlist, item.language, PRIVACY.public);
-    await whileNew(() => addToPlaylist(auth, playlistId, entry.id), pause);
+    if (await whileNew(() => playlistHasVideo(auth, playlistId, entry.id), pause)) console.log(`PLAYLIST ALREADY ${item.language}: ${entry.id} is already in "${item.playlist}" (${playlistId}); not added again`);
+    else await whileNew(() => addToPlaylist(auth, playlistId, entry.id), pause);
     entry.playlist = true;
   }
   const after = await readBack(auth, entry.id);
@@ -266,6 +271,7 @@ export async function uploadAll(items, options, auth = accessToken(), report = {
   const recordFile = join(resolve(options.out, options.book), UPLOADED_FILE);
   const record = readRecord(recordFile);
   const failed = [];
+  const thumbnailFailed = [];
   report.failed = failed;
   const save = () => writeFileSync(recordFile, JSON.stringify(record, null, 2));
   for (const [index, item] of items.entries()) {
@@ -276,6 +282,12 @@ export async function uploadAll(items, options, auth = accessToken(), report = {
     try {
       await handleItem(auth, item, options, entry, save);
     } catch (error) {
+      if (error.thumbnailFailed && !isQuotaExceeded(error)) { // the thumbnail of a new upload failed (already logged in full): the other languages still go on
+        console.log(`THUMBNAIL RECORDED ${item.language} ${entry.id}: the run goes on with the next language and fails at the end; a rerun retries only the thumbnail`);
+        failed.push(item.language);
+        thumbnailFailed.push(item.language);
+        continue;
+      }
       if (!wasDone && !isQuotaExceeded(error)) throw error;
       if (!isQuotaExceeded(error)) { // an update of an uploaded video failed: the other languages still go on
         console.log(`UPDATE FAILED ${item.language} ${entry.id}: ${apiErrorDetail(error)}`);
@@ -284,11 +296,19 @@ export async function uploadAll(items, options, auth = accessToken(), report = {
       }
       const left = items.slice(index).map((i) => i.language);
       console.log(quotaStopLine(quotaKind(error), item.language, left, recordFile));
-      if (failed.length) console.log(`Updating ${failed.join(', ')} failed earlier in this run (see UPDATE FAILED above); fix the cause and rerun.`);
+      const earlier = [];
+      const updateFailedEarlier = failed.filter((language) => !thumbnailFailed.includes(language));
+      if (updateFailedEarlier.length) earlier.push(`Updating ${updateFailedEarlier.join(', ')} failed earlier in this run (see UPDATE FAILED above)`);
+      if (thumbnailFailed.length) earlier.push(`The thumbnail of ${thumbnailFailed.join(', ')} failed earlier in this run (see THUMBNAIL FAILED above)`);
+      if (earlier.length) console.log(`${earlier.join('; ')}; fix the cause and rerun.`);
       return left;
     }
   }
-  if (failed.length) throw new Error(`Updating ${failed.join(', ')} failed (see UPDATE FAILED above); the other languages were done. Fix the cause and rerun.`);
+  const updateFailed = failed.filter((language) => !thumbnailFailed.includes(language));
+  const parts = [];
+  if (updateFailed.length) parts.push(`Updating ${updateFailed.join(', ')} failed (see UPDATE FAILED above)`);
+  if (thumbnailFailed.length) parts.push(`The thumbnail of ${thumbnailFailed.join(', ')} failed (see THUMBNAIL FAILED above)`);
+  if (parts.length) throw new Error(`${parts.join('; ')}; the other languages were done. Fix the cause and rerun.`);
   return [];
 }
 
