@@ -3,11 +3,26 @@
 
 *Plan-cleanup check 2026-12-05: keep open, not started. Slice 508 is still `planned` on origin/main (no `go.elinsoft.co.uk` answer: curl of https://go.elinsoft.co.uk/dino/test-x returned no response), and `.claude/skills/ad-builder/` and `docs/marketing/` do not exist yet. The only wait is the `Starts after` line, which is a start condition, not a wait inside the work. No claim in the file was wrong and nothing needed moving out.*
 
-*Planned.*
+*Plan-cleanup check 2026-12-08: keep open. Start condition met: `curl https://go.elinsoft.co.uk/dino/test-check-en-2612` returns 302 and Slice 508 merged (#1576). The "No pack generated" claim in the next paragraph is wrong: origin/main holds five flyer packs in `docs/marketing/packs/` (`flyer-nursery-en-2612`, `flyer-shop-fa/de/ar/ja-2612`, each with PDF, JPG, QR, post.md) and six rows in `docs/marketing/campaigns.md`. Item 1 ticked; item 4's flyer part exists. Real own work left: item 2 (Facebook and Instagram post packs; channel facts still unverified), item 3 (video pack), item 5 (Ninjalog read-back). Item 7 moves to the index pass (`git grep ad-builder origin/main -- README.md CLAUDE.md` finds nothing). The Not yet verified lines stay in unverified.md and do not hold the slice.*
+
+*Planned, partial: skill files built (item 6 done; items 1, 2, 4 only their skill-side parts), merged as PR #1635 (81433da6f, 2026-12-07) with the batch marker, not live until the batched release. No pack generated; items 3, 5, 7 open. Still starts after Slice 508's short links answer live (the *Starts after* line below stands).*
+
+**Decision (owner, 2026-12-07): flyers and posters are designed by ChatGPT, not rendered by us.** `flyer-template.html` is gone; `SKILL.md` step 5 is the ChatGPT flow, with `chatgpt-prompt-template.md` and `place-qr.mjs` (puts the real QR in the empty white square, decodes it, checks it prints at least 25 mm, writes the picture and the PDF). The four 2612 packs carry the ChatGPT pictures (`chatgpt.png`, `prompt.md`, `flags.png`). Mentions of `flyer-template.html` below are history.
+
+**Decision (owner, 2026-12-08): no subscription on a flyer.** The offer is "4 books free" (the badge) and ONE price card "£0.99 per extra book"; the Grandma/wolf sentence is replaced by "record your own voice for the characters; it never leaves your phone" (store listing: "the recording stays on your device"). `SKILL.md` step 1, the prompt template and the five 2612 flyer packs (`flyer-nursery-en`, `flyer-shop-de`, `-ar`, `-fa`, `-ja`) are redone to it; slugs, links and QR files unchanged.
+
+**Built** in `.claude/skills/ad-builder/`: `SKILL.md` (link check first, three-fact gate, prerequisites, counting rules), `campaign-link.mjs` with `campaign-link.test.mjs` (slug limit 64 chars, QR margin 4), `channels.md`, `chatgpt-prompt-template.md`, `place-qr.mjs` (QR placement and decode check, 25 mm printed-size check, A5 or A4 PDF with the whole picture fitted, no crop; `flyer-template.html` was built first and is gone). Suite: `reviews/s509-suite.md` PASS (11 pass, 1 skipped QR test: `qrcode` not installed).
+
+*Changed while building:*
+- The link check comes first: `SKILL.md` requests the `test-check-en-2612` link and stops unless it answers 302.
+- `buildSlug` refuses a slug over the Worker's 64 characters; QR margin is 4 (not 2), QR boxes 33 mm / 40 mm.
+- `n` is a named `--n <num>` flag; the CLI validates the command and trailing arguments first; `|` and newlines are escaped in campaigns rows.
+- Persian ad copy goes through the `farsi-review` agent, as Decision 2, item 4 and Verification say: `SKILL.md` step 3 has it check the Persian words and spelling against the earlier answers it holds (it works per book, so it does not judge marketing tone), and adds the owner's native fa/en read as an extra step. No deviation from the Decisions remains; `farsi-review` is restored (`reviews/s509-check.md` finding 1 fixed).
+- The flyer page size is written as a literal (A5 `154mm 216mm`, A4 `216mm 303mm`) and the PDF page box is read once.
 
 **Starts after:** Slice 508 is merged and its short links answer live (the skill must not hand out a link that does not work yet). elinsoft-site Slice 6 can land in any order.
 
-**Touches:** `.claude/skills/ad-builder/` (new), `.claude/skills/ad-builder/SKILL.md` (new), `.claude/skills/ad-builder/campaign-link.mjs` (new), `.claude/skills/ad-builder/campaign-link.test.mjs` (new), `.claude/skills/ad-builder/channels.md` (new), `.claude/skills/ad-builder/flyer-template.html` (new), `docs/marketing/packs/` (new), `docs/plan/slices/509-ad-builder-skill.md`
+**Touches:** `.claude/skills/ad-builder/` (new), `.claude/skills/ad-builder/SKILL.md` (new), `.claude/skills/ad-builder/campaign-link.mjs` (new), `.claude/skills/ad-builder/campaign-link.test.mjs` (new), `.claude/skills/ad-builder/channels.md` (new), `.claude/skills/ad-builder/flyer-template.html` (new), `docs/marketing/packs/` (new), `docs/marketing/campaigns.md` (append only), `docs/plan/slices/509-ad-builder-skill.md`
 
 ## Why
 
@@ -35,13 +50,13 @@ This slice replaces ClaudeSkills Slice 86, which planned the same skill as a glo
 
 ## Work
 
-- [ ] 1. Smallest end-to-end: `campaign-link.mjs` (slug, link, QR) with tests, and a first `SKILL.md` that runs the three-fact gate and produces one English nursery flyer pack (PDF + PNG + campaigns row).
-- [ ] 2. Social posts: `channels.md` and post packs for Facebook and Instagram, each with the right link.
+- [x] 1. (nursery pack `flyer-nursery-en-2612` exists on origin/main, checked 2026-12-08) Smallest end-to-end: `campaign-link.mjs` (slug, link, QR) with tests, and a first `SKILL.md` that runs the three-fact gate and produces one English nursery flyer pack (PDF + PNG + campaigns row). Done: `campaign-link.mjs`, tests, `SKILL.md`, `flyer-template.html`. Left: the nursery pack itself (needs `qrcode`, Playwright and a QR decoder installed), the QR decode check.
+- [ ] 2. Social posts: `channels.md` and post packs for Facebook and Instagram, each with the right link. Done: `channels.md` (Facebook, Instagram and TikTok facts unverified). Left: the post packs.
 - [ ] 3. Short video pack (TikTok / Reels / Shorts) with `media-review`.
-- [ ] 4. Persian path: Persian flyer and post, `farsi-review` pass, right-to-left layout check in the rendered PDF.
+- [ ] 4. Persian path: Persian flyer and post, `farsi-review` pass, right-to-left layout check in the rendered PDF. Done: `SKILL.md` Persian rules (`dir="rtl"`, `farsi-review` pass, then the owner's native fa/en read as an extra step). Left: the Persian pack and the rendered right-to-left check.
 - [ ] 5. "How are my ads doing" read-back from Ninjalog.
-- [ ] 6. The skill's description triggers on "make a flyer", "ad", "post for Facebook/Instagram/TikTok/YouTube", "promote Dino", "market the books".
-- [ ] 7. The `README.md` / `CLAUDE.md` line naming the skill is written by the `update-docs` index pass (those files change only there).
+- [x] 6. The skill's description triggers on "make a flyer", "ad", "post for Facebook/Instagram/TikTok/YouTube", "promote Dino", "market the books".
+- [ ] 7. (moved to the index pass 2026-12-08, not slice work) The `README.md` / `CLAUDE.md` line naming the skill is written by the `update-docs` index pass (those files change only there).
 
 ## Verification
 
@@ -50,7 +65,35 @@ This slice replaces ClaudeSkills Slice 86, which planned the same skill as a glo
 - A request for "a LinkedIn post" gets the one-line rule, not a post.
 - No device run: no app code changes.
 
+## Open
+
+- Playwright and a QR decoder (for example `jsqr`) are not pinned in any package.json (outside this slice's Touches); `SKILL.md` names them as prerequisites to install on first use with the owner's OK. Pin them, with `render-flyer` and `decode-qr` scripts and a test, in a follow-up that may edit a package folder. Until then the first pack needs those installs, with a recorded decision (see *Not yet verified*).
+
 ## Not in this slice
 
 - Career posts (LinkedIn, getting the owner hired): not part of a Dino skill. Slice 508's `cv` target stays, so a hand-made LinkedIn post can still be counted.
 - Posting anything: the owner posts or prints the pack.
+
+#### From review
+
+- review read: `reviews/s509-high.md` findings 8/8 "flyer-template.html:12, important. `@page size` uses `var(--w)`/`var(--h)`, defined only on `body.size-a5/a4`, so it probably does not resolve."
+- review read: `reviews/s509-medium.md` findings 8/8 "campaign-link.mjs:89 and :100, important. Optional `n` guessed from "next arg is digits"; in `row`, a numeric `posted` is swallowed as `n`, giving a wrong slug and shifted cells in the append-only campaigns table."
+- review read: `reviews/s509-check.md` findings 7/7 "SKILL.md:25, important (follow-up). SKILL.md says Persian copy is never run through `farsi-review`."
+- Applied: high 1, 2, 3, 4, 7; medium 1, 2, 3, 4, 5, 7; check 1 to 4 (check 1: `farsi-review` restored in `SKILL.md` step 3 with the owner's native fa/en read as an extra step; no deviation from the Decisions remains). The rest are listed below.
+- Skipped #5 (`reviews/s509-high.md`): "The only QR test is skipped when `qrcode` is not installed (it was not), so `node --test` is green without running it" - no CI runs this skill's tests and no install is allowed; recorded as Not yet verified (run `npm ci` in `tools/dino/promo/youtube`, then the test file).
+- Skipped #6 (`reviews/s509-high.md`): "CLI parsing is fragile: `n` is guessed by testing whether the 6th arg is all digits" - nit on an internal helper the skill's agent calls with fixed arguments.
+- Skipped #6 (`reviews/s509-medium.md`): "Prerequisites say to ask the owner before installing Playwright/decoder into worktree `tmp/`; global rule: no extra approval round." - the owner-OK before installing is the repo rule that a wave installs nothing without a recorded decision, so it stays.
+- Skipped #8 (`reviews/s509-medium.md`): "Tests cover slug/link/row builders but not the CLI `main`/`slugArgs` path the skill actually calls; findings 1 and 2 pass `node --test`." - the CLI is now covered for argument parsing and usage errors (added with #1/#2); the happy path of `qr`/`link` (network-free file writes, QR needs `qrcode`) is thin glue, recorded as Not yet verified.
+- Skipped #5 (`reviews/s509-check.md`): "campaign-link.mjs:56-58, nit. The print channel names are bare literals; use a `PRINT_CHANNELS` constant." - nit; two literals in one small helper, not worth a change.
+- Skipped #6 (`reviews/s509-check.md`): "campaign-link.mjs:92-98, nit. `slugArgs` takes the first literal `--n` anywhere in the list, even inside a free-text trailing `posted` argument." - the review itself calls the risk small since `--n` needs a numeric value.
+- Skipped #7 (`reviews/s509-check.md`): "Slice file, nit. Items 1, 2, 4 and 6 are unticked and there is no `## Review` section yet." - update-docs records the ticks and the Review section.
+- Skipped #8 (`reviews/s509-high.md`): "Work items 1, 2, 4, 6 stay unticked although this wave builds them" - update-docs records the ticks and the Review section.
+
+#### Not yet verified
+
+- [session] QR decode check, Playwright render of the flyer PDF (page box A5/A4) and a `test-` link scan in campaigns_test
+- [session] channel facts for Facebook, Instagram and TikTok are UNVERIFIED in channels.md (official pages unreachable)
+- [session] first nursery pack and Persian pack not generated (needs qrcode, Playwright and a QR decoder installed with a recorded decision)
+- [session] the QR test in `campaign-link.test.mjs` was skipped (`qrcode` not installed): run `npm ci` in `tools/dino/promo/youtube`, then the test file; the CLI `qr`/`link` happy path is also untested
+- [session] `farsi-review` pass on the Persian ad copy once a pack exists
+- [owner] native fa/en read of the Persian ad copy once a pack exists (extra step after `farsi-review`)

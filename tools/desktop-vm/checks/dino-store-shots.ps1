@@ -21,6 +21,8 @@ $LanguageRequestFileName = 'story-language.request'   # FullShelfRequest.Languag
 $OpenBookRequestFileName = 'open-book.request'   # FullShelfRequest.OpenBookFileName on the app side
 $ThreeLittlePigsId = '966400017c494fb5b045786f53852c9e'   # "id" in content/dino/three-little-pigs/book.json
 $FootageFps = 10
+$MaxRepeatedFrameFraction = 0.02   # Slice 480: a clip with more than 2% of its frames repeated for speed is choppy (a loaded host), so the check fails; the clips here are 30 or 40 frames, so in practice zero repeats are allowed (one is 2.5% or 3.3%)
+$script:ChoppyClips = @()   # the failure messages of the choppy clips; the check fails with all of them after the last clip
 $HookOk = 'HOOK full-shelf ok'
 $HookFailed = 'HOOK full-shelf failed'
 $HookFault = 'HOOK full-shelf fault'
@@ -189,7 +191,8 @@ function Wait-VisibleText {
 
 function Save-Clip {
     # Captures $Seconds of the same area at $FootageFps frames per second as footage-<clip>-<nnnn>.png; $Actions maps a second (as a number) to the scriptblock to run at that moment.
-    # Frames the capture was too slow for repeat the previous one, so the clip keeps its real length. Returns "<clip> <frames> frames".
+    # Frames the capture was too slow for repeat the previous one, so the clip keeps its real length. Returns "<clip> <frames> frames (<n> repeated for speed)" (the CLIP line, once);
+    # never throws for choppiness: a choppy clip's message goes to $script:ChoppyClips and the check fails after every clip is recorded (Assert-ClipSmooth names the limit).
     param([string] $Clip, [double] $Seconds, [hashtable] $Actions = @{})
     $total = [int]($Seconds * $FootageFps)
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -206,7 +209,18 @@ function Save-Clip {
             $last = $path
         }
     }
-    return "$Clip $total frames ($slow repeated for speed)"
+    try { return Assert-ClipSmooth -Clip $Clip -Total $total -Repeated $slow -MaxFraction $MaxRepeatedFrameFraction }
+    catch { $script:ChoppyClips += $_.Exception.Message; return "CLIP $Clip $total frames ($slow repeated for speed) CHOPPY" }
+}
+
+function Assert-ClipSmooth {
+    # Slice 480: returns "CLIP <clip> <frames> frames (<n> repeated for speed)" (prints nothing); throws, naming the clip, when more than $MaxFraction of its frames were repeated because the capture was late.
+    param([string] $Clip, [int] $Total, [int] $Repeated, [double] $MaxFraction)
+    $line = "CLIP $Clip $Total frames ($Repeated repeated for speed)"
+    if ($Total -gt 0 -and ($Repeated / $Total) -gt $MaxFraction) {
+        throw "FAIL the $Clip clip is choppy: $Repeated of $Total frames ($([math]::Round(100 * $Repeated / $Total, 1))%) were repeated because the capture was late, over the $([math]::Round(100 * $MaxFraction, 1))% limit; the machine was busy, so record it again alone (Slice 480 recording lock)"
+    }
+    return $line
 }
 
 function Open-FirstBook {
@@ -348,5 +362,6 @@ Invoke-Check -ResultFile $ResultFile -Body {
     Unlock-Shelf
     $notes += Save-RecordShot
     $notes += Save-AgesShot
+    if ($script:ChoppyClips.Count) { throw ((@($script:ChoppyClips) + "all clips: $($notes -join '; ')") -join ' | ') }   # every clip is recorded first, then the run fails once
     $notes -join '; '
 }

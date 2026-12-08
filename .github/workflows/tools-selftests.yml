@@ -19,6 +19,13 @@ on:
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'src/Dino/DinoReader.App/StoryVoicing.cs'
       - 'content/dino/**'
+      # Owner, 2026-12-07: a change that is only book pictures runs no check ("it is just pictures so no check should be running on them").
+      # Negations last, so they win; a PR that also touches audio, text or code still runs everything.
+      - '!content/dino/*/pictures/**'
+      - '!content/dino/*/high-res/**'
+      - '!content/dino/*/characters/**'
+      - '!content/dino/*/*.jpg'
+      - '!content/dino/*/art.md'
 
 permissions:
   contents: read
@@ -167,6 +174,9 @@ jobs:
 
       - name: Activity limit and emulator health self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-activity.ps1
+
+      - name: Recording lock and choppy-clip self-test (${{ matrix.shell }})
+        run: ./tools/test-recording-lock.ps1
 
       - name: test-targets self-test (${{ matrix.shell }})
         run: ./tools/test-test-targets.ps1

@@ -71,7 +71,7 @@ public static class FirstBookSwitch
 public sealed class SlowLinkWatch : IDisposable
 {
     private readonly CancellationTokenSource _cancel;
-    private readonly long? _total;
+    private long _total; // 0 = no listed size
     private readonly TimeSpan _checkAfter;
     private readonly System.Diagnostics.Stopwatch _stopwatch = System.Diagnostics.Stopwatch.StartNew();
     private readonly Func<TimeSpan> _clock;
@@ -89,7 +89,7 @@ public sealed class SlowLinkWatch : IDisposable
     public SlowLinkWatch(CancellationToken caller, long? totalBytes, TimeSpan? checkAfter = null, Func<TimeSpan>? clock = null)
     {
         _cancel = CancellationTokenSource.CreateLinkedTokenSource(caller);
-        _total = totalBytes;
+        _total = totalBytes ?? 0;
         _checkAfter = checkAfter ?? FirstBookSwitch.CheckAfter;
         _clock = clock ?? (() => _stopwatch.Elapsed);
         _clockStart = _clock();
@@ -129,11 +129,21 @@ public sealed class SlowLinkWatch : IDisposable
     }
 
     /// <summary>The fetch started over with another package (the high-res one fell back to standard): the clock and the byte count begin again, and the check comes after <see cref="FirstBookSwitch.CheckAfter"/> of the new fetch.</summary>
-    public void Restart()
+    public void Restart() => Restart(null, keepTotal: true);
+
+    /// <summary>As <see cref="Restart()"/>, and the new package's size is <paramref name="totalBytes"/> (the package fetched now is the standard one, smaller than the high-res one the watch started on; null: unknown).</summary>
+    public void Restart(long? totalBytes) => Restart(totalBytes, keepTotal: false);
+
+    private void Restart(long? totalBytes, bool keepTotal)
     {
         int generation = Interlocked.Increment(ref _generation);
         _clockStart = _clock();
-        Interlocked.Exchange(ref _bytes, 0);
+        Interlocked.Exchange(ref _bytes, 0); // reset first, then the total: a tick in between judges zero bytes, never old bytes against the new total
+        if (!keepTotal)
+        {
+            Interlocked.Exchange(ref _total, totalBytes ?? 0); // Slice 474 item 1
+        }
+
         Timer old = _timer;
         _timer = StartTimer(generation);
         old.Dispose();
@@ -153,8 +163,9 @@ public sealed class SlowLinkWatch : IDisposable
             elapsed = _checkAfter; // the timer fired a few ms before the clock reads the check time; it is the check time
         }
 
-        FirstBookChoice choice = FirstBookSwitch.Decide(bytes, elapsed, _total, _checkAfter);
-        Volatile.Write(ref _judgement, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{choice}: {bytes} of {_total?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?"} bytes in {elapsed.TotalSeconds:0.0} s"));
+        long? total = Interlocked.Read(ref _total) is > 0 and var listed ? listed : null;
+        FirstBookChoice choice = FirstBookSwitch.Decide(bytes, elapsed, total, _checkAfter);
+        Volatile.Write(ref _judgement, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{choice}: {bytes} of {total?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?"} bytes in {elapsed.TotalSeconds:0.0} s"));
         if (choice != FirstBookChoice.Switch)
         {
             return;

@@ -3,7 +3,8 @@
 // unlocks the book. An answer is kept in memory per proof (keyed by a hash of it, never written anywhere; minutes for "owns", seconds for
 // "owns nothing", at most MAX_CACHED of them), so a download's many requests (Range, audio packs) and a flood of bad proofs ask the store once.
 // Nothing about the buyer is stored or logged.
-import { unlocksBook } from "../products.ts";
+import { ProductFamily, unlocksBook } from "../products.ts";
+import type { ProductFamilyName } from "../products.ts";
 import { appleChecker } from "./apple.ts";
 import { googleChecker } from "./google.ts";
 import { microsoftChecker } from "./microsoft.ts";
@@ -17,6 +18,8 @@ export type GateAnswerName = (typeof GateAnswer)[keyof typeof GateAnswer];
 export interface PaidBook {
   readonly id: string;
   readonly productId: string | null;
+  /** Slice 408: `print` for the print-access check (only the book's print product passes); absent or `read` for the download. */
+  readonly family?: ProductFamilyName;
 }
 
 /** Asked per request for a paid book: the header value (or null), the book and the client key (only the rate limiter's key, never stored). */
@@ -116,7 +119,7 @@ function logAnswer(answer: GateAnswerName, store: string, book: PaidBook): void 
 function answerFor(owned: readonly string[] | null | typeof OVER_LIMIT, book: PaidBook): GateAnswerName {
   if (owned === OVER_LIMIT) return GateAnswer.RateLimited;
   if (owned === null) return GateAnswer.CannotVerify;
-  return unlocksBook(owned, book.id, book.productId) ? GateAnswer.Allowed : GateAnswer.BadProof;
+  return unlocksBook(owned, book.id, book.productId, undefined, book.family ?? ProductFamily.Read) ?GateAnswer.Allowed : GateAnswer.BadProof;
 }
 
 async function decide(proof: Proof, book: PaidBook, clientKey: string, options: GateOptions & { readonly checkers: Readonly<Record<StoreName, StoreChecker>> }): Promise<GateAnswerName> {

@@ -28,3 +28,4 @@ Three small leftovers from Slice 504's medium review (`reviews/s504-medium.md`);
 
 #### Not yet verified
 - [phone] The Dino store page shows the age chip "6–9", and after a refused grown-up gate on the Sonos link page, Connect again keeps the Sonos callback (S21 not leased on 2026-12-06: no pre-flight).
+- Live check 2026-12-07 (after wave 4, S21): the "6–9" chip passed (`store-age-chips`, `[AgeChips] visible=True bands=2`); the Connect-again part was not run: no flow covers it and `sonos-link-screen` fails before the gate (Slice 528 follow-up).

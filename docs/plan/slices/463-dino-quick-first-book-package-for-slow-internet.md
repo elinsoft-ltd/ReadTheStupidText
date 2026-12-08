@@ -1,6 +1,8 @@
 # Slice 463 — Dino: a small "quick" first-book package for slow internet, replaced by the full one in the background
 **Product:** Dino
 
+*Plan cleanup check 2026-12-08: verdict keep open; own-work items left are 6 (drop quick audio variant), 7 (make and publish 448x600 quick pictures) and 8 (3-clip echo check). Item 2 is done (owner pick 2026-12-06). Live: `curl https://dinoreader.sirous.uk/api/stories` has no `quickBytes`; origin/main has no `content/dino/*/quick` folders; `QUICK_BITRATE = "24k"` and `to_quick_m4a` are still in `tools/dino/premade-audio/encode.py`, so item 6 is unbuilt. The plan row's "item 2 open" text was stale. The Not yet verified lines stay in unverified.md and hold nothing.*
+
 *Plan cleanup check 2026-12-05 (night run): verdict keep open, one own-work item: item 2, the side-by-side page (then the owner pick, which is only an `[owner]` unverified line, never a wait inside the slice). Live: no `quickBytes` in `https://dinoreader.sirous.uk/api/stories`, no `content/dino/*/quick` on origin/main, so no quick copy ships yet; the page is not on origin/main. The 2026-12-05 decision says the interactive starter session builds it, so night waves skip it. F17 is Slice 468's, so it no longer holds this slice. user-says: no match for quick package, side-by-side.*
 
 
@@ -19,7 +21,7 @@
   2. **Quick records name their launch.** A quick record (book or pack) written before an import carries the launch id that wrote it. The orphan drop removes only a record from an EARLIER launch whose book is not on the shelf. A record of the current launch is never dropped, so an import in flight is safe (#2). The same intent-then-confirm order applies to the quick pack record: write it before the install, confirm it after (#6).
   3. **A record goes only with its book.** Cancel, a failed fetch or a page leave never forgets a quick record while the quick book is on the shelf; it goes only when a verified standard copy is swapped in, or the book leaves the shelf (#3). `SwitchedToQuick` is set only when the quick fetch succeeded (#7).
   4. **Only a bad file counts.** The failure ledger counts only a verification failure (wrong size, hash or a broken zip, a 404). For a staged package swap, `QuickUpgradePlan.IsBadStagedPackage` is InvalidDataException, StoryPackageException or a manifest JsonException; NullReferenceException, KeyNotFoundException and ArgumentException are our own bugs and count as transient (check pass 3 #1/#6). Network, timeout, offline, disk-full and IO errors count nothing and the pass simply retries later (#1).
-- **No default until the owner's pick:** the quick sizes are the named defaults (448x600, AAC 24 kb/s mono), built and listed; item 2's pick may change them before release.
+- **No default until the owner's pick:** the quick sizes are the named defaults (448x600, AAC 24 kb/s mono), built and listed; item 2's pick may change them before release. Superseded 2026-12-06: the pick is made: 448x600 pictures with the standard 48 kb/s audio, no quick audio variant (history kept above).
 
 **Starts after:** [Slice 459](459-dino-first-book-playable-in-seconds.md) (merged as PR #1395; it edits the same first-books download path).
 
@@ -36,6 +38,7 @@
 | Quick, AAC (measured in scratch) | 448x600 JPEG (ffmpeg q 8) | AAC 24 kb/s mono | 0.33 + 0.85 = 1.18 | 9.4 s | 1.9 s |
 | Quick, opus (measured in scratch) | 448x600 JPEG | opus 16 kb/s mono | 0.33 + 0.54 = 0.87 | 7 s | 1.4 s |
 
+- Owner's pick (2026-12-06), Lion and the Mouse: 0.33 + 1.66 = about 2.0 MB, about 16 s at 1 Mbit/s, against 4.14 MB standard; the median book about 0.4 + 1.9 = 2.3 MB against 5.1 MB.
 - Across all 16 books, the standard package is 2.5-4.0 MB, median 3.2 MB. The en pack is 0.8-2.7 MB, median 1.9 MB. High-res is 9.0-16.6 MB.
 - Pictures are about 60% of a standard download and audio about 40%.
 - Audio has no variants today. Pictures do: standard and high-res already exist, and `HighResUpgradeRunner` already swaps standard for high-res in the background. The quick-to-standard swap can reuse that pattern.
@@ -47,16 +50,23 @@
   - If after about 3 s the measured speed predicts more than about 10 s left, cancel it and fetch the quick variant.
   - When the first book is playable, download the standard package in the background. Swap it in when it is complete and verified. The reading position is kept and nothing shows a gap.
 - Quick audio stays AAC, at 24 kb/s mono. Opus would save another 0.3 MB per book but changes the codec, the decoders and the publish pipeline. That's not worth it for the first version.
-- **Decision (Start pass 2026-11-27, obvious choice):** build the named defaults (448x600 pictures, AAC 24 kb/s mono) behind the quick variant; publish nothing as the default until the owner's pick (the `**You:**` line for Slice 463 in `docs/plan/unverified.md`).
+- **Decision (Start pass 2026-11-27, obvious choice):** build the named defaults (448x600 pictures, AAC 24 kb/s mono) behind the quick variant; publish nothing as the default until the owner's pick (the `**You:**` line for Slice 463 in `docs/plan/unverified.md`). Superseded 2026-12-06: the pick is made, see the 2026-12-06 decisions (448x600 pictures, standard 48 kb/s audio; the 24 kb/s audio is dropped).
 
 **Decisions (user, 2026-12-05):** item 2's side-by-side page is being built by the interactive starter session on 2026-12-05. Night waves do not claim item 2. The owner's pick will be written here. Listening page (private Artifact, four free books, en and de; pictures standard / 600x800 / 448x600, audio AAC 48 / 32 / 24 kb/s): https://claude.ai/artifact/P7cinmiQPRx2NnfmH4rU4j ; answers are read with `db_get` answers/picks and answers/done (copied here by Slice 518 item 25).
+
+**Decisions (user, 2026-12-06):** the owner's answer to item 2 (own words): "448x600 but with 48kb/s. quality of the audio was bad as if there is a back echo or something. not sure if it was your mistake in conversion or something else". So the quick package is 448x600 pictures (JPEG as built) with the standard audio, AAC-LC mono 24 kHz 48 kb/s: there is no quick audio variant. This supersedes the 24 kb/s quick audio of the 2026-11-27 decisions. Work items 6-8 follow from it.
+
+**Decision (user, 2026-12-06, three samples at most):** after a run that made about 20 audio clips and pictures for review, the owner said (own words): "I dont need you to make 20 audios and pictures like what you did just now. 3 samples are fucking enough! dont waste my fucking resources". So item 8's echo comparison covers 3 clips in total (one book, one language, three pages), and item 7 renders nothing for the owner to review (no new review page).
 
 **Open for the owner:**
 - After item 2, the quick pictures (448x600) and audio (24 kb/s) need a look and a listen on a phone. Are they good enough for a child's first book? The slice publishes a private side-by-side page (standard against quick) for that look and listen (`voice-pick` pattern). The owner's pick sets the final picture size and audio bitrate before anything ships.
 
 **Work:**
 - [x] 1. Build the quick variant in `prepare-story-pictures.ps1` and `premade-audio/encode.py`. Publish it with `publish-store-books.mjs` (with tests), and list it in `worker/stories.ts` as `quickDownloadUrl`/`quickBytes`, per pack too.
-- [ ] 2. Owner check: the side-by-side page for the four free books in English and German. Record the pick in this file.
+- [x] 2. Owner check: the side-by-side page for the four free books in English and German. Record the pick in this file. Picked 2026-12-06: 448x600 pictures with the standard audio (AAC-LC mono 24 kHz 48 kb/s); no quick audio variant (see the 2026-12-06 decisions).
+- [ ] 6. Drop the quick audio variant (24 kb/s) that items 1 and 3 added: remove it from `tools/dino/premade-audio/encode.py`, `.github/scripts/publish-store-books.mjs`, `worker/stories.ts` (`size=quick` audio, per-pack quick fields) and the `StoreClient.cs` paths, with their tests. A quick download then fetches the quick pictures plus the normal audio pack, and the background upgrade swaps only the pictures.
+- [ ] 7. Make the quick pictures (448x600) for the free books and publish them (`prepare-story-pictures.ps1`, `publish-store-books.mjs`), so `quickBytes` appears in the live list. Render nothing for the owner to review: no new review page (2026-12-06 decision, three samples at most).
+- [ ] 8. Check the echo the owner heard, with 3 clips in total (one book, one language, three pages; 2026-12-06 decision): compare the listening page's 48 kb/s clip with the clip in the live audio pack of the same book and language. The shipped standard audio is already 48 kb/s, so an echo in the page clip is either a re-encode on the page or in the shipped clips. If the shipped clips have it, write it as a finding here with the files compared.
 - [x] 3. App: the switch rule in the first-books download (`StoreClient`), and a variant flag on the installed book. A background upgrade from quick to standard (and on to high-res where `PictureSizeChoice` says so) reuses `HighResUpgradeRunner`, including on a metered link. A quick book never stays quick once a standard download has completed.
 - [x] 4. Count it: `wait_shown` detail gains `quick` when the switch fires, and the upgrade's result is a closed-list `fallback` or `ui` detail. No new blobs.
 - [x] 5. Android, iOS and Windows all get it, through the shared MAUI code.
@@ -124,7 +134,7 @@ Findings files read to the last finding: high 9 of 9, medium 7 of 7, check 1 9 o
 - `AudioPackStore` takes `_swapLock` only for renames and the version/manifest reads. A folder to remove is renamed to `<name>.trash-<guid>` under the lock and deleted after it is released; leftovers are swept by the next launch's recovery. An unreadable manifest reads as no pack.
 - `QuickUpgradePlan.IsBadStagedPackage` counts only InvalidDataException, StoryPackageException and a manifest JsonException; our own NullReference, KeyNotFound and ArgumentException faults are transient.
 - `StoreClient.UpgradeQuickPackAsync` checks cancel right before `InstallAsync` and passes `CancellationToken.None` into the install (keeps F3's intent; `reviews/pr-1448-medium.md` #4).
-- `FirstBooksPage` logs `[FirstBooks] landed-quick` (Debug); `.maestro/dino/first-book-slow-link.yaml` expects it.
+- `FirstBooksPage` logs `[FirstBooks] landed-quick` (Debug). `.maestro/dino/first-book-slow-link.yaml` no longer expects it (Slice 532, PR #1627: the live store serves no quick packages); put the expect line back once item 2 publishes them.
 
 *Device run 2026-11-27, wave build 690efa2a4717* (emulator-5554; logs `reviews/w10-device/s463f/`): PASS first-book-opens-first, first-books-picker, language-change-fetches-audio. FAIL pack-failure-corrupt (`ShelfAudioFailed-sv` never visible); it fails the same way on an `origin/main` build 9ea9d6bd (`reviews/w10-device/main-baseline/`), so it is not this slice's and becomes its own planned slice in the index pass. high-res-swap-on-wifi asserted nothing: it needs high-res-limited-then-wifi first and a live high-res pack (a setup gap, not run properly). `first-book-slow-link.yaml` was not run: it needs quick packages in the store, and none exist until item 2. D: was under 2 GB during the wave, so builds were rationed.
 
@@ -149,10 +159,9 @@ Findings files read to the last finding: high 9 of 9, medium 7 of 7, check 1 9 o
 #### Not yet verified
 
 - [phone] The slow-link switch judged after about 3 s on a real slow link, and the 404 fallback to standard (try `emu network speed edge`; the 2026-11-27 `umts` run never got past the store list).
-- [owner] Item 2's pick: the quick picture size and audio bitrate after the side-by-side look and listen.
 - [session] The real quick-then-standard swap, once quick packages are published.
 - [cloud] The iOS simulator first-books step on a slow link.
 - [session] The Windows VM first-books step throttled to 256 kbit/s.
 - [session] Ninjalog after release: `wait_shown` detail `getting_quick_file:*` appears.
-- [session] `.maestro/dino/first-book-slow-link.yaml` (expects `[FirstBooks] landed-quick`) was not run: it needs quick packages in the store, none exist until item 2.
+- [session] `[FirstBooks] landed-quick` on a slow link is unchecked: `.maestro/dino/first-book-slow-link.yaml` passes without it (Slice 532, PR #1627) because the store has no quick packages until item 2; put the expect line back and rerun then.
 - [session] `high-res-swap-on-wifi` asserted nothing in the 2026-11-27 run: run `high-res-limited-then-wifi` first, with a live high-res pack.

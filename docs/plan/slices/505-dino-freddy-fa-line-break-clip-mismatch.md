@@ -40,5 +40,6 @@ Why: Slice 476 fixed the position lookup for a read that starts mid-book (Cause 
 #### Not yet verified
 - [phone] a Freddy fa read of the "مرغ و نخوده" line plays from the pack with read_voice premade.
 - [cloud] Watch item 2: after release, no new fa `text_mismatch` row for Freddy.
+- Live check 2026-12-07 (after wave 4): not run, no scripted phone flow reads this text and asserts `read_voice` `premade`. Needed: a Dino phone flow that opens Freddy in Farsi at the "مرغ و نخوده" line, starts the read and greps the usage line; it goes through its own reviewed slice (this docs run ships no code).
 
 Back link: [Slice 476](476-dino-farsi-pack-text-mismatch.md), item 4 and its Diagnosis.

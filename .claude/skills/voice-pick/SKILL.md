@@ -15,6 +15,11 @@ changes app code. The caller applies the pick (usually through `implement-slice`
 - A question already answered (the slice file's *Decisions (user, <date>)*, an earlier page's answers) is reused, shown only
   as "your earlier pick" when the candidates are the same, and never asked again.
 - Only a choice that is purely about how it sounds goes on the page. If nothing is left, publish no page and say so.
+- A page that asks the owner to keep N shows at least 2N new candidates, or says at the top that fewer remain and why
+  (2026-12-08: a music page offered 16 tracks for a pick of 10 and the owner had to ask for more).
+- **At most 3 samples per option** on a listening or look page: one representative book and language unless the question is
+  the difference between them, never a full grid of books x languages x variants. Owner, 2026-12-06: "I dont need you to make
+  20 audios and pictures like what you did just now. 3 samples are fucking enough! dont waste my fucking resources".
 
 ## 1. Render
 
@@ -47,5 +52,5 @@ changes app code. The caller applies the pick (usually through `implement-slice`
   "page: <link>" into the slice file's decisions the moment the page is published); the link is never held back until the answers arrive.
 - Poll `answers` with `ArtifactData` every 5 minutes; stop at `done`, or after 2 hours idle (report "no answer yet",
   the page link, and keep nothing running).
-- Write the picks and the page link into the slice file the caller names (under *Decisions (user, <date>)*).
+- Write the page link into the slice file the caller names under *Listening page (owner has not answered yet)*; only the owner's picks, once given, go under *Decisions (user, <date>)*.
 - Report: page link, each question -> picked voice id, notes, skipped candidates. At most 8 lines.

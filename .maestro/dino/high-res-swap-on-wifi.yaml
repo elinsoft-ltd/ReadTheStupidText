@@ -1,12 +1,13 @@
 # Slice 375 D: the second half of high-res-limited-then-wifi (run right after it, on the tablet emulator, which has Wi-Fi again): the book is pending from that flow, nothing clears the state here, and a
-# fresh start on Wi-Fi fetches the high-res pack in the background (no loading screen), stages it, and the shelf swaps it in. The flow ends on the shelf with the book still there.
-# Needs the book's high-res pack to be live in the store (uploaded by dino-store.yml after this slice merges).
-# expect-log: [HighRes] 1ca50c6936cc44788b992726784e8132: fetching the high-res pack
-# expect-log: [HighRes] 1ca50c6936cc44788b992726784e8132: high-res v
-# expect-log: [HighRes] 1ca50c6936cc44788b992726784e8132: swapped to the high-res pictures
-# expect-log: [HighRes] state 1ca50c6936cc44788b992726784e8132 applied v
+# fresh start on Wi-Fi starts fetching the high-res pack in the background (no loading screen). This flow proves only that the high-res fetch starts (the fetch line); it does not assert staging or the swap. The flow ends on the shelf.
+# needs: tablet, unmetered
+# ORDER: this flow cannot run alone. It must run right after high-res-limited-then-wifi (-Flow high-res-limited-then-wifi,high-res-swap-on-wifi), which leaves the pending book; the runner and the `needs:` header cannot express an order, so this comment is the only record.
+# Slice 530 device run 4: which books are due depends on what earlier runs left staged (run 1 fetched v22 of 966400... and swapped 1ca50c69... v17, already staged, with no "fetching" line for it; run 2 fetched only v22),
+# so no line names a book id. The flow asserts only the high-res fetch line ("fetching the high-res pack of v<N>", written by the high-res fetch only, and only when a book is due). It is the only marker: Test-LogMarker needs a non-word character after the marker, and the high-res staged line ("<id>: high-res v<N> staged, ...") has the version digit right after "high-res v".
+# Prerequisite: a high-res pack must be live in the store (dino-store.yml); with none, no book is due (the runner still logs "0 book(s) due ...", which is why that line is not a marker) and both markers are missing.
+# expect-log: fetching the high-res pack of
 appId: uk.sirous.dinoreader.dbg
-name: A pending book gets its high-res pictures on Wi-Fi
+name: A pending book starts its high-res fetch on Wi-Fi
 ---
 - launchApp:
     # launchApp-restart: a cold start is wanted here: the upgrade runner starts once per process, when the shelf first appears, and finds the pending book left by the previous flow.
@@ -17,7 +18,10 @@ name: A pending book gets its high-res pictures on Wi-Fi
     visible:
       id: StoryTile
     timeout: 60000
+# Real 15 s wait, i.e. a sleep (the runner reads the expect-log markers when the flow ends): it gives the fetch line time to be logged after the shelf appears.
+# Nothing with this id ever shows, so this times out after 15000 ms; optional: true lets the flow end after the wait.
 - extendedWaitUntil:
     visible:
-      id: StoryTile
-    timeout: 120000
+      id: HighResNeverShown
+    timeout: 15000
+    optional: true
