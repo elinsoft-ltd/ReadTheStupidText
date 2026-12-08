@@ -342,6 +342,11 @@ Record each pass in the art record table (page, attempt number, why earlier atte
   `await window.__waitForPicture()` right after: it returns `READY <n>` the moment the new picture exists (call it again
   on `WAITING`). Grab and save at once. Wait for anything else the same way (a thumbnail after a paste, a menu): check
   for it in a short loop, don't sleep a fixed time.
+- **Drawing with ChatGPT instead (Slices 535 and 541).** A brief line `draw with: chatgpt | gemini` (default `gemini`) picks the drawer: with `chatgpt` the illustrator starts the Haiku agent `chatgpt-draw`
+  (`.claude/agents/chatgpt-draw.md`) per picture instead of `gemini-draw`. The "Dino picture helper" extension (this folder's `manifest.json`) loads `chatgpt-grab.js` into every chatgpt.com tab
+  (no key events; `__chatgptReady` waits for the slow page, `__chatgptDraw`, `__chatgptResume`, `__chatgptGrab`, `__chatgptAccount`, `__chatgptSwitchAccount`); two Free ChatGPT accounts (`Elinsoft`, `ashkansirous`) are signed in, 25 pictures each per 24 h, and the agent switches
+  (under the lock) when one is out; saving still goes through `gemini-step.ps1 save -Account <account> -Model ChatGPT` (the `.png` download becomes `<page>.jpg` at quality 92; the original stays in `<out folder>/chatgpt-png/`),
+  so the picture log, `-UserAskedRedo` and the accepted-page guards apply unchanged. After editing `chatgpt-grab.js` the owner presses Reload on the extension.
 - **Driving Gemini for one picture is the `gemini-draw` agent's job (Slice 499; Haiku, `.claude/agents/gemini-draw.md`).** The illustrator starts one per picture
   with a brief that opens `GEMINI-DRAW BRIEF` and gets one line back (`SAVED <path> <bytes> | small <path> | line70 <overlay> | account <account>`, `REFUSED <reply>`, `LIMIT <reset times>`
   or `FAILED <step>: <reason>`). The sequence (new chat, model check, helper check and its hash, clipboard lock, paste, `__drawPicture`/`__resumeDraw`, fresh-tab grab,
