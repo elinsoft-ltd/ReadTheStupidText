@@ -1,0 +1,5 @@
+appId: uk.sirous.dinoreader.dbg
+# expect-log: [Fixture] alpha beta gamma
+# expect-log: [Fixture] value 5 ok
+---
+- back
