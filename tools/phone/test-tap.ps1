@@ -52,6 +52,64 @@ Assert-Equal 'nothing added on a subset' 0 $diff.Added.Count
 Assert-Equal 'dump ok' $true (Test-UiDumpOk @('UI hierarchy dumped to: /sdcard/window.xml'))
 Assert-Equal 'dump failed' $false (Test-UiDumpOk @('ERROR: could not get idle state.'))
 
+# Slice 548: the dump fallback chain against a fake adb (no device). The fake keeps a call log and fails the first $FailFirst dump calls like the S21 did (exit 137, no output).
+function New-FakeAdb([int]$FailFirst, [string]$Samsung = 'UI hierchary dumped to: /sdcard/window.xml', [string]$FailOutput = '', [string[]]$Ps = $null, [string]$Xml = '<hierarchy/>') {
+    if ($null -eq $Ps) { $Ps = @("  4242 app_process /system/bin $($script:AutomationProcessMarker).Launcher dump") }
+    $state = @{ Dumps = 0; Calls = @(); Fail = $FailFirst; Ps = $Ps; Xml = $Xml }
+    $adb = {
+        param($a)
+        $state.Calls += ,($a -join ' ')
+        if ($a -contains 'uiautomator') {
+            $state.Dumps++
+            if ($state.Dumps -le $state.Fail) { if ($FailOutput) { $global:LASTEXITCODE = 1; return @($FailOutput) }; $global:LASTEXITCODE = 137; return @() }
+            $global:LASTEXITCODE = 0; return @($Samsung)
+        }
+        if ($a -contains 'ps') { return $state.Ps }
+        if ($a -contains 'cat') { return @($state.Xml) }
+        $global:LASTEXITCODE = 0; return @()
+    }.GetNewClosure()
+    return @{ Adb = $adb; State = $state }
+}
+$fake = New-FakeAdb 0
+Assert-Equal 'chain: a working dump is read at once' '<hierarchy/>' (Get-PhoneDumpXml 'x' $fake.Adb)
+Assert-Equal 'chain: one dump call when the first works' 1 $fake.State.Dumps
+Assert-Equal 'chain: the Samsung "hierchary" typo still counts as success' $true (Test-UiDumpOk @('UI hierchary dumped to: /sdcard/window.xml'))
+Assert-Equal 'chain: the old file is deleted before the dump' $true ($fake.State.Calls[0] -like 'shell rm -f /sdcard/window.xml')
+$fake = New-FakeAdb 1
+Assert-Equal 'chain: second attempt works' '<hierarchy/>' (Get-PhoneDumpXml 'x' $fake.Adb)
+Assert-Equal 'chain: the slot is freed before the second attempt' 1 @($fake.State.Calls | Where-Object { $_ -like 'shell am force-stop dev.mobile.maestro.test' }).Count
+Assert-Equal 'chain: a leftover uiautomator process is killed' 1 @($fake.State.Calls | Where-Object { $_ -eq 'shell kill 4242' }).Count
+$fake = New-FakeAdb 2
+Get-PhoneDumpXml 'x' $fake.Adb | Out-Null
+Assert-Equal 'chain: third attempt is --compressed' 1 @($fake.State.Calls | Where-Object { $_ -like 'shell uiautomator dump --compressed*' }).Count
+$fake = New-FakeAdb 3
+Get-PhoneDumpXml 'x' $fake.Adb | Out-Null
+Assert-Equal 'chain: fourth attempt uses /data/local/tmp' 1 @($fake.State.Calls | Where-Object { $_ -like 'shell uiautomator dump /data/local/tmp/window.xml' }).Count
+$fake = New-FakeAdb 99
+$message = ''; try { Get-PhoneDumpXml 'x' $fake.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'chain: every variant failing throws the distinct error' $true ($message.StartsWith($script:DumpUnavailablePrefix))
+Assert-Equal 'chain: the error names the exit code and every variant tried' $true ($message -match 'exit 137' -and $message -match '--compressed' -and $message -match '/data/local/tmp' -and $message -match 'UiAutomation slot')
+Assert-Equal 'chain: no cat after total failure (a stale file is never read)' 0 @($fake.State.Calls | Where-Object { $_ -like 'shell cat*' }).Count
+Assert-Equal 'chain: four dump attempts and no more' 4 $fake.State.Dumps
+# Finding 1: an error with text and no holder running (a transient idle error) must not kill anything; a running Maestro driver is stopped.
+$fake = New-FakeAdb 1 -FailOutput 'ERROR: could not get idle state.' -Ps @('  99 sh')
+Assert-Equal 'chain: transient error, no holder: the dump is retried' '<hierarchy/>' (Get-PhoneDumpXml 'x' $fake.Adb)
+Assert-Equal 'chain: transient error, no holder: nothing is force-stopped' 0 @($fake.State.Calls | Where-Object { $_ -like 'shell am force-stop*' }).Count
+$fake = New-FakeAdb 1 -FailOutput 'ERROR: could not get idle state.' -Ps @('  500 u0_a1 dev.mobile.maestro.test')
+Get-PhoneDumpXml 'x' $fake.Adb | Out-Null
+Assert-Equal 'chain: a running Maestro driver is force-stopped' 1 @($fake.State.Calls | Where-Object { $_ -eq 'shell am force-stop dev.mobile.maestro.test' }).Count
+Assert-Equal 'chain: the Maestro package that is not running is left alone' 0 @($fake.State.Calls | Where-Object { $_ -eq 'shell am force-stop dev.mobile.maestro' }).Count
+# Finding 2: a success line with an empty or garbage read-back is a failed variant, not the result.
+$fake = New-FakeAdb 0 -Xml ''
+$message = ''; try { Get-PhoneDumpXml 'x' $fake.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'chain: empty read-back ends in the distinct error' $true ($message.StartsWith($script:DumpUnavailablePrefix))
+Assert-Equal 'chain: empty read-back is named in the detail' $true ($message -match 'no <hierarchy> \(empty\)')
+Assert-Equal 'chain: empty read-back tries all four variants' 4 $fake.State.Dumps
+$fake = New-FakeAdb 0 -Xml 'garbage'
+$message = ''; try { Get-PhoneDumpXml 'x' $fake.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'chain: garbage read-back is named in the detail' $true ($message -match '\(garbage\)')
+Assert-Equal 'leftover pids parsed' '4242,77' ((Get-LeftoverUiAutomatorPids @('  4242 app_process x com.android.commands.uiautomator.Launcher', '99 sh', " 77 app_process $($script:AutomationProcessMarker)")) -join ',')
+
 $exact = @(Find-UiNodes $nodes 'Text' 'Norsk')
 Assert-Equal 'exact match wins (contains is not used)' 1 $exact.Count
 Assert-Equal 'exact match is the row' 'uk.sirous.readthestupidtext.dbg:id/lang_row' $exact[0].Id
