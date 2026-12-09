@@ -135,7 +135,8 @@ internal sealed class NewBooksPage : ContentPage
 			WidthRequest = spec.CoverWidth, HeightRequest = spec.CoverWidth * NewBooksLayout.CoverAspect, StrokeThickness = 0, Content = image,
 			StrokeShape = new RoundRectangle { CornerRadius = CoverRadius }, BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint), // the placeholder until the picture lands
 		};
-		_ = LoadCoverAsync(image, item, coverPath);
+		Sirous.Reading.Application.BackgroundWork.Run(
+			Sirous.Reading.Application.Usage.FallbackArea.Store, () => LoadCoverAsync(image, item, coverPath), Sirous.Reading.Application.Usage.FallbackReason.StoreUnreachable);
 		View slot = Slot(cover, title, spec);
 		slot.AutomationId = CoverId + index;
 		SemanticProperties.SetDescription(slot, AppResources.Format(AppResources.NewBooks_CoverLabel, title));
@@ -181,20 +182,13 @@ internal sealed class NewBooksPage : ContentPage
 		},
 	};
 
+	// A cover that cannot be fetched keeps its placeholder; BackgroundWork reports the failure and the takeover still works.
 	private static async Task LoadCoverAsync(Image image, StoreItem item, Func<StoreItem, Task<string?>> coverPath)
 	{
-		try
+		string? path = await coverPath(item);
+		if (path is not null)
 		{
-			string? path = await coverPath(item);
-			if (path is not null)
-			{
-				image.Source = ImageSource.FromFile(path);
-			}
-		}
-		catch (Exception ex)
-		{
-			// no-fallback: a cover that cannot be fetched keeps its placeholder; the takeover still works
-			System.Diagnostics.Debug.WriteLine($"Dino Reader new-books cover failed: {ex.Message}");
+			image.Source = ImageSource.FromFile(path);
 		}
 	}
 
