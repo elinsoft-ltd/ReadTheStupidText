@@ -5,6 +5,8 @@
 
 *Planned 2026-12-09 by the plan cleanup (Slice 504 follow-up).*
 
+*Plan-cleanup check 2026-12-09 (evening): verdict **keep open**, all three items still open. Checks: `git log origin/main -- site/dino/privacy.html docs/store-listings` shows nothing after Slice 504 item 8 (no fix built yet); the rejection reason has no API field (repo `ios-review-cadence.mjs` reads builds and submissions only) and `user-says` finds no pasted Apple text. The owner asked at 2026-12-09T14:39 "open apple connect and tell me why ... they rejected my submission again", so item 1 is wanted now: read the Resolution Center page below.*
+
 ## Why
 
 Slice 504 resubmitted Dino iOS as 1.137.3 (Made for Kids, band 5 and under, parental gates). App Store Connect read 2026-12-09: version 1.137.3 REJECTED, review submission b4e2d2c3-c545-48c5-850a-01fbf1143bf5 UNRESOLVED_ISSUES (submitted 2026-12-05T22:00Z). Production stays 1.136.5.

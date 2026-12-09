@@ -1,6 +1,8 @@
 ### Slice 488 — Dino: the onboarding's listening page offers the music and non-stop reading options
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-09 (22:12): keep open, not started, NOT ready. Start condition is Slice 484 BUILT; on origin/main its row is `planned (... no code built, no PR)` and `gh pr list --state all --head feat/s488` finds no PR, so the condition is not met (484's own start condition, 483, is met, which is not the same). The night driver picked 488 wrongly. Worktree `s488` (branch `feat/s488`, commit 716e966f8) is an ancestor of origin/main with a clean tree: no work in it, no PR, no remote branch. Items 1-6 unbuilt (`git grep -il music origin/main -- src/Dino` finds nothing). Do not start before 484 merges.*
+
 *Plan-cleanup check 2026-12-09: keep open, not started. Slice 484 is now `planned (ready: start condition 483 met 2026-12-08; no code built)` on origin/main, so this slice can start only after 484 is built; `git grep -il music origin/main -- src/Dino` finds nothing, so items 1-6 are unbuilt. Slice 487 is still a planned row (starts after 482, 484), as the 2026-12-08 note says. No outside waits, no side items.*
 
 *Plan-cleanup check 2026-12-08: keep open, not started. Slice 484 is still `planned (starts after 483)` on origin/main; `git grep -il music origin/main -- src/Dino` finds nothing, so items 1-6 are unbuilt. Slice 487 is still a `planned` row (starts after 482, 484) although this file calls it dropped. No outside waits, no side items.*
