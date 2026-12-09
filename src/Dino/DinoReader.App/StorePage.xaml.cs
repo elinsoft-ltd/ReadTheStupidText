@@ -675,7 +675,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			await RefreshOnShelfAsync();
 			if (_client.Sales.SwitchKnownOn)
 			{
-				await RefreshPurchasesAsync(_lifetime.Token); // a book bought or redeemed elsewhere shows as owned without Restore (raises Changed)
+				await RefreshPurchasesAsync(); // a book bought or redeemed elsewhere shows as owned without Restore (raises Changed)
 			}
 
 			await ReplanRowsAsync();
@@ -843,8 +843,8 @@ public partial class StorePage : ContentView, ICornerTabView
 
 			if (outcome == PriceWait.Failed)
 			{
-				ShowOffline(null); // the lookup already reported its fault (FallbackArea.Store); Try again stays
-				return true;
+				ShowOffline(null); // the lookup already reported its fault (FallbackArea.Store); Try again stays, and a later visit loads again
+				return false;
 			}
 		}
 
@@ -864,58 +864,35 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private enum PriceWait { Done, Failed, Cancelled, Left }
 
-	// The one store lookup (Purchases.RefreshAsync, no token): read and written on the UI thread only, set when it starts and cleared by its own continuation. Never replaced while running, so there is never a second concurrent lookup.
-	private Task<bool>? _priceTask;
+	// Play answers within 15 s and StoreKit within 20 s; past this the lookup is treated as hung, the wait ends on the offline notice and Try again starts a fresh lookup.
+	private static readonly TimeSpan PriceLookupTimeout = TimeSpan.FromSeconds(25);
 
-	// Waits for the lookup, or for the grown-up's Cancel, or for the page to be left; the first to finish wins, a finished lookup over a simultaneous Cancel. Cancel and leaving only stop the waiting: the lookup keeps running and a later wait joins it.
+	// The one store lookup: load, Appearing refresh, redeem and restore all join it, so a second never runs beside it.
+	private readonly SharedLookup _priceLookup = new(PriceLookupTimeout);
+
+	private Task<LookupResult> JoinPriceLookup(IEnumerable<StoreItem> items) =>
+		_priceLookup.JoinOrStart(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true), ReportPriceLookupFault);
+
+	private void ReportPriceLookupFault(Exception ex)
+	{
+		Debug.WriteLine($"Dino Reader store price lookup failed: {ex}");
+		_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // a fault is not a Cancel: the offline view, reported
+	}
+
+	// Waits for the lookup, or for the grown-up's Cancel, or for the page to be left; the first to finish wins, a finished lookup over a simultaneous Cancel. Cancel and leaving only stop the waiting: the lookup keeps running (until its timeout) and a later wait joins it.
 	private async Task<PriceWait> WaitForPricesAsync(IReadOnlyList<StoreItem> items, CancellationToken waitCancel, CancellationToken pageCancel)
 	{
-		Task<bool> lookup = JoinOrStartPriceLookup(items);
+		Task<LookupResult> lookup = JoinPriceLookup(items);
 		TaskCompletionSource stop = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		using CancellationTokenRegistration onCancel = waitCancel.Register(() => stop.TrySetResult());
 		using CancellationTokenRegistration onLeave = pageCancel.Register(() => stop.TrySetResult());
 		await Task.WhenAny(lookup, stop.Task);
 		if (lookup.IsCompleted)
 		{
-			return await lookup ? PriceWait.Done : PriceWait.Failed; // never faults: RunPriceLookupAsync reports its own failure
+			return await lookup == LookupResult.Done ? PriceWait.Done : PriceWait.Failed; // never faults: the lookup reports its own failure; a timeout is a failure too
 		}
 
 		return pageCancel.IsCancellationRequested ? PriceWait.Left : PriceWait.Cancelled;
-	}
-
-	private Task<bool> JoinOrStartPriceLookup(IReadOnlyList<StoreItem> items)
-	{
-		if (_priceTask is { } running)
-		{
-			return running;
-		}
-
-		Task<bool> started = RunPriceLookupAsync(items);
-		if (!started.IsCompleted)
-		{
-			_priceTask = started; // a lookup that ended synchronously has already cleared itself and is never kept
-		}
-
-		return started;
-	}
-
-	private async Task<bool> RunPriceLookupAsync(IReadOnlyList<StoreItem> items)
-	{
-		try
-		{
-			await _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true);
-			return true;
-		}
-		catch (Exception ex)
-		{
-			Debug.WriteLine($"Dino Reader store price lookup failed: {ex}");
-			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // a fault (a store timeout too) is not a Cancel: the offline view, reported
-			return false;
-		}
-		finally
-		{
-			_priceTask = null; // the await continuation runs on the UI thread
-		}
 	}
 
 	private StoreRow NewRow(StoreItem item, HashSet<string> onShelf)
@@ -1435,14 +1412,15 @@ public partial class StorePage : ContentView, ICornerTabView
 		UiUsage.Tap(UiControls.Pick); // Slice 352: the redeem-code button (the code itself is typed on the store's own screen, never seen here)
 		HideRestoreMessage(); // a redeemed code changes what the last restore counted
 		await _external.RunAsync(_client.Sales.Purchases.RedeemCodeAsync); // the store's own redeem screen
-		await RefreshPurchasesAsync(CancellationToken.None); // a code redeemed there shows as owned without pressing Restore
+		await RefreshPurchasesAsync(); // a code redeemed there shows as owned without pressing Restore
 		await ReplanRowsAsync();
 	});
 
 	// The store can take up to 15 s (Play) or 20 s (StoreKit) to answer: past 500 ms the shared wait overlay shows (Slice 346).
-	private Task<PurchaseSnapshot> RefreshPurchasesAsync(CancellationToken cancel) =>
+	// It joins the price lookup a load may already be running (never a second); a fault or timeout is reported by the lookup and leaves the rows as they were.
+	private Task<LookupResult> RefreshPurchasesAsync() =>
 		_wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPurchases, canCancel: false,
-			_ => _client.Sales.Purchases.RefreshAsync(_allRows.Select(r => r.Item), cancel, interactive: true));
+			_ => JoinPriceLookup(_allRows.Select(r => r.Item).ToList()));
 
 	private async Task GetAsync(StoreRow row)
 	{
