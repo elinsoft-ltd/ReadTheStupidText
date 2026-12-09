@@ -56,18 +56,20 @@ public class StorePriceCoordinatorTests
 	public async Task Restore_runs_its_own_read_and_never_joins_the_refresh_that_started_in_the_gap()
 	{
 		Rig rig = new(Long);
-		TaskCompletionSource first = new();
+		TaskCompletionSource first = new(TaskCreationOptions.RunContinuationsAsynchronously); // the end of the first read is delivered later, so the gap below is real
 		int restoreReads = 0;
 		int refreshReads = 0;
 
 		Task<LookupResult> running = rig.Coordinator.RefreshAsync(() => first.Task);
 		Task<LookupResult> restore = rig.Coordinator.ReadExclusiveAsync(() => { restoreReads++; return Task.CompletedTask; });
 		first.SetResult();
-		Task<LookupResult> appearing = rig.Coordinator.RefreshAsync(() => { refreshReads++; return Task.CompletedTask; }); // asked as the first read ends
+		await running; // the refresh is over, the restore (queued behind it) has not necessarily started: the gap
+		Task<LookupResult> appearing = rig.Coordinator.RefreshAsync(() => { refreshReads++; return Task.CompletedTask; });
 
-		await Task.WhenAll(running, restore, appearing);
+		Assert.Equal(LookupResult.Busy, await appearing); // never starts a read beside the restore, never joins it
+		Assert.Equal(LookupResult.Done, await restore);
 		Assert.Equal(1, restoreReads);
-		Assert.True(refreshReads <= 1);
+		Assert.Equal(0, refreshReads);
 	}
 
 	[Fact]
@@ -96,8 +98,7 @@ public class StorePriceCoordinatorTests
 		Assert.Equal(0, rig.Replans);
 		Assert.False(rig.Coordinator.IsRunning);
 
-		hung.SetResult(); // the late answer arrives after the timeout: the rows are planned again for it
-		await Task.Delay(50, TestContext.Current.CancellationToken);
+		hung.SetResult(); // the late answer arrives after the timeout: the rows are planned again for it (inline: its observer has run when this returns)
 		Assert.Equal(1, rig.Replans);
 		Assert.Equal(LookupResult.Done, await rig.Coordinator.RefreshAsync(() => Task.CompletedTask)); // Try again starts a fresh read
 		Assert.Equal(2, rig.Replans);
@@ -147,8 +148,8 @@ public class StorePriceCoordinatorTests
 		TaskCompletionSource gate = new();
 
 		Task<LookupResult> restore = rig.Coordinator.ReadExclusiveAsync(() => gate.Task, Timeout.InfiniteTimeSpan);
-		await Task.Delay(150, TestContext.Current.CancellationToken); // well past the price timeout
-		Assert.False(restore.IsCompleted);
+		Task first = await Task.WhenAny(restore, Task.Delay(200, TestContext.Current.CancellationToken)); // a bounded wait for a result that must NOT come: well past the 30 ms price timeout
+		Assert.NotSame(restore, first);
 		gate.SetResult();
 
 		Assert.Equal(LookupResult.Done, await restore);
@@ -156,18 +157,82 @@ public class StorePriceCoordinatorTests
 	}
 
 	[Fact]
-	public async Task A_hung_exclusive_read_ends_at_its_cap_and_later_reads_proceed()
+	public async Task A_timed_out_exclusive_read_frees_the_queue_while_its_call_runs_on_detached()
 	{
 		StorePriceCoordinator coordinator = new(Long, () => Task.CompletedTask, _ => { }, TimeSpan.FromMilliseconds(40));
 		TaskCompletionSource hung = new();
 		int refreshReads = 0;
+		int secondExclusiveReads = 0;
 
-		Task<LookupResult> restore = coordinator.ReadExclusiveAsync(() => hung.Task);
-		Task<LookupResult> refresh = coordinator.RefreshAsync(() => { refreshReads++; return Task.CompletedTask; });
-
-		Assert.Equal(LookupResult.TimedOut, await restore);
-		Assert.Equal(LookupResult.Done, await refresh);
+		Assert.Equal(LookupResult.TimedOut, await coordinator.ReadExclusiveAsync(() => hung.Task));
+		// the hung store call is still in flight, yet nothing waits for it for ever
+		Assert.Equal(LookupResult.Done, await coordinator.RefreshAsync(() => { refreshReads++; return Task.CompletedTask; }));
+		Assert.Equal(LookupResult.Done, await coordinator.ReadExclusiveAsync(() => { secondExclusiveReads++; return Task.CompletedTask; }));
 		Assert.Equal(1, refreshReads);
+		Assert.Equal(1, secondExclusiveReads);
+		hung.SetResult();
+	}
+
+	[Fact]
+	public async Task A_late_exclusive_answer_is_applied_though_nobody_waits_for_it_any_more()
+	{
+		int replans = 0;
+		StorePriceCoordinator coordinator = new(Long, () => { replans++; return Task.CompletedTask; }, _ => { }, TimeSpan.FromMilliseconds(30));
+		TaskCompletionSource hung = new(); // the restore the grown-up left the tab on: no caller awaits it, the page is gone
+
+		Assert.Equal(LookupResult.TimedOut, await coordinator.ReadExclusiveAsync(() => hung.Task));
+		Assert.Equal(0, replans);
+		hung.SetResult(); // inline: the late observer has run when this returns
+
+		Assert.Equal(1, replans); // the late "these books are owned" is applied at once, by the coordinator, not by a page
+	}
+
+	[Fact]
+	public async Task A_refresh_asked_during_an_exclusive_read_answers_busy_at_once_and_reads_nothing()
+	{
+		Rig rig = new(Long);
+		TaskCompletionSource gate = new();
+		int refreshReads = 0;
+
+		Task<LookupResult> restore = rig.Coordinator.ReadExclusiveAsync(() => gate.Task);
+		Task<LookupResult> refresh = rig.Coordinator.RefreshAsync(() => { refreshReads++; return Task.CompletedTask; });
+
+		Assert.True(refresh.IsCompleted); // the free list shows at once, never queued behind the restore
+		Assert.Equal(LookupResult.Busy, await refresh); // not TimedOut: the store is not offline, so no offline notice
+		gate.SetResult();
+		Assert.Equal(LookupResult.Done, await restore);
+		Assert.Equal(0, refreshReads);
+	}
+
+	[Fact]
+	public async Task A_guard_that_wraps_the_exclusive_read_stays_held_until_it_ends_and_drops_a_buy()
+	{
+		Rig rig = new(Long);
+		BusyGuard guard = new();
+		TaskCompletionSource gate = new();
+		bool buyRan = false;
+
+		Task restore = guard.RunWhenFreeAsync(() => rig.Coordinator.ReadExclusiveAsync(() => gate.Task), TestContext.Current.CancellationToken);
+		Assert.True(guard.IsBusy);
+		await guard.RunAsync(() => { buyRan = true; return Task.CompletedTask; }); // Buy and Get use RunAsync: dropped while the restore is inside the queue
+		Assert.False(buyRan);
+		gate.SetResult();
+		await restore;
+
+		Assert.False(guard.IsBusy);
+	}
+
+	[Fact]
+	public async Task A_guard_that_wraps_a_timed_out_exclusive_read_is_released_with_its_cap()
+	{
+		StorePriceCoordinator coordinator = new(Long, () => Task.CompletedTask, _ => { }, TimeSpan.FromMilliseconds(30));
+		BusyGuard guard = new();
+		TaskCompletionSource hung = new();
+
+		await guard.RunWhenFreeAsync(() => coordinator.ReadExclusiveAsync(() => hung.Task), TestContext.Current.CancellationToken);
+
+		Assert.False(guard.IsBusy); // the cap passed: the page is usable again, the queue is free
+		hung.SetResult();
 	}
 
 	[Fact]
@@ -182,22 +247,25 @@ public class StorePriceCoordinatorTests
 		restoreGate.SetException(new InvalidOperationException());
 
 		Assert.Equal(LookupResult.Failed, await restore);
-		Assert.Equal(LookupResult.Done, await refresh); // its own read, run after the restore ended
-		Assert.Equal(1, refreshReads);
-		Assert.Equal(1, rig.Replans);
+		Assert.Equal(LookupResult.Busy, await refresh); // never queued behind the restore, never its answer
+		Assert.Equal(0, refreshReads);
+		Assert.Equal(0, rig.Replans);
 	}
 
 	[Fact]
-	public async Task The_late_answer_of_a_timed_out_read_plans_the_rows_again()
+	public async Task A_late_answer_that_arrives_while_a_newer_read_runs_does_not_replan_under_it()
 	{
 		Rig rig = new(TimeSpan.FromMilliseconds(30));
 		TaskCompletionSource hung = new();
+		TaskCompletionSource newer = new();
 
 		Assert.Equal(LookupResult.TimedOut, await rig.Coordinator.RefreshAsync(() => hung.Task));
-		Assert.Equal(0, rig.Replans);
-		hung.SetResult();
-		await Task.Delay(100, TestContext.Current.CancellationToken);
+		Task<LookupResult> fresh = rig.Coordinator.RefreshAsync(() => newer.Task); // the Try again, in flight
+		hung.SetResult(); // the late answer, inline
 
-		Assert.Equal(1, rig.Replans);
+		Assert.Equal(0, rig.Replans); // no flicker of the prices under the newer read
+		newer.SetResult();
+		Assert.Equal(LookupResult.Done, await fresh);
+		Assert.Equal(1, rig.Replans); // the newer read plans the rows once
 	}
 }

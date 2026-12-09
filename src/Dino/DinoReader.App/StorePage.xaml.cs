@@ -905,7 +905,8 @@ public partial class StorePage : ContentView, ICornerTabView
 		await Task.WhenAny(lookup, stop.Task);
 		if (lookup.IsCompleted)
 		{
-			return await lookup == LookupResult.Done ? PriceWait.Done : PriceWait.Failed; // never faults: the lookup reports its own failure; a timeout is a failure too
+			LookupResult result = await lookup; // never faults: the lookup reports its own failure; a timeout is a failure too
+			return result is LookupResult.Done or LookupResult.Busy ? PriceWait.Done : PriceWait.Failed; // Busy: a Restore or redeem is running, the store is not offline; the free list shows and that read plans the rows when it ends
 		}
 
 		return pageCancel.IsCancellationRequested ? PriceWait.Left : PriceWait.Cancelled;
@@ -1292,18 +1293,32 @@ public partial class StorePage : ContentView, ICornerTabView
 	private async Task RestorePurchasesAsync(CancellationToken cancel)
 	{
 		PurchaseSnapshot? snapshot = null;
+		Task<PurchaseSnapshot>? lateCall = null; // a store call that outlived the exclusive cap: it is not cancelled, so its answer is waited for and applied (Slice 461 review 12)
 		await _busy.RunWhenFreeAsync(async () =>
 		{
 			// Slice 461: an exclusive read of the one price coordinator: it waits for a refresh that is running (never beside it) and plans the rows once when the store answered.
 			List<StoreItem> items = _allRows.Select(r => r.Item).ToList();
-			PurchaseSnapshot? answered = null;
-			LookupResult read = await _prices.ReadExclusiveAsync(async () => answered = await _client.Sales.Purchases.RestoreAsync(items, CancellationToken.None)); // Slice 461 review: the exclusive read has its own generous cap (not the 25 s price timeout) so a sign-in sheet may take longer, yet a hung store call still ends
-			snapshot = read == LookupResult.Done ? answered : null;
-			if (read != LookupResult.Done && !cancel.IsCancellationRequested && _mode.IsGrownUp)
+			Task<PurchaseSnapshot>? call = null;
+			LookupResult read = await _prices.ReadExclusiveAsync(() => call = _client.Sales.Purchases.RestoreAsync(items, CancellationToken.None)); // Slice 461 review: the exclusive read has its own generous cap (not the 25 s price timeout) so a sign-in sheet may take longer
+			if (read == LookupResult.Done)
+			{
+				snapshot = await call!;
+			}
+			else if (read == LookupResult.TimedOut && call is { IsCompleted: false })
+			{
+				lateCall = call; // the sign-in sheet may still be open: the guard was held to the cap and ends with it (the queue is free from here); the purchases service keeps the late answer whatever page shows, the shelf step below runs only while this visit lasts
+				Debug.WriteLine("Dino Reader store restore: exclusive cap passed, waiting for the late answer");
+			}
+			else if (!cancel.IsCancellationRequested && _mode.IsGrownUp)
 			{
 				ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the store could not be asked (the lookup reported why)
 			}
 		}, cancel); // Slice 396 review #1: leaving the tab ends a restore that is still queued behind a buy
+		if (lateCall is not null)
+		{
+			snapshot = await AwaitLateRestoreAsync(lateCall, cancel);
+		}
+
 		if (snapshot is null || !_mode.IsGrownUp || cancel.IsCancellationRequested)
 		{
 			return;
@@ -1316,6 +1331,32 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		await PutRestoredBooksOnShelfAsync(cancel);
+	}
+
+	private async Task<PurchaseSnapshot?> AwaitLateRestoreAsync(Task<PurchaseSnapshot> late, CancellationToken cancel)
+	{
+		try
+		{
+			PurchaseSnapshot snapshot = await late.WaitAsync(cancel);
+			Debug.WriteLine("Dino Reader store restore: late answer applied");
+			return snapshot;
+		}
+		catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+		{
+			// no-fallback: the grown-up left the tab; the store call keeps running, the purchases service merges its late answer into what is owned and the coordinator plans the rows again, so nothing is lost
+			return null;
+		}
+		catch (Exception ex)
+		{
+			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+			Debug.WriteLine($"Dino Reader store restore failed late: {ex}");
+			if (!cancel.IsCancellationRequested && _mode.IsGrownUp)
+			{
+				ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice);
+			}
+
+			return null;
+		}
 	}
 
 	// Slice 364 (mock S3, "They're on the shelf"): every bought book that is not on the shelf is fetched, one at a time with its own progress (a Failed row too); a bought book already arriving is awaited
@@ -1435,7 +1476,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		UiUsage.Tap(UiControls.Pick); // Slice 352: the redeem-code button (the code itself is typed on the store's own screen, never seen here)
 		HideRestoreMessage(); // a redeemed code changes what the last restore counted
 		await _external.RunAsync(_client.Sales.Purchases.RedeemCodeAsync); // the store's own redeem screen
-		if (await RefreshAfterRedeemAsync() != LookupResult.Done) // a code redeemed there shows as owned without pressing Restore (the coordinator plans the rows once it is read)
+		if (await RefreshAfterRedeemAsync() == LookupResult.Failed) // a code redeemed there shows as owned without pressing Restore (the coordinator plans the rows once it is read; a read that passed its cap keeps running and its late answer plans them, so no "offline" for a code that was in fact redeemed)
 		{
 			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the store could not be asked
 		}

@@ -74,8 +74,7 @@ public class SharedLookupTests
 
 		Assert.Equal(LookupResult.TimedOut, await lookup.JoinOrStart(() => hung.Task, _ => { }));
 		Task<LookupResult> second = lookup.JoinOrStart(() => newer.Task, _ => { });
-		hung.SetResult();
-		await Task.Delay(50, TestContext.Current.CancellationToken);
+		hung.SetResult(); // inline: the late end has been seen when this returns
 
 		Assert.True(lookup.IsRunning);
 		newer.SetResult();
@@ -108,9 +107,29 @@ public class SharedLookupTests
 		int faults = 0;
 
 		Assert.Equal(LookupResult.TimedOut, await lookup.JoinOrStart(() => hung.Task, _ => faults++));
-		hung.SetException(new InvalidOperationException());
-		await Task.Delay(50, TestContext.Current.CancellationToken);
+		hung.SetException(new InvalidOperationException()); // inline: the late observer has run when this returns
 
 		Assert.Equal(0, faults);
+	}
+
+	[Fact]
+	public async Task A_late_callback_that_throws_is_swallowed_and_a_late_success_with_a_newer_lookup_running_is_skipped()
+	{
+		int lateCalls = 0;
+		SharedLookup lookup = new(TimeSpan.FromMilliseconds(30), () => { lateCalls++; throw new InvalidOperationException(); });
+		TaskCompletionSource hung = new();
+		TaskCompletionSource newer = new();
+
+		Assert.Equal(LookupResult.TimedOut, await lookup.JoinOrStart(() => hung.Task, _ => { }));
+		hung.SetResult(); // the throwing callback must not escape
+		Assert.Equal(1, lateCalls);
+
+		TaskCompletionSource hung2 = new();
+		Assert.Equal(LookupResult.TimedOut, await lookup.JoinOrStart(() => hung2.Task, _ => { }));
+		Task<LookupResult> running = lookup.JoinOrStart(() => newer.Task, _ => { });
+		hung2.SetResult();
+		Assert.Equal(1, lateCalls); // a newer lookup is in flight: the late success does not call back
+		newer.SetResult();
+		await running;
 	}
 }
