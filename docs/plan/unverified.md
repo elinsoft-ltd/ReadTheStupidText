@@ -80,6 +80,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 461: Dino: after onboarding a new parent sees a book to play, and the store doesn't look empty ([slice](slices/461-dino-after-onboarding-next-book-and-store.md))
+- [phone] **Device:** Item 1 (the box stays unticked in the slice file): a fresh German, then English, install on Android shows the shelf highlight and a free-first store; check the corner store (prices loading, failed, offline) and Restore with nothing bought; count which books have German text and audio per page on a device.
+- [phone] **Device:** A real-store timeout and a late Restore (the 120 s cap, the detached call merging its answer) on a real Play account.
+- [phone] **Device:** Redeem a code on a device.
+- [owner] **You:** iOS build and simulator run of the same changes (iOS is not compiled here).
+- [phone] **Device:** The same fresh-install checks (German then English) on the Windows VM (the VM window has no tag of its own).
+
 ### Slice 559: Worker: events and Sonos code, one file per part ([slice](slices/559-worker-events-and-sonos-one-file-per-part.md))
 - [chrome] After the pipeline deploys (batched, so not live until the driver's release): `https://dino.elinsoft.co.uk/api/stories` answers 200 with the same `schemaVersion`, and the Sonos and events routes answer as before.
 
@@ -938,6 +945,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 469: Feedback loop 2026-11-27-0154 leftovers ([slice](slices/469-feedback-loop-2026-11-27-0154-leftovers.md))
+- [owner] **You:** generate a 32-byte base64 key, store it with `manage-secrets` as `SONOS_PROOF_KEY=<key>` in `D:\secrets\dinoreader\secrets.env`, then run `node .github/scripts/upload-worker-secrets.mjs --apply` (it puts the secret on the Worker `readthestupidtext` and lists the names to prove it arrived). Until then proofs stay stored plain (item 14); a set but malformed key logs `[proof-seal] problem=...` and also leaves rows plain.
+- [chrome] **Device:** Item 16: a plain row is re-sealed only when it is next read (a browse or a media request) after the secret is set; a home nobody uses stays plain until then. Not deployed.
+- [chrome] **Device:** Item 14: the worker change is not deployed and the `security-review` of Slices 439, 466 and 424 was not run.
+- [owner] **You:** Item 13 residuals: `Span.BackgroundColor` is only compile-verified (not in the context7 snippets); Apple's "no offerType after a trial" premise is not in Apple's docs and is read from live payloads only.
 
 ### Slice 562: Supertonic readers: find what Android, iOS and Windows repeat, and keep one copy ([slice](slices/562-supertonic-readers-shared-read-logic.md))
 - [phone] **Device:** the Supertonic neural read flows (read, pause, skip forward and back, change voice mid-read, lock screen) on the S21; the S21 book run used premade clips only and wrote no Supertonic log lines, and Dino has no check that forces the neural path.

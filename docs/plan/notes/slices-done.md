@@ -373,6 +373,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 499 | Dino: the illustrator hands Gemini driving to a Haiku agent, fewer turns per picture | built, #1535 merged 2026-12-05; gemini-draw first turn measured 26-27k (below 40k); the After numbers moved to a Watch line in plan.md | #1535 | | [499-illustrator-haiku-drawer.md](../slices/499-illustrator-haiku-drawer.md) |
 | 547 | Dino: spoken and YouTube copies of the new Dino name (fa, ar): re-render the Sonos subscribe clips, rename the YouTube playlists | built (done: items 2 and 3 checked 2026-12-08, no fa or ar playlist or video exists, nothing to rename; the fa/ar Sonos clip re-render is part of Slice 439 C3, its read-back kept as a Watch line in plan.md) | #1720 | | [547-dino-name-spoken-clips-and-youtube.md](../slices/547-dino-name-spoken-clips-and-youtube.md) |
 | 559 | Worker: events and Sonos code, one file per part (improvement batch, priority 3) | built | #1735 | | [559-worker-events-and-sonos-one-file-per-part.md](../slices/559-worker-events-and-sonos-one-file-per-part.md) |
+| 461 | Dino: after onboarding a new parent sees a book to play, and the store doesn't look empty | built (item 1's device audit and other checks in unverified.md) | #1649 | | [461-dino-after-onboarding-next-book-and-store.md](../slices/461-dino-after-onboarding-next-book-and-store.md) |
 
 ## Shared
 
@@ -531,6 +532,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 551 | Plan hygiene: exact Touches, stale asks removed, one list of store pushes (improvement batch, priority 1) | built | #1738 | | [551-plan-hygiene-touches-stale-asks-store-push-list.md](../slices/551-plan-hygiene-touches-stale-asks-store-push-list.md) |
 | 554 | One tracked runner for background work, and a guard that only goes down (improvement batch, priority 2) | built (device checks moved to unverified.md) | #1739 | | [554-background-work-runner-and-guard.md](../slices/554-background-work-runner-and-guard.md) |
 | 562 | Supertonic readers: find what Android, iOS and Windows repeat, and keep one copy (improvement batch, priority 3) | built | #1740 | | [562-supertonic-readers-shared-read-logic.md](../slices/562-supertonic-readers-shared-read-logic.md) |
+| 469 | Feedback loop 2026-11-27-0154 leftovers (secret-read guard and Play key rotation, bare-label questions, cancel flow on main, parked work only on disk, mirror staging, board step reports, sync-docs reads, VM and Chrome checks, context7 re-checks, Slice 439 token encryption) | built (checks in unverified.md) | #1741, #1743 | | [469-feedback-loop-2026-11-27-0154-leftovers.md](../slices/469-feedback-loop-2026-11-27-0154-leftovers.md) |
 
 ## Batch ordering notes
 
