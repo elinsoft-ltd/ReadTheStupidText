@@ -130,7 +130,7 @@ onFlowComplete:
 - tapOn:
     id: SettingsRestoreRow
 - extendedWaitUntil:
-    visible: 'Nothing bought with this .* yet\.'
+    visible: 'Nothing bought with this .* yet\..*'
     timeout: 30000
 # Redeem a code from Settings: the store's own redeem screen (pretended), then the list is still there.
 - launchApp:
