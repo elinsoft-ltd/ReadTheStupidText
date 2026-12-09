@@ -34,8 +34,14 @@ export function describe({ book, language, missing }) {
     return `${book} [${language}]: clips changed but this pull request does not change ${missing.join(' and ')}; run on the PC: dotnet run --project tools/dino/DinoReader.BookBuilder -- build-listen-all ${book} (needs ffmpeg and the book's clips pulled), then commit the result.`;
 }
 
+/** The git arguments that list the changed files. Deleted files are left out (--diff-filter=ACMR): a pack's hash covers only the clips its manifest names, so removing an orphan changes neither the track nor the record;
+ *  a removed used clip still fails after merge in dino-store.yml as `<book>/record`. */
+export function diffArgs(base, head) {
+    return ['diff', '--name-only', '--diff-filter=ACMR', base, head];
+}
+
 function main(base, head = 'HEAD') {
-    const changed = execFileSync('git', ['diff', '--name-only', base, head], { encoding: 'utf8' }).split('\n').filter(Boolean);
+    const changed = execFileSync('git', diffArgs(base, head), { encoding: 'utf8' }).split('\n').filter(Boolean);
     const problems = missingRecords(changed);
     for (const problem of problems) console.error(`::error::${describe(problem)}`);
     return problems.length === 0 ? 0 : 1;

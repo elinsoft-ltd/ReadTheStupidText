@@ -5,7 +5,7 @@ namespace DinoReader.Tests;
 
 /// <summary>
 /// Slice 546 item 1: every clip file under <c>content/dino/&lt;book&gt;/audio/&lt;lang&gt;/</c> is named by an entry of that folder's manifest. The premade-audio tool drops a manifest entry when a line is
-/// re-worded (<c>drop_stale</c>) but never deletes the old clip file, so orphans pile up. A manifest that is still a Git LFS pointer (a checkout without the audio) cannot be read: that folder is skipped.
+/// re-worded (<c>drop_stale</c>) and now deletes the old clip file with it; orphans left by earlier runs remain until their book is cleaned. A manifest that is still a Git LFS pointer (a checkout without the audio) cannot be read: that folder is skipped.
 /// </summary>
 public sealed class AudioClipManifestTests
 {
@@ -15,13 +15,13 @@ public sealed class AudioClipManifestTests
     private const string LfsHint = "git lfs pull --include \"content/dino/*/audio/*/manifest.json\" --exclude \"\"";
 
     /// <summary>
-    /// Books that still hold orphan clips (found by Slice 546). Cause: <c>drop_stale</c> in <c>tools/dino/premade-audio/clip_manifest.py</c> leaves the old clip file behind. Deleting a clip makes the book's listen track
-    /// stale, so a clean-up needs a listen-track rebuild (<c>build-listen-all &lt;book&gt;</c>) in its own PR. Clean a book, then remove it here: the list may only shrink.
+    /// Books that still hold orphan clips (found by Slice 546). Cause: <c>drop_stale</c> in <c>tools/dino/premade-audio/clip_manifest.py</c> used to leave the old clip file behind (fixed by Slice 546 part 2). Deleting an orphan is safe only
+    /// while the book's listen track needs no rebuild (<c>build-listen-all &lt;book&gt;</c>). Clean a book, then remove it here: the list may only shrink.
     /// </summary>
     private static readonly string[] BooksStillWithOrphans =
     [
-        "billy-goats-gruff", "freddy-and-the-slipper", "gingerbread-man", "gol-baghali-cat", "goldilocks", "good-enough", "happy-birthday-seagull", "jack-and-the-beanstalk",
-        "lion-and-mouse", "little-red-hen", "love-from-seagull-island", "red-riding-hood", "town-mouse-country-mouse", "tortoise-and-hare", "ugly-duckling", "x-marks-the-treasure",
+        "billy-goats-gruff", "freddy-and-the-slipper", "gingerbread-man", "gol-baghali-cat", "good-enough", "happy-birthday-seagull", "jack-and-the-beanstalk",
+        "lion-and-mouse", "little-red-hen", "love-from-seagull-island", "red-riding-hood", "town-mouse-country-mouse", "ugly-duckling", "x-marks-the-treasure",
     ];
 
     private static string ContentFolder => Path.Combine(StarterBuilder.RepoRoot(), "content", "dino");
