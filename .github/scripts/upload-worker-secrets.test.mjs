@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { WANTED, applyAll, describeFailure, expandPemNewlines, isInsideRoot, namesMissingFrom, parseEnv, parseMode, putInOrder, resolveSecrets } from './upload-worker-secrets.mjs';
 
 const ROOT = '/store';
-const PLAIN = { DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: '{"a":1}', APPLE_IAP_KEY_ID: 'K', APPLE_IAP_ISSUER_ID: 'I', MS_STORE_TENANT_ID: 'T', MS_STORE_CLIENT_ID: 'C', MS_STORE_CLIENT_SECRET: 'S', SONOS_PROOF_KEY: 'P' };
+const PLAIN = { DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: '{"a":1}', APPLE_IAP_KEY_ID: 'K', APPLE_IAP_ISSUER_ID: 'I', MS_STORE_TENANT_ID: 'T', MS_STORE_CLIENT_ID: 'C', MS_STORE_CLIENT_SECRET: 'S', SONOS_PROOF_KEY: 'P', ALEXA_MEDIA_KEY: 'M' };
 
 test('Slice 346 E5: parseEnv reads KEY=value lines and skips comments', () => {
     assert.deepEqual(parseEnv('# --- A ---\r\n# Purpose: x\r\nA=1\r\n\r\nB_FILE=dino/x.p8\r\n'), { A: '1', B_FILE: 'dino/x.p8' });
