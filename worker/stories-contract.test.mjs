@@ -20,7 +20,6 @@ function heldKeys(id, meta) {
   for (const [language, pack] of Object.entries(meta.audio ?? {})) {
     keys.push(`${folder}audio-${language}-v${pack.version}.zip`);
     if (pack.listenSeconds) keys.push(`${folder}listen-${language}-v${pack.version}.m4a`);
-    if (pack.quickBytes) keys.push(`${folder}audio-${language}-v${pack.version}.quick.zip`);
   }
   return keys;
 }

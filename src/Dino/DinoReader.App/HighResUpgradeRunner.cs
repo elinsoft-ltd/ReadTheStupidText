@@ -150,7 +150,7 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 		try
 		{
 			await DropOrphanedQuickRecordsAsync();
-			if (upgrades.InstalledQuick().Count == 0 && upgrades.QuickPacks().Count == 0)
+			if (upgrades.InstalledQuick().Count == 0)
 			{
 				return null;
 			}
@@ -194,7 +194,6 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 	{
 		IReadOnlyList<StoreItem> fetchable = await store.FetchableAsync(listing.Items, cancel);
 		var fetchableIds = fetchable.Select(i => i.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-		await UpgradeQuickPacksAsync(listing.Items, fetchableIds, cancel);
 		IReadOnlyList<StoreItem> due = await DeriveQuickAsync(listing.Items, fetchableIds);
 		HighResLog.Write($"{due.Count} book(s) due for their standard package over the quick one");
 		foreach (StoreItem item in due)
@@ -265,54 +264,6 @@ public sealed class HighResUpgradeRunner(StoreClient store, StagedBookUpdates st
 		finally
 		{
 			TryDelete(file);
-		}
-	}
-
-	// The packs a quick first book fetched as their quick copies are replaced once the book itself is standard (so the pack follows the book's own swap, never before it). A pack whose listing moved on, or whose book is gone, is
-	// forgotten: the ordinary pack update installs the newer one. A failed replacement keeps the record, so the next pass tries again.
-	private async Task UpgradeQuickPacksAsync(IReadOnlyList<StoreItem> listed, IReadOnlySet<string> fetchableIds, CancellationToken cancel)
-	{
-		if (await store.CompleteInstalledIdsAsync() is not { } shelf)
-		{
-			return; // check pass 2 #1 (rule 2): a shelf that could not be read completely says nothing about which books are gone; no record is dropped and nothing is replaced this pass
-		}
-
-		var onShelf = shelf.ToHashSet(StringComparer.OrdinalIgnoreCase);
-		IReadOnlyDictionary<string, int> quickBooks = upgrades.InstalledQuick();
-		foreach ((string id, string language, int version) in upgrades.QuickPacks())
-		{
-			if (quickBooks.ContainsKey(id))
-			{
-				continue; // the book is still quick: its packs follow its own swap
-			}
-
-			AudioPackInfo? pack = listed.FirstOrDefault(i => string.Equals(i.Id, id, StringComparison.OrdinalIgnoreCase))?.AudioIn(language);
-			if (!onShelf.Contains(id) || pack is null || pack.Version != version)
-			{
-				bool listingMatches = pack is not null && pack.Version == version;
-				if (QuickUpgradePlan.ShouldForgetQuickPack(onShelf.Contains(id), listingMatches, upgrades.QuickPackWrittenThisLaunch(id, language)))
-				{
-					upgrades.ForgetQuickPack(id, language);
-				}
-
-				continue;
-			}
-
-			if (!fetchableIds.Contains(id) || !QuickUpgradePlan.PackMayRetry(upgrades.Ledger, id, language, version))
-			{
-				continue; // not fetchable now, or given up for this version after MaxFailures (the pack stays the quick copy)
-			}
-
-			QuickPackUpgrade result = await store.UpgradeQuickPackAsync(id, language, pack, cancel);
-			if (result == QuickPackUpgrade.Replaced)
-			{
-				upgrades.ForgetQuickPack(id, language);
-				HighResLog.Write($"{id}/{language}: pack v{version} is the standard copy now");
-			}
-			else if (result == QuickPackUpgrade.BadFile)
-			{
-				upgrades.RecordQuickPackFailure(id, language, version); // check pass 1, rule 4: only a bad file (size, hash, zip, a 404) is counted; a network or disk fault leaves the record as it is
-			}
 		}
 	}
 

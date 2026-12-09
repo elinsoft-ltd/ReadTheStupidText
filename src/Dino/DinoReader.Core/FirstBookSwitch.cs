@@ -201,9 +201,6 @@ public static class QuickUpgradePlan
     /// <summary>The ledger entry of a book's quick upgrade (apart from its high-res upgrade, which uses the plain id).</summary>
     public static string LedgerKey(string id) => LedgerPrefix + id;
 
-    /// <summary>The ledger entry of one quick audio pack's replacement (apart from its book's), so a pack whose standard copy never installs is given up after <see cref="HighResLedger.MaxFailures"/> tries.</summary>
-    public static string PackLedgerKey(string id, string language) => $"quick-pack:{id}|{language}";
-
     /// <summary>
     /// The quick records whose book is not on the shelf and that an EARLIER launch wrote (a kill between the record and the import left them): to be dropped at the start of a pass, so they never steer a later install.
     /// A record this launch wrote (<paramref name="writtenThisLaunch"/>) is never dropped: its import may still be in flight (check pass 1, rule 2).
@@ -211,23 +208,11 @@ public static class QuickUpgradePlan
     public static IReadOnlyList<string> OrphanedQuickRecords(IReadOnlyDictionary<string, int> installedQuick, IReadOnlySet<string> onShelf, IReadOnlySet<string> writtenThisLaunch) =>
         installedQuick.Keys.Where(id => !onShelf.Contains(id) && !writtenThisLaunch.Contains(id)).ToList();
 
-    /// <summary>
-    /// Check pass 2 #1 (rule 2): a quick PACK record is forgotten only when the book is absent from a complete shelf read, or the listing moved on, AND the record was not written this launch
-    /// (its install may still be in flight). The caller reads the shelf with the complete-or-null read and does not call this when that read is null.
-    /// </summary>
-    public static bool ShouldForgetQuickPack(bool bookOnShelf, bool listingMatches, bool writtenThisLaunch) => (!bookOnShelf || !listingMatches) && !writtenThisLaunch;
-
     /// <summary>Check pass 1, rule 3: a quick record goes only when the import did not succeed AND the book is not on the shelf. A cancel after the book landed keeps it.</summary>
     public static bool ShouldForgetQuickRecord(bool importSucceeded, bool bookOnShelf) => !importSucceeded && !bookOnShelf;
 
-    /// <summary>Check pass 1, rule 4: whether a failed pack install counts toward the ledger. Only a bad file does (wrong size, a broken zip or clip, a 404); a network, timeout or disk fault counts nothing and the pass retries later.</summary>
-    public static bool CountsAsBadPack(PackFailureKind kind) => kind is PackFailureKind.Size or PackFailureKind.Unzip or PackFailureKind.Clip or PackFailureKind.Missing;
-
     /// <summary>Check pass 2 #5 (rule 4): whether a failed swap of a staged standard book package is the package's fault: only a fault that proves the file is corrupt: InvalidDataException (what System.IO.Compression throws for a bad zip), a manifest StoryPackageException or JsonException. NullReferenceException, KeyNotFoundException and ArgumentException are our own bugs (shelf or library code runs in the same try): transient, logged, never counted against a good package (medium check 3 #1). Storage, network, timeout and cancellation count nothing either.</summary>
     public static bool IsBadStagedPackage(Exception ex) => ex is InvalidDataException or StoryPackageException or System.Text.Json.JsonException;
-
-    /// <summary>Whether the standard copy of a quick pack may be fetched again: the same back-off the high-res upgrades use.</summary>
-    public static bool PackMayRetry(HighResLedger ledger, string id, string language, int version) => ledger.Allows(PackLedgerKey(id, language), version);
 
     /// <summary>
     /// The books to upgrade now, in id order: on the shelf at the catalogue's version, recorded as quick at that version, fetchable by this account, no standard package already staged for that version,

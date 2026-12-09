@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { publishedStateFrom } from './r2-wrangler.mjs';
-import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickAudioUploadsFor, quickPackageName } from './publish-store-books.mjs';
+import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName } from './publish-store-books.mjs';
 
 import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, paidSwitchOn, storeSafeOf } from './publish-store-books.mjs';
 
@@ -232,23 +232,6 @@ test('Slice 463: an existing quick package is never overwritten, and meta.json t
     });
 });
 
-test('Slice 463 review #4: a quick audio zip already in the bucket is kept, and meta.json then lists the bucket size as audio.<lang>.quickBytes', () => {
-    withStore([{ id: A, version: 6, audio: { en: { version: 3, bytes: 9, quickBytes: 4 } }, zips: ['audio-en-v3.zip', 'audio-en-v3.quick.zip'] }], (root) => {
-        const sent = [];
-        let metaText = '';
-        const plan = planStoreUploads(readBuilt(root), [{ id: A, version: 5 }]);
-        runUploads(plan, root, {
-            put: (upload) => { sent.push(upload.name); if (upload.name === 'meta.json') metaText = readFileSync(upload.path, 'utf8'); },
-            packageExists: () => false,
-            audioExists: (upload) => upload.isQuickAudioPack === true,
-            packageSize: (upload) => (upload.isQuickAudioPack ? 777 : null),
-        });
-        assert.deepEqual(sent.filter((name) => name.startsWith('audio-')), ['audio-en-v3.zip']); // the kept quick zip is not rewritten
-        assert.equal(JSON.parse(metaText).audio.en.quickBytes, 777);
-        assert.equal(JSON.parse(metaText).audio.en.bytes, 9);
-    });
-});
-
 test('Slice 463: a hashed book moved up to a free version takes its quick package along', () => {
     withStore([{ id: A, version: 6, hash: 'h', quick: true }], (root) => {
         const sent = [];
@@ -259,25 +242,14 @@ test('Slice 463: a hashed book moved up to a free version takes its quick packag
     });
 });
 
-test('Slice 463: a pack lists its quick copy only when meta.json carries quickBytes and the zip was built into the folder', () => {
-    const audio = { en: { version: 3, bytes: 9, quickBytes: 4 }, fa: { version: 1, bytes: 9 }, de: { version: 2, bytes: 9, quickBytes: 4 } };
+test('Slice 463 item 6: the quick package has no audio variant, so a quick audio zip in the folder is never uploaded and never live', () => {
+    const audio = { en: { version: 3, bytes: 9, quickBytes: 4 } };
     const folder = '/s/a';
-    const built = new Set([join(folder, 'audio-en-v3.quick.zip'), join(folder, 'audio-fa-v1.quick.zip')]);
-    const uploads = quickAudioUploadsFor({ id: A }, folder, audio, (path) => built.has(path));
-    assert.deepEqual(uploads.map((upload) => upload.name), ['audio-en-v3.quick.zip']); // fa has no quickBytes, de's zip was not built
-    assert.equal(uploads[0].key, `dinoreader/stories/${A}/audio-en-v3.quick.zip`);
-    const all = audioUploadsFor({ id: A }, folder, JSON.stringify({ audio }), (path) => built.has(path) || path === join(folder, 'audio-en-v3.zip'));
-    assert.deepEqual(all.map((upload) => upload.name), ['audio-en-v3.zip', 'audio-en-v3.quick.zip']);
-});
-
-test('Slice 463: a quick zip is live only when the list carries quickBytes for that pack version', () => {
-    const upload = { key: `dinoreader/stories/${A}/audio-en-v3.quick.zip` };
-    const listed = (audio) => [{ id: A, audio }];
-    assert.equal(audioPackIsLive(listed({ en: { version: 3, quickBytes: 4 } }), upload), true);
-    assert.equal(audioPackIsLive(listed({ en: { version: 3 } }), upload), false, 'the standard pack is there but not its quick copy');
-    assert.equal(audioPackIsLive(listed({ en: { version: 2, quickBytes: 4 } }), upload), false);
-    assert.equal(audioPackIsLive([], upload), false);
-    assert.equal(audioPackIsLive(listed({ en: { version: 3 } }), { key: `dinoreader/stories/${A}/audio-en-v3.zip` }), true, 'the standard check is unchanged');
+    const there = new Set([join(folder, 'audio-en-v3.zip'), join(folder, 'audio-en-v3.quick.zip')]);
+    const all = audioUploadsFor({ id: A }, folder, JSON.stringify({ audio }), (path) => there.has(path));
+    assert.deepEqual(all.map((upload) => upload.name), ['audio-en-v3.zip']);
+    assert.equal(audioPackIsLive([{ id: A, audio: { en: { version: 3 } } }], { key: `dinoreader/stories/${A}/audio-en-v3.quick.zip` }), false);
+    assert.equal(audioPackIsLive([{ id: A, audio: { en: { version: 3 } } }], { key: `dinoreader/stories/${A}/audio-en-v3.zip` }), true);
 });
 
 test('Slice 375 B: the live state carries the live hdBytes when the live meta lists a high-res package, and no key otherwise', () => {
