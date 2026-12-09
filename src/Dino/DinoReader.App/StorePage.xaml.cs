@@ -395,6 +395,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_client = client;
 		_mode = mode;
 		_usage = usage;
+		_prices = new StorePriceCoordinator(PriceLookupTimeout, ReplanWhileShowingAsync, ReportPriceLookupFault);
 		StoryList.ItemsSource = _rows;
 		StoreRoot.Children.Remove(SubscriptionCard); // Slice 384: the card is the head of the book list, so it scrolls away with the books
 		StoryList.Header = SubscriptionCard;
@@ -673,23 +674,28 @@ public partial class StorePage : ContentView, ICornerTabView
 			// Leaving the page may have cut the cover fetches short: pick the missing ones up again.
 			_ = LoadCoversAsync(_allRows.Where(r => r.Cover is null).ToList(), _lifetime.Token);
 			await RefreshOnShelfAsync();
-			_ = RefreshPricesInBackgroundAsync(); // never awaited: the list stays usable while the store account answers
-			await ReplanRowsAsync();
+			Task<LookupResult>? refresh = StartSilentPriceRefresh(); // never awaited by the list: it stays usable while the store account answers
+			if (refresh is null || changedWhileHidden)
+			{
+				await ReplanRowsAsync(); // no store read follows (it plans the rows itself), or a purchase change came while the tab was hidden
+			}
+
 			if (restoreAfterRefresh)
 			{
+				if (refresh is not null)
+				{
+					await refresh; // Restore never runs on the state from before this refresh (it would also wait its turn, but the rows are then already current)
+				}
+
 				await RestoreNowAsync();
 			}
 		}
 	}
 
 	// Silent: no overlay, no notice and the list stays whatever the store account does; a book bought or redeemed elsewhere shows as owned without Restore (raises Changed), and a failure leaves the rows as they are.
-	private async Task RefreshPricesInBackgroundAsync()
-	{
-		if (_client.Sales.SwitchKnownOn && await JoinPriceLookup(_allRows.Select(r => r.Item).ToList()) == LookupResult.Done)
-		{
-			await ReplanRowsAsync();
-		}
-	}
+	// The coordinator plans the rows once when the read finished. Null when books are not sold (nothing to ask). It never faults, so a caller that drops the task loses nothing.
+	private Task<LookupResult>? StartSilentPriceRefresh() =>
+		_client.Sales.SwitchKnownOn ? RefreshPrices(_allRows.Select(r => r.Item)) : null;
 
 	// The tab view outlives a visit, so a book removed in Books meanwhile must show its Get pill again: every row that is not downloading follows the library.
 	private async Task RefreshOnShelfAsync()
@@ -874,11 +880,17 @@ public partial class StorePage : ContentView, ICornerTabView
 	// Play answers within 15 s and StoreKit within 20 s; past this the lookup is treated as hung, the wait ends on the offline notice and Try again starts a fresh lookup.
 	private static readonly TimeSpan PriceLookupTimeout = TimeSpan.FromSeconds(25);
 
-	// The one store lookup: load, Appearing refresh, redeem and restore all join it, so a second never runs beside it.
-	private readonly SharedLookup _priceLookup = new(PriceLookupTimeout);
+	// The one owner of every read of the store account: load, Appearing refresh, redeem and Restore all go through it, so a second read never runs beside it and the rows are planned once per read.
+	private readonly StorePriceCoordinator _prices;
 
-	private Task<LookupResult> JoinPriceLookup(IEnumerable<StoreItem> items) =>
-		_priceLookup.JoinOrStart(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true), ReportPriceLookupFault);
+	// The coordinator's one replan path; a page that was left skips it (the next Appearing plans the rows again).
+	private Task ReplanWhileShowingAsync() => _lifetime.IsCancellationRequested ? Task.CompletedTask : ReplanRowsAsync();
+
+	private Task<LookupResult> RefreshPrices(IEnumerable<StoreItem> items)
+	{
+		List<StoreItem> listed = items.ToList();
+		return _prices.RefreshAsync(() => _client.Sales.Purchases.RefreshAsync(listed, CancellationToken.None, interactive: true));
+	}
 
 	private void ReportPriceLookupFault(Exception ex)
 	{
@@ -889,7 +901,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	// Waits for the lookup, or for the grown-up's Cancel, or for the page to be left; the first to finish wins, a finished lookup over a simultaneous Cancel. Cancel and leaving only stop the waiting: the lookup keeps running (until its timeout) and a later wait joins it.
 	private async Task<PriceWait> WaitForPricesAsync(IReadOnlyList<StoreItem> items, CancellationToken waitCancel, CancellationToken pageCancel)
 	{
-		Task<LookupResult> lookup = JoinPriceLookup(items);
+		Task<LookupResult> lookup = RefreshPrices(items);
 		TaskCompletionSource stop = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		using CancellationTokenRegistration onCancel = waitCancel.Register(() => stop.TrySetResult());
 		using CancellationTokenRegistration onLeave = pageCancel.Register(() => stop.TrySetResult());
@@ -1285,8 +1297,15 @@ public partial class StorePage : ContentView, ICornerTabView
 		PurchaseSnapshot? snapshot = null;
 		await _busy.RunWhenFreeAsync(async () =>
 		{
-			snapshot = await _client.Sales.Purchases.RestoreAsync(_allRows.Select(r => r.Item), CancellationToken.None);
-			await ReplanRowsAsync();
+			// Slice 461: an exclusive read of the one price coordinator: it waits for a refresh that is running (never beside it) and plans the rows once when the store answered.
+			List<StoreItem> items = _allRows.Select(r => r.Item).ToList();
+			PurchaseSnapshot? answered = null;
+			LookupResult read = await _prices.ReadExclusiveAsync(async () => answered = await _client.Sales.Purchases.RestoreAsync(items, CancellationToken.None));
+			snapshot = read == LookupResult.Done ? answered : null; // a timed-out read's late answer is ignored
+			if (read != LookupResult.Done && !cancel.IsCancellationRequested && _mode.IsGrownUp)
+			{
+				ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the store could not be asked (the lookup reported why)
+			}
 		}, cancel); // Slice 396 review #1: leaving the tab ends a restore that is still queued behind a buy
 		if (snapshot is null || !_mode.IsGrownUp || cancel.IsCancellationRequested)
 		{
@@ -1419,23 +1438,20 @@ public partial class StorePage : ContentView, ICornerTabView
 		UiUsage.Tap(UiControls.Pick); // Slice 352: the redeem-code button (the code itself is typed on the store's own screen, never seen here)
 		HideRestoreMessage(); // a redeemed code changes what the last restore counted
 		await _external.RunAsync(_client.Sales.Purchases.RedeemCodeAsync); // the store's own redeem screen
-		if (await RefreshPurchasesAsync(fresh: true) != LookupResult.Done) // a code redeemed there shows as owned without pressing Restore; never read from a lookup that began before the redeem
+		if (await RefreshAfterRedeemAsync() != LookupResult.Done) // a code redeemed there shows as owned without pressing Restore (the coordinator plans the rows once it is read)
 		{
 			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the store could not be asked
 		}
-
-		await ReplanRowsAsync();
 	});
 
 	// The store can take up to 15 s (Play) or 20 s (StoreKit) to answer: past 500 ms the shared wait overlay shows (Slice 346).
-	// It joins the price lookup a load may already be running (never a second); a fault or timeout is reported by the lookup and leaves the rows as they were.
-	// fresh: after a redeem the read must start after it, so a lookup already running (it began before the redeem) is waited out first.
-	private Task<LookupResult> RefreshPurchasesAsync(bool fresh) =>
-		_wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPurchases, canCancel: false,
-			_ => fresh ? StartPriceLookupAfterRunning(_allRows.Select(r => r.Item).ToList()) : JoinPriceLookup(_allRows.Select(r => r.Item).ToList()));
-
-	private Task<LookupResult> StartPriceLookupAfterRunning(IEnumerable<StoreItem> items) =>
-		_priceLookup.StartAfterRunning(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true), ReportPriceLookupFault);
+	// An exclusive read: a refresh already running began before the redeem, so it is waited out and the store is read afresh; a fault or timeout is reported by the lookup and leaves the rows as they were.
+	private Task<LookupResult> RefreshAfterRedeemAsync()
+	{
+		List<StoreItem> items = _allRows.Select(r => r.Item).ToList();
+		return _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPurchases, canCancel: false,
+			_ => _prices.ReadExclusiveAsync(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true)));
+	}
 
 	private async Task GetAsync(StoreRow row)
 	{

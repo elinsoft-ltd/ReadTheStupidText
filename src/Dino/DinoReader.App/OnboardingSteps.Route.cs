@@ -56,7 +56,18 @@ internal static class OnboardingShelfHighlight
 
 	public static void Arm() => Pending = true;
 
-	public static void Clear() => Pending = false;
+	/// <summary>Raised when the highlight ends (any book opened, from the shelf or not), so a shelf that is still alive hides its banner without waiting for its next Appearing.</summary>
+	public static event Action? Ended;
+
+	public static void Clear()
+	{
+		bool wasPending = Pending;
+		Pending = false;
+		if (wasPending)
+		{
+			Ended?.Invoke();
+		}
+	}
 }
 
 /// <summary>
