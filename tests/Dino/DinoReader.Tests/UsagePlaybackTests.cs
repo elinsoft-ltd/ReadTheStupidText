@@ -108,7 +108,7 @@ public partial class UsagePlaybackTests
 
         Assert.Equal(details.Length, details.Distinct().Count());
         Assert.Equal(9, details.Length);
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
         Match list = Regex.Match(source, @"READ_STOP_REASONS = \[(?<names>[^\]]*)\]");
         Assert.True(list.Success);
         string[] inWorker = Regex.Matches(list.Groups["names"].Value, "\"(?<name>[a-z_]+)\"").Select(m => m.Groups["name"].Value).ToArray();
@@ -137,7 +137,7 @@ public partial class UsagePlaybackTests
     [Fact]
     public void The_Worker_takes_the_five_playback_names()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
 
         foreach (string name in new[] { UsageEventName.ReadStarted, UsageEventName.ReadPaused, UsageEventName.ReadResumed, UsageEventName.ReadStopped, UsageEventName.BookLeft })
         {

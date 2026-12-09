@@ -11,7 +11,7 @@ public sealed class UiUsageTests
     [Fact]
     public void The_Worker_lists_equal_the_apps_lists()
     {
-        string source = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(StarterBuilder.RepoRoot());
 
         Assert.Equal(UiScreens.All.Order(), ListIn(source, "SCREENS").Order());
         Assert.Equal(UiScreenActions.All.Order(), ListIn(source, "SCREEN_ACTIONS").Order());
@@ -27,7 +27,7 @@ public sealed class UiUsageTests
     [Fact]
     public void The_Worker_accepts_every_new_event_name()
     {
-        string source = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(StarterBuilder.RepoRoot());
 
         foreach (string name in new[] { UsageEventName.Screen, UsageEventName.Tap, UsageEventName.SettingChanged, UsageEventName.AppBackgrounded, UsageEventName.AppResumed })
         {

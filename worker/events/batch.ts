@@ -1,0 +1,178 @@
+// The request handling of POST /api/events and the data point a count becomes (Slice 559: moved out of worker/events.ts, unchanged).
+// Both products share handleBatch; dino.ts decides what a valid Dino count is, rtst.ts what a valid phone count is.
+
+import { JSON_CONTENT_TYPE, NO_CACHE } from "../download-keys.mjs";
+import { NO_CONTEXT, countryOf, isRobotCount, parseDevice } from "./device.ts";
+import type { BatchContext } from "./device.ts";
+import { parseEvent } from "./dino.ts";
+import type { UsageEvent } from "./dino.ts";
+import { EVENTS_PATH, LISTEN_NUMBERS, MAX_EVENTS_PER_REQUEST, PLAN_STATES, PURCHASE_EVENT, TEST_KEY, UNVERIFIED_KEY, isRecord } from "./lists.ts";
+
+const MAX_BODY_BYTES = 32 * 1024;
+const ALLOWED_METHODS = "POST";
+const ErrorCode = {
+  BadRequest: "bad-request",
+  TooMany: "too-many-events",
+  TooLarge: "body-too-large",
+  Unavailable: "events-unavailable",
+} as const;
+
+/** What this module needs from the Worker's bindings (`DINO_USAGE` is declared in wrangler.jsonc). */
+export interface EventsEnv {
+  readonly DINO_USAGE?: AnalyticsEngineDataset;
+  /** Slice 251: TestFlight builds' counts (`dino_usage_beta`), never mixed into `DINO_USAGE`. */
+  readonly DINO_USAGE_BETA?: AnalyticsEngineDataset;
+}
+
+/** Slice 251: TestFlight batches post to their own route, which only writes `DINO_USAGE_BETA`. A Worker without it answers 404, so a beta batch can never reach `dino_usage`. */
+export const BETA_EVENTS_PATH = "/api/events/beta";
+const DINO_PATH_PREFIX = "/dino";
+/** A `channel: "beta"` body on the production route is refused, so a beta batch that reaches it by mistake is never counted as production. */
+const BETA_CHANNEL = "beta";
+
+/** True while the remote config has telemetry on; false when it is off or missing. Rejects when the config cannot be read (answered 503, so the app retries). */
+export type TelemetryCheck = () => Promise<boolean>;
+
+/** The Analytics Engine data point for a count: the name is the sampling index, every field a blob (blob10-blob15 are the batch's country and device facts, Slice 166; blob16 is the per-launch session id, Slice 250, empty for a build that sent none), and double1 is the count's weight (1 / the sample rate the app counted at), so SUM(double1) estimates the true total; double2 is the count's order inside its session (-1 for none); double3 and double4 (Slice 273) are the count's `count` and `deviceCount` (-1 for none); double5 (Slice 288) is the played `seconds` of a read_paused or read_stopped (-1 for none). Analytics Engine takes up to 20 blobs and 20 doubles, so there is room left. */
+export function toDataPoint(event: UsageEvent, context: BatchContext = NO_CONTEXT): AnalyticsEngineDataPoint {
+  const { country, device } = context;
+  return {
+    indexes: [event.name],
+    blobs: [
+      event.name, event.book, event.language, event.source, event.hasRecording ? "yes" : "no", event.version, event.platform, event.day, event.detail,
+      country, device.osMajor, device.formFactor, device.arch, device.cores, device.ram,
+      event.session,
+      event.uiLang, event.installAge, event.launchNo, // blob17-blob19 (Slice 351)
+      event.screen, // blob20 (Slice 352): the screen the count was made on
+    ],
+    doubles: [1 / event.sampleRate, event.seq, event.count, event.deviceCount, event.seconds, event.sinceLaunch, codeOf(LISTEN_NUMBERS, event.listenNo), codeOf(PLAN_STATES, event.planState)], // double7 listen range, double8 plan state (Slice 500)
+  };
+}
+
+/** Slice 500: the 1-based position of `value` in `list` (the code a double keeps), or NO_CODE (0) for "none" or anything not on it. */
+export function codeOf(list: readonly string[], value: string): number {
+  return list.indexOf(value) + 1;
+}
+
+export function reply(status: number, code?: string): Response {
+  const headers: Record<string, string> = { "Cache-Control": NO_CACHE };
+  if (code === undefined) return new Response(null, { status, headers });
+  headers["Content-Type"] = JSON_CONTENT_TYPE;
+  return new Response(JSON.stringify({ code }), { status, headers });
+}
+
+// Reads at most `maxBytes` (the events cap by default; Slice 227's crash reports allow more): the stream is cut off as soon as it passes the cap, so a chunked or lying request is never buffered whole.
+export async function readCappedText(request: Request, maxBytes: number = MAX_BODY_BYTES): Promise<string | "too-large"> {
+  if (request.body === null) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return "too-large";
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
+}
+
+async function readBody(request: Request): Promise<unknown | "too-large" | "invalid"> {
+  const declared = Number(request.headers.get("Content-Length") ?? 0);
+  if (declared > MAX_BODY_BYTES) return "too-large";
+  const text = await readCappedText(request);
+  if (text === "too-large") return text;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return "invalid";
+  }
+}
+
+/** True only for the exact beta path, plain or under the workers.dev `/dino` prefix; any other path (a lookalike) is the production route. */
+export function isBetaPath(pathname: string): boolean {
+  return pathname === BETA_EVENTS_PATH || pathname === DINO_PATH_PREFIX + BETA_EVENTS_PATH;
+}
+
+/** True for the one path this module answers (after the `/dino` prefix is stripped). */
+export function isEventsPath(pathname: string): boolean {
+  return pathname === EVENTS_PATH || pathname === BETA_EVENTS_PATH;
+}
+
+/** Turns one raw count into a data point; null when the count is invalid. */
+type PointMaker = (raw: unknown, context: BatchContext) => AnalyticsEngineDataPoint | null;
+
+// The connection's country as Cloudflare saw it (undefined in tests and local dev, where there is no `cf`); nothing else about the connection is read.
+export function requestCountry(request: Request): unknown {
+  return (request as { cf?: { country?: unknown } }).cf?.country;
+}
+
+// The shared request handling (method, telemetry switch, binding, size caps, batch limit); the two products differ only in the dataset and in what a valid count is.
+export async function handleBatch(request: Request, dataset: AnalyticsEngineDataset | undefined, telemetryEnabled: TelemetryCheck, makePoint: PointMaker, refuseBetaChannel = false): Promise<Response> {
+  if (request.method !== "POST") {
+    return new Response(null, { status: 405, headers: { Allow: ALLOWED_METHODS } });
+  }
+  // The cheap checks come first: a switched-off or unconfigured endpoint never reads the body.
+  const enabled = await telemetryEnabled().catch(() => null);
+  if (enabled === null) return reply(503, ErrorCode.Unavailable);
+  if (!enabled) return reply(204);
+  if (!dataset) return reply(503, ErrorCode.Unavailable);
+  const body = await readBody(request);
+  if (body === "too-large") return reply(413, ErrorCode.TooLarge);
+  const events = isRecord(body) ? body["events"] : undefined;
+  if (body === "invalid" || !Array.isArray(events)) return reply(400, ErrorCode.BadRequest);
+  if (events.length > MAX_EVENTS_PER_REQUEST) return reply(413, ErrorCode.TooMany);
+  if (refuseBetaChannel && isRecord(body) && body["channel"] === BETA_CHANNEL) return reply(400, ErrorCode.BadRequest);
+  const context = { country: countryOf(requestCountry(request)), device: parseDevice(isRecord(body) ? body["device"] : undefined) };
+  for (const raw of events) {
+    if (isRobotCount(raw, context.device)) continue;
+    const point = makePoint(raw, context);
+    if (point !== null) dataset.writeDataPoint(point);
+  }
+  return reply(204);
+}
+
+/** Slice 419: a production count that was written to `dino_usage`, with its batch's context. */
+export interface WrittenCount {
+  readonly event: UsageEvent;
+  readonly context: BatchContext;
+}
+/** Slice 419: gets a production batch's written counts once it is answered (Ninjalog); never called for the beta route. */
+export type WrittenTee = (written: readonly WrittenCount[]) => void;
+
+const NO_CONTENT = 204;
+
+/** Calls the tee so that a throwing one can never change the answer (the counts are already written). */
+export function runTee(tee: WrittenTee | undefined, written: readonly WrittenCount[]): void {
+  try {
+    tee?.(written);
+  } catch {
+    // no-fallback: Ninjalog forwarding is best effort; a failing tee must never change the app's 204
+  }
+}
+
+/** Slice 502: a `purchase` count the app marked as a store test purchase (`test`: a Play license tester or an Apple sandbox buy) or whose store check gave no answer (`unverified`). Neither is a sale, so it is only ever written to `DINO_USAGE_BETA`. */
+export function isTestPurchase(raw: unknown): boolean {
+  return isRecord(raw) && raw["name"] === PURCHASE_EVENT && (raw[TEST_KEY] === true || raw[UNVERIFIED_KEY] === true);
+}
+
+/** Answers POST /api/events: 204 when taken or deliberately dropped, 400/413 for a body that is not a batch of counts. `tee` gets the counts written to `DINO_USAGE` (never the beta route's) after a 204. A flagged test purchase (Slice 502) goes to `DINO_USAGE_BETA` on either route, never to `DINO_USAGE`. */
+export async function handleEvents(request: Request, env: EventsEnv, telemetryEnabled: TelemetryCheck, tee?: WrittenTee): Promise<Response> {
+  const beta = isBetaPath(new URL(request.url).pathname);
+  const written: WrittenCount[] = [];
+  const response = await handleBatch(request, beta ? env.DINO_USAGE_BETA : env.DINO_USAGE, telemetryEnabled, (raw, context) => {
+    const event = parseEvent(raw);
+    if (event === null) return null;
+    if (!beta && isTestPurchase(raw)) {
+      env.DINO_USAGE_BETA?.writeDataPoint(toDataPoint(event, context)); // no beta binding: the count is dropped, never written to production
+      return null;
+    }
+    if (!beta) written.push({ event, context });
+    return toDataPoint(event, context);
+  }, !beta);
+  if (response.status === NO_CONTENT && written.length > 0) runTee(tee, written);
+  return response;
+}
