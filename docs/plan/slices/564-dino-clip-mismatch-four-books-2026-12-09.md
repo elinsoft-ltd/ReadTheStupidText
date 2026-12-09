@@ -1,0 +1,36 @@
+### Slice 564 — Dino: recorded voice doesn't match the text in four books (Japanese and Farsi), seen 2026-12-09
+**Product:** Dino
+
+*Planned 2026-12-09 from the owner's day summary. Owner, 2026-12-09: "definitly not for the audio doesnot match! add them!" The design below was decided by the planning session, not by the owner.*
+
+split-ok: Slices 563, 564 and 565 are three different bugs found in one day's data, in different code (crash reporting, the clip packs, the purchase clients); each is useful alone.
+
+**Touches:** `tests/Dino/DinoReader.Tests/PremadeAudioTests.cs`, `src/Dino/DinoReader.Core/StoryTranslation.cs`, `content/dino/three-little-pigs/audio/ja/`, `content/dino/lion-and-mouse/audio/ja/`, `content/dino/gingerbread-man/audio/fa/`, `content/dino/x-marks-the-treasure/audio/fa/`
+
+## Why
+
+Ninjalog `dino_usage`, 2026-12-09, `name=fallback detail="premade_audio:text_mismatch"`: 7 rows, all on Android **1.136.0**.
+When this happens the app reads that piece with the live voice instead of the recorded one, so the book still plays but sounds
+different.
+
+| Book | Language | Country | Sessions | Rows |
+|---|---|---|---|---|
+| three-little-pigs (`966400017c49...`) | ja | JP | 1 | 1 |
+| lion-and-mouse (`1ca50c6936cc...`) | ja | JP | 1 | 1 |
+| gingerbread-man (`bee62232085d...`) | fa | SE | 2 | 4 |
+| x-marks-the-treasure (`a02c0731b7ac...`) | fa | SE | 1 | 1 |
+
+The fixes already merged for this kind of miss (Slice 476 fa position lookup #1545, Slice 505 fa line breaks #1552, Slice 506
+ja/zh clips #1554) are first in tag `dino-v1.137.3`. 1.136.0 has none of them, so these rows may already be fixed on `main`.
+Nobody has checked these four books in these two languages.
+
+## Work
+
+- [ ] 1. Run the mid-book clip probes in `PremadeAudioTests.cs` (generalised to ja and zh by Slice 506) for these four books in ja and fa against their real packs on `main`. Add the four books to the probe if they are not covered. Write the result per book here.
+- [ ] 2. A book that still misses: find the cause (a text change after the pack was recorded, how the text is split, or the position lookup) and fix it at the source. That means re-recording the pack with the BookBuilder and bumping the book, or fixing `StoryTranslation.cs`, with a test that failed before the fix.
+- [ ] 3. If all four are clean on `main`, write that here and close the slice. What is left is a release reaching users (the Watch below).
+
+## Verification
+
+- `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` with the probes over the four books passing.
+- *Watch* (Outstanding work, not this slice): after a build of 1.137.3 or later reaches Play and App Store users, no `premade_audio:text_mismatch` rows for these four books (Ninjalog query above with `version>=1.137.3`).
