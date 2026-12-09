@@ -1,6 +1,8 @@
 ### Slice 484 — Dino: background music while a book plays, with parents' settings
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-09 (22:12): keep open, ready to start. Re-read origin/main: `git grep -il "BackgroundMusic|MusicPlaylist|MusicSettingsPage|MusicPackStore" origin/main -- src tests` finds nothing; `gh pr list` shows no PR for 484 (only the merged plan/design PRs #1475, #1478, #1707). All 10 items open, own work, no outside waits, nothing to move out.*
+
 *Plan-cleanup check 2026-12-09: keep open, ready to start. `git grep BackgroundMusic|MusicPlaylist|MusicSettingsPage|MusicPackStore origin/main -- src tests` finds nothing; no PR for 484 (PR #484 is an unrelated Slice 154 PR). All 10 items open and own work; no outside waits; Slice 483 met.*
 
 *Plan-cleanup check 2026-12-08: keep open, ready to start. Start condition Slice 483 is built and merged 2026-12-08 (slices-done row 483: music pack published as packs-12, packs.yml run 48048338692 success). `git grep BackgroundMusic|MusicPlaylist|MusicSettingsPage origin/main -- src tests` still finds nothing and no PR for 484 exists, so all 10 work items stay open and are own work. No outside waits.*

@@ -1,6 +1,8 @@
 ### Slice 565 — Dino: a billing error says which store error it was
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-09: keep open, all four items still unbuilt. Read origin/main: `BookPurchases.cs:656,673` still reports `billing_error` with no code (comment says the code is only in the trace line); no store-code field in `src/Dino`, `worker` or `docs/analytics`. No wait, no outside event, nothing to move out.*
+
 *Planned 2026-12-09 from the owner's day summary. The owner asked 2026-12-09 "specially the billing error. why and when did they happen?"; the logs could say when but not why. Owner, same day: "add them!". The design below was decided by the planning session, not by the owner.*
 
 split-ok: Slices 563, 564 and 565 are three different bugs found in one day's data, in different code (crash reporting, the clip packs, the purchase clients); each is useful alone.

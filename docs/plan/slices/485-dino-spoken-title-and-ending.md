@@ -1,6 +1,8 @@
 ### Slice 485 — Dino: the narrator says the book's name at the start and "And that was the story of …" at the end
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-09 (22:12 run): keep open, not started. Re-read: `git grep StoryEndingLine origin/main` finds nothing; PR #1477 MERGED 2026-11-29T20:19Z. Nothing to move out; items 1-6 open.*
+
 *Plan-cleanup check 2026-12-09: keep open, not started. `git grep StoryEndingLine origin/main -- src tools tests` still finds nothing; PR #1477 merged, PR #1484 CLOSED (`gh pr view`). No waits, no side items to move. Work items 1-6 all open.*
 
 *Plan-cleanup check 2026-12-08: keep open, not started (own work items 1-6 all open). `git grep StoryEndingLine origin/main -- src tools tests` finds nothing. PR #1477 MERGED 2026-11-29. Draft PR #1484 (Sinbad book) is now CLOSED (`gh pr view 1484`, updated 2026-12-08T11:25Z), so the overlap note below no longer applies. No waits inside this slice.*

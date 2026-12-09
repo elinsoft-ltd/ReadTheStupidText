@@ -3,6 +3,8 @@
 
 *Planned 2026-12-09 from the owner's day summary. Owner, 2026-12-09: "we need to add bugs in the slices for the findings ... I dont think we ahve anything for the crashes ... add them!" The design below was decided by the planning session, not by the owner.*
 
+*Plan-cleanup check 2026-12-09: keep open, nothing built. On origin/main `GalleryPage.xaml.cs:2421` still calls `Application.Current?.Quit()` with no run-marker call before it; `CrashReporter.cs:281` still clears the marker only on `Stopped`; no `close-question-no-crash.yaml` exists. All six items are own work and open. Item 1: `node tools/crashes/report.mjs -App dino -Since 2026-11-27` printed nothing in this run, so it still needs the builder's run.*
+
 split-ok: Slices 563, 564 and 565 are three different bugs found in one day's data, in different code (crash reporting, the clip packs, the purchase clients); each is useful alone.
 
 **Touches:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs`, `tests/Shared/Shared.Tests/Crash*Tests.cs`, `.maestro/dino/close-question-no-crash.yaml` (new)
