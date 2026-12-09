@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="RateReminder_Title" xml:space="preserve"><value>ساعد الآباء الآخرين في العثور على داينو</value></data>
+  <data name="RateReminder_Body" xml:space="preserve"><value>داينو من صنع فريق صغير. تقييمك على {0} يساعد الآباء الآخرين في العثور عليه.</value></data>
+  <data name="RateReminder_Rate" xml:space="preserve"><value>قيّم داينو</value></data>
+  <data name="RateReminder_NotNow" xml:space="preserve"><value>ليس الآن</value></data>
+  <data name="RateReminder_Never" xml:space="preserve"><value>لا تسألني مرة أخرى</value></data>
+  <data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data>
+  <data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data>
+  <data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>
+</root>
