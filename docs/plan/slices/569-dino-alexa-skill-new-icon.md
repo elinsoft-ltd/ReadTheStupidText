@@ -27,4 +27,4 @@ ISP files (`alexa/skill-package/isps/subscription/*.json`) point at those four f
 
 #### From review
 
-- Skipped #3 (`reviews/s569-medium.md`): "tools/dino/icon/make-icons.mjs:203, nit. The Alexa icons are the full square picture with no margin." - the full-square art is what the owner's icon is; the look is checked in the Alexa console after the upload.
+- Skipped #3 (`reviews/s566-medium.md`): "tools/dino/icon/make-icons.mjs:203, nit. The Alexa icons are the full square picture with no margin." - the full-square art is what the owner's icon is; the look is checked in the Alexa console after the upload.
