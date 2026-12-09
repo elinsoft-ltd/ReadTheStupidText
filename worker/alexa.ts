@@ -133,6 +133,7 @@ export const Speech = {
   NotFound: "I don't know that one. Say: search.",
   Ambiguous: "More than one book matches.",
   SubscriptionBook: "comes with the subscription.",
+  PaidBookNoOffer: "is a paid book.", // no product to offer here (outside the US, Amazon sells none): honest, and no way to buy is named
   PurchaseThanks: "Thank you. Say a book's name, or say: search.", // Slice 415: a purchase went through (Amazon already asked a grown-up)
   PurchasePending: "A grown-up needs to approve that first. Meanwhile, say: search.",
   PurchaseNo: "No problem. Say: search.",
@@ -481,7 +482,7 @@ function subscriptionBook(ctx: Context, track: Track): Reply {
     const directive = upsellDirective(ctx.offerProductId, `${escapeXml(track.title)} ${Speech.SubscriptionBook}`, `${UPSELL_TOKEN_PREFIX}${track.storyId}`);
     return { directives: [directive], end: true, outcome: `paid:${track.storyId}` };
   }
-  return reply(`${escapeXml(track.title)} ${Speech.SubscriptionBook} ${Speech.SaySearch}`, `paid:${track.storyId}`, { reprompt: Speech.SaySearch });
+  return reply(`${escapeXml(track.title)} ${Speech.PaidBookNoOffer} ${Speech.SaySearch}`, `paid:${track.storyId}`, { reprompt: Speech.SaySearch });
 }
 
 // ---- what is playing now ----
@@ -660,7 +661,7 @@ function moreBooksLine(count: number): string {
 
 /** The subscription line, said at most once a week per account; the memory is read and written only when the line has something to say. */
 async function subscriptionLine(ctx: Context): Promise<string> {
-  const line = moreBooksLine(ctx.locked.length);
+  const line = ctx.offerProductId === null ? "" : moreBooksLine(ctx.locked.length); // only where Amazon sells the subscription (US): elsewhere the line would promise what cannot be bought
   if (line === "") return "";
   const userId = alexaUserId(ctx.envelope);
   const state = await shouldTellSubscription(ctx.db, userId, ctx.now());
@@ -748,7 +749,7 @@ async function addFavouriteBook(ctx: Context): Promise<Reply> {
   if (found.length === 0) return reply(Speech.SaveWhat, "favourite_none");
   if (found.length > 1) return chooseFrom(found, Speech.Ambiguous, PendingAction.Save);
   const book = found[0]!;
-  return ctx.locked.includes(book) ? reply(`${escapeXml(book.title)} ${Speech.SubscriptionBook} ${Speech.FavouriteSubscription}`, `favourite_paid:${book.storyId}`) : addFavouriteReply(store, book);
+  return ctx.locked.includes(book) ? reply(`${escapeXml(book.title)} ${ctx.offerProductId === null ? Speech.PaidBookNoOffer : Speech.SubscriptionBook} ${Speech.FavouriteSubscription}`, `favourite_paid:${book.storyId}`) : addFavouriteReply(store, book);
 }
 
 async function playFavourites(ctx: Context): Promise<Reply> {

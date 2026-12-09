@@ -17,7 +17,7 @@
         "examplePhrases": ["Alexa, ask Dino Books to tell me about the subscription"],
         "keywords": ["stories", "children", "books"],
         "customProductPrompts": {
-          "purchasePromptDescription": "The yearly Dino subscription opens every Dino book. It costs fourteen pounds ninety-nine a year.",
+          "purchasePromptDescription": "The yearly Dino subscription opens every Dino book. It costs nine dollars ninety-nine a year.",
           "boughtCardDescription": "You can now listen to every Dino book."
         }
       },
@@ -30,15 +30,14 @@
         "examplePhrases": ["Alexa, ask Dino Books to tell me about the subscription"],
         "keywords": ["stories", "children", "books"],
         "customProductPrompts": {
-          "purchasePromptDescription": "The yearly Dino subscription opens every Dino book. It costs fourteen dollars ninety-nine a year.",
+          "purchasePromptDescription": "The yearly Dino subscription opens every Dino book. It costs nine dollars ninety-nine a year.",
           "boughtCardDescription": "You can now listen to every Dino book."
         }
       }
     },
-    "distributionCountries": ["GB", "US"],
+    "distributionCountries": ["US"],
     "pricing": {
-      "amazon.com": { "releaseDate": "2026-12-10T00:00Z", "defaultPriceListing": { "price": 14.99, "currency": "USD" } },
-      "amazon.co.uk": { "releaseDate": "2026-12-10T00:00Z", "defaultPriceListing": { "price": 14.99, "currency": "GBP" } }
+      "amazon.com": { "releaseDate": "2026-12-10T00:00Z", "defaultPriceListing": { "price": 9.99, "currency": "USD" } }
     },
     "taxInformation": { "category": "SOFTWARE" }
   },
@@ -48,7 +47,7 @@
       "en-US": { "privacyPolicyUrl": "https://elinsoft.co.uk/dino/privacy" }
     }
   },
-  "testingInstructions": "Say 'Alexa, open Dino Books', then ask for a paid book by name, for example 'the lion and the mouse'. Alexa offers the monthly subscription; the yearly one is bought from the skill's page. A test purchase of either opens the paid books.",
+  "testingInstructions": "Say 'Alexa, open Dino Books', then ask for a paid book by name, for example 'the lion and the mouse'. Alexa offers the monthly subscription. The yearly one is bought from the skill's page on Amazon (US only): open the skill's page, choose the yearly subscription and buy it as a test purchase, then ask for a paid book: it plays.",
   "purchasableState": "PURCHASABLE",
-  "promotableState": "NOT_PROMOTABLE"
+  "promotableState": "ALL_AMAZON_CHANNELS"
 }
