@@ -78,6 +78,7 @@ on:
       - '.github/workflows/store-submit.yml'
       - '.github/workflows/dinoreader-windows.yml'
       - 'tests/Dino/DinoReader.Tests/**'
+      - 'tests/contracts/**'
       - 'tools/dino/DinoReader.BookBuilder/**'
       - 'src/Dino/Branding/**'
       - 'tools/dino/icon/**'
