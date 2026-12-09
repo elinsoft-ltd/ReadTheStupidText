@@ -185,6 +185,8 @@ never European, Portuguese or pirate clothes (no wide-brimmed felt hats with a l
 | 14 | 14.jpg (try 2, D:/dino-work/ali-baba/g4/14.jpg) | 3398555 | 2026-12-08 (accepted on the preview page) |
 | 15 | 15.jpg (try 2, D:/dino-work/ali-baba/g4/15.jpg) | 3451298 | 2026-12-08 (accepted on the preview page) |
 | 16 | 16.jpg (try 2, D:/dino-work/ali-baba/g4/16.jpg) | 3340288 | 2026-12-08 (accepted on the preview page) |
+| 17 | 17.jpg (try 3, ChatGPT, D:/dino-work/ali-baba/g5/tries/17-try2.jpg; high-res/17.jpg) | 1162817 | 2026-12-09 (accepted on the preview page) |
+| 18 | 18.jpg (try 4, ChatGPT, D:/dino-work/ali-baba/r1/tries/18-try1.jpg; high-res/18.jpg) | 1012939 | 2026-12-09 (accepted on the preview page; installed over try 5) |
 
 ## Places (the same in every picture)
 
@@ -212,7 +214,7 @@ no skulls. The only blades are the darugheh's and the guards' swords on page 16,
 
 | Page | One action (who, count, where, when) | Picture |
 | --- | --- | --- |
-| Cover | Sunny morning at the big rock: the round stone door stands rolled aside with a warm golden glow and a few glinting coins inside; Ali Baba (1) and Morgiana (1) peek in side by side, smiling in wonder, Pistachio (1) peeking over their shoulders. 3 characters | new |
+| Cover | Title cover (the title lettering as passed): Morgiana (1), Ali Baba (1), the Captain (1) and Kamal (1) at the big rock door, which stands rolled aside; no donkey. 4 characters | new |
 | 1 | Morning, the forest path: Ali Baba (1), his bundle of sticks on his back, climbs a tall tree; Pistachio (1) looks up at him from the path; far down the path a small dust cloud. 2 characters | new |
 | 2 | Morning, at the big rock: the Captain (1) stands before the rock with one hand raised as the round door rolls open; five thieves (5, Kamal among them in his green cap) carry sacks behind him; their horses wait half hidden in a dust cloud behind them; at the left edge Ali Baba (1), small, high in a tree, shows only his face and hat peeking out of thick leaves (he is hiding). 7 characters plus the horses in the dust | new |
 | 3 | Late morning, at the big rock: Ali Baba (1) stands before it, both hands cupped round his mouth, as the round door rolls open; Pistachio (1) peeks out from behind him. 2 characters | new |
@@ -231,7 +233,7 @@ no skulls. The only blades are the darugheh's and the guards' swords on page 16,
 | 16 | Night, moonlight, the yard by the open gate: the chief of the town guards (1, his sword sheathed at his hip) points the way out through the gate; two town guards (2, swords sheathed at the hip) lead the mules (3 shown, tied jars on their backs) out by the halters; the Captain (1, in his disguise: brown cloak, round brown felt Persian cap, the fake grey beard hanging crooked off one ear) walks beside them, arms folded, grumpy; Ali Baba (1) and Morgiana (1) watch from the back door. No chains, no ropes on anyone, swords stay sheathed. 6 characters plus 3 mules | new |
 | 17 | Morning, inside the cave in the sunbeam: Ali Baba (1) lifts the heavy wooden bar off the little room's door; Cassim (1), rumpled and dusty but well, steps out with his arms wide, a big thankful smile; Morgiana (1) claps beside them; Pistachio (1) peeks in at the round door. 4 characters | new |
 | 18 | Evening, dusk, the yard, the first stars coming out: Morgiana (1) passes round a plate of honey cakes; Ali Baba (1) raises a cup and cheers; Cassim (1) and Baba Mustafa (1) smile on the stone bench, each with a cake; the baker woman (1) hugs a shiny silver pot she got back; Pistachio (1) nibbles a cake. No lamps or lanterns. 6 characters | new |
-| Back cover | Bedtime style (`prompts.md`), an epilogue in Ali Baba's yard: the whitewashed house wall with its blue back door and the fig tree fills the picture, paving to the bottom edge, a soft dusk sky with a few small stars and a round full moon only above the roof (top quarter; never a crescent moon); an empty plate with a few honey-cake crumbs rests on the stone bench by the wall; at the bottom-left corner Pistachio (1) lies asleep and Morgiana (1) sleeps leaning against him, both wholly inside the bottom fifth; the middle third is the plain wall, open for the credit lines. 2 characters, no words | new |
+| Back cover | Evening, a view looking down into Ali Baba's yard (as pages 15, 16 and 18: flat paved yard, low yard wall at left, flat roof with beam ends, barred window, blue door, fig tree at right, stone bench against the house wall with an empty plate and a few crumbs): Ali Baba (1) and Cassim (1) side by side with arms round each other's shoulders and Morgiana (1) with a plate of honey cakes, all awake and smiling, standing on the paving by the blue door small inside the top third (never on a wall or roof); dusk sky strip with a few stars and a round full moon at the very top; the middle third is calm wall, paving and tree trunk, nobody in it. No donkey, nobody asleep, no words. 3 characters | new |
 
 Check (dino-storytelling section 4):
 
