@@ -19,6 +19,9 @@ Open slices only. Finished slices (523 rows) are in [slices-done](docs/plan/note
 | 573 | Dino: privacy page Kids-category line and store-text name fix | planned | | | [573-dino-privacy-kids-line-and-store-name-fix.md](docs/plan/slices/573-dino-privacy-kids-line-and-store-name-fix.md) |
 | 574 | Dino: Windows subscription sales counts from the Partner Center analytics API | planned | | | [574-dino-windows-subscription-counts-partner-center.md](docs/plan/slices/574-dino-windows-subscription-counts-partner-center.md) |
 | 577 | Dino: the store download's stalled-part, wrong-size and purchase-lag retry out of StoreClient, with tests | planned | | | [577-dino-store-download-retry-out-of-storeclient.md](docs/plan/slices/577-dino-store-download-retry-out-of-storeclient.md) |
+| 594 | Dino: orphan clips and AccentTests on main | planned | | | [594](docs/plan/slices/594-dino-orphan-clips-accenttests.md) |
+| 593 | Dino: follow-ups of slices 461 and 482 | planned | | | [593](docs/plan/slices/593-dino-461-482-followups.md) |
+| 592 | Dino: iOS release checks left over | planned | | | [592](docs/plan/slices/592-dino-ios-release-checks.md) |
 | 578 | Dino: steady the store-server-errors and store-payment-required emulator flows | planned | | | [578-dino-steady-store-emulator-flows.md](docs/plan/slices/578-dino-steady-store-emulator-flows.md) |
 | 570 | Dino: keep copies of book and audio downloads at the nearest Cloudflare server | planned (nothing built, read 2026-12-09; items 1-5 and the London timing of 6 remain) | | | [570-dino-edge-cache-book-downloads.md](docs/plan/slices/570-dino-edge-cache-book-downloads.md) |
 | 571 | Dino: find and fix why the app dies in the foreground with no crash report | planned (item 2 Android half already built by Slice 424; open: item 1 read every unclean_exit report, item 2 iOS MetricKit follow-up, item 3 fix, item 4 per-1,000-launch count after release) | | | [571-dino-ios-foreground-deaths-no-stack.md](docs/plan/slices/571-dino-ios-foreground-deaths-no-stack.md) |
@@ -84,6 +87,7 @@ Open slices only. Finished slices (523 rows) are in [slices-done](docs/plan/note
 - [Feedback loop, night 2026-12-05-1415 final](docs/plan/notes/2026-12-05-1415-feedback-loop.md): 7 waves, waves 5-7 idle behind draft #1544; Dino Store submit cause added to Slice 511, D1 schema read live as applied, leftovers in Slice 518.
 - [Feedback loop, night 2026-12-06-0113](docs/plan/notes/2026-12-06-0113-feedback-loop.md): 3 waves; Worker deploy confirmed, watcher pid-record fix in ClaudeSkills, Slices 511 and 514 back to planned, leftovers in Slice 520.
 - [Feedback loop, night 2026-12-07-2319](docs/plan/notes/2026-12-07-2319-feedback-loop.md): night stopped after 7 of 32 slices behind a stray no-PR worktree; Worker deploy confirmed; parked rows back to planned; leftovers in Slice 538, status-bar failure in Slice 539; also audits the dead-driver nights 2026-12-06-2141 and 2026-12-07-0301.
+- [Feedback loop, run 2026-12-09-0923](docs/plan/notes/2026-12-09-feedback-loop.md): items to Slices 575, 576; new 592-594.
 - [Feedback loop, night 2026-12-08-1903](docs/plan/notes/2026-12-08-1903-feedback-loop.md): night stopped on one GitHub GraphQL error in the slice pick (retry in ClaudeSkills #676); the store guard misread a transcript argument as a store commit (#676); parked 519 and 544 back to planned; non-stop reading kept (owner's 2026-11-29 mocks); leftovers in Slice 538 items 54-63.
 - [Feedback loop, night 2026-12-08-0824](docs/plan/notes/2026-12-08-0824-feedback-loop.md): unsaved WIP of 461 and 482 kept as local commits; Slice 414 date gate in ClaudeSkills #673; parked rows back to planned (291 stays, RTST); leftovers in Slice 538 items 45-53; pass 2 not run.
 - [Plan intro paragraphs, 2026-12-09](docs/plan/notes/2026-12-09-plan-intro-paragraphs.md): the improvement-batch and M3 paragraphs, moved verbatim.
@@ -114,6 +118,8 @@ Open slices only. Finished slices (523 rows) are in [slices-done](docs/plan/note
 **Needs you (checked 2026-12-09). Nothing else in this file waits on you.**
 
 - **Owner (Slice 504 8d):** reply on the 1.137.3 rejection (b4e2d2c3) https://appstoreconnect.apple.com/apps/6825053435/distribution/reviewsubmissions/details/b4e2d2c3-c545-48c5-850a-01fbf1143bf5 once the reason is read, covered by Slice 549 (the older thread 86dc1e04 is moot for 1.137.3); set Play Console target audience to include under 5 and 5-8 https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/app-content/overview (no API endpoint; user-says found no report of either).
+- **Owner:** install the Claude GitHub App on elinsoft-ltd (cloud pushes get 403) https://github.com/apps/claude/installations/new
+- **Owner:** ClaudeSkills CI fails in 3-5 s since 2026-12-08 (Slice 550): billing? https://github.com/settings/billing
 - **Owner (Slice 504):** read the Farsi and English store text by hand (ja and ar are not owner reads). The privacy Kids-category line and the de.md "Dino Book Reader" name fix are repo work, moved to Slice 573. (The Sonos portal summary was done 2026-12-06.)
 
 - 188 of the unverified checks are tagged **You** (`[owner]`; Read The Stupid Text 7, Dino Reader 133, Shared 38, For the owner 10) in [docs/plan/unverified.md](docs/plan/unverified.md); they block nothing.
