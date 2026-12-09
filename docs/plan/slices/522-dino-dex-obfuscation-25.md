@@ -1,7 +1,7 @@
 ### Slice 522 — Dino: raise Play's DEX obfuscation score from 24% to at least 25%
 **Product:** Dino
 
-*Built 2026-12-08 (draft PR #1596, not merged). Both reviews done; the Release smoke test passed on the S21. Not yet verified: the Play read-back after the next Dino release, the paid purchase flow, the settings tab and the fold layout.*
+*Built 2026-12-08, merged as PR #1596 (ca717feac). Both reviews done; the Release smoke test passed on the S21. Not yet verified: the Play read-back after the next Dino release, the paid purchase flow, the settings tab and the fold layout.*
 
 **Touches:** `docs/plan/slices/522-dino-dex-obfuscation-25.md`, `src/Dino/DinoReader.App/DinoReader.App.csproj` (one Import line), `src/Dino/DinoReader.App/Platforms/Android/R8/**` (new: `DinoR8Obfuscation.targets`, `proguard-dino-sdk-rest.cfg`, `proguard-dino-stock-keeps.cfg`). Read-only: `src/Shared/AndroidRelease.props`, `src/Dino/DinoReader.App/DinoReader.App.csproj`, `src/Dino/DinoReader.App/Platforms/Android/Folding/proguard-window.cfg`, `docs/plan/slices/72-android-deps-r8-obfuscation.md`; a follow-up change to the first three would be re-declared here.
 

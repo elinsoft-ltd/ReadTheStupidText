@@ -3,7 +3,7 @@
 
 *Plan cleanup check 2026-12-08: keep open. Items 1-2 are on origin/main (#1579). Item 3 is not built: `Get-FlowWaitMs` (speed.ps1:210-221) sums each `timeout:` once and says a loop adds nothing, and `run-flows.ps1:551` computes the limit without logging it. No outside wait; the Not yet verified emulator line stays in unverified.md and does not hold the slice.*
 
-*Items 1-2 merged as PR #1579 (d6cf04138, 2026-12-06); item 3 built 2026-12-09 on this branch (the 2026-12-08 check above is superseded), fast checks and both review rounds done, not merged, not yet verified on a real emulator run (see below).*
+*Items 1-2 merged as PR #1579 (d6cf04138, 2026-12-06); item 3 built 2026-12-09 and merged as PR #1726 (3846233dc) (the 2026-12-08 check above is superseded), fast checks and both review rounds done, not yet verified on a real emulator run (see below).*
 
 *Planned 2026-12-05 by plan cleanup (moved out of the Outstanding work follow-ups of Slice 301).*
 
