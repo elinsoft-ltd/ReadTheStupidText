@@ -4,12 +4,12 @@ namespace DinoReader;
 public enum LookupResult { Done, Failed, TimedOut }
 
 /// <summary>Slice 461: one lookup in flight at a time (the store price lookup). Every caller joins the running one, never a second;
-/// a lookup that faults or outlasts the timeout ends for everyone and the next caller starts a new one. Used on the UI thread only.</summary>
+/// a lookup that faults or outlasts the timeout ends for everyone (the hung one is detached) and the next caller starts a new one. Used on the UI thread only.</summary>
 public sealed class SharedLookup
 {
 	private readonly TimeSpan _timeout;
 	private Task<LookupResult>? _running;
-	private Task? _abandoned; // the last lookup a timeout gave up on
+	private int _generation; // bumped per started lookup; only the newest one may clear _running
 
 	public SharedLookup(TimeSpan timeout) => _timeout = timeout;
 
@@ -23,12 +23,8 @@ public sealed class SharedLookup
 			return running;
 		}
 
-		if (_abandoned is { IsCompleted: false })
-		{
-			return Task.FromResult(LookupResult.TimedOut); // a timed-out lookup is still running: never a second beside it
-		}
-
-		Task<LookupResult> started = RunAsync(start, onFault);
+		int generation = ++_generation; // a timed-out lookup is detached: a new one may start, the old one's late end is ignored
+		Task<LookupResult> started = RunAsync(start, onFault, generation);
 		if (!started.IsCompleted)
 		{
 			_running = started; // one that ended synchronously has already cleared itself and is never kept
@@ -48,7 +44,7 @@ public sealed class SharedLookup
 		return await JoinOrStart(start, onFault);
 	}
 
-	private async Task<LookupResult> RunAsync(Func<Task> start, Action<Exception> onFault)
+	private async Task<LookupResult> RunAsync(Func<Task> start, Action<Exception> onFault, int generation)
 	{
 		using CancellationTokenSource timer = new();
 		try
@@ -57,7 +53,6 @@ public sealed class SharedLookup
 			Task finished = await Task.WhenAny(lookup, Task.Delay(_timeout, timer.Token));
 			if (finished != lookup)
 			{
-				_abandoned = lookup;
 				_ = lookup.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); // the abandoned lookup's late fault is observed, not raised
 				return LookupResult.TimedOut;
 			}
@@ -68,12 +63,16 @@ public sealed class SharedLookup
 		}
 		catch (Exception ex)
 		{
+			// no-fallback: the caller's onFault callback reports the fault with its own FallbackArea
 			onFault(ex);
 			return LookupResult.Failed;
 		}
 		finally
 		{
-			_running = null; // the await continuation runs on the UI thread
+			if (generation == _generation)
+			{
+				_running = null; // the await continuation runs on the UI thread; an older lookup never clears a newer one
+			}
 		}
 	}
 }
