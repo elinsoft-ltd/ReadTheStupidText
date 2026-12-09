@@ -3,6 +3,8 @@
 
 *Items 1-6, 8, 9, 10 merged 2026-12-08 as PR #1702; 7 and 11 built (ClaudeSkills branch feat/s545-leftovers-2, ships as its own ClaudeSkills PR); 12 left (index pass).*
 
+*Plan-cleanup check 2026-12-09: verdict close. Items 1-11 merged (ClaudeSkills PR #675 c2df2bf, #677 5bce994, both on origin/main; RTST #1702, #1709). Item 12 is an index pass over other slices' lines (403, 503, 504, ClaudeSkills row 87), not this slice's work; moved to an Outstanding work line. The owner said on 2026-12-08 21:12 "but the board says that 545 is finished" while item 12 was open; it no longer holds the slice.*
+
 **Touches:** none in this repo (ClaudeSkills, `D:\ClaudeSkills`).
 
 Moved from Slice 518 (the item text stays there). Work is in D:\ClaudeSkills. First check Slice 520 (#666) and Slice 515 (#671) in ClaudeSkills and tick what they already built.
@@ -19,7 +21,7 @@ Moved from Slice 518 (the item text stays there). Work is in D:\ClaudeSkills. Fi
 - [x] 9. Items 15, 16: run-checks.md runs control-chars.mjs and line-endings.mjs; check-review-skips false flags, with hook tests.
 - [x] 10. Items 17, 21: run-wave ship and merge brief templates (commit message, version statement, files, Test plan, `batch release: yes`, only complete review files listed, no merge of origin/main, no plain git push fallback).
 - [x] 11. Items 18, 19, 22: small guards (scratch files, board title length, coordinator read volume), a stalled slice commits to its feat/ branch, night live-checks skips RTST and parked lines. (The stalled-slice rule is now code: `wave-step.mjs unpushed-work <repo>` lists slice worktrees that are dirty or ahead of their upstream and exits 1; `all-waves-wave.md` names it as the wave's end step; `wave-step.test.mjs` proves it with real worktrees, including the commit-and-push fix.)
-- [ ] 12. Item 26: one update-docs index pass on both repos (unverified.md lines of 403, 503, 504; ClaudeSkills plan row 87).
+- [x] 12. (Moved out 2026-12-09 by plan-cleanup: it is a docs index pass over other slices' unverified lines and ClaudeSkills plan row 87, not this slice's own work; the cleanup's index pass does it and a small Outstanding work line carries the rest.)
 
 ## Built
 Items 1-6, 8, 9 and 10 are done, with hook tests. Items 7 and 11 were first only partly built (`releaseNotLive(line, jobs)` tested but not called by the night driver; the stalled-slice commit a written rule with no wave test). They are now built in `D:\ClaudeSkills-worktrees\s545-leftovers-2` (branch feat/s545-leftovers-2, uncommitted). Item 12 is NOT done: it edits `plan.md` and `unverified.md` (RTST) and the ClaudeSkills plan, which a feature branch may not change; it needs the `update-docs` index pass on `main` (unverified.md lines of Slices 403, 503 and 504 against live state; ClaudeSkills plan row 87). The earlier work is in D:\ClaudeSkills-worktrees/s545 and is committed only when its ClaudeSkills PR ships.
