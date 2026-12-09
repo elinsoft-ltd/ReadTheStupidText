@@ -47,11 +47,40 @@ public class SharedLookupTests
 
 		Assert.Equal(LookupResult.TimedOut, await lookup.JoinOrStart(() => { starts++; return hung.Task; }, _ => { }));
 		Assert.False(lookup.IsRunning);
-		Assert.Equal(LookupResult.TimedOut, await lookup.JoinOrStart(() => { starts++; return Task.CompletedTask; }, _ => { })); // the abandoned one still runs: no second beside it
-		Assert.Equal(1, starts);
-		hung.SetResult();
-		Assert.Equal(LookupResult.Done, await lookup.JoinOrStart(() => { starts++; return Task.CompletedTask; }, _ => { }));
+		Assert.Equal(LookupResult.Done, await lookup.JoinOrStart(() => { starts++; return Task.CompletedTask; }, _ => { })); // the hung one is detached: a new lookup starts beside it
 		Assert.Equal(2, starts);
+		hung.SetResult();
+		Assert.False(lookup.IsRunning);
+	}
+
+	[Fact]
+	public async Task StartAfterRunning_reads_afresh_even_while_an_older_lookup_hangs()
+	{
+		SharedLookup lookup = new(TimeSpan.FromMilliseconds(50));
+		TaskCompletionSource hung = new();
+		int starts = 0;
+
+		Assert.Equal(LookupResult.TimedOut, await lookup.JoinOrStart(() => { starts++; return hung.Task; }, _ => { }));
+		Assert.Equal(LookupResult.Done, await lookup.StartAfterRunning(() => { starts++; return Task.CompletedTask; }, _ => { }));
+		Assert.Equal(2, starts);
+	}
+
+	[Fact]
+	public async Task The_late_end_of_a_detached_lookup_does_not_clear_a_newer_one()
+	{
+		SharedLookup lookup = new(TimeSpan.FromMilliseconds(50));
+		TaskCompletionSource hung = new();
+		TaskCompletionSource newer = new();
+
+		Assert.Equal(LookupResult.TimedOut, await lookup.JoinOrStart(() => hung.Task, _ => { }));
+		Task<LookupResult> second = lookup.JoinOrStart(() => newer.Task, _ => { });
+		hung.SetResult();
+		await Task.Delay(50, TestContext.Current.CancellationToken);
+
+		Assert.True(lookup.IsRunning);
+		newer.SetResult();
+		Assert.Equal(LookupResult.Done, await second);
+		Assert.False(lookup.IsRunning);
 	}
 
 	[Fact]

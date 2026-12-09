@@ -1811,12 +1811,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Any read from the shelf ends the highlight for the rest of the run: the child has found a book.
 	private void EndNextBookHighlight()
 	{
-		if (OnboardingShelfHighlight.Pending)
-		{
-			OnboardingShelfHighlight.Clear();
-			_nextBanner.IsVisible = false;
-			ApplyShelfBanners();
-		}
+		OnboardingShelfHighlight.Clear(); // ReadAsync already cleared it: the banner hides whatever the flag says
+		_nextBanner.IsVisible = false;
+		ApplyShelfBanners();
 	}
 
 	// The banner follows the shelf: the first readable tile, or nothing when the highlight is not armed or the shelf has no readable book.

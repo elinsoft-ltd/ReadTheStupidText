@@ -36,6 +36,7 @@ public sealed class StoryActions(IStoryLibrary library, IServiceProvider service
 		reading.ReadOrigin = origin; // Slice 352: the read says where it started
 		reading.Load(story);
 		await navigation.PushAsync(reading);
+		OnboardingShelfHighlight.Clear(); // Slice 461: any book opened (cover, Play, resume, link, keyboard) ends the first-book highlight; the shelf hides its banner when it shows again
 		return true;
 	}
 

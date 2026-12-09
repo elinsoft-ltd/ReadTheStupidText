@@ -673,17 +673,21 @@ public partial class StorePage : ContentView, ICornerTabView
 			// Leaving the page may have cut the cover fetches short: pick the missing ones up again.
 			_ = LoadCoversAsync(_allRows.Where(r => r.Cover is null).ToList(), _lifetime.Token);
 			await RefreshOnShelfAsync();
-			if (_client.Sales.SwitchKnownOn && await RefreshPurchasesAsync(fresh: false) != LookupResult.Done) // a book bought or redeemed elsewhere shows as owned without Restore (raises Changed)
-			{
-				_loaded = false; // the store could not be asked: the notice says so and the next visit loads again
-				ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice);
-			}
-
+			_ = RefreshPricesInBackgroundAsync(); // never awaited: the list stays usable while the store account answers
 			await ReplanRowsAsync();
 			if (restoreAfterRefresh)
 			{
 				await RestoreNowAsync();
 			}
+		}
+	}
+
+	// Silent: no overlay, no notice and the list stays whatever the store account does; a book bought or redeemed elsewhere shows as owned without Restore (raises Changed), and a failure leaves the rows as they are.
+	private async Task RefreshPricesInBackgroundAsync()
+	{
+		if (_client.Sales.SwitchKnownOn && await JoinPriceLookup(_allRows.Select(r => r.Item).ToList()) == LookupResult.Done)
+		{
+			await ReplanRowsAsync();
 		}
 	}
 
@@ -825,6 +829,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private async Task<bool> ShowItemsAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
 	{
 		HashSet<string> onShelf = await _client.InstalledIdsAsync();
+		bool pricesFailed = false;
 		if (_client.Sales.SwitchKnownOn)
 		{
 			// Slice 461: the prices come from the store account and can take seconds; past 500 ms the shared wait overlay says so, so no price slot ever shows empty while they load.
@@ -842,11 +847,7 @@ public partial class StorePage : ContentView, ICornerTabView
 				return false;
 			}
 
-			if (outcome == PriceWait.Failed)
-			{
-				ShowOffline(null); // the lookup already reported its fault (FallbackArea.Store); Try again stays, and a later visit loads again
-				return false;
-			}
+			pricesFailed = outcome == PriceWait.Failed; // the lookup already reported its fault (FallbackArea.Store); the free books still show, and the next visit's refresh asks again
 		}
 
 		// Slice 461: free books first (BookAccess.FreeFirst), so the first rows are the ones that need no price.
@@ -859,6 +860,11 @@ public partial class StorePage : ContentView, ICornerTabView
 		ApplyPurchaseChrome();
 		RenderFilter();
 		Show(_allRows.Count == 0 ? EmptyView : ListPanel);
+		if (pricesFailed)
+		{
+			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the books that need a price have none yet; the free ones read as usual
+		}
+
 		_ = LoadCoversAsync(_allRows.ToList(), cancel);
 		return true;
 	}
