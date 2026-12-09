@@ -61,11 +61,11 @@ No screen change (canvas note `noscreen`): "482 auto-play: the book opens and re
 
 #### Fast checks
 
-- `dotnet test tests/Dino/DinoReader.Tests` (2026-12-09, after merging origin/main): 6043 total, 6002 passed, 41 skipped, 0 failed. Earlier run: Windows head Debug build 0 errors. `run-suite.mjs` does not exist in the repo, so there is no suite run through it. Earlier suite record: `reviews/s482-suite.md`.
+- Final code (2026-12-09): `Shared.Tests` 1865 passed, 0 failed; `dotnet test tests/Dino/DinoReader.Tests` 6043 total, 6002 passed, 41 skipped, 0 failed; Windows head Debug build 0 errors; S21 flows `open-book-auto-plays` and `unlocked-cover-reads` PASS again on the final code. `run-suite.mjs` does not exist in the repo, so there is no suite run through it. Earlier suite record: `reviews/s482-suite.md`.
 
 #### Review
 
-Findings files: `reviews/s482-high.md`, `reviews/s482-medium.md`, `reviews/s482-check.md` (earlier passes) and `reviews/s482-medium2.md` (2026-12-09, 4 nits, all skipped and recorded under Follow-ups).
+Findings files: `reviews/s482-high.md`, `reviews/s482-medium.md`, `reviews/s482-check.md` (earlier passes) and `reviews/s482-medium2.md` (2026-12-09, 4 nits, all skipped and recorded under Follow-ups), `reviews/s482-medium3.md` (2026-12-09: 1 important fixed, 2 nits skipped) and `reviews/s482-medium4.md` (2026-12-09: no blocking findings, 2 nits skipped).
 
 #### From review
 
@@ -73,10 +73,16 @@ review read: `reviews/s482-high.md` findings 7/7 "Autoplay never checks that the
 review read: `reviews/s482-medium.md` findings 4/4 "Real opens now auto-play; only the `open-book` hook suppresses it." All four applied.
 review read: `reviews/s482-check.md` findings 2/2 "SwitchLanguageAsync starts via _session.StartAtAsync without bumping _readRequests" Both nits recorded under Follow-ups.
 review read: `reviews/s482-medium2.md` findings 4/4 "Every StoryActions.ReadAsync open auto-plays (resume, link, keyboard)" All four are nits, skipped and recorded under Follow-ups.
+review read: `reviews/s482-medium3.md` findings 3/3 "The wrapper reports nothing: AutoPlayWhenShownAsync catches every non-cancel exception" The important finding was applied (2026-12-09): the auto-start now goes through `BackgroundWork.Run(FallbackArea.Ui, ..., FallbackReason.TapFailed)` for `AsyncGuardTests`, and the inner try/catch is removed so `BackgroundWork` reports failures. The other two are nits, skipped below.
+review read: `reviews/s482-medium4.md` findings 2/2 "The failure is reported as FallbackReason.TapFailed although nobody tapped" No blocking findings; both are nits, skipped.
 
 - Skipped #1 (`reviews/s482-medium2.md`): "Empty-sentence first look spends the claim" - a nit on a rare picture-only book, not fixed in this slice; recorded under Follow-ups.
 - Skipped #2 (`reviews/s482-medium2.md`): "a Skip while idle moves the mark" - a nit, not fixed in this slice; recorded under Follow-ups.
 - Skipped #3 (`reviews/s482-medium2.md`): "SuppressAutoPlayForTests is a process-wide static" - DEBUG-only test hook, so no release impact; recorded under Follow-ups.
 - Skipped #4 (`reviews/s482-medium2.md`): "confirm slice intends all origins" - Decision 1 says "when we open any book, it should auto play", so every open origin is intended; recorded under Follow-ups.
+- Skipped #2 (`reviews/s482-medium3.md`): "FallbackReason.TapFailed is the wrong reason for an automatic start" - a nit; `FallbackReason` has no auto-start member and `AsyncGuardTests` needs a reason, so TapFailed stays (reconstructed).
+- Skipped #3 (`reviews/s482-medium3.md`): "the task waits on _appeared forever" - a nit, low impact; not fixed in this slice (reconstructed).
+- Skipped #1 (`reviews/s482-medium4.md`): "The failure is reported as FallbackReason.TapFailed although nobody tapped" - a nit; auto-start failures report as Ui/TapFailed, accepted for this slice.
+- Skipped #2 (`reviews/s482-medium4.md`): "Load replaces _autoPlay and starts a task per call" - a nit; `Load` is documented as once per page, so a second call on one page does not happen.
 
 - Skipped #6 (`reviews/s482-high.md`): "The slice file does not match what the diff built." - the slice's status, work items and Not yet verified are written by the update-docs step after the fixes, not by a code fix.
