@@ -419,25 +419,46 @@ function Stop-AutomationHolders([scriptblock]$Adb, [switch]$Blind) {
     return $stopped
 }
 
+$script:QuickDumpTimeoutSeconds = 8   # the adb timeout of a -Quick dump attempt
+
+# True when an adb error is the run-checks budget ending (the BUDGET: throw of Invoke-Adb, or the deadline already past): the caller must see it, not a generic DumpUnavailable.
+function Test-BudgetError([string]$Message) {
+    return ($Message -like "$($script:BudgetExceededPrefix)*") -or (Test-PastDeadline (Get-ActiveDeadline) (Get-Date))
+}
+
+# The error to rethrow for a budget end: the message itself when it already starts with BUDGET: , else a budget message (the deadline passed first), so run-checks reports TIMEOUT.
+function Get-BudgetErrorMessage([string]$Message) {
+    if ($Message -like "$($script:BudgetExceededPrefix)*") { return $Message }
+    return (New-BudgetExceededMessage 'dumping the screen')
+}
+
 # Tries the plan until one dump reports success, reads that file back and returns its XML. The old file is deleted before each attempt, so a stale dump is never
 # read. When every attempt fails it throws a message that starts with DumpUnavailablePrefix and lists what was tried (never a silent failure).
 # -Adb takes the adb call as a scriptblock taking the argument array (a test seam; the default is Invoke-Adb on $Phone).
 function Get-PhoneDumpXml([string]$Phone, [scriptblock]$Adb = $null, [switch]$Quick) {
-    if (-not $Adb) { $Adb = { param($a) Invoke-Adb $Phone $a }.GetNewClosure() }
+    # A closure runs in its own module and finds only global functions by name, so a script-scope Invoke-Adb (the script run as `./x.ps1`) would be "not recognized": capture the command itself.
+    $invokeAdb = Get-Command Invoke-Adb -CommandType Function
+    if (-not $Adb) { $Adb = { param($a) & $invokeAdb $Phone $a }.GetNewClosure() }
     $tried = @()
     $looksHeld = $false
+    $firstAttempt = $true
     $plan = @(Get-UiDumpPlan)
-    if ($Quick) { $plan = @($plan[0]) }   # -Quick: one cheap attempt (the post-tap poll), no slot freeing, so a poll never outlasts its deadline
+    # -Quick (the post-tap poll): only the first variant ($plan[0], plain dump), once, with a short adb timeout so it never outlasts the caller's deadline.
+    # It never frees a held slot or falls back to another variant: a poll that fails just reports DumpUnavailable and the caller polls again.
+    # The timeout is copied to a local first: a closure runs in its own module, where $script:QuickDumpTimeoutSeconds is empty.
+    if ($Quick) { $plan = @($plan[0]); $quickTimeout = $script:QuickDumpTimeoutSeconds; if (-not $PSBoundParameters.ContainsKey('Adb')) { $Adb = { param($a) & $invokeAdb $Phone $a $quickTimeout }.GetNewClosure() } }
     foreach ($step in $plan) {
         try {
             if ($step.FreeSlotFirst) { Stop-AutomationHolders $Adb -Blind:$looksHeld | Out-Null }
             & $Adb @('shell', 'rm', '-f', $step.Path) | Out-Null
-        } catch { $tried += "$($step.Name): preparing the attempt failed ($($_.Exception.Message))" }
+        } catch { if (Test-BudgetError $_.Exception.Message) { throw (Get-BudgetErrorMessage $_.Exception.Message) }; $tried += "$($step.Name): preparing the attempt failed ($($_.Exception.Message))" }
         $result = @(); $exit = $null
-        try { $result = @(& $Adb (Get-UiDumpArguments $step)); $exit = $global:LASTEXITCODE } catch { $result = @("$($_.Exception.Message)"); $exit = 'hung' }   # a hung dump is a failed variant, not the end of the chain
-        if ($tried.Count -eq 0) { $looksHeld = ($exit -eq 137) }
+        try { $result = @(& $Adb (Get-UiDumpArguments $step)); $exit = $global:LASTEXITCODE } catch { if (Test-BudgetError $_.Exception.Message) { throw (Get-BudgetErrorMessage $_.Exception.Message) }; $result = @("$($_.Exception.Message)"); $exit = 'hung' }   # a hung dump is a failed variant, not the end of the chain; the run's budget ending is not
+        if ($firstAttempt) { $looksHeld = ($exit -eq 137); $firstAttempt = $false }
         if (Test-UiDumpOk $result) {
-            $xml = ((& $Adb @('shell', 'cat', $step.Path)) -join "`n")
+            $xml = ''
+            $xml = ''
+            try { $xml = ((& $Adb @('shell', 'cat', $step.Path)) -join "`n") } catch { if (Test-BudgetError $_.Exception.Message) { throw (Get-BudgetErrorMessage $_.Exception.Message) }; $tried += "$($step.Name): dump said success but reading the file back failed ($($_.Exception.Message))"; continue }
             if ($xml -match '<hierarchy') { return $xml }
             $tried += "$($step.Name): dump said success but the file read back had no <hierarchy> ($(if ($xml.Trim()) { 'garbage' } else { 'empty' }))"
             continue

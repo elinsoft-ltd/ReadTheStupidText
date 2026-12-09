@@ -51,13 +51,28 @@ Device run on the S21 over USB, 2026-12-09: the `tap-by-text` body passed; a lef
 - Skipped #4 (`reviews/s548-check.md`): "no test of tap.ps1's exit-8 path (nothing tapped) or that Invoke-BeforeTap passes other errors through." - nit, needs a fake adb.exe (as above). Skipped #5 (`reviews/s548-check.md`): "the check passes on a healthy phone without exercising Stop-AutomationHolders and depends on English copy." - nit, a healthy phone cannot be made to hold the slot.
 - Skipped #6 (`reviews/s548-medium.md`): "loose substring match on the -List output" - nit; the brief does not say whether it was fixed, treated as not fixed; reason not recorded, reconstructed.
 
+### Follow-up pass (the 5 follow-ups below, branch `feat/s548-2`)
+All 5 follow-ups are built and ticked. Review files:
+- `D:\ReadTheStupidText-worktrees\reviews\s548-2-high.md` (1 important + 2 nits, all fixed)
+- `D:\ReadTheStupidText-worktrees\reviews\s548-2-medium.md` (nits 1 and 2 fixed, nit 3 skipped)
+- `D:\ReadTheStupidText-worktrees\reviews\s548-2-check.md` (4 nits, not fixed)
+- Suite: `D:\ReadTheStupidText-worktrees\reviews\s548-2-suite.md` (the 8 `tools/phone` tests pass under pwsh and Windows PowerShell 5.1).
+- review read: D:/ReadTheStupidText-worktrees/reviews/s548-2-high.md findings 3/3 "The `-Quick` 8 s adb timeout never takes effect."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s548-2-medium.md findings 3/3 "The read-back `& $Adb @('shell','cat',$step.Path)` sits outside any try/catch."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s548-2-check.md findings 4/4 "`$xml = ''` is written twice in a row."
+- Applied: high #1 (the quick timeout is captured in a local before the closure), high #2 (the poll rethrows a budget error), high #3 (a non-BUDGET error past the deadline becomes a BUDGET message), medium #1 (the `cat` read-back is inside the try/catch), medium #2 (same poll fix as high #2).
+- Skipped #3 (`reviews/s548-2-medium.md`): "The global `Invoke-Adb` stub and the expired `Set-CheckDeadline` are not restored in try/finally." - test hygiene only; the stub and deadline are cleared on the normal path and a throwing assert ends the run anyway.
+- Not fixed, check nits (`reviews/s548-2-check.md`): #1 "`$xml = ''` is written twice in a row." (style); #2 "the cause is lost" when a real adb error lands past the deadline and is rethrown as a BUDGET message (speculative); #3 "A BUDGET error in the post-tap poll is rethrown after the tap was sent." (the BUDGET from the poll comes after the tap; speculative, run-checks maps it to TIMEOUT without a retry); #4 "no try/finally, so a failing assertion between define and `Remove-Item` leaks the fake" (same as medium #3).
+Device, S21 over USB, 2026-12-09: `tap.ps1 -Text Settings` passed with the post-tap poll, and `run-checks` tap-by-text passed (24 s).
+
 ### Follow-ups (from D:\ReadTheStupidText-worktrees\reviews\s548-check2.md)
-- [ ] `tools/phone/common.ps1:441`: the per-variant catch also swallows the run-checks budget-exceeded error from `Invoke-Adb`; later variants hit the same expired deadline and the caller gets the generic DumpUnavailable (tap.ps1 exit 8). Rethrow on a budget message or when `Test-PastDeadline` is true.
-- [ ] `tools/phone/common.ps1:438` (nit): the `-Quick` comment says a poll never outlasts its deadline, but the single attempt can block for the full adb timeout (30 s). Pass a short timeout through the Adb seam or check the deadline around the call.
-- [ ] `tools/phone/common.ps1:442` (nit): `$looksHeld` is set only when `$tried.Count -eq 0`, so a caught prep failure on the first variant stops the blind force-stop firing on a real exit 137. Use a separate first-attempt flag.
-- [ ] `tools/phone/common.ps1:438` (nit): `-Quick` uses only `$plan[0]`, so the post-tap poll cannot free a held slot or fall back. Document it, or fall back to the full chain after N failures.
-- [ ] `tools/phone/test-tap.ps1:138` (nit): the exit-1 test overwrites `.Adb` of `New-FakeAdb` with a hand-written scriptblock, so the `New-FakeAdb` arguments are dead. Add an exit-code parameter to `New-FakeAdb`.
+- [x] `tools/phone/common.ps1:441`: the per-variant catch also swallows the run-checks budget-exceeded error from `Invoke-Adb`; later variants hit the same expired deadline and the caller gets the generic DumpUnavailable (tap.ps1 exit 8). Rethrow on a budget message or when `Test-PastDeadline` is true.
+- [x] `tools/phone/common.ps1:438` (nit): the `-Quick` comment says a poll never outlasts its deadline, but the single attempt can block for the full adb timeout (30 s). Pass a short timeout through the Adb seam or check the deadline around the call.
+- [x] `tools/phone/common.ps1:442` (nit): `$looksHeld` is set only when `$tried.Count -eq 0`, so a caught prep failure on the first variant stops the blind force-stop firing on a real exit 137. Use a separate first-attempt flag.
+- [x] `tools/phone/common.ps1:438` (nit): `-Quick` uses only `$plan[0]`, so the post-tap poll cannot free a held slot or fall back. Document it, or fall back to the full chain after N failures.
+- [x] `tools/phone/test-tap.ps1:138` (nit): the exit-1 test overwrites `.Adb` of `New-FakeAdb` with a hand-written scriptblock, so the `New-FakeAdb` arguments are dead. Add an exit-code parameter to `New-FakeAdb`.
 
 ## Not yet verified
 - `tap-by-text` through `run-checks.ps1 -App dino -Checks tap-by-text` (run-checks missed the cache and had no Debug APK; its body passed on the S21 run directly). A real run where the dump is killed and the chain fails every variant (exit 8) was not seen on a device: no way to make all four variants fail was found; the `tap.ps1` exit 8 and exit 7 wiring has no no-device test either (needs a fake adb.exe, skipped).
+- The `-Quick` 8 s timeout path, the `cat` read-back fallback, the budget rethrow and the tap.ps1 exit 8 path: they fire only when `uiautomator dump` is killed or hangs, and there is no way to force that on the S21; covered by fake-adb tests only.
 - `**Touches:**` also needed `tools/phone/test-run-checks.ps1` (its expected-catalogue list): edited, listed here for the caller.

@@ -121,7 +121,7 @@ function Write-ScreenChange([string]$Phone, $Before) {
     $afterNodes = $null
     do {
         Start-Sleep -Milliseconds $script:PollMs
-        try { $afterNodes = Get-ScreenNodes $Phone -Quick } catch { Write-Host "   (dump after the tap failed, trying again: $($_.Exception.Message))"; continue }
+        try { $afterNodes = Get-ScreenNodes $Phone -Quick } catch { if (Test-BudgetError $_.Exception.Message) { throw (Get-BudgetErrorMessage $_.Exception.Message) }; Write-Host "   (dump after the tap failed, trying again: $($_.Exception.Message))"; continue }
         $diff = Compare-Screens $Before $afterNodes
         if ($diff.Changed) {
             # Slice 216: the run output gets the changed texts only, cut to 120 characters; the full signatures go to tap-changes.log.
