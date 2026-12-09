@@ -3,7 +3,7 @@
 
 split-ok: its own change on the list the owner accepted on 2026-12-09 ("all"); it edits different files from every other slice of the batch and is useful alone.
 
-*Planned 2026-12-09. Priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
+*Built 2026-12-09, merged as PR #1747 (acce9fbe3). Planned 2026-12-09, priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
 
 **Touches:** `tests/contracts/store/**` (new), `worker/stories-contract.test.mjs` (new), `tests/Dino/DinoReader.Tests/StoreContractTests.cs` (new), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`, `worker/CLAUDE.md`
 
