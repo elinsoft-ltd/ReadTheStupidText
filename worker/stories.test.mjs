@@ -153,3 +153,17 @@ test("tagged books list first, then newest first by added, then by title", () =>
   const d = { ...storyEntry({ title: "D", added: "2025-12-01", tags: ["New"] }) };
   assert.deepEqual([a, b, c, d].sort(compareEntries).map((e) => e.meta.title), ["C", "D", "B", "A"]);
 });
+
+// Slice 470: the exact time a book went live.
+test("addedAt is normalised to UTC and reaches the list item; a wrong or missing one lists null", () => {
+  assert.equal(toListItem(storyEntry({ addedAt: "2026-12-01T10:30:00+01:00" }), "").addedAt, "2026-12-01T09:30:00.000Z");
+  assert.equal(toListItem(storyEntry({}), "").addedAt, null);
+  for (const bad of ["yesterday", 7, null, "", true, "12", "Dec 1", "Dec 1 2026", "2026-12-01", "12/01/2026 10:00"]) assert.equal(toListItem(storyEntry({ addedAt: bad }), "").addedAt, null);
+});
+
+test("within one tag group, books sort newest first by addedAt, ahead of the date-only added", () => {
+  const early = storyEntry({ title: "Early", added: "2026-12-01", addedAt: "2026-12-01T08:00:00.000Z" });
+  const late = storyEntry({ title: "Late", added: "2026-12-01", addedAt: "2026-12-01T20:00:00.000Z" });
+  const dated = storyEntry({ title: "Dated", added: "2026-11-30" });
+  assert.deepEqual([dated, early, late].sort(compareEntries).map((e) => e.meta.title), ["Late", "Early", "Dated"]);
+});

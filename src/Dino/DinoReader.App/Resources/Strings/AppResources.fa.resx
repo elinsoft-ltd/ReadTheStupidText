@@ -475,4 +475,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>فروشگاه Dino اکنون مشغول است. چند لحظه دیگر دوباره تلاش کنید.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>تلاش دوباره</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>وصل شد، اما در Sonos فقط کتاب‌های رایگان پخش می‌شود. داینو نتوانست اشتراک شما را تأیید کند. وقتی اشتراک فعال نشان داده شد، داینو را دوباره باز کنید تا کتاب‌های پولی هم اضافه شوند.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>جدید</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>یک کتاب جدید آمد!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} کتاب جدید آمد!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>تازه در فروشگاه دینو.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>در فروشگاه ببینید</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>در فروشگاه ببینید</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>برگشت به کتاب‌ها</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>دیگر</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>در فروشگاه</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>جدید: {0}. قفل بزرگ‌ترها را باز می‌کند، بعد فروشگاه.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} کتاب جدید دیگر. قفل بزرگ‌ترها را باز می‌کند، بعد فروشگاه.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>کتاب‌های جدید</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>تازه رسیده</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>همه کتاب‌ها</value></data>
 </root>

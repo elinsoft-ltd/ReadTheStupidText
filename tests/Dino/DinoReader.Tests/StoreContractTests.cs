@@ -12,7 +12,7 @@ public sealed class StoreContractTests
     private const string PaidId = "7d0e5a4e000040008000000000000a02";
 
     // meta.json keys the publish script (.github/scripts/publish-store-books.mjs, applyAccessToBuiltMetas) adds after the builder wrote the file.
-    private static readonly string[] AddedByPublishScript = ["access", "productId"];
+    private static readonly string[] AddedByPublishScript = ["access", "productId", "addedAt"];
 
     // Listing keys the app does not read on purpose; a new Worker field is a decision: read it in StoreCatalog or add it here.
     private static readonly string[] ListingKeysNotRead = ["added", "printProductId"];
@@ -68,6 +68,8 @@ public sealed class StoreContractTests
         StoreItem item = Item(PaidId);
 
         Assert.Equal("Goldilocks", item.Title);
+        Assert.Equal(DateTimeOffset.Parse("2026-11-20T09:15:00Z"), item.AddedAt);
+        Assert.Null(Item("7d0e5a4e000040008000000000000a01").AddedAt);
         Assert.Equal("en", item.Language);
         Assert.Equal(1, item.SchemaVersion);
         Assert.Equal(3, item.Version);

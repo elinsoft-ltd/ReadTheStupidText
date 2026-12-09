@@ -475,4 +475,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>La boutique de Dino est occupée en ce moment. Réessayez dans un instant.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Réessayer</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Connecté, mais seuls les livres gratuits seront lus sur Sonos. Dino n’a pas pu confirmer votre abonnement. Rouvrez Dino quand il apparaît comme actif et les livres payants suivront.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>NOUVEAU</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Un nouveau livre est arrivé !</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} nouveaux livres sont arrivés !</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Tout frais dans la boutique Dino.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Le voir dans la boutique</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Les voir dans la boutique</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Retour aux livres</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>de plus</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>Dans la boutique</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Nouveau : {0}. Ouvre le verrou des adultes, puis la boutique.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} nouveaux livres de plus. Ouvre le verrou des adultes, puis la boutique.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Nouveaux livres</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Tout juste arrivés</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Tous les livres</value></data>
 </root>
