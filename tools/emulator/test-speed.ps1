@@ -157,6 +157,25 @@ try {
     Assert-Equal 'limit: the inline {file: ...} form counts too' 1500 (Get-MaestroMaxSeconds "- runFlow: {file: sub/x.yaml}" 900 $subDir)
     Assert-Equal 'limit: a missing sub-flow adds nothing' 900 (Get-MaestroMaxSeconds "- runFlow: nope.yaml" 900 $subDir)
 } finally { Remove-Item -Recurse -Force $subDir -ErrorAction SilentlyContinue }
+# Slice 513 item 3: a wait inside a repeat/retry loop is counted once per run of the loop
+Assert-Equal 'limit: a wait in repeat times 3 counts three times' 1800 (Get-MaestroMaxSeconds "- repeat:`n    times: 3`n    commands:`n      - extendedWaitUntil:`n          visible: x`n          timeout: 300000`n" 900)
+Assert-Equal 'limit: a wait after the loop counts once' 1500 (Get-MaestroMaxSeconds "- repeat:`n    times: 3`n    commands:`n      - tapOn: x`n- extendedWaitUntil:`n    visible: x`n    timeout: 600000`n" 900)
+Assert-Equal 'limit: retry maxRetries 2 is three attempts' 1800 (Get-MaestroMaxSeconds "- retry:`n    maxRetries: 2`n    commands:`n      - extendedWaitUntil:`n          visible: x`n          timeout: 300000`n" 900)
+Assert-Equal 'limit: maxRetries is capped at 3 like Maestro (4 attempts)' 2100 (Get-MaestroMaxSeconds "- retry:`n    maxRetries: 9`n    commands:`n      - extendedWaitUntil:`n          visible: x`n          timeout: 300000`n" 900)
+Assert-Equal 'limit: nested loops multiply' 1500 (Get-MaestroMaxSeconds "- repeat:`n    times: 2`n    commands:`n      - repeat:`n          times: 3`n          commands:`n            - waitForAnimationToEnd:`n                timeout: 100000`n" 900)
+Assert-Equal 'limit: a while loop with no times counts once' 1000 (Get-MaestroMaxSeconds "- repeat:`n    while:`n      notVisible: x`n    commands:`n      - waitForAnimationToEnd:`n          timeout: 100000`n" 900)
+Assert-Equal 'limit: the one-line loop form counts' 1700 (Get-MaestroMaxSeconds "- repeat: {times: 4, commands: [{waitForAnimationToEnd: {timeout: 200000}}]}" 900)
+Assert-Equal 'limit: a wait after a nested loop in the same outer loop' 1700 (Get-MaestroMaxSeconds "- repeat:`n    times: 2`n    commands:`n      - repeat:`n          times: 3`n          commands:`n            - tapOn: x`n      - waitForAnimationToEnd:`n          timeout: 400000`n" 900)
+Assert-Equal 'limit: a bare retry with no maxRetries is two attempts (Maestro default 1)' 1500 (Get-MaestroMaxSeconds "- retry:`n    commands:`n      - extendedWaitUntil:`n          visible: x`n          timeout: 300000`n" 900)
+Assert-Equal 'limit: retry maxRetries 0 is one attempt' 1200 (Get-MaestroMaxSeconds "- retry:`n    maxRetries: 0`n    commands:`n      - extendedWaitUntil:`n          visible: x`n          timeout: 300000`n" 900)
+Assert-Equal 'limit: an outer while loop is not inflated by an inner times loop' 1000 (Get-MaestroMaxSeconds "- repeat:`n    while:`n      notVisible: x`n    commands:`n      - repeat:`n          times: 3`n          commands:`n            - tapOn: x`n      - waitForAnimationToEnd:`n          timeout: 100000`n" 900)
+Assert-Equal 'limit: an inner times loop inside an outer while loop counts three times' 1200 (Get-MaestroMaxSeconds "- repeat:`n    while:`n      notVisible: x`n    commands:`n      - repeat:`n          times: 3`n          commands:`n            - waitForAnimationToEnd:`n                timeout: 100000`n" 900)
+$loopDir = Join-Path ([IO.Path]::GetTempPath()) ("rtst-loop-" + [guid]::NewGuid().ToString('N'))
+try {
+    $null = New-Item -ItemType Directory -Force $loopDir
+    Set-Content (Join-Path $loopDir 'sub.yaml') "- waitForAnimationToEnd:`n    timeout: 100000"
+    Assert-Equal 'limit: a runFlow inside a loop multiplies the sub-flow waits' 1200 (Get-MaestroMaxSeconds "- repeat:`n    times: 3`n    commands:`n      - runFlow: sub.yaml`n" 900 $loopDir)
+} finally { Remove-Item -Recurse -Force $loopDir -ErrorAction SilentlyContinue }
 $env:RTST_MAESTRO_MAX_SECONDS = '42'
 Assert-Equal 'limit: the override wins' 42 (Get-MaestroMaxSeconds "    timeout: 600000" 900)
 Remove-Item Env:RTST_MAESTRO_MAX_SECONDS
