@@ -9,10 +9,17 @@ namespace DinoReader.Resources.Strings;
 /// Stupid Text (Slice 53). Each property's name is its resource key, so a typo is a compile error. Add a key to
 /// the neutral resx, to every language file, and here. Pages never hold string literals. The strings are
 /// machine-drafted and wait for a native-speaker read before release.
+/// Slice 560: a new feature's keys go in their own set, <c>Features/&lt;Feature&gt;.resx</c> plus its language files, read by a
+/// partial <c>AppResources.&lt;Feature&gt;.cs</c> (see <c>AppResources.RateReminder.cs</c>), not in this file.
 /// </summary>
-public static class AppResources
+public static partial class AppResources
 {
 	private static readonly ResourceManager Manager = new(typeof(AppResources));
+
+	private const string FeatureSetsNamespace = "DinoReader.Resources.Strings.Features";
+
+	/// <summary>The resource manager of the feature set <c>Features/&lt;set&gt;.resx</c> (its logical name is the set's folder path and file name).</summary>
+	private static ResourceManager FeatureSet(string set) => new($"{FeatureSetsNamespace}.{set}", typeof(AppResources).Assembly);
 
 	private static volatile CultureInfo _culture = CultureInfo.CurrentUICulture;
 
@@ -26,7 +33,12 @@ public static class AppResources
 	public static void UseCulture(CultureInfo culture) => _culture = culture;
 
 	/// <summary>The string for <paramref name="key"/> in the app culture, falling back to English.</summary>
-	public static string Get([CallerMemberName] string key = "") => For(UseClickWording ? DesktopKey(key) : key, _culture);
+	public static string Get([CallerMemberName] string key = "") => Lookup(Manager, UseClickWording ? DesktopKey(key) : key, _culture);
+
+	/// <summary>The same as <see cref="Get"/>, for a key in a feature set (Slice 560): the culture and the Windows twin rule are shared by every set.</summary>
+	private static string GetFrom(ResourceManager set, [CallerMemberName] string key = "") => Lookup(set, UseClickWording ? DesktopKey(key) : key, _culture);
+
+	private static string Lookup(ResourceManager set, string key, CultureInfo culture) => set.GetString(key, culture) ?? key;
 
 	// On the Windows head a worded-for-desktop string is read from its twin: "...Click" for the tap hints, "...Windows" for a hint that names the keyboard (Slice 235 part C).
 	private static string DesktopKey(string key) =>
@@ -50,7 +62,7 @@ public static class AppResources
 	private static readonly HashSet<string> ClickWorded = [];
 
 	/// <summary>The string for <paramref name="key"/> in <paramref name="culture"/> (a story's language, say), falling back to English.</summary>
-	public static string For(string key, CultureInfo culture) => Manager.GetString(key, culture) ?? key;
+	public static string For(string key, CultureInfo culture) => Lookup(Manager, key, culture);
 
 	/// <summary>Formats <paramref name="template"/> with <paramref name="args"/> in the app culture.</summary>
 	public static string Format(string template, params object[] args) =>
@@ -63,14 +75,6 @@ public static class AppResources
 	public static string Update_Button => Get();
 	public static string Update_OpenTestFlight => Get();
 	public static string Update_OpenAppStore => Get();
-	public static string RateReminder_Title => Get();
-	public static string RateReminder_Body => Get();
-	public static string RateReminder_Rate => Get();
-	public static string RateReminder_NotNow => Get();
-	public static string RateReminder_Never => Get();
-	public static string RateReminder_StoreGooglePlay => Get();
-	public static string RateReminder_StoreAppStore => Get();
-	public static string RateReminder_StoreMicrosoft => Get();
 	public static string Version_NewReady => Get();
 	public static string Version_Title => Get();
 	public static string Usage_Title => Get();

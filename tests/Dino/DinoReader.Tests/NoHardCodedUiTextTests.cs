@@ -36,6 +36,22 @@ public partial class NoHardCodedUiTextTests
         Assert.Empty(found);
     }
 
+    // Slice 560: the strings folder is skipped above, but the feature sets' typed holders are code too and carry no literal word.
+    [Fact]
+    public void No_feature_set_holder_assigns_a_literal_word()
+    {
+        string folder = Path.Combine(RepoRoot(), AppFolder, "Resources", "Strings");
+        string[] holders = Directory.GetFiles(folder, "AppResources.*.cs");
+
+        Assert.NotEmpty(holders);
+        foreach (string file in holders)
+        {
+            string source = File.ReadAllText(file);
+            Assert.Empty(CsLiteral().Matches(source).Select(m => $"{Path.GetFileName(file)}: {m.Value}"));
+            Assert.Empty(AlertLiteral().Matches(source).Select(m => $"{Path.GetFileName(file)}: {m.Value}"));
+        }
+    }
+
     private static IEnumerable<string> Files(string pattern)
     {
         string root = Path.Combine(RepoRoot(), AppFolder);
