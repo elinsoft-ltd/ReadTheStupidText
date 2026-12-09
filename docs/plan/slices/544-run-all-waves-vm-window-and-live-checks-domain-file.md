@@ -11,6 +11,8 @@
 
 ## Work
 - [x] (b) .claude/live-checks.local.json written and git-ignored (PR #1705)
-- [ ] (a) design (in this file) and build the VM window at a wave boundary in ClaudeSkills skills/run-all-waves/run-all-waves.ps1
+- [x] (a) design (in this file) and build the VM window at a wave boundary in ClaudeSkills skills/run-all-waves/run-all-waves.ps1 (ClaudeSkills PR #680, merged 2026-12-09, 166 driver tests pass; reviews high, medium and final in reviews/s544-*.md)
+
+**Design as built (a):** in the rolling pool, when a slice is about to start, free memory is under `-LowMemoryGb` (8) and slice sessions are running, the driver stops starting slices and housekeeping (a hold, at most `-VmWindowMinutes` 120, at most one per `-VmWindowEveryMinutes` 120). When every session has ended it re-reads free memory and runs the live-checks session alone, so the desktop VM can start. Each window is recorded in `status.json` `vmWindows` (`outcome`: `drained` or `expired: sessions still running`). `-VmWindowMinutes 0` turns it off. Not built (later refinement): releasing the hold early when memory recovers.
 
 Moved out of Slice 515 item 11 (not built). Work: (a) `run-all-waves.ps1` leaves a window at a wave boundary for the VM when memory is low (today it only records `status.json lowMemory`); design it first. (b) Create `.claude/live-checks.local.json` once the owner's allowed Chrome domains are listed in a file or note; check it is git-ignored (`run-all-waves.ps1` reports `not-ignored`).
