@@ -247,9 +247,9 @@ public sealed class AudioPackStoreTests : IDisposable
         Assert.Equal(PackInstall.Failed, await io.InstallAsync(Book, "fa", Info(zip), null, CancellationToken.None));
         Assert.Equal(PackInstall.Failed, await wrongSize.InstallAsync(Book, "fa", new AudioPackInfo(1, zip.Length + 5, "u"), null, CancellationToken.None));
 
-        Assert.False(QuickUpgradePlan.CountsAsBadPack(timeout.LastFailure(Book, "fa")!.Value));
-        Assert.False(QuickUpgradePlan.CountsAsBadPack(io.LastFailure(Book, "fa")!.Value));
-        Assert.True(QuickUpgradePlan.CountsAsBadPack(wrongSize.LastFailure(Book, "fa")!.Value));
+        Assert.NotEqual(PackFailureKind.Size, timeout.LastFailure(Book, "fa")!.Value);
+        Assert.NotEqual(PackFailureKind.Size, io.LastFailure(Book, "fa")!.Value);
+        Assert.Equal(PackFailureKind.Size, wrongSize.LastFailure(Book, "fa")!.Value);
     }
 
     [Fact]
