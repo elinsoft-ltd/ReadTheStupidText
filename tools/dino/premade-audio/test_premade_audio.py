@@ -433,6 +433,47 @@ class ManifestTests(Base):
         data = json.loads(pathlib.Path(self.tmp, "book", "fa", "manifest.json").read_text(encoding="utf8"))
         self.assertEqual(2, len(data["entries"]))
 
+    def stale_manifest(self, readonly=False):
+        """Entry 0 (text "a") and entry 1 (text "b"), each with a clip file on disk; returns the manifest and the folder."""
+        folder = os.path.join(self.tmp, "m")
+        os.makedirs(folder)
+        manifest = Manifest(folder, "book", "fa")
+        delivery = audio_cast.Delivery("Hali", "s", "")
+        for index, name in enumerate(["a", "b"]):
+            manifest.set(sentence(index, name), delivery, "v", f"{name}.wav")
+            pathlib.Path(folder, f"{name}.wav").write_bytes(b"x")
+        manifest.save({0, 1})
+        return Manifest(folder, "book", "fa", readonly=readonly), folder, delivery
+
+    def test_drop_stale_deletes_the_dropped_entrys_clip_file(self):
+        manifest, folder, delivery = self.stale_manifest()
+        self.assertEqual(1, manifest.drop_stale({0: (delivery, "v", "a")}))
+        self.assertEqual(["a.wav", "manifest.json"], sorted(os.listdir(folder)))
+
+    def test_drop_stale_keeps_a_clip_file_a_current_sentence_still_wants(self):
+        manifest, folder, delivery = self.stale_manifest()
+        self.assertEqual(1, manifest.drop_stale({0: (delivery, "v", "a"), 1: (delivery, "v", "zzz"), 2: (delivery, "v", "b")}))  # entry 1 is stale, but index 2 now wants its file
+        self.assertTrue(os.path.isfile(os.path.join(folder, "b.wav")))
+
+    def test_drop_stale_keeps_a_clip_file_a_surviving_entry_names(self):
+        manifest, folder, delivery = self.stale_manifest()
+        manifest.entries[1]["clip"] = "a.wav"  # two entries share one file
+        self.assertEqual(1, manifest.drop_stale({0: (delivery, "v", "a")}))
+        self.assertTrue(os.path.isfile(os.path.join(folder, "a.wav")))
+
+    def test_a_readonly_manifest_never_deletes_a_clip_file(self):
+        manifest, folder, delivery = self.stale_manifest(readonly=True)
+        manifest.drop_stale({0: (delivery, "v", "a")})
+        self.assertTrue(os.path.isfile(os.path.join(folder, "b.wav")))
+
+    def test_delete_clip_skips_a_path_outside_the_clip_folder(self):
+        manifest, folder, delivery = self.stale_manifest()
+        outside = pathlib.Path(self.tmp, "outside.m4a")
+        outside.write_bytes(b"x")
+        manifest.delete_clip("../outside.m4a")
+        manifest.delete_clip(str(outside))
+        self.assertTrue(outside.is_file())
+
     def test_old_version_is_kept_as_bak_and_starts_empty(self):
         folder = os.path.join(self.tmp, "m")
         os.makedirs(folder)
@@ -490,11 +531,11 @@ class GeneratorTests(Base):
         summary = self.make(cast=self.say_cast({2: "سیه"})).run(self.TEXTS)
         self.assertEqual((1, 2, ["سیه"]), (summary.rendered, summary.cached, self.sent_texts()))
 
-    def test_adding_a_say_re_renders_that_line_and_removing_it_returns_to_the_cached_clip(self):
+    def test_adding_a_say_re_renders_that_line_and_removing_it_renders_it_again_because_the_dropped_clip_was_deleted(self):
         self.make().run(self.TEXTS)
         self.assertEqual(1, self.make(cast=self.say_cast({0: "یِک"})).run(self.TEXTS).rendered)
-        back = self.make().run(self.TEXTS)
-        self.assertEqual((0, 3), (back.rendered, back.cached))
+        back = self.make().run(self.TEXTS)  # Slice 546: the plain clip left with the dropped entry, so the line is rendered again
+        self.assertEqual((1, 2), (back.rendered, back.cached))
 
     def test_lines_with_the_same_say_voice_and_style_share_one_clip(self):
         twice = [sentence(0, "الف"), sentence(1, "ب")]
