@@ -101,36 +101,9 @@ public sealed partial class IosSupertonicSpeechReader
         return prefix;
     }
 
-    public void CancelPrepare()
-    {
-        lock (_gate)
-        {
-            CancelPrepareLocked();
-        }
-    }
-
-    // Called under _gate.
-    private void CancelPrepareLocked()
-    {
-        _prepareCts?.Cancel();
-        _prepareCts?.Dispose();
-        _prepareCts = null;
-    }
+    public void CancelPrepare() => _readState.CancelPrepare();
 
     // A newer prepare supersedes the one in flight; null when a read is in progress, which must
     // never share the engine with a prepare. Checked under the same lock that BeginRead takes.
-    private CancellationToken? BeginPrepare()
-    {
-        lock (_gate)
-        {
-            if (_activeRead != null)
-            {
-                return null;
-            }
-
-            CancelPrepareLocked();
-            _prepareCts = new CancellationTokenSource();
-            return _prepareCts.Token;
-        }
-    }
+    private CancellationToken? BeginPrepare() => _readState.BeginPrepare(() => _activeRead != null);
 }

@@ -18,6 +18,7 @@ internal static partial class DinoTestCommands
 	private const int FakeAudioSeed = 230;
 	private const int FirstPage = 0;
 	private const int FakeSeconds = 3;
+	private const string BackupResultFileName = "backup-recordings.result";
 	private const string BackupFileName = "dino-test-backup-recordings.zip";
 
 	private static async Task BackupRecordingsAsync(string id)
@@ -26,12 +27,27 @@ internal static partial class DinoTestCommands
 		{
 			IStoryLibrary library = IPlatformApplication.Current!.Services.GetRequiredService<IStoryLibrary>();
 			Story? story = id.Trim().Length == 0 ? null : await FindWhenImportedAsync(library, id.Trim());
-			Log(story is null ? $"{BackupRecordingsName} failed no book {id}" : await RoundTripAsync(library, story));
+			ReportBackupOutcome(story is null ? $"{BackupRecordingsName} failed no book {id}" : await RoundTripAsync(library, story));
 		}
 		catch (Exception ex)
 		{
 			// no-fallback: Debug-only test hook; the fault is written to the hook log
-			Log($"{BackupRecordingsName} fault {TestHookLog.FaultSummary(ex)}");
+			ReportBackupOutcome($"{BackupRecordingsName} fault {TestHookLog.FaultSummary(ex)}");
+		}
+	}
+
+	// Slice 561: the outcome line also goes to a file in the app's data folder, because Console output may not reach the unified log on iOS; the CI iOS simulator job reads it and fails unless it says "ok bytes=".
+	private static void ReportBackupOutcome(string line)
+	{
+		Log(line);
+		try
+		{
+			File.WriteAllText(Path.Combine(FileSystem.AppDataDirectory, BackupResultFileName), line);
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: Debug-only test hook; the log line above already carries the outcome
+			Log($"{BackupRecordingsName} result file fault {TestHookLog.FaultSummary(ex)}");
 		}
 	}
 

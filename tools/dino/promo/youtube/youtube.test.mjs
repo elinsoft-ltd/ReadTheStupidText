@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkVideo } from './lib/check.mjs';
-import { OVERFLOW_MARK, SITE_ADDRESS, SITE_URL, closingStill, openingStill, pageStill, textOverflowOf, textSizePx } from './lib/frame.mjs';
+import { OVERFLOW_MARK, PANEL_TOLERANCE_PX, SITE_ADDRESS, SITE_URL, closingStill, openingStill, pageStill, textOverflowOf, textSizePx } from './lib/frame.mjs';
 import { readLogoSvg } from './lib/logo.mjs';
 import { qrSvg } from './lib/qr.mjs';
-import { playlistTitle, videoMetadata } from './lib/metadata.mjs';
+import { playlistTitle, videoMetadata, youtubeLanguage } from './lib/metadata.mjs';
 import { groupByPage, piecesOfLanguage, placePieces, splitPages } from './lib/pages.mjs';
 import { LANGUAGES, STRINGS, fill } from './lib/strings.mjs';
 import { FPS, PAGE_GAP_SEC, SENTENCE_GAP_SEC, buildTimeline, sceneFrames } from './lib/timeline.mjs';
@@ -20,6 +20,9 @@ import { UPLOADED_FILE, exitCodeFor, applyChanges, quotaStopLine, sidecarHashes,
 import { voicePath } from './lib/render-video.mjs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs as parseRender } from './render.mjs';
+import { BOOK_CACHE, EXIT_UPLOAD_STOP, WORK_ROOT, alreadyUp, assertWorkRoot, bookCacheDir, matchUploads, runLoop } from './lib/loop.mjs';
+import { listUploads } from './lib/youtube.mjs';
+import { jobsOf, parseArgs as parseRun } from './run.mjs';
 
 const STORY_MD = 'One. Two.\n\nThree.\n---\n"Four?" said Lion. Five & six.\n---\n';
 const ENGLISH = [
@@ -46,6 +49,21 @@ test('piecesOfLanguage takes the English page and refuses a count mismatch', () 
   const translated = ENGLISH.map((e) => ({ ...e, text: `T${e.index}` }));
   assert.equal(piecesOfLanguage(placed, translated, 'de')[3].page, 1);
   assert.throws(() => piecesOfLanguage(placed, translated.slice(1), 'de'), /manifest entries/);
+});
+
+test('piecesOfLanguage matches by sentence when a speaker-first language splits a piece (Slice 491)', () => {
+  const english = ENGLISH.map((e) => ({ ...e, sentence: e.index < 3 ? e.index : e.index < 5 ? 3 : 4 })); // pieces 3 and 4 are one sentence ("Four?" said Lion.)
+  const placed = placePieces(splitPages(STORY_MD), english);
+  const arabic = [
+    { index: 0, sentence: 0, text: 'A', clip: 'a' }, { index: 1, sentence: 1, text: 'B', clip: 'b' }, { index: 2, sentence: 2, text: 'C', clip: 'c' },
+    { index: 3, sentence: 3, text: 'D1', clip: 'd1' }, { index: 4, sentence: 3, text: 'D2', clip: 'd2' }, { index: 5, sentence: 3, text: 'D3', clip: 'd3' }, { index: 6, sentence: 4, text: 'E', clip: 'e' },
+  ];
+  const pieces = piecesOfLanguage(placed, arabic, 'ar');
+  assert.deepEqual(pieces.map((p) => p.page), [0, 0, 0, 1, 1, 1, 1]);
+  assert.deepEqual(pieces.map((p) => p.breakBefore), [false, false, true, false, false, false, false]);
+  assert.throws(() => piecesOfLanguage(placed, arabic.slice(0, 3), 'ar'), /covers 3 sentences/);
+  assert.throws(() => piecesOfLanguage(placed, [...arabic, { index: 7, sentence: 9, text: 'X', clip: 'x' }], 'ar'), /no English sentence/);
+  assert.throws(() => piecesOfLanguage(placed, [arabic[3], arabic[0], ...arabic.slice(1)], 'ar'), /goes back/);
 });
 
 const timelineInput = () => ({
@@ -133,6 +151,14 @@ test('metadata is in the video language and within YouTube limits', () => {
     assert.ok(playlistTitle(language).includes(STRINGS[language].name));
   }
   assert.equal(videoMetadata(STORY, 'zh').defaultLanguage, 'zh-Hans');
+});
+
+test('every language maps to a code YouTube accepts (nb is no; i18nLanguages has no nb)', () => {
+  const accepted = new Set(['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'ja', 'no', 'nl', 'pt', 'ru', 'sv', 'zh-Hans']);
+  assert.deepEqual(new Set(LANGUAGES.map(youtubeLanguage)), accepted);
+  const meta = videoMetadata(STORY, 'nb');
+  assert.equal(meta.defaultLanguage, 'no');
+  assert.equal(meta.defaultAudioLanguage, 'no');
 });
 
 test('the upload body is always made for kids and unlisted by default', () => {
@@ -266,6 +292,13 @@ test('item 3: the page-text overflow probe is only in a probe still, and its mar
   const args = { language: 'en', pictureUrl: 'file:///x.jpg', pieces, activeIndex: 0 };
   assert.doesNotMatch(pageStill(args), /<script/);
   assert.match(pageStill({ ...args, probe: true }), new RegExp(`<script>.*${OVERFLOW_MARK}`));
+  assert.match(pageStill({ ...args, probe: true }), /querySelectorAll\('\.piece'\)/); // horizontal check uses the pieces' real boxes, not scrollWidth (a padded piece ending a line tripped it, 2026-12-07)
+  assert.doesNotMatch(pageStill({ ...args, probe: true }), /scrollWidth/);
+  // a word wider than its panel spills into the page padding, far from the page edge: the probe also compares each piece with the .panel box
+  assert.match(pageStill({ ...args, probe: true }), /querySelector\('\.panel'\)\.getBoundingClientRect\(\)/);
+  assert.match(pageStill({ ...args, probe: true }), /b\.right>pn\.right\+tol/);
+  // a line-ending piece overshoots the panel by its own clone padding (12-14 px at 54-62 px text, pt/ru/sv 2026-12-08): the tolerance adds that padding
+  assert.match(pageStill({ ...args, probe: true }), new RegExp(`var tol=parseFloat\\(getComputedStyle\\(p\\)\\.paddingRight\\)\\+${PANEL_TOLERANCE_PX};`));
   assert.equal(textOverflowOf(`<html lang="en" ${OVERFLOW_MARK}="1"><body></body></html>`), true);
   assert.equal(textOverflowOf(`<html lang="en" ${OVERFLOW_MARK}="0"><body></body></html>`), false);
   assert.equal(textOverflowOf('<html lang="en"><body></body></html>'), null);
@@ -520,12 +553,24 @@ test('a lagging playlist read-back is retried before it counts as missing', asyn
   assert.equal(pauses.length, 1);
 });
 
+test('a playlist created a moment ago that answers 404 playlistNotFound is retried; any other error is thrown at once', async () => {
+  const { whileNew } = await import('./upload.mjs');
+  const lag = () => Object.assign(new Error('404'), { status: 404, body: '{"reason":"playlistNotFound"}' });
+  let calls = 0;
+  const pauses = [];
+  const value = await whileNew(async () => { calls += 1; if (calls < 3) throw lag(); return 'ok'; }, async (ms) => { pauses.push(ms); });
+  assert.equal(value, 'ok');
+  assert.equal(pauses.length, 2);
+  await assert.rejects(() => whileNew(async () => { throw Object.assign(new Error('403'), { status: 403, body: 'forbidden' }); }, async () => { throw new Error('must not wait'); }), /403/);
+  await assert.rejects(() => whileNew(async () => { throw lag(); }, async () => {}), /404/);
+});
+
 test('after the owner yes a rerun makes an uploaded unlisted video public with videos.update, without uploading again', async () => {
   const status = { privacyStatus: 'unlisted', selfDeclaredMadeForKids: true, madeForKids: true, embeddable: true, uploadStatus: 'processed' };
   const video = (privacyStatus) => json({ items: [{ snippet: { title: 'T', defaultLanguage: 'en' }, status: { ...status, privacyStatus } }] });
   const stub = scriptedUpload([
     video('unlisted'), video('unlisted'), { status: 200, body: '{}' },
-    json({ items: [{ id: 'PL1', snippet: { title: 'T' }, status: { privacyStatus: 'unlisted' } }] }), { status: 200, body: '{}' }, { status: 200, body: '{}' }, video('public'),
+    json({ items: [{ id: 'PL1', snippet: { title: 'T' }, status: { privacyStatus: 'unlisted' } }] }), { status: 200, body: '{}' }, json({ items: [] }), { status: 200, body: '{}' }, video('public'),
   ]);
   const entry = { hash: 'h', id: 'VID1', thumbnail: true, playlist: 'skipped', done: true, privacy: 'unlisted' };
   try {
@@ -536,6 +581,77 @@ test('after the owner yes a rerun makes an uploaded unlisted video public with v
   assert.equal(stub.calls.some((c) => c.url.includes('uploadType=resumable')), false);
   assert.equal(entry.privacy, 'public');
   assert.equal(entry.playlist, true);
+});
+
+test('Slice 543 review 1: a quota stop after a thumbnail failure names it as a thumbnail failure and exits 3', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-thumbquota-'));
+  const a = sidecarItem(join(out, 'book', 'en'));
+  const b = { ...sidecarItem(join(out, 'book', 'de'), 'meta two'), language: 'de' };
+  const record = {};
+  for (const item of [a, b]) {
+    writeFileSync(item.video, `video ${item.language}`);
+    record[item.language] = { hash: await videoHash(item.video), id: `ID-${item.language}`, playlist: true, privacy: 'unlisted', metaHash: item.hashes.meta };
+  }
+  writeFileSync(join(out, 'book', UPLOADED_FILE), JSON.stringify(record));
+  const refusal = { status: 403, body: JSON.stringify({ error: { code: 403, message: 'no custom thumbnails', errors: [{ domain: 'youtube.thumbnail', reason: 'forbidden' }] } }) };
+  const stub = scriptedUpload([refusal, { status: 403, body: '{"error":{"errors":[{"reason":"quotaExceeded"}]}}' }]);
+  const lines = [];
+  const realLog = console.log;
+  console.log = (line) => lines.push(String(line));
+  let left;
+  const report = {};
+  try { left = await uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH, report); } finally { stub.restore(); console.log = realLog; }
+  assert.deepEqual(left, ['de']);
+  assert.deepEqual(report.failed, ['en']);
+  assert.equal(exitCodeFor(left, report.failed), 3);
+  assert.ok(lines.some((line) => /The thumbnail of en failed earlier .*THUMBNAIL FAILED/.test(line)), lines.join('\n'));
+  assert.ok(!lines.some((line) => /Updating en failed earlier/.test(line)), lines.join('\n'));
+});
+
+test('Slice 543 review 2: a thumbnail failure followed by a playlist failure still carries on with the next language and fails at the end', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-thumbplaylist-'));
+  const a = sidecarItem(join(out, 'book', 'en'));
+  const b = { ...sidecarItem(join(out, 'book', 'de'), 'meta two'), language: 'de' };
+  const record = {};
+  for (const item of [a, b]) writeFileSync(item.video, `video ${item.language}`);
+  record.en = { hash: await videoHash(a.video), id: 'ID-en', privacy: 'unlisted', metaHash: a.hashes.meta };
+  record.de = { hash: await videoHash(b.video), id: 'ID-de', thumbnail: true, playlist: true, done: true, privacy: 'unlisted', metaHash: b.hashes.meta, thumbHash: b.hashes.thumb };
+  writeFileSync(join(out, 'book', UPLOADED_FILE), JSON.stringify(record));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => (String(url).includes('/thumbnails/set')
+    ? new Response(JSON.stringify({ error: { code: 403, errors: [{ reason: 'forbidden' }] } }), { status: 403 })
+    : new Response('{}', { status: 500 }));
+  const realLog = console.log;
+  const lines = [];
+  console.log = (line) => lines.push(String(line));
+  const report = {};
+  try {
+    await assert.rejects(() => uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH, report), /The playlist of en failed.*The thumbnail of en failed/s);
+  } finally { globalThis.fetch = realFetch; console.log = realLog; }
+  assert.deepEqual(report.failed, ['en']);
+  assert.ok(lines.some((line) => /^PLAYLIST FAILED en ID-en: .*500/.test(line)), `the playlist error keeps its own line:\n${lines.join('\n')}`);
+  assert.ok(!lines.some((line) => /THUMBNAIL RECORDED/.test(line)), 'a playlist failure is not reported as a thumbnail-only failure');
+});
+
+test('Slice 543 check 3: a quota stop in the playlist step after a thumbnail failure lists the thumbnail failure in the summary', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-thumbquota-'));
+  const a = sidecarItem(join(out, 'book', 'en'));
+  writeFileSync(a.video, 'video en');
+  const record = { en: { hash: await videoHash(a.video), id: 'ID-en', privacy: 'unlisted', metaHash: a.hashes.meta } };
+  writeFileSync(join(out, 'book', UPLOADED_FILE), JSON.stringify(record));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => (String(url).includes('/thumbnails/set')
+    ? new Response(JSON.stringify({ error: { code: 403, errors: [{ reason: 'forbidden' }] } }), { status: 403 })
+    : new Response('{"error":{"errors":[{"reason":"quotaExceeded"}]}}', { status: 403 }));
+  const lines = [];
+  const realLog = console.log;
+  console.log = (line) => lines.push(String(line));
+  const report = {};
+  let left;
+  try { left = await uploadAll([a], { out, book: 'book', privacy: 'unlisted' }, AUTH, report); } finally { globalThis.fetch = realFetch; console.log = realLog; }
+  assert.deepEqual(left, ['en']);
+  assert.deepEqual(report.failed, ['en']);
+  assert.ok(lines.some((line) => /The thumbnail of en failed earlier .*THUMBNAIL FAILED/.test(line)), lines.join('\n'));
 });
 
 test('review 1: a failed update is summarised when a later quota stop returns early; the quota list (exit 2) is kept', async () => {
@@ -684,4 +800,223 @@ test('item 4: playlist membership is read back through every page of playlistIte
 test('an apostrophe in an ffconcat path is escaped the ffmpeg way', () => {
   assert.equal(concatFileLine("C:\\out\\Tom's book\\a.png"), "file 'C:/out/Tom'\\''s book/a.png'");
   assert.equal(concatFileLine('/plain/a.png'), "file '/plain/a.png'");
+});
+
+test('item 7: channel set-up bodies keep what the channel has, set the text and the kids flag, and the banner is 16:9 at 2560x1440', async () => {
+  const { BANNER_HEIGHT, BANNER_WIDTH, CHANNEL_DESCRIPTION, bannerHtml, brandingBody, keywordsString, statusBody } = await import('./lib/channel.mjs');
+  const { parseArgs } = await import('./channel.mjs');
+  const channel = { id: 'UC1', brandingSettings: { channel: { title: 'Dino', profileColor: '#006600' }, image: { bannerExternalUrl: 'old' } } };
+  const body = brandingBody(channel, { bannerUrl: 'new' });
+  assert.equal(body.id, 'UC1');
+  assert.equal(body.brandingSettings.channel.title, 'Dino');
+  assert.equal(body.brandingSettings.channel.profileColor, '#006600');
+  assert.equal(body.brandingSettings.channel.description, CHANNEL_DESCRIPTION);
+  assert.equal(body.brandingSettings.channel.defaultLanguage, 'en');
+  assert.equal(body.brandingSettings.image.bannerExternalUrl, 'new');
+  assert.equal(brandingBody(channel).brandingSettings.image.bannerExternalUrl, 'old');
+  assert.ok(CHANNEL_DESCRIPTION.includes(SITE_URL));
+  assert.equal(keywordsString(['a b', 'c']), '"a b" c');
+  assert.deepEqual(statusBody(channel), { id: 'UC1', status: { selfDeclaredMadeForKids: true } });
+  assert.equal(BANNER_WIDTH / BANNER_HEIGHT, 16 / 9);
+  assert.match(bannerHtml('file:///i.png'), /Dino: Kids Books &amp; Stories/);
+  assert.throws(() => parseArgs([]), /--out/);
+  assert.equal(parseArgs(['--out', 'x']).yes, false);
+});
+
+test('review 1 finding 1: the banner content is sized to sit inside the 773 x 211 safe area', async () => {
+  const { BANNER_SAFE_HEIGHT, BANNER_SAFE_WIDTH, bannerHtml } = await import('./lib/channel.mjs');
+  const html = bannerHtml('file:///i.png');
+  const icon = Number(/img\{height:(\d+)px/.exec(html)[1]);
+  const gap = Number(/gap:(\d+)px/.exec(html)[1]);
+  const name = Number(/\.name\{font-size:(\d+)px/.exec(html)[1]);
+  const tag = Number(/\.tag\{[^}]*font-size:(\d+)px/.exec(html)[1]);
+  const wide = (font, text) => font * 0.62 * text.length; // generous bold-sans estimate
+  const textWidth = Math.max(wide(name, 'Dino: Kids Books & Stories'), wide(tag * 0.9, 'Read-aloud stories in 15 languages - dinoreader.sirous.uk'));
+  assert.ok(icon + gap + textWidth <= BANNER_SAFE_WIDTH, `content ${icon + gap + textWidth} px wide`);
+  assert.ok(icon <= BANNER_SAFE_HEIGHT);
+});
+
+test('review 1 finding 2: the channel read-back names every wrong field and is empty only when all took', async () => {
+  const { CHANNEL_DESCRIPTION, readBackProblems } = await import('./lib/channel.mjs');
+  const good = { brandingSettings: { channel: { description: CHANNEL_DESCRIPTION }, image: { bannerExternalUrl: 'u' } }, status: { selfDeclaredMadeForKids: true } };
+  assert.deepEqual(readBackProblems(good), []);
+  assert.equal(readBackProblems({}).length, 3);
+  assert.match(readBackProblems({ ...good, status: { selfDeclaredMadeForKids: false } })[0], /selfDeclaredMadeForKids/);
+});
+
+test('review 1 finding 3: publishIfNeeded retries the first insert into a playlist it just created', async () => {
+  const status = { privacyStatus: 'unlisted', selfDeclaredMadeForKids: true, madeForKids: true, embeddable: true, uploadStatus: 'processed' };
+  const video = (privacyStatus) => json({ items: [{ snippet: { title: 'T', defaultLanguage: 'en' }, status: { ...status, privacyStatus } }] });
+  const lag = { status: 404, body: JSON.stringify({ error: { errors: [{ reason: 'playlistNotFound' }] } }) };
+  const stub = scriptedUpload([
+    video('unlisted'), video('unlisted'), { status: 200, body: '{}' },
+    json({ items: [{ id: 'PL1', snippet: { title: 'T' }, status: { privacyStatus: 'unlisted' } }] }), { status: 200, body: '{}' }, json({ items: [] }),
+    lag, { status: 200, body: '{}' }, video('public'),
+  ]);
+  const entry = { hash: 'h', id: 'VID1', thumbnail: true, playlist: 'skipped', done: true, privacy: 'unlisted' };
+  try {
+    assert.equal(await publishIfNeeded(AUTH, { language: 'en', playlist: 'T' }, entry, () => {}, async () => {}), true);
+  } finally { stub.restore(); }
+  assert.equal(entry.playlist, true);
+});
+
+const videoAnswer = (privacyStatus) => json({ items: [{ snippet: { title: 'T', defaultLanguage: 'en' }, status: { privacyStatus, selfDeclaredMadeForKids: true, madeForKids: true, embeddable: true, uploadStatus: 'processed' } }] });
+
+test('Slice 543 item 3: publishing reads the playlist first and does not insert a video that is already a member', async () => {
+  const stub = scriptedUpload([
+    videoAnswer('unlisted'), videoAnswer('unlisted'), { status: 200, body: '{}' },
+    json({ items: [{ id: 'PL1', snippet: { title: 'T' }, status: { privacyStatus: 'unlisted' } }] }),
+    { status: 200, body: '{}' }, json({ items: [{ contentDetails: { videoId: 'VID1' } }] }), videoAnswer('public'),
+  ]);
+  const entry = { hash: 'h', id: 'VID1', thumbnail: true, playlist: 'skipped', done: true, privacy: 'unlisted' };
+  const realLog = console.log;
+  console.log = () => {};
+  try {
+    assert.equal(await publishIfNeeded(AUTH, { language: 'en', playlist: 'T' }, entry, () => {}, async () => {}), true);
+  } finally { stub.restore(); console.log = realLog; }
+  assert.equal(stub.calls.some((c) => c.method === 'POST' && c.url.includes('/playlistItems')), false, 'no playlistItems.insert');
+  assert.equal(entry.playlist, true);
+});
+
+const LOOP_STORIES = [{ ...STORY, stem: 'book-a' }, { ...STORY, stem: 'book-b', title: 'Other', titles: Object.fromEntries(LANGUAGES.map((l) => [l, `O-${l}`])) }];
+const uploadsFor = (story, languages) => languages.map((l, i) => ({ id: `${story.stem}-${l}`, title: videoMetadata(story, l).title }));
+
+test('item 10a: the channel\'s uploads (all pages, via the uploads playlist) say which book/language is already up', async () => {
+  const stub = scriptedUpload([
+    { status: 200, body: JSON.stringify({ items: [{ contentDetails: { relatedPlaylists: { uploads: 'UU1' } } }] }) },
+    { status: 200, body: JSON.stringify({ items: [{ snippet: { title: 'p1', resourceId: { videoId: 'V1' } } }], nextPageToken: 'NEXT' }) },
+    { status: 200, body: JSON.stringify({ items: [{ snippet: { title: 'p2', resourceId: { videoId: 'V2' } } }] }) },
+  ]);
+  let uploads;
+  try { uploads = await listUploads(AUTH); } finally { stub.restore(); }
+  assert.deepEqual(uploads, [{ id: 'V1', title: 'p1' }, { id: 'V2', title: 'p2' }]);
+  assert.match(stub.calls[0].url, /channels\?part=contentDetails&mine=true/);
+  assert.match(stub.calls[1].url, /playlistItems\?part=snippet&playlistId=UU1&maxResults=50$/);
+  assert.match(stub.calls[2].url, /pageToken=NEXT/);
+  const found = matchUploads([...uploadsFor(LOOP_STORIES[0], ['en', 'de']), { id: 'X', title: 'unrelated' }], LOOP_STORIES, ['en', 'de', 'fr']);
+  assert.deepEqual([...found], [['book-a/en', 'book-a-en'], ['book-a/de', 'book-a-de']]);
+});
+
+function loopHarness({ onChannel = new Map(), cache = {}, limitAt = null, failRender = null } = {}) {
+  const events = [];
+  const onDisk = new Set();
+  let maxOnDisk = 0;
+  const deps = {
+    onChannel, cache: (stem) => cache[stem] ?? {}, log: (line) => events.push(`log ${line}`),
+    render: async (job) => { onDisk.add(`${job.stem}/${job.language}`); maxOnDisk = Math.max(maxOnDisk, onDisk.size); events.push(`render ${job.stem}/${job.language}`); return failRender === job.language ? { pass: false, line: `FAIL ${job.language}` } : { pass: true, line: `PASS ${job.language}` }; },
+    upload: async (job) => { events.push(`upload ${job.stem}/${job.language}`); return { left: limitAt === job.language ? [job.language] : [] }; },
+    removeDir: (job) => { onDisk.delete(`${job.stem}/${job.language}`); events.push(`remove ${job.stem}/${job.language}`); },
+  };
+  return { deps, events, maxOnDisk: () => maxOnDisk, onDisk };
+}
+const jobsFor = (stem, languages) => languages.map((language) => ({ stem, language, story: LOOP_STORIES[0] }));
+const RUN_OPTIONS = { out: 'W', book: 'book-a', lang: 'en,de,fr' };
+
+test('item 10: one loop per video: render, upload, delete, before the next render; never two videos on disk', async () => {
+  const h = loopHarness();
+  const result = await runLoop(jobsFor('book-a', ['en', 'de', 'fr']), RUN_OPTIONS, h.deps);
+  assert.deepEqual(h.events.filter((e) => !e.startsWith('log')), ['render book-a/en', 'upload book-a/en', 'remove book-a/en', 'render book-a/de', 'upload book-a/de', 'remove book-a/de', 'render book-a/fr', 'upload book-a/fr', 'remove book-a/fr']);
+  assert.equal(h.maxOnDisk(), 1);
+  assert.deepEqual([result.code, result.uploaded, result.skipped], [0, 3, 0]);
+});
+
+test('item 10b: when the upload limit is hit the loop stops at once, deletes that folder, renders nothing more and prints the resume command', async () => {
+  const h = loopHarness({ limitAt: 'de' });
+  const result = await runLoop(jobsFor('book-a', ['en', 'de', 'fr']), RUN_OPTIONS, h.deps);
+  const steps = h.events.filter((e) => !e.startsWith('log'));
+  assert.deepEqual(steps.slice(-2), ['upload book-a/de', 'remove book-a/de']);
+  assert.equal(steps.includes('render book-a/fr'), false);
+  assert.equal(h.onDisk.size, 0);
+  assert.equal(result.code, EXIT_UPLOAD_STOP);
+  assert.ok(h.events.includes('log resume: node run.mjs --out W --book book-a --lang en,de,fr --yes'));
+});
+
+test('s435-4 high 1: a half-done video (id, not done) keeps its entry when the re-rendered mp4 differs, so no second videos.insert', () => {
+  const record = { en: { hash: 'old', id: 'HALF', thumbnail: true } };
+  const result = entryFor(record, 'en', 'new-render');
+  assert.equal(result.replaced, null);
+  assert.equal(result.entry.id, 'HALF');
+});
+
+test('s435-4 high 2: an upload that throws (thumbnail or playlist failure) marks that video incomplete; the loop goes on and exits 1', async () => {
+  const h = loopHarness();
+  h.deps.upload = async (job) => { h.events.push(`upload ${job.stem}/${job.language}`); if (job.language === 'de') throw new Error('The thumbnail of de failed'); return { left: [] }; };
+  const result = await runLoop(jobsFor('book-a', ['en', 'de', 'fr']), RUN_OPTIONS, h.deps);
+  assert.ok(h.events.includes('render book-a/fr'));
+  assert.ok(h.events.includes('remove book-a/de'));
+  assert.ok(h.events.some((e) => e.startsWith('log INCOMPLETE book-a/de')));
+  assert.deepEqual([result.code, result.failed, result.uploaded], [1, 1, 2]);
+});
+
+test('s435-4 high 3: a failed render check prints its problems before the folder is deleted', async () => {
+  const h = loopHarness({ failRender: 'de' });
+  const render = h.deps.render;
+  h.deps.render = async (job) => { const r = await render(job); return r.pass ? r : { ...r, problems: ['ar has 110 manifest entries; English has 107'] }; };
+  await runLoop(jobsFor('book-a', ['en', 'de']), RUN_OPTIONS, h.deps);
+  assert.ok(h.events.some((e) => e.includes('problem book-a/de: ar has 110')));
+});
+
+test('item 10b: a video that fails its render check is deleted, not uploaded, and the loop goes on; the run exits 1', async () => {
+  const h = loopHarness({ failRender: 'de' });
+  const result = await runLoop(jobsFor('book-a', ['en', 'de', 'fr']), RUN_OPTIONS, h.deps);
+  assert.equal(h.events.includes('upload book-a/de'), false);
+  assert.ok(h.events.includes('render book-a/fr'));
+  assert.deepEqual([result.code, result.failed, result.uploaded], [1, 1, 2]);
+  assert.equal(h.onDisk.size, 0);
+});
+
+test('item 10c: the book cache folder is one per book (not per language), inside the work folder', () => {
+  const out = resolve('W');
+  assert.equal(bookCacheDir(out, 'book-a'), join(out, BOOK_CACHE, 'book-a'));
+  assert.notEqual(bookCacheDir(out, 'book-a'), bookCacheDir(out, 'book-b'));
+  const source = readFileSync(new URL('./lib/render-video.mjs', import.meta.url), 'utf8');
+  assert.match(source, /sharedDir: cacheDir \? resolve\(cacheDir\) : workDir/);
+  assert.match(source, /join\(sharedDir, 'pictures', name\)/);
+  assert.match(source, /join\(sharedDir, 'chrome-profile'\)/);
+});
+
+test('item 10d: a rerun skips every language the channel already has, and finishes a half-done one the cache knows', async () => {
+  const onChannel = new Map([['book-a/en', 'ID1'], ['book-a/de', 'ID2']]);
+  assert.equal(alreadyUp('book-a/en', onChannel, { 'book-a': {} }), true, 'on the channel, no local file: skipped (a lost uploaded.json never makes a duplicate)');
+  assert.equal(alreadyUp('book-a/fr', onChannel, { 'book-a': {} }), false);
+  assert.equal(alreadyUp('book-a/de', onChannel, { 'book-a': { de: { id: 'ID2', done: false } } }), false, 'thumbnail or playlist still missing: resumed');
+  const h = loopHarness({ onChannel, cache: { 'book-a': { de: { id: 'ID2', done: false } } } });
+  const result = await runLoop(jobsFor('book-a', ['en', 'de', 'fr']), RUN_OPTIONS, h.deps);
+  assert.deepEqual(h.events.filter((e) => e.startsWith('render')), ['render book-a/de', 'render book-a/fr']);
+  assert.equal(result.skipped, 1);
+});
+
+test('item 10e: the work folder is D:/ReadTheStupidText-worktrees/youtube-work/, and a tmp/ folder is refused', () => {
+  assert.equal(WORK_ROOT, 'D:/ReadTheStupidText-worktrees/youtube-work/');
+  assert.equal(parseRun([]).out, resolve(WORK_ROOT));
+  assert.throws(() => parseRun(['--out', 'D:/ReadTheStupidText-worktrees/s435-3/tmp/youtube']), /tmp\//);
+  assert.throws(() => assertWorkRoot(join('x', 'tmp')), /cleanup session/);
+  assert.deepEqual(parseRun(['--book', 'book-a', '--lang', 'en', '--yes']).yes, true);
+  assert.deepEqual(jobsOf({ book: 'all', lang: 'en,de' }, LOOP_STORIES).map((j) => `${j.stem}/${j.language}`), ['book-a/en', 'book-a/de', 'book-b/en', 'book-b/de']);
+  assert.throws(() => jobsOf({ book: 'nope', lang: 'en' }, LOOP_STORIES), /not a free book/);
+});
+
+test('Slice 543 item 4: a thumbnail error on one language is recorded, the next language still runs, and the run fails at the end', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'yt-thumbfail-'));
+  const a = sidecarItem(join(out, 'book', 'en'));
+  const b = { ...sidecarItem(join(out, 'book', 'de'), 'meta two'), language: 'de' };
+  const record = {};
+  for (const item of [a, b]) {
+    writeFileSync(item.video, `video ${item.language}`);
+    record[item.language] = { hash: await videoHash(item.video), id: `ID-${item.language}`, playlist: true, privacy: 'unlisted', metaHash: item.hashes.meta };
+  }
+  const recordFile = join(out, 'book', UPLOADED_FILE);
+  writeFileSync(recordFile, JSON.stringify(record));
+  const refusal = { status: 403, body: JSON.stringify({ error: { code: 403, message: 'no custom thumbnails', errors: [{ domain: 'youtube.thumbnail', reason: 'forbidden' }] } }) };
+  const stub = scriptedUpload([refusal, { status: 200, body: '{}' }, videoAnswer('unlisted')]);
+  const realLog = console.log;
+  console.log = () => {};
+  const report = {};
+  try { await assert.rejects(uploadAll([a, b], { out, book: 'book', privacy: 'unlisted' }, AUTH, report), /thumbnail of en failed/); } finally { stub.restore(); console.log = realLog; }
+  assert.equal(stub.calls.length, 3, 'de was still handled after en failed');
+  assert.deepEqual(report.failed, ['en']);
+  const saved = JSON.parse(readFileSync(recordFile, 'utf8'));
+  assert.equal(saved.en.thumbnailError.reason, 'forbidden');
+  assert.equal(saved.en.done, undefined);
+  assert.equal(saved.de.done, true);
 });

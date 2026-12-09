@@ -228,8 +228,52 @@ class BatchVoiceTests(unittest.TestCase):
     def test_a_failure_count_of_a_line_whose_clip_exists_is_dropped(self):
         with open(self.state, "w", encoding="utf8") as f:
             json.dump({"batches": [], "attempts": {KEYS[1]: 2}}, f)
-        self.assertEqual(self.run_batch(FakeAdapter(), lines=[]), batch_voice.EXIT_OK)
+        voices = os.path.join(self.folder.name, "voice")
+        for line in LINES:
+            path = batch_voice.make_voice.target_path(line, voices)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            open(path, "wb").close()
+        self.assertEqual(self.run_batch(FakeAdapter()), batch_voice.EXIT_OK)
         self.assertFalse(os.path.exists(self.state))
+
+    def test_a_failure_count_of_a_line_this_run_does_not_list_is_kept(self):
+        with open(self.state, "w", encoding="utf8") as f:
+            json.dump({"batches": [], "attempts": {"xx/other": 1}}, f)
+        adapter = FakeAdapter({"batches/one": done(*[good(k) for k in KEYS])})
+        self.assertEqual(self.run_batch(adapter), batch_voice.EXIT_OK)
+        with open(self.state, encoding="utf8") as f:
+            self.assertEqual(json.load(f)["attempts"], {"xx/other": 1})
+
+    def test_ffmpeg_is_needed_only_when_a_clip_is_missing(self):
+        lines_file = os.path.join(self.folder.name, "lines.json")
+        with open(lines_file, "w", encoding="utf8") as f:
+            json.dump(LINES, f)
+        voices = os.path.join(self.folder.name, "voice")
+        original, original_folder = batch_voice.encode.find_ffmpeg, batch_voice.make_voice.VOICE_FOLDER
+        batch_voice.encode.find_ffmpeg = lambda: None
+        batch_voice.make_voice.VOICE_FOLDER = voices
+        try:
+            self.assertEqual(batch_voice.main(["--lines", lines_file, "--state", self.state]), batch_voice.EXIT_NO_FFMPEG)
+            for line in LINES:
+                path = batch_voice.make_voice.target_path(line, voices)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                open(path, "wb").close()
+            self.assertEqual(batch_voice.main(["--lines", lines_file, "--state", self.state]), batch_voice.EXIT_OK)
+        finally:
+            batch_voice.encode.find_ffmpeg, batch_voice.make_voice.VOICE_FOLDER = original, original_folder
+
+    def test_ffmpeg_is_not_needed_when_the_only_missing_lines_have_no_narrator(self):
+        lines_file = os.path.join(self.folder.name, "nonarrator.json")
+        with open(lines_file, "w", encoding="utf8") as f:
+            json.dump([{"language": "en", "key": "x", "text": "x", "book": "no-such-book-543"}], f)
+        original, original_gemini, original_folder = batch_voice.encode.find_ffmpeg, batch_voice.Gemini, batch_voice.make_voice.VOICE_FOLDER
+        batch_voice.encode.find_ffmpeg = lambda: None
+        batch_voice.Gemini = lambda: FakeAdapter({})
+        batch_voice.make_voice.VOICE_FOLDER = os.path.join(self.folder.name, "voice")
+        try:
+            self.assertEqual(batch_voice.main(["--lines", lines_file, "--state", self.state]), batch_voice.EXIT_FAILED)
+        finally:
+            batch_voice.encode.find_ffmpeg, batch_voice.Gemini, batch_voice.make_voice.VOICE_FOLDER = original, original_gemini, original_folder
 
     def test_a_clip_that_is_finally_made_clears_its_failure_count(self):
         with open(self.state, "w", encoding="utf8") as f:

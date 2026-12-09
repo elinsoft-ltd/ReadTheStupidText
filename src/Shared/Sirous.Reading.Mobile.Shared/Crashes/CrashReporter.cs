@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Sirous.Reading.Application;
 using Sirous.Reading.Application.Crashes;
 using Sirous.Reading.Application.Usage;
 using Sirous.Reading.Mobile.Shared.Usage;
@@ -146,7 +147,7 @@ public static partial class CrashReporter
                 MarkLaunchForeground(); // switched on while the app was already in front: SetRunning has come and gone
             }
 
-            _ = Task.Run(AddUuidToThisLaunch);
+            BackgroundWork.Run(FallbackArea.Config, () => Task.Run(AddUuidToThisLaunch), FallbackReason.ConfigDefault);
         }
         catch (Exception ex)
         {
@@ -260,11 +261,11 @@ public static partial class CrashReporter
             }
 
             var sender = new CrashSender(pending, options, SwitchOn, MayReport, DiscardAll, () => previousRunTail, Note);
-            _ = Task.Run(async () =>
+            BackgroundWork.Run(FallbackArea.Config, () => Task.Run(async () =>
             {
                 await recorded.ConfigureAwait(false); // what the last run left is on disk before anything is posted
                 await sender.RunAfterStartAsync().ConfigureAwait(false);
-            });
+            }), FallbackReason.ConfigDefault);
         }
         catch (Exception ex)
         {
@@ -666,7 +667,7 @@ public static partial class CrashReporter
         }
         else if (!was && allowed)
         {
-            _ = Task.Run(BeginLaunchFacts); // switched on during the launch (or first seen at start); on a background thread so a log line or a hook never waits on the facts file
+            BackgroundWork.Run(FallbackArea.Config, () => Task.Run(BeginLaunchFacts), FallbackReason.ConfigDefault); // switched on during the launch (or first seen at start); on a background thread so a log line or a hook never waits on the facts file
         }
 
         return allowed;

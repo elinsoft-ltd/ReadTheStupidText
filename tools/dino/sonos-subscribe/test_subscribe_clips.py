@@ -13,7 +13,7 @@ class ParseMessages(unittest.TestCase):
             messages = sc.parse_messages(f.read())
         self.assertEqual(sorted(messages), sorted("en ar da de es fa fi fr ja nb nl pt ru sv zh".split()))
         self.assertTrue(messages["en"].startswith("This story is in the Dino app."))
-        self.assertIn("دینو", messages["fa"])
+        self.assertIn("داینو", messages["fa"])
         self.assertIn("l'appli", messages["fr"])
 
     def test_a_missing_table_or_short_table_fails(self):

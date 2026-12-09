@@ -1325,6 +1325,12 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	{
 		Place(BookEnd, 0, 1);
 		BookEnd.IsVisible = back;
+		FillBackCoverText();
+	}
+
+	// Slice 542 item 4: also refreshed while on the back cover (RefreshOpenBook), so a title or language change reaches it.
+	private void FillBackCoverText()
+	{
 		BookEndLabel.Text = AppResources.Reading_TheEnd;
 		BookEndTitle.Text = TitleLabel.Text;
 		BookEndAgain.Text = ReadingText.ReadAgain;
@@ -1361,6 +1367,11 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		}
 
 		ArrangeOpenBook();
+		if (OnBackCoverPage)
+		{
+			FillBackCoverText();
+		}
+
 		if (_content is not { } content || OnBackCoverPage || FoldLayout.ViewOf(_mode) != OpenBookView.PictureLeftWordsRight)
 		{
 			return;
@@ -1892,7 +1903,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		}
 #endif
 		WanderPill.IsVisible = wandering;
-		PillLabel.Text = ReadingText.ReadingPage(_follower.ReadingPage + 1);
+		PillLabel.Text = ReadingText.ReadingPage(_book is null ? _follower.ReadingPage + 1 : FoldLayout.PageNumberShown(_follower.ReadingPage, _mode, Surface.PageCount - (_hasBackCover ? 1 : 0))); // Slice 542 item 2: a spread of the text-only open book is two pages
 		RefreshOpenBook();
 	}
 

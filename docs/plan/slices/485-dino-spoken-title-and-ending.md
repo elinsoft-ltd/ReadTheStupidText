@@ -1,11 +1,15 @@
 ### Slice 485 — Dino: the narrator says the book's name at the start and "And that was the story of …" at the end
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-09: keep open, not started. `git grep StoryEndingLine origin/main -- src tools tests` still finds nothing; PR #1477 merged, PR #1484 CLOSED (`gh pr view`). No waits, no side items to move. Work items 1-6 all open.*
+
+*Plan-cleanup check 2026-12-08: keep open, not started (own work items 1-6 all open). `git grep StoryEndingLine origin/main -- src tools tests` finds nothing. PR #1477 MERGED 2026-11-29. Draft PR #1484 (Sinbad book) is now CLOSED (`gh pr view 1484`, updated 2026-12-08T11:25Z), so the overlap note below no longer applies. No waits inside this slice.*
+
 *Plan-cleanup check 2026-12-05: keep open, not started. Start condition met: PR #1477 (Slice 491) MERGED 2026-11-29T20:19Z (`gh pr view 1477`). Code check: `git grep StoryEndingLine origin/main -- src tools tests` finds nothing, so work items 1-6 are all still open. Draft PR #1484 (Sinbad book) is still open and overlaps this slice's `content/dino/*` files; it is a book PR, not a wait inside this slice's work.*
 
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started.*
 
-**Touches:** `tools/dino/premade-audio/` (title and ending clips), `content/dino/*/audio/**` (new clips per book and language), `content/dino/*/book.json` (version bump per book), `src/Dino/DinoReader.Core/StoryEndingLine.cs` (new, the ending sentence per language), `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `tests/Dino/DinoReader.Tests/`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryTranslator.cs` (read only), `tools/dino/DinoReader.BookBuilder/` (`AudioPacks.cs`, `AudioCoverage.cs`, `ListenTrack*.cs`), `content/dino/*/audio-cast.json`.
+**Touches:** `tools/dino/premade-audio/` (title and ending clips), `content/dino/*/audio/**` (new clips per book and language), `content/dino/*/book.json` (version bump per book), `src/Dino/DinoReader.Core/StoryEndingLine.cs` (new, the ending sentence per language), `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `tests/Dino/DinoReader.Tests/TitleEndingPiecesTests.cs` (new), `tests/Dino/DinoReader.Tests/StoryEndingLineTests.cs` (new), `tools/dino/premade-audio/clip_manifest.py`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryTranslator.cs` (read only), `tools/dino/DinoReader.BookBuilder/` (`AudioPacks.cs`, `AudioCoverage.cs`, `ListenTrack*.cs`), `content/dino/*/audio-cast.json`.
 
 **Starts after:** open PR #1477 (Farsi and Arabic speaker-first text; plan-not-needed: 491) merges: it changes `StoryVoicing.cs` and the Pigs fa/ar text, so Pigs' clips are rendered only after it.
 

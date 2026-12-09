@@ -1,13 +1,19 @@
 ### Slice 482 — Dino: every book starts reading by itself when opened
 **Product:** Dino
 
+- resume: (feedback loop 2026-12-08-0824) worktree `D:\ReadTheStupidText-worktrees\s482` held 7 uncommitted changed files from 2026-12-07 (ReadingPage.xaml.cs, DinoTestCommands.cs, AutoPlayRules.cs and tests, new `.maestro/dino/open-book-auto-plays.yaml`); the claim session died before committing. They are saved, unreviewed, as local commit f19faefff on `feat/s482` (not pushed) and the worktree is locked. The next session continues from that commit, then the full gate.
+
+*Plan-cleanup check 2026-12-09: keep open. Re-read live: `git grep -il AutoPlayRules origin/main -- src tests .maestro` finds nothing; `gh pr view 1648` is still an OPEN draft; commit f19faefff still exists only locally on `feat/s482` (`git branch -r --contains f19faefff` is empty, so not pushed). All five items are own work and open; no outside wait, no unverified line. Next: continue from f19faefff, then the full gate.*
+
+*Plan-cleanup check 2026-12-08: keep open. Re-read live: `git grep -il AutoPlayRules origin/main -- src tests .maestro` finds nothing; no work item is done on main. Draft claim PR #1648 (`feat/s482`, one claim commit) is OPEN; the 2026-12-07 WIP is only in local commit f19faefff (not pushed, unreviewed). All five items are own work; no outside wait, no unverified line. Next: continue from f19faefff, then the full gate.*
+
 *Plan-cleanup check 2026-12-05: keep open. `git grep -i autoplay|AutoPlayRules` on origin/main finds nothing in src/Dino, tests/Dino or .maestro; no commit to ReadingPage auto-plays a plain open. All five work items are open and are this slice's own work; no outside wait, no unverified line to move. Not started, no blocker.*
 
 *In progress (wave 2026-12-07), draft PR. Built 2026-12-07 (items 1-5), reviewed, fast checks green; device checks not run yet.*
 
 *Changed while building:* `ReadingSession.cs` and `tools/desktop-vm/checks/dino-open-book.ps1` were not changed (the auto-start sits in `ReadingPage.xaml.cs` and reuses the Play path). The Debug `open-book` hook (`Testing/DinoTestCommands.cs`) now stays idle unless the flow passes `play=auto`, so the ~60 flows that open a book with it and then expect or tap Play are unchanged; the only shelf-tile open, `unlocked-cover-reads.yaml`, got a comment only (0 flows needed a behaviour change). New flow `.maestro/dino/open-book-auto-plays.yaml`. Auto-start is logged as a read start with its origin, with no UiUsage Play tap, on purpose.
 
-**Touches:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.Core/AutoPlayRules.cs` (new), `tests/Dino/DinoReader.Tests/`, `.maestro/dino/` reading flows (for example `first-book-opens-first.yaml`), `tools/desktop-vm/checks/dino-open-book.ps1`.
+**Touches:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.Core/AutoPlayRules.cs` (new), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs`, `tests/Dino/DinoReader.Tests/AutoPlayRulesTests.cs` (new), `.maestro/dino/open-book-auto-plays.yaml` (new), `.maestro/dino/first-book-opens-first.yaml`, `tools/desktop-vm/checks/dino-open-book.ps1`.
 
 **Code facts (premise check from origin/main 82038463, 2026-11-29):** a plain open does not auto-play today; the only auto-start is the intro's `PlayForIntro` (`ReadingPage.xaml.cs:128`) through `PlayWhenShownAsync` (`:142-150`) and `StartFromPlayAsync` (`:1724`), the same path a Play tap takes (`:1694`). `OnAppearing` runs on every return, so the once-per-open flag is a per-`Load` field (reset in `Load`), hooked on the existing `_appeared` signal (`:998`), never in `OnAppearing`. Intro, demo and onboarding reads (`_introRead`, `_demoRead`, `_onboarding`; `OnboardingListenPage.cs:446, 539`) keep their own start and are excluded, so nothing starts twice.
 

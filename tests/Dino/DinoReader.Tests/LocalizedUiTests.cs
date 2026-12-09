@@ -182,6 +182,83 @@ public partial class LocalizedUiTests
         }
     }
 
+    // Slice 560: a feature's strings live in Features/<Feature>.resx plus one file per language; every set is held to the same rules as AppResources.
+    private static readonly string FeaturesFolder = Path.Combine(ResourcesFolder, "Features");
+
+    private static string[] FeatureSets() =>
+        Directory.GetFiles(Path.Combine(RepoRoot(), FeaturesFolder), "*.resx")
+            .Select(Path.GetFileNameWithoutExtension).Where(n => !n!.Contains('.')).Select(n => n!).Order().ToArray();
+
+    private static Dictionary<string, string> LoadSet(string set, string? language = null) =>
+        XDocument.Load(Path.Combine(RepoRoot(), FeaturesFolder, language is null ? $"{set}.resx" : $"{set}.{language}.resx")).Root!
+            .Elements("data")
+            .ToDictionary(d => (string)d.Attribute("name")!, d => (string)d.Element("value")!);
+
+    [Fact]
+    public void There_is_at_least_one_feature_set()
+    {
+        Assert.Contains("RateReminder", FeatureSets());
+    }
+
+    [Fact]
+    public void Every_feature_set_has_a_file_for_each_of_the_fourteen_languages()
+    {
+        string[] languages = UiLanguage.Supported.Where(c => c != UiLanguage.English).Order().ToArray();
+
+        foreach (string set in FeatureSets())
+        {
+            string[] present = Directory.GetFiles(Path.Combine(RepoRoot(), FeaturesFolder), $"{set}.*.resx")
+                .Select(f => Path.GetFileNameWithoutExtension(f).Split('.')[1]).Order().ToArray();
+
+            Assert.True(languages.SequenceEqual(present), $"{set}: language files are [{string.Join(", ", present)}], expected [{string.Join(", ", languages)}]");
+        }
+    }
+
+    [Fact]
+    public void Every_feature_set_language_file_has_exactly_the_neutral_keys_with_the_same_placeholders()
+    {
+        foreach (string set in FeatureSets())
+        {
+            Dictionary<string, string> neutral = LoadSet(set);
+
+            foreach (string language in UiLanguage.Supported.Where(c => c != UiLanguage.English))
+            {
+                Dictionary<string, string> translated = LoadSet(set, language);
+
+                Assert.Empty(translated.Keys.Except(neutral.Keys).Select(k => $"{set}.{language}: extra {k}"));
+                Assert.Empty(neutral.Keys.Except(translated.Keys).Select(k => $"{set}.{language}: missing {k}"));
+                foreach ((string key, string value) in translated)
+                {
+                    Assert.False(string.IsNullOrWhiteSpace(value), $"{set}.{language}: {key} is empty");
+                    Assert.Equal(Placeholders(neutral[key]), Placeholders(value));
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Every_feature_set_has_a_typed_property_per_key_and_no_key_is_also_in_the_main_file()
+    {
+        string[] mainKeys = Load(NeutralFile).Keys.ToArray();
+
+        foreach (string set in FeatureSets())
+        {
+            string source = File.ReadAllText(Path.Combine(RepoRoot(), ResourcesFolder, $"AppResources.{set}.cs"));
+            string[] properties = FeaturePropertyRegex().Matches(source).Select(m => m.Groups[1].Value).ToArray();
+
+            Assert.Equal(properties.Order(), LoadSet(set).Keys.Order());
+            Assert.Empty(properties.Intersect(mainKeys));
+        }
+    }
+
+    // The moved keys are read from the embedded feature set, in English and (the app culture rule is shared) in another language when its satellite is built in.
+    [Fact]
+    public void The_moved_rate_reminder_keys_read_through_the_feature_set()
+    {
+        Assert.Equal("Rate Dino", DinoReader.Resources.Strings.AppResources.RateReminder_Rate);
+        Assert.Equal("Not now", DinoReader.Resources.Strings.AppResources.RateReminder_NotNow);
+    }
+
     private static string[] LanguageFiles() =>
         Directory.GetFiles(Path.Combine(RepoRoot(), ResourcesFolder), "AppResources.*.resx")
             .Select(Path.GetFileName).Select(f => f!).ToArray();
@@ -210,6 +287,9 @@ public partial class LocalizedUiTests
 
     [GeneratedRegex(@"public static string (\w+) => Get\(\);")]
     private static partial Regex PropertyRegex();
+
+    [GeneratedRegex(@"public static string (\w+) => GetFrom\(\w+\);")]
+    private static partial Regex FeaturePropertyRegex();
 
     // Text="Letters", Placeholder="Letters" and the like: anything that is not a binding or an x:Static.
     [GeneratedRegex(@"(?:\bText|\bPlaceholder|\bTitle|SemanticProperties\.(?:Description|Hint))=""[^{""]*\p{L}[^""]*""")]

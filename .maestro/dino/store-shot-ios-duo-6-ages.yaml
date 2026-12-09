@@ -1,0 +1,56 @@
+# Slice 444: iPhone Duo App Store shot 6 of 6, "ages": the grown-up corner, Books tab, with the age chips. English, no prices on screen.
+# Same steps as store-shot-ios-6-ages.yaml (Slice 433); only the shot name differs. Runs after Duo shot 1.
+appId: uk.sirous.dinoreader.dbg
+name: Store screenshot Duo 6 of 6, ages, Dino Reader, iOS
+---
+- launchApp:
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- openLink: "dino-test://set-language?lang=en&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: ".*(My stories|Stories|Books|For grown-ups).*"
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Jack and the Beanstalk.*"
+    timeout: 30000
+- openLink: "dino-test://enter-grown-up?tab=books"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    text: ".*[$£€].*"
+- takeScreenshot: store-dino-ios-duo-6-ages

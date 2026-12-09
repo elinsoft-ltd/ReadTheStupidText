@@ -4,6 +4,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
+using Sirous.Reading.Application;
+using Sirous.Reading.Application.Usage;
 using Windows.System;
 using CornerRadius = Microsoft.UI.Xaml.CornerRadius;
 using Thickness = Microsoft.UI.Xaml.Thickness;
@@ -207,7 +209,7 @@ public partial class GalleryPage
 		}
 
 		WindowTrace.Write("Dino shelf: Enter or Space opened a book");
-		_ = ObserveAsync(OpenTileAsync(tile)); // the same path a tap takes: it reads the book (Slice 418 decision 6); only the context key opens the sheet and so returns the keyboard to the book
+		RunTraced(() => OpenTileAsync(tile)); // the same path a tap takes: it reads the book (Slice 418 decision 6); only the context key opens the sheet and so returns the keyboard to the book
 	}
 
 	// A book takes the keyboard (Tab or an arrow): the VM check waits for this line.
@@ -228,7 +230,7 @@ public partial class GalleryPage
 		}
 
 		WindowTrace.Write("Dino shelf: right-click opened the book sheet");
-		_ = ObserveAsync(RunGrownUpAsync(() => OpenBookSheetAsync(tile.Story))); // the same call the book's options button makes
+		RunTraced(() => RunGrownUpAsync(() => OpenBookSheetAsync(tile.Story))); // the same call the book's options button makes
 	}
 
 	// Slice 420: before Slice 418 Enter on a book in the corner opened its sheet, the keyboard's only way to it. Enter now reads the book (a cover tap reads, decision 6), so the keyboard gets the
@@ -249,7 +251,7 @@ public partial class GalleryPage
 
 		opened = true;
 		WindowTrace.Write("Dino shelf: context key opened the book sheet");
-		_ = ObserveAsync(OpenSheetFromKeyboardAsync(tile));
+		RunTraced(() => OpenSheetFromKeyboardAsync(tile));
 	}
 
 	// Slice 420: Down and Up on the Settings tab move the focus one row through the page's own key route (the VM run saw "Down not used" and the focus stayed on the first row). Handled here, so the
@@ -317,18 +319,20 @@ public partial class GalleryPage
 		return null;
 	}
 
-	private static async Task ObserveAsync(Task work)
-	{
-		try
+	// Slice 556 (review #3): the keyboard and right-click starts go through BackgroundWork.Run (reported once as a fallback); the VM checks still read this trace line when one fails.
+	private static void RunTraced(Func<Task> work) =>
+		BackgroundWork.Run(FallbackArea.Ui, async () =>
 		{
-			await work;
-		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
-		{
-			// no-fallback: traced only; the shelf stays as it was
-			WindowTrace.Write($"Dino shelf: a keyboard or right-click action failed: {ex.GetType().Name}: {ex.Message}");
-		}
-	}
+			try
+			{
+				await work();
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				WindowTrace.Write($"Dino shelf: a keyboard or right-click action failed: {ex.GetType().Name}: {ex.Message}");
+				throw; // BackgroundWork.Run reports it as the fallback
+			}
+		}, FallbackReason.TapFailed);
 
 	private void HookOverlayArrows()
 	{

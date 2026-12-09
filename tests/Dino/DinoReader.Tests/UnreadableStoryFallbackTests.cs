@@ -173,7 +173,7 @@ public sealed class UnreadableStoryFallbackTests : IDisposable
     [Fact]
     public void The_Worker_takes_a_third_part_for_exactly_the_reasons_the_app_sends_one_for()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
         Match list = Regex.Match(source, @"FALLBACK_BOOK_REASONS = \[(?<names>[^\]]*)\]");
         string[] worker = Regex.Matches(list.Groups["names"].Value, "\"(?<n>[a-z_]+)\"").Select(m => m.Groups["n"].Value).Order().ToArray();
 

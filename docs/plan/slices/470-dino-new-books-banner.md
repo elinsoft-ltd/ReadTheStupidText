@@ -2,13 +2,19 @@
 
 **Product:** Dino
 
+*In progress: takeover items 1-8 built 2026-12-09 (item 1 without its first-upload-time backfill, see item 1a), not yet merged; passed on the S21 over USB, other heads not yet run (see Not yet verified). The push part (P1-P8, merged here from Slice 471 on 2026-12-07) is not built: see "Merged from Slice 471" at the end.*
+
+*Plan cleanup check 2026-12-09: verdict keep open, not started. `git grep -il "addedAt\|NewBooks_\|NewBooksTakeover" origin/main -- src worker .github tools .maestro` finds nothing; the mock folder `docs/design/dino-reader/2026-11-28-new-books` is still on `origin/main`; items 1-8 and P1-P7 are all open and are the slice's own work. No item waits on an outside event (P2's owner-only steps are by design); nothing moved out.*
+
+*Plan cleanup check 2026-12-08: verdict keep open, not started. On `origin/main`, `git grep -il "addedAt\|NewBooks_\|firebase" -- src worker .github tools .maestro` finds only unrelated hits (Crash/Usage gates, worker/CLAUDE.md), so items 1-8 and P1-P8 are all open. The mock folder is still on `origin/main`. No item waits on an outside event; nothing moved out.*
+
 *Plan cleanup check 2026-11-28: verdict keep open, not started. Read `origin/main`: no `addedAt`, `NewBooks/` or banner mock in `docs/design/` at that time. No other claim in this file was stale. The user's own words (2026-11-28 12:45) match the Decisions.*
 
 *Plan cleanup check 2026-12-05: verdict keep open, not started. `git grep -i "addedAt\|NewBooks_"` on `origin/main` in `src`, `worker`, `.github/scripts`, `.maestro` finds nothing, so work items 1-8 are all still open. The mock folder `docs/design/dino-reader/2026-11-28-new-books/` is on `origin/main`. No item waits on an outside event and no item is side work. Slice 471 (starts after 470) is unchanged.*
 
 *Planned 2026-11-28 from the owner's RefineScope answers. The owner then brought the Claude Design mock (2026-11-28, `docs/design/dino-reader/2026-11-28-new-books/`) and decided the same day that the "banner" is a full-screen takeover. The slice file keeps its name `470-dino-new-books-banner.md` (other files link to it); everywhere else it is "the takeover". The mock is built as drawn, and the owner's 2026-11-28 points below override the earlier banner decisions.*
 
-**Touches:** `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `worker/stories.ts`, `worker/stories*.test.mjs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/GrownUpGate.cs` (called, not changed), `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/NewBooks/` (new: the takeover page and the saved times), `src/Dino/DinoReader.App/Resources/Strings/AppResources.resx` and the 14 other `AppResources.<lang>.resx` files plus `AppResources.cs`, `src/Dino/DinoReader.App/Testing/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/new-books-banner.yaml` (new), `docs/design/dino-reader/2026-11-28-new-books/` (the mock).
+**Touches:** `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `worker/stories.ts`, `worker/stories*.test.mjs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/Platforms/Windows/App.xaml.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/GrownUpGate.cs` (called, not changed), `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/NewBooks/` (new) (the takeover page and the saved times), `src/Dino/DinoReader.App/Resources/Strings/AppResources.resx` and the 14 other `AppResources.<lang>.resx` files plus `AppResources.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.NewBooks.cs` (new), `tests/Dino/DinoReader.Tests/StoreCatalogTests.cs`, `tests/Dino/DinoReader.Tests/NewBooksTests.cs` (new), `.maestro/dino/new-books-banner.yaml` (new), `docs/design/dino-reader/2026-11-28-new-books/` (the mock).
 
 ## Why
 
@@ -74,14 +80,34 @@ Source: `docs/design/dino-reader/2026-11-28-new-books/project/`. Eight frames at
 
 ## Work
 
-- [ ] 1. **Release time on every book.** `publish-store-books.mjs` writes `addedAt` (ISO 8601 UTC) into `meta.json` the first time a book goes live, and never changes it on later versions. Books already live get a one-time backfill of their `added` date at 00:00 UTC, or the first `story-v1` upload time where there is no `added`. `worker/stories.ts` passes `addedAt` through on each `/api/stories` item (bump the cache key constant at :79) and orders by it after the tags. Add worker tests and extend `publish-store-books.test.mjs`.
-- [ ] 2. **App reads it.** `StoreItem` (in `src/Dino/DinoReader.Core/StoreCatalog.cs`) gains `AddedAt` (nullable `DateTimeOffset`), and `StoreCatalog.Parse` reads it. A book with no `AddedAt` is never "new". Add tests in `StoreCatalogTests.cs`.
-- [ ] 3. **The two saved times.** In `NewBooks/`, add named-constant `Preferences` keys: last Store visit, newest release time already shown in a takeover, and the time the takeover was last shown (owner, 2026-12-03: the 7-day wait). Unit-test the wait too: a takeover shows only when there are new books and the last one was 7 days or more ago (no saved time counts as long ago); a notification tap writes the time. Opening `StorePage` writes the visit time. On the first launch of this version, the visit time is set to now, both on a new install and after an update (one "migrated" flag). Unit-test the rule "new = AddedAt > max(last visit, last shown)", newest first, plus the slot rule: up to 5 books show as covers; more than 5 gives 4 covers and a "+N" tile with N = total - 4 (a testable pure function, in `DinoReader.Core` if it has no MAUI types).
-- [ ] 4. **The takeover page.** Add a full-screen `NewBooksPage` in `NewBooks/` built from the Design above: the header, the 1-5 slot layouts with the widths in the table, the "+N more" tile, the two buttons, and the accessibility labels. All words come from the new `NewBooks_*` keys, in all 15 resx files and `AppResources.cs`. Covers load from `CoverUrl` with the existing cover cache, and any wait over 500 ms shows a placeholder. No close control and no lock icon anywhere on it.
-- [ ] 5. **Show it on cold start.** In `App.xaml.cs` (and `Platforms/Windows/App.xaml.cs` for the Windows head), after the catalog fetch that cold start already does (around :171), if there are new books and the last takeover was at least 7 days ago, push the takeover over the kids' shelf (`GalleryPage`). Showing it saves "last shown" and the time it was shown. A failed fetch shows nothing. A resume never shows it. "Back to books" pops it back to the shelf with no lock.
-- [ ] 6. **Taps and the Store.** The main button, a cover and the "+N more" tile call `GrownUpGate`; on a pass, open `StorePage` with the new books (newest first) and, for a cover, that book's id to scroll to. `StorePage.xaml` and `.xaml.cs` get the "Just arrived" group (NEW tag, label, rows with the `#FFD98A` inset edge) above the subscription card; the group is empty and hidden when there are no new books, and "All books" stays as today. If the gate fails or is cancelled, stay on the takeover. Expose an entry point "show the takeover for books since <time>" that ignores "last shown" and the 7-day wait, and saves the time it was shown (restarting the 7 days), for Slice 471's notification tap.
-- [ ] 7. **Android, iOS and Windows.** The same behaviour on each head. The Windows head runs it the same way from its window start.
-- [ ] 8. **Debug test hook and scripted flow.** A Debug-only hook (in `src/Dino/DinoReader.App/Testing/`, a new `DinoTestCommands.NewBooks.cs` in the style of the other files there) sets the two saved times and a fake catalog. Add the headless Maestro flow `.maestro/dino/new-books-banner.yaml` (name kept) with these cases: a cold start with 3 new books shows the takeover with 3 covers and no lock; the second cold start shows none; a newer book on day 3 after a takeover does not show on a cold start that day, and shows on a cold start on day 8; opening the Store clears them; a fresh install shows none; 7 new books shows 4 covers and "+3"; "Back to books" lands on the shelf with no lock; the main button and a cover tap show the lock, then the Store with "Just arrived" on top.
+- [x] 1. **Release time on every book.** `publish-store-books.mjs` writes `addedAt` (ISO 8601 UTC) into `meta.json` the first time a book goes live, and never changes it on later versions. Books already live get a one-time backfill of their `added` date at 00:00 UTC (the "first `story-v1` upload time where there is no `added`" clause is not built: item 1a). `worker/stories.ts` passes `addedAt` through on each `/api/stories` item (bump the cache key constant at :79) and orders by it after the tags. Add worker tests and extend `publish-store-books.test.mjs`.
+- [ ] 1a. **Backfill from the first upload time (follow-up to item 1).** A live book with neither `addedAt` nor `added` gets `addedAt` from the first `story-v1` upload time. Wrangler cannot list a bucket or read an object's upload time, so this needs the R2 REST list (`lastModified`). Until then such a book gets no `addedAt`, a warning is logged and it is never "new" (every shipped book carries `added`).
+- [x] 2. **App reads it.** `StoreItem` (in `src/Dino/DinoReader.Core/StoreCatalog.cs`) gains `AddedAt` (nullable `DateTimeOffset`), and `StoreCatalog.Parse` reads it. A book with no `AddedAt` is never "new". Add tests in `StoreCatalogTests.cs`.
+- [x] 3. **The two saved times.** In `NewBooks/`, add named-constant `Preferences` keys: last Store visit, newest release time already shown in a takeover, and the time the takeover was last shown (owner, 2026-12-03: the 7-day wait). Unit-test the wait too: a takeover shows only when there are new books and the last one was 7 days or more ago (no saved time counts as long ago); a notification tap writes the time. Opening `StorePage` writes the visit time. On the first launch of this version, the visit time is set to now, both on a new install and after an update (one "migrated" flag). Unit-test the rule "new = AddedAt > max(last visit, last shown)", newest first, plus the slot rule: up to 5 books show as covers; more than 5 gives 4 covers and a "+N" tile with N = total - 4 (a testable pure function, in `DinoReader.Core` if it has no MAUI types).
+- [x] 4. **The takeover page.** Add a full-screen `NewBooksPage` in `NewBooks/` built from the Design above: the header, the 1-5 slot layouts with the widths in the table, the "+N more" tile, the two buttons, and the accessibility labels. All words come from the new `NewBooks_*` keys, in all 15 resx files and `AppResources.cs`. Covers load from `CoverUrl` with the existing cover cache, and any wait over 500 ms shows a placeholder. No close control and no lock icon anywhere on it.
+- [x] 5. **Show it on cold start.** In `App.xaml.cs` (and `Platforms/Windows/App.xaml.cs` for the Windows head), after the catalog fetch that cold start already does (around :171), if there are new books and the last takeover was at least 7 days ago, push the takeover over the kids' shelf (`GalleryPage`). Showing it saves "last shown" and the time it was shown. A failed fetch shows nothing. A resume never shows it. "Back to books" pops it back to the shelf with no lock.
+- [x] 6. **Taps and the Store.** The main button, a cover and the "+N more" tile call `GrownUpGate`; on a pass, open `StorePage` with the new books (newest first) and, for a cover, that book's id to scroll to. `StorePage.xaml` and `.xaml.cs` get the "Just arrived" group (NEW tag, label, rows with the `#FFD98A` inset edge) above the subscription card; the group is empty and hidden when there are no new books, and "All books" stays as today. If the gate fails or is cancelled, stay on the takeover. Expose an entry point "show the takeover for books since <time>" that ignores "last shown" and the 7-day wait, and saves the time it was shown (restarting the 7 days), for Slice 471's notification tap.
+- [x] 7. **Android, iOS and Windows.** The same behaviour on each head. The Windows head runs it the same way from its window start.
+- [x] 8. **Debug test hook and scripted flow.** A Debug-only hook (in `src/Dino/DinoReader.App/Testing/`, a new `DinoTestCommands.NewBooks.cs` in the style of the other files there) sets the two saved times and a fake catalog. Add the headless Maestro flow `.maestro/dino/new-books-banner.yaml` (name kept) with these cases: a cold start with 3 new books shows the takeover with 3 covers and no lock; the second cold start shows none; a newer book on day 3 after a takeover does not show on a cold start that day, and shows on a cold start on day 8; opening the Store clears them; a fresh install shows none; 7 new books shows 4 covers and "+3"; "Back to books" lands on the shelf with no lock; the main button and a cover tap show the lock, then the Store with "Just arrived" on top.
+
+*Built:* new files in `src/Dino/DinoReader.App/NewBooks/` (flow, page, hand-off, saved times, the Store's "Just arrived" group), `src/Dino/DinoReader.Core/NewBooks.cs` (the rules) and `NewBooksLayout.cs` (cover widths scale below the mock sizes on narrow screens). `StoreCatalog` `AddedAt` reads ISO 8601 only. The worker cache key is now v2. Test fixtures live in `tests/contracts/store/` (`listing.json`, `meta.json`). The item-6 entry point is `NewBooksFlow.ShowSinceAsync`, ready for the push part.
+
+*Changed while building (deviations from the mock/plan):*
+
+- A cover tap moves that book to the top of the "Just arrived" group instead of scrolling the Store to it.
+- The 2 px yellow edge is a centred stroke, not an inset one.
+- One extra string, `Store_AllBooks`.
+- The Maestro gate steps are inlined in `.maestro/dino/new-books-banner.yaml`.
+
+*Device:* `new-books-banner` passed on the S21 over USB (127 s, run 2). The marker `rows=7` became `rows=4` because the Debug test store holds 4 books, so a 7-book "Just arrived" group is not exercised on a device.
+
+#### Not yet verified
+
+- [session] iOS runtime or simulator run of `new-books-banner`.
+- [session] Windows head runtime (`Build-TestPackage.ps1`).
+- [phone] Android emulator run of `new-books-banner`.
+- [phone] Screenshots of 1, 2, 3, 4, 5 and 7 new books compared with NB1-NB6+, and the Store with NB7 (including a 7-row "Just arrived" group).
+- [chrome] Live `/api/stories` carries `addedAt` on every item, after the first merge.
 
 ## Verification
 
@@ -89,3 +115,82 @@ Source: `docs/design/dino-reader/2026-11-28-new-books/project/`. Eight frames at
 - `new-books-banner` passes on the Android emulator, the S21 and an iOS simulator, and the Windows head is checked with `Build-TestPackage.ps1`.
 - A screenshot of each of 1, 2, 3, 4, 5 and 7 new books on a phone is compared with NB1-NB6+ (widths per the table, no x and no lock), and the Store with NB7.
 - After the first merge, read the live `/api/stories` and check that every item has `addedAt`.
+
+#### From review
+
+review read: `reviews/s470-high.md` findings 7/7 "Fixed-width cover rows can be wider than a 360 dp screen."
+review read: `reviews/s470-medium.md` findings 5/5 "parseAddedAt accepts impossible dates"
+
+High pass (3 important, 4 nits): #1, #2, #3, #5 and #6 fixed (#1: cover widths scale on narrow screens; #2: below). #4 skipped (next line). - Skipped #7 (`reviews/s470-high.md`): "a price refresh or tab return re-creates 7 card views and re-binds covers" (`StorePage.JustArrived.cs:81`): a nit (the group is small and rebuilt only on a filter pass; no wrong result, only a brief reload), not correctness, crash or data loss.
+
+Medium pass (5 nits, `reviews/s470-medium.md`): the five nits below are the pass's only findings; none is correctness, crash or data loss, so none is applied:
+
+- Skipped #1 (`reviews/s470-medium.md`): "cold start and the Slice 471 notification-tap path may each build a NewBooksFlow" - the push part (Slice 471 half) is not built yet; make the flag shared when that part lands.
+- Skipped #2 (`reviews/s470-medium.md`): "a stale hand-off shows a Just arrived group on a later normal Store" visit - needs a throw from PopModalAsync, which does not happen in normal use; a nit.
+- Skipped #3 (`reviews/s470-medium.md`): "A future-dated LastShownAt (clock jumped forward then fixed) suppresses the takeover" - needs a device clock jump; it only delays one takeover.
+- Skipped #4 (`reviews/s470-medium.md`): "parseAddedAt accepts impossible dates" - the publish script writes real timestamps only, so the worker never sees one.
+- Skipped #5 (`reviews/s470-medium.md`): "Dry run without --bucket-state skips applyAddedAtToBuiltMetas" - a dry run only prints a plan; nothing is uploaded.
+- Skipped #4 (`reviews/s470-high.md`): "Backfill is narrower than slice item 1." - the clause "or the first `story-v1` upload time where there is no `added`" is not built: wrangler cannot list a bucket or read an object's upload time, so a live book with neither `addedAt` nor `added` still gets no `addedAt` (a warning is logged; it is never "new"). It needs the R2 REST list (`lastModified`) and is a follow-up slice, not part of this one (every shipped book carries `added`).
+- Fixed #2: a book that is not live yet is stamped with the moment its `meta.json` goes up (in `uploadBook`), not the run's start.
+
+## Review
+
+- `D:/ReadTheStupidText-worktrees/reviews/s470-high.md`
+- `D:/ReadTheStupidText-worktrees/reviews/s470-medium.md`
+- `D:/ReadTheStupidText-worktrees/reviews/s470-medium-2.md` (after the CI AsyncGuard fix: 3 nits, no skips needing action)
+
+---
+
+## Merged from Slice 471: the push notification when new books are out, with opt-out
+
+*Merged 2026-12-07 (owner: one request is one slice; a part that must wait for another part stays in the same slice). This was Slice 471 (`docs/plan/slices/471-dino-new-books-push.md`, kept there as text only). Its "starts after Slice 470" is dropped: the takeover above is built first, then this part. Every "Slice 470" in the text below means the takeover part of this slice; "Slice 471" anywhere above means this part. Not started.*
+
+**Touches (this part):** `src/Dino/DinoReader.App/DinoReader.App.csproj`, `src/Dino/DinoReader.App/Platforms/Android/` (manifest, `MainActivity.cs`, `google-services.json` (new)), `src/Dino/DinoReader.App/Platforms/iOS/` (`Info.plist`, `Entitlements.plist`, `AppDelegate.cs`, `GoogleService-Info.plist` (new)), `src/Dino/DinoReader.App/NewBooks/` (new) (the push parts), `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/SettingsRows.cs`, `src/Dino/DinoReader.App/Resources/`, `.github/workflows/dino-new-books-push.yml` (new), `tools/dino/new-books-push/` (new), `PRIVACY.md`, `site/dino/privacy.html`, `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs` (new), `.maestro/dino/new-books-push-tap.yaml` (new). The slice's Touches is the union of this and the line at the top.
+
+### Why (push)
+
+Families should hear about new books even when they don't open the app. The owner wants to send the notification and was worried about cost. Firebase Cloud Messaging is free with no message limit, and it also carries iPhone notifications through Apple's service.
+
+### Decisions (push)
+
+**Decisions (user, 2026-12-05):** asked whether the Kids category (Slice 504) blocks Firebase push or analytics, the owner answered: "firebase push is irrelevant to tracking! shut up and implement it". So this part is built as planned: Firebase push is not tracking, and it does not wait on Slice 504's audit. Never re-ask this.
+
+Owner, 2026-11-28, this session:
+
+- **Firebase push** (owner: "firebase push"). This was chosen over a free daily check inside the app after being told that the privacy page and the store privacy forms would need updating.
+- **Ask only inside the grown-up area** (owner: "agreed"). There is one gentle offer the first time a grown-up opens the Store, and a "Tell me about new books" switch in Settings that turns it off at any time. The phone's own permission pop-up appears only after the grown-up says yes, so a child never sees it.
+- **Opening the notification always shows the takeover** (the full-screen new-books page above, no grown-up lock) for the books it announced: from a cold start, from a warm start, and even if it was already seen (owner: "clicking on push notification should still open the banner even if visited once"; the owner's 2026-11-28 mock made that banner a full-screen takeover, and the mock supersedes the word "banner").
+- Android and iOS. The Windows head gets the takeover only (owner: agreed in RefineScope Q1).
+
+Decided by this session (not the owner's words):
+
+- Phones join a **topic**, so the server keeps no list of phone tokens and Decision 140's "no per-device profile on our side" holds. The app moves to the new topic when the app language (or, below, the time zone offset) changes. That way the notification is in the app's own language.
+- ~~The owner sends a notification by running a GitHub workflow by hand.~~ Superseded by the owner's 2026-12-03 decisions below. The words come from a 15-language strings file in the repo.
+
+Owner, 2026-12-03, RefineScope:
+
+- **At most one notification every 7 days, sent automatically each week** (owner: "the notifications also should only be sent every 7 days", then "weekly automatic send"). A scheduled job runs weekly and sends only if books came out since the last send; a quiet week sends nothing. A book released mid-week goes out in the next weekly send.
+- **At 5 p.m. in each family's own time** (owner: "IF we have people's timezone, I prefer to send them at 5p.m their time"). The server has no time zones today (topics only). Decided by this session, to keep no per-device list: the topic name carries the phone's UTC offset as well as the language, `dino-new-books-<lang>-<offset>` (offset in 15-minute steps, e.g. `p0100`, `p0530`, `m0500`). The app re-checks its offset at every start and moves topic if it changed (summer time, travel). The weekly job fixes the batch once, then runs every 15 minutes through the day and sends to each topic when it is 17:00 there, so each topic gets one message that week. Day: Saturday (this session's suggestion, the owner did not object). A phone that has not opened the app since a summer-time change gets it an hour off.
+- **Tapping the notification restarts the 7-day takeover wait** (the takeover Decisions above, 2026-12-03).
+- **The setting to turn notifications off** (owner: "we also need to add a setting for people who want to disable the notifications") is the "Tell me about new books" switch in Settings, already in item P5.
+- The notification carries that release time, and tapping it opens the takeover "for books since <time>" (that entry point ignores "last shown").
+
+### Work (push; items keep their old numbers with a P prefix)
+
+- [ ] P1. **Policy check before code.** Run `web-research` on two questions: (a) Google Play Families policy for Firebase Cloud Messaging in a children's app (is FCM on the self-certified Families SDK list, and what does the Data safety form need), and (b) Apple's rules for push in an app for children. Write the answers here. If either one forbids it, stop and ask the owner one plain question.
+- [ ] P2. **Firebase project.** Create the Firebase project and the Android and iOS apps by tool (`firebase` or `gcloud` CLI), and commit the two config files. Upload the existing Apple push key (the Lets-Call-Mom Apple setup, `reference-apple-and-asc`) to Firebase. Store the service-account key used for sending through `manage-secrets`, and add it as a GitHub secret. Any step no tool can do goes to the owner as one step with its deep link.
+- [ ] P3. **App side, Android.** Add the Firebase Messaging binding for .NET 11 MAUI (check with context7 first). Subscribe to the topic only after a yes. Add the notification channel "New books". A tap opens `MainActivity` with the release time, cold or warm, and shows the takeover.
+- [ ] P4. **App side, iOS.** The same as Android: APNs entitlement, permission asked only after the yes, topic subscription, and the tap handled in `AppDelegate`, cold or warm, showing the takeover.
+- [ ] P5. **The ask and the switch.** On the first Store open, show a gentle one-time offer (words from the app, in the app language; "no" is final until the switch is used). The Settings switch "Tell me about new books" subscribes or unsubscribes and deletes the Firebase token when turned off. If the phone permission is denied, the switch explains how to turn notifications on in the phone settings.
+- [ ] P6. **Sender.** `dino-new-books-push.yml`: a `schedule` every 15 minutes from Saturday 03:00 to Sunday 05:00 UTC (Saturday 17:00 runs from UTC+14 to UTC-12) plus `workflow_dispatch` with a dry-run option and a test-topic option. The first run of the week fixes the batch: books whose `addedAt` in the live `/api/stories` is after the last send time; none means nothing is sent that week. Each run sends one message through the FCM HTTP v1 API to every `dino-new-books-<lang>-<offset>` topic where local time has just reached 17:00 and that has not had this week's message. The last send time and the per-topic progress are saved where the job can read them next run (worker KV or a repo variable; pick by tool). It never sends twice in 7 days. Add a `tools/dino/new-books-push/` script plus the strings file, with unit tests for "which topics are due now" and "is there a batch".
+- [ ] P6a. **App topic by offset.** The app subscribes to `dino-new-books-<lang>-<offset>` and, at every start, unsubscribes from the old topic and subscribes to the new one if the language or UTC offset changed. Unit-test the topic name, including half-hour and negative offsets.
+- [ ] P7. **Privacy.** Update `PRIVACY.md` and `site/dino/privacy.html`: what Firebase receives (a device token held by Google, the topic, which names the app language and the phone's time zone offset) and nothing else. Update the Play Data safety form and the App Store privacy answers by API where one exists, else name each console page with its deep link. Keep the AndroidManifest and Info.plist comments in step with this.
+- [ ] P8. **Tests and flows.** Unit tests for the tap-to-takeover hand-off and the switch state. Add a Debug hook that fakes a notification tap, and a scripted flow `new-books-push-tap` (cold and warm, the takeover shows even after it was seen).
+
+### Verification (push)
+
+- Unit tests, plus `new-books-push-tap` on the emulator and an iOS simulator.
+- A real dry run, then a real send to a test-only topic, received on the S21 and an iPhone.
+- Turning the switch off and sending again: no notification arrives.
+
+*Plan-cleanup checks 2026-11-28 and 2026-12-05 on Slice 471 (kept from its file): not started; `git grep -il firebase origin/main -- src/Dino .github tools/dino` finds nothing; no 471 build PR; no item waits on an outside event; item P6's "pick KV or repo variable by tool" and P1's policy check are own work.*

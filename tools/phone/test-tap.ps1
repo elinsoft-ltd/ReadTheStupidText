@@ -52,6 +52,126 @@ Assert-Equal 'nothing added on a subset' 0 $diff.Added.Count
 Assert-Equal 'dump ok' $true (Test-UiDumpOk @('UI hierarchy dumped to: /sdcard/window.xml'))
 Assert-Equal 'dump failed' $false (Test-UiDumpOk @('ERROR: could not get idle state.'))
 
+# Slice 548: the dump fallback chain against a fake adb (no device). The fake keeps a call log and fails the first $FailFirst dump calls like the S21 did (exit 137, no output).
+function New-FakeAdb([int]$FailFirst, [string]$Samsung = 'UI hierchary dumped to: /sdcard/window.xml', [string]$FailOutput = '', [string[]]$Ps = $null, [string]$Xml = '<hierarchy/>', [int]$FailExit = 137, [scriptblock]$Before = $null) {
+    if ($null -eq $Ps) { $Ps = @("  4242 app_process /system/bin $($script:AutomationProcessMarker).Launcher dump") }
+    $state = @{ Dumps = 0; Calls = @(); Fail = $FailFirst; Ps = $Ps; Xml = $Xml }
+    $adb = {
+        param($a)
+        $state.Calls += ,($a -join ' ')
+        if ($Before) { & $Before $a $state }
+        if ($a -contains 'uiautomator') {
+            $state.Dumps++
+            if ($state.Dumps -le $state.Fail) { if ($FailOutput) { $global:LASTEXITCODE = 1; return @($FailOutput) }; $global:LASTEXITCODE = $FailExit; return @() }
+            $global:LASTEXITCODE = 0; return @($Samsung)
+        }
+        if ($a -contains 'ps') { return $state.Ps }
+        if ($a -contains 'cat') { return @($state.Xml) }
+        $global:LASTEXITCODE = 0; return @()
+    }.GetNewClosure()
+    return @{ Adb = $adb; State = $state }
+}
+$fake = New-FakeAdb 0
+Assert-Equal 'chain: a working dump is read at once' '<hierarchy/>' (Get-PhoneDumpXml 'x' $fake.Adb)
+Assert-Equal 'chain: one dump call when the first works' 1 $fake.State.Dumps
+Assert-Equal 'chain: the Samsung "hierchary" typo still counts as success' $true (Test-UiDumpOk @('UI hierchary dumped to: /sdcard/window.xml'))
+Assert-Equal 'chain: the old file is deleted before the dump' $true ($fake.State.Calls[0] -like 'shell rm -f /sdcard/window.xml')
+$fake = New-FakeAdb 1
+Assert-Equal 'chain: second attempt works' '<hierarchy/>' (Get-PhoneDumpXml 'x' $fake.Adb)
+Assert-Equal 'chain: the slot is freed before the second attempt' 1 @($fake.State.Calls | Where-Object { $_ -like 'shell am force-stop dev.mobile.maestro.test' }).Count
+Assert-Equal 'chain: a leftover uiautomator process is killed' 1 @($fake.State.Calls | Where-Object { $_ -eq 'shell kill 4242' }).Count
+$fake = New-FakeAdb 2
+Get-PhoneDumpXml 'x' $fake.Adb | Out-Null
+Assert-Equal 'chain: third attempt is --compressed' 1 @($fake.State.Calls | Where-Object { $_ -like 'shell uiautomator dump --compressed*' }).Count
+$fake = New-FakeAdb 3
+Get-PhoneDumpXml 'x' $fake.Adb | Out-Null
+Assert-Equal 'chain: fourth attempt uses /data/local/tmp' 1 @($fake.State.Calls | Where-Object { $_ -like 'shell uiautomator dump /data/local/tmp/window.xml' }).Count
+$fake = New-FakeAdb 99
+$message = ''; try { Get-PhoneDumpXml 'x' $fake.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'chain: every variant failing throws the distinct error' $true ($message.StartsWith($script:DumpUnavailablePrefix))
+Assert-Equal 'chain: the error names the exit code and every variant tried' $true ($message -match 'exit 137' -and $message -match '--compressed' -and $message -match '/data/local/tmp' -and $message -match 'UiAutomation slot')
+Assert-Equal 'chain: no cat after total failure (a stale file is never read)' 0 @($fake.State.Calls | Where-Object { $_ -like 'shell cat*' }).Count
+Assert-Equal 'chain: four dump attempts and no more' 4 $fake.State.Dumps
+# Finding 1: an error with text and no holder running (a transient idle error) must not kill anything; a running Maestro driver is stopped.
+$fake = New-FakeAdb 1 -FailOutput 'ERROR: could not get idle state.' -Ps @('  99 sh')
+Assert-Equal 'chain: transient error, no holder: the dump is retried' '<hierarchy/>' (Get-PhoneDumpXml 'x' $fake.Adb)
+Assert-Equal 'chain: transient error, no holder: nothing is force-stopped' 0 @($fake.State.Calls | Where-Object { $_ -like 'shell am force-stop*' }).Count
+$fake = New-FakeAdb 1 -FailOutput 'ERROR: could not get idle state.' -Ps @('  500 u0_a1 dev.mobile.maestro.test')
+Get-PhoneDumpXml 'x' $fake.Adb | Out-Null
+Assert-Equal 'chain: a running Maestro driver is force-stopped' 1 @($fake.State.Calls | Where-Object { $_ -eq 'shell am force-stop dev.mobile.maestro.test' }).Count
+Assert-Equal 'chain: the Maestro package that is not running is left alone' 0 @($fake.State.Calls | Where-Object { $_ -eq 'shell am force-stop dev.mobile.maestro' }).Count
+# Finding 2: a success line with an empty or garbage read-back is a failed variant, not the result.
+$fake = New-FakeAdb 0 -Xml ''
+$message = ''; try { Get-PhoneDumpXml 'x' $fake.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'chain: empty read-back ends in the distinct error' $true ($message.StartsWith($script:DumpUnavailablePrefix))
+Assert-Equal 'chain: empty read-back is named in the detail' $true ($message -match 'no <hierarchy> \(empty\)')
+Assert-Equal 'chain: empty read-back tries all four variants' 4 $fake.State.Dumps
+$fake = New-FakeAdb 0 -Xml 'garbage'
+$message = ''; try { Get-PhoneDumpXml 'x' $fake.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'chain: garbage read-back is named in the detail' $true ($message -match '\(garbage\)')
+# Slice 548 check: a hung dump (Invoke-Adb throws "Phone not responding") is a failed variant; the chain frees the holder and goes on, and total failure keeps the distinct error.
+function New-HungAdb([int]$HangFirst) {
+    $state = @{ Dumps = 0; Calls = @() }
+    $adb = {
+        param($a)
+        $state.Calls += ,($a -join ' ')
+        if ($a -contains 'uiautomator') {
+            $state.Dumps++
+            if ($state.Dumps -le $HangFirst) { throw 'Phone not responding over adb: adb shell uiautomator dump did not finish in 30 s.' }
+            $global:LASTEXITCODE = 0; return @('UI hierarchy dumped to: /sdcard/window.xml')
+        }
+        if ($a -contains 'ps') { return @('  500 u0_a1 dev.mobile.maestro.test') }
+        if ($a -contains 'cat') { return @('<hierarchy/>') }
+        $global:LASTEXITCODE = 0; return @()
+    }.GetNewClosure()
+    return @{ Adb = $adb; State = $state }
+}
+$hung = New-HungAdb 1
+Assert-Equal 'chain: a hung first dump does not abort the chain' '<hierarchy/>' (Get-PhoneDumpXml 'x' $hung.Adb)
+Assert-Equal 'chain: after a hung dump the holder is freed' 1 @($hung.State.Calls | Where-Object { $_ -eq 'shell am force-stop dev.mobile.maestro.test' }).Count
+$hung = New-HungAdb 99
+$message = ''; try { Get-PhoneDumpXml 'x' $hung.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'chain: every variant hanging ends in the distinct error (tap.ps1 exit 8)' $true ($message.StartsWith($script:DumpUnavailablePrefix))
+Assert-Equal 'chain: the hang is in the per-variant detail' $true ($message -match 'hung' -and $message -match 'Phone not responding')
+Assert-Equal 'chain: all four variants were tried after hangs' 4 $hung.State.Dumps
+# Only exit 137 is the held-slot signal: an empty output with another exit code must not force-stop both Maestro packages.
+$fake = New-FakeAdb 1 -FailOutput '' -Ps @('  99 sh') -FailExit 1
+Assert-Equal 'chain: empty output with exit 1 still recovers' '<hierarchy/>' (Get-PhoneDumpXml 'x' $fake.Adb)
+Assert-Equal 'chain: empty output with exit 1 is not a held slot (no blind force-stop)' 0 @($fake.State.Calls | Where-Object { $_ -like 'shell am force-stop*' }).Count
+# Review follow-up 1: the run's budget ending (an Invoke-Adb "BUDGET:" throw) is rethrown, never swallowed into the generic DumpUnavailable, and the chain stops there.
+$budget = New-FakeAdb 99 -Before { param($a, $s) if ($a -contains 'uiautomator') { throw (New-BudgetExceededMessage 'waiting for adb') } }
+$message = ''; try { Get-PhoneDumpXml 'x' $budget.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'chain: a budget error is rethrown as-is' $true ($message.StartsWith($script:BudgetExceededPrefix))
+Assert-Equal 'chain: the chain stops at the budget error (one dump call)' 1 @($budget.State.Calls | Where-Object { $_ -like 'shell uiautomator dump*' }).Count
+$budget = New-FakeAdb 0 -Before { param($a, $s) if ($a -contains 'rm') { throw (New-BudgetExceededMessage 'waiting for adb') } }
+$message = ''; try { Get-PhoneDumpXml 'x' $budget.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'chain: a budget error while preparing is rethrown too' $true ($message.StartsWith($script:BudgetExceededPrefix) -and @($budget.State.Calls | Where-Object { $_ -like 'shell uiautomator dump*' }).Count -eq 0)
+# Review follow-up 3: a caught prep failure on the first variant must not hide exit 137 (held slot): the later blind force-stop still fires.
+$prep = New-FakeAdb 1 -Ps @('  99 sh') -Before { param($a, $s) if ($a -contains 'rm' -and -not $s.PrepFailed) { $s.PrepFailed = $true; throw 'Phone not responding over adb: rm' } }
+Assert-Equal 'chain: first-variant prep failure then exit 137 still recovers' '<hierarchy/>' (Get-PhoneDumpXml 'x' $prep.Adb)
+Assert-Equal 'chain: first-variant prep failure does not stop the blind force-stop on exit 137' 2 @($prep.State.Calls | Where-Object { $_ -like 'shell am force-stop*' }).Count
+$fake = New-FakeAdb 1
+$message = ''; try { Get-PhoneDumpXml 'x' $fake.Adb -Quick | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'chain: -Quick makes one attempt and no slot freeing' $true ($fake.State.Dumps -eq 1 -and $message.StartsWith($script:DumpUnavailablePrefix) -and @($fake.State.Calls | Where-Object { $_ -like 'shell am force-stop*' }).Count -eq 0)
+$script:SeenTimeouts = @()
+function Invoke-Adb([string]$Serial, [string[]]$Arguments, [int]$TimeoutSeconds = 0) { $script:SeenTimeouts += $TimeoutSeconds; $global:LASTEXITCODE = 0; if ($Arguments -contains 'uiautomator') { return @('UI hierarchy dumped to: /sdcard/window.xml') }; if ($Arguments -contains 'cat') { return @('<hierarchy/>') }; return @() }
+try { Get-PhoneDumpXml 'x' -Quick | Out-Null }
+finally { Remove-Item Function:\Invoke-Adb -ErrorAction SilentlyContinue; . (Join-Path $PSScriptRoot 'common.ps1') }   # the stub never outlives this check; the real Invoke-Adb is back
+Assert-Equal 'chain: -Quick without -Adb gives every adb call the 8 s timeout (closure keeps it)' $true ($script:SeenTimeouts.Count -ge 3 -and @($script:SeenTimeouts | Where-Object { $_ -ne 8 }).Count -eq 0)
+Set-CheckDeadline (Get-Date).AddSeconds(-5)
+$plain = New-FakeAdb 0 -Before { param($a, $s) if ($a -contains 'uiautomator') { throw 'Phone not responding over adb: dump' } }
+$message = ''; try { Get-PhoneDumpXml 'x' $plain.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Set-CheckDeadline $null
+Assert-Equal 'chain: a plain adb error after the deadline is rethrown as a BUDGET error (TIMEOUT, not FAIL)' $true ($message.StartsWith($script:BudgetExceededPrefix))
+$catFail = New-FakeAdb 0 -Before { param($a, $s) if ($a -contains 'cat') { throw 'Phone not responding over adb: cat' } }
+$message = ''; try { Get-PhoneDumpXml 'x' $catFail.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'chain: a failing read-back is a failed variant (UIDUMP-UNAVAILABLE after trying them all), not a raw adb error' $true ($message.StartsWith($script:DumpUnavailablePrefix) -and $message -like '*reading the file back failed*')
+Set-CheckDeadline (Get-Date).AddSeconds(-5)
+$message = ''; try { Get-PhoneDumpXml 'x' $catFail.Adb | Out-Null } catch { $message = $_.Exception.Message }
+Set-CheckDeadline $null
+Assert-Equal 'chain: a read-back error after the deadline is rethrown as a BUDGET error' $true ($message.StartsWith($script:BudgetExceededPrefix))
+Assert-Equal 'leftover pids parsed' '4242,77' ((Get-LeftoverUiAutomatorPids @('  4242 app_process x com.android.commands.uiautomator.Launcher', '99 sh', " 77 app_process $($script:AutomationProcessMarker)")) -join ',')
+
 $exact = @(Find-UiNodes $nodes 'Text' 'Norsk')
 Assert-Equal 'exact match wins (contains is not used)' 1 $exact.Count
 Assert-Equal 'exact match is the row' 'uk.sirous.readthestupidtext.dbg:id/lang_row' $exact[0].Id

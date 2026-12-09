@@ -8,7 +8,7 @@
   Layout: a solid band across the top (Play phone 15% of the height, under the 20% Play allows; the App Store sets 10% and 7%) holds the caption, centred, one or two lines. The raw shot is scaled to the output WIDTH (one scale for both axes, so never stretched) and cropped
   at the top by the status bar and at the bottom by the navigation bar plus a small remainder; it fills exactly the area under the band. A shot whose ratio does not fit (the app would be cropped by more than the form allows, or would have to be letterboxed) FAILS the run (Get-ShotCrop): nothing is stretched, letterboxed or cut beyond the allowance.
   The forms (Get-FrameSpec): phone = Play phone 1080 x 1920 (the emulator runs with `wm size` set by store-screenshots.ps1 so the shot fits exactly); tablet = Play tablet 1440 x 2560, NO caption (large-screen guidance), written to tablet-framed/;
-  iphone-6.9 = App Store iPhone 1320 x 2868; ipad-13 = App Store iPad 13" landscape 2752 x 2064.
+  iphone-6.9 = App Store iPhone 1320 x 2868; ipad-13 = App Store iPad 13" landscape 2752 x 2064; iphone-duo-outer = iPhone Duo outer display 1398 x 2034 and iphone-duo-inner = inner display 2007 x 2853 (Slice 444, both portrait, band 10%).
   The status bar and navigation bar heights of the raw shots are read from <raw folder>/frame-info.json ({ "statusBarPx": n, "navBarPx": n }, written by store-screenshots.ps1 from the device); without it the form's default is used.
   Caption lines live in docs/store-listings/screenshots/captions.json: { "<app>": { "<n>-<screen>": { "<lang>": "line" } } }. A shot with no line for the language fails the run (never a blank band).
   Raw shots: docs/store-listings/screenshots/<app>/<form>/store-<app>-<form>-<n>-<screen>.png. Output: <app>/<form>-captioned/<lang>/ with the same file names (tablet: <app>/tablet-framed/).
@@ -17,7 +17,7 @@
 #>
 param(
     [ValidateSet('rtst', 'dino')][string]$App,
-    [ValidateSet('phone', 'tablet', 'iphone-6.9', 'ipad-13')][string]$Form,
+    [ValidateSet('phone', 'tablet', 'iphone-6.9', 'ipad-13', 'iphone-duo-outer', 'iphone-duo-inner')][string]$Form,
     [ValidatePattern('^[a-z]{2,3}(-[A-Za-z0-9]+)?$')][string]$Lang = 'en',
     [string]$ShotsRoot,
     [string]$CaptionsFile,

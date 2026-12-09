@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { publishedStateFrom } from './r2-wrangler.mjs';
-import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickAudioUploadsFor, quickPackageName } from './publish-store-books.mjs';
+import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName } from './publish-store-books.mjs';
 
+import { addedEntry, applyAddedAtToBuiltMetas, normalisedTime, resolveAddedAt, withAddedAt } from './publish-store-books.mjs';
 import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, paidSwitchOn, storeSafeOf } from './publish-store-books.mjs';
 
 const configAnswer = (body, ok = true) => async () => ({ ok, status: ok ? 200 : 503, json: async () => body });
@@ -232,23 +233,6 @@ test('Slice 463: an existing quick package is never overwritten, and meta.json t
     });
 });
 
-test('Slice 463 review #4: a quick audio zip already in the bucket is kept, and meta.json then lists the bucket size as audio.<lang>.quickBytes', () => {
-    withStore([{ id: A, version: 6, audio: { en: { version: 3, bytes: 9, quickBytes: 4 } }, zips: ['audio-en-v3.zip', 'audio-en-v3.quick.zip'] }], (root) => {
-        const sent = [];
-        let metaText = '';
-        const plan = planStoreUploads(readBuilt(root), [{ id: A, version: 5 }]);
-        runUploads(plan, root, {
-            put: (upload) => { sent.push(upload.name); if (upload.name === 'meta.json') metaText = readFileSync(upload.path, 'utf8'); },
-            packageExists: () => false,
-            audioExists: (upload) => upload.isQuickAudioPack === true,
-            packageSize: (upload) => (upload.isQuickAudioPack ? 777 : null),
-        });
-        assert.deepEqual(sent.filter((name) => name.startsWith('audio-')), ['audio-en-v3.zip']); // the kept quick zip is not rewritten
-        assert.equal(JSON.parse(metaText).audio.en.quickBytes, 777);
-        assert.equal(JSON.parse(metaText).audio.en.bytes, 9);
-    });
-});
-
 test('Slice 463: a hashed book moved up to a free version takes its quick package along', () => {
     withStore([{ id: A, version: 6, hash: 'h', quick: true }], (root) => {
         const sent = [];
@@ -259,25 +243,14 @@ test('Slice 463: a hashed book moved up to a free version takes its quick packag
     });
 });
 
-test('Slice 463: a pack lists its quick copy only when meta.json carries quickBytes and the zip was built into the folder', () => {
-    const audio = { en: { version: 3, bytes: 9, quickBytes: 4 }, fa: { version: 1, bytes: 9 }, de: { version: 2, bytes: 9, quickBytes: 4 } };
+test('Slice 463 item 6: the quick package has no audio variant, so a quick audio zip in the folder is never uploaded and never live', () => {
+    const audio = { en: { version: 3, bytes: 9, quickBytes: 4 } };
     const folder = '/s/a';
-    const built = new Set([join(folder, 'audio-en-v3.quick.zip'), join(folder, 'audio-fa-v1.quick.zip')]);
-    const uploads = quickAudioUploadsFor({ id: A }, folder, audio, (path) => built.has(path));
-    assert.deepEqual(uploads.map((upload) => upload.name), ['audio-en-v3.quick.zip']); // fa has no quickBytes, de's zip was not built
-    assert.equal(uploads[0].key, `dinoreader/stories/${A}/audio-en-v3.quick.zip`);
-    const all = audioUploadsFor({ id: A }, folder, JSON.stringify({ audio }), (path) => built.has(path) || path === join(folder, 'audio-en-v3.zip'));
-    assert.deepEqual(all.map((upload) => upload.name), ['audio-en-v3.zip', 'audio-en-v3.quick.zip']);
-});
-
-test('Slice 463: a quick zip is live only when the list carries quickBytes for that pack version', () => {
-    const upload = { key: `dinoreader/stories/${A}/audio-en-v3.quick.zip` };
-    const listed = (audio) => [{ id: A, audio }];
-    assert.equal(audioPackIsLive(listed({ en: { version: 3, quickBytes: 4 } }), upload), true);
-    assert.equal(audioPackIsLive(listed({ en: { version: 3 } }), upload), false, 'the standard pack is there but not its quick copy');
-    assert.equal(audioPackIsLive(listed({ en: { version: 2, quickBytes: 4 } }), upload), false);
-    assert.equal(audioPackIsLive([], upload), false);
-    assert.equal(audioPackIsLive(listed({ en: { version: 3 } }), { key: `dinoreader/stories/${A}/audio-en-v3.zip` }), true, 'the standard check is unchanged');
+    const there = new Set([join(folder, 'audio-en-v3.zip'), join(folder, 'audio-en-v3.quick.zip')]);
+    const all = audioUploadsFor({ id: A }, folder, JSON.stringify({ audio }), (path) => there.has(path));
+    assert.deepEqual(all.map((upload) => upload.name), ['audio-en-v3.zip']);
+    assert.equal(audioPackIsLive([{ id: A, audio: { en: { version: 3 } } }], { key: `dinoreader/stories/${A}/audio-en-v3.quick.zip` }), false);
+    assert.equal(audioPackIsLive([{ id: A, audio: { en: { version: 3 } } }], { key: `dinoreader/stories/${A}/audio-en-v3.zip` }), true);
 });
 
 test('Slice 375 B: the live state carries the live hdBytes when the live meta lists a high-res package, and no key otherwise', () => {
@@ -804,4 +777,81 @@ test('the upload script reads only named files inside a book folder, so high-res
     const contentReads = publish.split(/\r?\n/).filter((line) => /join\(CONTENT_ROOT/.test(line));
     assert.ok(contentReads.length > 0);
     for (const line of contentReads) assert.match(line, /BOOK_FILE|AUDIO_CAST_FILE|entry\.name/, `unexpected content read: ${line}`);
+});
+
+// Slice 470: addedAt, the exact UTC time a book first went live.
+const NOW = '2026-12-09T10:00:00.000Z';
+
+test('Slice 470: a book not live yet gets now; a live one keeps its addedAt; a live one without it is backfilled from its date at 00:00 UTC', () => {
+    assert.equal(resolveAddedAt({ liveEntry: null, builtAdded: '2026-12-01', now: NOW }), NOW);
+    assert.equal(resolveAddedAt({ liveEntry: { version: 0 }, builtAdded: null, now: NOW }), NOW);
+    assert.equal(resolveAddedAt({ liveEntry: { version: 3, addedAt: '2026-11-02T05:06:07Z', added: '2026-11-01' }, builtAdded: '2026-12-01', now: NOW }), '2026-11-02T05:06:07.000Z');
+    assert.equal(resolveAddedAt({ liveEntry: { version: 3, added: '2026-11-01' }, builtAdded: '2026-12-01', now: NOW }), '2026-11-01T00:00:00.000Z');
+    assert.equal(resolveAddedAt({ liveEntry: { version: 3 }, builtAdded: '2026-10-05', now: NOW }), '2026-10-05T00:00:00.000Z');
+});
+
+test('Slice 470: a live book with no addedAt and no date gets none (never new), and a bad live addedAt is ignored', () => {
+    assert.equal(resolveAddedAt({ liveEntry: { version: 3 }, builtAdded: null, now: NOW }), null);
+    assert.equal(resolveAddedAt({ liveEntry: { version: 3, addedAt: 'soon', added: '2026-11-01' }, builtAdded: null, now: NOW }), '2026-11-01T00:00:00.000Z');
+});
+
+test('Slice 470 review #6: only an ISO 8601 timestamp counts as a time; a lenient Date parse such as "12" or "Dec 1" is refused', () => {
+    assert.equal(normalisedTime('2026-12-01T10:30:00+01:00'), '2026-12-01T09:30:00.000Z');
+    assert.equal(normalisedTime('2026-12-01T10:30Z'), '2026-12-01T10:30:00.000Z');
+    for (const bad of ['12', 'Dec 1', 'Dec 1 2026', '2026-12-01', '2026-12-01T10:30:00', '12/01/2026 10:00', '', 7, null]) assert.equal(normalisedTime(bad), null, String(bad));
+});
+
+test('Slice 470 review #2: a new book is stamped when its meta.json goes up, after the big uploads; a live book keeps its time', () => {
+    withStore([{ id: A, version: 6 }, { id: B, version: 3 }], (root) => {
+        const events = [];
+        const metaOf = (id) => JSON.parse(readFileSync(join(root, id, 'meta.json'), 'utf8'));
+        applyAddedAtToBuiltMetas(root, [{ id: A }, { id: B }], { [B]: { version: 2, addedAt: '2026-11-02T05:06:07.000Z' } }, NOW); // the run's start
+        let clock = 0;
+        const put = (upload) => events.push(upload.name === 'meta.json' ? `meta ${upload.key.includes(A) ? 'A' : 'B'} ${JSON.parse(readFileSync(upload.path, 'utf8')).addedAt}` : upload.name);
+        const plan = planStoreUploads(readBuilt(root), [{ id: B, version: 2 }]);
+        runUploads(plan, root, { put, packageExists: () => false, now: () => `2026-12-09T10:${String(++clock * 10).padStart(2, '0')}:00.000Z` });
+        assert.equal(metaOf(A).addedAt, '2026-12-09T10:10:00.000Z'); // not NOW (10:00, the run start)
+        assert.equal(metaOf(B).addedAt, '2026-11-02T05:06:07.000Z');
+        assert.ok(events.includes('meta A 2026-12-09T10:10:00.000Z'));
+        assert.ok(events.includes('meta B 2026-11-02T05:06:07.000Z'));
+    });
+});
+
+test('Slice 470: withAddedAt writes the field once, leaves an unreadable or already-equal meta alone, and never writes null', () => {
+    const text = JSON.stringify({ version: 2, title: 'x' });
+    const next = withAddedAt(text, NOW);
+    assert.equal(JSON.parse(next).addedAt, NOW);
+    assert.equal(withAddedAt(next, NOW), next);
+    assert.equal(withAddedAt(text, null), text);
+    assert.equal(withAddedAt('not json', NOW), 'not json');
+    assert.equal(JSON.parse(withAddedAt(next, '2027-01-01T00:00:00.000Z')).addedAt, '2027-01-01T00:00:00.000Z');
+});
+
+test('Slice 470: the live state carries addedAt and added from the live meta, and no key when the meta has none', () => {
+    const metas = { [A]: JSON.stringify({ version: 3, addedAt: '2026-11-02T05:06:07Z', added: '2026-11-01' }), [B]: JSON.stringify({ version: 2, added: 'yesterday' }) };
+    const state = liveStateOf([{ id: A, version: 3 }, { id: B, version: 2 }], (id) => metas[id] ?? null);
+    assert.equal(state[A].addedAt, '2026-11-02T05:06:07.000Z');
+    assert.equal(state[A].added, '2026-11-01');
+    assert.equal('addedAt' in state[B], false);
+    assert.equal('added' in state[B], false);
+    assert.deepEqual(addedEntry(null), {});
+});
+
+test('Slice 470: applyAddedAtToBuiltMetas stamps a new book with now and keeps a live book at its live time, whatever the clock says later', () => {
+    const root = mkdtempSync(join(tmpdir(), 'added-at-'));
+    try {
+        for (const id of [A, B]) {
+            mkdirSync(join(root, id));
+            writeFileSync(join(root, id, 'meta.json'), JSON.stringify({ version: 2, added: '2026-12-01' }));
+        }
+        const state = { [B]: { version: 2, addedAt: '2026-11-02T05:06:07.000Z' } };
+        applyAddedAtToBuiltMetas(root, [{ id: A }, { id: B }], state, NOW);
+        const read = (id) => JSON.parse(readFileSync(join(root, id, 'meta.json'), 'utf8')).addedAt;
+        assert.equal(read(A), NOW);
+        assert.equal(read(B), '2026-11-02T05:06:07.000Z');
+        applyAddedAtToBuiltMetas(root, [{ id: B }], state, '2027-01-01T00:00:00.000Z');
+        assert.equal(read(B), '2026-11-02T05:06:07.000Z');
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
 });

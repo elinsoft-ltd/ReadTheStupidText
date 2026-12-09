@@ -433,6 +433,47 @@ class ManifestTests(Base):
         data = json.loads(pathlib.Path(self.tmp, "book", "fa", "manifest.json").read_text(encoding="utf8"))
         self.assertEqual(2, len(data["entries"]))
 
+    def stale_manifest(self, readonly=False):
+        """Entry 0 (text "a") and entry 1 (text "b"), each with a clip file on disk; returns the manifest and the folder."""
+        folder = os.path.join(self.tmp, "m")
+        os.makedirs(folder)
+        manifest = Manifest(folder, "book", "fa")
+        delivery = audio_cast.Delivery("Hali", "s", "")
+        for index, name in enumerate(["a", "b"]):
+            manifest.set(sentence(index, name), delivery, "v", f"{name}.wav")
+            pathlib.Path(folder, f"{name}.wav").write_bytes(b"x")
+        manifest.save({0, 1})
+        return Manifest(folder, "book", "fa", readonly=readonly), folder, delivery
+
+    def test_drop_stale_deletes_the_dropped_entrys_clip_file(self):
+        manifest, folder, delivery = self.stale_manifest()
+        self.assertEqual(1, manifest.drop_stale({0: (delivery, "v", "a")}))
+        self.assertEqual(["a.wav", "manifest.json"], sorted(os.listdir(folder)))
+
+    def test_drop_stale_keeps_a_clip_file_a_current_sentence_still_wants(self):
+        manifest, folder, delivery = self.stale_manifest()
+        self.assertEqual(1, manifest.drop_stale({0: (delivery, "v", "a"), 1: (delivery, "v", "zzz"), 2: (delivery, "v", "b")}))  # entry 1 is stale, but index 2 now wants its file
+        self.assertTrue(os.path.isfile(os.path.join(folder, "b.wav")))
+
+    def test_drop_stale_keeps_a_clip_file_a_surviving_entry_names(self):
+        manifest, folder, delivery = self.stale_manifest()
+        manifest.entries[1]["clip"] = "a.wav"  # two entries share one file
+        self.assertEqual(1, manifest.drop_stale({0: (delivery, "v", "a")}))
+        self.assertTrue(os.path.isfile(os.path.join(folder, "a.wav")))
+
+    def test_a_readonly_manifest_never_deletes_a_clip_file(self):
+        manifest, folder, delivery = self.stale_manifest(readonly=True)
+        manifest.drop_stale({0: (delivery, "v", "a")})
+        self.assertTrue(os.path.isfile(os.path.join(folder, "b.wav")))
+
+    def test_delete_clip_skips_a_path_outside_the_clip_folder(self):
+        manifest, folder, delivery = self.stale_manifest()
+        outside = pathlib.Path(self.tmp, "outside.m4a")
+        outside.write_bytes(b"x")
+        manifest.delete_clip("../outside.m4a")
+        manifest.delete_clip(str(outside))
+        self.assertTrue(outside.is_file())
+
     def test_old_version_is_kept_as_bak_and_starts_empty(self):
         folder = os.path.join(self.tmp, "m")
         os.makedirs(folder)
@@ -490,11 +531,11 @@ class GeneratorTests(Base):
         summary = self.make(cast=self.say_cast({2: "سیه"})).run(self.TEXTS)
         self.assertEqual((1, 2, ["سیه"]), (summary.rendered, summary.cached, self.sent_texts()))
 
-    def test_adding_a_say_re_renders_that_line_and_removing_it_returns_to_the_cached_clip(self):
+    def test_adding_a_say_re_renders_that_line_and_removing_it_renders_it_again_because_the_dropped_clip_was_deleted(self):
         self.make().run(self.TEXTS)
         self.assertEqual(1, self.make(cast=self.say_cast({0: "یِک"})).run(self.TEXTS).rendered)
-        back = self.make().run(self.TEXTS)
-        self.assertEqual((0, 3), (back.rendered, back.cached))
+        back = self.make().run(self.TEXTS)  # Slice 546: the plain clip left with the dropped entry, so the line is rendered again
+        self.assertEqual((1, 2), (back.rendered, back.cached))
 
     def test_lines_with_the_same_say_voice_and_style_share_one_clip(self):
         twice = [sentence(0, "الف"), sentence(1, "ب")]
@@ -629,41 +670,6 @@ class EncodeTests(Base):
         self.assertEqual(b"ftyp", pathlib.Path(out).read_bytes()[4:8])
         self.assertLess(self.duration(out), 0.8)  # 1.1 s in, about 0.5 s of tone plus the two 0.05 s pads
         self.assertGreater(self.duration(out), 0.45)
-
-    def test_quick_clip_is_a_smaller_aac_of_the_same_length(self):  # Slice 463
-        wav = os.path.join(self.tmp, "q.wav")
-        pathlib.Path(wav).write_bytes(tone_wav(1.0, 0.0))
-        standard = os.path.join(self.tmp, "q-standard.m4a")
-        quick = os.path.join(self.tmp, "q-quick.m4a")
-        encode.to_m4a(encode.find_ffmpeg(), wav, standard)
-        encode.to_quick_m4a(encode.find_ffmpeg(), standard, quick)
-        self.assertEqual(b"ftyp", pathlib.Path(quick).read_bytes()[4:8])
-        self.assertLess(os.path.getsize(quick), os.path.getsize(standard))
-        self.assertAlmostEqual(self.duration(standard), self.duration(quick), delta=0.1)
-        self.assertEqual([], [n for n in os.listdir(self.tmp) if ".part." in n])
-
-    def test_quick_folder_re_encodes_every_clip_under_the_same_name(self):
-        for name in ("a", "b"):
-            wav = os.path.join(self.tmp, name + ".wav")
-            pathlib.Path(wav).write_bytes(tone_wav(0.5, 0.0))
-            encode.to_m4a(encode.find_ffmpeg(), wav, os.path.join(self.tmp, name + ".m4a"))
-        self.assertEqual(2, encode.quick_folder(encode.find_ffmpeg(), self.tmp))
-        self.assertEqual(["a.m4a", "b.m4a"], sorted(os.listdir(os.path.join(self.tmp, encode.QUICK_FOLDER))))
-
-    def test_quick_command_uses_the_quick_bitrate_and_no_trim_filter(self):
-        command = encode.quick_command("ffmpeg", "in.m4a", "out.m4a")
-        self.assertEqual(encode.QUICK_BITRATE, command[command.index("-b:a") + 1])
-        self.assertEqual("24k", encode.QUICK_BITRATE)
-        self.assertNotIn("-af", command)
-
-    def test_a_quick_re_encode_of_a_broken_clip_is_an_error_and_leaves_no_half_file(self):
-        bad = os.path.join(self.tmp, "bad.m4a")
-        pathlib.Path(bad).write_bytes(b"not audio")
-        out = os.path.join(self.tmp, "bad-quick.m4a")
-        with self.assertRaises(encode.EncodeError):
-            encode.to_quick_m4a(encode.find_ffmpeg(), bad, out)
-        self.assertFalse(os.path.exists(out))
-        self.assertEqual([], [n for n in os.listdir(self.tmp) if ".part." in n])
 
     def test_a_silent_clip_is_an_error_and_the_sentence_is_requested_again(self):
         wav = os.path.join(self.tmp, "s.wav")

@@ -47,6 +47,30 @@ internal sealed class OnboardingResumePage : ContentPage
 }
 
 /// <summary>
+/// Slice 461: whether the shelf still highlights its first book with a large Play button because the intro just ended. In memory only (never saved): a restart is an ordinary shelf. Armed by
+/// <see cref="OnboardingRoute"/> when setup ends on the shelf, cleared by <see cref="GalleryPage"/> when any book is opened.
+/// </summary>
+internal static class OnboardingShelfHighlight
+{
+	public static bool Pending { get; private set; }
+
+	public static void Arm() => Pending = true;
+
+	/// <summary>Raised when the highlight ends (any book opened, from the shelf or not), so a shelf that is still alive hides its banner without waiting for its next Appearing.</summary>
+	public static event Action? Ended;
+
+	public static void Clear()
+	{
+		bool wasPending = Pending;
+		Pending = false;
+		if (wasPending)
+		{
+			Ended?.Invoke();
+		}
+	}
+}
+
+/// <summary>
 /// The path from the books to the shelf (Slice 362): which screen follows which, each one a root of its own so Back can never return to an earlier step. Listen and voice need one of the four free books on the shelf (Decision 2);
 /// with none (a debug shelf, a failed read) they are passed over and setup ends on the locked shelf (Slice 418: there is no tour any more). A step that throws is reported and passed over too: onboarding never traps a person on a broken screen.
 /// </summary>
@@ -115,6 +139,7 @@ internal static class OnboardingRoute
 	private static void FinishOnShelf(IServiceProvider services)
 	{
 		Finish(services);
+		OnboardingShelfHighlight.Arm(); // Slice 461: the shelf offers the first book with a large Play button until a book is opened
 		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(services.GetRequiredService<GalleryPage>());
 	}
 

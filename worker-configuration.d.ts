@@ -11,6 +11,7 @@ interface __BaseEnv_Env {
 	CRASH_LIMITER: RateLimit;
 	TICKET_LIMITER: RateLimit;
 	PAID_LIMITER: RateLimit;
+	RENEW_LIMITER: RateLimit;
 	ASSETS: Fetcher;
 	ALEXA_SKILL_ID: "";
 	ANALYTICS_ACCOUNT_ID: "985d711340bd2cf7bf5d71f04a7e84c9";

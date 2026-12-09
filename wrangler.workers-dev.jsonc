@@ -59,7 +59,8 @@
   "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "readthestupidtext-downloads" }],
   // Slice 287: the dashboard's daily rollup table (worker/schema/stats.sql), created 2026-11-08.
   "d1_databases": [{ "binding": "STATS", "database_name": "dino-stats", "database_id": "e7fe3a48-af07-4331-ab1c-15882b802599" }],
-  // Slice 458: STORE_DEDUP is not bound yet (see wrangler.jsonc); add it to both files together.
+  // Slice 458: the notification-id dedup namespace (same id as wrangler.jsonc).
+  "kv_namespaces": [{ "binding": "STORE_DEDUP", "id": "3834f1ec9e454fc69996736b90bd2f77" }],
   "analytics_engine_datasets": [
     { "binding": "DINO_USAGE", "dataset": "dino_usage" },
     // Slice 251: Dino counts from TestFlight builds, never mixed into dino_usage.
@@ -75,7 +76,9 @@
     // Slice 346: GET /api/stories/windows-ticket, 6 per connection and minute (a Windows app asks once per store read).
     { "name": "TICKET_LIMITER", "namespace_id": "3460", "simple": { "limit": 6, "period": 60 } },
     // Slice 346: paid-book proofs that reach a store, 30 per connection and minute (see wrangler.jsonc).
-    { "name": "PAID_LIMITER", "namespace_id": "3461", "simple": { "limit": 30, "period": 60 } }
+    { "name": "PAID_LIMITER", "namespace_id": "3461", "simple": { "limit": 30, "period": 60 } },
+    // Slice 546 item 3: Sonos link renews, 10 per claim and minute (see wrangler.jsonc).
+    { "name": "RENEW_LIMITER", "namespace_id": "3462", "simple": { "limit": 10, "period": 60 } }
   ],
   // Slice 282: the Alexa skill id (amzn1.ask.skill...). Empty until the skill exists, and while it is empty
   // every Alexa request is refused with 400 (worker/alexa-verify.ts fails closed). Set it here, in BOTH wrangler configs, by a PR

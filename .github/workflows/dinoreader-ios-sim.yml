@@ -18,41 +18,78 @@ on:
         required: false
         type: string
         default: '.maestro/dino/ios-read-back-reread-background.yaml'
+      # Slice 561 item 2: a batch of flows on ONE build. A space, comma or newline separated list of .yaml files under .maestro/dino/; when set it replaces `flow`. Every flow runs even when an earlier one failed
+      # (one macOS run answers the whole batch), each prints a `FLOW PASS <file>` or `FLOW FAIL <file>` line and a summary; the step itself exits 0 and a later step fails the job when any flow failed. Each flow is stopped after 900 s.
+      flows:
+        description: 'Slice 561: several Maestro flows on one build (space, comma or newline separated .yaml files under .maestro/dino/); replaces flow'
+        required: false
+        type: string
+        default: ''
       device_patterns:
         description: 'Slice 387: optional SIM_DEVICE_PATTERNS for ios-sim-boot.sh (e.g. Pro Max), empty = the smallest iPhone'
         required: false
         type: string
         default: ''
+      # Slice 444: the iPhone Duo App Store set. With duo_store_shots the "Run the flow" step ignores `flow` and runs the six store-shot-ios-duo-<n>-<screen> flows and the footage flow
+      # store-shot-ios-duo-video-1-reading in order on the simulator booted from device_patterns (use "iPhone Duo"), then hands the PNGs and the footage to the draft release
+      # store-shots-dino-iphone-duo-<display>-<run id>-<run attempt> (no Actions artifacts). One run takes one display; run it again with the other duo_display.
+      duo_store_shots:
+        description: 'Slice 444: take the iPhone Duo store shots and preview footage (set device_patterns to "iPhone Duo")'
+        required: false
+        type: boolean
+        default: false
+      duo_display:
+        description: 'Slice 444: which Duo display this run takes (outer 1398 x 2034 or inner 2007 x 2853, portrait); names the files and the size check'
+        required: false
+        type: choice
+        options:
+          - outer
+          - inner
+        default: outer
 
 permissions:
   contents: read
 
 jobs:
   simulator:
-    timeout-minutes: 90
+    timeout-minutes: 240   # Slice 444: a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
+    permissions:
+      contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the "Run the flow" step gets GH_TOKEN, and only a Duo run uses it
     env:
+      DUO: ${{ inputs.duo_store_shots && 'yes' || 'no' }}
+      DUO_DISPLAY: ${{ inputs.duo_display }}
       PROJECT: src/Dino/DinoReader.App/DinoReader.App.csproj
       BUILD_DIR: src/Dino/DinoReader.App/bin/Debug/net11.0-ios/iossimulator-arm64
-      FLOW: ${{ inputs.flow || '.maestro/dino/ios-read-back-reread-background.yaml' }}
+      FLOW: ${{ inputs.flows || inputs.flow || '.maestro/dino/ios-read-back-reread-background.yaml' }}   # Slice 561: the whole list (one path when only `flow` is set)
       SIM_DEVICE_PATTERNS: ${{ inputs.device_patterns }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false   # Slice 444: the job has contents: write for the Duo draft release; no step needs the token in .git/config (gh gets GH_TOKEN in one step only)
 
-      # The input is untrusted text: it must be a file directly under .maestro/dino/ before any step uses it.
+      # The input is untrusted text: every entry must be a file directly under .maestro/dino/ before any step uses it. The checked list goes to $RUNNER_TEMP/flows.txt, one path per line (Slice 561).
       - name: Check the flow input
         run: |
           set -euo pipefail
-          case "$FLOW" in
-            .maestro/dino/*.yaml) ;;
-            *) echo "::error::flow must be a .yaml directly under .maestro/dino/, got: $FLOW"; exit 1 ;;
-          esac
-          case "${FLOW#.maestro/dino/}" in
-            */*|*..*) echo "::error::flow must not contain a further path or '..': $FLOW"; exit 1 ;;
-          esac
-          test -f "$FLOW" || { echo "::error::no such flow file: $FLOW"; exit 1; }
-          echo "flow: $FLOW"
+          n=0
+          : > "$RUNNER_TEMP/flows.txt"
+          set -f   # no pathname globbing: a pattern in the untrusted input must not expand to every flow file
+          for f in $(printf '%s' "$FLOW" | tr ',' ' '); do
+            case "$f" in
+              .maestro/dino/*.yaml) ;;
+              *) echo "::error::flow must be a .yaml directly under .maestro/dino/, got: $f"; exit 1 ;;
+            esac
+            case "${f#.maestro/dino/}" in
+              */*|*..*) echo "::error::flow must not contain a further path or '..': $f"; exit 1 ;;
+            esac
+            test -f "$f" || { echo "::error::no such flow file: $f"; exit 1; }
+            echo "$f" >> "$RUNNER_TEMP/flows.txt"
+            n=$((n + 1))
+          done
+          test "$n" -gt 0 || { echo "::error::no flow given"; exit 1; }
+          echo "flows ($n):"; cat "$RUNNER_TEMP/flows.txt"
 
       - name: Set up .NET 11
         uses: actions/setup-dotnet@v6
@@ -98,7 +135,17 @@ jobs:
 
       - name: Boot an iPhone simulator
         timeout-minutes: 10
-        run: SIM_SETTLE_SECONDS=20 bash .github/scripts/ios-sim-boot.sh   # Slice 442: the 20 s settle is for the Maestro driver start that follows (the script default is 0)
+        # Slice 442: the 20 s settle is for the Maestro driver start that follows (the script default is 0).
+        # Slice 444 (Duo store shots only): the URL-scheme approval and Reduce Motion are written before the first boot, as the store path does (ios-sim-store-prefs.sh through SIM_BEFORE_BOOT_SCRIPT),
+        # so no "Open in Dino?" alert shows up in the footage and the wait overlay does not keep XCTest from going idle. The bundle id is the project's <ApplicationId>, as in ios-sim-store-preboot.sh.
+        run: |
+          if [ "$DUO" = "yes" ]; then
+            bundle="$(sed -n 's:.*<ApplicationId>\(.*\)</ApplicationId>.*:\1:p' "$PROJECT" | head -n 1)"
+            [ -n "$bundle" ] || { echo "::error::no ApplicationId in $PROJECT"; exit 1; }
+            SIM_SETTLE_SECONDS=20 STORE_BUNDLE_ID="$bundle" SIM_BEFORE_BOOT_SCRIPT="$PWD/.github/scripts/ios-sim-store-prefs.sh" bash .github/scripts/ios-sim-boot.sh
+          else
+            SIM_SETTLE_SECONDS=20 bash .github/scripts/ios-sim-boot.sh
+          fi
 
       - name: Show the booted device type and runtime
         run: xcrun simctl list devices booted
@@ -119,6 +166,49 @@ jobs:
           echo "PROCESS_NAME=$PROCESS_NAME" >> "$GITHUB_ENV"
           echo "bundle id $BUNDLE_ID, process $PROCESS_NAME"
           xcrun simctl install "$SIM_UDID" "$APP"
+
+      # Slice 444 (Duo store shots only), the same as store-screenshots.yml (Slice 404 Decision 5): the paid books of the full-shelf hook come from the packages the store upload
+      # already stored, read with wrangler; a package is never built here. Node 26 and the lockfile's wrangler, as there.
+      - name: Set up Node (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Install wrangler (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # The only step with the Cloudflare secrets. It copies the newest package of every book into <app data container>/Library/full-shelf/<id>.dino (FullShelfPlan.PackageFolder;
+      # the container exists after the app's first start, so a launch and a terminate come first when it does not yet), the same as copy_full_shelf_packages in ios-sim-store-shots.sh.
+      - name: Fetch the stored book packages and put them on the simulator (Duo store shots)
+        if: ${{ env.DUO == 'yes' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          SHELF_ROOT="$RUNNER_TEMP/full-shelf"
+          node .github/scripts/fetch-shelf-packages.mjs "$SHELF_ROOT"
+          container="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
+          if [ -z "$container" ]; then
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+            sleep 3
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+            container="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data)"
+          fi
+          folder="$container/Library/full-shelf"
+          mkdir -p "$folder"
+          count=0
+          for dir in "$SHELF_ROOT"/*/; do
+            id="$(basename "$dir")"
+            newest="$(find "$dir" -maxdepth 1 -name 'story-v*.dino' 2>/dev/null | sed -n 's/.*story-v\([0-9][0-9]*\)\.dino$/\1 &/p' | sort -n | tail -n 1 | cut -d' ' -f2- || true)"
+            [ -n "$newest" ] || continue
+            cp "$newest" "$folder/$id.dino"
+            count=$((count + 1))
+          done
+          echo "copied $count book package(s) to $folder"
+          [ "$count" -gt 0 ]
 
       # Slice 379 part B: prove a cold start without Maestro (the iOS 27.2 run 43935624690 never got a driver, so it said nothing
       # about the UIKit scene lifecycle). Launch, wait, then fail when the app's launchd job is gone or a crash report exists.
@@ -180,31 +270,205 @@ jobs:
         id: flow
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
+          GH_TOKEN: ${{ github.token }}   # Slice 444: only this step (the Duo branch's gh release calls)
         run: |
           set -uo pipefail
-          FLOW_RUN="$RUNNER_TEMP/flow.yaml"
-          # Drop the expect-log markers: nothing on iOS reads them (Console output may not reach the unified log), so the job judges by the flow result and the crash reports.
-          sed -e "s/^appId: .*/appId: $BUNDLE_ID/" -e "/^# expect-log:/d" "$FLOW" > "$FLOW_RUN"
-          grep -q "^appId: $BUNDLE_ID\$" "$FLOW_RUN" || { echo "::error::the appId line of $FLOW was not swapped for $BUNDLE_ID"; exit 1; }
+          # Slice 444: the iPhone Duo store set. One Maestro run per flow (the first failed flow stops the set; 40 minutes at most for flow 1, 20 for each other flow; the step fails at the end), the shot files named
+          # store-dino-iphone-duo-<display>-<n>-<screen>.png and checked for the Duo display's exact portrait size (a wrong size is a failure: never cropped, stretched or rotated),
+          # the footage flow's recording (+ its commands.json, the cut marks) named store-dino-iphone-duo-<display>-video-1-reading.mp4. Everything goes to the draft release as it is taken.
+          if [ "$DUO" = "yes" ]; then
+            case "$DUO_DISPLAY" in
+              outer) WANT_W=1398; WANT_H=2034 ;;
+              inner) WANT_W=2007; WANT_H=2853 ;;
+              *) echo "::error::duo_display must be outer or inner, got: $DUO_DISPLAY"; exit 1 ;;
+            esac
+            TAG="store-shots-dino-iphone-duo-$DUO_DISPLAY-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+              --title "Store screenshots, dino, iPhone Duo $DUO_DISPLAY, run $GITHUB_RUN_ID" \
+              --notes "iPhone Duo $DUO_DISPLAY display shots and preview footage of Dino from run $GITHUB_RUN_ID (dinoreader-ios-sim.yml, Slice 444). Delete this draft once the files are fetched." || { echo "::error::could not create the draft release $TAG"; exit 1; }
+            xcrun simctl list devices booted
+            touch "$RUNNER_TEMP/flow-start"
+            rc=0
+            # The same diagnostics as the single-flow path: a dead app or a hook that never arrived, and what Maestro sees.
+            duo_diagnose() {
+              RUNNING="$(xcrun simctl spawn "$SIM_UDID" launchctl list || true)"
+              if grep -q "UIKitApplication:$BUNDLE_ID" <<<"$RUNNING"; then
+                echo "::warning::The app is still running: a test hook (dino-test:// URL) was not delivered, or an id is wrong; see the hierarchy below."
+              else
+                echo "::warning::The app is not running: it crashed or was killed; see the crash reports and log below."
+              fi
+              echo "::group::maestro hierarchy"
+              duo_limited 60 maestro --device "$SIM_UDID" hierarchy || true
+              echo "::endgroup::"
+            }
+            # Uploads one file; a failed upload fails the run.
+            duo_upload() {
+              gh release upload "$TAG" "$1" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::error::could not upload $(basename "$1")"; rc=1; }
+            }
+            # Runs a command in its own process group with a time limit (perl: macOS has no timeout command). On the limit the whole group gets TERM, then KILL, so the Maestro JVM and
+            # its children die with the launcher; the simulator's recorder and the XCTest driver are stopped by name too. Exit code 124 on the limit.
+            duo_limited() {
+              perl -e 'my $t = shift; my $pid = fork(); if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127; } $SIG{ALRM} = sub { kill "TERM", -$pid, $pid; sleep 5; kill "KILL", -$pid, $pid; waitpid($pid, 0); exit 124; }; alarm $t; waitpid($pid, 0); exit(($? & 127) ? 128 + ($? & 127) : ($? >> 8));' "$@"
+              local lrc=$?
+              if [ "$lrc" = "124" ]; then
+                pkill -f "simctl io $SIM_UDID recordVideo" || true
+                pkill -f "xcodebuild.*$SIM_UDID" || true
+              fi
+              return $lrc
+            }
+            for f in .maestro/dino/store-shot-ios-duo-[1-6]-*.yaml .maestro/dino/store-shot-ios-duo-video-1-reading.yaml; do
+              name="$(basename "$f" .yaml)"
+              run="$RUNNER_TEMP/$name.yaml"
+              out="$RUNNER_TEMP/out-$name"
+              mkdir -p "$out"
+              sed -e "s/^appId: .*/appId: $BUNDLE_ID/" "$f" > "$run"
+              grep -q "^appId: $BUNDLE_ID\$" "$run" || { echo "::error::the appId line of $f was not swapped for $BUNDLE_ID"; exit 1; }
+              echo "::group::$name"
+              step_rc=0
+              # Flow 1 waits up to 600 s for the full shelf and the driver start may take 600 s, so it gets 2400 s; the others 1200 s: one hung flow cannot use the whole job.
+              limit=1200
+              case "$name" in store-shot-ios-duo-1-*) limit=2400 ;; esac
+              (cd "$out" && duo_limited "$limit" maestro --device "$SIM_UDID" test --test-output-dir "$out/maestro" "$run") || step_rc=$?
+              echo "::endgroup::"
+              echo "$name: exit code $step_rc"
+              if [ "$step_rc" != "0" ]; then
+                rc=1
+                duo_diagnose
+                echo "::error::$name failed; the flows after it need its shelf and are not run"
+                break
+              fi
+              found=0
+              while IFS= read -r png; do
+                [ -n "$png" ] || continue
+                target="$RUNNER_TEMP/$(basename "$png" | sed "s/^store-dino-ios-duo-/store-dino-iphone-duo-$DUO_DISPLAY-/")"
+                cp "$png" "$target"
+                w="$(sips -g pixelWidth "$target" | awk '/pixelWidth/ {print $2}')"
+                h="$(sips -g pixelHeight "$target" | awk '/pixelHeight/ {print $2}')"
+                echo "DUO shot $(basename "$target"): ${w} x ${h} (want $WANT_W x $WANT_H)"
+                found=1
+                if [ "$w" != "$WANT_W" ] || [ "$h" != "$WANT_H" ]; then
+                  echo "::error::$(basename "$target") is ${w} x ${h}, not the Duo $DUO_DISPLAY size $WANT_W x $WANT_H: not uploaded (the simulator shows another display, or the shot came out rotated)"
+                  rc=1
+                  continue
+                fi
+                duo_upload "$target"
+              done < <(find "$out" -name 'store-dino-ios-duo-*.png')
+              video=""
+              if [ "$name" = "store-shot-ios-duo-video-1-reading" ]; then
+                video="$(find "$out" -name "$name.mp4" -o -name 'store-dino-ios-duo-video-*.mp4' | head -n 1)"
+              fi
+              if [ -n "$video" ]; then
+                found=1
+                vtarget="$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.mp4"
+                cp "$video" "$vtarget"
+                echo "DUO footage $(basename "$vtarget"): $(wc -c < "$vtarget") bytes"
+                duo_upload "$vtarget"
+                # Maestro writes commands-<flow>.json under the test output dir; the cut marks are required for the footage.
+                cmds="$(find "$out" -name 'commands*.json' | head -n 1)"
+                if [ -n "$cmds" ]; then
+                  cp "$cmds" "$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.commands.json"
+                  duo_upload "$RUNNER_TEMP/store-dino-iphone-duo-$DUO_DISPLAY-video-1-reading.commands.json"
+                else
+                  echo "::error::no commands*.json (the cut marks) under $out for $name: the footage cannot be cut"
+                  rc=1
+                fi
+              fi
+              # A flow that exits 0 but leaves no file is a failure (as collect_unit in ios-sim-store-shots.sh).
+              if [ "$found" != "1" ]; then
+                echo "::error::$name exited 0 but left no store-dino-ios-duo-*.png or .mp4 under $out"
+                rc=1
+              fi
+            done
+            echo "flow exit code $rc (Duo $DUO_DISPLAY, draft release $TAG)"
+            echo "rc=$rc" >> "$GITHUB_OUTPUT"
+            echo "### iPhone Duo $DUO_DISPLAY" >> "$GITHUB_STEP_SUMMARY"
+            echo "Draft release \`$TAG\`: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(", ")')" >> "$GITHUB_STEP_SUMMARY"
+            # A failed flow fails this step (the later steps all run with always()).
+            exit "$rc"
+          fi
           touch "$RUNNER_TEMP/flow-start"
+          # Slice 561 item 2: every flow of the list (flows.txt, checked above) runs on this one build and simulator; a failed flow does not stop the next one. Each flow ends with a FLOW PASS or FLOW FAIL line.
           rc=0
-          maestro --device "$SIM_UDID" test "$FLOW_RUN" || rc=$?
-          echo "flow exit code $rc"
-          echo "rc=$rc" >> "$GITHUB_OUTPUT"
-          if [ "$rc" != "0" ]; then
+          FLOW_TIMEOUT_S=900
+          : > "$RUNNER_TEMP/flow-results.txt"
+          # Stop a process and all its descendants (children first), so a hung maestro launcher does not leave its JVM holding the simulator driver.
+          kill_tree() {
+            local child
+            for child in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$child"; done
+            kill "$1" 2>/dev/null || true
+          }
+          while IFS= read -r flow_file; do
+            [ -n "$flow_file" ] || continue
+            FLOW_RUN="$RUNNER_TEMP/flow.yaml"
+            # Drop the expect-log markers: nothing on iOS reads them (Console output may not reach the unified log), so the job judges by the flow result and the crash reports.
+            sed -e "s/^appId: .*/appId: $BUNDLE_ID/" -e "/^# expect-log:/d" "$flow_file" > "$FLOW_RUN"
+            if ! grep -q "^appId: $BUNDLE_ID\$" "$FLOW_RUN"; then
+              echo "::error::the appId line of $flow_file was not swapped for $BUNDLE_ID"
+              echo "FLOW FAIL $flow_file (appId not swapped)"
+              echo "FAIL $flow_file 0s (appId not swapped)" >> "$RUNNER_TEMP/flow-results.txt"
+              rc=1
+              continue
+            fi
+            echo "::group::flow $flow_file"
+            started=$SECONDS
+            one=0
+            # </dev/null: maestro must not read the flows list from the loop's stdin. A watchdog stops one hung flow after FLOW_TIMEOUT_S seconds, so the rest of the batch still runs (macOS has no timeout command).
+            # A flow that writes the backup result: drop any old result first, so the result step never reads a stale one.
+            if [ "$(basename "$flow_file")" = "ios-backup-restore-recordings.yaml" ]; then
+              rm -f "$RUNNER_TEMP/backup-recordings.result"
+              OLD_DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
+              [ -z "$OLD_DATA" ] || find "$OLD_DATA" -name backup-recordings.result -delete 2>/dev/null || true
+            fi
+            maestro --device "$SIM_UDID" test "$FLOW_RUN" < /dev/null &
+            maestro_pid=$!
+            # The watchdog polls once a second (no long sleep left behind when it is stopped) and kills the whole maestro tree, JVM included, so the next flow gets a free driver.
+            (
+              waited=0
+              while [ "$waited" -lt "$FLOW_TIMEOUT_S" ] && kill -0 "$maestro_pid" 2>/dev/null; do sleep 1; waited=$((waited + 1)); done
+              if kill -0 "$maestro_pid" 2>/dev/null; then
+                echo "::warning::$flow_file ran over $FLOW_TIMEOUT_S s, stopping it"
+                kill_tree "$maestro_pid"
+              fi
+            ) &
+            watchdog_pid=$!
+            wait "$maestro_pid" || one=$?
+            kill "$watchdog_pid" 2>/dev/null || true
+            wait "$watchdog_pid" 2>/dev/null || true
+            # The backup hook is fire-and-forget: read its result file now (up to 30 s), before the next flow's launchApp can stop the app, and keep a copy for the "Backup restore result" step.
+            if [ "$(basename "$flow_file")" = "ios-backup-restore-recordings.yaml" ]; then
+              for _ in $(seq 1 30); do
+                NEW_DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
+                NEW_RES=""
+                [ -z "$NEW_DATA" ] || NEW_RES="$(find "$NEW_DATA" -name backup-recordings.result -print -quit 2>/dev/null)"
+                if [ -n "$NEW_RES" ]; then cp "$NEW_RES" "$RUNNER_TEMP/backup-recordings.result" || true; break; fi
+                sleep 1
+              done
+            fi
+            echo "::endgroup::"
+            if [ "$one" = "0" ]; then
+              echo "FLOW PASS $flow_file ($((SECONDS - started)) s)"
+              echo "PASS $flow_file $((SECONDS - started))s" >> "$RUNNER_TEMP/flow-results.txt"
+              continue
+            fi
+            echo "FLOW FAIL $flow_file (exit $one, $((SECONDS - started)) s)"
+            echo "FAIL $flow_file $((SECONDS - started))s" >> "$RUNNER_TEMP/flow-results.txt"
+            rc=1
             # The AutomationId to accessibilityIdentifier mapping is unconfirmed: show what Maestro sees.
             # Tell a dead app from a hook that never arrived (or a wrong id): is the process still running?
             # Capture first: grep -q closing the pipe early would fail it with 141 under pipefail.
-            RUNNING="$(xcrun simctl spawn "$SIM_UDID" launchctl list || true)"
+            RUNNING="$(xcrun simctl spawn "$SIM_UDID" launchctl list < /dev/null || true)"
             if grep -q "UIKitApplication:$BUNDLE_ID" <<<"$RUNNING"; then
-              echo "::warning::The app is still running: a test hook (dino-test:// URL) was not delivered, or an id is wrong; see the hierarchy below."
+              echo "::warning::$flow_file: the app is still running: a test hook (dino-test:// URL) was not delivered, or an id is wrong; see the hierarchy below."
             else
-              echo "::warning::The app is not running: it crashed or was killed; see the crash reports and log below."
+              echo "::warning::$flow_file: the app is not running: it crashed or was killed; see the crash reports and log below."
             fi
-            echo "::group::maestro hierarchy"
-            maestro --device "$SIM_UDID" hierarchy || true
+            echo "::group::maestro hierarchy after $flow_file"
+            maestro --device "$SIM_UDID" hierarchy < /dev/null || true
             echo "::endgroup::"
-          fi
+          done < "$RUNNER_TEMP/flows.txt"
+          echo "flow exit code $rc"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          { echo "### Flows (one build, one simulator)"; echo '```'; cat "$RUNNER_TEMP/flow-results.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Crash reports and app log
         id: collect
@@ -240,16 +504,47 @@ jobs:
           echo "== $FIT"
           head -n 200 "$FIT"
 
+      # Slice 561: the backup-recordings hook (ios-backup-restore-recordings.yaml) writes its outcome line to backup-recordings.result in the app's data folder; the flow cannot read it, so this step does and fails the job unless it says "ok bytes=".
+      - name: Backup restore result
+        if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
+        run: |
+          set -uo pipefail
+          # Only when the checked flows list holds exactly this flow (not a substring of some other name).
+          grep -qx '.maestro/dino/ios-backup-restore-recordings.yaml' "$RUNNER_TEMP/flows.txt" 2>/dev/null || { echo "backup-restore flow not in this run: nothing to check."; exit 0; }
+          if [ -z "${SIM_UDID:-}" ] || [ -z "${BUNDLE_ID:-}" ]; then
+            echo "::error::No simulator or app was set up: the backup result cannot be read."
+            exit 1
+          fi
+          # The flow step deleted any old result before the flow and copied the new one here right after it (the hook is fire-and-forget), so a later flow stopping the app cannot lose it.
+          RES="$RUNNER_TEMP/backup-recordings.result"
+          [ -f "$RES" ] || RES=""
+          if [ -z "$RES" ]; then
+            echo "::error::no backup-recordings.result in the app's data folder: the hook never ran or never finished."
+            exit 1
+          fi
+          LINE="$(cat "$RES")"
+          echo "backup-recordings outcome: $LINE"
+          case "$LINE" in
+            *"backup-recordings ok bytes="*) echo "### Backup and restore: $LINE" >> "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "::error::the backup and restore hook did not succeed: $LINE"; exit 1 ;;
+          esac
+
       # Audio-backed flow only (a flow with a '# expect-clips' header line): did a real pack clip play? The proof is the flow itself: it waits until the reading page's sound pill
       # (ReadingAudioStatus, shown only while the current piece has no clip) is gone, so a read on the device voice fails the flow. This step only adds the log counts: the app's test-hook
       # log is Console output on iOS and may not reach the unified log, and the rolling log file is not written in a Debug build (crash reporting is off there), so there is no file to read;
       # a missing line is therefore a warning, not proof the clip never played.
       - name: Check the pack clips played
-        if: ${{ always() && steps.flow.outcome != 'skipped' }}
+        if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
         run: |
           set -uo pipefail
-          if ! grep -q '^# expect-clips' "$FLOW"; then
-            echo "flow $FLOW has no '# expect-clips' header: no clip check."
+          # One flow path per line: read them into an array so each path stays one word.
+          # (a while-read loop, not mapfile: the macOS runner's bash 3.2 has no mapfile)
+          flow_files=()
+          while IFS= read -r flow_file; do
+            [ -n "$flow_file" ] && flow_files+=("$flow_file")
+          done < "$RUNNER_TEMP/flows.txt"
+          if [ "${#flow_files[@]}" -eq 0 ] || ! grep -q '^# expect-clips' "${flow_files[@]}"; then
+            echo "no flow of the list has an '# expect-clips' header: no clip check."
             exit 0
           fi
           if [ -z "${SIM_UDID:-}" ] || [ -z "${PROCESS_NAME:-}" ]; then

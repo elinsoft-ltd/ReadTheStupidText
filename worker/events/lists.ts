@@ -1,0 +1,196 @@
+// The closed lists and constants of Dino Reader's usage counts (Slice 559: moved out of worker/events.ts, unchanged). Every list is checked against
+// by dino.ts (the rules), rtst.ts (the phone's counts) and batch.ts (the request handling); this file imports nothing, so no part can make a cycle.
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function oneOf(list: readonly string[], value: unknown): value is string {
+  return typeof value === "string" && list.includes(value);
+}
+
+export function matches(pattern: RegExp, value: unknown): value is string {
+  return typeof value === "string" && pattern.test(value);
+}
+
+export const EVENTS_PATH = "/api/events";
+
+/** The request format; the Worker reads `events` and ignores fields it does not know. */
+export const EVENTS_SCHEMA_VERSION = 1;
+
+/** One request carries at most this many counts. */
+export const MAX_EVENTS_PER_REQUEST = 50;
+
+export const OWN_BOOK = "own";
+export const SHELF_SOURCE = "shelf";
+export const NO_BOOK = "none";
+export const PLATFORMS = ["android", "ios", "windows"] as const;
+export const BOOK_SOURCES = [SHELF_SOURCE, OWN_BOOK] as const;
+export const NO_DETAIL = "";
+// A wait count says nothing about a language (Slice 148): the app sends this "undetermined" code, the only one the Worker takes for it.
+export const NO_LANGUAGE = "und";
+export const STORE_FILTERS = ["none", "age", "author", "age+author"] as const;
+// Slice 191 adds "restore" (one per book a backup restore put back). Slice 178: file imports and mixed books; older apps send the plain first four, newer ones "<kind>:<page bucket>".
+export const OWN_BOOK_KINDS = ["photo", "pdf", "scan", "typed", "docx", "txt", "mixed", "restore"] as const;
+export const PAGE_BUCKETS = ["1", "2-5", "6-10", "11+"] as const;
+// The app's supported reading languages (UiLanguage.Supported in DinoReader.Core); UsageEventTests fails when this list and the app's drift apart.
+export const READING_LANGUAGES = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja", "da", "fi", "sv", "nb", "nl", "de"] as const;
+export const VOICE_CHANGES = ["character_voice", "flavour", "narrator"] as const;
+/** The waits the phone apps' overlay can show (WaitStage in the app, Slice 148); both products count them, and a test keeps this list and the app's `UsageWaitStage` the same. */
+export const WAIT_STAGES = ["preparing_voice", "stalled", "downloading_model", "translating", "reading_pictures", "saving", "getting_file", "getting_quick_file"] as const;
+export const WAIT_DETAIL_SEPARATOR = ":";
+export const RTST_DURATION_BUCKETS = ["<0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", ">20"] as const;
+// The first-run intro (Slice 155; Slice 173 added the story languages step; Slice 228 the two places and the read step): six steps, each tried or skipped; it starts from the first run or a replay and ends finished or skipped all.
+// Slice 362: the new first run's six steps (language, story_languages, books, listen, voice, corner) count as intro steps too.
+export const INTRO_STEPS = ["places", "read", "store", "record", "add", "languages", "language", "story_languages", "books", "listen", "voice", "corner"] as const;
+export const INTRO_ACTIONS = ["tried", "skipped"] as const;
+export const INTRO_STARTS = ["first_run", "replay"] as const;
+export const INTRO_ENDS = ["finished", "skipped_all"] as const;
+// Story languages (Slice 173): the set saved at "<count of story languages>:<where>", and a voice pack download's outcome.
+export const STORY_LANGUAGE_COUNTS = ["1", "2", "3"] as const;
+export const STORY_LANGUAGE_WHERE = ["intro", "settings"] as const;
+export const PACK_OUTCOMES = ["done", "failed", "cancelled"] as const;
+export const READ_VOICES = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing"] as const;
+// Slice 273: the `fallback` count, one per (area, reason) a feature fell back for. Both apps send the same two closed lists (the app's FallbackArea and FallbackReason; a test keeps them the same). Later parts append inside their own block.
+export const FALLBACK_AREAS = [
+  "premade_audio",
+  // part B: speech, voices and translation
+  "speech", "translation",
+  // part C: packs, OCR, documents, store, config and UI language
+  "pack", "ocr", "document", "store", "config", "ui_language",
+  // part D: platform gaps and the swallowed-error class
+  "window", "font", "library",
+  // Slice 275
+  "input",
+  // Slice 279
+  "ui",
+] as const;
+export const FALLBACK_REASONS = [
+  "no_pack", "pack_failed", "text_mismatch", "clip_missing", "partial",
+  // part B, speech
+  "neural_not_ready", "neural_unavailable", "stream_unavailable", "engine_build_failed", "segments_unsupported", "phone_cannot_speak", "no_voice", "silent_retake", "silent_sibling", "silent_gave_up", "quiet_retake", "quiet_sibling", "quiet_gave_up",
+  "voice_not_in_roster", "recording_unplayable", "phone_language_missing",
+  // part B, translation
+  "translation_timeout", "translation_pack_missing", "translation_error", "stream_plan_failed", "stream_partial", "translation_model_missing", "translation_skipped", "written_line_missing", "translation_pack_failed",
+  // part C
+  "pack_sync_failed", "storyteller_failed", "recast_failed", "catalogue_failed",
+  "ocr_builtin_no_pack", "ocr_builtin_failed", "ocr_platform_fallback", "ocr_pack_failed", "scanner_start_failed",
+  "pdf_import_failed", "store_unreachable", "update_check_failed", "config_cached", "config_default", "ui_language_unsupported",
+  // part D
+  "storyteller_pack_missing", "animal_clip_unplayable", "clip_unplayable", "clip_speed_unset", "in_app_update_failed", "window_frame_failed", "displays_unreadable", "saved_position_moved", "dpi_defaulted",
+  "font_fallback", "shelf_order_unreadable", "story_unreadable", "language_detect_failed", "page_read_failed", "intro_state_reset",
+  // Slice 275
+  "ocr_crop_degraded", "uia_unavailable", "store_failed", "preference_unsaved",
+  // Slice 279
+  "tap_failed", "layout_failed", "focus_move_failed", // Slice 420: the last one
+  // Slice 351: the real causes behind clip_missing (no_pack and pack_failed are above), and the two ways an animal clip failed
+  "file_missing", "no_clip", "animal_clip_copy_failed", "animal_clip_play_failed",
+  // Slice 359: a book's drawn back cover is named but its picture file is missing
+  "back_cover_missing",
+  // Slice 360: a read had no sound for a missing pack (the Wi-Fi wait is gone; its reason stays so old rows parse)
+  "waiting_wifi", "pack_missing_on_play",
+  // Slice 358: the platform store answered with no price for a paid book's product
+  "prices_missing", "billing_error",
+  // Slice 346 E2: a paid book's files were refused (402/400, or 403 after any retry)
+  "download_refused", "purchase_not_valid",
+  // Slice 362: the onboarding's recorded try could not be deleted
+  "onboarding_try_not_deleted",
+  // Slice 460: why a store call failed (store_unreachable and store_failed stay accepted: older builds, and the other-cause catch-all)
+  "store_timeout", "store_no_network", "store_dns", "store_tls", "store_http_5xx", "store_http_4xx", "store_not_associated", "store_no_window", "store_settle_timeout",
+  // Slice 463: the background standard download that replaces a quick first book failed
+  "quick_upgrade_failed",
+  // Slice 425: one reason per site that said story_unreadable (which stays accepted: old builds, and a speaker's fault)
+  "story_id_mismatch", "story_empty", "story_invalid", "story_newer_version", "story_no_pages", "story_missing_fields", "story_listing_cleanup_failed",
+  "shelf_rebuild_timeout", "shelf_rebuild_cancelled", "shelf_rebuild_io", "shelf_rebuild_layout", "shelf_rebuild_library", "shelf_rebuild_other",
+  "own_books_cleanup_failed", "own_book_delete_failed", "backup_book_unapplied",
+] as const;
+// Slice 425: the reasons whose detail may carry a third part, the store book's catalogue id ("library:story_empty:<id>"); every other reason takes exactly two parts.
+export const FALLBACK_BOOK_AREA = "library";
+export const FALLBACK_BOOK_REASONS = ["story_id_mismatch", "story_empty", "story_invalid", "story_newer_version", "story_no_pages", "story_missing_fields", "backup_book_unapplied"] as const;
+export const MAX_COUNT = 1_000_000;
+export const MAX_SECONDS = 86_400;
+export const NO_COUNT = -1;
+// Slice 313: a shelf book was behind the store: "<result>:<from version>:<to version>", like "updated:5:6" (the app's BookUpdateResult; versions only).
+export const BOOK_UPDATE_RESULTS = ["staged", "updated", "skipped_edited", "failed"] as const;
+export const BOOK_UPDATE_VERSION = /^\d{1,4}$/;
+export const AUDIO_PACK_OUTCOMES = ["started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled"] as const;
+// Slice 250: why a read stopped (the app's ReadStopReason; a test keeps the two lists the same). `window_stopped` is accepted though no caller emits it yet.
+export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "language_changed", "restarted", "window_stopped", "skipped", "failed", "other"] as const;
+
+// ---- Screens, taps, settings and read origins (Slice 352) ----------------------------------------------------------------
+// Closed lists only (no free text, no typed text, no own-book title, no id). The app's UiScreens / UiScreenActions / UiControls / UiSettings / ReadOrigins in DinoReader.Core must be the same lists:
+// UiUsageTests fails when they drift. The screen a count was made on is also stored on every row as blob20 ("none" for an old build or a count made before any page).
+// A `tap` or `screen` count's detail is "<screen>:<control or action>"; `setting_changed` is "<setting>:<value>"; app_backgrounded / app_resumed carry the screen alone.
+export const SCREENS = [
+  "intro_1", "intro_2", "intro_3", "intro_4", "first_run", "first_books", "shelf", "reading", "corner_books", "corner_store", "corner_settings", "gate", "story_languages", "language", "reading_speed", "animal_sounds",
+  "record_intro", "record", "backup", "usage_counts", "about", "report_problem", "update", "close_question", "drop_language",
+] as const;
+export const SCREEN_ACTIONS = ["shown", "next", "back", "skip", "close", "quick_upgraded"] as const;
+export const CONTROLS = [
+  "play", "pause", "stop", "next_page", "previous_page", "sentence", "back", "close", "done", "cancel", "confirm", "next", "skip", "skip_all", "try_it", "continue", "retry", "save", "restore", "send", "copy_code", "update", "download", "delete",
+  "filter", "language", "voice", "speed", "mode", "book", "book_more", "read_now", "record", "open_corner", "tab_books", "tab_store", "tab_settings", "settings_row", "toggle", "reorder", "pick", "dismiss", "gate_key", "see_stories",
+] as const;
+export const SETTINGS = ["usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language"] as const;
+export const SETTING_SWITCH = ["on", "off"] as const;
+export const SPEED_BUCKETS = ["slow", "normal", "fast"] as const;
+export const READING_MODES = ["text", "picture", "picture_text"] as const;
+export const READ_ORIGINS = ["wizard", "shelf", "corner", "resume", "next_book"] as const;
+export const SETTING_VALUES: Readonly<Record<string, readonly string[]>> = {
+  usage_counts: SETTING_SWITCH,
+  animal_sounds: SETTING_SWITCH,
+  reading_speed: SPEED_BUCKETS,
+  reading_mode: READING_MODES,
+  app_language: READING_LANGUAGES,
+};
+export const NO_SCREEN = "none";
+
+// ---- Session id (Slice 250) ----------------------------------------------------------------------------------------------
+// A random id the app makes at every cold start and keeps only in memory, plus the count's order inside that session. Neither is tied to an
+// install, a device or a person. Both are optional (older builds, RTST) and checked on their own: a malformed one is dropped from the row, never the event.
+export const SESSION_PATTERN = /^[0-9a-f]{32}$/;
+export const NO_SESSION = "";
+/** The sequence a row gets when the build sent none (a real one is never negative), like the device buckets' "no data". */
+export const NO_SEQ = -1;
+export const MAX_SEQ = 1_000_000;
+
+// ---- Who and when (Slice 351) --------------------------------------------------------------------------------------------
+// Every Dino count may carry four closed context fields: the app's screen language (blob17, the 15 app languages), the install-age and launch-count buckets (blob18, blob19; worked out on
+// the device from a first-launch day that is never sent, so there is still no install id) and the whole seconds since the launch started (double6). A missing or invalid one is stored as
+// "none" / -1 and keeps the event, like the device block. blob20 is the screen (Slice 352, below).
+export const NO_CONTEXT_FIELD = "none";
+// Slice 500: the install age goes past a month (months, then whole years), the launch number gets finer ranges, and two more fields ride in doubles: the phone's listen-number range (double7) and its plan state (double8),
+// stored as the 1-based position in LISTEN_NUMBERS / PLAN_STATES (0 = none). Never an exact count. An older build still sends the OLD_ values, so those stay accepted (the dataset keeps its blob17-blob19 text as sent).
+export const INSTALL_AGES = ["first", "d0", "d1_7", "d8_30", "m1_3", "m3_6", "m6_9", "m9_12", "y1", "y2", "y3", "y4", "y5_plus"] as const;
+export const LAUNCH_NUMBERS = ["1", "2", "3_5", "6_20", "21_100", "100_plus"] as const;
+export const LISTEN_NUMBERS = ["0", "1", "2", "3_5", "6_20", "21_100", "100_plus"] as const;
+export const PLAN_STATES = ["never", "trial_d1_2", "trial_d3_5", "trial_d6_7", "paid", "expired"] as const;
+export const OLD_INSTALL_AGES = ["d31_plus"] as const;
+export const OLD_LAUNCH_NUMBERS = ["2_5", "21_plus"] as const;
+/** The double a listen range or plan state gets when the build sent none (a code is 1 or more). */
+export const NO_CODE = 0;
+export const MAX_SINCE_LAUNCH = 86_400;
+
+// ---- Store notifications and purchases (Slices 458, 455) -----------------------------------------------------------------
+// Slice 458: a store notification's detail is "<platform>.<kind>.<offer>", like "ios.trial_started.trial" or "android.book_bought.paid". Only the Worker writes it (EventRule.serverOnly), from a signed store notification.
+export const STORE_SEPARATOR = ".";
+export const STORE_PLATFORMS = ["android", "ios"] as const;
+export const STORE_SUBSCRIPTION_KINDS = ["trial_started", "subscribed", "converted", "renewed", "cancelled", "expired", "refunded", "grace", "billing_retry", "code_redeemed"] as const;
+export const STORE_BOOK_KINDS = ["book_bought", "book_refunded"] as const;
+export const STORE_OFFERS = ["trial", "paid", "code"] as const;
+export const STORE_BOOK_OFFER = "paid";
+export const PLAN_MONTHLY_SOURCE = "sub_monthly";
+export const PLAN_YEARLY_SOURCE = "sub_yearly";
+export const STORE_PLAN_SOURCES = [PLAN_MONTHLY_SOURCE, PLAN_YEARLY_SOURCE] as const;
+
+// Slice 455: a purchase count's detail is "<what>.<outcome>" or, for a subscription, "<what>.<outcome>.<offer>", like "book.bought" or "sub_monthly.shown.trial". Every part comes from a closed list.
+export const PURCHASE_EVENT = "purchase";
+export const TEST_KEY = "test"; // Slice 502: the app's JSON keys for a flagged purchase count (UsageEvent.Test, UsageEvent.Unverified)
+export const UNVERIFIED_KEY = "unverified";
+export const PURCHASE_SEPARATOR = ".";
+export const PURCHASE_BOOK = "book";
+export const PURCHASE_SUBSCRIPTIONS = ["sub_monthly", "sub_yearly"] as const;
+export const PURCHASE_WHATS = [PURCHASE_BOOK, ...PURCHASE_SUBSCRIPTIONS, "restore", "code"] as const;
+export const PURCHASE_OUTCOMES = ["shown", "started", "bought", "pending", "cancelled", "failed", "already_owned", "restored", "nothing_to_restore"] as const;
+export const PURCHASE_OFFERS = ["trial", "paid", "code"] as const;
+
+export const MIN_SAMPLE_RATE = 0.001;

@@ -2,6 +2,9 @@
 
 **Product:** Dino
 
+- Park note (night 2026-12-08-0824, parked twice again with the same reason; moved back to planned by that night's feedback loop): outside: starts after 2026-12-22 (today 2026-12-08); needs an App Store Connect analytics credential and an owner-asked iOS submission.
+- Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.
+
 *Parked 2026-12-07: outside: starts after 2026-12-22; needs an App Store Connect analytics credential and an owner-asked iOS submission.*
 
 Source: phone scope "Dino: store name, subtitle and keywords that parents search for" (2026-11-18), milestone 4 — https://drive.google.com/file/d/1pSYzLLe3EkJs7rU6VWhTJ6reKgFn_QZ5/view?usp=drivesdk
@@ -15,6 +18,10 @@ Starts 4 weeks after Slice 412's English App Store name and subtitle go live; fi
 *Plan cleanup 2026-11-28:* Slice 412 is built and closed 2026-11-24 (slices-done.md row 412 on origin/main), so the start date holds; 24 days to the start. Nothing is started; all three work items are the slice's own work. Verdict: keep open (not started). The old Watch wording is replaced by the Starts after line.
 
 *Plan cleanup 2026-12-05:* rechecked. Slice 412 row is still closed 2026-11-24 in slices-done.md (origin/main); start date 2026-12-22 is 17 days away; no commit touched this file's work since 2026-11-28; all three items are the slice's own work and unstarted. Verdict: keep open (not started, starts after 2026-12-22).
+
+*Plan cleanup 2026-12-08 (15:19):* rechecked. Slice 412 still closed 2026-11-24 (slices-done.md row 412 on origin/main); start date 2026-12-22 is 14 days away; nothing started. The park notes' claim "needs an App Store Connect analytics credential" is not a blocker: an App Store Connect API key exists in the secrets store (`D:\secrets\lets-call-mom\AppStoreConnect_AuthKey_*.p8`, the Apple account Dino reuses; also `D:\secrets\dinoreader\SubscriptionKey_*.p8`), so item 1 reads impressions through the API (read-only) when it starts. The iOS submission in item 3 is an owner-asked step, not a wait inside the work: the builder prepares the keyword line and reports the submission as due. Verdict: keep open (not started; starts after 2026-12-22).
+
+*Plan cleanup 2026-12-09:* rechecked. Slice 412 row still closed 2026-11-24 in slices-done.md (origin/main); start date 2026-12-22 is 13 days away; no commit touched the work since the 2026-12-08 cleanup; a read key still exists (`D:\secrets\dinoreader\SubscriptionKey_NU7V4JG9B5.p8`, plus the Lets-Call-Mom ASC key). All three items are the slice's own work and unstarted. Verdict: keep open (not started, starts after 2026-12-22). Item 3's iOS submission is owner-asked: the builder reports it as due.
 
 ## Work items
 

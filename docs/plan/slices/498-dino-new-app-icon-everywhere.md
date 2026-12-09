@@ -1,6 +1,8 @@
 # Slice 498 — Dino: the new app icon everywhere (app, stores, site, promo media)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-08 (G1): side finding VM `dino-onboarding-keys` is stale: Slice 531's full 13-check VM run passed 2026-12-07 (exit 0), so no rerun is owed. Microsoft Store read live (`partner-center-read.yml` run 48095445611): pending submission 1152921505702640925 (Certification), lastPublished 1152921505702619079 (Published); submission 1152921505702582975 is no longer pending and draft Submission 120 is not listed by the API. Play review cannot be read by API; stays a Watch line. Verdict unchanged: close.*
+
 *Plan-cleanup check 2026-12-05: items 1-9 all ticked on origin/main; the store Watch lines live in plan.md Outstanding work and the VM onboarding side finding is not this slice's work. The privacy-page copy check moved to an Outstanding work line. Verdict: close.*
 
 *Second check 2026-12-05 (group g2): live read of App Store Connect lists no 1.137.0 any more; 1.137.2 (created 2026-12-02, the build with the new icon) is REJECTED (Guideline 2.3.8, owned by Slice 504), so the "1.137.0 PREPARE_FOR_SUBMISSION" claim in item 9 is out of date. Latest tag dino-v1.137.4. Play review and Microsoft certification could not be read here (store sign-in); they stay Watch lines. The VM check and the screenshot re-shoot are not this slice's work (rewritten Outstanding lines).*

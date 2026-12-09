@@ -1,0 +1,40 @@
+# Slice 444: iPhone Duo App Store shot 5 of 6, "shelf": the kids' shelf, 12 books. English.
+# Same steps as store-shot-ios-5-shelf.yaml (Slice 433); only the shot name differs. Runs after Duo shot 1 (the shelf is already full; the relaunch keeps the data and leaves grown-up mode, so this is the kids' shelf).
+appId: uk.sirous.dinoreader.dbg
+name: Store screenshot Duo 5 of 6, shelf, Dino Reader, iOS
+---
+- launchApp:
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# English, set explicitly: shot 4 leaves the app in Spanish.
+- openLink: "dino-test://set-language?lang=en&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: ".*(My stories|Stories|Books|For grown-ups).*"
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Jack and the Beanstalk.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: store-dino-ios-duo-5-shelf

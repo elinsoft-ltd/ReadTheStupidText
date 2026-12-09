@@ -829,9 +829,21 @@ test('dino-store.yml push paths cover every path of the dinostore group (one sou
     assert.equal(pushRuns(paths, 'content/dino/x-marks-the-treasure/pictures/1.jpg'), true);
 });
 
-test('tools-selftests.yml still runs on a high-res-only pull request (a PR must always have a check to wait on)', () => {
+// Owner, 2026-12-07: "it is just pictures so no check should be running on them". Every PR still has a check to wait
+// on: pr-gate.yml's `all-checks` runs on every PR with no path filter (Slice 456).
+test('a picture-only pull request starts no tools-selftests run, but audio and story changes still do', () => {
     const paths = readPullRequestPaths('tools-selftests.yml');
-    assert.equal(pushRuns(paths, 'content/dino/x-marks-the-treasure/high-res/cover.png'), true);
+    for (const picture of ['high-res/cover.png', 'pictures/1.jpg', 'characters/seagull.jpg', 'cover.jpg', 'back-cover.jpg', 'art.md']) {
+        assert.equal(pushRuns(paths, `content/dino/x-marks-the-treasure/${picture}`), false, picture);
+    }
+    for (const other of ['audio/en/manifest.json', 'story.md', 'book.json']) {
+        assert.equal(pushRuns(paths, `content/dino/x-marks-the-treasure/${other}`), true, other);
+    }
+});
+
+test('pr-gate.yml runs on every pull request (no path filter), so a picture-only PR still has a check to wait on', () => {
+    const text = readFileSync(`${WORKFLOWS_DIR}pr-gate.yml`, 'utf8');
+    assert.doesNotMatch(text, /^\s+paths(-ignore)?:/m);
 });
 
 // ---- Slice 369: one release workflow per product ----

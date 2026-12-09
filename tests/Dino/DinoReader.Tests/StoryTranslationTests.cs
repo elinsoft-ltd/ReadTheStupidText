@@ -100,6 +100,19 @@ public class StoryTranslationTests
     }
 
     [Fact]
+    public void A_hard_cut_never_splits_a_surrogate_pair()
+    {
+        // Slice 546: the 200th character is the high half of a pair, so the cut moves one earlier and the pair starts the next fragment.
+        string text = new string('好', StoryTranslation.MaxSpokenChars - 1) + "\U0001F600" + new string('好', 10);
+        var fragments = StoryTranslation.CutLong((text, "")).ToList();
+
+        Assert.Equal(2, fragments.Count);
+        Assert.All(fragments, f => Assert.False(char.IsHighSurrogate(f.Text[^1]) || char.IsLowSurrogate(f.Text[0])));
+        Assert.StartsWith("\U0001F600", fragments[1].Text);
+        Assert.Equal(text, string.Concat(fragments.Select(f => f.Text)));
+    }
+
+    [Fact]
     public void Short_text_stays_whole()
     {
         Assert.Equal(new[] { "One. Two! Three?" }, StoryTranslation.SplitSpoken("One. Two! Three?"));
