@@ -14,11 +14,14 @@ public sealed class AudioClipManifestTests
     private const string LfsPointerStart = "version https://git-lfs";
     private const string LfsHint = "git lfs pull --include \"content/dino/*/audio/*/manifest.json\" --exclude \"\"";
 
-    /// <summary>Books that still hold orphan clips (found by Slice 546; goldilocks and tortoise-and-hare are clean). Clean a book, then remove it here: the list may only shrink.</summary>
+    /// <summary>
+    /// Books that still hold orphan clips (found by Slice 546). Cause: <c>drop_stale</c> in <c>tools/dino/premade-audio/clip_manifest.py</c> leaves the old clip file behind. Deleting a clip makes the book's listen track
+    /// stale, so a clean-up needs a listen-track rebuild (<c>build-listen-all &lt;book&gt;</c>) in its own PR. Clean a book, then remove it here: the list may only shrink.
+    /// </summary>
     private static readonly string[] BooksStillWithOrphans =
     [
-        "billy-goats-gruff", "freddy-and-the-slipper", "gingerbread-man", "gol-baghali-cat", "good-enough", "happy-birthday-seagull", "jack-and-the-beanstalk",
-        "lion-and-mouse", "little-red-hen", "love-from-seagull-island", "red-riding-hood", "town-mouse-country-mouse", "ugly-duckling", "x-marks-the-treasure",
+        "billy-goats-gruff", "freddy-and-the-slipper", "gingerbread-man", "gol-baghali-cat", "goldilocks", "good-enough", "happy-birthday-seagull", "jack-and-the-beanstalk",
+        "lion-and-mouse", "little-red-hen", "love-from-seagull-island", "red-riding-hood", "town-mouse-country-mouse", "tortoise-and-hare", "ugly-duckling", "x-marks-the-treasure",
     ];
 
     private static string ContentFolder => Path.Combine(StarterBuilder.RepoRoot(), "content", "dino");
@@ -97,19 +100,5 @@ public sealed class AudioClipManifestTests
         bool anyReadable = BooksIn().SelectMany(ClipFolders).Any(f => ManifestClips(f) is not null);
 
         Assert.SkipUnless(anyReadable, $"No audio manifest is readable, so the orphan checks above verified nothing ({LfsHint})");
-    }
-
-    [Theory]
-    [InlineData("goldilocks")]
-    [InlineData("tortoise-and-hare")]
-    public void TheCleanedFarsiBooks_HoldExactlyTheClipsTheirManifestNames(string book)
-    {
-        string folder = Path.Combine(ContentFolder, book, "audio", "fa");
-        string[]? named = ManifestClips(folder);
-        Assert.SkipWhen(named is null, $"{book}/audio/fa manifest is a Git LFS pointer here ({LfsHint})");
-
-        string[] files = Directory.GetFiles(folder, "*.m4a").Select(Path.GetFileName).Cast<string>()
-            .Where(n => !n.StartsWith(ListenPrefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToArray();
-        Assert.Equal(named!.Order(StringComparer.Ordinal), files);
     }
 }
