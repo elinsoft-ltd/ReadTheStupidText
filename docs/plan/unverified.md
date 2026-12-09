@@ -870,10 +870,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] **Device:** The piper-fa baseline render, on a PC that has the `piper-fa` pack and `sherpa_onnx` installed. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] **Device:** `build-audio` was run on real folders only by the pack run; the zips were not opened. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [owner] **For the owner (TestFlight):** iPhone: pre-made audio rate and playback, and a real store download fetching live packs.
+- [session] **Production read 2026-12-09 (not accepted):** iOS App Store `dino_usage`, last 30 days, shows pre-made audio fallbacks on 1.136.5: `premade_audio:text_mismatch` 28, `no_pack` 11, `pack_failed` 2 (and `no_pack` 4 on 1.136.0). The cause of the `text_mismatch` fallbacks needs a look before this line can pass.
 
 ### Slice 244: Dino iOS crashes ([slice](slices/244-dino-ios-crashes-2026-11-01.md))
 - [phone] **Device:** The audio-backed flow `ios-read-audio.yaml` passes reliably on main: two runs on main failed for harness reasons, no app crash (43649148563 StoryTile 60 s wait timed out after skip-first-run; 43650858536 Maestro `XCUITestServerError` Unreachable); the branch run 43646782384 passed. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [owner] **For the owner (TestFlight):** The iPhone 8 run (the user's): read Farsi Three Little Pigs, Back mid-sentence, re-read, background, 3 times.
+- [session] **Production read 2026-12-09 (not accepted):** `app_crashes`, channel `store`, last 60 days: 2 iOS `unclean_exit` on 1.136.5 (2026-11-30 to 12-03), none on 1.131.3; so unclean exits still happen on a version that has this slice's fixes.
 - [phone] **Device:** The window size on a real phone. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** The first `dinoreader-ios-sim` run: MAUI `AutomationId` to `accessibilityIdentifier`, the "Open in" prompt for dino-test:// links is tapped (prompt text, timing, locale), the `.ips` file naming, the Jetsam `largestProcess` field. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
