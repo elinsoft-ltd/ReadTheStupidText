@@ -1,0 +1,119 @@
+namespace DinoReader.Core;
+
+/// <summary>
+/// One pass of the gallery's UI work queue (Slice 556, moved out of <c>GalleryPage.RunUiPassAsync</c>): the shelf first (when the page has a handler), then the chrome, the tabs and the tab view as one piece.
+/// A part that cannot run now stays pending for the page's replay. The result is false when the requested shelf work is still pending after the pass.
+/// </summary>
+public sealed class ShelfUiPass(PendingUiWork pending, Func<bool> hasHandler, Func<UiWork> runnable, Func<UiWork, Task> runShelf, Func<UiWork, Task> applyUi)
+{
+    public async Task<bool> RunAsync(UiWork request)
+    {
+        if (hasHandler() && pending.TryTake(UiWorkRules.ShelfMask, out UiWork shelf))
+        {
+            await runShelf(shelf);
+        }
+
+        if (pending.TryTake(runnable(), out UiWork ui))
+        {
+            await applyUi(ui);
+        }
+
+        return (request & UiWork.Shelf) == UiWork.None || !pending.Has(UiWork.Shelf);
+    }
+}
+
+/// <summary>
+/// The shelf rebuild half of a pass (Slice 556, from <c>GalleryPage.RunShelfPassAsync</c>): a check-only request is skipped when the languages the tiles were built in are still current; a rebuild that
+/// did not apply (or threw) gives its shelf bits back through <see cref="UiWorkRules.ShelfUnfinished"/>, so the next pass tries once more. A failure is handed to <c>report</c>, never thrown.
+/// </summary>
+public sealed class ShelfRebuildPass(PendingUiWork pending, Func<bool> pageAlive, Func<bool> languagesChanged, Func<Task<bool>> rebuild, Action<Exception> report)
+{
+    public async Task RunAsync(UiWork taken)
+    {
+        bool force = (taken & UiWork.ShelfForce) != UiWork.None;
+        if (!force && !languagesChanged())
+        {
+            return;
+        }
+
+        bool applied = false;
+        try
+        {
+            applied = await rebuild();
+        }
+        catch (OperationCanceledException ex) when (!pageAlive() && ex.InnerException is not TimeoutException)
+        {
+            // no-fallback: the page was torn down while the pass ran, so a cancel here is the teardown, not a failure; the shelf stays pending.
+        }
+        catch (Exception ex)
+        {
+            // no-fallback: handed to the page's report callback, which counts the FallbackArea.Library fallback (Core has no usage sink); never thrown
+            report(ex);
+        }
+        finally
+        {
+            pending.Restore(UiWorkRules.ShelfUnfinished(taken, applied));
+        }
+    }
+}
+
+/// <summary>What the shelf's content header names (Slice 556): the page picks the string for it.</summary>
+public enum ContentHeaderTitle
+{
+    Books,
+    Store,
+    Settings,
+}
+
+/// <summary>Small pure choices of the shelf page (Slice 556).</summary>
+public static class ShelfPageRules
+{
+    /// <summary>The open tab's name is the header's title.</summary>
+    public static ContentHeaderTitle HeaderTitleOf(CornerTab tab) => tab switch
+    {
+        CornerTab.Store => ContentHeaderTitle.Store,
+        CornerTab.Settings => ContentHeaderTitle.Settings,
+        _ => ContentHeaderTitle.Books,
+    };
+
+    /// <summary>
+    /// Slice 313: a book is swapped (deleted and imported again under a new id) only while the shelf really is the page in front with nothing open over it: no book opening, no sheet, no modal,
+    /// no other page pushed. <paramref name="topPageIsShelf"/> is true when no page is pushed, or the top one is the shelf.
+    /// </summary>
+    public static bool FreeForSwap(bool busy, bool sheetOpen, bool bookInfoVisible, bool reorderVisible, int modalCount, bool topPageIsShelf) =>
+        !busy && !sheetOpen && !bookInfoVisible && !reorderVisible && modalCount == 0 && topPageIsShelf;
+
+    /// <summary>Slice 313: a text staged since the last apply is swapped in whenever the shelf shows and nothing is open over it.</summary>
+    public static bool ShouldApplyPendingStaged(bool hasPending, bool freeForSwap) => hasPending && freeForSwap;
+}
+
+/// <summary>What a key does in the reorder layer (Slice 556): Esc cancels, Enter is Done, anything else goes to the layer.</summary>
+public enum ReorderKeyRoute
+{
+    Cancel,
+    Done,
+    Layer,
+}
+
+/// <summary>The shape of the reorder layer (Slice 556): which of the three frames it takes.</summary>
+public enum ReorderShapeKind
+{
+    Desktop,
+    Shelf,
+    Phone,
+}
+
+/// <summary>The reorder mode's pure choices (Slice 556, from <c>GalleryPage</c>).</summary>
+public static class ShelfReorderRules
+{
+    public static ReorderKeyRoute RouteOf(DinoKeyAction action) => action switch
+    {
+        DinoKeyAction.ReorderCancel => ReorderKeyRoute.Cancel,
+        DinoKeyAction.ReorderDone => ReorderKeyRoute.Done,
+        _ => ReorderKeyRoute.Layer,
+    };
+
+    /// <summary>The Windows head takes the mock's frame over the whole page; a tablet or a phone held sideways the shelf's geometry; a phone upright frames 173/174.</summary>
+    public static ReorderShapeKind ShapeOf(bool usesDesktopGeometry, bool usesShelfGeometry) =>
+        usesDesktopGeometry ? ReorderShapeKind.Desktop : usesShelfGeometry ? ReorderShapeKind.Shelf : ReorderShapeKind.Phone;
+}
