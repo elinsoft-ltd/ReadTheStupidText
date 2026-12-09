@@ -24,15 +24,6 @@ public enum FirstRunListSource
 	Prefetch,
 }
 
-/// <summary>Slice 463 check pass 1, rule 4: how the replacement of a quick audio pack ended. Only <see cref="BadFile"/> counts toward the failure ledger; <see cref="TryLater"/> (network, timeout, disk) counts nothing.</summary>
-public enum QuickPackUpgrade
-{
-	Replaced,
-	BadFile,
-	TryLater,
-	Cancelled,
-}
-
 public enum DownloadOutcome
 {
 	Done,
@@ -525,12 +516,6 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			var summed = new SummedProgress(progress, wanted.Sum(w => w.Pack.Bytes ?? 0));
 			// The summed progress is the only reporter: the book fetch's own 0..1 would jump the bar between the book-only and the combined fraction.
 			PictureSize size = await FetchBookPackageRetryingLagAsync(item, part, summed, waitingForStore, allowQuick, cancel);
-			if (size == PictureSize.Quick)
-			{
-				wanted = [.. wanted.Select(w => (w.Language, w.Pack.AsQuick()))]; // Slice 463: the packs follow as their quick copies (installed by InstallOnePackAsync); the bar counts their smaller size
-				summed = new SummedProgress(progress, wanted.Sum(w => w.Pack.Bytes ?? 0));
-				summed.Book(new FileInfo(part).Length, new FileInfo(part).Length);
-			}
 
 			if (!await ImportQuickRecordedFirstAsync(item, part, size))
 			{
@@ -921,20 +906,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		try
 		{
 			await SettlePurchasesAsync(cancel);
-			bool quick = upgrades?.InstalledQuick().ContainsKey(bookId) == true && !string.IsNullOrWhiteSpace(pack.QuickUrl); // Slice 463: a book installed quick gets the quick copy of each pack too, replaced later by the upgrade pass
-			bool intent = quick && packs.InstalledVersion(bookId, language) != pack.Version;
-			if (intent)
-			{
-				upgrades?.RecordQuickPack(bookId, language, pack.Version); // check pass 1, rule 2 (#6): the intent first, like the book record, so a kill after the install never leaves a quick pack unrecorded
-			}
-
-			PackInstall result = await packs.InstallAsync(bookId, language, quick ? pack.AsQuick() : pack, bytes ?? (summed is null ? null : new SyncProgress<long>(summed.Pack)), cancel);
-			if (intent && result != PackInstall.Installed)
-			{
-				upgrades?.ForgetQuickPack(bookId, language); // confirmed only by an install: a failed, cancelled or missing pack leaves no quick record
-			}
-
-			return result;
+			return await packs.InstallAsync(bookId, language, pack, bytes ?? (summed is null ? null : new SyncProgress<long>(summed.Pack)), cancel); // Slice 463 item 6: a quick book gets the standard audio pack, there is no quick copy
 		}
 		catch (OperationCanceledException) when (cancel.IsCancellationRequested)
 		{
@@ -946,61 +918,6 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			// no-fallback: AudioPackStore.InstallAsync reports its own failures and never throws; this is only a last guard
 			Debug.WriteLine($"Dino Reader could not install the audio pack {bookId}/{language}: {ex.Message}");
 			return PackInstall.Failed;
-		}
-	}
-
-	/// <summary>
-	/// Slice 463: replaces the installed quick copy of a pack with the standard one of the same version. The standard zip is fetched whole first (a failed fetch leaves the quick pack in use); only then is it unpacked and verified
-	/// beside the quick copy and switched in (<see cref="AudioPackStore.InstallAsync"/> with replaceSameVersion), so the pack is never missing and a failed install keeps the quick pack. Never throws.
-	/// </summary>
-	public async Task<QuickPackUpgrade> UpgradeQuickPackAsync(string bookId, string language, AudioPackInfo standard, CancellationToken cancel)
-	{
-		string zip = Path.Combine(FileSystem.CacheDirectory, DownloadFolder, $"pack-{bookId}-{language}-{Guid.NewGuid():N}{PartExtension}");
-		try
-		{
-			await SettlePurchasesAsync(cancel);
-			await FetchPackAsync(standard.Url, zip, new Progress<long>(), cancel);
-			cancel.ThrowIfCancellationRequested(); // Slice 463 check pass 2 #2: a cancel before the install stops the upgrade; once it starts the token is None (below)
-			PackInstall result = await packs.InstallAsync(bookId, language, standard, null, CancellationToken.None, new LocalFileAudioPackFetcher(zip), replaceSameVersion: true, gateCancel: cancel); // Slice 474 item 7 (F14): the cancel is re-checked once the install gate is won (a wait behind another install can be long). Slice 463 check pass 3 #4: the token goes only to the download above; once the zip is local the install finishes, so a late cancel never reports PackCancelled for an installed pack. Unpacked and verified beside the quick pack, then switched: a failure keeps the quick pack
-			return QuickPackUpgradeOf(bookId, language, result);
-		}
-		catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-		{
-			// no-fallback: the app is leaving or the pass was cancelled; the quick pack is still installed and the next pass tries again
-			return QuickPackUpgrade.Cancelled;
-		}
-		catch (AudioPackNotFoundException ex)
-		{
-			HighResLog.Write($"{bookId}/{language}: the standard pack is not in the store: {ex.Message}");
-			ReportFallback(ex);
-			return QuickPackUpgrade.BadFile; // a 404 counts as one failure of the ledger
-		}
-		catch (Exception ex)
-		{
-			HighResLog.Write($"{bookId}/{language}: the standard pack did not replace the quick one, tried again later: {ex.Message}");
-			ReportFallback(ex);
-			return QuickPackUpgrade.TryLater; // check pass 2 #4 (rule 4): only a 404 (above) or a confirmed bad file (QuickPackUpgradeOf) counts; any other fault says nothing about the file
-		}
-		finally
-		{
-			TryDelete(zip);
-		}
-	}
-
-	private QuickPackUpgrade QuickPackUpgradeOf(string bookId, string language, PackInstall result) => result switch
-	{
-		PackInstall.Installed or PackInstall.AlreadyInstalled => QuickPackUpgrade.Replaced,
-		PackInstall.Cancelled => QuickPackUpgrade.Cancelled,
-		PackInstall.NotFound => QuickPackUpgrade.BadFile,
-		_ => packs.LastFailure(bookId, language) is { } kind && QuickUpgradePlan.CountsAsBadPack(kind) ? QuickPackUpgrade.BadFile : QuickPackUpgrade.TryLater,
-	};
-
-	private sealed class LocalFileAudioPackFetcher(string path) : IAudioPackFetcher
-	{
-		public Task FetchAsync(string url, string toPath, IProgress<long> bytesSoFar, CancellationToken cancel)
-		{
-			File.Copy(path, toPath, overwrite: true);
-			return Task.CompletedTask;
 		}
 	}
 

@@ -27,9 +27,7 @@
           "version": 2,
           "bytes": 2500000,
           "listenSeconds": 240,
-          "quickBytes": 900000,
           "url": "/api/stories/7d0e5a4e000040008000000000000a02/audio/fa?v=2",
-          "quickUrl": "/api/stories/7d0e5a4e000040008000000000000a02/audio/fa?v=2&size=quick",
           "listenUrl": "/api/stories/7d0e5a4e000040008000000000000a02/listen/fa?v=2"
         },
         "de": {

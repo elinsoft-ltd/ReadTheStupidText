@@ -16,21 +16,16 @@ public sealed class HighResUpgrades
 	private const string StagedSizeFileName = "high-res-staged-size.json";
 	private const string LedgerFileName = "high-res-failures.json";
 	private const string QuickInstalledFileName = "quick-installed.json"; // Slice 463: which version of a book is installed as the quick package
-	private const string QuickPacksFileName = "quick-packs.json"; // Slice 463: which audio packs are installed as the quick copy ("<book id>|<language>" to version)
-	private const char PackKeySeparator = '|';
 
 	private readonly object _lock = new();
 	private HighResLedger? _ledger;
 	private readonly HashSet<string> _quickWrittenThisLaunch = new(StringComparer.OrdinalIgnoreCase);
-	private readonly HashSet<string> _quickPacksWrittenThisLaunch = new(StringComparer.OrdinalIgnoreCase);
 
 	private static string InstalledPath => System.IO.Path.Combine(FileSystem.AppDataDirectory, InstalledFileName);
 
 	private static string StagedSizePath => System.IO.Path.Combine(FileSystem.AppDataDirectory, StagedSizeFileName);
 
 	private static string QuickInstalledPath => System.IO.Path.Combine(FileSystem.AppDataDirectory, QuickInstalledFileName);
-
-	private static string QuickPacksPath => System.IO.Path.Combine(FileSystem.AppDataDirectory, QuickPacksFileName);
 
 	private static string LedgerPath => System.IO.Path.Combine(FileSystem.AppDataDirectory, LedgerFileName);
 
@@ -60,12 +55,10 @@ public sealed class HighResUpgrades
 	/// <summary>A book delete: the installed-size record, any remembered staged size and the failure record go.</summary>
 	public void Remove(string id)
 	{
-		string[] packKeys = QuickPacks().Where(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)).Select(p => QuickUpgradePlan.PackLedgerKey(p.Id, p.Language)).ToArray();
-		ChangeLedger(ledger => packKeys.Aggregate(ledger.Remove(id).Remove(QuickUpgradePlan.LedgerKey(id)), (l, key) => l.Remove(key)), $"{id} removed");
+		ChangeLedger(ledger => ledger.Remove(id).Remove(QuickUpgradePlan.LedgerKey(id)), $"{id} removed");
 		ForgetInstalledHigh(id);
 		ForgetStagedSize(id);
 		ForgetInstalledQuick(id);
-		ForgetQuickPacks(id);
 	}
 
 	/// <summary>The books recorded as installed quick (Slice 463), id to version (a copy; the quick upgrade pass derives from it).</summary>
@@ -107,57 +100,6 @@ public sealed class HighResUpgrades
 	}
 
 	public void ForgetInstalledQuick(string id) => ChangeFile(QuickInstalledPath, map => map.Remove(id));
-
-	/// <summary>Slice 463: the quick copy of a book's pack in <paramref name="language"/> was installed at <paramref name="version"/>; remembered until the standard pack replaces it.</summary>
-	public void RecordQuickPack(string id, string language, int version)
-	{
-		lock (_lock)
-		{
-			_quickPacksWrittenThisLaunch.Add(PackKey(id, language));
-		}
-
-		ChangeFile(QuickPacksPath, map => map[PackKey(id, language)] = version);
-	}
-
-	/// <summary>Check pass 2 #1 (rule 2): whether this launch wrote the pack record (its install may still be in flight, so the drop leaves it).</summary>
-	public bool QuickPackWrittenThisLaunch(string id, string language)
-	{
-		lock (_lock)
-		{
-			return _quickPacksWrittenThisLaunch.Contains(PackKey(id, language));
-		}
-	}
-
-	public void ForgetQuickPack(string id, string language)
-	{
-		ChangeFile(QuickPacksPath, map => map.Remove(PackKey(id, language)));
-		ChangeLedger(ledger => ledger.Remove(QuickUpgradePlan.PackLedgerKey(id, language)), $"{id}/{language} quick pack forgotten");
-	}
-
-	/// <summary>Review round 2 (#1): the standard copy of a quick pack failed to install; counted in the ledger so a broken zip is not fetched again on every pass.</summary>
-	public void RecordQuickPackFailure(string id, string language, int version) =>
-		ChangeLedger(ledger => ledger.Apply(QuickUpgradePlan.PackLedgerKey(id, language), version, HighResOutcome.BadPackage), $"{id}/{language} quick pack failed v{version}");
-
-	/// <summary>The packs recorded as installed quick: (book id, language) to pack version.</summary>
-	public IReadOnlyList<(string Id, string Language, int Version)> QuickPacks()
-	{
-		lock (_lock)
-		{
-			return (LoadFile(QuickPacksPath) ?? []).Select(entry => (Parts: entry.Key.Split(PackKeySeparator), entry.Value))
-				.Where(x => x.Parts.Length == 2).Select(x => (x.Parts[0], x.Parts[1], x.Value)).ToList();
-		}
-	}
-
-	private void ForgetQuickPacks(string id) =>
-		ChangeFile(QuickPacksPath, map =>
-		{
-			foreach (string key in map.Keys.Where(key => key.StartsWith(id + PackKeySeparator, StringComparison.OrdinalIgnoreCase)).ToList())
-			{
-				map.Remove(key);
-			}
-		});
-
-	private static string PackKey(string id, string language) => $"{id}{PackKeySeparator}{language}";
 
 	/// <summary>
 	/// Slice 463: the quick-to-standard upgrade of a book ended as <paramref name="outcome"/>, counted under its own ledger key. Done: the swapped-in copy is standard, so the quick record goes (the high-res pass then
