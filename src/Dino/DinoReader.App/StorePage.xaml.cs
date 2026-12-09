@@ -1297,7 +1297,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			// Slice 461: an exclusive read of the one price coordinator: it waits for a refresh that is running (never beside it) and plans the rows once when the store answered.
 			List<StoreItem> items = _allRows.Select(r => r.Item).ToList();
 			PurchaseSnapshot? answered = null;
-			LookupResult read = await _prices.ReadExclusiveAsync(async () => answered = await _client.Sales.Purchases.RestoreAsync(items, CancellationToken.None), Timeout.InfiniteTimeSpan); // Slice 461 review: the 25 s timeout is for the price read only; a store sign-in sheet may take longer and its answer is still applied
+			LookupResult read = await _prices.ReadExclusiveAsync(async () => answered = await _client.Sales.Purchases.RestoreAsync(items, CancellationToken.None)); // Slice 461 review: the exclusive read has its own generous cap (not the 25 s price timeout) so a sign-in sheet may take longer, yet a hung store call still ends
 			snapshot = read == LookupResult.Done ? answered : null;
 			if (read != LookupResult.Done && !cancel.IsCancellationRequested && _mode.IsGrownUp)
 			{
@@ -1447,7 +1447,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		List<StoreItem> items = _allRows.Select(r => r.Item).ToList();
 		return _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPurchases, canCancel: false,
-			_ => _prices.ReadExclusiveAsync(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true), Timeout.InfiniteTimeSpan)); // a redeem may wait for a sign-in sheet: no price timeout
+			_ => _prices.ReadExclusiveAsync(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true))); // a redeem may wait for a sign-in sheet: the generous exclusive cap, so the overlay always ends
 	}
 
 	private async Task GetAsync(StoreRow row)

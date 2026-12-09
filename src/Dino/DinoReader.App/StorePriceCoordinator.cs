@@ -6,6 +6,10 @@ namespace DinoReader;
 /// (Restore and a redeem need their own answer, never a lookup that began before them). Used on the UI thread only.</summary>
 public sealed class StorePriceCoordinator
 {
+	/// <summary>The cap of an exclusive read (Restore, redeem): generous enough for a store sign-in sheet, finite so a hung store call frees the queue (Slice 461 review 11).</summary>
+	public static readonly TimeSpan ExclusiveReadTimeout = TimeSpan.FromSeconds(120);
+
+	private readonly TimeSpan _exclusiveTimeout;
 	private readonly SharedLookup _lookup;
 	private readonly Func<Task> _replan;
 	private readonly Action<Exception> _onFault;
@@ -14,8 +18,9 @@ public sealed class StorePriceCoordinator
 
 	/// <param name="replan">Plans the rows again; the page decides whether it still shows (a page that was left skips it).</param>
 	/// <param name="onFault">Reports a read that threw (once); the read's result is then <see cref="LookupResult.Failed"/>.</param>
-	public StorePriceCoordinator(TimeSpan timeout, Func<Task> replan, Action<Exception> onFault)
+	public StorePriceCoordinator(TimeSpan timeout, Func<Task> replan, Action<Exception> onFault, TimeSpan? exclusiveTimeout = null)
 	{
+		_exclusiveTimeout = exclusiveTimeout ?? ExclusiveReadTimeout;
 		_lookup = new SharedLookup(timeout, () => _ = ReplanSafeAsync());
 		_replan = replan;
 		_onFault = onFault;
@@ -47,7 +52,7 @@ public sealed class StorePriceCoordinator
 	}
 
 	/// <summary>Waits for the reads before it (a refresh, an earlier exclusive one), then runs <paramref name="read"/> as a read of its own; the rows are planned again once if it finished. Never faults.</summary>
-	/// <param name="timeout">Null is the price timeout. A read that waits for the person (a store sign-in sheet in Restore or redeem) passes <see cref="Timeout.InfiniteTimeSpan"/>, so a slow answer is still applied.</param>
+	/// <param name="timeout">Null is <see cref="ExclusiveReadTimeout"/> (a store sign-in sheet in Restore or redeem may take a while, but a hung call ends and frees the queue).</param>
 	public async Task<LookupResult> ReadExclusiveAsync(Func<Task> read, TimeSpan? timeout = null)
 	{
 		Task before = _exclusiveTail;
@@ -56,7 +61,7 @@ public sealed class StorePriceCoordinator
 		try
 		{
 			await before;
-			return await ReadAndReplanAsync(() => _lookup.StartAfterRunning(read, _onFault, timeout));
+			return await ReadAndReplanAsync(() => _lookup.StartAfterRunning(read, _onFault, timeout ?? _exclusiveTimeout));
 		}
 		finally
 		{
