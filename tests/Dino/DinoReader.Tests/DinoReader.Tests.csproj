@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Slice 553: the store listing contract fixtures, shared with worker/stories-contract.test.mjs. -->
+    <Content Include="..\..\contracts\store\*.json" Link="contracts\store\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
