@@ -8,6 +8,8 @@
 // Kept free of enums and parameter properties so node's type stripping can run it in tests.
 
 import { AddResult, addFavourite, alexaUserId, listFavourites, removeFavourite } from "./alexa-favourites.ts";
+import { NOT_ENTITLED, PurchaseResult, fetchEntitlement, isMediaRequest, recentlyEntitled, rememberEntitled, serveSignedMedia, signedMediaUrl, upsellDirective } from "./alexa-purchase.ts";
+import type { EntitledCache, Entitlement } from "./alexa-purchase.ts";
 import { markSubscriptionTold, shouldTellSubscription, ToldState } from "./alexa-subscription-told.ts";
 import { SIGNATURE_HEADER, readCapped, verifyAlexaRequest } from "./alexa-verify.ts";
 import type { AlexaEnvelope, VerifyOptions } from "./alexa-verify.ts";
@@ -69,6 +71,7 @@ export const RequestType = {
   PlaybackStarted: "AudioPlayer.PlaybackStarted",
   PlaybackNearlyFinished: "AudioPlayer.PlaybackNearlyFinished",
   PlaybackFailed: "AudioPlayer.PlaybackFailed",
+  PurchaseResponse: "Connections.Response", // Slice 415: Amazon's answer to the subscription offer
   PlayCommand: "PlaybackController.PlayCommandIssued",
   PauseCommand: "PlaybackController.PauseCommandIssued",
   NextCommand: "PlaybackController.NextCommandIssued",
@@ -106,6 +109,8 @@ export const IntentName = {
   Fallback: "AMAZON.FallbackIntent",
 } as const;
 
+const UPSELL_TOKEN_PREFIX = "upsell:";
+
 export const BOOK_SLOT = "book";
 export const TITLE_SLOT = "title";
 
@@ -127,6 +132,10 @@ export const Speech = {
   NotFound: "I don't know that one. Say: search.",
   Ambiguous: "More than one book matches.",
   SubscriptionBook: "comes with the subscription.",
+  PurchaseThanks: "Thank you. Say a book's name, or say: search.", // Slice 415: a purchase went through (Amazon already asked a grown-up)
+  PurchasePending: "A grown-up needs to approve that first. Meanwhile, say: search.",
+  PurchaseNo: "No problem. Say: search.",
+  PurchaseError: "Sorry, that did not work. Please try again later. Meanwhile, say: search.",
   FavouritesOff: "Favourites are not available right now.",
   NoFavourites: "You have no favourites yet. While a story plays, say 'Alexa, ask Dino Books to save this story'.",
   NoFavouritePlays: "None of your favourites can play right now.",
@@ -153,6 +162,8 @@ export interface AlexaEnv {
   readonly ALEXA_SKILL_ID?: string;
   /** Slice 457: the D1 database that holds the favourites table (the same `STATS` binding as the dashboard). */
   readonly STATS?: D1Database;
+  /** Slice 415: the secret that signs an entitled customer's paid-book audio urls; without it paid books stay locked for everyone. */
+  readonly ALEXA_MEDIA_KEY?: string;
 }
 
 /** What the Worker's index tells the skill that the list cannot: whether paid books are gated (`paidBooks.enabled`); unknown means gated. */
@@ -162,9 +173,15 @@ export interface AlexaServices {
   readonly random?: () => number;
   /** The clock for the once-a-week subscription line, in epoch milliseconds; tests pin it. */
   readonly now?: () => number;
-  /** Whether the account has the subscription; absent means not (decision 15). Slice 415 replaces it with Alexa In-Skill Purchasing; tests pin it. */
+  /** Whether the account has the subscription; absent means Amazon's answer (`entitlement`), see `respond`. Tests pin it. */
   readonly subscribed?: () => boolean | Promise<boolean>;
+  /** Slice 415: asks Amazon's In-Skill Purchasing about this request's customer; tests pin it. */
+  readonly entitlement?: (envelope: AlexaEnvelope) => Promise<Entitlement>;
+  /** Slice 415: who was recently seen entitled (memory only, a few minutes); tests pass their own, so no state leaks between them. */
+  readonly entitledCache?: EntitledCache;
 }
+
+const entitledCache: EntitledCache = new Map();
 
 export interface PlayToken {
   readonly book: string;
@@ -209,6 +226,8 @@ interface Context {
   readonly random: () => number;
   readonly now: () => number;
   readonly subscribed: () => boolean | Promise<boolean>;
+  /** Slice 415: the product Alexa may offer for a locked book (null: none to offer, e.g. the customer is not in a market where Amazon sells it). */
+  readonly offerProductId: string | null;
 }
 
 type Obj = Record<string, unknown>;
@@ -454,7 +473,13 @@ function startBook(track: Track, offsetMs: number, announce: boolean, favourites
 }
 
 /** A paid book was asked for while paid books are gated: say so, and offer the ones that do play. Never a Play directive. */
-function subscriptionBook(track: Track): Reply {
+function subscriptionBook(ctx: Context, track: Track): Reply {
+  if (ctx.offerProductId !== null) {
+    // Slice 415: Amazon sells it here, so Alexa makes the offer (and asks a grown-up to approve, kid-skill rule); no outputSpeech, the upsell message is spoken.
+    console.log("alexa purchase=offered"); // Debug line for the UK/US console tests: proves this branch ran (no ids)
+    const directive = upsellDirective(ctx.offerProductId, `${escapeXml(track.title)} ${Speech.SubscriptionBook}`, `${UPSELL_TOKEN_PREFIX}${track.storyId}`);
+    return { directives: [directive], end: true, outcome: `paid:${track.storyId}` };
+  }
   return reply(`${escapeXml(track.title)} ${Speech.SubscriptionBook} ${Speech.SaySearch}`, `paid:${track.storyId}`, { reprompt: Speech.SaySearch });
 }
 
@@ -595,7 +620,7 @@ function openBooks(ctx: Context, found: readonly Track[]): Reply {
   if (found.length > 1) return chooseFrom(found, Speech.Ambiguous);
   const book = found[0];
   if (book === undefined) return notFound();
-  return ctx.locked.includes(book) ? subscriptionBook(book) : startBook(book, 0, true);
+  return ctx.locked.includes(book) ? subscriptionBook(ctx, book) : startBook(book, 0, true);
 }
 
 const IT_WORDS: ReadonlySet<string> = new Set(["it", "that", "that one", "this one"]);
@@ -620,11 +645,10 @@ async function readTitle(ctx: Context): Promise<Reply> {
 }
 
 /**
- * Slice 457 decision 15: whether this account has the subscription. Alexa In-Skill Purchasing answers it once Slice 415 builds it; until
- * then every account counts as without it. Slice 415 replaces this one function (it may become async there).
+ * Slice 457 decision 15: whether this account has the subscription. Slice 415: Amazon's In-Skill Purchasing answers it (`openPaidBooks` in `respond`).
  */
 async function isSubscribed(ctx: Context): Promise<boolean> {
-  return await ctx.subscribed(); // false in production until Slice 415
+  return await ctx.subscribed();
 }
 
 /** "There are 12 more books with the subscription." (the count of books that are locked), or "" when none are. */
@@ -930,12 +954,32 @@ async function onSegmentEnd(ctx: Context): Promise<Obj> {
 
 const COMMAND_TYPES: ReadonlySet<string> = new Set(Object.keys(COMMAND_HANDLERS));
 
+const isBought = (result: unknown): boolean => result === PurchaseResult.Accepted || result === PurchaseResult.AlreadyPurchased;
+
+/** The book id carried in the Upsell's token, or null. */
+function upsoldStoryId(envelope: AlexaEnvelope): string | null {
+  const token = objectAt(envelope, "request", "token");
+  return typeof token === "string" && token.startsWith(UPSELL_TOKEN_PREFIX) ? token.slice(UPSELL_TOKEN_PREFIX.length) : null;
+}
+
+/** Slice 415: Amazon's answer to the subscription offer; the next request asks Amazon again, so nothing is remembered here. */
+function onPurchaseResponse(ctx: Context): Obj {
+  const result = objectAt(ctx.envelope, "request", "payload", "purchaseResult");
+  const bought = isBought(result);
+  const upsold = bought ? ctx.tracks.find((track) => track.storyId === upsoldStoryId(ctx.envelope)) : undefined;
+  if (upsold !== undefined) return toResponse(startBook(upsold, 0, true)); // an accepted offer plays the book that was asked for (entitled books are in ctx.tracks)
+  const speech = bought ? Speech.PurchaseThanks : result === PurchaseResult.Pending ? Speech.PurchasePending : result === PurchaseResult.Error ? Speech.PurchaseError : Speech.PurchaseNo;
+  console.log(`alexa purchase=${typeof result === "string" && /^[A-Z_]{1,24}$/.test(result) ? result.toLowerCase() : "unknown"}`); // Debug line for the console tests; the result word only
+  return toResponse(reply(speech, "purchase", { reprompt: Speech.SaySearchOrName }));
+}
+
 async function answer(ctx: Context): Promise<Obj> {
   const type = objectAt(ctx.envelope, "request", "type");
   if (typeof type !== "string") return EMPTY_ANSWER;
   if (type === RequestType.Launch) return onLaunch(ctx);
   if (type === RequestType.Intent) return onIntent(ctx);
   if (isSegmentEnd(type)) return onSegmentEnd(ctx);
+  if (type === RequestType.PurchaseResponse) return onPurchaseResponse(ctx);
   if (type === RequestType.PlaybackNearlyFinished) return onNearlyFinished(ctx);
   if (COMMAND_TYPES.has(type)) return onCommand(ctx, type);
   return EMPTY_ANSWER; // started, nearly finished, failed, session ended and anything new: Alexa wants no speech and no directive
@@ -970,6 +1014,7 @@ function readsCatalogue(type: unknown, envelope: AlexaEnvelope): boolean {
   if (typeof type !== "string") return false;
   const token = parseToken(objectAt(envelope, "request", "token"));
   if (type === RequestType.PlaybackNearlyFinished) return token !== null && token.clip !== true;
+  if (type === RequestType.PurchaseResponse) return isBought(objectAt(envelope, "request", "payload", "purchaseResult")) && upsoldStoryId(envelope) !== null; // the book that was offered plays once bought
   if (isSegmentEnd(type) && token?.clip === true) return false; // the clip's own end counts no listen, so it needs no catalogue
   return type === RequestType.Launch || type === RequestType.Intent || isSegmentEnd(type) || COMMAND_TYPES.has(type);
 }
@@ -990,11 +1035,48 @@ async function catalogueFor(type: unknown, envelope: AlexaEnvelope, request: Req
   }
 }
 
+/**
+ * Slice 415: a customer seen entitled in the last few minutes is not asked about again (memory only), so a slow Amazon cannot break a playlist.
+ * A pause or stop only records a usage row, so it never waits for Amazon at all: no recent answer means the plain, locked view. Only a request
+ * that starts or queues a book asks Amazon, and a failed or slow answer there stays "not entitled" (fail closed).
+ */
+async function askEntitlement(envelope: AlexaEnvelope, services: AlexaServices, nowMs: number): Promise<Entitlement> {
+  const cache = services.entitledCache ?? entitledCache;
+  const userId = alexaUserId(envelope);
+  if (recentlyEntitled(cache, userId, nowMs)) return { entitled: true, offerProductId: null };
+  const type = objectAt(envelope, "request", "type");
+  if (typeof type === "string" && isSegmentEnd(type)) return NOT_ENTITLED;
+  const asked = services.entitlement === undefined ? await fetchEntitlement(envelope) : await services.entitlement(envelope).catch(() => NOT_ENTITLED);
+  if (asked.entitled) rememberEntitled(cache, userId, nowMs);
+  return asked;
+}
+
+interface Opened extends Catalogue {
+  readonly entitled: boolean;
+  readonly offerProductId: string | null;
+}
+
+/**
+ * Slice 415: with locked books and the media key, asks Amazon once whether the customer is entitled. Entitled: the locked books join the playable ones, each with
+ * a signed audio url (without ALEXA_MEDIA_KEY they stay locked: fail closed). Not entitled: they stay locked and, when Amazon sells the product here, are offered.
+ */
+async function openPaidBooks(catalogue: Catalogue, request: Request, envelope: AlexaEnvelope, env: AlexaEnv, pathPrefix: string, services: AlexaServices, nowMs: number): Promise<Opened> {
+  if (catalogue.locked.length === 0) return { ...catalogue, entitled: false, offerProductId: null };
+  const asked = await askEntitlement(envelope, services, nowMs);
+  const key = env.ALEXA_MEDIA_KEY;
+  if (!asked.entitled || key === undefined || key === "") return { ...catalogue, entitled: false, offerProductId: asked.entitled ? null : asked.offerProductId };
+  const origin = new URL(request.url).origin;
+  const opened = await Promise.all(catalogue.locked.map(async (track) => ({ ...track, listenUrl: await signedMediaUrl(origin, pathPrefix, key, track, nowMs) })));
+  console.log("alexa purchase=entitled"); // Debug line for the console tests: proves the entitled branch ran
+  return { tracks: [...catalogue.tracks, ...opened], locked: [], entitled: true, offerProductId: null };
+}
+
 async function respond(request: Request, envelope: AlexaEnvelope, env: { DOWNLOADS?: R2Bucket } & AlexaEnv, pathPrefix: string, serve: ObjectServer, usage: SpeakerUsage | undefined, services: AlexaServices): Promise<Response> {
   const type = objectAt(envelope, "request", "type");
   try {
-    const { tracks, locked } = await catalogueFor(type, envelope, request, env, pathPrefix, serve, services);
-    return jsonResponse(await answer({ envelope, tracks, locked, usage, httpRequest: request, db: env.STATS, random: services.random ?? Math.random, now: services.now ?? Date.now, subscribed: services.subscribed ?? (() => false) }));
+    const now = services.now ?? Date.now;
+    const { tracks, locked, entitled, offerProductId } = await openPaidBooks(await catalogueFor(type, envelope, request, env, pathPrefix, serve, services), request, envelope, env, pathPrefix, services, now());
+    return jsonResponse(await answer({ envelope, tracks, locked, usage, httpRequest: request, db: env.STATS, random: services.random ?? Math.random, now, subscribed: services.subscribed ?? (() => entitled), offerProductId }));
   } catch {
     // no-fallback: the spoken answer is the fallback; a failure is never logged (ids and titles stay out of logs)
     const apology: Reply = { speech: Speech.Unavailable, directives: [], end: true };
@@ -1008,6 +1090,7 @@ async function respond(request: Request, envelope: AlexaEnvelope, env: { DOWNLOA
  * `options` replaces the clock, roots and certificate fetch in tests.
  */
 export async function handleAlexa(request: Request, env: { DOWNLOADS?: R2Bucket } & AlexaEnv, pathPrefix: string, serve: ObjectServer, usage?: SpeakerUsage, options: VerifyOptions = {}, services: AlexaServices = {}): Promise<Response> {
+  if ((request.method === "GET" || request.method === "HEAD") && isMediaRequest(new URL(request.url))) return serveSignedMedia(request, env, env.ALEXA_MEDIA_KEY, pathPrefix, serve, (services.now ?? Date.now)()); // Slice 415: Alexa fetching a paid book it was sent a signed url for
   if (request.method !== "POST") return new Response(null, { status: NOT_ALLOWED_STATUS, headers: { Allow: ALLOWED_METHODS } });
   if (request.headers.get(SIGNATURE_HEADER) === null) return rejected();
   const body = await readBody(request);
