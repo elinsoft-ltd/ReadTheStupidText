@@ -549,6 +549,7 @@ function Invoke-MaestroWatched([string]$Maestro, [System.IO.FileInfo]$File) {
     $seen = @{ CrashLog = '' }
     $probe = New-AppCrashProbe $script:Serial $packages[$App] $seen
     $limit = Get-MaestroMaxSeconds (Get-Content $File.FullName -Raw) $script:MaestroMaxRunSeconds $File.DirectoryName   # Slice 513 item 3: base limit plus the waits of the flow and its runFlow sub-flows
+    Write-Host "LIMIT $($File.BaseName): Maestro may run at most $limit s (base $($script:MaestroMaxRunSeconds) s plus the flow's waits, loops counted; RTST_MAESTRO_MAX_SECONDS overrides)."   # Slice 513 item 3: the computed limit is visible at flow start
     $watch = Wait-ProcessWithCrashWatch $p $probe $script:CrashWatchPollSeconds $limit
     $killed = $watch.Killed
     $timedOut = $watch.TimedOut   # Slice 513 item 1: a timeout kill is reported as runner stuck, not as a crash kill
