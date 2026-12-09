@@ -30,7 +30,7 @@ split-ok: see Slice 555 (three different sets of files, each useful alone and mo
 *From review:* high pass, nits only, no correctness, crash or data-loss finding. Applied: findings 3 (the Desktop trace line, kept in `RunTraced`), 4 (the ticks made honest: items 2, 3, 5 are `[~]`), 5 (`MessageFor` default). The rest are listed below with no fixer reason given to this writer, so none is written here:
 - Skipped #1 (`reviews/s556-high.md`): "Failures in background work are reported under the wrong fallback reason." - a nit about counts only; no new reason constants were allowed by the slice (no behaviour change), so reusing the existing one stays.
 - Skipped #2 (`reviews/s556-high.md`): "which swallows every non-timeout exception and cancellation" - a failure is now reported as a fallback instead of crashing the page; that is the point of item 6 (Slice 554's runner).
-- Skipped #6 (`reviews/s556-high.md`): "nothing enforces it" - the gate is UI-thread-only by design, as before the move; a lock would change behaviour.
+- Skipped #6 (`reviews/s556-high.md`): "nothing enforces it" - the gate is used from the UI thread only, exactly as the old page code did; a lock would change behaviour, which this slice forbids.
 - Medium pass, 4 nits, none applied:
   - Skipped #1 (`reviews/s556-medium.md`): "Lifecycle and background work report under FallbackReason.TapFailed" - same as high #1: no new constants in this slice.
   - Skipped #2 (`reviews/s556-medium.md`): "Confirm this is the intended replacement." - yes, intended by item 6.
