@@ -7,13 +7,17 @@
 //       exits 0 only when ffprobe (required, never skipped) reads the video to the end and the span covers the cut (ios-sim-store-shots.sh, before a recording is kept)
 //   node store-media.mjs encode <iphone|ipad> <rendered mp4> <output mp4>
 //       encodes the render to Apple's app preview spec: exact size, 30 fps, H.264 high profile at about 11 Mbps (10-12), stereo AAC 256 kbps at 48 kHz, faststart
-// Then check the result with tools/emulator/store-size-check.ps1 -Target preview-iphone|preview-ipad -Path <output>.
+// Then check the result with tools/emulator/store-size-check.ps1 -Target preview-iphone|preview-ipad|preview-duo -Path <output>.
+//   node store-media.mjs stills <duo-outer|duo-inner> <folder of the raw Duo shots>
+//       (Slice 444) copies the four Duo stills of the Duo preview (variants/duo.html) from store-dino-iphone-duo-<display>-<n>-<screen>.png into assets/footage/duo/<n>-<screen>.png; `cut duo-outer|duo-inner <folder>` cuts the one Duo
+//       footage clip (`duoClips` in footage-cuts.json, from store-dino-iphone-duo-<display>-video-1-reading.mp4 + its .mark made by `mark`) into assets/footage/duo/1-reading.mp4; `encode duo-outer|duo-inner` then writes the 886 x 1920 preview.
+//       One display per render: both displays share assets/footage/duo, and each step first deletes the files it writes, so a failed step leaves nothing of the other display.
 //   node store-media.mjs rows <rows.json>
 //       (Slice 433 item 10) writes one HyperFrames variable row per App Store language from preview-captions.json (captions, font, direction), after checking
 //       every caption glyph against its font; render them with `hyperframes render --composition index.html --batch <rows.json> --output "renders/loc/iphone-{lang}.mp4"`
 import { spawnSync } from 'node:child_process';
 import { previewRows } from './preview-locales.mjs';
-import { readFileSync, mkdirSync, existsSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -133,6 +137,65 @@ export function assertCutFits(clip, spanSeconds, { start, seconds }, clipSeconds
     if (clipSeconds !== null && !(clipSeconds >= seconds - CUT_TOLERANCE_SECONDS)) throw new Error(`${clip}: the clip is ${clipSeconds} s, shorter than the ${seconds} s asked for.`);
 }
 
+// Pure: the cut of a clip from the iPhone/iPad table (`clips`) or the Duo table (`duoClips`, Slice 444); undefined when it is in neither.
+export function cutOf(config, clip) {
+    return config.clips?.[clip] ?? config.duoClips?.[clip];
+}
+
+// Pure: the folder under assets/footage a device's clips and stills go to (the two Duo displays share `duo`: a render takes one display at a time).
+export function footageFolder(deviceKey, device) {
+    return device.footage ?? deviceKey;
+}
+
+// Slice 444: the Duo preview's stills, in the order the composition shows them (variants/duo.html): the screens that have a preview caption (cap2 voices, cap3 record, cap4 language, cap5 shelf).
+export const DUO_STILLS = ['2-voices', '3-record', '4-language', '5-shelf'];
+
+// Pure: the raw Duo shot file of a still: store-dino-iphone-duo-<display>-<n>-<screen>.png (the draft release's name, store-screenshots workflow).
+export function duoStillName(display, still) {
+    if (display !== 'outer' && display !== 'inner') throw new Error(`a Duo display is 'outer' or 'inner', not '${display}'`);
+    return `store-dino-iphone-duo-${display}-${still}.png`;
+}
+
+// Deletes the named files from a folder, so a step that fails part-way never leaves the other Duo display's files (both displays share assets/footage/duo) to be rendered as this one's.
+export function clearFiles(dir, names) {
+    for (const name of names) rmSync(join(dir, name), { force: true });
+}
+
+const DUO_DISPLAY_MARKER = 'display.txt';
+
+// Pure: 'outer' or 'inner' from a `duo-outer|duo-inner` device key; throws for any other key, before a step touches a file.
+export function duoDisplayOf(deviceKey) {
+    const display = /^duo-(outer|inner)$/.exec(deviceKey)?.[1];
+    if (!display) throw new Error(`expected duo-outer or duo-inner, not '${deviceKey}'`);
+    return display;
+}
+
+// Makes the Duo footage folder belong to one display: when it last held the other display's files (or an unknown set), every Duo still and clip is deleted first, then the folder records this display, so the preview never mixes the clip of one display with the stills of the other.
+export function claimDuoFolder(dir, display, names) {
+    const marker = join(dir, DUO_DISPLAY_MARKER);
+    const current = existsSync(marker) ? readFileSync(marker, 'utf8').trim() : '';
+    if (current !== display) clearFiles(dir, names);
+    writeFileSync(marker, display);
+}
+
+// Every file a Duo step writes into the shared folder: the stills and the clips of the Duo table.
+export function duoFootageNames(config) {
+    return [...DUO_STILLS.map((still) => `${still}.png`), ...Object.keys(config.duoClips ?? {}).map((clip) => `${clip}.mp4`)];
+}
+
+// Copies the Duo stills from a folder of raw Duo shots into assets/footage/duo/<still>.png (the composition's img sources); throws naming every missing shot.
+function copyDuoStills(display, folder) {
+    const outDir = join(HERE, 'assets', 'footage', 'duo');
+    const missing = DUO_STILLS.filter((still) => !existsSync(join(resolve(folder), duoStillName(display, still))));
+    if (missing.length > 0) throw new Error(`missing Duo shots in ${folder}: ${missing.map((still) => duoStillName(display, still)).join(', ')}`);
+    mkdirSync(outDir, { recursive: true });
+    claimDuoFolder(outDir, display, duoFootageNames(loadConfig()));
+    clearFiles(outDir, DUO_STILLS.map((still) => `${still}.png`));
+    for (const still of DUO_STILLS) copyFileSync(join(resolve(folder), duoStillName(display, still)), join(outDir, `${still}.png`));
+    console.log(`${DUO_STILLS.length} Duo ${display} stills -> ${outDir}`);
+    return 0;
+}
+
 // Runs ffprobe; throws when it is not installed (a missing ffprobe never lets a recording pass unchecked: iPad run 45582715957).
 function ffprobe(args) {
     const result = spawnSync('ffprobe', ['-v', 'error', ...args], { encoding: 'utf8' });
@@ -172,8 +235,8 @@ const SNAP_KINDS = new Set(['none', 'nextChange']);
 
 // The cut of a clip from footage-cuts.json and its recording's mark file; with "snap": "nextChange" it is anchored on the first screen change after the mark.
 function clipCut(config, clip, recording) {
-    const cut = config.clips[clip];
-    if (!cut) throw new Error(`unknown clip '${clip}' (footage-cuts.json: ${Object.keys(config.clips).join(', ')})`);
+    const cut = cutOf(config, clip);
+    if (!cut) throw new Error(`unknown clip '${clip}' (footage-cuts.json: ${Object.keys(config.clips).concat(Object.keys(config.duoClips ?? {})).join(', ')})`);
     if (!SNAP_KINDS.has(cut.snap ?? 'none')) throw new Error(`${clip}: snap must be one of ${[...SNAP_KINDS].join(', ')}, not '${cut.snap}'`);
     const { mark, span } = readMark(markName(recording));
     const anchor = cut.snap === 'nextChange' ? nextChange(probeFrameTimes(recording), mark, span) : mark;
@@ -192,7 +255,7 @@ function checkRecording(recording, clip) {
 
 // Writes a clip's mark file from Maestro's commands.json of its flow, printing every recorded step's times. Returns 0, or throws naming why.
 function writeMark(commandsFile, clip, markFile) {
-    const cut = loadConfig().clips[clip];
+    const cut = cutOf(loadConfig(), clip);
     if (!cut) throw new Error(`unknown clip '${clip}'`);
     const timing = clipTiming(JSON.parse(readFileSync(commandsFile, 'utf8')), cut.markStep, cut.markAt);
     for (const [i, step] of timing.steps.entries()) console.log(`  ${clip} step ${i + 1} ${step.kind} ${step.status} ${step.at.toFixed(2)}-${step.end.toFixed(2)} s${i + 1 === cut.markStep ? '  <- mark' : ''}`);
@@ -213,10 +276,13 @@ function cutAll(deviceKey, folder) {
     const config = loadConfig();
     const device = config.devices[deviceKey];
     if (!device) throw new Error(`unknown device '${deviceKey}' (${Object.keys(config.devices).join(', ')})`);
-    const outDir = join(HERE, 'assets', 'footage', deviceKey);
+    const outDir = join(HERE, 'assets', 'footage', footageFolder(deviceKey, device));
     mkdirSync(outDir, { recursive: true });
+    if (device.footage === 'duo') claimDuoFolder(outDir, duoDisplayOf(deviceKey), duoFootageNames(config));
+    const clips = Object.keys(config[device.clipTable ?? 'clips']);
+    clearFiles(outDir, clips.map((clip) => `${clip}.mp4`));
     let failed = 0;
-    for (const [clip, cut] of Object.entries(config.clips)) {
+    for (const clip of clips) {
         const input = join(resolve(folder), recordingName(device.label, clip));
         if (!existsSync(input)) { console.error(`missing recording ${input}`); failed++; continue; }
         try {
@@ -249,7 +315,8 @@ function main(argv) {
     if (command === 'encode' && deviceKey && a && b) return encode(deviceKey, a, b);
     if (command === 'mark' && deviceKey && a && b) return writeMark(deviceKey, a, b);
     if (command === 'check' && deviceKey && a) return checkRecording(deviceKey, a);
-    console.error('usage: store-media.mjs rows <rows.json> | cut <iphone|ipad> <recordings folder> | encode <iphone|ipad> <render.mp4> <out.mp4> | mark <commands.json> <clip> <out.mark> | check <recording.mp4> <clip>');
+    if (command === 'stills' && deviceKey && a) return copyDuoStills(duoDisplayOf(deviceKey), a);
+    console.error('usage: store-media.mjs rows <rows.json> | stills <duo-outer|duo-inner> <raw Duo shots folder> | cut <iphone|ipad|duo-outer|duo-inner> <recordings folder> | encode <iphone|ipad|duo-outer|duo-inner> <render.mp4> <out.mp4> | mark <commands.json> <clip> <out.mark> | check <recording.mp4> <clip>');
     return 2;
 }
 
