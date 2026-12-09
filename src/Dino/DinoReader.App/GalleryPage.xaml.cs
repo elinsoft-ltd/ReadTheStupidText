@@ -181,11 +181,45 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	protected override void OnHandlerChanged()
 	{
 		base.OnHandlerChanged();
-		OnboardingShelfHighlight.Ended -= OnHighlightEnded; // never twice; a page that lost its handler stops listening (the gallery is transient)
+		StopListeningForHighlightEnd(); // never twice; a page that lost its handler stops listening (the gallery is transient)
 		if (Handler is not null)
 		{
-			OnboardingShelfHighlight.Ended += OnHighlightEnded;
+			_highlightListener = new HighlightEndListener(this);
 			Replay();
+		}
+	}
+
+	private HighlightEndListener? _highlightListener;
+
+	private void StopListeningForHighlightEnd()
+	{
+		_highlightListener?.Dispose();
+		_highlightListener = null;
+	}
+
+	// Slice 461 review 13: the static Ended event must not keep a dropped page alive: it holds the page weakly and removes itself once the page is gone or when the handler goes.
+	private sealed class HighlightEndListener : IDisposable
+	{
+		private readonly WeakReference<GalleryPage> _page;
+
+		public HighlightEndListener(GalleryPage page)
+		{
+			_page = new WeakReference<GalleryPage>(page);
+			OnboardingShelfHighlight.Ended += OnEnded;
+		}
+
+		public void Dispose() => OnboardingShelfHighlight.Ended -= OnEnded;
+
+		private void OnEnded()
+		{
+			if (_page.TryGetTarget(out GalleryPage? page))
+			{
+				page.OnHighlightEnded();
+			}
+			else
+			{
+				Dispose();
+			}
 		}
 	}
 
@@ -1825,12 +1859,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void ApplyNextBookBanner(bool booksTab)
 	{
 		StoryTile? tile = booksTab && OnboardingShelfHighlight.Pending
-			? BookAccess.FirstPlayable(_items.OfType<StoryTile>(), item => !item.IsLapsed) // the first book a cover tap would open
+			? BookAccess.FirstPlayable(_items.OfType<StoryTile>(), item => !item.IsLapsed && item.Story.Pages.Count > 0) // the first book a cover tap would open; one with no pages (yet, or ever) is passed over, so the highlight never waits for an event that may not come
 			: null;
-		if (tile is { Story.Pages.Count: 0 })
-		{
-			tile = null; // that book has no pages yet (still loading): wait for it rather than point at the second book and jump later; the shelf applies the banners again when books change
-		}
 
 		_nextTile = tile;
 		_nextBanner.IsVisible = tile is not null;

@@ -78,7 +78,12 @@ public class StoreFreeFirstTests
         string store = File.ReadAllText(Path.Combine(app, "StorePage.xaml.cs"));
 
         Assert.Contains("await Task.WhenAny(lookup, stop.Task);", store);
-        Assert.Contains("RefreshAsync(items, CancellationToken.None, interactive: true)", store);
+        int from = store.IndexOf("private Task<LookupResult> RefreshPrices(", StringComparison.Ordinal);
+        int to = store.IndexOf("private void ReportPriceLookupFault(", StringComparison.Ordinal);
+        Assert.True(from >= 0 && to > from);
+        string loadPath = store[from..to]; // the load path's own read, not the redeem path's
+        Assert.Contains("RefreshAsync(listed, CancellationToken.None, interactive: true)", loadPath);
+        Assert.Contains("RefreshPrices(items)", store);
         Assert.DoesNotContain("_priceWork", store);
         Assert.Contains("if (!_loadToken.IsCancellationRequested)", store);
         Assert.Contains("return await ShowItemsAsync(listing.Items, cancel);", store);

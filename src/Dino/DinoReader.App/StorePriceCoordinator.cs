@@ -36,19 +36,12 @@ public sealed class StorePriceCoordinator
 			return running;
 		}
 
-		return _refresh = _exclusiveTail.IsCompleted
-			? ReadAndReplanAsync(() => _lookup.JoinOrStart(read, _onFault))
-			: RefreshAfterExclusiveAsync(read); // a Restore or redeem lookup is never joined: its answer, failure and replan are its own
-	}
-
-	private async Task<LookupResult> RefreshAfterExclusiveAsync(Func<Task> read)
-	{
-		while (!_exclusiveTail.IsCompleted)
+		if (!_exclusiveTail.IsCompleted)
 		{
-			await _exclusiveTail;
+			return Task.FromResult(LookupResult.Busy); // Slice 461 review 13: a refresh never queues behind a Restore or redeem (up to 120 s) and is not a failure either: the free list shows at once, the exclusive read plans the rows when it ends
 		}
 
-		return await ReadAndReplanAsync(() => _lookup.JoinOrStart(read, _onFault));
+		return _refresh = ReadAndReplanAsync(() => _lookup.JoinOrStart(read, _onFault));
 	}
 
 	/// <summary>Waits for the reads before it (a refresh, an earlier exclusive one), then runs <paramref name="read"/> as a read of its own; the rows are planned again once if it finished. Never faults.</summary>
@@ -65,7 +58,7 @@ public sealed class StorePriceCoordinator
 		}
 		finally
 		{
-			mine.SetResult();
+			mine.SetResult(); // Slice 461 review 13: the queue is freed when the read ends or its cap passes. A timed-out call keeps running detached; its late answer is an idempotent merge (the purchases service keeps what the store said, whatever page is showing) and the lookup's late-end replan shows it. The service's own gate keeps two store calls from overlapping
 		}
 	}
 

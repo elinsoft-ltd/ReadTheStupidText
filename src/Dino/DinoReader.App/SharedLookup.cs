@@ -1,7 +1,7 @@
 namespace DinoReader;
 
-/// <summary>How a shared lookup ended. A timed-out lookup is abandoned, so the next join starts a fresh one.</summary>
-public enum LookupResult { Done, Failed, TimedOut }
+/// <summary>How a shared lookup ended. A timed-out lookup is abandoned, so the next join starts a fresh one. Busy is not an ending of a read: none was started because an exclusive read (Restore, redeem) runs and plans the rows itself.</summary>
+public enum LookupResult { Done, Failed, TimedOut, Busy }
 
 /// <summary>Slice 461: one lookup in flight at a time (the store price lookup). Every caller joins the running one, never a second;
 /// a lookup that faults or outlasts the timeout ends for everyone (the hung one is detached) and the next caller starts a new one. Used on the UI thread only.</summary>
@@ -64,7 +64,19 @@ public sealed class SharedLookup
 			return;
 		}
 
-		_onLateDone?.Invoke();
+		if (_running is not null)
+		{
+			return; // a newer lookup is in flight and plans the rows itself when it ends: replanning now would flicker the prices under it
+		}
+
+		try
+		{
+			_onLateDone?.Invoke();
+		}
+		catch (Exception)
+		{
+			// no-fallback: the owner's callback reports its own faults; a throwing one must never become an unobserved task fault
+		}
 	}
 
 	private async Task<LookupResult> RunAsync(Func<Task> start, Action<Exception> onFault, int generation, TimeSpan timeout)
