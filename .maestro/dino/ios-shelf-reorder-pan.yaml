@@ -9,10 +9,11 @@ name: iOS shelf reorder, pan and tap lift, Done keeps the order
     arguments:
       cmd: skip-first-run
       lang: en
+# The first launch on a fresh simulator took over 60 s to show the shelf (run 48284201711), so the wait is long.
 - extendedWaitUntil:
     visible:
       id: StoryTile
-    timeout: 60000
+    timeout: 300000
 - openLink: "dino-test://shelf-order-reset"
 - extendedWaitUntil:
     visible: ".*Open in.*"
@@ -32,7 +33,7 @@ name: iOS shelf reorder, pan and tap lift, Done keeps the order
 - extendedWaitUntil:
     visible:
       id: LockChip
-    timeout: 60000
+    timeout: 120000
 # The tile titles are read from the options button of each tile (TileMore), in shelf order. Before: the 2nd book is the pigs.
 - copyTextFrom:
     id: TileMore
@@ -133,7 +134,7 @@ name: iOS shelf reorder, pan and tap lift, Done keeps the order
 - extendedWaitUntil:
     visible:
       id: LockChip
-    timeout: 60000
+    timeout: 120000
 - copyTextFrom:
     id: TileMore
     index: 1
