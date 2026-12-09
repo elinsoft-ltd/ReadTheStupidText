@@ -1,6 +1,8 @@
 ### Slice 486 — Dino: families record the title and the ending line too
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-09: keep open, not started. Re-read origin/main: Slice 481 built (#1642, in slices-done), Slice 485 still "planned, not started" in plan.md, no code built. Starts-after unmet for 485 only (a start condition, not a wait). All 5 work items open, own work, no outside waits; nothing moved out.*
+
 *Plan-cleanup check 2026-12-08: keep open, not started. Slice 481 is built (RecordStepRules in src/Dino/DinoReader.Core/RecordStepRules.cs on origin/main; its row merged #1642). Slice 485 is still planned and no title/ending clip code is in src, so Starts-after is met for 481 only. All 5 work items open, all own work; no outside waits.*
 
 *Plan-cleanup check 2026-12-05 (older; its "481 not built" claim is now wrong): keep open, not started. Slices 481 and 485 are still "planned" in plan.md on origin/main, and git grep finds no RecordStepRules, no title or ending clip code in src; so the Starts-after condition is unmet (a start condition, not a wait inside the work). All 5 work items open and are own work. Not in the DinoReader RTST-maintenance scope. No claims wrong.*

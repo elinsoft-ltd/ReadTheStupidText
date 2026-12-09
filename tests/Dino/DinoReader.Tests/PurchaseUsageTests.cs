@@ -8,7 +8,7 @@ public class PurchaseUsageTests
 {
     private static string[] WorkerList(string name)
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
         Match list = Regex.Match(source, name + @" = \[(?<names>[^\]]*)\]");
         Assert.True(list.Success, name);
         return [.. Regex.Matches(list.Groups["names"].Value, "\"([a-z_]+)\"").Select(m => m.Groups[1].Value)];
@@ -25,7 +25,7 @@ public class PurchaseUsageTests
         Assert.Equal(PurchaseDetail.Whats.Where(w => w != PurchaseDetail.Book && !PurchaseDetail.IsSubscription(w)).Order(), whats.Where(w => !subscriptions.Contains(w)).Order());
         Assert.Equal(PurchaseDetail.Outcomes.Order(), WorkerList("PURCHASE_OUTCOMES").Order());
         Assert.Equal(PurchaseDetail.Offers.Order(), WorkerList("PURCHASE_OFFERS").Order());
-        Assert.Contains("PURCHASE_BOOK = \"" + PurchaseDetail.Book + "\"", File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts")));
+        Assert.Contains("PURCHASE_BOOK = \"" + PurchaseDetail.Book + "\"", WorkerEventsSource.Read(RepoRoot()));
     }
 
     [Theory]

@@ -5,7 +5,7 @@
 
 *Plan-cleanup check 2026-12-08: keep open. Start condition met: `curl https://go.elinsoft.co.uk/dino/test-check-en-2612` returns 302 and Slice 508 merged (#1576). The "No pack generated" claim in the next paragraph is wrong: origin/main holds five flyer packs in `docs/marketing/packs/` (`flyer-nursery-en-2612`, `flyer-shop-fa/de/ar/ja-2612`, each with PDF, JPG, QR, post.md) and six rows in `docs/marketing/campaigns.md`. Item 1 ticked; item 4's flyer part exists. Real own work left: item 2 (Facebook and Instagram post packs; channel facts still unverified), item 3 (video pack), item 5 (Ninjalog read-back). Item 7 moves to the index pass (`git grep ad-builder origin/main -- README.md CLAUDE.md` finds nothing). The Not yet verified lines stay in unverified.md and do not hold the slice.*
 
-*Planned, partial: skill files built (item 6 done; items 1, 2, 4 only their skill-side parts), merged as PR #1635 (81433da6f, 2026-12-07) with the batch marker, not live until the batched release. No pack generated; items 3, 5, 7 open. Still starts after Slice 508's short links answer live (the *Starts after* line below stands).*
+*Built, merged as PR #1635 (81433da6f, 2026-12-07) and PR #1715 (d63a102b4, 2026-12-08), PR #1723 (7c23e8b7e) records the live ads read-back; item 7 written in the 2026-12-09 index pass. Not yet verified: see the end of this file.*
 
 **Decision (owner, 2026-12-07): flyers and posters are designed by ChatGPT, not rendered by us.** `flyer-template.html` is gone; `SKILL.md` step 5 is the ChatGPT flow, with `chatgpt-prompt-template.md` and `place-qr.mjs` (puts the real QR in the empty white square, decodes it, checks it prints at least 25 mm, writes the picture and the PDF). The four 2612 packs carry the ChatGPT pictures (`chatgpt.png`, `prompt.md`, `flags.png`). Mentions of `flyer-template.html` below are history.
 
@@ -58,7 +58,7 @@ This slice replaces ClaudeSkills Slice 86, which planned the same skill as a glo
 - [x] 5. (live read done 2026-12-08, see below) "How are my ads doing" read-back from Ninjalog: `SKILL.md` last section (queries from `docs/analytics/ninjalog-queries.md`); the live read is not done (see Not yet verified).
   Done: the "How are my ads doing" section in `SKILL.md`. Left: one live read of the `campaigns` queries through the Ninjalog connector (needs authorisation in a session that can give it).
 - [x] 6. The skill's description triggers on "make a flyer", "ad", "post for Facebook/Instagram/TikTok/YouTube", "promote Dino", "market the books".
-- [ ] 7. (moved to the index pass 2026-12-08, not slice work) The `README.md` / `CLAUDE.md` line naming the skill is written by the `update-docs` index pass (those files change only there).
+- [x] 7. (done in the 2026-12-09 index pass) The `CLAUDE.md` line naming the skill is in the root `CLAUDE.md` "Where the rules live" list; no README line (the skill is not user-facing).
 
 ## Verification
 
