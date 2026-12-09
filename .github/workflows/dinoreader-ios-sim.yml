@@ -537,7 +537,13 @@ jobs:
         if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
         run: |
           set -uo pipefail
-          if ! grep -q '^# expect-clips' $(tr '\n' ' ' < "$RUNNER_TEMP/flows.txt"); then
+          # One flow path per line: read them into an array so each path stays one word.
+          # (a while-read loop, not mapfile: the macOS runner's bash 3.2 has no mapfile)
+          flow_files=()
+          while IFS= read -r flow_file; do
+            [ -n "$flow_file" ] && flow_files+=("$flow_file")
+          done < "$RUNNER_TEMP/flows.txt"
+          if [ "${#flow_files[@]}" -eq 0 ] || ! grep -q '^# expect-clips' "${flow_files[@]}"; then
             echo "no flow of the list has an '# expect-clips' header: no clip check."
             exit 0
           fi
