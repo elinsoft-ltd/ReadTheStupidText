@@ -80,6 +80,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 546: Dino: follow-ups left only in merged slices' text ([slice](slices/546-dino-followups-left-in-merged-slices-490-508-512.md))
+- [chrome] LFS-less CI shows a visible skip for the orphan tests (without LFS the manifests are pointers, so the tests skip; whether CI shows that skip is not checked).
+
 ### Slice 461: Dino: after onboarding a new parent sees a book to play, and the store doesn't look empty ([slice](slices/461-dino-after-onboarding-next-book-and-store.md))
 - [phone] **Device:** Item 1 (the box stays unticked in the slice file): a fresh German, then English, install on Android shows the shelf highlight and a free-first store; check the corner store (prices loading, failed, offline) and Restore with nothing bought; count which books have German text and audio per page on a device.
 - [phone] **Device:** A real-store timeout and a late Restore (the 120 s cap, the detached call merging its answer) on a real Play account.
@@ -990,6 +993,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 406: Feedback loop 2026-11-17-2105 leftovers ([slice](slices/406-feedback-loop-2026-11-17-2105-leftovers.md))
 - [cloud] The `flow-lint` job starts on the first src-only PR after PR #1443 merges and the full self-test set is skipped (the job gating has no self-test). (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
+- [cloud] Item 3b2 (merged as PR #1732): `test-lint-flows.ps1` and `lint-flows.ps1` on the real flows have run only on this PC (pwsh 7.7.0 and Windows PowerShell 5.1); the first CI run of `tools-selftests.yml` / `flow-lint` after the merge should pass the same way (covers item 3b's first CI run too).
 
 ### Slice 442: Phone, emulator and iOS harness follow-ups ([slice](slices/442-phone-emulator-ios-harness-followups.md))
 - [cloud] The `ios-sim-*.sh` and `dinoreader-ios-sim.yml` changes (budget guard, `kill_driver`, settle seconds, 1080 s step budget) run on the CI Mac: check the next iOS simulator workflow run. (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
