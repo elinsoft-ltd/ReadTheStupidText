@@ -18,6 +18,13 @@ on:
         required: false
         type: string
         default: '.maestro/dino/ios-read-back-reread-background.yaml'
+      # Slice 561 item 2: a batch of flows on ONE build. A space, comma or newline separated list of .yaml files under .maestro/dino/; when set it replaces `flow`. Every flow runs even when an earlier one failed
+      # (one macOS run answers the whole batch), each prints a `FLOW PASS <file>` or `FLOW FAIL <file>` line and a summary; the step itself exits 0 and a later step fails the job when any flow failed. Each flow is stopped after 900 s.
+      flows:
+        description: 'Slice 561: several Maestro flows on one build (space, comma or newline separated .yaml files under .maestro/dino/); replaces flow'
+        required: false
+        type: string
+        default: ''
       device_patterns:
         description: 'Slice 387: optional SIM_DEVICE_PATTERNS for ios-sim-boot.sh (e.g. Pro Max), empty = the smallest iPhone'
         required: false
@@ -54,7 +61,7 @@ jobs:
       DUO_DISPLAY: ${{ inputs.duo_display }}
       PROJECT: src/Dino/DinoReader.App/DinoReader.App.csproj
       BUILD_DIR: src/Dino/DinoReader.App/bin/Debug/net11.0-ios/iossimulator-arm64
-      FLOW: ${{ inputs.flow || '.maestro/dino/ios-read-back-reread-background.yaml' }}
+      FLOW: ${{ inputs.flows || inputs.flow || '.maestro/dino/ios-read-back-reread-background.yaml' }}   # Slice 561: the whole list (one path when only `flow` is set)
       SIM_DEVICE_PATTERNS: ${{ inputs.device_patterns }}
     steps:
       - name: Checkout
@@ -62,19 +69,27 @@ jobs:
         with:
           persist-credentials: false   # Slice 444: the job has contents: write for the Duo draft release; no step needs the token in .git/config (gh gets GH_TOKEN in one step only)
 
-      # The input is untrusted text: it must be a file directly under .maestro/dino/ before any step uses it.
+      # The input is untrusted text: every entry must be a file directly under .maestro/dino/ before any step uses it. The checked list goes to $RUNNER_TEMP/flows.txt, one path per line (Slice 561).
       - name: Check the flow input
         run: |
           set -euo pipefail
-          case "$FLOW" in
-            .maestro/dino/*.yaml) ;;
-            *) echo "::error::flow must be a .yaml directly under .maestro/dino/, got: $FLOW"; exit 1 ;;
-          esac
-          case "${FLOW#.maestro/dino/}" in
-            */*|*..*) echo "::error::flow must not contain a further path or '..': $FLOW"; exit 1 ;;
-          esac
-          test -f "$FLOW" || { echo "::error::no such flow file: $FLOW"; exit 1; }
-          echo "flow: $FLOW"
+          n=0
+          : > "$RUNNER_TEMP/flows.txt"
+          set -f   # no pathname globbing: a pattern in the untrusted input must not expand to every flow file
+          for f in $(printf '%s' "$FLOW" | tr ',' ' '); do
+            case "$f" in
+              .maestro/dino/*.yaml) ;;
+              *) echo "::error::flow must be a .yaml directly under .maestro/dino/, got: $f"; exit 1 ;;
+            esac
+            case "${f#.maestro/dino/}" in
+              */*|*..*) echo "::error::flow must not contain a further path or '..': $f"; exit 1 ;;
+            esac
+            test -f "$f" || { echo "::error::no such flow file: $f"; exit 1; }
+            echo "$f" >> "$RUNNER_TEMP/flows.txt"
+            n=$((n + 1))
+          done
+          test "$n" -gt 0 || { echo "::error::no flow given"; exit 1; }
+          echo "flows ($n):"; cat "$RUNNER_TEMP/flows.txt"
 
       - name: Set up .NET 11
         uses: actions/setup-dotnet@v6
@@ -371,29 +386,78 @@ jobs:
             # A failed flow fails this step (the later steps all run with always()).
             exit "$rc"
           fi
-          FLOW_RUN="$RUNNER_TEMP/flow.yaml"
-          # Drop the expect-log markers: nothing on iOS reads them (Console output may not reach the unified log), so the job judges by the flow result and the crash reports.
-          sed -e "s/^appId: .*/appId: $BUNDLE_ID/" -e "/^# expect-log:/d" "$FLOW" > "$FLOW_RUN"
-          grep -q "^appId: $BUNDLE_ID\$" "$FLOW_RUN" || { echo "::error::the appId line of $FLOW was not swapped for $BUNDLE_ID"; exit 1; }
           touch "$RUNNER_TEMP/flow-start"
+          # Slice 561 item 2: every flow of the list (flows.txt, checked above) runs on this one build and simulator; a failed flow does not stop the next one. Each flow ends with a FLOW PASS or FLOW FAIL line.
           rc=0
-          maestro --device "$SIM_UDID" test "$FLOW_RUN" || rc=$?
-          echo "flow exit code $rc"
-          echo "rc=$rc" >> "$GITHUB_OUTPUT"
-          if [ "$rc" != "0" ]; then
+          FLOW_TIMEOUT_S=900
+          : > "$RUNNER_TEMP/flow-results.txt"
+          # Stop a process and all its descendants (children first), so a hung maestro launcher does not leave its JVM holding the simulator driver.
+          kill_tree() {
+            local child
+            for child in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$child"; done
+            kill "$1" 2>/dev/null || true
+          }
+          while IFS= read -r flow_file; do
+            [ -n "$flow_file" ] || continue
+            FLOW_RUN="$RUNNER_TEMP/flow.yaml"
+            # Drop the expect-log markers: nothing on iOS reads them (Console output may not reach the unified log), so the job judges by the flow result and the crash reports.
+            sed -e "s/^appId: .*/appId: $BUNDLE_ID/" -e "/^# expect-log:/d" "$flow_file" > "$FLOW_RUN"
+            if ! grep -q "^appId: $BUNDLE_ID\$" "$FLOW_RUN"; then
+              echo "::error::the appId line of $flow_file was not swapped for $BUNDLE_ID"
+              echo "FLOW FAIL $flow_file (appId not swapped)"
+              echo "FAIL $flow_file 0s (appId not swapped)" >> "$RUNNER_TEMP/flow-results.txt"
+              rc=1
+              continue
+            fi
+            echo "::group::flow $flow_file"
+            started=$SECONDS
+            one=0
+            # </dev/null: maestro must not read the flows list from the loop's stdin. A watchdog stops one hung flow after FLOW_TIMEOUT_S seconds, so the rest of the batch still runs (macOS has no timeout command).
+            # A flow that writes the backup result: drop any old result first, so the result step never reads a stale one.
+            if [ "$(basename "$flow_file")" = "ios-backup-restore-recordings.yaml" ]; then
+              OLD_DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
+              [ -z "$OLD_DATA" ] || find "$OLD_DATA" -name backup-recordings.result -delete 2>/dev/null || true
+            fi
+            maestro --device "$SIM_UDID" test "$FLOW_RUN" < /dev/null &
+            maestro_pid=$!
+            # The watchdog polls once a second (no long sleep left behind when it is stopped) and kills the whole maestro tree, JVM included, so the next flow gets a free driver.
+            (
+              waited=0
+              while [ "$waited" -lt "$FLOW_TIMEOUT_S" ] && kill -0 "$maestro_pid" 2>/dev/null; do sleep 1; waited=$((waited + 1)); done
+              if kill -0 "$maestro_pid" 2>/dev/null; then
+                echo "::warning::$flow_file ran over $FLOW_TIMEOUT_S s, stopping it"
+                kill_tree "$maestro_pid"
+              fi
+            ) &
+            watchdog_pid=$!
+            wait "$maestro_pid" || one=$?
+            kill "$watchdog_pid" 2>/dev/null || true
+            wait "$watchdog_pid" 2>/dev/null || true
+            echo "::endgroup::"
+            if [ "$one" = "0" ]; then
+              echo "FLOW PASS $flow_file ($((SECONDS - started)) s)"
+              echo "PASS $flow_file $((SECONDS - started))s" >> "$RUNNER_TEMP/flow-results.txt"
+              continue
+            fi
+            echo "FLOW FAIL $flow_file (exit $one, $((SECONDS - started)) s)"
+            echo "FAIL $flow_file $((SECONDS - started))s" >> "$RUNNER_TEMP/flow-results.txt"
+            rc=1
             # The AutomationId to accessibilityIdentifier mapping is unconfirmed: show what Maestro sees.
             # Tell a dead app from a hook that never arrived (or a wrong id): is the process still running?
             # Capture first: grep -q closing the pipe early would fail it with 141 under pipefail.
-            RUNNING="$(xcrun simctl spawn "$SIM_UDID" launchctl list || true)"
+            RUNNING="$(xcrun simctl spawn "$SIM_UDID" launchctl list < /dev/null || true)"
             if grep -q "UIKitApplication:$BUNDLE_ID" <<<"$RUNNING"; then
-              echo "::warning::The app is still running: a test hook (dino-test:// URL) was not delivered, or an id is wrong; see the hierarchy below."
+              echo "::warning::$flow_file: the app is still running: a test hook (dino-test:// URL) was not delivered, or an id is wrong; see the hierarchy below."
             else
-              echo "::warning::The app is not running: it crashed or was killed; see the crash reports and log below."
+              echo "::warning::$flow_file: the app is not running: it crashed or was killed; see the crash reports and log below."
             fi
-            echo "::group::maestro hierarchy"
-            maestro --device "$SIM_UDID" hierarchy || true
+            echo "::group::maestro hierarchy after $flow_file"
+            maestro --device "$SIM_UDID" hierarchy < /dev/null || true
             echo "::endgroup::"
-          fi
+          done < "$RUNNER_TEMP/flows.txt"
+          echo "flow exit code $rc"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          { echo "### Flows (one build, one simulator)"; echo '```'; cat "$RUNNER_TEMP/flow-results.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Crash reports and app log
         id: collect
@@ -429,6 +493,36 @@ jobs:
           echo "== $FIT"
           head -n 200 "$FIT"
 
+      # Slice 561: the backup-recordings hook (ios-backup-restore-recordings.yaml) writes its outcome line to backup-recordings.result in the app's data folder; the flow cannot read it, so this step does and fails the job unless it says "ok bytes=".
+      - name: Backup restore result
+        if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
+        run: |
+          set -uo pipefail
+          # Only when the checked flows list holds exactly this flow (not a substring of some other name).
+          grep -qx '.maestro/dino/ios-backup-restore-recordings.yaml' "$RUNNER_TEMP/flows.txt" 2>/dev/null || { echo "backup-restore flow not in this run: nothing to check."; exit 0; }
+          if [ -z "${SIM_UDID:-}" ] || [ -z "${BUNDLE_ID:-}" ]; then
+            echo "::error::No simulator or app was set up: the backup result cannot be read."
+            exit 1
+          fi
+          DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>&1)" || { echo "::error::no data container: $DATA"; exit 1; }
+          # The hook is fire-and-forget (the flow cannot wait for it): poll up to 30 s for the result file, which the flow step deleted before it ran.
+          RES=""
+          for _ in $(seq 1 30); do
+            RES="$(find "$DATA" -name backup-recordings.result -print -quit 2>/dev/null)"
+            [ -z "$RES" ] || break
+            sleep 1
+          done
+          if [ -z "$RES" ]; then
+            echo "::error::no backup-recordings.result in the app's data folder: the hook never ran or never finished."
+            exit 1
+          fi
+          LINE="$(cat "$RES")"
+          echo "backup-recordings outcome: $LINE"
+          case "$LINE" in
+            *"backup-recordings ok bytes="*) echo "### Backup and restore: $LINE" >> "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "::error::the backup and restore hook did not succeed: $LINE"; exit 1 ;;
+          esac
+
       # Audio-backed flow only (a flow with a '# expect-clips' header line): did a real pack clip play? The proof is the flow itself: it waits until the reading page's sound pill
       # (ReadingAudioStatus, shown only while the current piece has no clip) is gone, so a read on the device voice fails the flow. This step only adds the log counts: the app's test-hook
       # log is Console output on iOS and may not reach the unified log, and the rolling log file is not written in a Debug build (crash reporting is off there), so there is no file to read;
@@ -437,8 +531,8 @@ jobs:
         if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
         run: |
           set -uo pipefail
-          if ! grep -q '^# expect-clips' "$FLOW"; then
-            echo "flow $FLOW has no '# expect-clips' header: no clip check."
+          if ! grep -q '^# expect-clips' $(tr '\n' ' ' < "$RUNNER_TEMP/flows.txt"); then
+            echo "no flow of the list has an '# expect-clips' header: no clip check."
             exit 0
           fi
           if [ -z "${SIM_UDID:-}" ] || [ -z "${PROCESS_NAME:-}" ]; then
