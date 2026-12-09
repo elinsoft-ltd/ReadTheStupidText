@@ -166,6 +166,26 @@ never European, Portuguese or pirate clothes (no wide-brimmed felt hats with a l
 
 - 2026-12-07, owner: "all good now" (after "darughe and alibaba are good"), on the characters page round 4: `characters/sheet-ali-baba-morgiana-pistachio.jpg`, `sheet-cassim-captain.jpg`, `sheet-kamal.jpg`, `sheet-baba-thief-darugheh.jpg`, `lineup.jpg` and the three place sheets. Changes still to apply to sheet C (the owner's own asks, so covered by this OK): a sheathed sword at the hip of the darugheh and the guard; the thief and guard in Persian coats and tall brimless felt hats; the line-up rebuilt from the sheets by script afterwards.
 
+## Accepted by the user
+
+| page | file | bytes | date |
+|---|---|---|---|
+| 1 | 1.jpg (try 3, D:/dino-work/ali-baba/g1/1.jpg) | 3705304 | 2026-12-08 (accepted on the preview page) |
+| 2 | 2.jpg (try 3, D:/dino-work/ali-baba/g1/2.jpg) | 3583173 | 2026-12-08 (accepted on the preview page) |
+| 3 | 3.jpg (try 1, D:/dino-work/ali-baba/g1/3.jpg) | 3550745 | 2026-12-08 (accepted on the preview page) |
+| 4 | 4.jpg (try 1, D:/dino-work/ali-baba/g1/4.jpg) | 3940632 | 2026-12-08 (accepted on the preview page) |
+| 5 | 5.jpg (try 1, D:/dino-work/ali-baba/g2/5.jpg) | 3453285 | 2026-12-08 (accepted on the preview page) |
+| 6 | 6.jpg (try 1, D:/dino-work/ali-baba/g2/6.jpg) | 3305976 | 2026-12-08 (accepted on the preview page) |
+| 8 | 8.jpg (try 1, D:/dino-work/ali-baba/g2/8.jpg) | 3956119 | 2026-12-08 (accepted on the preview page) |
+| 9 | 9.jpg (try 3, D:/dino-work/ali-baba/g2/9.jpg) | 3820438 | 2026-12-08 (accepted on the preview page) |
+| 10 | 10.jpg (try 1, D:/dino-work/ali-baba/g3/10.jpg) | 3249206 | 2026-12-08 (accepted on the preview page) |
+| 11 | 11.jpg (try 2, D:/dino-work/ali-baba/g3/11.jpg) | 3185827 | 2026-12-08 (accepted on the preview page) |
+| 12 | 12.jpg (try 2, D:/dino-work/ali-baba/g3/12.jpg) | 3145793 | 2026-12-08 (accepted on the preview page) |
+| 13 | 13.jpg (try 6, D:/dino-work/ali-baba/g3/13.jpg) | 3382938 | 2026-12-08 (accepted on the preview page) |
+| 14 | 14.jpg (try 2, D:/dino-work/ali-baba/g4/14.jpg) | 3398555 | 2026-12-08 (accepted on the preview page) |
+| 15 | 15.jpg (try 2, D:/dino-work/ali-baba/g4/15.jpg) | 3451298 | 2026-12-08 (accepted on the preview page) |
+| 16 | 16.jpg (try 2, D:/dino-work/ali-baba/g4/16.jpg) | 3340288 | 2026-12-08 (accepted on the preview page) |
+
 ## Places (the same in every picture)
 
 - **The forest and the big rock:** a sunny wood of tall leafy trees and a path; a **huge, smooth grey rock** at the foot of a hill with bushes
@@ -194,7 +214,7 @@ no skulls. The only blades are the darugheh's and the guards' swords on page 16,
 | --- | --- | --- |
 | Cover | Sunny morning at the big rock: the round stone door stands rolled aside with a warm golden glow and a few glinting coins inside; Ali Baba (1) and Morgiana (1) peek in side by side, smiling in wonder, Pistachio (1) peeking over their shoulders. 3 characters | new |
 | 1 | Morning, the forest path: Ali Baba (1), his bundle of sticks on his back, climbs a tall tree; Pistachio (1) looks up at him from the path; far down the path a small dust cloud. 2 characters | new |
-| 2 | Morning, at the big rock: the Captain (1) stands before the rock with one hand raised as the round door rolls open; seven thieves (7, Kamal among them in his green cap) carry sacks behind him; their horses wait half hidden in a dust cloud behind them; at the left edge Ali Baba (1) peeks out of the leaves of a tree. 9 characters plus the horses in the dust | new |
+| 2 | Morning, at the big rock: the Captain (1) stands before the rock with one hand raised as the round door rolls open; five thieves (5, Kamal among them in his green cap) carry sacks behind him; their horses wait half hidden in a dust cloud behind them; at the left edge Ali Baba (1), small, high in a tree, shows only his face and hat peeking out of thick leaves (he is hiding). 7 characters plus the horses in the dust | new |
 | 3 | Late morning, at the big rock: Ali Baba (1) stands before it, both hands cupped round his mouth, as the round door rolls open; Pistachio (1) peeks out from behind him. 2 characters | new |
 | 4 | Late morning, inside the cave: Ali Baba (1) kneels by a heap of gold and ties the string of a small brown cloth bag of coins, a second full bag at his knee, smiling softly as he thinks of home; heaps of gold, jewel chests and silk rolls in the sunbeam; Pistachio (1) peeks in at the open door behind. 2 characters | new |
 | 5 | Midday, inside Ali Baba's house, bright early-afternoon daylight through the window (no sunset, no lamp): Ali Baba (1) tips a few gold coins from a small bag onto the low table; Cassim (1) leans in, eyes as round as plates; Morgiana (1, her sandals worn through) beside them, a finger on her lips. No lamp. 3 characters | new |
@@ -205,7 +225,7 @@ no skulls. The only blades are the darugheh's and the guards' swords on page 16,
 | 10 | Morning, the lane outside Ali Baba's blue door: Kamal (1, in his traveller's cloak and green cap) draws two big crossed chalk lines on the door, a sly grin; further down the lane Baba Mustafa (1) walks away, looking happily at a coin in his hand. 2 characters (pigeons on the roofs as scenery) | new |
 | 11 | Morning, the lane: Morgiana (1) draws the same crossed chalk lines on a neighbour's yellow door; behind her every door down the lane already has its chalk cross. 1 character (pigeons on the roofs as scenery) | new |
 | 12 | Night, the moonlit lane: the Captain (1, his own clothes) scratches his head under his tall black Persian felt hat; Kamal (1) shrugs with both palms up; every door has a chalk cross. 2 characters | new |
-| 13 | Evening, at Ali Baba's gate: the Captain in his disguise (1: long plain brown cloak over his black coat, round brown felt Persian cap pulled low, fake curly grey beard) bows politely; Ali Baba (1) welcomes him with open arms; behind them a line of mules (4 shown, 2 big jars each, the line going off the edge). 2 characters plus 4 mules | new |
+| 13 | Evening, at Ali Baba's gate: the Captain in his disguise (1: long plain brown cloak over his black coat, round brown felt Persian cap pulled low, fake curly grey beard) bows politely; Ali Baba (1) welcomes him with open arms; behind them 2 mules fully in frame, 2 big jars each, plus the tail of a third mule leaving the right edge (the line feels long). 2 characters plus 2 mules (and a third mule's tail) | new |
 | 14 | Night, moonlight, the yard: Morgiana (1) lifts the lid of the first big jar a little and peeks in, her other hand cupped to her mouth to answer; her own little oil jug and a coil of rope stand at her feet; inside the dark jar only the top of Kamal's (1) green cap shows; the store-room door behind her. 2 characters (the other jars stand closed around them) | new |
 | 15 | Midnight, moonlight, the yard: the Captain in his disguise (1: brown cloak, round brown felt Persian cap, fake curly grey beard) stands among the jars, arms flung out, mouth open in surprise, as the tied jars (each lid roped down, one air hole) wiggle and wobble; Morgiana (1), hands on hips, and Ali Baba (1) stand in the open back door of the house. 3 characters | new |
 | 16 | Night, moonlight, the yard by the open gate: the chief of the town guards (1, his sword sheathed at his hip) points the way out through the gate; two town guards (2, swords sheathed at the hip) lead the mules (3 shown, tied jars on their backs) out by the halters; the Captain (1, in his disguise: brown cloak, round brown felt Persian cap, the fake grey beard hanging crooked off one ear) walks beside them, arms folded, grumpy; Ali Baba (1) and Morgiana (1) watch from the back door. No chains, no ropes on anyone, swords stay sheathed. 6 characters plus 3 mules | new |
@@ -246,4 +266,68 @@ Notes for the illustrator:
 
 ## Check results
 
-(none yet: no pictures drawn)
+Merged from the groups' checks.md at finish (2026-12-09). Pages 1-6, 8-16 owner-accepted 2026-12-08; cover passed its check (not yet owner-accepted); pages 7, 17, 18 (ChatGPT, high-res Real-ESRGAN) and the back cover passed.
+
+| cover | 1 | pass | 3 chars ok, outfits ok, no scarf/religious/text, sandal tips ~4px at line70 | 
+| 1 | 1 | fail | donkey hooves below line70 | 
+| 1 | 2 | pass | all above line70, outfits ok | (try 1 failed: donkey below line)
+| 2 | 1 | fail | Ali Baba feet below line70; 4 thieves not 7 | 
+| 2 | 2 | refused by Gemini (thieves wording) | fail |
+| 2 | 3 | 6 men not 7, Ali Baba fully visible; best copy kept in previous/2-try3-six-men.jpg | fail |
+| 3 | 1 | pass (retry of loader only) | pass |
+| 4 | 1 | pass | pass |
+| 2 | 4 | refused | Gemini generic error, no picture (last try) |
+
+| 5 | 1 | pass | 3 chars, outfits right, daylight, feet above line |
+| 6 | 1 | pass | 3 chars, outfits right, feet above line |
+| 7 | 1 | pass | Cassim alone, cave, feet above line |
+| 8 | 1 | pass | Cassim alone, grumpy, door shut |
+| 9 | 2 | fail | thief in Ali Baba's red patched coat and grey hat; round cave door not as planned |
+| 9 | recovered chat 0831e4ece14b6b66 | fail | thief in Ali Baba's red patched coat and grey hat |
+| 9 | 3 (redraw) | pass | 5 characters, round door, no Ali Baba coat, nobody hurt, above line |
+
+| 10 | 1 | pass | clean, 2 chars, chalk cross, bottom free |
+| 11 | 1 | pass | Morgiana alone, chalk cross, no scarf, bottom free |
+| 12 | 1 | fail | feet below red line |
+| 12 | 2 | pass | 2 chars, feet above line, doors crossed |
+| 13 | 1 | fail | 3 mules, one cut off at edge, need 4 whole |
+| 13 | 3 | fail | 2-3 mules crowded, need 4 (try 2 refused) |
+| 13 | 4 (13b try 1) | fail | scene right, feet below red line |
+| 13 | 5 (13b try 2) | pass | 2 people, 2 whole mules + third at edge, feet above line, no scarf, no weapons |
+
+| 14 | 1-2 | pass | try1 refused/paste fail; try2 Morgiana, green cap in jar, bottom free |
+| 15 | 1 | fail | thatched roof house, cloth-tied jar tops not wooden roped lids, door not blue |
+| 15 | 2 | pass | yard right, 3 chars, roped jars; one jar bottom touches line (prop only) |
+| 16 | 1 | fail | yard wrong: thatched mud house, well, woodpile, no blue door |
+| 16 | 2 | pass | yard right, 3 mules with jars, sheathed swords, grey beard, bottom free |
+| 17 | 1 | pass | cave right, bar lifted, Cassim thin and well, Morgiana, Pistachio; chests below line are props |
+| 18 | 1-2 | fail | Gemini refused twice (generic error), no picture |
+
+# g5 checks (ali-baba, ChatGPT, account ashkansirous / profile "ashkan s")
+| page | try | verdict | note |
+|---|---|---|---|
+| 7 | 1 | pass | cave door stone/round, scene as page 8; high-res staged |
+| 17 | 1 | fail | empty cave, no characters |
+| 17 | 2 | fail | no new picture (grab was byte-identical to try 1) |
+| 17 | 3 | pass | four characters whole, no rod, wooden little door left, stone door right |
+| 18 | 1 | pass | six characters once each with props, dusk, all above line70 |
+
+# g6 checks (ali-baba back cover)
+
+| Try | Drawer | Result | Notes |
+|---|---|---|---|
+| 1 | Gemini | not drawn | Picker showed only Auto (4 Hydrogen locked on /u/1); Hydrogen-only rule, nothing sent. Checked twice. |
+| 1 | ChatGPT | FAILED | attach: D:/dino-work not readable by session; re-briefed with upload folder under the repo tmp/. |
+| 2 | ChatGPT (ashkan s) | PASS | Full yard scene edge to edge, blue door, open gate, fig tree, flat roof, full moon plus few stars only in top quarter above roof, plate with crumbs on stone bench, donkey (green blanket) and Morgiana (orange dress, plaits, ribbons, no scarf) asleep bottom-left. 2 characters, no words, nothing religious, nobody hurt, middle third plain wall and door. Sleepers' top is at about 75% down (bottom quarter, a little above the plan's bottom fifth). |
+
+High-res: Real-ESRGAN x4plus of chatgpt-png original, 3:4, 1792x2400 cap, JPEG 85: back-cover.high-res.jpg (no halos seen). At finish it goes to content/dino/ali-baba/high-res/back-cover.jpg.
+
+
+# r1, r2, r3 checks (ali-baba, redo rounds after the full review, ChatGPT)
+| page | try | verdict | note |
+|---|---|---|---|
+| 7 | 1 | pass | round stone door shut as page 8, Cassim alone, feet above 73% |
+| 18 | 1 | pass | yard matches 15/16 (whitewash, flat roof beam ends, blue door, fig tree, stone bench), six characters, props right, above 73% (round 2 review then failed: Ali Baba plain smock and crumpled hat, Morgiana closed shoes, baker's bun without flower) |
+| cover | 1 | pass | sandal fault fixed, scene smaller and higher, line70 clear |
+| back-cover | 1 | pass | whitewashed wall, lobed fig tree with figs, blue door at right edge, plain middle third, moon, stars, plate on bench, 2 sleepers bottom-left, no text, nothing religious |
+| 18 | 1 (round 3) | pass | ChatGPT; fixes Ali Baba's coat and hat as on pages 15 and 17, Morgiana's sandals, the baker's flower; yard kept, above 73% |
