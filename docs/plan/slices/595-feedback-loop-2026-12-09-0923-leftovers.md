@@ -1,4 +1,4 @@
-# Slice 592 — Feedback loop 2026-12-09-0923: repo tooling and test leftovers
+# Slice 595 — Feedback loop 2026-12-09-0923: repo tooling and test leftovers
 **Product:** Shared
 
 *Planned 2026-12-09 by the feedback loop of night 2026-12-09-0923 ([note](../notes/2026-12-09-0923-feedback-loop.md)). Each item names the session it came from and how to check it.*
