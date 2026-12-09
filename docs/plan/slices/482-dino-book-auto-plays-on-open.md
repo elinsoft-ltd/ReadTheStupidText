@@ -1,7 +1,7 @@
 ### Slice 482 — Dino: every book starts reading by itself when opened
 **Product:** Dino
 
-*Built 2026-12-07 (items 1-5), origin/main merged in on 2026-12-09, reviewed (four passes), fast checks green, device run on the S21 (USB) passed for the flow and `unlocked-cover-reads`; ready to merge (draft PR #1648). iPhone and Windows VM checks not run, see *Not yet verified*.*
+*Built 2026-12-07 (items 1-5), origin/main merged in on 2026-12-09, reviewed (four passes), fast checks green, device run on the S21 (USB) passed for the flow and `unlocked-cover-reads`; merged as PR #1648 (99a51bdfd). iPhone and Windows VM checks not run, see *Not yet verified*.*
 
 *Changed while building:* `ReadingSession.cs` and `tools/desktop-vm/checks/dino-open-book.ps1` were not changed (the auto-start sits in `ReadingPage.xaml.cs` and reuses the Play path). The Debug `open-book` hook (`Testing/DinoTestCommands.cs`) now stays idle unless the flow passes `play=auto`, so the ~60 flows that open a book with it and then expect or tap Play are unchanged; the only shelf-tile open, `unlocked-cover-reads.yaml`, got a comment only (0 flows needed a behaviour change). New flow `.maestro/dino/open-book-auto-plays.yaml`. Auto-start is logged as a read start with its origin, with no UiUsage Play tap, on purpose.
 
@@ -37,7 +37,7 @@ No screen change (canvas note `noscreen`): "482 auto-play: the book opens and re
 
 - S21 and iPhone: open a free book, reading starts without a tap and the button shows Pause; open the book sheet and close it, no second start; lock and unlock, reading carries on as today.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-09)
 
 - The Debug `open-book` test hook (`src/Dino/DinoReader.App/Testing/DinoTestCommands.cs`) opens a book idle unless the flow passes `play=auto`; a real open auto-plays once per `Load` (`AutoPlayRules` in `Dino.Core`, `ReadingPage.AutoPlayWhenShownAsync`), so a flow that opens through a tile tap and expects idle Play must account for it. (Slice 482: docs/plan/slices/482-dino-book-auto-plays-on-open.md)
 
