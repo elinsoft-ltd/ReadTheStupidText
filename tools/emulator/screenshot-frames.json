@@ -62,5 +62,8 @@
   { "shot": "spkfirst-play-6", "flow": "spkfirst-play", "label": "Slice 491 read aloud 6", "mock": "none", "frame": "491" },
   { "shot": "spkfirst-pages-2-fa-tortoise-p4", "flow": "spkfirst-pages", "label": "Slice 491 fa tortoise p4", "mock": "none", "frame": "491" },
   { "shot": "spkfirst-action-after-fa-p4", "flow": "spkfirst-action-after", "label": "Slice 491 action after quote fa p4", "mock": "none", "frame": "491" },
-  { "shot": "spkfirst-action-after-ar-p4", "flow": "spkfirst-action-after", "label": "Slice 491 action after quote ar p4", "mock": "none", "frame": "491" }
+  { "shot": "spkfirst-action-after-ar-p4", "flow": "spkfirst-action-after", "label": "Slice 491 action after quote ar p4", "mock": "none", "frame": "491" },
+  { "shot": "s461-a-shelf-highlight", "flow": "after-onboarding-shelf-store", "label": "Shelf after the intro, first book highlighted", "mock": "none (Slice 461)", "frame": "a" },
+  { "shot": "s461-b-store", "flow": "after-onboarding-shelf-store", "label": "Corner store, free books first", "mock": "none (Slice 461)", "frame": "b" },
+  { "shot": "s461-c-restore", "flow": "after-onboarding-shelf-store", "label": "Restore with nothing bought", "mock": "none (Slice 461)", "frame": "c" }
 ]
