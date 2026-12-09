@@ -203,7 +203,7 @@ subscriptions!". This slice keeps Alexa (D) and the Alexa parts of F and G.
 
 ## Not yet verified (Alexa, items D, F, G; built 2026-12-09)
 
-- **You:** set the Worker secret `ALEXA_MEDIA_KEY` | generate 32 random bytes as base64, add `ALEXA_MEDIA_KEY=<value>` to `D:\secrets\dinoreader\secrets.env` (`manage-secrets`), run `node .github/scripts/upload-worker-secrets.mjs --apply`, confirm it lists the name (`docs/DEPLOYING.md`, Sonos section, step 5). Without it paid books stay locked.
+- Done (ALEXA_MEDIA_KEY): Key generated, stored in D:\secrets and set on the Worker (2026-12-09, owner's yes; secrets commit d74eefe).
 - **You:** submit both ISP products in the Alexa console | https://developer.amazon.com/alexa/console/ask, open the Dino skill, In-Skill Products, check the monthly and yearly products, then submit (or `ask deploy`).
 - **You:** confirm the US prices and whether the yearly plan is offered | the ISP files price the US listing at 1.99 / 14.99 USD, copied from the UK GBP numbers (Decision 7 fixes only GBP); in the console above, In-Skill Products, set or confirm each US price.
 - **You:** UK and US test purchase | https://developer.amazon.com/alexa/console/ask, Test tab, en-US then en-GB: ask for a paid book, expect the offer; buy as a test purchase; ask again, expect it plays. Record exactly what Amazon shows on en-GB (does it offer and sell there).
