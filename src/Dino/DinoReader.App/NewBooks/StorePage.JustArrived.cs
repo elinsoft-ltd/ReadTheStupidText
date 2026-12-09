@@ -1,5 +1,7 @@
 using DinoReader.Resources.Strings;
+#if DEBUG
 using Sirous.Reading.Mobile.Shared.Testing;
+#endif
 
 namespace DinoReader;
 
