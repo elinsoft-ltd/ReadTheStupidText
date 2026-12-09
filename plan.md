@@ -16,6 +16,8 @@ this plan turns it into ordered, shippable vertical slices.
 
 Open slices only. Finished slices (510 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
 
+**Improvement batch (owner, 2026-12-09: "all", on a review of the plan, the history and the code; order decided by the planning session).** Started slices first (461, 482, 535). Then priority 1: 551 (plan hygiene), 552 (reading code per feature, after 482; it lets 477, 484 and 485 run side by side). Priority 2, any order, they touch different files: 554, 553, 558, 560, 555, 556, 557. Priority 3: 559, 562, 561. The process rules and the nightly phone-check run are ClaudeSkills slices.
+
 ### Read The Stupid Text
 
 | # | Slice | Status | PR | Story | File |
@@ -25,6 +27,15 @@ Open slices only. Finished slices (510 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 552 | Dino: the reading screen's code, one file per feature (improvement batch, priority 1) | planned (starts after 482) | | | [552-dino-reading-code-one-file-per-feature.md](docs/plan/slices/552-dino-reading-code-one-file-per-feature.md) |
+| 553 | Dino: one written contract for the store listing, checked by the builder, the Worker and the app (improvement batch, priority 2) | planned | | | [553-dino-store-listing-contract-fixtures.md](docs/plan/slices/553-dino-store-listing-contract-fixtures.md) |
+| 555 | Dino: the store's logic out of the page, tested without a device (improvement batch, priority 2) | planned | | | [555-dino-store-logic-out-of-the-page.md](docs/plan/slices/555-dino-store-logic-out-of-the-page.md) |
+| 556 | Dino: the shelf's logic out of the page, tested without a device (improvement batch, priority 2) | planned | | | [556-dino-shelf-logic-out-of-the-page.md](docs/plan/slices/556-dino-shelf-logic-out-of-the-page.md) |
+| 557 | Dino: the family-recording logic out of the pages, tested without a device (improvement batch, priority 2) | planned | | | [557-dino-recording-logic-out-of-the-pages.md](docs/plan/slices/557-dino-recording-logic-out-of-the-pages.md) |
+| 558 | Dino books: the store's checks run before drawing and before audio, not only at publish (improvement batch, priority 2) | planned | | | [558-dino-book-checks-before-drawing-and-audio.md](docs/plan/slices/558-dino-book-checks-before-drawing-and-audio.md) |
+| 560 | Dino: a new feature adds its own strings file and its own registration file (improvement batch, priority 2) | planned | | | [560-dino-strings-and-registration-per-feature.md](docs/plan/slices/560-dino-strings-and-registration-per-feature.md) |
+| 559 | Worker: events and Sonos code, one file per part (improvement batch, priority 3) | planned | | | [559-worker-events-and-sonos-one-file-per-part.md](docs/plan/slices/559-worker-events-and-sonos-one-file-per-part.md) |
+| 561 | Dino: the iOS checks that need no real iPhone run on the simulator (improvement batch, priority 3) | planned | | | [561-dino-ios-checks-on-the-simulator.md](docs/plan/slices/561-dino-ios-checks-on-the-simulator.md) |
 | 549 | Dino: Apple rejected 1.137.3, read why and fix | planned | | | [549-dino-apple-rejected-1-137-3-read-why-and-fix.md](docs/plan/slices/549-dino-apple-rejected-1-137-3-read-why-and-fix.md) |
 | 546 | Dino: follow-ups left only in merged slices' text (490 orphan fa clips, 508 dashboard campaigns table, 512 renew limit) | planned (not started; items 1-3 unbuilt on origin/main as of 2026-12-09) | | | [546-dino-followups-left-in-merged-slices-490-508-512.md](docs/plan/slices/546-dino-followups-left-in-merged-slices-490-508-512.md) |
 | 536 | Draw any picture with ChatGPT (ads, flyers, store images) | planned (starts after 535; 535 still has D's high-res paragraph, E's Real-ESRGAN step and two live runs open, read 2026-12-09) | | | [536-chatgpt-draw-any-picture.md](docs/plan/slices/536-chatgpt-draw-any-picture.md) |
@@ -57,6 +68,9 @@ Open slices only. Finished slices (510 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 551 | Plan hygiene: exact Touches, stale asks removed, one list of store pushes (improvement batch, priority 1) | planned | | | [551-plan-hygiene-touches-stale-asks-store-push-list.md](docs/plan/slices/551-plan-hygiene-touches-stale-asks-store-push-list.md) |
+| 554 | One tracked runner for background work, and a guard that only goes down (improvement batch, priority 2) | planned | | | [554-background-work-runner-and-guard.md](docs/plan/slices/554-background-work-runner-and-guard.md) |
+| 562 | Supertonic readers: find what Android, iOS and Windows repeat, and keep one copy (improvement batch, priority 3) | planned | | | [562-supertonic-readers-shared-read-logic.md](docs/plan/slices/562-supertonic-readers-shared-read-logic.md) |
 | 550 | Night-driver tooling leftovers, part 2 (Slice 538 items 49-85, ClaudeSkills work) | planned | | | [550-night-driver-tooling-leftovers-part-2.md](docs/plan/slices/550-night-driver-tooling-leftovers-part-2.md) |
 | 538 | Feedback loop 2026-12-07-2319 tooling leftovers (no-PR worktrees block the pick, partial slices read as merged, claim-prep hang, leftover worktrees, brief templates, wave-ledger rotation, detached runs) | planned (ClaudeSkills #666/#667/#672/#674/#675/#676 merged; items 27 and 36 done; 87 of 89 items open, mostly ClaudeSkills tooling, of which items 49-85 move to Slice 550; checked 2026-12-09) | | | [538-feedback-loop-2026-12-07-2319-leftovers.md](docs/plan/slices/538-feedback-loop-2026-12-07-2319-leftovers.md) |
 | 406 | Feedback loop 2026-11-17-2105 leftovers (stable .NET 11 SDK, board sync over 200 items, flow markers vs source, shell-write guard gaps, run-checks 5.1 leg, incomplete medium reviews, Worker warning self-check, context7 sends back, slow suite, follow-ups of built slices, 397 labels, night-start claims, device choice) | planned (open: item 3b2, flow markers matched against the whole log text; needs src/ edits; 3b word order built, #1578; all other items moved out to ClaudeSkills or Slice 244) | #1440 (items 3, 10, 11, 22, 25, 28), #1443 (items 3c, 3d, 3e, 6b), #1550 (item 3f), #1578 (item 3b) | | [406-feedback-loop-2026-11-17-2105-leftovers.md](docs/plan/slices/406-feedback-loop-2026-11-17-2105-leftovers.md) |
