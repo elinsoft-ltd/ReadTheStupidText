@@ -37,9 +37,9 @@ Device run on the S21 over USB, 2026-12-09: the `tap-by-text` body passed; a lef
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s548-check2.md findings 5/5 "the -Quick comment says a poll never outlasts its deadline"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s548-high.md findings 7/7 "Stop-AutomationHolders always claims it freed the slot."
-- review read: D:/ReadTheStupidText-worktrees/reviews/s548-medium.md findings 6/6 "A \"dumped to\" success returns the cat result unchecked"
+- review read: D:/ReadTheStupidText-worktrees/reviews/s548-medium.md findings 6/6 "Any failed first dump force-stops the Maestro driver, with no check one is running."
 - Applied: high #3 and medium #5 (stop only a running holder, print "freed" only when something stopped), medium #1 (same change: no force-stop when no holder runs), medium #2 (`<hierarchy` required).
-- Skipped #4 (`reviews/s548-medium.md`): "tap.ps1 exits 8 and 7 need a device or a fake adb.exe" - the script runs top-level and finds the phone through adb.exe; too big a change, the chain itself is covered by fake-adb tests.
+- Skipped #4 (`reviews/s548-medium.md`): "The typo test only calls Test-UiDumpOk; nothing proves" - the script runs top-level and finds the phone through adb.exe; too big a change, the chain itself is covered by fake-adb tests.
 - Skipped #1 (`reviews/s548-high.md`): "post-tap loop can overshoot -WaitSeconds by minutes" - nit, not fixed (same finding as medium #3); reason not recorded by the fixer, reconstructed.
 - Skipped #3 (`reviews/s548-medium.md`): "may overrun -WaitSeconds" - nit, not fixed; reason not recorded by the fixer, reconstructed.
 - Skipped #2 (`reviews/s548-high.md`): "the chain never remembers the variant that worked." - nit, not fixed; reason not recorded by the fixer, reconstructed.
