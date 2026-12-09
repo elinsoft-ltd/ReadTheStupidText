@@ -7,6 +7,8 @@
 
 *Plan-cleanup check 2026-12-08 (verdict: keep open):* still nothing on `origin/main` (`git grep SkipCompact|StartComponentCleanup|Optimize-VHD origin/main -- tools/desktop-vm` finds nothing). PR #1665 (`feat/s493`, 7 commits, last update 2026-12-08 15:05Z) is OPEN and unmerged; the branch holds code for items 2-5 (`-SkipCompact`, DISM cleanup steps, `Optimize-VHD -Mode Pretrimmed`, CLAUDE.md line), size gain not verified on the VM. Live: `disk.vhdx` is still 26,881,294,336 bytes (2026-10-28). Remaining own work: finish the checkpoint-merge redesign in the PR, merge, item 1 measure and the Verification runs (elevated shell, a session step, not a wait). No outside waits.
 
+*Plan-cleanup check 2026-12-09 (verdict: keep open):* the 2026-12-08 note above is out of date. PR #1665 is MERGED (`gh pr view 1665` mergedAt 2026-12-08T22:40:57Z); `git grep SkipCompact|Optimize-VHD origin/main -- tools/desktop-vm` now finds it in New-TestVm.ps1, README.md, CLAUDE.md and `test-shrink-state.ps1`. Items 2-5 are built and merged. Live: `disk.vhdx` is still 26,881,294,336 bytes (written 2026-10-28), so no refresh has run on it yet. Left own work: item 1 (measure, elevated shell, a session step not a wait). The Verification runs stay in *Not yet verified* (`unverified.md`) and do not hold the slice. The Follow-up (add `test-shrink-state.ps1` to `tools-selftests.yml`) is not this slice's work: `git grep test-shrink-state origin/main -- .github/workflows` finds nothing; moved to an *Outstanding work* line.
+
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/CLAUDE.md`
 
 

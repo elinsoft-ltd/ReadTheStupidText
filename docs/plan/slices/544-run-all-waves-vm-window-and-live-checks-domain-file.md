@@ -7,6 +7,8 @@
 
 *2026-12-08 (housekeeping 1 of night 2026-12-08-2040): the slice had no checkbox, so tonight's slice-544 session saw `merged` and built nothing; the work list below was added. The night's park note (owner decision on domains) no longer holds, since part (b) is done (#1705).*
 
+*2026-12-09 plan-cleanup check: verdict close. Both work items are done and read live: ClaudeSkills PR #680 state MERGED 2026-12-09T01:25:53Z (`gh pr view 680`); `VmWindowMinutes` is on ClaudeSkills origin/main in skills/run-all-waves/run-all-waves.ps1 (`git grep`, 5 hits); .claude/live-checks.local.json exists (98 bytes) and `git check-ignore -v` names .git/info/exclude. The "(not built)" sentence at the bottom is the original brief, now superseded by Work and Design as built above. Not own work, left out: releasing the hold early when memory recovers (a later refinement, no slice yet).*
+
 **Touches:** none in this repo (ClaudeSkills `skills/run-all-waves/`).
 
 ## Work
