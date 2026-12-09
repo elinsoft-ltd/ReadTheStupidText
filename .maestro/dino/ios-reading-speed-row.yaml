@@ -16,7 +16,7 @@ name: iOS Settings, Reading speed row opens its page at 1x
 - openLink: "dino-test://enter-grown-up"
 - extendedWaitUntil:
     visible: ".*Open in.*"
-    timeout: 5000
+    timeout: 20000
     optional: true
 - runFlow:
     when:

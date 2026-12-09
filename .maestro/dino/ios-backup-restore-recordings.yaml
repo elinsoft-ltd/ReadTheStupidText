@@ -19,7 +19,7 @@ name: iOS restore brings a book's recordings back
 # Wait for the "Open in <app>?" dialog (it can be drawn late), then tap Open only while it is on screen.
 - extendedWaitUntil:
     visible: ".*Open in.*"
-    timeout: 5000
+    timeout: 20000
     optional: true
 - runFlow:
     when:
