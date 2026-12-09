@@ -3,7 +3,7 @@
 
 split-ok: see Slice 555 (three different sets of files, each useful alone and more than half a day).
 
-*Built 2026-12-09, not merged; items 2, 3 and 5 are partly done (see their [~] notes); not yet verified on the Android emulator or the iOS simulator. Planned 2026-12-09. Priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
+*Built 2026-12-09, merged as PR #1749 (bdcc42503); items 2, 3 and 5 are partly done (see their [~] notes); not yet verified on the Android emulator or the iOS simulator. Planned 2026-12-09. Priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
 
 **Touches:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Platforms/Windows/GalleryPage.Desktop.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.Core/Shelf*.cs`, `tests/Dino/DinoReader.Tests/Shelf*Tests.cs`, `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt` (new, made by Slice 554), `tests/Shared/Shared.Tests/FallbackGuardBaseline.txt`
 
