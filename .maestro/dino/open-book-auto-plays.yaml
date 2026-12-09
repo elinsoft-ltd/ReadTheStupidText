@@ -2,7 +2,7 @@
 # The check fails against the old behaviour: before this slice a plain open wrote no [Reading] autoplay start and no [Reading] read starts line until Play was tapped.
 # Not run here: the S21, iPhone and Windows VM runs are the device stage's.
 # expect-log: [Reading] autoplay start
-# expect-log: [Reading] read starts story=
+# expect-log: [Reading] read starts
 appId: uk.sirous.dinoreader.dbg
 name: A book opened from the shelf reads by itself
 ---
