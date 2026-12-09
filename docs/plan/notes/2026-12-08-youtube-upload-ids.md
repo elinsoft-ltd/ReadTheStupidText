@@ -15,7 +15,23 @@ All unlisted, madeForKids true, thumbnail set (read back live with tmp/readback4
 | sv | f6T_pDOcFR4 | uploaded, thumbnail + playlist ok |
 | zh | dxNblMqI0HI | uploaded, thumbnail + playlist ok |
 | nb | uDBoDYuNN2I | uploaded (language sent as `no`), thumbnail + playlist "Dino Reader-historier på Norsk" ok |
-| nl, da, fi, fa, ar | - | rendered, not uploaded: YouTube's upload limit for the channel was reached at nl (not the API quota; no fixed reset, check YouTube Studio). Rerun `tmp/run435.sh` later; it resumes. |
+| nl, da, fi, fa, ar | see below | on 2026-12-08 the run stopped at nl (YouTube's upload limit for the channel, not the API quota); all five were uploaded in the 2026-12-09 run below. |
 
 ## Other books
-x-marks-the-treasure, gingerbread-man, three-little-pigs: not uploaded. The run was stopped at the upload limit while the x-marks-the-treasure render had just started (earlier note: its ar render failed with "[ar] has 110 manifest entries; English has 107", see the slice).
+x-marks-the-treasure: en, ar, da, de, es uploaded on 2026-12-09 (below); the other 10 languages (from fa) are not uploaded. gingerbread-man and three-little-pigs: not uploaded. (Earlier note: the x-marks-the-treasure ar render failed on 2026-12-08 with "[ar] has 110 manifest entries; English has 107"; on 2026-12-09 it passed.)
+
+## Run 2026-12-09 (all unlisted, thumbnail and playlist checked by the run)
+| Book | Lang | Video id |
+|---|---|---|
+| lion-and-mouse | nl | yGpHt_eZDAI |
+| lion-and-mouse | da | _6BPj8tbYNo |
+| lion-and-mouse | fi | SMBWhR9AEbM |
+| lion-and-mouse | fa | JexhOh4v9k8 |
+| lion-and-mouse | ar | _NI-VcEXYo8 |
+| x-marks-the-treasure | en | sh2S4bVM0Eg |
+| x-marks-the-treasure | ar | 5Gt5T81WVlY |
+| x-marks-the-treasure | da | 3V6N3UjMv6k |
+| x-marks-the-treasure | de | L3oe72pM3oc |
+| x-marks-the-treasure | es | MSr78sxBoTE |
+
+lion-and-mouse is complete. The run stopped at x-marks-the-treasure/fa (rendered, not uploaded): "YouTube's upload limit for this channel is reached". The x-marks-the-treasure ar render passed this time (110 entries).
