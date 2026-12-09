@@ -1,7 +1,7 @@
 ### Slice 537 — Dino's name in Persian and Arabic script: داینو / داينو, never دینو / دينو
 **Product:** Dino
 
-*Built 2026-12-08 (items 1-4 and 6), not merged; item 5 (device check) not reached.*
+*Built 2026-12-08, merged as PR #1714 (22d97ed9b) and PR #1719 (9c88cab7a); item 5 (S21 check) passed 2026-12-08.*
 
 *Plan-cleanup check 2026-12-08: keep open, nothing built. origin/main still holds دینو on 23 lines (fa.resx), دينو on 24 (ar.resx), ディノ on 14 (ja.resx), دینو on 2 lines (store-listings fa.md). Item 4's grep also finds the old spelling in `worker/sonos-labels.ts` (lines 36, 37, 128, 129) and the asserts in `worker/sonos-link.test.mjs:1116` and `worker/sonos-shelves.test.mjs:97`: part of item 4. No book text or `site/` hit.*
 
