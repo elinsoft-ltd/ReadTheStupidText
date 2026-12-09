@@ -50,6 +50,16 @@ interface TicketLimiterEnv {
   readonly TICKET_LIMITER?: RateLimit;
   /** Slice 346: the per-client limit on paid-book proof checks that reach a store (wrangler `ratelimits`, both configs). */
   readonly PAID_LIMITER?: RateLimit;
+  /** Slice 546 item 3: the Worker-wide limit on Sonos link renews per claim (wrangler `ratelimits`, both configs). */
+  readonly RENEW_LIMITER?: RateLimit;
+}
+
+// Slice 546 item 3: renews for one claim (keyed on its hash, so every isolate and IP shares the count) get RENEW_LIMITER's rate (no limiter bound = no renew, fail closed: 429, like PAID_LIMITER).
+function renewLimitFor(env: Env): (claimHash: string) => Promise<boolean> {
+  return async (claimHash) => {
+    const limiter = (env as Env & TicketLimiterEnv).RENEW_LIMITER;
+    return limiter !== undefined && (await limiter.limit({ key: claimHash })).success;
+  };
 }
 
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {
@@ -124,7 +134,7 @@ function serveSonos(request: Request, url: URL, env: Env & EventsEnv & NinjalogE
   const forwarded = withPath(request, url, site.path);
   if (isSonosReportingPath(site.path)) return handleSonosReporting(forwarded, env, pathPrefix, serveObject, usage, catalogue); // Slice 436: the players' play reports are the only place a Sonos play is counted
   // Slice 439: a linked home's subscription proof is checked with the paid gate's switch, store-call limit and cache (paidGateFor), never a second copy of them.
-  return handleSonos(forwarded, env, pathPrefix, serveObject, usage, catalogue, { db: env.STATS, subscription: paidGateFor(env).subscription, proofEnv: env });
+  return handleSonos(forwarded, env, pathPrefix, serveObject, usage, catalogue, { db: env.STATS, subscription: paidGateFor(env).subscription, proofEnv: env, renewLimit: renewLimitFor(env) });
 }
 
 // Slice 282: Dino Reader's anonymous Alexa kid skill (worker/alexa.ts); each segment played is counted like a Sonos play.
