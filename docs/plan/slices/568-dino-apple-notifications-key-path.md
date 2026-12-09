@@ -1,6 +1,8 @@
 # Slice 568 — Dino: apple-notifications.mjs finds the Apple key file the secrets store names
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-09: keep open. Both items are the slice's own work and unbuilt: `origin/main` `apple-notifications.mjs` line 80 still does `resolve(root, "dinoreader", value)`; no commit since 240d9f61e. No waits, no outside events.*
+
 *Planned 2026-12-09 while running Slice 458's live steps.*
 
 **Touches:** `tools/dino/store-notifications/apple-notifications.mjs`, `tools/dino/store-notifications/*.test.mjs`

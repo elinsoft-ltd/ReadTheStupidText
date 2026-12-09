@@ -2,6 +2,8 @@
 **Product:** Dino
 **Starts after:** Slice 482 (its unreviewed work, commit f19faefff on `feat/s482`, edits the same two files; it lands first so nothing is rebased over the split).
 
+*Plan-cleanup check 2026-12-09 (verdict: keep open, ready to build):* the start condition is met: Slice 482 merged (`gh pr view 1648` -> MERGED 2026-12-09T19:45:23Z) and no `feat/s482` branch is left. Nothing of this slice is built on `origin/main` (no `src/Dino/DinoReader.App/Reading/`, no `ReadingMoments`). The files grew: `ReadingPage.xaml.cs` is now 2066 lines and `ReadingSession.cs` 1524, so the line ranges in items 1-2 are stale; find each cluster by method name. No outside wait is in this slice's work.
+
 *Planned 2026-12-09. Priority 1 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
 
 **Touches:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/Reading/**` (new), `src/Dino/DinoReader.Core/ReadingMoments.cs` (new), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`, `tests/Dino/DinoReader.Tests/ReadingMomentsTests.cs` (new), `tests/Shared/Shared.Tests/FallbackGuardBaseline.txt`

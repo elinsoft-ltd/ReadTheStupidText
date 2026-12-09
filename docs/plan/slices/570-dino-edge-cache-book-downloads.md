@@ -3,6 +3,8 @@
 
 *Planned 2026-12-09. The owner asked "why the dowloads are this slow? do we have cdn? where do they get our files? is it slower because it comes from a resouces in europe for example when they are in japan or us?" The fix below was decided by the planning session, not by the owner.*
 
+*Plan-cleanup check 2026-12-09: verdict keep open. Nothing built: `git grep "caches.default|cache.match|cache.put" origin/main -- worker` shows no cache use in the download paths of `worker/stories.ts` (only the catalogue `shared: caches.default` at line 605, Sonos art and stats); no commit mentions Slice 570 except its plan PRs. Item 6's "read Ninjalog a week after the deploy" is a wait on an event: moved to a Watch line (index block); the London before/after timing stays here.*
+
 **Touches:** `worker/stories.ts`, `worker/index.ts`, `worker/stories*.test.mjs`, `worker/CLAUDE.md`
 
 ## Why
@@ -20,7 +22,7 @@ Read 2026-12-09:
 - [ ] 3. Paid files (gated by `PaidGate`): the entitlement check still runs on every request. Only after a pass does the body come from the cache. A cached copy is never served before the gate, and the cache key is never a public URL that skips it.
 - [ ] 4. Range requests and HEAD keep working (cache `match` with a Range header, or skip the cache for ranges). Write which one here.
 - [ ] 5. Tests in `worker/stories*.test.mjs`: hit and miss for a free file; a paid file without proof is still 403 when a copy is cached; a different version is a separate entry.
-- [ ] 6. Measure before and after: time the same two downloads from London, and read `wait_shown getting_file` in Ninjalog for a week after the deploy. Write both here.
+- [ ] 6. Measure before and after: time the same two downloads from London before and after, and write both here. (The Ninjalog `wait_shown getting_file` read a week after the deploy moved out of this slice to a Watch line, 2026-12-09.)
 
 The apps do not change, so there is no Android or iOS task; both use the same URLs.
 

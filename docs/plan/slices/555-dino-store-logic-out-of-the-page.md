@@ -3,6 +3,8 @@
 
 split-ok: Slices 555, 556 and 557 are the same kind of change on three different sets of files; each is useful alone, each is more than half a day, and one slice would hold three of the app's most edited files at once.
 
+*Plan cleanup 2026-12-09 (22:12): verdict close. PR #1761 (`feat/s555`) merged 2026-12-09T21:20:32Z (`gh pr list`); `StoreDownloadRun`, `StoreFilterSelection`, `StoreListingRules`, `StoreRestoreRules` are on `origin/main`. Item 4 was met only for the outer download sequence; the stalled-part, wrong-size and purchase-lag retry tests moved to a proposed new slice, and the `store-server-errors` / `store-payment-required` emulator timeout follow-up (Open item below) to another. Unverified iOS and phone checks stay in `unverified.md`.*
+
 *Built 2026-12-09, merged as PR #1761 (2026-12-09); unit suites green, store flows run on the Android emulator only (see Not yet verified). Planned 2026-12-09. Priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
 
 **Touches:** `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.Core/Store*.cs`, `tests/Dino/DinoReader.Tests/Store*Tests.cs`, `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt` (new, made by Slice 554), `tests/Shared/Shared.Tests/FallbackGuardBaseline.txt`

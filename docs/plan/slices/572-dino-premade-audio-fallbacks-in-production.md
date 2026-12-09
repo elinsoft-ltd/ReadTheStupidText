@@ -3,6 +3,8 @@
 
 *Planned 2026-12-09 from production. The owner (2026-12-09): "if the code ran in production, it is already tested. if it crashed, we have tested it and we have a bug to fix that should be planned". Slice 246's iPhone check is therefore closed as tested in production, and what production showed is this bug.*
 
+*Plan-cleanup check 2026-12-09: verdict keep open. Items 1-4 are real, unbuilt own work (`git log origin/main` on `AudioPackStore.cs` and `ClipMisses.cs` shows nothing since Slice 474; no pack-hash compare script under `tools/dino/`). Item 5 waits on a release reaching users, so it left the slice as a Watch line in Outstanding work (read the same `premade_audio:*` fallbacks with `analytics-query` for the new version, write the numbers here).*
+
 **Touches:** `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.Core/ClipMisses.cs`, `tools/dino/**` (pack build), the affected books' audio packs, `tests/Dino/DinoReader.Tests/*AudioPack*Tests.cs`
 
 **Why:** `dino_usage` fallbacks `premade_audio:*`, production, last 30 days (read with `analytics-query` 2026-12-09; weighted rows, a session can write several, sessions in brackets). Books are hashed ids:
@@ -17,4 +19,4 @@
 2. [ ] Fix the cause: rebuild the out-of-line packs through the normal pack pipeline, or fix the hashing if it differs from the builder's, with a test on a piece that failed.
 3. [ ] `no_pack` and `pack_failed`: find why these books had no pack or the pack failed (the rolling-log lines `[AudioPack] pack ...` in R2 crash or problem reports, the pack list served by the Worker), and fix it.
 4. [ ] The fallback row says which piece missed (position and language, no text), so the next mismatch names itself.
-5. [ ] After release, read the same fallbacks for the new version with `analytics-query` and write the numbers here next to 1.136.5's.
+5. [moved out 2026-12-09 to a Watch line in Outstanding work; not this slice's work] After release, read the same fallbacks for the new version with `analytics-query` and write the numbers here next to 1.136.5's.
