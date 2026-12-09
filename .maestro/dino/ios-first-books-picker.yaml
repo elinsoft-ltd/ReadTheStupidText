@@ -1,0 +1,67 @@
+# Slice 561 item 4: iOS first run with the Debug test store (Slice 261's unverified line, L788): the language page, the story languages, the book picker (Continue dead until two books are ticked), the getting page, then the listen step.
+# Same flow as first-books-picker.yaml without the Android sheet button. iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id. It must run first in a batch on a fresh simulator: it is the app's first run, so no
+# skip-first-run, and there is no clearState (the simulator is a fresh install).
+appId: uk.sirous.dinoreader.dbg
+name: iOS first run asks for two books from the store
+---
+- launchApp:
+    arguments:
+      cmd: test-store
+      mode: slow
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 300000
+- tapOn:
+    text: "Continue"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 30000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: FirstBooksPicker
+    timeout: 60000
+- assertVisible:
+    id: FirstBookCard-0
+- assertVisible:
+    id: FirstBookCard-1
+- assertVisible: "Get these books"
+- tapOn:
+    id: FirstBooksContinue
+    waitToSettleTimeoutMs: 300
+- assertVisible:
+    id: FirstBooksPicker
+- assertNotVisible:
+    id: WaitLine
+- tapOn:
+    id: FirstBookCard-0
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: FirstBooksContinue
+    waitToSettleTimeoutMs: 300
+- assertNotVisible:
+    id: WaitLine
+- tapOn:
+    id: FirstBookCard-0
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: FirstBookCard-1
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: FirstBooksContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: WaitLine
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 120000
+- assertNotVisible:
+    id: FirstBooksPicker
