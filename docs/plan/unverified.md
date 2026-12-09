@@ -80,6 +80,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 555: Dino: the store's logic out of the page, tested without a device ([slice](slices/555-dino-store-logic-out-of-the-page.md))
+- [owner] iOS simulator store flows (browse, buy, restore, offline): no Mac was available.
+- [phone] A successful book download and a cancel mid-download: no flow covers them.
+- [phone] The S21 was not run.
+
 ### Slice 482: Dino: every book starts reading by itself when opened ([slice](slices/482-dino-book-auto-plays-on-open.md))
 - [phone] S21: opening and closing the book sheet gives no second start, and lock and unlock carries on reading as today (the flow passed but does not cover these).
 - [owner] **You:** the same open-book flow on an iPhone; the iOS head was not compiled here.
