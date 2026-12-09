@@ -80,6 +80,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 482: Dino: every book starts reading by itself when opened ([slice](slices/482-dino-book-auto-plays-on-open.md))
+- [phone] S21: opening and closing the book sheet gives no second start, and lock and unlock carries on reading as today (the flow passed but does not cover these).
+- [owner] **You:** the same open-book flow on an iPhone; the iOS head was not compiled here.
+- [session] Windows VM: `tools/desktop-vm/checks/dino-open-book.ps1`.
+
+### Slice 470: Dino: a full-screen "new books" takeover when the app opens, items 1-8 ([slice](slices/470-dino-new-books-banner.md))
+- [session] iOS runtime or simulator run of `new-books-banner`.
+- [session] Windows head runtime (`Build-TestPackage.ps1`).
+- [phone] Android emulator run of `new-books-banner`.
+- [phone] Screenshots of 1, 2, 3, 4, 5 and 7 new books compared with NB1-NB6+, and the Store with NB7 (including a 7-row "Just arrived" group).
+- [chrome] Live `/api/stories` carries `addedAt` on every item, after the first merge.
+
 ### Slice 557: Dino: the family-recording logic out of the pages, tested without a device ([slice](slices/557-dino-recording-logic-out-of-the-pages.md))
 - [phone] Undo of a take, listen back, and leaving the record page and coming back on the S21 (no Maestro flow covers them).
 - [phone] Android and iOS head builds of the changed pages (not run); iOS simulator record flows (not run).

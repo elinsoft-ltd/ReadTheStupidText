@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress: takeover items 1-8 built 2026-12-09 (item 1 without its first-upload-time backfill, see item 1a), not yet merged; passed on the S21 over USB, other heads not yet run (see Not yet verified). The push part (P1-P8, merged here from Slice 471 on 2026-12-07) is not built: see "Merged from Slice 471" at the end.*
+*In progress: takeover items 1-8 built 2026-12-09 (item 1 without its first-upload-time backfill, see item 1a), merged as PR #1758 (ed04db62d); item 1a and the push part P1-P8 open; passed on the S21 over USB, other heads not yet run (see Not yet verified). The push part (P1-P8, merged here from Slice 471 on 2026-12-07) is not built: see "Merged from Slice 471" at the end.*
 
 *Plan cleanup check 2026-12-09: verdict keep open, not started. `git grep -il "addedAt\|NewBooks_\|NewBooksTakeover" origin/main -- src worker .github tools .maestro` finds nothing; the mock folder `docs/design/dino-reader/2026-11-28-new-books` is still on `origin/main`; items 1-8 and P1-P7 are all open and are the slice's own work. No item waits on an outside event (P2's owner-only steps are by design); nothing moved out.*
 
