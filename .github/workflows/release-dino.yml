@@ -83,6 +83,7 @@ on:
       - 'src/Dino/Branding/**'
       - 'tools/dino/icon/**'
       - 'site/dino/icon.png'
+      - 'alexa/skill-package/assets/**'
       - 'tools/dino/promo/store/assets/images/dino-icon.png'
       - 'tools/dino/promo/linkedin/*/assets/images/dino-icon.png'
       - 'docs/store-listings/screenshots/dino/play-feature-graphic.png'
