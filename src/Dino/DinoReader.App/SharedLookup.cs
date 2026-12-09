@@ -1,3 +1,7 @@
+using Sirous.Reading.Application;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
+
 namespace DinoReader;
 
 /// <summary>How a shared lookup ended. A timed-out lookup is abandoned, so the next join starts a fresh one. Busy is not an ending of a read: none was started because an exclusive read (Restore, redeem) runs and plans the rows itself.</summary>
@@ -88,7 +92,7 @@ public sealed class SharedLookup
 			Task finished = await Task.WhenAny(lookup, Task.Delay(timeout, timer.Token));
 			if (finished != lookup)
 			{
-				_ = ObserveLateEndAsync(lookup); // the abandoned lookup's late fault is observed, not raised; its late success is reported
+				_ = BackgroundWork.Run(FallbackArea.Store, () => ObserveLateEndAsync(lookup), FallbackReason.StoreFailed); // the abandoned lookup's late fault is observed, not raised; its late success is reported
 				return LookupResult.TimedOut;
 			}
 

@@ -1,3 +1,7 @@
+using Sirous.Reading.Application;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
+
 namespace DinoReader;
 
 /// <summary>Slice 461: the ONE owner of every read of the store account on the Store tab (the first load, the silent refresh on Appearing, redeem, Restore). It sits on <see cref="SharedLookup"/> (one read at a time,
@@ -21,7 +25,7 @@ public sealed class StorePriceCoordinator
 	public StorePriceCoordinator(TimeSpan timeout, Func<Task> replan, Action<Exception> onFault, TimeSpan? exclusiveTimeout = null)
 	{
 		_exclusiveTimeout = exclusiveTimeout ?? ExclusiveReadTimeout;
-		_lookup = new SharedLookup(timeout, () => _ = ReplanSafeAsync());
+		_lookup = new SharedLookup(timeout, () => BackgroundWork.Run(FallbackArea.Store, ReplanSafeAsync, FallbackReason.StoreFailed));
 		_replan = replan;
 		_onFault = onFault;
 	}
