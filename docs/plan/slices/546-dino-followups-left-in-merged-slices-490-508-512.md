@@ -1,7 +1,7 @@
 # Slice 546 — Dino: follow-ups left only in merged slices' text (490, 508, 512)
 **Product:** Dino
 
-*Built 2026-12-09 locally on `feat/s546` (parts 1, merged); part 2 (item 1, orphan clips) built 2026-12-09 on `feat/s546-2` (PR #1746), not merged, not yet verified (see Not yet verified).*
+*Built 2026-12-09 locally on `feat/s546` (part 1, merged as PR #1745, 5b1d33d40); part 2 (item 1, orphan clips) built 2026-12-09 on `feat/s546-2`, merged as PR #1746 (da05dea6a), not yet verified (see Not yet verified).*
 
 *Plan-cleanup check 2026-12-09: keep open (not started, all three items still unbuilt on `origin/main`; no outside waits). Corrections read live: (1) clip files in `audio/fa` today are goldilocks 100 and tortoise-and-hare 90 (the Slice 490 text said 101 and 90); the manifests are Git LFS pointers in a plain checkout, so the manifest counts (89, 80) were not re-read, do `git lfs pull` first. (2) The dashboard is `docs/analytics/ninjalog-dashboards/campaigns.json` (hand-written, built by `tools/dino/ninjalog-dashboards.mjs`), not `worker/`; no "Top campaigns" string exists in `worker/`. (3) The renew limit is `renewLookupAllowed` in `worker/sonos-link.ts:742-760` (per isolate); the surrogate-pair hard cut is C#, `src/Dino/DinoReader.Core/StoryTranslation.cs:160-164`, so its test is a `DinoReader.Tests` test, not a Worker test.*
 
