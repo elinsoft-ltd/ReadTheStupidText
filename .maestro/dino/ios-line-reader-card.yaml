@@ -1,5 +1,5 @@
 # Slice 561 item 3: iOS line reader and the card's scroll, for English and Farsi text (Slice 171's unverified line). Opens a page of the book without playing, in English and then in Farsi, and asserts the
-# reading surface and the page dots stay up with the text laid out (a crash in the TextKit line source, IosTextLineSource, would take the app down and fail the waits). iOS only (openLink hooks).
+# reading surface and the header's mode switch (the page dots, ReadingDots, are never shown on this page: ReadingPage.xaml starts them hidden) stay up with the text laid out (a crash in the TextKit line source, IosTextLineSource, would take the app down and fail the waits). iOS only (openLink hooks).
 # The flow puts the language back to English at its end, so later flows of a batch do not inherit Farsi. dinoreader-ios-sim.yml swaps the appId for the bundle id.
 appId: uk.sirous.dinoreader.dbg
 name: iOS line reader and text card, English then Farsi
@@ -29,7 +29,7 @@ name: iOS line reader and text card, English then Farsi
       id: ReadingSurface
     timeout: 30000
 - assertVisible:
-    id: ReadingDots
+    id: ReadingModes
 - tapOn:
     id: ReadingBack
     waitToSettleTimeoutMs: 300
@@ -48,6 +48,11 @@ name: iOS line reader and text card, English then Farsi
     commands:
       - tapOn:
           text: Open
+# set-language rebuilds the root: wait for the shelf to be back before the next hook.
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
 - openLink: "dino-test://open-book?id=three-little-pigs&page=3"
 - extendedWaitUntil:
     visible: ".*Open in.*"
@@ -64,7 +69,7 @@ name: iOS line reader and text card, English then Farsi
       id: ReadingSurface
     timeout: 30000
 - assertVisible:
-    id: ReadingDots
+    id: ReadingModes
 - tapOn:
     id: ReadingBack
     waitToSettleTimeoutMs: 300
