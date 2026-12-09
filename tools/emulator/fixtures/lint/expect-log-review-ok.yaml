@@ -1,0 +1,8 @@
+appId: uk.sirous.dinoreader.dbg
+# expect-log: [Fixture] Zephyr started
+# expect-log: [Tag] Foo Bar failed
+# expect-log: pack alpha ready
+# expect-log: kotlin pack alpha and 5 done
+# expect-log: [Many] aa bb cc dd ee many
+---
+- back
