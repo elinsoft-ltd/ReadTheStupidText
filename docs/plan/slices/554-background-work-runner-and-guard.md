@@ -3,7 +3,7 @@
 
 split-ok: its own change on the list the owner accepted on 2026-12-09 ("all"); it edits different files from every other slice of the batch and is useful alone.
 
-*Planned 2026-12-09. Priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
+*Built 2026-12-09, merged as PR #1739 (22b52ba27); the three device checks are in docs/plan/unverified.md. Planned 2026-12-09. Priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
 
 **Touches:** `src/Shared/Sirous.Reading.Application/BackgroundWork.cs` (new), `tests/Shared/Shared.Tests/BackgroundWorkTests.cs` (new), `tests/Shared/Shared.Tests/AsyncGuardTests.cs` (new), `tests/Shared/Shared.Tests/AsyncGuardScanner.cs` (new), `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt` (new), `src/Dino/DinoReader.App/App.xaml.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Crashes/CrashReporter.cs`, `tests/Shared/Shared.Tests/FallbackGuardBaseline.txt`
 
@@ -50,9 +50,9 @@ The pages are converted by the slices that already open them (552, 555, 556, 557
 
 #### Not yet verified
 
-- [ ] Device 2026-12-09, Android emulator: `dino-redesign-shelf` PASS. `crash-report-reaches-stub` FAILED twice (`reviews/s554-flows.log`, `reviews/s554-flows-crash-rerun.log`): Maestro's crash watch (`run-flows.ps1`, `Find-AppCrashLines` in `tools/emulator/speed.ps1`) kills the run at the flow's deliberate `crash-test kind=managed` crash. The diff does not touch the crash trigger (`CrashTestHook`) and the harness has no allowance for a deliberate crash. Whether `main` passes this flow is unproven (not run on a main build). The S21 lease was held by another run.
-- [ ] Dino start-up on the iOS simulator not run.
-- [ ] Dino start-up on the S21 not run.
+- [x] (moved to docs/plan/unverified.md) Device 2026-12-09, Android emulator: `dino-redesign-shelf` PASS. `crash-report-reaches-stub` FAILED twice (`reviews/s554-flows.log`, `reviews/s554-flows-crash-rerun.log`): Maestro's crash watch (`run-flows.ps1`, `Find-AppCrashLines` in `tools/emulator/speed.ps1`) kills the run at the flow's deliberate `crash-test kind=managed` crash. The diff does not touch the crash trigger (`CrashTestHook`) and the harness has no allowance for a deliberate crash. Whether `main` passes this flow is unproven (not run on a main build). The S21 lease was held by another run.
+- [x] (moved to docs/plan/unverified.md) Dino start-up on the iOS simulator not run.
+- [x] (moved to docs/plan/unverified.md) Dino start-up on the S21 not run.
 - The break-once trial (adding `_ = Task.Run` to `SettingsPage` made `AsyncGuardTests` fail, then removed) was done by the implementer, not an independent run.
 
 #### Outstanding work / follow-ups
