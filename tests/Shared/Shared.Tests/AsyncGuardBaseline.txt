@@ -29,8 +29,6 @@ src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs 3
 src/Dino/DinoReader.App/ReadingPage.xaml.cs 19
 src/Dino/DinoReader.App/ReadingSession.cs 6
 src/Dino/DinoReader.App/ReadingSurface.cs 5
-src/Dino/DinoReader.App/RecordIntroPage.cs 4
-src/Dino/DinoReader.App/RecordPage.cs 12
 src/Dino/DinoReader.App/ShelfReorderView.cs 4
 src/Dino/DinoReader.App/SonosLinkPage.xaml.cs 1
 src/Dino/DinoReader.App/StorePage.xaml.cs 17
