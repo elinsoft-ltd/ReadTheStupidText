@@ -1,0 +1,214 @@
+namespace DinoReader.Core;
+
+/// <summary>
+/// One language's shelf-audio run (Slice 556, moved out of <c>ShelfAudioPacks</c>): it owns its token and its own state, built from this run only (it starts Preparing). It leaves the
+/// <see cref="ShelfRunBook{TRun}"/> only through <see cref="ShelfRunBook{TRun}.Retire"/>; its token source is never disposed (it has no timer, so nothing leaks). Every mutable field is read and written
+/// under the caller's lock (the page's gate); the class has none of its own.
+/// </summary>
+public class ShelfRun
+{
+    public ShelfRun(string code, bool visible, Task previous)
+    {
+        Code = code;
+        Visible = visible;
+        Previous = previous;
+        Token = Cts.Token;
+    }
+
+    public string Code { get; }
+
+    /// <summary>The Completion of the run this one replaced.</summary>
+    public Task Previous { get; }
+
+    public TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public CancellationTokenSource Cts { get; } = new();
+
+    public CancellationToken Token { get; }
+
+    public ShelfAudioState State { get; set; } = new(ShelfAudioPhase.Preparing);
+
+    /// <summary>A quiet run becomes visible, never the reverse.</summary>
+    public bool Visible { get; set; }
+
+    public bool Ended { get; set; }
+
+    /// <summary>A book's text was swapped in while the run was live, so the language is planned again when it ends.</summary>
+    public bool PlanAgain { get; set; }
+
+    /// <summary>Set once the run has shown a state of its own.</summary>
+    public bool Published { get; set; }
+
+    /// <summary>Ids of the books this run still has to fetch (set when it has planned; a book leaves it once handled).</summary>
+    public HashSet<string> Pending { get; } = [];
+
+    /// <summary>The run has worked out its plan (<see cref="Pending"/> is final once the fetch has filled it).</summary>
+    public bool Planned { get; set; }
+}
+
+/// <summary>What <see cref="ShelfRunBook{TRun}.Begin"/> decided.</summary>
+public enum ShelfRunBeginKind
+{
+    /// <summary>The language is not in the family set, or the start rule says skip.</summary>
+    Skipped,
+
+    /// <summary>A live run for the language was joined (its visibility may have turned on).</summary>
+    Joined,
+
+    /// <summary>A new run was registered; the caller starts it.</summary>
+    Started,
+}
+
+/// <summary>The result of <see cref="ShelfRunBook{TRun}.Begin"/>: what happened, and the run joined or started (null when skipped).</summary>
+public readonly record struct ShelfRunBegin<TRun>(ShelfRunBeginKind Kind, TRun? Run) where TRun : ShelfRun;
+
+/// <summary>What <see cref="ShelfRunBook{TRun}.End"/> found.</summary>
+public readonly record struct ShelfRunEnd(bool Retired, bool Published);
+
+/// <summary>
+/// The bookkeeping of the shelf-audio runs (Slice 556, from <c>ShelfAudioPacks</c> lines 300-620): at most one live run per language; a run is registered by <see cref="Begin"/> (or joined), retired
+/// by <see cref="Retire"/> exactly once, and the language's next run waits for the retired one's completion (<see cref="UnwindingOf"/>). Pure: no network, no disk. Not thread-safe by itself: every call
+/// is made under the caller's gate, which also guards the page's states and the cancelled-language preference.
+/// </summary>
+public sealed class ShelfRunBook<TRun> where TRun : ShelfRun
+{
+    private readonly Dictionary<string, TRun> _runs = [];
+    private readonly Dictionary<string, Task> _unwinding = [];
+
+    /// <summary>The live run for a language, or false.</summary>
+    public bool TryGet(string code, out TRun? run)
+    {
+        bool found = _runs.TryGetValue(code, out TRun? live);
+        run = live;
+        return found;
+    }
+
+    /// <summary>The codes with a live run.</summary>
+    public IReadOnlyCollection<string> LiveCodes => [.. _runs.Keys];
+
+    public bool IsLive(string code) => _runs.ContainsKey(code);
+
+    /// <summary>The Completion of the language's last retired run (a finished task when none): a new run for the language waits for it before it touches the pack folders.</summary>
+    public Task UnwindingOf(string code) => _unwinding.GetValueOrDefault(code) ?? Task.CompletedTask;
+
+    /// <summary>
+    /// The start decision and the registering of the run are one step. <paramref name="allowed"/> is false for a language outside the family set or one the start rule skips. A live run is joined
+    /// (a quiet run turns visible, never the reverse); otherwise <paramref name="create"/> makes the run, which is registered and returned for the caller to start.
+    /// </summary>
+    public ShelfRunBegin<TRun> Begin(string code, bool visible, bool allowed, Func<Task, TRun> create)
+    {
+        if (!allowed)
+        {
+            return new ShelfRunBegin<TRun>(ShelfRunBeginKind.Skipped, null);
+        }
+
+        if (_runs.TryGetValue(code, out TRun? live))
+        {
+            live.Visible |= visible;
+            return new ShelfRunBegin<TRun>(ShelfRunBeginKind.Joined, live);
+        }
+
+        TRun run = create(UnwindingOf(code));
+        _runs[code] = run;
+        return new ShelfRunBegin<TRun>(ShelfRunBeginKind.Started, run);
+    }
+
+    /// <summary>
+    /// The run leaves the book and is marked ended in one step (a Stop after an End, or the reverse, finds no run and does nothing); returns true for the one caller that retired it, who then cancels its
+    /// token after leaving the lock.
+    /// </summary>
+    public bool Retire(TRun run)
+    {
+        if (run.Ended)
+        {
+            return false;
+        }
+
+        run.Ended = true;
+        if (_runs.TryGetValue(run.Code, out TRun? current) && current == run)
+        {
+            _runs.Remove(run.Code);
+        }
+
+        _unwinding[run.Code] = run.Completion.Task;
+        return true;
+    }
+
+    /// <summary>A book's text was swapped in: a language with a live run is marked to plan again when that run ends (joining it would keep the old plan); returns false when there is no live run.</summary>
+    public bool MarkPlanAgain(string code)
+    {
+        if (!_runs.TryGetValue(code, out TRun? live))
+        {
+            return false;
+        }
+
+        live.PlanAgain = true;
+        return true;
+    }
+
+    /// <summary>Whether the live run for the language still has to fetch this book's pack. Only then does a book's status line show the run's progress.</summary>
+    public bool RunIncludes(string code, string? bookId) =>
+        bookId is not null && _runs.TryGetValue(code, out TRun? run) && !run.Ended && run.Pending.Contains(bookId);
+
+    /// <summary>The run's end: retires it and reports whether it had shown a state of its own (a quiet run that never showed anything leaves the earlier visible state alone).</summary>
+    public ShelfRunEnd End(TRun run)
+    {
+        if (!Retire(run))
+        {
+            return new ShelfRunEnd(false, false);
+        }
+
+        return new ShelfRunEnd(true, run.Published);
+    }
+
+    /// <summary>The state a published run leaves behind when it ends: an active one goes idle (keeping its "no audio" and "failed" lines), any other stays.</summary>
+    public static ShelfAudioState StateAfterEnd(ShelfAudioState state) =>
+        state.IsActive ? ShelfAudioState.Idle with { NoAudioTitles = state.NoAudioTitles, Failed = state.Failed } : state;
+
+    /// <summary>A state published by a run: dropped once the run ended, so a late update never brings back a card the grown-up cancelled.</summary>
+    public static bool TryPublish(TRun run, ShelfAudioState state)
+    {
+        if (run.Ended)
+        {
+            return false;
+        }
+
+        run.State = state;
+        run.Published = true;
+        return true;
+    }
+}
+
+/// <summary>
+/// The wait for the connection to come back (Slice 556, from <c>ShelfAudioPacks.WaitForOnlineAsync</c>): a fresh signal for every wait, so an old "back online" never makes the next wait return at once;
+/// the page tells it when the network changes (<see cref="NotifyOnline"/>), and the wait also looks again every <paramref name="retry"/>.
+/// </summary>
+public sealed class OnlineWaiter(Func<bool> isOnline, TimeSpan retry)
+{
+    private TaskCompletionSource? _waiting;
+
+    /// <summary>The network changed to something online: ends the current pause, if any.</summary>
+    public void NotifyOnline() => Volatile.Read(ref _waiting)?.TrySetResult();
+
+    /// <summary>Returns at once when online; otherwise pauses until told online or the retry time passes, and asks again.</summary>
+    public async Task WaitAsync(CancellationToken cancel)
+    {
+        while (!isOnline())
+        {
+            var back = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Volatile.Write(ref _waiting, back);
+            using var pause = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            await Task.WhenAny(back.Task, Task.Delay(retry, pause.Token));
+            pause.Cancel();
+            cancel.ThrowIfCancellationRequested();
+        }
+    }
+}
+
+/// <summary>The "is this pack missing" rule of the shelf audio (Slice 556, from <c>ShelfAudioPacks.PackIsMissing</c>).</summary>
+public static class ShelfPackMissing
+{
+    /// <summary>Missing: nothing installed, or (with a known listing naming the pack) an older version than the listed one.</summary>
+    public static bool IsMissing(int? installedVersion, int? listedVersion) =>
+        installedVersion is null || (listedVersion is { } listed && installedVersion < listed);
+}

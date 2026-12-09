@@ -1,0 +1,305 @@
+// Dino Reader's event rules and the check of one count (Slice 559: moved out of worker/events.ts, unchanged). A count is accepted only when its name has a rule here
+// and every field is on its closed list or strict pattern; the lists themselves are in lists.ts.
+
+import { STORY_ID_PATTERN } from "../download-keys.mjs";
+import {
+  AUDIO_PACK_OUTCOMES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_REASONS,
+  INSTALL_AGES, INTRO_ACTIONS, INTRO_ENDS, INTRO_STARTS, INTRO_STEPS, LAUNCH_NUMBERS, LISTEN_NUMBERS, MAX_COUNT, MAX_SECONDS, MAX_SEQ, MAX_SINCE_LAUNCH, MIN_SAMPLE_RATE,
+  NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_OUTCOMES, PAGE_BUCKETS,
+  PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
+  READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
+  STORE_OFFERS, STORE_PLAN_SOURCES, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, STORY_LANGUAGE_WHERE, VOICE_CHANGES, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
+  isRecord, matches, oneOf,
+} from "./lists.ts";
+
+/** What an event name allows: the sources it may come from and the one extra value (`detail`) it carries. */
+interface EventRule {
+  readonly sources: readonly string[];
+  readonly detail: (value: unknown) => boolean;
+  /** When set, the only language the event may carry. */
+  readonly language?: string;
+  /** Slice 273: true for the events whose `count` and `deviceCount` are kept (`fallback`, `read_voice`, and since Slice 376 `audio_pack_download`, whose `count` is the pack version); every other event's numbers are dropped. */
+  readonly counts?: boolean;
+  /** Slice 376: false keeps `deviceCount` at -1 for a `counts` event that has no device count (`audio_pack_download`). */
+  readonly deviceCount?: boolean;
+  /** Slice 288: true for the events whose `seconds` (whole seconds of audio played, 0 to a day) is kept (`read_paused`, `read_stopped`). */
+  readonly seconds?: boolean;
+  /** Slice 455: when set, the source the event's detail demands (a `purchase` about a book is a shelf count, every other one is about no book). */
+  readonly sourceOf?: (detail: string) => string;
+  /** Slice 458: true for an event only the Worker writes (from a store's signed notification); `parseEvent` refuses it from an app's batch, `isStoreCount` is the check the Worker's own row passes. */
+  readonly serverOnly?: boolean;
+}
+
+const emptyDetail = (value: unknown): boolean => value === undefined || value === NO_DETAIL;
+const detailIn = (list: readonly string[]) => (value: unknown): boolean => oneOf(list, value);
+
+// A wait count's detail is "<stage>:<duration bucket>", like "stalled:2-5" (Slice 148): both halves come from closed lists.
+const waitDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(WAIT_STAGES, parts[0]) && oneOf(RTST_DURATION_BUCKETS, parts[1]);
+};
+
+// An own-book count's detail is a kind alone (older apps) or "<kind>:<page bucket>", like "pdf:6-10" (Slice 178): both halves come from closed lists.
+const ownBookDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  if (parts.length === 1) return oneOf(OWN_BOOK_KINDS, parts[0]);
+  return parts.length === 2 && oneOf(OWN_BOOK_KINDS, parts[0]) && oneOf(PAGE_BUCKETS, parts[1]);
+};
+
+// An intro step count's detail is "<step>:<action>", like "store:tried" (Slice 155): both halves come from closed lists.
+const introStepDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(INTRO_STEPS, parts[0]) && oneOf(INTRO_ACTIONS, parts[1]);
+};
+
+// A story-languages count's detail is "<count>:<where>", like "2:settings" (Slice 173): both halves come from closed lists.
+const storyLanguagesDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(STORY_LANGUAGE_COUNTS, parts[0]) && oneOf(STORY_LANGUAGE_WHERE, parts[1]);
+};
+
+const bookUpdateDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 3 && oneOf(BOOK_UPDATE_RESULTS, parts[0]) && matches(BOOK_UPDATE_VERSION, parts[1]) && matches(BOOK_UPDATE_VERSION, parts[2]);
+};
+
+// A fallback count's detail is "<area>:<reason>", like "premade_audio:partial" (Slice 273): both halves come from closed lists.
+const fallbackDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  if (parts.length === 3) return parts[0] === FALLBACK_BOOK_AREA && oneOf(FALLBACK_BOOK_REASONS, parts[1]) && matches(STORY_ID_PATTERN, parts[2]);
+  return parts.length === 2 && oneOf(FALLBACK_AREAS, parts[0]) && oneOf(FALLBACK_REASONS, parts[1]);
+};
+
+// Slice 458: a store notification's detail is "<platform>.<kind>.<offer>" (the lists are in lists.ts).
+// The source says what the row is about: a book (shelf, with its id), a subscription plan, or none (a plan the Worker could not tell).
+const storeDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(STORE_SEPARATOR) : [];
+  if (parts.length !== 3 || !oneOf(STORE_PLATFORMS, parts[0])) return false;
+  if (oneOf(STORE_BOOK_KINDS, parts[1])) return parts[2] === STORE_BOOK_OFFER;
+  return oneOf(STORE_SUBSCRIPTION_KINDS, parts[1]) && oneOf(STORE_OFFERS, parts[2]);
+};
+const storeSource = (detail: string): string => (oneOf(STORE_BOOK_KINDS, detail.split(STORE_SEPARATOR)[1]) ? SHELF_SOURCE : NO_BOOK);
+
+const purchaseDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(PURCHASE_SEPARATOR) : [];
+  if (parts.length < 2 || parts.length > 3 || !oneOf(PURCHASE_WHATS, parts[0]) || !oneOf(PURCHASE_OUTCOMES, parts[1])) return false;
+  return oneOf(PURCHASE_SUBSCRIPTIONS, parts[0]) ? parts.length === 3 && oneOf(PURCHASE_OFFERS, parts[2]) : parts.length === 2;
+};
+const purchaseSource = (detail: string): string => (detail.startsWith(PURCHASE_BOOK + PURCHASE_SEPARATOR) ? SHELF_SOURCE : NO_BOOK);
+
+// Slice 352: a read's origin (book_opened, read_started) is empty for an older build, else one of READ_ORIGINS.
+const originDetail = (value: unknown): boolean => emptyDetail(value) || oneOf(READ_ORIGINS, value);
+
+// Slice 352: "<left>:<right>", both halves on closed lists.
+const pairDetail = (left: readonly string[], right: readonly string[]) => (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(left, parts[0]) && oneOf(right, parts[1]);
+};
+
+// Slice 352: a changed setting, "<setting>:<value>", the value from that setting's own list.
+const settingDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  const allowed = parts.length === 2 && Object.hasOwn(SETTING_VALUES, parts[0]!) ? SETTING_VALUES[parts[0]!]! : [];
+  return parts.length === 2 && oneOf(allowed, parts[1]);
+};
+
+// Slice 133 events carry no detail; Slice 134 added the rest. Anything not named here is dropped.
+const EVENT_RULES: Readonly<Record<string, EventRule>> = {
+  book_opened: { sources: BOOK_SOURCES, detail: originDetail },
+  book_finished: { sources: BOOK_SOURCES, detail: emptyDetail },
+  store_download: { sources: [SHELF_SOURCE], detail: detailIn(STORE_FILTERS) },
+  own_book_added: { sources: [OWN_BOOK], detail: ownBookDetail },
+  recording_made: { sources: BOOK_SOURCES, detail: detailIn(PAGE_BUCKETS) },
+  voice_changed: { sources: [NO_BOOK], detail: detailIn(VOICE_CHANGES) },
+  reading_language_changed: { sources: [NO_BOOK], detail: detailIn(READING_LANGUAGES) },
+  app_opened: { sources: [NO_BOOK], detail: emptyDetail },
+  wait_shown: { sources: [NO_BOOK], detail: waitDetail, language: NO_LANGUAGE },
+  wait_cancelled: { sources: [NO_BOOK], detail: waitDetail, language: NO_LANGUAGE },
+  intro_started: { sources: [NO_BOOK], detail: detailIn(INTRO_STARTS) },
+  intro_step: { sources: [NO_BOOK], detail: introStepDetail },
+  intro_ended: { sources: [NO_BOOK], detail: detailIn(INTRO_ENDS) },
+  story_languages_set: { sources: [NO_BOOK], detail: storyLanguagesDetail },
+  story_language_added: { sources: [NO_BOOK], detail: emptyDetail },
+  story_language_switched: { sources: [...BOOK_SOURCES, NO_BOOK], detail: emptyDetail },
+  voice_pack_download: { sources: [NO_BOOK], detail: detailIn(PACK_OUTCOMES) },
+  // Slice 250: playback events, each about a book (a shelf book or the grown-up's own); only read_stopped has a detail.
+  read_started: { sources: BOOK_SOURCES, detail: originDetail },
+  read_paused: { sources: BOOK_SOURCES, detail: emptyDetail, seconds: true },
+  read_resumed: { sources: BOOK_SOURCES, detail: emptyDetail },
+  read_stopped: { sources: BOOK_SOURCES, detail: detailIn(READ_STOP_REASONS), seconds: true },
+  book_left: { sources: BOOK_SOURCES, detail: emptyDetail },
+  // Slice 288: a reading reached 30 s of played audio (one per reading); `seconds` is double5 on read_paused / read_stopped only (an app's book_listened carries none and one sent to /api/events is ignored; only a speaker platform's row (Slice 289, speaker-usage.ts, platform `sonos`, detail `estimated`) carries an estimated `seconds`, so always filter hours on blob1 and blob7).
+  book_listened: { sources: BOOK_SOURCES, detail: emptyDetail },
+  // Slice 267: which voice a read used, and how one pre-made audio pack download went; closed lists only (docs/analytics/dino-voice-queries.md).
+  read_voice: { sources: BOOK_SOURCES, detail: detailIn(READ_VOICES), counts: true },
+  // Slice 376 item 5: `count` is the pack version the download asked for (double3), so a `failed:missing` says which version the store did not have; no `deviceCount`.
+  audio_pack_download: { sources: [SHELF_SOURCE], detail: detailIn(AUDIO_PACK_OUTCOMES), counts: true, deviceCount: false },
+  // Slice 313: a shelf book was behind the store; one count per book and outcome (result:from:to).
+  book_update: { sources: [SHELF_SOURCE], detail: bookUpdateDetail },
+  // Slice 273: a feature fell back (area:reason); about a book or about no book. Its `count` is how many times in that session.
+  fallback: { sources: [...BOOK_SOURCES, NO_BOOK], detail: fallbackDetail, counts: true },
+  // Slice 455: a buy, restore or code outcome (what.outcome[.offer]); a book's count names the book (shelf), every other one names none.
+  purchase: { sources: [SHELF_SOURCE, NO_BOOK], detail: purchaseDetail, sourceOf: purchaseSource },
+  // Slice 458: a store's own notification (trial started, renewed, refunded...); written by the Worker only. A subscription row's source is its plan (or none), a book row's is shelf.
+  store: { sources: [SHELF_SOURCE, NO_BOOK, ...STORE_PLAN_SOURCES], detail: storeDetail, serverOnly: true },
+  // Slice 352: where the app was and what was pressed; all about no book, closed lists only.
+  screen: { sources: [NO_BOOK], detail: pairDetail(SCREENS, SCREEN_ACTIONS) },
+  tap: { sources: [NO_BOOK], detail: pairDetail(SCREENS, CONTROLS) },
+  setting_changed: { sources: [NO_BOOK], detail: settingDetail },
+  app_backgrounded: { sources: [NO_BOOK], detail: detailIn([...SCREENS, NO_SCREEN]) },
+  app_resumed: { sources: [NO_BOOK], detail: detailIn([...SCREENS, NO_SCREEN]) },
+};
+export const LANGUAGE_PATTERN = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/;
+/** The version pattern both phone endpoints check (Slice 227 shares it with `/api/crash`). */
+export const VERSION_PATTERN = /^\d{1,6}(\.\d{1,6}){1,3}$/;
+// Slice 167: the project default version of a build never stamped by CI, i.e. built on a desk. A backstop for the apps' own test-build gate:
+// such a count is dropped, not written, in both datasets.
+const UNSTAMPED_VERSIONS: readonly string[] = ["1.0", "1.0.0", "1.0.0.0"];
+// Slice 219: any version whose major part is 0 (including 0.0.0 and 0.0.0.0) is a pre-1.0 dev build, never a store release.
+const PRE_RELEASE_MAJOR = 0;
+
+/** True for a build never stamped by CI or a pre-1.0 dev build, and for anything that is not a well-formed version (Slice 223); the Worker drops such a count or report. */
+export function isUnstampedVersion(version: unknown): boolean {
+  if (!matches(VERSION_PATTERN, version)) return true;
+  const majorPart = version.split(".")[0] ?? "";
+  return UNSTAMPED_VERSIONS.includes(version) || Number.parseInt(majorPart, 10) === PRE_RELEASE_MAJOR;
+}
+const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** A count that passed every check; these are exactly the fields that reach the dataset. */
+export interface UsageEvent {
+  readonly name: string;
+  readonly book: string;
+  readonly language: string;
+  readonly source: string;
+  readonly hasRecording: boolean;
+  readonly version: string;
+  readonly platform: string;
+  readonly day: string;
+  readonly sampleRate: number;
+  /** The event's one extra closed value (see EVENT_RULES); empty for the reader events. */
+  readonly detail: string;
+  /** Slice 250: the per-launch session id (32 hex digits), or empty when the build sent none or a malformed one. */
+  readonly session: string;
+  /** Slice 250: the count's order inside its session (0 or more), or -1 when there is no valid session id or sequence. */
+  readonly seq: number;
+  /** Slice 273: how many times (a fallback in its session) or how many pieces were read by clips (read_voice), or -1 when the build sent none. */
+  readonly count: number;
+  /** Slice 273: how many pieces a read gave to the device voice (read_voice), or -1 when none was sent. */
+  readonly deviceCount: number;
+  /** Slice 288: whole seconds of audio played (read_paused, read_stopped), or -1 when none was sent or it was out of range. */
+  readonly seconds: number;
+  /** Slice 351: the app's screen language (one of the 15), or "none". */
+  readonly uiLang: string;
+  /** Slice 351: install age bucket (INSTALL_AGES), or "none". */
+  readonly installAge: string;
+  /** Slice 351: launch count bucket (LAUNCH_NUMBERS), or "none". */
+  readonly launchNo: string;
+  /** Slice 500: the phone's listen-number range (LISTEN_NUMBERS), or "none". Stored as double7 (its 1-based position, 0 for none). */
+  readonly listenNo: string;
+  /** Slice 500: the phone's plan state (PLAN_STATES), or "none". Stored as double8 (its 1-based position, 0 for none). */
+  readonly planState: string;
+  /** Slice 351: whole seconds since the launch started (0 to a day), or -1. */
+  readonly sinceLaunch: number;
+  /** Slice 352: the screen the app was on (SCREENS), or "none". Stored as blob20. */
+  readonly screen: string;
+}
+
+/** The optional fields of a count, all "none" (a caller that has none of them, like a speaker row, spreads this and sets only what it has). Typed on UsageEvent, so a new field there fails to compile wherever a row is built. */
+export const NO_EXTRA_FIELDS: Pick<UsageEvent, "detail" | "session" | "seq" | "count" | "deviceCount" | "seconds" | "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "sinceLaunch" | "screen"> = {
+  screen: NO_SCREEN,
+  listenNo: NO_CONTEXT_FIELD,
+  planState: NO_CONTEXT_FIELD,
+  uiLang: NO_CONTEXT_FIELD,
+  installAge: NO_CONTEXT_FIELD,
+  launchNo: NO_CONTEXT_FIELD,
+  sinceLaunch: NO_COUNT,
+  detail: NO_DETAIL,
+  session: NO_SESSION,
+  seq: NO_SEQ,
+  count: NO_COUNT,
+  deviceCount: NO_COUNT,
+  seconds: NO_COUNT,
+};
+
+export function isRealDay(value: unknown): value is string {
+  const parts = typeof value === "string" ? DAY_PATTERN.exec(value) : null;
+  if (parts === null) return false;
+  const [year, month, day] = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+// A shelf book is named by its package id; an own book never carries one, and a count about no book names none, so the source and the book must agree.
+export function bookMatchesSource(book: unknown, source: unknown): book is string {
+  if (source === OWN_BOOK) return book === OWN_BOOK;
+  if (source === NO_BOOK || oneOf(STORE_PLAN_SOURCES, source)) return book === NO_BOOK;
+  return matches(STORY_ID_PATTERN, book);
+}
+
+function ruleFor(name: unknown): EventRule | null {
+  return typeof name === "string" && Object.hasOwn(EVENT_RULES, name) ? EVENT_RULES[name]! : null;
+}
+
+/** The checked count in `raw`, or null when any field is missing, of the wrong type or outside its list or pattern. */
+export function parseEvent(raw: unknown): UsageEvent | null {
+  if (!isRecord(raw)) return null;
+  const { name, book, language, source, hasRecording, version, platform, day, sampleRate } = raw;
+  const rule = ruleFor(name);
+  if (rule === null || rule.serverOnly === true || !rule.detail(raw["detail"])) return null;
+  const detail = typeof raw["detail"] === "string" ? raw["detail"] : NO_DETAIL;
+  const valid =
+    typeof name === "string" &&
+    oneOf(rule.sources, source) &&
+    (rule.sourceOf === undefined || rule.sourceOf(detail) === source) &&
+    bookMatchesSource(book, source) &&
+    matches(LANGUAGE_PATTERN, language) &&
+    (rule.language === undefined || language === rule.language) &&
+    typeof hasRecording === "boolean" &&
+    matches(VERSION_PATTERN, version) &&
+    !isUnstampedVersion(version as string) &&
+    oneOf(PLATFORMS, platform) &&
+    isRealDay(day) &&
+    typeof sampleRate === "number" &&
+    sampleRate >= MIN_SAMPLE_RATE &&
+    sampleRate <= 1;
+  if (!valid) return null;
+  const session = matches(SESSION_PATTERN, raw["session"]) ? raw["session"] : NO_SESSION;
+  const seq = session !== NO_SESSION && isSeq(raw["seq"]) ? raw["seq"] : NO_SEQ;
+  return { name, book, language, source, hasRecording, version, platform, day, sampleRate, detail, session, seq, count: rule.counts ? countOrNone(raw["count"]) : NO_COUNT, deviceCount: rule.counts && rule.deviceCount !== false ? countOrNone(raw["deviceCount"]) : NO_COUNT, seconds: rule.seconds ? secondsOrNone(raw["seconds"]) : NO_COUNT, ...contextOf(raw) };
+}
+
+/** Slice 458: true when the Worker's own `store` count is well formed: a closed detail, the source that detail demands (a book kind names a shelf book, a subscription kind a plan or none) and a book that matches its source. */
+export function isStoreCount(event: Pick<UsageEvent, "name" | "detail" | "source" | "book">): boolean {
+  const rule = ruleFor(event.name);
+  if (rule === null || rule.serverOnly !== true || !rule.detail(event.detail) || !oneOf(rule.sources, event.source) || !bookMatchesSource(event.book, event.source)) return false;
+  return oneOf(STORE_BOOK_KINDS, event.detail.split(STORE_SEPARATOR)[1]) ? event.source === storeSource(event.detail) : event.source !== SHELF_SOURCE;
+}
+
+/** Slice 351: the who-and-when fields of a count, each on its closed list or whole-number range, else "none" / -1 (never drops the event). */
+function contextOf(raw: Record<string, unknown>): Pick<UsageEvent, "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "sinceLaunch" | "screen"> {
+  const since = raw["sinceLaunch"];
+  return {
+    screen: oneOf(SCREENS, raw["screen"]) ? raw["screen"] : NO_SCREEN, // Slice 352: blob20
+    uiLang: oneOf(READING_LANGUAGES, raw["uiLang"]) ? raw["uiLang"] : NO_CONTEXT_FIELD,
+    installAge: oneOf(INSTALL_AGES, raw["installAge"]) || oneOf(OLD_INSTALL_AGES, raw["installAge"]) ? (raw["installAge"] as string) : NO_CONTEXT_FIELD,
+    launchNo: oneOf(LAUNCH_NUMBERS, raw["launchNo"]) || oneOf(OLD_LAUNCH_NUMBERS, raw["launchNo"]) ? (raw["launchNo"] as string) : NO_CONTEXT_FIELD,
+    listenNo: oneOf(LISTEN_NUMBERS, raw["listenNo"]) ? raw["listenNo"] : NO_CONTEXT_FIELD,
+    planState: oneOf(PLAN_STATES, raw["planState"]) ? raw["planState"] : NO_CONTEXT_FIELD,
+    sinceLaunch: Number.isInteger(since) && (since as number) >= 0 && (since as number) <= MAX_SINCE_LAUNCH ? (since as number) : NO_COUNT,
+  };
+}
+
+/** A count's optional number, 0 to a million, else -1: a malformed one is dropped from the row, never the event. */
+function countOrNone(value: unknown): number {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_COUNT ? (value as number) : NO_COUNT;
+}
+
+/** A count's played seconds, 0 to a day, else -1: a malformed one is dropped from the row, never the event. */
+function secondsOrNone(value: unknown): number {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_SECONDS ? (value as number) : NO_COUNT;
+}
+
+function isSeq(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_SEQ;
+}

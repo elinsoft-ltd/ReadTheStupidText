@@ -71,6 +71,15 @@ test("the forced-update dashboard groups by platform and leaves the speakers out
   assert.equal(d.defaultRange, undefined, "the 24-hour table keeps its own range only without a dashboard range");
 });
 
+test("Slice 546: the top-campaigns table says its rolling 30 days and leaves campaign=other out", () => {
+  const campaigns = JSON.parse(readFileSync(new URL("../../docs/analytics/ninjalog-dashboards/campaigns.json", import.meta.url), "utf8"));
+  const top = campaigns.widgets.find((w) => w.id === "top-campaigns");
+  assert.equal(top.range, "30d");
+  assert.doesNotMatch(top.title, /month/i, "a rolling 30 days is not a calendar month");
+  assert.match(top.title, /30 days/);
+  assert.match(top.query, /^index=campaigns campaign!=other \|/);
+});
+
 test("the committed dashboards match the template", () => {
   const script = fileURLToPath(new URL("./ninjalog-dashboards.mjs", import.meta.url));
   execFileSync(process.execPath, [script, "--check"], { stdio: "pipe" });

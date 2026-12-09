@@ -1,10 +1,11 @@
-# Slice 349: in the grown-ups' corner (a bar chrome, phone held upright) the status-bar icons are light over the ink and every tab label shows whole, in English, Arabic and Farsi. The gate is not tapped (the enter-grown-up hook stands in).
-# The icon choice is the one Debug log line per apply "[StatusBar] page=GalleryPage bg=<page colour> flag=<ink flag> darkIcons=<choice>", asserted whole below (ink page #2B2540, flag True, light icons). The pixel check behind the bar
+# Slice 349, Slice 539: in the grown-ups' corner (a bar chrome, phone held upright) the status-bar icons are dark over the light page (cream on Books, sand on Store and Settings; no ink header since Slice 418) and every tab label shows whole, in English, Arabic and Farsi. The gate is not tapped (the enter-grown-up hook stands in).
+# The icon choice is the one Debug log line per apply "[StatusBar] page=GalleryPage bg=<page colour> flag=<ink flag> darkIcons=<choice>", asserted whole below (Books: cream #FFF6E6; Store and Settings: sand #F3EFE6; flag False, dark icons). The pixel check behind the bar
 # (adb screencap sample of the status area) is in the slice's device checklist, not here. The label check is the three tab ids on screen plus the contact-sheet shot, which the device stage reads for clipped descenders.
 # Largest font scale: the device stage runs this flow a second time after `adb shell settings put system font_scale 1.3` (restored to 1.0 after) and compares the shots; Maestro cannot set it.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up ok
-# expect-log: [StatusBar] page=GalleryPage bg=#2B2540 flag=True darkIcons=False
+# expect-log: [StatusBar] page=GalleryPage bg=#FFF6E6 flag=False darkIcons=True
+# expect-log: [StatusBar] page=GalleryPage bg=#F3EFE6 flag=False darkIcons=True
 appId: uk.sirous.dinoreader.dbg
 name: Corner status bar icons are light and tab labels are whole
 onFlowComplete:

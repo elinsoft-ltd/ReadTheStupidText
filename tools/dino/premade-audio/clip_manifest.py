@@ -65,6 +65,12 @@ class Manifest:
     def has_clip(self, clip):
         return os.path.isfile(os.path.join(self.folder, clip))
 
+    def delete_clip(self, clip):
+        """A dropped entry's old clip file goes with it (best effort: delete_unwanted keeps a stale clip whose stem a current sentence still wants, even with another
+        extension). A clip name that is not a plain file name in the folder (`../x`, an absolute path) is skipped, never deleted."""
+        if clip and os.path.basename(clip) == clip and self.has_clip(clip):
+            os.remove(os.path.join(self.folder, clip))
+
     def set(self, sentence, delivery, variant, clip):
         self.entries[sentence["index"]] = {
             "index": sentence["index"], "sentence": sentence.get("sentence"), "hash": text_hash(sentence["text"]), "voice": delivery.voice,
@@ -75,13 +81,23 @@ class Manifest:
     def drop_stale(self, current):
         """Forgets every entry that does not match the current dump: `current` maps a sentence index to its (delivery, variant, clip stem). An entry whose text, voice or
         variant changed (or whose index left the book) must never reach the packager under the new words, even when the run ends before reaching that sentence."""
-        dropped = 0
+        dropped_clips = []
         for index in list(self.entries):
             entry = self.entries[index]
             if index not in current or not self.matches(entry, current[index]):
+                dropped_clips.append(entry.get("clip", ""))
                 del self.entries[index]
-                dropped += 1
-        return dropped
+        if not self.readonly:
+            self.delete_unwanted(dropped_clips, current)
+        return len(dropped_clips)
+
+    def delete_unwanted(self, clips, current):
+        """Deletes a dropped entry's clip file unless a surviving entry names it or a current sentence's clip stem still wants it (identical text, or a line that moved index)."""
+        kept = {entry.get("clip", "") for entry in self.entries.values()}
+        stems = [stem + "." for _, _, stem in current.values()]
+        for clip in set(clips):
+            if clip not in kept and not any(clip.startswith(stem) for stem in stems):
+                self.delete_clip(clip)
 
     def matches(self, entry, identity):
         """The entry is for this sentence's voice, variant and text AND its clip file is still on disk (a deleted clip must never reach the packager)."""

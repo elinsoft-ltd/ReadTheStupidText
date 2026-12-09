@@ -154,7 +154,7 @@ test("F1: with no runtime a failed rebuild is a 503 and the next call rebuilds, 
 
 test("F2: a shared copy from another schema version or with a broken entry is ignored", async () => {
   const shared = fakeShared();
-  const key = "https://catalogue.internal/dino/stories-entries/v1";
+  const key = "https://catalogue.internal/dino/stories-entries/v2";
   const body = (extra) => new Response(JSON.stringify({ at: Date.now(), entries: [{}], ...extra }));
   for (const copy of [body({ v: 0 }), body({ v: 1 }), body({ v: 1, entries: "x" })]) {
     shared.held.set(key, copy);
@@ -167,7 +167,7 @@ test("F2: a shared copy from another schema version or with a broken entry is ig
 test("F3: a slower, older build never replaces a newer shared copy", async (t) => {
   const advance = moveClock(t, Date.now());
   const shared = fakeShared();
-  const url = new Request("https://catalogue.internal/dino/stories-entries/v1");
+  const url = new Request("https://catalogue.internal/dino/stories-entries/v2");
   const newer = deferred();
   await list(catalogueBucket(3), { defer: newer.defer, shared });
   await Promise.all(newer.work);

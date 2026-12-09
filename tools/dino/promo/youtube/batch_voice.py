@@ -66,6 +66,11 @@ def plan_lines(lines, voice_folder, log):
     return todo, failed
 
 
+def made_keys(lines, voice_folder=None):
+    """The keys of the lines whose clip already exists."""
+    return {line_key(line) for line in lines if os.path.isfile(make_voice.target_path(line, voice_folder))}
+
+
 def build_entries(todo):
     """[(key, generateContent body)], the shape batch.chunk_entries and batch.batch_body take."""
     return [(key, batch_request(line["text"], voice, style)) for key, (line, voice, style) in todo.items()]
@@ -157,22 +162,22 @@ class VoiceBatch:
         for key in batch["keys"]:
             self.attempts[key] = self.attempts.get(key, 0) + 1
 
-    def forget_made(self, todo, state):
-        """Drops attempt counts of lines whose clip now exists (they are no longer in todo) and saves the state when that changed it."""
-        stale = [key for key in self.attempts if key not in todo]
+    def forget_made(self, made, state):
+        """Drops attempt counts of lines whose clip now exists (`made`) and saves the state when that changed it. A count of a line this run does not list, or could not plan (no narrator), is kept."""
+        stale = [key for key in self.attempts if key in made]
         for key in stale:
             del self.attempts[key]
         if stale:
             self.save_state(state["batches"], state["intent"])
 
-    def run(self, todo):
-        """Submits the missing lines, polls every pending batch and writes the clips. Returns an exit code."""
+    def run(self, todo, made=()):
+        """Submits the missing lines, polls every pending batch and writes the clips. `made` = keys whose clip exists. Returns an exit code."""
         try:
             state = self.read_state()
         except (OSError, ValueError, KeyError, TypeError) as error:
             self.log(f"stopped: the state file {self.state_path} is not usable ({type(error).__name__}: {error}); nothing is submitted. Fix or move it, then rerun")
             return EXIT_FAILED
-        self.forget_made(todo, state)
+        self.forget_made(set(made), state)
         todo = self.drop_capped(todo)
         if not todo and not state["batches"] and not state["intent"]:
             return EXIT_FAILED if self.failed else EXIT_OK  # nothing to send or poll: no key needed
@@ -327,7 +332,8 @@ def run(lines, adapter, ffmpeg, state_path=STATE_FILE, dry_run=False, log=print,
         for key, (_, voice, _) in todo.items():
             log(f"would batch {key} with {voice}")
         return EXIT_FAILED if failed else EXIT_OK
-    code = VoiceBatch(adapter, state_path, ffmpeg, voice_folder, log, **options).run(todo)
+    made = made_keys(lines, voice_folder)
+    code = VoiceBatch(adapter, state_path, ffmpeg, voice_folder, log, **options).run(todo, made)
     return max(code, EXIT_FAILED if failed else EXIT_OK)
 
 
@@ -347,7 +353,8 @@ def main(argv=None):
         print(f"bad lines file {args.lines}: {error}")
         return EXIT_FAILED
     ffmpeg = encode.find_ffmpeg()
-    if not ffmpeg and not args.dry_run:
+    work_left = bool(plan_lines(lines, None, lambda _message: None)[0])  # nothing to encode (every clip made, or only no-narrator lines): ffmpeg is not needed
+    if not ffmpeg and not args.dry_run and work_left:
         print("ffmpeg not found (PATH or $FFMPEG)")
         return EXIT_NO_FFMPEG
     return run(lines, Gemini(), ffmpeg, args.state, args.dry_run, chunk=args.chunk, wait_minutes=args.wait_minutes)

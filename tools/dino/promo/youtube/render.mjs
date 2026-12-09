@@ -31,7 +31,7 @@ export function parseArgs(argv) {
     else throw new Error(`Unknown argument ${arg}`);
   }
   if (options.maxPages !== Infinity && !(Number.isInteger(options.maxPages) && options.maxPages >= 1)) throw new Error('--max-pages must be a whole number of 1 or more.');
-  if (!options.out) throw new Error('--out <folder> is required (use tmp/ inside the worktree).');
+  if (!options.out) throw new Error('--out <folder> is required (use D:/ReadTheStupidText-worktrees/youtube-work/, never tmp/ in a worktree: a cleanup session removes it).');
   return options;
 }
 
@@ -45,7 +45,7 @@ async function renderOnce(job) {
   }
 }
 
-async function renderWithOneRetry(job) {
+export async function renderWithOneRetry(job) {
   const first = await renderOnce(job);
   if (first.pass || !first.error) return first;
   return renderOnce(job);

@@ -1,0 +1,44 @@
+# Slice 561 item 3: iOS reading speed on a fresh install (Slice 324 and Slice 226's unverified lines): the Reading speed row opens its page, 1x is the default and the slow end is 0.8x.
+# iOS has no `back` key: the page's back is the system swipe, so the flow ends on the page. iOS only (openLink hooks). dinoreader-ios-sim.yml swaps the appId for the bundle id.
+# The 1x default holds only when this flow runs first on a fresh simulator; the workflow resets nothing between flows of a batch, so list it before any flow that changes the speed.
+appId: uk.sirous.dinoreader.dbg
+name: iOS Settings, Reading speed row opens its page at 1x
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install, which starts at 1x (Decision 172).
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- openLink: "dino-test://enter-grown-up"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GallerySettings
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: SettingsTitle
+    timeout: 10000
+- tapOn:
+    id: SettingsReadingSpeedRow
+- extendedWaitUntil:
+    visible: Slower is easier for little ones
+    timeout: 10000
+- assertVisible: "1x"
+- assertVisible: "0.8x · slow"

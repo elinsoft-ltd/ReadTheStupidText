@@ -313,7 +313,7 @@
   <data name="Update_Button" xml:space="preserve"><value>Uppdatera Dino</value></data>
   <data name="Update_OpenTestFlight" xml:space="preserve"><value>Öppna TestFlight</value></data>
   <data name="Update_OpenAppStore" xml:space="preserve"><value>Öppna App Store</value></data>
-  <data name="RateReminder_Title" xml:space="preserve"><value>Hjälp andra föräldrar att hitta Dino</value></data><data name="RateReminder_Body" xml:space="preserve"><value>Dino görs av ett litet team. Ett betyg i {0} hjälper andra föräldrar att hitta den.</value></data><data name="RateReminder_Rate" xml:space="preserve"><value>Betygsätt Dino</value></data><data name="RateReminder_NotNow" xml:space="preserve"><value>Inte nu</value></data><data name="RateReminder_Never" xml:space="preserve"><value>Fråga inte igen</value></data><data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data><data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data><data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>  <data name="Version_NewReady" xml:space="preserve"><value>En ny version är klar</value></data>
+  <data name="Version_NewReady" xml:space="preserve"><value>En ny version är klar</value></data>
   <data name="Version_Title" xml:space="preserve"><value>Version</value></data>
   <data name="Usage_Title" xml:space="preserve"><value>Hjälp till att göra Dino bättre</value></data>
   <data name="Usage_Helper" xml:space="preserve"><value>Skickar antal som "en bok från butiken lästes klart". Inga namn, inga id:n, inget du har skrivit. Det lägger också till ditt land och en grov enhetstyp (telefon eller surfplatta, minnesintervall). Om appen kraschar kan den också skicka en kraschrapport: felet och en kort teknisk logg, aldrig något du har läst eller skrivit.</value></data>
@@ -401,6 +401,7 @@
   <data name="Store_Free" xml:space="preserve"><value>Gratis</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>Återställer …</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>Inget har köpts med det här Google-kontot än.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Dina gratisböcker väntar i hyllan.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Inget har köpts med det här Apple-ID:t än.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Inget har köpts med det här Microsoft-kontot än.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>Redan köpt? Återställ köp</value></data>
@@ -414,6 +415,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>Vissa böcker kostar lite. De köps via ditt butikskonto, och inget om dig eller ditt barn skickas till oss.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Väntar på butiken …</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Kontrollerar dina köp …</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Kontrollerar priser …</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>Alla böcker med ett abonnemang</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Öppna alla böcker så länge du prenumererar. Böcker du köper är dina för alltid.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Prova gratis, sedan {0} per månad</value></data>
@@ -472,4 +474,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dinos butik är upptagen just nu. Försök igen om en stund.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Försök igen</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Ansluten, men på Sonos spelas bara de gratis böckerna. Dino kunde inte bekräfta din prenumeration. Öppna Dino igen när den visas som aktiv, så följer de betalda böckerna med.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>NY</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>En ny bok är här!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} nya böcker är här!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Färskt i Dino-butiken.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Se den i butiken</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Se dem i butiken</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Tillbaka till böckerna</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>fler</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>I butiken</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Ny: {0}. Öppnar vuxenlåset och sedan butiken.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} nya böcker till. Öppnar vuxenlåset och sedan butiken.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Nya böcker</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Nyss kommit</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Alla böcker</value></data>
 </root>

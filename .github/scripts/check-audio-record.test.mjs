@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { describe, missingRecords } from './check-audio-record.mjs';
+import { describe, diffArgs, missingRecords } from './check-audio-record.mjs';
+
+test('Slice 546: deleted files are not counted, so removing an orphan clip needs no new track', () => {
+    const args = diffArgs('base', 'HEAD');
+    assert.ok(args.includes('--diff-filter=ACMR'));
+    assert.deepEqual(args.slice(-2), ['base', 'HEAD']);
+});
 
 const clip = 'content/dino/goldilocks/audio/de/0001.m4a';
 const track = 'content/dino/goldilocks/audio/de/listen-de-v3.m4a';

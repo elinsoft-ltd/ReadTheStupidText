@@ -171,9 +171,7 @@ public sealed partial class IosSupertonicSpeechReader
 
     private void RecordChunkDuration(int index, TimeSpan duration)
     {
-        bool totalWasUnknown = _timing.CurrentTiming(TimeSpan.Zero).Total is null;
-        _timing.RecordChunkDuration(index, duration);
-        if (totalWasUnknown && _timing.CurrentTiming(TimeSpan.Zero).Total is not null)
+        if (SupertonicReadState.RecordChunkDuration(_timing, index, duration))
         {
             RaiseTiming(CurrentChunkPosition());
         }

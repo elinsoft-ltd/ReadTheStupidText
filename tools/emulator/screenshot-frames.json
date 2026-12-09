@@ -39,10 +39,13 @@
   { "shot": "back-cover-portrait", "flow": "back-cover", "label": "Back cover, text-only, held upright (Slice 359 item 6)", "mock": "none (no design frame for the back cover)", "frame": "none" },
   { "shot": "back-cover-picture-portrait", "flow": "back-cover-picture", "label": "Drawn back cover, credits over the picture's middle (Slice 359)", "mock": "none (no design frame for the drawn back cover)", "frame": "none" },
   { "shot": "back-cover-picture-landscape", "flow": "back-cover-picture", "label": "Drawn back cover held sideways, picture left and credits right (Slice 359)", "mock": "Dino Reader Batch 45 Tablet Upright.dc.html", "frame": "148" },
+  { "shot": "ios-back-cover-en", "flow": "ios-back-cover", "label": "iOS back cover, English (no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
+  { "shot": "ios-back-cover-fa", "flow": "ios-back-cover", "label": "iOS back cover, Farsi (right to left; no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
+  { "shot": "ios-back-cover-ja", "flow": "ios-back-cover", "label": "iOS back cover, Japanese (no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
   { "shot": "back-cover-picture-text-only", "flow": "back-cover-picture", "label": "Drawn back cover in text-only mode (Slice 359)", "mock": "none (no design frame for the drawn back cover)", "frame": "none" },
-  { "shot": "shot-349-corner-books-en", "flow": "dino-corner-status-bar-and-tabs", "label": "Grown-ups corner, Books tab, ink status bar and whole tab labels", "mock": "Dino reader- 2026-11-08 grownup.dc.html", "frame": "P4" },
-  { "shot": "shot-349-corner-store-en", "flow": "dino-corner-status-bar-and-tabs", "label": "Grown-ups corner, Store tab, ink status bar and whole tab labels", "mock": "Dino reader- 2026-11-08 grownup.dc.html", "frame": "P4" },
-  { "shot": "shot-349-corner-settings-en", "flow": "dino-corner-status-bar-and-tabs", "label": "Grown-ups corner, Settings tab, ink status bar and whole tab labels", "mock": "Dino reader- 2026-11-08 grownup.dc.html", "frame": "P4" },
+  { "shot": "shot-349-corner-books-en", "flow": "dino-corner-status-bar-and-tabs", "label": "Grown-ups corner, Books tab, cream status bar and whole tab labels", "mock": "Dino reader- 2026-11-08 grownup.dc.html", "frame": "P4" },
+  { "shot": "shot-349-corner-store-en", "flow": "dino-corner-status-bar-and-tabs", "label": "Grown-ups corner, Store tab, sand status bar and whole tab labels", "mock": "Dino reader- 2026-11-08 grownup.dc.html", "frame": "P4" },
+  { "shot": "shot-349-corner-settings-en", "flow": "dino-corner-status-bar-and-tabs", "label": "Grown-ups corner, Settings tab, sand status bar and whole tab labels", "mock": "Dino reader- 2026-11-08 grownup.dc.html", "frame": "P4" },
   { "shot": "shot-349-corner-books-ar", "flow": "dino-corner-status-bar-and-tabs", "label": "Grown-ups corner, Books tab, Arabic (right to left)", "mock": "Dino reader- 2026-11-08 grownup.dc.html", "frame": "P4" },
   { "shot": "shot-349-corner-store-ar", "flow": "dino-corner-status-bar-and-tabs", "label": "Grown-ups corner, Store tab, Arabic (right to left)", "mock": "Dino reader- 2026-11-08 grownup.dc.html", "frame": "P4" },
   { "shot": "shot-349-corner-books-fa", "flow": "dino-corner-status-bar-and-tabs", "label": "Grown-ups corner, Books tab, Farsi (right to left)", "mock": "Dino reader- 2026-11-08 grownup.dc.html", "frame": "P4" },
@@ -62,5 +65,8 @@
   { "shot": "spkfirst-play-6", "flow": "spkfirst-play", "label": "Slice 491 read aloud 6", "mock": "none", "frame": "491" },
   { "shot": "spkfirst-pages-2-fa-tortoise-p4", "flow": "spkfirst-pages", "label": "Slice 491 fa tortoise p4", "mock": "none", "frame": "491" },
   { "shot": "spkfirst-action-after-fa-p4", "flow": "spkfirst-action-after", "label": "Slice 491 action after quote fa p4", "mock": "none", "frame": "491" },
-  { "shot": "spkfirst-action-after-ar-p4", "flow": "spkfirst-action-after", "label": "Slice 491 action after quote ar p4", "mock": "none", "frame": "491" }
+  { "shot": "spkfirst-action-after-ar-p4", "flow": "spkfirst-action-after", "label": "Slice 491 action after quote ar p4", "mock": "none", "frame": "491" },
+  { "shot": "s461-a-shelf-highlight", "flow": "after-onboarding-shelf-store", "label": "Shelf after the intro, first book highlighted", "mock": "none (Slice 461)", "frame": "a" },
+  { "shot": "s461-b-store", "flow": "after-onboarding-shelf-store", "label": "Corner store, free books first", "mock": "none (Slice 461)", "frame": "b" },
+  { "shot": "s461-c-restore", "flow": "after-onboarding-shelf-store", "label": "Restore with nothing bought", "mock": "none (Slice 461)", "frame": "c" }
 ]

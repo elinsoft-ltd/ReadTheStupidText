@@ -313,7 +313,7 @@
   <data name="Update_Button" xml:space="preserve"><value>Dino bijwerken</value></data>
   <data name="Update_OpenTestFlight" xml:space="preserve"><value>Open TestFlight</value></data>
   <data name="Update_OpenAppStore" xml:space="preserve"><value>Open de App Store</value></data>
-  <data name="RateReminder_Title" xml:space="preserve"><value>Help andere ouders Dino te vinden</value></data><data name="RateReminder_Body" xml:space="preserve"><value>Dino wordt gemaakt door een klein team. Een beoordeling in {0} helpt andere ouders het te vinden.</value></data><data name="RateReminder_Rate" xml:space="preserve"><value>Beoordeel Dino</value></data><data name="RateReminder_NotNow" xml:space="preserve"><value>Niet nu</value></data><data name="RateReminder_Never" xml:space="preserve"><value>Niet meer vragen</value></data><data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data><data name="RateReminder_StoreAppStore" xml:space="preserve"><value>de App Store</value></data><data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>de Microsoft Store</value></data>  <data name="Version_NewReady" xml:space="preserve"><value>Er is een nieuwe versie</value></data>
+  <data name="Version_NewReady" xml:space="preserve"><value>Er is een nieuwe versie</value></data>
   <data name="Version_Title" xml:space="preserve"><value>Versie</value></data>
   <data name="Usage_Title" xml:space="preserve"><value>Help Dino beter te maken</value></data>
   <data name="Usage_Helper" xml:space="preserve"><value>Verstuurt aantallen zoals "een boek uit de winkel is uitgelezen". Geen namen, geen id's, niets wat je hebt getypt. Het voegt ook je land en een globaal apparaattype toe (telefoon of tablet, geheugenbereik). Als de app crasht, kan hij ook een crashrapport sturen: de fout en een kort technisch logboek, nooit iets wat je hebt gelezen of getypt.</value></data>
@@ -401,6 +401,7 @@
   <data name="Store_Free" xml:space="preserve"><value>Gratis</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>Herstellen…</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>Er is nog niets gekocht met dit Google-account.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Je gratis boeken wachten op de plank.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Er is nog niets gekocht met dit Apple ID.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Er is nog niets gekocht met dit Microsoft-account.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>Al gekocht? Aankopen herstellen</value></data>
@@ -414,6 +415,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>Sommige boeken kosten een beetje. Ze worden gekocht met je winkelaccount en er wordt niets over jou of je kind naar ons gestuurd.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Wachten op de winkel…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Je aankopen worden gecontroleerd…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Prijzen worden gecontroleerd…</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>Alle boeken met één abonnement</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Open alle boeken zolang je geabonneerd bent. Boeken die je koopt blijven altijd van jou.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Probeer gratis, daarna {0} per maand</value></data>
@@ -472,4 +474,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>De winkel van Dino is nu even druk. Probeer het zo meteen opnieuw.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Opnieuw proberen</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Verbonden, maar op Sonos worden alleen de gratis boeken afgespeeld. Dino kon je abonnement niet bevestigen. Open Dino opnieuw zodra het als actief wordt getoond, dan volgen de betaalde boeken.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>NIEUW</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Er is een nieuw boek!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Er zijn {0} nieuwe boeken!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Vers in de Dino-winkel.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Bekijk het in de winkel</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Bekijk ze in de winkel</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Terug naar de boeken</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>meer</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>In de winkel</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Nieuw: {0}. Opent het slot voor volwassenen, daarna de winkel.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} nieuwe boeken meer. Opent het slot voor volwassenen, daarna de winkel.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Nieuwe boeken</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Net binnen</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Alle boeken</value></data>
 </root>

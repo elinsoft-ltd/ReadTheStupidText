@@ -1,0 +1,167 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { selectTracks, isCandidate, creditLine, ALLOWED_LICENSES, readLicences, selectedTracks, PICKS_FILE, licenceVersionAllowed, trackId } from './music-lib.mjs';
+import { parseExtendCount, notYetKnown } from './find-candidates.mjs';
+import { filterChain, probeSeconds, isEncoded, needsEncode, tempName } from './encode-tracks.mjs';
+import { validatePicks, buildManifest } from './build-pack.mjs';
+import { pageNamesLicence, isFetched } from './fetch-tracks.mjs';
+import { createHash } from 'node:crypto';
+import { utimesSync } from 'node:fs';
+
+let counter = 0;
+const r = (o) => ({ id: `id${String(++counter).padStart(6, '0')}`, title: 'Soft', creator: 'a', license: 'cc0', duration: 200000, url: 'u', mature: false, ...o });
+
+test('licences: never sa, nc or nd', () => {
+  assert.deepEqual(ALLOWED_LICENSES, ['cc0', 'pdm', 'by']);
+  for (const l of ['by-sa', 'by-nc', 'by-nd', 'by-nc-sa']) assert.equal(isCandidate(r({ license: l })), false);
+});
+test('length 2-6 minutes only', () => {
+  assert.equal(isCandidate(r({ duration: 60000 })), false);
+  assert.equal(isCandidate(r({ duration: 400000 })), false);
+});
+test('select: CC0 first, at most 3 per author, count honoured', () => {
+  const rs = [...Array(6).fill(0).map(() => r({ license: 'by', license_version: '4.0', creator: 'b' })), ...Array(5).fill(0).map(() => r({ creator: 'c' }))];
+  const out = selectTracks(rs, 20);
+  assert.equal(out[0].license, 'cc0');
+  assert.equal(out.filter((t) => t.creator === 'c').length, 3);
+  assert.equal(out.filter((t) => t.creator === 'b').length, 3);
+});
+test('fade out starts two seconds before the end', () => {
+  assert.match(filterChain(100), /afade=t=out:st=98\.000:d=2/);
+});
+test('picks need exactly 10 known distinct ids', () => {
+  const lic = Array.from({ length: 12 }, (_, i) => ({ id: 't' + i }));
+  const order = lic.slice(0, 10).map((t) => t.id);
+  validatePicks({ order, defaultLoudness: 0.4 }, lic);
+  assert.throws(() => validatePicks({ order: order.slice(1), defaultLoudness: 0.4 }, lic));
+  assert.throws(() => validatePicks({ order: [...order.slice(1), 't0', ], defaultLoudness: 2 }, lic));
+  assert.throws(() => validatePicks({ order: [...order.slice(1), 'zz'], defaultLoudness: 0.4 }, lic));
+});
+test('credits only for CC BY', () => {
+  assert.equal(creditLine({ license: 'cc0', attribution: 'a' }), null);
+  const by = { id: 'a', title: 'Calm', author: 'Ann', license: 'by', licenseText: 'Creative Commons Attribution (CC BY)', licenseVersion: '4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' };
+  const line = creditLine(by);
+  for (const part of ['Calm', 'Ann', '4.0', 'https://creativecommons.org/licenses/by/4.0/', 'Adapted']) assert.ok(line.includes(part), part);
+  const m = buildManifest({ order: ['a', 'b'], defaultLoudness: 0.3 }, [by, { id: 'b', license: 'cc0' }], [], '1');
+  assert.deepEqual(m.credits, [line]);
+});
+test('a CC BY track with no author or licence URL cannot be credited', () => {
+  assert.throws(() => creditLine({ id: 'a', license: 'by', attribution: null, licenseUrl: 'u' }), /cannot be credited/);
+  assert.throws(() => creditLine({ id: 'a', license: 'by', author: 'A' }), /cannot be credited/);
+});
+test('page check: the exact deed URL only', () => {
+  const cc0 = { license: 'cc0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' };
+  const by = { license: 'by', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' };
+  assert.equal(pageNamesLicence('<a href="https://creativecommons.org/publicdomain/zero/1.0/">', cc0), true);
+  assert.equal(pageNamesLicence('<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en">', { ...cc0, licenseUrl: cc0.licenseUrl + 'deed.en/' }), true);
+  assert.equal(pageNamesLicence('nothing', by), false);
+  assert.equal(pageNamesLicence('<a href="https://creativecommons.org/licenses/by-nc/4.0/">Attribution-NonCommercial</a>', by), false);
+  assert.equal(pageNamesLicence('<a href="https://creativecommons.org/licenses/by-sa/4.0/">Attribution</a>', by), false);
+  assert.equal(pageNamesLicence('<a href="https://creativecommons.org/licenses/by/3.0/">Attribution</a>', by), false);
+  assert.equal(pageNamesLicence('<p>Filter: CC0, Creative Commons 0</p>', cc0), false);
+  assert.equal(pageNamesLicence('<a href="https://creativecommons.org/licenses/by/4.0/">', by), true);
+});
+test('titles: whole words only, so calm tracks are not dropped', () => {
+  for (const title of ['Passing Clouds', 'Window Light', 'Lullaby for a Sleeping Childhood', 'Rock-a-bye Moon', 'Bassoon Dream']) assert.equal(isCandidate(r({ title })), true, title);
+  for (const title of ['Vocal Mix', 'Forest Rain', 'Dark Drums']) assert.equal(isCandidate(r({ title })), false, title);
+});
+test('CC BY: only versions 3.0 and 4.0 are taken; CC0 needs no version', () => {
+  assert.equal(isCandidate(r({ license: 'by', license_version: '4.0' })), true);
+  assert.equal(isCandidate(r({ license: 'by', license_version: '3.0' })), true);
+  for (const v of ['2.0', '2.5', undefined]) assert.equal(isCandidate(r({ license: 'by', license_version: v })), false, String(v));
+  assert.equal(isCandidate(r({ license: 'cc0', license_version: '1.0' })), true);
+});
+test('MIDI is refused: by extension, with a query string, and by Openverse filetype', () => {
+  assert.equal(isCandidate(r({ url: 'https://x/a.mid' })), false);
+  assert.equal(isCandidate(r({ url: 'https://x/a.midi?download=1' })), false);
+  assert.equal(isCandidate(r({ url: 'https://x/a.mp3?name=b.mid' })), true);
+  assert.equal(isCandidate(r({ url: 'https://x/download/42', filetype: 'mid' })), false);
+  assert.equal(isCandidate(r({ url: 'https://x/a.mp3', filetype: 'mp3' })), true);
+});
+test('--extend: existing entries count toward the creator cap and are not picked twice by id', () => {
+  const fresh = [...Array(5).fill(0).map((_, i) => r({ creator: 'A', title: `A${i}` })), r({ creator: 'B', title: 'B0' })];
+  const existing = [{ id: 'old-1', author: 'A' }, { id: 'old-2', author: 'A' }];
+  const out = selectTracks(fresh, 10, 3, existing);
+  assert.equal(out.filter((t) => t.creator === 'A').length, 1); // cap 3, two already kept
+  assert.equal(out.length, 2);
+  const same = r({ creator: 'C', title: 'Again' });
+  assert.deepEqual(selectTracks([same], 5, 3, [{ id: trackId(same), author: 'C' }]), []);
+});
+test('--extend needs a whole number above 0', () => {
+  assert.equal(parseExtendCount(['--extend', '5']), 5);
+  for (const argv of [['--extend'], ['--extend', '--dry-run'], ['--extend', '0'], ['--extend', 'x'], ['--extend', '-3']]) assert.throws(() => parseExtendCount(argv), /usage/, argv.join(' '));
+});
+test('--missing: an absent, empty or unreadable output is encoded again; a whole one is skipped', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'music-'));
+  try {
+    const whole = join(dir, 'whole.m4a'); const empty = join(dir, 'empty.m4a'); const bad = join(dir, 'bad.m4a');
+    writeFileSync(whole, 'abc'); writeFileSync(empty, ''); writeFileSync(bad, 'abc');
+    const probe = (p) => { if (p === bad) throw new Error('cannot read'); return 10; };
+    assert.equal(isEncoded(whole, probe), true);
+    assert.equal(isEncoded(empty, probe), false);
+    assert.equal(isEncoded(bad, probe), false);
+    assert.equal(isEncoded(join(dir, 'none.m4a'), probe), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('--picks fails at once with a clear error when picks.json is missing or wrong', () => {
+  assert.equal(selectedTracks([]).length, readLicences().length);
+  if (!existsSync(PICKS_FILE)) assert.throws(() => selectedTracks(['--picks']), /picks\.json is missing/);
+  const lic = [{ id: 'a' }];
+  assert.throws(() => selectedTracks(['--picks'], lic));
+});
+test('licences.json: every record carries source, author, licence text and date, and no restricted licence', () => {
+  const ts = readLicences();
+  assert.ok(ts.length >= 20);
+  assert.equal(new Set(ts.map((t) => t.id)).size, ts.length, 'ids are unique');
+  assert.equal(new Set(ts.map((t) => t.sourcePageUrl)).size, ts.length, 'source pages are unique');
+  for (const t of ts) {
+    for (const k of ['sourcePageUrl', 'downloadUrl', 'author', 'licenseText', 'licenseUrl', 'dateFound']) assert.ok(t[k], `${t.id} ${k}`);
+    assert.ok(ALLOWED_LICENSES.includes(t.license));
+    assert.ok(licenceVersionAllowed(t.license, t.licenseVersion), `${t.id} licence version ${t.licenseVersion}`);
+    if (t.license === 'by') assert.ok(creditLine(t), t.id);
+  }
+});
+test('a missing ffprobe is reported as not found, not as an unreadable file', () => {
+  assert.throws(() => probeSeconds('no-such-ffprobe-binary', 'x.m4a'), /not found/);
+});
+test('--extend never adds an author who already has 3 or more kept entries, and keeps none out of the list', () => {
+  const existing = [1, 2, 3].map((n) => ({ id: `kept-${n}`, author: 'full' }));
+  const out = selectTracks([r({ creator: 'full' }), r({ creator: 'full' }), r({ creator: 'new' })], 5, 3, existing);
+  assert.deepEqual(out.map((t) => t.creator), ['new']);
+  const four = [1, 2, 3, 4].map((n) => ({ id: `kept-${n}`, author: 'over' })); // round-1 tracks may already exceed the cap
+  assert.deepEqual(selectTracks([r({ creator: 'over' })], 5, 3, four), []);
+});
+test('--extend skips a result whose download URL is already in licences.json', () => {
+  const existing = [{ sourcePageUrl: 'p1', downloadUrl: 'd1' }];
+  const results = [{ foreign_landing_url: 'p2', url: 'd1' }, { foreign_landing_url: 'p1', url: 'd9' }, { foreign_landing_url: 'p3', url: 'd3' }];
+  assert.deepEqual(notYetKnown(results, existing).map((x) => x.url), ['d3']);
+});
+test('fetch --missing: skip only a file on disk that matches its pin; a pin with no file is downloaded', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fetched-'));
+  try {
+    writeFileSync(join(dir, 'a.src'), 'abc');
+    const sha = createHash('sha256').update('abc').digest('hex');
+    assert.equal(isFetched({ id: 'a', sourceSha256: sha }, dir), true);
+    assert.equal(isFetched({ id: 'a', sourceSha256: 'other' }, dir), false);
+    assert.equal(isFetched({ id: 'a' }, dir), false);
+    assert.equal(isFetched({ id: 'b', sourceSha256: sha }, dir), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('encode --missing: encode again when the source is newer than the output', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'newer-'));
+  try {
+    const src = join(dir, 'a.src'); const dest = join(dir, 'a.m4a');
+    writeFileSync(src, 'x'); writeFileSync(dest, 'abc');
+    utimesSync(src, 1000, 1000); utimesSync(dest, 2000, 2000);
+    assert.equal(needsEncode(src, dest, () => 10), false);
+    utimesSync(src, 3000, 3000);
+    assert.equal(needsEncode(src, dest, () => 10), true);
+    assert.equal(needsEncode(src, join(dir, 'none.m4a'), () => 10), true);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('encode writes to a temp name that ffmpeg still reads as m4a, never over the output', () => {
+  assert.equal(tempName('out/a.m4a'), 'out/a.tmp.m4a');
+});

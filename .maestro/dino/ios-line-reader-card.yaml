@@ -1,0 +1,97 @@
+# Slice 561 item 3: iOS line reader and the card's scroll, for English and Farsi text (Slice 171's unverified line). Opens a page of the book without playing, in English and then in Farsi, and asserts the
+# reading surface and the header's mode switch (the page dots, ReadingDots, are never shown on this page: ReadingPage.xaml starts them hidden) stay up with the text laid out (a crash in the TextKit line source, IosTextLineSource, would take the app down and fail the waits). iOS only (openLink hooks).
+# The flow puts the language back to English at its end, so later flows of a batch do not inherit Farsi. dinoreader-ios-sim.yml swaps the appId for the bundle id.
+appId: uk.sirous.dinoreader.dbg
+name: iOS line reader and text card, English then Farsi
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://open-book?id=three-little-pigs&page=3"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The book's first load on iOS took over 30 s (run 48284201711: ReadingSurface was in the hierarchy right after the failed wait), so the wait is long.
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+- assertVisible:
+    id: ReadingModes
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 15000
+- openLink: "dino-test://set-language?lang=fa&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# set-language rebuilds the root: wait for the shelf to be back before the next hook.
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
+- openLink: "dino-test://open-book?id=three-little-pigs&page=3"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+- assertVisible:
+    id: ReadingModes
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 15000
+# Put the screens back in English, so later flows of a batch that wait on English labels still match.
+- openLink: "dino-test://set-language?lang=en"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# set-language rebuilds the root: wait for the shelf before the next flow of a batch launches.
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000

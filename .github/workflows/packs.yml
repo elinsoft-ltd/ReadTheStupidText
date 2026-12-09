@@ -94,6 +94,12 @@ on:
         default: '1'
         type: string
 
+      music_pack:
+        description: 'Dino background-music pack (Slice 483). Empty = no music pack. A version (e.g. 1) = build it from tools/dino/music/picks.json (the owner''s 10 picks). version@tag (e.g. 1@packs-31) = carry the unchanged music pack over from that release byte for byte; the version must be that release''s music version.'
+        required: false
+        default: ''
+        type: string
+
 permissions:
   contents: write   # create the packs-<n> release and upload its assets
 
@@ -178,7 +184,18 @@ jobs:
       KOKORO_CARRY_OVER_FROM: ${{ inputs.kokoro_carry_over_from }}
       OCR_VERSION: ${{ inputs.ocr_pack_version }}
       TRANSLATION_VERSION: ${{ inputs.translation_pack_version }}
+      MUSIC_PACK: ${{ inputs.music_pack }}
     steps:
+      # Slice 483: split music_pack (<version> or <version>@<tag>) into MUSIC_VERSION and MUSIC_CARRY_OVER_FROM (workflow_dispatch allows only 10 inputs).
+      - name: Read the music pack input
+        run: |
+          # Empty, <digits> or <digits>@<tag>; anything else would be written into the env file unchecked.
+          if [ -n "$MUSIC_PACK" ] && ! printf '%s' "$MUSIC_PACK" | grep -Eq '^[0-9]+(@[A-Za-z0-9._-]+)?$'; then
+            echo "::error::music_pack must be empty, <version> or <version>@<tag> (digits, then an optional @ and a release tag of letters, digits, . _ -), got: $MUSIC_PACK"
+            exit 1
+          fi
+          echo "MUSIC_VERSION=${MUSIC_PACK%%@*}" >> "$GITHUB_ENV"
+          case "$MUSIC_PACK" in *@*) echo "MUSIC_CARRY_OVER_FROM=${MUSIC_PACK#*@}" >> "$GITHUB_ENV" ;; esac
       # Slice 265: no `lfs: true` here. Its fetch may not honour .lfsconfig's fetchexclude, and the Dino audio clips (~510 MB) must never download for a packs release,
       # so the voice model is pulled alone and the clip folders are excluded explicitly.
       - name: Checkout
@@ -784,7 +801,7 @@ jobs:
             fetch "$repo" "$rev" model.safetensors "$safetensors_sha" "$work/model/model.safetensors"
             cp "$cfg_file" "$work/model/config.json"
             python3 -m venv "$work/venv"
-            "$work/venv/bin/pip" install --quiet --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple               torch==2.8.0 "optimum[onnxruntime]==1.27.0" transformers==4.53.3 onnx==1.18.0 onnxruntime==1.22.0               numpy==2.5.4 huggingface-hub==0.36.2 sentencepiece==0.2.0 safetensors==0.8.0 tokenizers==0.21.4
+            "$work/venv/bin/pip" install --quiet --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple               torch==2.8.0 "optimum[onnxruntime]==1.27.0" transformers==4.53.3 onnx==1.18.0 onnxruntime==1.22.0               numpy==2.5.4 huggingface-hub==0.36.2 sentencepiece==0.2.1 safetensors==0.8.0 tokenizers==0.21.4
             "$work/venv/bin/optimum-cli" export onnx --model "$work/model" --task text2text-generation-with-past --opset 17 "$work/onnx"
             cat > "$work/quantize.py" <<'QUANTIZE_PY'
           import sys
@@ -991,6 +1008,28 @@ jobs:
           if [ -n "$KOKORO_CARRY_OVER_FROM" ]; then
             carry_over "$KOKORO_ID" "$KOKORO_VERSION" "$KOKORO_CARRY_OVER_FROM" sample
           fi
+          if [ -n "${MUSIC_CARRY_OVER_FROM:-}" ]; then
+            if [ -z "$MUSIC_VERSION" ]; then echo "::error::music_pack must be <version>@<tag> to carry over"; exit 1; fi
+            carry_over dino-music "$MUSIC_VERSION" "${MUSIC_CARRY_OVER_FROM:-}" nosample
+          fi
+          ls -l out
+
+      # Slice 483: the Dino background-music pack. The 20 candidate tracks are fetched from their pinned sources
+      # (sha256 recorded in tools/dino/music/licences.json, licence re-read on each source page), encoded to AAC at one
+      # loudness with fades, and the 10 the owner picked (tools/dino/music/picks.json, in their order) are zipped with
+      # music.json (track id, title, length, sha256, order, default loudness) and LICENCES.json. Skipped when music_pack is empty (the input is not named *pack_version: check-packs-defaults.mjs wants a numeric default for those).
+      - name: Build the Dino music pack zip
+        if: ${{ inputs.music_pack != '' && !contains(inputs.music_pack, '@') }}
+        run: |
+          set -euo pipefail
+          mkdir -p out music-work
+          # Fail early, before any download: the owner's picks must be on main, and ffmpeg/ffprobe must exist.
+          test -f tools/dino/music/picks.json || { echo "::error::tools/dino/music/picks.json is missing: merge the owner's picks before a music release"; exit 1; }
+          command -v ffmpeg ffprobe > /dev/null || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+          node tools/dino/music/fetch-tracks.mjs music-work/src --picks
+          node tools/dino/music/encode-tracks.mjs music-work/src music-work/encoded --picks
+          node tools/dino/music/build-pack.mjs music-work/encoded "out/dino-music" "$MUSIC_VERSION"
+          (cd out && zip -r -X "dino-music-$MUSIC_VERSION.zip" dino-music)
           ls -l out
 
       - name: Write packs.json
@@ -1021,6 +1060,9 @@ jobs:
             for pair in $TRANSLATION_PAIRS; do
               entry "translation-$pair" "$pair" "$TRANSLATION_VERSION" "$(cat "tr-src/$pair.license")" translation
             done
+            if [ -n "$MUSIC_VERSION" ]; then
+              entry dino-music und "$MUSIC_VERSION" "CC0-1.0 tracks and one CC-BY-4.0 track (Soundscape Dust by Tri-Tachyon); credit and licences in LICENCES.json" music
+            fi
           } | jq -s . > out/packs.json
           cat out/packs.json
 
@@ -1030,6 +1072,8 @@ jobs:
           set -euo pipefail
           translation_zips=()
           for pair in $TRANSLATION_PAIRS; do translation_zips+=("out/translation-$pair-$TRANSLATION_VERSION.zip"); done
+          music_zips=()
+          if [ -n "$MUSIC_VERSION" ]; then music_zips+=("out/dino-music-$MUSIC_VERSION.zip"); fi
           gh release create "$TAG" \
             "out/$SUPERTONIC_ID-$SUPERTONIC_VERSION.zip" \
             "out/$PERSIAN_ID-$PERSIAN_VERSION.zip" \
@@ -1042,6 +1086,7 @@ jobs:
             "out/ocr-arabic-$OCR_VERSION.zip" \
             "out/ocr-cjk-$OCR_VERSION.zip" \
             "${translation_zips[@]}" \
+            "${music_zips[@]}" \
             out/packs.json \
             --repo "${{ github.repository }}" \
             --title "Language packs $TAG" \

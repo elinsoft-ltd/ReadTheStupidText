@@ -1,13 +1,17 @@
 ### Slice 488 — Dino: the onboarding's listening page offers the music and non-stop reading options
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-09: keep open, not started. Slice 484 is now `planned (ready: start condition 483 met 2026-12-08; no code built)` on origin/main, so this slice can start only after 484 is built; `git grep -il music origin/main -- src/Dino` finds nothing, so items 1-6 are unbuilt. Slice 487 is still a planned row (starts after 482, 484), as the 2026-12-08 note says. No outside waits, no side items.*
+
+*Plan-cleanup check 2026-12-08: keep open, not started. Slice 484 is still `planned (starts after 483)` on origin/main; `git grep -il music origin/main -- src/Dino` finds nothing, so items 1-6 are unbuilt. Slice 487 is still a `planned` row (starts after 482, 484) although this file calls it dropped. No outside waits, no side items.*
+
 *Plan-cleanup check 2026-12-05: keep open, not started. Slice 484 (the start condition) is still `planned (starts after 483)` on origin/main, and `git grep -i music` finds nothing in `src/Dino`, so nothing in items 1-6 is built. Slice 487 is still a `planned` row in plan.md although this file calls it dropped; the row's "starts after 484, 487" should read "starts after 484". No outside waits, no side items to move out.*
 
 *Planned 2026-11-29 from the owner's addition in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (ON1): the page offers the music switch and tells about non-stop reading; non-stop reading is not a choice here.*
 
-**Touches:** `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/`, the Dino onboarding flow script under `tools/`.
+**Touches:** `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/OnboardingShapeTests.cs`, `.maestro/dino/first-run.yaml`.
 
-**Starts after:** Slice 484 (music settings). (Slice 487 is dropped: the card only points to Settings and writes no non-stop setting.)
+**Starts after:** Slice 484 (music settings). (Slice 487 is not a start condition: the card only points to Settings and writes no non-stop setting. Slice 487 itself stays planned: the owner's mocks MU1, MU3 and MU4 show the non-stop setting in Settings, and this card's "Turn it on any time in Settings" needs it; recorded by the feedback loop 2026-12-08-1903.)
 
 ## Why
 

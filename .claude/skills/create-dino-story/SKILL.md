@@ -295,6 +295,8 @@ The sound-effect, window, clothing, teeth and repeated-wrong-picture traps (Slic
 
 Before viewing or reviewing a book's high-res files, fetch them: they are ~130-byte LFS pointers until then. Run the command from the comment in `.lfsconfig`: `git lfs pull --include "content/dino/<book>/high-res/**" --exclude ""`.
 
+**A picture not drawn by Gemini at 1792x2400 (a ChatGPT picture) gets its high-res copy from Real-ESRGAN, never a Gemini redraw** (owner, 2026-12-08: Gemini's faithful copy drifted, Real-ESRGAN kept the picture exactly; Slice 535: docs/plan/slices/535-dino-chatgpt-draw-gemini-upscale.md). Unzip the official `realesrgan-ncnn-vulkan-20220424-windows.zip` (xinntao/Real-ESRGAN release v0.2.5.0) into the git-ignored `tmp/realesrgan/` if missing, then run `realesrgan-ncnn-vulkan.exe -i <passed ChatGPT png> -o <work>/<name>.x4.png -n realesrgan-x4plus -s 4` (never the anime model) and put the `.x4.png` through `tools/dino/prepare-story-pictures.ps1`'s high-res path (3:4 crop, 1792x2400 cap, JPEG 85). Glance once for light halos; the picture log's model is `Real-ESRGAN x4plus`.
+
 `gemini-take-download.ps1` writes `<name>.small.jpg` (896x1200, JPEG 85, `tools/dino/picture-review-copy.ps1`) beside every saved picture, and the two always move, rename and get deleted together. Read the small copy (not the chat preview, never the whole full-size original) and check each item; when one item needs a closer look, open a full-size crop of that one place only and name the fault. Any fail means: say what
 is wrong, ask for that page again (a new chat; a small patch may continue the chat only while it stays at or under 3 picture requests), and check the new one
 from the top. Compare outfits against the line-up picture, item by item (hat type, shirt or no shirt,
@@ -328,21 +330,26 @@ Record each pass in the art record table (page, attempt number, why earlier atte
 - **Check the page is alive; never wait for a hung one** (2026-10-26): a Gemini tab can hang with no error, where the
   left menu (the sidebar chat list) never loads, and on reload it turns out to be Google's CAPTCHA (`google.com/sorry`).
   The left menu loads once, when the page loads, so check once: 5 s after opening or reloading the tab, read the tab URL
-  and run `window.__geminiHealth()` (gemini-grab.js; `OK`, `CAPTCHA` or `HUNG: ...`; a script that can't be injected also
-  means hung). Not `OK`: reload once and check again 5 s later; still not `OK`, stop and report (`CAPTCHA` stops at once).
+  and run `window.__geminiHealth()` (gemini-grab.js; `OK`, `CAPTCHA` or `HUNG: ...`; a missing `__geminiHealth` also
+  means hung or no helper). Not `OK`: reload once and check again 5 s later; still not `OK`, stop and report (`CAPTCHA` stops at once).
   Claude never solves a CAPTCHA (not allowed, even on the user's own account). The coordinator alerts the user with a
   push notification the moment an illustrator reports `CAPTCHA`, and resumes once the user says it is solved.
 - **A pasted line-up can leak characters into a picture** (Elves, Peter Rabbit, 2026-10-26): Gemini drew the elves on
   pages where the plan has none and turned the line-up into a picnic. When that happens, drop the paste for that
   picture and spell every look out in words, or paste a crop holding only the characters on that page.
 - **Poll, never sleep, while Gemini draws** (2026-10-26: fixed `computer wait` sleeps left each finished picture
-  idle for up to a minute). Inject `gemini-grab.js`, run `window.__markPictures()` just before sending, then
+  idle for up to a minute). With the helper loaded, run `window.__markPictures()` just before sending, then
   `await window.__waitForPicture()` right after: it returns `READY <n>` the moment the new picture exists (call it again
   on `WAITING`). Grab and save at once. Wait for anything else the same way (a thumbnail after a paste, a menu): check
   for it in a short loop, don't sleep a fixed time.
+- **Drawing with ChatGPT instead (Slices 535 and 541).** A brief line `draw with: chatgpt | gemini` (default `gemini`) picks the drawer: with `chatgpt` the illustrator starts the Haiku agent `chatgpt-draw`
+  (`.claude/agents/chatgpt-draw.md`) per picture instead of `gemini-draw`. The "Dino picture helper" extension (this folder's `manifest.json`) loads `chatgpt-grab.js` into every chatgpt.com tab
+  (no key events; `__chatgptReady` waits for the slow page, `__chatgptDraw`, `__chatgptResume`, `__chatgptGrab`, `__chatgptAccount`, `__chatgptSwitchAccount`); two Free ChatGPT accounts (`Elinsoft`, `ashkansirous`) are signed in, 25 pictures each per 24 h, and the agent switches
+  (under the lock) when one is out; saving still goes through `gemini-step.ps1 save -Account <account> -Model ChatGPT` (the `.png` download becomes `<page>.jpg` at quality 92; the original stays in `<out folder>/chatgpt-png/`),
+  so the picture log, `-UserAskedRedo` and the accepted-page guards apply unchanged. After editing `chatgpt-grab.js` the owner presses Reload on the extension.
 - **Driving Gemini for one picture is the `gemini-draw` agent's job (Slice 499; Haiku, `.claude/agents/gemini-draw.md`).** The illustrator starts one per picture
   with a brief that opens `GEMINI-DRAW BRIEF` and gets one line back (`SAVED <path> <bytes> | small <path> | line70 <overlay> | account <account>`, `REFUSED <reply>`, `LIMIT <reset times>`
-  or `FAILED <step>: <reason>`). The sequence (new chat, model check, loader line and its hash, clipboard lock, paste, `__drawPicture`/`__resumeDraw`, fresh-tab grab,
+  or `FAILED <step>: <reason>`). The sequence (new chat, model check, helper check and its hash, clipboard lock, paste, `__drawPicture`/`__resumeDraw`, fresh-tab grab,
   `gemini-step.ps1 save`), the snags, the two-account switch and the lock and own-tab rules are written there only, never copied here. A tab writes only its first download:
   the picture is grabbed always in a fresh own tab on the chat URL. After the line comes back the illustrator reads the small copy and the line70 overlay (step 5), then runs
   `pwsh .claude/skills/create-dino-story/picture-files.ps1 -Verdict pass|fail -Folder <out folder> -Candidate cand-<page>.jpg -Name <cover|page> -Stem <stem> -Page <page> -Group <group> -Reason "<why>" -BackupFolder <the brief's backup> [-UserAskedRedo, only for a page the brief marks `redo: yes`]`
@@ -356,8 +363,9 @@ Record each pass in the art record table (page, attempt number, why earlier atte
   in the 2026-11-14 Freddy run (probably its "multiple automatic downloads" block, which a real user click resets; unverified): if
   `collect` reports MISSING for the later ones, allow automatic downloads for gemini.google.com once in Chrome's site settings
   (`chrome://settings/content/automaticDownloads`, a user step) and run the chat again; a chat must not need a new tab per picture.
-- **Save through the download, not the clipboard** (2026-10-26; every grab below, and both fallbacks, runs in a fresh own tab on the chat URL, never in the drawing tab): inject `gemini-grab.js` with
-  `javascript_tool` (once per page load; again after a reload or new chat), run `await window.__grab(1)` (clicks
+- **Save through the download, not the clipboard** (2026-10-26; every grab below, and both fallbacks, runs in a fresh own tab on the chat URL, never in the drawing tab): the "Dino Gemini helper" extension (this folder's `manifest.json`, loaded
+  unpacked in the owner's Chrome) puts `gemini-grab.js` in every Gemini tab, so nobody injects it (2026-12-07; the check line is in
+  `gemini-draw.md`), run `await window.__grab(1)` (clicks
   the newest picture's button), then
   `pwsh .claude/skills/create-dino-story/gemini-take-download.ps1 <working folder>/cand-<page>.jpg -Bytes <n> -BackupFolder <working folder>/previous` (add
   `-Untouched` for Slice 350 high-res pictures: the file is moved byte for byte, never re-saved, and keeps Gemini's own

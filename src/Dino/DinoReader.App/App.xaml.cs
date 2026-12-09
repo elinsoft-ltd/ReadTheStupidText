@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using DinoReader.Core;
 using Microsoft.Extensions.DependencyInjection;
+using Sirous.Reading.Application;
 using Sirous.Reading.Application.Reading;
 using Sirous.Reading.Application.Settings;
 using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
@@ -37,6 +38,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		_config = config;
 		services.GetRequiredService<PictureSizeSource>().InitializeDevice(); // Slice 375 C: the display is read once here, on the main thread, never blocking later
 		services.GetRequiredService<PictureSizeSource>().StartWatching(); // Slice 375 review #5: starts the iOS connection watcher now, so the first download already knows Wi-Fi from limited
+		BackgroundWork.UseSink(new DinoFallbackSink(services.GetRequiredService<UsageCounter>())); // Slice 554: a failed background task is counted as a fallback with its area
 		_ = services.GetRequiredService<ShelfAudioPacks>(); // Slice 313: its constructor subscribes to StagedBookUpdates.Swapped, so it must exist before the cold-start apply (GalleryPage) can swap a text
 		services.GetRequiredService<StagedBookUpdates>().DiscardPartialFiles(); // Slice 375 D: once, here, before anything can stage: a later call would delete a staging in flight
 		if (services.GetService<IStoryLibrary>() is FileStoryLibrary shelf)
@@ -65,6 +67,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
 		// A new window (activity recreated, second desktop window) always starts locked.
+		NewBooksFlow.Migrate(); // Slice 470: before anything can read the saved times
 		_services.GetRequiredService<GrownUpMode>().Leave();
 		var navigation = _navigation = BuildNavigation(RootPage());
 		var window = new Window(navigation);
@@ -89,7 +92,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		window.Stopped += (_, _) => _services.GetRequiredService<ShelfAudioPacks>().Repair.StopTicking(); // Slice 360: the tick is a foreground one
 		CrashReporter.AttachTo(window); // Slice 227: the run marker for the unclean-exit report
 		window.Resumed += (_, _) => OnResumed(_navigation!, external);
-		window.Resumed += (_, _) => _ = _config.RefreshAsync();
+		window.Resumed += (_, _) => BackgroundWork.Run(FallbackArea.Config, () => _config.RefreshAsync(), FallbackReason.ConfigDefault);
 		window.Resumed += (_, _) => ResumeShelfAudio(force: false);
 		var resume = _services.GetRequiredService<Sirous.Reading.Mobile.Shared.Network.PackResumeWatcher>(); // Slice 182: created and started with the window, not when a page first asks for it
 		resume.Start();
@@ -98,7 +101,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		external.Ended += ended;
 		window.Destroying += (_, _) => external.Ended -= ended;
 		// Resumed does not fire on a cold start, so the launch fetch is made here; the client joins an overlapping call.
-		_ = CountLaunchAsync();
+		BackgroundWork.Run(FallbackArea.Config, CountLaunchAsync, FallbackReason.ConfigDefault);
 		return window;
 	}
 
@@ -130,7 +133,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 
 		var page = _services.GetRequiredService<SonosLinkPage>();
 		page.Load(code);
-		_ = ObserveAsync(navigation.PushAsync(page));
+		BackgroundWork.Run(FallbackArea.Ui, () => navigation.PushAsync(page), FallbackReason.TapFailed);
 	}
 
 	// Slice 418 item 5: one tick for the app's life. When the 30 seconds run out the shelf locks and every grown-up page over the gallery closes (a Settings sub-page, the Record intro, ...), the way leaving the app does;
@@ -145,7 +148,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 			{
 				if (_navigation is { } navigation)
 				{
-					_ = ObserveAsync(CloseGrownUpPagesAsync(navigation));
+					BackgroundWork.Run(FallbackArea.Ui, () => CloseGrownUpPagesAsync(navigation), FallbackReason.TapFailed);
 				}
 			});
 		}
@@ -155,6 +158,11 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 
 	private LockTimer? _lockTimer;
 
+	// Slice 470: the "new books" takeover, once per cold start, after the config fetch (it needs the update screen's verdict). The page goes up on the main thread.
+	private Task ShowNewBooksAsync() => MainThread.InvokeOnMainThreadAsync(() =>
+		new NewBooksFlow(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<GrownUpGate>(), _services.GetRequiredService<GrownUpMode>())
+			.ShowOnColdStartAsync(_navigation, _config.UpdateRequired));
+
 	// The launch count waits for the first config fetch, which says whether counting is on at all (Slice 134); the fetch is joined, not repeated.
 	// Then the queue is sent, so a session with no reading still reports (the start-up flush ran before this count existed).
 	private async Task CountLaunchAsync()
@@ -162,8 +170,9 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		try
 		{
 			await _config.RefreshAsync();
-			_ = CheckBookUpdatesAsync();
-			_ = _services.GetRequiredService<OldVoicePacksCleanup>().RunOnceAsync(); // never throws; a failed delete is reported and retried at the next start
+			_ = BackgroundWork.Run(FallbackArea.Store, ShowNewBooksAsync, FallbackReason.UpdateCheckFailed); // Slice 470
+			_ = BackgroundWork.Run(FallbackArea.Store, CheckBookUpdatesAsync, FallbackReason.UpdateCheckFailed);
+			_ = BackgroundWork.Run(FallbackArea.Pack, () => _services.GetRequiredService<OldVoicePacksCleanup>().RunOnceAsync(), FallbackReason.PackSyncFailed); // never throws; a failed delete is reported and retried at the next start
 			ResumeShelfAudio(force: true);
 			if (_launchCounted)
 			{
@@ -265,15 +274,8 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Usage] flush on window {reason}"); // Slice 352: which window event sent the queue (stopped, destroying)
 #endif
-		try
-		{
-			_ = _services.GetRequiredService<UsageCounter>().FlushAsync();
-		}
-		catch (Exception ex)
-		{
-			// no-fallback: counting is best effort and never reports itself
-			Debug.WriteLine($"Dino Reader could not send its counts: {ex.Message}");
-		}
+		// Run never throws; a failed send is counted as a fallback, which only queues locally and goes out with the next flush.
+		BackgroundWork.Run(FallbackArea.Config, () => _services.GetRequiredService<UsageCounter>().FlushAsync(), FallbackReason.ConfigDefault);
 	}
 
 	private static NavigationPage BuildNavigation(Page root) => new(root)
@@ -466,7 +468,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		}
 
 		_services.GetRequiredService<GrownUpMode>().Leave();
-		_ = ObserveAsync(ReplaceWithUpdatePageAsync(window));
+		BackgroundWork.Run(FallbackArea.Ui, () => ReplaceWithUpdatePageAsync(window), FallbackReason.TapFailed);
 	}
 
 	// Modals are dismissed and the stack popped first, so a reading page stops its narration and a record page its recording
@@ -504,7 +506,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 
 		CancelCapReset();
 		_away.Clear();
-		_ = ObserveAsync(CloseGrownUpPagesAsync(navigation));
+		BackgroundWork.Run(FallbackArea.Ui, () => CloseGrownUpPagesAsync(navigation), FallbackReason.TapFailed);
 	}
 
 	// The picker deferral is bounded: if the window is still away after the cap, reset anyway.
@@ -512,7 +514,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	{
 		CancelCapReset();
 		var timer = _capTimer = new CancellationTokenSource();
-		_ = ObserveAsync(ResetAfterCapAsync(navigation, timer.Token));
+		BackgroundWork.Run(FallbackArea.Ui, () => ResetAfterCapAsync(navigation, timer.Token), FallbackReason.TapFailed);
 	}
 
 	private void CancelCapReset()
@@ -542,20 +544,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		CancelCapReset();
 		if (_away.ReturnedTooLate(DateTimeOffset.UtcNow))
 		{
-			_ = ObserveAsync(CloseGrownUpPagesAsync(navigation));
-		}
-	}
-
-	private static async Task ObserveAsync(Task work)
-	{
-		try
-		{
-			await work;
-		}
-		catch (Exception ex)
-		{
-			// no-fallback: logged only; the pages stay as they were
-			Debug.WriteLine($"Dino Reader reset to gallery failed: {ex}");
+			BackgroundWork.Run(FallbackArea.Ui, () => CloseGrownUpPagesAsync(navigation), FallbackReason.TapFailed);
 		}
 	}
 

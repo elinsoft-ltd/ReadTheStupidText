@@ -10,9 +10,9 @@ public sealed record StoreItem(
     IReadOnlyList<StoreTag>? Tags = null, long? Bytes = null,
     BookSale Sale = BookSale.Free, string? ProductId = null, IReadOnlyList<string>? UnlockedBy = null,
     string? HdDownloadUrl = null, long? HdBytes = null, string? QuickDownloadUrl = null, long? QuickBytes = null,
-    long? ListedBytes = null)
+    long? ListedBytes = null, DateTimeOffset? AddedAt = null)
 {
-    /// <summary>Slice 463: whether the store offers this version of the book as the small quick package too (448x600 pictures, AAC 24 kb/s); an older Worker lists none.</summary>
+    /// <summary>Slice 463: whether the store offers this version of the book as the small quick package too (448x600 pictures; the audio is the standard pack); an older Worker lists none.</summary>
     public bool HasQuick => !string.IsNullOrWhiteSpace(QuickDownloadUrl);
 
     /// <summary>Slice 375: whether the store offers this version of the book as a high-res package too (older Workers and books without print-size pictures: no).</summary>
@@ -52,11 +52,7 @@ public sealed record StoreItem(
 }
 
 /// <summary>One audio pack the listing offers (Slice 246 B2): its version, the zip's size in bytes when the listing knows it, and the download address.</summary>
-public sealed record AudioPackInfo(int Version, long? Bytes, string Url, string? QuickUrl = null, long? QuickBytes = null)
-{
-    /// <summary>Slice 463: the pack as a quick first book fetches it: the quick copy's address and size in place of the standard ones; the same pack when the listing has no quick copy.</summary>
-    public AudioPackInfo AsQuick() => string.IsNullOrWhiteSpace(QuickUrl) ? this : this with { Url = QuickUrl, Bytes = QuickBytes };
-}
+public sealed record AudioPackInfo(int Version, long? Bytes, string Url);
 
 /// <summary>Reads the store's list response (Slice 92).</summary>
 public static class StoreCatalog
@@ -121,9 +117,21 @@ public static class StoreCatalog
                 ageMin, ageMax, AuthorOf(dto.Author), TitlesOf(dto.Titles), TextMapOf(dto.CreditsByLanguage, MaxCreditsLength), AudioOf(dto.Audio),
                 StoreTags.FromJson(dto.Tags), BytesOf(dto.Bytes), dto.Access == PaidAccess ? BookSale.Paid : BookSale.Free, ProductIdOf(dto.ProductId), ProductIdsOf(dto.UnlockedBy),
                 string.IsNullOrWhiteSpace(dto.HdDownloadUrl) ? null : dto.HdDownloadUrl.Trim(), BytesOf(dto.HdBytes),
-                string.IsNullOrWhiteSpace(dto.QuickDownloadUrl) ? null : dto.QuickDownloadUrl.Trim(), BytesOf(dto.QuickBytes))
+                string.IsNullOrWhiteSpace(dto.QuickDownloadUrl) ? null : dto.QuickDownloadUrl.Trim(), BytesOf(dto.QuickBytes), AddedAt: AddedAtOf(dto.AddedAt))
             : null;
     }
+
+    // Slice 470: the exact time the book first went live (ISO 8601, UTC); a missing, wrong-typed or unreadable one is null, and a book with none is never "new".
+    private static DateTimeOffset? AddedAtOf(JsonElement? value) =>
+        value is { ValueKind: JsonValueKind.String } text
+        && text.GetString() is { } raw
+        && Iso8601Time.IsMatch(raw)
+        && DateTimeOffset.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out DateTimeOffset time)
+            ? time.ToUniversalTime()
+            : null;
+
+    // Slice 470 review #6: only ISO 8601 (date, "T", time and a zone), the same pattern as the Worker and the publish script, so the three never disagree on what a time is.
+    private static readonly System.Text.RegularExpressions.Regex Iso8601Time = new(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     // Slice 346: the Worker's `access` is "paid" or "free"; a list without the field is an older Worker, where every book is free.
     private const string PaidAccess = "paid";
@@ -168,9 +176,7 @@ public static class StoreCatalog
 
         int? version = IntegerOf(pack.TryGetProperty("version", out JsonElement found) ? found : null);
         long? bytes = pack.TryGetProperty("bytes", out JsonElement size) && size.ValueKind == JsonValueKind.Number && size.TryGetInt64(out long length) && length > 0 ? length : null;
-        string? quickUrl = pack.TryGetProperty("quickUrl", out JsonElement quick) && quick.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(quick.GetString()) ? quick.GetString()!.Trim() : null;
-        long? quickBytes = pack.TryGetProperty("quickBytes", out JsonElement quickSize) ? BytesOf(quickSize) : null;
-        return version is >= 1 ? new AudioPackInfo(version.Value, bytes, url.GetString()!.Trim(), quickUrl, quickBytes) : null;
+        return version is >= 1 ? new AudioPackInfo(version.Value, bytes, url.GetString()!.Trim()) : null;
     }
 
     // Slice 260: the package size; anything but a whole positive number is unknown (null), as in the Worker.
@@ -228,6 +234,8 @@ public static class StoreCatalog
 
     private sealed class ItemDto
     {
+        public JsonElement? AddedAt { get; set; }
+
         public JsonElement? Titles { get; set; }
 
         public JsonElement? CreditsByLanguage { get; set; }

@@ -1,5 +1,13 @@
 ### Slice 523 — Dino: keep an Android buy's count when the app is killed inside the test check
 **Product:** Dino
+**Starts after:** Slice 458's `[session]` step that creates the `STORE_DEDUP` KV namespace and binds it in both wrangler files (a start condition, not a wait inside the work).
+
+*Plan cleanup check 2026-12-09: keep open, not started (unchanged). Read live on origin/main: the Slice 458 `STORE_DEDUP` KV namespace is bound in both root wrangler files (`wrangler.jsonc` line 88 and `wrangler.workers-dev.jsonc` line 63, id 3834f1ec..., commit 3f00998da), so the start condition is met (the `worker/` folder holds no wrangler file); `git grep ReplaceById|ReplaceBy origin/main -- src` finds nothing. All four Work items are open and are the slice's own work; no side items, no outside waits.*
+
+*Plan cleanup check 2026-12-08: keep open, not started. Read live on origin/main: `git grep "kv_namespaces\|STORE_DEDUP" -- worker/wrangler.jsonc worker/wrangler.workers-dev.jsonc` finds nothing (the 458 namespace step is not merged, so the start condition is not met yet); `git grep ReplaceById|ReplaceBy -- src` finds nothing and `UsageEvent.cs` has no purchase `Id`; `BookPurchases.ReadThenCountAfterTestCheckAsync` still queues `Unverified` only inside the check path (line ~194). All four Work items are open and are the slice's own work. No outside waits or side items to move.*
+
+- Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: the Worker has no store for seen event ids (Analytics Engine is write-only); dedupe needs an owner decision on a KV or D1 binding.
+- Decision (feedback loop 2026-12-07-2319, an obvious choice already taken, not an owner question): use the `STORE_DEDUP` KV namespace that Slice 458 already plans (`docs/plan/slices/458-dino-store-server-notifications.md`, the `[session]` step creating it and binding it in both `wrangler.jsonc` and `wrangler.workers-dev.jsonc`). 523 starts after that 458 step merges and keys the seen purchase ids in the same namespace; no D1.
 
 *Parked 2026-12-07, not started: outside: the Worker has no store for seen event ids (Analytics Engine is write-only), so deduping a re-sent buy needs the owner to choose a KV or D1 binding (it goes in `worker/wrangler.jsonc` and deploys by the pipeline).*
 

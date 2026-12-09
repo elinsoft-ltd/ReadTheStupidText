@@ -1,0 +1,114 @@
+# Slice 461 device check (to commit): after the intro the shelf highlights the first book with a large Play button; the corner store lists free books first with no empty slot; Restore with nothing bought says so and points to the free books.
+# Not scripted here: the "Checking prices..." overlay and Cancel/Try again (no Debug hook makes the price lookup slow; the fake store answers at once).
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=2 owned=0
+# expect-log: [StoreOrder] free=2 sold=2 firstFree=True
+# expect-log: [StoreRestore] message=NothingFound
+appId: uk.sirous.dinoreader.dbg
+name: After the intro the shelf highlights the first book; the store lists free books first; Restore with nothing bought points to free books
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+---
+- launchApp:
+    # clearState: wipes the dev app's data (settings, downloaded packs, own books); fine: the flow is a fresh install's first run on the Debug test store and the pretend store.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- tapOn:
+    text: "Continue"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: FirstBooksPicker
+    timeout: 30000
+- tapOn:
+    id: FirstBookCard-1
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: FirstBooksContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 60000
+- repeat:
+    times: 45
+    while:
+      notVisible:
+        id: OnboardingVoice
+    commands:
+      - tapOn:
+          id: OnboardingContinue
+          optional: true
+          waitToSettleTimeoutMs: 1500
+- extendedWaitUntil:
+    visible:
+      id: OnboardingSkipStep
+    timeout: 15000
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+# (a) the shelf with the highlighted first book and its large Play button
+- extendedWaitUntil:
+    visible:
+      id: NextBookBanner
+    timeout: 30000
+- assertVisible:
+    id: NextBookPlay
+- assertVisible:
+    id: NextBookTitle
+- takeScreenshot: s461-a-shelf-highlight
+# (b) the corner store: free books first, rows present (the pretend store goes on after the intro so it cannot change the first run)
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man,three-little-pigs"
+      price: "$0.99"
+      buy: ok
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: GalleryStoreSub
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoreRestorePurchases
+    timeout: 30000
+- takeScreenshot: s461-b-store
+# (c) Restore with nothing bought
+- tapOn:
+    id: StoreRestorePurchases
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: 'Nothing bought with this .* yet\..*'
+    timeout: 30000
+- takeScreenshot: s461-c-restore
+- assertVisible: '.*free books are waiting on the shelf.*'

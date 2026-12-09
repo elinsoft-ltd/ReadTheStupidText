@@ -2,7 +2,7 @@
 /**
  * Slice 346 E5: puts the Dino store-purchase secrets from the secrets store (D:\secrets\dinoreader\secrets.env) on the live Worker and proves they arrived.
  *
- *   node .github/scripts/upload-worker-secrets.mjs            dry run (the default): says which of the 7 secrets the store can supply; writes nothing, calls nothing
+ *   node .github/scripts/upload-worker-secrets.mjs            dry run (the default): says which of the 8 secrets the store can supply; writes nothing, calls nothing
  *   node .github/scripts/upload-worker-secrets.mjs --apply    `wrangler secret put` each one (value piped on stdin, never a command-line argument), then lists the Worker's secret names
  *   node .github/scripts/upload-worker-secrets.mjs --verify   only the listing: exits 1 when any wanted name is not on the Worker
  *
@@ -30,6 +30,8 @@ export const WANTED = [
     { name: 'MS_STORE_TENANT_ID', sources: ['MS_STORE_TENANT_ID'] },
     { name: 'MS_STORE_CLIENT_ID', sources: ['MS_STORE_CLIENT_ID'] },
     { name: 'MS_STORE_CLIENT_SECRET', sources: ['MS_STORE_CLIENT_SECRET'] },
+    { name: 'SONOS_PROOF_KEY', sources: ['SONOS_PROOF_KEY'] }, // Slice 469 item 14: 32 random bytes as base64; seals the Sonos subscription proof in D1 (worker/proof-seal.ts)
+    { name: 'ALEXA_MEDIA_KEY', sources: ['ALEXA_MEDIA_KEY'] }, // Slice 415: random bytes as base64; signs the paid-book audio urls of the Alexa skill (worker/alexa-purchase.ts), without it paid books stay locked
 ];
 
 /** Pure: the KEY=value lines of a secrets.env (comment and blank lines skipped). */

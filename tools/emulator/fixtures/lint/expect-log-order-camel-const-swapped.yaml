@@ -1,0 +1,4 @@
+appId: uk.sirous.dinoreader.dbg
+# expect-log: CAMEL yankee zulu
+---
+- back

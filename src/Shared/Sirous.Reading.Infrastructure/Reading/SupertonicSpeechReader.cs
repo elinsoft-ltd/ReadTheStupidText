@@ -63,8 +63,10 @@ public sealed class SupertonicSpeechReader : ISpeechReader, IHeadStart, IDisposa
     private readonly StallReporter _stall;
     private readonly MediaPlayer _player = new() { AutoPlay = false };
 
-    // Serializes the generation counter / synthesis-cancellation swap and the read/prepare bookkeeping.
-    private readonly object _gate = new();
+    // Generation counter, synthesis and prepare tokens and the voice-swap decisions, one copy for all readers (Slice 562).
+    // Its gate also serializes the read/prepare bookkeeping.
+    private readonly SupertonicReadState _readState = new();
+    private object _gate => _readState.Gate;
 
     // The model (folder, engine kind, pack version) whose engine build last failed; reads skip straight
     // to the Windows voice until the installed model changes.
@@ -89,11 +91,6 @@ public sealed class SupertonicSpeechReader : ISpeechReader, IHeadStart, IDisposa
 
     // Completes when the current chunk finishes playing (true) or playback is stopped/superseded (false).
     private TaskCompletionSource<bool>? _chunkEnded;
-
-    // Incremented for every utterance and every Stop, so a superseded synthesis never reaches the player.
-    private int _generation;
-    private CancellationTokenSource? _synthCts;
-    private CancellationTokenSource? _prepareCts;
 
     // Read-through progress weights each chunk equally: (completed chunks + position in the current) / total.
     private int _chunkCount;
@@ -362,7 +359,7 @@ public sealed class SupertonicSpeechReader : ISpeechReader, IHeadStart, IDisposa
         lock (_gate)
         {
             _activeRead = read;
-            CancelPrepareLocked();
+            _readState.CancelPrepareLocked();
         }
 
         return read;
@@ -396,7 +393,7 @@ public sealed class SupertonicSpeechReader : ISpeechReader, IHeadStart, IDisposa
 
         // _chunkCount isn't cleared on natural completion (only Stop() does that), so it alone
         // can't tell a finished read from one in progress - State can.
-        if (read is null || _state == PlaybackState.Idle || !read.Owners.TryJoin())
+        if (!SupertonicReadState.CanSkip(read is not null, _state == PlaybackState.Idle) || !read!.Owners.TryJoin())
         {
             return;
         }
@@ -780,7 +777,8 @@ public sealed class SupertonicSpeechReader : ISpeechReader, IHeadStart, IDisposa
         VoiceInfo target = PickVoice(engine.Model, selected);
         bool sameVoice = target.Id == PickVoice(engine.Model, voiceId).Id;
         bool lastChunk = index + 1 >= feed.Count && feed.IsComplete;
-        if (sameVoice || lastChunk || (index + 1 < feed.Count && feed[index + 1].VoiceId is not null))
+        bool nextHasOwnVoice = index + 1 < feed.Count && feed[index + 1].VoiceId is not null;
+        if (!SupertonicReadState.ShouldSwapVoice(sameVoice, lastChunk, nextHasOwnVoice))
         {
             return null;
         }
@@ -790,7 +788,7 @@ public sealed class SupertonicSpeechReader : ISpeechReader, IHeadStart, IDisposa
         // in place (generations still running hold their own reference). If the new model cannot load, the
         // read goes on in the current voice.
         BuiltEngine next = engine;
-        if (target.ModelDir != engine.Model.ModelDir)
+        if (SupertonicReadState.NeedsOwnEngine(target.ModelDir, engine.Model.ModelDir))
         {
             next = await Task.Run(() => TryAcquireForVoice(engine.Model, selected)) ?? engine;
         }
@@ -936,9 +934,7 @@ public sealed class SupertonicSpeechReader : ISpeechReader, IHeadStart, IDisposa
     // completes the read's total, raises TimingChanged right away instead of on the next throttled tick.
     private void RecordChunkDuration(int index, TimeSpan duration)
     {
-        bool totalWasUnknown = _timing.CurrentTiming(TimeSpan.Zero).Total is null;
-        _timing.RecordChunkDuration(index, duration);
-        if (totalWasUnknown && _timing.CurrentTiming(TimeSpan.Zero).Total is not null)
+        if (SupertonicReadState.RecordChunkDuration(_timing, index, duration))
         {
             RaiseTiming(_player.PlaybackSession.Position);
         }
@@ -965,8 +961,7 @@ public sealed class SupertonicSpeechReader : ISpeechReader, IHeadStart, IDisposa
     {
         lock (_gate)
         {
-            _synthCts?.Cancel();
-            _generation++;
+            _readState.InvalidateGeneration();
             _activeRead = null; // no read in progress from this moment, whatever the old one is still unwinding
             _streamOpen = false; // a streamed read cannot grow once stopped
         }
@@ -1134,53 +1129,17 @@ public sealed class SupertonicSpeechReader : ISpeechReader, IHeadStart, IDisposa
         }
     }
 
-    public void CancelPrepare()
-    {
-        lock (_gate)
-        {
-            CancelPrepareLocked();
-        }
-    }
-
-    // Called under _gate.
-    private void CancelPrepareLocked()
-    {
-        _prepareCts?.Cancel();
-        _prepareCts?.Dispose();
-        _prepareCts = null;
-    }
+    public void CancelPrepare() => _readState.CancelPrepare();
 
     // A newer prepare supersedes the one in flight; null when a read is in progress, which must never
     // share the engine with a prepare. Checked under the same lock that BeginRead takes.
-    private CancellationToken? BeginPrepare()
-    {
-        lock (_gate)
-        {
-            if (_activeRead is not null)
-            {
-                return null;
-            }
-
-            CancelPrepareLocked();
-            _prepareCts = new CancellationTokenSource();
-            return _prepareCts.Token;
-        }
-    }
+    private CancellationToken? BeginPrepare() => _readState.BeginPrepare(() => _activeRead is not null);
 
     // Opens a new generation, cancelling the previous synthesis so a superseded long synth stops wasting
     // CPU and never reaches the player.
-    private (int generation, CancellationToken token) BeginGeneration()
-    {
-        lock (_gate)
-        {
-            _synthCts?.Cancel();
-            _synthCts?.Dispose();
-            _synthCts = new CancellationTokenSource();
-            return (++_generation, _synthCts.Token);
-        }
-    }
+    private (int generation, CancellationToken token) BeginGeneration() => _readState.BeginGeneration();
 
-    private bool IsCurrent(int generation) => Volatile.Read(ref _generation) == generation;
+    private bool IsCurrent(int generation) => _readState.IsCurrent(generation);
 
     private void SwapSource(MediaSource source)
     {
@@ -1268,9 +1227,7 @@ public sealed class SupertonicSpeechReader : ISpeechReader, IHeadStart, IDisposa
 
     public void Dispose()
     {
-        CancelPrepare();
-        _synthCts?.Cancel();
-        _synthCts?.Dispose();
+        _readState.Dispose();
         _player.MediaOpened -= OnMediaOpened;
         _player.MediaEnded -= OnMediaEnded;
         _player.PlaybackSession.PlaybackStateChanged -= OnPlaybackStateChanged;

@@ -1,5 +1,6 @@
 using DinoReader.Core;
 using Microsoft.Maui.Networking;
+using Sirous.Reading.Application;
 using Sirous.Reading.Application.Usage;
 
 namespace DinoReader;
@@ -21,9 +22,8 @@ public sealed class ShelfAudioPacks
 
 	private readonly StoreClient _store;
 	private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _ownLanguages = new(StringComparer.OrdinalIgnoreCase); // store book id -> its own language, learned from the book on the phone
-	private static readonly object _gate = new(); // static so WithoutCancelled can read under it (the class is a singleton); guards _runs, _unwinding, _states, every Run's mutable fields, and the cancelled-language preference
-	private readonly Dictionary<string, Run> _runs = []; // at most one live run per language
-	private readonly Dictionary<string, Task> _unwinding = []; // the Completion of the language's last retired run: a new run for it waits for that
+	private static readonly object _gate = new(); // static so WithoutCancelled can read under it (the class is a singleton); guards _book, _states, every Run's mutable fields, and the cancelled-language preference
+	private readonly ShelfRunBook<Run> _book = new(); // Slice 556: at most one live run per language, and the Completion of the language's last retired run (a new run waits for it); every call under _gate
 	private readonly Dictionary<string, ShelfAudioState> _states = [];
 	private DateTimeOffset _lastResume = DateTimeOffset.MinValue;
 
@@ -48,7 +48,7 @@ public sealed class ShelfAudioPacks
 		_staged = staged;
 		Repair = new PackRepair(RequestRepair, StillNeedsPack, _store.Fallbacks);
 		staged.Swapped += (_, _) => TextChanged(); // a book's text was just swapped in: its pack is planned again, whichever path swapped it
-		store.Packs.PacksChanged += () => _ = RescanAsync(); // a book download, a book update, a removal or the sweep changed the pack folders: the snapshot follows
+		store.Packs.PacksChanged += () => BackgroundWork.Run(FallbackArea.Pack, RescanAsync, FallbackReason.PackSyncFailed); // a book download, a book update, a removal or the sweep changed the pack folders: the snapshot follows
 		_installed = InstalledShelfAudio.Parse(Preferences.Default.Get(InstalledKey, (string?)null)); // the last-known list, read at once, so a cold start shows it before the scan corrects it
 		StoryLanguages.SidesSaved += StopRemoved; // a language that left the set stops its run and forgets its cancel
 	}
@@ -70,7 +70,7 @@ public sealed class ShelfAudioPacks
 		lock (_gate)
 		{
 			// Only the main language and the ones with audio installed on the shelf (a language with none has no pack to make for this text), plus any with a live run.
-			languages = set.All.Where(l => _runs.ContainsKey(l) || _installed.ForShelf(set.All, set.Main).Contains(l)).ToList();
+			languages = set.All.Where(l => _book.IsLive(l) || _installed.ForShelf(set.All, set.Main).Contains(l)).ToList();
 		}
 
 		foreach (string language in languages)
@@ -83,9 +83,8 @@ public sealed class ShelfAudioPacks
 	{
 		lock (_gate)
 		{
-			if (_runs.TryGetValue(code, out Run? live))
+			if (_book.MarkPlanAgain(code)) // read by RunAsync after End, which retires the run under this same lock
 			{
-				live.PlanAgain = true; // read by RunAsync after End, which retires the run under this same lock
 				return;
 			}
 		}
@@ -140,7 +139,7 @@ public sealed class ShelfAudioPacks
 		string key = BundledTranslations.Key(language);
 		int? have = _store.Packs.InstalledVersion(bookId, key);
 		AudioPackInfo? listedPack = _store.ListedItem(bookId)?.AudioIn(key);
-		return have is null || (listedPack is not null && have < listedPack.Version);
+		return ShelfPackMissing.IsMissing(have, listedPack?.Version);
 	}
 
 	// The repair log keeps an entry only while the one expectation rule still wants the pack: the language is in the family set and not cancelled, a pack is expected and the phone does not hold it.
@@ -197,7 +196,7 @@ public sealed class ShelfAudioPacks
 
 		if (startLoop)
 		{
-			_ = Task.Run(() => ScanLoopAsync(done));
+			BackgroundWork.Run(FallbackArea.Pack, () => Task.Run(() => ScanLoopAsync(done)), FallbackReason.PackSyncFailed);
 		}
 
 		return done.Task; // completes when the scan that includes this request has finished
@@ -267,7 +266,7 @@ public sealed class ShelfAudioPacks
 		string code = UiLanguage.Resolve(language);
 		lock (_gate)
 		{
-			return bookId is not null && _runs.TryGetValue(code, out Run? run) && !run.Ended && run.Pending.Contains(bookId);
+			return _book.RunIncludes(code, bookId);
 		}
 	}
 
@@ -302,7 +301,7 @@ public sealed class ShelfAudioPacks
 	// Launch, app return, the hourly tick, the network coming back and a book opening all come through here; the scope says which tries are due beyond the ordinary ones (PackRepair).
 	private void ResumeWith(bool force, RepairScope scope)
 	{
-		_ = RescanAsync(); // start and every return to the app: a pack changed meanwhile shows in the child's list
+		BackgroundWork.Run(FallbackArea.Pack, RescanAsync, FallbackReason.PackSyncFailed); // start and every return to the app: a pack changed meanwhile shows in the child's list
 		lock (_gate)
 		{
 			if (!force && DateTimeOffset.UtcNow - _lastResume < ResumeEvery)
@@ -338,45 +337,44 @@ public sealed class ShelfAudioPacks
 			scope = RepairScope.Everything.Merge(scope); // a grown-up's own action: every missing pack is due at once, ignoring the hour (Slice 360 Design)
 		}
 
-		Run? run = null;
-		bool joined;
+		ShelfRunBegin<Run> begun;
 		lock (_gate)
 		{
 			// The start decision and the registering of the run are one step: a Cancel or a removal landing meanwhile either comes before it (and is seen here) or retires the run made here.
 			bool markedCancelled = !visible && (cancelled || Marked().Contains(code));
-			if (!StoryLanguages.Current().All.Contains(code) || ShelfAudioStart.Decide(markedCancelled, visible) == ShelfAudioStartDecision.Skip)
+			bool allowed = StoryLanguages.Current().All.Contains(code) && ShelfAudioStart.Decide(markedCancelled, visible) != ShelfAudioStartDecision.Skip;
+			begun = _book.Begin(code, visible, allowed, previous => new Run(code, visible, previous));
+			if (begun.Kind == ShelfRunBeginKind.Joined)
 			{
-				return;
+				Join(begun.Run!, scope);
 			}
-
-			joined = _runs.TryGetValue(code, out Run? live);
-			if (joined)
+			else if (begun.Kind == ShelfRunBeginKind.Started)
 			{
-				Join(live!, visible, scope);
-			}
-			else
-			{
-				run = _runs[code] = new Run(code, visible, _unwinding.GetValueOrDefault(code) ?? Task.CompletedTask);
-				run.Scope = run.Scope.Merge(scope);
+				begun.Run!.Scope = begun.Run.Scope.Merge(scope);
 			}
 		}
 
-		if (run is null)
+		if (begun.Kind == ShelfRunBeginKind.Skipped)
+		{
+			return;
+		}
+
+		if (begun.Kind == ShelfRunBeginKind.Joined)
 		{
 			PublishVisible(code);
 			return;
 		}
 
+		Run run = begun.Run!;
 		AudioPackLog.Write($"shelf audio {code}: run starts ({(visible ? "added" : "launch")})");
-		_ = Task.Run(() => RunAsync(run));
+		BackgroundWork.Run(FallbackArea.Pack, () => Task.Run(() => RunAsync(run)), FallbackReason.PackSyncFailed);
 		PublishVisible(code);
 	}
 
-	// Call under _gate. A quiet run turns visible, never the reverse. A scope that asks for more than the ordinary pass (a book just opened, the network back) is planned again when this run ends:
+	// Call under _gate. (The quiet run's turn to visible is the book's.) A scope that asks for more than the ordinary pass (a book just opened, the network back) is planned again when this run ends:
 	// the live run may already have left that pack out as not due.
-	private static void Join(Run run, bool visible, RepairScope? scope)
+	private static void Join(Run run, RepairScope? scope)
 	{
-		run.Visible |= visible;
 		if (scope is { NetworkBack: true } or { ForceBooks.Count: > 0 } or { ForceAll: true })
 		{
 			run.Scope = run.Scope.Merge(scope);
@@ -390,7 +388,7 @@ public sealed class ShelfAudioPacks
 	{
 		lock (_gate)
 		{
-			if (!_runs.TryGetValue(code, out Run? run) || !run.Visible || run.Ended)
+			if (!_book.TryGet(code, out Run? run) || !run!.Visible || run.Ended)
 			{
 				return;
 			}
@@ -404,11 +402,11 @@ public sealed class ShelfAudioPacks
 
 	private void StopRemoved(StoryLanguageSet set)
 	{
-		_ = RescanAsync(); // the language set changed: the child's list follows it
+		BackgroundWork.Run(FallbackArea.Pack, RescanAsync, FallbackReason.PackSyncFailed); // the language set changed: the child's list follows it
 		string[] known;
 		lock (_gate)
 		{
-			known = [.. _states.Keys.Concat(_runs.Keys).Concat(Marked()).Distinct()]; // a persisted Cancel mark counts too: it can outlive any run or state (a restart)
+			known = [.. _states.Keys.Concat(_book.LiveCodes).Concat(Marked()).Distinct()]; // a persisted Cancel mark counts too: it can outlive any run or state (a restart)
 		}
 
 		foreach (string code in known.Where(code => !set.All.Contains(code)))
@@ -425,9 +423,9 @@ public sealed class ShelfAudioPacks
 		Run? retired = null;
 		lock (_gate)
 		{
-			if (_runs.TryGetValue(code, out Run? run))
+			if (_book.TryGet(code, out Run? run))
 			{
-				retired = Retire(run) ? run : null;
+				retired = _book.Retire(run!) ? run : null;
 			}
 
 			if (state is null)
@@ -442,24 +440,6 @@ public sealed class ShelfAudioPacks
 
 		retired?.Cts.Cancel(); // outside the lock: continuations of the awaited wait may run inline on this thread and take _gate
 		RaiseChanged();
-	}
-
-	// Call under _gate. The run leaves _runs and is marked ended in one step (a Stop after an End, or the reverse, finds no run and does nothing); returns true for the one caller that retired it, who
-	// then cancels its token after leaving the lock. The token source is never disposed (it has no timer, so nothing leaks), and a new run for the language waits for that Completion (_unwinding) before it touches the pack folders.
-	private bool Retire(Run run)
-	{
-		if (run.Ended)
-		{
-			return false;
-		}
-		run.Ended = true;
-		if (_runs.TryGetValue(run.Code, out Run? current) && current == run)
-		{
-			_runs.Remove(run.Code);
-		}
-
-		_unwinding[run.Code] = run.Completion.Task;
-		return true;
 	}
 
 	private async Task RunAsync(Run run)
@@ -529,16 +509,16 @@ public sealed class ShelfAudioPacks
 		bool published;
 		lock (_gate)
 		{
-			if (!Retire(run))
+			ShelfRunEnd ended = _book.End(run);
+			if (!ended.Retired)
 			{
 				return;
 			}
 
-			ShelfAudioState state = run.State;
-			published = run.Published;
+			published = ended.Published;
 			if (published)
 			{
-				_states[run.Code] = state.IsActive ? ShelfAudioState.Idle with { NoAudioTitles = state.NoAudioTitles, Failed = state.Failed } : state;
+				_states[run.Code] = ShelfRunBook<Run>.StateAfterEnd(run.State);
 			}
 		}
 
@@ -554,13 +534,11 @@ public sealed class ShelfAudioPacks
 	{
 		lock (_gate)
 		{
-			if (run.Ended)
+			if (!ShelfRunBook<Run>.TryPublish(run, state))
 			{
 				return false;
 			}
 
-			run.State = state;
-			run.Published = true;
 			_states[run.Code] = state;
 		}
 
@@ -860,27 +838,19 @@ public sealed class ShelfAudioPacks
 
 	private static async Task WaitForOnlineAsync(CancellationToken cancel)
 	{
-		TaskCompletionSource? waiting = null; // a fresh one for every wait, so an old "back online" never makes the next wait return at once
+		var waiter = new OnlineWaiter(IsOnline, OfflineRetry); // Slice 556: a fresh signal for every wait (Core)
 		void OnChanged(object? sender, ConnectivityChangedEventArgs e)
 		{
 			if (e.NetworkAccess != NetworkAccess.None)
 			{
-				Volatile.Read(ref waiting)?.TrySetResult();
+				waiter.NotifyOnline();
 			}
 		}
 
 		Connectivity.Current.ConnectivityChanged += OnChanged;
 		try
 		{
-			while (!IsOnline())
-			{
-				var back = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-				Volatile.Write(ref waiting, back);
-				using var pause = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-				await Task.WhenAny(back.Task, Task.Delay(OfflineRetry, pause.Token));
-				pause.Cancel();
-				cancel.ThrowIfCancellationRequested();
-			}
+			await waiter.WaitAsync(cancel);
 		}
 		finally
 		{
@@ -928,41 +898,9 @@ public sealed class ShelfAudioPacks
 		Failed,
 	}
 
-	// One language run: it owns its token and its own state, built from this run only (it starts Preparing). It leaves _runs only through Retire, under _gate; its token source is never disposed.
-	private sealed class Run
+	// One language run (Slice 556: its token, state and flags are the Core's ShelfRun, its bookkeeping the ShelfRunBook): this adds the repair scopes, which are App types.
+	private sealed class Run(string code, bool visible, Task previous) : ShelfRun(code, visible, previous)
 	{
-		public Run(string code, bool visible, Task previous)
-		{
-			Code = code;
-			Visible = visible;
-			Previous = previous;
-			Token = Cts.Token;
-		}
-
-		public string Code { get; }
-
-		public Task Previous { get; } // the Completion of the run this one replaced
-
-		public TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-		public CancellationTokenSource Cts { get; } = new();
-
-		public CancellationToken Token { get; } // set in the constructor
-
-		public ShelfAudioState State { get; set; } = new(ShelfAudioPhase.Preparing);
-
-		public bool Visible { get; set; } // under _gate: a quiet run becomes visible, never the reverse
-
-		public bool Ended { get; set; }
-
-		public bool PlanAgain { get; set; } // under _gate: a book's text was swapped in while the run was live, so the language is planned again when it ends
-
-		public bool Published { get; set; } // set under _gate once the run has shown a state of its own
-
-		public HashSet<string> Pending { get; } = []; // under _gate: ids of the books this run still has to fetch (set when it has planned; a book leaves it once handled)
-
-		public bool Planned { get; set; } // under _gate: the run has worked out its plan (Pending is final once FetchAllAsync has filled it)
-
 		public RepairScope Scope { get; set; } = RepairScope.Ordinary; // under _gate: which tries beyond the ordinary ones are due in this run (a book just opened, the network back); widened by a joining request
 
 		public RepairScope Again { get; set; } = RepairScope.Ordinary; // under _gate: only what the joining requests asked for, used when the run is planned again

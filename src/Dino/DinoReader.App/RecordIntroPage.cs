@@ -3,7 +3,10 @@ using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls.Shapes;
+using Sirous.Reading.Application;
 using Sirous.Reading.Application.Reading;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 using Sirous.Reading.Mobile.Shared.Waiting;
 
 namespace DinoReader;
@@ -86,7 +89,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 	private bool _showChange;
 	private ScrollView? _scroll;
 	private View? _optionsTop; // the first block "Change how you record" opens (the notes card): scrolled into view when it opens
-	private (string Key, IReadOnlyList<RecordPiece> Pieces)? _cut; // the book's pieces for the mode and ticks in Key, cut once on a worker thread
+	private readonly RecordCutCache _cut = new(); // the book's pieces for the language, mode and ticks they were cut for, cut once on a worker thread (Slice 557: the cache lives in Core)
 	private bool _warming;
 	private readonly Dictionary<string, IReadOnlyList<RecordPiece>> _lines = []; // each story language's spoken lines as the record page cuts them in it: every count comes from these (frame 193)
 	private readonly HashSet<string> _linesFailed = []; // languages whose words could not be made: not tried again until the page is opened again or the grown-up taps that language's card
@@ -198,13 +201,15 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 		}
 	}
 
-	protected override async void OnAppearing()
+	protected override void OnAppearing()
 	{
 		base.OnAppearing();
 		_shown = true;
 		_linesFailed.Clear(); // a language whose words failed is tried again each time the page opens
-		await RefreshStoryAsync();
+		InBackground(RefreshStoryAsync); // Slice 557 (Slice 554): the override must be void; the work is tracked, and a failure is reported once
 	}
+
+	private static void InBackground(Func<Task> work) => BackgroundWork.Run(FallbackArea.Ui, work, FallbackReason.TapFailed);
 
 	protected override void OnDisappearing()
 	{
@@ -269,7 +274,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 		if (_book is not null)
 		{
 			_choice = RecordChoices.Load(latest, _book, _language);
-			_cut = null;
+			_cut.Clear();
 		}
 	}
 
@@ -340,7 +345,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 		Debug.WriteLine($"Dino Reader {PageName}: mode={_choice.Mode} ticked={_choice.Ticked.Count} recorded={StoryRecordings.Count(story, _language)} language={_language} lines={(_lines.TryGetValue(_language, out IReadOnlyList<RecordPiece>? own) ? own.Count : -1)}");
 		if (_shown && PendingLines(story).Count > 0)
 		{
-			_ = WarmLinesAsync(story);
+			InBackground(() => WarmLinesAsync(story));
 		}
 	}
 
@@ -363,7 +368,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 
 		var cts = new CancellationTokenSource();
 		_warmCts = cts;
-		_ = ShowCuttingAfterDelayAsync(cts);
+		InBackground(() => ShowCuttingAfterDelayAsync(cts));
 		while (!cts.IsCancellationRequested && PendingLines(story) is { Count: > 0 } pending)
 		{
 			await CutLinesAsync(story, pending[0], cts.Token);
@@ -499,29 +504,19 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 	// "12 of 44" in the unit of that language's own way of recording (lines for one character at a time, pages for whole pages), no extra word; "Nothing yet" when none.
 	private string LanguageProgressText(Story story, string language)
 	{
-		if (StoryRecordings.Count(story, language) == 0)
-		{
-			return AppResources.Record_LanguageNone;
-		}
-
 		RecordMode mode = RecordChoices.ModeOf(story, language); // the same source the book sheet uses, so card and sheet agree
-		if (LanguageProgress(story, language, mode) is { } progress)
+		RecordCount count = RecordIntroRules.LanguageCount( // Slice 557: the content is worked out in Core, the page picks the strings
+			StoryRecordings.Count(story, language), LanguageProgress(story, language, mode), _linesFailed.Contains(language), mode,
+			() => _source is { } source ? RecordSplitWalk.Progress(story, source, RecordMode.WholePage, language) : null, // its words could not be made: the pages recorded, which every language shares
+			CutPending(language));
+		return count.Kind switch
 		{
-			return AppResources.Format(AppResources.Record_LanguagePages, progress.Done, progress.Total);
-		}
-
-		if (_linesFailed.Contains(language))
-		{
-			if (mode == RecordMode.WholePage && _source is { } source)
-			{
-				RecordProgress pages = RecordSplitWalk.Progress(story, source, RecordMode.WholePage, language); // its words could not be made: the pages recorded, which every language shares
-				return AppResources.Format(AppResources.Record_LanguagePages, pages.Done, pages.Total);
-			}
-
-			return AppResources.Record_LanguageRetry; // per-line lines cannot be counted without its words: a tap tries again, never a wrong "0 of N"
-		}
-
-		return CutPending(language) ? PendingCount : string.Empty; // still being cut: a quiet mark after 500 ms, no number rather than a wrong one
+			RecordCountKind.None => AppResources.Record_LanguageNone,
+			RecordCountKind.Progress => AppResources.Format(AppResources.Record_LanguagePages, count.Done, count.Total),
+			RecordCountKind.Retry => AppResources.Record_LanguageRetry, // per-line lines cannot be counted without its words: a tap tries again, never a wrong "0 of N"
+			RecordCountKind.Pending => PendingCount, // still being cut: a quiet mark after 500 ms, no number rather than a wrong one
+			_ => string.Empty,
+		};
 	}
 
 	// The count of <language> in <mode> from that language's own pieces (pages are the same in every language); null while its lines are not cut yet.
@@ -560,7 +555,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 			_book = book;
 			_language = language;
 			_choice = RecordChoices.Load(story, book, language);
-			_cut = null;
+			_cut.Clear();
 			_showChange = false;
 		}
 
@@ -742,24 +737,22 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 	// "24 lines" for a book with nothing recorded; with recordings the speaker's own progress ("0 of 24", green "9 of 9" when done).
 	private View CountLabel(Story story, RecordBook book, RecordSpeaker speaker, int? lines, bool has)
 	{
-		if (lines is not { } count)
+		RecordSpeakerCount shown = RecordIntroRules.SpeakerCount(lines, has, () => RecordBooks.LinesProgress(story, _lines[_language], speaker.Id), CutPending(_language)); // Slice 557: the content is worked out in Core
+		return shown.Kind switch
 		{
-			return new Label { Text = CutPending(_language) ? PendingCount : string.Empty, FontSize = 12.5, TextColor = DinoTokens.Get(DinoTokens.Muted), VerticalOptions = LayoutOptions.Center }; // still being cut
-		}
-
-		if (!has)
-		{
-			return new Label { Text = AppResources.Format(AppResources.Record_Lines, count), FontSize = 12.5, TextColor = DinoTokens.Get(DinoTokens.Muted), VerticalOptions = LayoutOptions.Center };
-		}
-
-		RecordProgress progress = RecordBooks.LinesProgress(story, _lines[_language], speaker.Id);
-		bool done = progress.Total > 0 && progress.Done == progress.Total;
-		return new Label
-		{
-			Text = AppResources.Format(AppResources.Record_OfCount, progress.Done, progress.Total), FontSize = 12.5, FontAttributes = done ? FontAttributes.Bold : FontAttributes.None,
-			TextColor = done ? Color.FromArgb(DoneGreen) : DinoTokens.Get(DinoTokens.Muted), VerticalOptions = LayoutOptions.Center,
+			RecordSpeakerCountKind.Pending => MutedCount(PendingCount), // still being cut
+			RecordSpeakerCountKind.Blank => MutedCount(string.Empty),
+			RecordSpeakerCountKind.Lines => MutedCount(AppResources.Format(AppResources.Record_Lines, shown.Total)),
+			_ => new Label
+			{
+				Text = AppResources.Format(AppResources.Record_OfCount, shown.Done, shown.Total), FontSize = 12.5, FontAttributes = shown.Complete ? FontAttributes.Bold : FontAttributes.None,
+				TextColor = shown.Complete ? Color.FromArgb(DoneGreen) : DinoTokens.Get(DinoTokens.Muted), VerticalOptions = LayoutOptions.Center,
+			},
 		};
 	}
+
+	private static Label MutedCount(string text) =>
+		new() { Text = text, FontSize = 12.5, TextColor = DinoTokens.Get(DinoTokens.Muted), VerticalOptions = LayoutOptions.Center };
 
 	private Task ToggleAsync(string speaker)
 	{
@@ -860,15 +853,15 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 		_bottom.Add(StartButton(allDone ? AppResources.Record_Again : AppResources.Record_Rest, RestId, canStart, () => StartAsync(story, book, resume: !allDone), OutlinedLabelSize), 1, 0);
 		if (canStart && CachedPieces() is null)
 		{
-			_ = WarmPiecesAsync(story, book); // the whole book is measured in the background; the button reads "Record again" when it is done, if it is
+			InBackground(() => WarmPiecesAsync(story, book)); // the whole book is measured in the background; the button reads "Record again" when it is done, if it is
 		}
 	}
 
 	// ---- the pieces, cut off the UI thread ----
 
-	private string CutKey() => $"{_language}|{_choice.Mode}|{string.Join(',', _choice.Ticked.Order(StringComparer.Ordinal))}";
+	private string CutKey() => RecordCutCache.KeyOf(_language, _choice);
 
-	private IReadOnlyList<RecordPiece>? CachedPieces() => _cut is { } cut && cut.Key == CutKey() ? cut.Pieces : null;
+	private IReadOnlyList<RecordPiece>? CachedPieces() => _cut.Get(CutKey());
 
 	// Measuring a long book takes a while, so it runs on a worker thread; the result is kept for the mode and ticks it was made for.
 	private async Task<IReadOnlyList<RecordPiece>> PiecesAsync(Story story, RecordBook book)
@@ -882,7 +875,7 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 		RecordChoice choice = _choice;
 		string language = _language;
 		IReadOnlyList<RecordPiece> pieces = await Task.Run(() => RecordCard.Pieces(story, book, choice, language));
-		_cut = (key, pieces);
+		_cut.Set(key, pieces);
 		return pieces;
 	}
 
