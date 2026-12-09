@@ -29,43 +29,29 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Read The Stupid Text
 
-*Parked, maintenance mode (Slice 507, owner 2026-12-05): no RTST device check is run or chased; the lines below stay as they are.*
+*Parked, maintenance mode (Slice 507, owner 2026-12-05): no RTST device check is run or chased; the lines below stay as they are. The 21 `[phone]` checks that were here, and 9 RTST-only `[phone]` checks that sat under the Dino Reader and Shared headings, moved verbatim to [notes/2026-12-09-rtst-parked-phone-checks.md](notes/2026-12-09-rtst-parked-phone-checks.md) (Slice 551).*
 
 ### Slice 342: Farsi ezafe override ([slice](slices/342-farsi-voice-pack.md), [343](slices/343-four-farsi-voices.md))
 - [owner] **Parked (RTST, Slice 507; the same ear check for Slice 343 is in the Farsi group):** second listen to `D:\ReadTheStupidText-worktrees\reviews\s342-ezafe\fa-ganji_adabi-1-after.wav`: it should say "hale shoma" (and the other 11 WAVs there, four voices x three lines, should sound as before).
 - [owner] **For the owner (Farsi; re-listen, comma fix built in Slice 343, PR #1422):** an Arabic comma is now put at text-prep time after «صبح» before «یک» (Ganji, Gyro), after «روز» before «صبح» (Gyro) and after «دفتر» before «خرید» when «خرید» ends the clause (Gyro). Owner-reported in the third listen, one voice per pair: «صبح، یک» heard ok on Ganji only, «روز، صبح» on Gyro only, «دفتر، خرید» on Gyro only (the zero-width non-joiner also fixed the first and third; Ganji Adabi and Mana were right without a comma); the pairs are not heard on the other voices. Listen that "sobh yek", "rooz sobh" and "daftar kharid" no longer get an extra ezafe, and that other sentences read as before. The chained «روز صبح یک» (two commas, in no book yet) is unheard: say if it sounds choppy.
-- [phone] **Device:** the ezafe on a device (Android, iOS, Windows) needs a flow that installs `piper-fa` and synthesises a Farsi page with no audio pack; the 2026-11-13 device run did not reach it (no RTST Farsi read flow; Dino flows play premade clips). (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
-- [phone] **Device (follow-up bug):** the Dino flows `farsi-speaker-first-join` and `premade-audio-past-roar` fail on main, unrelated to the ezafe (stuck on onboarding after skip-first-run lang=fa; a real fa audio pack replaced `fixture-13.m4a` after `pm clear`). (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 373: RTST voice rows RT1 and RT2 ([slice](slices/373-rtst-voice-rows-rt1-rt2.md))
-- [phone] VM check `rtst-language-rows` not run: free memory 7 GB was under the 8 GB the VM needs, so the VM was not started. (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
-- [phone] The Windows failed row (not downloaded line, error line, Retry): the VM has no forced-failure hook on Windows. (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
-- [phone] Layout check: no `layout-check ok` line was produced. (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 - [owner] **For the owner (TestFlight):** iOS on a device (iOS only compiled).
-- [phone] A real failed download on the S21. (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 341: Listening page: Farsi short words never dropped ([slice](slices/341-farsi-short-words-never-dropped.md))
-- [phone] **Device:** a phone run of short Farsi lines in Read The Stupid Text (mana with the ganji rescue, e.g. «سلام.», «آه.») is not done. (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 345: RTST: the Debug stall hook must block the reader's first-chunk wait ([slice](slices/345-rtst-stall-hook-blocks-reader.md))
-- [phone] **Device:** `stall-return-overlay` on iOS (**You**, no Mac; the iOS reader edit is not compiled or run) and on the Windows head (VM); only the Android emulator ran, twice, 2026-11-09. (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 314: Restore the stall overlay when the person returns to the reader ([slice](slices/314-reader-stall-overlay-after-return.md))
-- [phone] **Device:** Start a stalled read on Android, open Settings, come back: overlay and Cancel shown. (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 - [owner] **Parked (RTST, Slice 507):** The iOS stall watcher on device.
 
 ### Slice 304: Slice 202 re-review and the InitWait order test ([slice](slices/304-slice-202-rereview-and-initwait-test.md))
-- [phone] **Device:** Importing the same text keeps the language (device). (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
-- [phone] **Device:** Language-change rebuild shows a loading state when it takes over 500 ms (review 9; caller in Settings/AppShell, not read by this slice). (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 217: rtst forced update ([slice](slices/217-rtst-forced-update.md))
-- [phone] **Device:** Slice 217 (PR #640): Windows forced and soft update on the VM (`rtst-update-forced` / `rtst-update-soft`); store button tap on the phone; iOS compile in CI and TestFlight hand check ([slice](slices/217-rtst-forced-update.md)). Harness gap (2026-11-13 VM run): the `rtst-update-forced` / `rtst-update-soft` VM checks do not exist and the Release MSIX has no test hooks. (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 214: rtst phone cold first audio ([slice](slices/214-rtst-phone-cold-first-audio.md))
-- [phone] **Device:** Slice 214 (PR #647): piece 2 timing against piece 1 at 1x and 2x (run `tools/phone/audio-timing.ps1 -App rtst -Aot` on the S21; it flags gaps); a truly cold run after a fresh install or reboot; iOS TestFlight first-audio timing by hand ([slice](slices/214-rtst-phone-cold-first-audio.md)). (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 211: play before detection waits for it ([slice](slices/211-play-before-detection-waits-for-it.md))
-- [phone] **Device:** Slice 211 (PR #633): S21 rerun of the Slice 139 race (tap ~0.4 s after typing, against the 1456 ms baseline); iOS TestFlight hand check; back-during-wait scripted check not run; `translation-wait-cancel` not run; Debug iOS compile of the final code (incl. the hold-detection hook) not done ([slice](slices/211-play-before-detection-waits-for-it.md)). (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 202: reader language change crash ([slice](slices/202-reader-language-change-crash.md))
 - [owner] **Parked (RTST, Slice 507):** iPhone: change the reader language; no crash.
@@ -73,31 +59,24 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 201: norwegian pack crash ([slice](slices/201-norwegian-pack-crash.md))
 
 ### Slice 190: rtst phone sentence highlight ([slice](slices/190-rtst-phone-sentence-highlight.md))
-- [phone] **Device:** Slice 190 (PR #573): on-screen sentence highlight PASS on the S21 (2026-10-30); pause/resume mid-chunk; iOS TestFlight read of a 3-sentence ... [full text](notes/2026-10-30-outstanding-detail.md#o007) ([slice](slices/190-rtst-phone-sentence-highlight.md)) (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 176: whitespace read crash ([slice](slices/176-whitespace-read-crash.md))
 - [owner] **Parked (RTST, Slice 507):** iPhone: reading whitespace-only text does not crash.
 
 ### Slice 170: tray panel controls row fits ([slice](slices/170-tray-panel-controls-row-fits.md))
-- [phone] **Device:** Device check at 100% and 150% scale, idle and reading, in English (all five toggles and the wait flyout fully visible). (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 160: ios translation parity ([slice](slices/160-ios-translation-parity.md))
 - [owner] **Parked (RTST, Slice 507):** Slice 160 (PR #486): TestFlight translate English to Farsi on iOS, model download progress and Cancel, offline translate after download, Dino typed ... [full text](notes/2026-10-30-outstanding-detail.md#o024) ([slice](slices/160-ios-translation-parity.md))
 
 ### Slice 142: rtst windows early start ([slice](slices/142-rtst-windows-early-start.md))
-- [phone] **Device:** Slice 142: packaged desktop run done 2026-10-26 on a CPU-saturated host; re-check first-audio timing on a quiet machine; prompt tray exit not verified ([slice](slices/142-rtst-windows-early-start.md)). (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 141: rtst windows wait indicator ([slice](slices/141-rtst-windows-wait-indicator.md))
-- [phone] **Device:** The panel ring (Play becomes the ring with Cancel) re-check on the desktop (native read dropped). (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 139: rtst phone early start ([slice](slices/139-rtst-phone-early-start.md))
-- [phone] **Device:** Slice 139: emulator 2026-10-26 (swapping AVD): early work finished gives first audio in 396-749 ms with a cache hit on sentence 1, but in-flight ... [full text](notes/2026-10-30-outstanding-detail.md#o040) ([slice](slices/139-rtst-phone-early-start.md)) (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 138: rtst phone wait indicator ([slice](slices/138-rtst-phone-wait-indicator.md))
-- [phone] **Device:** Slice 138: emulator PASS 2026-10-26; sub-500 ms play start PASS on the S21 (61-140 ms); not seen: an ML Kit progress % (Slice 139 downloads the ... [full text](notes/2026-10-30-outstanding-detail.md#o035) ([slice](slices/138-rtst-phone-wait-indicator.md)) (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ### Slice 99: rtst mobile minimal main page ([slice](slices/99-rtst-mobile-minimal-main-page.md))
-- [phone] **Device:** Slice 99: full TalkBack walk-through; iOS device run; Settings voice name refresh PASS on the S21 ([S21 night runs](notes/2026-10-29-s21-night-runs.md)) ([slice](slices/99-rtst-mobile-minimal-main-page.md)). (live check 2026-12-08: unreachable: RTST is parked in maintenance mode and no device test runs RTST (Slice 507))
 
 ## Dino Reader
 
@@ -293,7 +272,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (Sonos):** Device and Sonos sandbox: that Sonos sends the `Authorization: Bearer <token>` from `getMediaURI`'s `httpHeaders` to the media route and plays the story (the S21 with a test subscription; a refreshed token is picked up by the next `getMediaURI`, a track already queued with the old token gets 401), that the message clip plays for a lapsed home, and that a renewal on the S21 reaches the Worker (Debug log `[SonosLink] proof renew Renewed`).
 - [cloud] iOS: the shared `BookPurchases` code compiled for Windows and Android only; an iOS compile and a TestFlight run are owed (no Mac here). (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
 - [owner] **For the owner (native read):** the 15 subscribe texts (`SUBSCRIBE_MESSAGES` in `worker/sonos-labels.ts`).
-- [owner] **You:** allow the Sonos clips upload | add an auto-mode allow line for running python tools/dino/sonos-subscribe/subscribe_clips.py upload (writes R2 dinoreader/sonos/subscribe-<lang>.m4a); then a session renders and uploads and reads back https://dinoreader.app/sonos/subscribe/en.m4a
+- [session] Sonos clips upload: no owner step. The auto-mode allow line "Dino Sonos clips upload" exists (ClaudeSkills `home/settings.json`, 2026-12-05) and the script's upload is that `wrangler r2 object put`; a session renders, uploads and reads back https://dinoreader.app/sonos/subscribe/en.m4a (Slice 439 C3).
 
 ### Slice 435: Dino: YouTube channel with the four free books as read-aloud videos in 15 languages ([slice](slices/435-dino-youtube-read-aloud-channel.md))
 - (Removed 2026-11-28: the YouTube phone-verification step was a guess, never checked; see Slice 435.)
@@ -575,8 +554,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 364: Slice 357 design pass ([slice](slices/364-server-errors-design-pass.md))
 
 - [phone] **Device:** Windows head store page (Dino) on the VM (5.8 GB free, VM not started). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [phone] **Device:** RTST App x64 voice error text (`Error_Server` / `Error_VoiceGone`) on the VM. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [phone] **Device:** RTST Android pack-failure text on a device. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [owner] **For the owner (TestFlight):** iOS compile and TestFlight.
 - [owner] **For the owner (native read):** native reads of the 14 non-English languages (machine-drafted).
 - [phone] **Device:** a list-load 402/404 shows a book-specific text (`ShowOffline` reuses `StoreText.ErrorMessage`): check whether the list endpoint can answer those. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -1013,8 +990,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (TestFlight):** Dino's per-page iOS status-bar icon colour (`StatusBarPageViewController`, Slice 325 A4) on the handler-based NavigationPage: the icons still follow each page.
 - [owner] **For the owner (TestFlight):** iOS NavigationPage/TabbedPage handlers (Dino); Windows CollectionView2 (opted out for Dino, so unchanged).
 - [session] **Device:** Dependabot nuget/npm PRs, including versions held in `.props` files, after the first weekly cycle. (live check 2026-12-08: unreachable: no Dependabot PR has bumped a version held in a .props file yet (newest #1549 bumped a .csproj))
-- [phone] **Device:** Windows tray read in the Hyper-V VM. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [phone] **Device:** RTST Scan flow. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 389: Tooling: the emulator preflight picks an installed JDK ([slice](slices/389-tooling-emulator-preflight-picks-an-installed-jdk.md))
 - [phone] **Device:** `run-flows.ps1` end to end with a removed `JAVA_HOME` (cached build, then `-NoBuild`): the `Confirm-EmulatorPreflight` wiring prints the chosen JDK, and with no JDK at all it exits 7. The pick and the Maestro preflight themselves passed on emulator-5554. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -1079,7 +1054,6 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 
 ### Slice 372: S21 check fixes ([slice](slices/372-s21-check-fixes-2026-11-13.md))
 
-- [phone] **Device:** left on the phone by the runner: `/sdcard/Download/rtst-packs-aside/uk.sirous.readthestupidtext.dbg/packs-20261113172728.tar` (the dev app's own pack backup). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** why the heal survived TERM is unknown (now harmless: the pid-file guard). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** voiced book-end timing measured once (159 s; timeout 240 s). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
@@ -1090,7 +1064,6 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 
 
 ### Slice 357: Server errors the user can see: standard messages per status ([slice](slices/357-server-error-messages.md))
-- [phone] **Device:** RTST pack-failure text on a device: no scripted hook for a pack server error. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Dino shop list-failure panel text on a device: no list-error hook. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Windows VM: a refused Get on the Dino Windows head. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [owner] **For the owner (TestFlight):** iOS TestFlight: one refused Get.
@@ -1099,14 +1072,12 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 - [owner] **For the owner (decisions):** Part D: the `minVersion` change to `1.124.0` is open until paid books are switched on for everyone.
 
 ### Slice 295: Bump MauiVersion for dotnet/maui PR 38662 ([slice](slices/295-bump-maui-version-for-pr-38662.md))
-- [phone] **Device:** RTST emulator flows on MAUI 10.0.130: not reached in the one emulator run (Dino only). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [owner] **For the owner (TestFlight):** TestFlight iPhone check of the earlier Slice 274 crash path on a release build: open a parent page, leave it (language page), background, return; no crash. Needs a TestFlight build after merge; Slice 295 work item 5 (remove the Slice 274 workaround) waits on it.
 
 ### Slice 353: CI: keep the .NET 10 SDK on runners with .NET 11, fix the Dino Windows VM test package ([slice](slices/353-ci-sdk-pin-and-vm-test-package.md))
 - [phone] **Device:** Dino VM checks of Slice 352 (desktop), now that `Build-TestPackage.ps1 -App dino` builds. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 320: Device-check fixes and missing test hooks from the 2026-11-08 run ([slice](slices/320-device-check-tooling-from-2026-11-08-run.md))
-- [phone] **Device:** RTST `stall-return-overlay` failed twice (the hook does not block the reader); moved to [Slice 345](slices/345-rtst-stall-hook-blocks-reader.md). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [owner] **For the owner (TestFlight):** iOS: the new hooks are untried (no Mac, no iOS compile was possible).
 
 ### Slice 147: iOS review cadence: one review at a time, the newest build, never cancel ([slice](slices/147-ios-review-cadence.md))
@@ -1180,7 +1151,6 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 - [phone] **Device:** The `-Split` two-emulator path. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 225: Device-test tooling leftovers, night 2026-10-31-1301 ([slice](slices/225-device-tooling-leftovers-night-2026-10-31-1301.md))
-- [phone] **Device:** Paused-notification checks on the S21 (needs `run-checks.ps1 -Build -App rtst` first; cache miss). Passed 2026-11-13: `paused-notification-network` in 57 s (title "Download paused. Tap to finish.", text "English voice (124 MB) · 0% done"; tap resumed `PACKDL start pack=supertonic-3 offset=990290`; notice cleared). Still open: the other text variants, the repost flags check (Slice 372). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Item 16 in the Debug app: the `[BookUpdate] ... forced entry dropped, recorded version put back` and `forced-apply mark expired` lines. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Item 21: a flow reading a TalkBack focus event (TalkBack on and off passed; the focus event was not read). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 

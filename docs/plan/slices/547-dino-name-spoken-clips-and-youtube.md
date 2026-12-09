@@ -1,13 +1,13 @@
 # Slice 547 — Dino: spoken and YouTube copies of the new Dino name (fa, ar)
 **Product:** Dino
 
-*Plan-cleanup 2026-12-09: verdict close. Items 2 and 3 done (2026-12-08 live read). Item 1 is Slice 439 C3's upload (fa.m4a and ar.m4a still 404 on 2026-12-09, `curl -I`; 439 still planned, needs the owner's allow line); it is outside this slice, so it became a Watch line and 439 owns the render. No new slice needed.*
+*Plan-cleanup 2026-12-09: verdict close. Items 2 and 3 done (2026-12-08 live read). Item 1 is Slice 439 C3's upload (fa.m4a and ar.m4a still 404 on 2026-12-09, `curl -I`; 439 still planned; the upload allow line exists, nothing waits on the owner); it is outside this slice, so it became a Watch line and 439 owns the render. No new slice needed.*
 
 *Planned 2026-12-08 from Slice 537's session report (PR #1714, merged): 537 respelled Dino's name to داینو (fa), داينو (ar), ダイノ (ja) in strings and listing text. Two copies of the old name live outside the repo's text and were left out.*
 
 **Touches:** `tools/dino/sonos-subscribe/subscribe_clips.py` (run, not edited), `tools/dino/promo/youtube/lib/youtube.mjs`, `tools/dino/promo/youtube/lib/strings.mjs`, `tools/dino/promo/youtube/upload.mjs`, `tools/dino/promo/youtube/channel.mjs`
 
-**Depends on:** Slice 439 (its C3 upload of the Sonos subscribe clips to R2 is the upload route; the owner's auto-mode allow line for `python tools/dino/sonos-subscribe/subscribe_clips.py upload` is Slice 439's open point).
+**Depends on:** Slice 439 (its C3 upload of the Sonos subscribe clips to R2 is the upload route; its auto-mode allow line "Dino Sonos clips upload" exists since 2026-12-05, so nothing waits on the owner).
 
 *Watch:* Slice 439's C3 upload. When 439's clips are live (`curl -I https://dinoreader.app/sonos/subscribe/fa.m4a` answers 200), item 1 re-renders and re-uploads fa and ar. If 439 has not uploaded yet, item 1 folds into 439's own run (render after 537's text is on main, which it is) and only needs the read-back.
 
