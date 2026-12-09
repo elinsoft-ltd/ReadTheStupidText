@@ -1,7 +1,7 @@
 ### Slice 551 — Plan hygiene: exact Touches, stale asks removed, one list of store pushes
 **Product:** Shared
 
-*Planned 2026-12-09. Priority 1 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). Docs only. What goes into each item was decided by the planning session from a read of origin/main on 2026-12-09.*
+*Built 2026-12-09, merged as PR #1738 (74270107c). Planned 2026-12-09. Priority 1 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). Docs only. What goes into each item was decided by the planning session from a read of origin/main on 2026-12-09.*
 
 **Touches:** `plan.md`, `docs/plan/unverified.md`, `docs/plan/notes/2026-12-09-rtst-parked-phone-checks.md` (new), `docs/plan/slices/439-dino-sonos-owned-books.md`, `docs/plan/slices/547-dino-name-spoken-clips-and-youtube.md`, `docs/plan/slices/463-dino-quick-first-book-package-for-slow-internet.md`, `docs/plan/slices/469-feedback-loop-2026-11-27-0154-leftovers.md`, `docs/plan/slices/470-dino-new-books-banner.md`, `docs/plan/slices/477-dino-long-locked-read.md`, `docs/plan/slices/480-dino-rerecord-landscape-trailer-alone.md`, `docs/plan/slices/482-dino-book-auto-plays-on-open.md`, `docs/plan/slices/484-dino-background-music.md`, `docs/plan/slices/485-dino-spoken-title-and-ending.md`, `docs/plan/slices/486-dino-family-records-title-and-ending.md`, `docs/plan/slices/487-dino-continuous-reading.md`, `docs/plan/slices/488-dino-onboarding-music-and-continuous-options.md`, `docs/plan/slices/539-dino-corner-status-bar-dark-page-marker.md`, `docs/plan/slices/546-dino-followups-left-in-merged-slices-490-508-512.md`
 
