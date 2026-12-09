@@ -1802,9 +1802,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The one way the shelf opens a book (cover tap, Play banner, corner Read now): the highlight ends only once the reader has opened, so a blocked or failed read keeps the prompt.
 	private async Task ReadFromShelfAsync(Story story, string origin = ReadOrigins.Shelf)
 	{
-		int stackBefore = Navigation.NavigationStack.Count;
-		await _actions.ReadAsync(Navigation, story, origin);
-		if (Navigation.NavigationStack.Count > stackBefore)
+		if (await _actions.ReadAsync(Navigation, story, origin))
 		{
 			EndNextBookHighlight(); // a lapsed book returns without pushing the reader: the prompt stays
 		}
