@@ -16,7 +16,7 @@ public sealed class StorePriceCoordinator
 	/// <param name="onFault">Reports a read that threw (once); the read's result is then <see cref="LookupResult.Failed"/>.</param>
 	public StorePriceCoordinator(TimeSpan timeout, Func<Task> replan, Action<Exception> onFault)
 	{
-		_lookup = new SharedLookup(timeout);
+		_lookup = new SharedLookup(timeout, () => _ = ReplanSafeAsync());
 		_replan = replan;
 		_onFault = onFault;
 	}
@@ -31,11 +31,24 @@ public sealed class StorePriceCoordinator
 			return running;
 		}
 
-		return _refresh = ReadAndReplanAsync(() => _lookup.JoinOrStart(read, _onFault));
+		return _refresh = _exclusiveTail.IsCompleted
+			? ReadAndReplanAsync(() => _lookup.JoinOrStart(read, _onFault))
+			: RefreshAfterExclusiveAsync(read); // a Restore or redeem lookup is never joined: its answer, failure and replan are its own
+	}
+
+	private async Task<LookupResult> RefreshAfterExclusiveAsync(Func<Task> read)
+	{
+		while (!_exclusiveTail.IsCompleted)
+		{
+			await _exclusiveTail;
+		}
+
+		return await ReadAndReplanAsync(() => _lookup.JoinOrStart(read, _onFault));
 	}
 
 	/// <summary>Waits for the reads before it (a refresh, an earlier exclusive one), then runs <paramref name="read"/> as a read of its own; the rows are planned again once if it finished. Never faults.</summary>
-	public async Task<LookupResult> ReadExclusiveAsync(Func<Task> read)
+	/// <param name="timeout">Null is the price timeout. A read that waits for the person (a store sign-in sheet in Restore or redeem) passes <see cref="Timeout.InfiniteTimeSpan"/>, so a slow answer is still applied.</param>
+	public async Task<LookupResult> ReadExclusiveAsync(Func<Task> read, TimeSpan? timeout = null)
 	{
 		Task before = _exclusiveTail;
 		TaskCompletionSource mine = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -43,7 +56,7 @@ public sealed class StorePriceCoordinator
 		try
 		{
 			await before;
-			return await ReadAndReplanAsync(() => _lookup.StartAfterRunning(read, _onFault));
+			return await ReadAndReplanAsync(() => _lookup.StartAfterRunning(read, _onFault, timeout));
 		}
 		finally
 		{
@@ -59,10 +72,15 @@ public sealed class StorePriceCoordinator
 			return result; // a timed-out or failed read changes nothing: the rows stay as they were
 		}
 
+		return await ReplanSafeAsync();
+	}
+
+	private async Task<LookupResult> ReplanSafeAsync()
+	{
 		try
 		{
 			await _replan();
-			return result;
+			return LookupResult.Done;
 		}
 		catch (Exception ex)
 		{

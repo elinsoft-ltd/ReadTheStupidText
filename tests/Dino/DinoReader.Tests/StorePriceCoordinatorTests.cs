@@ -87,7 +87,7 @@ public class StorePriceCoordinatorTests
 	}
 
 	[Fact]
-	public async Task A_timed_out_read_does_not_replan_and_its_late_end_is_ignored()
+	public async Task A_timed_out_read_does_not_replan_until_its_late_end_and_try_again_starts_fresh()
 	{
 		Rig rig = new(TimeSpan.FromMilliseconds(50));
 		TaskCompletionSource hung = new();
@@ -96,11 +96,11 @@ public class StorePriceCoordinatorTests
 		Assert.Equal(0, rig.Replans);
 		Assert.False(rig.Coordinator.IsRunning);
 
-		hung.SetResult(); // the late answer arrives after the timeout
+		hung.SetResult(); // the late answer arrives after the timeout: the rows are planned again for it
 		await Task.Delay(50, TestContext.Current.CancellationToken);
-		Assert.Equal(0, rig.Replans);
-		Assert.Equal(LookupResult.Done, await rig.Coordinator.RefreshAsync(() => Task.CompletedTask)); // Try again starts a fresh read
 		Assert.Equal(1, rig.Replans);
+		Assert.Equal(LookupResult.Done, await rig.Coordinator.RefreshAsync(() => Task.CompletedTask)); // Try again starts a fresh read
+		Assert.Equal(2, rig.Replans);
 	}
 
 	[Fact]
@@ -138,5 +138,51 @@ public class StorePriceCoordinatorTests
 		Assert.Equal(LookupResult.Done, await restore);
 		Assert.Equal(1, replansWhenRestoreStarted);
 		Assert.Equal(2, rig.Replans);
+	}
+
+	[Fact]
+	public async Task A_slow_exclusive_read_with_no_timeout_still_ends_done_and_replans()
+	{
+		Rig rig = new(TimeSpan.FromMilliseconds(30));
+		TaskCompletionSource gate = new();
+
+		Task<LookupResult> restore = rig.Coordinator.ReadExclusiveAsync(() => gate.Task, Timeout.InfiniteTimeSpan);
+		await Task.Delay(150, TestContext.Current.CancellationToken); // well past the price timeout
+		Assert.False(restore.IsCompleted);
+		gate.SetResult();
+
+		Assert.Equal(LookupResult.Done, await restore);
+		Assert.Equal(1, rig.Replans);
+	}
+
+	[Fact]
+	public async Task A_refresh_never_joins_an_exclusive_read_and_its_failure_is_not_the_refreshs()
+	{
+		Rig rig = new(Long);
+		TaskCompletionSource restoreGate = new();
+		int refreshReads = 0;
+
+		Task<LookupResult> restore = rig.Coordinator.ReadExclusiveAsync(() => restoreGate.Task);
+		Task<LookupResult> refresh = rig.Coordinator.RefreshAsync(() => { refreshReads++; return Task.CompletedTask; });
+		restoreGate.SetException(new InvalidOperationException());
+
+		Assert.Equal(LookupResult.Failed, await restore);
+		Assert.Equal(LookupResult.Done, await refresh); // its own read, run after the restore ended
+		Assert.Equal(1, refreshReads);
+		Assert.Equal(1, rig.Replans);
+	}
+
+	[Fact]
+	public async Task The_late_answer_of_a_timed_out_read_plans_the_rows_again()
+	{
+		Rig rig = new(TimeSpan.FromMilliseconds(30));
+		TaskCompletionSource hung = new();
+
+		Assert.Equal(LookupResult.TimedOut, await rig.Coordinator.RefreshAsync(() => hung.Task));
+		Assert.Equal(0, rig.Replans);
+		hung.SetResult();
+		await Task.Delay(100, TestContext.Current.CancellationToken);
+
+		Assert.Equal(1, rig.Replans);
 	}
 }

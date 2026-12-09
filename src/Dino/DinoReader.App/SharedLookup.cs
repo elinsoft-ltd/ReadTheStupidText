@@ -11,12 +11,20 @@ public sealed class SharedLookup
 	private Task<LookupResult>? _running;
 	private int _generation; // bumped per started lookup; only the newest one may clear _running
 
-	public SharedLookup(TimeSpan timeout) => _timeout = timeout;
+	private readonly Action? _onLateDone;
+
+	/// <param name="onLateDone">Called on the UI thread when a lookup that already ended as <see cref="LookupResult.TimedOut"/> finishes later, successfully: a newer lookup may have started beside it (a hung store call
+	/// cannot be cancelled), so its late answer changes state under rows that were planned meanwhile and the owner plans them again.</param>
+	public SharedLookup(TimeSpan timeout, Action? onLateDone = null)
+	{
+		_timeout = timeout;
+		_onLateDone = onLateDone;
+	}
 
 	public bool IsRunning => _running is not null;
 
 	/// <summary>Joins the running lookup, or starts <paramref name="start"/>. Never faults: a fault is <see cref="LookupResult.Failed"/>, reported through <paramref name="onFault"/> once.</summary>
-	public Task<LookupResult> JoinOrStart(Func<Task> start, Action<Exception> onFault)
+	public Task<LookupResult> JoinOrStart(Func<Task> start, Action<Exception> onFault, TimeSpan? timeout = null)
 	{
 		if (_running is { } running)
 		{
@@ -24,7 +32,7 @@ public sealed class SharedLookup
 		}
 
 		int generation = ++_generation; // a timed-out lookup is detached: a new one may start, the old one's late end is ignored
-		Task<LookupResult> started = RunAsync(start, onFault, generation);
+		Task<LookupResult> started = RunAsync(start, onFault, generation, timeout ?? _timeout);
 		if (!started.IsCompleted)
 		{
 			_running = started; // one that ended synchronously has already cleared itself and is never kept
@@ -34,26 +42,41 @@ public sealed class SharedLookup
 	}
 
 	/// <summary>Like <see cref="JoinOrStart"/>, but a lookup already running only started before the caller's change (a redeemed code): wait for it to end, then read afresh.</summary>
-	public async Task<LookupResult> StartAfterRunning(Func<Task> start, Action<Exception> onFault)
+	public async Task<LookupResult> StartAfterRunning(Func<Task> start, Action<Exception> onFault, TimeSpan? timeout = null)
 	{
 		while (_running is { } running)
 		{
 			await running; // looped: another caller may start one in the gap, and this call must never join a lookup that is not its own
 		}
 
-		return await JoinOrStart(start, onFault); // nothing runs here (no await since the check), so this always starts its own
+		return await JoinOrStart(start, onFault, timeout); // nothing runs here (no await since the check), so this always starts its own
 	}
 
-	private async Task<LookupResult> RunAsync(Func<Task> start, Action<Exception> onFault, int generation)
+	private async Task ObserveLateEndAsync(Task lookup)
+	{
+		try
+		{
+			await lookup;
+		}
+		catch (Exception)
+		{
+			// no-fallback: a timed-out lookup's late fault was already reported as the timeout; nothing changed
+			return;
+		}
+
+		_onLateDone?.Invoke();
+	}
+
+	private async Task<LookupResult> RunAsync(Func<Task> start, Action<Exception> onFault, int generation, TimeSpan timeout)
 	{
 		using CancellationTokenSource timer = new();
 		try
 		{
 			Task lookup = start();
-			Task finished = await Task.WhenAny(lookup, Task.Delay(_timeout, timer.Token));
+			Task finished = await Task.WhenAny(lookup, Task.Delay(timeout, timer.Token));
 			if (finished != lookup)
 			{
-				_ = lookup.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); // the abandoned lookup's late fault is observed, not raised
+				_ = ObserveLateEndAsync(lookup); // the abandoned lookup's late fault is observed, not raised; its late success is reported
 				return LookupResult.TimedOut;
 			}
 
