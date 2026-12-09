@@ -7,10 +7,10 @@
 
 ## Items
 
-- [ ] 1. `tools-selftests.yml` job `selftests (powershell)` has `timeout-minutes: 10` (line 114) against a normal 4-9 minute run and was cancelled at the cap about 4 times on both nights (Slice 561 and others). Raise it to 20 or split the job. Check: three runs in a row finish under the limit.
-- [ ] 2. The Python `AccentTests` Farsi byte-identical test fails on `main` for `gol-baghali-cat` and `happy-birthday-seagull`: its pinned list lacks the two books. Add them (or derive the list from the book folders). Check: the test passes on `main`.
+- [x] 1. Moved: same work as Slice 576 item 12 (dedup 2026-12-09).
+- [x] 2. Moved: same work as Slice 594 item 2 (dedup 2026-12-09).
 - [ ] 3. Maestro `.maestro/dino/lock.yaml` flakes at an `extendedWaitUntil` step (seen on nights 2026-12-08-2040 and 2026-12-09-0923). Steady the wait. Check: three emulator runs pass.
-- [ ] 4. Slice 546 follow-up: 14 books are still on the orphan allowlist; the follow-up slice was proposed (slice 546 line 57) but never written. Clean the books off the list or write the slice. Check: allowlist empty or each entry has a reason.
+- [x] 4. Moved: same work as Slice 594 item 1 (dedup 2026-12-09).
 - [ ] 5. lint-flows does not fail an `expect-log` marker that is followed by a word character (the marker never matches); 62 markers are unchecked. Make lint fail on it and fix the hits. Check: lint run on `main` is clean.
 - [ ] 6. Slice 480: an uncommitted fix (`[long]0` instead of an Int32 in `tools/emulator/activity.ps1`) lives only in worktree `s480-2` (draft #1759). Land it with Slice 480 or here. Check: the line on `main`.
 - [ ] 7. The emulator harness cannot run a flow that crashes on purpose: `Find-AppCrashLines` (`tools/emulator/speed.ps1`, `run-flows.ps1`) kills `crash-report-reaches-stub` at its deliberate crash (Slice 554, failed twice). Add a per-flow `# expect-crash:` marker. Check: the flow passes on `main`.
@@ -21,5 +21,5 @@
 - [ ] 12. Slice 461: the round 12-13 review findings (queued price refresh up to 120 s behind an exclusive read, `StorePriceCoordinator.cs:41`; a 120 s timeout during the store sign-in sheet shows offline and allows a second Restore, `StorePage.xaml.cs:1450`; static `OnboardingShelfHighlight.Ended` leak) have no recorded outcome. Read `reviews/s461-medium-13.md` against merge `ab702cfa9`; fix or record each.
 - [ ] 13. Slice 554 follow-up: a dedicated `FallbackArea` reason (`background_failed`) for background failures, with the Worker's `FALLBACK_REASONS`, exists only in the finished slice's *Outstanding work*. Build it. Check: unit test plus Worker test.
 - [ ] 14. Slice 562: no check forces the Supertonic neural read path in Dino; the changed reader code never ran on a device and the iOS edits were never compiled. Add a Debug hook or flow that forces it. Check: the flow passes on the emulator.
-- [ ] 15. Slice 561: the `dinoreader-ios-sim.yml` `flow_files` change (an empty list takes the "no clip check" exit) was never rerun on the iOS simulator. Run the workflow once. Check: its conclusion.
+- [x] 15. Moved: same work as Slice 592 item 2 (dedup 2026-12-09).
 - [ ] 16. `docs/plan/unverified.md` ~line 1000 (Slice 469 item 14) still says the Worker change is not deployed; the key is set and the Worker deployed 2026-12-09 22:50Z. Retag the line; the security review of Slices 439, 466 and 424 is still not run: run it (`security-review` agent).
