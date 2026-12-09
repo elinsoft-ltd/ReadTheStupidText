@@ -1,0 +1,33 @@
+# Slice 561 item 3: iOS back up and restore, recordings come back (Slice 230's unverified line). The backup-recordings hook writes a known audio file as page 1's recording of the first book,
+# backs it up, deletes it and restores it, and checks the entry and file size. Console output may not reach the unified log on iOS, so the hook also writes its outcome line to
+# backup-recordings.result in the app's data folder; the workflow's "Backup restore result" step reads it and fails the job unless it says `ok bytes=`. This flow only drives the hook and waits
+# for the shelf to stay up (it cannot read the file), so a green flow alone is not the proof: the job step is.
+# iOS only (openLink hooks). dinoreader-ios-sim.yml swaps the appId for the bundle id.
+appId: uk.sirous.dinoreader.dbg
+name: iOS restore brings a book's recordings back
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- openLink: "dino-test://backup-recordings?id=three-little-pigs"
+# Wait for the "Open in <app>?" dialog (it can be drawn late), then tap Open only while it is on screen.
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- waitForAnimationToEnd:
+    timeout: 8000
+- assertVisible:
+    id: StoryTile
