@@ -1,7 +1,9 @@
 ### Slice 487 — Dino: non-stop reading (the same book again or the next book on the shelf), with the music carrying on
 **Product:** Dino
 
-*Plan cleanup check 2026-12-09: verdict keep open (not started). `git grep -E "ContinuousReading|dino.continuous" origin/main -- src tests` still finds nothing, so items 1-8 are open. Start condition still unmet: 482 and 484 are both `planned` on origin/main (482 claim PR #1648 open; 484 is ready, its own start condition 483 met 2026-12-08). No outside waits or side items.*
+*Plan cleanup check 2026-12-09 (night, 22:12): verdict keep open (not started). Start condition read live on origin/main: Slice 482 is built (PR #1648 merged); Slice 484 is still `planned` with no code and no PR, so the condition is NOT met. The night driver picked this slice in error; worktrees s487 and s487-2 sit at main with only an uncommitted edit to this file and no code, no PR. `git grep -E "ContinuousReading|dino.continuous" origin/main -- src tests` finds nothing: items 1-8 open. No outside waits or side items.*
+
+*Plan cleanup check 2026-12-09 (earlier): verdict keep open (not started). `git grep -E "ContinuousReading|dino.continuous" origin/main -- src tests` still finds nothing, so items 1-8 are open. Start condition still unmet: 482 and 484 are both `planned` on origin/main (482 claim PR #1648 open; 484 is ready, its own start condition 483 met 2026-12-08). No outside waits or side items.*
 
 *Plan cleanup check 2026-12-08: verdict keep open (not started). The same `git grep` on origin/main still finds nothing, so items 1-8 are open. Slice 482 is still `planned` (unpushed local commit f19faefff) and 484 is `planned` (starts after 483), so the start condition is unmet. No outside waits or side items.*
 

@@ -5,6 +5,8 @@
 
 *2026-12-09 plan-cleanup check: keep open, not started, nothing to move out. Slice 535 row on origin/main still says in progress (left: D's high-res paragraph, E's Real-ESRGAN step, two live runs). `chatgpt-draw.md` and `chatgpt-grab.js` exist; `combine-reference.ps1` and any Real-ESRGAN script are still absent (git ls-tree origin/main). A, B and C are unbuilt. `**Starts after:** Slice 535` is a start condition, not a wait inside the work.*
 
+*2026-12-09 (22:12) plan-cleanup check: keep open, not started, nothing to move out. Slice 535 row on origin/main: in progress; A, B, C, E's drawing part (#1691), D's Draw-with-ChatGPT prompts (#1697) and F merged; left D's High-res paragraph, E's Real-ESRGAN step and two live runs. No `chatgpt-picture` skill, `combine-reference.ps1` or Real-ESRGAN script on origin/main (git ls-tree). Work items A, B, C unbuilt.*
+
 *Planned.*
 
 **Starts after:** Slice 535 (the `chatgpt-draw` agent and `chatgpt-grab.js` it reuses).

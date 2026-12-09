@@ -10,4 +10,6 @@
 ## Work items
 1. [ ] On the Windows head, purchase-trace lines go to a small rolling file in the app's LocalState (the same place and size cap as `window-trace.log`), in Release builds too. No personal data beyond what the line already holds.
 2. [ ] A unit test shows a `PurchaseTrace.Line` call reaches the Windows sink.
-3. [ ] After release, rerun Slice 514's check on the Store build on the owner's PC: the `product details:` line shows `got=2`.
+3. ~~After release, rerun Slice 514's check on the Store build on the owner's PC: the `product details:` line shows `got=2`.~~ Moved 2026-12-09 (plan-cleanup) to a *Watch* line in `plan.md` *Outstanding work*: it waits on a release reaching the PC, so it is not this slice's work.
+
+**Plan-cleanup check 2026-12-09:** keep open, nothing built. `origin/main`: `PurchaseTrace.cs` is unchanged since Slice 371 and still only `Debug.WriteLine` + `AppTrace.Line`; `WindowsPurchases.cs:188` still writes the `product details:` line; no code PR for items 1-2; `user-says` found no owner report on this. Own work left: items 1 and 2.

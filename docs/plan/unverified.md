@@ -818,7 +818,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 261: Dino: no starter books in the app; a first-run book picker ([slice](slices/261-dino-no-starters-first-run-book-picker.md))
 - [phone] **Device:** Upgrade from the current release APK keeps the four books (the release signature differs from Debug). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **For the owner (TestFlight):** iPhone: the picker and first run.
 - [phone] **Device:** The roughly 45 older flows were not all rerun (open-book, back-cover, premade-audio-plays, store-tags and grown-ups-button passed). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** The covers row on the download wait and the intro caption were not checked by eye. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
@@ -908,7 +907,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device (Claude compares a device screenshot with the mock; not the owner's):** Phone side margins (about 14 dp, mock 34/26) and tablet frame 127's title against the mock (the user's eye). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 230: Dino: say plainly that recordings stay on the phone, and restore brings them back ([slice](slices/230-dino-recordings-copy-and-restore-merge.md))
-- [owner] **For the owner (TestFlight):** iOS simulator or TestFlight: back up, restore, recordings come back.
 - [owner] **For the owner (TestFlight):** VoiceOver on the new Record/Backup lines.
 - [owner] **For the owner (TestFlight):** iPhone: layouts of the new Record/Backup lines.
 - [owner] **For the owner (Farsi):** Read the new Record/Backup strings in Farsi (right to left).
