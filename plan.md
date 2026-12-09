@@ -27,6 +27,9 @@ Open slices only. Finished slices (520 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 563 | Dino: closing the app with its own "Close?" question is reported as a crash | planned | | | [563-dino-own-close-counted-as-crash.md](docs/plan/slices/563-dino-own-close-counted-as-crash.md) |
+| 564 | Dino: recorded voice doesn't match the text in four books (ja, fa), seen 2026-12-09 | planned | | | [564-dino-clip-mismatch-four-books-2026-12-09.md](docs/plan/slices/564-dino-clip-mismatch-four-books-2026-12-09.md) |
+| 565 | Dino: a billing error says which store error it was | planned | | | [565-dino-billing-error-carries-store-code.md](docs/plan/slices/565-dino-billing-error-carries-store-code.md) |
 | 552 | Dino: the reading screen's code, one file per feature (improvement batch, priority 1) | planned | | | [552-dino-reading-code-one-file-per-feature.md](docs/plan/slices/552-dino-reading-code-one-file-per-feature.md) |
 | 555 | Dino: the store's logic out of the page, tested without a device (improvement batch, priority 2) | planned | | | [555-dino-store-logic-out-of-the-page.md](docs/plan/slices/555-dino-store-logic-out-of-the-page.md) |
 | 558 | Dino books: the store's checks run before drawing and before audio, not only at publish (improvement batch, priority 2) | planned | | | [558-dino-book-checks-before-drawing-and-audio.md](docs/plan/slices/558-dino-book-checks-before-drawing-and-audio.md) |
@@ -92,6 +95,7 @@ M3 starts with a listening page and waits on the user's listening verdicts. 154 
 
 ## Outstanding work
 
+- **Store users run old Dino builds (Ninjalog `dino_usage`, new installs 2026-12-09):** every new Android install was 1.136.0 and new iOS installs were 1.136.5. The first-book wait fix (Slice 459, first in `dino-v1.136.7`), the store retry (Slice 460, `dino-v1.136.8`), the unclean-exit reasons (Slice 424, `dino-v1.136.9`), the clip-mismatch fixes (Slices 476, 505, 506, `dino-v1.137.3`) and the after-onboarding book (Slice 461, `dino-v1.138.0`) have not reached store users. A Play production release needs the owner's own ask ([Play production track](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/tracks/production)); iOS waits on Slice 549.
 - **Parked, maintenance mode (Slice 507, owner 2026-12-05):** every Read The Stupid Text line below, in the RTST table above and in `docs/plan/unverified.md` is parked: nothing builds, tests, reviews, device-tests or fixes RTST until the owner takes it out of maintenance mode.
 - **Not yet tried on a device:** 704 checks across 262 slices (Read The Stupid Text 7, Dino Reader 529, Shared 158) (30 more parked RTST `[phone]` checks are in [the RTST note](docs/plan/notes/2026-12-09-rtst-parked-phone-checks.md)), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
 - **Dino privacy page copies (read 2026-12-09):** `site/dino/privacy.html` on origin/main says "aged 1 to 9"; live https://elinsoft.co.uk/dino/privacy says "aged 3 to 9" (curl, still differs). No test compares the two (`git grep -il privacy origin/main -- tests` finds only IosPrivacyStringsTests). Fix: pick the age, align both, add a check or single source (other repo elinsoft-site; findings `D:\elinsoft-site-worktrees\reviews\dinopriv-medium.md`). Not Slice 498's own work.
