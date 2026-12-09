@@ -4,7 +4,7 @@
 
 *Plan-cleanup check 2026-12-09: keep open, items 4 and 5 are this slice's own build work. Read live: PR #1717 MERGED 2026-12-08T23:51:56Z (items 1-3 are on main: the seven `store-shot-ios-duo-*` flows exist, `dinoreader-ios-sim.yml` has `duo_store_shots`); Slice 403 is built and in slices-done, so the start condition is met. `tools/dino/promo/store/` and the three `tools/emulator/store-*.ps1` files exist and have no Duo form. The store push (end of item 5) is not part of the slice: moved to a Watch line (needs the owner's ask that turn; Apple's Duo display type is still unread). The "owner macOS CI run" device line stays in `unverified.md` and does not hold the slice.*
 
-*Items 1-3 built 2026-12-08 and merged in #1717; nothing run on a simulator yet; items 4 and 5 are not built.*
+*Built 2026-12-09: items 1-3 merged as PR #1717 (d167d56c5), items 4-5 merged as PR #1757 (0676b05df); nothing run on a simulator yet and no captioned Duo set produced (see Not yet verified); the store push stays in plan.md *Store pushes waiting for your go*.*
 
 *Plan-cleanup check 2026-12-05: keep open, not started. Start condition read live: Slice 403 still `planned` on origin/main plan.md (items 2-5, 7-10, 13 open), draft PR #1430 OPEN. `git ls-tree` finds no `store-shot-ios-duo-*` flow (only the design file). Verdict unchanged; the device line stays in `unverified.md`.*
 
@@ -59,7 +59,7 @@ Moved from Slice 433 item 8 and Slice 404 item 6. Duo screenshot sets (outer 139
 - Suite (final run): `D:/ReadTheStupidText-worktrees/reviews/s444-suite3.md` (all exit 0: Shared.Tests workflow/maestro/flow filter 61 pass, `lint-flows.ps1` 193 flows 0 findings, actionlint ok).
 - Suite: `D:/ReadTheStupidText-worktrees/reviews/s444-suite.md` (all exit 0: workflow-permission and ios-review-cadence tests, control-chars, line-endings, `lint-flows.ps1` 193 flows 0 findings, Shared.Tests workflow/maestro/flow filter 61 pass, actionlint).
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-09)
 
 - `.github/CLAUDE.md` says iOS store screenshots come only from `store-screenshots.yml`; the iPhone Duo shots now also come from `dinoreader-ios-sim.yml` (`duo_store_shots`, drafts `store-shots-dino-iphone-duo-<display>-<run id>-<run attempt>`, no retry, a per-flow limit of 2400 s for flow 1 and 1200 s for the others) (Slice 444: docs/plan/slices/444-dino-iphone-duo-store-screenshots-and-preview.md).
 

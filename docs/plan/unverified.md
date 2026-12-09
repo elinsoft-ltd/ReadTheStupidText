@@ -80,6 +80,31 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 557: Dino: the family-recording logic out of the pages, tested without a device ([slice](slices/557-dino-recording-logic-out-of-the-pages.md))
+- [phone] Undo of a take, listen back, and leaving the record page and coming back on the S21 (no Maestro flow covers them).
+- [phone] Android and iOS head builds of the changed pages (not run); iOS simulator record flows (not run).
+
+### Slice 560: Dino: a new feature adds its own strings file and its own registration file ([slice](slices/560-dino-strings-and-registration-per-feature.md))
+- [phone] Farsi and Japanese rate-reminder card render: no flow exists for language fa or ja.
+- [phone] Language switch to Japanese with the moved keys.
+- [phone] The device run reused a cached APK; its build key was not confirmed to include these changes, so re-run the rate-reminder-card and set-language flows on a fresh build.
+- [owner] **You:** iOS simulator language-switch run and iOS and Windows Release builds (none run here) | build the Dino iOS and Windows heads in Release and run the set-language flow on the iOS simulator; the moved keys show in English, Farsi and Japanese.
+
+### Slice 556: Dino: the shelf's logic out of the page, tested without a device ([slice](slices/556-dino-shelf-logic-out-of-the-page.md))
+- [phone] The Android emulator shelf flows (iOS is compile-only here, no Mac).
+- [cloud] The iOS simulator shelf flows.
+- [phone] `lock.yaml` `LockChip` assertion is flaky (lines 104-105, failed once and passed 2 of 3 reruns, also seen 2026-12-07 before this change); suggest `extendedWaitUntil` with `notVisible`.
+
+### Slice 415: Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app (Alexa items D, F, G) ([slice](slices/415-dino-speaker-subscription-link.md))
+- [session] **You:** set the Worker secret `ALEXA_MEDIA_KEY` | generate 32 random bytes as base64, add `ALEXA_MEDIA_KEY=<value>` to `D:\secrets\dinoreader\secrets.env` (`manage-secrets`), run `node .github/scripts/upload-worker-secrets.mjs --apply`, confirm it lists the name (`docs/DEPLOYING.md`, Sonos section, step 5). Without it paid books stay locked.
+- [owner] **You:** submit both ISP products in the Alexa console | https://developer.amazon.com/alexa/console/ask, open the Dino skill, In-Skill Products, check the monthly and yearly products, then submit (or `ask deploy`).
+- [owner] **You:** confirm the US prices and whether the yearly plan is offered | the ISP files price the US listing at 1.99 / 14.99 USD, copied from the UK GBP numbers (Decision 7 fixes only GBP); in the console above, In-Skill Products, set or confirm each US price.
+- [owner] **You:** UK and US test purchase | https://developer.amazon.com/alexa/console/ask, Test tab, en-US then en-GB: ask for a paid book, expect the offer; buy as a test purchase; ask again, expect it plays. Record exactly what Amazon shows on en-GB (does it offer and sell there).
+- [owner] **You:** check the `upsellMessage` and ISP icon paths | in the same Test tab, a paid title with `&` should read correctly (code escapes the title as SSML, unconfirmed); `ask deploy` or the console must accept the ISP `file://assets/...` icon paths (no icon files exist under `isps/`).
+- [owner] US console: no purchase gives the locked message plus the offer; after a test purchase a paid book plays.
+- [owner] UK console and Echo: does Amazon offer and sell on en-GB, does a test purchase go through, does the paid book play. Record what Amazon shows.
+- [session] ISP files under `alexa/skill-package/isps/subscription/` were written from Amazon's docs; the folder path and some key names (`entitled`, `purchasable`, pricing block) are unconfirmed until `ask deploy` or the console accepts them.
+
 ### Slice 546: Dino: follow-ups left only in merged slices' text ([slice](slices/546-dino-followups-left-in-merged-slices-490-508-512.md))
 - [chrome] LFS-less CI shows a visible skip for the orphan tests (without LFS the manifests are pointers, so the tests skip; whether CI shows that skip is not checked).
 
@@ -386,6 +411,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The Windows VM first-books step throttled to 256 kbit/s. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] Ninjalog after release: `wait_shown` detail `getting_quick_file:*` appears. (live check 2026-12-08: unreachable: the Ninjalog execute tool was denied by the auto-mode classifier in this headless run)
 - [session] `.maestro/dino/first-book-slow-link.yaml` no longer expects `[FirstBooks] landed-quick` (Slice 532, #1627: the live store lists no quick package; the flow passed twice on the tablet emulator proving only that the book lands after a stalled download): put the line back and rerun once quick packages are published (item 2). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
+- [owner] **You:** listen for the echo in one Three Little Pigs page | open the listening page's 48 kb/s clip and one shipped clip of three-little-pigs en (files named in Slice 463 item 8) and say whether the echo is in both
 - [session] `high-res-swap-on-wifi` asserted nothing in the 2026-11-27 run: run `high-res-limited-then-wifi` first, with a live high-res pack. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 457: Dino Alexa: finds a book by any part of its name, lists every book, plays only what it can, and keeps favourites ([slice](slices/457-dino-alexa-find-list-favourites.md))
@@ -419,7 +445,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [chrome] The live App Store page shows the new sets and previews once Apple approves 1.136.5 (WAITING_FOR_REVIEW, ASC API 2026-11-25). (live check 2026-12-08: unreachable: no .claude/live-checks.local.json names a domain)
 
 ### Slice 444: Dino: iPhone Duo store screenshot set and Duo preview ([slice](slices/444-dino-iphone-duo-store-screenshots-and-preview.md))
-- [owner] **For the owner (real hardware):** the iPhone Duo set, until Xcode has a Duo simulator and Slice 403 has shipped.
+- [session] **macOS CI run of the Duo flows, outer then inner:** `gh workflow run dinoreader-ios-sim.yml -f duo_store_shots=true -f device_patterns="iPhone Duo" -f duo_display=outer`, then `inner`; nothing ran on a simulator. Open until a run shows (a) the Duo simulator boots on the `xcode-27` image, (b) how the simulator exposes the outer and inner display (the workflow assumes one run shows one display and fails a wrong-size PNG), (c) Maestro's `takeScreenshot` size on the Duo, (d) the full-shelf hook runs on a Duo-sized layout; also whether the cold-started app before flow 1 leaves first-run state that blocks `skip-first-run` (flow 1 has no `clearState`, by design).
+- [session] The Duo `screenshotDisplayType` is unconfirmed in Apple's API: neither `ScreenshotDisplayType` nor `PreviewType` has a Duo value; read it live before any push.
+- [session] Real Duo render and captioned sets: after the first Duo CI run, run `store-media.mjs` `stills`/`cut`/`encode duo-outer|duo-inner` and `npm run render:duo` (check the 886 x 1920 preview with `store-size-check.ps1 -Target preview-duo`), then `store-captions.ps1 -Form iphone-duo-outer|iphone-duo-inner` and read the Duo `StatusPx` (132 / 185, estimates) and the `footage-cuts.json` lead-in against a real shot; none of this ran, no Duo footage or raw shot exists yet.
+- [session] The push (which iPhone display type Apple accepts for Duo) is not part of this slice: a Watch line, the owner's own ask that turn.
 
 ### Slice 434: Dino: Microsoft Store 1920 x 1080 shots and the landscape video ([slice](slices/434-dino-windows-store-shots-and-landscape-video.md))
 - [session] The dino-onboarding mic step failed once on the VM 2026-11-24 (run2.log: "FAIL R on the voice step started no recording and showed no microphone-off state (waited 15 s)"); recheck on main. The store-shots check follows `dino-onboarding-skip` and no longer runs that step. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
