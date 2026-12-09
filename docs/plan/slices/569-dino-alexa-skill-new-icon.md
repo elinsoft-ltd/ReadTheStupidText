@@ -24,6 +24,8 @@ ISP files (`alexa/skill-package/isps/subscription/*.json`) point at those four f
 
 - Claude uploads the skill package to the Alexa development stage with the ASK CLI (`ask smapi` import) after the merge, so
   the console shows the new icon; the ISP products read the same files when they are created (Slice 415).
+  Done 2026-12-09 after PR #1771 merged (d1e5a56a5): `ask deploy --target skill-metadata` built all models; the dev-stage
+  manifest's large icon, downloaded back, is the new Dino icon (Amazon re-encodes it, so it is checked by eye, not by hash).
 
 #### From review
 
