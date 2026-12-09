@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using DinoReader.Core;
 using Microsoft.Extensions.DependencyInjection;
+using Sirous.Reading.Application;
 using Sirous.Reading.Application.Reading;
 using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
 using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
@@ -220,35 +221,27 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 			return;
 		}
 #endif
-		_ = AutoPlayWhenShownAsync();
+		BackgroundWork.Run(FallbackArea.Ui, AutoPlayWhenShownAsync, FallbackReason.TapFailed);
 	}
 
 	// Slice 482: a plain open reads by itself once the page shows, the same path a Play tap takes (loading state, missing pack and all). The intro, demo and onboarding reads keep their own start.
 	private async Task AutoPlayWhenShownAsync()
 	{
 		AutoPlayRules rules = _autoPlay;
-		try
+		await _appeared.Task;
+		if (!_onStack)
 		{
-			await _appeared.Task;
-			if (!_onStack)
-			{
-				return; // left again before the first read could start: the claim stays unspent, and a read must not start behind a closed page (the next open is a new Load with its own claim)
-			}
-
-			bool started = _session.State != SessionState.Idle || _sentences.Count == 0;
-			bool go = rules.TryClaim(_introRead, _demoRead, _onboarding is not null, started);
-#if DEBUG
-			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] autoplay {(go ? "start" : "skip")}");
-#endif
-			if (go)
-			{
-				await StartAutoPlayAsync();
-			}
+			return; // left again before the first read could start: the claim stays unspent, and a read must not start behind a closed page (the next open is a new Load with its own claim)
 		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
+
+		bool started = _session.State != SessionState.Idle || _sentences.Count == 0;
+		bool go = rules.TryClaim(_introRead, _demoRead, _onboarding is not null, started);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] autoplay {(go ? "start" : "skip")}");
+#endif
+		if (go)
 		{
-			// no-fallback: logged only; the book stays idle and Play starts it as before
-			Debug.WriteLine($"Dino Reader could not auto-play the book: {ex}");
+			await StartAutoPlayAsync();
 		}
 	}
 
