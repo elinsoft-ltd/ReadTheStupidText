@@ -402,6 +402,7 @@
   <data name="Store_Free" xml:space="preserve"><value>Gratuit</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>Restauration…</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>Rien n’a encore été acheté avec ce compte Google.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Vos livres gratuits vous attendent sur l’étagère.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Rien n’a encore été acheté avec cet identifiant Apple.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Rien n’a encore été acheté avec ce compte Microsoft.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>Déjà acheté ? Restaurer les achats</value></data>
@@ -415,6 +416,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>Certains livres coûtent un peu. Ils s’achètent avec votre compte de la boutique, et rien sur vous ni sur votre enfant ne nous est envoyé.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>En attente de la boutique…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Vérification de vos achats…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Vérification des prix…</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>Tous les livres avec un abonnement</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Ouvrez tous les livres tant que vous êtes abonné. Les livres que vous achetez restent à vous pour toujours.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Essai gratuit, puis {0} par mois</value></data>

@@ -76,7 +76,7 @@ onFlowComplete:
     waitToSettleTimeoutMs: 500
 # The message lives 5 seconds and every assert is a slow screen dump (about 3-12 s on the emulator), so the wait for the message text is the only step before the tap: tapping proves the action is there.
 - extendedWaitUntil:
-    visible: 'Nothing bought with this .* yet\.'
+    visible: 'Nothing bought with this .* yet\..*'
     timeout: 30000
 # The Redeem action opens the store's own screen (pretended: the log line "[Purchases] redeem opened"): tapped right after the message showed; the message ends with the tap.
 - tapOn:

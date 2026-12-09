@@ -402,6 +402,7 @@
   <data name="Store_Free" xml:space="preserve"><value>免费</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>正在恢复…</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>这个 Google 账号还没有购买过任何内容。</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>你的免费书籍就在书架上。</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>这个 Apple ID 还没有购买过任何内容。</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>这个 Microsoft 账号还没有购买过任何内容。</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>已经买过了？恢复购买</value></data>
@@ -415,6 +416,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>有些书需要付一点费用。购买通过你的商店账户完成，我们不会收到任何关于你或你孩子的信息。</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>正在等待商店…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>正在检查你的购买…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>正在检查价格…</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>一个订阅，所有书</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>订阅期间可阅读所有书。你购买的书永远属于你。</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>免费试用，之后每月 {0}</value></data>
