@@ -45,9 +45,15 @@
 
 #### Review
 
-Findings files, under `D:/ReadTheStupidText-worktrees/reviews/`: `reviews/s561-high.md`, `reviews/s561-medium.md`, `reviews/s561-medium-2.md`, `reviews/s561-high-3.md`, `reviews/s561-medium-3.md`, `reviews/s561-medium-4.md`, plus the suite reports `reviews/s561-suite.md` and `reviews/s561-suite-3.md`.
+Findings files, under `D:/ReadTheStupidText-worktrees/reviews/`: `reviews/s561-high.md`, `reviews/s561-medium.md`, `reviews/s561-medium-2.md`, `reviews/s561-high-3.md`, `reviews/s561-medium-3.md`, `reviews/s561-medium-4.md`, `reviews/s561-medium-5.md`, plus the suite reports `reviews/s561-suite.md` and `reviews/s561-suite-3.md`.
 
 #### From review
+
+review read: reviews/s561-medium-5.md findings 4/4 ".maestro/dino/ios-back-cover.yaml:39 (screenshots at flow end), important. The flow takes screenshots"
+- Skipped #1 (`reviews/s561-medium-5.md`): ".maestro/dino/ios-back-cover.yaml:39 (screenshots at flow end), important. The flow takes screenshots ios-back-cover-en/-fa/-ja that nothing keeps" - skipped: the lint manifest row is required by the flow lint; the flow's verdict is its structural asserts (BackCover shown, no StoryText/ReadingModes), keeping the shots is a follow-up inside item 4's remaining rows.
+- Skipped #2 (`reviews/s561-medium-5.md`): ".maestro/dino/ios-reading-speed-row.yaml:3, nit. Flows depend on batch order (1x default only" - repeat of an earlier skip: the batches are listed in a safe order.
+- Skipped #3 (`reviews/s561-medium-5.md`): ".github/workflows/dinoreader-ios-sim.yml:395-399, nit. kill_tree sends only SIGTERM" - nit: the 240-minute job timeout bounds it.
+- Skipped #4 (`reviews/s561-medium-5.md`): ".maestro/dino/ios-back-cover.yaml:190 (ja section; ReadingModes asserted only at lines 52 and" - nit: the ja page asserts BackCover and no StoryText.
 
 review read: reviews/s561-medium-4.md findings 5/5 "ReportBackupOutcome overwrites the result file but it is not cleared at hook start"
 - Skipped #1 (`reviews/s561-medium-4.md`): "Flow passes only as first launch on a fresh simulator; the workflow does not enforce order." - repeat of the earlier skip of s561-high-3 #5: the flow header says it runs first and the caller lists batches in a safe order.
