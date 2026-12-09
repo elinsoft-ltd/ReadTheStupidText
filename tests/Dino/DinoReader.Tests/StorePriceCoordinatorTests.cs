@@ -57,16 +57,18 @@ public class StorePriceCoordinatorTests
 	{
 		Rig rig = new(Long);
 		TaskCompletionSource first = new(TaskCreationOptions.RunContinuationsAsynchronously); // the end of the first read is delivered later, so the gap below is real
+		TaskCompletionSource restoreGate = new(TaskCreationOptions.RunContinuationsAsynchronously); // holds the restore open, so it is provably pending (queued or running) at the check below
 		int restoreReads = 0;
 		int refreshReads = 0;
 
 		Task<LookupResult> running = rig.Coordinator.RefreshAsync(() => first.Task);
-		Task<LookupResult> restore = rig.Coordinator.ReadExclusiveAsync(() => { restoreReads++; return Task.CompletedTask; });
+		Task<LookupResult> restore = rig.Coordinator.ReadExclusiveAsync(() => { restoreReads++; return restoreGate.Task; });
 		first.SetResult();
 		await running; // the refresh is over, the restore (queued behind it) has not necessarily started: the gap
 		Task<LookupResult> appearing = rig.Coordinator.RefreshAsync(() => { refreshReads++; return Task.CompletedTask; });
 
 		Assert.Equal(LookupResult.Busy, await appearing); // never starts a read beside the restore, never joins it
+		restoreGate.SetResult();
 		Assert.Equal(LookupResult.Done, await restore);
 		Assert.Equal(1, restoreReads);
 		Assert.Equal(0, refreshReads);
