@@ -77,8 +77,10 @@ public class StoreFreeFirstTests
         string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
         string store = File.ReadAllText(Path.Combine(app, "StorePage.xaml.cs"));
 
-        Assert.Contains("await Task.WhenAny(work, cancelled);", store);
-        Assert.Contains("waitCancel.ThrowIfCancellationRequested();", store);
+        Assert.Contains("await Task.WhenAny(lookup, stop.Task);", store);
+        Assert.Contains("RefreshAsync(items, CancellationToken.None, interactive: true)", store);
+        Assert.DoesNotContain("_priceWork", store);
+        Assert.Contains("if (!_loadToken.IsCancellationRequested)", store);
         Assert.Contains("return await ShowItemsAsync(listing.Items, cancel);", store);
     }
 
@@ -87,7 +89,8 @@ public class StoreFreeFirstTests
     {
         string gallery = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "GalleryPage.xaml.cs"));
 
-        Assert.Contains("await _actions.ReadAsync(Navigation, story, origin);\r\n\t\tEndNextBookHighlight();", gallery.Replace("\n", "\r\n").Replace("\r\r\n", "\r\n"));
+        string flat = System.Text.RegularExpressions.Regex.Replace(gallery, @"\s+", " ");
+        Assert.Contains("await _actions.ReadAsync(Navigation, story, origin); if (Navigation.NavigationStack.Count > stackBefore) { EndNextBookHighlight();", flat);
         Assert.DoesNotContain("EndNextBookHighlight(); // Slice 461", gallery);
     }
 }

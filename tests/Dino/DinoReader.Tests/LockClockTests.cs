@@ -198,6 +198,7 @@ public class LockClockTests
     [InlineData(UiScreens.Backup, UiControls.Save, true)] // inside a sub-page
     [InlineData(UiScreens.CornerBooks, UiControls.Book, false)] // a cover reads
     [InlineData(UiScreens.CornerBooks, UiControls.Language, false)] // the reading-language button
+    [InlineData(UiScreens.CornerBooks, UiControls.Play, false)] // Slice 461: the next-book highlight's Play reads
     [InlineData(UiScreens.Reading, UiControls.NextPage, false)]
     [InlineData(UiScreens.Reading, UiControls.Language, false)]
     [InlineData(UiScreens.Shelf, UiControls.Book, false)]

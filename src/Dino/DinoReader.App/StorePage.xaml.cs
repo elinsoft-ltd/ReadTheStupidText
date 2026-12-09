@@ -343,8 +343,10 @@ public static class StoreText
 	}
 
 	/// <summary>Slice 461: the "nothing found" message: the account line, then a line pointing back to the free books already on the shelf. Composed here; the backend only reports the state.</summary>
-	public static string NothingFoundMessage(DevicePlatform platform) =>
-		SentenceJoin.Join(NothingBoughtLine(platform), AppResources.Store_NothingBought_FreeBooks, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName); // ja and zh carry no space between sentences
+	public static string NothingFoundMessage(DevicePlatform platform, bool freeBooksOnShelf = true) =>
+		freeBooksOnShelf
+			? SentenceJoin.Join(NothingBoughtLine(platform), AppResources.Store_NothingBought_FreeBooks, AppResources.Culture.TwoLetterISOLanguageName) // ja and zh carry no space between sentences; AppResources.Culture is the app language, which an async flow keeps
+			: NothingBoughtLine(platform);
 }
 
 /// <summary>
@@ -636,22 +638,23 @@ public partial class StorePage : ContentView, ICornerTabView
 
 		if (_loading)
 		{
-			return; // the first load is still running: a second appearance must not start another one over the same rows (check2 #6: the hidden-change flag stays set for the next appearance)
+			if (!_loadToken.IsCancellationRequested)
+			{
+				return; // the first load is still running: a second appearance must not start another one over the same rows (check2 #6: the hidden-change flag stays set for the next appearance)
+			}
+
+			await _loadRun; // the page was left during that load: it ends at once (its wait stops on leaving), then this appearance loads again
+			if (_loading)
+			{
+				return;
+			}
 		}
 
 		bool changedWhileHidden = _purchasesChangedWhileHidden;
 		_purchasesChangedWhileHidden = false;
 		if (!_loaded)
 		{
-			_loading = true;
-			try
-			{
-				_loaded = await LoadAsync();
-			}
-			finally
-			{
-				_loading = false;
-			}
+			await RunLoadAsync();
 
 			bool restoreAfterLoad = TakeRestoreRequest(); // Slice 399: the one place a request is consumed after a load; the wait text shows at once
 			if (_loaded && (_client.Sales.SwitchKnownOn || changedWhileHidden))
@@ -746,6 +749,30 @@ public partial class StorePage : ContentView, ICornerTabView
 #endif
 	}
 
+	private CancellationToken _loadToken; // the page lifetime the running load started under: cancelled means that load is stale (its page visit was left)
+	private Task _loadRun = Task.CompletedTask;
+
+	// The one place a load starts: _loading and _loaded always end consistent, whatever path the load ends by.
+	private Task RunLoadAsync()
+	{
+		_loading = true;
+		_loadToken = _lifetime.Token;
+		_loadRun = LoadAndRecordAsync();
+		return _loadRun;
+	}
+
+	private async Task LoadAndRecordAsync()
+	{
+		try
+		{
+			_loaded = await LoadAsync();
+		}
+		finally
+		{
+			_loading = false;
+		}
+	}
+
 	/// <summary>Loads and shows the list; false when the page was left first, so the next appearance loads again. Runs from async void
 	/// handlers, so any other failure ends on the calm offline screen instead of crashing the app.</summary>
 	private async Task<bool> LoadAsync()
@@ -800,17 +827,24 @@ public partial class StorePage : ContentView, ICornerTabView
 		if (_client.Sales.SwitchKnownOn)
 		{
 			// Slice 461: the prices come from the store account and can take seconds; past 500 ms the shared wait overlay says so, so no price slot ever shows empty while they load.
-			// Cancel stops the wait and leaves the store on its calm offline view (Try again stays), so a stalled store account never traps the grown-up behind the overlay. LoadAsync runs once at a time (_loading), so this wait is never replaced.
-			try
+			// Cancel stops the wait and leaves the store on its calm offline view (Try again stays), so a stalled store account never traps the grown-up behind the overlay. The overlay always ends with the wait (WaitController's finally).
+			PriceWait outcome = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPrices, canCancel: true,
+				waitCancel => WaitForPricesAsync(items, waitCancel, cancel)); // the grown-up opened the store page: the store may be asked in full (iOS replays the account's purchases once per run)
+			if (outcome == PriceWait.Left)
 			{
-				await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPrices, canCancel: true,
-					waitCancel => RefreshPricesAsync(items, waitCancel, cancel)); // the grown-up opened the store page: the store may be asked in full (iOS replays the account's purchases once per run)
+				return false; // no-fallback: the page was left; the next appearance loads again
 			}
-			catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+
+			if (outcome == PriceWait.Cancelled)
 			{
-				// no-fallback: the grown-up tapped Cancel on the price wait; the page was not left
-				ShowOffline(null);
+				ShowOffline(null); // no-fallback: the grown-up tapped Cancel on the price wait; the lookup goes on and a Try again joins it
 				return false;
+			}
+
+			if (outcome == PriceWait.Failed)
+			{
+				ShowOffline(null); // the lookup already reported its fault (FallbackArea.Store); Try again stays
+				return true;
 			}
 		}
 
@@ -828,17 +862,60 @@ public partial class StorePage : ContentView, ICornerTabView
 		return true;
 	}
 
-	private async Task<PurchaseSnapshot> RefreshPricesAsync(IReadOnlyList<StoreItem> items, CancellationToken waitCancel, CancellationToken pageCancel)
+	private enum PriceWait { Done, Failed, Cancelled, Left }
+
+	// The one store lookup (Purchases.RefreshAsync, no token): read and written on the UI thread only, set when it starts and cleared by its own continuation. Never replaced while running, so there is never a second concurrent lookup.
+	private Task<bool>? _priceTask;
+
+	// Waits for the lookup, or for the grown-up's Cancel, or for the page to be left; the first to finish wins, a finished lookup over a simultaneous Cancel. Cancel and leaving only stop the waiting: the lookup keeps running and a later wait joins it.
+	private async Task<PriceWait> WaitForPricesAsync(IReadOnlyList<StoreItem> items, CancellationToken waitCancel, CancellationToken pageCancel)
 	{
-		using CancellationTokenSource both = CancellationTokenSource.CreateLinkedTokenSource(waitCancel, pageCancel);
-		Task<PurchaseSnapshot> work = _client.Sales.Purchases.RefreshAsync(items, both.Token, interactive: true);
-		// Android's lookup never reads its token and iOS may return normally when cancelled: race the lookup against the wait's Cancel so Cancel always ends the wait.
-		using CancellationTokenSource stopRace = new();
-		Task cancelled = Task.Delay(Timeout.Infinite, CancellationTokenSource.CreateLinkedTokenSource(waitCancel, stopRace.Token).Token);
-		await Task.WhenAny(work, cancelled);
-		stopRace.Cancel();
-		waitCancel.ThrowIfCancellationRequested();
-		return await work;
+		Task<bool> lookup = JoinOrStartPriceLookup(items);
+		TaskCompletionSource stop = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		using CancellationTokenRegistration onCancel = waitCancel.Register(() => stop.TrySetResult());
+		using CancellationTokenRegistration onLeave = pageCancel.Register(() => stop.TrySetResult());
+		await Task.WhenAny(lookup, stop.Task);
+		if (lookup.IsCompleted)
+		{
+			return await lookup ? PriceWait.Done : PriceWait.Failed; // never faults: RunPriceLookupAsync reports its own failure
+		}
+
+		return pageCancel.IsCancellationRequested ? PriceWait.Left : PriceWait.Cancelled;
+	}
+
+	private Task<bool> JoinOrStartPriceLookup(IReadOnlyList<StoreItem> items)
+	{
+		if (_priceTask is { } running)
+		{
+			return running;
+		}
+
+		Task<bool> started = RunPriceLookupAsync(items);
+		if (!started.IsCompleted)
+		{
+			_priceTask = started; // a lookup that ended synchronously has already cleared itself and is never kept
+		}
+
+		return started;
+	}
+
+	private async Task<bool> RunPriceLookupAsync(IReadOnlyList<StoreItem> items)
+	{
+		try
+		{
+			await _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true);
+			return true;
+		}
+		catch (Exception ex)
+		{
+			Debug.WriteLine($"Dino Reader store price lookup failed: {ex}");
+			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // a fault (a store timeout too) is not a Cancel: the offline view, reported
+			return false;
+		}
+		finally
+		{
+			_priceTask = null; // the await continuation runs on the UI thread
+		}
 	}
 
 	private StoreRow NewRow(StoreItem item, HashSet<string> onShelf)
@@ -1298,7 +1375,7 @@ public partial class StorePage : ContentView, ICornerTabView
 				ShowRestoreMessage(AppResources.Store_OnShelf, RestoreMessageKind.Restored);
 				break;
 			case RestoreLine.NothingFound:
-				ShowRestoreMessage(StoreText.NothingFoundMessage(DeviceInfo.Platform), RestoreMessageKind.NothingFound);
+				ShowRestoreMessage(StoreText.NothingFoundMessage(DeviceInfo.Platform, _allRows.Any(r => r.Item.Sale == BookSale.Free && r.State == StoreRowState.Downloaded)), RestoreMessageKind.NothingFound);
 				break;
 			default:
 				HideRestoreMessage(); // every book failed: the rows' own strips say why
@@ -1487,6 +1564,11 @@ public partial class StorePage : ContentView, ICornerTabView
 	private async void OnTryAgainClicked(object? sender, EventArgs e)
 	{
 		UiUsage.Tap(UiControls.Retry); // Slice 352
-		await _busy.RunAsync(LoadAsync);
+		if (_loading)
+		{
+			return; // an appearance load is running: a retry must not start a second LoadAsync over the same rows
+		}
+
+		await _busy.RunAsync(RunLoadAsync); // a successful retry counts as loaded, so the next appearance does not reload with a new price wait
 	}
 }
