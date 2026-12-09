@@ -402,7 +402,7 @@ function Get-RunningHolderPackages([string[]]$PsLines) {
 }
 
 # Frees the one UiAutomation slot: force-stops the Maestro driver and kills a leftover uiautomator process, but only what is actually running
-# (a Maestro flow from another session is not killed for nothing). -Blind (the dump died with exit 137 / no output, the signature of a held slot)
+# (a Maestro flow from another session is not killed for nothing). -Blind (the dump died with exit 137, the signature of a held slot)
 # force-stops both packages even when ps shows none. Says what it stopped, and returns whether it stopped anything.
 function Stop-AutomationHolders([scriptblock]$Adb, [switch]$Blind) {
     $psLines = @(& $Adb @('shell', 'ps', '-A', '-o', 'PID,ARGS'))
@@ -422,16 +422,20 @@ function Stop-AutomationHolders([scriptblock]$Adb, [switch]$Blind) {
 # Tries the plan until one dump reports success, reads that file back and returns its XML. The old file is deleted before each attempt, so a stale dump is never
 # read. When every attempt fails it throws a message that starts with DumpUnavailablePrefix and lists what was tried (never a silent failure).
 # -Adb takes the adb call as a scriptblock taking the argument array (a test seam; the default is Invoke-Adb on $Phone).
-function Get-PhoneDumpXml([string]$Phone, [scriptblock]$Adb = $null) {
+function Get-PhoneDumpXml([string]$Phone, [scriptblock]$Adb = $null, [switch]$Quick) {
     if (-not $Adb) { $Adb = { param($a) Invoke-Adb $Phone $a }.GetNewClosure() }
     $tried = @()
     $looksHeld = $false
-    foreach ($step in Get-UiDumpPlan) {
-        if ($step.FreeSlotFirst) { Stop-AutomationHolders $Adb -Blind:$looksHeld | Out-Null }
-        & $Adb @('shell', 'rm', '-f', $step.Path) | Out-Null
-        $result = @(& $Adb (Get-UiDumpArguments $step))
-        $exit = $global:LASTEXITCODE
-        if ($tried.Count -eq 0) { $looksHeld = ($exit -eq 137 -or -not $result) }
+    $plan = @(Get-UiDumpPlan)
+    if ($Quick) { $plan = @($plan[0]) }   # -Quick: one cheap attempt (the post-tap poll), no slot freeing, so a poll never outlasts its deadline
+    foreach ($step in $plan) {
+        try {
+            if ($step.FreeSlotFirst) { Stop-AutomationHolders $Adb -Blind:$looksHeld | Out-Null }
+            & $Adb @('shell', 'rm', '-f', $step.Path) | Out-Null
+        } catch { $tried += "$($step.Name): preparing the attempt failed ($($_.Exception.Message))" }
+        $result = @(); $exit = $null
+        try { $result = @(& $Adb (Get-UiDumpArguments $step)); $exit = $global:LASTEXITCODE } catch { $result = @("$($_.Exception.Message)"); $exit = 'hung' }   # a hung dump is a failed variant, not the end of the chain
+        if ($tried.Count -eq 0) { $looksHeld = ($exit -eq 137) }
         if (Test-UiDumpOk $result) {
             $xml = ((& $Adb @('shell', 'cat', $step.Path)) -join "`n")
             if ($xml -match '<hierarchy') { return $xml }
