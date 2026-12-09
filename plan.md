@@ -27,6 +27,7 @@ Open slices only. Finished slices (520 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 570 | Dino: keep copies of book and audio downloads at the nearest Cloudflare server | planned | | | [570-dino-edge-cache-book-downloads.md](docs/plan/slices/570-dino-edge-cache-book-downloads.md) |
 | 563 | Dino: closing the app with its own "Close?" question is reported as a crash | planned | | | [563-dino-own-close-counted-as-crash.md](docs/plan/slices/563-dino-own-close-counted-as-crash.md) |
 | 564 | Dino: recorded voice doesn't match the text in four books (ja, fa), seen 2026-12-09 | planned | | | [564-dino-clip-mismatch-four-books-2026-12-09.md](docs/plan/slices/564-dino-clip-mismatch-four-books-2026-12-09.md) |
 | 565 | Dino: a billing error says which store error it was | planned | | | [565-dino-billing-error-carries-store-code.md](docs/plan/slices/565-dino-billing-error-carries-store-code.md) |
