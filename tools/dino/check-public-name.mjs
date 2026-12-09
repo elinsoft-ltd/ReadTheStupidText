@@ -29,6 +29,8 @@ const SECTION_HEADING = /^#{1,6}\s+(Submission text|Store text)\b/i;
 const ANY_HEADING = /^#{1,6}\s/;
 const TEXT_EXTENSIONS = new Set([".md", ".html", ".json", ".txt", ".xml", ".svg"]);
 const SONOS_FILE = "worker/sonos.ts";
+const WORKER_PART_FOLDERS = ["worker/events", "worker/sonos"]; // Slice 559
+const SONOS_PARTS_FOLDER = "worker/sonos"; // Slice 559: the constants live in the part files next to the entry file
 const SONOS_NAME_CONSTANTS = ["ALBUM_NAME", "ARTIST_FALLBACK"];
 const REGEX_KEYWORDS = new Set(["return", "typeof", "case", "in", "of", "delete", "void", "throw", "new", "else", "do", "yield", "await"]);
 
@@ -185,10 +187,14 @@ function bookFiles(root) {
   return readdirSync(folder).map((stem) => join(folder, stem, BOOK_FILE)).filter(existsSync);
 }
 
-function workerSources(root) {
-  const folder = join(root, STRING_ONLY_FOLDER);
+function tsFilesIn(folder) {
   if (!existsSync(folder)) return [];
   return readdirSync(folder).filter((n) => n.endsWith(".ts") && !n.endsWith(".d.ts")).map((n) => join(folder, n));
+}
+
+function workerSources(root) {
+  const parts = WORKER_PART_FOLDERS.flatMap((p) => tsFilesIn(join(root, p)));
+  return [...tsFilesIn(join(root, STRING_ONLY_FOLDER)), ...parts];
 }
 
 /** Slice 410: the real name must be in the files that show it: the Sonos album and artist fallback, and the privacy policy. */
@@ -196,7 +202,7 @@ export function missingNameProblems(root, name) {
   const problems = [];
   const sonos = join(root, SONOS_FILE);
   if (existsSync(sonos)) {
-    const source = readFileSync(sonos, "utf8");
+    const source = [sonos, ...tsFilesIn(join(root, SONOS_PARTS_FOLDER))].map((f) => readFileSync(f, "utf8")).join("\n");
     for (const constant of SONOS_NAME_CONSTANTS) {
       const found = new RegExp(`const ${constant}\\s*=\\s*"([^"]*)"`).exec(source);
       if (found === null || found[1] !== name) problems.push(`${SONOS_FILE}: ${constant} is ${found === null ? "missing" : `"${found[1]}"`}, expected "${name}"`);
