@@ -436,7 +436,9 @@ function Get-BudgetErrorMessage([string]$Message) {
 # read. When every attempt fails it throws a message that starts with DumpUnavailablePrefix and lists what was tried (never a silent failure).
 # -Adb takes the adb call as a scriptblock taking the argument array (a test seam; the default is Invoke-Adb on $Phone).
 function Get-PhoneDumpXml([string]$Phone, [scriptblock]$Adb = $null, [switch]$Quick) {
-    if (-not $Adb) { $Adb = { param($a) Invoke-Adb $Phone $a }.GetNewClosure() }
+    # A closure runs in its own module and finds only global functions by name, so a script-scope Invoke-Adb (the script run as `./x.ps1`) would be "not recognized": capture the command itself.
+    $invokeAdb = Get-Command Invoke-Adb -CommandType Function
+    if (-not $Adb) { $Adb = { param($a) & $invokeAdb $Phone $a }.GetNewClosure() }
     $tried = @()
     $looksHeld = $false
     $firstAttempt = $true
@@ -444,7 +446,7 @@ function Get-PhoneDumpXml([string]$Phone, [scriptblock]$Adb = $null, [switch]$Qu
     # -Quick (the post-tap poll): only the first variant ($plan[0], plain dump), once, with a short adb timeout so it never outlasts the caller's deadline.
     # It never frees a held slot or falls back to another variant: a poll that fails just reports DumpUnavailable and the caller polls again.
     # The timeout is copied to a local first: a closure runs in its own module, where $script:QuickDumpTimeoutSeconds is empty.
-    if ($Quick) { $plan = @($plan[0]); $quickTimeout = $script:QuickDumpTimeoutSeconds; if (-not $PSBoundParameters.ContainsKey('Adb')) { $Adb = { param($a) Invoke-Adb $Phone $a $quickTimeout }.GetNewClosure() } }
+    if ($Quick) { $plan = @($plan[0]); $quickTimeout = $script:QuickDumpTimeoutSeconds; if (-not $PSBoundParameters.ContainsKey('Adb')) { $Adb = { param($a) & $invokeAdb $Phone $a $quickTimeout }.GetNewClosure() } }
     foreach ($step in $plan) {
         try {
             if ($step.FreeSlotFirst) { Stop-AutomationHolders $Adb -Blind:$looksHeld | Out-Null }
