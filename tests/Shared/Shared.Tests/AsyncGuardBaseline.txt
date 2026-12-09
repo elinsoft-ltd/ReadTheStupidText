@@ -8,7 +8,6 @@ src/Dino/DinoReader.App/DinoKeyTarget.cs 1
 src/Dino/DinoReader.App/FirstBookPrefetch.cs 2
 src/Dino/DinoReader.App/FirstBooksPage.cs 6
 src/Dino/DinoReader.App/FirstRunPage.xaml.cs 1
-src/Dino/DinoReader.App/GalleryPage.xaml.cs 23
 src/Dino/DinoReader.App/GatePage.xaml.cs 4
 src/Dino/DinoReader.App/HighResUpgradeRunner.cs 4
 src/Dino/DinoReader.App/LanguagePage.xaml.cs 1
@@ -22,7 +21,6 @@ src/Dino/DinoReader.App/PageArt.cs 1
 src/Dino/DinoReader.App/PictureTextPages.cs 1
 src/Dino/DinoReader.App/Platforms/Android/MainActivity.cs 1
 src/Dino/DinoReader.App/Platforms/Windows/FullShelfRequest.cs 1
-src/Dino/DinoReader.App/Platforms/Windows/GalleryPage.Desktop.cs 3
 src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs 1
 src/Dino/DinoReader.App/Platforms/iOS/Purchases/StoreKit2Bridge.cs 1
 src/Dino/DinoReader.App/Purchases/BookPurchases.cs 5
@@ -33,7 +31,6 @@ src/Dino/DinoReader.App/ReadingSession.cs 6
 src/Dino/DinoReader.App/ReadingSurface.cs 5
 src/Dino/DinoReader.App/RecordIntroPage.cs 4
 src/Dino/DinoReader.App/RecordPage.cs 12
-src/Dino/DinoReader.App/ShelfAudioPacks.cs 5
 src/Dino/DinoReader.App/ShelfReorderView.cs 4
 src/Dino/DinoReader.App/SonosLinkPage.xaml.cs 1
 src/Dino/DinoReader.App/StorePage.xaml.cs 17
