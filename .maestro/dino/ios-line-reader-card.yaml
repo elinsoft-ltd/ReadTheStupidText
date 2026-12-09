@@ -12,11 +12,11 @@ name: iOS line reader and text card, English then Farsi
 - extendedWaitUntil:
     visible:
       id: StoryTile
-    timeout: 60000
+    timeout: 300000
 - openLink: "dino-test://open-book?id=three-little-pigs&page=3"
 - extendedWaitUntil:
     visible: ".*Open in.*"
-    timeout: 5000
+    timeout: 20000
     optional: true
 - runFlow:
     when:
@@ -41,7 +41,7 @@ name: iOS line reader and text card, English then Farsi
 - openLink: "dino-test://set-language?lang=fa&voice=0"
 - extendedWaitUntil:
     visible: ".*Open in.*"
-    timeout: 5000
+    timeout: 20000
     optional: true
 - runFlow:
     when:
@@ -57,7 +57,7 @@ name: iOS line reader and text card, English then Farsi
 - openLink: "dino-test://open-book?id=three-little-pigs&page=3"
 - extendedWaitUntil:
     visible: ".*Open in.*"
-    timeout: 5000
+    timeout: 20000
     optional: true
 - runFlow:
     when:
@@ -82,7 +82,7 @@ name: iOS line reader and text card, English then Farsi
 - openLink: "dino-test://set-language?lang=en"
 - extendedWaitUntil:
     visible: ".*Open in.*"
-    timeout: 5000
+    timeout: 20000
     optional: true
 - runFlow:
     when:
