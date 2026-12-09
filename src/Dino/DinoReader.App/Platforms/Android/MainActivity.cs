@@ -21,6 +21,7 @@ public class MainActivity : MauiAppCompatActivity
 	{
 		base.OnCreate(savedInstanceState);
 		SystemBarIcons.Applier = ApplyDarkIcons;
+		AndroidReadAloud.Install(); // Slice 477: the media foreground service that keeps a book reading through a long lock
 		// Slice 403 item 2: the fold's bounds feed FoldState. Item 3: ConfigurationChanges above already lists screen size, layout and orientation, so a fold or unfold keeps this activity (and the reading session in it).
 		_fold = new Folding.AndroidFoldAdapter(this);
 		_fold.Start();

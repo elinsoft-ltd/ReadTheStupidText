@@ -38,9 +38,10 @@ public sealed class ReadingSession
 	private IReadOnlyList<int> _pageStarts = [];
 	private (int First, int Last)[] _pageSentences = [];
 	private RecordedPlay _recordedPlay;
+	private volatile bool _windowStopped; // Slice 383: set by the page while its window is stopped (lock, screen off, Home); the beat ignores it. Slice 477: the page reads it when it leaves (window_stopped); needed in Release
+	private readonly LockedPageTally _lockedPages = new(); // Slice 477: pages moved to while the window was stopped
 #if DEBUG
 	private readonly HashSet<int> _pagesReached = []; // Slice 383: the pages the read has shown a sentence of; cleared when a read starts; only the Debug finish line reads it
-	private volatile bool _windowStopped; // Slice 383: set by the page while its window is stopped (lock, screen off, Home); only a log line reads it, the beat ignores it
 #endif
 
 	// Slice 288: every change to a field IsAudible reads goes through a setter that runs UpdateAudible, so no transition can skip it.
@@ -247,10 +248,15 @@ public sealed class ReadingSession
 	/// <summary>Slice 383: the page tells the session its window is stopped or back; it changes nothing but a Debug log line (nothing at all in Release), so a device check can tell a piece shown while the screen slept.</summary>
 	public void SetWindowStopped(bool stopped)
 	{
-#if DEBUG
 		_windowStopped = stopped;
-#endif
+		_lockedPages.SetLocked(stopped); // Slice 477: the count of pages moved to while locked (read_stopped) and the WindowStopped stop reason need it in Release too
 	}
+
+	/// <summary>Slice 477: the pages this read moved to while the window was stopped (the phone locked or the screen off); the page sends it on the read_stopped count.</summary>
+	public int PagesWhileLocked => _lockedPages.Count;
+
+	/// <summary>Slice 477: true while the page's window is stopped (lock, screen off, Home); the page uses it to count a page taken off the stack then as <see cref="ReadStopReason.WindowStopped"/>.</summary>
+	public bool WindowStopped => _windowStopped;
 
 	// A clip plays in the language it was recorded in (Slice 286): the reading language picks which clips are in play, and the screen shows that language's text, so no clip is left out for its page's text.
 	private bool ClipStands(StoryClipKey key) => _screenTextMatches && !_unplayable.Contains(key);
@@ -380,6 +386,7 @@ public sealed class ReadingSession
 #if DEBUG
 		_pagesReached.Add(PageOf(sentence));
 #endif
+		_lockedPages.NotePage(PageOf(sentence)); // Slice 477
 		SentenceChanged?.Invoke(this, sentence);
 	}
 
@@ -538,6 +545,7 @@ public sealed class ReadingSession
 		{
 			RaiseStopped(ReadStopReason.Restarted); // a start that cuts a running read closes it first
 			_countedOpen = true;
+			_lockedPages.Reset(); // Slice 477: each counted read counts its own pages while locked
 #if DEBUG
 			_pagesReached.Clear(); // Slice 383: a read asked for from outside starts its own record, so "read all" never passes on an earlier read's pages
 #endif

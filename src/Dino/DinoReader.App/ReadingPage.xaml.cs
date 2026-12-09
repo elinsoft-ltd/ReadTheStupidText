@@ -44,6 +44,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private Action<bool>? _audibleHandler; // Slice 288: the same lifetime, for the listening-time tally
 	private Action<Story, ReadVoiceUse, string>? _voiceUsedHandler; // Slice 267: the same lifetime, for the voice-used count
 	private Action<ReadingEventKind, ReadStopReason?>? _playbackHandler; // Slice 250: subscribed while the page is on the stack, bound to the book shown then
+	private ReadAloudCard _readAloudCard; // Slice 477: the lock-screen card last asked of the platform (Off at first)
 	private readonly PageFollower _follower = new();
 	private readonly BusyGuard _busy = new();
 	private readonly WaitOverlay _waitOverlay = DinoWait.OverPicture();
@@ -1079,6 +1080,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		PublishBeatCover();
 		Unsubscribe();
 		SubscribePlayback();
+		HookReadAloud();
 		SystemTheme.Changed += OnThemeChanged;
 		SubscribeFold();
 		var shelfAudio = _services.GetRequiredService<ShelfAudioPacks>();
@@ -1099,6 +1101,9 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	protected override void OnDisappearing()
 	{
 		base.OnDisappearing();
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] page disappeared state={_session.State}"); // Slice 477 item 3: a device check reads whether a lock raises OnDisappearing (the read must go on either way)
+#endif
 		_visible = false;
 		UnsubscribeFold();
 		_introPopQueued = false; // a pop that has not run yet must not fire once the page is covered or leaving
@@ -1137,7 +1142,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 			RecordBookCount(UsageEventName.BookLeft, leftBook); // Slice 250: before the stop, so a session reads "book left, read stopped (left_book)"
 		}
 
-		_session.Stop(ReadStopReason.LeftBook);
+		_session.Stop(ReadAloudRules.StopReasonFor(ReadStopReason.LeftBook, _session.WindowStopped)); // Slice 477: a page taken off the stack while the window is stopped was taken by the OS (window_stopped); only this path, so every other LeftBook stop keeps its reason
+		UnhookReadAloud(); // Slice 477: the card and the service go with the book
 		UnsubscribePlayback(); // after the stop, so "read stopped (left_book)" is still counted; a late callback after the page left counts nothing
 		_usage.EndReading(); // Slice 288: the one place that closes a reading on leaving: a still-open one gets its read_stopped with the seconds, then audio is no longer heard
 		_ = _usage.FlushAsync();
@@ -1474,8 +1480,73 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		LeaveWhenIntroReadEnds();
 		RenderChrome();
 		ApplyScreenAwake();
+		ApplyReadAloud();
 		ApplyWait();
 		ShowAudioStatus();
+	}
+
+	// Slice 477: while a book plays the platform runs its media service (Android foreground service + MediaSession, iOS Now Playing), so a long lock on battery does not freeze the read; the lock screen's Pause and Play drive the session.
+	private void HookReadAloud()
+	{
+		UnhookReadAloud();
+		ReadAloudHost.PauseRequested += OnRemotePause;
+		ReadAloudHost.PlayRequested += OnRemotePlay;
+	}
+
+	private void UnhookReadAloud()
+	{
+		ReadAloudHost.PauseRequested -= OnRemotePause;
+		ReadAloudHost.PlayRequested -= OnRemotePlay;
+		ApplyReadAloud();
+	}
+
+	/// <summary>Sends the card when it changed. A refused start is not retried for the same card (no loop per render); the next change of card (Pause then Play) asks again. <paramref name="force"/> re-sends the current card, for a lock-screen Play or Pause the session did not accept (the platform already changed its notification).</summary>
+	private void ApplyReadAloud(bool force = false)
+	{
+		SessionState state = _session.State;
+		bool live = _onStack && _onboarding is null && _story is not null;
+		ReadAloudCard card = live ? ReadAloudRules.CardFor(state is SessionState.Loading or SessionState.Playing, state == SessionState.Paused) : ReadAloudCard.Off;
+		if (card == _readAloudCard && !force)
+		{
+			return;
+		}
+
+		_readAloudCard = card;
+		string? cover = _story?.CoverImageFile is { } file && _story is { } book ? _library.TryResolveFile(book.Id, file) : null;
+		ReadAloudHost.Show(card, _story?.Title ?? string.Empty, cover);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ReadAloud] card {card}");
+#endif
+	}
+
+	private void OnRemotePause()
+	{
+		if (ReadAloudRules.PauseApplies(_session.State == SessionState.Playing))
+		{
+			_session.Pause(TraceLines.ReadingReason.User);
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[ReadAloud] lock-screen pause");
+#endif
+		}
+		else
+		{
+			ApplyReadAloud(force: true); // a stale Pause: put the service back in line with the session
+		}
+	}
+
+	private void OnRemotePlay()
+	{
+		if (ReadAloudRules.PlayApplies(_session.State == SessionState.Paused))
+		{
+			_session.Resume();
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[ReadAloud] lock-screen play");
+#endif
+		}
+		else
+		{
+			ApplyReadAloud(force: true); // a stale Play (the read ended): the service was put into Playing before the session refused, so send the real card (Off stops it)
+		}
 	}
 
 	private void OnPieceAudio(bool hasClip)
@@ -1775,7 +1846,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		string name = ReadPlaybackNames.EventOf(kind);
 		if (DemoReadCounting.Counts(name, _demoRead))
 		{
-			_usage.Record(name, story, reason is { } why ? ReadPlaybackNames.DetailOf(why) : name == UsageEventName.ReadStarted ? ReadOrigin : string.Empty, ReadIn(story)); // Slice 352: a start says where the read began
+			int? pagesWhileLocked = kind == ReadingEventKind.Stopped ? _session.PagesWhileLocked : null; // Slice 477: the pages this read moved to with the phone locked
+			_usage.Record(name, story, reason is { } why ? ReadPlaybackNames.DetailOf(why) : name == UsageEventName.ReadStarted ? ReadOrigin : string.Empty, ReadIn(story), pagesWhileLocked); // Slice 352: a start says where the read began
 		}
 	}
 
