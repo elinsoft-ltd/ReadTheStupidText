@@ -31,7 +31,6 @@ Open slices only. Finished slices (520 rows) are in [slices-done](docs/plan/note
 | 563 | Dino: closing the app with its own "Close?" question is reported as a crash | planned | | | [563-dino-own-close-counted-as-crash.md](docs/plan/slices/563-dino-own-close-counted-as-crash.md) |
 | 564 | Dino: recorded voice doesn't match the text in four books (ja, fa), seen 2026-12-09 | planned | | | [564-dino-clip-mismatch-four-books-2026-12-09.md](docs/plan/slices/564-dino-clip-mismatch-four-books-2026-12-09.md) |
 | 565 | Dino: a billing error says which store error it was | planned | | | [565-dino-billing-error-carries-store-code.md](docs/plan/slices/565-dino-billing-error-carries-store-code.md) |
-| 566 | Dino: the new icon on the Alexa skill and its subscription products | in progress | | | [566-dino-alexa-skill-new-icon.md](docs/plan/slices/566-dino-alexa-skill-new-icon.md) |
 | 567 | Dino: the Windows app writes its purchase trace to a file | planned | | | [567-dino-windows-purchase-trace-to-file.md](docs/plan/slices/567-dino-windows-purchase-trace-to-file.md) |
 | 568 | Dino: apple-notifications.mjs finds the Apple key file the secrets store names | planned | | | [568-dino-apple-notifications-key-path.md](docs/plan/slices/568-dino-apple-notifications-key-path.md) |
 | 552 | Dino: the reading screen's code, one file per feature (improvement batch, priority 1) | planned | | | [552-dino-reading-code-one-file-per-feature.md](docs/plan/slices/552-dino-reading-code-one-file-per-feature.md) |
