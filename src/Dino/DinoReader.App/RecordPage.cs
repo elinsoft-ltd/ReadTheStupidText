@@ -1,7 +1,10 @@
 using System.Diagnostics;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
+using Sirous.Reading.Application;
 using Sirous.Reading.Application.Reading;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 using Sirous.Reading.Mobile.Shared.Waiting;
 
 namespace DinoReader;
@@ -85,24 +88,11 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		OldClip,
 	}
 
-	/// <summary>The one state of the recorder (Slice 279, design 2): Record, Skip, Next, a swipe and "Use Dino's voice" act only in Idle; Stop only in Recording; everything waits while Stopping, which ends
-	/// only after the recorder has stopped and the take is kept. Starting is the wait for the microphone to open.</summary>
-	private enum RecorderState
-	{
-		Idle,
-		Starting,
-		Recording,
-		Stopping,
-	}
-
 	/// <summary>A recording in progress, bound to the piece shown when Record was pressed: the page's index may move on, the take stays that piece's.</summary>
 	private sealed record ActiveTake(RecordPiece Piece, string Path);
 
 	/// <summary>A new take of <see cref="Piece"/>, kept in a temp file until Next, Finish, Done or Back commits it over the clips it replaces (Slice 279).</summary>
 	private sealed record Take(RecordPiece Piece, string Path, TimeSpan Length);
-
-	/// <summary>What one committed take changed in the story: the story as saved, the files of the clips it replaced, and whether it was the first recording of those sentences.</summary>
-	private sealed record Committed(Story Story, IReadOnlyList<string> ReplacedFiles, bool First, bool ReplacesBeyond);
 
 	/// <summary>A clip the grown-up gave back to Dino's voice: the model no longer has it, the file goes when the 4 second window ends (Undo puts the entry back).</summary>
 	private sealed record Undo(StoryClipKey Key, PageRecording Recording, RecordPiece Piece, int Index, CancellationTokenSource Window);
@@ -189,7 +179,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	// and ends setup: whatever was recorded so far is deleted with the try.
 	private void AddOnboardingSkip()
 	{
-		Button skip = OnboardingText.SkipStepLink(() => _ = RunHandlerAsync(SkipOnboardingAsync));
+		Button skip = OnboardingText.SkipStepLink(() => InBackground(() => RunHandlerAsync(SkipOnboardingAsync)));
 		_onboardingSkip = skip;
 		skip.Margin = new Thickness(20, 0, 20, 30);
 		_root.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
@@ -267,16 +257,19 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		}
 
 		_popped = true; // really gone (our Back, a swipe, the system's back): a later leave must not pop the page beneath
-		_ = FinishUpAsync(); // a swipe back or a system back leaves the same way Back does: the take stays
+		InBackground(FinishUpAsync); // a swipe back or a system back leaves the same way Back does: the take stays
 	}
 
 	private void KeepRunningRecording()
 	{
 		if (Recording)
 		{
-			_ = StopRecordingAsync();
+			InBackground(StopRecordingAsync);
 		}
 	}
+
+	// Slice 557 (Slice 554): the one way this page starts work nobody awaits; a failure is reported once as a fallback, never thrown.
+	private static void InBackground(Func<Task> work) => BackgroundWork.Run(FallbackArea.Ui, work, FallbackReason.TapFailed);
 
 	protected override bool OnBackButtonPressed()
 	{
@@ -286,7 +279,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 			return true;
 		}
 
-		_ = LeaveOnceAsync(toCaller: false); // never throws; the one leave, queued behind a running action
+		InBackground(() => LeaveOnceAsync(toCaller: false)); // never throws; the one leave, queued behind a running action
 		return true;
 	}
 
@@ -613,7 +606,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	// Slice 481 (mock RC1): what shows follows the step; Starting counts as recording. Back and Done keep their space while hidden.
 	private RecordRowShown Shown()
 	{
-		RecordRowState state = _state != RecorderState.Idle ? RecordRowState.Recording : Step == RecordStep.Recorded ? RecordRowState.Recorded : RecordRowState.NotRecorded;
+		RecordRowState state = RecordStepRules.StateOf(_state, Step == RecordStep.Recorded);
 		return RecordStepRules.ShownFor(state, Onboarding is not null, Listening);
 	}
 
@@ -643,14 +636,15 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private Task NextAsync() => _busy.RunAsync(async () =>
 	{
-		if (!Idle || Step != RecordStep.Recorded)
+		NextStep next = RecordStepRules.AfterNext(Idle, Step == RecordStep.Recorded, _index, _pieces.Count); // Slice 557: the decision lives in Core so a test runs it
+		if (next == NextStep.Stay)
 		{
 			return;
 		}
 
 		await CommitTakeAsync();
 		await SettleUndoAsync();
-		if (_index >= _pieces.Count - 1)
+		if (next == NextStep.Finish)
 		{
 			Log("[Record] finish");
 			await FinishAsync();
@@ -770,27 +764,24 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private async Task<bool> TryStartRecorderAsync(string temp)
 	{
-		try
+		RecorderStart start = await RecordRecorderRun.StartAsync(_recorder.StartAsync, temp); // Slice 557: how a start ends lives in Core so a test runs it against a fake recorder
+		switch (start.Kind)
 		{
-			await _recorder.StartAsync(temp);
-			return true;
+			case RecorderStartKind.Started:
+				return true;
+			case RecorderStartKind.MicRefused:
+				// no-fallback: the person is told the microphone was refused; nothing is recorded
+				Debug.WriteLine($"Dino Reader was refused the microphone: {start.Error!.Message}");
+				TryDelete(temp);
+				await RefusedAsync();
+				return false;
+			default:
+				// no-fallback: the person is told the recording failed; nothing is recorded
+				Debug.WriteLine($"Dino Reader could not start recording: {start.Error}");
+				TryDelete(temp);
+				await AlertAsync(AppResources.Record_Title, AppResources.Rec_Failed, AppResources.Common_Ok);
+				return false;
 		}
-		catch (UnauthorizedAccessException ex)
-		{
-			// no-fallback: the person is told the microphone was refused; nothing is recorded
-			Debug.WriteLine($"Dino Reader was refused the microphone: {ex.Message}");
-			TryDelete(temp);
-			await RefusedAsync();
-		}
-		catch (Exception ex)
-		{
-			// no-fallback: the person is told the recording failed; nothing is recorded
-			Debug.WriteLine($"Dino Reader could not start recording: {ex}");
-			TryDelete(temp);
-			await AlertAsync(AppResources.Record_Title, AppResources.Rec_Failed, AppResources.Common_Ok);
-		}
-
-		return false;
 	}
 
 	// The microphone is asked for here and nowhere else (Slice 111); Windows asks when the recorder opens the device, so it has no request of its own.
@@ -822,7 +813,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		{
 			MicRefused = true;
 			Log("[Record] microphone refused in onboarding");
-			_ = LeaveOnceAsync(toCaller: false);
+			InBackground(() => LeaveOnceAsync(toCaller: false));
 			return;
 		}
 
@@ -845,14 +836,15 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private void OnTick()
 	{
-		if (Recording)
+		switch (RecordRecorderRun.Tick(Recording, _playing != Playing.None))
 		{
-			_clock.Text = StoryRecordings.Clock(Elapsed());
-		}
-		else if (_playing != Playing.None)
-		{
-			_playedSeconds += ClockTick.TotalSeconds;
-			UpdateWave();
+			case RecordTickAction.ShowElapsed:
+				_clock.Text = StoryRecordings.Clock(Elapsed());
+				break;
+			case RecordTickAction.AdvancePlayback:
+				_playedSeconds += ClockTick.TotalSeconds;
+				UpdateWave();
+				break;
 		}
 	}
 
@@ -878,7 +870,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		_active = null;
 		try
 		{
-			TimeSpan length = await _recorder.StopAsync().WaitAsync(StopTimeout); // review 2 #3: a recorder that never returns ends as a failed recording, so the page can be left
+			TimeSpan length = await RecordRecorderRun.StopAsync(_recorder.StopAsync, StopTimeout); // review 2 #3: a recorder that never returns ends as a failed recording, so the page can be left
 			await KeepTakeAsync(new Take(active.Piece, active.Path, length));
 		}
 		catch (Exception ex)
@@ -907,15 +899,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 	private async Task CancelRecorderAsync()
 	{
-		try
-		{
-			await _recorder.CancelAsync().WaitAsync(StopTimeout);
-		}
-		catch (Exception ex)
-		{
-			// no-fallback: the recorder is already being given up; the failure alert is shown either way
-			Debug.WriteLine($"Dino Reader could not cancel the recorder: {ex}");
-		}
+		await RecordRecorderRun.CancelAsync(_recorder.CancelAsync, StopTimeout, ex => Debug.WriteLine($"Dino Reader could not cancel the recorder: {ex}"));
 	}
 
 	// Clips already in the book that share a sentence with a piece: a clip of exactly that piece, or a legacy whole-page one, a part or a line cut differently (Slice 279). They are the "old take"
@@ -1001,52 +985,14 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 	{
 		StoryClipKey key = take.Piece.Key;
 		string storyId = _story!.Id;
-		string fileName = StoryRecordings.NewFileName(key);
-		await PlaceFileAsync(storyId, fileName, take.Path);
-		if (Onboarding is not null)
-		{
-			await OnboardingTryStore.AddAsync(_library, storyId, key, fileName); // Slice 362: the try is owned from this moment, before the story names the clip, so a kill in between still finds the file
-		}
-
-		Committed committed = await SaveWithClipAsync(storyId, take, fileName);
+		Func<string, Task>? afterPlaced = Onboarding is null ? null : file => OnboardingTryStore.AddAsync(_library, storyId, key, file); // Slice 362: the try is owned from this moment, before the story names the clip, so a kill in between still finds the file
+		TakeCommitted committed = await RecordTakeCommit.CommitAsync(_library, storyId, _story!, key, take.Piece.Cover, take.Path, take.Length, afterPlaced); // Slice 557: the steps live in Core so a test runs them
+		string fileName = committed.FileName;
 		_story = committed.Story; // the story is saved: from here on nothing below can make this recording "fail"
 		TryDelete(take.Path);
-		await DeleteReplacedFilesAsync(storyId, committed.ReplacedFiles);
+		await RecordTakeCommit.DeleteReplacedAsync(_library, storyId, committed.ReplacedFiles, (name, ex) => Debug.WriteLine($"Dino Reader could not delete a replaced recording file {name}: {ex.Message}")); // the recording is saved; an orphan a later read can adopt again is named in the log
 		Log($"[Record] saved key={key} file={fileName} seconds={StoryRecordings.WholeSeconds(take.Length)} clips={StoryRecordings.Count(committed.Story)} replacedFiles={committed.ReplacedFiles.Count} replacesBeyond={committed.ReplacesBeyond}"); // the card's warning is from the page's earlier story; this is the commit-time answer, so a late orphan reaching past the key is on record
 		CountFirstRecording(committed.First, committed.Story, key.Language);
-	}
-
-	private async Task PlaceFileAsync(string storyId, string fileName, string temp) =>
-		await _library.StoreRecordingFileAsync(storyId, fileName, path =>
-		{
-			File.Copy(temp, path, overwrite: true); // a copy: the take stays where it is until the story has saved
-			return Task.CompletedTask;
-		});
-
-	private async Task<Committed> SaveWithClipAsync(string storyId, Take take, string fileName)
-	{
-		StoryClipKey key = take.Piece.Key;
-		SentenceCover? cover = take.Piece.Cover;
-		var recording = new PageRecording(key.Language, StoryRecordings.WholeSeconds(take.Length), fileName, cover);
-		PartTakeSaved saved = await PartTakeCommit.SaveAsync(_library, storyId, _story!, key, recording, cover); // Slice 464: the step lives in Core so a test runs it; it also lists an older overlapping part file the read never adopted
-		return new Committed(saved.Story, saved.ReplacedFiles, saved.First, saved.ReplacesBeyond);
-	}
-
-	// Best effort: the story already names the new clip, so a replaced file that cannot be deleted is only disk space, never a failed recording.
-	private async Task DeleteReplacedFilesAsync(string storyId, IReadOnlyList<string> fileNames)
-	{
-		foreach (string name in fileNames)
-		{
-			try
-			{
-				await _library.DeleteFileAsync(storyId, name);
-			}
-			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-			{
-				// no-fallback: the recording is saved; a replaced file left on disk is only disk space, except an orphan that a later read can adopt again once the new take is removed, so its name is logged
-				Debug.WriteLine($"Dino Reader could not delete a replaced recording file {name}: {ex.Message}");
-			}
-		}
 	}
 
 	// Which kind of book and how many of its clips are recorded, as a bucket (Slice 134); a re-recorded piece is not counted again.
@@ -1221,7 +1167,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		Log($"[Record] use-dino key={key}");
 		_toastHost.Children.Clear();
 		_toastHost.Add(RecordViews.UndoToast(AppResources.Record_UseDino, UndoAsync));
-		_ = EndUndoWindowAsync(undo);
+		InBackground(() => EndUndoWindowAsync(undo));
 		if (_pieces.Count == 0)
 		{
 			return; // nothing recorded is left to walk: the screen closes when the window ends
@@ -1297,10 +1243,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 
 		try
 		{
-			Story latest = await _library.GetAsync(shown.Id) ?? shown;
-			Story without = StoryRecordings.WithoutClip(latest, undo.Key);
-			await _library.UpdateAsync(without);
-			_story = without; // only after the save: a failed save keeps the clip in the story and on disk
+			_story = await RecordTakeCommit.RemoveClipAsync(_library, shown, undo.Key); // Slice 557: the removal save lives in Core; only after the save: a failed save keeps the clip in the story and on disk
 		}
 		catch (Exception ex)
 		{
@@ -1373,7 +1316,7 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 				return true;
 			}
 
-			_ = LeaveOnceAsync(toCaller: false); // Esc is Back; the one leave waits for a running action and never throws
+			InBackground(() => LeaveOnceAsync(toCaller: false)); // Esc is Back; the one leave waits for a running action and never throws
 			return true;
 		}
 
@@ -1385,19 +1328,19 @@ public sealed class RecordPage : ContentPage, IGrownUpPage, IRecordKeys
 		switch (key)
 		{
 			case RecordKey.Record when Recording:
-				_ = StopRecordingAsync();
+				InBackground(StopRecordingAsync);
 				return true;
 			case RecordKey.Record when Idle && !Listening && (Shown().Record || Shown().Redo): // review 3 #7: never while listening; review 1 #8: R follows the Record or Record again button that is drawn (also while listening)
-				_ = StartRecordingAsync();
+				InBackground(StartRecordingAsync);
 				return true;
 			case RecordKey.Play when Shown().Play && Idle:
-				_ = TogglePlaybackAsync();
+				InBackground(TogglePlaybackAsync);
 				return true;
 			case RecordKey.Skip when Shown().Skip && Idle: // Slice 481: a key whose button is hidden does nothing
-				_ = SkipAsync();
+				InBackground(SkipAsync);
 				return true;
 			case RecordKey.Next when Shown().Next && Idle:
-				_ = NextAsync();
+				InBackground(NextAsync);
 				return true;
 			default:
 				return false;
