@@ -38,12 +38,12 @@ Small tooling fixes left by Slice 301's review.
 - Skipped #6 (`reviews/s513-high2.md`): "`Get-FlowWaitMs` is now a ~25-line scanner with a frame stack." - nit; the flows are simple block YAML, and the limit has an override.
 
 - review read: D:/ReadTheStupidText-worktrees/reviews/s513-high2.md findings 6/6 "A loop count that is not a literal integer is silently counted as 1 run"
-- High2 #1, #2, #5: fixed (bare `retry:` counts 2 runs, a loop reads only its own direct child count, the missing cases have assertions). #3, #4, #6: skipped, lines above.
+- High2 #1, #2, #5 fixed (`reviews/s513-high2.md`): "A `retry:` with no `maxRetries:` counts as one run" now counts 2, a loop reads only its own direct child count, the missing cases have assertions. #3, #4, #6 are the Skipped lines above.
 - review read: D:/ReadTheStupidText-worktrees/reviews/s513-medium2.md findings 4/4 "a block-form loop with a trailing comment (`repeat: # poll`) is read as the one-line form"
 - Skipped #1 (`reviews/s513-medium2.md`): "a block-form loop with a trailing comment (`repeat: # poll`) is read as the one-line form" - nit; same as high2 #3, no flow in the repo puts a comment after a loop key.
 - Skipped #2 (`reviews/s513-medium2.md`): "the [long] cast and the loop/wait products can throw or overflow" - nit; flows use small literal counts and `RTST_MAESTRO_MAX_SECONDS` overrides the limit.
 - Skipped #3 (`reviews/s513-medium2.md`): "a one-line loop multiplies only waits on the same physical line" - nit; no flow in the repo wraps a flow-style loop over several lines.
-- Medium2 #4 (the lifted rule and the Not yet verified line below were out of date): fixed in this file.
+- Medium2 #4 fixed (`reviews/s513-medium2.md`) (the lifted rule and the Not yet verified line below were out of date): fixed in this file.
 
 #### For CLAUDE.md (lifted 2026-12-06)
 - `tools/emulator/speed.ps1`: one Maestro run has an overall limit (base 900 s plus the flow's own `timeout:` waits, each multiplied by the `times:` of an enclosing `repeat:` or by 1 + `maxRetries:` (default 1, cap 3) of a `retry:`; nested loops multiply; a `repeat:` with only `while:` counts once, so use `RTST_MAESTRO_MAX_SECONDS`, which overrides). `run-flows.ps1` prints a `LIMIT <flow>: ...` line at flow start with the computed limit. Past it the tree is killed, the flow reports runner stuck and the run stops. (Slice 513: docs/plan/slices/513-emulator-runner-tidy-ups.md)
