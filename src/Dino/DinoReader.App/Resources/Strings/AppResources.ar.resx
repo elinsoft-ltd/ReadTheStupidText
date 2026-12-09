@@ -475,4 +475,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>متجر Dino مشغول الآن. حاول مرة أخرى بعد قليل.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>حاول مرة أخرى</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>تم الاتصال، لكن الكتب المجانية فقط ستعمل على Sonos. لم يتمكن داينو من تأكيد اشتراكك. افتح داينو مرة أخرى عندما يظهر الاشتراك نشطًا وستلحق به الكتب المدفوعة.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>جديد</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>وصل كتاب جديد!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>وصلت {0} كتب جديدة!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>طازجة في متجر دينو.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>شاهده في المتجر</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>شاهدها في المتجر</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>العودة إلى الكتب</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>أخرى</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>في المتجر</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>جديد: {0}. يفتح قفل الكبار ثم المتجر.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} كتب جديدة أخرى. يفتح قفل الكبار ثم المتجر.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>كتب جديدة</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>وصل للتو</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>كل الكتب</value></data>
 </root>

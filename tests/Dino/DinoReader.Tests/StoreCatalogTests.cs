@@ -25,6 +25,27 @@ public class StoreCatalogTests
     }
 
     [Fact]
+    public void Parse_ReadsTheReleaseTimeAsUtc()
+    {
+        string json = $$"""{"stories":[{{Entry().Replace("\"minutes\"", "\"addedAt\":\"2026-12-01T10:30:00+01:00\",\"minutes\"")}}]}""";
+        Assert.Equal(DateTimeOffset.Parse("2026-12-01T09:30:00Z"), Assert.Single(StoreCatalog.Parse(json)).AddedAt);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("\"yesterday\"")]
+    [InlineData("12")]
+    [InlineData("\"\"")]
+    [InlineData("\"Dec 1 2026\"")]
+    [InlineData("\"2026-12-01\"")]
+    [InlineData("\"12/01/2026 10:00\"")]
+    public void Parse_LeavesTheReleaseTimeNull_WhenMissingOrBad(string value)
+    {
+        string bad = Entry().Replace("\"minutes\"", $"\"addedAt\":{value},\"minutes\"");
+        Assert.All(StoreCatalog.Parse($$"""{"stories":[{{Entry()}},{{bad}}]}"""), item => Assert.Null(item.AddedAt));
+    }
+
+    [Fact]
     public void Parse_ReadsTheCreditLine_WhenThereIsOne()
     {
         string json = $$"""{"stories":[{{Entry().Replace("\"minutes\"", "\"credits\":\" Beatrix Potter, 1902 \",\"minutes\"")}}]}""";

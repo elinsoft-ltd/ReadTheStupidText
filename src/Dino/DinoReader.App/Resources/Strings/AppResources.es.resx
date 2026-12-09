@@ -475,4 +475,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>La tienda de Dino está ocupada ahora mismo. Inténtalo de nuevo en un momento.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Reintentar</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Conectado, pero en Sonos solo se reproducirán los libros gratis. Dino no pudo confirmar tu suscripción. Abre Dino de nuevo cuando aparezca como activa y los libros de pago se sumarán.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>NUEVO</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>¡Ha llegado un libro nuevo!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>¡Han llegado {0} libros nuevos!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Novedades en la tienda de Dino.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Verlo en la tienda</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Verlos en la tienda</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Volver a los libros</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>más</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>En la tienda</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Nuevo: {0}. Abre el candado de adultos y luego la tienda.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} libros nuevos más. Abre el candado de adultos y luego la tienda.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Libros nuevos</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Recién llegados</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Todos los libros</value></data>
 </root>

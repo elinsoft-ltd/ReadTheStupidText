@@ -475,4 +475,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>Магазин Dino сейчас занят. Попробуйте ещё раз через минуту.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Повторить</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Подключено, но на Sonos будут играть только бесплатные книги. Dino не смог подтвердить вашу подписку. Откройте Dino снова, когда она станет активной, и платные книги подключатся.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>НОВОЕ</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Пришла новая книга!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Пришли новые книги: {0}!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Свежее в магазине Дино.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Смотреть в магазине</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Смотреть в магазине</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Назад к книгам</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>ещё</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>В магазине</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Новая книга: {0}. Откроет замок для взрослых, затем магазин.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>Ещё новых книг: {0}. Откроет замок для взрослых, затем магазин.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Новые книги</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Только что пришли</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Все книги</value></data>
 </root>

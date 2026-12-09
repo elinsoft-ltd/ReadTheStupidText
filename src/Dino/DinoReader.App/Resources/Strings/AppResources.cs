@@ -522,4 +522,20 @@ public static partial class AppResources
 	public static string Backup_SaveBodyState_One => Get();
 	public static string Backup_SaveBodyState_Other => Get();
 	public static string Backup_RestoreBodyState => Get();
+	// Slice 470: the "new books" takeover and the Store's "Just arrived" group.
+	public static string NewBooks_Tag => Get();
+	public static string NewBooks_HeadingOne => Get();
+	public static string NewBooks_HeadingMany => Get();
+	public static string NewBooks_Subtitle => Get();
+	public static string NewBooks_SeeOne => Get();
+	public static string NewBooks_SeeMany => Get();
+	public static string NewBooks_Back => Get();
+	public static string NewBooks_MoreCount => Get();
+	public static string NewBooks_MoreWord => Get();
+	public static string NewBooks_InStore => Get();
+	public static string NewBooks_CoverLabel => Get();
+	public static string NewBooks_MoreLabel => Get();
+	public static string NewBooks_Section => Get();
+	public static string Store_JustArrived => Get();
+	public static string Store_AllBooks => Get();
 }
