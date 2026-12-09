@@ -36,12 +36,12 @@ public sealed class SharedLookup
 	/// <summary>Like <see cref="JoinOrStart"/>, but a lookup already running only started before the caller's change (a redeemed code): wait for it to end, then read afresh.</summary>
 	public async Task<LookupResult> StartAfterRunning(Func<Task> start, Action<Exception> onFault)
 	{
-		if (_running is { } running)
+		while (_running is { } running)
 		{
-			await running;
+			await running; // looped: another caller may start one in the gap, and this call must never join a lookup that is not its own
 		}
 
-		return await JoinOrStart(start, onFault);
+		return await JoinOrStart(start, onFault); // nothing runs here (no await since the check), so this always starts its own
 	}
 
 	private async Task<LookupResult> RunAsync(Func<Task> start, Action<Exception> onFault, int generation)

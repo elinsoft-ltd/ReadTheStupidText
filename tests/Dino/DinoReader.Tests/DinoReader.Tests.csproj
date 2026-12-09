@@ -43,6 +43,7 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\OwnBooksCleanupRun.cs" Link="Linked\OwnBooksCleanupRun.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\BusyGuard.cs" Link="Linked\BusyGuard.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\SharedLookup.cs" Link="Linked\SharedLookup.cs" />
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\StorePriceCoordinator.cs" Link="Linked\StorePriceCoordinator.cs" />
     <!-- Slice 346 E3: the retry schedule for a 403 on a paid download, and the row's cancel slot: plain .NET, tested on the real files. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\PurchaseLagRetry.cs" Link="Linked\PurchaseLagRetry.cs" />
     <!-- Slice 439 C4: when a linked Sonos home's subscription proof must be swapped at the Worker; plain .NET, tested on the real file. -->

@@ -181,11 +181,16 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	protected override void OnHandlerChanged()
 	{
 		base.OnHandlerChanged();
+		OnboardingShelfHighlight.Ended -= OnHighlightEnded; // never twice; a page that lost its handler stops listening (the gallery is transient)
 		if (Handler is not null)
 		{
+			OnboardingShelfHighlight.Ended += OnHighlightEnded;
 			Replay();
 		}
 	}
+
+	// Slice 461: a book opened by any path (resume, link, keyboard, Play) ends the first-book highlight at once, whether or not this shelf appears again.
+	private void OnHighlightEnded() => MainThread.BeginInvokeOnMainThread(EndNextBookHighlight);
 
 	private readonly LatestWinsQueue<UiWork> _passes;
 
@@ -1820,7 +1825,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void ApplyNextBookBanner(bool booksTab)
 	{
 		StoryTile? tile = booksTab && OnboardingShelfHighlight.Pending
-			? BookAccess.FirstPlayable(_items.OfType<StoryTile>(), item => !item.IsLapsed)
+			? BookAccess.FirstPlayable(_items.OfType<StoryTile>(), item => !item.IsLapsed && item.Story.Pages.Count > 0) // a book with no pages is not downloaded yet: it cannot be read
 			: null;
 		_nextTile = tile;
 		_nextBanner.IsVisible = tile is not null;
