@@ -1,4 +1,4 @@
-# Slice 579 — Dino iOS: store prices missing (`store:prices_missing`, `store:billing_error`)
+# Slice 582 — Dino iOS: store prices missing (`store:prices_missing`, `store:billing_error`)
 **Product:** Dino
 
 *Planned 2026-12-09 (found by the iOS production check of the open `[owner]` lines; Slice 384's line "plans show in iOS app" ran in production and faulted).*

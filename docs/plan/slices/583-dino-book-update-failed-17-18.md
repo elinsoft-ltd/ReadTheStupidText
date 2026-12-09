@@ -1,4 +1,4 @@
-# Slice 580 — Dino: one `book_update` `failed:17:18` in production
+# Slice 583 — Dino: one `book_update` `failed:17:18` in production
 **Product:** Dino
 
 *Planned 2026-12-09 (found by the iOS production check of the open `[owner]` lines; Slice 313's line "book text and sound update" ran in production and had one failure).*

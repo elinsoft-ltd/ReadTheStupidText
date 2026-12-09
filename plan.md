@@ -16,8 +16,8 @@ Open slices only. Finished slices (523 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
-| 580 | Dino: one `book_update` `failed:17:18` in production (decode it, fix or record why expected) | planned | | | [580-dino-book-update-failed-17-18.md](docs/plan/slices/580-dino-book-update-failed-17-18.md) |
-| 579 | Dino iOS: store prices missing (`store:prices_missing`, `store:billing_error`) so plans and book prices do not show | planned | | | [579-dino-ios-store-prices-missing.md](docs/plan/slices/579-dino-ios-store-prices-missing.md) |
+| 583 | Dino: one `book_update` `failed:17:18` in production (decode it, fix or record why expected) | planned | | | [583-dino-book-update-failed-17-18.md](docs/plan/slices/583-dino-book-update-failed-17-18.md) |
+| 582 | Dino iOS: store prices missing (`store:prices_missing`, `store:billing_error`) so plans and book prices do not show | planned | | | [582-dino-ios-store-prices-missing.md](docs/plan/slices/582-dino-ios-store-prices-missing.md) |
 | 573 | Dino: privacy page Kids-category line and store-text name fix | planned | | | [573-dino-privacy-kids-line-and-store-name-fix.md](docs/plan/slices/573-dino-privacy-kids-line-and-store-name-fix.md) |
 | 574 | Dino: Windows subscription sales counts from the Partner Center analytics API | planned | | | [574-dino-windows-subscription-counts-partner-center.md](docs/plan/slices/574-dino-windows-subscription-counts-partner-center.md) |
 | 577 | Dino: the store download's stalled-part, wrong-size and purchase-lag retry out of StoreClient, with tests | planned | | | [577-dino-store-download-retry-out-of-storeclient.md](docs/plan/slices/577-dino-store-download-retry-out-of-storeclient.md) |
