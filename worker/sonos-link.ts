@@ -48,6 +48,8 @@ export interface SonosLinks {
   readonly subscription?: SubscriptionSource;
   /** Slice 469 item 14: the Worker env holding the proof-sealing secret (worker/proof-seal.ts); absent or without the secret = proofs are stored plain, as before. */
   readonly proofEnv?: ProofSealEnv;
+  /** Slice 546 item 3: the Worker-wide limit on renew calls for one claim (keyed on the claim's hash, the same for every isolate and every IP), built in index.ts from the RENEW_LIMITER binding. Absent = no extra limit (tests); index.ts answers false with no binding (fail closed). */
+  readonly renewLimit?: (claimHash: string) => Promise<boolean>;
 }
 
 /** The seal for these links (null without the secret). */
@@ -786,6 +788,7 @@ async function renewCall(body: unknown, db: D1Database, links: SonosLinks, reque
   if (oldProof !== null && !PROOF_PATTERN.test(oldProof)) return badRequest();
   if ((oldProof !== null && !isSubscriptionProof(oldProof)) || !isSubscriptionProof(newProof)) return jsonResponse(400, { error: NOT_SUBSCRIPTION_ERROR });
   if (!renewLookupAllowed(clientKeyOf(request), clock(links))) return jsonResponse(429, { error: "rate_limited" });
+  if (claim !== null && links.renewLimit !== undefined && !(await links.renewLimit(await hashClaim(claim)))) return jsonResponse(429, { error: "rate_limited" });
   await purgeExpired(db, clock(links));
   const home = await renewHomeOf(db, claim, oldProof, clock(links));
   // Review high #1: a caller with no old proof, or one whose old/new pair never swapped, has nothing to repeat: it gets the 404 without a store call. Only a real repeat goes on to the store check below.
