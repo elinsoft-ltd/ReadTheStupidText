@@ -950,6 +950,29 @@ test("Slice 512: renew lookups are limited per client before any D1 read, and th
   assert.equal((await renew()).status, 404, "a new window");
 });
 
+test("Slice 546: renews for one claim share a Worker-wide limit keyed on the claim's hash, whatever the client IP", async () => {
+  const w = world();
+  const keys = [];
+  const budget = new Map();
+  w.links.renewLimit = async (claimHash) => { keys.push(claimHash); budget.set(claimHash, (budget.get(claimHash) ?? 0) + 1); return budget.get(claimHash) <= 2; };
+  const renew = (claim, ip) => w.api({ op: "renew", claim: claim.repeat(32), newProof: PROOF }, { "CF-Connecting-IP": ip });
+  assert.equal((await renew("e", "198.51.100.1")).status, 404);
+  assert.equal((await renew("e", "198.51.100.2")).status, 404);
+  const limited = await renew("e", "198.51.100.3");
+  assert.deepEqual([limited.status, limited.json.error], [429, "rate_limited"], "a third IP shares the claim's count");
+  assert.equal((await renew("d", "198.51.100.1")).status, 404, "another claim has its own count");
+  assert.ok(keys.every((key) => /^[0-9a-f]{64}$/.test(key) && !key.includes("e".repeat(32))), "the limiter sees a hash, never the claim");
+});
+
+test("Slice 546: a renew limiter that refuses (no binding fails closed in index.ts) answers 429 before any D1 read; a call with no claim skips it", async () => {
+  const w = world();
+  w.links.renewLimit = async () => false;
+  const refused = await w.api({ op: "renew", claim: "e".repeat(32), newProof: PROOF });
+  assert.deepEqual([refused.status, refused.json.error], [429, "rate_limited"]);
+  const byProof = await w.api({ op: "renew", oldProof: PROOF, newProof: PROOF_RENEWED });
+  assert.equal(byProof.status, 404, "an old-proof-only call has no claim to key on");
+});
+
 test("withHttpHeader refuses a body without the closing tag instead of dropping the header silently (Slice 466 item 9)", async () => {
   const ok = await withHttpHeader(new Response("<getMediaURIResponse><getMediaURIResult>u</getMediaURIResult></getMediaURIResponse>"), "Authorization", "Bearer t");
   assert.match(await ok.text(), /<httpHeaders><httpHeader><header>Authorization<\/header><value>Bearer t<\/value><\/httpHeader><\/httpHeaders><\/getMediaURIResponse>/);

@@ -158,7 +158,7 @@ public static class StoryTranslation
         {
             int cut = sentence.LastIndexOf(' ', MaxSpokenChars);
             bool hardCut = cut <= 0;
-            if (hardCut) cut = MaxSpokenChars;
+            if (hardCut) cut = char.IsLowSurrogate(sentence[MaxSpokenChars]) ? MaxSpokenChars - 1 : MaxSpokenChars; // Slice 546: never split a surrogate pair
             yield return (sentence[..cut].TrimEnd(), gap);
             // Slice 512: a hard cut inside a run with no spaces (ja, zh) leaves no gap: a space there would be added to the spoken text.
             gap = hardCut && !char.IsWhiteSpace(sentence[cut]) ? string.Empty : " ";

@@ -80,12 +80,12 @@
     },
     {
       "id": "top-campaigns",
-      "title": "Top campaigns this month",
+      "title": "Top campaigns, last 30 days",
       "x": 0,
       "y": 12,
       "w": 6,
       "h": 5,
-      "query": "index=campaigns | stats count by campaign, target | sort -count | head 20",
+      "query": "index=campaigns campaign!=other | stats count by campaign, target | sort -count | head 20",
       "range": "30d",
       "viz": "table",
       "options": {}
