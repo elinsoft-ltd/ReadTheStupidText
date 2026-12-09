@@ -12,7 +12,7 @@ public sealed record StoreItem(
     string? HdDownloadUrl = null, long? HdBytes = null, string? QuickDownloadUrl = null, long? QuickBytes = null,
     long? ListedBytes = null)
 {
-    /// <summary>Slice 463: whether the store offers this version of the book as the small quick package too (448x600 pictures, AAC 24 kb/s); an older Worker lists none.</summary>
+    /// <summary>Slice 463: whether the store offers this version of the book as the small quick package too (448x600 pictures; the audio is the standard pack); an older Worker lists none.</summary>
     public bool HasQuick => !string.IsNullOrWhiteSpace(QuickDownloadUrl);
 
     /// <summary>Slice 375: whether the store offers this version of the book as a high-res package too (older Workers and books without print-size pictures: no).</summary>
@@ -52,11 +52,7 @@ public sealed record StoreItem(
 }
 
 /// <summary>One audio pack the listing offers (Slice 246 B2): its version, the zip's size in bytes when the listing knows it, and the download address.</summary>
-public sealed record AudioPackInfo(int Version, long? Bytes, string Url, string? QuickUrl = null, long? QuickBytes = null)
-{
-    /// <summary>Slice 463: the pack as a quick first book fetches it: the quick copy's address and size in place of the standard ones; the same pack when the listing has no quick copy.</summary>
-    public AudioPackInfo AsQuick() => string.IsNullOrWhiteSpace(QuickUrl) ? this : this with { Url = QuickUrl, Bytes = QuickBytes };
-}
+public sealed record AudioPackInfo(int Version, long? Bytes, string Url);
 
 /// <summary>Reads the store's list response (Slice 92).</summary>
 public static class StoreCatalog
@@ -168,9 +164,7 @@ public static class StoreCatalog
 
         int? version = IntegerOf(pack.TryGetProperty("version", out JsonElement found) ? found : null);
         long? bytes = pack.TryGetProperty("bytes", out JsonElement size) && size.ValueKind == JsonValueKind.Number && size.TryGetInt64(out long length) && length > 0 ? length : null;
-        string? quickUrl = pack.TryGetProperty("quickUrl", out JsonElement quick) && quick.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(quick.GetString()) ? quick.GetString()!.Trim() : null;
-        long? quickBytes = pack.TryGetProperty("quickBytes", out JsonElement quickSize) ? BytesOf(quickSize) : null;
-        return version is >= 1 ? new AudioPackInfo(version.Value, bytes, url.GetString()!.Trim(), quickUrl, quickBytes) : null;
+        return version is >= 1 ? new AudioPackInfo(version.Value, bytes, url.GetString()!.Trim()) : null;
     }
 
     // Slice 260: the package size; anything but a whole positive number is unknown (null), as in the Worker.

@@ -18,7 +18,7 @@ public sealed class StoreContractTests
     private static readonly string[] ListingKeysNotRead = ["added", "printProductId"];
 
     // Audio pack keys the app reads (StoreCatalog.PackOf) and the ones it leaves to the listening page.
-    private static readonly string[] PackKeysRead = ["version", "bytes", "url", "quickUrl", "quickBytes"];
+    private static readonly string[] PackKeysRead = ["version", "bytes", "url"];
     private static readonly string[] PackKeysNotRead = ["listenUrl", "listenSeconds"];
 
     private static JsonDocument Fixture(string name) =>
@@ -89,7 +89,7 @@ public sealed class StoreContractTests
         Assert.Equal(12_000_000, item.HdBytes);
         Assert.Equal($"/api/stories/{PaidId}/download?v=3&size=quick", item.QuickDownloadUrl);
         Assert.Equal(1_500_000, item.QuickBytes);
-        Assert.Equal(new AudioPackInfo(2, 2_500_000, $"/api/stories/{PaidId}/audio/fa?v=2", $"/api/stories/{PaidId}/audio/fa?v=2&size=quick", 900_000), item.AudioIn("fa"));
+        Assert.Equal(new AudioPackInfo(2, 2_500_000, $"/api/stories/{PaidId}/audio/fa?v=2"),item.AudioIn("fa"));
         Assert.Equal(new AudioPackInfo(1, 2_100_000, $"/api/stories/{PaidId}/audio/de?v=1"), item.AudioIn("de"));
     }
 
@@ -145,7 +145,7 @@ public sealed class StoreContractTests
         string dir = Directory.CreateTempSubdirectory("store-contract").FullName;
         try
         {
-            File.WriteAllText(Path.Combine(dir, AudioPacks.CastFile), """{"audioPacks":{"fa":{"version":2,"hash":"h","bytes":2500000,"listenSeconds":240,"quickBytes":900000},"de":{"version":1,"hash":"h","bytes":2100000}}}""");
+            File.WriteAllText(Path.Combine(dir, AudioPacks.CastFile), """{"audioPacks":{"fa":{"version":2,"hash":"h","bytes":2500000,"listenSeconds":240},"de":{"version":1,"hash":"h","bytes":2100000}}}""");
             using JsonDocument audio = JsonDocument.Parse(JsonSerializer.Serialize(AudioPacks.MetaOf(new BookFolder("made-up", dir, null!))));
             return PackKeysOf(audio.RootElement);
         }
