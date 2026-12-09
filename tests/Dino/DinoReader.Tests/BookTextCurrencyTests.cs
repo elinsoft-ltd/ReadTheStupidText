@@ -200,7 +200,7 @@ public sealed class BookTextCurrencyTests
     [Fact]
     public void The_Worker_takes_exactly_the_book_update_results_the_app_can_send()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
         Match list = Regex.Match(source, @"BOOK_UPDATE_RESULTS = \[(?<names>[^\]]*)\]");
 
         Assert.True(list.Success);
