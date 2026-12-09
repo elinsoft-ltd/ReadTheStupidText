@@ -33,8 +33,8 @@ interface Labels {
 
 const LABELS: Readonly<Record<string, Labels>> = {
   en: { bedtime: "Bedtime: 10 minutes or less", shortestFirst: "shortest first", playAll: "press play for all", newStories: "New stories", ages: "Ages {a}–{b}", free: "Free stories", all: "All stories, A–Z", others: "Other languages", languages: "{n} languages", stories: "{n} stories", storiesOne: "1 story", minutes: "{n} min", freeTag: "Free", paidTag: "In the Dino app" },
-  fa: { bedtime: "قصه‌های شب: 10 دقیقه یا کمتر", shortestFirst: "کوتاه‌ترها اول", playAll: "پخش همه", newStories: "داستان‌های تازه", ages: "{a} تا {b} سال", free: "داستان‌های رایگان", all: "همه‌ی داستان‌ها، الفبایی", others: "زبان‌های دیگر", languages: "{n} زبان", stories: "{n} داستان", minutes: "{n} دقیقه", freeTag: "رایگان", paidTag: "در برنامه‌ی دینو" },
-  ar: { bedtime: "وقت النوم: 10 دقائق أو أقل", shortestFirst: "الأقصر أولاً", playAll: "اضغط تشغيل للكل", newStories: "قصص جديدة", ages: "من {a} إلى {b} سنوات", free: "قصص مجانية", all: "كل القصص، أبجدياً", others: "لغات أخرى", languages: "اللغات: {n}", stories: "القصص: {n}", minutes: "{n} د", freeTag: "مجاني", paidTag: "في تطبيق دينو" },
+  fa: { bedtime: "قصه‌های شب: 10 دقیقه یا کمتر", shortestFirst: "کوتاه‌ترها اول", playAll: "پخش همه", newStories: "داستان‌های تازه", ages: "{a} تا {b} سال", free: "داستان‌های رایگان", all: "همه‌ی داستان‌ها، الفبایی", others: "زبان‌های دیگر", languages: "{n} زبان", stories: "{n} داستان", minutes: "{n} دقیقه", freeTag: "رایگان", paidTag: "در برنامه‌ی داینو" },
+  ar: { bedtime: "وقت النوم: 10 دقائق أو أقل", shortestFirst: "الأقصر أولاً", playAll: "اضغط تشغيل للكل", newStories: "قصص جديدة", ages: "من {a} إلى {b} سنوات", free: "قصص مجانية", all: "كل القصص، أبجدياً", others: "لغات أخرى", languages: "اللغات: {n}", stories: "القصص: {n}", minutes: "{n} د", freeTag: "مجاني", paidTag: "في تطبيق داينو" },
   da: { bedtime: "Godnat: 10 minutter eller mindre", shortestFirst: "korteste først", playAll: "tryk afspil for alle", newStories: "Nye historier", ages: "{a}–{b} år", free: "Gratis historier", all: "Alle historier, A–Å", others: "Andre sprog", languages: "{n} sprog", stories: "{n} historier", storiesOne: "1 historie", minutes: "{n} min.", freeTag: "Gratis", paidTag: "I Dino-appen" },
   de: { bedtime: "Schlafenszeit: 10 Minuten oder weniger", shortestFirst: "kürzeste zuerst", playAll: "Wiedergabe für alle", newStories: "Neue Geschichten", ages: "{a}–{b} Jahre", free: "Kostenlose Geschichten", all: "Alle Geschichten, A–Z", others: "Andere Sprachen", languages: "{n} Sprachen", stories: "{n} Geschichten", storiesOne: "1 Geschichte", minutes: "{n} Min.", freeTag: "Kostenlos", paidTag: "In der Dino-App" },
   es: { bedtime: "Hora de dormir: 10 minutos o menos", shortestFirst: "las más cortas primero", playAll: "pulsa reproducir para todas", newStories: "Cuentos nuevos", ages: "{a}–{b} años", free: "Cuentos gratis", all: "Todos los cuentos, A–Z", others: "Otros idiomas", languages: "{n} idiomas", stories: "{n} cuentos", storiesOne: "1 cuento", minutes: "{n} min", freeTag: "Gratis", paidTag: "En la app de Dino" },
@@ -125,8 +125,8 @@ export function bookSubtitle(track: Track, language: string): string {
  */
 export const SUBSCRIBE_MESSAGES: Readonly<Record<string, string>> = {
   en: "This story is in the Dino app. Subscribe in the Dino app to hear it on Sonos.",
-  fa: "این قصه در برنامه‌ی دینو است. برای شنیدن آن در سونوس، در برنامه‌ی دینو اشتراک بگیرید.",
-  ar: "هذه القصة في تطبيق دينو. اشترك في تطبيق دينو لتسمعها على سونوس.",
+  fa: "این قصه در برنامه‌ی داینو است. برای شنیدن آن در سونوس، در برنامه‌ی داینو اشتراک بگیرید.",
+  ar: "هذه القصة في تطبيق داينو. اشترك في تطبيق داينو لتسمعها على سونوس.",
   da: "Denne historie er i Dino-appen. Abonnér i Dino-appen for at høre den på Sonos.",
   de: "Diese Geschichte gibt es in der Dino-App. Abonniere in der Dino-App, um sie auf Sonos zu hören.",
   es: "Este cuento está en la app de Dino. Suscríbete en la app de Dino para escucharlo en Sonos.",

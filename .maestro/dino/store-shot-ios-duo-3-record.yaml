@@ -1,0 +1,75 @@
+# Slice 444: iPhone Duo App Store shot 3 of 6, "record": the "Record your voice" intro of Three Little Pigs, grown-up mode. English, full 12-book shelf.
+# Same steps as store-shot-ios-3-record.yaml (Slice 433), except that its second explicit set-language (English, after the shelf assertion) is left out: this flow sets English once, right after the relaunch; and the shot name differs. Runs after Duo shot 1.
+appId: uk.sirous.dinoreader.dbg
+name: Store screenshot Duo 3 of 6, record, Dino Reader, iOS
+---
+- launchApp:
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- openLink: "dino-test://set-language?lang=en&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: ".*(My stories|Stories|Books|For grown-ups).*"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: ".*Jack and the Beanstalk.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- openLink: "dino-test://enter-grown-up"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: ".*Three Little Pigs.*"
+    timeout: 30000
+- tapOn:
+    id: TileMore
+    text: ".*Three Little Pigs.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: BookSheetRemove
+    timeout: 10000
+- tapOn:
+    text: "Record your voice"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordIntroStart
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    text: ".*(Would Like to Access the Microphone|Don.t Allow).*"
+- takeScreenshot: store-dino-ios-duo-3-record

@@ -57,6 +57,9 @@ public sealed class BackCoverPages(IPageRenderer inner, BackCoverView view, stri
 
 	public double CornerRadius => inner.CornerRadius;
 
+	/// <summary>Slice 542 item 3: the card size alone, when the inner renderer already holds the pagination (a spread's right column adopts the left's).</summary>
+	public void SetCard(Size card) => _card = card;
+
 	public void Compose(Size card)
 	{
 		_card = card;

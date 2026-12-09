@@ -2,7 +2,9 @@
 // The proof token is the Store ID key the app made with StoreContext.GetCustomerCollectionsIdAsync. Each Active durable add-on's
 // `inAppOfferToken` is the product id the developer gave it in Partner Center, which is our product id, so the answer is the whole
 // list the customer owns. (learn.microsoft.com/windows/uwp/monetize/query-for-products)
-import { APP_PACKAGE_ID } from "../products.ts";
+import { APP_PACKAGE_ID, PRINT_PACKAGE_ID } from "../products.ts";
+import { WindowsReference, windowsReferenceOf } from "./proof.ts";
+import type { WindowsReferenceName } from "./proof.ts";
 import { CANNOT_VERIFY, checked } from "./types.ts";
 import type { CheckResult, EntitlementEnv, Fetcher, Proof, StoreChecker } from "./types.ts";
 
@@ -11,7 +13,6 @@ const COLLECTIONS_URL = "https://collections.mp.microsoft.com/v6.0/collections/q
 // (it authorises the collections query); the second is the one the docs say to hand to the client to make a Store ID key.
 const QUERY_AUDIENCE = "https://onestore.microsoft.com";
 const TICKET_AUDIENCE = "https://onestore.microsoft.com/b2b/keys/create/collections";
-const TICKET_REFERENCE = "dino";
 const PRODUCT_TYPE_DURABLE = "Durable";
 const STATUS_ACTIVE = "Active";
 const TOKEN_REUSE_MS = 40 * 60_000;
@@ -32,9 +33,19 @@ interface CollectionItem {
   readonly endDate?: unknown;
 }
 
-function appOf(env: EntitlementEnv): MicrosoftApp | null {
+function mainAppOf(env: EntitlementEnv): MicrosoftApp | null {
   const { MS_STORE_TENANT_ID: tenant, MS_STORE_CLIENT_ID: clientId, MS_STORE_CLIENT_SECRET: secret } = env;
   return tenant && clientId && secret ? { tenant, clientId, secret } : null;
+}
+
+function printAppOf(env: EntitlementEnv): MicrosoftApp | null {
+  const { MS_STORE_PRINT_TENANT_ID: tenant, MS_STORE_PRINT_CLIENT_ID: clientId, MS_STORE_PRINT_CLIENT_SECRET: secret } = env;
+  return tenant && clientId && secret ? { tenant, clientId, secret } : null;
+}
+
+/** Slice 408: the print reference uses the print app's own Entra keys when all three are set (Partner Center could not associate the one app with both), else the main ones. */
+function appOf(env: EntitlementEnv, reference: WindowsReferenceName): MicrosoftApp | null {
+  return (reference === WindowsReference.Print ? printAppOf(env) : null) ?? mainAppOf(env);
 }
 
 /** A short non-reversible fingerprint of the client secret (the secret itself is never kept), so a rotated secret under the same client id does not reuse the old token. */
@@ -59,7 +70,8 @@ function safeCode(value: unknown): string {
 
 /** An offer token is logged only when it is one of our own product ids (our package prefix); anything else is `other`. */
 function safeOfferToken(value: unknown): string {
-  return typeof value === "string" && value.startsWith(`${APP_PACKAGE_ID}.`) && OFFER_TOKEN_SHAPED.test(value) ? value : OTHER_OFFER;
+  const ours = typeof value === "string" && (value.startsWith(`${APP_PACKAGE_ID}.`) || value.startsWith(`${PRINT_PACKAGE_ID}.`)); // Slice 408: the print app's product ids too
+  return ours && OFFER_TOKEN_SHAPED.test(value) ? value : OTHER_OFFER;
 }
 
 async function readJson(response: Response): Promise<Record<string, unknown>> {
@@ -94,7 +106,8 @@ function errorNameOf(error: unknown): string {
 
 async function accessToken(app: MicrosoftApp, fetcher: Fetcher, audience: string): Promise<string | null> {
   const credential = `${app.clientId}:${await secretFingerprint(app.secret)}`;
-  const cached = cachedTokens.get(audience);
+  const cacheKey = `${audience}|${app.clientId}`; // Slice 408: one token per audience and Entra app (the print app may have its own)
+  const cached = cachedTokens.get(cacheKey);
   if (cached !== undefined && cached.clientId === credential && Date.now() - cached.at < TOKEN_REUSE_MS) return cached.value;
   const body = new URLSearchParams({ grant_type: "client_credentials", client_id: app.clientId, client_secret: app.secret, resource: audience }).toString();
   const response = await fetcher(`https://login.microsoftonline.com/${encodeURIComponent(app.tenant)}/oauth2/token`, {
@@ -105,7 +118,7 @@ async function accessToken(app: MicrosoftApp, fetcher: Fetcher, audience: string
   if (!response.ok) return logTokenFailure(audience, response.status, await errorFieldOf(response));
   const json = (await response.json()) as { access_token?: unknown };
   if (typeof json.access_token !== "string") return logTokenFailure(audience, response.status, "no-access-token");
-  cachedTokens.set(audience, { value: json.access_token, at: Date.now(), clientId: credential });
+  cachedTokens.set(cacheKey, { value: json.access_token, at: Date.now(), clientId: credential });
   return json.access_token;
 }
 
@@ -113,8 +126,8 @@ async function accessToken(app: MicrosoftApp, fetcher: Fetcher, audience: string
  * The Entra ID access token (audience https://onestore.microsoft.com/b2b/keys/create/collections, never the query audience, which stays in the Worker) the Windows app passes to `StoreContext.GetCustomerCollectionsIdAsync` to make a Store ID key (Microsoft's documented flow:
  * the service issues the ticket, the client turns it into a key, the service reads the key). Null while a Microsoft key is missing or Microsoft would not answer.
  */
-export async function serviceTicket(env: EntitlementEnv, fetcher: Fetcher): Promise<string | null> {
-  const app = appOf(env);
+export async function serviceTicket(env: EntitlementEnv, fetcher: Fetcher, reference: WindowsReferenceName = WindowsReference.Dino): Promise<string | null> {
+  const app = appOf(env, reference);
   if (app === null) return null;
   try {
     return await accessToken(app, fetcher, TICKET_AUDIENCE);
@@ -136,9 +149,10 @@ export function ownedFromItems(items: readonly CollectionItem[], now: number = D
 }
 
 async function query(proof: Proof, token: string, fetcher: Fetcher): Promise<CheckResult> {
+  const reference = windowsReferenceOf(proof); // Slice 408: the collections query names the reference the key was made with
   const body = {
     maxPageSize: MAX_PAGE_SIZE,
-    beneficiaries: [{ localTicketReference: TICKET_REFERENCE, identityValue: proof.token, identityType: "b2b" }],
+    beneficiaries: [{ localTicketReference: reference, identityValue: proof.token, identityType: "b2b" }],
     productTypes: [PRODUCT_TYPE_DURABLE],
     validityType: "Valid",
   };
@@ -166,7 +180,7 @@ function logItems(items: readonly CollectionItem[]): void {
 
 export const microsoftChecker: StoreChecker = {
   async check(proof, env, fetcher) {
-    const app = appOf(env);
+    const app = appOf(env, windowsReferenceOf(proof));
     if (app === null) return CANNOT_VERIFY;
     try {
       const token = await accessToken(app, fetcher, QUERY_AUDIENCE);

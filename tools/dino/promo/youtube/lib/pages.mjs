@@ -39,16 +39,47 @@ export function placePieces(pages, englishEntries) {
     skippedTails.forEach(([tail, tailPage]) => assertNoSpokenGap(tail, entry, tailPage));
     const gap = pages[page].slice(cursor, at);
     assertNoSpokenGap(gap, entry, page);
-    placed.push({ index: entry.index, page, breakBefore: placed.length > 0 && placed.at(-1).page === page && gap.includes('\n') });
+    placed.push({ index: entry.index, sentence: entry.sentence, page, breakBefore: placed.length > 0 && placed.at(-1).page === page && gap.includes('\n') });
     cursor = at + entry.text.length;
   }
   return placed;
 }
 
-/** A language's pieces with their pages: its entries, the page of the English piece with the same index. */
+/**
+ * Arabic and Farsi put the speaker first (Slice 491), which can split an English piece in two, so their manifests can hold
+ * more pieces than English and their indexes then run out of step. The sentence number is the shared key: every piece
+ * takes the page of the English sentence with the same number. Throws, never guesses, when a sentence is missing from
+ * either side, sits on two English pages, or the language's pieces would go back to an earlier page.
+ */
+function piecesBySentence(placedEnglish, entries, language) {
+  const bySentence = new Map();
+  for (const p of placedEnglish) {
+    const known = bySentence.get(p.sentence);
+    if (known && known.page !== p.page) throw new Error(`[${language}] sentence ${p.sentence} is on English pages ${known.page} and ${p.page}; cannot place its pieces.`);
+    if (!known) bySentence.set(p.sentence, p);
+  }
+  const seen = new Set();
+  let lastPage = 0;
+  const pieces = entries.map((entry) => {
+    const place = bySentence.get(entry.sentence);
+    if (!place) throw new Error(`[${language}] entry ${entry.index} (sentence ${entry.sentence}) has no English sentence.`);
+    if (place.page < lastPage) throw new Error(`[${language}] entry ${entry.index} (sentence ${entry.sentence}) goes back to page ${place.page}.`);
+    lastPage = place.page;
+    const first = !seen.has(entry.sentence);
+    seen.add(entry.sentence);
+    return { index: entry.index, text: entry.text, clip: entry.clip, page: place.page, breakBefore: first && place.breakBefore };
+  });
+  if (seen.size !== bySentence.size) throw new Error(`[${language}] covers ${seen.size} sentences; English has ${bySentence.size}.`);
+  return pieces;
+}
+
+const hasSentences = (list) => list.length > 0 && list.every((e) => Number.isInteger(e.sentence));
+
+/** A language's pieces with their pages: its entries, the page of the English piece with the same index (or, when the piece counts differ, the same sentence). */
 export function piecesOfLanguage(placedEnglish, entries, language) {
   const byIndex = new Map(placedEnglish.map((p) => [p.index, p]));
   if (entries.length !== placedEnglish.length) {
+    if (hasSentences(entries) && hasSentences(placedEnglish)) return piecesBySentence(placedEnglish, entries, language);
     throw new Error(`[${language}] has ${entries.length} manifest entries; English has ${placedEnglish.length}.`);
   }
   return entries.map((entry) => {

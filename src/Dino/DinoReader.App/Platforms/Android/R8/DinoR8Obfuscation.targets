@@ -1,0 +1,138 @@
+<Project>
+
+	<!-- Slice 522 item 3: raise Play's DEX obfuscation share. The .NET for Android SDK's R8 task writes proguard_xamarin.cfg itself, starting with
+	     "-keep,allowshrinking,allowoptimization class **" (every class name pinned) and "-keepclassmembers ... class ** { public protected *; }";
+	     keep rules are additive, so no Dino rule can loosen them. Instead this target takes that file out of the R8 configuration list and puts in
+	     (a) proguard-dino-sdk-rest.cfg, the rest of the SDK file, and (b) a generated rule that pins only the Java classes the managed side reaches
+	     by name over JNI: every Java type in the typemaps (@java_type_names of android/typemaps.*.ll, written before R8 runs), with its public and
+	     protected members. Every other class and member may be renamed. The SDK task still writes its own proguard_xamarin.cfg; it is just not read.
+	     Release Android only. Needs the Release emulator smoke test (a missed by-name lookup fails only in Release: NoSuchMethodError, ClassNotFoundException). -->
+	<Target Name="DinoR8LoosenClassPins" AfterTargets="_CalculateProguardConfigurationFiles"
+	        Condition="'$(Configuration)' == 'Release' And '$(AndroidLinkTool)' == 'r8' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<!-- the typemap of the ABI being built (finding 5, medium3 #2): the RID of this build (RuntimeIdentifier, or the only entry of RuntimeIdentifiers)
+		     picks android-arm64 -> typemaps.arm64-v8a.ll. A known RID reads exactly that file, stale files of other ABIs are ignored. An unknown or missing RID
+		     is only accepted when exactly one typemap exists; otherwise the build fails and lists the candidates. -->
+		<PropertyGroup>
+			<_DinoRid>$(RuntimeIdentifier)</_DinoRid>
+			<_DinoRid Condition="'$(_DinoRid)' == '' And '$(RuntimeIdentifiers)' != '' And !$(RuntimeIdentifiers.Contains(';'))">$(RuntimeIdentifiers)</_DinoRid>
+			<_DinoAbi Condition="'$(_DinoRid)' == 'android-arm64'">arm64-v8a</_DinoAbi>
+			<_DinoAbi Condition="'$(_DinoRid)' == 'android-x64'">x86_64</_DinoAbi>
+			<_DinoAbi Condition="'$(_DinoRid)' == 'android-arm'">armeabi-v7a</_DinoAbi>
+			<_DinoAbi Condition="'$(_DinoRid)' == 'android-x86'">x86</_DinoAbi>
+		</PropertyGroup>
+		<ItemGroup>
+			<_DinoTypeMapFile Include="$(IntermediateOutputPath)android\typemaps.$(_DinoAbi).ll" Condition="'$(_DinoAbi)' != ''" />
+			<_DinoTypeMapCandidate Include="$(IntermediateOutputPath)android\typemaps.*.ll" />
+			<_DinoTypeMapFile Include="@(_DinoTypeMapCandidate)" Condition="'$(_DinoAbi)' == ''" />
+		</ItemGroup>
+		<PropertyGroup>
+			<_DinoTypeMapPath>@(_DinoTypeMapFile)</_DinoTypeMapPath>
+		</PropertyGroup>
+		<Error Condition="'$(_DinoTypeMapPath)' == '' Or $(_DinoTypeMapPath.Contains(';')) Or !Exists('$(_DinoTypeMapPath)')"
+		       Text="Slice 522: expected exactly one typemap for the build's RID ('$(_DinoRid)', ABI '$(_DinoAbi)') under $(IntermediateOutputPath)android, found '$(_DinoTypeMapPath)'; candidates on disk: '@(_DinoTypeMapCandidate)'. The Java types reached over JNI cannot be listed, so R8 would pin nothing. Build one RID at a time (-p:RuntimeIdentifier=android-arm64) or delete leftover typemaps.*.ll files." />
+		<!-- medium3 #3: the typemap is read whole, then cross-checked against the array's declared byte size ([N x i8]); a partial or mis-escaped read cannot pass -->
+		<PropertyGroup>
+			<_DinoTypeMapText>$([System.IO.File]::ReadAllText('$(_DinoTypeMapPath)'))</_DinoTypeMapText>
+			<_DinoJavaNamesArrays>$([System.Text.RegularExpressions.Regex]::Matches($(_DinoTypeMapText), '@java_type_names\s*=').Count)</_DinoJavaNamesArrays>
+			<_DinoJavaNamesDeclared>$([System.Text.RegularExpressions.Regex]::Match($(_DinoTypeMapText), '@java_type_names\s*=[^\[]*\[(\d+) x i8\]').Groups[1].Value)</_DinoJavaNamesDeclared>
+			<_DinoJavaNamesRaw>$([System.Text.RegularExpressions.Regex]::Match($(_DinoTypeMapText), '@java_type_names\s*=[^&quot;]*c&quot;([^&quot;]*)&quot;').Groups[1].Value)</_DinoJavaNamesRaw>
+			<_DinoJavaNamesEscapes>$([System.Text.RegularExpressions.Regex]::Matches($(_DinoJavaNamesRaw), '\\[0-9A-Fa-f][0-9A-Fa-f]').Count)</_DinoJavaNamesEscapes>
+			<_DinoJavaNamesOther>$([System.Text.RegularExpressions.Regex]::Matches($(_DinoJavaNamesRaw.Replace('\00', '')), '\\').Count)</_DinoJavaNamesOther>
+			<_DinoJavaNamesBytes>$([MSBuild]::Subtract($(_DinoJavaNamesRaw.Length), $([MSBuild]::Multiply($(_DinoJavaNamesEscapes), 2))))</_DinoJavaNamesBytes>
+			<_DinoTypeMapText></_DinoTypeMapText>
+		</PropertyGroup>
+		<Error Condition="'$(_DinoJavaNamesArrays)' != '1' Or '$(_DinoJavaNamesDeclared)' == '' Or '$(_DinoJavaNamesBytes)' != '$(_DinoJavaNamesDeclared)' Or '$(_DinoJavaNamesOther)' != '0'"
+		       Text="Slice 522: the Java type names in $(_DinoTypeMapPath) were not read completely: @java_type_names arrays found $(_DinoJavaNamesArrays) (1 expected), declared size '$(_DinoJavaNamesDeclared)' bytes, read $(_DinoJavaNamesBytes) bytes, escapes other than \00: $(_DinoJavaNamesOther) (0 expected). The typemap format changed, check DinoR8Obfuscation.targets." />
+		<PropertyGroup>
+			<!-- the typemap also lists JNI array descriptors ([Ljava.lang.Object; and [B), which are not class names in a keep rule -->
+			<_DinoJavaClassList>$([System.Text.RegularExpressions.Regex]::Replace($(_DinoJavaNamesRaw.Replace('\00', ',').Replace('/', '.')), '\[[^,]*,', ''))</_DinoJavaClassList>
+			<_DinoJavaClassList>$(_DinoJavaClassList.TrimEnd(','))</_DinoJavaClassList>
+			<_DinoJavaClassListOk>$([System.Text.RegularExpressions.Regex]::IsMatch($(_DinoJavaClassList), '^[A-Za-z0-9_.,$]+$'))</_DinoJavaClassListOk>
+			<!-- names = commas + 1 (finding 6) -->
+			<_DinoJavaClassCount>$([MSBuild]::Add($([System.Text.RegularExpressions.Regex]::Matches('$(_DinoJavaClassList)', ',').Count), 1))</_DinoJavaClassCount>
+			<!-- about 1080 names today; far fewer means the typemap format changed -->
+			<DinoR8MinJavaTypeNames Condition="'$(DinoR8MinJavaTypeNames)' == ''">500</DinoR8MinJavaTypeNames>
+		</PropertyGroup>
+		<Error Condition="'$(_DinoJavaClassListOk)' != 'True'"
+		       Text="Slice 522: a Java type name in $(_DinoTypeMapPath) holds a character outside A-Z a-z 0-9 _ . $; the typemap format changed, check DinoR8Obfuscation.targets." />
+		<Error Condition="$(_DinoJavaClassCount) &lt; $(DinoR8MinJavaTypeNames)"
+		       Text="Slice 522: read only $(_DinoJavaClassCount) Java type names from $(_DinoTypeMapPath) (at least $(DinoR8MinJavaTypeNames) expected); the typemap format changed, check DinoR8Obfuscation.targets." />
+		<PropertyGroup>
+			<_DinoR8GeneratedCfg>$(IntermediateOutputPath)proguard\proguard_dino_jni.cfg</_DinoR8GeneratedCfg>
+		</PropertyGroup>
+		<ItemGroup>
+			<_DinoR8Line Include="# Generated by DinoR8LoosenClassPins (Slice 522): $(_DinoJavaClassCount) Java types reached by name over JNI." />
+			<_DinoR8Line Include="-keep,allowshrinking,allowoptimization class $(_DinoJavaClassList) { public protected %2A%3B }" />
+			<_DinoR8Line Include="-printmapping &quot;$([System.IO.Path]::GetFullPath('$(AndroidProguardMappingFile)'))&quot;" Condition="'$(AndroidProguardMappingFile)' != ''" />
+		</ItemGroup>
+		<WriteLinesToFile File="$(_DinoR8GeneratedCfg)" Lines="@(_DinoR8Line)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<_ProguardConfiguration Remove="$(IntermediateOutputPath)proguard\proguard_xamarin.cfg" />
+			<_ProguardConfiguration Include="$(_DinoR8GeneratedCfg)" />
+			<_ProguardConfiguration Include="$(MSBuildThisFileDirectory)proguard-dino-sdk-rest.cfg" />
+			<_ProguardConfiguration Include="$(MSBuildThisFileDirectory)proguard-dino-stock-keeps.cfg" />
+			<!-- finding 1: the SDK skips R8 when _CompileToDalvik.stamp is newer than its inputs, and its inputs list @(ProguardConfiguration) (not _ProguardConfiguration).
+			     Dependency targets such as this one run before that check, so listing both files there makes R8 rerun when the typemap-derived rules or the rest file change. -->
+			<ProguardConfiguration Include="$(_DinoR8GeneratedCfg)" />
+			<ProguardConfiguration Include="$(MSBuildThisFileDirectory)proguard-dino-sdk-rest.cfg" />
+			<ProguardConfiguration Include="$(MSBuildThisFileDirectory)proguard-dino-stock-keeps.cfg" />
+			<_DinoSdkCfgLeft Include="@(_ProguardConfiguration)" Condition="'%(Filename)%(Extension)' == 'proguard_xamarin.cfg'" />
+		</ItemGroup>
+		<!-- finding 3: the SDK's blanket-pin file must really be out of the list (a path form that differs would make Remove above a silent no-op) -->
+		<Error Condition="'@(_DinoSdkCfgLeft)' != ''"
+		       Text="Slice 522: the SDK's proguard_xamarin.cfg (@(_DinoSdkCfgLeft)) is still in the R8 configuration list, so every class stays pinned; check DinoR8LoosenClassPins." />
+		<Message Importance="high" Text="Slice 522: R8 pins $(_DinoJavaClassCount) JNI-reached Java types instead of every class." />
+	</Target>
+
+	<!-- Runs after R8 (also when R8 was skipped as up to date): (a) finding 2: the SDK wrote proguard_xamarin.cfg; once its four blanket rules, comments and the -printmapping line
+	     are removed, what is left must equal proguard-dino-sdk-rest.cfg, else the SDK gained or changed a keep rule that R8 no longer sees, and the build fails: re-diff and update the copy.
+	     (b) finding 3: mapping.txt must show a real share of renamed classes (counting R8$$REMOVED markers as not renamed), else the new rules did not take effect.
+	     Not handled on purpose (finding 7): AndroidR8ObfuscationMode=disabled puts -dontobfuscate at the top of the SDK file, which is not in the R8 list; nobody sets that for Dino. -->
+	<Target Name="DinoR8VerifyConfig" AfterTargets="_CompileToDalvik"
+	        Condition="'$(Configuration)' == 'Release' And '$(AndroidLinkTool)' == 'r8' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<PropertyGroup>
+			<DinoR8MinRenamedClassPercent Condition="'$(DinoR8MinRenamedClassPercent)' == ''">20</DinoR8MinRenamedClassPercent>
+			<_DinoSdkCfgPath>$(IntermediateOutputPath)proguard\proguard_xamarin.cfg</_DinoSdkCfgPath>
+			<_DinoRestCfgPath>$(MSBuildThisFileDirectory)proguard-dino-sdk-rest.cfg</_DinoRestCfgPath>
+			<_DinoGeneratedJniCfg>$(IntermediateOutputPath)proguard\proguard_dino_jni.cfg</_DinoGeneratedJniCfg>
+		</PropertyGroup>
+		<!-- findings 2 and 4: clear errors when the SDK file is missing, or when the generated rule file is absent (DinoR8LoosenClassPins did not run, e.g. an SDK target was renamed, so the blanket pin is back).
+		     Verified against .NET for Android SDK 37.2.31 (Xamarin.Android.Build.Tasks). -->
+		<Error Condition="!Exists('$(_DinoSdkCfgPath)')"
+		       Text="Slice 522: the SDK did not write $(_DinoSdkCfgPath); its name or place changed, check DinoR8Obfuscation.targets." />
+		<Error Condition="!Exists('$(_DinoGeneratedJniCfg)')"
+		       Text="Slice 522: $(_DinoGeneratedJniCfg) was not generated, so DinoR8LoosenClassPins did not run and R8 may still pin every class; the SDK target _CalculateProguardConfigurationFiles was probably renamed." />
+		<PropertyGroup>
+			<_DinoSdkRest>$([System.IO.File]::ReadAllText('$(_DinoSdkCfgPath)'))</_DinoSdkRest>
+			<_DinoSdkRest>$([System.Text.RegularExpressions.Regex]::Replace($(_DinoSdkRest), '-keep,allowshrinking,allowoptimization\s+class\s+\*\*\s', ' '))</_DinoSdkRest>
+			<_DinoSdkRest>$([System.Text.RegularExpressions.Regex]::Replace($(_DinoSdkRest), '-keepclassmembers,allowshrinking,allowoptimization\s+class\s+\*\*\s*\{[^}]*\}', ' '))</_DinoSdkRest>
+			<_DinoSdkRest>$([System.Text.RegularExpressions.Regex]::Replace($(_DinoSdkRest), '-keep,allowoptimization\s+interface\s+\*\*\s*\{[^}]*\}', ' '))</_DinoSdkRest>
+			<_DinoSdkRest>$([System.Text.RegularExpressions.Regex]::Replace($(_DinoSdkRest), '-keep,allowshrinking\s+class\s+\*\s+implements\s+\*\*', ' '))</_DinoSdkRest>
+			<_DinoSdkRest>$([System.Text.RegularExpressions.Regex]::Replace($(_DinoSdkRest), '(?m)^\s*#[^\r\n]*|^\s*-printmapping[^\r\n]*', ' '))</_DinoSdkRest>
+			<_DinoSdkRest>$([System.Text.RegularExpressions.Regex]::Replace($(_DinoSdkRest), '\s+', ' ').Trim())</_DinoSdkRest>
+			<_DinoRestCopy>$([System.IO.File]::ReadAllText('$(_DinoRestCfgPath)'))</_DinoRestCopy>
+			<_DinoRestCopy>$([System.Text.RegularExpressions.Regex]::Replace($(_DinoRestCopy), '(?m)^\s*#[^\r\n]*', ' '))</_DinoRestCopy>
+			<_DinoRestCopy>$([System.Text.RegularExpressions.Regex]::Replace($(_DinoRestCopy), '\s+', ' ').Trim())</_DinoRestCopy>
+		</PropertyGroup>
+		<Error Condition="'$(_DinoSdkRest)' != '$(_DinoRestCopy)'"
+		       Text="Slice 522: the SDK's $(_DinoSdkCfgPath) (without its four blanket rules) no longer matches $(_DinoRestCfgPath); R8 does not read the SDK file, so a new keep rule would be missed. Diff the two, copy the new rules over, then rebuild. SDK file, normalized: [$(_DinoSdkRest)] copy, normalized: [$(_DinoRestCopy)]" />
+		<!-- medium3 #1: the percentage check never turns itself off: a missing property or mapping file is an error -->
+		<Error Condition="'$(AndroidProguardMappingFile)' == ''"
+		       Text="Slice 522: AndroidProguardMappingFile is empty, so the renamed-class check cannot run; the SDK property changed, check DinoR8Obfuscation.targets." />
+		<Error Condition="'$(AndroidProguardMappingFile)' != '' And !Exists('$(AndroidProguardMappingFile)')"
+		       Text="Slice 522: R8 mapping file $(AndroidProguardMappingFile) does not exist, so the renamed-class check cannot run; check DinoR8Obfuscation.targets." />
+		<PropertyGroup Condition="'$(AndroidProguardMappingFile)' != '' And Exists('$(AndroidProguardMappingFile)')">
+			<_DinoClassTotal>$([System.Text.RegularExpressions.Regex]::Matches($([System.IO.File]::ReadAllText('$(AndroidProguardMappingFile)')), '(?m)^(?!\S+ -> R8)\S+ -> \S+:\s*$').Count)</_DinoClassTotal>
+			<_DinoClassSame>$([System.Text.RegularExpressions.Regex]::Matches($([System.IO.File]::ReadAllText('$(AndroidProguardMappingFile)')), '(?m)^(?!\S+ -> R8)(\S+) -> \1:\s*$').Count)</_DinoClassSame>
+			<_DinoClassRenamed>$([MSBuild]::Subtract($(_DinoClassTotal), $(_DinoClassSame)))</_DinoClassRenamed>
+			<_DinoRenamedPercent Condition="$(_DinoClassTotal) &gt; 0">$([System.Math]::Floor($([MSBuild]::Divide($([MSBuild]::Multiply($(_DinoClassRenamed), 100)), $(_DinoClassTotal)))))</_DinoRenamedPercent>
+			<_DinoRenamedPercent Condition="'$(_DinoRenamedPercent)' == ''">0</_DinoRenamedPercent>
+		</PropertyGroup>
+		<Error Condition="'$(_DinoRenamedPercent)' == '' Or '$(_DinoClassTotal)' == '0'"
+		       Text="Slice 522: no classes found in $(AndroidProguardMappingFile); the mapping format changed, check DinoR8Obfuscation.targets." />
+		<Error Condition="'$(_DinoRenamedPercent)' != '' And $(_DinoRenamedPercent) &lt; $(DinoR8MinRenamedClassPercent)"
+		       Text="Slice 522: only $(_DinoClassRenamed) of $(_DinoClassTotal) classes ($(_DinoRenamedPercent)%) are renamed in $(AndroidProguardMappingFile), under the $(DinoR8MinRenamedClassPercent)% this slice expects (about 68% measured; 2.5% with the SDK blanket pin); the new R8 rules did not take effect." />
+		<Message Importance="high" Condition="'$(_DinoClassTotal)' != ''" Text="Slice 522: $(_DinoClassRenamed) of $(_DinoClassTotal) classes renamed ($(_DinoRenamedPercent)%)." />
+	</Target>
+
+</Project>
