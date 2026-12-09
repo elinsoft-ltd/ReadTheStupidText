@@ -121,15 +121,15 @@ Source: `docs/design/dino-reader/2026-11-28-new-books/project/`. Eight frames at
 review read: `reviews/s470-high.md` findings 7/7 "Fixed-width cover rows can be wider than a 360 dp screen."
 review read: `reviews/s470-medium.md` findings 5/5 "parseAddedAt accepts impossible dates"
 
-High pass (3 important, 4 nits): #1, #2, #3, #5 and #6 fixed (#1: cover widths scale on narrow screens; #2: below). #4 skipped (next line). #7 (`StorePage.JustArrived.cs:81`, "Just arrived" rows rebuilt on every `ApplyFilter`) skipped: a nit (the group is small and rebuilt only on a filter pass; no wrong result, only a brief reload), not correctness, crash or data loss.
+High pass (3 important, 4 nits): #1, #2, #3, #5 and #6 fixed (#1: cover widths scale on narrow screens; #2: below). #4 skipped (next line). - Skipped #7 (`reviews/s470-high.md`): "a price refresh or tab return re-creates 7 card views and re-binds covers" (`StorePage.JustArrived.cs:81`): a nit (the group is small and rebuilt only on a filter pass; no wrong result, only a brief reload), not correctness, crash or data loss.
 
-Medium pass (5 nits), all skipped, not correctness, crash or data-loss (coordinator's outcome in the findings file):
+Medium pass (5 nits, `reviews/s470-medium.md`): the five nits below are the pass's only findings; none is correctness, crash or data loss, so none is applied:
 
-- Skipped medium #1: `NewBooksFlow` `_showing` is per instance, so cold start and the push tap could each push a takeover.
-- Skipped medium #2: a stale hand-off stays if `PopModalAsync` throws or the Store never appears.
-- Skipped medium #3: a future-dated `LastShownAt` suppresses the takeover until real time catches up.
-- Skipped medium #4: worker `parseAddedAt` rolls over impossible dates such as 2026-02-30 (the app rejects them).
-- Skipped medium #5: a dry run without `--bucket-state` plans metas without `addedAt`.
+- Skipped #1 (`reviews/s470-medium.md`): "cold start and the Slice 471 notification-tap path may each build a NewBooksFlow" - the push part (Slice 471 half) is not built yet; make the flag shared when that part lands.
+- Skipped #2 (`reviews/s470-medium.md`): "a stale hand-off shows a Just arrived group on a later normal Store" visit - needs a throw from PopModalAsync, which does not happen in normal use; a nit.
+- Skipped #3 (`reviews/s470-medium.md`): "A future-dated LastShownAt (clock jumped forward then fixed) suppresses the takeover" - needs a device clock jump; it only delays one takeover.
+- Skipped #4 (`reviews/s470-medium.md`): "parseAddedAt accepts impossible dates" - the publish script writes real timestamps only, so the worker never sees one.
+- Skipped #5 (`reviews/s470-medium.md`): "Dry run without --bucket-state skips applyAddedAtToBuiltMetas" - a dry run only prints a plan; nothing is uploaded.
 - Skipped #4 (`reviews/s470-high.md`): "Backfill is narrower than slice item 1." - the clause "or the first `story-v1` upload time where there is no `added`" is not built: wrangler cannot list a bucket or read an object's upload time, so a live book with neither `addedAt` nor `added` still gets no `addedAt` (a warning is logged; it is never "new"). It needs the R2 REST list (`lastModified`) and is a follow-up slice, not part of this one (every shipped book carries `added`).
 - Fixed #2: a book that is not live yet is stamped with the moment its `meta.json` goes up (in `uploadBook`), not the run's start.
 
@@ -137,6 +137,7 @@ Medium pass (5 nits), all skipped, not correctness, crash or data-loss (coordina
 
 - `D:/ReadTheStupidText-worktrees/reviews/s470-high.md`
 - `D:/ReadTheStupidText-worktrees/reviews/s470-medium.md`
+- `D:/ReadTheStupidText-worktrees/reviews/s470-medium-2.md` (after the CI AsyncGuard fix: 3 nits, no skips needing action)
 
 ---
 
