@@ -9,7 +9,7 @@
 
 *Planned 2026-11-29 from the owner's addition in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (ON1): the page offers the music switch and tells about non-stop reading; non-stop reading is not a choice here.*
 
-**Touches:** `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/`, the Dino onboarding flow script under `tools/`.
+**Touches:** `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/OnboardingShapeTests.cs`, `.maestro/dino/first-run.yaml`.
 
 **Starts after:** Slice 484 (music settings). (Slice 487 is not a start condition: the card only points to Settings and writes no non-stop setting. Slice 487 itself stays planned: the owner's mocks MU1, MU3 and MU4 show the non-stop setting in Settings, and this card's "Turn it on any time in Settings" needs it; recorded by the feedback loop 2026-12-08-1903.)
 

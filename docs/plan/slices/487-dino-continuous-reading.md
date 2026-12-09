@@ -9,7 +9,7 @@
 
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (MU1, MU3, MU4).*
 
-**Touches:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/BackCoverPages.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/ContinuousReadingPage.cs` (new), `src/Dino/DinoReader.Core/ContinuousReading.cs` (new), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/`, the Dino flow scripts under `tools/`.
+**Touches:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/BackCoverPages.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/ContinuousReadingPage.cs` (new), `src/Dino/DinoReader.Core/ContinuousReading.cs` (new), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/ContinuousReadingTests.cs` (new), `.maestro/dino/continuous-reading.yaml` (new).
 
 **Starts after:** Slice 482 (auto-play) and Slice 484 (the music service, for item 5; and the Settings "Listening" group, item 4).
 
