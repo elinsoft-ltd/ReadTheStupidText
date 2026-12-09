@@ -154,7 +154,6 @@ Findings files read to the last finding: high 9 of 9, medium 7 of 7, check 1 9 o
 - [~] F16 (moved 2026-11-28 to the proposed follow-up slice "Dino quick-package follow-ups") (`reviews/pr-1448-check-2.md` #4): the `.trash-<guid>` suffix adds about 39 characters and could reach MAX_PATH; use a short suffix.
 - [~] F17 (moved to Slice 468; not this slice's work): the `pack-failure-corrupt` Maestro flow fails (`ShelfAudioFailed-sv` never visible) on `origin/main` build 9ea9d6bd too; now Slice 468 (docs/plan/slices/468-dino-pack-failure-corrupt-flow-never-shows-failed-chip.md).
 
-resume: PR #1751 is built, reviewed (both passes) and green except the `dinoreader-ios` build job, cancelled three times (runs 48338283460 and reruns) with "job was not acquired by Runner of type hosted"; a GitHub runner shortage, not a code failure. Next: wait for the iOS job to get a runner (rerun the whole run), then `gh pr checks 1751 --watch --fail-fast && gh pr merge 1751 --merge --subject "Merge pull request #1751 from elinsoft-ltd/feat/s463 [skip ci]"` via ship-branch (batch release: yes). Delete this note before merging.
 
 #### Review (items 6-8, 2026-12-09)
 
