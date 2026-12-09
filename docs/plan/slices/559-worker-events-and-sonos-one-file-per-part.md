@@ -3,7 +3,7 @@
 
 split-ok: its own change on the list the owner accepted on 2026-12-09 ("all"); it edits different files from every other slice of the batch and is useful alone.
 
-*Built 2026-12-09, not merged; the Worker deploy is batched, so nothing is live until the driver's release. Priority 3 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
+*Built 2026-12-09, merged as PR #1735 (149503087); the Worker deploy is batched, so nothing is live until the driver's release. Priority 3 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
 
 **Touches:** `worker/events.ts`, `worker/events/**` (new), `worker/sonos.ts`, `worker/sonos/**` (new), `worker/CLAUDE.md`
 

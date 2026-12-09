@@ -80,6 +80,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 559: Worker: events and Sonos code, one file per part ([slice](slices/559-worker-events-and-sonos-one-file-per-part.md))
+- [chrome] After the pipeline deploys (batched, so not live until the driver's release): `https://dino.elinsoft.co.uk/api/stories` answers 200 with the same `schemaVersion`, and the Sonos and events routes answer as before.
+
 ### Slice 522: Dino: raise Play's DEX obfuscation score from 24% to at least 25% ([slice](slices/522-dino-dex-obfuscation-25.md))
 - [chrome] **Device:** Play Console App bundle explorer: read DEX obfuscation (>= 25%) after the next Dino release (a Watch line in `plan.md`; the deep link is built from the Dino app id).
 - [phone] **Device:** Release build on the S21: the paid purchase flow and billing sheet, the settings tab and the fold layout, not covered by the smoke test.
@@ -935,6 +938,16 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 562: Supertonic readers: find what Android, iOS and Windows repeat, and keep one copy ([slice](slices/562-supertonic-readers-shared-read-logic.md))
+- [phone] **Device:** the Supertonic neural read flows (read, pause, skip forward and back, change voice mid-read, lock screen) on the S21; the S21 book run used premade clips only and wrote no Supertonic log lines, and Dino has no check that forces the neural path.
+- [owner] **You:** the iOS edits (`IosSupertonicSpeechReader*.cs`) were never compiled (no Mac): the first compile is the iOS CI job; the iOS simulator read flows have not run.
+- [owner] **You:** the Windows VM read flows were not run (the Windows reader compiles only through `Shared.Tests`).
+
+### Slice 554: One tracked runner for background work, and a guard that only goes down ([slice](slices/554-background-work-runner-and-guard.md))
+- [phone] **Device:** Android emulator `crash-report-reaches-stub` failed twice on 2026-12-09: Maestro's crash watch (`run-flows.ps1`, `Find-AppCrashLines` in `tools/emulator/speed.ps1`) kills the run at the flow's deliberate `crash-test kind=managed` crash; the diff does not touch `CrashTestHook` and the harness has no allowance for a deliberate crash; whether `main` passes this flow is unproven. `dino-redesign-shelf` passed.
+- [owner] **You:** Dino start-up on the iOS simulator not run.
+- [phone] **Device:** Dino start-up on the S21 not run (the lease was held by another run).
 
 ### Slice 493: Desktop test VM: the monthly refresh cleans update leftovers and shrinks the disk file ([slice](slices/493-desktop-vm-refresh-cleanup.md))
 - [owner] **You:** Item 1: from an elevated shell on the VM host, mount `disk.vhdx` read-only, measure the big guest folders and write the numbers into the slice file (needs an elevated shell, which headless runs lack).

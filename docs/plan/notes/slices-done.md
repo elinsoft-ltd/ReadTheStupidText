@@ -372,6 +372,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 509 | Dino: `ad-builder` skill: flyers, social posts and short videos for one audience, each with a tracked link | built, merged #1635 (81433da6f), #1715 (d63a102b4), #1723 (7c23e8b7e) | #1635, #1715, #1723 | | [509-ad-builder-skill.md](../slices/509-ad-builder-skill.md) |
 | 499 | Dino: the illustrator hands Gemini driving to a Haiku agent, fewer turns per picture | built, #1535 merged 2026-12-05; gemini-draw first turn measured 26-27k (below 40k); the After numbers moved to a Watch line in plan.md | #1535 | | [499-illustrator-haiku-drawer.md](../slices/499-illustrator-haiku-drawer.md) |
 | 547 | Dino: spoken and YouTube copies of the new Dino name (fa, ar): re-render the Sonos subscribe clips, rename the YouTube playlists | built (done: items 2 and 3 checked 2026-12-08, no fa or ar playlist or video exists, nothing to rename; the fa/ar Sonos clip re-render is part of Slice 439 C3, its read-back kept as a Watch line in plan.md) | #1720 | | [547-dino-name-spoken-clips-and-youtube.md](../slices/547-dino-name-spoken-clips-and-youtube.md) |
+| 559 | Worker: events and Sonos code, one file per part (improvement batch, priority 3) | built | #1735 | | [559-worker-events-and-sonos-one-file-per-part.md](../slices/559-worker-events-and-sonos-one-file-per-part.md) |
 
 ## Shared
 
@@ -527,6 +528,9 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 544 | Run-all-waves VM window and live-checks domain file (ClaudeSkills) | built (done: part b #1705; part a ClaudeSkills #680 merged 2026-12-09, VM window in run-all-waves.ps1) | #1705 | | [544-run-all-waves-vm-window-and-live-checks-domain-file.md](../slices/544-run-all-waves-vm-window-and-live-checks-domain-file.md) |
 | 545 | ClaudeSkills tooling leftovers from Slice 518 (guards, brief templates, run-checks, live-checks per job; work is in D:\ClaudeSkills) | built (done 2026-12-09: items 1-11 merged, RTST #1702, #1709, ClaudeSkills #675, #677; item 12 index pass moved to an Outstanding work line) | #1702, #1709 | | [545-claudeskills-tooling-leftovers-from-518.md](../slices/545-claudeskills-tooling-leftovers-from-518.md) |
 | 548 | Phone harness: tap and find work when uiautomator dump is killed on the S21 | built (done: tap.ps1 and run-checks survive a killed uiautomator dump; cause: a leftover Maestro driver holding the UiAutomation slot) | #1725, #1727 | | [548-phone-harness-tap-and-find-when-uiautomator-dump-killed.md](../slices/548-phone-harness-tap-and-find-when-uiautomator-dump-killed.md) |
+| 551 | Plan hygiene: exact Touches, stale asks removed, one list of store pushes (improvement batch, priority 1) | built | #1738 | | [551-plan-hygiene-touches-stale-asks-store-push-list.md](../slices/551-plan-hygiene-touches-stale-asks-store-push-list.md) |
+| 554 | One tracked runner for background work, and a guard that only goes down (improvement batch, priority 2) | built (device checks moved to unverified.md) | #1739 | | [554-background-work-runner-and-guard.md](../slices/554-background-work-runner-and-guard.md) |
+| 562 | Supertonic readers: find what Android, iOS and Windows repeat, and keep one copy (improvement batch, priority 3) | built | #1740 | | [562-supertonic-readers-shared-read-logic.md](../slices/562-supertonic-readers-shared-read-logic.md) |
 
 ## Batch ordering notes
 

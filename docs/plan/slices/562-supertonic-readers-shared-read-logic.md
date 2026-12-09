@@ -3,7 +3,7 @@
 
 split-ok: its own change on the list the owner accepted on 2026-12-09 ("all"); it edits different files from every other slice of the batch and is useful alone.
 
-*Built 2026-12-09 (uncommitted change in worktree s562, not merged); the Supertonic read flows on devices, the iOS compile and the Windows VM are not yet verified (see Not yet verified). Planned 2026-12-09. Priority 3 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner. The premise (that the logic is duplicated) comes from method names only; item 1 checks it before anything is built.*
+*Built 2026-12-09, merged as PR #1740 (d88a21222); the Supertonic read flows on devices, the iOS compile and the Windows VM are not yet verified (see Not yet verified). Planned 2026-12-09. Priority 3 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner. The premise (that the logic is duplicated) comes from method names only; item 1 checks it before anything is built.*
 
 **Touches:** `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/AndroidSupertonicSpeechReader.cs`, `src/Shared/Sirous.Reading.Infrastructure/Reading/SupertonicSpeechReader.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/IosSupertonicSpeechReader*.cs`, `src/Shared/Sirous.Reading.Application/Reading/SupertonicRead*.cs` (new), `tests/Shared/Shared.Tests/SupertonicRead*Tests.cs` (new), `docs/plan/notes/2026-12-supertonic-readers-compared.md` (new)
 
