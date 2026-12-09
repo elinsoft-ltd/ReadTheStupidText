@@ -96,7 +96,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] `lock.yaml` `LockChip` assertion is flaky (lines 104-105, failed once and passed 2 of 3 reruns, also seen 2026-12-07 before this change); suggest `extendedWaitUntil` with `notVisible`.
 
 ### Slice 415: Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app (Alexa items D, F, G) ([slice](slices/415-dino-speaker-subscription-link.md))
-- [session] **You:** set the Worker secret `ALEXA_MEDIA_KEY` | generate 32 random bytes as base64, add `ALEXA_MEDIA_KEY=<value>` to `D:\secrets\dinoreader\secrets.env` (`manage-secrets`), run `node .github/scripts/upload-worker-secrets.mjs --apply`, confirm it lists the name (`docs/DEPLOYING.md`, Sonos section, step 5). Without it paid books stay locked.
 - [owner] **You:** submit both ISP products in the Alexa console | https://developer.amazon.com/alexa/console/ask, open the Dino skill, In-Skill Products, check the monthly and yearly products, then submit (or `ask deploy`).
 - [owner] **You:** confirm the US prices and whether the yearly plan is offered | the ISP files price the US listing at 1.99 / 14.99 USD, copied from the UK GBP numbers (Decision 7 fixes only GBP); in the console above, In-Skill Products, set or confirm each US price.
 - [owner] **You:** UK and US test purchase | https://developer.amazon.com/alexa/console/ask, Test tab, en-US then en-GB: ask for a paid book, expect the offer; buy as a test purchase; ask again, expect it plays. Record exactly what Amazon shows on en-GB (does it offer and sell there).
@@ -979,7 +978,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 469: Feedback loop 2026-11-27-0154 leftovers ([slice](slices/469-feedback-loop-2026-11-27-0154-leftovers.md))
-- [owner] **You:** generate a 32-byte base64 key, store it with `manage-secrets` as `SONOS_PROOF_KEY=<key>` in `D:\secrets\dinoreader\secrets.env`, then run `node .github/scripts/upload-worker-secrets.mjs --apply` (it puts the secret on the Worker `readthestupidtext` and lists the names to prove it arrived). Until then proofs stay stored plain (item 14); a set but malformed key logs `[proof-seal] problem=...` and also leaves rows plain.
 - [chrome] **Device:** Item 16: a plain row is re-sealed only when it is next read (a browse or a media request) after the secret is set; a home nobody uses stays plain until then. Not deployed.
 - [chrome] **Device:** Item 14: the worker change is not deployed and the `security-review` of Slices 439, 466 and 424 was not run.
 - [owner] **You:** Item 13 residuals: `Span.BackgroundColor` is only compile-verified (not in the context7 snippets); Apple's "no offerType after a trial" premise is not in Apple's docs and is read from live payloads only.
