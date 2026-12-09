@@ -74,6 +74,11 @@ Assert-Findings 'expect-log-whole-ok.yaml' @()   # a literal logged whole, and a
 Assert-Findings 'expect-log-whole-unresolved.yaml' @()   # the line's start is a value the registry cannot see (`{unseen} thing here`): left alone, never a finding
 Assert-Findings 'expect-log-wrapper-reworded.yaml' @(New-Expect 2 'differs from every log template')   # review #1: `{tag} failed` exists, but a marker that merely contains `failed` after other words is a reworded line
 Assert-Findings 'expect-log-multiword-hole-ok.yaml' @()   # review (3b2 medium) #1: a hole filled by several words (`[Store] {} opened`) never fails a good marker
+Assert-Findings 'expect-log-leading-multiword-ok.yaml' @()   # review (3b2 check) #2: a leading hole holding several words (`{} lost its hat` prints `Little Pig lost its hat`)
+Assert-Findings 'expect-log-punct-after-piece-ok.yaml' @()   # review (3b2 check) #3: punctuation after the last piece (`[Pack] download failed: timeout`)
+$sw = [Diagnostics.Stopwatch]::StartNew()
+Assert-Findings 'expect-log-many-holes-ok.yaml' @()   # review (3b2 check) #1: eight holes and twenty words, no exponential matching
+Assert-Equal 'a template with many holes is matched in under 2 seconds' $true ($sw.Elapsed.TotalSeconds -lt 2)
 Assert-Findings 'expect-log-wrapper-gibberish.yaml' @(New-Expect 2 'differs from every log template')   # review #2: a mistyped text after a wrapper tag no longer passes on its length
 Assert-Findings 'expect-log-wrapper-ok.yaml' @()   # review #1: a wrapper adds the tag, the text after it is the whole piece of `{tag} failed`
 Assert-Findings 'expect-log-order-camel-const-swapped.yaml' @(New-Expect 2 'another order than the app logs them')   # review #4: the tag CAMEL reaches the template only through the camelCase const `{hookTag}`

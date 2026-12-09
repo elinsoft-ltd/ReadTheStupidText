@@ -118,3 +118,7 @@
   - review read: `reviews/s406-3b2-medium.md` findings 5/5 "A good marker fails when a template hole is filled by a multi-word value."; #1 and #2 fixed; #3 to #5 are the skip lines above.
   - Suite `reviews/s406-3b2-suite.md`: the self-test passes under pwsh 7.7.0 and Windows PowerShell 5.1 (run only on this PC).
   - Known limit: a run-time value that contains spaces at the very start of a marker can give a false finding.
+  - Item 3b2 check pass (`reviews/s406-3b2-check.md`, built 2026-12-09): #1 (exponential recursion), #2, #3 and #5 fixed; the matcher is now one non-recursive greedy pass per template.
+  - Skipped #4 (`reviews/s406-3b2-check.md`): "Kotlin `${if (x) "a" else "b"}` or Swift `\(x ? "a" : "b")` holes containing a quote cut the literal short." - skipped on the caller's triage: no source literal in the registry has such a hole, and a correct fix needs a Kotlin/Swift parser; the cut literal only narrows one template.
+  - Skipped #6 (`reviews/s406-3b2-check.md`): "`$endsInHole` lets a marker stop inside a non-leading hole only while the rest has no space." - ending anywhere inside a non-leading hole makes `[Reading] {} sleeps` accept `[Reading] animal clip Pig quietly`, which the fixture `expect-log-start-anchored.yaml` must report; the two cannot both hold.
+  - Known limit (3b2 check #2): in the wrapper fallback the first hole of a template that starts with a hole may hold at most two words, so `CAMEL sleeps quietly zulu yankee` stays reported against `{hookTag} zulu yankee`.
