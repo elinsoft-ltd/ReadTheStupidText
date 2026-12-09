@@ -29,6 +29,7 @@ on:
       - '.github/scripts/ship-targets.mjs'
       - 'src/Dino/DinoReader.Core/**'
       - 'tests/Dino/DinoReader.Tests/**'
+      - 'tests/contracts/**'
       - 'tools/dino/icon/**'
       - 'src/Dino/Branding/**'
       - 'site/dino/icon.png'

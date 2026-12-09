@@ -1,0 +1,46 @@
+{
+  "7d0e5a4e000040008000000000000a01": {
+    "schemaVersion": 1,
+    "title": "The Lion and the Mouse",
+    "language": "en",
+    "version": 2,
+    "pageCount": 12,
+    "minutes": 4,
+    "added": "2026-10-01",
+    "credits": "Retold from Aesop. Pictures drawn for Dino Reader.",
+    "ageMin": 2,
+    "ageMax": 6,
+    "author": "Aesop",
+    "titles": { "fa": "شیر و موش" },
+    "creditsByLanguage": { "fa": "بازنویسی از ازوپ." },
+    "bytes": 3000000,
+    "access": "free",
+    "productId": "uk.sirous.dinoreader.book.lion-and-mouse"
+  },
+  "7d0e5a4e000040008000000000000a02": {
+    "schemaVersion": 1,
+    "title": "Goldilocks",
+    "language": "en",
+    "version": 3,
+    "pageCount": 14,
+    "minutes": 5,
+    "added": "2026-11-20",
+    "credits": "Retold for Dino Reader.",
+    "ageMin": 1,
+    "ageMax": 8,
+    "author": "Traditional",
+    "titles": { "fa": "گلدی‌لاکس", "de": "Goldlöckchen" },
+    "creditsByLanguage": { "fa": "بازنویسی برای دینو.", "de": "Neu erzählt für Dino." },
+    "tags": ["New"],
+    "bytes": 4000000,
+    "hdBytes": 12000000,
+    "quickBytes": 1500000,
+    "audio": {
+      "fa": { "version": 2, "bytes": 2500000, "listenSeconds": 240, "quickBytes": 900000 },
+      "de": { "version": 1, "bytes": 2100000 }
+    },
+    "contentHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "access": "paid",
+    "productId": "uk.sirous.dinoreader.book.goldilocks"
+  }
+}
