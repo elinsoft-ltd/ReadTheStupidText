@@ -293,44 +293,58 @@ function Get-MarkerFixedText([string]$Marker, [string[]]$Words) {
     return $Marker.Substring(0, $end).Trim()
 }
 
-# $script:TemplatePieces / $script:PiecesBeforeHole come from Get-TemplatePieces: every fixed piece of every template, and the pieces a hole follows, each ended by a newline.
+# $script:TemplateList comes from Get-TemplatePieces: every log template as its array of fixed pieces (the text between the holes `{}`).
 function Test-FixedTextInTemplates([string]$Fixed) {
-    foreach ($pieces in $script:TemplateList) { if (Test-TextBeginsTemplate $Fixed $pieces 0) { return $true } }
-    # A tag a wrapper adds (`AudioPackLog.Write("premade clip plays")` prints `[AudioPack] premade clip plays`) is not in the literal: judge the text after the first word too, against the
-    # templates that start with fixed text, and against `{} {} failed` (two or more leading holes: the wrapper's tag is extra, the holes are values). A template with one leading hole
-    # (`{} failed`) is the tag itself, so the text after the tag must be its remainder (`failed`), never any word before it.
+    foreach ($pieces in $script:TemplateList) { if (Test-TextBeginsTemplate $Fixed $pieces) { return $true } }
+    # A tag a wrapper adds (`AudioPackLog.Write("premade clip plays")` prints `[AudioPack] premade clip plays`) is not in the literal. A template that starts with a hole (`{} failed`,
+    # `{} went home`) can hold that tag, or a name of two words (`Little Pig went home`), so its pieces only have to appear in order, the first hole at most two words (strict: the text
+    # may not end inside a hole). A template that starts with fixed text is judged on the text after the marker's first word.
     $afterTag = $Fixed.Substring($Fixed.IndexOf(' ') + 1)
-    if (-not $afterTag.Contains(' ')) { return $false }
     foreach ($pieces in $script:TemplateList) {
-        if ($pieces[0].Length -gt 0) { if (Test-TextBeginsTemplate $afterTag $pieces 0) { return $true } }
-        elseif ($pieces.Count -ge 3 -and $pieces[1].Length -le 1) { if (Test-TextBeginsTemplate $afterTag $pieces 0 $true) { return $true } }   # review (3b2 medium) #2: strict, the text must run through a fixed piece, not end inside a hole
-        elseif ($pieces.Count -ge 2) {
-            $rest = @($pieces[1].TrimStart()) + @($pieces | Select-Object -Skip 2)
-            if (Test-TextBeginsTemplate $afterTag $rest 0) { return $true }
-        }
+        if ($pieces[0].Length -eq 0) { if ($pieces.Count -ge 2 -and (Test-TextBeginsTemplate $Fixed $pieces $true 2)) { return $true } }
+        elseif ($afterTag.Contains(' ') -and (Test-TextBeginsTemplate $afterTag $pieces)) { return $true }
     }
     return $false
 }
 
-# $true when $Text can be the start of a line the template prints: the template's pieces (the fixed text between holes) are laid out in order, each hole is one run-time value without
-# a space (an empty one too), and $Text may end inside a piece or inside a hole. After the last piece only a value (a space, then anything) may follow. Anchored at the template's start.
-function Test-TextBeginsTemplate([string]$Text, [string[]]$Pieces, [int]$At, [bool]$Strict = $false) {
-    $piece = $Pieces[$At]
-    $last = $At -eq $Pieces.Count - 1
-    if (($last -or -not $Strict) -and $piece.StartsWith($Text, [StringComparison]::Ordinal)) { return $true }
-    if (-not $Text.StartsWith($piece, [StringComparison]::Ordinal)) { return $false }
-    $rest = $Text.Substring($piece.Length)
-    if ($last) { return $rest.StartsWith(' ', [StringComparison]::Ordinal) }
-    # Review (3b2 medium) #1: a hole may hold several words (`[Store] {} opened` prints `[Store] Three Little Pigs opened`), so any run of characters may fill it. Only a hole at the very
-    # start of the line stays one word: it is a wrapper's tag, and any text before a fixed word would otherwise match `{} failed`.
-    $valueEnd = $rest.Length
-    if ($At -eq 0 -and $piece.Length -eq 0) { $space = $rest.IndexOf(' '); if ($space -ge 0) { $valueEnd = $space } }
-    $endsInHole = -not $Strict -and -not $rest.Contains(' ')   # the text may stop inside the hole only while it is still one word, else `{} {} failed` would take any two words
-    for ($length = 0; $length -le $valueEnd; $length++) {
-        if ($length -eq $rest.Length -and -not $endsInHole) { break }
-        if (Test-TextBeginsTemplate $rest.Substring($length) $Pieces ($At + 1) $Strict) { return $true }
+# $true when $Text can be the start of a line the template prints. Slice 406 item 3b2 (third pass): no recursion. A hole is any run of characters, so the pieces are placed greedily,
+# each at its first place after the one before (the earliest place leaves the most text for the rest). Only a hole at the very start of the line is one word (a wrapper's tag), unless
+# $LeadingWords words (the first hole may hold that many). $Text may end inside a piece, or inside a hole while it is still one word (not when $Strict: `{} {} failed` would take any two words). After the last piece the line
+# ends or continues with a space or punctuation. Anchored at the template's start.
+function Test-TextBeginsTemplate([string]$Text, [string[]]$Pieces, [bool]$Strict = $false, [int]$LeadingWords = 1) {
+    $first = $Pieces[0]
+    if (-not $Strict -and $first.StartsWith($Text, [StringComparison]::Ordinal)) { return $true }
+    if (-not $Text.StartsWith($first, [StringComparison]::Ordinal)) { return $false }
+    $rest = $Text.Substring($first.Length)
+    if ($Pieces.Count -eq 1) { return Test-AfterLastPiece $rest }
+    for ($at = 1; $at -lt $Pieces.Count; $at++) {
+        $piece = $Pieces[$at]
+        $limit = $rest.Length
+        if ($at -eq 1 -and $first.Length -eq 0) { $limit = Get-NthSpace $rest $LeadingWords }
+        if (-not $Strict -and -not $rest.Contains(' ')) { return $true }
+        for ($k = [Math]::Max(0, $rest.Length - $piece.Length); $k -lt [Math]::Min($rest.Length, $limit + 1); $k++) { if ($piece.StartsWith($rest.Substring($k), [StringComparison]::Ordinal)) { return $true } }
+        $found = -1
+        for ($i = 0; $i -le $limit -and $i + $piece.Length -le $rest.Length; $i++) {
+            if ([string]::CompareOrdinal($rest, $i, $piece, 0, $piece.Length) -ne 0) { continue }
+            if ($at -lt $Pieces.Count - 1) { $found = $i; break }
+            if (Test-AfterLastPiece $rest.Substring($i + $piece.Length)) { return $true }
+        }
+        if ($found -lt 0) { return $false }
+        $rest = $rest.Substring($found + $piece.Length)
     }
     return $false
+}
+
+# The index of the Count-th space of $Text, or its length when it has fewer: where a leading hole of $Count words ends at the latest.
+function Get-NthSpace([string]$Text, [int]$Count) {
+    $at = -1
+    for ($done = 0; $done -lt $Count; $done++) { $at = $Text.IndexOf(' ', $at + 1); if ($at -lt 0) { return $Text.Length } }
+    return $at
+}
+
+# What may follow the last fixed piece of a template: the end of the text, a space (a value after it) or punctuation (`download failed: timeout`).
+function Test-AfterLastPiece([string]$Rest) {
+    return $Rest.Length -eq 0 -or ' :,.;'.Contains($Rest[0])
 }
 
 # $script:TemplateList holds every template as its array of fixed pieces (the text between the holes `{}`).
