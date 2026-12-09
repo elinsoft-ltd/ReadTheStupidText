@@ -84,6 +84,7 @@ public static class MauiProgram
 #if DEBUG
 		TestHooks.Install(app.Services, TestHookScheme, code => (Microsoft.Maui.Controls.Application.Current as DinoApp)?.CompleteFirstRun(code) ?? false);
 		DinoReader.Testing.DinoTestCommands.ChainUserReportHooks(); // Slice 451: chains onto the commands TestHooks.Install just registered, before CrashTestHook wraps them
+		DinoReader.Testing.DinoTestCommands.ChainNewBooksHooks(); // Slice 470: the new-books takeover's setup hook
 		CrashTestHook.Install(); // Slice 227: after the app's own Debug commands, so it chains onto them
 #endif
 		return app;

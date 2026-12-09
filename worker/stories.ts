@@ -81,7 +81,7 @@ const REBUILD_BUDGET_MS = 3000;
 const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for every caller of buildEntries
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 /** Bump when a StoryEntry field is added, renamed or reshaped: an older copy in the Cache API is then never read. */
-const SHARED_SCHEMA_VERSION = 1;
+const SHARED_SCHEMA_VERSION = 2; // Slice 470: 2 adds meta.addedAt
 const SHARED_CATALOGUE_URL = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
 const MAX_STORIES = 200;
 const MAX_TITLE_LENGTH = 200;
@@ -134,6 +134,8 @@ export interface StoryMeta {
   readonly pageCount: number | null;
   readonly minutes: number | null;
   readonly added: string | null;
+  /** Slice 470: the exact UTC time the book first went live (ISO 8601, written once by publish-store-books.mjs); null when meta has none, and the app then never counts the book as new. */
+  readonly addedAt: string | null;
   /** The optional one-line credit the store card shows ("Beatrix Potter, 1902"); older entries have none. */
   readonly credits: string | null;
   /** Slice 112: the age range the story suits (both set or both null; integers 0-18, min <= max). */
@@ -374,6 +376,7 @@ export function parseMeta(parsed: unknown): StoryMeta | null {
     pageCount: positiveIntegerOrNull(raw["pageCount"]),
     minutes: positiveIntegerOrNull(raw["minutes"]),
     added: boundedText(raw["added"], MAX_TITLE_LENGTH),
+    addedAt: parseAddedAt(raw["addedAt"]),
     credits: boundedText(raw["credits"], MAX_CREDITS_LENGTH),
     ageMin: ages.ageMin,
     ageMax: ages.ageMax,
@@ -388,6 +391,16 @@ export function parseMeta(parsed: unknown): StoryMeta | null {
     access: parseAccess(raw["access"]),
     productId: parseProductId(raw["productId"]),
   };
+}
+
+const ISO_8601_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/** Slice 470: an ISO 8601 timestamp (date, "T", time and a zone; the same pattern as the publish script and the app), normalised to UTC ("2026-12-01T10:00:00.000Z"); a wrong type or a non-date is null. */
+export function parseAddedAt(raw: unknown): string | null {
+  const text = boundedText(raw, MAX_TITLE_LENGTH);
+  if (text === null || !ISO_8601_TIME.test(text)) return null;
+  const time = new Date(text).getTime();
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
 }
 
 /** Slice 346: a meta without an `access` field is free (a listing published before the field existed stays open); only an explicit non-"free" value, "paid" or a wrong one, is paid. */
@@ -406,11 +419,16 @@ export function offeredVersion(meta: StoryMeta, uploaded: readonly number[]): nu
   return uploaded.length === 0 ? null : Math.max(...uploaded);
 }
 
-/** Slice 260: tagged books first, then newest first by `added`, then by title and id so equal dates stay in one order. */
+/** Slice 470: the release key a book sorts by: its exact `addedAt`, else the date-only `added`, else none. */
+function releaseKey(entry: StoryEntry): string {
+  return entry.meta.addedAt ?? entry.meta.added ?? "";
+}
+
+/** Slice 260 (470): tagged books first, then newest first by `addedAt` (falling back to `added`), then by title and id so equal dates stay in one order. */
 export function compareEntries(a: StoryEntry, b: StoryEntry): number {
   const byTagged = Number(b.meta.tags.length > 0) - Number(a.meta.tags.length > 0);
   if (byTagged !== 0) return byTagged;
-  const byDate = (b.meta.added ?? "").localeCompare(a.meta.added ?? "");
+  const byDate = releaseKey(b).localeCompare(releaseKey(a));
   return byDate !== 0 ? byDate : a.meta.title.localeCompare(b.meta.title) || a.id.localeCompare(b.id);
 }
 
@@ -428,6 +446,8 @@ export interface ListItem {
   readonly author: string | null;
   /** Slice 437: the date the book was added to the store (meta's `added`, YYYY-MM-DD), null when meta has none; Sonos orders "New stories" by it. */
   readonly added: string | null;
+  /** Slice 470: the exact UTC time the book first went live (ISO 8601); null when unknown. */
+  readonly addedAt: string | null;
   readonly titles: Readonly<Record<string, string>> | null;
   readonly creditsByLanguage: Readonly<Record<string, string>> | null;
   /** Slice 246 B2: the packs on offer per language (version, size, link); null when the book has none. */
@@ -502,6 +522,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     ageMax: entry.meta.ageMax,
     author: entry.meta.author,
     added: entry.meta.added,
+    addedAt: entry.meta.addedAt,
     titles: entry.meta.titles,
     creditsByLanguage: entry.meta.creditsByLanguage,
     audio: audioItems(entry, base),
