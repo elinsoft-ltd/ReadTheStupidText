@@ -1,6 +1,8 @@
 # Slice 439 — Dino: a linked Sonos home with an active Dino subscription plays the paid books
 **Product:** Dino
 
+*Plan-cleanup 2026-12-09 (origin/main): the allow line is NOT missing: ClaudeSkills commit e0fb329 (2026-12-05) added the "Dino Sonos clips upload" autoMode line to `home/settings.json`, and the installed `~/.claude/settings.json` contains it. So the earlier "needs the owner's allow line" notes below (park note, Parked 2026-12-07, the 2026-12-08 note, the `[owner]` C3 line) are stale: nothing waits on the owner. `curl https://dinoreader.app/sonos/subscribe/en.m4a` and `fa.m4a` still answer 404 (read 2026-12-09), so C3 is not rendered or uploaded. Verdict: keep open on C3 only; the next builder runs `python tools/dino/sonos-subscribe/subscribe_clips.py render` (GEMINI_API_KEY, ffmpeg), listens to a sample, runs `upload`, reads back `en.m4a`. Slice 547 item 1 (fa/ar re-render) follows that.*
+
 *Plan-cleanup 2026-12-08 (origin/main 9237d8570): C1, C2, C4-C6 stay built (PR #1421). The C3 script is on main (`tools/dino/sonos-subscribe/subscribe_clips.py`, #1641), but `curl https://dinoreader.app/sonos/subscribe/en.m4a` and `fa.m4a` still answer 404, so nothing is rendered or uploaded. `user-says` finds no owner message about the allow line; the 2026-12-05 decision already approves the upload, so the missing auto-mode allow line is an owner settings step listed in *Outstanding work*, not a wait inside the slice. Verdict: keep open on C3 only (render 15 clips with GEMINI_API_KEY + ffmpeg, listen to a sample, upload, read back).*
 
 - Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: C3 clips upload to production R2 needs the owner's allow line; script built #1641.

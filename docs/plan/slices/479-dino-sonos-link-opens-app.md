@@ -3,6 +3,8 @@
 
 *Planned 2026-11-28 from the owner's Sonos test, not started.*
 
+*Plan-cleanup check 2026-12-09: keep open, nothing built. Read from origin/main: no `assetlinks.json`, `apple-app-site-association`, `worker/sonos-fault-usage.ts` or `autoVerify`; no `sonos_link`/`sonos_fault` in `worker/`; `SonosLink.cs:16` still only `dinoreader.sirous.uk`; `curl -sI https://dino.elinsoft.co.uk/.well-known/assetlinks.json` gives 404. Slice 466 merged, so Part B can start. A1-A5 and B1-B3 are all own work; no outside waits.*
+
 *Plan-cleanup check 2026-12-08: keep open, nothing built. Read from origin/main: still no `assetlinks.json`, `apple-app-site-association`, `worker/sonos-fault-usage.ts` or `autoVerify` in `src/Dino`; `SonosLink.cs:16` still only `dinoreader.sirous.uk`; no `sonos_link`/`sonos_fault` in `worker/`; `curl -sI https://dino.elinsoft.co.uk/.well-known/assetlinks.json` gives 404. Slice 466 is merged (d3e8ef1a1), so Part B may start. `user-says` sonos: no new words on this slice since 2026-11-28. A1-A5 and B1-B3 are all own work; no outside waits.*
 
 *Plan-cleanup check 2026-12-05: keep open, nothing built. Read from origin/main: no `assetlinks.json` or `apple-app-site-association` in `site/`, `AndroidManifest.xml` line 7 still says no https app link is claimed, `SonosLink.cs` still lists only `dinoreader.sirous.uk`, no `worker/sonos-fault-usage.ts`, no `sonos_link`/`sonos_fault` in `worker/`. `curl -sI https://dino.elinsoft.co.uk/.well-known/assetlinks.json` gives 404. The Part B start condition is met: Slice 466 PR #1437 is MERGED (2026-12-05T17:18Z). No later owner words on this slice (`user-says` sonos,479: latest 2026-11-28). Every item A1-A5 and B1-B3 is own work; the slice has no outside waits.*

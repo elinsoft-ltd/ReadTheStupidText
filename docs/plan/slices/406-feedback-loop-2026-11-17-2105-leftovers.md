@@ -1,6 +1,8 @@
 # Slice 406 — Feedback loop 2026-11-17-2105 leftovers
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-09 (verdict: keep open, one own-work item left: 3b2).* Re-read origin/main: `git log origin/main -- tools/emulator/lint-flows.ps1` newest lint change is Slice 530/532 (no 3b2); `git grep template origin/main -- tools/emulator/lint-flows.ps1` still shows word-order only. ClaudeSkills `origin/main` has no commit for 10b or 25b, so they stay on the plan.md ClaudeSkills tooling line. Item 17 stays Slice 244's.
+
 *Plan-cleanup check 2026-12-08 (verdict: keep open, one own-work item left: 3b2).* Checked on origin/main: `tools/emulator/lint-flows.ps1` has the 3b log-template registry (`Get-LogTemplates`, line 273) and checks word order only; whole-text matching is not built. 3b2 can start from that registry; `src/` edits are only needed where an enum or constant value must be exposed to it. Item 17's gap (no way to run a flow on the real iPhone 8 from this PC) is still true (`git ls-tree -r origin/main tools` shows only `tools/crashes/pull-iphone.ps1`, crash logs only); it stays the plan.md Outstanding work line for Slice 244. Items 10b and 25b stay on the ClaudeSkills tooling line.
 
 *Item 3b (word order) built 2026-12-06, merged as PR #1578 (c159b946a); item 3b2 (whole text and enum resolution) is open and needs `src/` edits.*

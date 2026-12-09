@@ -101,9 +101,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
-### Slice 547: Dino: spoken and YouTube copies of the new Dino name (fa, ar) ([slice](slices/547-dino-name-spoken-clips-and-youtube.md))
-- [owner] **You:** add the auto-mode allow line for `python tools/dino/sonos-subscribe/subscribe_clips.py upload` (Slice 439's open point); item 1 (re-render and upload the fa and ar Sonos clips) waits on that upload, and `https://dinoreader.app/sonos/subscribe/fa.m4a` answered 404 on 2026-12-08.
-
 ### Slice 522: Dino: raise Play's DEX obfuscation score from 24% to at least 25% ([slice](slices/522-dino-dex-obfuscation-25.md))
 - [chrome] **Device:** Play Console App bundle explorer: read DEX obfuscation (>= 25%) after the next Dino release (a Watch line in `plan.md`; the deep link is built from the Dino app id).
 - [phone] **Device:** Release build on the S21: the paid purchase flow and billing sheet, the settings tab and the fold layout, not covered by the smoke test.

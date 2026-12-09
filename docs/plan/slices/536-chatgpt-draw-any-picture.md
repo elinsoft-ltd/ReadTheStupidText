@@ -3,6 +3,8 @@
 
 *2026-12-08 plan-cleanup check: keep open, not started. Start condition (Slice 535) is not met: its row says in progress, A, B, C and E's drawing part merged #1691, left D, F and E's Real-ESRGAN high-res step. `chatgpt-draw.md` and `chatgpt-grab.js` exist on origin/main; `combine-reference.ps1` and any Real-ESRGAN script do not yet (git ls-tree origin/main). The Decisions line below naming `gemini-draw` for high-res is superseded by the owner's 2026-12-08 choice (local Real-ESRGAN x4plus, see Why and Verification); build the high-res step with whatever 535 E lands.*
 
+*2026-12-09 plan-cleanup check: keep open, not started, nothing to move out. Slice 535 row on origin/main still says in progress (left: D's high-res paragraph, E's Real-ESRGAN step, two live runs). `chatgpt-draw.md` and `chatgpt-grab.js` exist; `combine-reference.ps1` and any Real-ESRGAN script are still absent (git ls-tree origin/main). A, B and C are unbuilt. `**Starts after:** Slice 535` is a start condition, not a wait inside the work.*
+
 *Planned.*
 
 **Starts after:** Slice 535 (the `chatgpt-draw` agent and `chatgpt-grab.js` it reuses).
