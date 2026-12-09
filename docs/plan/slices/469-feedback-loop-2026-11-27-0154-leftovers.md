@@ -12,7 +12,7 @@
 
 *Planned 2026-11-28 by the night 2026-11-27-0154 feedback loop (`docs/plan/notes/2026-11-27-0154-feedback-loop.md`). Each item names the digest entry it came from; the repo it changes is named where it is not this one. Items in another repo are built there on a `chore/` branch and ticked here with the PR.*
 
-**Touches:** `tools/` (item 3), `docs/plan/` (items 4, 5), ClaudeSkills `skills/`, `agents/`, `hooks/` (items 1, 2, 6-11), agent-progress-board `plugin/scripts/sync-docs.mjs` (item 12).
+**Touches:** `docs/plan/slices/469-feedback-loop-2026-11-27-0154-leftovers.md` (its own file; items 3, 4, 5 are done), ClaudeSkills `skills/`, `agents/`, `hooks/` (items 1, 2, 6-11), agent-progress-board `plugin/scripts/sync-docs.mjs` (item 12).
 
 ## Work
 
