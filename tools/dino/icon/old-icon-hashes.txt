@@ -1,5 +1,10 @@
 # Slice 498: SHA-256 of every picture of the OLD Book hug icon that make-icons.mjs replaced (read from origin/main before the change), and its play-store-512 original. DinoIconFilesTests fails when any new icon file has one of these hashes.
 d9def05008f420c4a94ec10a2baf4f92fe2d5f8778611abdf81615c0336af2be  docs/store-listings/screenshots/dino/play-feature-graphic.png
+# Slice 569: the four old Alexa skill icons (Book hug, from Slice 282).
+08905c87ff3e844d25daeebf677da763eaf5ee00960f3bf4e4f5a45bebe12647  alexa/skill-package/assets/en-GB_largeIcon.png
+d8bf640a1089fdd61e8212a78f6bdcf1842c40b63a84cb7be3d7f07d84ad816c  alexa/skill-package/assets/en-GB_smallIcon.png
+08905c87ff3e844d25daeebf677da763eaf5ee00960f3bf4e4f5a45bebe12647  alexa/skill-package/assets/en-US_largeIcon.png
+d8bf640a1089fdd61e8212a78f6bdcf1842c40b63a84cb7be3d7f07d84ad816c  alexa/skill-package/assets/en-US_smallIcon.png
 ca5a209d9ff77298c45f98cc7da1c38fee40ab6311d0e82de59a1fdb1c1ce965  site/dino/icon.png
 cf11100a5309d49dba0bd3ee54912f9736872cb4c9d6a93eb4c0f5cc2f5f0df6  src/Dino/DinoReader.App/Platforms/Android/Resources/mipmap-hdpi/ic_launcher.png
 4b7152beb5ffd9d2575239ee5a32d6c4734a7fee5bc2f83c99c6d3d2adfa9211  src/Dino/DinoReader.App/Platforms/Android/Resources/mipmap-hdpi/ic_launcher_background.png

@@ -14,7 +14,7 @@ traced once from zoomed crops). The script shrinks it by about 3 px and softens 
 replace the source picture, check the outline against it (the contact sheet), run the script, commit the pictures.
 
 `icon-files.json` is the manifest the script writes: every output with its pixel size and whether it has alpha. `DinoIconFilesTests`
-(`tests/Dino/DinoReader.Tests`) reads the checked-in `expected-sizes.txt` (sizes pinned from `origin/main`, not written by the script; exactly 75 files), checks the manifest agrees with it, and fails on a missing file, a wrong size or a picture whose hash is in `old-icon-hashes.txt`
+(`tests/Dino/DinoReader.Tests`) reads the checked-in `expected-sizes.txt` (sizes pinned from `origin/main`, not written by the script; exactly 79 files), checks the manifest agrees with it, and fails on a missing file, a wrong size or a picture whose hash is in `old-icon-hashes.txt`
 (the old "Book hug" icon, hashed before this slice replaced it).
 
 ## Outputs
@@ -34,5 +34,6 @@ replace the source picture, check the outline against it (the contact sheet), ru
 | `src/Dino/DinoReader.App/Resources/Images/dino_icon.png` (512), `dino_wait.png` (512) | The full picture (the pages draw it with `AspectFill` in a rounded frame; the wait overlay's hopping picture is the same art). |
 | `site/dino/icon.png` (192) | The full picture, corners rounded (favicon and header brandmark). |
 | `tools/dino/promo/store/assets/images/dino-icon.png`, `tools/dino/promo/linkedin/{a-deleted-feature,b-bedtime,c-five-weeks}/assets/images/dino-icon.png` (384) | The same rounded picture, the sources the promo films and the Play feature graphic draw. |
+| `alexa/skill-package/assets/en-GB_smallIcon.png`, `en-US_smallIcon.png` (108), `en-GB_largeIcon.png`, `en-US_largeIcon.png` (512) | The full picture, square, opaque, PNG: the sizes Amazon's skill manifest asks for. The en-GB and en-US files are the same bytes; `skill.json` and the subscription products point at them (Slice 569). |
 
 The csproj keeps leaving out `MauiIcon` and `MauiSplashScreen` (the script writes the hand-made sets in place).
