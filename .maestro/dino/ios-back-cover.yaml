@@ -184,3 +184,8 @@ name: iOS back cover after the last page (English, Farsi, Japanese)
     commands:
       - tapOn:
           text: Open
+# set-language rebuilds the root: wait for the shelf before the next flow of a batch launches.
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
