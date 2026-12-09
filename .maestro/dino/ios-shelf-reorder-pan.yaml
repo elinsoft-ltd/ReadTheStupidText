@@ -66,6 +66,29 @@ name: iOS shelf reorder, pan and tap lift, Done keeps the order
     visible:
       id: ReorderDone
     timeout: 10000
+# Where the drag drops depends on the screen (it may have moved a cover), so Cancel and reopen the reorder mode: the shelf is back in its original order for the steps below (as in shelf-reorder.yaml).
+- tapOn:
+    id: ReorderCancel
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 10000
+- tapOn:
+    id: TileMore
+    index: 0
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: BookSheetReorder
+    timeout: 10000
+- tapOn:
+    id: BookSheetReorder
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReorderDone
+    timeout: 10000
 # A plain tap on a cover still lifts it (the touch pan must not eat the tap).
 - tapOn:
     id: ReorderCover

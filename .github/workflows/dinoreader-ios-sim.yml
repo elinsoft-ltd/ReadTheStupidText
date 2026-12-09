@@ -415,6 +415,7 @@ jobs:
             # </dev/null: maestro must not read the flows list from the loop's stdin. A watchdog stops one hung flow after FLOW_TIMEOUT_S seconds, so the rest of the batch still runs (macOS has no timeout command).
             # A flow that writes the backup result: drop any old result first, so the result step never reads a stale one.
             if [ "$(basename "$flow_file")" = "ios-backup-restore-recordings.yaml" ]; then
+              rm -f "$RUNNER_TEMP/backup-recordings.result"
               OLD_DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
               [ -z "$OLD_DATA" ] || find "$OLD_DATA" -name backup-recordings.result -delete 2>/dev/null || true
             fi
@@ -433,6 +434,16 @@ jobs:
             wait "$maestro_pid" || one=$?
             kill "$watchdog_pid" 2>/dev/null || true
             wait "$watchdog_pid" 2>/dev/null || true
+            # The backup hook is fire-and-forget: read its result file now (up to 30 s), before the next flow's launchApp can stop the app, and keep a copy for the "Backup restore result" step.
+            if [ "$(basename "$flow_file")" = "ios-backup-restore-recordings.yaml" ]; then
+              for _ in $(seq 1 30); do
+                NEW_DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
+                NEW_RES=""
+                [ -z "$NEW_DATA" ] || NEW_RES="$(find "$NEW_DATA" -name backup-recordings.result -print -quit 2>/dev/null)"
+                if [ -n "$NEW_RES" ]; then cp "$NEW_RES" "$RUNNER_TEMP/backup-recordings.result" || true; break; fi
+                sleep 1
+              done
+            fi
             echo "::endgroup::"
             if [ "$one" = "0" ]; then
               echo "FLOW PASS $flow_file ($((SECONDS - started)) s)"
@@ -504,14 +515,9 @@ jobs:
             echo "::error::No simulator or app was set up: the backup result cannot be read."
             exit 1
           fi
-          DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>&1)" || { echo "::error::no data container: $DATA"; exit 1; }
-          # The hook is fire-and-forget (the flow cannot wait for it): poll up to 30 s for the result file, which the flow step deleted before it ran.
-          RES=""
-          for _ in $(seq 1 30); do
-            RES="$(find "$DATA" -name backup-recordings.result -print -quit 2>/dev/null)"
-            [ -z "$RES" ] || break
-            sleep 1
-          done
+          # The flow step deleted any old result before the flow and copied the new one here right after it (the hook is fire-and-forget), so a later flow stopping the app cannot lose it.
+          RES="$RUNNER_TEMP/backup-recordings.result"
+          [ -f "$RES" ] || RES=""
           if [ -z "$RES" ]; then
             echo "::error::no backup-recordings.result in the app's data folder: the hook never ran or never finished."
             exit 1
