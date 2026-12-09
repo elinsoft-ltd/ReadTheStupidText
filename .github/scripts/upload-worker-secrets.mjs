@@ -31,6 +31,7 @@ export const WANTED = [
     { name: 'MS_STORE_CLIENT_ID', sources: ['MS_STORE_CLIENT_ID'] },
     { name: 'MS_STORE_CLIENT_SECRET', sources: ['MS_STORE_CLIENT_SECRET'] },
     { name: 'SONOS_PROOF_KEY', sources: ['SONOS_PROOF_KEY'] }, // Slice 469 item 14: 32 random bytes as base64; seals the Sonos subscription proof in D1 (worker/proof-seal.ts)
+    { name: 'ALEXA_MEDIA_KEY', sources: ['ALEXA_MEDIA_KEY'] }, // Slice 415: random bytes as base64; signs the paid-book audio urls of the Alexa skill (worker/alexa-purchase.ts), without it paid books stay locked
 ];
 
 /** Pure: the KEY=value lines of a secrets.env (comment and blank lines skipped). */

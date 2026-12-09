@@ -182,6 +182,15 @@
   week has passed. It is stored under the same identifier as the favourites list, so the two rows belong to the same Amazon account
   id. The row is overwritten each time the skill tells you the line (at most weekly) and is otherwise kept; it is not deleted when
   you disable the skill, but after that the old identifier is never used again.
+  Subscription on Alexa: the Dino subscription can also be bought inside the skill, through Amazon&rsquo;s own In-Skill Purchasing
+  (Amazon asks a grown-up on the account to approve each purchase). Amazon sells it, takes the payment and holds the purchase
+  record; this project&rsquo;s server stores nothing new for it. On a request that needs to know, the server asks Amazon whether this
+  customer has the subscription, using the short-lived permission token Amazon sends with the request. This happens when a book that
+  needs the subscription is asked for or queued, and whenever the skill lists books while paid books are locked. The server uses the
+  answer only to decide whether the paid books play, and may remember &ldquo;has the subscription&rdquo; in its memory for a few
+  minutes (never written to storage). The token and the customer are not stored or logged; the server&rsquo;s log keeps only an
+  anonymous result word (such as &ldquo;entitled&rdquo;, &ldquo;offered&rdquo; or &ldquo;declined&rdquo;), with no identifier. What you buy, and how to cancel
+  or get a refund, is handled in your Amazon account.
   What Amazon collects about your use of Alexa is governed by Amazon&rsquo;s own privacy policy.</p>
 
   <h2 id="server-request-log">Server request log</h2>

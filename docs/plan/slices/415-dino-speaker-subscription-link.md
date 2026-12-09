@@ -1,7 +1,7 @@
 # Slice 415 — Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app
 **Product:** Dino
 
-*Planned 2026-11-18.*
+*Alexa items D, F, G built 2026-12-09, not merged; not yet verified in the Alexa console or on an Echo (see Not yet verified). Sonos items: Slices 438 and 439. Planned 2026-11-18.*
 
 **Plan-cleanup check 2026-12-09:** verdict keep open, Alexa D (with F, G) only; nothing changed since 2026-12-08. Read on origin/main: `alexa/skill-package/skill.json` line 42 `"allowsPurchases": false`, lines 9 and 23 still say "nothing to buy", `worker/alexa.ts` has no entitlement or In-Skill Purchasing code (last commit 2026-11-26, Slice 457). Slice 439 still `planned` (its own work). `user-says` found no new Alexa price or purchase answer; decision 7 stands. No outside wait.
 
@@ -161,7 +161,7 @@ subscriptions!". This slice keeps Alexa (D) and the Alexa parts of F and G.
       does); no active subscription: the locked spoken message. Single-book purchase proofs are ignored (decision 1).
       Settled (owner, 2026-11-24): a family without the Dino app gets the app's download page for their phone's
       system ("they should see the download page of the app on their phone with their os").
-- [ ] **D. Alexa (built for the US, tested on the UK)**: an Alexa In-Skill Purchasing subscription product for the kid skill (price and period
+- [x] **D. Alexa (built for the US, tested on the UK)**: an Alexa In-Skill Purchasing subscription product for the kid skill (price and period
       chosen by the user, at most $9.99); `worker/alexa.ts` asks Amazon whether the customer is entitled and plays paid
       books only then, else the locked message; the purchase offer follows Amazon's kid-skill rules (parent approval).
       The product is also offered in the en-GB locale, and the UK test (below) shows whether Amazon sells it there;
@@ -172,9 +172,9 @@ subscriptions!". This slice keeps Alexa (D) and the Alexa parts of F and G.
       confirms with the subscription proof; shows the linked Sonos home and an Unlink button. Only offered while a
       subscription is active. Windows: not in scope unless the user asks (the subscription is sold there too; noted
       for the user).
-- [ ] **F. Privacy text (Alexa part, part of D; rewritten 2026-11-28)**: `PRIVACY.md` and `site/dino/privacy.html` say the
+- [x] **F. Privacy text (Alexa part, part of D; rewritten 2026-11-28)**: `PRIVACY.md` and `site/dino/privacy.html` say the
       Alexa purchase is made and held by Amazon and that we store nothing new for it. (Sonos link-storage text: Slices 438, 439.)
-- [ ] **G. Store texts (Alexa part, part of D; rewritten 2026-11-28)**: the Alexa skill description (`skill.json`, en-GB and
+- [x] **G. Store texts (Alexa part, part of D; rewritten 2026-11-28)**: the Alexa skill description (`skill.json`, en-GB and
       en-US) stops saying "nothing to buy" once paid books are reachable there. (Sonos service text: Slices 438, 439.)
 
 ## Verification
@@ -190,3 +190,50 @@ subscriptions!". This slice keeps Alexa (D) and the Alexa parts of F and G.
 - Alexa (UK): the same steps on the en-GB skill (developer console simulator, then a UK Echo): does Amazon offer the
   purchase, does a test purchase go through, does the paid book then play. Record exactly what Amazon shows.
 - Android and iOS: the Link a speaker page on the emulator and the S21, and on an iOS simulator.
+
+## Built (Alexa items D, F, G; 2026-12-09)
+
+- `worker/alexa-purchase.ts` (new): asks Amazon's inSkillProducts API whether the customer is entitled; HMAC-signed paid-audio URLs (`GET /alexa?m=<language>/<book>&v=<version>&exp=<ms>&sig=<hmac>`, 6 h expiry) signed with the Worker secret `ALEXA_MEDIA_KEY`; no secret means paid books stay locked (fail closed).
+- `worker/alexa.ts`: entitlement is asked lazily, with a 5-minute in-memory entitled cache per Alexa user (positive answers only); an entitled customer gets the paid tracks with signed URLs; not entitled gets the locked message, and where Amazon sells the product, an `Upsell` directive (`Connections.SendRequest`); `Connections.Response` is handled (accepted, already purchased, pending, declined, error).
+- `alexa/skill-package/isps/subscription/dino_subscription_monthly.json` and `dino_subscription_yearly.json` (new ISP product JSONs, en-GB and en-US, GB and US distribution); `skill.json`: `allowsPurchases` true and the "nothing to buy" description lines changed (item G).
+- `PRIVACY.md` and `site/dino/privacy.html`: Subscription on Alexa paragraph (Amazon sells and holds the purchase; the server asks Amazon per catalogue-needing request and logs only anonymous result words) (item F).
+- `.github/scripts/upload-worker-secrets.mjs` (`WANTED`) and its test: `ALEXA_MEDIA_KEY` added; `docs/DEPLOYING.md` step 5 of the Sonos proof section (steps renumbered 1 to 5 in order in this branch).
+
+**Changed while building:** the entitlement check is lazy (only when a locked book is asked for or the entitled tracks are needed) instead of on every request; only the monthly product is sent in the Upsell, the yearly product exists in the console but has no voice path yet; the privacy text says the result words are logged (review finding 2).
+
+## Not yet verified (Alexa, items D, F, G; built 2026-12-09)
+
+- **You:** set the Worker secret `ALEXA_MEDIA_KEY` | generate 32 random bytes as base64, add `ALEXA_MEDIA_KEY=<value>` to `D:\secrets\dinoreader\secrets.env` (`manage-secrets`), run `node .github/scripts/upload-worker-secrets.mjs --apply`, confirm it lists the name (`docs/DEPLOYING.md`, Sonos section, step 5). Without it paid books stay locked.
+- **You:** submit both ISP products in the Alexa console | https://developer.amazon.com/alexa/console/ask, open the Dino skill, In-Skill Products, check the monthly and yearly products, then submit (or `ask deploy`).
+- **You:** confirm the US prices and whether the yearly plan is offered | the ISP files price the US listing at 1.99 / 14.99 USD, copied from the UK GBP numbers (Decision 7 fixes only GBP); in the console above, In-Skill Products, set or confirm each US price.
+- **You:** UK and US test purchase | https://developer.amazon.com/alexa/console/ask, Test tab, en-US then en-GB: ask for a paid book, expect the offer; buy as a test purchase; ask again, expect it plays. Record exactly what Amazon shows on en-GB (does it offer and sell there).
+- **You:** check the `upsellMessage` and ISP icon paths | in the same Test tab, a paid title with `&` should read correctly (code escapes the title as SSML, unconfirmed); `ask deploy` or the console must accept the ISP `file://assets/...` icon paths (no icon files exist under `isps/`).
+- US console: no purchase gives the locked message plus the offer; after a test purchase a paid book plays.
+- UK console and Echo: does Amazon offer and sell on en-GB, does a test purchase go through, does the paid book play. Record what Amazon shows.
+- ISP files under `alexa/skill-package/isps/subscription/` were written from Amazon's docs; the folder path and some key names (`entitled`, `purchasable`, pricing block) are unconfirmed until `ask deploy` or the console accepts them.
+
+## Review
+
+- `D:\ReadTheStupidText-worktrees\reviews\slice-415-high.md`
+- `D:\ReadTheStupidText-worktrees\reviews\slice-415-medium.md`
+
+#### For CLAUDE.md (to lift later)
+
+- `worker/CLAUDE.md` Alexa paragraph is stale: add the entitlement check (`worker/alexa-purchase.ts`, asked lazily, 5-minute in-memory cache), the signed paid-audio GET route (`ALEXA_MEDIA_KEY`, fail closed), the `purchase=` log result words, and that the kid skill sells through Amazon In-Skill Purchasing with no account linking (Slice 415: docs/plan/slices/415-dino-speaker-subscription-link.md).
+
+#### From review
+
+- review read: `reviews/slice-415-high.md` findings 7/7 "worker/alexa-purchase.ts:103, nit (unauthenticated 500 on a malformed signature, no data exposed)"
+- review read: `reviews/slice-415-medium.md` findings 4/4 "worker/alexa.ts:1048, important. A paid book's PlaybackStopped/PlaybackFinished is not counted"
+- High #1, #2, #3, #4, #5, #6 applied (per the file's Outcome); #6 escapes the title, whether Amazon reads `upsellMessage` as SSML stays unconfirmed (see the medium #2 skip below).
+
+- Skipped #7 (`reviews/slice-415-high.md`): "Both ISP files price the US listing at 1.99 / 14.99 USD, copied from the UK GBP numbers (Decision 7 fixes only GBP; the slice's own note, line 198, says "owner to confirm")." - the owner confirms the US prices and whether the yearly plan is offered before submission; already recorded as an open point above, not a code change.
+- Skipped #2 (`reviews/slice-415-medium.md`): "worker/alexa.ts:480, nit." - whether `upsellMessage` is read as SSML is unconfirmed in Amazon's docs; verify in the console test (listed in Not yet verified), no change until then.
+- Skipped #3 (`reviews/slice-415-medium.md`): "worker/alexa-purchase.ts (signed audio URL, 6 h TTL; validity check near line 111), nit." - a 6 h signed URL is acceptable; a resume after expiry re-asks through a new request that signs a fresh URL.
+- Skipped #4 (`reviews/slice-415-medium.md`): "alexa/skill-package/isps/subscription/dino_subscription_monthly.json:13 (and yearly, en-US), nit." - the icon paths need console/`ask deploy` confirmation; already listed in Not yet verified (ISP folder path and key names).
+- Final pass (`reviews/slice-415-final.md`): #1 and #6 applied (a Cancel response gets an empty answer; `alexa purchase=nokey` is logged).
+- Skipped #2 (`reviews/slice-415-final.md`): "worker/alexa.ts:480, nit: upsellMessage built with escapeXml(track.title); the upsell message is" - already skipped before (medium #2): unconfirmed until the console test.
+- Skipped #3 (`reviews/slice-415-final.md`): "worker/alexa.ts:1048, nit: askEntitlement comment says pause/stop never wait for Amazon," - negatives are not cached on purpose, so a customer who just subscribed is recognised at once.
+- Skipped #4 (`reviews/slice-415-final.md`): "worker/alexa.ts:1048, nit: PlaybackStopped/Finished for a paid book answer NOT_ENTITLED unless" - already covered by the cold-cache regression test (countSegment uses the play token, not the catalogue).
+- Skipped #5 (`reviews/slice-415-final.md`): "worker/alexa-purchase.ts:134, nit: signed media URL expires 6 h after creation" - already skipped before (medium #3): a resume re-asks and signs a fresh URL.
+- Finding #1 (`reviews/slice-415-medium.md`) was wrong in code: `countSegment` builds the listen row from the validated play token and never needs the catalogue track, so a paid book's stop/finish with a cold entitlement cache is already counted (only the seconds cap falls back to the max). A regression test pins it.
