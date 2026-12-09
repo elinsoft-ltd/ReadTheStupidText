@@ -31,8 +31,11 @@ Device run on the S21 over USB, 2026-12-09: the `tap-by-text` body passed; a lef
 ## Review
 - `D:\ReadTheStupidText-worktrees\reviews\s548-high.md`
 - `D:\ReadTheStupidText-worktrees\reviews\s548-medium.md`
+- `D:\ReadTheStupidText-worktrees\reviews\s548-check.md` (check pass 1)
+- `D:\ReadTheStupidText-worktrees\reviews\s548-check2.md` (check pass 2: PASS, no blocking findings, 5 follow-ups)
 
 *From review:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s548-check2.md findings 5/5 "the -Quick comment says a poll never outlasts its deadline"
 - review read: D:/ReadTheStupidText-worktrees/reviews/s548-high.md findings 7/7 "Stop-AutomationHolders always claims it freed the slot."
 - review read: D:/ReadTheStupidText-worktrees/reviews/s548-medium.md findings 6/6 "A \"dumped to\" success returns the cat result unchecked"
 - Applied: high #3 and medium #5 (stop only a running holder, print "freed" only when something stopped), medium #1 (same change: no force-stop when no holder runs), medium #2 (`<hierarchy` required).
@@ -44,7 +47,16 @@ Device run on the S21 over USB, 2026-12-09: the `tap-by-text` body passed; a lef
 - Skipped #5 (`reviews/s548-high.md`): "README does not document exit 8 or the tap-by-text check." - nit, README.md not updated; reason not recorded by the fixer, reconstructed.
 - Skipped #6 (`reviews/s548-high.md`): "blind 10 s sleep before the first read." - nit, not fixed; reason not recorded by the fixer, reconstructed.
 - Skipped #7 (`reviews/s548-high.md`): "kills any uiautomator process without owner check." - nit about the `-AllowEmulator` case, not fixed; reason not recorded by the fixer, reconstructed.
+- Check pass (`reviews/s548-check.md`): fixed #1 (a hung dump is a failed variant, chain goes on, exit 8), #2 (post-tap poll uses `Get-PhoneDumpXml -Quick`, one attempt), #3 (blind force-stop only on exit 137).
+- Skipped #4 (`reviews/s548-check.md`): "no test of tap.ps1's exit-8 path (nothing tapped) or that Invoke-BeforeTap passes other errors through." - nit, needs a fake adb.exe (as above). Skipped #5 (`reviews/s548-check.md`): "the check passes on a healthy phone without exercising Stop-AutomationHolders and depends on English copy." - nit, a healthy phone cannot be made to hold the slot.
 - Skipped #6 (`reviews/s548-medium.md`): "loose substring match on the -List output" - nit; the brief does not say whether it was fixed, treated as not fixed; reason not recorded, reconstructed.
+
+### Follow-ups (from D:\ReadTheStupidText-worktrees\reviews\s548-check2.md)
+- [ ] `tools/phone/common.ps1:441`: the per-variant catch also swallows the run-checks budget-exceeded error from `Invoke-Adb`; later variants hit the same expired deadline and the caller gets the generic DumpUnavailable (tap.ps1 exit 8). Rethrow on a budget message or when `Test-PastDeadline` is true.
+- [ ] `tools/phone/common.ps1:438` (nit): the `-Quick` comment says a poll never outlasts its deadline, but the single attempt can block for the full adb timeout (30 s). Pass a short timeout through the Adb seam or check the deadline around the call.
+- [ ] `tools/phone/common.ps1:442` (nit): `$looksHeld` is set only when `$tried.Count -eq 0`, so a caught prep failure on the first variant stops the blind force-stop firing on a real exit 137. Use a separate first-attempt flag.
+- [ ] `tools/phone/common.ps1:438` (nit): `-Quick` uses only `$plan[0]`, so the post-tap poll cannot free a held slot or fall back. Document it, or fall back to the full chain after N failures.
+- [ ] `tools/phone/test-tap.ps1:138` (nit): the exit-1 test overwrites `.Adb` of `New-FakeAdb` with a hand-written scriptblock, so the `New-FakeAdb` arguments are dead. Add an exit-code parameter to `New-FakeAdb`.
 
 ## Not yet verified
 - `tap-by-text` through `run-checks.ps1 -App dino -Checks tap-by-text` (run-checks missed the cache and had no Debug APK; its body passed on the S21 run directly). A real run where the dump is killed and the chain fails every variant (exit 8) was not seen on a device: no way to make all four variants fail was found; the `tap.ps1` exit 8 and exit 7 wiring has no no-device test either (needs a fake adb.exe, skipped).

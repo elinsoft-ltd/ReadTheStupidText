@@ -45,9 +45,9 @@ $script:IndexGiven = $PSBoundParameters.ContainsKey('Index')
 $script:ExpectedPackage = if ($Package) { $Package } else { Get-DevPackage $App }
 Assert-DevPackage $script:ExpectedPackage
 
-function Get-ScreenNodes([string]$Phone) {
+function Get-ScreenNodes([string]$Phone, [switch]$Quick) {
     if ($XmlFile) { return @(Read-UiNodes (Get-Content $XmlFile -Raw)) }
-    return @(Read-UiNodes (Get-PhoneDumpXml $Phone))   # Slice 548: the fallback chain is in common.ps1
+    return @(Read-UiNodes (Get-PhoneDumpXml $Phone -Quick:$Quick))   # Slice 548: the fallback chain is in common.ps1
 }
 
 # Runs a dump before the tap; when no variant works it says why and exits 8 (nothing tapped). Other errors pass through.
@@ -121,7 +121,7 @@ function Write-ScreenChange([string]$Phone, $Before) {
     $afterNodes = $null
     do {
         Start-Sleep -Milliseconds $script:PollMs
-        try { $afterNodes = Get-ScreenNodes $Phone } catch { Write-Host "   (dump after the tap failed, trying again: $($_.Exception.Message))"; continue }
+        try { $afterNodes = Get-ScreenNodes $Phone -Quick } catch { Write-Host "   (dump after the tap failed, trying again: $($_.Exception.Message))"; continue }
         $diff = Compare-Screens $Before $afterNodes
         if ($diff.Changed) {
             # Slice 216: the run output gets the changed texts only, cut to 120 characters; the full signatures go to tap-changes.log.
