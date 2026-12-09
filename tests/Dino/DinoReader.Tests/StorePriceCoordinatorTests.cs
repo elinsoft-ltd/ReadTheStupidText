@@ -156,6 +156,21 @@ public class StorePriceCoordinatorTests
 	}
 
 	[Fact]
+	public async Task A_hung_exclusive_read_ends_at_its_cap_and_later_reads_proceed()
+	{
+		StorePriceCoordinator coordinator = new(Long, () => Task.CompletedTask, _ => { }, TimeSpan.FromMilliseconds(40));
+		TaskCompletionSource hung = new();
+		int refreshReads = 0;
+
+		Task<LookupResult> restore = coordinator.ReadExclusiveAsync(() => hung.Task);
+		Task<LookupResult> refresh = coordinator.RefreshAsync(() => { refreshReads++; return Task.CompletedTask; });
+
+		Assert.Equal(LookupResult.TimedOut, await restore);
+		Assert.Equal(LookupResult.Done, await refresh);
+		Assert.Equal(1, refreshReads);
+	}
+
+	[Fact]
 	public async Task A_refresh_never_joins_an_exclusive_read_and_its_failure_is_not_the_refreshs()
 	{
 		Rig rig = new(Long);
