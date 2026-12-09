@@ -1006,6 +1006,41 @@ test("renew swaps the stored proof of the home that held the old one, once the s
   assert.deepEqual((await w.api({ op: "unlink", proof: PROOF_RENEWED })).json, { removed: 1 }, "unlink finds the home by the new proof");
 });
 
+// Slice 469 item 14: with the SONOS_PROOF_KEY secret the proof is stored sealed (`enc1:`), the store is still asked about the plain proof, and plain rows from before the secret still work.
+const SEAL_KEY = Buffer.alloc(32, 7).toString("base64");
+
+test("with the proof key the stored proof is encrypted, never the plain token, and the store is asked the plain proof (slice 469 item 14)", async () => {
+  const w = world();
+  w.links.proofEnv = { SONOS_PROOF_KEY: SEAL_KEY };
+  const { login } = await fullLink(w, { language: "en", proof: PROOF });
+  const [row] = rows(w.db, "sonos_homes");
+  assert.match(row.proof, /^enc1:/);
+  assert.ok(!row.proof.includes("txn-100001"));
+  await w.get(PAID_MEDIA, { token: login.token, files: paidFiles() });
+  assert.equal(w.sub.asked.at(-1).proof, PROOF, "the media route opens the sealed proof before asking the store");
+  const renewed = await w.api({ op: "renew", oldProof: PROOF, newProof: PROOF_RENEWED }, { "CF-Connecting-IP": IP });
+  assert.equal(renewed.json.renewed, 1);
+  assert.match(rows(w.db, "sonos_homes")[0].proof, /^enc1:/, "a renew seals the new proof too");
+  await w.get(PAID_MEDIA, { token: login.token, files: paidFiles() });
+  assert.equal(w.sub.asked.at(-1).proof, PROOF_RENEWED);
+});
+
+test("a plain row from before the secret is still read, and a sealed row without the secret reads as no subscription (slice 469 item 14)", async () => {
+  const w = world();
+  const { login } = await fullLink(w, { language: "en", proof: PROOF });
+  assert.equal(rows(w.db, "sonos_homes")[0].proof, PROOF, "no secret: stored plain, as before");
+  w.links.proofEnv = { SONOS_PROOF_KEY: SEAL_KEY };
+  await w.get(PAID_MEDIA, { token: login.token, files: paidFiles() });
+  assert.equal(w.sub.asked.at(-1).proof, PROOF, "the old plain row is read with the secret set");
+  const sealed = world();
+  sealed.links.proofEnv = { SONOS_PROOF_KEY: SEAL_KEY };
+  const linked = await fullLink(sealed, { language: "en", proof: PROOF });
+  sealed.links.proofEnv = {};
+  sealed.sub.asked.length = 0;
+  await sealed.get(PAID_MEDIA, { token: linked.login.token, files: paidFiles() });
+  assert.ok(sealed.sub.asked.every((ask) => ask.proof === ""), "a sealed row is never sent to the store as it is");
+});
+
 test("renew changes nothing unless the store confirms the new proof as active: a made-up, lapsed or unverifiable one is refused (review 1, finding 1)", async () => {
   for (const [answer, httpStatus] of [[status("expired"), 403], [{ kind: "bad-proof" }, 403], [{ kind: "rate-limited" }, 429], [{ kind: "cannot-verify" }, 503]]) {
     const w = world();
