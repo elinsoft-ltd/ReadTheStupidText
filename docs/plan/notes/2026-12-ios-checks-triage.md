@@ -1,0 +1,59 @@
+# iOS `(TestFlight)` lines in `unverified.md`: what needs a real iPhone, what runs on the simulator (Slice 561 item 1)
+
+Read from `docs/plan/unverified.md` in the Slice 561 worktree on 2026-12-09: 64 lines carry the `(TestFlight)` tag. Line numbers are that file's. The sorting is by each line's own text; a simulator line that fails on its first run is a bug (its own slice), and its line stays.
+
+Why each class: the simulator has no microphone input, no real purchases (no App Store account), no VoiceOver speaker, no cellular link, no lock-screen audio and no notch hardware; it does run the Debug app with the `dino-test://` hooks, Maestro taps, orientation and the live store over the runner's network.
+
+## A. Simulator, batch 1 (built in this slice: `.maestro/dino/ios-*.yaml`)
+
+| unverified.md line | Check | iOS flow (new) | Android flow it mirrors |
+|---|---|---|---|
+| 532 (Slice 382) | iOS pan: scroll view waits for the cover's pan, a tap on a cover still lifts | `ios-shelf-reorder-pan.yaml` | `shelf-reorder.yaml` |
+| 878 (Slice 230) | back up, restore, recordings come back | `ios-backup-restore-recordings.yaml` | `dino-backup-restore-recordings.yaml` |
+| 680 (Slice 324) | fresh install shows 1x on the Reading speed page (the pre-made clip at normal speed is not in this flow) | `ios-reading-speed-row.yaml` | `settings-reading-speed-row.yaml` |
+| 904 (Slice 226) | a settings row with the button text left null keeps its height; the speed row opens on iOS | `ios-reading-speed-row.yaml` (row opens; the height look stays with the owner) | `settings-reading-speed-row.yaml` |
+| 924 (Slice 171) | line reader and the card's scroll, English and Farsi | `ios-line-reader-card.yaml` (a crash or dead page; the look of the scroll is a screenshot read) | none |
+
+## B. Simulator, later batches (flow to write, mirror named)
+
+| line | Check | Mirror |
+|---|---|---|
+| 480, 492 (Slice 405) | back cover in Farsi and Japanese | `back-cover-fa.yaml`, `back-cover-ar.yaml`, `back-cover.yaml` |
+| 890 (Slice 237), 594, 604 (Slice 359) | back cover page and its drawn picture | `back-cover.yaml`, `back-cover-picture.yaml` |
+| 528 (Slice 381) | notch / Dynamic Island: the first-run tour copies on their targets (Pro Max pattern) | `onboarding-phone.yaml`, `ios-shelf-fit.yaml` |
+| 636 (Slice 349) | corner status bar and tabs | `dino-corner-status-bar-and-tabs.yaml` |
+| 666, 669 (Slice 325) | home bar and island insets, landscape flip, kids' shelf (an iPhone 8 is a simulator device; the real glass is not) | `dino-landscape-*.yaml`, `dino-redesign-*.yaml` |
+| 854, 867, 870 (Slice 232) | landscape reading screen, shelf, Record, Cast | `dino-landscape-*.yaml` |
+| 676, 677 (Slice 323) | Farsi shelf titles (Vazirmatn font) and picking فارسی | `shelf-titles-follow-story-language.yaml` |
+| 730 (Slice 285) | changing the app language fetches the books' sound | `language-change-fetches-audio.yaml` |
+| 781 (Slice 262) | shelf-audio card and runner | `shelf-audio-on-start.yaml` |
+| 788 (Slice 261) | first-run book picker | `first-books-picker.yaml` |
+| 808 (Slice 255) | animal clip playback | `animal-clip-plays.yaml` |
+| 814 (Slice 248) | leaving a book stops its read | `leave-book-stops-read.yaml` |
+| 840 (Slice 246) | pre-made audio rate and playback; live store download | `premade-audio-plays.yaml`, `ios-read-audio.yaml` |
+| 844 (Slice 244) | the three-time Back / re-read / background run on Farsi Three Little Pigs (the iPhone 8 is a device pattern) | `ios-read-back-reread-background.yaml` (exists, add the Farsi variant) |
+| 652 (Slice 322), 620 (Slice 352) | `Window.Stopped` / `Resumed` handlers and the `DidEnterBackground` flush | `ios-read-back-reread-background.yaml` |
+| 625 (Slice 351), 212 (Slice 500) | usage context fields, fallback reasons and new events | `usage-context.yaml`, usage flows |
+| 580 (Slice 364), 1096 (Slice 357) | server-error messages, one refused Get | the `status*` store-mode flows |
+| 484 (Slice 396) | Store Restore link and its result message (the link, not a purchase) | `dino-redesign-store-settings.yaml` |
+| 1131 (Slice 297), 1134 (Slice 300), 1110 (Slice 320) | wizard layout; shared code runs; new hooks tried | `onboarding-phone.yaml`, `first-run.yaml` |
+| 1013, 1014 (Slice 379) | status-bar icon colour per page; NavigationPage / TabbedPage handlers | any shelf and reading flow, with a screenshot read |
+| 1062 (Slice 370) | upgrade over an older build (needs an older simulator build to install first) | none |
+| 662 (Slice 321) | reorder layer on phone and tablet (an iPad simulator) | `shelf-reorder.yaml` |
+| 217 (Slice 466), 880 (Slice 230), 689, 704, 742 | layouts and "same flow on an iPhone" lines whose text names no hardware: run the matching flow, read screenshots | the slice's own flows |
+
+## C. Needs a real iPhone, a store account or a person
+
+| line | Why |
+|---|---|
+| 18 | the umbrella pointer line of Slice 519 (the owner's one sitting); stays until every check under it is gone |
+| 44, 1265, 1267 | RTST (maintenance mode): parked, not Dino |
+| 329 (Slice 441), 879 (Slice 230) | VoiceOver on an iPad and on the new Record/Backup lines: a screen reader needs a person |
+| 476, 487 (Slices 397, 396), 516 (Slice 384), 1027 (Slice 378) | real store purchases, Restore and Redeem, sandbox plans, a TestFlight build with the gate on |
+| 496 (Slice 402) | how the pictures look in App Store search on an iOS 27 device |
+| 500 (Slice 401), 554 (Slice 362), 718 (Slice 286) | the microphone permission prompt and recording: no microphone on the simulator |
+| 520 (Slice 383), 1006 (Slice 379), 1224 (Slice 183) | audio with the iPhone locked, the background download session, a StoreKit sheet, document scanner: need a locked real device |
+| 570 (Slice 360) | the cellular pack download: no cellular link on the simulator |
+| 1103 (Slice 295) | the Slice 274 crash path on a Release TestFlight build |
+
+Counts: A 5 lines (batch 1), B 40 lines, C 19 lines; total 64.
