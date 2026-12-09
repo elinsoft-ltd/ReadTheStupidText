@@ -165,7 +165,7 @@ public class UsageEventsTests
     [Fact]
     public void Every_event_name_used_is_one_the_Worker_knows()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
         Match rules = Regex.Match(source, @"RTST_EVENT_RULES[^=]*= \{(?<body>.*?)\n\};", RegexOptions.Singleline);
         Assert.True(rules.Success);
         string[] inWorker = Regex.Matches(rules.Groups["body"].Value, @"^\s{2}(?<name>[a-z_]+):", RegexOptions.Multiline).Select(m => m.Groups["name"].Value).ToArray();
@@ -177,7 +177,7 @@ public class UsageEventsTests
     [Fact]
     public void Every_closed_value_the_app_can_send_is_in_the_Workers_lists()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
         string[] durations = Enumerable.Range(0, 7).Select(i => UsageBuckets.Duration(TimeSpan.FromSeconds(new[] { 0.1, 0.6, 1.5, 3, 7, 15, 30 }[i]))).ToArray();
         string[] lengths = [UsageBuckets.TextLength(0), UsageBuckets.TextLength(200), UsageBuckets.TextLength(1000), UsageBuckets.TextLength(5000)];
         string[] engines = [UsageEngine.Phone, UsageEngine.Supertonic, UsageEngine.Piper, UsageEngine.Melo, UsageEngine.Kokoro, UsageEngine.Windows];

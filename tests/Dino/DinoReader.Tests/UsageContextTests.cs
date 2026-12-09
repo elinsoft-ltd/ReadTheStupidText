@@ -226,7 +226,7 @@ public class UsageContextTests
     [Fact]
     public void TheWorkersClosedListsMatchTheAppsBuckets()
     {
-        string events = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "worker", "events.ts"));
+        string events = WorkerEventsSource.Read(StarterBuilder.RepoRoot());
 
         string[] ages = [UsageContext.AgeFirst, UsageContext.AgeSameDay, UsageContext.AgeFirstWeek, UsageContext.AgeFirstMonth, UsageContext.AgeMonths1To3, UsageContext.AgeMonths3To6, UsageContext.AgeMonths6To9, UsageContext.AgeMonths9To12, UsageContext.AgeYear1, UsageContext.AgeYear2, UsageContext.AgeYear3, UsageContext.AgeYear4, UsageContext.AgeYears5Plus];
         string[] launches = [UsageContext.LaunchFirst, UsageContext.LaunchSecond, UsageContext.LaunchFew, UsageContext.LaunchMany, UsageContext.LaunchLots, UsageContext.LaunchOver];
