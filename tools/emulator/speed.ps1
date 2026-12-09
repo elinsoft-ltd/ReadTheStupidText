@@ -205,16 +205,66 @@ function Invoke-CrashProbeSafely([scriptblock]$CrashProbe) {
     catch { Write-Host "WATCH probe error ignored: $($_.Exception.Message)"; return $false }
 }
 
+# Pure: how many times the commands of a `repeat:` / `retry:` block run, from the block's own `times:` / `maxRetries:` value (a retry runs 1 + maxRetries attempts, maxRetries capped at 3 like Maestro).
+# A `repeat:` with no `times:` (a `while:` loop) counts once: its length cannot be known from the text, so RTST_MAESTRO_MAX_SECONDS is the override for it.
+function Get-LoopRuns([string]$Kind, [string]$Count) {
+    if ($Kind -eq 'retry') { $max = if ($Count) { [Math]::Min([long]$Count, 3L) } else { 1L }; return 1L + $max }   # Maestro's default maxRetries is 1 (two runs)
+    if (-not $Count) { return 1L }
+    return [Math]::Max([long]$Count, 1L)
+}
+
+# Pure: the leading column of a flow line's keys (a list item's keys sit after "- ").
+function Get-FlowLineIndent([string]$Line) {
+    $indent = $Line.Length - $Line.TrimStart().Length
+    if ($Line.TrimStart().StartsWith('- ')) { $indent += 2 }
+    return $indent
+}
+
+# Pure: the run count of the loop block whose `repeat:`/`retry:` line is $Lines[$Index] (value on the same line = one-line form; else the child `times:`/`maxRetries:` line).
+function Get-LoopBlockRuns([string[]]$Lines, [int]$Index, [string]$Kind, [string]$Rest) {
+    $key = if ($Kind -eq 'retry') { 'maxRetries' } else { 'times' }
+    if ($Rest.Trim()) { $m = [regex]::Match($Rest, "$key\s*:\s*[`"']?(\d+)"); return (Get-LoopRuns $Kind $(if ($m.Success) { $m.Groups[1].Value })) }
+    $indent = Get-FlowLineIndent $Lines[$Index]
+    $childIndent = -1   # the block's own keys sit at the indent of its first child line; deeper lines belong to nested loops
+    for ($j = $Index + 1; $j -lt $Lines.Count; $j++) {
+        $next = $Lines[$j]
+        if (-not $next.Trim() -or $next.TrimStart().StartsWith('#')) { continue }
+        $nextIndent = Get-FlowLineIndent $next
+        if ($nextIndent -le $indent) { break }
+        if ($childIndent -lt 0) { $childIndent = $nextIndent }
+        if ($nextIndent -ne $childIndent) { continue }
+        $m =[regex]::Match($next, "^\s*$key\s*:\s*[`"']?(\d+)")
+        if ($m.Success) { return (Get-LoopRuns $Kind $m.Groups[1].Value) }
+    }
+    return (Get-LoopRuns $Kind '')
+}
+
 # Pure-ish: the sum of every `timeout: <ms>` in the flow text (anywhere on a line, so an inline `timeout: 600000}` counts) plus the same sum of each sub-flow file a `runFlow` names
-# (`runFlow: sub.yaml`, `runFlow: {file: sub.yaml}`, `file: sub.yaml`; paths relative to $FlowDir; a loop or a missing file adds nothing).
+# (`runFlow: sub.yaml`, `runFlow: {file: sub.yaml}`, `file: sub.yaml`; paths relative to $FlowDir; a missing file adds nothing). Slice 513 item 3: a wait inside a `repeat:`/`retry:` block
+# (block form by indentation, or the one-line `{times: N, ...}` form) is multiplied by the loop's run count, nested loops multiply, and a runFlow inside a loop multiplies its sub-flow's waits too.
 function Get-FlowWaitMs([string]$FlowText, [string]$FlowDir = '', [string[]]$Seen = @()) {
     $waitMs = 0L
-    foreach ($m in [regex]::Matches("$FlowText", 'timeout:\s*(\d+)')) { $waitMs += [long]$m.Groups[1].Value }
-    if (-not $FlowDir) { return $waitMs }
-    foreach ($m in [regex]::Matches("$FlowText", '(?:runFlow|file)\s*:\s*\{?\s*(?:file\s*:\s*)?["'']?([^\s"'',}]+\.ya?ml)')) {
-        $sub = [IO.Path]::GetFullPath((Join-Path $FlowDir $m.Groups[1].Value))
-        if ($Seen -contains $sub -or -not (Test-Path -LiteralPath $sub)) { continue }
-        $waitMs += Get-FlowWaitMs (Get-Content -LiteralPath $sub -Raw) (Split-Path $sub -Parent) (@($Seen) + $sub)
+    $lines = @("$FlowText" -split "`r?`n")
+    $frames = New-Object System.Collections.ArrayList   # open loop blocks: Indent (column of the key) and Runs (product with the outer loops)
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $line = $lines[$i]
+        if (-not $line.Trim() -or $line.TrimStart().StartsWith('#')) { continue }
+        $indent = Get-FlowLineIndent $line
+        while ($frames.Count -gt 0 -and $indent -le $frames[$frames.Count - 1].Indent) { $frames.RemoveAt($frames.Count - 1) }
+        $runs = if ($frames.Count -gt 0) { [long]$frames[$frames.Count - 1].Runs } else { 1L }
+        $lineRuns = $runs
+        $loop = [regex]::Match($line, '^\s*(?:-\s+)?(repeat|retry):\s*(.*)$')
+        if ($loop.Success) {
+            $blockRuns = $runs * (Get-LoopBlockRuns $lines $i $loop.Groups[1].Value $loop.Groups[2].Value)
+            if ($loop.Groups[2].Value.Trim()) { $lineRuns = $blockRuns } else { $null = $frames.Add(@{ Indent = $indent; Runs = $blockRuns }) }
+        }
+        foreach ($m in [regex]::Matches($line, 'timeout:\s*(\d+)')) { $waitMs += [long]$m.Groups[1].Value * $lineRuns }
+        if (-not $FlowDir) { continue }
+        foreach ($m in [regex]::Matches($line, '(?:runFlow|file)\s*:\s*\{?\s*(?:file\s*:\s*)?["'']?([^\s"'',}]+\.ya?ml)')) {
+            $sub = [IO.Path]::GetFullPath((Join-Path $FlowDir $m.Groups[1].Value))
+            if ($Seen -contains $sub -or -not (Test-Path -LiteralPath $sub)) { continue }
+            $waitMs += $lineRuns * (Get-FlowWaitMs (Get-Content -LiteralPath $sub -Raw) (Split-Path $sub -Parent) (@($Seen) + $sub))
+        }
     }
     return $waitMs
 }
