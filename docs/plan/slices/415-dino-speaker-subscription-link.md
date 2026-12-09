@@ -3,6 +3,8 @@
 
 *Planned 2026-11-18.*
 
+**Plan-cleanup check 2026-12-09:** verdict keep open, Alexa D (with F, G) only; nothing changed since 2026-12-08. Read on origin/main: `alexa/skill-package/skill.json` line 42 `"allowsPurchases": false`, lines 9 and 23 still say "nothing to buy", `worker/alexa.ts` has no entitlement or In-Skill Purchasing code (last commit 2026-11-26, Slice 457). Slice 439 still `planned` (its own work). `user-says` found no new Alexa price or purchase answer; decision 7 stands. No outside wait.
+
 **Plan-cleanup check 2026-12-08:** verdict keep open, Alexa D (with F, G) only; all own work, still unbuilt. Read on origin/main: `alexa/skill-package/skill.json` line 42 `"allowsPurchases": false`, both locale descriptions still say "nothing to buy" (lines 9, 23), `worker/alexa.ts` has no purchase or entitlement code (last commits Slice 457 and a URL move), `wrangler.jsonc` `ALEXA_SKILL_ID` is set. Slice 439 is `planned` (its own work). `user-says` (alexa, in-skill) found no new Alexa price or purchase answer; decision 7 stands. No outside wait.
 
 **Plan-cleanup check 2026-12-05 (night run):** verdict keep open, Alexa D (with F, G) only; all three are own work and unbuilt. Read on origin/main: `alexa/skill-package/skill.json` line 42 `"allowsPurchases": false`; `worker/alexa.ts` has no entitlement or In-Skill Purchasing code (last commits are Slice 457); both locale descriptions still say "nothing to buy"; `PRIVACY.md` Alexa paragraph has no purchase text; `ALEXA_SKILL_ID` is set in `wrangler.jsonc`. No outside wait is left: the price is settled (decision 7) and the UK test is part of D's build. `user-says` found no newer Alexa price or purchase answer. Sonos side: Slice 439 is `planned` (its own work).

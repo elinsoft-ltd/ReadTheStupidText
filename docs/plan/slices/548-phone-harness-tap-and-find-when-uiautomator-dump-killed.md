@@ -1,7 +1,9 @@
 # Slice 548 — Phone harness: tap and find work when uiautomator dump is killed on the S21
 **Product:** Shared
 
-**Status:** in progress
+**Status:** done (all items merged, #1725, #1727)
+
+*Plan cleanup check 2026-12-09: verdict close. All 4 work items and all 5 follow-ups are ticked and on `origin/main` (PR #1725 and PR #1727 merged; `Get-PhoneDumpXml` in `tools/phone/common.ps1`, `tools/phone/checks/tap-by-text.ps1` present; no open s548 PR). The "Not yet verified" lines stay in `unverified.md` and do not hold the slice.*
 
 **Touches:** `tools/phone/tap.ps1`, `tools/phone/common.ps1`, `tools/phone/test-tap.ps1`, `tools/phone/checks/tap-by-text.ps1` (new), `tools/phone/run-checks.ps1`, `tools/CLAUDE.md` (only if a rule changes).
 
