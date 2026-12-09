@@ -2,12 +2,12 @@
 // the three SMAPI calls (getAppLink, getDeviceAuthToken, refreshAuthToken), the JSON calls the Dino app makes (confirm, unlink), the D1 rows
 // (worker/schema/sonos-homes.sql) and the words of the "Story language" row. Sources: docs/plan/slices/438-dino-sonos-link-story-language.md (B1).
 // A home is kept as hashes (SHA-256 of the household id, of the authToken and privateKey given to Sonos and of the subscription proof key) plus, since Slice 439, the subscription proof itself
-// in the `proof` column (plain, reachable only by this Worker; the proof is asked of Apple or Google here and is never sent to Sonos, a speaker or the app). The household id, the tokens and
+// in the `proof` column (sealed as `enc1:` AES-GCM when SONOS_PROOF_KEY is set, plain otherwise; reachable only by this Worker; the proof is asked of Apple or Google here and is never sent to Sonos, a speaker or the app). The household id, the tokens and
 // the proof never reach a log. The page Sonos opens is site/dino/sonos-link.html.
 
 import { isSubscriptionProduct } from "./products.ts";
 import { parseProof } from "./entitlements/proof.ts";
-import { openStoredProof, proofSealFor, sealForStorage } from "./proof-seal.ts";
+import { isSealed, openStoredProof, proofSealFor, sealForStorage } from "./proof-seal.ts";
 import type { ProofSeal, ProofSealEnv } from "./proof-seal.ts";
 import { SubscriptionAnswerKind } from "./entitlements/subscription.ts";
 import type { SubscriptionSource } from "./entitlements/subscription.ts";
@@ -448,14 +448,32 @@ export async function homeFor(db: D1Database, login: LoginToken, now: number, se
   const row = await homeRow(db, "home_hash = ?1 AND token_hash = ?2", [homeHash, await hashToken(login.token)]);
   if (row === null) return null;
   if (now - row.last_seen >= DAY_MS) await db.prepare(`UPDATE ${HOME_TABLE} SET last_seen = ?2 WHERE home_hash = ?1`).bind(homeHash, now).run();
+  await resealPlainProof(db, homeHash, row.proof, seal);
   return { homeHash, storyLanguage: row.story_language, proof: await openStoredProof(seal, row.proof) };
+}
+
+/**
+ * Slice 469 item 16: a row linked before SONOS_PROOF_KEY existed holds its proof plain; the first read with a seal present rewrites it as `enc1:` (the home row, and any pending row carrying the same plain proof).
+ * Best effort: a failed write never fails the read (one log line, error name only), the guard `proof = plain` leaves a row a renew changed meanwhile alone, and nothing happens without a seal or for a sealed row.
+ */
+async function resealPlainProof(db: D1Database, homeHash: string, stored: string | null, seal: ProofSeal | null): Promise<void> {
+  if (seal === null || stored === null || isSealed(stored)) return;
+  try {
+    const sealed = await seal.seal(stored);
+    await db.prepare(`UPDATE ${HOME_TABLE} SET proof = ?2 WHERE home_hash = ?1 AND proof = ?3`).bind(homeHash, sealed, stored).run();
+    await db.prepare(`UPDATE ${PENDING_TABLE} SET proof = ?1 WHERE proof = ?2`).bind(sealed, stored).run();
+  } catch (error) {
+    console.warn(`${D1_ERROR_LOG} fallback=proof-reseal-failed name=${(error as Error)?.name ?? "unknown"}`);
+  }
 }
 
 /** Slice 439: the home whose Sonos auth token this is (the media file route has no household id, only the token the player sends as `Authorization: Bearer`); null when it is not (or no longer) one. */
 export async function homeForToken(db: D1Database, token: string, now: number, seal: ProofSeal | null = null): Promise<Home | null> {
   const tokenHash = await hashToken(token);
   const row = await mediaRow(db, tokenHash, now);
-  return row === null ? null : { homeHash: row.home_hash, storyLanguage: row.story_language, proof: await openStoredProof(seal, row.proof) };
+  if (row === null) return null;
+  await resealPlainProof(db, row.home_hash, row.proof, seal);
+  return { homeHash: row.home_hash, storyLanguage: row.story_language, proof: await openStoredProof(seal, row.proof) };
 }
 
 // Slice 466: the token a refresh just replaced is still taken here for PREVIOUS_TOKEN_MS (a track queued before the refresh must not get 401). Browse and the other SMAPI calls take only the current token.
