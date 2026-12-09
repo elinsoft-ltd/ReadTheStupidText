@@ -401,6 +401,7 @@
   <data name="Store_Free" xml:space="preserve"><value>Gratis</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>Gjenoppretter …</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>Ingenting er kjøpt med denne Google-kontoen ennå.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>De gratis bøkene dine venter i hyllen.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Ingenting er kjøpt med denne Apple-ID-en ennå.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Ingenting er kjøpt med denne Microsoft-kontoen ennå.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>Allerede kjøpt? Gjenopprett kjøp</value></data>
@@ -414,6 +415,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>Noen bøker koster litt. De kjøpes med butikkontoen din, og ingenting om deg eller barnet ditt sendes til oss.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Venter på butikken …</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Sjekker kjøpene dine …</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Sjekker priser …</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>Alle bøker med ett abonnement</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Åpne alle bøker så lenge du abonnerer. Bøker du kjøper, er dine for alltid.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Prøv gratis, deretter {0} i måneden</value></data>

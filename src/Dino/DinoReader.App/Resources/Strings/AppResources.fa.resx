@@ -402,6 +402,7 @@
   <data name="Store_Free" xml:space="preserve"><value>رایگان</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>در حال بازیابی…</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>هنوز با این حساب Google چیزی خریداری نشده است.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>کتاب‌های رایگان شما روی قفسه منتظرند.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>هنوز با این Apple ID چیزی خریداری نشده است.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>هنوز با این حساب Microsoft چیزی خریداری نشده است.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>قبلاً خریده‌اید؟ بازیابی خریدها</value></data>
@@ -415,6 +416,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>بعضی کتاب‌ها کمی هزینه دارند. آن‌ها با حساب فروشگاه شما خریده می‌شوند و هیچ چیزی درباره شما یا فرزندتان برای ما فرستاده نمی‌شود.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>در انتظار فروشگاه…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>در حال بررسی خریدهای شما…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>در حال بررسی قیمت‌ها…</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>همهٔ کتاب‌ها با یک اشتراک</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>تا وقتی مشترک هستید همهٔ کتاب‌ها باز است. کتاب‌هایی که می‌خرید برای همیشه مال شماست.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>رایگان امتحان کنید، سپس {0} در ماه</value></data>

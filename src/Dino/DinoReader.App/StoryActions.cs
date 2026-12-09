@@ -24,18 +24,20 @@ public sealed class StoryActions(IStoryLibrary library, IServiceProvider service
 	private const string FallbackFileName = "story";
 	private static readonly TimeSpan PackDeleteWait = TimeSpan.FromSeconds(3);
 
-	/// <summary>Opens the reading screen on <paramref name="story"/>.</summary>
-	public async Task ReadAsync(INavigation navigation, Story story, string origin = ReadOrigins.Shelf)
+	/// <summary>Opens the reading screen on <paramref name="story"/>; false when it did not open (a lapsed book).</summary>
+	public async Task<bool> ReadAsync(INavigation navigation, Story story, string origin = ReadOrigins.Shelf)
 	{
 		if (services.GetRequiredService<BookSales>().IsLapsed(story))
 		{
-			return; // Slice 384: the one place every read starts (shelf, resume, link, keyboard): a book the ended subscription locked is never opened
+			return false; // Slice 384: the one place every read starts (shelf, resume, link, keyboard): a book the ended subscription locked is never opened
 		}
 
 		var reading = services.GetRequiredService<ReadingPage>();
 		reading.ReadOrigin = origin; // Slice 352: the read says where it started
 		reading.Load(story);
 		await navigation.PushAsync(reading);
+		OnboardingShelfHighlight.Clear(); // Slice 461: any book opened (cover, Play, resume, link, keyboard) ends the first-book highlight; the shelf hides its banner when it shows again
+		return true;
 	}
 
 	/// <summary>Opens the Record intro on <paramref name="story"/> (Slice 111, Slice 279): every tap on Record starts there, with the words that apply to every recording, then the recording pages.</summary>

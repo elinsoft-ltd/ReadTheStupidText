@@ -65,7 +65,9 @@ onFlowComplete:
 - scrollUntilVisible:
     element: "Get"
     centerElement: true
-    timeout: 30000
+    # Slice 461: free books are listed first, so the one sold book is the last row: scroll fast and long.
+    speed: 90
+    timeout: 60000
 # 429: the strip says so inside the card and the row offers Try again.
 - tapOn:
     text: "Get"

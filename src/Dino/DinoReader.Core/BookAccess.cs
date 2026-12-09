@@ -249,6 +249,18 @@ public static class BookAccess
     public static IReadOnlyList<StoreItem> FirstRunOffer(bool paidBooksOn, IEnumerable<StoreItem> items) =>
         items.Where(item => !IsSold(paidBooksOn, item)).ToList();
 
+    /// <summary>The store's order (Slice 461): the books that are not sold first, then the sold ones, each group in the order it came in (the listing's tagged-first order is kept inside both). Never drops or adds a row.</summary>
+    public static IReadOnlyList<T> FreeFirst<T>(bool paidBooksOn, IEnumerable<T> rows, Func<T, StoreItem> itemOf)
+    {
+        List<T> all = [.. rows];
+        return [.. all.Where(row => !IsSold(paidBooksOn, itemOf(row))), .. all.Where(row => IsSold(paidBooksOn, itemOf(row)))];
+    }
+
+    /// <summary>The book the shelf offers to play first after the intro (Slice 461): the first one in shelf order that can be read now (a book a lapsed subscription locked is skipped), or null on an empty shelf.</summary>
+    public static T? FirstPlayable<T>(IEnumerable<T> shelf, Func<T, bool> readable)
+        where T : class =>
+        shelf.FirstOrDefault(readable);
+
     /// <summary>
     /// Whether the sale rules should assume books are sold: while no remote config has been read at all (a fresh install, offline) the switch is unknown, and the first-run picker and a restore
     /// then offer or fetch only books whose listing says free rather than guess "off" and ask for paid ones.
@@ -322,4 +334,13 @@ public static class PurchaseProofs
 
     /// <summary>Windows' Store ID key covers every product, so its proof names none; the others name the product the token was issued for.</summary>
     public static string ProductPart(string store, string productId) => store == WindowsStore ? string.Empty : productId;
+}
+
+/// <summary>Joins two separately translated sentences (Slice 461): a space between them, except for the languages written without word spaces (Japanese, Chinese), where the full stop already ends the sentence.</summary>
+public static class SentenceJoin
+{
+    private static readonly string[] NoSpaceLanguages = ["ja", "zh"];
+
+    public static string Join(string first, string second, string language) =>
+        string.Concat(first, NoSpaceLanguages.Contains(language) ? string.Empty : " ", second);
 }

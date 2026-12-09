@@ -402,6 +402,7 @@
   <data name="Store_Free" xml:space="preserve"><value>無料</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>復元しています…</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>この Google アカウントでの購入はまだありません。</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>無料の本は本棚で待っています。</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>この Apple ID での購入はまだありません。</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>この Microsoft アカウントでの購入はまだありません。</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>購入済みですか？ 購入を復元</value></data>
@@ -415,6 +416,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>有料の本もあります。購入はストアのアカウントで行われ、あなたやお子さまの情報は私たちには送られません。</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>ストアの応答を待っています…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>購入内容を確認しています…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>価格を確認しています…</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>すべての本を、ひとつの定期購入で</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>定期購入中は、すべての本が読めます。購入した本はずっとあなたのものです。</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>無料で試す。その後は月 {0}</value></data>

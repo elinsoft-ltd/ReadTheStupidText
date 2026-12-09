@@ -403,6 +403,7 @@
   <data name="Store_Free" xml:space="preserve"><value>Kostenlos</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>Wird wiederhergestellt …</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>Mit diesem Google-Konto wurde noch nichts gekauft.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Deine kostenlosen Bücher warten im Regal.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Mit dieser Apple-ID wurde noch nichts gekauft.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Mit diesem Microsoft-Konto wurde noch nichts gekauft.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>Schon gekauft? Käufe wiederherstellen</value></data>
@@ -416,6 +417,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>Manche Bücher kosten ein bisschen. Sie werden über dein Store-Konto gekauft, und nichts über dich oder dein Kind wird an uns gesendet.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Warte auf den Store …</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Käufe werden geprüft …</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Preise werden geprüft …</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>Alle Bücher mit einem Abo</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Öffne alle Bücher, solange du abonniert bist. Gekaufte Bücher bleiben für immer deine.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Gratis testen, danach {0} pro Monat</value></data>

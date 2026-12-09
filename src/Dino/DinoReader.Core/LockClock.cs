@@ -37,7 +37,7 @@ public static class LockTapRules
             return false;
         }
 
-        bool readsOrSwitchesLanguage = screen == UiScreens.CornerBooks && control is UiControls.Book or UiControls.Language;
+        bool readsOrSwitchesLanguage = screen == UiScreens.CornerBooks && (control is UiControls.Book or UiControls.Language or UiControls.Play); // Slice 461: the highlight's Play is a read, like a cover
         return !readsOrSwitchesLanguage;
     }
 }

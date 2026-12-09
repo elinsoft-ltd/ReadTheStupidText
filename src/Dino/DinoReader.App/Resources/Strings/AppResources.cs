@@ -459,6 +459,7 @@ public static class AppResources
 	public static string Store_Free => Get();
 	public static string Store_Restoring => Get();
 	public static string Store_NothingBought_Google => Get();
+	public static string Store_NothingBought_FreeBooks => Get();
 	public static string Store_NothingBought_Apple => Get();
 	public static string Store_NothingBought_Microsoft => Get();
 	public static string Store_BoughtItAlready => Get();
@@ -468,6 +469,7 @@ public static class AppResources
 	public static string Store_FooterPaid => Get();
 	public static string Wait_BuyingBook => Get();
 	public static string Wait_CheckingPurchases => Get();
+	public static string Wait_CheckingPrices => Get();
 	// Slice 384: the subscription card on the Store tab and the lapsed-book actions on the parents' shelf.
 	public static string Sub_Title => Get();
 	public static string Sub_Line => Get();
