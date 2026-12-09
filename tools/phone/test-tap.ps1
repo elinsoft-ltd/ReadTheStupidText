@@ -155,10 +155,9 @@ $message = ''; try { Get-PhoneDumpXml 'x' $fake.Adb -Quick | Out-Null } catch { 
 Assert-Equal 'chain: -Quick makes one attempt and no slot freeing' $true ($fake.State.Dumps -eq 1 -and $message.StartsWith($script:DumpUnavailablePrefix) -and @($fake.State.Calls | Where-Object { $_ -like 'shell am force-stop*' }).Count -eq 0)
 $script:SeenTimeouts = @()
 function Invoke-Adb([string]$Serial, [string[]]$Arguments, [int]$TimeoutSeconds = 0) { $script:SeenTimeouts += $TimeoutSeconds; $global:LASTEXITCODE = 0; if ($Arguments -contains 'uiautomator') { return @('UI hierarchy dumped to: /sdcard/window.xml') }; if ($Arguments -contains 'cat') { return @('<hierarchy/>') }; return @() }
-Get-PhoneDumpXml 'x' -Quick | Out-Null
+try { Get-PhoneDumpXml 'x' -Quick | Out-Null }
+finally { Remove-Item Function:\Invoke-Adb -ErrorAction SilentlyContinue; . (Join-Path $PSScriptRoot 'common.ps1') }   # the stub never outlives this check; the real Invoke-Adb is back
 Assert-Equal 'chain: -Quick without -Adb gives every adb call the 8 s timeout (closure keeps it)' $true ($script:SeenTimeouts.Count -ge 3 -and @($script:SeenTimeouts | Where-Object { $_ -ne 8 }).Count -eq 0)
-Remove-Item Function:\Invoke-Adb
-. (Join-Path $PSScriptRoot 'common.ps1')
 Set-CheckDeadline (Get-Date).AddSeconds(-5)
 $plain = New-FakeAdb 0 -Before { param($a, $s) if ($a -contains 'uiautomator') { throw 'Phone not responding over adb: dump' } }
 $message = ''; try { Get-PhoneDumpXml 'x' $plain.Adb | Out-Null } catch { $message = $_.Exception.Message }
