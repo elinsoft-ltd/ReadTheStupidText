@@ -24,10 +24,11 @@ name: iOS line reader and text card, English then Farsi
     commands:
       - tapOn:
           text: Open
+# The book's first load on iOS took over 30 s (run 48284201711: ReadingSurface was in the hierarchy right after the failed wait), so the wait is long.
 - extendedWaitUntil:
     visible:
       id: ReadingSurface
-    timeout: 30000
+    timeout: 120000
 - assertVisible:
     id: ReadingModes
 - tapOn:
@@ -67,7 +68,7 @@ name: iOS line reader and text card, English then Farsi
 - extendedWaitUntil:
     visible:
       id: ReadingSurface
-    timeout: 30000
+    timeout: 120000
 - assertVisible:
     id: ReadingModes
 - tapOn:
