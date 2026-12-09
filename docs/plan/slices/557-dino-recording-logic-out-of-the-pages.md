@@ -3,7 +3,7 @@
 
 split-ok: see Slice 555 (three different sets of files, each useful alone and more than half a day).
 
-*Built 2026-12-09 (items 1-4), not merged; undo, listen back and leave-and-come-back not yet checked on a device. Planned 2026-12-09 as priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
+*Built 2026-12-09 (items 1-4), merged as PR #1756 (ffb4a6d57); undo, listen back and leave-and-come-back not yet checked on a device. Planned 2026-12-09 as priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
 
 **Touches:** `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/RecordIntroPage.cs`, `src/Dino/DinoReader.Core/Record*.cs`, `tests/Dino/DinoReader.Tests/Record*Tests.cs`, `tests/Shared/Shared.Tests/AsyncGuardBaseline.txt` (new, made by Slice 554), `tests/Shared/Shared.Tests/FallbackGuardBaseline.txt`
 

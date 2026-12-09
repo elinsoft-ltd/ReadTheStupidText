@@ -1,7 +1,7 @@
 # Slice 415 — Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app
 **Product:** Dino
 
-*Alexa items D, F, G built 2026-12-09, not merged; not yet verified in the Alexa console or on an Echo (see Not yet verified). Sonos items: Slices 438 and 439. Planned 2026-11-18.*
+*Alexa items D, F, G built 2026-12-09, merged as PR #1750 (d6f34c21a); not yet verified in the Alexa console or on an Echo (see Not yet verified). Sonos items: Slices 438 and 439. Planned 2026-11-18.*
 
 **Plan-cleanup check 2026-12-09:** verdict keep open, Alexa D (with F, G) only; nothing changed since 2026-12-08. Read on origin/main: `alexa/skill-package/skill.json` line 42 `"allowsPurchases": false`, lines 9 and 23 still say "nothing to buy", `worker/alexa.ts` has no entitlement or In-Skill Purchasing code (last commit 2026-11-26, Slice 457). Slice 439 still `planned` (its own work). `user-says` found no new Alexa price or purchase answer; decision 7 stands. No outside wait.
 
@@ -217,7 +217,7 @@ subscriptions!". This slice keeps Alexa (D) and the Alexa parts of F and G.
 - `D:\ReadTheStupidText-worktrees\reviews\slice-415-high.md`
 - `D:\ReadTheStupidText-worktrees\reviews\slice-415-medium.md`
 
-#### For CLAUDE.md (to lift later)
+#### For CLAUDE.md (lifted 2026-12-09)
 
 - `worker/CLAUDE.md` Alexa paragraph is stale: add the entitlement check (`worker/alexa-purchase.ts`, asked lazily, 5-minute in-memory cache), the signed paid-audio GET route (`ALEXA_MEDIA_KEY`, fail closed), the `purchase=` log result words, and that the kid skill sells through Amazon In-Skill Purchasing with no account linking (Slice 415: docs/plan/slices/415-dino-speaker-subscription-link.md).
 
