@@ -474,4 +474,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>De winkel van Dino is nu even druk. Probeer het zo meteen opnieuw.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Opnieuw proberen</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Verbonden, maar op Sonos worden alleen de gratis boeken afgespeeld. Dino kon je abonnement niet bevestigen. Open Dino opnieuw zodra het als actief wordt getoond, dan volgen de betaalde boeken.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>NIEUW</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Er is een nieuw boek!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Er zijn {0} nieuwe boeken!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Vers in de Dino-winkel.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Bekijk het in de winkel</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Bekijk ze in de winkel</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Terug naar de boeken</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>meer</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>In de winkel</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Nieuw: {0}. Opent het slot voor volwassenen, daarna de winkel.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} nieuwe boeken meer. Opent het slot voor volwassenen, daarna de winkel.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Nieuwe boeken</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Net binnen</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Alle boeken</value></data>
 </root>

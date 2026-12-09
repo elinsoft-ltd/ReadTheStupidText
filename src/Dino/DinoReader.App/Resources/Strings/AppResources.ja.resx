@@ -475,4 +475,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dinoのストアは今、混み合っています。少し待ってからもう一度お試しください。</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>もう一度試す</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>接続しましたが、Sonosで再生できるのは無料の本だけです。Dinoはサブスクリプションを確認できませんでした。有効と表示されたらDinoをもう一度開くと、有料の本も再生できるようになります。</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>NEW</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>新しい本がとどきました!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>新しい本が{0}冊とどきました!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>ディノのストアに入荷したてです。</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>ストアで見る</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>ストアで見る</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>本にもどる</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>ほか</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>ストアで</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>新着: {0}。おとなのロックを開いてから、ストアを開きます。</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>ほかに新しい本が{0}冊あります。おとなのロックを開いてから、ストアを開きます。</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>新しい本</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>新着</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>すべての本</value></data>
 </root>

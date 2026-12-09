@@ -67,6 +67,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
 		// A new window (activity recreated, second desktop window) always starts locked.
+		NewBooksFlow.Migrate(); // Slice 470: before anything can read the saved times
 		_services.GetRequiredService<GrownUpMode>().Leave();
 		var navigation = _navigation = BuildNavigation(RootPage());
 		var window = new Window(navigation);
@@ -157,6 +158,11 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 
 	private LockTimer? _lockTimer;
 
+	// Slice 470: the "new books" takeover, once per cold start, after the config fetch (it needs the update screen's verdict). The page goes up on the main thread.
+	private Task ShowNewBooksAsync() => MainThread.InvokeOnMainThreadAsync(() =>
+		new NewBooksFlow(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<GrownUpGate>(), _services.GetRequiredService<GrownUpMode>())
+			.ShowOnColdStartAsync(_navigation, _config.UpdateRequired));
+
 	// The launch count waits for the first config fetch, which says whether counting is on at all (Slice 134); the fetch is joined, not repeated.
 	// Then the queue is sent, so a session with no reading still reports (the start-up flush ran before this count existed).
 	private async Task CountLaunchAsync()
@@ -164,6 +170,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		try
 		{
 			await _config.RefreshAsync();
+			_ = BackgroundWork.Run(FallbackArea.Store, ShowNewBooksAsync, FallbackReason.UpdateCheckFailed); // Slice 470
 			_ = BackgroundWork.Run(FallbackArea.Store, CheckBookUpdatesAsync, FallbackReason.UpdateCheckFailed);
 			_ = BackgroundWork.Run(FallbackArea.Pack, () => _services.GetRequiredService<OldVoicePacksCleanup>().RunOnceAsync(), FallbackReason.PackSyncFailed); // never throws; a failed delete is reported and retried at the next start
 			ResumeShelfAudio(force: true);

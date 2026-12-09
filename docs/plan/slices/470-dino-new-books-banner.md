@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Slice 471 (the push notification) merged into this slice 2026-12-07, one request one slice: see "Merged from Slice 471" at the end. Not started.*
+*In progress: takeover items 1-8 built 2026-12-09 (item 1 without its first-upload-time backfill, see item 1a), not yet merged; passed on the S21 over USB, other heads not yet run (see Not yet verified). The push part (P1-P8, merged here from Slice 471 on 2026-12-07) is not built: see "Merged from Slice 471" at the end.*
 
 *Plan cleanup check 2026-12-09: verdict keep open, not started. `git grep -il "addedAt\|NewBooks_\|NewBooksTakeover" origin/main -- src worker .github tools .maestro` finds nothing; the mock folder `docs/design/dino-reader/2026-11-28-new-books` is still on `origin/main`; items 1-8 and P1-P7 are all open and are the slice's own work. No item waits on an outside event (P2's owner-only steps are by design); nothing moved out.*
 
@@ -80,14 +80,34 @@ Source: `docs/design/dino-reader/2026-11-28-new-books/project/`. Eight frames at
 
 ## Work
 
-- [ ] 1. **Release time on every book.** `publish-store-books.mjs` writes `addedAt` (ISO 8601 UTC) into `meta.json` the first time a book goes live, and never changes it on later versions. Books already live get a one-time backfill of their `added` date at 00:00 UTC, or the first `story-v1` upload time where there is no `added`. `worker/stories.ts` passes `addedAt` through on each `/api/stories` item (bump the cache key constant at :79) and orders by it after the tags. Add worker tests and extend `publish-store-books.test.mjs`.
-- [ ] 2. **App reads it.** `StoreItem` (in `src/Dino/DinoReader.Core/StoreCatalog.cs`) gains `AddedAt` (nullable `DateTimeOffset`), and `StoreCatalog.Parse` reads it. A book with no `AddedAt` is never "new". Add tests in `StoreCatalogTests.cs`.
-- [ ] 3. **The two saved times.** In `NewBooks/`, add named-constant `Preferences` keys: last Store visit, newest release time already shown in a takeover, and the time the takeover was last shown (owner, 2026-12-03: the 7-day wait). Unit-test the wait too: a takeover shows only when there are new books and the last one was 7 days or more ago (no saved time counts as long ago); a notification tap writes the time. Opening `StorePage` writes the visit time. On the first launch of this version, the visit time is set to now, both on a new install and after an update (one "migrated" flag). Unit-test the rule "new = AddedAt > max(last visit, last shown)", newest first, plus the slot rule: up to 5 books show as covers; more than 5 gives 4 covers and a "+N" tile with N = total - 4 (a testable pure function, in `DinoReader.Core` if it has no MAUI types).
-- [ ] 4. **The takeover page.** Add a full-screen `NewBooksPage` in `NewBooks/` built from the Design above: the header, the 1-5 slot layouts with the widths in the table, the "+N more" tile, the two buttons, and the accessibility labels. All words come from the new `NewBooks_*` keys, in all 15 resx files and `AppResources.cs`. Covers load from `CoverUrl` with the existing cover cache, and any wait over 500 ms shows a placeholder. No close control and no lock icon anywhere on it.
-- [ ] 5. **Show it on cold start.** In `App.xaml.cs` (and `Platforms/Windows/App.xaml.cs` for the Windows head), after the catalog fetch that cold start already does (around :171), if there are new books and the last takeover was at least 7 days ago, push the takeover over the kids' shelf (`GalleryPage`). Showing it saves "last shown" and the time it was shown. A failed fetch shows nothing. A resume never shows it. "Back to books" pops it back to the shelf with no lock.
-- [ ] 6. **Taps and the Store.** The main button, a cover and the "+N more" tile call `GrownUpGate`; on a pass, open `StorePage` with the new books (newest first) and, for a cover, that book's id to scroll to. `StorePage.xaml` and `.xaml.cs` get the "Just arrived" group (NEW tag, label, rows with the `#FFD98A` inset edge) above the subscription card; the group is empty and hidden when there are no new books, and "All books" stays as today. If the gate fails or is cancelled, stay on the takeover. Expose an entry point "show the takeover for books since <time>" that ignores "last shown" and the 7-day wait, and saves the time it was shown (restarting the 7 days), for Slice 471's notification tap.
-- [ ] 7. **Android, iOS and Windows.** The same behaviour on each head. The Windows head runs it the same way from its window start.
-- [ ] 8. **Debug test hook and scripted flow.** A Debug-only hook (in `src/Dino/DinoReader.App/Testing/`, a new `DinoTestCommands.NewBooks.cs` in the style of the other files there) sets the two saved times and a fake catalog. Add the headless Maestro flow `.maestro/dino/new-books-banner.yaml` (name kept) with these cases: a cold start with 3 new books shows the takeover with 3 covers and no lock; the second cold start shows none; a newer book on day 3 after a takeover does not show on a cold start that day, and shows on a cold start on day 8; opening the Store clears them; a fresh install shows none; 7 new books shows 4 covers and "+3"; "Back to books" lands on the shelf with no lock; the main button and a cover tap show the lock, then the Store with "Just arrived" on top.
+- [x] 1. **Release time on every book.** `publish-store-books.mjs` writes `addedAt` (ISO 8601 UTC) into `meta.json` the first time a book goes live, and never changes it on later versions. Books already live get a one-time backfill of their `added` date at 00:00 UTC (the "first `story-v1` upload time where there is no `added`" clause is not built: item 1a). `worker/stories.ts` passes `addedAt` through on each `/api/stories` item (bump the cache key constant at :79) and orders by it after the tags. Add worker tests and extend `publish-store-books.test.mjs`.
+- [ ] 1a. **Backfill from the first upload time (follow-up to item 1).** A live book with neither `addedAt` nor `added` gets `addedAt` from the first `story-v1` upload time. Wrangler cannot list a bucket or read an object's upload time, so this needs the R2 REST list (`lastModified`). Until then such a book gets no `addedAt`, a warning is logged and it is never "new" (every shipped book carries `added`).
+- [x] 2. **App reads it.** `StoreItem` (in `src/Dino/DinoReader.Core/StoreCatalog.cs`) gains `AddedAt` (nullable `DateTimeOffset`), and `StoreCatalog.Parse` reads it. A book with no `AddedAt` is never "new". Add tests in `StoreCatalogTests.cs`.
+- [x] 3. **The two saved times.** In `NewBooks/`, add named-constant `Preferences` keys: last Store visit, newest release time already shown in a takeover, and the time the takeover was last shown (owner, 2026-12-03: the 7-day wait). Unit-test the wait too: a takeover shows only when there are new books and the last one was 7 days or more ago (no saved time counts as long ago); a notification tap writes the time. Opening `StorePage` writes the visit time. On the first launch of this version, the visit time is set to now, both on a new install and after an update (one "migrated" flag). Unit-test the rule "new = AddedAt > max(last visit, last shown)", newest first, plus the slot rule: up to 5 books show as covers; more than 5 gives 4 covers and a "+N" tile with N = total - 4 (a testable pure function, in `DinoReader.Core` if it has no MAUI types).
+- [x] 4. **The takeover page.** Add a full-screen `NewBooksPage` in `NewBooks/` built from the Design above: the header, the 1-5 slot layouts with the widths in the table, the "+N more" tile, the two buttons, and the accessibility labels. All words come from the new `NewBooks_*` keys, in all 15 resx files and `AppResources.cs`. Covers load from `CoverUrl` with the existing cover cache, and any wait over 500 ms shows a placeholder. No close control and no lock icon anywhere on it.
+- [x] 5. **Show it on cold start.** In `App.xaml.cs` (and `Platforms/Windows/App.xaml.cs` for the Windows head), after the catalog fetch that cold start already does (around :171), if there are new books and the last takeover was at least 7 days ago, push the takeover over the kids' shelf (`GalleryPage`). Showing it saves "last shown" and the time it was shown. A failed fetch shows nothing. A resume never shows it. "Back to books" pops it back to the shelf with no lock.
+- [x] 6. **Taps and the Store.** The main button, a cover and the "+N more" tile call `GrownUpGate`; on a pass, open `StorePage` with the new books (newest first) and, for a cover, that book's id to scroll to. `StorePage.xaml` and `.xaml.cs` get the "Just arrived" group (NEW tag, label, rows with the `#FFD98A` inset edge) above the subscription card; the group is empty and hidden when there are no new books, and "All books" stays as today. If the gate fails or is cancelled, stay on the takeover. Expose an entry point "show the takeover for books since <time>" that ignores "last shown" and the 7-day wait, and saves the time it was shown (restarting the 7 days), for Slice 471's notification tap.
+- [x] 7. **Android, iOS and Windows.** The same behaviour on each head. The Windows head runs it the same way from its window start.
+- [x] 8. **Debug test hook and scripted flow.** A Debug-only hook (in `src/Dino/DinoReader.App/Testing/`, a new `DinoTestCommands.NewBooks.cs` in the style of the other files there) sets the two saved times and a fake catalog. Add the headless Maestro flow `.maestro/dino/new-books-banner.yaml` (name kept) with these cases: a cold start with 3 new books shows the takeover with 3 covers and no lock; the second cold start shows none; a newer book on day 3 after a takeover does not show on a cold start that day, and shows on a cold start on day 8; opening the Store clears them; a fresh install shows none; 7 new books shows 4 covers and "+3"; "Back to books" lands on the shelf with no lock; the main button and a cover tap show the lock, then the Store with "Just arrived" on top.
+
+*Built:* new files in `src/Dino/DinoReader.App/NewBooks/` (flow, page, hand-off, saved times, the Store's "Just arrived" group), `src/Dino/DinoReader.Core/NewBooks.cs` (the rules) and `NewBooksLayout.cs` (cover widths scale below the mock sizes on narrow screens). `StoreCatalog` `AddedAt` reads ISO 8601 only. The worker cache key is now v2. Test fixtures live in `tests/contracts/store/` (`listing.json`, `meta.json`). The item-6 entry point is `NewBooksFlow.ShowSinceAsync`, ready for the push part.
+
+*Changed while building (deviations from the mock/plan):*
+
+- A cover tap moves that book to the top of the "Just arrived" group instead of scrolling the Store to it.
+- The 2 px yellow edge is a centred stroke, not an inset one.
+- One extra string, `Store_AllBooks`.
+- The Maestro gate steps are inlined in `.maestro/dino/new-books-banner.yaml`.
+
+*Device:* `new-books-banner` passed on the S21 over USB (127 s, run 2). The marker `rows=7` became `rows=4` because the Debug test store holds 4 books, so a 7-book "Just arrived" group is not exercised on a device.
+
+#### Not yet verified
+
+- [session] iOS runtime or simulator run of `new-books-banner`.
+- [session] Windows head runtime (`Build-TestPackage.ps1`).
+- [phone] Android emulator run of `new-books-banner`.
+- [phone] Screenshots of 1, 2, 3, 4, 5 and 7 new books compared with NB1-NB6+, and the Store with NB7 (including a 7-row "Just arrived" group).
+- [chrome] Live `/api/stories` carries `addedAt` on every item, after the first merge.
 
 ## Verification
 
@@ -95,6 +115,28 @@ Source: `docs/design/dino-reader/2026-11-28-new-books/project/`. Eight frames at
 - `new-books-banner` passes on the Android emulator, the S21 and an iOS simulator, and the Windows head is checked with `Build-TestPackage.ps1`.
 - A screenshot of each of 1, 2, 3, 4, 5 and 7 new books on a phone is compared with NB1-NB6+ (widths per the table, no x and no lock), and the Store with NB7.
 - After the first merge, read the live `/api/stories` and check that every item has `addedAt`.
+
+#### From review
+
+review read: `reviews/s470-high.md` findings 7/7 "Fixed-width cover rows can be wider than a 360 dp screen."
+review read: `reviews/s470-medium.md` findings 5/5 "parseAddedAt accepts impossible dates"
+
+High pass (3 important, 4 nits): #1, #2, #3, #5 and #6 fixed (#1: cover widths scale on narrow screens; #2: below). #4 skipped (next line). #7 (`StorePage.JustArrived.cs:81`, "Just arrived" rows rebuilt on every `ApplyFilter`) skipped: a nit (the group is small and rebuilt only on a filter pass; no wrong result, only a brief reload), not correctness, crash or data loss.
+
+Medium pass (5 nits), all skipped, not correctness, crash or data-loss (coordinator's outcome in the findings file):
+
+- Skipped medium #1: `NewBooksFlow` `_showing` is per instance, so cold start and the push tap could each push a takeover.
+- Skipped medium #2: a stale hand-off stays if `PopModalAsync` throws or the Store never appears.
+- Skipped medium #3: a future-dated `LastShownAt` suppresses the takeover until real time catches up.
+- Skipped medium #4: worker `parseAddedAt` rolls over impossible dates such as 2026-02-30 (the app rejects them).
+- Skipped medium #5: a dry run without `--bucket-state` plans metas without `addedAt`.
+- Skipped #4 (`reviews/s470-high.md`): "Backfill is narrower than slice item 1." - the clause "or the first `story-v1` upload time where there is no `added`" is not built: wrangler cannot list a bucket or read an object's upload time, so a live book with neither `addedAt` nor `added` still gets no `addedAt` (a warning is logged; it is never "new"). It needs the R2 REST list (`lastModified`) and is a follow-up slice, not part of this one (every shipped book carries `added`).
+- Fixed #2: a book that is not live yet is stamped with the moment its `meta.json` goes up (in `uploadBook`), not the run's start.
+
+## Review
+
+- `D:/ReadTheStupidText-worktrees/reviews/s470-high.md`
+- `D:/ReadTheStupidText-worktrees/reviews/s470-medium.md`
 
 ---
 

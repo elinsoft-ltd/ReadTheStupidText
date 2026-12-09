@@ -1,0 +1,218 @@
+# Slice 470 device check (to commit): the full-screen new-books takeover on a cold start. A fresh install shows none; new books since the last Store visit show their covers (up to 5, else 4 and "+N") with no lock; it shows once, then waits 7 days;
+# only a book newer than the last shown one counts; "Back to books" lands on the shelf with no lock; the main button and a cover tap pass the real grown-up gate and open the Store with "Just arrived" on top; opening the Store clears them.
+# Debug hook: `new-books mode=setup` saves the fake (count new books released `days` ago, last Store visit `visit` days ago, takeover last shown `shown` days ago, store=ok keeps the Debug test store on for the cold starts after it).
+# Not scripted here: the notification tap (`new-books mode=since`, Slice 471) and the exact wording in other languages.
+# expect-log: [NewBooks] migrated visit=now
+# expect-log: HOOK new-books ok setup count=3
+# expect-log: [NewBooks] shown covers=3 more=0 total=3
+# expect-log: [NewBooks] back
+# expect-log: [NewBooks] skipped wait
+# expect-log: [NewBooks] shown covers=4 more=3 total=7
+# expect-log: [NewBooks] store opened
+# expect-log: [NewBooks] store group shown rows=4
+# expect-log: [NewBooks] store group shown rows=3
+appId: uk.sirous.dinoreader.dbg
+name: New books takeover - shows the new covers once, Back lands on the shelf, the button and a cover open the Store with Just arrived
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: new-books
+        mode: reset
+---
+# (a) a fresh install shows no takeover (the first launch of this version starts the times at now)
+- launchApp:
+    # clearState: wipes the dev app's data (settings, downloaded packs, own books, the saved new-books times); fine here: the flow needs a fresh install for the first-launch case and sets up every later case with the new-books hook.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertNotVisible:
+    id: NewBooksPage
+# (b) 3 new books: a cold start shows 3 covers, no lock; Back to books lands on the shelf
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: setup
+      count: "3"
+      days: "1"
+      visit: "10"
+      shown: none
+      store: ok
+- launchApp:
+    arguments: {}
+- extendedWaitUntil:
+    visible:
+      id: NewBooksPage
+    timeout: 60000
+- assertVisible:
+    id: NewBooksCover-0
+- assertVisible:
+    id: NewBooksCover-1
+- assertVisible:
+    id: NewBooksCover-2
+- assertNotVisible:
+    id: NewBooksMore
+- assertNotVisible:
+    id: GalleryLock
+- tapOn:
+    id: NewBooksBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 15000
+- assertNotVisible:
+    id: NewBooksPage
+# (c) a second cold start right after shows none (the 7-day wait)
+- launchApp:
+    arguments: {}
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertNotVisible:
+    id: NewBooksPage
+# (d) a newer book on day 3 shows nothing (the wait is not over); on day 8 it shows
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: setup
+      count: "3"
+      days: "0.5"
+      visit: "10"
+      shown: "3"
+      store: ok
+- launchApp:
+    arguments: {}
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertNotVisible:
+    id: NewBooksPage
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: setup
+      count: "3"
+      days: "0.5"
+      visit: "10"
+      shown: "8"
+      store: ok
+- launchApp:
+    arguments: {}
+- extendedWaitUntil:
+    visible:
+      id: NewBooksPage
+    timeout: 60000
+# (e) a cover tap passes the real grown-up gate (the same steps as helpers/pass-grown-up-gate.yaml, minus its lock tap: the gate opens straight over the takeover), then the Store shows "Just arrived" on top
+- tapOn:
+    id: NewBooksCover-1
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Press and hold for 3 seconds.*"
+    timeout: 15000
+- swipe:
+    start: 50%, 74%
+    end: 50%, 74%
+    duration: 3600
+- extendedWaitUntil:
+    visible: '[0-9]+ [+] [0-9]+ ='
+    timeout: 15000
+- copyTextFrom: '[0-9]+ [+] [0-9]+ ='
+- evalScript: ${output.sum = String(Number(maestro.copiedText.split(' ')[0]) + Number(maestro.copiedText.split(' ')[2]))}
+- evalScript: ${output.tens = output.sum.slice(0, -1)}
+- evalScript: ${output.ones = output.sum.slice(-1)}
+- runFlow:
+    when:
+      true: ${output.tens != ''}
+    commands:
+      - tapOn:
+          text: ${output.tens}
+          waitToSettleTimeoutMs: 200
+- tapOn:
+    text: ${output.ones}
+    waitToSettleTimeoutMs: 200
+- tapOn: OK
+- extendedWaitUntil:
+    visible:
+      id: StoreJustArrived
+    timeout: 30000
+# (f) opening the Store cleared them: a cold start after it shows no takeover
+- launchApp:
+    arguments: {}
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertNotVisible:
+    id: NewBooksPage
+# (g) 7 new books: 4 covers and a "+3" tile; the main button passes the gate and opens the Store
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: setup
+      count: "7"
+      days: "1"
+      visit: "10"
+      shown: none
+      store: ok
+- launchApp:
+    arguments: {}
+- extendedWaitUntil:
+    visible:
+      id: NewBooksMore
+    timeout: 60000
+- assertVisible:
+    id: NewBooksCover-3
+- assertNotVisible:
+    id: NewBooksCover-4
+- tapOn:
+    id: NewBooksOpenStore
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Press and hold for 3 seconds.*"
+    timeout: 15000
+- swipe:
+    start: 50%, 74%
+    end: 50%, 74%
+    duration: 3600
+- extendedWaitUntil:
+    visible: '[0-9]+ [+] [0-9]+ ='
+    timeout: 15000
+- copyTextFrom: '[0-9]+ [+] [0-9]+ ='
+- evalScript: ${output.sum = String(Number(maestro.copiedText.split(' ')[0]) + Number(maestro.copiedText.split(' ')[2]))}
+- evalScript: ${output.tens = output.sum.slice(0, -1)}
+- evalScript: ${output.ones = output.sum.slice(-1)}
+- runFlow:
+    when:
+      true: ${output.tens != ''}
+    commands:
+      - tapOn:
+          text: ${output.tens}
+          waitToSettleTimeoutMs: 200
+- tapOn:
+    text: ${output.ones}
+    waitToSettleTimeoutMs: 200
+- tapOn: OK
+- extendedWaitUntil:
+    visible:
+      id: StoreJustArrived
+    timeout: 30000

@@ -48,6 +48,26 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 
 	public StoreItem Item { get; } = item;
 
+	private bool _justArrived;
+
+	/// <summary>Slice 470: the card sits in the "Just arrived" group; it gets the 2 px warm gold edge (the design's #FFD98A), every other card none.</summary>
+	public bool IsJustArrived
+	{
+		get => _justArrived;
+		set
+		{
+			_justArrived = value;
+			Raise(nameof(EdgeBrush), nameof(EdgeThickness));
+		}
+	}
+
+	private static readonly Brush JustArrivedEdge = new SolidColorBrush(Color.FromArgb("#FFD98A"));
+	private const double JustArrivedEdgeThickness = 2;
+
+	public Brush EdgeBrush => _justArrived ? JustArrivedEdge : Brush.Transparent;
+
+	public double EdgeThickness => _justArrived ? JustArrivedEdgeThickness : 0;
+
 	/// <summary>The title in the app language (Slice 159): the listing's <c>titles</c>, else the shipped-titles table, else the listing's own title.</summary>
 	public string Title => ShippedTitles.ShownInStore(Item, LanguageChoice.Current());
 
@@ -397,8 +417,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_usage = usage;
 		_prices = new StorePriceCoordinator(PriceLookupTimeout, ReplanWhileShowingAsync, ReportPriceLookupFault);
 		StoryList.ItemsSource = _rows;
-		StoreRoot.Children.Remove(SubscriptionCard); // Slice 384: the card is the head of the book list, so it scrolls away with the books
-		StoryList.Header = SubscriptionCard;
+		StoryList.Header = BuildHeader(); // Slice 384: the card is the head of the book list, so it scrolls away with the books; Slice 470: the "Just arrived" group goes before it
 		BuildChips();
 		WaitOverlay overlay = DinoWait.OverPage(); // Slice 346: a purchase or a restore waits for the store; over 500 ms shows the shared wait overlay
 		Grid.SetRowSpan(overlay, 2);
@@ -630,6 +649,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_onScreenStore = this;
 		_client.Sales.Purchases.Changed -= OnPurchasesChanged; // never twice, whatever the host raises
 		_client.Sales.Purchases.Changed += OnPurchasesChanged;
+		AcceptNewBooksHandOff(); // Slice 470
 		RenderFilter();
 		_client.Sales.RefreshConfigOnStoreTab(); // quiet, never awaited, at most once per 10 minutes
 		if (_lifetime.IsCancellationRequested)
@@ -863,6 +883,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		ApplyPurchaseChrome();
 		RenderFilter();
 		Show(_allRows.Count == 0 ? EmptyView : ListPanel);
+		NewBooksFlow.RecordStoreVisit(items); // Slice 470: only a list that loaded and was drawn counts as seen (the 7 days are not touched)
 		if (pricesFailed)
 		{
 			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the books that need a price have none yet; the free ones read as usual
@@ -931,7 +952,8 @@ public partial class StorePage : ContentView, ICornerTabView
 	// Slice 112: filtering is on the phone, over the rows already fetched (so it works on the cached list offline); rows keep their download state.
 	private void ApplyFilter()
 	{
-		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows, r => r.Item, _state.Band, _state.Author);
+		// Slice 470: the "Just arrived" books sit in the header group, so the list below holds the others only.
+		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows.Where(r => !InJustArrived(r)).ToList(), r => r.Item, _state.Band, _state.Author);
 		if (!shown.SequenceEqual(_rows))
 		{
 			_rows.Clear(); // only when the resolved list changed, so coming back to the Store keeps its scroll
@@ -942,7 +964,8 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		// A filter that matches nothing says so, rather than leaving a blank list.
-		NoMatchLabel.IsVisible = _allRows.Count > 0 && _rows.Count == 0;
+		NoMatchLabel.IsVisible = _allRows.Count > JustArrivedRows().Count && _rows.Count == 0;
+		ApplyJustArrived();
 	}
 
 	// The four chips are built once; a tap only recolours them, so the tapped chip is never torn down inside its own handler.
