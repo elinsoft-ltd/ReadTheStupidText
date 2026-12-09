@@ -100,7 +100,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Farsi and Japanese rate-reminder card render: no flow exists for language fa or ja.
 - [phone] Language switch to Japanese with the moved keys.
 - [phone] The device run reused a cached APK; its build key was not confirmed to include these changes, so re-run the rate-reminder-card and set-language flows on a fresh build.
-- [owner] **You:** iOS simulator language-switch run and iOS and Windows Release builds (none run here) | build the Dino iOS and Windows heads in Release and run the set-language flow on the iOS simulator; the moved keys show in English, Farsi and Japanese.
+- [session] iOS and Windows Release builds: the next release-dino run on main builds both heads (#1752 merged 16:41 UTC, after the 15:56 run); read its `build-dinoios` and `build-dinowin` jobs.
+- [owner] **For the owner (TestFlight):** the language switch on a TestFlight build: the moved keys show in English, Farsi and Japanese.
 
 ### Slice 556: Dino: the shelf's logic out of the page, tested without a device ([slice](slices/556-dino-shelf-logic-out-of-the-page.md))
 - [phone] The Android emulator shelf flows (iOS is compile-only here, no Mac).
@@ -123,7 +124,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Item 1 (the box stays unticked in the slice file): a fresh German, then English, install on Android shows the shelf highlight and a free-first store; check the corner store (prices loading, failed, offline) and Restore with nothing bought; count which books have German text and audio per page on a device.
 - [phone] **Device:** A real-store timeout and a late Restore (the 120 s cap, the detached call merging its answer) on a real Play account.
 - [phone] **Device:** Redeem a code on a device.
-- [owner] **You:** iOS build and simulator run of the same changes (iOS is not compiled here).
+- [owner] **For the owner (TestFlight):** iOS run of the same changes on a TestFlight build (iOS compile done: `build-dinoios` passed in the release-dino run on main, 2026-12-09 15:56 UTC, head b898b6d3; checked 2026-12-09).
 - [phone] **Device:** The same fresh-install checks (German then English) on the Windows VM (the VM window has no tag of its own).
 
 ### Slice 559: Worker: events and Sonos code, one file per part ([slice](slices/559-worker-events-and-sonos-one-file-per-part.md))
@@ -202,6 +203,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 514: Dino subscription: 14 other languages for the Microsoft add-ons and the Windows card check ([slice](slices/514-dino-subscription-microsoft-addon-languages.md))
 - [owner] **You:** Partner Center: Submission 2 of the Dino add-ons and submission 1152921505702585470 | open https://partner.microsoft.com/dashboard/apps-and-games/overview; (1) open the Dino Reader add-ons and read Submission 2's state, tell me when it reads Published (then the card check below can run); (2) open Dino Reader, then its submission 1152921505702585470, and tell me whether it is an in-progress UI-made submission (the Ingestion API cannot update it).
+- [session] **Read 2026-12-09 (partner-center-read run on main, 08:30 UTC, GET only):** the last published Dino Reader submission is 1152921505702640925 (Published); submission 1152921505702585470 is not listed by the API (inconclusive: a submission made in Partner Center may not be listed). The Partner Center page itself was not read: Chrome was sent to the Microsoft sign-in page.
 - [phone] Item 2: the Windows subscription card shows the add-on text in the reading language (item 1 done 2026-12-06: both add-ons live in the Store with 17 listings). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 516: Dino: picture tooling nits left over from Slice 499 reviews ([slice](slices/516-dino-picture-tooling-nits-from-499.md))
@@ -992,16 +994,16 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 469: Feedback loop 2026-11-27-0154 leftovers ([slice](slices/469-feedback-loop-2026-11-27-0154-leftovers.md))
 - [chrome] **Device:** Item 16: a plain row is re-sealed only when it is next read (a browse or a media request) after the secret is set; a home nobody uses stays plain until then. Not deployed.
 - [chrome] **Device:** Item 14: the worker change is not deployed and the `security-review` of Slices 439, 466 and 424 was not run.
-- [owner] **You:** Item 13 residuals: `Span.BackgroundColor` is only compile-verified (not in the context7 snippets); Apple's "no offerType after a trial" premise is not in Apple's docs and is read from live payloads only.
+- [session] **Note (no owner action, retagged 2026-12-09):** Item 13 residuals: `Span.BackgroundColor` is only compile-verified (not in the context7 snippets); Apple's "no offerType after a trial" premise is not in Apple's docs and is read from live payloads only.
 
 ### Slice 562: Supertonic readers: find what Android, iOS and Windows repeat, and keep one copy ([slice](slices/562-supertonic-readers-shared-read-logic.md))
 - [phone] **Device:** the Supertonic neural read flows (read, pause, skip forward and back, change voice mid-read, lock screen) on the S21; the S21 book run used premade clips only and wrote no Supertonic log lines, and Dino has no check that forces the neural path.
-- [owner] **You:** the iOS edits (`IosSupertonicSpeechReader*.cs`) were never compiled (no Mac): the first compile is the iOS CI job; the iOS simulator read flows have not run.
-- [owner] **You:** the Windows VM read flows were not run (the Windows reader compiles only through `Shared.Tests`).
+- [owner] **For the owner (TestFlight):** the iOS read flows on a TestFlight build (iOS compile done: `build-dinoios` passed in the release-dino run on main, 2026-12-09 15:56 UTC, head b898b6d3, which includes #1740; checked 2026-12-09).
+- [session] Windows VM read flows (`tools/desktop-vm`), not run; a session or device-test run, not the owner (retagged 2026-12-09; the Windows heads built in the same release run).
 
 ### Slice 554: One tracked runner for background work, and a guard that only goes down ([slice](slices/554-background-work-runner-and-guard.md))
 - [phone] **Device:** Android emulator `crash-report-reaches-stub` failed twice on 2026-12-09: Maestro's crash watch (`run-flows.ps1`, `Find-AppCrashLines` in `tools/emulator/speed.ps1`) kills the run at the flow's deliberate `crash-test kind=managed` crash; the diff does not touch `CrashTestHook` and the harness has no allowance for a deliberate crash; whether `main` passes this flow is unproven. `dino-redesign-shelf` passed.
-- [owner] **You:** Dino start-up on the iOS simulator not run.
+- [owner] **For the owner (TestFlight):** Dino start-up on a TestFlight build (iOS compile done in the release-dino run on main, 2026-12-09 15:56 UTC, head b898b6d3, which includes #1739; checked 2026-12-09).
 - [phone] **Device:** Dino start-up on the S21 not run (the lease was held by another run).
 
 ### Slice 493: Desktop test VM: the monthly refresh cleans update leftovers and shrinks the disk file ([slice](slices/493-desktop-vm-refresh-cleanup.md))
