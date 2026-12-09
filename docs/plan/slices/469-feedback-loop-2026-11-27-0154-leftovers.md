@@ -31,7 +31,7 @@
 - [x] 13. *(done tonight: no code differed from the docs)* **context7 re-checks owed.** Builders wrote code without context7 after the monthly quota ran out: Slice 403 (`Span.BackgroundColor`, `Xamarin.AndroidX.Window`), 424, 466 (`SecureStorage`), 442, 458 (`isTrialConversion`), 435 (ffmpeg `+faststart`, `-shortest`). Re-check each through `library-docs` and fix what differs.
 - [x] 14. *(built; the secret is still to be set, see Not yet verified)* **Slice 439 purchase token stored plain in D1.** The decision says encryption needs a Worker secret a night cannot set; `manage-secrets` can generate and set one. Plan the encryption (one Worker secret, encrypt on write, read old plain rows) and run `security-review` on 439, 466 and 424.
 - [x] 15. *(cause found, nothing to fix)* **Slice 432 iOS bundle 157.4 MB (was 84.6 MB)**, unexplained: find the cause from the IPA contents.
-- [ ] 16. **Backfill: re-seal plain proof rows once `SONOS_PROOF_KEY` is set.** Rows linked before the secret exists stay plain in `sonos_homes.proof` and `sonos_pending.proof` (item 14 seals only new or renewed proofs), so a D1 export still shows their store tokens. Build a one-shot admin path or a lazy re-seal on read (`homeFor`, `homeForToken`) that rewrites a plain row as `enc1:` when a seal exists, with a test that fails without it.
+- [x] 16. *(built: lazy re-seal on read, see "Result of item 16")* **Backfill: re-seal plain proof rows once `SONOS_PROOF_KEY` is set.** Rows linked before the secret exists stay plain in `sonos_homes.proof` and `sonos_pending.proof` (item 14 seals only new or renewed proofs), so a D1 export still shows their store tokens. Build a one-shot admin path or a lazy re-seal on read (`homeFor`, `homeForToken`) that rewrites a plain row as `enc1:` when a seal exists, with a test that fails without it.
 
 #### Results of items 13, 14 and 15 (built 2026-12-09)
 
@@ -39,10 +39,15 @@
 - **Item 14, design:** one Worker secret `SONOS_PROOF_KEY` (constant `PROOF_SEAL_SECRET_NAME` in `worker/proof-seal.ts`), a base64 key of exactly 32 bytes. AES-GCM through `crypto.subtle` (checked against the Workers docs via context7). A proof is stored as `enc1:<iv b64url>.<ciphertext b64url>` with a fresh random 12-byte IV per write. Old plain rows (they start `android:`, `ios:` or `windows:`, never `enc1:`) are read as they are. With no or a malformed secret nothing is sealed and a sealed row reads as no subscription (null); no deploy happens before the secret is set. `proof_hash` is unchanged. Built in `worker/proof-seal.ts`, `worker/sonos-link.ts`, `worker/sonos/media.ts`, `worker/index.ts`, with `worker/proof-seal.test.mjs` (5 tests) and 2 new tests in `worker/sonos-link.test.mjs`. Limits: plain rows stay plain until renewed or relinked; the `security-review` of 439, 466 and 424 was not run; the secret is named in `.github/scripts/upload-worker-secrets.mjs`, `docs/DEPLOYING.md` and `worker/CLAUDE.md`; a malformed key or an undecryptable sealed row logs `[proof-seal] problem=<cause>` (cause only), behaviour unchanged.
 - **Item 15, cause:** the IPA also carries a `Symbols/` folder (8 files) that is not part of the installed app. 1.136.5: IPA 252.56 MB, `Symbols/` 167.9 MB, `Payload/` alone 84,619,001 B (the 84.6 MB baseline). 1.136.7: IPA 157,398,882 B (the 157.4 MB), `Symbols/` 102.5 MB, `Payload/` alone 54,871,026 B. So 157.4 MB was the whole IPA, symbols included; the installed bundle shrank by 29.7 MB. Compressed IPA sizes 43.15, 29.34 and 37.2 MB (1.136.5, 1.136.7, 1.137.11). Worth a separate look: `Payload/` grew to 63.45 MB in 1.137.11.
 
+#### Result of item 16 (built 2026-12-09)
+
+- Lazy re-seal on read: `homeFor` and `homeForToken` (`worker/sonos-link.ts`, `resealPlainProof`) rewrite a plain `sonos_homes.proof` as `enc1:` the first time the row is read while a seal exists (`UPDATE ... WHERE home_hash = ?1 AND proof = <plain>`, so a renew in between wins), and update any `sonos_pending_links` row carrying the same plain proof. Best effort: a failed write logs `fallback=proof-reseal-failed name=<error name>` (never the proof) and the read goes on. With no seal, a sealed row, or a null proof nothing is written. No admin path was built. Pending rows are never read by `homeFor`, so one that is never matched to a read home expires plain (they live minutes). Tests in `worker/sonos-link.test.mjs` (3 new: media read re-seals, no secret leaves plain, sealed row untouched, a browse re-seals, a failed write never fails the read, pending rows re-sealed only when the proof matches).
+- Review of item 16: see "Item 16 review" under *From review* below. Suite: 827 worker tests pass, typecheck clean.
+
 ## Not yet verified
 
 - **You:** generate a 32-byte base64 key, store it with `manage-secrets` as `SONOS_PROOF_KEY=<key>` in `D:\secrets\dinoreader\secrets.env`, then run `node .github/scripts/upload-worker-secrets.mjs --apply` (it puts the secret on the Worker `readthestupidtext` and lists the names to prove it arrived). Until then proofs stay stored plain (item 14); a set but malformed key logs `[proof-seal] problem=...` and also leaves rows plain.
-- **Item 16 (open):** rows linked before `SONOS_PROOF_KEY` is set stay plain in `sonos_homes.proof` and `sonos_pending.proof` until the backfill of item 16 is built.
+- **Item 16:** a plain row is re-sealed only when it is next read (a browse or a media request) after the secret is set; a home nobody uses stays plain until then. Not deployed.
 - **Item 14:** the worker change is not deployed and the `security-review` of Slices 439, 466 and 424 was not run.
 - **Item 13 residuals:** `Span.BackgroundColor` is only compile-verified (not in the context7 snippets); Apple's "no offerType after a trial" premise is not in Apple's docs and is read from live payloads only.
 
@@ -50,6 +55,9 @@
 
 - `D:\ReadTheStupidText-worktrees\reviews\s469-high.md`
 - `D:\ReadTheStupidText-worktrees\reviews\s469-medium.md`
+- `D:\ReadTheStupidText-worktrees\reviews\469-item16-high.md`
+- `D:\ReadTheStupidText-worktrees\reviews\469-item16-medium.md`
+- `D:\ReadTheStupidText-worktrees\reviews\469-item16-suite.md` (827 worker tests pass, 0 fail; `npm run typecheck` exit 0)
 
 #### From review
 
@@ -64,3 +72,17 @@
 - Skipped #4 (`reviews/s469-medium.md`): "seal() uses AES-GCM with no additionalData, so a sealed value copied between rows decrypts for another home." - a nit, same reason as the high pass #4: copying needs D1 write access, and binding would change the stored form of rows already written.
 - Skipped #5 (`reviews/s469-medium.md`): "proofSealFor runs importKey on every call (requireHome, mediaHome per range request, confirmCall, renewCall)." - a nit, same reason as the high pass #3: one small import per request, no measured cost.
 - Skipped #6 (`reviews/s469-medium.md`): "proofEnv: env passes the whole Worker env (all secrets) into SonosLinks." - a nit: the env stays inside the same Worker and `proof-seal.ts` reads only `SONOS_PROOF_KEY`.
+
+#### Item 16 review
+
+- review read: D:\ReadTheStupidText-worktrees\reviews\469-item16-high.md findings 5/5 "No test covers re-sealing a plain `sonos_pending_links.proof` row."
+- review read: D:\ReadTheStupidText-worktrees\reviews\469-item16-medium.md findings 4/4 "A reseal write that keeps failing is retried on every read and logs a warning each time"
+- Applied #1 (`reviews/469-item16-high.md`): the pending-row test was added (a matching plain pending proof is sealed, one with another proof is left alone).
+- Skipped #2 (`reviews/469-item16-high.md`): "The two UPDATEs are not atomic and the pending UPDATE ignores the home UPDATE's result." - a nit: pending rows live only minutes, so a pending row left plain expires on its own and no store token stays in D1 for long.
+- Skipped #3 (`reviews/469-item16-high.md`): "The re-seal is awaited inline on the hot media read path." - a nit: the write runs once per plain row, then the row is sealed and later reads skip it; a failing write is logged and never fails the read (covered by the failed-write test).
+- Applied #4 (`reviews/469-item16-high.md`): `docs/DEPLOYING.md` step 4 now says plain rows are re-sealed on first read, so losing or changing the key strands them until each home relinks.
+- Applied #5 (`reviews/469-item16-high.md`): the `worker/sonos-link.ts` header comment now says the proof is sealed when the secret is set. The extra line in `worker/CLAUDE.md` is skipped on this branch (a feature branch edits only its own slice file; `CLAUDE.md` changes in the index pass): lift "proofs are sealed with `SONOS_PROOF_KEY` (`worker/proof-seal.ts`); plain rows are re-sealed on read" there.
+- Skipped #1 (`reviews/469-item16-medium.md`): "A reseal write that keeps failing is retried on every read and logs a warning each time" - a nit, same as high #3: only matters while D1 writes are down, reads still succeed, and a per-isolate backoff adds module state for that case.
+- Skipped #2 (`reviews/469-item16-medium.md`): "The pending-row UPDATE runs even when the guarded home UPDATE changed no rows" - a nit, same as high #2: harmless, pending rows are short-lived.
+- Skipped #3 (`reviews/469-item16-medium.md`): "gives no back-out" - the DEPLOYING note was extended with the strand-until-relink consequence (see high #4); a separate back-out procedure was not written, the key is already kept in `D:\secrets` by `manage-secrets`.
+- Skipped #4 (`reviews/469-item16-medium.md`): "The comment line was extended to a very long line" - readability only, no runtime effect.

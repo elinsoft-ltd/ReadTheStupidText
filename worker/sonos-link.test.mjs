@@ -1041,6 +1041,57 @@ test("a plain row from before the secret is still read, and a sealed row without
   assert.ok(sealed.sub.asked.every((ask) => ask.proof === ""), "a sealed row is never sent to the store as it is");
 });
 
+// Slice 469 item 16: a plain row is re-sealed on the first read once a seal exists; no seal changes nothing; a sealed row is left alone.
+test("a plain proof row is re-sealed on read once the secret is set, and still reads the same proof (slice 469 item 16)", async () => {
+  const w = world();
+  const { login } = await fullLink(w, { language: "en", proof: PROOF });
+  assert.equal(rows(w.db, "sonos_homes")[0].proof, PROOF);
+  await w.get(PAID_MEDIA, { token: login.token, files: paidFiles() });
+  assert.equal(rows(w.db, "sonos_homes")[0].proof, PROOF, "no secret: the row stays plain");
+  w.links.proofEnv = { SONOS_PROOF_KEY: SEAL_KEY };
+  await w.get(PAID_MEDIA, { token: login.token, files: paidFiles() });
+  assert.equal(w.sub.asked.at(-1).proof, PROOF, "the read itself still uses the plain proof");
+  const [row] = rows(w.db, "sonos_homes");
+  assert.match(row.proof, /^enc1:/, "the media read re-sealed the row");
+  assert.ok(!row.proof.includes("txn-100001"));
+  const sealedOnce = row.proof;
+  await w.get(PAID_MEDIA, { token: login.token, files: paidFiles() });
+  assert.equal(rows(w.db, "sonos_homes")[0].proof, sealedOnce, "a sealed row is not rewritten");
+  assert.equal(w.sub.asked.at(-1).proof, PROOF);
+});
+
+test("a plain proof row is re-sealed by a browse (homeFor) too, and a failed write never fails the read (slice 469 item 16)", async () => {
+  const w = world();
+  const { login } = await fullLink(w, { language: "en", proof: PROOF });
+  w.links.proofEnv = { SONOS_PROOF_KEY: SEAL_KEY };
+  const real = w.db.prepare.bind(w.db);
+  let blocked = true;
+  w.db.prepare = (sql) => (blocked && /^UPDATE sonos_homes SET proof/.test(sql) ? { bind: () => ({ run: async () => { throw new Error("d1 down"); } }) } : real(sql));
+  await w.get(PAID_MEDIA, { token: login.token, files: paidFiles() });
+  assert.equal(w.sub.asked.at(-1).proof, PROOF, "the read worked although the re-seal write failed");
+  assert.equal(rows(w.db, "sonos_homes")[0].proof, PROOF, "the failed write left the row plain");
+  assert.equal((await browse(w, login)).status, 200, "a browse also survives a failed re-seal write");
+  assert.equal(rows(w.db, "sonos_homes")[0].proof, PROOF);
+  blocked = false;
+  assert.equal((await browse(w, login)).status, 200);
+  assert.match(rows(w.db, "sonos_homes")[0].proof, /^enc1:/, "the browse (homeFor) re-sealed the row");
+});
+
+test("a plain pending proof equal to the re-sealed one is sealed too, a pending row with another proof is left alone (slice 469 item 16)", async () => {
+  const w = world();
+  const { login } = await fullLink(w, { language: "en", proof: PROOF });
+  const same = await startLink(w, HOME_2);
+  assert.equal((await w.api({ op: "confirm", code: same, language: "en", proof: PROOF })).status, 200);
+  const other = await startLink(w, "Sonos_HOME_THREE_ghi789");
+  assert.equal((await w.api({ op: "confirm", code: other, language: "en", proof: PROOF_THIRD })).status, 200);
+  assert.deepEqual(rows(w.db, "sonos_pending_links").map((r) => r.proof).sort(), [PROOF, PROOF_THIRD]);
+  w.links.proofEnv = { SONOS_PROOF_KEY: SEAL_KEY };
+  assert.equal((await browse(w, login)).status, 200);
+  const pending = rows(w.db, "sonos_pending_links").map((r) => r.proof);
+  assert.equal(pending.filter((p) => /^enc1:/.test(p)).length, 1, "the pending row carrying the re-sealed proof is sealed");
+  assert.ok(pending.includes(PROOF_THIRD), "a pending row with another proof stays as it was");
+});
+
 test("renew changes nothing unless the store confirms the new proof as active: a made-up, lapsed or unverifiable one is refused (review 1, finding 1)", async () => {
   for (const [answer, httpStatus] of [[status("expired"), 403], [{ kind: "bad-proof" }, 403], [{ kind: "rate-limited" }, 429], [{ kind: "cannot-verify" }, 503]]) {
     const w = world();
