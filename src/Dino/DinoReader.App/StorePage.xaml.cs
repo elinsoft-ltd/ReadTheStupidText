@@ -673,9 +673,10 @@ public partial class StorePage : ContentView, ICornerTabView
 			// Leaving the page may have cut the cover fetches short: pick the missing ones up again.
 			_ = LoadCoversAsync(_allRows.Where(r => r.Cover is null).ToList(), _lifetime.Token);
 			await RefreshOnShelfAsync();
-			if (_client.Sales.SwitchKnownOn)
+			if (_client.Sales.SwitchKnownOn && await RefreshPurchasesAsync(fresh: false) != LookupResult.Done) // a book bought or redeemed elsewhere shows as owned without Restore (raises Changed)
 			{
-				await RefreshPurchasesAsync(); // a book bought or redeemed elsewhere shows as owned without Restore (raises Changed)
+				_loaded = false; // the store could not be asked: the notice says so and the next visit loads again
+				ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice);
 			}
 
 			await ReplanRowsAsync();
@@ -1412,15 +1413,23 @@ public partial class StorePage : ContentView, ICornerTabView
 		UiUsage.Tap(UiControls.Pick); // Slice 352: the redeem-code button (the code itself is typed on the store's own screen, never seen here)
 		HideRestoreMessage(); // a redeemed code changes what the last restore counted
 		await _external.RunAsync(_client.Sales.Purchases.RedeemCodeAsync); // the store's own redeem screen
-		await RefreshPurchasesAsync(); // a code redeemed there shows as owned without pressing Restore
+		if (await RefreshPurchasesAsync(fresh: true) != LookupResult.Done) // a code redeemed there shows as owned without pressing Restore; never read from a lookup that began before the redeem
+		{
+			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the store could not be asked
+		}
+
 		await ReplanRowsAsync();
 	});
 
 	// The store can take up to 15 s (Play) or 20 s (StoreKit) to answer: past 500 ms the shared wait overlay shows (Slice 346).
 	// It joins the price lookup a load may already be running (never a second); a fault or timeout is reported by the lookup and leaves the rows as they were.
-	private Task<LookupResult> RefreshPurchasesAsync() =>
+	// fresh: after a redeem the read must start after it, so a lookup already running (it began before the redeem) is waited out first.
+	private Task<LookupResult> RefreshPurchasesAsync(bool fresh) =>
 		_wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPurchases, canCancel: false,
-			_ => JoinPriceLookup(_allRows.Select(r => r.Item).ToList()));
+			_ => fresh ? StartPriceLookupAfterRunning(_allRows.Select(r => r.Item).ToList()) : JoinPriceLookup(_allRows.Select(r => r.Item).ToList()));
+
+	private Task<LookupResult> StartPriceLookupAfterRunning(IEnumerable<StoreItem> items) =>
+		_priceLookup.StartAfterRunning(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true), ReportPriceLookupFault);
 
 	private async Task GetAsync(StoreRow row)
 	{

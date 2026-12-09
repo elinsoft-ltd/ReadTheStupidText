@@ -90,7 +90,7 @@ public class StoreFreeFirstTests
         string gallery = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "GalleryPage.xaml.cs"));
 
         string flat = System.Text.RegularExpressions.Regex.Replace(gallery, @"\s+", " ");
-        Assert.Contains("await _actions.ReadAsync(Navigation, story, origin); if (Navigation.NavigationStack.Count > stackBefore) { EndNextBookHighlight();", flat);
+        Assert.Contains("if (await _actions.ReadAsync(Navigation, story, origin)) { EndNextBookHighlight();", flat);
         Assert.DoesNotContain("EndNextBookHighlight(); // Slice 461", gallery);
     }
 }

@@ -9,6 +9,7 @@ public sealed class SharedLookup
 {
 	private readonly TimeSpan _timeout;
 	private Task<LookupResult>? _running;
+	private Task? _abandoned; // the last lookup a timeout gave up on
 
 	public SharedLookup(TimeSpan timeout) => _timeout = timeout;
 
@@ -22,6 +23,11 @@ public sealed class SharedLookup
 			return running;
 		}
 
+		if (_abandoned is { IsCompleted: false })
+		{
+			return Task.FromResult(LookupResult.TimedOut); // a timed-out lookup is still running: never a second beside it
+		}
+
 		Task<LookupResult> started = RunAsync(start, onFault);
 		if (!started.IsCompleted)
 		{
@@ -29,6 +35,17 @@ public sealed class SharedLookup
 		}
 
 		return started;
+	}
+
+	/// <summary>Like <see cref="JoinOrStart"/>, but a lookup already running only started before the caller's change (a redeemed code): wait for it to end, then read afresh.</summary>
+	public async Task<LookupResult> StartAfterRunning(Func<Task> start, Action<Exception> onFault)
+	{
+		if (_running is { } running)
+		{
+			await running;
+		}
+
+		return await JoinOrStart(start, onFault);
 	}
 
 	private async Task<LookupResult> RunAsync(Func<Task> start, Action<Exception> onFault)
@@ -40,6 +57,7 @@ public sealed class SharedLookup
 			Task finished = await Task.WhenAny(lookup, Task.Delay(_timeout, timer.Token));
 			if (finished != lookup)
 			{
+				_abandoned = lookup;
 				_ = lookup.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); // the abandoned lookup's late fault is observed, not raised
 				return LookupResult.TimedOut;
 			}

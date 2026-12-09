@@ -47,7 +47,27 @@ public class SharedLookupTests
 
 		Assert.Equal(LookupResult.TimedOut, await lookup.JoinOrStart(() => { starts++; return hung.Task; }, _ => { }));
 		Assert.False(lookup.IsRunning);
+		Assert.Equal(LookupResult.TimedOut, await lookup.JoinOrStart(() => { starts++; return Task.CompletedTask; }, _ => { })); // the abandoned one still runs: no second beside it
+		Assert.Equal(1, starts);
+		hung.SetResult();
 		Assert.Equal(LookupResult.Done, await lookup.JoinOrStart(() => { starts++; return Task.CompletedTask; }, _ => { }));
+		Assert.Equal(2, starts);
+	}
+
+	[Fact]
+	public async Task StartAfterRunning_waits_for_the_running_lookup_then_reads_afresh()
+	{
+		SharedLookup lookup = new(Long);
+		TaskCompletionSource gate = new();
+		int starts = 0;
+
+		Task<LookupResult> older = lookup.JoinOrStart(() => { starts++; return gate.Task; }, _ => { });
+		Task<LookupResult> fresh = lookup.StartAfterRunning(() => { starts++; return Task.CompletedTask; }, _ => { });
+		Assert.Equal(1, starts);
+		gate.SetResult();
+
+		Assert.Equal(LookupResult.Done, await older);
+		Assert.Equal(LookupResult.Done, await fresh);
 		Assert.Equal(2, starts);
 	}
 
