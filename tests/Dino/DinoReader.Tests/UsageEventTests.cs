@@ -211,7 +211,7 @@ public class UsageEventTests
     [Fact]
     public void The_Worker_takes_exactly_the_story_language_counts_the_app_can_name()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
 
         foreach (string name in new[] { UsageEventName.StoryLanguagesSet, UsageEventName.StoryLanguageAdded, UsageEventName.StoryLanguageSwitched, UsageEventName.VoicePackDownload })
         {
@@ -266,7 +266,7 @@ public class UsageEventTests
     [Fact]
     public void The_Worker_lists_exactly_the_intro_steps_the_app_can_name()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
         Match list = Regex.Match(source, @"INTRO_STEPS = \[(?<names>[^\]]*)\]");
         string[] worker = Regex.Matches(list.Groups["names"].Value, "\"([a-z_]+)\"").Select(m => m.Groups[1].Value).ToArray();
 
@@ -278,7 +278,7 @@ public class UsageEventTests
     [Fact]
     public void The_Worker_lists_exactly_the_waits_the_app_can_name()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
         Match list = Regex.Match(source, @"WAIT_STAGES = \[(?<names>[^\]]*)\]");
 
         Assert.True(list.Success);
@@ -289,7 +289,7 @@ public class UsageEventTests
     [Fact]
     public void The_Worker_lists_exactly_the_apps_supported_reading_languages()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
         Match list = Regex.Match(source, @"READING_LANGUAGES = \[(?<codes>[^\]]*)\]");
 
         Assert.True(list.Success);

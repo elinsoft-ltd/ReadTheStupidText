@@ -101,6 +101,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 522: Dino: raise Play's DEX obfuscation score from 24% to at least 25% ([slice](slices/522-dino-dex-obfuscation-25.md))
+- [chrome] **Device:** Play Console App bundle explorer: read DEX obfuscation (>= 25%) after the next Dino release (a Watch line in `plan.md`; the deep link is built from the Dino app id).
+- [phone] **Device:** Release build on the S21: the paid purchase flow and billing sheet, the settings tab and the fold layout, not covered by the smoke test.
+
 ### Slice 542: Dino: fold open-book follow-ups (Slice 403 review leftovers) ([slice](slices/542-dino-fold-open-book-followups.md))
 - [owner] **You:** A physical foldable: the real hinge was not reached; the emulator Fold8 inner profile and the flow-hook fold and unfold passed. ([slice](slices/542-dino-fold-open-book-followups.md))
 
@@ -266,7 +270,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 458: Dino: store server notifications ([slice](slices/458-dino-store-server-notifications.md))
 - [session] Namespace `STORE_DEDUP` created 2026-12-08 (id `3834f1ec9e454fc69996736b90bd2f77`) and bound in both wrangler files in this PR, live after merge + pipeline deploy; every delivery is counted until then. Deploy by merge comes before `set-urls --apply`. (live check 2026-12-08: unreachable: the binding goes live only when this PR is merged and the pipeline deploys it (Slice 458))
 - [session] After the pipeline has deployed #1610 (never from a shell), run `node tools/dino/store-notifications/apple-notifications.mjs set-urls --apply`, then `test --apply` and `test --sandbox --apply`, and read the `store` rows back from `dino_usage_beta` with `analytics-query`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [owner] Play Console: set the field "Real-time developer notifications" (Topic name `projects/<project>/topics/dino-play-rtdn`), press "Send test notification", and give the Cloud project id so `STORE_GOOGLE_PUSH_EMAIL` (empty now, so every Google push gets 401) can be filled by PR in both wrangler files: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/monetization-setup
+- [owner] **You:** your own go, in a message that turn, for the App Store Connect write `node tools/dino/store-notifications/apple-notifications.mjs set-urls --apply` (sets Dino's production and sandbox server-notification URLs; a store write under `store-publishing.md`, so no night run or slice may do it).
+- [owner] **You:** Play Console: set the field "Real-time developer notifications" (Topic name `projects/<project>/topics/dino-play-rtdn`), press "Send test notification", and give the Cloud project id so `STORE_GOOGLE_PUSH_EMAIL` (empty now, so every Google push gets 401) can be filled by PR in both wrangler files: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/monetization-setup
 - [cloud] Apple trial-to-paid detection (`isTrialConversion`: previous period at most 8 days) and the Google trial/conversion heuristic were built on synthetic fixtures; confirm on the first real notifications after item 4 (console wiring). (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
 - [owner] **For the owner (decisions):** decide whether Dino on Windows sells a Microsoft Store subscription add-on, and whether to plan a daily Partner Center analytics-API polling slice | Slice 458 item 6 found no push notification for add-on subscriptions; only daily aggregates by polling exist (see the slice's item 6); answer yes or no to both in chat; the add-ons are listed in Partner Center: https://partner.microsoft.com/dashboard/apps-and-games/overview
 
@@ -954,13 +959,20 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
+### Slice 493: Desktop test VM: the monthly refresh cleans update leftovers and shrinks the disk file ([slice](slices/493-desktop-vm-refresh-cleanup.md))
+- [owner] **You:** Item 1: from an elevated shell on the VM host, mount `disk.vhdx` read-only, measure the big guest folders and write the numbers into the slice file (needs an elevated shell, which headless runs lack).
+- [owner] **You:** from an elevated shell, run `New-TestVm.ps1 -UpdateOnly` and record the guest used space and the `disk.vhdx` size before and after (before: 25.0 GB file); then run `Invoke-DesktopTest.ps1` against the new `clean`.
+- [owner] **You:** interrupt test (elevated shell): stop the refresh during the shrink; the next `-UpdateOnly` finds a usable `clean` (`Reset-TestVm.ps1` only points to `-UpdateOnly`).
+- [owner] **You:** the real refresh end to end with the redesigned `Wait-CheckpointMerge` / `Get-MergeState` and `Resume-Shrink` merging leftovers; the `Optimize-VHD` size gain on the real `disk.vhdx`.
+- [owner] **You:** that the 3-minute `Stop-VmGracefully` wait for Off is enough for the real guest, that `Invoke-Command -AsJob` works over PowerShell Direct, and that `Get-VHD` returns `ParentPath` for the disk chain walk.
+
 ### Slice 450: Faster slow emulator flows ([slice](slices/450-faster-slow-emulator-flows.md))
 - [session] The next full emulator run of the four changed flows (premade-audio-past-roar, -starter, -plays, book-text-and-sound-in-step) on a build with the pack installed. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 518: Feedback loop 2026-12-05-1415: tooling and plan leftovers ([slice](slices/518-feedback-loop-2026-12-05-1415-leftovers.md))
 
 ### Slice 513: Emulator runner tidy-ups (follow-ups of Slice 301) ([slice](slices/513-emulator-runner-tidy-ups.md))
-- [phone] **Device:** the next real emulator run shows the new runner stuck text and the per-flow time limits including sub-flow waits. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] **Device:** the next real emulator run shows the new runner stuck text and the per-flow time limits including sub-flow waits and loop scaling (`repeat:` / `retry:`), and the `LIMIT <flow>: ...` line printed at flow start for a flow that has a loop. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 478: CI uploads to Play's internal track never cancel a submission in review ([slice](slices/478-play-ci-never-cancels-review.md))
 - [cloud] **Check (Claude by the CI run log; not the owner's):** A real CI release run against Play with a submission in review shows the skip notice and leaves the review in place; CI-only, reads live on the next release after a submission. (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)

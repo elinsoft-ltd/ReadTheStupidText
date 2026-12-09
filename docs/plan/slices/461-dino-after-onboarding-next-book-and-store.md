@@ -13,6 +13,8 @@
 *Built 2026-12-07 (items 2-5), draft PR, not merged. Item 1 (fresh German/English install check) is not done: it needs a device. Not yet verified on any device or the Windows VM.*
 *Plan-cleanup check 2026-12-08: keep open, items 1-5 still unbuilt on origin/main (git grep of src/Dino for onboarding_done, highlight-first, free-first finds nothing; last commits on StorePage/GalleryPage are Slices 403 and 517). Draft claim PR #1649 (feat/s461) is open; local commit a9fca304e holds unreviewed WIP, not pushed. Nothing waits on an outside event; the post-release Ninjalog share stays a Watch line in plan.md Outstanding work.*
 
+*Plan-cleanup check 2026-12-09: keep open, items 1-5 still unbuilt on origin/main (git grep of src/Dino for onboarding_done, highlight-first, free-first finds only an unrelated VoiceCaster line; last commits on StorePage/GalleryPage/OnboardingSteps.Route are Slices 403, 504, 517). Draft PR #1649 (feat/s461) is still OPEN, not merged. Nothing waits on an outside event; the post-release Ninjalog share stays the Watch line in plan.md Outstanding work (not yet due: nothing shipped).*
+
 *Planned 2026-11-27 from the 2026-11-26 usage analysis (Ninjalog `ashkan-sirous/dino-book-reader`, index `dino_usage`, 19-26 Nov).*
 
 **Starts after:** [Slice 453](453-dino-first-books-cancelled-load-copy.md) (both edit `AppResources*.resx`).

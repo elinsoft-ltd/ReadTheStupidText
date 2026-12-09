@@ -1,7 +1,7 @@
 # Slice 543 — Dino: YouTube tooling nits from the Slice 435 PR #1534 check2 review
 **Product:** Dino
 
-*Built 2026-12-08 on `feat/s543`, not merged. Offline tests only; no device or live YouTube run (CLI tooling).*
+*Built 2026-12-08, merged as PR #1713 (3b5cf095a). Offline tests only; no device or live YouTube run (CLI tooling).*
 
 **Touches:** `tools/dino/promo/youtube/batch_voice.py`, `tools/dino/promo/youtube/upload.mjs`, their tests.
 
