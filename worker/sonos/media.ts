@@ -5,7 +5,7 @@
 
 import { handleStories } from "../stories.ts";
 import type { CatalogueRuntime, ObjectServer } from "../stories.ts";
-import { guarded, homeForToken, homeKeyOf, subscriptionForPlayback } from "../sonos-link.ts";
+import { guarded, homeForToken, homeKeyOf, sealOf, subscriptionForPlayback } from "../sonos-link.ts";
 import type { Home, SonosLinks } from "../sonos-link.ts";
 import { SONOS_PATH, STATUS_NOT_FOUND, STATUS_UNAVAILABLE, loadTracks } from "./catalogue.ts";
 import type { Track } from "./catalogue.ts";
@@ -61,7 +61,7 @@ async function mediaHome(request: Request, links: SonosLinks | undefined): Promi
   const token = bearerOf(request);
   if (links?.db === undefined || token === null) return null;
   const db = links.db;
-  return guarded(() => homeForToken(db, token, (links.now ?? Date.now)()));
+  return guarded(async () => homeForToken(db, token, (links.now ?? Date.now)(), await sealOf(links)));
 }
 
 // Slice 439 (review 1, finding 2): the media route. 401 for a token that is not a linked home's, 404 for a book that is not paid, the story for an active (or grace) subscription, else the subscribe message.
