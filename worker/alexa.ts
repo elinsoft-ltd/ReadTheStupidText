@@ -72,6 +72,7 @@ export const RequestType = {
   PlaybackNearlyFinished: "AudioPlayer.PlaybackNearlyFinished",
   PlaybackFailed: "AudioPlayer.PlaybackFailed",
   PurchaseResponse: "Connections.Response", // Slice 415: Amazon's answer to the subscription offer
+  PurchaseCancelName: "Cancel", // the `name` of a Connections.Response to "cancel my subscription", never an answer to our offer
   PlayCommand: "PlaybackController.PlayCommandIssued",
   PauseCommand: "PlaybackController.PauseCommandIssued",
   NextCommand: "PlaybackController.NextCommandIssued",
@@ -956,6 +957,8 @@ const COMMAND_TYPES: ReadonlySet<string> = new Set(Object.keys(COMMAND_HANDLERS)
 
 const isBought = (result: unknown): boolean => result === PurchaseResult.Accepted || result === PurchaseResult.AlreadyPurchased;
 
+const isCancelResponse = (envelope: AlexaEnvelope): boolean => objectAt(envelope, "request", "name") === RequestType.PurchaseCancelName;
+
 /** The book id carried in the Upsell's token, or null. */
 function upsoldStoryId(envelope: AlexaEnvelope): string | null {
   const token = objectAt(envelope, "request", "token");
@@ -964,6 +967,7 @@ function upsoldStoryId(envelope: AlexaEnvelope): string | null {
 
 /** Slice 415: Amazon's answer to the subscription offer; the next request asks Amazon again, so nothing is remembered here. */
 function onPurchaseResponse(ctx: Context): Obj {
+  if (isCancelResponse(ctx.envelope)) return EMPTY_ANSWER; // a cancelled subscription is not a purchase: no "Thank you", no book
   const result = objectAt(ctx.envelope, "request", "payload", "purchaseResult");
   const bought = isBought(result);
   const upsold = bought ? ctx.tracks.find((track) => track.storyId === upsoldStoryId(ctx.envelope)) : undefined;
@@ -1014,7 +1018,7 @@ function readsCatalogue(type: unknown, envelope: AlexaEnvelope): boolean {
   if (typeof type !== "string") return false;
   const token = parseToken(objectAt(envelope, "request", "token"));
   if (type === RequestType.PlaybackNearlyFinished) return token !== null && token.clip !== true;
-  if (type === RequestType.PurchaseResponse) return isBought(objectAt(envelope, "request", "payload", "purchaseResult")) && upsoldStoryId(envelope) !== null; // the book that was offered plays once bought
+  if (type === RequestType.PurchaseResponse) return !isCancelResponse(envelope) && isBought(objectAt(envelope, "request", "payload", "purchaseResult")) && upsoldStoryId(envelope) !== null; // the book that was offered plays once bought
   if (isSegmentEnd(type) && token?.clip === true) return false; // the clip's own end counts no listen, so it needs no catalogue
   return type === RequestType.Launch || type === RequestType.Intent || isSegmentEnd(type) || COMMAND_TYPES.has(type);
 }
@@ -1064,6 +1068,7 @@ async function openPaidBooks(catalogue: Catalogue, request: Request, envelope: A
   if (catalogue.locked.length === 0) return { ...catalogue, entitled: false, offerProductId: null };
   const asked = await askEntitlement(envelope, services, nowMs);
   const key = env.ALEXA_MEDIA_KEY;
+  if (asked.entitled && (key === undefined || key === "")) console.log("alexa purchase=nokey"); // an entitled customer is locked out: makes the missing secret visible
   if (!asked.entitled || key === undefined || key === "") return { ...catalogue, entitled: false, offerProductId: asked.entitled ? null : asked.offerProductId };
   const origin = new URL(request.url).origin;
   const opened = await Promise.all(catalogue.locked.map(async (track) => ({ ...track, listenUrl: await signedMediaUrl(origin, pathPrefix, key, track, nowMs) })));

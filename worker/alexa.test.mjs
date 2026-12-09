@@ -1580,6 +1580,24 @@ test("slice 415: Amazon's answer to the offer gets one short spoken reply and no
   assert.doesNotMatch(speechOf((await call({ type: "Connections.Response", name: "Upsell", payload: { purchaseResult: "ERROR" }, token: `upsell:${BOOK_P}` })).json), /No problem/, "an error is not a decline");
 });
 
+test("slice 415: a Cancel result is never answered with thanks or a book", async () => {
+  const { json } = await call({ type: "Connections.Response", name: "Cancel", payload: { purchaseResult: "ACCEPTED" }, token: `upsell:${BOOK_P}` }, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: entitledNow });
+  assert.equal(json.response.outputSpeech, undefined, "no speech, so no thanks");
+  assert.equal(playsOf(json).length, 0);
+});
+
+test("slice 415: an entitled customer with no ALEXA_MEDIA_KEY logs purchase=nokey", async () => {
+  const lines = [];
+  const original = console.log;
+  console.log = (...parts) => lines.push(parts.join(" "));
+  try {
+    await call(askLion, { env: shelf(), services: entitledNow });
+  } finally {
+    console.log = original;
+  }
+  assert.ok(lines.includes("alexa purchase=nokey"), lines.join("|"));
+});
+
 test("slice 415: an accepted offer plays the book that was asked for, through its signed url", async () => {
   const { json } = await call({ type: "Connections.Response", name: "Upsell", payload: { purchaseResult: "ACCEPTED" }, token: `upsell:${BOOK_P}` }, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: entitledNow });
   const [play] = playsOf(json);
