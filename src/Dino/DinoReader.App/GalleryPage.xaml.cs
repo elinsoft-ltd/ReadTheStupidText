@@ -1825,8 +1825,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void ApplyNextBookBanner(bool booksTab)
 	{
 		StoryTile? tile = booksTab && OnboardingShelfHighlight.Pending
-			? BookAccess.FirstPlayable(_items.OfType<StoryTile>(), item => !item.IsLapsed && item.Story.Pages.Count > 0) // a book with no pages is not downloaded yet: it cannot be read
+			? BookAccess.FirstPlayable(_items.OfType<StoryTile>(), item => !item.IsLapsed) // the first book a cover tap would open
 			: null;
+		if (tile is { Story.Pages.Count: 0 })
+		{
+			tile = null; // that book has no pages yet (still loading): wait for it rather than point at the second book and jump later; the shelf applies the banners again when books change
+		}
+
 		_nextTile = tile;
 		_nextBanner.IsVisible = tile is not null;
 		if (tile is null)

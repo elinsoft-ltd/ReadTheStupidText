@@ -199,6 +199,8 @@ public class LockClockTests
     [InlineData(UiScreens.CornerBooks, UiControls.Book, false)] // a cover reads
     [InlineData(UiScreens.CornerBooks, UiControls.Language, false)] // the reading-language button
     [InlineData(UiScreens.CornerBooks, UiControls.Play, false)] // Slice 461: the next-book highlight's Play reads
+    [InlineData(UiScreens.CornerStore, UiControls.Play, true)] // Play outside the Books shelf is still a grown-up tap
+    [InlineData(UiScreens.CornerSettings, UiControls.Play, true)]
     [InlineData(UiScreens.Reading, UiControls.NextPage, false)]
     [InlineData(UiScreens.Reading, UiControls.Language, false)]
     [InlineData(UiScreens.Shelf, UiControls.Book, false)]

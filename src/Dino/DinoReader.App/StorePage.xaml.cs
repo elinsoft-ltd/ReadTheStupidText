@@ -674,11 +674,8 @@ public partial class StorePage : ContentView, ICornerTabView
 			// Leaving the page may have cut the cover fetches short: pick the missing ones up again.
 			_ = LoadCoversAsync(_allRows.Where(r => r.Cover is null).ToList(), _lifetime.Token);
 			await RefreshOnShelfAsync();
+			await ReplanRowsAsync(); // the shelf refresh above may have changed rows (a removed book shows Get again), and the price read below can time out or fail: plan them whatever it does
 			Task<LookupResult>? refresh = StartSilentPriceRefresh(); // never awaited by the list: it stays usable while the store account answers
-			if (refresh is null || changedWhileHidden)
-			{
-				await ReplanRowsAsync(); // no store read follows (it plans the rows itself), or a purchase change came while the tab was hidden
-			}
 
 			if (restoreAfterRefresh)
 			{
@@ -1300,8 +1297,8 @@ public partial class StorePage : ContentView, ICornerTabView
 			// Slice 461: an exclusive read of the one price coordinator: it waits for a refresh that is running (never beside it) and plans the rows once when the store answered.
 			List<StoreItem> items = _allRows.Select(r => r.Item).ToList();
 			PurchaseSnapshot? answered = null;
-			LookupResult read = await _prices.ReadExclusiveAsync(async () => answered = await _client.Sales.Purchases.RestoreAsync(items, CancellationToken.None));
-			snapshot = read == LookupResult.Done ? answered : null; // a timed-out read's late answer is ignored
+			LookupResult read = await _prices.ReadExclusiveAsync(async () => answered = await _client.Sales.Purchases.RestoreAsync(items, CancellationToken.None), Timeout.InfiniteTimeSpan); // Slice 461 review: the 25 s timeout is for the price read only; a store sign-in sheet may take longer and its answer is still applied
+			snapshot = read == LookupResult.Done ? answered : null;
 			if (read != LookupResult.Done && !cancel.IsCancellationRequested && _mode.IsGrownUp)
 			{
 				ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the store could not be asked (the lookup reported why)
@@ -1450,7 +1447,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		List<StoreItem> items = _allRows.Select(r => r.Item).ToList();
 		return _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPurchases, canCancel: false,
-			_ => _prices.ReadExclusiveAsync(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true)));
+			_ => _prices.ReadExclusiveAsync(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true), Timeout.InfiniteTimeSpan)); // a redeem may wait for a sign-in sheet: no price timeout
 	}
 
 	private async Task GetAsync(StoreRow row)
