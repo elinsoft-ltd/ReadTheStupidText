@@ -6,7 +6,7 @@
         "en-GB": {
           "name": "Dino Books",
           "summary": "Picture-book stories, read aloud for children.",
-          "description": "Dino Books reads children's stories aloud. Some books are free; the rest come with the Dino subscription, which a grown-up can buy in the skill. Say a book's name, or say search, and listen. You can pause, carry on, skip to the next story or start again. There is nothing to sign in to.",
+          "description": "Dino Books reads children's stories aloud. Some books are free; paid books are available with a subscription in the US only. Say a book's name, or say search, and listen. You can pause, carry on, skip to the next story or start again. There is nothing to sign in to.",
           "smallIconUri": "file://assets/en-GB_smallIcon.png",
           "largeIconUri": "file://assets/en-GB_largeIcon.png",
           "examplePhrases": [
@@ -20,7 +20,7 @@
         "en-US": {
           "name": "Dino Books",
           "summary": "Picture-book stories, read aloud for children.",
-          "description": "Dino Books reads children's stories aloud. Some books are free; the rest come with the Dino subscription, which a grown-up can buy in the skill. Say a book's name, or say search, and listen. You can pause, carry on, skip to the next story or start again. There is nothing to sign in to.",
+          "description": "Dino Books reads children's stories aloud. Some books are free; the rest come with the Dino subscription, which a grown-up can buy in the skill (the subscription is available in the US only). Say a book's name, or say search, and listen. You can pause, carry on, skip to the next story or start again. There is nothing to sign in to.",
           "smallIconUri": "file://assets/en-US_smallIcon.png",
           "largeIconUri": "file://assets/en-US_largeIcon.png",
           "examplePhrases": [

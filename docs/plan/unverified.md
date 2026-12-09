@@ -80,6 +80,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 555: Dino: the store's logic out of the page, tested without a device ([slice](slices/555-dino-store-logic-out-of-the-page.md))
+- [owner] iOS simulator store flows (browse, buy, restore, offline): no Mac was available.
+- [phone] A successful book download and a cancel mid-download: no flow covers them.
+- [phone] The S21 was not run.
+
 ### Slice 482: Dino: every book starts reading by itself when opened ([slice](slices/482-dino-book-auto-plays-on-open.md))
 - [phone] S21: opening and closing the book sheet gives no second start, and lock and unlock carries on reading as today (the flow passed but does not cover these).
 - [owner] **You:** the same open-book flow on an iPhone; the iOS head was not compiled here.
@@ -110,13 +115,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 415: Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app (Alexa items D, F, G) ([slice](slices/415-dino-speaker-subscription-link.md))
 - [owner] **You:** submit both ISP products in the Alexa console | https://developer.amazon.com/alexa/console/ask, open the Dino skill, In-Skill Products, check the monthly and yearly products, then submit (or `ask deploy`).
-- [owner] **You:** confirm the US prices and whether the yearly plan is offered | the ISP files price the US listing at 1.99 / 14.99 USD, copied from the UK GBP numbers (Decision 7 fixes only GBP); in the console above, In-Skill Products, set or confirm each US price. Found 2026-12-09: Amazon allows in-skill purchasing in kid skills in the US only, at no more than $9.99, so the GB listing and the $14.99 yearly price cannot be submitted as written; asked the owner in chat: US only at $1.99 a month and $9.99 a year, or $1.99 a month with no yearly plan. The skill's development stage has no ISPs yet (read by ASK CLI 2026-12-09).
+- ~~[owner] **You:** confirm the US prices and whether the yearly plan is offered~~ Done 2026-12-09 (owner: "yes" to US only at $1.99 a month and $9.99 a year). PR #1775 made both ISP files US only at those prices; both products were created and associated on the skill's development stage with `ask smapi` and read back COMPLETE at 1.99 and 9.99 USD.
 - [session] Done 2026-12-09: the skill's icons are the new Dino icon (Slice 569, PR #1771); the package was uploaded to the development stage with `ask deploy --target skill-metadata` and the icon read back from the dev-stage manifest is the new one.
 - [owner] **You:** UK and US test purchase | https://developer.amazon.com/alexa/console/ask, Test tab, en-US then en-GB: ask for a paid book, expect the offer; buy as a test purchase; ask again, expect it plays. Record exactly what Amazon shows on en-GB (does it offer and sell there).
 - [owner] **You:** check the `upsellMessage` and ISP icon paths | in the same Test tab, a paid title with `&` should read correctly (code escapes the title as SSML, unconfirmed); `ask deploy` or the console must accept the ISP `file://assets/...` icon paths (no icon files exist under `isps/`).
 - [owner] US console: no purchase gives the locked message plus the offer; after a test purchase a paid book plays.
 - [owner] UK console and Echo: does Amazon offer and sell on en-GB, does a test purchase go through, does the paid book play. Record what Amazon shows.
-- [session] ISP files under `alexa/skill-package/isps/subscription/` were written from Amazon's docs; the folder path and some key names (`entitled`, `purchasable`, pricing block) are unconfirmed until `ask deploy` or the console accepts them.
+- ~~[session] ISP files under `alexa/skill-package/isps/subscription/` were written from Amazon's docs; key names unconfirmed~~ Done 2026-12-09: Amazon accepted both files through `ask smapi create-isp-for-vendor` after `promotableState` was fixed (NOT_PROMOTABLE is not a valid value; monthly IN_SKILL_ONLY, yearly ALL_AMAZON_CHANNELS, PR #1775). `ask deploy` of the package does not create ISPs.
 
 ### Slice 546: Dino: follow-ups left only in merged slices' text ([slice](slices/546-dino-followups-left-in-merged-slices-490-508-512.md))
 - [chrome] LFS-less CI shows a visible skip for the orphan tests (without LFS the manifests are pointers, so the tests skip; whether CI shows that skip is not checked).
