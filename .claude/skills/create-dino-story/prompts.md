@@ -1,5 +1,7 @@
 # Gemini prompt templates for Dino books
 
+**A ChatGPT picture (every page, cover and back cover) never uses `<STYLE>` below:** it uses *Draw with ChatGPT* at the end of this file (owner, 2026-12-08; Slice 535 *Style*).
+
 `<STYLE>` = `Children's picture book illustration, soft watercolour and coloured pencil, warm gentle
 colours, simple rounded shapes, no text or letters anywhere.`
 `<SIZE>` = `Output size: small, 1K resolution, 896x1200 pixels (portrait 3:4).` It ends **every** prompt that
@@ -145,4 +147,48 @@ Do not argue in the same chat. One prompt per chat is the rule (Slice 350), and 
 ```
 Draw a single picture. <STYLE> Portrait 3:4. <Full scene description from scratch, every character
 with outfit, the count, indoor/outdoor, the top-68% rule: every character whole above the 68% line, feet and tails included, the bottom 32% only scene.> <SIZE>
+```
+
+## Draw with ChatGPT (every page, cover and back cover)
+
+Owner, 2026-12-08, twice (Slice 535 *Style*). The goal is continuity: the new picture must look like another page of
+the same book by the same illustrator, with the same characters and the same finish. Write the prompt as an art
+director's brief to that illustrator, not as a list of style words. What went wrong before, and is not to be repeated:
+
+- **Medium words** ("soft watercolour and coloured pencil", "transparent watercolour washes", "coloured-pencil
+  lines") made ChatGPT paint grainy, mottled, scratchy watercolour. Describe the finished page's *rendering*
+  (smooth even colour, soft blended shading, clean thin outlines, almost no texture), never a medium.
+- **One small reference strip** (line-up, place and page squeezed into 2048x454) left Seagull about 130 px tall and
+  the style page 340 px wide: too small for faces, eyes or proportions, so ChatGPT invented its own versions.
+- **Shouting and long "do not" lists** (EXACTLY, HIGHEST PRIORITY, ten negatives) do not make it copy better.
+
+**Before writing the prompt, check:**
+
+1. **References, as separate full-size images** (never one combined sheet), in this order:
+   Image 1, the style page: one accepted page of this book from `high-res/` in which this picture's main characters
+   are large and clear. Then one image per character in the picture: its own sheet `characters/<name>.jpg`.
+   Last, the place sheet `characters/place-<name>.jpg` if the scene is at a known place. At most 6 images in all. With
+   more than 4 characters, the minor ones come from `characters/lineup.jpg` (full size), and **tell the owner first**
+   that those characters cannot be held as closely.
+2. **Contradictions and impractical layout:** a rule that leaves a character's head smaller than about 1/12 of the
+   picture height (for example "everyone in the bottom fifth") loses the face. Resolve it before writing (a bigger
+   band, fewer characters) and tell the owner what you changed.
+3. **Nothing the references and the picture plan don't support:** no invented props, clothes, expressions or
+   lighting.
+4. **No repeats:** each instruction once.
+
+```
+This is a new page for an existing children's picture book. Paint it the way the book's own illustrator would: it must sit next to the other pages with no visible change in the characters or in the finish.
+
+The attached images and what each one is for:
+- Image 1 is a finished page of this book. Match its finish: smooth, even colour with soft blended shading, clean thin outlines, almost no paper texture. Do not copy its scene.
+- Images 2 to <k> are the character sheets for <names, in order>. Copy each character's design from its sheet: face shape and features, eye shape and placement, head-to-body proportions, silhouette, clothing cut and details, colours and accessories. Do not restyle, simplify, beautify or exaggerate them. Take only their design from the sheets; take the finish from Image 1.
+- Image <k+1> is the setting, <place>. Use its <the details that matter>.
+Character fidelity and finish fidelity matter equally. Where my words and the images differ, the images win.
+
+Sizes: <relative sizes, e.g. Seagull is about as wide as Kathryn's hat>.
+
+The picture: portrait 3:4, full-bleed to every edge. <Who is where, doing what, with which expression, from the picture plan. The text-area rule: pages, every character whole above the 68% line and the bottom 32% only scene; back cover, the open middle.>
+
+Keep out: other people or animals; text or writing of any kind; borders or frames; anyone hurt; teeth showing<; page-specific bans>.
 ```

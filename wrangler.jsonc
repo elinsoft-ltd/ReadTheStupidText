@@ -84,9 +84,8 @@
   "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "readthestupidtext-downloads" }],
   // Slice 287: the dashboard's daily rollup table (worker/schema/stats.sql), created 2026-11-08.
   "d1_databases": [{ "binding": "STATS", "database_name": "dino-stats", "database_id": "e7fe3a48-af07-4331-ab1c-15882b802599" }],
-  // Slice 458: the 7-day notification-id dedup (STORE_DEDUP, worker/store-notifications/dedup.ts) is NOT bound yet: without it every
-  // delivery is counted. Create the namespace once and add { "binding": "STORE_DEDUP", "id": "<id>" } here and in wrangler.workers-dev.jsonc
-  // (the slice file's [session] step has the command).
+  // Slice 458: the 7-day notification-id dedup (worker/store-notifications/dedup.ts); keep the same id in wrangler.workers-dev.jsonc.
+  "kv_namespaces": [{ "binding": "STORE_DEDUP", "id": "3834f1ec9e454fc69996736b90bd2f77" }],
   "analytics_engine_datasets": [
     { "binding": "DINO_USAGE", "dataset": "dino_usage" },
     // Slice 251: Dino counts from TestFlight builds, never mixed into dino_usage.

@@ -76,11 +76,11 @@ function withPath(request: Request, url: URL, pathname: string): Request {
 // TICKET_LIMITER's rate per connection (no limiter bound = no ticket, fail closed); only then is the Entra token (Store collections audience) requested.
 // The connection's IP is only the limiter's key; nothing is logged.
 function windowsTicketFor(env: Env, enabled: () => Promise<boolean>, fetcher: (input: string, init?: RequestInit) => Promise<Response>): WindowsTicketSource {
-  return async (clientKey) => {
+  return async (clientKey, reference) => {
     const limiter = (env as Env & TicketLimiterEnv).TICKET_LIMITER;
     if (!(await enabled()) || limiter === undefined) return { none: true };
     if (!(await limiter.limit({ key: clientKey })).success) return { limited: true };
-    const ticket = await serviceTicket(env as Env & EntitlementEnv, fetcher);
+    const ticket = await serviceTicket(env as Env & EntitlementEnv, fetcher, reference); // Slice 408: the reference ("dino" or "print") picks the Entra app
     return ticket === null ? { none: true } : { ticket };
   };
 }

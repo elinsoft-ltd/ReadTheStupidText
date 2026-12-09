@@ -1,17 +1,16 @@
-// Gemini picture grabber for create-dino-story step 6. Inject this whole file with javascript_tool once per page load
-// (again after a reload or a new chat). `await window.__grab(1)` clicks the newest picture's download button (1 = newest,
+// Gemini picture grabber for create-dino-story step 6. The "Dino Gemini helper" extension (manifest.json in this folder) loads this whole file into every Gemini tab; nobody injects it.
+// (After an edit the owner presses Reload on the extension and reloads the Gemini tabs.) `await window.__grab(1)` clicks the newest picture's download button (1 = newest,
 // 2 = the one before); then save it with gemini-take-download.ps1. The clipboard is NOT touched by default. Fallback only:
 // call `await window.__grab(1, { clipboard: true })`, then one real `computer` click on the picture copies it to the clipboard;
 // poll `window.__clipResult` for "WxH" and run `pwsh -STA gemini-clipboard.ps1 Save <file>`.
 // Slice 356 adds `__attachmentCount()` (confirms the line-up paste) and `await __setupPicture(prompt, pictures[, {dryRun}])`
 // (Create image, 3:4, the prompt and Send in one call).
 // Slice 350 tooling: `await __drawPicture(prompt, pictures)` does attachment wait + __setupPicture + __waitForPicture in one call (no grab: Slice 489) and
-// returns one line with the chat URL; grab with `__grab(1)` in a fresh own tab opened on that URL; `await __recoverChat()` downloads every picture of the open chat about 20 s apart. This whole file stores itself in
-// localStorage ('grabsrc' + 'grabver') on its first injection per browser profile; later tabs and new chats re-inject with the one-line loader
-// in SKILL.md (step 6), never by pasting this file again.
+// returns one line with the chat URL; grab with `__grab(1)` in a fresh own tab opened on that URL; `await __recoverChat()` downloads every picture of the open chat about 20 s apart. On every page load it stores itself in
+// localStorage ('grabsrc' + 'grabver'); the helper check in gemini-draw.md reads 'grabver'. Never paste or eval this file.
 (function grabMain() {
-// The version is a hash of this function's own source (CR removed), so a changed file can never keep an old version. SKILL.md's loader
-// line names the hash; gemini-grab.test.mjs fails when it differs. After editing this file, copy the new hash from that test's message.
+// The version is a hash of this function's own source (CR removed), so a changed file can never keep an old version. gemini-draw.md's helper check
+// names the hash; gemini-grab.test.mjs fails when it differs. After editing this file, copy the new hash from that test's message.
 const hashOf = text => { let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
 const GRAB_VERSION = hashOf(grabMain.toString().replace(/\r/g, ''));
 if (!window.__grabReady) {
@@ -24,7 +23,7 @@ if (!window.__grabReady) {
     try {
       const url = ((args[0] && args[0].url) || args[0]).toString();
       if (pictureUrl.test(url)) {
-        response.clone().blob().then(blob => { if (blob.type.startsWith('image/')) window.__blobs.push(blob); });
+        response.clone().blob().then(blob => { if (blob.type.startsWith('image/')) { window.__blobs.push(blob); if (window.__blobs.length > 6) window.__blobs.splice(0, window.__blobs.length - 6); } });
       }
     } catch (e) { }
     return response;
@@ -87,7 +86,7 @@ if (!window.__grabReady) {
   };
 }
 // The only way to send a picture prompt (2026-11-12: a chat got the line-up with an empty prompt box and drew a
-// picnic). Defined outside the guard above, so a tab injected before this existed gets it on the next injection.
+// picnic). Defined outside the guard above, so a tab loaded before this existed gets it on the next page load.
 // `await window.__sendChecked(prompt, pictures)`: `pictures` is required (1 after pasting the line-up, 0 for a
 // text-only patch). Refuses unless the prompt box holds exactly `prompt` and `pictures` pictures are attached, then
 // clicks Send and reads the sent message back. Returns:

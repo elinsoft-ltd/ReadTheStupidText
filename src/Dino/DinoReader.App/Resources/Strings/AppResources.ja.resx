@@ -11,7 +11,7 @@
   <data name="ShelfAudio_NoneMany" xml:space="preserve"><value>「{0}」ほか{2}冊にはまだ{1}の音声がありません。ダウンロードが終わると、それぞれの音声で読みます。</value><comment>Machine draft: needs native review</comment></data>
   <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>インターネットを待っています…</value><comment>Machine draft: needs native review</comment></data>
   <data name="ShelfAudio_Preparing" xml:space="preserve"><value>準備しています…</value><comment>Machine draft: needs native review</comment></data>
-  <data name="ShelfAudio_Failed" xml:space="preserve"><value>{0}の音声の一部をまだ取得できていません。ディノは後でもう一度試します。</value><comment>Machine draft: needs native review</comment></data>
+  <data name="ShelfAudio_Failed" xml:space="preserve"><value>{0}の音声の一部をまだ取得できていません。ダイノは後でもう一度試します。</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_AudioUnavailable" xml:space="preserve"><value>この本には、この言語の音声がまだありません。</value></data>
   <data name="Reading_NoSound" xml:space="preserve"><value>この部分には音がありません</value></data>
   <data name="Reading_GettingSound" xml:space="preserve"><value>あなたの本の{0}の音を取得中</value><comment>Machine draft: needs native review</comment></data>
@@ -48,7 +48,7 @@
   <data name="Gallery_ExportStory" xml:space="preserve"><value>おはなしを書き出す</value></data>
   <data name="Gallery_CastButton" xml:space="preserve"><value>登場人物</value></data>
   <data name="Store_Title" xml:space="preserve"><value>ストア</value></data>
-  <data name="Store_Subtitle" xml:space="preserve"><value>ディノのために えらんで やくを きめました</value></data>
+  <data name="Store_Subtitle" xml:space="preserve"><value>ダイノのために えらんで やくを きめました</value></data>
   <data name="Store_Get" xml:space="preserve"><value>もらう</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>ほんだなに あるよ</value></data>
   <data name="Store_Tag_Hot" xml:space="preserve"><value>話題</value></data>
@@ -98,7 +98,7 @@
   <data name="Backup_Failed" xml:space="preserve"><value>バックアップに失敗しました。もう一度お試しください。</value></data>
   <data name="Backup_TooLarge" xml:space="preserve"><value>大きすぎて復元できませんでした</value></data>
   <data name="Backup_SaveSkipped" xml:space="preserve"><value>{0} 件をバックアップに追加できませんでした。</value></data>
-  <data name="FirstRun_Hello" xml:space="preserve"><value>こんにちは！ディノはどの言語を使いますか？</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>こんにちは！ダイノはどの言語を使いますか？</value></data>
   <data name="FirstRun_HelloBody" xml:space="preserve"><value>アプリのボタンや言葉の言語です。あとで設定で変更できます。</value></data>
   <data name="FirstRun_Continue" xml:space="preserve"><value>続ける</value></data>
   <data name="FirstBooks_Title" xml:space="preserve"><value>はじめの本をえらぼう</value><comment>Machine draft: needs native review</comment></data>
@@ -122,8 +122,8 @@
   <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>家では1つの言語、学校や祖父母のところでは別の言語、というお子さまはたくさんいます。どの本も、選んだすべての言語で読み上げられ、お子さまはどのページでも切り替えられます。最大3つまで選べます。</value></data>
   <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>アプリの言語 · 常にオン</value></data>
   <data name="FirstBooks_GetThese" xml:space="preserve"><value>この本を入手</value></data>
-  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>ディノの読み聞かせを聞こう</value></data>
-  <data name="Onboarding_ListenBody" xml:space="preserve"><value>どのキャラクターにも自分の声があり、ディノは気持ちを込めて読みます。</value></data>
+  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>ダイノの読み聞かせを聞こう</value></data>
+  <data name="Onboarding_ListenBody" xml:space="preserve"><value>どのキャラクターにも自分の声があり、ダイノは気持ちを込めて読みます。</value></data>
   <data name="Onboarding_SkipStep" xml:space="preserve"><value>このステップをスキップ</value></data>
   <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>キャラクターの声になろう</value></data>
   <data name="Onboarding_VoiceBody" xml:space="preserve"><value>このページの{0}のせりふを録音して、**あなた**が{0}を演じるページを聞いてみましょう。スキップもできます。</value></data>
@@ -131,7 +131,7 @@
   <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>あなたの声はこのタブレットの中だけに残ります</value></data>
   <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>あなたの声はこのコンピューターの中だけに残ります</value></data>
   <data name="Onboarding_StaysBody" xml:space="preserve"><value>声が送信されることはありません。私たちにも、クラウドにも。この試し録りは、セットアップが終わると削除されます。</value></data>
-  <data name="Onboarding_MicAsk" xml:space="preserve"><value>ディノがマイクの許可を求めます。</value></data>
+  <data name="Onboarding_MicAsk" xml:space="preserve"><value>ダイノがマイクの許可を求めます。</value></data>
   <data name="Onboarding_RecordLines" xml:space="preserve"><value>{0}のせりふを録音</value></data>
   <data name="Onboarding_MicOffBody" xml:space="preserve"><value>録音にはマイクが必要です。設定で許可できます。</value></data>
   <data name="Onboarding_OpenSettings" xml:space="preserve"><value>設定を開く</value></data>
@@ -245,7 +245,7 @@
   <data name="Rec_Start" xml:space="preserve"><value>録音</value></data>
   <data name="Rec_Redo" xml:space="preserve"><value>録り直す</value></data>
   <data name="Rec_UseVoice" xml:space="preserve"><value>自分の声で読む</value></data>
-  <data name="Rec_UseVoiceHint" xml:space="preserve"><value>{1}ページ中{0}ページを録音済み。ほかのページはディノの声を使います。</value></data>
+  <data name="Rec_UseVoiceHint" xml:space="preserve"><value>{1}ページ中{0}ページを録音済み。ほかのページはダイノの声を使います。</value></data>
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>マイクがオフです</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>端末の設定で Dino: Kids Books &amp; Stories にマイクを許可してから、もう一度お試しください。</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>録音できませんでした。もう一度お試しください。</value></data>
@@ -254,7 +254,7 @@
   <data name="Record_Title" xml:space="preserve"><value>あなたの声を録音</value></data>
   <data name="Record_YourVoice" xml:space="preserve"><value>あなたの声</value></data>
   <data name="Record_NoteRead" xml:space="preserve"><value>各画面のことばを声に出して読みましょう。</value></data>
-  <data name="Record_NoteSkip" xml:space="preserve"><value>ディノに読んでもらいたいところはとばせます。</value></data>
+  <data name="Record_NoteSkip" xml:space="preserve"><value>ダイノに読んでもらいたいところはとばせます。</value></data>
   <data name="Record_NoteStays" xml:space="preserve"><value>あなたの声はこのスマートフォンに残ります。アップロードされることはありません。</value></data>
   <data name="Record_NoteStaysDevice" xml:space="preserve"><value>あなたの声はこの端末に残ります。アップロードされることはありません。</value></data>
   <data name="Record_ModeCharacter" xml:space="preserve"><value>登場人物ごと</value></data>
@@ -286,7 +286,7 @@
   <data name="Record_ReplacesRest" xml:space="preserve"><value>このページの残りの録音は置き換えられます。</value></data>
   <data name="Record_WiderClipPlays" xml:space="preserve"><value>ここでは文全体の録音が再生されます。この部分を聞くには、その録音を削除してください。</value></data>
   <data name="Record_KeepOld" xml:space="preserve"><value>前のを残す</value></data>
-  <data name="Record_UseDino" xml:space="preserve"><value>ディノの声にする</value></data>
+  <data name="Record_UseDino" xml:space="preserve"><value>ダイノの声にする</value></data>
   <data name="Record_Undo" xml:space="preserve"><value>元に戻す</value></data>
   <data name="Record_Change" xml:space="preserve"><value>録音のしかたを変える</value></data>
   <data name="Record_Listen" xml:space="preserve"><value>聞いて変更</value></data>
@@ -295,8 +295,8 @@
   <data name="Record_YourRecordings" xml:space="preserve"><value>あなたの録音 · {0}／{1}</value></data>
   <data name="Record_LinesRecorded" xml:space="preserve"><value>{1}行のうち{0}行を録音済み</value></data>
   <data name="Record_PagesRecorded" xml:space="preserve"><value>{1}ページのうち{0}ページを録音済み</value></data>
-  <data name="Record_RestByDino" xml:space="preserve"><value>残りはディノが読みます。あなたの声はこのスマートフォンに残ります。</value></data>
-  <data name="Record_RestByDinoDevice" xml:space="preserve"><value>残りはディノが読みます。あなたの声はこの端末に残ります。</value></data>
+  <data name="Record_RestByDino" xml:space="preserve"><value>残りはダイノが読みます。あなたの声はこのスマートフォンに残ります。</value></data>
+  <data name="Record_RestByDinoDevice" xml:space="preserve"><value>残りはダイノが読みます。あなたの声はこの端末に残ります。</value></data>
   <data name="Record_You" xml:space="preserve"><value>あなた</value></data>
   <data name="Record_RemoveWarn" xml:space="preserve"><value>この本のあなたの録音も削除されます。</value></data>
   <data name="Record_SkipKey" xml:space="preserve"><value>とばす · S</value></data>
@@ -307,9 +307,9 @@
   <data name="Cast_Pair" xml:space="preserve"><value>{0}：{1}</value></data>
   <!-- /Slice 113 -->
   <!-- Slice 115 -->
-  <data name="Update_Title" xml:space="preserve"><value>ディノのアップデートが必要です</value></data>
+  <data name="Update_Title" xml:space="preserve"><value>ダイノのアップデートが必要です</value></data>
   <data name="Update_Body" xml:space="preserve"><value>おとなの人に、新しいバージョンを入れてもらってね。本や録音は、そのまま残ります。</value></data>
-  <data name="Update_Button" xml:space="preserve"><value>ディノをアップデート</value></data>
+  <data name="Update_Button" xml:space="preserve"><value>ダイノをアップデート</value></data>
   <data name="Update_OpenTestFlight" xml:space="preserve"><value>TestFlightを開く</value></data>
   <data name="Update_OpenAppStore" xml:space="preserve"><value>App Storeを開く</value></data>
   <data name="RateReminder_Title" xml:space="preserve"><value>ほかの保護者が Dino を見つけやすくなります</value></data><data name="RateReminder_Body" xml:space="preserve"><value>Dino は小さなチームが作っています。{0}での評価が、ほかの保護者が Dino を見つける助けになります。</value></data><data name="RateReminder_Rate" xml:space="preserve"><value>Dino を評価する</value></data><data name="RateReminder_NotNow" xml:space="preserve"><value>あとで</value></data><data name="RateReminder_Never" xml:space="preserve"><value>今後は表示しない</value></data><data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data><data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data><data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>  <data name="Version_NewReady" xml:space="preserve"><value>新しいバージョンがあります</value></data>
@@ -372,7 +372,7 @@
   <data name="Reading_GettingBookSound" xml:space="preserve"><value>この本の{0}の音を取得中 · {1}%</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_NoInternetSound" xml:space="preserve"><value>インターネットに接続されていないため、この本の{0}の音をまだダウンロードできません。</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_ReadIn" xml:space="preserve"><value>{0}で読む</value><comment>Machine draft: needs native review</comment></data>
-  <data name="Reading_SoundFailed" xml:space="preserve"><value>{0}の音を取得できませんでした。ディノがもうすぐもう一度試します。</value><comment>Machine draft: needs native review</comment></data>
+  <data name="Reading_SoundFailed" xml:space="preserve"><value>{0}の音を取得できませんでした。ダイノがもうすぐもう一度試します。</value><comment>Machine draft: needs native review</comment></data>
   <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>インターネットに接続されていません。文字は表示されたままで、オンラインに戻ると音が聞こえます。</value><comment>Machine draft: needs native review</comment></data>
   <!-- Slice 181: staged book update wait (machine draft, needs native review) -->
   <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>本を更新しています…</value></data>
