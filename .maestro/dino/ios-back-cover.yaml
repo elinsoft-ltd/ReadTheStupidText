@@ -1,0 +1,186 @@
+# Slice 561 item 4: iOS back cover (Slice 237 L890, Slice 359 L594/L604, Slice 405 L480/L492 simulator parts). The last story page of a starter, one page turn, and the silent back cover shows: no story text, no view switch.
+# English, then Farsi (right to left), then Japanese; the by-eye parts (the drawn picture, the card's look, Persian digits, Japanese type) are screenshots (back-cover-*) for a person, not asserts: those lines stay open.
+# iOS only: hooks go as openLink on the dino-test:// URL (launch arguments are read once, per launch); Maestro's swipe moves nothing on iOS 27.2, so turn-page stands in for it (Testing/CLAUDE.md, Slice 433).
+# The flow puts the language back to English at its end. dinoreader-ios-sim.yml swaps the appId for the bundle id.
+appId: uk.sirous.dinoreader.dbg
+name: iOS back cover after the last page (English, Farsi, Japanese)
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://open-book?id=three-little-pigs&page=16"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+- assertNotVisible:
+    id: BackCover
+- openLink: "dino-test://turn-page?dir=next"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: BackCover
+    timeout: 20000
+- assertNotVisible:
+    id: StoryText
+- assertNotVisible:
+    id: ReadingModes
+- takeScreenshot: ios-back-cover-en
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 15000
+# Farsi
+- openLink: "dino-test://set-language?lang=fa&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
+- openLink: "dino-test://open-book?id=three-little-pigs&page=16"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+- openLink: "dino-test://turn-page?dir=next"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: BackCover
+    timeout: 20000
+- assertNotVisible:
+    id: StoryText
+- assertNotVisible:
+    id: ReadingModes
+- takeScreenshot: ios-back-cover-fa
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 15000
+# Japanese
+- openLink: "dino-test://set-language?lang=ja&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
+- openLink: "dino-test://open-book?id=three-little-pigs&page=16"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+- openLink: "dino-test://turn-page?dir=next"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: BackCover
+    timeout: 20000
+- assertNotVisible:
+    id: StoryText
+- takeScreenshot: ios-back-cover-ja
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 15000
+# Put the screens back in English for later flows of a batch.
+- openLink: "dino-test://set-language?lang=en"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
