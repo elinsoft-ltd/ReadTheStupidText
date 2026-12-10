@@ -1260,3 +1260,24 @@ script, regenerate the tables.
 | SD3 | Updating a book that already works | 22 |
 | SD4 | The clock in 5% steps | 22 |
 | SD5 | iPad, slow internet | 22 |
+
+## Playlists — `2026-12-10-playlists/project/` ("Dino Reader playlists")
+
+- **Source:** claude.ai Design canvas <https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj> (artifact `639532d9-0eea-43e9-b127-cbd745c069e8`), version 1796905317-c81a.
+- **Copied:** 2026-12-10, read with the artifact file tool and copied byte for byte: the eight boards and `canvas.json`. `support.js` is not copied. The two pictures the boards load from the canvas (`/_blob/fd7e2779…`, the Dino icon; `/_blob/652ce093…`, a Three Little Pigs page) are not copied: they are stand-ins for the app icon and a real book page.
+- **Covers:** Slice 598. An earlier version of the canvas (1796901315-4606) had one lock-screen board with no buttons; the owner replaced it the same day with boards 7a and 7b and the "Show on the phone's lock screen" switch on board 1. The newer version is the one copied.
+- **User's prompt:** "Add a new slice to Dino Reader: Playlists. It replaces Slice 487 (non-stop reading from the shelf). … Design canvas (source of truth for layout and wording): "Dino Reader playlists" …" and, later, "Lock screen setting (Playlists tab, screen 1): "Show on the phone's lock screen", on/off, grown-up only. …". Both are quoted decision by decision in the slice file.
+- **Reading it:** one file per board; each board's markup sits on one or two long lines (line 19 to 27); search for the caption or the words.
+
+| Board | File | Screen |
+|---|---|---|
+| 1 | `Main.dc.html` | Playlists tab (unlocked) |
+| 2 | `Edit.dc.html` | Create / edit a playlist |
+| 3 | `Music.dc.html` | Background music list |
+| 4 | `Playing.dc.html` | Picture + text, unlocked |
+| 5 | `Between.dc.html` | Picture only, locked |
+| 6 | `Locked.dc.html` | Text only, locked |
+| 7a | `LockScreen.dc.html` | Phone locked, card shown (setting on) |
+| 7b | `LockScreenHidden.dc.html` | Phone locked, nothing shown (setting off) |
+
+Refresh: read each `project/` file of the canvas again with the artifact file tool into this folder, then re-run `design-to-plan`.
