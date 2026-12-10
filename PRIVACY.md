@@ -269,6 +269,14 @@ The app does not ask for, collect or share personal information about anyone, in
 personal data this project's server keeps is the connecting IP address in its short
 request log (see *Server request log* above). Log entries hold no name or account, and they are deleted on their own within seven days. The
 anonymous counts and crash reports hold no name, identifier or text you read or typed, and can be switched off in Settings.
+They hold nothing personal and are deleted automatically after about 90 days. Anyone who wants their data deleted sooner,
+or has a question about it, can email [info@elinsoft.co.uk](mailto:info@elinsoft.co.uk).
+
+## Deleting your data
+
+The anonymous counts and crash reports hold nothing personal and are deleted automatically after about 90 days; the short
+server request log is deleted within seven days (see *Server request log* above). To ask for your data to be deleted
+sooner, or with any question about it, email [info@elinsoft.co.uk](mailto:info@elinsoft.co.uk).
 
 ## Changes to this policy
 
