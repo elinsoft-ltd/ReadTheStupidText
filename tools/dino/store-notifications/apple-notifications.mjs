@@ -41,7 +41,7 @@ export function notificationUrlsBody(appId, productionUrl, sandboxUrl) {
 }
 
 async function callApple(fetchImpl, url, token, init = {}) {
-  const response = await fetchImpl(url, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
+  const response = await fetchImpl(url, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json", connection: "close" } }); // close: no keep-alive socket is left open when the script ends
   const text = await response.text();
   if (!response.ok) throw new Error(`Apple answered ${response.status} for ${init.method ?? "GET"} ${new URL(url).pathname}: ${text.slice(0, 300)}`);
   return text === "" ? {} : parseAnswer(text, init.method ?? "GET", url);
@@ -77,11 +77,16 @@ export function loadKeys(env = process.env, root = env.SECRETS_ROOT ?? "D:/secre
   const apple = readEnvFile(join(root, "lets-call-mom/secrets.env"));
   const pick = (name, from) => env[name] || from[name]; // an exported-but-blank variable counts as unset
   const ascBase64 = pick("ASC_API_KEY_P8_BASE64", apple);
-  const iapPath = pick("APPLE_IAP_KEY_P8_FILE", dino) ? resolve(root, "dinoreader", pick("APPLE_IAP_KEY_P8_FILE", dino)) : undefined; // relative to dinoreader/, or absolute
+  const iapPath = pick("APPLE_IAP_KEY_P8_FILE", dino) ? resolve(root, pick("APPLE_IAP_KEY_P8_FILE", dino)) : undefined; // relative to the secrets root (the value starts with dinoreader/), or absolute
   return {
     asc: { keyId: pick("ASC_API_KEY_ID", apple), issuerId: pick("ASC_API_ISSUER_ID", apple), privateKeyPem: ascBase64 ? Buffer.from(ascBase64, "base64").toString("utf8") : undefined },
-    iap: { keyId: pick("APPLE_IAP_KEY_ID", dino), issuerId: pick("APPLE_IAP_ISSUER_ID", dino), privateKeyPem: iapPath && existsSync(iapPath) ? readFileSync(iapPath, "utf8") : undefined },
+    iap: { keyId: pick("APPLE_IAP_KEY_ID", dino), issuerId: pick("APPLE_IAP_ISSUER_ID", dino), privateKeyPem: iapPath && existsSync(iapPath) ? readFileSync(iapPath, "utf8") : undefined, keyPath: iapPath },
   };
+}
+
+/** The path tried for APPLE_IAP_KEY_P8_FILE (a path, not a secret), so a missing key says where it looked. */
+function keyPathHint(missing, keys) {
+  return missing.includes("APPLE_IAP_KEY_P8_FILE") && keys.iap.keyPath ? ` (APPLE_IAP_KEY_P8_FILE resolved to ${keys.iap.keyPath}, not found)` : "";
 }
 
 export function missingNames(keys, which) {
@@ -122,7 +127,7 @@ async function runTest(apply, environment, keys, log, poll) {
   log(`POST ${SERVER_API[environment]}/inApps/v1/notifications/test (bundle ${DINO_BUNDLE_ID}), then read the status`);
   if (!apply) { logPreflight(keys, "iap", log); return log("dry run: pass --apply to send it"); }
   const missing = missingNames(keys, "iap");
-  if (missing.length > 0) throw new Error(`missing key names: ${missing.join(", ")}`);
+  if (missing.length > 0) throw new Error(`missing key names: ${missing.join(", ")}${keyPathHint(missing, keys)}`);
   const token = () => makeToken({ ...keys.iap, extra: { bid: DINO_BUNDLE_ID } });
   const { testNotificationToken } = await requestTestNotification({ token: token(), environment });
   const results = sendResults(await pollTestNotification({ token, testToken: testNotificationToken, environment, ...poll }));
@@ -140,5 +145,6 @@ export async function main(argv, keys = loadKeys(), log = console.log, poll = {}
 }
 
 if (isEntryScript(import.meta.url)) {
-  main(process.argv.slice(2)).catch((error) => { console.error(error.message); process.exit(1); });
+  // exitCode, not process.exit(): exiting with fetch sockets still closing prints the libuv UV_HANDLE_CLOSING assertion on Windows.
+  main(process.argv.slice(2)).catch((error) => { console.error(error.message); process.exitCode = 1; });
 }
