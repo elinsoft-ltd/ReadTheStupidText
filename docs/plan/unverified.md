@@ -92,6 +92,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [chrome] `dino_usage` shows `sonos_link` and `sonos_fault` rows from that run (`analytics-query`).
 - [owner] **You:** B1, whether Sonos calls `getAppLink` after `Client.AuthTokenExpired` for an old token | read from the new `sonos_link`/`sonos_fault` rows after the real-Sonos run.
 
+### Slice 603: Dino: paid book downloads answered 503 on Android, the secret upload script put a file path on the Worker ([slice](slices/603-dino-paid-downloads-503-play-secret.md))
+- [session] Item 4 (and 6): the probe code is written and unit-tested against a fake fetcher. After merge, run `node .github/scripts/upload-worker-secrets.mjs --apply`, then `--verify`; `--verify` must print a `PROBE OK` line (a made-up Play proof answered 403). Neither has run against the live Worker; tick item 4 after that.
+- [session] Item 5 deployed: the new `console.warn` lines are tested but the Worker is not deployed.
+- [owner] **You:** on the S21, open a paid book again (Store tab). It should download now; the live probe answers 403 for a made-up proof since the fix, which is the server side only.
+- [session] Whether the Apple and Microsoft checks were also hurt by the same `--apply` run: probe a paid download with a made-up `ios:` and `windows:` proof after item 4 exists (expected 403).
+- [session] An alarm for a run of paid-gate 503s is not in this slice (the Worker logs cannot be read by the session today); item 5's log line is what such an alarm would read.
+
+### Slice 602: Dino: the ChatGPT drawing agent refuses a book picture whose prompt or pictures break the skill's template ([slice](slices/602-chatgpt-draw-template-guard.md))
+- [session] The next real book picture drawn after merge passes the check (read its picture-log row).
+- [session] The illustrator writes the `brief file:` line correctly in a real run.
+
 ### Slice 599: Every Dino release goes to Play internal and closed testing by itself; never to production ([slice](slices/599-play-test-tracks-automatic.md))
 - [session] The next `release-dino` run's `play-test-dino` job is green, and the Play tracks read live (edits.insert, tracks.list, edits.delete) show the new versionCode on `internal` and `alpha`, production unchanged.
 - [owner] **You:** check the Play media-playback video and declaration | after the site deploy, https://dinoreader.sirous.uk/videos/read-aloud-media-playback.mp4 should play; then in the [Play Console app content page](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/app-content/overview) confirm the `FOREGROUND_SERVICE_MEDIA_PLAYBACK` declaration accepts it (the form still listed only DATA_SYNC on 2026-12-10).
@@ -180,7 +191,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Windows VM: `tools/desktop-vm/checks/dino-open-book.ps1`.
 
 ### Slice 470: Dino: a full-screen "new books" takeover when the app opens, and the weekly push (items 1-8 and P1-P8) ([slice](slices/470-dino-new-books-banner.md))
-- [phone] The final opt-out ordering fix (the `Sync` generation counter) had no device run after it: it is ordering logic covered by unit tests only; run `new-books-push-tap` and a switch-off then switch-on on the S21 once the two Firebase config files exist.
+- [phone] The final opt-out ordering fix (the `Sync` generation counter) had no device run after it: it is ordering logic covered by unit tests only; run `new-books-push-tap` and a switch-off then switch-on on the S21 (the two Firebase config files are merged, PR #1842).
+- [session] (P2 note, 2026-12-10) turning on Push made the "Dino Reader App Store" provisioning profile INVALID; the signed iOS release needs it regenerated (same name, cert KVG4XZZVPB) and DINOREADER_IOS_PROVISIONING_PROFILE_BASE64 plus the stored .mobileprovision replaced
+- [phone] the push offer and the Settings switch on a real store install
 - [session] iOS runtime or simulator run of `new-books-banner`.
 - [session] Windows head runtime (`Build-TestPackage.ps1`).
 - [phone] Android emulator run of `new-books-banner`.
