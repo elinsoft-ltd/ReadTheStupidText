@@ -76,7 +76,9 @@ onFlowComplete:
 - scrollUntilVisible:
     element: "Too many tries.*"
     centerElement: true
-    timeout: 30000
+    # Slice 578: cards at the list end: scroll fast and long (60 s, speed 90), as the Slice 461 scroll above.
+    speed: 90
+    timeout: 60000
 # 503 (and every 5xx): the general line.
 - launchApp:
     stopApp: false
@@ -97,14 +99,16 @@ onFlowComplete:
 - scrollUntilVisible:
     element: "Try again"
     centerElement: true
-    timeout: 30000
+    speed: 90
+    timeout: 60000
 - tapOn:
     text: "Try again"
     waitToSettleTimeoutMs: 300
 - scrollUntilVisible:
     element: "Something went wrong on the server.*"
     centerElement: true
-    timeout: 30000
+    speed: 90
+    timeout: 60000
 # The test store answers again: Try again downloads the book and the line is gone.
 - launchApp:
     stopApp: false
@@ -124,7 +128,8 @@ onFlowComplete:
 - scrollUntilVisible:
     element: "Try again"
     centerElement: true
-    timeout: 30000
+    speed: 90
+    timeout: 60000
 - tapOn:
     text: "Try again"
     waitToSettleTimeoutMs: 300

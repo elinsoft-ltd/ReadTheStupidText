@@ -58,7 +58,9 @@ onFlowComplete:
 # Slice 396: the Restore purchases line above the list pushes the Get row below the fold on the emulator, so scroll to it.
 - scrollUntilVisible:
     element: "Get"
-    timeout: 30000
+    # Slice 578: the sold book is the last row, so scroll fast and long (as Slice 461 does in store-server-errors).
+    speed: 90
+    timeout: 60000
 # Only now does the test store start refusing: the row is already on screen.
 - launchApp:
     stopApp: false
@@ -68,6 +70,12 @@ onFlowComplete:
 - tapOn:
     text: "Get"
     waitToSettleTimeoutMs: 300
+# Slice 578: the strip is drawn below the row and the footer clips it (the page does not scroll by itself): scroll to it first, as store-server-errors does for its strips.
+- scrollUntilVisible:
+    element: "You need to buy this book first.*"
+    centerElement: true
+    speed: 90
+    timeout: 60000
 - extendedWaitUntil:
     # Slice 396: the 402 strip ends with the inline "Bought it already? Restore purchases" link in the same label.
     visible: "You need to buy this book first\\. Bought it already\\? Restore purchases"
@@ -81,6 +89,22 @@ onFlowComplete:
 - tapOn:
     text: "Try again"
     waitToSettleTimeoutMs: 300
+# Slice 578: the 404 strip is drawn below the row too (the log shows [StoreError] row kind=NotFound, so the text is on the page but clipped by the footer): look up if the list sits below it, then scroll to it, as for the 402 strip.
+- runFlow:
+    when:
+      notVisible: "This book isn.t in the Store any more.*"
+    commands:
+      - scrollUntilVisible:
+          element: "This book isn.t in the Store any more.*"
+          direction: UP
+          centerElement: true
+          timeout: 10000
+          optional: true
+- scrollUntilVisible:
+    element: "This book isn.t in the Store any more.*"
+    centerElement: true
+    speed: 90
+    timeout: 60000
 - extendedWaitUntil:
     visible: "This book isn.t in the Store any more\\."
     timeout: 30000
