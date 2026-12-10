@@ -111,8 +111,27 @@ public class StoreFreeFirstTests
         Assert.True(from >= 0);
         string body = store[from..];
 
-        int guard = body.IndexOf("if (!_loaded) { ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice);", StringComparison.Ordinal);
+        Assert.Contains("_loadCancelled = !_loaded;", store);
+        Assert.Contains("_loading = true; _loadCancelled = false;", store);
+        int guard = body.IndexOf("if (_loadCancelled) { ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice);", StringComparison.Ordinal);
         Assert.True(guard > 0 && guard < body.IndexOf("_restoring = true;", StringComparison.Ordinal));
+    }
+
+    // Slice 593 (item 5): the gallery behind the first-book highlight is made fresh by each ReplaceRoot (a transient page), the highlight is armed before it is resolved, and every shelf build ends in ApplyShelfBanners.
+    [Fact]
+    public void TheArmedHighlight_ReachesAFreshGallery_WhoseShelfBuildAppliesTheBanners()
+    {
+        string root = StarterBuilder.RepoRoot();
+        string registration = Flat(File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Registration", "PagesRegistration.cs")));
+        string route = AppSource("OnboardingSteps.Route.cs");
+        string gallery = AppSource("GalleryPage.xaml.cs");
+
+        Assert.Contains("services.AddTransient<GalleryPage>();", registration);
+        int arm = route.IndexOf("OnboardingShelfHighlight.Arm();", StringComparison.Ordinal);
+        int replace = route.IndexOf("ReplaceRoot(services.GetRequiredService<GalleryPage>())", arm, StringComparison.Ordinal);
+        Assert.True(arm > 0 && replace > arm);
+        Assert.Contains("_items.Add(item); } ApplyShelfBanners();", gallery);
+        Assert.Contains("ApplyNextBookBanner(_mode.Tab == CornerTab.Books);", gallery);
     }
 
     // Slice 593 (item 3): the sentence join takes the app language, which an async flow keeps, never CurrentUICulture.

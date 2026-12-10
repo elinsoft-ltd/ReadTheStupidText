@@ -25,7 +25,7 @@ public sealed class StoryActions(IStoryLibrary library, IServiceProvider service
 	private static readonly TimeSpan PackDeleteWait = TimeSpan.FromSeconds(3);
 
 	/// <summary>Opens the reading screen on <paramref name="story"/>; false when it did not open (a lapsed book).</summary>
-	public async Task<bool> ReadAsync(INavigation navigation, Story story, string origin = ReadOrigins.Shelf)
+	public async Task<bool> ReadAsync(INavigation navigation, Story story, string origin = ReadOrigins.Shelf, Action<ReadingPage>? beforeLoad = null)
 	{
 		if (services.GetRequiredService<BookSales>().IsLapsed(story))
 		{
@@ -34,6 +34,7 @@ public sealed class StoryActions(IStoryLibrary library, IServiceProvider service
 
 		var reading = services.GetRequiredService<ReadingPage>();
 		reading.ReadOrigin = origin; // Slice 352: the read says where it started
+		beforeLoad?.Invoke(reading); // Slice 593 (item 9): the test hook hands its per-page setting to this one page, never through a static
 		reading.Load(story);
 		await navigation.PushAsync(reading);
 		OnboardingShelfHighlight.Clear(); // Slice 461: any book opened (cover, Play, resume, link, keyboard) ends the first-book highlight; the shelf hides its banner when it shows again
