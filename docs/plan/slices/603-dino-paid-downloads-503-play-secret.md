@@ -3,6 +3,8 @@
 
 *Built 2026-12-10 by a cloud run (cse_012UYzYUbBeKNLEmDm5anHM7), items 1-3, 5, 6 merged as PR #1855 (c7aa30f); item 4 is built and unit-tested but unticked until the live `--apply`/`--verify` run. No device test: node-only slice.*
 
+*Plan cleanup 2026-12-10: verdict close. Items 1-6 done; item 4's live probe ran and passed (403). The Not yet verified lines (Worker deploy of the log line, owner's S21 retry, Apple/Microsoft probe, 503 alarm) stay in unverified.md and are not this slice's open work.*
+
 **Touches:** `.github/scripts/upload-worker-secrets.mjs`, `.github/scripts/upload-worker-secrets.test.mjs`, `worker/entitlements/google.ts`, `worker/entitlements.test.mjs`, `worker/CLAUDE.md`
 
 **Why.** Owner, 2026-12-10, on the S21 (app 1.138.3): "I cannot get any of the non free apps even though I bought a subscription" and "it is definitly the download part! not the play store". He was right.
@@ -23,7 +25,7 @@
 - [x] 1. `upload-worker-secrets.mjs`: for `PLAY_SERVICE_ACCOUNT_JSON`, a source value that does not parse as JSON is read as a path under the secrets root (relative to the `dinoreader` folder, then to the root; `isInsideRoot` applies) and the file's text is the value. After resolving, the value must parse as JSON with string `client_email` and `private_key`; otherwise it is a missing source (`NO SOURCE: PLAY_SERVICE_ACCOUNT_JSON (not a service account JSON)`) and, as today, nothing at all is put.
 - [x] 2. A general shape check before any put, one rule per secret in `WANTED` (JSON with the two fields for Play; a PEM header for `APPLE_IAP_KEY_P8`; non-empty for the rest), so a wrong-shaped value of any wanted secret stops the run with its name, never its value.
 - [x] 3. Tests in `upload-worker-secrets.test.mjs`: the 2026-12-10 case (a path-valued `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` resolves to the file's JSON), a path to a missing file, a path outside the root, a value that is neither JSON nor a file, and a JSON without `private_key`.
-- [ ] 4. After `--apply`, the script proves the Play secret works, not only that its name is listed: one GET of a paid book's `downloadUrl` (read from the live `/api/stories`) with a made-up `android:uk.sirous.dinoreader.sub:<token>` proof must answer 403; 503 fails the run with `the Worker cannot ask Google`. `--verify` runs the same probe.
+- [x] 4. (ticked 2026-12-10 plan-cleanup: `node .github/scripts/upload-worker-secrets.mjs --verify` on origin/main 43f46991f printed `PROBE OK: a made-up Play proof is answered 403: the Worker can ask Google`; its `wrangler secret list` part could not run in that shell, npx had no wrangler) After `--apply`, the script proves the Play secret works, not only that its name is listed: one GET of a paid book's `downloadUrl` (read from the live `/api/stories`) with a made-up `android:uk.sirous.dinoreader.sub:<token>` proof must answer 403; 503 fails the run with `the Worker cannot ask Google`. `--verify` runs the same probe.
 - [x] 5. `worker/entitlements/google.ts`: when the check ends `CannotVerify`, one `console.warn` names the step that failed (`no service account`, `service account not JSON`, `token refused <status>`, `purchases api <status>`, `threw <error name>`), never the key, token or proof. Tests in `worker/entitlements.test.mjs` for each.
 - [x] 6. `worker/CLAUDE.md`: one rule line: after any change of a Worker secret, run `upload-worker-secrets.mjs --verify`; a paid download answering 503 for a made-up proof means the Worker cannot ask the store.
 

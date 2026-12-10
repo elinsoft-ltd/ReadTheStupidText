@@ -5,6 +5,8 @@
 
 *Plan-cleanup check 2026-12-09: verdict keep open. Items 1-4 are real, unbuilt own work (`git log origin/main` on `AudioPackStore.cs` and `ClipMisses.cs` shows nothing since Slice 474; no pack-hash compare script under `tools/dino/`). Item 5 waits on a release reaching users, so it left the slice as a Watch line in Outstanding work (read the same `premade_audio:*` fallbacks with `analytics-query` for the new version, write the numbers here).*
 
+*Plan-cleanup check 2026-12-10: verdict keep open. `git log origin/main --since=2026-12-08` on `AudioPackStore.cs`, `ClipMisses.cs` and `StoryVoicing.cs` is empty and no pack-hash compare script exists under `tools/dino/`, so items 1-4 are still unbuilt own work. The item 5 Watch line stays in Outstanding work.*
+
 **Touches:** `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.Core/ClipMisses.cs`, `tools/dino/**` (pack build), the affected books' audio packs, `tests/Dino/DinoReader.Tests/*AudioPack*Tests.cs`
 
 **Why:** `dino_usage` fallbacks `premade_audio:*`, production, last 30 days (read with `analytics-query` 2026-12-09; weighted rows, a session can write several, sessions in brackets). Books are hashed ids:
