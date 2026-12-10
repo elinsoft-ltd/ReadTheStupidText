@@ -180,7 +180,8 @@ internal sealed class ReadAloudLifecycle
 
 			_entered = true;
 			_foregrounded = true;
-			return Next(); // an Off applies its own grace: only a real stop (immediate) stops at once
+			ReadAloudStep step = Next();
+			return step == ReadAloudStep.StopAfterGrace ? ReadAloudStep.Stop : step; // the foreground promise is kept, so an Off meanwhile stops right away (the service has no grace step)
 		}
 	}
 
