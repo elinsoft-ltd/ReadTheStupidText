@@ -87,6 +87,7 @@ The device stage did not run before merge: `assetlinks.json` and the Apple file 
 - review read: `reviews/s479-medium.md` findings 2/2 "hides an undefined lookup behind a cast"
 - Skipped #1 (`reviews/s479-medium.md`): "hides an undefined lookup behind a cast" - nit; the link step names are a closed internal set, so the lookup cannot miss.
 - Skipped #2 (`reviews/s479-medium.md`): "a D1 failure (503 from the outer catch at line 838) never reaches" - nit; the count is an approximation and a D1 outage shows up elsewhere.
+- Skipped #1 (`reviews/s479-fixes-medium.md`): "with both GoogleService-Info.plist and AppLinks.enabled present, the marker is silently ignored." - nit; the csproj comment names it, and the Push plists gain the associated-domains key in the same change that adds GoogleService-Info.plist (owner step of Slice 470 P2, not yet done).
 - Skipped #5 (`reviews/s479-high.md`): "The iOS Universal Link receivers are new code, not compiled (slice notes: no Mac) and written without a `library-docs` check of `SceneContinueUserActivity` / `NSSet<NSUserActivity>`." - nit; the constant-`false` helpers are kept so the lambda shapes match the existing Slice 438 receivers, and the delegate shape is confirmed by the CI iOS compile before merge.
 
 ## Verification
