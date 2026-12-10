@@ -80,6 +80,16 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 565: Dino: a billing error says which store error it was ([slice](slices/565-dino-billing-error-carries-store-code.md))
+- [phone] Emulator check not reached: with no Play account signed in, the Debug marker `[Purchases] billing error prices code=3` should show code 3. No x86_64 Debug APK is cached and no flow asserts the marker; a new flow with `# expect-log:` is needed.
+- [session] The Android and iOS heads were not compiled on this Windows host; CI and Mac builds compile them. The unchecked bits are the `(int?)answer.Result?.ResponseCode` cast and the `StoreKit2Answers.Error` parsing.
+
+### Slice 484: Dino: background music while a book plays, with parents' settings ([slice](slices/484-dino-background-music.md))
+- [owner] iPhone: play and pause of the music, PlayAndRecord pausing it on a recording and resuming after, mixing with the voice, and the route-change observer (iOS was compiled, never run).
+- [owner] S21: the loudness slider feel at the owner's level.
+- [phone] S21: music settings (on/off, loudness, mode, order, ticks, repeat track) kept after an app restart.
+- [owner] Windows head: music playback (the MSIX built, playback not run).
+
 ### Slice 593: Dino: follow-ups of slices 461 and 482 ([slice](slices/593-dino-461-482-followups.md))
 - [phone] Items 1, 4, 5, 8, 9, 11 and 12 are checked only by reading page source (the pages are MAUI types the test project cannot load): a device check of auto-play on open (restart switch, idle skip, test-flag open, every open route) and of the Store restore notice in the phone flows.
 
