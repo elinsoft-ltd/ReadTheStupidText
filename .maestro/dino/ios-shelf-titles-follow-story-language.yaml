@@ -3,6 +3,7 @@
 # The store is offline (test-store mode=offline), so the small fixture pack is installed so the button offers Farsi. The Farsi script and the Vazirmatn font are the screenshot part for a person (not asserted here).
 # Order: there is no clearState on iOS, so a Farsi pick or the fa pack left by an earlier flow shows up here. Run this flow BEFORE flows that leave Farsi set (ios-back-cover, ios-read-audio) or after ones that restore English (ios-line-reader-card); the flow itself puts the language back to English at the end for the flows after it.
 # iOS only: the first launch passes the test-store arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
+# Run 48464596446 failed here: the menu rows are Borders whose accessibility label is "Story language: <native name>" (SemanticProperties.Description, StoryLanguageButton.cs row builder), so on iOS the bare text "فارسی"/"English" never matched; the picks below match the name inside the label with a regex (".*فارسی.*"). After the Farsi pick the shelf button reads "Story language: فارسی", so the English row is the only ".*English.*" match while the menu is open. This is a selector fix, not yet re-run on iOS.
 # expect-log: HOOK test-store ok offline
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK shelf-audio started fa
@@ -67,27 +68,27 @@ name: iOS shelf titles follow the story language picked on the shelf
     times: 15
     while:
       notVisible:
-        text: "فارسی"
+        text: ".*فارسی.*"
     commands:
       - tapOn:
           id: GalleryLanguage
           waitToSettleTimeoutMs: 300
       - extendedWaitUntil:
           visible:
-            text: "فارسی"
+            text: ".*فارسی.*"
           timeout: 4000
           optional: true
       - runFlow:
           when:
             notVisible:
-              text: "فارسی"
+              text: ".*فارسی.*"
           commands:
             # The list is open without Farsi: the button underneath closes it again.
             - tapOn:
                 id: GalleryLanguage
                 waitToSettleTimeoutMs: 300
 - tapOn:
-    text: "فارسی"
+    text: ".*فارسی.*"
     waitToSettleTimeoutMs: 300
 # The tile is retitled in place, without leaving the shelf.
 - extendedWaitUntil:
@@ -100,10 +101,10 @@ name: iOS shelf titles follow the story language picked on the shelf
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
-      text: "English"
+      text: ".*English.*"
     timeout: 8000
 - tapOn:
-    text: "English"
+    text: ".*English.*"
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible: "The Three Little Pigs"

@@ -1,6 +1,7 @@
 # Slice 561 item 4: iOS leaving a book stops its read, the next book opens idle (Slice 248, unverified L814). Mirror: leave-book-stops-read.yaml.
 # The flow waits for the Pause control (the read is Playing) before it leaves; the second book must offer Play, not Pause, and then reads its own text.
 # LIMIT: this proves only that the second book opens idle (Play offered). It does NOT prove the first book's read stopped (a fresh page has its own idle reader whatever the first one does), and nothing on iOS reads the "left the page, read stopped" or "reader=Idle" log lines. Slice 248 (unverified line 814) stays open until a person reads that log line.
+# Run 48464596446: the flow PASSED, but the log had NO "[Reading] left the page, read stopped" line. The text is the real one (ReadingPage.xaml.cs LeavePage, DEBUG only), so the leave path did not log it on that run (cause not found); the expect-log line below is therefore NOT proven on iOS.
 # iOS only: hooks go as openLink on the dino-test:// URL (launch arguments are read once, per launch); dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK open-book opened page=1
