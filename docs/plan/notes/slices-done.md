@@ -398,6 +398,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 477 | Dino: a book keeps reading through a long lock, on battery, on every phone | built (checks in unverified.md: battery and long-lock runs, iPhone) | #1762 | | [477-dino-long-locked-read.md](../slices/477-dino-long-locked-read.md) |
 | 571 | Dino: find and fix why the app dies in the foreground with no crash report | built (items 1 and 2, Android Close fix; iOS deaths and the per-1,000 count are Watch lines in plan.md; checks in unverified.md) | #1801 | | [571-dino-ios-foreground-deaths-no-stack.md](../slices/571-dino-ios-foreground-deaths-no-stack.md) |
 | 563 | Dino: closing the app with its own "Close?" question is reported as a crash | built (the fix is Slice 571's; this slice added the flow and the proofs; the Watch line in plan.md reads the release) | #1804 | | [563-dino-own-close-counted-as-crash.md](../slices/563-dino-own-close-counted-as-crash.md) |
+| 552 | Dino: the reading screen's code, one file per feature (improvement batch, priority 1) | built (checks in unverified.md: page swipe flows, stop and resume across background, iOS simulator) | #1806 | | [552-dino-reading-code-one-file-per-feature.md](../slices/552-dino-reading-code-one-file-per-feature.md) |
+| 504 | Dino for ages 1 to 9: Apple Kids category (5 and under), shelves 1-5 and 6-9, store text and screenshots, then resubmit iOS | built (item 7b hook #1809; checks in unverified.md: shot 6 retake; 8c Microsoft and owner steps in plan.md) | #1536, #1809 | | [504-dino-ages-1-to-9-and-apple-kids-category.md](../slices/504-dino-ages-1-to-9-and-apple-kids-category.md) |
 
 ## Shared
 

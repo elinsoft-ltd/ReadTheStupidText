@@ -57,6 +57,7 @@ index is that folder's README): read visual values (colours, sizes, copy, layout
 
 ## Screens, navigation, layout
 
+- A new reading feature goes in its own file under `src/Dino/DinoReader.App/Reading/` (a `ReadingPage` or `ReadingSession` partial, or a class subscribing to `ReadingMoments` in `src/Dino/DinoReader.Core/ReadingMoments.cs`), never into `ReadingPage.xaml.cs` or `ReadingSession.cs`; `ReadingMomentsTests` fails when the page reaches 1200 lines or the session 500. Tests that scan session text read it through `ReadingSources`. (Slice 552: docs/plan/slices/552-dino-reading-code-one-file-per-feature.md)
 - Safe areas: `SafeAreaEdges` `None` on page/root, `Container` on header/sheet/body, `Container, SoftInput` on text-entry pages. Bar icon colour comes from `SystemBarIcons`. (Slice 73: docs/plan/slices/73-edge-to-edge-safe-areas.md)
 - Grown-up mode is a `GalleryPage` state (`GrownUpMode` singleton, never persisted) with a `TileOverlay` per tile; Android back leaves it for the kids' shelf. `DinoApp` alone resets it (`GrownUpMode.Leave()` in `CloseGrownUpPagesAsync`): on window stop or after `AwayTracker.DefaultThreshold` away. Every grown-up action re-checks `GrownUpMode` after each await. (Slice 80: docs/plan/slices/80-grownup-gallery-overlay.md)
 - Never delete a story picture before the new `story.json` is saved (`StorySaver`); page text is composed from included regions only (`StoryPage.Regions`). (Slices 78, 79)
