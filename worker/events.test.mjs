@@ -875,6 +875,19 @@ test("a fallback and a read_voice carry their counts as double3 and double4, and
   assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 4)), [[3, -1], [8, 2], [-1, -1], [-1, -1]]);
 });
 
+test("Slice 565: store:billing_error keeps its store code as double4, every other fallback drops deviceCount, a malformed code is dropped from the row", async () => {
+  const env = recorder();
+  const events = [
+    { ...noBook, name: "fallback", detail: "store:billing_error", count: 1, deviceCount: 3 },
+    { ...noBook, name: "fallback", detail: "store:billing_error", count: 1, deviceCount: 101 },
+    { ...noBook, name: "fallback", detail: "store:billing_error", count: 1 },
+    { ...noBook, name: "fallback", detail: "store:billing_error", count: 1, deviceCount: -5 },
+    { ...noBook, name: "fallback", detail: "store:prices_missing", count: 1, deviceCount: 3 },
+  ];
+  await handleEvents(post({ events }), env, on);
+  assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 4)), [[1, 3], [1, 101], [1, -1], [1, -1], [1, -1]]);
+});
+
 test("count and deviceCount are kept only for fallback and read_voice and dropped from every other event", async () => {
   const env = recorder();
   const events = [
