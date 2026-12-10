@@ -76,7 +76,11 @@ internal sealed class UnlockChip : Border
 
 	public void SetSeconds(int seconds)
 	{
+#if DEBUG
+		_label.Text = DinoReader.Testing.CountdownHidePlan.TextFor(TextOf(seconds)); // Slice 504 item 7b: the Debug hook lock-countdown mode=hide leaves the chip's icon and no live seconds for a store shot
+#else
 		_label.Text = TextOf(seconds);
+#endif
 		SemanticProperties.SetDescription(this, AppResources.Lock_Unlocked); // the seconds are not read out every time they change
 	}
 }

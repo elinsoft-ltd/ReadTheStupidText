@@ -27,6 +27,7 @@ internal static partial class DinoTestCommands
 	private const string UnlockName = "unlock"; // Slice 418: the lock's hook; enter-grown-up (Slice 189) stays as its alias so older flows still run
 	private const string EnterGrownUpName = "enter-grown-up";
 	private const string LockSecondsName = "lock-seconds"; // Slice 418 item 8: shortens the 30-second auto-lock for a flow (lock.yaml uses 3)
+	private const string LockCountdownName = "lock-countdown"; // Slice 504 item 7b
 	private const string SecondsKey = "seconds";
 	private const int FlowLockSeconds = 600; // an unlock from a flow keeps the shelf open for ten minutes unless seconds=<n> says otherwise, so a slow flow is not locked under its own taps
 	private const string ShelfReorderMoveName = "shelf-reorder-move"; // Slice 264
@@ -216,6 +217,11 @@ internal static partial class DinoTestCommands
 		if (command.Name is TurnPageName or ScrollShelfName)
 		{
 			return MotionHook(command);
+		}
+
+		if (command.Name == LockCountdownName)
+		{
+			return LockCountdown(command.Get(ModeKey, string.Empty));
 		}
 
 		if (command.Name == SoundPillName)
@@ -554,6 +560,19 @@ internal static partial class DinoTestCommands
 			// no-fallback: Debug test hook, logs the fault
 			Log($"{name} fault {TestHookLog.FaultSummary(ex)}");
 		}
+	}
+
+	// Slice 504 item 7b: lock-countdown mode=hide|show hides the "Unlocked · NNNs" words on the chip (the icon and id LockChip stay) for a store shot; the next once-a-second update applies it. Logs "HOOK lock-countdown ok <mode>" or "failed <reason>".
+	private static string LockCountdown(string mode)
+	{
+		if (!CountdownHidePlan.TryApply(mode, out string error))
+		{
+			Log($"{LockCountdownName} failed {error}");
+			return $"failed {error}";
+		}
+
+		Log($"{LockCountdownName} ok {mode}");
+		return TestHookDispatcher.Ok;
 	}
 
 	// Slice 418 item 8: lock-seconds seconds=<n> sets the seconds a grown-up has after the last grown-up tap (30 in the app), from the next unlock or tap on; logs "lock-seconds <n>".

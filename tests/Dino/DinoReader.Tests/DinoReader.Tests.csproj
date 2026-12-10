@@ -42,6 +42,8 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\ShelfScrollPlan.cs" Link="Linked\ShelfScrollPlan.cs" />
     <!-- Slice 452: the sound-pill hook's state and percent parsing, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\SoundPillHookPlan.cs" Link="Linked\SoundPillHookPlan.cs" />
+    <!-- Slice 504 item 7b: the lock-countdown hook's mode parsing and the chip's held-back words, plain .NET. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\CountdownHidePlan.cs" Link="Linked\CountdownHidePlan.cs" />
     <EmbeddedResource Include="..\..\..\src\Dino\DinoReader.App\Resources\Strings\AppResources.resx" Link="Linked\AppResources.resx" LogicalName="DinoReader.Resources.Strings.AppResources.resources" />
     <!-- The own-books cleanup's decision and failure handling (Slice 278 A3): plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\OwnBooksCleanupRun.cs" Link="Linked\OwnBooksCleanupRun.cs" />
