@@ -249,6 +249,83 @@ public class NewBooksPushTests
     }
 
     [Fact]
+    public async Task A_yes_that_waited_behind_a_stalled_call_does_nothing_when_a_no_came_after_it()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs { Choice = PushChoice.Yes };
+        var service = new StallingSubscribeService();
+        var sync = new NewBooksPushSync(prefs, service);
+
+        Task start = sync.StartAsync(Wanted, phoneAllows: true);
+        await service.SubscribeStarted.Task;
+        Task on = sync.TurnOnAsync(Wanted); // review 3 #2: queued behind the stalled subscribe
+        Task off = sync.TurnOffAsync();     // the last request is a no
+        service.Release.SetResult();
+        await Task.WhenAll(start, on, off);
+
+        Assert.Equal(PushChoice.No, prefs.Choice); // without the check a queued yes that got the lock after the no set Yes and subscribed
+        Assert.Null(prefs.Topic);
+    }
+
+    private sealed class StallingEnableService : INewBooksPushService
+    {
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource EnableStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public List<string> Calls { get; } = [];
+
+        public async Task EnableAsync()
+        {
+            EnableStarted.TrySetResult();
+            await Release.Task;
+        }
+
+        public void Disable() => Calls.Add("disable");
+
+        public Task SubscribeAsync(string topic)
+        {
+            Calls.Add($"subscribe {topic}");
+            return Task.CompletedTask;
+        }
+
+        public Task UnsubscribeAsync(string topic) => Task.CompletedTask;
+
+        public Task DeleteTokenAsync() => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task A_no_during_a_stalled_enable_of_a_yes_stays_no_and_the_next_start_does_not_subscribe()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs();
+        var service = new StallingEnableService();
+        var sync = new NewBooksPushSync(prefs, service);
+
+        Task on = sync.TurnOnAsync(Wanted);
+        await service.EnableStarted.Task; // the yes passed its check and wrote Yes
+        Task off = sync.TurnOffAsync();   // review 4 #1: the no comes while the yes is inside EnableAsync
+        service.Release.SetResult();
+        await Task.WhenAll(on, off);
+        await sync.StartAsync(Wanted, phoneAllows: true);
+
+        Assert.Equal(PushChoice.No, prefs.Choice);
+        Assert.Null(prefs.Topic);
+        Assert.DoesNotContain(service.Calls, call => call.StartsWith("subscribe", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_yes_after_an_earlier_no_still_turns_on()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs { Choice = PushChoice.No };
+        var sync = new NewBooksPushSync(prefs, new FakeService());
+
+        await sync.TurnOffAsync();
+        await sync.TurnOnAsync(Wanted);
+
+        Assert.Equal(PushChoice.Yes, prefs.Choice);
+        Assert.Equal(Wanted, prefs.Topic);
+    }
+
+    [Fact]
     public async Task A_no_after_a_yes_the_phone_denied_still_deletes_the_token_and_leaves_the_topic()
     {
         var prefs = new InMemoryNewBooksPushPrefs { Choice = PushChoice.Yes, Topic = Wanted };

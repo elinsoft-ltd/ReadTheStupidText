@@ -51,18 +51,32 @@ internal static class NewBooksPushController
 	private static INewBooksPushPrefs _prefs = new PreferencesNewBooksPushPrefs();
 	private static NewBooksPushSync? _sync;
 
+	private static readonly object SyncLock = new();
+
 	internal static INewBooksPushPrefs Prefs
 	{
-		get => _prefs;
+		get { lock (SyncLock) { return _prefs; } }
 		set
 		{
-			_prefs = value;
-			_sync = null;
+			lock (SyncLock)
+			{
+				_prefs = value;
+				_sync = null;
+			}
 		}
 	}
 
-	// One instance for the app's life: its lock is what keeps a start-up subscribe, a yes and a no from interleaving (review 2 #2).
-	private static NewBooksPushSync Sync => _sync ??= new(Prefs, new PlatformService(), text => Log(text));
+	// One instance for the app's life: its lock is what keeps a start-up subscribe, a yes and a no from interleaving (review 2 #2). Created once under a lock (review 3 #1): the start-up refresh runs on a pool thread, the yes and no on the UI thread.
+	private static NewBooksPushSync Sync
+	{
+		get
+		{
+			lock (SyncLock)
+			{
+				return _sync ??= new(_prefs, new PlatformService(), text => Log(text));
+			}
+		}
+	}
 
 	/// <summary>False on a build with no Firebase config and on the Windows head: the offer and the switch are then not shown at all.</summary>
 	public static bool Available => NewBooksPushPlatform.Available();

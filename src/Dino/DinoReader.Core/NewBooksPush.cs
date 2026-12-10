@@ -133,6 +133,48 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
     // Review 2 #2: a start-up subscribe, a yes and a no never interleave; each re-reads the saved choice after taking the lock, so a subscribe that stalled cannot re-join after a no.
     private readonly SemaphoreSlim _gate = new(1, 1);
 
+    // Review 4 #1: the last request wins. One generation counter, bumped by every yes and no request before it waits for the gate; the counter and the saved choice change together under _state,
+    // so a yes that checked "still the latest" can never write Yes over a later no.
+    private readonly object _state = new();
+    private int _generation;
+
+    private int Request(PushChoice? choiceNow)
+    {
+        lock (_state)
+        {
+            if (choiceNow is { } choice)
+            {
+                prefs.Choice = choice; // a no is final at once: a start waiting behind a stalled call then sees "no" as soon as it gets in
+            }
+
+            return ++_generation;
+        }
+    }
+
+    private bool IsLatest(int generation)
+    {
+        lock (_state)
+        {
+            return generation == _generation;
+        }
+    }
+
+    /// <summary>Writes Yes only when this yes is still the latest request; false means a later request superseded it and nothing was written.</summary>
+    private bool TryWriteYes(int generation)
+    {
+        lock (_state)
+        {
+            if (generation != _generation)
+            {
+                return false;
+            }
+
+            prefs.Choice = PushChoice.Yes;
+            prefs.CleanupPending = false;
+            return true;
+        }
+    }
+
     /// <summary>Every app start. <paramref name="phoneAllows"/> is the phone's own notification setting.</summary>
     public async Task StartAsync(string wanted, bool phoneAllows)
     {
@@ -165,7 +207,7 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
             return;
         }
 
-        if (await TryAsync(service.EnableAsync, "enable"))
+        if (await TryAsync(service.EnableAsync, "enable") && prefs.Choice == PushChoice.Yes)
         {
             await ApplyAsync(NewBooksPushRules.Plan(prefs.Topic, wanted, enabled: true), "start");
         }
@@ -174,12 +216,18 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
     /// <summary>A yes the phone accepted: the choice is saved, the service turned on and the wanted topic joined.</summary>
     public async Task TurnOnAsync(string wanted)
     {
+        int generation = Request(choiceNow: null);
         await _gate.WaitAsync();
         try
         {
-            prefs.Choice = PushChoice.Yes;
-            prefs.CleanupPending = false;
-            if (await TryAsync(service.EnableAsync, "enable"))
+            // the semaphore is not first-in-first-out; the last request wins, so a superseded yes writes and subscribes nothing
+            if (!TryWriteYes(generation))
+            {
+                _log("turn-on skipped, a later request came");
+                return;
+            }
+
+            if (await TryAsync(service.EnableAsync, "enable") && IsLatest(generation))
             {
                 await ApplyAsync(NewBooksPushRules.Plan(prefs.Topic, wanted, enabled: true), "turn-on");
             }
@@ -193,10 +241,16 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
     /// <summary>A no, or the switch off: the choice is final at once; the topic is left and the token deleted, retried at each start until both worked.</summary>
     public async Task TurnOffAsync()
     {
-        prefs.Choice = PushChoice.No; // at once, before the lock: a start waiting behind a stalled call then sees "no" as soon as it gets in
+        int generation = Request(PushChoice.No);
         await _gate.WaitAsync();
         try
         {
+            if (!IsLatest(generation) && prefs.Choice == PushChoice.Yes)
+            {
+                _log("turn-off skipped, a later yes came"); // cleaning up now would tear down the later yes's topic
+                return;
+            }
+
             prefs.CleanupPending = true;
             await CleanUpAsync();
         }

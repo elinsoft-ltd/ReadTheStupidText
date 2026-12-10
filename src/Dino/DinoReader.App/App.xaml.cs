@@ -167,30 +167,35 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		new NewBooksFlow(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<GrownUpGate>(), _services.GetRequiredService<GrownUpMode>())
 			.ShowOnColdStartAsync(_navigation, _config.UpdateRequired));
 
-	private const int NewBooksTapAttempts = 10;
+	private const int NewBooksTapShelfSeconds = 300; // review 3 #3: how long a tap waits for the shelf to come up (a first-run or language page can sit for a while)
+	private const int NewBooksTapShelfAttempts = 3;  // tries once the shelf is up (a failed catalogue fetch is retried a little)
 	private static readonly TimeSpan NewBooksTapRetry = TimeSpan.FromSeconds(1);
 
 	// Slice 470 P3, P4: a tapped "new books" notification shows the takeover for the books since its release time, with no lock, even when it was seen before. The shelf may not be up yet (cold start, a modal open), so it tries
 	// for a few seconds; a takeover already on screen, or a tap that never finds the shelf, ends it. The flow saves the shown time, so the 7 days restart.
 	private async Task OpenNewBooksFromPushAsync(DateTimeOffset since)
 	{
-		for (int attempt = 1; attempt <= NewBooksTapAttempts && !NewBooksFlow.IsShowing; attempt++)
+		int shelfTries = 0;
+		for (int second = 0; second < NewBooksTapShelfSeconds && shelfTries < NewBooksTapShelfAttempts && !NewBooksFlow.IsShowing; second++)
 		{
-			bool shown = await MainThread.InvokeOnMainThreadAsync(() =>
-				new NewBooksFlow(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<GrownUpGate>(), _services.GetRequiredService<GrownUpMode>())
-					.ShowSinceAsync(_navigation, since));
-			NewBooksPushRouter.Log($"tap attempt={attempt} shown={shown}");
+			(bool onShelf, bool shown) = await MainThread.InvokeOnMainThreadAsync(async () =>
+				NewBooksFlow.OnShelf(_navigation)
+					? (true, await new NewBooksFlow(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<GrownUpGate>(), _services.GetRequiredService<GrownUpMode>())
+						.ShowSinceAsync(_navigation, since))
+					: (false, false));
+			NewBooksPushRouter.Log($"tap second={second} onShelf={onShelf} shown={shown}");
 			if (shown)
 			{
 				return;
 			}
 
+			shelfTries += onShelf ? 1 : 0; // review 3 #3: only a try made with the shelf up counts; waiting for the shelf is not limited to 10 seconds
 			await Task.Delay(NewBooksTapRetry);
 		}
 
 		if (!NewBooksFlow.IsShowing)
 		{
-			// Review 2 #3: the tap found no shelf; it stops holding the cold-start takeover back and that takeover runs as it would have without the tap.
+			// Review 3 #3: the shelf was up and the books since the tap came back empty (or the catalogue failed), or the shelf never came up in five minutes: the tap stops holding the cold-start takeover back and that takeover runs as it would have without the tap.
 			NewBooksPushRouter.Abandon(since);
 			NewBooksPushRouter.Log("tap gave up, cold-start takeover runs");
 			await ShowNewBooksAsync();

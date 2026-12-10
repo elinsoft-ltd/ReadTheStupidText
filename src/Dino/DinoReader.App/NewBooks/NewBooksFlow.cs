@@ -84,7 +84,7 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 		return await ShowAsync(navigation, NewBooksRules.Since(items, since));
 	}
 
-	private static bool OnShelf(NavigationPage? navigation) =>
+	internal static bool OnShelf(NavigationPage? navigation) =>
 		navigation is { CurrentPage: GalleryPage } && navigation.Navigation.ModalStack.Count == 0;
 
 	// The catalogue of the Store, or null when it cannot be reached: a failed fetch shows nothing.
