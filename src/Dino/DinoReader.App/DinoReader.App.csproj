@@ -82,7 +82,8 @@
 		<AppIcon>AppIcon</AppIcon>
 	</PropertyGroup>
 	<!-- Slice 470 P2: the push entitlement is asked for only once the owner's GoogleService-Info.plist is in the repo (the Push capability is then on the App ID and in the profiles); until then the build signs as before. -->
-	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\GoogleService-Info.plist')">
+	<!-- Not for simulator builds: the push entitlement forces signing, which the unsigned simulator compile check (dinoreader-ios.yml) cannot do. -->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\GoogleService-Info.plist') And !$(RuntimeIdentifier.StartsWith('iossimulator'))">
 		<CodesignEntitlements Condition="'$(Configuration)' == 'Release'">Platforms\iOS\Entitlements.Push.Release.plist</CodesignEntitlements>
 		<CodesignEntitlements Condition="'$(Configuration)' != 'Release'">Platforms\iOS\Entitlements.Push.Debug.plist</CodesignEntitlements>
 	</PropertyGroup>
