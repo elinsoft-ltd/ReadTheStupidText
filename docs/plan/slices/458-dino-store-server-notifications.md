@@ -1,6 +1,8 @@
 # Slice 458 — Dino: count trial conversions, renewals, cancellations and refunds from the stores' server notifications
 **Product:** Dino
 
+*Owner question dropped 2026-12-10 (Windows subscription add-on and Partner Center polling): settled by Slice 574 (docs/plan/slices/574-dino-windows-subscription-counts-partner-center.md).*
+
 *Item 6 (Partner Center research, docs only) built 2026-12-05 and merged as PR #1551 (12a2a56a5). Only item 4 (console wiring by tool) is still open; the row stays planned.*
 
 *Plan cleanup check 2026-12-09 (second read, 22:14): keep open. Deploy is now read: `release-dino` run 48413222726 (main, push, 2026-12-09 21:48 UTC) completed success after the `STORE_DEDUP` merge, so the binding and routes are deployed (replaces "cannot be read" below); `set-urls --apply` is due on the owner's go that turn. Routes still 400/401, no new commit on `tools/dino/store-notifications`, `user-says` shows nothing new.*
