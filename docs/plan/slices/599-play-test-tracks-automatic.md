@@ -1,7 +1,7 @@
 ### Slice 599 — Every Dino release goes to Play internal and closed testing by itself; never to production
 **Product:** Dino
 
-*Built 2026-12-10, not merged; the Play tracks are not yet read after a real release (see Not yet verified).*
+*Built 2026-12-10, merged as PR #1831 (2026-12-10); the Play tracks are not yet read after a real release (see Not yet verified).*
 
 **Touches:** `.github/workflows/release-dino.yml` (a new `play-test-dino` job), `.github/scripts/play-upload.mjs` (internal + alpha in one edit), `.github/scripts/play-upload.test.mjs`, `.github/scripts/ship-targets.test.mjs` (the Slice 521 guard test), `.github/CLAUDE.md` and `STORE.md` (the Slice 521 lines)
 
@@ -39,9 +39,9 @@
 - Skipped #3 (`reviews/s599-medium.md`): ".github/workflows/play-submit.yml:66-81, nit. A hand-run dispatch overwrites internal and alpha with any tag; there is no check that the versionCode is not lower than the track's current one." - play-submit.yml is a hand-run only, on the owner's own ask; the owner picks the tag.
 - Skipped #5 (`reviews/s599-medium.md`): ".github/workflows/release-dino.yml:350-353, nit. play-test-dino runs after the GitHub release and tag" - a skipped track is a warning on purpose (writeSkipWarning also writes the step-summary line), so a skipped test track does not fail the release.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-10)
 
-Rules to lift (index pass), with the `STORE.md` line below.
+Lifted into `.github/CLAUDE.md` and `STORE.md`, with the `STORE.md` line below.
 - `.github/CLAUDE.md` (replace the Slice 521 "No release commits to Google Play" paragraph): "Play gets every Dino release by itself, on test tracks only (Slice 599): `release-dino.yml`'s `play-test-dino` job (after `release-publish-dino`, only when the Android build was signed) runs `.github/scripts/play-upload.mjs`, which puts the new versionCode on `internal` and `alpha`, each its own edit committed with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`. Nothing is ever sent to production or production review automatically: that stays the owner's own step (`ship-targets.test.mjs` fails if a workflow names the production track or another job runs the script). `release-rtst.yml` has no Play job (maintenance mode). `play-submit.yml` (dispatch only, input `tag`) stays the hand-run route for an older tag, on the owner's ask. Why the in-review setting is not a guard: on 2026-12-05 Google accepted `ERROR_IF_IN_REVIEW` commits while a review waited (Slice 521)." Also the "Merging a change to a core path" paragraph: "(Dino also goes to Play internal + closed testing, Slice 599)" in place of "(Play uploads only through `play-submit.yml`, Slice 521)".
 - `STORE.md` Google Play paragraph: "Dino's `play-test-dino` job puts every release on Play internal + closed testing by itself, never production, Slice 599; `play-submit.yml` is the hand-run route" in place of "no release job commits to Play: ... Slice 521".
 

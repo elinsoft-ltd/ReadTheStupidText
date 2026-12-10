@@ -29,7 +29,7 @@
 
 **Done when.** A buy killed inside the check still shows one `bought` row (beta if unanswered, sales only when the check said real), and a failed queue save counts nothing twice.
 
-#### Built (PR #1835, not merged)
+#### Built (merged as PR #1835, 0e9db5fd6, 2026-12-10)
 
 The buy is queued first as `Unverified` with a stable event id (`UsageEvent.Id`). The test-check answer replaces that row in place under the same id in one queue save: `UsageQueueSender.Replace` returns a tri-state `UsageReplace {Replaced, NotQueued, Failed}` through the new pure `UsageQueueEdit.cs`, and a failed Save rolls the in-memory queue back. When the first record succeeded but the replace missed or failed, `BookPurchases` queues the answer again under the same id (`TestCheckAsk.NeedsRequeue`). The Worker dedupes purchases by id in `STORE_DEDUP` (`worker/events/batch.ts`, `worker/events/lists.ts`; key `purchase:<id>:<prod|beta>`, 7-day TTL; a missing or broken binding counts as before). Tests: `UsageQueueEditTests`, `TestCheckAskTests`, `PurchaseUsageTests` (DinoReader.Tests) and `worker/events.test.mjs`.
 
