@@ -1,7 +1,7 @@
 # Slice 591 — Dino: one `book_update` `failed:17:18` in production
 **Product:** Dino
 
-*Planned 2026-12-09 (found by the iOS production check of the open `[owner]` lines; Slice 313's line "book text and sound update" ran in production and had one failure).*
+*Built 2026-12-10, merged as PR #1814 (f1033e246); the Ninjalog read (item 2) was not done, see *Not yet verified*. Planned 2026-12-09 (found by the iOS production check of the open `[owner]` lines; Slice 313's line "book text and sound update" ran in production and had one failure).*
 
 **Touches:** `src/Dino/DinoReader.App/BookUpdater.cs`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`, `worker/*` (only if the cause is there), `tests/Dino/DinoReader.Tests/*`
 
