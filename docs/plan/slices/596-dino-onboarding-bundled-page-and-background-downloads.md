@@ -54,7 +54,7 @@ Follows up: Slice 459 (wait screen removed, its queue and prefetch kept), Slice 
 
 Decision 1 is the owner's exception to the rule "No book ships in the app ... Never add a book to the app again" (`src/Dino/DinoReader.App/CLAUDE.md`): one page's picture and three lines of sound ship in the app as the onboarding sample; no book does.
 
-### Decided by this planning session (not the owner's words; change freely)
+### Decided by this planning session, 2026-12-10 (where the mock and the owner's decisions are silent; these stand)
 
 - **"Low", "standard", "high"** are the code's `quick` (448x600 pictures), `standard` (896x1200) and `hd` (1792x2400). Sound has one quality. "Too slow" is Slice 463's rule unchanged: 3 seconds in, more than 10 seconds left (`FirstBookSwitch.Decide`), judged once per run on book 1.
 - **A book with no low-quality package stays in standard** (the existing fallback). Read live 2026-12-10 from `https://dinoreader.sirous.uk/api/stories`: 4 of 18 books list one (Three Little Pigs, Lion and the Mouse, Gingerbread Man, X Marks the Treasure). Three Little Pigs is the pre-ticked first book.
