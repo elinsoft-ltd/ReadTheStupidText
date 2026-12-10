@@ -59,6 +59,15 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Slice 470 P3, P7: Firebase Cloud Messaging for the weekly new-books alert. Its own app-delegate swizzling is off: AppDelegate hands over the push token and NewBooksPushPlatform sets the notification delegate. The phone's push
+	     token goes to Google only after a grown-up said yes in the Store's one-time offer or the Settings switch; the topic names the app language and the time zone offset, nothing else is sent. -->
+	<!-- Slice 470 review 1 #1: no push token and no analytics until a grown-up said yes (NewBooksPushPlatform.EnableAsync turns auto-init on). -->
+	<key>FirebaseMessagingAutoInitEnabled</key>
+	<false/>
+	<key>FIREBASE_ANALYTICS_COLLECTION_DEACTIVATED</key>
+	<true/>
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
 	<!-- A story keeps reading when the screen locks or the app is backgrounded. -->
 	<key>UIBackgroundModes</key>
 	<array>

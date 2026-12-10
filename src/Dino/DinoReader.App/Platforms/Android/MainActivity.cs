@@ -5,6 +5,7 @@ using Android.Content.Res;
 using Android.OS;
 using Android.Views;
 using AndroidX.Core.View;
+using DinoReader.Core;
 using Sirous.Reading.Mobile.Shared;
 
 namespace DinoReader;
@@ -26,10 +27,32 @@ public class MainActivity : MauiAppCompatActivity
 		_fold = new Folding.AndroidFoldAdapter(this);
 		_fold.Start();
 		// Opened from Recents, Android hands back the original intent: its link was used already.
-		if (savedInstanceState is null && Intent?.Flags.HasFlag(ActivityFlags.LaunchedFromHistory) != true)
+		bool fromHistory = Intent?.Flags.HasFlag(ActivityFlags.LaunchedFromHistory) == true;
+		if (savedInstanceState is null && !fromHistory)
 		{
 			SonosLinkRouter.Receive(Intent?.DataString); // a cold start by the link; a recreated activity (rotation) must not open the screen again
 		}
+
+		// Slice 470 review 1 #6: a tap can also re-create an activity Android had destroyed while the process lived (a saved bundle, no OnNewIntent), so the extras are read then too;
+		// ReceiveTap drops a release time this process already handed over, so a re-created activity never replays the same tap.
+		if (!fromHistory)
+		{
+			ReceiveTap(Intent);
+		}
+	}
+
+	private static string? _lastTapSince;
+
+	private static void ReceiveTap(Intent? intent)
+	{
+		string? since = intent?.GetStringExtra(NewBooksPushRules.SinceKey);
+		if (since is null || since == _lastTapSince)
+		{
+			return;
+		}
+
+		_lastTapSince = since; // Slice 470 P3: the notification's data arrives as intent extras (cold start, re-created activity, warm tap)
+		NewBooksPushRouter.Receive(key => intent!.GetStringExtra(key));
 	}
 
 	// The activity is SingleTop, so a link arriving while the app runs comes here instead of creating a second activity.
@@ -37,6 +60,7 @@ public class MainActivity : MauiAppCompatActivity
 	{
 		base.OnNewIntent(intent);
 		SonosLinkRouter.Receive(intent?.DataString);
+		ReceiveTap(intent); // Slice 470 P3: a warm tap on the notification
 	}
 
 	private Folding.AndroidFoldAdapter? _fold;

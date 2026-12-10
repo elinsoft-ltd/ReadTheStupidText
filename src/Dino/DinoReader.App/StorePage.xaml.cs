@@ -904,6 +904,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		ApplyPurchaseChrome();
 		RenderFilter();
 		Show(_allRows.Count == 0 ? EmptyView : ListPanel);
+		OfferNewBooksPushOnce(); // Slice 470 P5: asked once, after the list is drawn
 		NewBooksFlow.RecordStoreVisit(items); // Slice 470: only a list that loaded and was drawn counts as seen (the 7 days are not touched)
 		if (pricesFailed)
 		{
