@@ -46,3 +46,5 @@ None.
 #### Not yet verified
 
 None: both flows were run three times each on the emulator in the failing form (see above).
+
+resume: code and reviews are done (PR #1796, head 9e7663d). Merge blocked only by CI: the `selftests (powershell)` job of tools-selftests.yml (`timeout-minutes: 10`) was cancelled at the 10-minute cap three times (the original run and two reruns of run 48485263900); its cancelled step is the PSScriptAnalyzer loop over `tools/**/*.ps1`, which never opens a flow file. The same cap cancelled runs on feat/s477 and feat/s561-3. `all-checks` (run 48485263878) shows the stale failure. The coordinator's third rerun was denied by the auto-mode classifier. Next: rerun `gh run rerun 48485263900 --repo elinsoft-ltd/ReadTheStupidText --failed`; when `selftests (powershell)` is green, run `gh pr checks 1796 --watch --fail-fast && gh pr merge 1796 --merge --subject "Merge pull request #1796 from elinsoft-ltd/feat/s578 [skip ci]"` (batch release: yes). If it cancels again, the cap needs raising in its own slice (not this one). Delete this note before the merge.
