@@ -114,7 +114,9 @@ test("the store rule accepts only the Worker's own well-formed row and refuses a
   assert.equal(isStoreCount(row("ios.book_bought.paid", "none")), false, "a book kind needs the shelf source");
   assert.equal(isStoreCount(row("ios.book_bought.trial", "shelf", BOOK_ID)), false);
   assert.equal(isStoreCount(row("ios.renewed.paid", "shelf", BOOK_ID)), false, "a plan kind never names a book");
-  assert.equal(isStoreCount(row("windows.renewed.paid", "none")), false);
+  assert.equal(isStoreCount(row("windows.renewed.paid", "sub_monthly")), true, "Slice 574: Windows rows come from the daily poll");
+  assert.equal(isStoreCount(row("windows.renewed.trial", "none")), false, "Windows has only paid counts");
+  assert.equal(isStoreCount(row("windows.book_bought.paid", "shelf", BOOK_ID)), false, "Windows has no book counts");
   assert.equal(isStoreCount(row("ios.bought_it.paid", "none")), false);
   assert.equal(isStoreCount(row("ios.renewed", "none")), false);
   const fromApp = { name: "store", book: "none", language: "und", source: "none", hasRecording: false, version: "1.42.0", platform: "ios", day: "2026-11-27", sampleRate: 1, detail: "ios.renewed.paid" };

@@ -1081,3 +1081,8 @@ test("Slice 425: each unreadable-story site has its own reason; story_unreadable
     assert.equal(parseEvent({ ...noBook, name: "fallback", detail })?.detail, undefined, detail);
   }
 });
+
+test("Slice 574: a Windows store row is the Worker's own, so an app's batch can never write one", () => {
+  const fromApp = { name: "store", book: "none", language: "und", source: "sub_monthly", hasRecording: false, version: "1.42.0", platform: "windows", day: "2026-12-10", sampleRate: 1, detail: "windows.subscribed.paid" };
+  assert.equal(parseEvent(fromApp), null);
+});
