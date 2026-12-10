@@ -78,8 +78,10 @@ internal static class NewBooksPushController
 		}
 	}
 
-	/// <summary>False on a build with no Firebase config and on the Windows head: the offer and the switch are then not shown at all.</summary>
-	public static bool Available => NewBooksPushPlatform.Available();
+	/// <summary>False on a build with no Firebase config, on the Windows head, and on test installs (emulator or simulator, test robot, test harness, debug or desk build: the usage-count gate), so tests never join the live topic. TestFlight (NonStoreInstall) keeps push so it can be checked before release. The offer and the switch are then not shown at all.</summary>
+	public static bool Available =>
+		(Sirous.Reading.Mobile.Shared.Usage.UsageGate.Reason is Sirous.Reading.Application.Usage.UsageSkipReason.None or Sirous.Reading.Application.Usage.UsageSkipReason.NonStoreInstall)
+		&& NewBooksPushPlatform.Available();
 
 	/// <summary>The topic wanted right now: the app's language and this phone's UTC offset.</summary>
 	public static string WantedTopic() => NewBooksPushRules.Topic(LanguageChoice.Current(), TimeZoneInfo.Local.GetUtcOffset(DateTimeOffset.UtcNow));
