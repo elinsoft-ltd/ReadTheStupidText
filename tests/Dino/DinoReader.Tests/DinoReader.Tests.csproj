@@ -67,6 +67,8 @@
     <!-- Slice 453: which "could not load" copy the first-books picker shows: plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\FirstBooksLoadCopy.cs" Link="Linked\FirstBooksLoadCopy.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\StoreListError.cs" Link="Linked\StoreListError.cs" />
+    <!-- Slice 567: the Windows head's purchase-trace file sink, plain .NET. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Platforms\Windows\PurchaseTraceFile.cs" Link="Linked\PurchaseTraceFile.cs" />
     <!-- Slice 377: the connection-cancel scope is plain .NET behind a seam, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\ConnectionCancelScope.cs" Link="Linked\ConnectionCancelScope.cs" />
     <!-- The usage session (Slice 250): plain .NET, so its id, sequence and roll are tested on the real file. -->
