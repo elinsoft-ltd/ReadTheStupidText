@@ -279,3 +279,5 @@ Owner, 2026-12-03, RefineScope:
 - Turning the switch off and sending again: no notification arrives.
 
 *Plan-cleanup checks 2026-11-28 and 2026-12-05 on Slice 471 (kept from its file): not started; `git grep -il firebase origin/main -- src/Dino .github tools/dino` finds nothing; no 471 build PR; no item waits on an outside event; item P6's "pick KV or repo variable by tool" and P1's policy check are own work.*
+
+*2026-12-10, owner: "do 470 in chrome". Done in Chrome: App Store privacy now lists Device ID (App Functionality, not linked, no tracking), published and read back ("5 data types collected ... Device ID"). Play Data safety: "Device or other IDs" gained the App functionality purpose, saved but not sent while Alpha 1.138.x was in review. Blocked: console.firebase.google.com and developer.apple.com are not allowed for the Claude in Chrome extension, so the Firebase project, the APNs key upload, the Push capability and the FCM sender secret are not done. The Play console opens at `/u/1/` in the owner's Chrome, not `/u/0/`.*
