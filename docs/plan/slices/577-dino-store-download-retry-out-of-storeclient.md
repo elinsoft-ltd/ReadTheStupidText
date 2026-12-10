@@ -1,7 +1,7 @@
 # Slice 577 — Dino: the store download's stalled-part, wrong-size and purchase-lag retry out of StoreClient, with tests
 **Product:** Dino
 
-*Built 2026-12-10, not merged; not yet run on a device.*
+*Built 2026-12-10, merged as PR #1794 (a43fc6beb); not yet run on a device.*
 
 Follow-up to Slice 555 item 4, which moved only the outer download sequence (`StoreDownloadRun`). Move the purchase-lag retry, the stalled-part handling and the wrong-size check from `StoreClient` into pure Core code that takes a fake fetch, with unit tests for offline, a stalled part, a wrong size and a retry that succeeds. No behaviour change.
 
