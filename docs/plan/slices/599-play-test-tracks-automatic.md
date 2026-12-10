@@ -31,8 +31,11 @@
 
 - review read: D:/ReadTheStupidText-worktrees/reviews/s599-high.md findings 7/7 "Track id `alpha` is hard-coded and never checked."
 - review read: D:/ReadTheStupidText-worktrees/reviews/s599-medium.md findings 6/6 "Each release commits Play edits for internal and alpha; only ERROR_IF_IN_REVIEW guards a production review that is waiting."
-- High: applied #1, #3, #4, #5, #6. #2 (hard-coded `alpha` track id) dismissed: Play's closed-testing track `alpha` exists live on the app (read 2026-12-10: 1.137.8 on it). #7 (guard hardening) skipped: a nit, the production guard test already fails on any `production` or `beta` word in the script.
-- Medium: #2, #4, #6 applied; #1 accepted risk (see Decisions); #3 and #5 skipped below.
+- High: applied #1, #3, #4, #5, #6; #2 and #7 below.
+- Skipped #2 (`reviews/s599-high.md`): "Track id `alpha` is hard-coded and never checked." - Play's closed-testing track `alpha` exists live on the app (read 2026-12-10: 1.137.8 on it).
+- Skipped #7 (`reviews/s599-high.md`): "this is hardening, not a hole" - the production guard test already fails on any `production` or `beta` word in the script.
+- Check pass (`reviews/s599-check.md`): 5 nits, none blocking, none applied.
+- Medium: #2, #4, #6 applied; #1 accepted risk (see Decisions); #3 and #5 below.
 - Skipped #3 (`reviews/s599-medium.md`): ".github/workflows/play-submit.yml:66-81, nit. A hand-run dispatch overwrites internal and alpha with any tag; there is no check that the versionCode is not lower than the track's current one." - play-submit.yml is a hand-run only, on the owner's own ask; the owner picks the tag.
 - Skipped #5 (`reviews/s599-medium.md`): ".github/workflows/release-dino.yml:350-353, nit. play-test-dino runs after the GitHub release and tag" - a skipped track is a warning on purpose (writeSkipWarning also writes the step-summary line), so a skipped test track does not fail the release.
 
