@@ -65,3 +65,9 @@ The cancel: a cancelled plan stays active until its end date, so the code read e
 - `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` and `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` green.
 
 **Not yet verified** (cannot be reached by a tool): a real purchase and a real cancel on the owner's iPhone with the fixed TestFlight build; the simulator cannot buy.
+
+#### From review
+
+- Skipped #8 (`reviews/s601-high.md`): "src/Dino/DinoReader.Core/ShelfPurchaseRefresh.cs:33, nit. `SubscriptionChangeRule.Differs` is the old inline expression moved to Core; it changes nothing about when `Changed` is raised, yet its doc and the slice wording ("once per real change") suggest new deduplication." - naming and wording of a moved expression, no behaviour change.
+- Skipped #10 (`reviews/s601-high.md`): "src/Dino/DinoReader.App/AspectRatioView.cs:39, nit. The remeasure now runs one dispatcher turn after the arrange, not in the same pass: one frame where content is measured at the old width, on a path with Slice 264 layout-cycle history on Windows." - no failure path is named for the one-turn-late re-measure; the Android shelf is checked by the S21 run after the reviews.
+- Skipped #3, the part about a modal closing or a pushed page popping (`reviews/s601-check2.md`): "src/Dino/DinoReader.App/GalleryPage.xaml.cs:547 (RunOwedRebuild), nit: an owed rebuild is retried only from sheet dismiss, reorder close and the end of a Changed-started busy action." - the forced refresh on every appearing (GalleryPage.xaml.cs OnAppearing) and the minute tick already rebuild then, and no lost-forever case is named; the Hide-based exit part is fixed by RunSheetActionAsync.

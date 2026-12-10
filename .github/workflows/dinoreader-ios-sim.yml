@@ -506,7 +506,7 @@ jobs:
 
       # Slice 400 item 3: the Debug per-page layout trace (LayoutPassTrace) writes `[Layout] slow page=<Page> passes=<n> ms=<ms>` lines to layout-trace.log in the app's data folder; copy it out of the container. Job log only, no artifact.
       - name: Layout trace lines
-        if: ${{ always() && contains(env.FLOW, 'layout-walk') }}
+        if: ${{ always() && (contains(env.FLOW, 'layout-walk') || contains(env.FLOW, 'subscription-flip')) }}
         run: |
           set -uo pipefail
           if [ -z "${SIM_UDID:-}" ] || [ -z "${BUNDLE_ID:-}" ]; then
@@ -529,6 +529,45 @@ jobs:
           fi
           head -n 200 "$TRACE"
           { echo "### Layout trace lines"; echo '```'; head -n 50 "$TRACE"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # Slice 601: the subscription-flip flow's verdict, read from the same file: every `[Subscription] shelf rebuild ms=<n>` must be under 500 and there must be no `[Layout] slow` line. The lines are printed above,
+      # before and after the fix, so the first run shows the freeze and the second shows it gone.
+      - name: Subscription flip verdict
+        if: ${{ always() && contains(env.FLOW, 'subscription-flip') }}
+        run: |
+          set -uo pipefail
+          if [ -z "${SIM_UDID:-}" ] || [ -z "${BUNDLE_ID:-}" ]; then
+            echo "No simulator or app was set up: nothing to judge."
+            exit 0
+          fi
+          DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>&1)" || { echo "::error::no data container: $DATA"; exit 1; }
+          TRACE="$(find "$DATA" -name layout-trace.log -print -quit 2>/dev/null)"
+          if [ -z "$TRACE" ]; then
+            echo "::error::no layout-trace.log: the trace never ran, so the flip run proves nothing."
+            exit 1
+          fi
+          grep '^\[Subscription\]' "$TRACE" || echo "::warning::no [Subscription] line in the trace: the hooks or the shelf never logged."
+          # The trace file is truncated by each launch, so it holds the last launch only: it is the flip flow's own trace only when it has that flow's `flip step=` lines.
+          FLIPS="$(grep -c 'flip step=' "$TRACE" || true)"
+          if [ "${FLIPS:-0}" = "0" ]; then
+            echo "::error::no 'flip step=' line in the trace: it is not the flip flow's trace (a later flow in the batch started the app again). Run the flip flow alone or last."
+            exit 1
+          fi
+          # Only the layouts after the flow's first `flip step=` line count: the launch and first-run layouts before it say nothing about the flip.
+          SLOW="$(awk '/flip step=/ { f = 1 } f && /\[Layout\] slow page=/ { n++ } END { print n + 0 }' "$TRACE")"
+          LONG="$(awk '/flip step=/ { f = 1 } f && match($0, /shelf rebuild ms=[0-9]+/) { v = substr($0, RSTART + 17, RLENGTH - 17) + 0; if (v >= 500) n++ } END { print n + 0 }' "$TRACE")"
+          SETTLED="$(awk '/flip step=/ { f = 1 } f && match($0, /shelf settled ms=-*[0-9]+/) { v = substr($0, RSTART + 17, RLENGTH - 17) + 0; if (v >= 500) n++ } END { print n + 0 }' "$TRACE")"
+          REBUILDS="$(awk '/flip step=/ { f = 1 } f && /shelf rebuild ms=/ { n++ } END { print n + 0 }' "$TRACE")"
+          echo "rebuilds: ${REBUILDS:-0}; rebuilds of 500 ms or more: ${LONG:-0}; rebuild plus layout of 500 ms or more: ${SETTLED:-0}; slow layout lines: ${SLOW:-0}"
+          { echo "### Subscription flip"; echo "- rebuilds: ${REBUILDS:-0}, of 500 ms or more: ${LONG:-0}, with their layout: ${SETTLED:-0}"; echo "- slow layout lines: ${SLOW:-0}"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${REBUILDS:-0}" = "0" ]; then
+            echo "::error::the flip flow produced no 'shelf rebuild ms=' line: the shelf never rebuilt, so nothing was timed."
+            exit 1
+          fi
+          if [ "${LONG:-0}" != "0" ] || [ "${SETTLED:-0}" != "0" ] || [ "${SLOW:-0}" != "0" ]; then
+            echo "::error::the shelf rebuild or a layout burst was too slow (see the lines above)."
+            exit 1
+          fi
 
       # Slice 561: the backup-recordings hook (ios-backup-restore-recordings.yaml) writes its outcome line to backup-recordings.result in the app's data folder; the flow cannot read it, so this step does and fails the job unless it says "ok bytes=".
       - name: Backup restore result

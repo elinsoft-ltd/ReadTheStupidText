@@ -11,6 +11,7 @@ public class AspectRatioView : ContentView
 			propertyChanged: (b, _, _) => ((AspectRatioView)b).InvalidateMeasure());
 
 	private double lastMeasuredWidth = -1;
+	private readonly DeferredRemeasure remeasure = new();
 
 	public double HeightPerWidth
 	{
@@ -23,10 +24,18 @@ public class AspectRatioView : ContentView
 		double width = double.IsFinite(widthConstraint) ? widthConstraint : UnconstrainedWidth();
 		double height = HeightFor(width);
 		lastMeasuredWidth = width;
+		remeasure.Measured(width); // Slice 601: a measure at another width than the one asked for clears the loop guard
 
 		// The base measure runs the platform measure (padding and content included) at the corrected size.
 		base.MeasureOverride(width, height);
 		return new Size(width, height);
+	}
+
+	// Slice 601: a recycled cell, or a view torn down with a posted request that never ran, starts clean.
+	protected override void OnHandlerChanged()
+	{
+		base.OnHandlerChanged();
+		remeasure.Reset();
 	}
 
 	protected override Size ArrangeOverride(Rect bounds)
@@ -34,13 +43,26 @@ public class AspectRatioView : ContentView
 		// Never clamp to the offered height (a recycled cell may carry a stale one): width x ratio always wins.
 		double height = HeightFor(bounds.Width);
 		// Windows only: above layout rounding, as WinUI measures 189.6 as 189 and arranges 190, and a smaller threshold looped into a layout cycle (Slice 264). Android and iOS keep 0.5 dp.
-		if (ShelfOrderLayoutRules.NeedsRemeasure(bounds.Width, lastMeasuredWidth, OperatingSystem.IsWindows()))
+		// Slice 601: never from inside this arrange (a layout started from a layout restarted the pass once per tile; the phone's watchdog killed the app after 10 s): one posted invalidation, after the pass.
+		if (remeasure.ShouldPost(bounds.Width, lastMeasuredWidth, OperatingSystem.IsWindows()))
 		{
-			InvalidateMeasure();
+			PostRemeasure();
 		}
 
 		// The base arrange sets Frame and arranges the platform view, so Width/Height/SizeChanged stay correct.
 		return base.ArrangeOverride(new Rect(bounds.X, bounds.Y, bounds.Width, height));
+	}
+
+	private void PostRemeasure()
+	{
+		if (Dispatcher is null || !Dispatcher.Dispatch(() =>
+		{
+			remeasure.Posted();
+			InvalidateMeasure();
+		}))
+		{
+			remeasure.Posted(); // no dispatcher (a torn-down view): nothing waits
+		}
 	}
 
 	/// <summary>Height for a total width: the padded content box keeps the ratio.</summary>

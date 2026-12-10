@@ -184,9 +184,11 @@ internal sealed unsafe class StoreKit2Bridge
                 _ = Task.Run(() => HandleUpdate(text)); // off the native thread: subscribers, the log and a re-read run on the thread pool
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // no-fallback: nothing may unwind into Swift; a lost answer ends as that request's own timeout or cancel, which the caller already reports as a failed store
+            // Slice 601: nothing may unwind into Swift, but a lost store answer leaves a line and one store fallback (both helpers swallow their own failures); the request itself still ends as its own timeout or cancel.
+            PurchaseTrace.Line($"storekit2 answer lost: {ex.GetType().Name} request={requestId}");
+            DinoFallbacks.Report(Sirous.Reading.Application.Usage.FallbackArea.Store, Sirous.Reading.Application.Usage.FallbackReason.StoreFailed);
         }
     }
 

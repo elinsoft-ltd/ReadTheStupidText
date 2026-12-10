@@ -39,6 +39,11 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     /// <summary>Raised after a read that changed the snapshot, on whatever thread ran it; a subscriber that touches UI marshals itself.</summary>
     public event EventHandler? Changed;
 
+#if DEBUG
+    /// <summary>Slice 601 (Debug only): raises <see cref="Changed"/> as the Worker's answer does after the device read, so the flow's second event arrives without a real Worker (the Debug fake store never asks it).</summary>
+    public void RaiseChangedAsWorkerAnswerForTest() => Changed?.Invoke(this, EventArgs.Empty);
+#endif
+
     /// <summary>The last read as the books must see it: the subscription's products are owned only while the kept record still grants access (<see cref="SubscriptionAccess.OwnedWhile"/>).</summary>
     public PurchaseSnapshot Snapshot
     {
@@ -592,7 +597,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         bool grantedBefore = subscription.Grants;
         (SubscriptionRecord? before, SubscriptionRecord? after) = subscription.Merge(new SubscriptionAnswer.Worker(readNumber, answer.State, answer.ExpiresAt));
         PurchaseTrace.Line($"subscription from the Worker {after?.State} ends={(after?.EndsAt is { } end ? end.ToString("yyyy-MM-dd") : "none")} grants={subscription.Grants}");
-        return grantedBefore != subscription.Grants || before?.State != after?.State || before?.EndsAt != after?.EndsAt;
+        return SubscriptionChangeRule.Differs(grantedBefore, subscription.Grants, before, after); // Slice 601: one Changed per real change (Core's rule, unit-tested)
     }
 
     // A listed book the account now owns by purchase (its own product, not the subscription) is bought for good: its record never goes back to "the subscription opened it".

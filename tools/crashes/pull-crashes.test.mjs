@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { groupReports, normalizeRenamed, topFrame, listUrl, parseListPage, collectKeys, isReportKey, daysBetween, parseTokenOutput, apiErrorMessage, safeFileName, withRetry, isRetryable } from "./pull-crashes.mjs";
+import { groupReports, normalizeRenamed, topFrame, listUrl, parseListPage, collectKeys, isReportKey, daysBetween, parseTokenOutput, apiErrorMessage, safeFileName, withRetry, isRetryable, heaviestPath, pathOnlyReport, formatHeaviestPath } from "./pull-crashes.mjs";
 
 const base = { app: "dino", platform: "ios", version: "1.83.0", channel: "testflight", kind: "managed", exceptionType: "System.NullReferenceException", message: "m", logTail: "a\nb\nc", minute: "2026-10-31T10:00Z" };
 
@@ -146,4 +146,36 @@ test("429 and 5xx are retried with doubling backoff, then thrown; 404 is not ret
 test("a 401 or 403 from R2 names the wrong-account cause; other errors do not", () => {
   assert.match(apiErrorMessage(403, "https://x/objects", "denied"), /Wrong account\?.*wrangler login/);
   assert.doesNotMatch(apiErrorMessage(404, "https://x/objects", "gone"), /Wrong account/);
+});
+
+// Slice 601: the heaviest path of a MetricKit call-stack tree (the freeze's report names where the thread stood).
+const frame = (uuid, offset, samples, subFrames) => ({ binaryUUID: uuid, offsetIntoBinaryTextSegment: offset, sampleCount: samples, ...(subFrames ? { subFrames } : {}) });
+const hangTree = JSON.stringify({ callStacks: [{ threadAttributed: false, callStackRootFrames: [frame("X", 1, 5)] }, { threadAttributed: true, callStackRootFrames: [frame("A", 10, 196, [frame("B", 20, 1, [frame("D", 40, 1)]), frame("C", 30, 190, [frame("E", 50, 189)])])] }] });
+
+test("the heaviest path follows the child with the most samples down the attributed thread", () => {
+  const path = heaviestPath(hangTree);
+  assert.deepEqual(path.map((f) => `${f.uuid}:${f.offset}:${f.samples}`), ["A:10:196", "C:30:190", "E:50:189"]);
+});
+
+test("a stack that is not a whole call-stack tree has no path", () => {
+  assert.equal(heaviestPath('{"callStacks":[{"callStackRootFrames":[{"binaryUUID":"A","offset'), null);
+  assert.equal(heaviestPath("at Foo.Bar()"), null);
+  assert.equal(heaviestPath('{"callStacks":[]}'), null);
+});
+
+test("the path-only report is one chain in path order, ready for the symbolicator", () => {
+  const path = heaviestPath(hangTree);
+  const report = pathOnlyReport({ app: "dino", kind: "hang", version: "1.138.3" }, path);
+  const again = heaviestPath(report.stack);
+  assert.deepEqual(again.map((f) => f.uuid), ["A", "C", "E"]);
+  assert.equal(report.version, "1.138.3");
+});
+
+test("the path prints its deepest frames, says how many are above, and adds the symbolicated lines", () => {
+  const path = Array.from({ length: 15 }, (_, i) => ({ uuid: `U${i}`, offset: i, samples: 100 - i }));
+  const text = formatHeaviestPath(path, "DinoReader.GalleryPage.ApplyTab    [DinoReader U3]");
+  assert.match(text, /\(3 frames above, from the root\)/);
+  assert.match(text, /86 samples {2}U14\+14/);
+  assert.doesNotMatch(text, /U2\+2/);
+  assert.match(text, /symbolicated \(our images\):\n {5}DinoReader\.GalleryPage\.ApplyTab/);
 });

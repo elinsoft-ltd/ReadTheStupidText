@@ -26,6 +26,10 @@
 # expect-log: HOOK fake-subscription ok active
 # expect-log: [Purchases] subscription state=Active grants=True
 # expect-log: [Subscription] shelf total=4 shown=4 lapsed=0 grownUp=False
+# Slice 601: the flips raise the real update's events (events=real), the lapse arrives with the Store tab on top and waits for the Books tab, and each rebuild's main-thread time is logged (the S21 run reads it: under 500 ms).
+# expect-log: [Subscription] flip step=worker-answer state=expired
+# expect-log: [Subscription] store changed shelf action=Owed
+# expect-log: [Subscription] shelf rebuild ms=
 # Slice 398 (mock SB6 to SB8): the Books tab's "why" banner and the locked tile's two pills while the book is locked, the child's shelf with neither, and the calm offline notice (hook fake-offline) that is never a lock. Against the old
 # behaviour (a plain greyed tile with a caption, no banner, no offline notice) the banner, the lock badge, the price pill and the notice all fail. Written, not yet run.
 # Slice 465: a phone held upright draws 2 columns since Slice 418 (ShelfTitleRules.Columns); the marker is written once, when the layout is first built (grownUp=False then), so neither 3 nor grownUp=True is ever logged on a phone.
@@ -181,6 +185,8 @@ onFlowComplete:
       cmd: fake-subscription
       state: expired
       days: "-1"
+      events: real
+# Slice 601 item 7: the flip happened with the Store tab on top, so the shelf is not rebuilt behind it; the rebuild waits for the Books tab (the iOS freeze's first death started this way). Same flips and timings as ios-subscription-flip.yaml.
 - launchApp:
     stopApp: false
     arguments:
@@ -196,6 +202,18 @@ onFlowComplete:
     timeout: 30000
 - assertVisible:
     id: LapsedBuy
+- assertVisible:
+    id: StoryTile
+# Slice 601 item 5: fast tab switches right after the lapse (the iOS freeze's second death ran through GalleryPage.ApplyTab).
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          id: GalleryStore
+          waitToSettleTimeoutMs: 200
+      - tapOn:
+          id: CornerTabBooks
+          waitToSettleTimeoutMs: 200
 - assertVisible:
     id: StoryTile
 # Slice 398 (mock SB6): the "why" banner at the top of the Books tab with its two links, the locked tile's two pills (Buy carries the store's price) and no drawn "Locked" caption.
@@ -316,6 +334,7 @@ onFlowComplete:
       cmd: fake-subscription
       state: active
       days: "30"
+      events: real
 - launchApp:
     stopApp: false
     arguments:

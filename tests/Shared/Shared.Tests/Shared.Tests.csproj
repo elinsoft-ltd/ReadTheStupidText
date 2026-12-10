@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Slice 601: the hang call-stack tree stored for the iOS freeze, read by CallStackTreeCapTests. -->
+    <Content Include="Crashes\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
