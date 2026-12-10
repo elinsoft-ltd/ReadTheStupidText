@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, verify } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { checkTestNotification, DINO_APP_ID, loadKeys, main, makeToken, missingNames, notificationUrlsBody, NOTIFICATION_URL, requestTestNotification, setNotificationUrls } from "./apple-notifications.mjs";
 
@@ -121,6 +122,40 @@ test("a blank environment variable counts as unset, an absolute key path is used
     assert.equal(keys.iap.keyId, "FILEKEY");
     assert.equal(keys.iap.privateKeyPem, "ABSPEM");
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a key path relative to the secrets root (dinoreader/...) is found", () => {
+  const root = mkdtempSync(join(import.meta.dirname, "tmp-keys-"));
+  try {
+    mkdirSync(join(root, "dinoreader"));
+    writeFileSync(join(root, "dinoreader/secrets.env"), "APPLE_IAP_KEY_P8_FILE=dinoreader/SubscriptionKey_X.p8\n");
+    writeFileSync(join(root, "dinoreader/SubscriptionKey_X.p8"), "RELPEM");
+    assert.equal(loadKeys({}, root).iap.privateKeyPem, "RELPEM");
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a key path whose file is absent leaves the key empty, is listed as missing, and the error shows the path tried", async () => {
+  const root = mkdtempSync(join(import.meta.dirname, "tmp-keys-"));
+  try {
+    mkdirSync(join(root, "dinoreader"));
+    writeFileSync(join(root, "dinoreader/secrets.env"), "APPLE_IAP_KEY_ID=K\nAPPLE_IAP_ISSUER_ID=I\nAPPLE_IAP_KEY_P8_FILE=dinoreader/Absent.p8\n");
+    const keys = loadKeys({}, root);
+    assert.equal(keys.iap.privateKeyPem, undefined);
+    assert.deepEqual(missingNames(keys, "iap"), ["APPLE_IAP_KEY_P8_FILE"]);
+    await assert.rejects(main(["test", "--apply"], keys, () => {}), /missing key names: APPLE_IAP_KEY_P8_FILE \(APPLE_IAP_KEY_P8_FILE resolved to .*Absent\.p8, not found\)/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("run as a script, a failing command prints its message and exits 1 (exit code, not process.exit)", () => {
+  const run = spawnSync(process.execPath, [join(import.meta.dirname, "apple-notifications.mjs"), "nonsense"], { encoding: "utf8" });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /usage: apple-notifications\.mjs/);
+});
+
+test("every Apple call asks the server to close the connection", async () => {
+  const { calls, fetchImpl } = recorder(reply({}));
+  await setNotificationUrls({ fetchImpl, token: "T" });
+  assert.equal(calls[0].headers.connection, "close");
 });
 
 test("a non-JSON success answer names the status path", async () => {
