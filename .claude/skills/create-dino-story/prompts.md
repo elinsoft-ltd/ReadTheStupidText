@@ -30,11 +30,11 @@ is about twice the height of the pigs">. Each character appears exactly once. <S
 ```
 Make the book cover. <STYLE> Portrait 3:4. The characters, with their outfits: <Name 1: look, what
 they wear and do NOT wear>, <Name 2: ...>. Exactly <k> characters. <Scene: the main characters together, the story's key
-place>. <Villain, if any, shown silly not scary>. Every character stays whole in the top 68% of the
-picture: heads, bodies, legs, feet, paws, tails and anything they hold all end above the 68% line. The
-bottom 32% is calm scene (<grass, flowers, floor or water>) with no character or any part of one in it,
-never a plain empty strip. <FULL BLEED> <SIZE>
+place>. <Villain, if any, shown silly not scary>. <FULL BLEED> <SIZE>
 ```
+
+The bottom-strip rule (prompt 32%, check 27%) never applies to a front or back cover: no words lie over them, so characters may
+stand anywhere, feet in the bottom strip included (owner, 2026-12-10: "the 30% does not apply to the back and front covers").
 
 `<FULL BLEED>` = `One continuous full-bleed picture from edge to edge, the same scene running to the bottom edge: no border, frame,
 vignette, white margin, blank paper, seam or separate band.` (`gemini-lessons.md` `{#full-bleed}`: seams, bands, postcard insets and
@@ -194,7 +194,7 @@ Character fidelity and finish fidelity matter equally. Where my words and the im
 
 Sizes: <relative sizes, e.g. Seagull is about as wide as Kathryn's hat>.
 
-The picture: portrait 3:4, full-bleed to every edge. <Who is where, doing what, with which expression, from the picture plan. The text-area rule: pages, every character whole above the 68% line and the bottom 32% only scene; back cover, the open middle.>
+The picture: portrait 3:4, full-bleed to every edge. <Who is where, doing what, with which expression, from the picture plan. The text-area rule: pages, every character whole above the 68% line and the bottom 32% only scene; front cover, none (characters may stand anywhere); back cover, the open middle only.>
 
 Keep out: other people or animals; text or writing of any kind; borders or frames; anyone hurt; teeth showing<; page-specific bans>.
 ```
