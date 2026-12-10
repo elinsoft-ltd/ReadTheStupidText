@@ -1,9 +1,10 @@
 name: play-submit
 
-# Slice 521: the ONLY thing in this repo that commits to Google Play. No release workflow does (Google accepted
-# ERROR_IF_IN_REVIEW commits while a review waited, 2026-12-05). Run it only on the owner's ask:
+# Slice 521 (tracks: Slice 599): the hand-run route to Google Play; release-dino.yml's play-test-dino job does the same for every new Dino
+# release by itself. Run this only on the owner's ask:
 #   gh workflow run play-submit.yml -f tag=dino-v1.2.3
-# It sends that release's signed .aab to the app's Play internal track with the unchanged .github/scripts/play-upload.mjs.
+# It sends that release's signed .aab to the app's Play internal and closed-testing (alpha) tracks, never production, with
+# .github/scripts/play-upload.mjs. NOTE: it overwrites both tracks with that tag's versionCode, so an older tag replaces a newer release there.
 # The very first release on a track must still be uploaded by hand once (a Play API limitation).
 
 on:
@@ -64,7 +65,7 @@ jobs:
         with:
           node-version: 26
 
-      - name: Publish to Play Store (internal testing)
+      - name: Publish to Play Store (internal and closed testing)
         env:
           PACKAGE: ${{ steps.map.outputs.package }}
           # Exact match on the mapped app; an empty secret never falls through to the other app's key.
@@ -73,8 +74,8 @@ jobs:
           set -euo pipefail
           if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "::error::The service account secret for '$TAG' is not set."; exit 1; fi
           node .github/scripts/play-upload.mjs "$PACKAGE" "play/*.aab" 2>&1 | tee play-upload.log
-          # play-upload.mjs exits 0 when a submission is in review and uploads nothing; for an owner-run that is a failure.
-          if grep -q "Play internal upload skipped" play-upload.log; then
-            echo "::error::A submission is in review on Play; nothing was uploaded."
+          # play-upload.mjs exits 0 when a submission is in review and skips that track; for an owner-run that is a failure.
+          if grep -q "Play test-track upload skipped" play-upload.log; then
+            echo "::error::A submission is in review on Play; at least one test track was not updated."
             exit 1
           fi
