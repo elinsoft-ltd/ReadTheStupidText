@@ -87,6 +87,24 @@ public static class StoreDownloadRun
         }
     }
 
+    /// <summary>Slice 577: how long one part of a store call may go without a byte (headers or body) before it counts as stalled; restarted after every chunk.</summary>
+    public static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>Slice 577: the message of the failure raised for a package bigger than the cap.</summary>
+    public const string TooLargeMessage = "The download is larger than allowed.";
+
+    /// <summary>Slice 577: a part that stalls surfaces as a cancel nobody asked for: true when <paramref name="ex"/> is a cancel and the caller's own token is not the one that was cancelled.</summary>
+    public static bool IsStall(Exception ex, bool callerCancelled) => ex is OperationCanceledException && !callerCancelled;
+
+    /// <summary>Slice 577: a wrong size: a package that declares (or has delivered) more than <paramref name="cap"/> bytes fails as a storage failure (an <see cref="IOException"/>). An unknown size passes.</summary>
+    public static void ThrowIfOverCap(long? size, long cap, string message = TooLargeMessage)
+    {
+        if (size > cap)
+        {
+            throw new IOException(message);
+        }
+    }
+
     // Once the book is on the shelf it stays: the optional audio packs never fail it.
     private static async Task<DownloadOutcome> FinishAsync(StoreDownloadSteps steps)
     {
