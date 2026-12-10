@@ -39,6 +39,18 @@ name: Store screenshot 6 of 6, ages, Dino Reader, iOS
 - extendedWaitUntil:
     visible: ".*Jack and the Beanstalk.*"
     timeout: 30000
+# Slice 504 item 7b: the corner's "Unlocked · NNNs" chip keeps its icon and id (LockChip) but shows no live seconds (Debug hook lock-countdown; the log line is HOOK lock-countdown ok hide).
+- openLink: "dino-test://lock-countdown?mode=hide"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
 # The grown-ups corner, Books tab (the books list shows no price).
 - openLink: "dino-test://enter-grown-up?tab=books"
 - extendedWaitUntil:
@@ -61,3 +73,15 @@ name: Store screenshot 6 of 6, ages, Dino Reader, iOS
 - assertNotVisible:
     text: ".*[$£€].*"
 - takeScreenshot: store-dino-ios-6-ages
+# Restore the chip text so the hide flag does not leak into later flows in this process.
+- openLink: "dino-test://lock-countdown?mode=show"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open

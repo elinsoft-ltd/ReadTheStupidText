@@ -212,6 +212,12 @@ onFlowComplete:
     timeout: 5000
 - takeScreenshot: store-dino-phone-5-shelf
 # Shot 6: the grown-ups corner, Books tab (the books list shows no price): "For ages 1 to 9. No ads."
+# Slice 504 item 7b: the "Unlocked · NNNs" chip keeps its icon and id (LockChip) but shows no live seconds (Debug hook lock-countdown; the log line is HOOK lock-countdown ok hide).
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: lock-countdown
+      mode: hide
 - launchApp:
     stopApp: false
     arguments:
@@ -227,3 +233,9 @@ onFlowComplete:
 - assertNotVisible:
     text: ".*[$£€].*"
 - takeScreenshot: store-dino-phone-6-ages
+# Restore the chip text so the hide flag does not leak into later flows in this process (stopApp false).
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: lock-countdown
+      mode: show
