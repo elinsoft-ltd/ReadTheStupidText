@@ -1,0 +1,115 @@
+# Slice 561 item 4 (batch 5): iOS shelf books get their audio in the family's languages at a cold start (Slice 262/267, unverified L781). Mirror: shelf-audio-on-start.yaml.
+# The family is Farsi (app language) plus English (side language); the Farsi pack of Three Little Pigs is removed (twice, see below), then the app is stopped and started with no hook, so only the launch code can bring the pack back; the read then plays.
+# LIMIT: the iOS job reads no log line, so "shelf audio fa: run starts (launch)" and "premade clip plays" are not proven here; a green flow shows only that the book opens and plays after the cold start, and it cannot tell the fixed behaviour from the old fallback to the device voice (line 781 stays open until a person reads the simulator log for those markers). No clearState on iOS (a fresh simulator install keeps its data between flows): English is restored in onFlowComplete. Built, not yet run.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK remove-audio-pack ok
+# expect-log: [AudioPack] shelf audio fa: run starts (launch)
+# expect-log: [AudioPack] shelf audio fa: finished,
+# expect-log: [AudioPack] premade clip plays
+# expect-log: HOOK read start
+appId: uk.sirous.dinoreader.dbg
+name: iOS shelf books get their audio in the family's languages at a cold start
+# Put the screens back in English even when the flow fails, so later flows of a batch that wait on English labels still match; set-language rebuilds the root, so wait for the shelf.
+onFlowComplete:
+  - openLink: "dino-test://set-language?lang=en"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+  - extendedWaitUntil:
+      visible:
+        id: GalleryTitle
+      timeout: 30000
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: fa
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# English joins the family as a side language and its own run starts; Farsi, the main language, has no run of its own: only the cold start below can fetch its packs.
+- openLink: "dino-test://shelf-audio?lang=en"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The first launch already fetched the Farsi packs (Slice 530): delete the Farsi pack after those installs are done, twice with a settle between (a missing pack is a no-op), so the cold start is the only way back.
+- extendedWaitUntil:
+    visible:
+      id: PackSettleNeverShown
+    timeout: 15000
+    optional: true
+- openLink: "dino-test://remove-audio-pack?id=three-little-pigs&lang=fa"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: PackRemoveNeverShown
+    timeout: 8000
+    optional: true
+- openLink: "dino-test://remove-audio-pack?id=three-little-pigs&lang=fa"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: PackRemoveNeverShown
+    timeout: 8000
+    optional: true
+# The cold start: the app is stopped and started again with no hook, so only the launch code can fetch the packs.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 120000
+# The open-book hook waits for the book's pack before it plays (up to 120 s).
+- openLink: "dino-test://open-book?id=three-little-pigs&play=1"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 150000
+- extendedWaitUntil:
+    visible: "Pause|توقف"
+    timeout: 90000
