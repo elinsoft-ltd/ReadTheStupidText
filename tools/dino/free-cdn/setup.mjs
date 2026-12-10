@@ -33,6 +33,11 @@ export function cacheRule() {
   };
 }
 
+/** The entry point PUT body: the API accepts only name, description and rules (live 2026-12-10: `kind` or `phase` answer 400 "unknown field"; the phase is in the path). */
+export function entrypointBody() {
+  return { name: 'default', description: 'dino-free-files cache rules', rules: [cacheRule()] };
+}
+
 /** A small Cloudflare API client: `call(method, path, body)` returns `{status, result}`; a non-2xx answer other than the allowed ones throws. */
 export function cloudflareApi(token, fetchFn = fetch) {
   return async function call(method, path, body, okStatuses = []) {
@@ -90,7 +95,7 @@ async function ensureCacheRule(call, zoneId, apply, say) {
   say(`cache rule: ${apply ? 'adding' : 'would add'} (${FILES_HOST}, cache only 200 and 206, edge TTL ${EDGE_TTL_SECONDS} s)`);
   if (!apply) return;
   if (ruleset?.id) await call('POST', `/zones/${zoneId}/rulesets/${ruleset.id}/rules`, cacheRule());
-  else await call('PUT', entrypoint, { name: 'default', kind: 'zone', phase: CACHE_PHASE, rules: [cacheRule()] });
+  else await call('PUT', entrypoint, entrypointBody());
 }
 
 async function findZoneId(call) {

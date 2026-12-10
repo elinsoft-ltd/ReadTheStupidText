@@ -918,12 +918,12 @@ const PURGE_BATCH = 30;
 const LIST_PAGE = 1000;
 const HTTP_NOT_FOUND = 404;
 
-/** Pure: `free` or `paid` from a meta.json text (the Worker treats anything but `paid` as free), null when it cannot be read. */
+/** Pure: `free` or `paid` from a meta.json text, as the Worker's parseAccess (worker/stories.ts): free only when `access` is absent, null or exactly `free`; any other value is paid. Null when it cannot be read. */
 export function accessOfMeta(metaText) {
     try {
         const meta = JSON.parse(metaText);
         if (meta === null || typeof meta !== 'object' || Array.isArray(meta)) return null;
-        return meta.access === 'paid' ? 'paid' : 'free';
+        return meta.access === undefined || meta.access === null || meta.access === 'free' ? 'free' : 'paid';
     } catch {
         return null;
     }
