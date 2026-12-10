@@ -199,6 +199,9 @@ Push check pass 3 (`reviews/s470-push-check-3.md`, 4 nits, none correctness, cra
 - `D:/ReadTheStupidText-worktrees/reviews/s470-push-check-2.md` (push part check pass 2)
 - `D:/ReadTheStupidText-worktrees/reviews/s470-push-check-3.md` (push part check pass 3: 4 nits, all skipped)
 
+**Follow-ups.**
+- (live check 2026-12-10) `new-books-push-tap` passed on the S21 (dev build key daba0e1b60e3, at 4e898485b). The switch-off then switch-on of the push setting has no scripted flow or test hook, so the opt-out ordering fix is still not run on a device: add a flow under `.maestro/dino/` that turns the Settings switch off, then on, and asserts the subscribe log markers in that order.
+
 ---
 
 ## Merged from Slice 471: the push notification when new books are out, with opt-out
