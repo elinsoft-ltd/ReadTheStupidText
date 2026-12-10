@@ -83,12 +83,11 @@
 	</PropertyGroup>
 	<!-- Slice 470 P2: the push entitlement is asked for only once the owner's GoogleService-Info.plist is in the repo (the Push capability is then on the App ID and in the profiles); until then the build signs as before. -->
 	<!-- Not for simulator builds: the push entitlement forces signing, which the unsigned simulator compile check (dinoreader-ios.yml) cannot do. -->
-	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\GoogleService-Info.plist') And !$(RuntimeIdentifier.StartsWith('iossimulator'))">
-		<CodesignEntitlements Condition="'$(Configuration)' == 'Release'">Platforms\iOS\Entitlements.Push.Release.plist</CodesignEntitlements>
-		<CodesignEntitlements Condition="'$(Configuration)' != 'Release'">Platforms\iOS\Entitlements.Push.Debug.plist</CodesignEntitlements>
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And '$(Configuration)' == 'Release' And Exists('Platforms\iOS\GoogleService-Info.plist') And !$(RuntimeIdentifier.StartsWith('iossimulator'))">
+		<CodesignEntitlements>Platforms\iOS\Entitlements.Push.Release.plist</CodesignEntitlements>
 	</PropertyGroup>
 	<!-- Slice 479 A2: the Universal Links entitlement (associated-domains) is asked for only once the owner has enabled Associated Domains on the App ID, regenerated the profile and added the empty marker Platforms\iOS\AppLinks.enabled; a restricted entitlement forces signing, which the unsigned simulator compile check cannot do. The Push plists win when GoogleService-Info.plist exists (hence the second Exists test): those two plists must gain the same associated-domains key when both are on. -->
-	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\AppLinks.enabled') And !Exists('Platforms\iOS\GoogleService-Info.plist')">
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\AppLinks.enabled') And !('$(Configuration)' == 'Release' And Exists('Platforms\iOS\GoogleService-Info.plist'))">
 		<CodesignEntitlements>Platforms\iOS\Entitlements.AppLinks.plist</CodesignEntitlements>
 	</PropertyGroup>
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
@@ -190,14 +189,14 @@
 		<PackageReference Include="Xamarin.Firebase.Messaging" Version="126.0.1" />
 	</ItemGroup>
 	<!-- Slice 470 P2: the owner's Firebase file is not in the repo until the project exists; with no file the build still works and push reports "not available" (NewBooksPushPlatform.Available). -->
-	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And Exists('Platforms\Android\google-services.json')">
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(Configuration)' == 'Release' And Exists('Platforms\Android\google-services.json')">
 		<GoogleServicesJson Include="Platforms\Android\google-services.json" />
 	</ItemGroup>
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
 		<PackageReference Include="AdamE.Firebase.iOS.Core" Version="12.19.3.1" />
 		<PackageReference Include="AdamE.Firebase.iOS.CloudMessaging" Version="12.19.3.1" />
 	</ItemGroup>
-	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\GoogleService-Info.plist')">
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And '$(Configuration)' == 'Release' And Exists('Platforms\iOS\GoogleService-Info.plist')">
 		<BundleResource Include="Platforms\iOS\GoogleService-Info.plist" Link="GoogleService-Info.plist" />
 	</ItemGroup>
 	<!-- Slice 403 review 1 #6: R8 keep rules for the WindowManager classes the fold adapter reaches over JNI by name (the packages' own consumer rules only cover the sidecar and reflection guards). -->
