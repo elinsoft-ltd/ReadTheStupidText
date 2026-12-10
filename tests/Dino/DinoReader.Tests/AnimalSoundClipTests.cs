@@ -111,7 +111,7 @@ public class AnimalSoundClipTests
     [Fact]
     public void TheSession_ChecksTheReadIsStillCurrent_AfterEveryAwait_AndDiscardsAClipThatFailed()
     {
-        string session = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "ReadingSession.cs"));
+        string session = ReadingSources.Session();
 
         Assert.Contains("cancellation.ThrowIfCancellationRequested(); // a Stop, Back", session);
         Assert.Contains("read.Cancellation.ThrowIfCancellationRequested()", session);
@@ -144,7 +144,7 @@ public class AnimalSoundClipTests
     [Fact]
     public void EveryEndSignalOfAStep_GoesThroughAdvanceStep()
     {
-        string session = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "ReadingSession.cs"));
+        string session = ReadingSources.Session();
 
         Assert.Contains("AdvanceStep(read.ReadId);", session); // a clip that ended, a beat that is over
         Assert.Contains("MainThread.BeginInvokeOnMainThread(() => AdvanceIfCurrent(read, index))", session);
@@ -219,7 +219,7 @@ public class AnimalSoundClipTests
     [Fact]
     public void TheSession_SpeaksOnlyUpToASlot_ThenPlaysTheClip()
     {
-        string session = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "ReadingSession.cs"));
+        string session = ReadingSources.Session();
 
         Assert.Contains("PartTakes.Plan(segments, takes)", session); // Slice 443: the session plans through PartTakes, which plans every segment no take covers with PlaybackSteps.Plan
         Assert.Contains("PlaybackSteps.Plan(plain)", File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.Core", "PartTakes.cs")));
