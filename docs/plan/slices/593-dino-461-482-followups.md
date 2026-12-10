@@ -1,7 +1,7 @@
 # Slice 593 — Dino: follow-ups left in built slices 461 and 482
 **Product:** Dino
 
-*Planned 2026-12-09 by the feedback loop. Built 2026-12-10 on `feat/s593`, not merged; all 12 items ticked, source-text checks not yet seen on a device (see *Not yet verified*).*
+*Planned 2026-12-09 by the feedback loop. Built 2026-12-10, merged as PR #1820 (4e20d5da5); all 12 items ticked, source-text checks not yet seen on a device (see *Not yet verified*).*
 
 The "not fixed" follow-ups of Slice 461 (`docs/plan/slices/461-dino-after-onboarding-next-book-and-store.md`, *Follow-ups*) and of Slice 482 (`docs/plan/slices/482-dino-book-auto-plays-on-open.md`, *Follow-ups*), one item each. Both slices are built and merged; these are what their reviews left.
 
