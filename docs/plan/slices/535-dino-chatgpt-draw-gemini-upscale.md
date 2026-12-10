@@ -1,5 +1,6 @@
 ### Slice 535 — Dino pictures: draw with ChatGPT, then a local Real-ESRGAN high-res copy
 **Product:** Dino
+*Claimed 2026-12-10 by run-all-waves slice session (items D and E's high-res step).*
 
 *Built in part 2026-12-08, PR #1691 (merge 4250e8e91): items A, B, C and E's drawing part (build notes: docs/plan/notes/2026-12-08-s535-chatgpt-draw-build.md). Left: D (prompts), F (merge gate contentPaths) and E's high-res step. Not verified: no live picture end to end and no live account switch were run, and the selectors are guesses from Slice 541's measurements. Still held by the interactive session in worktree feat/chatgpt-draw (uncommitted changes).*
 
