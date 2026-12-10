@@ -162,6 +162,30 @@ public class PurchaseUsageTests
         Assert.True(UsageBatch.ParseQueue(UsageBatch.QueueToJson([plain with { Test = true }]))[0].Test);
     }
 
+    [Fact]
+    public void A_purchase_id_is_sent_in_the_batch_survives_the_stored_queue_and_is_left_out_when_not_set()
+    {
+        const string id = "0123456789abcdef0123456789abcdef";
+        UsageEvent plain = UsageEvent.ForNoBook(UsageEventName.Purchase, UsageEvent.NoLanguage, "book.bought", 1, "1.0.0", AppPlatform.Android, DateTimeOffset.UnixEpoch);
+
+        Assert.DoesNotContain("\"id\"", UsageBatch.ToJson([plain]));
+        Assert.Contains("\"id\":\"" + id + "\"", UsageBatch.ToJson([plain with { Id = id }]));
+        Assert.Equal(id, UsageBatch.ParseQueue(UsageBatch.QueueToJson([plain with { Id = id, Unverified = true }]))[0].Id);
+    }
+
+    [Fact]
+    public void The_check_answer_replaces_the_queued_row_by_id_and_keeps_its_place()
+    {
+        UsageEvent row = UsageEvent.ForNoBook(UsageEventName.Purchase, UsageEvent.NoLanguage, "book.bought", 1, "1.0.0", AppPlatform.Android, DateTimeOffset.UnixEpoch);
+        List<UsageEvent> queue = [row with { Id = "a" }, row with { Id = "b", Unverified = true }, row with { Id = "c" }];
+
+        int index = queue.FindIndex(e => e.Id == "b");
+        queue[index] = queue[index] with { Test = null, Unverified = null }; // a real sale: no mark
+
+        Assert.Equal(["a", "b", "c"], queue.Select(e => e.Id));
+        Assert.Null(queue[1].Unverified);
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
