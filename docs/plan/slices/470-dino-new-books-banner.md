@@ -124,8 +124,25 @@ review read: `reviews/s470-high.md` findings 7/7 "Fixed-width cover rows can be 
 review read: `reviews/s470-medium.md` findings 5/5 "parseAddedAt accepts impossible dates"
 review read: `reviews/s470-push-high.md` findings 9/9 "FCM auto-init stays on"
 review read: `reviews/s470-push-medium.md` findings 9/9 "A denied system permission sets choice No but skips token delete and topic leave."
+review read: `reviews/s470-push-check.md` findings 5/5 "`Sync => _sync ??= new(...)` is not thread-safe"
+review read: `reviews/s470-push-check-2.md` findings 3/3 "A yes can overwrite a no: the opt-out is lost."
+review read: `reviews/s470-push-check-3.md` findings 4/4 "Safer: record the Yes generation under _state and compare generations."
 
 High pass (3 important, 4 nits): #1, #2, #3, #5 and #6 fixed (#1: cover widths scale on narrow screens; #2: below). #4 skipped (next line). - Skipped #7 (`reviews/s470-high.md`): "a price refresh or tab return re-creates 7 card views and re-binds covers" (`StorePage.JustArrived.cs:81`): a nit (the group is small and rebuilt only on a filter pass; no wrong result, only a brief reload), not correctness, crash or data loss.
+
+Push check pass (`reviews/s470-push-check.md`, 3 important, 2 nits):
+
+- Fixed #1: the controller's `NewBooksPushSync` is created once under a lock (`NewBooksPushController.Sync`, the `Prefs` setter takes the same lock); no unit test (the controller is in the App project, which the tests do not reference).
+- Fixed #2: `NewBooksPushSync.TurnOnAsync` records the count of no's before it waits for the lock and does nothing if a `TurnOffAsync` ran meanwhile (a counter, not a re-read of the choice, because a legitimate yes after an earlier no must still turn on); tests in `NewBooksPushTests.cs`.
+- Fixed #3: chosen: a tap waits for the shelf for up to 5 minutes (only tries made with the shelf up count, 3 of them, so a failed catalogue fetch is retried a little and not 10 times); only when the shelf was up and the list came back empty or failed, or the shelf never came up, does it fall back to the cold-start takeover. Runtime change: the tap handler waits longer for the shelf; re-run `new-books-push-tap` on the device.
+- Skipped #4 (`reviews/s470-push-check.md`): "StartAsync receives `phoneAllows` read before the lock; stale if the phone setting changes while waiting behind a stalled call." - a nit; rare and wrong only until the next start.
+
+Push check pass 2 (`reviews/s470-push-check-2.md`, 1 important, 2 nits):
+
+- Fixed #1: `NewBooksPushSync` now has one generation counter bumped by every yes and no request before it waits for the gate; the counter and `Choice` change together under one small lock, a superseded yes writes nothing and subscribes nothing, a no writes `Choice=No` once at request time; test `A_no_during_a_stalled_enable_of_a_yes_stays_no_and_the_next_start_does_not_subscribe`.
+- Skipped #2 (`reviews/s470-push-check-2.md`): "A tap is dropped silently when any takeover is on screen." - a nit; rare overlap of a generic takeover and a tap, no data lost, the shelf shows the new books anyway.
+- Skipped #3 (`reviews/s470-push-check-2.md`): "The 300 s budget counts iterations, not time (each try adds a dispatch and a catalogue fetch, so it can run longer); and a second tap is queued behind a running handler (single _running) for up to the whole wait." - a nit; the loop is bounded and the reviewer found no stuck state.
+- Skipped #5 (`reviews/s470-push-check.md`): "A tap arriving with no handler attached (after window.Destroying) keeps TapPending true for 60 s (cold-start takeover logs "skipped tap-pending"), then is dropped silently; if a window attaches after 60 s, Deliver still runs the stale tap." - a nit; needs a tap between a destroyed window and a new one.
 
 Medium pass (5 nits, `reviews/s470-medium.md`): the five nits below are the pass's only findings; none is correctness, crash or data loss, so none is applied:
 
@@ -161,6 +178,13 @@ Push part, medium pass (`reviews/s470-push-medium.md`, 2 important, 7 nits):
 - Skipped #8 (`reviews/s470-push-medium.md`): "A manual non-dry dispatch outside the Saturday window saves a stray weekKey and lastSendAt, so next Saturday's batch cut-off skips books added in between." - a nit; manual dispatch is an owner action.
 - Skipped #9 (`reviews/s470-push-medium.md`): "All send state lives in one Actions cache entry." - a nit; the failure needs a cache eviction inside the send window.
 
+Push check pass 3 (`reviews/s470-push-check-3.md`, 4 nits, none correctness, crash or data loss that does not heal at the next start):
+
+- Skipped #1 (`reviews/s470-push-check-3.md`): "A start queued behind a slow turn-on, where the user meanwhile allows notifications and says yes" - a nit; needs a start queued behind a slow turn-on plus a settings change in that window, and it self-heals at the next start.
+- Skipped #2 (`reviews/s470-push-check-3.md`): "It is correct today because the latest request is then a yes" - a nit; the reviewer says it is not a lost opt-out, only a harmless repeated clean-up; a generation compare is safer but not needed now.
+- Skipped #3 (`reviews/s470-push-check-3.md`): "ordering follows pop-up close order, not user action order" - a nit; needs two overlapping permission pop-ups, which the system does not show at once.
+- Skipped #4 (`reviews/s470-push-check-3.md`): "the switch keeps the user's new position while the saved choice differs, until the page is rebuilt" - a nit; needs a platform call to throw, and the switch is re-read when the page is rebuilt.
+
 ## Review
 
 - `D:/ReadTheStupidText-worktrees/reviews/s470-high.md`
@@ -169,6 +193,9 @@ Push part, medium pass (`reviews/s470-push-medium.md`, 2 important, 7 nits):
 - `D:/ReadTheStupidText-worktrees/reviews/s470-push-high.md` (push part, high pass)
 - `D:/ReadTheStupidText-worktrees/reviews/s470-push-medium.md` (push part, medium pass)
 - `D:/ReadTheStupidText-worktrees/reviews/s470-push-suite.md` (push part check pass: test and device results)
+- `D:/ReadTheStupidText-worktrees/reviews/s470-push-check.md` (push part check pass 1)
+- `D:/ReadTheStupidText-worktrees/reviews/s470-push-check-2.md` (push part check pass 2)
+- `D:/ReadTheStupidText-worktrees/reviews/s470-push-check-3.md` (push part check pass 3: 4 nits, all skipped)
 
 ---
 
@@ -235,7 +262,7 @@ Owner, 2026-12-03, RefineScope:
 - The FCM message has a 12-hour TTL and a collapse key (review #7).
 - Send state lives in the Actions cache, as P6 already says.
 
-*Device (push):* on the S21 over USB `new-books-push-tap` passed (52 s) after the expected log text was fixed to `[NewBooksPush] tap since`; `new-books-banner` passed again (140 s). Checks from `reviews/s470-push-suite.md`: Shared.Tests 1876 passed, DinoReader.Tests 6196 passed (42 skipped), `node --test tools/dino/new-books-push` 16 pass, `publish-store-books.test.mjs` 107 pass, Android Debug build ok. Not run: worker `npm test` (no node_modules) and any iOS compile.
+*Device (push):* on the S21 over USB `new-books-push-tap` passed (52 s) after the expected log text was fixed to `[NewBooksPush] tap since`; `new-books-banner` passed again (140 s). Checks from `reviews/s470-push-suite.md`: Shared.Tests 1876 passed, DinoReader.Tests 6196 passed (42 skipped), `node --test tools/dino/new-books-push` 16 pass, `publish-store-books.test.mjs` 107 pass, Android Debug build ok. Not run: worker `npm test` (no node_modules) and any iOS compile. After the last fixes: S21 over USB `new-books-push-tap` PASS (57.5 s) and `new-books-banner` PASS on rerun (the first run failed with a Maestro driver ConnectException); DinoReader.Tests 6199 passed, 0 failed, 42 skipped. The final Sync redesign (generation counter) had no further device run: it is ordering logic only, covered by unit tests.
 
 ### P1 answers (2026-12-10, from a web-research pass; inference, no policy names FCM explicitly)
 
