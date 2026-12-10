@@ -81,7 +81,7 @@ On origin/main (2026-11-24): a store proof is the header `X-Purchase-Proof: <sto
 - [x] C2. `worker/sonos.ts`: for each paid track, the home's proof runs through the subscription check (cached as
       `gate.ts` does); active → playable; else `getMediaURI` returns the spoken subscribe message. `getMediaURI` checks
       again at play time.
-- [~] C3 (code, texts and the render and upload script `tools/dino/sonos-subscribe/subscribe_clips.py` built; the clips are not rendered or uploaded, see Not yet verified). The spoken "subscribe in the Dino app" message in all 15 languages (rendered once with the apps' narrator
+- [ ] C3 (code, texts and the render and upload script `tools/dino/sonos-subscribe/subscribe_clips.py` built; the clips are not rendered or uploaded, see Not yet verified). The spoken "subscribe in the Dino app" message in all 15 languages (rendered once with the apps' narrator
       voices, served from R2).
 - [x] C4. The Dino app re-sends the proof when the subscription renews or changes, Android and iOS.
 - [x] C5. Tests: active subscription plays; lapsed, none and a single-book proof give the subscribe message.
