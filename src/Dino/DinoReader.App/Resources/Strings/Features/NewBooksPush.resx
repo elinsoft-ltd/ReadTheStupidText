@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Hear about new books?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Dino can send a short message, at most once a week, when new books are ready. You can turn it off any time in Settings.</value></data>
+  <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>Yes, tell me</value></data>
+  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>No thanks</value></data>
+  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>Tell me about new books</value></data>
+  <data name="NewBooksPush_SwitchSub" xml:space="preserve"><value>A short message at most once a week when new books arrive</value></data>
+  <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>Notifications are off</value></data>
+  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>To hear about new books, allow notifications for Dino in your phone's settings, then switch this on again.</value></data>
+  <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>New books</value></data>
+</root>

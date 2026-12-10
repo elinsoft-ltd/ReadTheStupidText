@@ -74,6 +74,10 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		Action<string> openLink = OpenSonosLink;
 		window.Created += (_, _) => SonosLinkRouter.Attach(openLink); // Slice 438: a link that started the app waits for the window
 		window.Destroying += (_, _) => SonosLinkRouter.Detach(openLink); // a link arriving while the window is gone waits for the next one
+		Func<DateTimeOffset, Task> openNewBooks = OpenNewBooksFromPushAsync;
+		window.Created += (_, _) => NewBooksPushRouter.Attach(openNewBooks); // Slice 470 P3, P4: a notification tap that started the app waits for the window
+		window.Destroying += (_, _) => NewBooksPushRouter.Detach(openNewBooks);
+		_ = BackgroundWork.Run(FallbackArea.Store, NewBooksPushController.RefreshAtStartAsync, FallbackReason.StoreFailed); // Slice 470 P6a: the topic follows the language and the UTC offset at every start
 		StartLock(window); // Slice 418: the 30-second lock ticks for the whole life of the window
 #if WINDOWS
 		DinoWindowFrame.Attach(window); // Slice 235: size, minimum, remembered place and title bar of the desktop window
@@ -162,6 +166,36 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	private Task ShowNewBooksAsync() => MainThread.InvokeOnMainThreadAsync(() =>
 		new NewBooksFlow(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<GrownUpGate>(), _services.GetRequiredService<GrownUpMode>())
 			.ShowOnColdStartAsync(_navigation, _config.UpdateRequired));
+
+	private const int NewBooksTapAttempts = 10;
+	private static readonly TimeSpan NewBooksTapRetry = TimeSpan.FromSeconds(1);
+
+	// Slice 470 P3, P4: a tapped "new books" notification shows the takeover for the books since its release time, with no lock, even when it was seen before. The shelf may not be up yet (cold start, a modal open), so it tries
+	// for a few seconds; a takeover already on screen, or a tap that never finds the shelf, ends it. The flow saves the shown time, so the 7 days restart.
+	private async Task OpenNewBooksFromPushAsync(DateTimeOffset since)
+	{
+		for (int attempt = 1; attempt <= NewBooksTapAttempts && !NewBooksFlow.IsShowing; attempt++)
+		{
+			bool shown = await MainThread.InvokeOnMainThreadAsync(() =>
+				new NewBooksFlow(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<GrownUpGate>(), _services.GetRequiredService<GrownUpMode>())
+					.ShowSinceAsync(_navigation, since));
+			NewBooksPushRouter.Log($"tap attempt={attempt} shown={shown}");
+			if (shown)
+			{
+				return;
+			}
+
+			await Task.Delay(NewBooksTapRetry);
+		}
+
+		if (!NewBooksFlow.IsShowing)
+		{
+			// Review 2 #3: the tap found no shelf; it stops holding the cold-start takeover back and that takeover runs as it would have without the tap.
+			NewBooksPushRouter.Abandon(since);
+			NewBooksPushRouter.Log("tap gave up, cold-start takeover runs");
+			await ShowNewBooksAsync();
+		}
+	}
 
 	// The launch count waits for the first config fetch, which says whether counting is on at all (Slice 134); the fetch is joined, not repeated.
 	// Then the queue is sent, so a session with no reading still reports (the start-up flush ran before this count existed).

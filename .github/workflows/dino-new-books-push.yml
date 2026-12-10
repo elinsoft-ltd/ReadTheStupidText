@@ -1,0 +1,68 @@
+name: dino-new-books-push
+
+# Slice 470 P6: the weekly "new books" push for Dino Reader. Every 15 minutes from Saturday 03:00 UTC (17:00 in UTC+14)
+# to Sunday 05:45 UTC (17:00 in UTC-12) it sends to the time-zone topics whose local clock reached Saturday 17:00.
+# The state (which topics were sent this week, the week's batch) sits in the Actions cache, so no token list and no
+# credential beyond the FCM service-account secret is needed. The Wednesday run only keeps that cache from expiring.
+
+on:
+  schedule:
+    - cron: "*/15 3-23 * * 6"
+    - cron: "*/15 0-5 * * 0"
+    - cron: "0 12 * * 3"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Plan only: send nothing and keep no state"
+        type: boolean
+        default: true
+      test_topic:
+        description: "Send one message to this topic (a phone subscribed to it), e.g. dino-new-books-en-p0000"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dino-new-books-push
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            tools/dino/new-books-push
+            tools/dino/music
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Restore the week's state
+        uses: actions/cache/restore@v6
+        with:
+          path: new-books-push-state.json
+          key: dino-push-state-none
+          restore-keys: dino-push-state-
+
+      - name: Send what is due
+        env:
+          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          TEST_TOPIC: ${{ github.event_name == 'workflow_dispatch' && inputs.test_topic || '' }}
+        run: |
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ -n "$TEST_TOPIC" ]; then args+=(--test-topic "$TEST_TOPIC"); fi
+          node tools/dino/new-books-push/send.mjs "${args[@]}"
+
+      - name: Save the week's state
+        if: ${{ always() && github.event.schedule != '0 12 * * 3' && !(github.event_name == 'workflow_dispatch' && (inputs.dry_run || inputs.test_topic != '')) && hashFiles('new-books-push-state.json') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: new-books-push-state.json
+          key: dino-push-state-${{ github.run_id }}-${{ github.run_attempt }}

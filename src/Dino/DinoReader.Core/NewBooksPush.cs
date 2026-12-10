@@ -1,0 +1,268 @@
+using System.Globalization;
+
+namespace DinoReader.Core;
+
+/// <summary>The grown-up's answer to the one-time "tell me about new books" offer (Slice 470 part P5). "No" is final until the Settings switch is used.</summary>
+public enum PushChoice
+{
+    Unasked,
+    Yes,
+    No,
+}
+
+/// <summary>Where the push part keeps its two saved values (Slice 470 P5, P6a). The app uses <c>Preferences</c>; the tests use <see cref="InMemoryNewBooksPushPrefs"/>.</summary>
+public interface INewBooksPushPrefs
+{
+    PushChoice Choice { get; set; }
+
+    /// <summary>The topic this phone is subscribed to now, or null when it is subscribed to none.</summary>
+    string? Topic { get; set; }
+
+    /// <summary>True from a "no" until the topic was left and the token deleted at the push service (Slice 470 review 1 #4).</summary>
+    bool CleanupPending { get; set; }
+}
+
+/// <summary>The push part's saved values held in memory, for tests.</summary>
+public sealed class InMemoryNewBooksPushPrefs : INewBooksPushPrefs
+{
+    public PushChoice Choice { get; set; }
+
+    public string? Topic { get; set; }
+
+    public bool CleanupPending { get; set; }
+}
+
+/// <summary>What to do with the topic subscription: leave <see cref="Unsubscribe"/> (when set) and join <see cref="Subscribe"/> (when set).</summary>
+public sealed record TopicChange(string? Unsubscribe, string? Subscribe)
+{
+    public bool IsNone => Unsubscribe is null && Subscribe is null;
+}
+
+/// <summary>
+/// Slice 470 P6a: the topic a phone joins, <c>dino-new-books-&lt;lang&gt;-&lt;offset&gt;</c>, so the server keeps no list of phones and the notification arrives in the app's language at 17:00 local time.
+/// The offset is the phone's UTC offset in 15-minute steps: <c>p0100</c> (+01:00), <c>p0530</c>, <c>m0500</c> (-05:00), <c>p0000</c>.
+/// </summary>
+public static class NewBooksPushRules
+{
+    public const string TopicPrefix = "dino-new-books";
+
+    /// <summary>The key of the release time in the notification's data (ISO 8601 UTC): tapping it opens the takeover for books since that time.</summary>
+    public const string SinceKey = "since";
+
+    private const int StepMinutes = 15;
+
+    /// <summary>How long a received tap keeps the cold-start takeover standing aside (review 2 #4); after that the tap is stale and the takeover runs as usual.</summary>
+    public static readonly TimeSpan TapPendingWindow = TimeSpan.FromSeconds(60);
+
+    public static bool TapStillPending(DateTimeOffset receivedAt, DateTimeOffset now) => now - receivedAt < TapPendingWindow;
+
+    public static string Topic(string language, TimeSpan utcOffset)
+    {
+        int minutes = (int)Math.Round(utcOffset.TotalMinutes / StepMinutes, MidpointRounding.AwayFromZero) * StepMinutes;
+        char sign = minutes < 0 ? 'm' : 'p';
+        int abs = Math.Abs(minutes);
+        return string.Create(CultureInfo.InvariantCulture, $"{TopicPrefix}-{language.ToLowerInvariant()}-{sign}{abs / 60:00}{abs % 60:00}");
+    }
+
+    /// <summary>The one-time offer shows to a grown-up who opens the Store and has never answered.</summary>
+    public static bool OfferDue(PushChoice choice) => choice == PushChoice.Unasked;
+
+    /// <summary>
+    /// What a start does: with push on, a topic that is not the wanted one is left and the wanted one joined; with push off, any topic still held is left.
+    /// </summary>
+    public static TopicChange Plan(string? current, string wanted, bool enabled)
+    {
+        if (!enabled)
+        {
+            return new TopicChange(current, null);
+        }
+
+        return current == wanted ? new TopicChange(null, null) : new TopicChange(current, wanted);
+    }
+
+    /// <summary>The release time a tapped notification carries; false when the key is missing or is not a time.</summary>
+    public static bool TryReadSince(Func<string, string?> read, out DateTimeOffset since)
+    {
+        since = default;
+        return read(SinceKey) is { } text && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind | DateTimeStyles.AssumeUniversal, out since);
+    }
+}
+
+/// <summary>What the Settings switch shows (Slice 470 P5): on, off, or off with the reason the phone's own setting blocks it.</summary>
+public enum PushSwitchState
+{
+    Off,
+    On,
+    BlockedByPhone,
+}
+
+public static class NewBooksPushSwitch
+{
+    /// <summary>The switch reads on only with a yes and a phone that allows notifications; a yes the phone later turned off reads off.</summary>
+    public static PushSwitchState Read(PushChoice choice, bool phoneAllows) =>
+        choice == PushChoice.Yes && phoneAllows ? PushSwitchState.On : PushSwitchState.Off;
+
+    /// <summary>Turning the switch on while the phone denies notifications cannot work: it stays off and says how to allow them.</summary>
+    public static PushSwitchState TurnOn(bool phoneAllows) => phoneAllows ? PushSwitchState.On : PushSwitchState.BlockedByPhone;
+}
+
+/// <summary>What the phone's push service does, one implementation per platform (Slice 470 P3, P4); the tests use a fake.</summary>
+public interface INewBooksPushService
+{
+    /// <summary>Turns the service on after a yes (Firebase auto-init on) and, on iOS, registers for remote notifications. Safe to call at every start.</summary>
+    Task EnableAsync();
+
+    /// <summary>Turns the service's auto-init off, so no token is made until a grown-up says yes again.</summary>
+    void Disable();
+
+    Task SubscribeAsync(string topic);
+
+    Task UnsubscribeAsync(string topic);
+
+    Task DeleteTokenAsync();
+}
+
+/// <summary>
+/// Slice 470 review 1 #1, #2, #4: what a start, a yes and a no do to the push service and the two saved values. A saved value changes only after the service call succeeded, so a call that failed
+/// (no network, a timeout) is tried again at the next start: a topic never joined stays "not joined", and a no whose cleanup failed stays pending until the topic is left and the token deleted.
+/// </summary>
+public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushService service, Action<string>? log = null)
+{
+    private readonly Action<string> _log = log ?? (_ => { });
+
+    // Review 2 #2: a start-up subscribe, a yes and a no never interleave; each re-reads the saved choice after taking the lock, so a subscribe that stalled cannot re-join after a no.
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
+    /// <summary>Every app start. <paramref name="phoneAllows"/> is the phone's own notification setting.</summary>
+    public async Task StartAsync(string wanted, bool phoneAllows)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await StartLockedAsync(wanted, phoneAllows);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task StartLockedAsync(string wanted, bool phoneAllows)
+    {
+        if (prefs.Choice != PushChoice.Yes)
+        {
+            if (prefs.CleanupPending || prefs.Topic is not null)
+            {
+                await CleanUpAsync();
+            }
+
+            return;
+        }
+
+        if (!phoneAllows)
+        {
+            await ApplyAsync(NewBooksPushRules.Plan(prefs.Topic, wanted, enabled: false), "start");
+            return;
+        }
+
+        if (await TryAsync(service.EnableAsync, "enable"))
+        {
+            await ApplyAsync(NewBooksPushRules.Plan(prefs.Topic, wanted, enabled: true), "start");
+        }
+    }
+
+    /// <summary>A yes the phone accepted: the choice is saved, the service turned on and the wanted topic joined.</summary>
+    public async Task TurnOnAsync(string wanted)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            prefs.Choice = PushChoice.Yes;
+            prefs.CleanupPending = false;
+            if (await TryAsync(service.EnableAsync, "enable"))
+            {
+                await ApplyAsync(NewBooksPushRules.Plan(prefs.Topic, wanted, enabled: true), "turn-on");
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>A no, or the switch off: the choice is final at once; the topic is left and the token deleted, retried at each start until both worked.</summary>
+    public async Task TurnOffAsync()
+    {
+        prefs.Choice = PushChoice.No; // at once, before the lock: a start waiting behind a stalled call then sees "no" as soon as it gets in
+        await _gate.WaitAsync();
+        try
+        {
+            prefs.CleanupPending = true;
+            await CleanUpAsync();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task CleanUpAsync()
+    {
+        bool left = prefs.Topic is not { } topic || await ApplyAsync(new TopicChange(topic, null), "clean-up");
+        bool deleted = await TryAsync(service.DeleteTokenAsync, "delete-token");
+        service.Disable();
+        if (left && deleted)
+        {
+            prefs.CleanupPending = false;
+            _log("clean-up done");
+        }
+    }
+
+    private async Task<bool> ApplyAsync(TopicChange change, string why)
+    {
+        if (change.IsNone)
+        {
+            _log($"{why} topic unchanged");
+            return true;
+        }
+
+        if (change.Unsubscribe is { } old)
+        {
+            if (!await TryAsync(() => service.UnsubscribeAsync(old), $"{why} leave {old}"))
+            {
+                return false;
+            }
+
+            prefs.Topic = null;
+            _log($"{why} left {old}");
+        }
+
+        if (change.Subscribe is { } wanted)
+        {
+            if (!await TryAsync(() => service.SubscribeAsync(wanted), $"{why} join {wanted}"))
+            {
+                return false;
+            }
+
+            prefs.Topic = wanted;
+            _log($"{why} joined {wanted}");
+        }
+
+        return true;
+    }
+
+    private async Task<bool> TryAsync(Func<Task> call, string what)
+    {
+        try
+        {
+            await call();
+            return true;
+        }
+        catch (Exception exception)
+        {
+            // no-fallback: the failed call is retried at the next start (the saved value did not change); the debug log names it
+            _log($"{what} failed: {exception.GetType().Name}");
+            return false;
+        }
+    }
+}

@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress: takeover items 1-8 built 2026-12-09 (item 1 without its first-upload-time backfill, see item 1a), merged as PR #1758 (ed04db62d); item 1a and the push part P1-P8 open; passed on the S21 over USB, other heads not yet run (see Not yet verified). The push part (P1-P8, merged here from Slice 471 on 2026-12-07) is not built: see "Merged from Slice 471" at the end.*
+*Built 2026-12-10, not yet verified on iOS, a Release build or a real push: takeover items 1-8 merged as PR #1758 (ed04db62d); the push part P1, P3-P8 is built on this branch (P2 is owner steps only, see the note under P8) and passed on the S21 over USB (`new-books-push-tap` 52 s, `new-books-banner` 140 s); other heads not yet run (see Not yet verified). Item 1a is dropped as obsolete (see the 2026-12-09 check below).*
 
 *Plan cleanup check 2026-12-09 (late, after PR #1758): verdict keep open for the push part P1-P8 only. Items 1-8 are built (`addedAt` code in `publish-store-books.mjs` on `origin/main`, merge a9d5b197b). Item 1a dropped as obsolete: all 18 live books carry `added`. P1-P8 not started: `git grep -il firebase origin/main -- tools/dino .github/workflows` finds nothing and no `dino-new-books-push` workflow exists; they are own work, no outside wait (P2's owner-only steps are by design). Live `/api/stories` shows `addedAt: null` on 0 of 18 set because the last `dino-store.yml` run (17:11Z) is older than the merge (18:04Z): the [chrome] Not yet verified line stays in `unverified.md`, it does not hold the slice.*
 
@@ -122,6 +122,8 @@ Source: `docs/design/dino-reader/2026-11-28-new-books/project/`. Eight frames at
 
 review read: `reviews/s470-high.md` findings 7/7 "Fixed-width cover rows can be wider than a 360 dp screen."
 review read: `reviews/s470-medium.md` findings 5/5 "parseAddedAt accepts impossible dates"
+review read: `reviews/s470-push-high.md` findings 9/9 "FCM auto-init stays on"
+review read: `reviews/s470-push-medium.md` findings 9/9 "A denied system permission sets choice No but skips token delete and topic leave."
 
 High pass (3 important, 4 nits): #1, #2, #3, #5 and #6 fixed (#1: cover widths scale on narrow screens; #2: below). #4 skipped (next line). - Skipped #7 (`reviews/s470-high.md`): "a price refresh or tab return re-creates 7 card views and re-binds covers" (`StorePage.JustArrived.cs:81`): a nit (the group is small and rebuilt only on a filter pass; no wrong result, only a brief reload), not correctness, crash or data loss.
 
@@ -135,17 +137,44 @@ Medium pass (5 nits, `reviews/s470-medium.md`): the five nits below are the pass
 - Skipped #4 (`reviews/s470-high.md`): "Backfill is narrower than slice item 1." - the clause "or the first `story-v1` upload time where there is no `added`" is not built: wrangler cannot list a bucket or read an object's upload time, so a live book with neither `addedAt` nor `added` still gets no `addedAt` (a warning is logged; it is never "new"). It needs the R2 REST list (`lastModified`) and is a follow-up slice, not part of this one (every shipped book carries `added`).
 - Fixed #2: a book that is not live yet is stamped with the moment its `meta.json` goes up (in `uploadBook`), not the run's start.
 
+Push part, high pass (`reviews/s470-push-high.md`, 4 important, 5 nits), all nine fixed:
+
+- Fixed #1 (`reviews/s470-push-high.md`): FCM auto-init is off in `AndroidManifest.xml` (`firebase_messaging_auto_init_enabled=false`, analytics deactivated) and `Info.plist` (`FirebaseMessagingAutoInitEnabled`); `NewBooksPushPlatform.EnableAsync` turns it on only after a yes, `Disable` turns it off after a no.
+- Fixed #2 (`reviews/s470-push-high.md`): `NewBooksPushSync.StartAsync` calls `EnableAsync` at every start with a yes; the iOS one registers for remote notifications each time, not only on a topic change.
+- Fixed #3 (`reviews/s470-push-high.md`): `send.mjs` catches a thrown request per topic (a failed topic) and saves the state after every accepted topic (`save` callback).
+- Fixed #4 (`reviews/s470-push-high.md`): Android awaits the Gms tasks and iOS the completion handlers (15 s timeout); `Topic` is saved only after success; a no sets `CleanupPending`, retried at every start until the topic is left and the token deleted (`NewBooksPushSync` in Core).
+- Fixed #5 (`reviews/s470-push-high.md`): `NewBooksPushRouter` guards its fields with one lock, starts a run in the same critical section as the check, and settles the tap in a `finally` so a throwing handler cannot leave `TapPending` true.
+- Fixed #6 (`reviews/s470-push-high.md`): `MainActivity` reads the tap extras also when the activity is re-created with a saved bundle; the last release time handed over is remembered, so a re-created activity never replays it.
+- Fixed #7 (`reviews/s470-push-high.md`): the FCM message has a 12-hour TTL (`android.ttl`, `apns-expiration`) and a collapse key (`collapse_key`, `apns-collapse-id`).
+- Fixed #8 (`reviews/s470-push-high.md`): `PrivacyInfo.xcprivacy` lists Device ID (not linked, no tracking, app functionality). Still to do by the owner: the App Store privacy answers must list Device ID too.
+- Fixed #9 (`reviews/s470-push-high.md`): the Store offer runs the turn-on behind the shared wait overlay (`Wait_Saving`); the Settings card disables the switch and shows a spinner while it runs.
+
+Push part, medium pass (`reviews/s470-push-medium.md`, 2 important, 7 nits):
+
+- Fixed #1 (`reviews/s470-push-medium.md`): a denied permission now calls `TurnOffAsync` (token deleted, topic left, failure stays pending).
+- Fixed #2 (`reviews/s470-push-medium.md`): `NewBooksPushSync` serialises start, yes and no behind one lock (the controller keeps one instance); a no is saved before it waits.
+- Fixed #3 (`reviews/s470-push-medium.md`): a tap that gives up after 10 tries abandons its pending state and runs the normal cold-start takeover (`App.xaml.cs`).
+- Fixed #4 (`reviews/s470-push-medium.md`): a pending tap holds the cold-start takeover back for at most 60 s (`NewBooksPushRules.TapPendingWindow`).
+- Skipped #5 (`reviews/s470-push-medium.md`): "`_lastTapSince` ignores any later tap with the same `since` for the process life." - a nit; the same release time means the same books were just shown.
+- Skipped #6 (`reviews/s470-push-medium.md`): "`FirebaseInstallations.Delete()` runs on every No, even for a phone that never made a token." - a nit; the cost is one failed call per start offline for someone who declined.
+- Fixed #7 (`reviews/s470-push-medium.md`): iOS `ConfirmAsync` uses `RunContinuationsAsynchronously` and wraps the completion so it compiles with either nullability; still to confirm at the first iOS build.
+- Skipped #8 (`reviews/s470-push-medium.md`): "A manual non-dry dispatch outside the Saturday window saves a stray weekKey and lastSendAt, so next Saturday's batch cut-off skips books added in between." - a nit; manual dispatch is an owner action.
+- Skipped #9 (`reviews/s470-push-medium.md`): "All send state lives in one Actions cache entry." - a nit; the failure needs a cache eviction inside the send window.
+
 ## Review
 
 - `D:/ReadTheStupidText-worktrees/reviews/s470-high.md`
 - `D:/ReadTheStupidText-worktrees/reviews/s470-medium.md`
 - `D:/ReadTheStupidText-worktrees/reviews/s470-medium-2.md` (after the CI AsyncGuard fix: 3 nits, no skips needing action)
+- `D:/ReadTheStupidText-worktrees/reviews/s470-push-high.md` (push part, high pass)
+- `D:/ReadTheStupidText-worktrees/reviews/s470-push-medium.md` (push part, medium pass)
+- `D:/ReadTheStupidText-worktrees/reviews/s470-push-suite.md` (push part check pass: test and device results)
 
 ---
 
 ## Merged from Slice 471: the push notification when new books are out, with opt-out
 
-*Merged 2026-12-07 (owner: one request is one slice; a part that must wait for another part stays in the same slice). This was Slice 471 (`docs/plan/slices/471-dino-new-books-push.md`, kept there as text only). Its "starts after Slice 470" is dropped: the takeover above is built first, then this part. Every "Slice 470" in the text below means the takeover part of this slice; "Slice 471" anywhere above means this part. Not started.*
+*Merged 2026-12-07 (owner: one request is one slice; a part that must wait for another part stays in the same slice). This was Slice 471 (`docs/plan/slices/471-dino-new-books-push.md`, kept there as text only). Its "starts after Slice 470" is dropped: the takeover above is built first, then this part. Every "Slice 470" in the text below means the takeover part of this slice; "Slice 471" anywhere above means this part. Built 2026-12-10 (see "Built (push)" under the work list; the "Not started" of the earlier checks at the end is history).*
 
 **Touches (this part):** `src/Dino/DinoReader.App/DinoReader.App.csproj`, `src/Dino/DinoReader.App/Platforms/Android/` (manifest, `MainActivity.cs`, `google-services.json` (new)), `src/Dino/DinoReader.App/Platforms/iOS/` (`Info.plist`, `Entitlements.plist`, `AppDelegate.cs`, `GoogleService-Info.plist` (new)), `src/Dino/DinoReader.App/NewBooks/` (new) (the push parts), `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/SettingsRows.cs`, `src/Dino/DinoReader.App/Resources/`, `.github/workflows/dino-new-books-push.yml` (new), `tools/dino/new-books-push/` (new), `PRIVACY.md`, `site/dino/privacy.html`, `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs` (new), `.maestro/dino/new-books-push-tap.yaml` (new). The slice's Touches is the union of this and the line at the top.
 
@@ -179,15 +208,40 @@ Owner, 2026-12-03, RefineScope:
 
 ### Work (push; items keep their old numbers with a P prefix)
 
-- [ ] P1. **Policy check before code.** Run `web-research` on two questions: (a) Google Play Families policy for Firebase Cloud Messaging in a children's app (is FCM on the self-certified Families SDK list, and what does the Data safety form need), and (b) Apple's rules for push in an app for children. Write the answers here. If either one forbids it, stop and ask the owner one plain question.
-- [ ] P2. **Firebase project.** Create the Firebase project and the Android and iOS apps by tool (`firebase` or `gcloud` CLI), and commit the two config files. Upload the existing Apple push key (the Lets-Call-Mom Apple setup, `reference-apple-and-asc`) to Firebase. Store the service-account key used for sending through `manage-secrets`, and add it as a GitHub secret. Any step no tool can do goes to the owner as one step with its deep link.
-- [ ] P3. **App side, Android.** Add the Firebase Messaging binding for .NET 11 MAUI (check with context7 first). Subscribe to the topic only after a yes. Add the notification channel "New books". A tap opens `MainActivity` with the release time, cold or warm, and shows the takeover.
-- [ ] P4. **App side, iOS.** The same as Android: APNs entitlement, permission asked only after the yes, topic subscription, and the tap handled in `AppDelegate`, cold or warm, showing the takeover.
-- [ ] P5. **The ask and the switch.** On the first Store open, show a gentle one-time offer (words from the app, in the app language; "no" is final until the switch is used). The Settings switch "Tell me about new books" subscribes or unsubscribes and deletes the Firebase token when turned off. If the phone permission is denied, the switch explains how to turn notifications on in the phone settings.
-- [ ] P6. **Sender.** `dino-new-books-push.yml`: a `schedule` every 15 minutes from Saturday 03:00 to Sunday 05:00 UTC (Saturday 17:00 runs from UTC+14 to UTC-12) plus `workflow_dispatch` with a dry-run option and a test-topic option. The first run of the week fixes the batch: books whose `addedAt` in the live `/api/stories` is after the last send time; none means nothing is sent that week. Each run sends one message through the FCM HTTP v1 API to every `dino-new-books-<lang>-<offset>` topic where local time has just reached 17:00 and that has not had this week's message. The last send time and the per-topic progress are saved where the job can read them next run (worker KV or a repo variable; pick by tool). It never sends twice in 7 days. Add a `tools/dino/new-books-push/` script plus the strings file, with unit tests for "which topics are due now" and "is there a batch".
-- [ ] P6a. **App topic by offset.** The app subscribes to `dino-new-books-<lang>-<offset>` and, at every start, unsubscribes from the old topic and subscribes to the new one if the language or UTC offset changed. Unit-test the topic name, including half-hour and negative offsets.
-- [ ] P7. **Privacy.** Update `PRIVACY.md` and `site/dino/privacy.html`: what Firebase receives (a device token held by Google, the topic, which names the app language and the phone's time zone offset) and nothing else. Update the Play Data safety form and the App Store privacy answers by API where one exists, else name each console page with its deep link. Keep the AndroidManifest and Info.plist comments in step with this.
-- [ ] P8. **Tests and flows.** Unit tests for the tap-to-takeover hand-off and the switch state. Add a Debug hook that fakes a notification tap, and a scripted flow `new-books-push-tap` (cold and warm, the takeover shows even after it was seen).
+- [x] P1. **Policy check before code.** Run `web-research` on two questions: (a) Google Play Families policy for Firebase Cloud Messaging in a children's app (is FCM on the self-certified Families SDK list, and what does the Data safety form need), and (b) Apple's rules for push in an app for children. Write the answers here. If either one forbids it, stop and ask the owner one plain question.
+- [ ] P2. **Firebase project.** (not done: the `firebase` and `gcloud` CLIs are not installed here; every step is a `**You:**` line in `unverified.md`; the code builds without the two config files) Create the Firebase project and the Android and iOS apps by tool (`firebase` or `gcloud` CLI), and commit the two config files. Upload the existing Apple push key (the Lets-Call-Mom Apple setup, `reference-apple-and-asc`) to Firebase. Store the service-account key used for sending through `manage-secrets`, and add it as a GitHub secret. Any step no tool can do goes to the owner as one step with its deep link.
+- [x] P3. **App side, Android.** Add the Firebase Messaging binding for .NET 11 MAUI (check with context7 first). Subscribe to the topic only after a yes. Add the notification channel "New books". A tap opens `MainActivity` with the release time, cold or warm, and shows the takeover.
+- [x] P4. **App side, iOS.** (written; not compiled, no Mac here) The same as Android: APNs entitlement, permission asked only after the yes, topic subscription, and the tap handled in `AppDelegate`, cold or warm, showing the takeover.
+- [x] P5. **The ask and the switch.** On the first Store open, show a gentle one-time offer (words from the app, in the app language; "no" is final until the switch is used). The Settings switch "Tell me about new books" subscribes or unsubscribes and deletes the Firebase token when turned off. If the phone permission is denied, the switch explains how to turn notifications on in the phone settings.
+- [x] P6. **Sender.** (state is in the Actions cache, not KV: a lost cache could resend within a week) `dino-new-books-push.yml`: a `schedule` every 15 minutes from Saturday 03:00 to Sunday 05:00 UTC (Saturday 17:00 runs from UTC+14 to UTC-12) plus `workflow_dispatch` with a dry-run option and a test-topic option. The first run of the week fixes the batch: books whose `addedAt` in the live `/api/stories` is after the last send time; none means nothing is sent that week. Each run sends one message through the FCM HTTP v1 API to every `dino-new-books-<lang>-<offset>` topic where local time has just reached 17:00 and that has not had this week's message. The last send time and the per-topic progress are saved where the job can read them next run (worker KV or a repo variable; pick by tool). It never sends twice in 7 days. Add a `tools/dino/new-books-push/` script plus the strings file, with unit tests for "which topics are due now" and "is there a batch".
+- [x] P6a. **App topic by offset.** The app subscribes to `dino-new-books-<lang>-<offset>` and, at every start, unsubscribes from the old topic and subscribes to the new one if the language or UTC offset changed. Unit-test the topic name, including half-hour and negative offsets.
+- [x] P7. **Privacy.** (texts done; the two store forms are `**You:**` lines in `unverified.md`) Update `PRIVACY.md` and `site/dino/privacy.html`: what Firebase receives (a device token held by Google, the topic, which names the app language and the phone's time zone offset) and nothing else. Update the Play Data safety form and the App Store privacy answers by API where one exists, else name each console page with its deep link. Keep the AndroidManifest and Info.plist comments in step with this.
+- [x] P8. **Tests and flows.** Unit tests for the tap-to-takeover hand-off and the switch state. Add a Debug hook that fakes a notification tap, and a scripted flow `new-books-push-tap` (cold and warm, the takeover shows even after it was seen).
+
+**P2 note:** P2's remaining work is owner steps only (Firebase project and the two config files, the Apple push key, the FCM sender secret): each is a `**You:**` line in `docs/plan/unverified.md`. P2 stays unticked for that reason; the rest of the slice is done, and the app builds and runs without the two config files (push stays off until they exist).
+
+*Built (push, 2026-12-10):*
+
+- Core logic in `src/Dino/DinoReader.Core/NewBooksPush.cs` (topic name by language and UTC offset, the offer and switch state, `NewBooksPushSync` with the cleanup-pending retry).
+- Android (`Platforms/Android/NewBooksPushPlatform.android.cs`, `MainActivity.cs`, manifest with auto-init off and the "New books" channel) and iOS (`Platforms/iOS/NewBooksPushPlatform.ios.cs`, `AppDelegate.cs`, `Info.plist`, `Entitlements.Push.Debug.plist` and `Entitlements.Push.Release.plist`, `PrivacyInfo.xcprivacy`).
+- In `src/Dino/DinoReader.App/NewBooks/`: `NewBooksPushController.cs`, `NewBooksPushRouter.cs` (tap hand-off), `NewBooksPushCard.cs` (the Settings switch), `StorePage.PushOffer.cs` (the one-time Store offer), `NewBooksPushPlatform.cs`; strings in `Resources/Strings/Features/NewBooksPush.<lang>.resx` plus `AppResources.NewBooksPush.cs`.
+- Sender: `tools/dino/new-books-push/` and `.github/workflows/dino-new-books-push.yml` (dry-run and test-topic inputs). Privacy text in `PRIVACY.md` and `site/dino/privacy.html`. Debug hook in `DinoTestCommands.NewBooks.cs` and the flow `.maestro/dino/new-books-push-tap.yaml`.
+
+*Changed while building (push):*
+
+- Windows gets a stub, `Platforms/Windows/NewBooksPushPlatform.windows.cs` (no push on the Windows head, as decided).
+- `NewBooksPush.cs` in `DinoReader.Core` is outside the push part's Touches line (it holds the pure rules so they can be unit-tested).
+- A "no" sets a `CleanupPending` preference, retried at every start until the topic is left and the token is deleted (review #4).
+- The FCM message has a 12-hour TTL and a collapse key (review #7).
+- Send state lives in the Actions cache, as P6 already says.
+
+*Device (push):* on the S21 over USB `new-books-push-tap` passed (52 s) after the expected log text was fixed to `[NewBooksPush] tap since`; `new-books-banner` passed again (140 s). Checks from `reviews/s470-push-suite.md`: Shared.Tests 1876 passed, DinoReader.Tests 6196 passed (42 skipped), `node --test tools/dino/new-books-push` 16 pass, `publish-store-books.test.mjs` 107 pass, Android Debug build ok. Not run: worker `npm test` (no node_modules) and any iOS compile.
+
+### P1 answers (2026-12-10, from a web-research pass; inference, no policy names FCM explicitly)
+
+- **Google Play Families:** the self-certified Families SDK list covers ad SDKs; FCM is not an ads SDK. Allowed with conditions: the Data safety form must declare "Device or other IDs" as collected (the FCM installation id), shared = no while Google acts only as processor, optional = yes because it is fully opt-in. Sources: support.google.com/googleplay/android-developer/answer/12918983, 9893335, 10787469.
+- **Apple Kids category:** guideline 1.3 bars sending personal or device information to third parties without a parental gate and does not name push services; 4.5.4 allows push only when not required, with opt-in consent wording in the app and an opt-out; 5.1.4(a) bans third-party analytics and ads. Allowed with conditions (offer and switch sit behind the grown-ups gate, opt-in, opt-out in Settings). **Open risk:** the FCM installation id counts as device information under 1.3; asking App Review in advance is optional (a `**You:**` line). App Privacy answers: Device ID via Firebase, purpose App Functionality, not linked to the user, no tracking.
+- Neither policy forbids push, and the owner decided on 2026-12-05 to build it, so the work went ahead.
 
 ### Verification (push)
 
