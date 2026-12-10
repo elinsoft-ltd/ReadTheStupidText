@@ -103,6 +103,23 @@ test('Slice 570: deleting a book lists every page of its prefix, deletes each ke
 
 const credentials570 = { CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'acct' };
 
+test('the CDN purge (zone lookup and purge) uses CLOUDFLARE_PURGE_TOKEN when set; the bucket calls keep CLOUDFLARE_API_TOKEN', async () => {
+    const seen = [];
+    const fetchFn = async (url, init = {}) => {
+        seen.push(`${init.method ?? 'GET'} ${url.includes('/zones') ? 'zone' : 'bucket'} ${init.headers.Authorization}`);
+        if (url.includes('/objects?')) return { status: 200, ok: true, json: async () => ({ result: [{ key: 'k' }], result_info: {} }) };
+        if (url.includes('/zones?name=')) return { status: 200, ok: true, json: async () => ({ result: [{ id: 'zone1' }] }) };
+        return { status: 200, ok: true, json: async () => ({ success: true }) };
+    };
+    await deletePublicBook(ID570, freeBucketApi({ ...credentials570, CLOUDFLARE_PURGE_TOKEN: 'p' }, fetchFn));
+    assert.ok(seen.filter((line) => line.includes(' zone ')).length >= 2);
+    assert.ok(seen.filter((line) => line.includes(' zone ')).every((line) => line.endsWith('Bearer p')));
+    assert.ok(seen.filter((line) => line.includes(' bucket ')).every((line) => line.endsWith('Bearer t')));
+    seen.length = 0;
+    await freeBucketApi(credentials570, fetchFn).purge(['k']);
+    assert.ok(seen.every((line) => line.endsWith('Bearer t')));
+});
+
 test('Slice 570 review #2: a 404 or any other error on list throws (never "empty"), and the API needs a token and an account id', async () => {
     for (const status of [404, 403, 500]) {
         await assert.rejects(() => freeBucketApi(credentials570, fakeApi([{ status, body: null }], [])).list('p'), new RegExp(`answered ${status}`));
