@@ -404,6 +404,10 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 484 | Dino: background music while a book plays, with parents' settings | built (checks in unverified.md) | #1821 | | [484-dino-background-music.md](../slices/484-dino-background-music.md) |
 | 565 | Dino: a billing error says which store error it was | built (checks in unverified.md) | #1826 | | [565-dino-billing-error-carries-store-code.md](../slices/565-dino-billing-error-carries-store-code.md) |
 | 590 | Dino iOS: store prices missing (`store:prices_missing`, `store:billing_error`) so plans and book prices do not show | built (items 1-3; the after-release rate read is a Watch line in plan.md; checks in unverified.md) | #1816 | | [590-dino-ios-store-prices-missing.md](../slices/590-dino-ios-store-prices-missing.md) |
+| 567 | Dino: the Windows app writes its purchase trace to a file | built (items 1-2; the Store-build read is a Watch line in plan.md) | #1828 | | [567-dino-windows-purchase-trace-to-file.md](../slices/567-dino-windows-purchase-trace-to-file.md) |
+| 549 | Dino: Apple rejected 1.137.3, read why and fix | built (cause: Apple's automated Kids Category questionnaire; no repo defect; the owner's decision on the privacy address and Device ID is in unverified.md) | #1817, #1834 | | [549-dino-apple-rejected-1-137-3-read-why-and-fix.md](../slices/549-dino-apple-rejected-1-137-3-read-why-and-fix.md) |
+| 523 | Dino: keep an Android buy's count when the app is killed inside the test check | built (checks in unverified.md) | #1835 | | [523-dino-keep-buy-count-over-a-kill.md](../slices/523-dino-keep-buy-count-over-a-kill.md) |
+| 599 | Every Dino release goes to Play internal and closed testing by itself; never to production | built (checks in unverified.md) | #1831 | | [599-play-test-tracks-automatic.md](../slices/599-play-test-tracks-automatic.md) |
 
 ## Shared
 

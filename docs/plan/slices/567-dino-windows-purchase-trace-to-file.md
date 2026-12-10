@@ -1,7 +1,7 @@
 # Slice 567 — Dino: the Windows app writes its purchase trace to a file
 **Product:** Dino
 
-*Built 2026-12-10, not merged; the Windows Release build (`Build-TestPackage.ps1 -App dino`) built, the Store build has not been run. Planned 2026-12-09. Slice 514's last check ("read the `product details:` line on a Store-installed Windows build") could not run on the Store build 1.138.0 installed on the owner's PC: the line is never written anywhere.*
+*Built 2026-12-10, merged as PR #1828 (f21000b2d, 2026-12-10); the Windows Release build (`Build-TestPackage.ps1 -App dino`) built, the Store build has not been run. Planned 2026-12-09. Slice 514's last check ("read the `product details:` line on a Store-installed Windows build") could not run on the Store build 1.138.0 installed on the owner's PC: the line is never written anywhere.*
 
 **Touches:** `src/Dino/DinoReader.App/Purchases/PurchaseTrace.cs`, `src/Dino/DinoReader.App/Platforms/Windows/**` (trace sink), `tests/Dino/DinoReader.Tests/*PurchaseTrace*Tests.cs`
 

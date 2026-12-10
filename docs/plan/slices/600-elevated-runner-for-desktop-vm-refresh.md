@@ -1,7 +1,7 @@
 # Slice 600 — Elevated runner for session-run admin steps (desktop test VM refresh and similar)
 **Product:** Shared
 
-*Built 2026-12-10, not merged; item 3 (the real run) waits on the owner's one-time registration. Planned 2026-12-10 by plan cleanup (found while closing Slice 493: its real refresh needs an elevated PowerShell that no session has).*
+*Built 2026-12-10, merged as PR #1833 (6f462d178, 2026-12-10); item 3 (the real run) waits on the owner's one-time registration. Planned 2026-12-10 by plan cleanup (found while closing Slice 493: its real refresh needs an elevated PowerShell that no session has).*
 
 **Touches:** `tools/desktop-vm/Register-ElevatedRunner.ps1`, `tools/desktop-vm/Start-ElevatedRefresh.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/CLAUDE.md`
 
