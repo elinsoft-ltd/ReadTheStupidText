@@ -16,6 +16,7 @@ Open slices only. Finished slices (549 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 598 | Dino: playlists for grown-ups (books read one after another, shared background music, a reading screen that locks itself, a lock-screen setting); replaces 487 and 488 | planned (starts after 484 and 485) | | | [598](docs/plan/slices/598-dino-playlists.md) |
 | 596 | Dino: onboarding with a bundled Three Little Pigs page, no waiting, and books that download in the background (clock covers, quiet updates, tablet slow-internet pop-up, analytics) | planned | | | [596](docs/plan/slices/596-dino-onboarding-bundled-page-and-background-downloads.md) |
 | 592 | Dino: iOS release checks left over | planned | | | [592](docs/plan/slices/592-dino-ios-release-checks.md) |
 | 570 | Dino: free books and their audio come through Cloudflare's CDN with regional copies | parked: outside: owner's go for the live Cloudflare setup (setup.mjs --apply, then the backfill); item 7 timings after that and the deploy | #1800, #1819 | | [570-dino-edge-cache-book-downloads.md](docs/plan/slices/570-dino-edge-cache-book-downloads.md) |
@@ -37,8 +38,8 @@ Open slices only. Finished slices (549 rows) are in [slices-done](docs/plan/note
 | 484 | Dino: background music while a book plays, with parents' settings | planned (ready: start condition 483 met 2026-12-08, packs-12 music pack published; no code built, no PR; checked 2026-12-09 22:12) | | | [484-dino-background-music.md](docs/plan/slices/484-dino-background-music.md) |
 | 485 | Dino: the narrator says the book's name at the start and "And that was the story of ..." at the end | planned (not started; start condition met: #1477 merged 2026-11-29; no code built, checked 2026-12-09) | | | [485-dino-spoken-title-and-ending.md](docs/plan/slices/485-dino-spoken-title-and-ending.md) |
 | 486 | Dino: families record the title and the ending line too | planned (starts after 485, not started; 481 built, RecordStepRules on main; checked 2026-12-09) | | | [486-dino-family-records-title-and-ending.md](docs/plan/slices/486-dino-family-records-title-and-ending.md) |
-| 487 | Dino: non-stop reading (same book again or next on the shelf), with the music carrying on | planned (starts after 484, still planned with no code or PR; 482 merged #1648; not started; all 8 items open; checked 2026-12-09 night) | | | [487-dino-continuous-reading.md](docs/plan/slices/487-dino-continuous-reading.md) |
-| 488 | Dino: the onboarding's listening page offers the music and non-stop reading options | planned (not ready: starts after Slice 484 is BUILT; 484 is planned with no code and no PR, checked 2026-12-09; nothing of 488 built, s488 worktree empty) | | | [488-dino-onboarding-music-and-continuous-options.md](docs/plan/slices/488-dino-onboarding-music-and-continuous-options.md) |
+| 487 | Dino: non-stop reading (same book again or next on the shelf), with the music carrying on | replaced by Slice 598 (owner, 2026-12-10: playlists replace non-stop reading from the shelf; nothing was built; do not start) | | | [487-dino-continuous-reading.md](docs/plan/slices/487-dino-continuous-reading.md) |
+| 488 | Dino: the onboarding's listening page offers the music and non-stop reading options | replaced by Slice 598 (decided by the planning session 2026-12-10, flagged to the owner: its music switch and non-stop card point at settings Slice 598 removes; nothing was built; do not start) | | | [488-dino-onboarding-music-and-continuous-options.md](docs/plan/slices/488-dino-onboarding-music-and-continuous-options.md) |
 
 ### Shared
 
