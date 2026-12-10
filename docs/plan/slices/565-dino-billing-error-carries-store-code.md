@@ -1,7 +1,7 @@
 ### Slice 565 — Dino: a billing error says which store error it was
 **Product:** Dino
 
-*Built 2026-12-10, not merged. Items 1-4 done and ticked. The Android and iOS heads were not compiled on this Windows host, and the emulator check was not reached (see Not yet verified).*
+*Built 2026-12-10, merged as PR #1826 (b8fba34d5). Items 1-4 done and ticked. The Android and iOS heads were not compiled on this Windows host, and the emulator check was not reached (see Not yet verified).*
 
 *Planned 2026-12-09 from the owner's day summary. The owner asked 2026-12-09 "specially the billing error. why and when did they happen?"; the logs could say when but not why. Owner, same day: "add them!". The design below was decided by the planning session, not by the owner.*
 
