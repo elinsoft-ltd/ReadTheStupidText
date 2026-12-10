@@ -1,12 +1,13 @@
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.OS;
 
 namespace DinoReader;
 
 /// <summary>
-/// Slice 477: the Android side of <see cref="ReadAloudHost"/>. A playing card starts <see cref="ReadAloudService"/> as a foreground service (the app is in front at that moment: a read starts from a tap or the auto-start);
-/// every later card reaches the running service directly. On Android 13+ the notification permission is asked once, the first time a read starts; a "no" only hides the notification, the service still keeps the read alive.
+/// Slice 477: the Android side of <see cref="ReadAloudHost"/>. Every card goes to the one <see cref="ReadAloudLifecycle"/> (<see cref="ReadAloudService.State"/>), which says what to do: start <see cref="ReadAloudService"/> as a foreground
+/// service (the app is in front at that moment: a read starts from a tap or the auto-start), or execute a step on the running one. On Android 13+ the notification permission is asked once, the first time a read starts; a "no" only hides the notification, the service still keeps the read alive.
 /// </summary>
 internal sealed class AndroidReadAloud : IReadAloudPlatform
 {
@@ -15,38 +16,68 @@ internal sealed class AndroidReadAloud : IReadAloudPlatform
 
 	public static void Install() => ReadAloudHost.Platform = new AndroidReadAloud();
 
-	public void Show(ReadAloudCard card, string title, string? coverFile)
+	public void Show(ReadAloudCard card, string title, string? coverFile, long generation, bool immediate)
 	{
+		ReadAloudLifecycle state = ReadAloudService.State;
+		ReadAloudStep step = state.Request(generation, card, title, immediate, System.Environment.TickCount64);
+		switch (step)
+		{
+			case ReadAloudStep.StartService:
+				StartService(title);
+				break;
+			case ReadAloudStep.StopAfterGrace:
+				StopAfterGrace(state.Version);
+				break;
+			case ReadAloudStep.None:
+				break;
+			default:
+				if (!ExecuteOnService(step) && step == ReadAloudStep.ShowPlaying)
+				{
+					Show(card, title, coverFile, generation, immediate); // the holder was reset: this Playing starts the service now, not at the next one
+				}
+
+				break;
+		}
+	}
+
+	/// <returns>False when the holder thought a service ran but none does (the holder is reset then).</returns>
+	private static bool ExecuteOnService(ReadAloudStep step)
+	{
+		if (step == ReadAloudStep.None)
+		{
+			return true;
+		}
+
 		if (ReadAloudService.Current is { } running)
 		{
-			running.Apply(card, title);
-			return;
+			running.Execute(step);
+			return true;
 		}
 
-		if (ReadAloudService.StartInFlight)
-		{
-			ReadAloudService.Pending = (card, title); // the service is starting: it shows the latest card when it comes up (a quick Off must not be lost)
-			return;
-		}
+		ReadAloudService.State.Stopped();
+		return false;
+	}
 
-		if (card != ReadAloudCard.Playing)
-		{
-			return; // nothing runs: a paused or off card has nothing to update
-		}
+	// An Off the page saw while live waits, so an idle between two reads (followed by Playing a tick later) never stops the service and restarts it from the background.
+	private static void StopAfterGrace(long version)
+	{
+		var handler = new Handler(Looper.MainLooper!);
+		handler.PostDelayed(() => ExecuteOnService(ReadAloudService.State.GraceElapsed(version)), (long)ReadAloudRules.OffGrace.TotalMilliseconds);
+	}
 
+	private static void StartService(string title)
+	{
 		AskNotificationPermissionOnce();
 		try
 		{
 			Context context = global::Android.App.Application.Context;
-			ReadAloudService.Pending = (card, title);
-			var intent = new Intent(context, typeof(ReadAloudService)).PutExtra(ReadAloudService.CardExtra, (int)card).PutExtra(ReadAloudService.TitleExtra, title);
-			ReadAloudService.MarkStartInFlight();
+			var intent = new Intent(context, typeof(ReadAloudService)).PutExtra(ReadAloudService.TitleExtra, title);
 			context.StartForegroundService(intent);
 		}
 		catch (Exception ex)
 		{
 			// no-fallback: the system refused the foreground start (the app was not in front); logged, the read carries on in the process as before this slice
-			ReadAloudService.ClearStartInFlight();
+			ReadAloudService.State.StartRefused();
 #if DEBUG
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ReadAloud] service start refused {ex.GetType().Name}");
 #else

@@ -6,8 +6,8 @@ namespace DinoReader;
 /// </summary>
 internal interface IReadAloudPlatform
 {
-	/// <summary>Shows the card for the book (its title and cover file, null for none); <see cref="ReadAloudCard.Off"/> removes it and stops the service. Called on the main thread.</summary>
-	void Show(ReadAloudCard card, string title, string? coverFile);
+	/// <summary>Shows the card for the book (its title and cover file, null for none); <see cref="ReadAloudCard.Off"/> removes it and stops the service. <paramref name="immediate"/> is false for an Off the page saw while still live (it may be a gap between two reads, so the platform waits <see cref="ReadAloudRules.OffGrace"/>). Called on the main thread, only for the newest page's generation.</summary>
+	void Show(ReadAloudCard card, string title, string? coverFile, long generation, bool immediate);
 }
 
 /// <summary>
@@ -23,7 +23,22 @@ internal static class ReadAloudHost
 
 	public static event Action? PlayRequested;
 
-	public static void Show(ReadAloudCard card, string title, string? coverFile) => Platform?.Show(card, title, coverFile);
+	private static long _generation;
+	private static long _latest;
+
+	/// <summary>A new generation for a page visit. The page sends every card with its own, and a card from an older visit is dropped, so a page left a moment ago cannot stop the read of the page that replaced it.</summary>
+	public static long NextGeneration() => Interlocked.Increment(ref _generation);
+
+	public static void Show(ReadAloudCard card, string title, string? coverFile, long generation, bool immediate)
+	{
+		if (ReadAloudRules.IsStaleGeneration(Interlocked.Read(ref _latest), generation))
+		{
+			return;
+		}
+
+		Interlocked.Exchange(ref _latest, generation);
+		Platform?.Show(card, title, coverFile, generation, immediate);
+	}
 
 	public static void RaisePause() => PauseRequested?.Invoke();
 

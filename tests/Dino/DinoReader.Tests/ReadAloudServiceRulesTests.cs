@@ -6,19 +6,45 @@ namespace DinoReader.Tests;
 public sealed class ReadAloudServiceRulesTests
 {
 	[Theory]
-	[InlineData(true, false, nameof(ReadAloudCard.Playing))]
-	[InlineData(true, true, nameof(ReadAloudCard.Playing))]
-	[InlineData(false, true, nameof(ReadAloudCard.Paused))]
-	[InlineData(false, false, nameof(ReadAloudCard.Off))]
-	public void The_card_follows_the_session(bool loadingOrPlaying, bool paused, string expected) =>
-		Assert.Equal(expected, ReadAloudRules.CardFor(loadingOrPlaying, paused).ToString());
+	[InlineData(false, true, false, nameof(ReadAloudCard.Playing))]
+	[InlineData(true, false, false, nameof(ReadAloudCard.Loading))]
+	[InlineData(false, false, true, nameof(ReadAloudCard.Paused))]
+	[InlineData(false, false, false, nameof(ReadAloudCard.Off))]
+	public void The_card_follows_the_session(bool loading, bool playing, bool paused, string expected) =>
+		Assert.Equal(expected, ReadAloudRules.CardFor(loading, playing, paused).ToString());
 
 	[Fact]
-	public void Only_the_playing_card_holds_the_process_in_the_foreground()
+	public void The_playing_and_loading_cards_hold_the_foreground_but_only_playing_offers_Pause()
 	{
 		Assert.True(ReadAloudRules.HoldsForeground(ReadAloudCard.Playing));
+		Assert.True(ReadAloudRules.HoldsForeground(ReadAloudCard.Loading));
 		Assert.False(ReadAloudRules.HoldsForeground(ReadAloudCard.Paused));
 		Assert.False(ReadAloudRules.HoldsForeground(ReadAloudCard.Off));
+		Assert.True(ReadAloudRules.OffersPause(ReadAloudCard.Playing));
+		Assert.False(ReadAloudRules.OffersPause(ReadAloudCard.Loading));
+		Assert.False(ReadAloudRules.OffersPause(ReadAloudCard.Paused));
+	}
+
+	[Fact]
+	public void A_loading_card_starts_the_service_and_the_playing_card_after_it_replaces_it()
+	{
+		var state = new ReadAloudLifecycle();
+		Assert.Equal(ReadAloudStep.StartService, state.Request(1, ReadAloudCard.Loading, Title, false, 0));
+		Assert.Equal(ReadAloudStep.ShowPlaying, state.ForegroundEntered());
+		state.Applied(ReadAloudCard.Loading, foregrounded: true);
+		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Loading, Title, false, 10));
+		Assert.Equal(ReadAloudStep.ShowPlaying, state.Request(1, ReadAloudCard.Playing, Title, false, 20)); // the card changes: Pause appears
+	}
+
+	[Fact]
+	public void Stopped_says_whether_a_card_was_shown_so_the_destroyed_service_cancels_its_notification()
+	{
+		ReadAloudLifecycle state = Running();
+		state.Request(1, ReadAloudCard.Paused, Title, false, 5);
+		state.Applied(ReadAloudCard.Paused, foregrounded: false);
+		Assert.True(state.Stopped()); // a paused card was left behind
+		Assert.False(state.Stopped()); // nothing shown any more
+		Assert.False(new ReadAloudLifecycle().Stopped());
 	}
 
 	[Fact]
@@ -112,5 +138,287 @@ public sealed class ReadAloudServiceRulesTests
 		Assert.Equal(0, tally.Count);
 		tally.NotePage(2); // first page of the new read
 		Assert.Equal(0, tally.Count);
+	}
+
+	// ---- ReadAloudLifecycle: the one state holder (Slice 477 redesign) ----
+
+	private const string Title = "Pigs";
+
+	private static ReadAloudLifecycle Running(long generation = 1)
+	{
+		var state = new ReadAloudLifecycle();
+		Assert.Equal(ReadAloudStep.StartService, state.Request(generation, ReadAloudCard.Playing, Title, immediate: false, nowMs: 0));
+		Assert.Equal(ReadAloudStep.ShowPlaying, state.ForegroundEntered());
+		state.Applied(ReadAloudCard.Playing, foregrounded: true);
+		return state;
+	}
+
+	[Fact]
+	public void A_holder_reset_after_a_lost_service_starts_a_new_one_at_the_same_Playing()
+	{
+		ReadAloudLifecycle state = Running();
+		state.Stopped(); // the platform found no service behind a ShowPlaying and reset the holder
+		Assert.Equal(ReadAloudStep.StartService, state.Request(1, ReadAloudCard.Playing, Title, false, 1));
+	}
+
+	[Fact]
+	public void Playing_with_nothing_running_asks_for_the_service_once()
+	{
+		var state = new ReadAloudLifecycle();
+		Assert.Equal(ReadAloudStep.StartService, state.Request(1, ReadAloudCard.Playing, Title, false, 0));
+		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Playing, Title, false, 100)); // the start is in flight
+		Assert.True(state.Requested);
+	}
+
+	[Theory]
+	[InlineData(nameof(ReadAloudCard.Paused))]
+	[InlineData(nameof(ReadAloudCard.Off))]
+	public void A_paused_or_off_card_with_nothing_running_does_nothing(string card)
+	{
+		var state = new ReadAloudLifecycle();
+		Assert.Equal(ReadAloudStep.None, state.Request(1, Enum.Parse<ReadAloudCard>(card), Title, true, 0));
+		Assert.False(state.Requested);
+	}
+
+	[Fact]
+	public void The_first_start_goes_foreground_then_shows_the_playing_card()
+	{
+		var state = new ReadAloudLifecycle();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
+		Assert.Equal(ReadAloudStep.ShowPlaying, state.ForegroundEntered());
+		Assert.True(state.Foregrounded);
+		Assert.Equal(Title, state.Title);
+	}
+
+	[Fact]
+	public void An_Off_before_the_service_is_in_the_foreground_waits_and_then_stops_after_StartForeground()
+	{
+		var state = new ReadAloudLifecycle();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
+		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Off, Title, immediate: true, nowMs: 10)); // finding 1: never a stop before StartForeground
+		Assert.Equal(ReadAloudStep.Stop, state.ForegroundEntered());
+	}
+
+	[Fact]
+	public void A_Paused_card_asked_while_the_start_is_in_flight_is_shown_after_the_foreground()
+	{
+		var state = new ReadAloudLifecycle();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
+		state.Request(1, ReadAloudCard.Paused, Title, false, 10);
+		Assert.Equal(ReadAloudStep.ShowPaused, state.ForegroundEntered());
+	}
+
+	[Fact]
+	public void A_repeated_card_is_a_no_op()
+	{
+		ReadAloudLifecycle state = Running();
+		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Playing, Title, false, 50));
+		Assert.Equal(ReadAloudStep.ShowPaused, state.Request(1, ReadAloudCard.Paused, Title, false, 60));
+		state.Applied(ReadAloudCard.Paused, foregrounded: false);
+		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Paused, Title, false, 70));
+	}
+
+	[Fact]
+	public void Pause_then_Play_leaves_and_re_enters_the_foreground()
+	{
+		ReadAloudLifecycle state = Running();
+		state.Request(1, ReadAloudCard.Paused, Title, false, 10);
+		state.Applied(ReadAloudCard.Paused, foregrounded: false);
+		Assert.Equal(ReadAloudStep.ShowPlaying, state.Request(1, ReadAloudCard.Playing, Title, false, 20));
+	}
+
+	[Fact]
+	public void A_lock_screen_Play_re_enters_the_foreground_in_its_own_callback_and_the_page_resend_is_then_a_no_op()
+	{
+		ReadAloudLifecycle state = Running();
+		state.Request(1, ReadAloudCard.Paused, Title, false, 10);
+		state.Applied(ReadAloudCard.Paused, foregrounded: false);
+
+		Assert.Equal(ReadAloudStep.ShowPlaying, state.PlayPressed());
+		state.Applied(ReadAloudCard.Playing, foregrounded: true);
+		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Playing, Title, false, 20)); // finding 7: no second Apply
+		Assert.Equal(ReadAloudStep.None, state.PlayPressed());
+	}
+
+	[Fact]
+	public void A_refused_Play_keeps_the_paused_card_and_does_not_stop()
+	{
+		ReadAloudLifecycle state = Running();
+		state.Request(1, ReadAloudCard.Paused, Title, false, 10);
+		state.Applied(ReadAloudCard.Paused, foregrounded: false);
+
+		Assert.Equal(ReadAloudStep.ShowPaused, state.PlayRefused()); // finding 5: the card stays while audio resumes
+		Assert.Equal(ReadAloudCard.Paused, state.Shown);
+		Assert.True(state.Requested);
+	}
+
+	[Fact]
+	public void A_refused_first_card_has_nothing_to_keep_and_stops()
+	{
+		var state = new ReadAloudLifecycle();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
+		state.ForegroundEntered();
+		Assert.Equal(ReadAloudStep.Stop, state.PlayRefused());
+	}
+
+	[Fact]
+	public void An_immediate_Off_stops_and_a_live_Off_waits_for_the_grace()
+	{
+		ReadAloudLifecycle state = Running();
+		Assert.Equal(ReadAloudStep.StopAfterGrace, state.Request(1, ReadAloudCard.Off, Title, immediate: false, nowMs: 10));
+		Assert.Equal(ReadAloudStep.Stop, state.Request(1, ReadAloudCard.Off, Title, immediate: true, nowMs: 20));
+	}
+
+	[Fact]
+	public void A_transient_idle_followed_by_Playing_never_stops_the_service()
+	{
+		ReadAloudLifecycle state = Running();
+		Assert.Equal(ReadAloudStep.StopAfterGrace, state.Request(1, ReadAloudCard.Off, Title, false, 10)); // finding 8
+		long scheduled = state.Version;
+		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Playing, Title, false, 20)); // still foreground and showing Playing: nothing to do
+		Assert.Equal(ReadAloudStep.None, state.GraceElapsed(scheduled)); // the grace finds a newer request
+	}
+
+	[Fact]
+	public void An_idle_that_stays_idle_stops_when_the_grace_runs_out()
+	{
+		ReadAloudLifecycle state = Running();
+		state.Request(1, ReadAloudCard.Off, Title, false, 10);
+		Assert.Equal(ReadAloudStep.Stop, state.GraceElapsed(state.Version));
+	}
+
+	[Fact]
+	public void The_grace_does_nothing_when_a_Playing_came_back_even_with_the_same_version_count_elapsed()
+	{
+		ReadAloudLifecycle state = Running();
+		state.Request(1, ReadAloudCard.Off, Title, false, 10);
+		long scheduled = state.Version;
+		state.Request(1, ReadAloudCard.Playing, Title, false, 20);
+		state.Request(1, ReadAloudCard.Off, Title, false, 30); // a second Off: the first grace is stale, the second one decides
+		Assert.Equal(ReadAloudStep.None, state.GraceElapsed(scheduled));
+		Assert.Equal(ReadAloudStep.Stop, state.GraceElapsed(state.Version));
+	}
+
+	[Fact]
+	public void An_older_pages_Off_cannot_stop_a_newer_pages_service()
+	{
+		ReadAloudLifecycle state = Running(generation: 1);
+		Assert.Equal(ReadAloudStep.None, state.Request(2, ReadAloudCard.Playing, "Other", false, 10)); // the newer page takes over the running service
+		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Off, Title, immediate: true, nowMs: 20)); // finding 2
+		Assert.Equal(ReadAloudCard.Playing, state.Desired);
+		Assert.Equal(2, state.Generation);
+		Assert.True(state.Foregrounded);
+	}
+
+	[Fact]
+	public void A_newer_page_with_nothing_to_play_stops_the_older_pages_service_after_the_grace()
+	{
+		ReadAloudLifecycle state = Running(generation: 1);
+		Assert.Equal(ReadAloudStep.StopAfterGrace, state.Request(2, ReadAloudCard.Off, "Other", immediate: false, nowMs: 10));
+	}
+
+	[Theory]
+	[InlineData(2, 1, true)]
+	[InlineData(2, 2, false)]
+	[InlineData(2, 3, false)]
+	public void A_lower_generation_is_stale(long current, long generation, bool stale) =>
+		Assert.Equal(stale, ReadAloudRules.IsStaleGeneration(current, generation));
+
+	[Fact]
+	public void The_title_keeps_the_last_non_empty_value()
+	{
+		ReadAloudLifecycle state = Running();
+		state.Request(1, ReadAloudCard.Paused, string.Empty, false, 10);
+		Assert.Equal(Title, state.Title); // finding 7: a blank title never replaces a real one
+	}
+
+	[Fact]
+	public void A_refused_StartForeground_resets_everything_so_the_next_Playing_asks_again()
+	{
+		var state = new ReadAloudLifecycle();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
+		state.ForegroundRefused();
+		Assert.False(state.Requested);
+		Assert.Equal(ReadAloudStep.StartService, state.Request(1, ReadAloudCard.Playing, Title, false, 100));
+	}
+
+	[Fact]
+	public void A_refused_StartForegroundService_resets_so_the_next_Playing_asks_again()
+	{
+		var state = new ReadAloudLifecycle();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
+		state.StartRefused();
+		Assert.Equal(ReadAloudStep.StartService, state.Request(1, ReadAloudCard.Playing, Title, false, 5));
+	}
+
+	[Fact]
+	public void A_start_that_never_answered_is_asked_again_after_ten_seconds()
+	{
+		var state = new ReadAloudLifecycle();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
+		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Playing, Title, false, 10_000));
+		Assert.Equal(ReadAloudStep.StartService, state.Request(1, ReadAloudCard.Playing, Title, false, 10_001));
+	}
+
+	[Fact]
+	public void A_destroyed_service_forgets_the_card_so_a_stale_notification_action_no_longer_applies()
+	{
+		ReadAloudLifecycle state = Running();
+		Assert.True(state.ControlApplies());
+		state.Stopped(); // finding 4: Release and OnDestroy both reset
+		Assert.False(state.ControlApplies());
+		Assert.Equal(ReadAloudCard.Off, state.Shown);
+		Assert.Equal(ReadAloudStep.None, state.PlayPressed());
+	}
+
+	[Fact]
+	public void A_non_immediate_Off_before_the_foreground_stops_after_the_grace_not_at_once()
+	{
+		var state = new ReadAloudLifecycle();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
+		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Off, Title, immediate: false, nowMs: 10));
+		Assert.Equal(ReadAloudStep.StopAfterGrace, state.ForegroundEntered());
+	}
+
+	[Fact]
+	public void A_destroyed_old_instance_keeps_a_newer_start_in_flight()
+	{
+		var state = new ReadAloudLifecycle();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
+		state.ForegroundEntered();
+		state.Stopped(); // the old instance released itself
+		Assert.Equal(ReadAloudStep.StartService, state.Request(1, ReadAloudCard.Playing, Title, false, 20)); // the next start is in flight
+		Assert.False(state.Destroyed()); // the old instance's OnDestroy must not wipe it
+		Assert.Equal(ReadAloudStep.ShowPlaying, state.ForegroundEntered());
+	}
+
+	[Fact]
+	public void A_destroyed_instance_with_no_start_in_flight_resets_and_reports_the_card()
+	{
+		ReadAloudLifecycle state = Running(generation: 5);
+		Assert.True(state.Destroyed());
+		Assert.False(state.ControlApplies());
+	}
+
+	[Fact]
+	public void A_fresh_service_has_no_card_for_a_notification_action()
+	{
+		Assert.False(new ReadAloudLifecycle().ControlApplies());
+	}
+
+	[Fact]
+	public void A_stale_start_nobody_asked_for_keeps_the_foreground_promise_then_stops()
+	{
+		var state = new ReadAloudLifecycle();
+		Assert.Equal(ReadAloudStep.Stop, state.ForegroundEntered());
+	}
+
+	[Fact]
+	public void After_a_stop_an_older_page_still_cannot_start_it_again()
+	{
+		ReadAloudLifecycle state = Running(generation: 5);
+		state.Stopped();
+		Assert.Equal(ReadAloudStep.None, state.Request(4, ReadAloudCard.Playing, Title, false, 10));
+		Assert.Equal(ReadAloudStep.StartService, state.Request(5, ReadAloudCard.Playing, Title, false, 20));
 	}
 }

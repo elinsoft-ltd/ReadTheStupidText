@@ -22,28 +22,15 @@ public sealed class ReadAloudService : Service
 	internal const int NotificationId = 4770;
 	internal const string PauseAction = "uk.sirous.dinoreader.readaloud.PAUSE";
 	internal const string PlayAction = "uk.sirous.dinoreader.readaloud.PLAY";
-	internal const string CardExtra = "card";
 	internal const string TitleExtra = "title";
 
-	private MediaSession? _session;
+	/// <summary>The one state holder (Slice 477 redesign): whether a service is requested, in the foreground, which card it shows, and which page may speak. Static because a service instance can be destroyed and a new one created while the page keeps asking.</summary>
+	internal static ReadAloudLifecycle State { get; } = new();
 
-	/// <summary>The running service, so a card change reaches it without another start (a start from the background can be refused); null when none runs.</summary>
+	/// <summary>The running service, so a step reaches it without another start; null when none runs.</summary>
 	internal static ReadAloudService? Current { get; private set; }
 
-	/// <summary>The latest card asked while a start is in flight (StartForegroundService is asynchronous, so <see cref="Current"/> is still null); the start reads it, never the intent's stale extras.</summary>
-	internal static (ReadAloudCard Card, string Title) Pending { get; set; } = (ReadAloudCard.Off, string.Empty);
-
-	/// <summary>True from the StartForegroundService call until the service's start command has run, or until the start is older than <see cref="ReadAloudRules.StartInFlightLimit"/> (a service killed before its start command must not block every later start).</summary>
-	internal static bool StartInFlight => _startedAt != 0 && !ReadAloudRules.StartIsStale(TimeSpan.FromMilliseconds(System.Environment.TickCount64 - _startedAt));
-
-	private static long _startedAt;
-
-	internal static void MarkStartInFlight() => _startedAt = Math.Max(1, System.Environment.TickCount64);
-
-	internal static void ClearStartInFlight() => _startedAt = 0;
-
-	private string _title = string.Empty;
-	private bool _shownCard;
+	private MediaSession? _session;
 
 	public override IBinder? OnBind(Intent? intent) => null;
 
@@ -58,56 +45,51 @@ public sealed class ReadAloudService : Service
 	{
 		Current = this; // a start delivered to an instance whose OnCreate already ran (a quick Off then start) must still be reachable
 		string? action = intent?.Action;
-		if ((action == PauseAction || action == PlayAction) && !ReadAloudRules.ControlActionApplies(_shownCard))
+		if (action == PauseAction || action == PlayAction)
 		{
-			Release(); // a fresh service (process recreated, stale notification): no page drives it, so no blank ongoing notification
-		}
-		else if (action == PauseAction)
-		{
-			ReadAloudHost.RaisePauseOnMain();
-		}
-		else if (action == PlayAction)
-		{
-			ResumeForeground(); // inside the notification action's callback, where the system still allows a foreground start (Android 12+); posting to the main thread first may lose that
-			ReadAloudHost.RaisePlayOnMain();
+			HandleControl(action == PlayAction, startId);
 		}
 		else
 		{
-			StartFromPending(intent);
+			HandleStart(intent);
 		}
 
 		return StartCommandResult.NotSticky;
 	}
 
-	/// <summary>The start command of <c>StartForegroundService</c>: it must reach the foreground at once (the system gives 5 seconds), then shows the latest card asked meanwhile (Paused or Off when the read already ended).</summary>
-	private void StartFromPending(Intent? intent)
+	/// <summary>A notification Pause or Play. A fresh service (process recreated, stale notification) has no page to drive it: it stops itself quietly (it was started by an ordinary start, with no foreground promise).</summary>
+	private void HandleControl(bool play, int startId)
 	{
-		(ReadAloudCard card, string title) = Pending;
-		try
+		if (!State.ControlApplies())
 		{
-			if (string.IsNullOrEmpty(title))
-			{
-				title = intent?.GetStringExtra(TitleExtra) ?? string.Empty;
-			}
-
-			if (!GoForegroundFirst(title))
-			{
-				return;
-			}
-
-			Apply(ReadAloudCard.Playing, title);
-			if (card != ReadAloudCard.Playing)
-			{
-				Apply(card, title); // the latest card asked while the start was in flight wins: an Off then stops the service
-			}
+			CancelNotification(); // a stale card (the old service died while paused) whose Play would do nothing: remove it
+			StopSelf(startId); // only if no later start arrived meanwhile
+			return;
 		}
-		finally
+
+		if (play)
 		{
-			ClearStartInFlight();
+			Execute(State.PlayPressed()); // inside the notification action's callback, where the system still allows a foreground start (Android 12+)
+			ReadAloudHost.RaisePlayOnMain();
+		}
+		else
+		{
+			ReadAloudHost.RaisePauseOnMain();
 		}
 	}
 
-	/// <summary>The first thing a fresh start does: a minimal notification and StartForeground, before any MediaSession work that could throw (the system kills the app if a StartForegroundService is not answered within 5 seconds). False when even that was refused; the service has then stopped itself.</summary>
+	/// <summary>The start command of <c>StartForegroundService</c>: StartForeground comes first, before anything that could throw (the system crashes the app if the promise is not kept within 5 seconds); then the state holder says what the latest card asked meanwhile needs.</summary>
+	private void HandleStart(Intent? intent)
+	{
+		if (!GoForegroundFirst(intent?.GetStringExtra(TitleExtra) ?? State.Title))
+		{
+			return;
+		}
+
+		Execute(State.ForegroundEntered());
+	}
+
+	/// <summary>A minimal notification and StartForeground. False when even that was refused: the holder is reset and the service has stopped itself (stopping also ends the foreground promise).</summary>
 	private bool GoForegroundFirst(string title)
 	{
 		try
@@ -120,8 +102,27 @@ public sealed class ReadAloudService : Service
 		{
 			// no-fallback: the system refused the foreground start; logged, the read carries on in the process as before this slice
 			Trace($"refused {ex.GetType().Name}");
-			Release();
+			State.ForegroundRefused();
+			Current = ReferenceEquals(Current, this) ? null : Current;
+			StopSelf();
 			return false;
+		}
+	}
+
+	/// <summary>Executes what <see cref="ReadAloudLifecycle"/> decided. Never throws into the read.</summary>
+	internal void Execute(ReadAloudStep step)
+	{
+		switch (step)
+		{
+			case ReadAloudStep.ShowPlaying:
+				ShowPlaying();
+				break;
+			case ReadAloudStep.ShowPaused:
+				ShowPaused();
+				break;
+			case ReadAloudStep.Stop:
+				Release();
+				break;
 		}
 	}
 
@@ -137,41 +138,42 @@ public sealed class ReadAloudService : Service
 		}
 	}
 
-	/// <summary>Play from the lock screen, a notification or a media button: the service left the foreground while paused, so it re-enters it here, in the same callback.</summary>
-	internal void ResumeForeground() => Apply(ReadAloudCard.Playing, _title);
-
-	/// <summary>Shows the card: Playing goes foreground with the session active, Paused leaves the foreground and keeps the notification, Off removes it and stops the service.</summary>
-	internal void Apply(ReadAloudCard card, string title)
+	/// <summary>The playing card: the session active, the foreground held. A refusal (Android 12+ from the background, as a lock-screen Play can be) keeps a card that was already shown as the paused card, never vanishing while audio resumes.</summary>
+	private void ShowPlaying()
 	{
-		_title = title;
-		_shownCard = card != ReadAloudCard.Off;
 		try
 		{
-			if (card == ReadAloudCard.Off)
-			{
-				Release();
-				return;
-			}
-
 			EnsureSession();
-			Notification notification = BuildNotification(card, title);
-			if (ReadAloudRules.HoldsForeground(card))
-			{
-				StartForegroundNow(notification);
-			}
-			else
-			{
-				StopForeground(StopForegroundFlags.Detach);
-				((NotificationManager)GetSystemService(NotificationService)!).Notify(NotificationId, notification);
-			}
-
-			Trace(card == ReadAloudCard.Playing ? "foreground" : "paused-card");
+			ReadAloudCard card = State.Desired == ReadAloudCard.Loading ? ReadAloudCard.Loading : ReadAloudCard.Playing;
+			StartForegroundNow(BuildNotification(card, State.Title));
+			State.Applied(card, foregrounded: true);
+			Trace("foreground");
 		}
 		catch (Exception ex)
 		{
-			// no-fallback: the media service is refused (the app was in the background, or the system rejected the notification); logged, the read carries on in the process as before this slice
+			// no-fallback: the foreground was refused; logged, and the holder decides whether the shown card stays as a paused card or the service stops
 			Trace($"refused {ex.GetType().Name}");
-			Release(); // the page does not retry this card; the next state change (Pause, Play) sends a new one
+			Execute(State.PlayRefused());
+		}
+	}
+
+	/// <summary>The paused card: leaves the foreground, keeps the notification so Play still works.</summary>
+	private void ShowPaused()
+	{
+		try
+		{
+			EnsureSession();
+			Notification notification = BuildNotification(ReadAloudCard.Paused, State.Title);
+			StopForeground(StopForegroundFlags.Detach);
+			((NotificationManager)GetSystemService(NotificationService)!).Notify(NotificationId, notification);
+			State.Applied(ReadAloudCard.Paused, foregrounded: false);
+			Trace("paused-card");
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: the system rejected the notification; logged, the service stops and the next Playing starts a new one
+			Trace($"refused {ex.GetType().Name}");
+			Release();
 		}
 	}
 
@@ -190,20 +192,21 @@ public sealed class ReadAloudService : Service
 	private Notification BuildNotification(ReadAloudCard card, string title)
 	{
 		UpdateSession(card, title);
-		bool playing = card == ReadAloudCard.Playing;
-		string verb = playing ? AppResources.Reading_Pause : AppResources.Reading_Play;
-		var intent = new Intent(this, typeof(ReadAloudService)).SetAction(playing ? PauseAction : PlayAction);
-		PendingIntent? control = PendingIntent.GetService(this, playing ? 1 : 2, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
-		var icon = Icon.CreateWithResource(this, playing ? global::Android.Resource.Drawable.IcMediaPause : global::Android.Resource.Drawable.IcMediaPlay);
-		var action = new Notification.Action.Builder(icon!, verb, control!).Build()!;
+		bool holds = ReadAloudRules.HoldsForeground(card);
 		var builder = new Notification.Builder(this, ChannelId)
 			.SetSmallIcon(global::Android.Resource.Drawable.IcMediaPlay)!
 			.SetContentTitle(title)!
-			.SetOngoing(playing)!
+			.SetOngoing(holds)!
 			.SetOnlyAlertOnce(true)!
-			.SetVisibility(NotificationVisibility.Public)!
-			.AddAction(action)!
-			.SetStyle(new Notification.MediaStyle().SetMediaSession(_session!.SessionToken)!.SetShowActionsInCompactView(0))!;
+			.SetVisibility(NotificationVisibility.Public)!;
+		var style = new Notification.MediaStyle().SetMediaSession(_session!.SessionToken)!;
+		if (card != ReadAloudCard.Loading)
+		{
+			builder.AddAction(BuildControlAction(ReadAloudRules.OffersPause(card)));
+			style.SetShowActionsInCompactView(0); // while loading there is no action: Pause would do nothing yet
+		}
+
+		builder.SetStyle(style);
 		if (PackageManager?.GetLaunchIntentForPackage(PackageName!) is { } launch)
 		{
 			builder.SetContentIntent(PendingIntent.GetActivity(this, 0, launch, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent));
@@ -212,14 +215,29 @@ public sealed class ReadAloudService : Service
 		return builder.Build()!;
 	}
 
+	private Notification.Action BuildControlAction(bool pause)
+	{
+		string verb = pause ? AppResources.Reading_Pause : AppResources.Reading_Play;
+		var intent = new Intent(this, typeof(ReadAloudService)).SetAction(pause ? PauseAction : PlayAction);
+		PendingIntent? control = PendingIntent.GetService(this, pause ? 1 : 2, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
+		var icon = Icon.CreateWithResource(this, pause ? global::Android.Resource.Drawable.IcMediaPause : global::Android.Resource.Drawable.IcMediaPlay);
+		return new Notification.Action.Builder(icon!, verb, control!).Build()!;
+	}
+
 	private void UpdateSession(ReadAloudCard card, string title)
 	{
 		var metadata = new MediaMetadata.Builder().PutString(MediaMetadata.MetadataKeyTitle, title)!.Build()!;
 		MediaSession session = _session!;
 		session.SetMetadata(metadata);
-		PlaybackStateCode code = card == ReadAloudCard.Playing ? PlaybackStateCode.Playing : PlaybackStateCode.Paused;
+		PlaybackStateCode code = card switch
+		{
+			ReadAloudCard.Playing => PlaybackStateCode.Playing,
+			ReadAloudCard.Loading => PlaybackStateCode.Buffering,
+			_ => PlaybackStateCode.Paused,
+		};
+		long actions = card == ReadAloudCard.Loading ? 0L : PlaybackState.ActionPlay | PlaybackState.ActionPause | PlaybackState.ActionPlayPause;
 		var state = new PlaybackState.Builder()
-			.SetActions(PlaybackState.ActionPlay | PlaybackState.ActionPause | PlaybackState.ActionPlayPause)!
+			.SetActions(actions)!
 			.SetState(code, PlaybackState.PlaybackPositionUnknown, 1f)!
 			.Build()!;
 		session.SetPlaybackState(state);
@@ -227,17 +245,49 @@ public sealed class ReadAloudService : Service
 
 	private void Release()
 	{
-		StopForeground(StopForegroundFlags.Remove);
-		((NotificationManager)GetSystemService(NotificationService)!).Cancel(NotificationId);
-		_session?.Release();
-		_session = null;
-		if (ReferenceEquals(Current, this))
+		try
 		{
-			Current = null; // a start right after an Off must make a new service, not reach this dying one
+			StopForeground(StopForegroundFlags.Remove);
+			CancelNotification();
+			_session?.Release();
 		}
+		catch (Exception ex)
+		{
+			// no-fallback: tearing the card down failed; logged, the holder is still reset and the service still stops below
+			Trace($"release failed {ex.GetType().Name}");
+		}
+		finally
+		{
+			_session = null;
+			if (ReferenceEquals(Current, this))
+			{
+				Current = null; // a start right after an Off must make a new service, not reach this dying one
+				State.Stopped(); // nothing shown any more: a stale lock-screen action no longer applies, the next Playing starts a new service
+			}
 
-		StopSelf();
-		Trace("off");
+			StopSelf();
+			Trace("off");
+		}
+	}
+
+	private void CancelNotification()
+	{
+		try
+		{
+			((NotificationManager?)GetSystemService(NotificationService))?.Cancel(NotificationId);
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: the cancel failed; logged, the notification stays until swiped
+			Trace($"cancel failed {ex.GetType().Name}");
+		}
+	}
+
+	public override void OnTaskRemoved(Intent? rootIntent)
+	{
+		Release(); // the app was swiped away (a user quit), playing or paused: the card's controls have no page to drive any more
+
+		base.OnTaskRemoved(rootIntent);
 	}
 
 	public override void OnDestroy()
@@ -247,7 +297,10 @@ public sealed class ReadAloudService : Service
 		if (ReferenceEquals(Current, this))
 		{
 			Current = null; // never clears a newer instance
-			ClearStartInFlight();
+			if (State.Destroyed())
+			{
+				CancelNotification(); // the system destroyed us while a (paused) card showed: its Play would do nothing
+			}
 		}
 
 		base.OnDestroy();
@@ -273,7 +326,7 @@ public sealed class ReadAloudService : Service
 	{
 		public override void OnPlay()
 		{
-			Current?.ResumeForeground();
+			Current?.Execute(State.PlayPressed());
 			ReadAloudHost.RaisePlayOnMain();
 		}
 
