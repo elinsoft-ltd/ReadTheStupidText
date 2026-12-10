@@ -1,6 +1,6 @@
 # Privacy Policy — Read The Stupid Text
 
-**Effective date:** 19 November 2026
+**Effective date:** 10 December 2026
 
 Read The Stupid Text ("the app") reads text aloud. It ships as a Windows tray
 utility, an Android app and an iPhone app. This policy explains how the app
@@ -269,6 +269,26 @@ The app does not ask for, collect or share personal information about anyone, in
 personal data this project's server keeps is the connecting IP address in its short
 request log (see *Server request log* above). Log entries hold no name or account, and they are deleted on their own within seven days. The
 anonymous counts and crash reports hold no name, identifier or text you read or typed, and can be switched off in Settings.
+See *Deleting your data* below for how long each kind of data is kept and how to ask for deletion.
+
+## Deleting your data
+
+The app keeps no account, so there is nothing to sign in to or delete in the app itself. What the project keeps, and for how long:
+
+- **The server request log** (which can include the IP address) is deleted automatically after at most seven days (three on
+  Cloudflare's free plan); see *Server request log* above.
+- **The anonymous per-launch counts and crash reports** hold nothing personal and are deleted automatically after about three
+  months (about three months at Cloudflare; for Dino also 90 days at Ninjalog). **Report a problem** reports are deleted after 90 days.
+  For Dino, anonymous daily totals, which hold no identifier, are kept; Read The Stupid Text keeps none.
+- **A Sonos link** is ended by removing Dino in the Sonos app, and its unused row is deleted after 400 days without use.
+  **Alexa favourites** are removed by voice ("remove" a book "from my favourites"); the favourites and the weekly-reminder row are otherwise kept
+  (see the Alexa paragraph above).
+
+To ask for your data to be deleted sooner, or with any question about it, email
+[info@elinsoft.co.uk](mailto:info@elinsoft.co.uk). Say what you want deleted and include what lets it be found: the
+8-character code that **Report a problem** showed after sending, or, for Sonos or Alexa, which account link it is and roughly
+when you set it up. The anonymous counts and the request log hold no name, identifier or device id, so there is nothing to
+match a request to; they leave on the schedule above.
 
 ## Changes to this policy
 
@@ -277,5 +297,6 @@ URL with a new effective date.
 
 ## Contact
 
-Questions about this policy can be raised by opening an issue at
-<https://github.com/ashkansirous/ReadTheStupidText/issues>.
+Questions about this policy, and requests to delete your data, can be sent by email to
+[info@elinsoft.co.uk](mailto:info@elinsoft.co.uk). General bugs and questions can also be raised by opening an issue at
+<https://github.com/ashkansirous/ReadTheStupidText/issues> (public: do not put personal details in an issue).
