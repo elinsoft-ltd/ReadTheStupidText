@@ -45,7 +45,7 @@
 
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -908,6 +908,173 @@ export async function storeSafeOf(args, env, fetchFn = fetch, wait = sleep) {
     return args.includes('--force-paid-switch-on') || await paidSwitchOn(env, fetchFn, wait);
 }
 
+// ---- Slice 570: free books also live in the public bucket `dino-free-files` (custom domain files.elinsoft.co.uk), which the Worker reads through the CDN ----
+
+export const FREE_BUCKET_NAME = 'dino-free-files';
+export const FREE_FILES_HOST = 'files.elinsoft.co.uk';
+export const FREE_FILES_ZONE = 'elinsoft.co.uk';
+const CLOUDFLARE_API = 'https://api.cloudflare.com/client/v4';
+const PURGE_BATCH = 30;
+const LIST_PAGE = 1000;
+const HTTP_NOT_FOUND = 404;
+
+/** Pure: `free` or `paid` from a meta.json text (the Worker treats anything but `paid` as free), null when it cannot be read. */
+export function accessOfMeta(metaText) {
+    try {
+        const meta = JSON.parse(metaText);
+        if (meta === null || typeof meta !== 'object' || Array.isArray(meta)) return null;
+        return meta.access === 'paid' ? 'paid' : 'free';
+    } catch {
+        return null;
+    }
+}
+
+/** Pure: whether an upload is a file the public bucket holds: the package, quick, high-res, audio packs and the cover; never meta.json and never a listening track (Sonos and Alexa read those from the private bucket). */
+export function isPublicCopy(upload) {
+    return upload.name !== META_FILE && !LISTEN_TRACK_FILE.test(upload.name);
+}
+
+/** The wrangler arguments for the copy of one upload in the public bucket (after `wrangler`). */
+export function freeWranglerArgs(upload) {
+    return ['r2', 'object', 'put', `${FREE_BUCKET_NAME}/${upload.key}`, '--file', upload.path, '--remote', '--content-type', upload.contentType];
+}
+
+/** Pure: the story id of an object key under `dinoreader/stories/<id>/`, else null. */
+export function storyIdOfKey(key) {
+    return new RegExp(`^${KEY_PREFIX}/([0-9a-f]{32})/`).exec(key)?.[1] ?? null;
+}
+
+/**
+ * Pure wrapper: `put(upload)` as before, plus the public copy. A FREE book's file goes to the public bucket right after its private put (so before meta.json, which is always last);
+ * a failed copy is a warning only (the Worker falls back to the private bucket for a file the public one lacks). A PAID book copies nothing; its public files are deleted by `deletePaidPublicFiles`
+ * BEFORE any upload of the run (so before its paid meta.json goes up). `readMeta(upload)` is the book's built meta.json text.
+ */
+export function withPublicCopy(put, { putFree, readMeta, warn = console.warn }) {
+    return (upload) => {
+        const access = accessOfMeta(readMeta(upload));
+        put(upload);
+        if (access !== 'free' || !isPublicCopy(upload)) return;
+        try {
+            putFree(upload);
+        } catch (error) {
+            warn(`::warning::public copy of ${upload.key} failed (${error instanceof Error ? error.message : String(error)}); the Worker serves it from the private bucket until it is copied`);
+        }
+    };
+}
+
+/** Pure wrapper: `remove(key)` as before; delisting a book (its meta.json) also deletes its files from the public bucket. */
+export function withPublicDelete(remove, deleteFree) {
+    return (key) => {
+        const id = key.endsWith(`/${META_FILE}`) ? storyIdOfKey(key) : null;
+        remove(key);
+        if (id !== null) deleteFree(id);
+    };
+}
+
+/** Pure: the next list cursor of an R2 object-list answer, or null on the last page. */
+export function nextCursorOf(body) {
+    const cursor = body?.result_info?.cursor;
+    return typeof cursor === 'string' && cursor !== '' ? cursor : null;
+}
+
+/**
+ * The public bucket through the Cloudflare API (wrangler cannot list a bucket): `list(prefix)` -> keys (any non-2xx answer, a 404 too, throws), `remove(key)`,
+ * `purge(keys)` (the CDN keeps a file for 30 days, so a deleted file is purged by URL; the zone is looked up by name; a failure throws). `fetchFn` is injectable.
+ */
+export function freeBucketApi(env, fetchFn = fetch) {
+    if (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) throw new Error('CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are both needed to list and delete the public files.');
+    const headers = { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`, 'Content-Type': 'application/json' };
+    const bucket = `${CLOUDFLARE_API}/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/r2/buckets/${FREE_BUCKET_NAME}/objects`;
+    const call = async (url, init = {}) => {
+        const response = await fetchFn(url, { headers, ...init });
+        return { status: response.status, ok: response.ok, body: await response.json().catch(() => null) };
+    };
+    return {
+        async list(prefix) {
+            const keys = [];
+            let cursor = null;
+            do {
+                const query = `prefix=${encodeURIComponent(prefix)}&per_page=${LIST_PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+                const answer = await call(`${bucket}?${query}`);
+                if (!answer.ok) throw new Error(`listing ${FREE_BUCKET_NAME} answered ${answer.status}`);
+                keys.push(...(answer.body?.result ?? []).map((object) => object.key));
+                cursor = nextCursorOf(answer.body);
+            } while (cursor !== null);
+            return keys;
+        },
+        async remove(key) {
+            const answer = await call(`${bucket}/${encodeURIComponent(key)}`, { method: 'DELETE' });
+            if (!answer.ok && answer.status !== HTTP_NOT_FOUND) throw new Error(`deleting ${key} from ${FREE_BUCKET_NAME} answered ${answer.status}`);
+        },
+        async purge(keys) {
+            const zone = await call(`${CLOUDFLARE_API}/zones?name=${FREE_FILES_ZONE}`);
+            const zoneId = zone.body?.result?.[0]?.id;
+            if (!zone.ok || !zoneId) throw new Error(`zone ${FREE_FILES_ZONE} not found (${zone.status})`);
+            for (let start = 0; start < keys.length; start += PURGE_BATCH) {
+                const files = keys.slice(start, start + PURGE_BATCH).map((key) => `https://${FREE_FILES_HOST}/${key}`);
+                const answer = await call(`${CLOUDFLARE_API}/zones/${zoneId}/purge_cache`, { method: 'POST', body: JSON.stringify({ files }) });
+                if (!answer.ok) throw new Error(`purging answered ${answer.status}`);
+            }
+        },
+    };
+}
+
+/** The same API, built on first use: a run with no paid or delisted book never needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID for it. */
+export function lazyFreeBucketApi(env, fetchFn = fetch) {
+    let api = null;
+    const real = () => (api ??= freeBucketApi(env, fetchFn));
+    return { list: async (prefix) => real().list(prefix), remove: async (key) => real().remove(key), purge: async (keys) => real().purge(keys) };
+}
+
+/**
+ * Deletes every public file of one book and purges the CDN copies of what was deleted. Returns the keys deleted. Nothing here is best effort: a failed list (a 404 too, the bucket must exist),
+ * a failed delete or a failed purge throws. When a delete fails midway, the keys already deleted are purged first and the delete error is then thrown.
+ */
+export async function deletePublicBook(id, api) {
+    if (id === null) return [];
+    const keys = await api.list(`${KEY_PREFIX}/${id}/`);
+    const deleted = [];
+    let failure = null;
+    for (const key of keys) {
+        try {
+            await api.remove(key);
+            deleted.push(key);
+        } catch (error) {
+            failure = error;
+            break;
+        }
+    }
+    if (deleted.length > 0) {
+        console.log(`removed ${deleted.length} file(s) of ${id} from ${FREE_BUCKET_NAME}`);
+        await api.purge(deleted);
+    }
+    if (failure !== null) throw failure;
+    return deleted;
+}
+
+/**
+ * Slice 570: runs before any upload. Every built PAID book has its public files deleted (and purged) first, on every run (an empty list is cheap), so the paid meta.json never goes up while a
+ * public copy exists and a failed cleanup is retried by the next run. Returns `{ blocked, errors }`: the ids whose cleanup failed (their uploads are dropped from the run) and the errors.
+ */
+export async function deletePaidPublicFiles(ids, api) {
+    const blocked = new Set();
+    const errors = [];
+    for (const id of ids) {
+        try {
+            await deletePublicBook(id, api);
+        } catch (error) {
+            blocked.add(id);
+            errors.push(new Error(`public files of ${id} could not be deleted or purged, so nothing of it was published: ${error.message}`));
+        }
+    }
+    return { blocked, errors };
+}
+
+/** The ids of the built books whose built meta.json says paid. */
+export function paidBookIds(root, built) {
+    return built.filter((book) => accessOfMeta(readFileSync(join(root, book.id, META_FILE), 'utf8')) === 'paid').map((book) => book.id);
+}
+
 function runWrangler(args, capture) {
     const { command, args: commandArgs } = wranglerCommand(args);
     return spawnSync(command, commandArgs, capture ? { encoding: 'utf8', env: process.env, maxBuffer: 1024 * 1024 } : { stdio: 'inherit', env: process.env });
@@ -918,6 +1085,23 @@ function putToBucket(upload) {
     const result = runWrangler(wranglerArgs(upload));
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`wrangler upload of ${upload.key} exited with status ${result.status}.`);
+}
+
+function putToFreeBucket(upload) {
+    console.log(`Copying ${upload.path} -> ${FREE_BUCKET_NAME}/${upload.key}`);
+    const result = runWrangler(freeWranglerArgs(upload));
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error(`wrangler copy of ${upload.key} exited with status ${result.status}.`);
+}
+
+/** Slice 570: the book folder's meta.json is read from disk each time (a meta rewritten by a version bump or by the access step is what counts). */
+export function builtMetaOf(upload, read = readFileSync) {
+    try {
+        return read(join(dirname(upload.path), META_FILE), 'utf8');
+    } catch (error) {
+        if (error?.code === 'ENOENT') return ''; // no meta.json beside the file (a refresh from another folder): access unknown, so no public copy
+        throw error;
+    }
 }
 
 function removeFromBucket(key) {
@@ -1079,30 +1263,44 @@ async function main() {
     pruneBuiltMetas(root, built, live); // also on --dry-run (it only edits the local built folder), so the plan matches the real run
     const complete = completeIdsOf(args, !dryRun); // Slice 277: fail closed, only a book with a complete audio verdict uploads anything
     const planned = planStoreUploads(built, live);
-    const plan = complete ? refuseAudioGaps(planned, complete) : planned;
+    const gated = complete ? refuseAudioGaps(planned, complete) : planned;
     const deletions = args.includes('--delist') ? planDeletions(built, live, { contentIds: new Set(readContentBooks().map((book) => book.id)), isManaged: isManagedStory }) : [];
     if (dryRun) {
-        plan.forEach((item) => console.log(`${item.outcome}: ${item.id} built v${item.version}, live ${item.liveVersion ?? 'none'}`));
+        gated.forEach((item) => console.log(`${item.outcome}: ${item.id} built v${item.version}, live ${item.liveVersion ?? 'none'}`));
         deletions.forEach((story) => console.log(`delist: ${story.id} (${story.title ?? 'untitled'}), no content folder`));
         return;
     }
+    const errors = [];
+    const api = lazyFreeBucketApi(process.env);
+    const cleanup = await deletePaidPublicFiles(paidBookIds(root, built), api); // Slice 570: before any upload, so a paid meta.json never goes up while a public copy exists
+    errors.push(...cleanup.errors);
+    const plan = gated.filter((item) => !cleanup.blocked.has(item.id));
     warnUnsentAudio(plan, root);
     checkDeletionLimit(deletions, live);
     const audioExists = (upload) => audioUploadExists(live, upload, bucketAudio); // Slice 265: the live list says which zips are in the bucket (none is downloaded to ask); Slice 281: a track is live only when the bucket's meta.json lists it (no request)
     let uploaded = [];
     let refreshed = [];
     let delisted = [];
-    const errors = [];
+    const publicDeletes = new Set(); // Slice 570: ids of delisted books, their public files are deleted after the removal
+    const put = withPublicCopy(putToBucket, { putFree: putToFreeBucket, readMeta: builtMetaOf });
+    const remove = withPublicDelete(removeFromBucket, (id) => publicDeletes.add(id));
     for (const [step, assign] of [
-        [() => runUploads(plan, root, { put: putToBucket, packageExists: packageInBucket, audioExists: audioExists, packageSize: packageSizeInBucket }), (done) => { uploaded = done; }],
-        [() => runMetaRefresh(plan, root, { put: putToBucket, liveMeta: metaInBucket, packageExists: packageInBucket, audioExists: audioExists }), (done) => { refreshed = done; }],
-        [() => runDeletions(deletions, { remove: removeFromBucket }), (done) => { delisted = done; }],
+        [() => runUploads(plan, root, { put, packageExists: packageInBucket, audioExists: audioExists, packageSize: packageSizeInBucket }), (done) => { uploaded = done; }],
+        [() => runMetaRefresh(plan, root, { put, liveMeta: metaInBucket, packageExists: packageInBucket, audioExists: audioExists }), (done) => { refreshed = done; }],
+        [() => runDeletions(deletions, { remove }), (done) => { delisted = done; }],
     ]) {
         try {
             assign(step());
         } catch (error) {
             assign(error.done ?? []);
             errors.push(error);
+        }
+    }
+    for (const id of publicDeletes) {
+        try {
+            await deletePublicBook(id, api);
+        } catch (error) {
+            errors.push(new Error(`public files of ${id} could not be deleted: ${error.message}`));
         }
     }
     writeSummary(summaryText(plan, uploaded, refreshed, delisted));
