@@ -53,6 +53,7 @@ writer's worktree when a writer ran (its text and art record are uncommitted the
 the contact sheet live only in the working folder. Touch nothing else.
 `<target>` is `content/dino/<stem>` (starter and store books alike, Slice 157).
 
+0. **Before anything is drawn (Slice 558):** run `dotnet run --project tools/dino/DinoReader.BookBuilder -- check <stem> --stage text`. On any problem line, refuse to draw: report the lines and stop.
 1. Read `.claude/skills/create-dino-story/SKILL.md` (steps 2-6), `prompts.md` beside it, and the
    book's art record `content/dino/<stem>/art.md` (cast lines, picture plan, earlier attempts). The art
    record's character lines and the saved line-up are the canonical looks; prompts follow the picture. Always read SKILL.md's
@@ -90,8 +91,8 @@ the contact sheet live only in the working folder. Touch nothing else.
    redraw, and `cover.jpg` if the cover wasn't redrawn (they sit in `<target>/pictures/` and `<target>/cover.jpg`), into the working folder (preparing re-encodes every file once more at JPEG q85, which is fine), run
    `pwsh tools/dino/prepare-story-pictures.ps1 <working folder> <target> <pageCount>`, then
    `pwsh .claude/skills/create-dino-story/contact-sheet.ps1 <working folder> <pageCount> <working folder>/contact-sheet.jpg`.
-7. (`finish` and `all` only.) If only pictures changed (no text change) in a STARTER (`"kind": "Starter"`; a store book needs no stamp, Slice 239), raise the book's version with `dotnet run --project tools/dino/DinoReader.BookBuilder -- stamp <stem>` (it also stores the content hash
-   that `check` compares). No text hash is needed.
+7. (`finish` and `all` only.) If only pictures changed (no text change) in a STARTER (`"kind": "Starter"`; a store book needs no stamp, Slice 239), raise the book's version with `dotnet run --project tools/dino/DinoReader.BookBuilder -- stamp <stem>` (it also stores the content hash that `check` compares). No text hash is needed.
+8. (`finish` and `all` only.) Last, run `dotnet run --project tools/dino/DinoReader.BookBuilder -- check <stem> --stage pictures` (one picture per page, the high-res gate: aspect, JPEG). Report its output; a failing line means the book is not finished. (The stage check applies fully to store books; for a starter it skips the store-only rules: `titles.json`, the 8 to 18 page range, the cast rules and the build probe.)
 
 Rules:
 - **Back cover (Slice 359): every book gets one drawn back-cover picture**, as a final picture of its own (in `all` and `finish` modes, and as its own page group when asked). Use the `prompts.md` *Back cover* prompt with the book's line-up,

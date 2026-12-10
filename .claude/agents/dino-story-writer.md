@@ -81,6 +81,8 @@ the task (new story, retelling, re-split, a fix) and any notes from the user. Wo
 6. Run `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`. A failure that only says the picture
    count no longer matches the page count is expected until the illustrator runs: say so. Fix anything else.
 
+7. Run `dotnet run --project tools/dino/DinoReader.BookBuilder -- check <stem> --stage text` (Slice 558: id, title/author/credit, age range, `titles.json`, `story.md`, the book builds, 8 to 18 pages, every character in the cast, no shared or default voice). Fix every line it prints; report its last output line (and any problem you could not fix) in your report. The stage check applies fully to store books; for a starter it skips the store-only rules (`titles.json`, the page range, the cast rules).
+
 Report in at most 12 lines, no tables: the page count; the pages needing a new picture; any classic-tale
 part you softened and how; files changed; anything you couldn't settle. The full text and plan are in the
 files, so don't repeat them.
