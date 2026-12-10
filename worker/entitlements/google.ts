@@ -34,25 +34,36 @@ interface ServiceAccount {
 
 let cachedToken: { readonly value: string; readonly at: number; readonly account: string } | null = null;
 
-function serviceAccountOf(env: EntitlementEnv): ServiceAccount | null {
-  if (env.PLAY_SERVICE_ACCOUNT_JSON === undefined || env.PLAY_SERVICE_ACCOUNT_JSON === "") return null;
+/** Slice 603: the step at which a Play check could not be asked; it goes to the log (never the key, token or proof), so a broken secret shows as a reason, not only as a 503. */
+export const NO_SERVICE_ACCOUNT = "no service account";
+export const SERVICE_ACCOUNT_NOT_JSON = "service account not JSON";
+
+/** Slice 603: one warning naming the failed step, then the unchanged "could not ask" answer. */
+function cannotVerifyAt<T>(step: string, answer: T): T {
+  console.warn(`google check: cannot verify (${step})`);
+  return answer;
+}
+
+function serviceAccountOf(env: EntitlementEnv): ServiceAccount | string {
+  if (env.PLAY_SERVICE_ACCOUNT_JSON === undefined || env.PLAY_SERVICE_ACCOUNT_JSON === "") return NO_SERVICE_ACCOUNT;
   try {
-    const parsed = JSON.parse(env.PLAY_SERVICE_ACCOUNT_JSON) as Partial<ServiceAccount>;
-    return typeof parsed.client_email === "string" && typeof parsed.private_key === "string" ? { client_email: parsed.client_email, private_key: parsed.private_key } : null;
+    const parsed = JSON.parse(env.PLAY_SERVICE_ACCOUNT_JSON) as Partial<ServiceAccount> | null;
+    return typeof parsed?.client_email === "string" && typeof parsed.private_key === "string" ? { client_email: parsed.client_email, private_key: parsed.private_key } : SERVICE_ACCOUNT_NOT_JSON;
   } catch {
-    return null;
+    return SERVICE_ACCOUNT_NOT_JSON;
   }
 }
 
-async function accessToken(account: ServiceAccount, fetcher: Fetcher): Promise<string | null> {
+/** The access token, or the failed step (`token refused <status>`). */
+async function accessToken(account: ServiceAccount, fetcher: Fetcher): Promise<string | { readonly failed: string }> {
   if (cachedToken !== null && cachedToken.account === account.client_email && Date.now() - cachedToken.at < TOKEN_REUSE_MS) return cachedToken.value;
   const now = Math.floor(Date.now() / 1000);
   const assertion = await signJwt("RS256", {}, { iss: account.client_email, scope: SCOPE, aud: TOKEN_URL, iat: now, exp: now + ASSERTION_LIFETIME_S }, account.private_key);
   const body = new URLSearchParams({ grant_type: JWT_BEARER, assertion }).toString();
   const response = await fetcher(TOKEN_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
-  if (!response.ok) return null;
+  if (!response.ok) return { failed: `token refused ${response.status}` };
   const json = (await response.json()) as { access_token?: unknown };
-  if (typeof json.access_token !== "string") return null;
+  if (typeof json.access_token !== "string") return { failed: `token refused ${response.status}` };
   cachedToken = { value: json.access_token, at: Date.now(), account: account.client_email };
   return json.access_token;
 }
@@ -60,7 +71,7 @@ async function accessToken(account: ServiceAccount, fetcher: Fetcher): Promise<s
 // 400/404/410 is Google saying this token is not a purchase of this product; anything else unexpected means we could not ask.
 function resultOf(status: number, body: { purchaseState?: unknown; purchaseType?: unknown }, productId: string): CheckResult {
   if (status === 200) return withTest(checked(body.purchaseState === PURCHASED ? [productId] : []), body.purchaseType === TEST_PURCHASE_TYPE);
-  return status === 400 || status === 404 || status === 410 ? checked([]) : CANNOT_VERIFY;
+  return status === 400 || status === 404 || status === 410 ? checked([]) : cannotVerifyAt(`purchases api ${status}`, CANNOT_VERIFY);
 }
 
 /** Slice 384: a subscription counts while Play says it is active, cancelled-but-not-expired or in its grace period, and its line item for our product has not expired. */
@@ -101,7 +112,7 @@ function subscriptionStatusOf(body: SubscriptionBody, productId: string, now: nu
 async function askSubscriptionStatus(proof: Proof, token: string, fetcher: Fetcher): Promise<SubscriptionCheck> {
   const url = `${SUBSCRIPTIONS_URL}/${encodeURIComponent(proof.token)}`;
   const response = await fetcher(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
-  if (response.status !== 200) return response.status === GONE ? checkedSubscription(NO_SUBSCRIPTION) : CANNOT_VERIFY_SUBSCRIPTION; // only 410 is "expired"; a 400 or 404 (not yet propagated, a bad token) keeps the app's record
+  if (response.status !== 200) return response.status === GONE ? checkedSubscription(NO_SUBSCRIPTION) : cannotVerifyAt(`purchases api ${response.status}`, CANNOT_VERIFY_SUBSCRIPTION); // only 410 is "expired"; a 400 or 404 (not yet propagated, a bad token) keeps the app's record
   const body = (await response.json()) as SubscriptionBody;
   return checkedSubscription(withTest(subscriptionStatusOf(body, proof.productId, Date.now()), isTestSubscription(body)));
 }
@@ -109,7 +120,7 @@ async function askSubscriptionStatus(proof: Proof, token: string, fetcher: Fetch
 async function askSubscription(proof: Proof, token: string, fetcher: Fetcher): Promise<CheckResult> {
   const url = `${SUBSCRIPTIONS_URL}/${encodeURIComponent(proof.token)}`;
   const response = await fetcher(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
-  if (response.status !== 200) return response.status === 400 || response.status === 404 || response.status === 410 ? checked([]) : CANNOT_VERIFY;
+  if (response.status !== 200) return response.status === 400 || response.status === 404 || response.status === 410 ? checked([]) : cannotVerifyAt(`purchases api ${response.status}`, CANNOT_VERIFY);
   const body = (await response.json()) as SubscriptionBody;
   return withTest(checked(subscriptionOwns(body, proof.productId, Date.now()) ? [proof.productId] : []), isTestSubscription(body));
 }
@@ -125,25 +136,29 @@ async function ask(proof: Proof, token: string, fetcher: Fetcher): Promise<Check
 export const googleChecker: StoreChecker = {
   async check(proof, env, fetcher) {
     const account = serviceAccountOf(env);
-    if (account === null) return CANNOT_VERIFY;
+    if (typeof account === "string") return cannotVerifyAt(account, CANNOT_VERIFY);
     try {
       const token = await accessToken(account, fetcher);
-      return token === null ? CANNOT_VERIFY : await ask(proof, token, fetcher);
-    } catch {
-      return CANNOT_VERIFY; // network or signing failure: we could not ask, which is never "owned"
+      return typeof token === "string" ? await ask(proof, token, fetcher) : cannotVerifyAt(token.failed, CANNOT_VERIFY);
+    } catch (error) {
+      return cannotVerifyAt(`threw ${errorName(error)}`, CANNOT_VERIFY); // network or signing failure: we could not ask, which is never "owned"
     }
   },
   async subscription(proof, env, fetcher) {
     const account = serviceAccountOf(env);
-    if (account === null) return CANNOT_VERIFY_SUBSCRIPTION;
+    if (typeof account === "string") return cannotVerifyAt(account, CANNOT_VERIFY_SUBSCRIPTION);
     try {
       const token = await accessToken(account, fetcher);
-      return token === null ? CANNOT_VERIFY_SUBSCRIPTION : await askSubscriptionStatus(proof, token, fetcher);
-    } catch {
-      return CANNOT_VERIFY_SUBSCRIPTION; // no-fallback: we could not ask, which the app reads as "keep what you hold", never as expired
+      return typeof token === "string" ? await askSubscriptionStatus(proof, token, fetcher) : cannotVerifyAt(token.failed, CANNOT_VERIFY_SUBSCRIPTION);
+    } catch (error) {
+      return cannotVerifyAt(`threw ${errorName(error)}`, CANNOT_VERIFY_SUBSCRIPTION); // no-fallback: we could not ask, which the app reads as "keep what you hold", never as expired
     }
   },
 };
+
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : "non-error";
+}
 
 /** Test seam: forgets the cached access token. */
 export function resetGoogleTokenCache(): void {

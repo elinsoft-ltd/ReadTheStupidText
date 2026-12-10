@@ -911,3 +911,34 @@ test("Microsoft: both proof forms parse, and the collections query and ticket ca
   assert.equal(await serviceTicket(own, store.fetcher), "tok-client");
   assert.equal(await serviceTicket(ENV, store.fetcher, "print"), "tok-client");
 });
+
+test("Slice 603: a Google check that cannot ask logs the failed step, never the key, token or proof", async () => {
+  const proof = parseProof(`android:${PRODUCT}:tok123`);
+  const token = ["oauth2.googleapis.com", json({ access_token: "at" })];
+  const warnings = [];
+  const original = console.warn;
+  console.warn = (...args) => warnings.push(args.join(" "));
+  const stepOf = async (env, fetcher, subscription = false) => {
+    fresh();
+    warnings.length = 0;
+    const result = await (subscription ? googleChecker.subscription(proof, env, fetcher) : googleChecker.check(proof, env, fetcher));
+    assert.equal(result.verdict, Verdict.CannotVerify);
+    assert.equal(warnings.length, 1);
+    return warnings[0];
+  };
+  try {
+    const never = recorded([]).fetcher;
+    assert.match(await stepOf({}, never), /\(no service account\)/);
+    assert.match(await stepOf({ PLAY_SERVICE_ACCOUNT_JSON: "D:/secrets/readthestupidtext/key.json" }, never), /\(service account not JSON\)/);
+    assert.match(await stepOf({ PLAY_SERVICE_ACCOUNT_JSON: "{}" }, never, true), /\(service account not JSON\)/);
+    assert.match(await stepOf(ENV, recorded([["oauth2.googleapis.com", json({}, 401)]]).fetcher), /\(token refused 401\)/);
+    assert.match(await stepOf(ENV, recorded([token, ["/tokens/", json({}, 503)]]).fetcher), /\(purchases api 503\)/);
+    assert.match(await stepOf(ENV, recorded([token, ["/subscriptionsv2/", json({}, 500)]]).fetcher, true), /\(purchases api 500\)/);
+    const throwing = async () => { throw new TypeError("boom tok123 at"); };
+    const threw = await stepOf(ENV, throwing);
+    assert.match(threw, /\(threw TypeError\)/);
+    for (const secret of ["tok123", "BEGIN", "svc@x.iam", "boom"]) assert.ok(!threw.includes(secret), secret);
+  } finally {
+    console.warn = original;
+  }
+});
