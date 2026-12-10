@@ -407,6 +407,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 567 | Dino: the Windows app writes its purchase trace to a file | built (items 1-2; the Store-build read is a Watch line in plan.md) | #1828 | | [567-dino-windows-purchase-trace-to-file.md](../slices/567-dino-windows-purchase-trace-to-file.md) |
 | 549 | Dino: Apple rejected 1.137.3, read why and fix | built (cause: Apple's automated Kids Category questionnaire; no repo defect; the owner's decision on the privacy address and Device ID is in unverified.md) | #1817, #1834 | | [549-dino-apple-rejected-1-137-3-read-why-and-fix.md](../slices/549-dino-apple-rejected-1-137-3-read-why-and-fix.md) |
 | 523 | Dino: keep an Android buy's count when the app is killed inside the test check | built (checks in unverified.md) | #1835 | | [523-dino-keep-buy-count-over-a-kill.md](../slices/523-dino-keep-buy-count-over-a-kill.md) |
+| 602 | Dino: the ChatGPT drawing agent refuses a book picture whose prompt or pictures break the skill's template | built (checks in unverified.md) | #1856 | | [602-chatgpt-draw-template-guard.md](../slices/602-chatgpt-draw-template-guard.md) |
+| 470 | Dino: a full-screen takeover of new books when a grown-up opens the app (cold start, once per batch), and a weekly push notification with opt-out (Firebase topics; the tap opens the takeover) | built (checks in unverified.md) | #1758, #1812, #1842 | | [470-dino-new-books-banner.md](../slices/470-dino-new-books-banner.md) |
 | 599 | Every Dino release goes to Play internal and closed testing by itself; never to production | built (checks in unverified.md) | #1831 | | [599-play-test-tracks-automatic.md](../slices/599-play-test-tracks-automatic.md) |
 
 ## Shared

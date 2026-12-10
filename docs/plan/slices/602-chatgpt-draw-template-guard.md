@@ -1,6 +1,8 @@
 ### Slice 602 — The ChatGPT drawing agent refuses a book picture whose prompt or pictures break the skill's template
 **Product:** Dino
 
+*Built 2026-12-10, merged as PR #1856 (37c31ae); not yet verified in a real book run (see Not yet verified).*
+
 **Touches:** `.claude/skills/create-dino-story/check-chatgpt-brief.mjs` (new), `.claude/skills/create-dino-story/check-chatgpt-brief.test.mjs` (new), `.claude/agents/chatgpt-draw.md` (step 1 runs the check)
 
 **Why.** Owner, 2026-12-10, Ali Baba cover: "are you not using the fucking illustration skill that I clearly changed for chatgpt? I had 2 back and forth until I got the proper image out!" and "how the fuck should I make sure you dont make the same fucking mistake? how do I fix it". A session skipped `create-dino-story` and wrote its own cover prompts twice: one with medium words, one attaching the rough ChatGPT cover as "keep this picture". Both broke rules already in `prompts.md` *Draw with ChatGPT* (the "copy of a copy" note). A memory line did not stop it; every book picture passes through `chatgpt-draw`, so the check goes there.
