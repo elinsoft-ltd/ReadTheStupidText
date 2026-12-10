@@ -80,6 +80,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 552: Dino: the reading screen's code, one file per feature ([slice](slices/552-dino-reading-code-one-file-per-feature.md))
+- [phone] Page swipe: Maestro flows `spkfirst-pages` and `dino-tablet-upright-pages` not run after the split.
+- [phone] Stop and resume across background (read-while-locked) not run on the S21.
+- [phone] iOS simulator reading flows not run.
+
 ### Slice 536: Draw any picture with ChatGPT (ads, flyers, store images) ([slice](slices/536-chatgpt-draw-any-picture.md))
 - [session] One live flyer picture drawn through `chatgpt-picture` with a Real-ESRGAN x4plus high-res copy saved at 1792x2400 (or the size the brief asks), in the run's own tabs; then `node --test .claude/skills/create-dino-story/*.test.mjs` still passes.
 
@@ -303,6 +308,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Write-result design W1-W4 on a device: on the S21 and an iPhone, the tombstone write (`SecureStorage.SetAsync(key, "")`) must not throw on the iOS Keychain (if it does, removal rests on Remove alone, which is still correct); no log line `sonos pending claim kept` after a normal link. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission ([slice](slices/504-dino-ages-1-to-9-and-apple-kids-category.md))
+- [phone] Item 7b (merged #1809): retake shot 6 with the countdown hook (phone and tablet with `tools/emulator/store-screenshots.ps1`; iphone-6.9 and ipad-13 through the CI/Mac path, `store-shot-ios-6-ages.yaml`), then `store-captions.ps1`; check no "Unlocked" seconds are on any file.
+- [phone] The four flows that now call `lock-countdown mode=hide` (`store-shot-phone.yaml`, `store-shot-tablet.yaml`, `store-shot-ios-6-ages.yaml`, `store-shot-ios-duo-6-ages.yaml`) were never run.
+- [phone] The iOS side of the countdown hook was never compiled (Windows build only; CI's iOS job is the first compile).
 - [owner] **For the owner (console and account steps):** Slice 504 Microsoft text (item 8c): App Store (8a) and Play (8b) were written on the owner's "go" of 2026-12-05 ~21:30Z; draft 120 was deleted on 2026-12-06 and Dino 1.137.8 is live in the Microsoft Store, so the Microsoft 1-to-9 text now waits only on the owner's own message that turn ([Dino in Partner Center](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/overview)).
 - [session] Read the Kids-category sentence on `site/dino/privacy.html` against Apple 5.1.4 and the `ja`, `ar`, `fa` store text (file reads). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [phone] Sonos link page gate on the S21 and the iOS simulator flow: refused gate, then "Try again", then the passing case; Store tab chips "1–5" and "6–9" with every book on its shelf. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))

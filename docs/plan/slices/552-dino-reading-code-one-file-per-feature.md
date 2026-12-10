@@ -2,7 +2,7 @@
 **Product:** Dino
 **Starts after:** Slice 482 (its unreviewed work, commit f19faefff on `feat/s482`, edits the same two files; it lands first so nothing is rebased over the split).
 
-*Built 2026-12-10 on `feat/s552-2`, not merged; reviewed (high, medium); S21 checks partly run, see Not yet verified.*
+*Built 2026-12-10, merged as PR #1806 (fc217092c); reviewed (high, medium); S21 checks partly run, see Not yet verified.*
 
 *Plan-cleanup check 2026-12-09 (verdict: keep open, ready to build):* the start condition is met: Slice 482 merged (`gh pr view 1648` -> MERGED 2026-12-09T19:45:23Z) and no `feat/s482` branch is left. Nothing of this slice is built on `origin/main` (no `src/Dino/DinoReader.App/Reading/`, no `ReadingMoments`). The files grew: `ReadingPage.xaml.cs` is now 2066 lines and `ReadingSession.cs` 1524, so the line ranges in items 1-2 are stale; find each cluster by method name. No outside wait is in this slice's work.
 
@@ -59,5 +59,5 @@ Findings files: `s552-high.md`, `s552-medium.md` (in `D:/ReadTheStupidText-workt
 - [phone] Stop and resume across background (read-while-locked) not run on the S21.
 - [phone] iOS simulator reading flows not run.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-10)
 - A new reading feature goes in its own file under `src/Dino/DinoReader.App/Reading/` (a `ReadingPage` or `ReadingSession` partial, or a class subscribing to `ReadingMoments` in `src/Dino/DinoReader.Core/ReadingMoments.cs`), never into `ReadingPage.xaml.cs` or `ReadingSession.cs`; `ReadingMomentsTests` fails when the page reaches 1200 lines or the session 500. Tests that scan session text read it through `ReadingSources`. (Slice 552: docs/plan/slices/552-dino-reading-code-one-file-per-feature.md)
