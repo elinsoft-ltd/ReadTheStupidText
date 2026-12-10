@@ -107,6 +107,8 @@ export const FALLBACK_REASONS = [
 // Slice 425: the reasons whose detail may carry a third part, the store book's catalogue id ("library:story_empty:<id>"); every other reason takes exactly two parts.
 export const FALLBACK_BOOK_AREA = "library";
 export const FALLBACK_BOOK_REASONS = ["story_id_mismatch", "story_empty", "story_invalid", "story_newer_version", "story_no_pages", "story_missing_fields", "backup_book_unapplied"] as const;
+// Slice 565: the one fallback that carries the store's own error number, as the row's `deviceCount` (double4, "store_code" in the docs; -1 for none). Any other fallback's `deviceCount` is dropped.
+export const FALLBACK_STORE_CODE_DETAIL = "store:billing_error";
 export const MAX_COUNT = 1_000_000;
 export const MAX_SECONDS = 86_400;
 export const NO_COUNT = -1;

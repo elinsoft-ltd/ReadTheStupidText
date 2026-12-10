@@ -59,7 +59,19 @@ time, kind, version, platform, country and any session or detail. `app_crashes` 
 - **Why:** for every fallback reason, billing error and crash kind, `Grep` the reason in `src/` and read
   the reporting line (e.g. `FallbackReason.BillingError` in `Purchases/BookPurchases.cs`; the
   platform's own `*Purchases.cs` says what the code means). State the cause the code gives, what the
-  user saw, and what the logs cannot tell (e.g. the Play billing code stays in the device trace).
+  user saw, and what the logs cannot tell. A `fallback` row with detail `store:billing_error` carries the
+  store's own error code in `double4` (`store_code`, Slice 565; -1 = none, e.g. a timeout or a build
+  from before Slice 565): read it, never guess. Android: Play `BillingResponseCode` as is: `3`
+  BILLING_UNAVAILABLE (no Play account, Play store missing or too old, or billing not allowed for the
+  user), `2` SERVICE_UNAVAILABLE (Play billing service unreachable, usually network, transient), `6` ERROR
+  (fatal error inside Play), `12` NETWORK_ERROR, `5` DEVELOPER_ERROR (our bug); negative Play codes are
+  sent as `100 - code`: `101` SERVICE_DISCONNECTED (-1, connection to Play lost), `102` is -2
+  (FEATURE_NOT_SUPPORTED), `103` is -3 (SERVICE_TIMEOUT, old libraries only). iOS: the StoreKit/SKError
+  code after the last colon of the error (a negative code, such as a URL error -1009 offline, is sent as
+  `100000 - code`, so `101009`; the error domain is not kept). Windows: the low 16 bits of the HRESULT, which drop the
+  facility (0x80070005 and 0x803F0005 are both 5); `0x6107` (24839, from 0x803F6107) is the app not associated
+  with the Microsoft Store (an unpackaged or sideloaded run). The first row of a session carries its code and the
+  session-total row carries the latest code seen.
 - **Ads:** a click with `device=other` is a program, not a person. Compare the click time with when the
   pack was made (`git log origin/main -- docs/marketing/packs/<campaign>`). Link a click to an install
   only as a labelled guess (same country, install within ~10 minutes, nothing else close).
