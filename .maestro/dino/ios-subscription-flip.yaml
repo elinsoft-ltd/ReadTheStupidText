@@ -67,23 +67,34 @@ name: Flip the subscription on and off with the Store tab on top, tab switches a
     visible: "You are subscribed. Every book is open."
     timeout: 60000
 # The sold book is now one to Get (the subscription opens it); downloading it puts it on the shelf, so a later lapse really changes a tile.
-- extendedWaitUntil:
-    visible: "Get"
+# The subscription card heads the list, so the Get pill lies below the fold: scroll to it first. The pill's text is "Get" and its accessible name "Get <title>" (StorePage.xaml:107-111, StorePage.xaml.cs:110,337), so 'Get( .*)?' matches it as either.
+- scrollUntilVisible:
+    element:
+      text: 'Get( .*)?'
+    direction: DOWN
     timeout: 30000
-# Both paid books show "Get": tap until none is left (each download takes its Get away; the repeat ends as soon as none shows).
+# Tap until none is left (each download takes its Get away; the repeat ends as soon as none shows).
 - repeat:
     while:
-      visible: "Get"
+      visible:
+        text: 'Get( .*)?'
     times: 4
     commands:
       - tapOn:
-          text: "Get"
+          text: 'Get( .*)?'
           waitToSettleTimeoutMs: 300
       - waitForAnimationToEnd:
           timeout: 4000
 - extendedWaitUntil:
-    notVisible: "Get"
+    notVisible:
+      text: 'Get( .*)?'
     timeout: 60000
+# Back to the top of the Store tab, where the subscription card is (the next step asserts it).
+- scrollUntilVisible:
+    element:
+      id: StoreSubscriptionCard
+    direction: UP
+    timeout: 30000
 # 2. The subscription lapses while the Store tab is on top: the shelf must not be rebuilt behind it.
 - openLink: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
 - runFlow:
