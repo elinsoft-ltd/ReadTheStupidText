@@ -1,7 +1,7 @@
 ### Slice 570 — Dino: free books and their audio come through Cloudflare's CDN with regional copies
 **Product:** Dino
 
-*Code merged 2026-12-10 as PR #1800 (d5421b615); items 1, 3 and 7 are unticked on purpose and wait on the owner's go for the live Cloudflare setup (see Not yet verified). Planned 2026-12-09; rewritten 2026-12-10 after the owner chose option 2 ("do option 2."). The options they chose from: 1 a copy in each city's cache, 2 the CDN with regional copies for free books only (free plan), 3 the CDN for all books with signed links (Pro plan, $20-25 a month), 4 a second bucket outside Europe, 5 drop it. The design below (a separate public bucket, the Worker fetching through it) was decided by the planning session, not by the owner.*
+*Code merged 2026-12-10 as PR #1800 (d5421b615); PR #1819 (baad8f9f2) later made the backfill script use CI's `book.json` access rule and skip stories with no `book.json`, and fixed the cache rule in `setup.mjs` (commit message and the night's index brief; not re-read in the code). Items 1, 3 and 7 are unticked on purpose and wait on the owner's go for the live Cloudflare setup (see Not yet verified). Planned 2026-12-09; rewritten 2026-12-10 after the owner chose option 2 ("do option 2."). The options they chose from: 1 a copy in each city's cache, 2 the CDN with regional copies for free books only (free plan), 3 the CDN for all books with signed links (Pro plan, $20-25 a month), 4 a second bucket outside Europe, 5 drop it. The design below (a separate public bucket, the Worker fetching through it) was decided by the planning session, not by the owner.*
 
 *Plan-cleanup check 2026-12-09 (first version): nothing built. The Ninjalog read a week after the deploy is a Watch line in `plan.md`.*
 

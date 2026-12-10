@@ -1,7 +1,7 @@
 # Slice 590 — Dino iOS: store prices missing (`store:prices_missing`, `store:billing_error`)
 **Product:** Dino
 
-*Built 2026-12-10 (items 1-3), not merged; item 4 and the iOS device check are still open. Planned 2026-12-09 (found by the iOS production check of the open `[owner]` lines; Slice 384's line "plans show in iOS app" ran in production and faulted).*
+*Built 2026-12-10 (items 1-3), merged as PR #1816 (c524e8356); the after-release read (item 4) and the iOS device check wait on a release reaching real iOS users and are tracked in `plan.md` and `docs/plan/unverified.md`. Planned 2026-12-09 (found by the iOS production check of the open `[owner]` lines; Slice 384's line "plans show in iOS app" ran in production and faulted).*
 
 **Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/StoreKit2Bridge.cs`, `tests/Dino/DinoReader.Tests/*`
 
@@ -21,7 +21,7 @@ Related, for context only: Slice 384 (docs/plan/slices/384-dino-subscription.md)
 - [x] 1. Find the cause from three sources together: (a) the events' detail fields and the Ninjalog session logs around them; (b) the code in `BookPurchases` and the iOS StoreKit path (`IosPurchases.cs`, `StoreKit2Bridge.cs`); (c) App Store Connect product state through its API: is every product id the app asks for approved and cleared for sale in those 14 countries.
 - [x] 2. Fix it.
 - [x] 3. Tests for the fixed path.
-- [ ] 4. After the next release, read the event rate of `store:prices_missing` and `store:billing_error` on iOS and write it here.
+- moved out: 4. After the next release, read the event rate of `store:prices_missing` and `store:billing_error` on iOS and write it here. It waits on a release reaching real iOS users, so it is a `Watch (Slice 590)` line in `plan.md`'s *Outstanding work* and a line in `docs/plan/unverified.md`, not an open box here.
 
 ## Changed while building
 
@@ -53,7 +53,4 @@ Related, for context only: Slice 384 (docs/plan/slices/384-dino-subscription.md)
 
 ## Not yet verified
 
-- [ ] The event rate after the fix (item 4), read from `dino_usage` once a release is in real iOS users' hands.
-- [ ] iOS compile: there is no Mac here, CI compiles it.
-- [ ] The iOS price-load path on a device or TestFlight build.
-- [ ] Why Saudi Arabia is the hot spot: read the `products response` trace lines in Ninjalog once released.
+Four checks (the event rate after the fix, the iOS compile, the iOS price-load path on a device or TestFlight build, why Saudi Arabia is the hot spot) are lines under Slice 590 in `docs/plan/unverified.md`; none is a box here.

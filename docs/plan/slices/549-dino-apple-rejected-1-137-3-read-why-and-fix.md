@@ -3,7 +3,7 @@
 
 **Touches:** set once item 1 names the cause; likely `docs/store-listings/`, `site/dino/privacy.html`, `src/Dino/` (Android and iOS together).
 
-*Planned 2026-12-09 by the plan cleanup (Slice 504 follow-up).*
+*Planned 2026-12-09 by the plan cleanup (Slice 504 follow-up). Item 1 done (merged as PR #1817); items 2 and 3 open.*
 
 *Plan-cleanup check 2026-12-09 (evening): verdict **keep open**, all three items still open. Checks: `git log origin/main -- site/dino/privacy.html docs/store-listings` shows nothing after Slice 504 item 8 (no fix built yet); the rejection reason has no API field (repo `ios-review-cadence.mjs` reads builds and submissions only) and `user-says` finds no pasted Apple text. The owner asked at 2026-12-09T14:39 "open apple connect and tell me why ... they rejected my submission again", so item 1 is wanted now: read the Resolution Center page below.*
 
