@@ -16,5 +16,9 @@ public static class PurchaseTrace
     {
         Debug.WriteLine($"Dino Reader {message}");
         AppTrace.Line($"{Tag} {message}");
+#if WINDOWS
+        // Slice 567: a Store build has no rolling log, so the Windows head keeps its own small file (works in Release).
+        PurchaseTraceFile.Line(() => Microsoft.Maui.Storage.FileSystem.AppDataDirectory, Tag, message);
+#endif
     }
 }
