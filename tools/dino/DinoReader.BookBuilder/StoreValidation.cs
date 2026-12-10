@@ -10,6 +10,18 @@ namespace DinoReader.BookBuilder;
 /// </summary>
 internal static class StoreValidation
 {
+    /// <summary>Slice 558: how far a book's checks go. Each stage includes the one before: <see cref="Text"/> needs only the words, <see cref="Pictures"/> adds the pictures, <see cref="Audio"/> adds the audio packs.</summary>
+    internal enum Stage
+    {
+        Text,
+        Pictures,
+        Audio,
+    }
+
+    /// <summary>The stage named by a <c>--stage</c> value (<c>text</c>, <c>pictures</c>, <c>audio</c>); null when it is none of them.</summary>
+    internal static Stage? ParseStage(string? name) =>
+        Enum.TryParse(name, ignoreCase: true, out Stage stage) && Enum.IsDefined(stage) && !int.TryParse(name, out _) ? stage : null;
+
     private const int MinPages = 8;
     private const int MaxPages = 18; // the user's limit for a store book (2026-10-26, X Marks the Treasure!)
     private const int MaxAge = 18;
@@ -35,17 +47,7 @@ internal static class StoreValidation
         var result = new Dictionary<string, IReadOnlyList<string>>();
         foreach (BookFolder book in storeBooks)
         {
-            List<string> problems = BookProblems(book).ToList();
-            if (includeAudio)
-            {
-                problems.AddRange(AudioProblems(book));
-                if (HighResPack.UnpulledProblem(book) is { } unpulled)
-                {
-                    problems.Add(unpulled); // Slice 375 B: a book whose high-res set was not pulled is skipped and named, never published standard only
-                }
-
-                problems.AddRange(HighResPack.GateProblems(book)); // Slice 375 B (review #3): a wrong-aspect or non-JPEG high-res picture skips that book, named, instead of shipping cropped
-            }
+            List<string> problems = StageProblems(book, includeAudio ? Stage.Audio : Stage.Pictures, includeHighRes: includeAudio).ToList();
             if (shared.TryGetValue(book.Info.Id, out string? stems))
             {
                 problems.Add($"the books {stems} share the id {book.Info.Id}");
@@ -76,13 +78,54 @@ internal static class StoreValidation
         }
     }
 
-    public static IReadOnlyList<string> BookProblems(BookFolder book)
+    /// <summary>Slice 558: the problems of one book up to <paramref name="stage"/>, from the one list of checks that <c>build --live</c> also runs. <see cref="Stage.Text"/> is the text checks alone; <see cref="Stage.Pictures"/>
+    /// adds one picture per page and (unless <paramref name="includeHighRes"/> is false, as in the unit tests whose checkout holds Git LFS pointers) the high-res gate; <see cref="Stage.Audio"/> adds the audio alignment.</summary>
+    internal static IReadOnlyList<string> StageProblems(BookFolder book, Stage stage, bool includeHighRes = true)
+    {
+        List<string> problems = TextProblems(book).ToList();
+        if (stage >= Stage.Pictures)
+        {
+            problems.AddRange(PictureCountProblems(book));
+            problems.AddRange(BuildProbeProblems(book));
+            if (includeHighRes)
+            {
+                problems.AddRange(HighResProblems(book));
+            }
+        }
+
+        if (stage >= Stage.Audio)
+        {
+            problems.AddRange(AudioProblems(book));
+        }
+
+        return problems;
+    }
+
+    private static IEnumerable<string> HighResProblems(BookFolder book)
+    {
+        if (HighResPack.UnpulledProblem(book) is { } unpulled)
+        {
+            yield return unpulled; // Slice 375 B: a book whose high-res set was not pulled is skipped and named, never published standard only
+        }
+
+        foreach (string problem in HighResPack.GateProblems(book))
+        {
+            yield return problem; // Slice 375 B (review #3): a wrong-aspect or non-JPEG high-res picture skips that book, named, instead of shipping cropped
+        }
+    }
+
+    /// <summary>Every problem the text alone shows, plus one picture per page (what the unit tests and <c>check</c> hold every book to).</summary>
+    public static IReadOnlyList<string> BookProblems(BookFolder book) => StageProblems(book, Stage.Pictures, includeHighRes: false);
+
+    /// <summary>Slice 558: the checks that need only the text: fields, titles, <c>story.md</c>, the book builds, the page count, every character in the cast, no shared or default voice.</summary>
+    internal static IReadOnlyList<string> TextProblems(BookFolder book)
     {
         var problems = new List<string>();
         problems.AddRange(FieldProblems(book));
-        if (BookCommands.TitlesProblem(book.Stem, book.Titles) is { } titles)
+        bool store = book.Info.Kind == BookKind.Store;
+        if (store && BookCommands.TitlesProblem(book.Stem, book.Titles) is { } titles)
         {
-            problems.Add(titles);
+            problems.Add(titles); // a starter's titles are in ShippedTitles, not titles.json
         }
 
         if (book.Text is null)
@@ -93,7 +136,11 @@ internal static class StoreValidation
 
         try
         {
-            problems.AddRange(StoryProblems(book, StoreBuilder.Build(book.ToSpec())));
+            Story story = TextStory(book);
+            if (store)
+            {
+                problems.AddRange(StoryProblems(book, story)); // the page range and cast rules are store-only
+            }
         }
         catch (Exception e) when (e is InvalidOperationException or JsonException or IOException)
         {
@@ -121,17 +168,15 @@ internal static class StoreValidation
         }
     }
 
+    // The story from the words alone: the text stage must not depend on pictures (a book not drawn yet has none, a half-drawn one has too few).
+    private static Story TextStory(BookFolder book) =>
+        StarterBuilder.Build(book.Info.Id, book.Info.Title, book.Text!, book.Info.Colour);
+
     private static IEnumerable<string> StoryProblems(BookFolder book, Story story)
     {
         if (story.Pages.Count is < MinPages or > MaxPages)
         {
             yield return $"{book.Stem} has {story.Pages.Count} pages; a store book has {MinPages} to {MaxPages}";
-        }
-
-        int pictures = StarterBuilder.PictureFilesIn(book.PicturesPath).Count;
-        if (pictures != story.Pages.Count)
-        {
-            yield return $"{book.Stem} has {story.Pages.Count} pages but {pictures} pictures";
         }
 
         foreach (string problem in CastProblems(book, story))
@@ -156,6 +201,49 @@ internal static class StoreValidation
         if (story.Cast.Any(c => c.VoiceId == SupertonicVoiceTable.Default.Id))
         {
             yield return $"{book.Stem}: a character has the default voice";
+        }
+    }
+
+    // The real store build (translations, speak files, titles merge, pictures) as build --live runs it; from the pictures stage on, so the text stage stays independent of pictures.
+    internal static IReadOnlyList<string> BuildProbeProblems(BookFolder book, Func<StoreStorySpec, Story>? build = null)
+    {
+        if (book.Info.Kind != BookKind.Store || book.Text is null)
+        {
+            return []; // TextProblems already says the story is missing
+        }
+
+        try
+        {
+            (build ?? StoreBuilder.Build)(book.ToSpec());
+            return [];
+        }
+        catch (Exception e) when (e is InvalidOperationException or JsonException or IOException)
+        {
+            return [$"{book.Stem} does not build: {e.Message}"];
+        }
+    }
+
+    private static IEnumerable<string> PictureCountProblems(BookFolder book)
+    {
+        if (book.Text is null)
+        {
+            yield break; // TextProblems already says the story is missing
+        }
+
+        Story story;
+        try
+        {
+            story = TextStory(book);
+        }
+        catch (Exception e) when (e is InvalidOperationException or JsonException or IOException)
+        {
+            yield break; // TextProblems already says the book does not build
+        }
+
+        int pictures = StarterBuilder.PictureFilesIn(book.PicturesPath).Count;
+        if (pictures != story.Pages.Count)
+        {
+            yield return $"{book.Stem} has {story.Pages.Count} pages but {pictures} pictures";
         }
     }
 }
