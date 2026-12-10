@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { farsiFor, parseLog, splitStoryPages, buildPages, currentTry, groupTries } from './model.mjs';
+import { farsiFor, parseLog, splitStoryPages, buildPages, currentTry, groupTries, isHiresRow } from './model.mjs';
 import { buildPreview, markPublished } from './build-preview.mjs';
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'build-preview.mjs');
@@ -41,6 +41,19 @@ test('the owner-accepted old try is the page picture, else the newest try', () =
   const rows = [logLine(11, 1, 'saved'), logLine(11, 1, 'check-fail'), logLine(11, 2, 'saved'), logLine(11, 1, 'owner-accept', { by: 'owner' })].map(l => JSON.parse(l));
   assert.equal(currentTry(groupTries(rows, '11')).try, 1);
   assert.equal(currentTry(groupTries(rows.slice(0, 3), '11')).try, 2);
+});
+
+test('Real-ESRGAN hires rows never change a try (Slice 535)', () => {
+  const rows = [
+    logLine(3, 1, 'saved', { file: 'p3.png' }), logLine(3, 1, 'check-pass'),
+    logLine(3, 1, 'saved', { file: 'p3-hires.png', model: 'Real-ESRGAN x4plus', group: 'g1-hires' }),
+    logLine(3, 1, 'check-fail', { group: 'hires', reason: 'halo' }),
+  ].map(l => JSON.parse(l));
+  assert.deepEqual(rows.map(isHiresRow), [false, false, true, true]);
+  const tries = groupTries(rows, '3');
+  assert.equal(tries.length, 1);
+  assert.equal(tries[0].file, 'p3.png');
+  assert.equal(tries[0].events[tries[0].events.length - 1].event, 'check-pass');
 });
 
 test('statuses come from the last event of the current try; no log means "In the book"', () => {

@@ -192,3 +192,17 @@ The picture: portrait 3:4, full-bleed to every edge. <Who is where, doing what, 
 
 Keep out: other people or animals; text or writing of any kind; borders or frames; anyone hurt; teeth showing<; page-specific bans>.
 ```
+
+## High-res copy (a passed ChatGPT picture; no prompt, no Gemini)
+
+Owner, 2026-12-08 (Slice 535): a passed ChatGPT picture (about 1086x1448) is enlarged locally by Real-ESRGAN, never redrawn by Gemini
+(Gemini's faithful copy dropped a scarf and changed a head and an eye). There is no copy prompt file. Unzip the official
+`realesrgan-ncnn-vulkan-20220424-windows.zip` (xinntao/Real-ESRGAN release v0.2.5.0) into the git-ignored `tmp/realesrgan/` when missing, then:
+
+```
+tmp/realesrgan/realesrgan-ncnn-vulkan.exe -i <passed ChatGPT png> -o <work>/<name>.x4.png -n realesrgan-x4plus -s 4
+```
+
+Never the anime model. It takes about a minute per picture. Glance once at the `.x4.png` for light halos around outlines (the only known flaw;
+flat areas come out slightly smoother, which is fine): a clear halo fails the copy, and the ChatGPT picture stays the picture. Then
+`tools/dino/prepare-story-pictures.ps1 -HighRes` (3:4 crop, 1792x2400 cap, JPEG 85) makes the book's `high-res/<page>.jpg`.
