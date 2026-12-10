@@ -121,7 +121,6 @@ Open slices only. Finished slices (523 rows) are in [slices-done](docs/plan/note
 **Needs you (checked 2026-12-09). Nothing else in this file waits on you.**
 
 - **Owner (Slice 504 8d):** reply on the 1.137.3 rejection (b4e2d2c3) https://appstoreconnect.apple.com/apps/6825053435/distribution/reviewsubmissions/details/b4e2d2c3-c545-48c5-850a-01fbf1143bf5 once the reason is read, covered by Slice 549 (the older thread 86dc1e04 is moot for 1.137.3); set Play Console target audience to include under 5 and 5-8 https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/app-content/overview (no API endpoint; user-says found no report of either).
-- **Owner:** install the Claude GitHub App on elinsoft-ltd (cloud pushes get 403) https://github.com/apps/claude/installations/new
 - **Owner:** ClaudeSkills CI fails in 3-5 s since 2026-12-08 (Slice 550): billing? https://github.com/settings/billing
 - **Owner (Slice 504):** read the Farsi and English store text by hand (ja and ar are not owner reads). The privacy Kids-category line and the de.md "Dino Book Reader" name fix are repo work, moved to Slice 573. (The Sonos portal summary was done 2026-12-06.)
 
