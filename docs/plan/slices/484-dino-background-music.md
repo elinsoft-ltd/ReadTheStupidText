@@ -1,7 +1,7 @@
 ### Slice 484 — Dino: background music while a book plays, with parents' settings
 **Product:** Dino
 
-*Built 2026-12-10, not yet verified on an iPhone or the Windows head (S21 flows pass; see Not yet verified). Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; reworked 2026-11-29 to the owner's Claude Design mock (MU1, MU2).*
+*Built 2026-12-10, merged as PR #1821 (2e89315d7), not yet verified on an iPhone or the Windows head (S21 flows pass; see Not yet verified). Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; reworked 2026-11-29 to the owner's Claude Design mock (MU1, MU2).*
 
 *Changed while building:*
 - Built beyond the Touches line: `MusicPackManifest`, `MusicLoudness`, `MusicPackFetcher`, `Registration/MusicRegistration.cs`, string files `Resources/Strings/Features/Music.*.resx` in 15 languages (`AppResources.Music.cs`), `UiScreens.Music` (`worker/events/lists.ts` SCREENS gets "music"; the Worker deploys through the normal pipeline), three hooks in `ReadingPage.xaml.cs`, and `PackConstants.CatalogUrl` now `packs-12`.
