@@ -28,7 +28,7 @@ Why each class: the simulator has no microphone input, no real purchases (no App
 | 730 (Slice 285) | changing the app language fetches the books' sound | `language-change-fetches-audio.yaml` |
 | 781 (Slice 262) | shelf-audio card and runner | `shelf-audio-on-start.yaml` |
 | 788 (Slice 261) | first-run book picker | `first-books-picker.yaml` |
-| 808 (Slice 255) | animal clip playback | `animal-clip-plays.yaml`; iOS flow `ios-animal-clip-plays.yaml` PASS (run 48464596446, 170 s); the log marker `animal clip Pig plays` was read: line passed |
+| 808 (Slice 255) | animal clip playback | `animal-clip-plays.yaml`; iOS flow `ios-animal-clip-plays.yaml` PASS (run 48464596446, 170 s); the marker `[Reading] animal clip Pig plays` was read in the CI log of that run (the flow itself cannot read it), so the line passed on that log read |
 | 814 (Slice 248) | leaving a book stops its read | `leave-book-stops-read.yaml`; iOS flow `ios-leave-book-stops-read.yaml` PASS (run 48464596446, 187 s; proves only "second book opens idle"); the log marker `[Reading] left the page, read stopped` was not seen, so the line stays open |
 | 840 (Slice 246) | pre-made audio rate and playback; live store download | `premade-audio-plays.yaml`, `ios-read-audio.yaml` |
 | 844 (Slice 244) | the three-time Back / re-read / background run on Farsi Three Little Pigs (the iPhone 8 is a device pattern) | `ios-read-back-reread-background.yaml` (exists, add the Farsi variant) |
