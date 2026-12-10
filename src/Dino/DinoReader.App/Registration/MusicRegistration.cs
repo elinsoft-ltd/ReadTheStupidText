@@ -1,0 +1,28 @@
+using Microsoft.Extensions.DependencyInjection;
+using Sirous.Reading.Application.Reading;
+
+namespace DinoReader.Registration;
+
+public static class MusicRegistration
+{
+	private const string MusicFolder = "music";
+	private static readonly TimeSpan CatalogTimeout = TimeSpan.FromSeconds(30);
+	private static readonly HttpClient CatalogHttp = new();
+
+	/// <summary>Slice 484: the background music: its pack (downloaded like an audio pack), the native player and the one app-wide music.</summary>
+	public static IServiceCollection AddMusic(this IServiceCollection services)
+	{
+		services.AddSingleton(_ => new MusicPackStore(Path.Combine(FileSystem.AppDataDirectory, MusicFolder), FileSystem.CacheDirectory, new MusicPackFetcher(CatalogHttp), ReadCatalogAsync, AudioPackLog.Write));
+		services.AddSingleton<IMusicPlayer, MusicPlayer>();
+		services.AddSingleton<BackgroundMusic>();
+		return services;
+	}
+
+	// The same catalog the audio packs read (packs-N/packs.json); the music entry is found in it by MusicPackEntry.Find.
+	private static async Task<string> ReadCatalogAsync(CancellationToken cancel)
+	{
+		using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+		timeout.CancelAfter(CatalogTimeout);
+		return await CatalogHttp.GetStringAsync(PackConstants.CatalogUrl, timeout.Token).ConfigureAwait(false);
+	}
+}

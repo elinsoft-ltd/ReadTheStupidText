@@ -78,6 +78,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_session.PieceAudio += OnPieceAudio;
 		_wait = BuildWait();
 		WireCounts();
+		WireMusic(); // Slice 484
 		_session.Failed += OnReadFailed;
 		_languageButton = new StoryLanguageButton(LanguageButtonHeight, OnLanguageTappedAsync) { IsVisible = false, AutomationId = "ReadingLanguage" };
 		HeaderControls.Children.Insert(0, _languageButton);
@@ -703,6 +704,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private void LeavePage()
 	{
 		_onStack = false;
+		_moments.Raise(ReadingMoment.PageLeft); // Slice 484: the background music stops with the page
 		EndOwnedWait();
 		ApplyScreenAwake();
 		CancelDisplay();
@@ -863,6 +865,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		ApplyReadAloud();
 		ApplyWait();
 		ShowAudioStatus();
+		FollowReadWithMusic(); // Slice 484
 	}
 
 	// Slice 552: the lock-screen card is in Reading/ReadAloudService.cs, the sound-pack status and repair in Reading/SoundPackStatus.cs.

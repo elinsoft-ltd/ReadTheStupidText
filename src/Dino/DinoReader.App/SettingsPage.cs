@@ -282,6 +282,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 
 		left.Add(SettingsRows.GroupHeading(AppResources.Settings_GroupReading, ListMarkerId));
 		left.Add(SettingsRows.RowsCard(reading));
+		AddListening(left); // Slice 484
 		AddBooksAndBuying(right);
 		right.Add(SettingsRows.GroupHeading(DeviceGroupTitle()));
 		right.Add(SettingsRows.RowsCard(device));
@@ -408,6 +409,15 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 
 	private Grid SpeedRow() =>
 		SettingsRows.NavRow(AppResources.Speed_Title, AppResources.Format(AppResources.Speed_Value, ReadingSpeedPreference.Load().Value), OpenAsync<ReadingSpeedPage>, _busy, automationId: ReadingSpeedRowId);
+
+	// Slice 484: the "Listening" group, one row for now (Slice 487 adds Non-stop reading beside it).
+	private void AddListening(IList<IView> into)
+	{
+		var pack = _services.GetRequiredService<MusicPackStore>();
+		into.Add(SettingsRows.GroupHeading(AppResources.Music_Group));
+		Grid[] rows = [MusicSettingsPage.ListRow(pack, _busy, OpenAsync<MusicSettingsPage>)];
+		into.Add(SettingsRows.RowsCard(rows));
+	}
 
 	private Grid AnimalRow() =>
 		SettingsRows.NavRow(AppResources.Settings_AnimalSounds_Title, SettingsRows.OnOff(AnimalSoundsPreference.Load()), OpenAsync<AnimalSoundsPage>, _busy);
