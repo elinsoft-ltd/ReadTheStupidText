@@ -480,10 +480,57 @@ public static partial class CrashReporter
         string? exit = LastExitDescription(deadLaunchStart);
         Note($"unclean exit: session {(launch?.Session is null ? "none" : "kept")}, last page {launch?.LastPage ?? "none"}, state {launch?.State ?? "none"}, system exit record {(exit is null ? "none" : "found")}");
         string message = CrashReportBuilder.UncleanExitMessage(exit, launch?.LastPage);
-        if (Save(CrashReportBuilder.FromDescription(LaunchFacts.About(ContextNow(context), launch), CrashKind.UncleanExit, UncleanType, message, string.Empty, tail, DateTimeOffset.UtcNow)))
+        CrashReport? report = CrashReportBuilder.FromDescription(LaunchFacts.About(ContextNow(context), launch), CrashKind.UncleanExit, UncleanType, message, string.Empty, tail, DateTimeOffset.UtcNow);
+        if (Save(report))
         {
             store.NoteUncleanReported(tail, deadLaunchStart); // only once the report is stored: a failed save must not hide the next death
+            AwaitExitCounts(report, exit, deadLaunchStart);
         }
+    }
+
+    // Slice 571 item 2, iOS: a report with no MetricKit counts waits for a daily payload that covers the death and is then sent again as a follow-up (OnForegroundExitCounts).
+    private static void AwaitExitCounts(CrashReport? report, string? exit, DateTimeOffset? deadLaunchStart)
+    {
+#if IOS
+        if (report is not null && exit is null)
+        {
+            store?.NoteAwaitingExitCounts(report, deadLaunchStart ?? DateTimeOffset.UtcNow); // the dead launch began before the death; a payload ending earlier cannot name it
+            Note("unclean exit report waits for MetricKit's exit counts");
+        }
+#else
+        _ = (report, exit, deadLaunchStart); // Android's system exit record is read at once, nothing arrives later
+#endif
+    }
+
+    /// <summary>Slice 571 item 2: MetricKit's foreground abnormal-exit counts (text from <see cref="CrashReportBuilder.ExitCountsList"/>) arrived for a period ending at <paramref name="periodEnd"/> (UTC); an unclean-exit report sent without them, whose death that period covers and that is at most <see cref="UncleanFollowUp.MaxWait"/> old, is sent again as a follow-up carrying them. Reporting off drops the waiting note.</summary>
+    internal static void OnForegroundExitCounts(string counts, DateTimeOffset periodEnd)
+    {
+        try
+        {
+            if (!reportingAllowed)
+            {
+                store?.DiscardAwaitingExitCounts();
+                return;
+            }
+
+            CrashReport? waiting = store?.TakeAwaitingExitCounts(DateTimeOffset.UtcNow, UncleanFollowUp.MaxWait, periodEnd);
+            if (waiting is not null)
+            {
+                Save(UncleanFollowUp.Build(waiting, counts));
+            }
+        }
+        catch (Exception ex)
+        {
+            // no-fallback: crash reporting must never report into itself; it logs and stays off
+            Debug.WriteLine($"Crash reporting could not send the exit-counts follow-up: {ex.Message}");
+        }
+    }
+
+    /// <summary>Slice 571 item 3: the app is closing on purpose (the grown-up chose Close on the shelf's close question), so the run marker goes now: on Android the process ends without <c>Window.Stopped</c>, which left the marker and made an unclean-exit report for every such Close.</summary>
+    public static void MarkCleanExit()
+    {
+        Note("closing on purpose, run marker cleared");
+        SetRunning(false); // last, directly before Quit: it flushes the log (so the Note above is written) and a marker cleared earlier would hide a crash in a Quit that did not end the process
     }
 
     private static string? LastExitDescription(DateTimeOffset? since)
