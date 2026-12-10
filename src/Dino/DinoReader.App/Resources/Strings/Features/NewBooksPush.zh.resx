@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>想收到新书通知吗？</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>有新书时，Dino 最多每周发送一条简短消息。您可以随时在“设置”中关闭。</value></data>
+  <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>好的，通知我</value></data>
+  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>不用了</value></data>
+  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>通知我有新书</value></data>
+  <data name="NewBooksPush_SwitchSub" xml:space="preserve"><value>有新书时，最多每周一条简短消息</value></data>
+  <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>通知已关闭</value></data>
+  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>要收到新书通知，请先在手机设置中允许 Dino 发送通知，然后再次打开此开关。</value></data>
+  <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>新书</value></data>
+</root>

@@ -1,0 +1,165 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { generateKeyPairSync } from "node:crypto";
+import { LANGUAGES, MESSAGES } from "./strings.mjs";
+import { allOffsets, buildMessage, dueTopics, emptyState, isDue, pickBatch, run, stateForRun, topicName, weekKeyOf } from "./send.mjs";
+
+const at = (iso) => Date.parse(iso);
+const SATURDAY_0300 = at("2026-12-12T03:00:00Z");
+
+test("topic names match the app (half hours, negative and zero offsets)", () => {
+  assert.equal(topicName("en", 60), "dino-new-books-en-p0100");
+  assert.equal(topicName("ja", 570), "dino-new-books-ja-p0930");
+  assert.equal(topicName("fa", 210), "dino-new-books-fa-p0330");
+  assert.equal(topicName("de", -300), "dino-new-books-de-m0500");
+  assert.equal(topicName("nb", 0), "dino-new-books-nb-p0000");
+});
+
+test("every language has a message and the 15 app languages are covered", () => {
+  assert.equal(LANGUAGES.length, 15);
+  for (const language of LANGUAGES) assert.ok(MESSAGES[language].title && MESSAGES[language].body, language);
+});
+
+test("offsets cover UTC-12:00 to UTC+14:00 in quarter hours", () => {
+  const offsets = allOffsets();
+  assert.equal(offsets[0], -720);
+  assert.equal(offsets.at(-1), 840);
+  assert.equal(offsets.length, 105);
+});
+
+test("a zone is due from its Saturday 17:00 until midnight", () => {
+  assert.equal(isDue(SATURDAY_0300, 840), true);       // UTC+14: 17:00 Saturday
+  assert.equal(isDue(SATURDAY_0300, 825), false);      // UTC+13:45: 16:45
+  assert.equal(isDue(at("2026-12-12T17:00:00Z"), 0), true);
+  assert.equal(isDue(at("2026-12-12T16:45:00Z"), 0), false);
+  assert.equal(isDue(at("2026-12-12T23:59:00Z"), 0), true);
+  assert.equal(isDue(at("2026-12-13T00:00:00Z"), 0), false); // Sunday
+  assert.equal(isDue(at("2026-12-13T05:00:00Z"), -720), true); // UTC-12: Saturday 17:00
+  assert.equal(isDue(at("2026-12-11T17:00:00Z"), 0), false);   // Friday
+});
+
+test("week key: a Sunday-morning run belongs to the Saturday before", () => {
+  assert.equal(weekKeyOf(at("2026-12-12T20:00:00Z")), "2026-12-12");
+  assert.equal(weekKeyOf(at("2026-12-13T04:00:00Z")), "2026-12-12");
+});
+
+test("batch: books added after the cut-off, since is the earliest minus one second", () => {
+  const stories = [{ addedAt: "2026-12-08T10:00:00.000Z" }, { addedAt: "2026-12-10T00:00:00.000Z" }, { addedAt: "2026-11-01T00:00:00.000Z" }, {}];
+  const batch = pickBatch(stories, at("2026-12-05T00:00:00Z"), SATURDAY_0300);
+  assert.deepEqual(batch, { count: 2, since: "2026-12-08T09:59:59.000Z" });
+  assert.deepEqual(pickBatch(stories, at("2026-12-11T00:00:00Z"), SATURDAY_0300), { count: 0, since: null });
+});
+
+test("first run of a week fixes the batch; later runs keep it", () => {
+  const stories = [{ addedAt: "2026-12-10T00:00:00.000Z" }];
+  const first = stateForRun(emptyState(), SATURDAY_0300, stories);
+  assert.equal(first.count, 1);
+  assert.equal(first.since, "2026-12-09T23:59:59.000Z");
+  const later = stateForRun({ ...first, sent: ["x"] }, SATURDAY_0300 + 3600000, [...stories, { addedAt: "2026-12-12T03:30:00.000Z" }]);
+  assert.deepEqual(later.sent, ["x"]);
+  assert.equal(later.count, 1);
+});
+
+test("next week takes only books added since the last batch", () => {
+  const stories = [{ addedAt: "2026-12-10T00:00:00.000Z" }, { addedAt: "2026-12-15T00:00:00.000Z" }];
+  const week1 = stateForRun(emptyState(), SATURDAY_0300, stories);
+  const week2 = stateForRun(week1, SATURDAY_0300 + 7 * 86400000, stories);
+  assert.equal(week2.count, 1);
+  assert.equal(week2.since, "2026-12-14T23:59:59.000Z");
+  assert.deepEqual(week2.sent, []);
+});
+
+test("due topics skip what was sent and cover all languages of a due zone", () => {
+  const all = dueTopics(SATURDAY_0300, []);
+  assert.equal(all.length, 15 * 1);
+  const rest = dueTopics(SATURDAY_0300, [topicName("en", 840)]);
+  assert.equal(rest.length, 14);
+});
+
+test("message carries since, the Android channel and the language text", () => {
+  const { message } = buildMessage("dino-new-books-de-p0100", "de", "2026-12-09T23:59:59.000Z");
+  assert.equal(message.topic, "dino-new-books-de-p0100");
+  assert.equal(message.data.since, "2026-12-09T23:59:59.000Z");
+  assert.equal(message.android.notification.channel_id, "new_books");
+  assert.equal(message.notification.title, MESSAGES.de.title);
+});
+
+test("message expires after 12 hours and collapses with a newer one on both platforms", () => {
+  const nowMs = Date.UTC(2026, 11, 12, 17, 0, 0);
+  const { message } = buildMessage("dino-new-books-en-p0000", "en", "2026-12-09T23:59:59.000Z", nowMs);
+  assert.equal(message.android.ttl, "43200s");
+  assert.ok(message.android.collapse_key);
+  assert.equal(message.apns.headers["apns-expiration"], String(nowMs / 1000 + 43200));
+  assert.equal(message.apns.headers["apns-collapse-id"], message.android.collapse_key);
+});
+
+const makeAccount = () => ({
+  project_id: "dino-test",
+  client_email: "sender@dino-test.iam.gserviceaccount.com",
+  private_key: generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } }).privateKey,
+});
+
+function fakeFetch(calls, failTopic = null) {
+  return async (url, init) => {
+    calls.push({ url: String(url), body: init?.body });
+    if (String(url).includes("oauth2")) return { ok: true, json: async () => ({ access_token: "tok" }) };
+    const topic = JSON.parse(init.body).message.topic;
+    return topic === failTopic ? { ok: false, status: 500, text: async () => "boom" } : { ok: true, text: async () => "{}" };
+  };
+}
+
+test("no new books: nothing is sent", async () => {
+  const calls = [];
+  const result = await run({ nowMs: SATURDAY_0300, state: emptyState(), stories: [], account: makeAccount(), fetchFn: fakeFetch(calls) });
+  assert.equal(calls.length, 0);
+  assert.equal(result.sent.length, 0);
+});
+
+test("dry run plans and sends nothing", async () => {
+  const calls = [];
+  const stories = [{ addedAt: "2026-12-10T00:00:00.000Z" }];
+  const result = await run({ nowMs: SATURDAY_0300, state: emptyState(), stories, account: null, fetchFn: fakeFetch(calls), dryRun: true });
+  assert.equal(calls.length, 0);
+  assert.equal(result.plan.length, 15);
+});
+
+test("a send marks topics sent; a failed topic is left for the next run", async () => {
+  const calls = [];
+  const stories = [{ addedAt: "2026-12-10T00:00:00.000Z" }];
+  const failTopic = topicName("fa", 840);
+  const result = await run({ nowMs: SATURDAY_0300, state: emptyState(), stories, account: makeAccount(), fetchFn: fakeFetch(calls, failTopic) });
+  assert.equal(result.sent.length, 14);
+  assert.deepEqual(result.failed.map((f) => f.topic), [failTopic]);
+  assert.equal(result.state.sent.includes(failTopic), false);
+  assert.ok(calls[0].url.includes("oauth2"));
+  assert.ok(calls[1].url.endsWith("/v1/projects/dino-test/messages:send"));
+  const again = await run({ nowMs: SATURDAY_0300 + 900000, state: result.state, stories, account: makeAccount(), fetchFn: fakeFetch([]) });
+  assert.ok(again.sent.includes(failTopic));
+  assert.equal(again.sent.length, 16); // the failed topic plus the 15 languages of the zone that reached 17:00 a quarter hour later
+});
+
+test("a thrown request fails only that topic, and the state is saved after every accepted topic", async () => {
+  const calls = [];
+  const stories = [{ addedAt: "2026-12-10T00:00:00.000Z" }];
+  const throwTopic = topicName("de", 840);
+  const base = fakeFetch(calls);
+  const fetchFn = async (url, init) => {
+    if (!String(url).includes("oauth2") && JSON.parse(init.body).message.topic === throwTopic) throw new Error("ECONNRESET");
+    return base(url, init);
+  };
+  const saved = [];
+  const result = await run({ nowMs: SATURDAY_0300, state: emptyState(), stories, account: makeAccount(), fetchFn, save: (state) => saved.push(state.sent.length) });
+  assert.deepEqual(result.failed.map((f) => f.topic), [throwTopic]);
+  assert.equal(result.sent.length, 14);
+  assert.equal(saved.length, 14); // one save per accepted topic, so an abort after topic 25 of 40 keeps those 25
+  assert.equal(saved.at(-1), 14);
+  assert.equal(result.state.sent.includes(throwTopic), false);
+});
+
+test("test topic sends once and changes no state", async () => {
+  const calls = [];
+  const result = await run({ nowMs: SATURDAY_0300, state: emptyState(), stories: [], account: makeAccount(), fetchFn: fakeFetch(calls), testTopic: "dino-new-books-en-p0100" });
+  assert.equal(result.sent.length, 1);
+  assert.deepEqual(result.state, emptyState());
+  assert.equal(JSON.parse(calls[1].body).message.topic, "dino-new-books-en-p0100");
+});
