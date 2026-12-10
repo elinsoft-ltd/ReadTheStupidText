@@ -1,0 +1,83 @@
+# Slice 561 item 4: iOS leaving a book stops its read, the next book opens idle (Slice 248, unverified L814). Mirror: leave-book-stops-read.yaml.
+# The flow waits for the Pause control (the read is Playing) before it leaves; the second book must offer Play, not Pause, and then reads its own text.
+# LIMIT: this proves only that the second book opens idle (Play offered). It does NOT prove the first book's read stopped (a fresh page has its own idle reader whatever the first one does), and nothing on iOS reads the "left the page, read stopped" or "reader=Idle" log lines. Slice 248 (unverified line 814) stays open until a person reads that log line.
+# Run 48464596446: the flow PASSED, but the log had NO "[Reading] left the page, read stopped" line. The text is the real one (ReadingPage.xaml.cs LeavePage, DEBUG only), so the leave path did not log it on that run (cause not found); the expect-log line below is therefore NOT proven on iOS.
+# iOS only: hooks go as openLink on the dino-test:// URL (launch arguments are read once, per launch); dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK open-book opened page=1
+# expect-log: [Reading] left the page, read stopped
+# expect-log: [Reading] read starts story=good-enough
+appId: uk.sirous.dinoreader.dbg
+name: iOS leaving a book stops the read, the next book starts idle
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://open-book?id=three-little-pigs&play=1"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+# The Play button describes itself as Pause while the read is Playing.
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 90000
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 15000
+# The reader is Idle once the book is left (logs STATE ... reader=Idle).
+- openLink: "dino-test://state"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# Second book: nothing inherited, so its control offers Play.
+- openLink: "dino-test://open-book?id=good-enough"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+- extendedWaitUntil:
+    visible: Play
+    timeout: 10000
+- assertNotVisible: Pause
+- tapOn: Play
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 90000

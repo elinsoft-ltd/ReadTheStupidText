@@ -1,0 +1,49 @@
+# Slice 561 item 4: iOS animal clip (Slice 255, unverified L808). Mirror: animal-clip-plays.yaml. Reading Three Little Pigs plays a real pig recording where the pig's sound word used to be spoken, and goes on afterwards.
+# The verdict would be the "[Reading] animal clip Pig plays" log line, but nothing reads it: the flow cannot, and dinoreader-ios-sim.yml drops every expect-log line and has no log check for this marker.
+# So this flow proves ONLY that the read runs (Pause shown) for the time the pig's slot needs, without a crash. It does NOT prove the clip played: Slice 255 (unverified line 808) stays open until a person reads the simulator log for "[Reading] animal clip Pig plays" (and no "animal clip Pig has no file").
+# Slice 278 part B: nothing speaks, so no voice pack is needed; pieces without a clip are shown for a beat each (1.2 s) until the pig's slot is reached.
+# iOS only: hooks go as openLink on the dino-test:// URL; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK open-book opened page=1
+# expect-log: HOOK read start
+# expect-log: [Reading] animal clip Pig plays
+appId: uk.sirous.dinoreader.dbg
+name: iOS a pig's sound is a real recording that plays inside the read
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://open-book?id=three-little-pigs&play=1"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+# The Play button describes itself as Pause while the read is Playing.
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 90000
+# A pig's first sound comes after its second line, within the first pages: keep reading a while (the wait is only a delay).
+- extendedWaitUntil:
+    visible:
+      id: AnimalClipNeverShown
+    timeout: 60000
+    optional: true
+# The clip is a pause-able recording like a recorded page: the read is still Playing or has moved on, and the app has not crashed.
+- assertVisible:
+    id: ReadingSurface
