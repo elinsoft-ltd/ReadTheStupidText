@@ -135,7 +135,7 @@ never European, Portuguese or pirate clothes (no wide-brimmed felt hats with a l
   a tall, broad man dressed like an ancient Persian guard: a **full curled black beard**, a **tall ribbed red felt crown-hat**, a **long
   red robe with wide sleeves and a gold-embroidered hem**, a gold collar necklace, a green sash, soft tan boots, a **sword in its
   scabbard at his hip** (owner, 2026-12-07: "daroughe and the soldier should have a sward on their hips"); the sword always stays in its
-  scabbard, never drawn, never pointed at anyone. **No spear, no shield, no dagger, no chains, no rope round anyone.** Prop: a small
+  scabbard, never drawn, never pointed at anyone. **No spear, no shield, no dagger, no chains, no rope round anyone** (except the back cover: the owner, 2026-12-09, asked for the darugheh "taking Captain and Kamal as captives"; there a soft rope loosely round their wrists, held like a lead, is allowed). Prop: a small
   brass horn on a cord.
 - **The town guards (never speak):** dressed like the darugheh but simpler: **long patterned robes** (blue and gold squares), a **tall
   brimless dark-blue felt Persian hat** (never brimmed, never a headband, turban, fez or skullcap), short curled beards, a **sword in its scabbard at the hip** (never drawn), no spears, no shields, no sticks; at most three shown. They lead the mules by the halter.
@@ -170,6 +170,8 @@ never European, Portuguese or pirate clothes (no wide-brimmed felt hats with a l
 
 | page | file | bytes | date |
 |---|---|---|---|
+| cover | cover.jpg (try 4, ChatGPT design idea 1: ribbon banner and tile frame, D:/dino-work/ali-baba/r9/cand-cover-idea1.jpg; high-res Real-ESRGAN x4plus 1233478 bytes) | 387997 | 2026-12-09 (accepted on the preview page) |
+| back-cover | back-cover.jpg (try 12, ChatGPT r10 try a: the three friends on the left, the darugheh leading Captain and Kamal; D:/dino-work/ali-baba/r10/tries/back-cover-try9.jpg; high-res Real-ESRGAN x4plus 784520 bytes) | 254466 | 2026-12-09 (accepted on the preview page: "it is fine! I accepted it") |
 | 1 | 1.jpg (try 3, D:/dino-work/ali-baba/g1/1.jpg) | 3705304 | 2026-12-08 (accepted on the preview page) |
 | 2 | 2.jpg (try 3, D:/dino-work/ali-baba/g1/2.jpg) | 3583173 | 2026-12-08 (accepted on the preview page) |
 | 3 | 3.jpg (try 1, D:/dino-work/ali-baba/g1/3.jpg) | 3550745 | 2026-12-08 (accepted on the preview page) |
@@ -233,7 +235,7 @@ no skulls. The only blades are the darugheh's and the guards' swords on page 16,
 | 16 | Night, moonlight, the yard by the open gate: the chief of the town guards (1, his sword sheathed at his hip) points the way out through the gate; two town guards (2, swords sheathed at the hip) lead the mules (3 shown, tied jars on their backs) out by the halters; the Captain (1, in his disguise: brown cloak, round brown felt Persian cap, the fake grey beard hanging crooked off one ear) walks beside them, arms folded, grumpy; Ali Baba (1) and Morgiana (1) watch from the back door. No chains, no ropes on anyone, swords stay sheathed. 6 characters plus 3 mules | new |
 | 17 | Morning, inside the cave in the sunbeam: Ali Baba (1) lifts the heavy wooden bar off the little room's door; Cassim (1), rumpled and dusty but well, steps out with his arms wide, a big thankful smile; Morgiana (1) claps beside them; Pistachio (1) peeks in at the round door. 4 characters | new |
 | 18 | Evening, dusk, the yard, the first stars coming out: Morgiana (1) passes round a plate of honey cakes; Ali Baba (1) raises a cup and cheers; Cassim (1) and Baba Mustafa (1) smile on the stone bench, each with a cake; the baker woman (1) hugs a shiny silver pot she got back; Pistachio (1) nibbles a cake. No lamps or lanterns. 6 characters | new |
-| Back cover | Evening, a view looking down into Ali Baba's yard (as pages 15, 16 and 18: flat paved yard, low yard wall at left, flat roof with beam ends, barred window, blue door, fig tree at right, stone bench against the house wall with an empty plate and a few crumbs): Ali Baba (1) and Cassim (1) side by side with arms round each other's shoulders and Morgiana (1) with a plate of honey cakes, all awake and smiling, standing on the paving by the blue door small inside the top third (never on a wall or roof); dusk sky strip with a few stars and a round full moon at the very top; the middle third is calm wall, paving and tree trunk, nobody in it. No donkey, nobody asleep, no words. 3 characters | new |
+| Back cover | (owner, 2026-12-09) Evening in Ali Baba's yard (as pages 15, 16 and 18). On one side, low in the frame, Ali Baba (1), Cassim (1) and Morgiana (1) happy and doing something funny together (hugging, posing for a photo, a victory sign). On the other side the darugheh (1) leads Captain (1) and Kamal (1) away as captives, a soft rope loosely round their wrists, nobody hurt or frightened. Space in the middle for the credits text. No donkey, no words. 6 characters | owner-accepted try 12 (review: credits card would cover the middle) |
 
 Check (dino-storytelling section 4):
 
