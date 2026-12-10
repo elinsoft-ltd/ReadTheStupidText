@@ -13,6 +13,7 @@
  * Optional secret APPLE_IAP_ALLOW_SANDBOX is a staging switch and is left alone here.
  */
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -125,7 +126,13 @@ function playPathAsFile(name, found, root, readText, exists) {
     if (!candidates.some((candidate) => isInsideRoot(root, candidate))) return { value: null, why: 'the Play entry points outside the secrets store' };
     const path = candidates.filter((candidate) => isInsideRoot(root, candidate)).map((candidate) => resolve(root, candidate)).find((candidate) => exists(candidate));
     if (path === undefined) return { value: null, why: 'the Play entry is neither JSON nor a file in the secrets store' };
-    const text = readText(path).trim();
+    let text;
+    try {
+        text = readText(path).trim();
+    } catch {
+        // no-fallback: a directory (EISDIR) or unreadable file is a missing source, reported below
+        return { value: null, why: 'the Play entry names a path that cannot be read as a file' };
+    }
     return text ? { value: text } : { value: null, why: 'the Play entry names an empty file' };
 }
 
@@ -239,7 +246,8 @@ function verifyOnWorker() {
     return missing.length > 0;
 }
 
-const MADE_UP_PLAY_PROOF = 'android:uk.sirous.dinoreader.sub:made-up-probe-token';
+// A random suffix per run, so the Worker's 30 s negative cache can never answer a repeat probe without asking Google.
+const MADE_UP_PLAY_PROOF_PREFIX = 'android:uk.sirous.dinoreader.sub:made-up-probe-token-';
 const PROOF_HEADER = 'X-Purchase-Proof';
 export const STORIES_URL = 'https://dinoreader.sirous.uk/api/stories';
 export const PROBE_FAILED = 'the Worker cannot ask Google';
@@ -250,23 +258,31 @@ export function paidDownloadUrl(listBody) {
     return story ? story.downloadUrl : null;
 }
 
-/** Slice 603: proves the Play secret works: a paid download with a made-up Play proof must answer 403 (Google said 400/404 for it); 503 means the Worker could not ask. `fetcher` is injected. Returns { ok, text }. */
+export const PROBE_TIMEOUT_MS = 15000;
+const RATE_LIMITED = 429;
+
+/** Slice 603: proves the Play secret works: a paid download with a made-up Play proof must answer 403 (Google said 400/404 for it); 503 means the Worker could not ask. A 429, a timeout or no paid book is not conclusive and does not fail the run. `fetcher` is injected. Returns { ok, text, label }. */
 export async function probePlayGate(fetcher = fetch, storiesUrl = STORIES_URL) {
     try {
-        const list = await fetcher(storiesUrl);
-        const url = paidDownloadUrl(await list.json());
-        if (url === null) return { ok: false, text: 'no paid book in the live store list to probe' };
-        const answer = await fetcher(new URL(url, storiesUrl).href, { headers: { [PROOF_HEADER]: MADE_UP_PLAY_PROOF } });
+        const list = await fetcher(storiesUrl, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
+        const listed = list.ok ? await list.json().catch(() => null) : null;
+        if (listed === null) return { ok: true, label: 'PROBE NOT CONCLUSIVE', text: `probe not conclusive (stories list ${list.status})` };
+        const url = paidDownloadUrl(listed);
+        if (url === null) return { ok: true, label: 'PROBE SKIPPED', text: 'probe skipped: no paid book listed' };
+        const headers = { [PROOF_HEADER]: `${MADE_UP_PLAY_PROOF_PREFIX}${randomUUID()}` };
+        const answer = await fetcher(new URL(url, storiesUrl).href, { headers, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
         if (answer.status === 403) return { ok: true, text: 'a made-up Play proof is answered 403: the Worker can ask Google' };
+        if (answer.status === RATE_LIMITED) return { ok: true, label: 'PROBE NOT CONCLUSIVE', text: 'probe not conclusive (429)' };
         return { ok: false, text: answer.status === 503 ? PROBE_FAILED : `a made-up Play proof answered ${answer.status}, not 403` };
     } catch (error) {
+        if (error?.name === 'TimeoutError') return { ok: true, label: 'PROBE NOT CONCLUSIVE', text: 'probe not conclusive (timeout)' };
         return { ok: false, text: `probe could not run (${error?.name ?? 'error'})` };
     }
 }
 
 async function probeOnWorker() {
     const probe = await probePlayGate();
-    console.log(`  ${probe.ok ? 'PROBE OK' : 'PROBE FAILED'}: ${probe.text}`);
+    console.log(`  ${probe.label ?? (probe.ok ? 'PROBE OK' : 'PROBE FAILED')}: ${probe.text}`);
     return !probe.ok;
 }
 

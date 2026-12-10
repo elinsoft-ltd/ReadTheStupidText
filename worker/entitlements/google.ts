@@ -63,7 +63,7 @@ async function accessToken(account: ServiceAccount, fetcher: Fetcher): Promise<s
   const response = await fetcher(TOKEN_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
   if (!response.ok) return { failed: `token refused ${response.status}` };
   const json = (await response.json()) as { access_token?: unknown };
-  if (typeof json.access_token !== "string") return { failed: `token refused ${response.status}` };
+  if (typeof json.access_token !== "string") return { failed: "token reply without access_token" };
   cachedToken = { value: json.access_token, at: Date.now(), account: account.client_email };
   return json.access_token;
 }
