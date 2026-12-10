@@ -11,6 +11,9 @@
 #   every page 1..N are all in the folder as .jpg, also rebuilds <Folder>/contact-sheet.jpg (otherwise it says what is still missing).
 # fail: deletes the candidate, its small copy and its overlay and logs `check-fail` (a rejected picture is never kept).
 # Prints ONE line. A picture-log error is one LOG WARNING in that line and never undoes the files. Exit 0 done; 1 the files were not changed.
+#   -HiresOf <ChatGPT file> (Slice 535): log mode for the Real-ESRGAN high-res copy. -Candidate is the copy (in -Folder, already prepared), -HiresOf the
+#   passed ChatGPT file it came from. Nothing is renamed or deleted; it only logs check-pass/check-fail with model `Real-ESRGAN x4plus`, group
+#   `<-Group>-hires` and attachment = the ChatGPT file. Prints `LOGGED-HIRES <file> | logged <event>`.
 param(
   [Parameter(Mandatory = $true)][ValidateSet('pass', 'fail')][string]$Verdict,
   [Parameter(Mandatory = $true)][string]$Folder,
@@ -18,6 +21,7 @@ param(
   [string]$Name = '',
   [string]$Stem = '', [string]$Page = '', [string]$Group = '', [string]$Reason = '',
   [int]$PageCount = 0,
+  [string]$HiresOf = '',
   [string]$Root = '',
   [string]$BackupFolder = '',   # where a replaced picture is copied; pass the brief's `backup` (the same folder gemini-step save uses). Default <Folder>/previous
   [switch]$UserAskedRedo   # only when the owner named this accepted page; otherwise a pass over an accepted page is refused
@@ -94,6 +98,11 @@ function Write-Check([string]$event, [string]$file) {
   if (-not $Stem -or -not $pageToLog) { return 'LOG WARNING: give -Stem and -Page (or -Name) to log this check; nothing was logged' }
   try {
     $fields = @{ Stem = $Stem; Page = $pageToLog; Event = $event; Group = $Group; File = $file; Reason = $Reason; By = 'illustrator'; Root = $Root }
+    if ($HiresOf) {   # the Real-ESRGAN copy: its own model and group, the ChatGPT file it was enlarged from as the attachment
+      $fields.Model = 'Real-ESRGAN x4plus'
+      $fields.Group = if ($Group) { "$Group-hires" } else { 'hires' }
+      $fields.Attachments = Split-Path -Leaf $HiresOf
+    }
     $global:LASTEXITCODE = 0
     $line = & (Join-Path $checkout 'tools\dino\picture-log.ps1') 'add' @fields 6>&1 2>&1
     if ($LASTEXITCODE -ne 0) { return "LOG WARNING: picture-log add exited ${LASTEXITCODE}: $(($line | ForEach-Object { "$_" }) -join ' ')" }
@@ -120,6 +129,17 @@ $companions = Get-Companions $candidateFile.FullName
 # The rename, the backup and the contact sheet all work in -Folder: a candidate from another folder would install the picture where nothing looks for it.
 $folderFull = [System.IO.Path]::GetFullPath($Folder).TrimEnd('\', '/')
 if ([System.IO.Path]::GetFullPath($companions.Directory).TrimEnd('\', '/') -ne $folderFull) { Stop-Files "FAILED: the candidate $($candidateFile.FullName) is not in -Folder $Folder (give the file from the SAVED line, in the out folder)" }
+
+if ($HiresOf) {
+  # The ChatGPT file it was enlarged from must exist: a path, or a name in -Folder, in -Folder\chatgpt-png or in the out folder's chatgpt-png.
+  $hiresSources = @($HiresOf, (Join-Path $Folder $HiresOf), (Join-Path (Join-Path $Folder 'chatgpt-png') $HiresOf), (Join-Path (Join-Path (Split-Path -Parent $folderFull) 'chatgpt-png') $HiresOf))
+  if (-not ($hiresSources | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })) { Stop-Files "FAILED: no ChatGPT file '$HiresOf' to log the high-res copy of (give its path or its name in the out folder's chatgpt-png)" }
+  # The ChatGPT file's name carries its page (cand-<page>-<timestamp>.png): a mistyped -Page would log the verdict on the wrong page.
+  $hiresPage = if ($Page) { $Page } else { $Name }
+  if ($hiresPage -and (Split-Path -Leaf $HiresOf) -notmatch "^cand-$([regex]::Escape($hiresPage))-") { Stop-Files "FAILED: the ChatGPT file '$(Split-Path -Leaf $HiresOf)' does not name page '$hiresPage' (-Page and -HiresOf must be the same picture)" }
+  $hiresEvent = if ($Verdict -eq 'pass') { 'check-pass' } else { 'check-fail' }
+  Stop-Files "LOGGED-HIRES $($candidateFile.Name) | $(Write-Check $hiresEvent $candidateFile.Name)" 0
+}
 
 if ($Verdict -eq 'fail') {
   # Only cand-* files are candidates: an installed picture (cover, 3, back-cover) or any other file (line-up, prompt) is never deleted.
