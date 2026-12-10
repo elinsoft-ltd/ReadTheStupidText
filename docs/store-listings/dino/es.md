@@ -79,7 +79,7 @@ HECHA PARA NIÑOS
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
 
-Dino Book Reader lee en voz alta cuentos de libros ilustrados a niños de 1 a 9 años, con una voz diferente para cada personaje. El narrador cuenta la historia, y el lobo, los cerditos y el hombrecito de jengibre hablan cada uno con su propia voz.
+Dino lee en voz alta cuentos de libros ilustrados a niños de 1 a 9 años, con una voz diferente para cada personaje. El narrador cuenta la historia, y el lobo, los cerditos y el hombrecito de jengibre hablan cada uno con su propia voz.
 
 ELIJA LOS CUENTOS
 Un adulto elige libros de la estantería de cuentos: cuentos clásicos contados con suavidad, con una imagen en cada página. Cuatro cuentos son gratis. Cada libro trae sus propias voces ya grabadas, en el idioma que usted elija.

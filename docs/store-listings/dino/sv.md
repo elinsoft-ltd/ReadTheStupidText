@@ -79,7 +79,7 @@ GJORD FÖR BARN
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
 
-Dino Book Reader läser bilderboksberättelser högt för barn från 1 till 9 år, med en olika röst för varje figur. Berättaren berättar sagan, och vargen, grisarna och pepparkaksgubben pratar var och en med sin egen röst.
+Dino läser bilderboksberättelser högt för barn från 1 till 9 år, med en olika röst för varje figur. Berättaren berättar sagan, och vargen, grisarna och pepparkaksgubben pratar var och en med sin egen röst.
 
 VÄLJ DINA SAGOR
 En vuxen väljer böcker från sagohyllan: klassiska sagor som berättas om på ett milt sätt, med en bild på varje sida. Fyra sagor är gratis. Varje bok kommer med sina egna färdiga röster, på det språk du väljer.

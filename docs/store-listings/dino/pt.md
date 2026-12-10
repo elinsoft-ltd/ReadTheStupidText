@@ -79,7 +79,7 @@ FEITO PARA CRIANÇAS
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
 
-O Dino Book Reader lê em voz alta histórias de livros ilustrados para crianças de 1 a 9 anos, com uma voz diferente para cada personagem. O narrador conta a história, e o lobo, os porquinhos e o homem-biscoito falam cada um com a sua própria voz.
+O Dino lê em voz alta histórias de livros ilustrados para crianças de 1 a 9 anos, com uma voz diferente para cada personagem. O narrador conta a história, e o lobo, os porquinhos e o homem-biscoito falam cada um com a sua própria voz.
 
 ESCOLHA AS HISTÓRIAS
 Um adulto escolhe livros na estante de histórias: contos clássicos recontados com carinho, com uma imagem em cada página. Quatro histórias são grátis. Cada livro vem com as suas próprias vozes já gravadas, no idioma que você escolher.
