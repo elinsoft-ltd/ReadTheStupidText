@@ -48,7 +48,7 @@
 
 ## Not yet verified
 
-- **You:** generate a 32-byte base64 key, store it with `manage-secrets` as `SONOS_PROOF_KEY=<key>` in `D:\secrets\dinoreader\secrets.env`, then run `node .github/scripts/upload-worker-secrets.mjs --apply` (it puts the secret on the Worker `readthestupidtext` and lists the names to prove it arrived). Until then proofs stay stored plain (item 14); a set but malformed key logs `[proof-seal] problem=...` and also leaves rows plain.
+- Done (SONOS_PROOF_KEY): Key generated, stored in D:\secrets and set on the Worker (2026-12-09, owner's yes; secrets commit d74eefe).
 - **Item 16:** a plain row is re-sealed only when it is next read (a browse or a media request) after the secret is set; a home nobody uses stays plain until then. Not deployed.
 - **Item 14:** the worker change is not deployed and the `security-review` of Slices 439, 466 and 424 was not run.
 - **Item 13 residuals:** `Span.BackgroundColor` is only compile-verified (not in the context7 snippets); Apple's "no offerType after a trial" premise is not in Apple's docs and is read from live payloads only.

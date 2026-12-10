@@ -15,6 +15,8 @@
 
 *Plan-cleanup 2026-12-05 (origin/main 9c5c049c8): C1, C2, C4, C5, C6 stay built (PR #1421). C3 is still the only own work left: `curl https://dinoreader.app/sonos/subscribe/en.m4a` and `fa.m4a` answer 404, and `git ls-tree origin/main` finds no render script. The owner's 2026-12-05 decision (above) approves the upload, so C3 is not an outside wait: the next builder writes the render script under `tools/dino/` (added to Touches), renders the 15 clips and uploads them to R2 `dinoreader/sonos/subscribe-<lang>.m4a`. Verdict: keep open on C3 only. Nothing was uploaded by this check.*
 
+*Plan-cleanup 2026-12-09 (second check, origin/main): re-read live: `curl` en, fa and ar `.m4a` under `https://dinoreader.app/sonos/subscribe/` all answer 404; `subscribe_clips.py` and its tests are on main; ffmpeg is on PATH here. Nothing waits on an outside event. Verdict: keep open on C3 only (render, listen, upload, read back); the owner's native-speaker read stays in `unverified.md`.*
+
 **Starts after:** Slice 438 merges (a start condition, not a wait inside the work).
 
 **Depends on:** Slice 438 (the link and the per-home row). **Replaces:** Slice 415 item C's paid-track check on Sonos.

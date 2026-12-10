@@ -2,6 +2,11 @@
 # written here by hand-checked pinning and NOT read from make-icons.mjs, so a wrong size in the script fails DinoIconFilesTests.
 # Deliberate changes: dino_wait.png 1024 -> 512 (drawn at 84 dp, 336 px at xxxhdpi); the four promo dino-icon.png 192 -> 384 (2x for the high-resolution renders).
 # alpha: Apple needs none on the iOS light icon; the Windows tiles, iOS tinted and the two app pictures are now opaque tiles.
+# Slice 569: the Alexa skill icons (smallIconUri 108, largeIconUri 512), the full picture, opaque.
+alexa/skill-package/assets/en-GB_largeIcon.png 512 512 false
+alexa/skill-package/assets/en-GB_smallIcon.png 108 108 false
+alexa/skill-package/assets/en-US_largeIcon.png 512 512 false
+alexa/skill-package/assets/en-US_smallIcon.png 108 108 false
 site/dino/icon.png 192 192 true
 src/Dino/DinoReader.App/Platforms/Android/Resources/mipmap-hdpi/ic_launcher.png 72 72 true
 src/Dino/DinoReader.App/Platforms/Android/Resources/mipmap-hdpi/ic_launcher_background.png 162 162 true

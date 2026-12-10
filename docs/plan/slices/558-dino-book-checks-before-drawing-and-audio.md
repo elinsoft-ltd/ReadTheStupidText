@@ -1,6 +1,8 @@
 ### Slice 558 — Dino books: the store's checks run before drawing and before audio, not only at publish
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-09: keep open. Read live: no `--stage` option in `tools/dino/DinoReader.BookBuilder` on origin/main, no `StoreValidationStageTests.cs`, no `--stage` in `.claude/` agents or skill; `StoreValidation.cs` last changed in Slice 375. All 3 items are own work, none waits on an outside event. Slice 477 is being built by another session (not touched).*
+
 split-ok: its own change on the list the owner accepted on 2026-12-09 ("all"); it edits different files from every other slice of the batch and is useful alone.
 
 *Planned 2026-12-09. Priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*

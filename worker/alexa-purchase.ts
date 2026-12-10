@@ -1,5 +1,5 @@
 // Slice 415 item D: Alexa In-Skill Purchasing for the kid skill. Amazon sells and holds the subscription (product reference name
-// `dino_subscription_monthly` 1.99 and `dino_subscription_yearly` 14.99 in the product files, no trial: Decision 7); this Worker only asks Amazon whether the
+// `dino_subscription_monthly` 1.99 USD and `dino_subscription_yearly` 9.99 USD in the product files, US only (Amazon allows kid-skill purchases only there, at most 9.99), no trial: Decision 7); this Worker only asks Amazon whether the
 // customer is entitled, and nothing new is stored. Kept free of enums and parameter properties so node's type stripping can run it in tests.
 //
 // Entitlement: GET <context.System.apiEndpoint>/v1/users/~current/skills/~current/inSkillProducts with `Authorization: bearer <apiAccessToken>`
