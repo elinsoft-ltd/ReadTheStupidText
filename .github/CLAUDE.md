@@ -22,10 +22,13 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > store-submit, testflight-submit (the `-dino` twins in `release-dino.yml`). `site-checks` (advisory) is in
 > `release-rtst.yml` only.
 >
-> **No release commits to Google Play (Slice 521):** neither release workflow has a Play job. `play-submit.yml` (dispatch only, input `tag` =
-> `dino-v<x.y.z>` or `rtst-v<x.y.z>`) is the only Play write: it downloads that release's `.aab` and runs `.github/scripts/play-upload.mjs`
-> (commit with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`). Run it only on the owner's ask. Why: on 2026-12-05 Google accepted
-> `ERROR_IF_IN_REVIEW` commits while a review waited, so the setting did not protect it (Slice 478 relied on it).
+> **Play gets every Dino release by itself, on test tracks only (Slice 599):** `release-dino.yml`'s `play-test-dino` job (after
+> `release-publish-dino`, only when the Android build was signed) runs `.github/scripts/play-upload.mjs`, which puts the new versionCode on
+> `internal` and `alpha`, each its own edit committed with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`. Nothing is ever sent to production or
+> production review automatically: that stays the owner's own step (`ship-targets.test.mjs` fails if a workflow names the production track or
+> another job runs the script). `release-rtst.yml` has no Play job (maintenance mode). `play-submit.yml` (dispatch only, input `tag`) stays the
+> hand-run route for an older tag, on the owner's ask. Why the in-review setting is not a guard: on 2026-12-05 Google accepted
+> `ERROR_IF_IN_REVIEW` commits while a review waited (Slice 521).
 >
 > **Push `paths`:** (`release-rtst.yml` has none since Slice 507.) `release-rtst.yml` was everything except what only Dino reads (its app, Core, tests,
 > book builder, `GitVersion.dino.yml`, its workflows and scripts) and `content/dino/**`; `release-dino.yml`'s list is derived from
@@ -79,7 +82,7 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > `.github/scripts/find-release.sh`, `ship-targets.mjs`, `GitVersion.yml`,
 > `global.json` and `Directory.Build.props`, so a PR that edits any of them (even a Dino
 > Reader-only PR adding a project to the solution) builds all platforms, cuts a version and submits to
-> TestFlight on merge (Play uploads only through `play-submit.yml`, Slice 521) (the Store only if a Windows path also changed, see above). Expect that, or batch such
+> TestFlight on merge (Dino also goes to Play internal + closed testing, Slice 599) (the Store only if a Windows path also changed, see above). Expect that, or batch such
 > edits. (Slice 70: docs/plan/slices/70-split-build-pipeline.md)
 
 > **The SDK is pinned in `global.json`** (`11.0.100` is the floor, `rollForward: latestPatch`, so any installed 11.0.1xx at or above it; Slice 379 part B moved the repo to .NET 11): runner images
