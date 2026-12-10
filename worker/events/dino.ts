@@ -3,7 +3,7 @@
 
 import { STORY_ID_PATTERN } from "../download-keys.mjs";
 import {
-  AUDIO_PACK_OUTCOMES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_REASONS,
+  AUDIO_PACK_OUTCOMES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_REASONS, FALLBACK_STORE_CODE_DETAIL,
   INSTALL_AGES, INTRO_ACTIONS, INTRO_ENDS, INTRO_STARTS, INTRO_STEPS, LAUNCH_NUMBERS, LISTEN_NUMBERS, MAX_COUNT, MAX_SECONDS, MAX_SEQ, MAX_SINCE_LAUNCH, MIN_SAMPLE_RATE,
   NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_OUTCOMES, PAGE_BUCKETS,
   PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
@@ -22,6 +22,8 @@ interface EventRule {
   readonly counts?: boolean;
   /** Slice 376: false keeps `deviceCount` at -1 for a `counts` event that has no device count (`audio_pack_download`). */
   readonly deviceCount?: boolean;
+  /** Slice 565: when set, `deviceCount` is kept only for a count with exactly this detail (the `fallback` that carries a store code). */
+  readonly deviceCountDetail?: string;
   /** Slice 288: true for the events whose `seconds` (whole seconds of audio played, 0 to a day) is kept (`read_paused`, `read_stopped`). */
   readonly seconds?: boolean;
   /** Slice 455: when set, the source the event's detail demands (a `purchase` about a book is a shelf count, every other one is about no book). */
@@ -139,7 +141,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   // Slice 313: a shelf book was behind the store; one count per book and outcome (result:from:to).
   book_update: { sources: [SHELF_SOURCE], detail: bookUpdateDetail },
   // Slice 273: a feature fell back (area:reason); about a book or about no book. Its `count` is how many times in that session.
-  fallback: { sources: [...BOOK_SOURCES, NO_BOOK], detail: fallbackDetail, counts: true },
+  fallback: { sources: [...BOOK_SOURCES, NO_BOOK], detail: fallbackDetail, counts: true, deviceCountDetail: FALLBACK_STORE_CODE_DETAIL }, // Slice 565: deviceCount is the store code of store:billing_error only
   // Slice 455: a buy, restore or code outcome (what.outcome[.offer]); a book's count names the book (shelf), every other one names none.
   purchase: { sources: [SHELF_SOURCE, NO_BOOK], detail: purchaseDetail, sourceOf: purchaseSource },
   // Slice 458: a store's own notification (trial started, renewed, refunded...); written by the Worker only. A subscription row's source is its plan (or none), a book row's is shelf.
@@ -268,7 +270,7 @@ export function parseEvent(raw: unknown): UsageEvent | null {
   if (!valid) return null;
   const session = matches(SESSION_PATTERN, raw["session"]) ? raw["session"] : NO_SESSION;
   const seq = session !== NO_SESSION && isSeq(raw["seq"]) ? raw["seq"] : NO_SEQ;
-  return { name, book, language, source, hasRecording, version, platform, day, sampleRate, detail, session, seq, count: rule.counts ? countOrNone(raw["count"]) : NO_COUNT, deviceCount: rule.counts && rule.deviceCount !== false ? countOrNone(raw["deviceCount"]) : NO_COUNT, seconds: rule.seconds ? secondsOrNone(raw["seconds"]) : NO_COUNT, ...contextOf(raw) };
+  return { name, book, language, source, hasRecording, version, platform, day, sampleRate, detail, session, seq, count: rule.counts ? countOrNone(raw["count"]) : NO_COUNT, deviceCount: rule.counts && rule.deviceCount !== false && (rule.deviceCountDetail === undefined || rule.deviceCountDetail === detail) ? countOrNone(raw["deviceCount"]) : NO_COUNT, seconds: rule.seconds ? secondsOrNone(raw["seconds"]) : NO_COUNT, ...contextOf(raw) };
 }
 
 /** Slice 458: true when the Worker's own `store` count is well formed: a closed detail, the source that detail demands (a book kind names a shelf book, a subscription kind a plan or none) and a book that matches its source. */

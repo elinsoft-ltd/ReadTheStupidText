@@ -617,7 +617,8 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             {
                 // The platform store could not be asked though the device is online (no Play, a refused setup): the last snapshot stays. Slice 460: a platform that knows why (Windows: no window yet, not associated) says so;
                 // every other failed read, on Windows, Android and iOS alike, is "other" (store_failed), set here so the three platforms report the same way.
-                fallbacks.Report(FallbackArea.Store, StoreCauses.Reason(read.Failure ?? StoreCause.Other));
+                string reason = StoreCodes.UnreachableReason(read.PricesFailed, StoreCauses.Reason(read.Failure ?? StoreCause.Other)); // Slice 565: Play refused setup with its own code (no account: 3): a billing_error carrying it, not store_failed
+                fallbacks.ReportCode(FallbackArea.Store, reason, reason == FallbackReason.BillingError ? read.StoreCode : null);
             }
 
             return;
@@ -658,10 +659,10 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 #if DEBUG
         if (reason is not null)
         {
-            Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(read.PricesFailed ? "[Purchases] billing error prices" : $"[Purchases] prices missing count={unpriced} of={sold}");
+            Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(read.PricesFailed ? $"[Purchases] billing error prices code={read.StoreCode?.ToString() ?? "none"}" : $"[Purchases] prices missing count={unpriced} of={sold}");
         }
 #endif
-        string key = reason is null ? string.Empty : $"{reason}:{unpriced}";
+        string key = StoreCodes.ProblemKey(reason, unpriced, read.StoreCode); // Slice 565 review: a billing_error with another store code is a new problem, reported again
         if (key == _reportedProblem)
         {
             return;
@@ -672,7 +673,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         {
             string ids = reason == FallbackReason.PricesMissing ? string.Join(",", unpricedBooks) : string.Empty; // Slice 590: which books, so a run can tell one unapproved product from a whole empty answer
             PurchaseTrace.Line($"price problem {reason}: unpriced_books={unpriced} sold_books={sold} unpriced={ids}");
-            fallbacks.Report(FallbackArea.Store, reason); // billing_error: the price query itself failed (its code is in the platform's trace line); prices_missing: the cards say "can't be bought right now"
+            fallbacks.ReportCode(FallbackArea.Store, reason, reason == FallbackReason.BillingError ? read.StoreCode : null); // Slice 565: a billing_error carries the store's own error number (the row's store code); billing_error: the price query itself failed (its code is in the platform's trace line); prices_missing: the cards say "can't be bought right now"
         }
     }
 

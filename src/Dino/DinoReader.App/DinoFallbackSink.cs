@@ -7,8 +7,21 @@ namespace DinoReader;
 /// Dino Reader's answer to the shared readers and translators (Slice 273 part B): a fallback they report goes to <see cref="UsageCounter"/> as a count about no book, once per
 /// (area, reason, language) in the session with a count. Fallbacks that know their story call <see cref="UsageCounter.RecordFallback"/> directly. Never throws.
 /// </summary>
-public sealed class DinoFallbackSink(UsageCounter usage) : IBookFallbackSink
+public sealed class DinoFallbackSink(UsageCounter usage) : IBookFallbackSink, IFallbackCodeSink
 {
+	/// <summary>Slice 565: a store fallback with the store's own error number (the event's double4); only <c>store:billing_error</c> keeps it.</summary>
+	public void ReportCode(string area, string reason, int storeCode)
+	{
+		try
+		{
+			usage.RecordGeneralFallback(area, reason, null, storeCode);
+		}
+		catch (Exception)
+		{
+			// no-fallback: counting is best effort and never reports itself
+		}
+	}
+
 	/// <summary>Slice 425: a fallback about a store book; its catalogue id ends the detail.</summary>
 	public void ReportBook(string area, string reason, string book)
 	{
