@@ -80,6 +80,28 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 571: Dino: find and fix why the app dies in the foreground with no crash report ([slice](slices/571-dino-ios-foreground-deaths-no-stack.md))
+- [session] Deploy order: the Worker (`worker/crashes.ts`) goes out through the release pipeline before the app release that sends `unclean_followup`; an older Worker answers 400 for the new kind and the follow-up is dropped (the first report is unaffected).
+- [phone] The Close flow on an Android phone: Gallery, grown-up gate, Close, then the next launch sends no `unclean_exit` (no device run in this slice).
+- [phone] The iOS MetricKit follow-up end to end on an iPhone (a real foreground death, the payload arriving, `unclean_followup` in R2); needs an iOS release and a death in the wild, see the first Watch line in plan.md.
+- [session] The `#if IOS` code (`CrashReporter.AwaitExitCounts`, `IosMetricSubscriber.SendFollowUp`) and the Android `GalleryPage` call were not compiled by this slice's build (Windows only); CI's iOS and Android jobs are the first compile.
+
+### Slice 570: Dino: free books and their audio come through Cloudflare's CDN with regional copies ([slice](slices/570-dino-edge-cache-book-downloads.md))
+- [owner] **You:** say go for the free-books CDN setup | reply "go"; we run `node tools/dino/free-cdn/setup.mjs` as a dry run first, then `node tools/dino/free-cdn/setup.mjs --apply` (bucket `dino-free-files`, domain `files.elinsoft.co.uk`, Tiered Cache, one cache rule) and the backfill of the free books (items 1 and 3). The live Cloudflare changes run only on your go in your own message.
+- [session] Item 1 dry run: `node tools/dino/free-cdn/setup.mjs`, also check the cache-rule shape and the R2 list/delete routes that were not seen live; after the owner's go, write the `--apply` read-back in the slice file.
+- [chrome] Item 7 timings, after the deploy through the pipeline and item 1: before/after for three-little-pigs `download` and `audio/en`, second answer `cf-cache-status: HIT`; also compare the ETag of a CDN answer with the R2 path's.
+- [chrome] The curl checks after the deploy: `files.elinsoft.co.uk/<free key>` HIT on the second call, a paid book's key 404.
+- [phone] The S21 download of a free book and a paid book (with proof) through the app routes, after the deploy.
+
+### Slice 568: Dino: apple-notifications.mjs finds the Apple key file the secrets store names ([slice](slices/568-dino-apple-notifications-key-path.md))
+- [owner] The next live `node tools/dino/store-notifications/apple-notifications.mjs test --apply` run (Slice 458 item 4, on the owner's go) shows whether the libuv assertion line is gone; tick item 2 only then.
+
+### Slice 477: Dino: a book keeps reading through a long lock, on battery, on every phone ([slice](slices/477-dino-long-locked-read.md))
+- [phone] The 10-minute run on battery on the S21 (USB unplugged, wireless adb) with `.maestro/dino/read-long-lock.yaml`, the `dumpsys deviceidle force-idle` run, the emulator run, and a book longer than 10 minutes (the test book ends in about 99 s). The only device run so far was on USB power.
+- [phone] The notification-tap Pause on a fresh service (the tap with no page open), and the Loading card on a slow first load.
+- [phone] `tools/phone/checks/read-aloud-card.ps1` step 5 (force-stop while paused) failed at "the card did not reach Paused before the kill", cause not diagnosed: fix the check (pause by media key with the screen awake), re-run it, and re-check that a swipe from recents removes a playing card.
+- [owner] **For the owner (TestFlight):** iPhone: a book reads to the end with the phone locked for 10 minutes (TestFlight build); iOS Now Playing is compile-only so far (`-p:IncludeIos=true`).
+
 ### Slice 594: Dino: orphan clips in 14 books and the AccentTests failure on main ([slice](slices/594-dino-orphan-clips-accenttests.md))
 - [session] The listen tracks were not rebuilt after the 425 orphan clips were deleted (the orphans are in no manifest, so no listen track names them); confirm one affected book's listen track still plays through.
 

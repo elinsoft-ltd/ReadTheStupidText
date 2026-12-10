@@ -1,6 +1,8 @@
 ### Slice 477 — Dino: a book keeps reading through a long lock, on battery, on every phone
 **Product:** Dino
 
+*Built 2026-12-10, merged as PR #1762 (580cbac0c); partly verified on the S21, the battery and long-lock runs and the iPhone run are in *Not yet verified*.*
+
 **Plan-cleanup check 2026-12-09:** keep open, nothing built. `git grep` on origin/main for MediaSession, `MPNowPlayingInfoCenter`, `MPRemoteCommandCenter`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `pages_while_locked`, `mediaPlayback` finds nothing in `src`/`.maestro`; `window_stopped` is still only `ReadStopReason.cs:54` and `worker/events.ts:117`; no `read-long-lock.yaml`; `ReadAloudService` exists only in Shared.Application (RTST path), none in Dino. Items 1-6 are all own work; no outside waits.
 
 **Plan-cleanup check 2026-12-08:** keep open, still nothing built. `git grep` on origin/main finds no MediaSession, `MPNowPlayingInfoCenter`, `MPRemoteCommandCenter`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `pages_while_locked` or Dino `ReadAloudService` (only the RTST Windows class); `window_stopped` is still only a constant (`DinoReader.Core/ReadStopReason.cs:54`) accepted by `worker/events.ts:117`; no `.maestro/dino/read-long-lock.yaml`; `ReadingSession.cs` last changed by Slices 491/443, not this one. Items 1-6 stay open and are all own work. The iPhone check stays in `unverified.md`. No outside waits.
