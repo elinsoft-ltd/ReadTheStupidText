@@ -5,11 +5,13 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { r2Rest, readContentAccess, runBackfill, sameObject, wantedKeys } from './backfill.mjs';
+import { r2Rest, readContentAccess, runBackfill as run, sameObject, wantedKeys } from './backfill.mjs';
 
 const ACCOUNT = 'acct';
 const ID_FREE = 'a'.repeat(32);
 const ID_PAID = 'b'.repeat(32);
+/** runBackfill with the content book.json map saying the free story is free, unless a test passes its own map. */
+const runBackfill = (args) => run({ contentAccess: new Map([[ID_FREE, 'free'], [ID_PAID, 'paid']]), ...args });
 const PRIVATE = 'readthestupidtext-downloads';
 const PUBLIC = 'dino-free-files';
 const key = (id, name) => `dinoreader/stories/${id}/${name}`;
@@ -148,6 +150,36 @@ test('a book.json that says paid (or anything but free) beats a meta.json that s
   const { rest, writes } = fakeR2(store());
   await runBackfill({ rest, apply: true, contentAccess: new Map([[ID_FREE, 'free']]) });
   assert.equal(writes.length, 5);
+});
+
+test('readContentAccess uses CI accessOf: a book.json with no access (or access null) is paid, only an explicit free is free; a paid duplicate id wins either order', () => {
+  const root = mkdtempSync(join(tmpdir(), 'bk-'));
+  try {
+    const write = (name, text) => { mkdirSync(join(root, name)); writeFileSync(join(root, name, 'book.json'), text); };
+    write('noaccess', '{"id":"AA"}');
+    write('nullaccess', '{"id":"BB","access":null}');
+    write('free', '{"id":"CC","access":"free"}');
+    write('dup1', '{"id":"DD","access":"free"}');
+    write('dup2', '{"id":"dd","access":"paid"}');
+    write('dup3', '{"id":"EE","access":"paid"}');
+    write('dup4', '{"id":"ee","access":"free"}');
+    const { access } = readContentAccess(root);
+    assert.deepEqual([...access].sort(), [['aa', 'paid'], ['bb', 'paid'], ['cc', 'free'], ['dd', 'paid'], ['ee', 'paid']]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a free-looking meta.json with no book.json entry is skipped and counted, never copied', async () => {
+  const lines = [];
+  for (const dry of [true, false]) {
+    const { rest, writes } = fakeR2(store());
+    const result = await runBackfill({ rest, apply: !dry, contentAccess: new Map(), say: (line) => lines.push(line) });
+    assert.deepEqual(writes, []);
+    assert.equal(result.books, 0);
+    assert.equal(result.skipped, 2); // both stories (free-looking and paid) have no entry
+  }
+  assert.ok(lines.some((line) => line.includes(ID_FREE) && /no content book\.json/.test(line)));
 });
 
 test('a book that turns paid between the first read and its copies is left alone', async () => {
