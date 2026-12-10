@@ -1,7 +1,7 @@
 ### Slice 479 — Dino: adding Dino Reader on Sonos opens the Dino app and finishes the link
 **Product:** Dino
 
-*Built 2026-12-10 (A3, A4, A5, B2; A2 built except the Play signing certificate; A1, B1, B3 open), reviewed high and medium, not merged, not yet verified on a device or live.*
+*Built 2026-12-10 (A3, A4, A5, B2; A2 built except the Play signing certificate; A1, B1, B3 open), reviewed high and medium, merged as PR #1838 (ed01c74eb), not yet verified on a device or live.*
 
 *Plan-cleanup check 2026-12-09: keep open, nothing built. Read from origin/main: no `assetlinks.json`, `apple-app-site-association`, `worker/sonos-fault-usage.ts` or `autoVerify`; no `sonos_link`/`sonos_fault` in `worker/`; `SonosLink.cs:16` still only `dinoreader.sirous.uk`; `curl -sI https://dino.elinsoft.co.uk/.well-known/assetlinks.json` gives 404. Slice 466 merged, so Part B can start. A1-A5 and B1-B3 are all own work; no outside waits.*
 
@@ -46,7 +46,7 @@ Found the same day (read from origin/main and live):
 
 - [ ] B1. Old connections (decision 3): find why Authorize did nothing for a pre-link token (A1's logcat plus the B2 rows). Make the reply to an old or unknown token the one Sonos documents as "authorize again" with AppLink (`Client.AuthTokenExpired`, then Sonos calls `getAppLink`), and check that Sonos calls `getAppLink` next. A worker test covers an old token getting that fault.
 - [x] B2. Counting (decision 4): new `worker/sonos-fault-usage.ts` writes one `dino_usage` row per link step and per fault through the shared `toDataPoint`, with platform `sonos` and event `sonos_link` (detail = `app_link`, `confirm_ok`, `confirm_refused`, `token_retry`, `token_ok`, `token_failed`, `refresh`) or `sonos_fault` (detail = the fault code, plus the SOAP method). It records the app version from the confirm body where there is one and nothing that names a home. It is off when `telemetry.enabled` is false, never throws and never delays the answer. Production only (`production-only-analytics`): Worker tests and the workers.dev config write nothing.
-- [ ] B3. Record the new events in `worker/CLAUDE.md` through the `update-docs` index pass (its Sonos lines say nothing is logged today).
+- [x] B3. Record the new events in `worker/CLAUDE.md` through the `update-docs` index pass (its Sonos lines say nothing is logged today). (done in index pass w7, 2026-12-10)
   - Index-pass line (built, this branch may not edit `worker/CLAUDE.md`): Sonos now writes `dino_usage` rows, platform `sonos`: event `sonos_link` with detail `app_link` / `confirm_ok` / `confirm_refused` / `token_retry` / `token_ok` / `token_failed` / `refresh` (version from the confirm body only), event `sonos_fault` with detail `<fault code>:<SOAP method>`; no household, code or token in any row; off when `telemetry.enabled` is false; code in `worker/sonos-fault-usage.ts`. Replace the "nothing is logged today" Sonos lines with this.
 
 #### Built notes (implement-slice, 2026-12-10)
