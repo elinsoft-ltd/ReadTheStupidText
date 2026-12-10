@@ -3,6 +3,8 @@
 
 *Built 2026-12-08, merged as PR #1701 (9f75b16). Checked on the emulator (Fold8 inner profile); a physical foldable is not yet reached.*
 
+*Plan-cleanup check 2026-12-10 (verdict: close; all 6 own-work items are ticked and merged in PR #1701).* The only open line was `[owner] A physical foldable`. Read live: memory and `origin/main` docs name no foldable the owner has (device is the S21, R3CR30FQT0V); `user-says` (foldable, fold, hinge) finds only the owner asking on 2026-11-19 "are we using samsung fold?" for iPhone Duo screenshots, never a statement that they own one; Slice 538 item 85 already calls tagging a physical foldable `[owner]` an update-docs error. No Firebase Test Lab or Samsung Remote Test Lab route exists in the repo (only analytics blocks that ignore Test Lab traffic). So this is an accepted gap, verified on the Fold8 inner AVD (`tools/emulator/fold-profiles.json`) and the flow-hook fold and unfold; nobody here can reach a real hinge. Same untagged gap sits in Slice 403's real-Fold swipe line (not this slice).
+
 **Touches:** `src/Dino/DinoReader.App/{FirstBooksPage.cs,FirstBooksPage.Views.cs,ReadingPage.xaml.cs,SpreadPages.cs,ReadingSurface.cs,TextPages.cs,BackCoverPages.cs}`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `tests/Dino/DinoReader.Tests/FoldBookTests.cs`
 
 ## Why
@@ -41,4 +43,4 @@ Files (outside the repo, in `D:\ReadTheStupidText-worktrees\reviews\`): `s542-re
 - Skipped #6 (`reviews/s542-review-2.md`): "no tests for SpreadPages.ShownTextPageOf, ShowPage anchor, AdoptLayout" - nit, left as is.
 
 ## Not yet verified
-- [owner] A physical foldable: the real hinge was not reached; the emulator Fold8 inner profile and the flow-hook fold and unfold passed.
+- ~~[owner] A physical foldable: the real hinge was not reached~~ (moved 2026-12-10: no foldable owned, so not an owner step; accepted gap, see the note under `**Product:**`). The emulator Fold8 inner profile and the flow-hook fold and unfold passed.
