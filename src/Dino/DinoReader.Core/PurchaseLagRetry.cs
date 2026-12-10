@@ -1,7 +1,7 @@
-namespace DinoReader;
+namespace DinoReader.Core;
 
 /// <summary>
-/// Slice 346 E3: the store can lag behind a purchase the grown-up just made, so the Worker's 403 "purchase not valid" on a paid download is retried on a short fixed schedule instead of failing the
+/// Slice 346 E3 (moved to Core by Slice 577): the store can lag behind a purchase the grown-up just made, so the Worker's 403 "purchase not valid" on a paid download is retried on a short fixed schedule instead of failing the
 /// book at once. The app only offers a download for a book the store already says is owned, so a 403 there is store lag; it is retried every time, with no memory of when the purchase was made.
 /// Pure: the caller passes the work, the delay and what to show while waiting.
 /// </summary>
