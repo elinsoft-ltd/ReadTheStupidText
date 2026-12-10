@@ -457,7 +457,7 @@ public sealed class UsageCounter
 	}
 
 	/// <summary>Slice 523: replaces the still-queued purchase count with <paramref name="id"/> by the check's answer (test, or neither flag for a real sale), in place, in one queue save; false when it is no longer queued.</summary>
-	public bool ReplacePurchaseMark(string id, bool? test, bool? unverified) =>
+	public UsageReplace ReplacePurchaseMark(string id, bool? test, bool? unverified) =>
 		_sender.Replace(e => e.Id == id, e => e with { Test = test, Unverified = unverified });
 
 	/// <summary>Queues a count about a store story (by its id, never its title) with the store filters in use.</summary>

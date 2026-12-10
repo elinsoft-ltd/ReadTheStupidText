@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using Sirous.Reading.Mobile.Shared.Usage;
 
 namespace DinoReader;
 
@@ -18,7 +19,7 @@ public interface IPurchaseUsage
     bool Record(PurchaseCount count);
 
     /// <summary>Slice 523: replaces the still-queued count with the same <see cref="PurchaseCount.Id"/> by <paramref name="count"/>'s mark, in place; false when none is queued.</summary>
-    bool ReplaceMark(string id, PurchaseMark mark);
+    UsageReplace ReplaceMark(string id, PurchaseMark mark);
 
     /// <summary>True once the redemptions already on this device (from before this build counted them) were noted; kept in local preferences, never sent.</summary>
     bool HasCodeBaseline { get; }
@@ -53,7 +54,7 @@ public sealed class PurchaseUsage(UsageCounter usage) : IPurchaseUsage
         return usage.RecordGeneral(UsageEventName.Purchase, UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id);
     }
 
-    public bool ReplaceMark(string id, PurchaseMark mark) =>
+    public UsageReplace ReplaceMark(string id, PurchaseMark mark) =>
         usage.ReplacePurchaseMark(id, mark == PurchaseMark.Test ? true : null, mark == PurchaseMark.Unverified ? true : null);
 
     public bool HasCodeBaseline => Preferences.Default.Get(CodeBaselineKey, false);
