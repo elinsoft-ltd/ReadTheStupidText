@@ -1,0 +1,77 @@
+# Slice 477: a book that is playing keeps reading through a LONG lock (10 minutes), on battery. Slice 383 removed the pause on lock, but the process was still not kept alive: on a phone off USB power Doze and
+# the app standby freeze a background app after a few minutes, so a read stopped mid-book. Android now runs the read inside a mediaPlayback foreground service with a MediaSession (Platforms/Android/ReadAloudService.cs);
+# iOS shows the Now Playing card and keeps the audio session active.
+# Offline store, so every piece is a silent beat (no pack): the beats are exactly what Doze froze. The flow presses the power key once (screen off, asserted), waits 10 minutes, wakes the phone and expects the book to have been read to its end
+# (the end-of-book line is only written when the last page was read), the service to have gone foreground, and the page's own "window stopped" line.
+# Run it (a) on the S21 over wireless adb with USB unplugged (on battery, so Doze can happen), (b) again after `adb shell dumpsys deviceidle force-idle` (second run), (c) on the emulator. No `# needs: screen-cycle`: that cycles the
+# screen every 12 s, this flow is ONE long lock. Needs the screen lock set to None or Swipe. Written for the device stage; not run when it was written (Slice 477 item 5).
+# To see it fail against the old behaviour: on origin/main nothing writes "[ReadAloud] service foreground" and a phone on battery freezes the read, so neither that line nor the finish line comes.
+# expect-log: HOOK test-store ok offline
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK read start
+# expect-log: [ReadAloud] card Playing
+# expect-log: [ReadAloud] service foreground
+# expect-log: [AudioPack] window stopped (lock, screen off, Home or another app)
+# expect-log: [Reading] book finished: read all
+appId: uk.sirous.dinoreader.dbg
+name: A book reads to its end through a 10 minute lock
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, side languages, installed audio packs, a stored shelf order); fine here: skip-first-run puts the four test books back and no audio pack may be installed beforehand, so that every piece is a silent beat.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: offline
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      play: "1"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+# A beat counts as Playing, so the control offers Pause while it runs.
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 30000
+# A device run (2026-12-09) showed `pressKey: lock` does nothing on the S21 with stay_on_while_plugged_in=7 (the screen stayed on, so the 10 minutes were not locked at all). The power key (KEYCODE_POWER) really puts an awake
+# screen to sleep, and the very next step FAILS the flow unless the reading page is gone from the screen: a lock that did not take can no longer pass.
+- pressKey: power
+- assertNotVisible:
+    id: ReadingSurface
+# One real wait of 10 minutes with the screen off (nothing with this id ever shows; optional lets the flow go on). The test book is short (about 99 s), so it finishes early inside this wait: the wait proves the PROCESS and
+# the foreground service survive 10 minutes dark, and the finish line proves the read was not frozen to a stop; a read that is still running at the end of 10 minutes needs a longer book (Not yet verified in the slice file).
+- extendedWaitUntil:
+    visible:
+      id: LongLockNeverShown
+    timeout: 600000
+    optional: true
+# Wake the phone (the screen lock is None or Swipe) and come back to the app (stopApp: false keeps the process: a frozen or killed one would show the shelf or a fresh start, so ReadingSurface below fails).
+- pressKey: power
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+# The read finished while locked: the control is back to Play.
+- extendedWaitUntil:
+    visible: Play
+    timeout: 60000
+- assertVisible:
+    id: ReadingSurface

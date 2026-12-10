@@ -965,6 +965,17 @@ test("seconds is kept for read_paused and read_stopped as double5 (-1 when absen
   assert.deepEqual(env.points.map((p) => p.doubles[4]), [35, 10, -1, -1, 0]);
 });
 
+test("read_stopped keeps count (pages moved while locked) as double3 with no device count, and read_paused still drops it (Slice 477)", async () => {
+  const env = recorder();
+  const events = [
+    { ...shelfEvent, name: "read_stopped", detail: "window_stopped", seconds: 600, count: 12, deviceCount: 3 },
+    { ...shelfEvent, name: "read_stopped", detail: "finished", seconds: 10 },
+    { ...shelfEvent, name: "read_paused", seconds: 5, count: 4 },
+  ];
+  await handleEvents(post({ events }), env, on);
+  assert.deepEqual(env.points.map((p) => [p.doubles[2], p.doubles[3]]), [[12, -1], [-1, -1], [-1, -1]]);
+});
+
 test("a malformed or out-of-range seconds is dropped from the row, never the event", async () => {
   const env = recorder();
   const bad = [-1, 86401, 1.5, "35", null, Number.NaN, 1e9];
