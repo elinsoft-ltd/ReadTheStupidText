@@ -29,6 +29,7 @@ export const PAIR_WINDOW_MS = DAY_MS;
 const SHOWN_FRAMES = 8;
 const KIND_UNCLEAN = "unclean_exit";
 const KIND_NATIVE = "native";
+const KIND_FOLLOWUP = "unclean_followup"; // the same death sent again with MetricKit's foreground exit counts (Slice 571): shown on its unclean_exit line, never as a group of its own
 
 /** Arguments from `-App dino -Since 2026-11-01` or `--app dino --since ...`; names are case-insensitive. */
 export function parseArgs(argv, now = new Date()) {
@@ -179,7 +180,7 @@ export function formatSummary({ args, reports, crashes, pairs, symbolized, notRu
   const kinds = {};
   reports.forEach((report) => (kinds[report.kind] = (kinds[report.kind] ?? 0) + 1));
   out.push(`our reports: ${reports.length} (${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}); Apple crashes: ${crashes.filter((c) => c.source === "apple").length}; Play error reports: ${crashes.filter((c) => c.source === "play").length}`);
-  for (const group of groupReports(reports.filter((r) => r.kind !== KIND_UNCLEAN)).slice(0, 15)) {
+  for (const group of groupReports(reports.filter((r) => r.kind !== KIND_UNCLEAN && r.kind !== KIND_FOLLOWUP)).slice(0, 15)) {
     out.push(`\n${group.count} x ${group.key}\n   versions ${Object.entries(group.versions).map(([v, n]) => `${v} x${n}`).join(", ")} | newest ${group.newest.minute}`);
     const native = symbolized.get(group.newest);
     if (native) out.push(`   top frames:\n${native.split("\n").map((l) => `     ${l}`).join("\n")}`);
@@ -188,6 +189,8 @@ export function formatSummary({ args, reports, crashes, pairs, symbolized, notRu
     out.push(`\nunclean_exit ${report.version} (${report.platform}) at ${report.minute}: ${crash ? `matches the ${crash.source} crash ${diffMinutes} min away` : "no Apple/Play crash within 24 h of the same build"}`);
     if (crash && symbolized.get(crash)) out.push(`   top frames:\n${symbolized.get(crash).split("\n").map((l) => `     ${l}`).join("\n")}`);
     else if (crash?.issue) out.push(`   Play issue: ${crash.issue}`);
+    const followUp = reports.find((r) => r.kind === KIND_FOLLOWUP && r.platform === report.platform && r.version === report.version && reportTime(r) >= reportTime(report) && reportTime(r) - reportTime(report) <= PAIR_WINDOW_MS * 3);
+    if (followUp) out.push(`   foreground exit counts (follow-up at ${followUp.minute}): ${followUp.message}`);
   }
   const unpaired = crashes.filter((c) => !pairs.some((p) => p.crash === c));
   if (unpaired.length) out.push(`\n${unpaired.length} Apple/Play crash(es) with no unclean_exit report of ours`);

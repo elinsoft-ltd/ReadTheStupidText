@@ -897,7 +897,7 @@ without a release. Store forms (the owner or Claude in the signed-in browser, af
 Both phone apps (Dino Reader and Read The Stupid Text, Android and iPhone) send a crash or error report to their own Worker (`POST dinoreader.sirous.uk/api/crash`,
 `POST readthestupidtext.sirous.uk/api/crash`, `worker/crashes.ts`) the next launch after a crash. Each report is kept as one JSON object in the downloads bucket under
 `crashes/<app>/<yyyy-mm-dd>/<random id>.json` and counted in the Analytics Engine dataset `app_crashes` (binding `APP_CRASHES`). A report holds: app, platform, version,
-install channel (`store` or `testflight`), kind (`managed`, `native`, `unclean_exit`, `anr`, `low_memory`, `hang`), exception type, message (1 KB, paths removed), stack (16 KB),
+install channel (`store` or `testflight`), kind (`managed`, `native`, `unclean_exit`, `unclean_followup` (iPhone only: the same unclean exit sent a second time with MetricKit's foreground exit counts), `anr`, `low_memory`, `hang`), exception type, message (1 KB, paths removed), stack (16 KB),
 the last 300 lines of the app's rolling log (32 KB; technical lines only, audited for typed or read text, book titles and file names), the UTC minute and the same coarse device buckets
 as the usage counts. No install, device, account or advertising id (the Worker names the object); the IP is never stored (it is only the rate limiter's key). It follows the existing
 "Help improve the app" / "Help make Dino better" switch and the remote config key `crashReports.enabled` (default off, missing = off), which is switched on **only after the store
