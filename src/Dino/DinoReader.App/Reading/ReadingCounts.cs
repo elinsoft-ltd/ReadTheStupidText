@@ -1,0 +1,139 @@
+using DinoReader.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Sirous.Reading.Application.Reading;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using Sirous.Reading.Mobile.Shared;
+
+namespace DinoReader;
+
+// Slice 552: the usage counts of the reading page (book opened, finished, left; a read's start, pause, resume, stop and voice; the listening time), moved out of ReadingPage.xaml.cs.
+// The page raises ReadingMoments; the counts listen to BookOpened and BookFinished (Slice 552), so a new feature listens to a moment instead of adding a branch to the page.
+public partial class ReadingPage
+{
+	private readonly ReadingMoments _moments = new(); // Slice 552: what happens at a moment of the reading is subscribed to, not called from the page's handlers
+	private bool _finishCounted;
+	private bool _openCounted;
+	private Action<bool>? _audibleHandler; // Slice 288: the same lifetime, for the listening-time tally
+	private Action<Story, ReadVoiceUse, string>? _voiceUsedHandler; // Slice 267: the same lifetime, for the voice-used count
+	private Action<ReadingEventKind, ReadStopReason?>? _playbackHandler; // Slice 250: subscribed while the page is on the stack, bound to the book shown then
+
+	// Called once by the constructor: the counts that listen to a moment.
+	private void WireCounts()
+	{
+		_moments.Subscribe(ReadingMoment.BookOpened, CountOpen);
+		_moments.Subscribe(ReadingMoment.BookFinished, CountFinishedBook);
+	}
+
+	// Slice 133: a book counts as opened once, when its page first shows (not when it is built, so a push that fails counts nothing).
+	private void CountOpen()
+	{
+		if (_openCounted || _story is not { } story)
+		{
+			return;
+		}
+
+		_openCounted = true;
+		RecordBookCount(UsageEventName.BookOpened, story, ReadOrigin); // Slice 352: the open says where it was started from
+	}
+
+	// Slice 173: a book counts in the language it was read in (the child's pick), not the book's own.
+	private string ReadIn(Story story) => _services.GetRequiredService<StoryTranslator>().SpokenLanguage(story, _session.ReadingLanguage);
+
+	// Slice 133: a book counts as finished once per read to its end; reading on from a swipe or a new Play starts a new count.
+	private void CountFinish()
+	{
+		if (_session.Finished == _finishCounted)
+		{
+			return;
+		}
+
+		_finishCounted = _session.Finished;
+		if (_finishCounted)
+		{
+			_moments.Raise(ReadingMoment.BookFinished);
+		}
+	}
+
+	private void CountFinishedBook()
+	{
+		if (_story is { } story)
+		{
+			RecordBookCount(UsageEventName.BookFinished, story);
+		}
+	}
+
+	// Slice 250: each playback verb the session raises is one count about this book; a stop's detail is its closed reason.
+	private void SubscribePlayback()
+	{
+		UnsubscribePlayback();
+		if (_story is not { } book)
+		{
+			return;
+		}
+
+		_playbackHandler = (kind, reason) => OnPlayback(book, kind, reason);
+		_session.Playback += _playbackHandler;
+		_voiceUsedHandler = (voiced, use, reading) => OnVoiceUsed(book, voiced, use, reading);
+		_session.VoiceUsed += _voiceUsedHandler;
+		_audibleHandler = _usage.SetAudible; // Slice 288: the listening-time tally runs on the session's audio output alone
+		_session.Audible += _audibleHandler;
+		_usage.SetAudible(_session.AudibleNow); // a flip while unsubscribed raised nothing here: read the current state once
+	}
+
+	private void UnsubscribePlayback()
+	{
+		if (_playbackHandler is not null)
+		{
+			_session.Playback -= _playbackHandler;
+			_playbackHandler = null;
+		}
+
+		if (_voiceUsedHandler is not null)
+		{
+			_session.VoiceUsed -= _voiceUsedHandler;
+			_voiceUsedHandler = null;
+		}
+
+		if (_audibleHandler is not null)
+		{
+			_session.Audible -= _audibleHandler;
+			_audibleHandler = null;
+			_usage.SetAudible(false); // no flip reaches the tally while unsubscribed; the next subscribe reads the session's state again
+		}
+	}
+
+	// Slice 267: one count per read, naming the voice it used (a book's own reads only; the intro's demo read counts no book event).
+	// Slice 273: it names the pieces read by clips and by the device voice (never "premade" for a read that fell back part-way, Slice 272), and a read that fell back also sends the fallback count.
+	// Slice 297: the language is the one the read started with (the session carries it to the first clip), not whatever the reading language is when the count is made.
+	private void OnVoiceUsed(Story book, Story voiced, ReadVoiceUse use, string reading)
+	{
+		if ((ReferenceEquals(book, voiced) || book.Id == voiced.Id) && DemoReadCounting.Counts(UsageEventName.ReadVoice, _demoRead))
+		{
+			string language = _services.GetRequiredService<StoryTranslator>().SpokenLanguage(book, reading);
+			_usage.Record(UsageEventName.ReadVoice, book, use.Detail, language, use.ClipPieces, use.DevicePieces);
+			if (use.FallbackReason is { } reason)
+			{
+				_usage.RecordFallback(book, FallbackArea.PremadeAudio, reason, language);
+			}
+		}
+	}
+
+	private void OnPlayback(Story story, ReadingEventKind kind, ReadStopReason? reason)
+	{
+		string name = ReadPlaybackNames.EventOf(kind);
+		if (DemoReadCounting.Counts(name, _demoRead))
+		{
+			int? pagesWhileLocked = kind == ReadingEventKind.Stopped ? _session.PagesWhileLocked : null; // Slice 477: the pages this read moved to with the phone locked
+			_usage.Record(name, story, reason is { } why ? ReadPlaybackNames.DetailOf(why) : name == UsageEventName.ReadStarted ? ReadOrigin : string.Empty, ReadIn(story), pagesWhileLocked); // Slice 352: a start says where the read began
+		}
+	}
+
+	// Slice 228: the intro's demo read is not a real reading of the book, so it counts no open or finish (the one rule is DemoReadCounting).
+	private void RecordBookCount(string name, Story story, string detail = "")
+	{
+		if (DemoReadCounting.Counts(name, _demoRead))
+		{
+			_usage.Record(name, story, detail, ReadIn(story));
+		}
+	}
+}

@@ -123,7 +123,7 @@ public sealed class UiUsageTests
     public void A_read_says_where_it_started_from_the_shelf_the_corner_or_the_wizard()
     {
         string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
-        string reading = File.ReadAllText(Path.Combine(app, "ReadingPage.xaml.cs"));
+        string reading = ReadingSources.Page();
 
         Assert.Contains("name == UsageEventName.ReadStarted ? ReadOrigin", reading);
         Assert.Contains("RecordBookCount(UsageEventName.BookOpened, story, ReadOrigin)", reading);
