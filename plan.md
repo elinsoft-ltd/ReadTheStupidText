@@ -21,6 +21,7 @@ Open slices only. Finished slices (523 rows) are in [slices-done](docs/plan/note
 | 573 | Dino: privacy page Kids-category line and store-text name fix | planned | | | [573-dino-privacy-kids-line-and-store-name-fix.md](docs/plan/slices/573-dino-privacy-kids-line-and-store-name-fix.md) |
 | 574 | Dino: Windows subscription sales counts from the Partner Center analytics API | planned | | | [574-dino-windows-subscription-counts-partner-center.md](docs/plan/slices/574-dino-windows-subscription-counts-partner-center.md) |
 | 577 | Dino: the store download's stalled-part, wrong-size and purchase-lag retry out of StoreClient, with tests | planned | | | [577-dino-store-download-retry-out-of-storeclient.md](docs/plan/slices/577-dino-store-download-retry-out-of-storeclient.md) |
+| 596 | Dino: onboarding with a bundled Three Little Pigs page, no waiting, and books that download in the background (clock covers, quiet updates, tablet slow-internet pop-up, analytics) | planned | | | [596](docs/plan/slices/596-dino-onboarding-bundled-page-and-background-downloads.md) |
 | 594 | Dino: orphan clips and AccentTests on main | planned | | | [594](docs/plan/slices/594-dino-orphan-clips-accenttests.md) |
 | 593 | Dino: follow-ups of slices 461 and 482 | planned | | | [593](docs/plan/slices/593-dino-461-482-followups.md) |
 | 592 | Dino: iOS release checks left over | planned | | | [592](docs/plan/slices/592-dino-ios-release-checks.md) |
