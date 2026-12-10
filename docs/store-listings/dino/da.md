@@ -79,7 +79,7 @@ LAVET TIL BØRN
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
 
-Dino Book Reader læser billedbogshistorier højt for børn på 1 til 9 år, med en forskellig stemme til hver figur. Fortælleren fortæller historien, og ulven, grisene og honningkagemanden taler hver med sin egen stemme.
+Dino læser billedbogshistorier højt for børn på 1 til 9 år, med en forskellig stemme til hver figur. Fortælleren fortæller historien, og ulven, grisene og honningkagemanden taler hver med sin egen stemme.
 
 VÆLG DINE HISTORIER
 En voksen vælger bøger fra historiehylden: klassiske eventyr genfortalt blidt, med et billede på hver side. Fire historier er gratis. Hver bog kommer med sine egne færdiglavede stemmer, på det sprog du vælger.

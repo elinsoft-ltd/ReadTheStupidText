@@ -79,7 +79,7 @@ Dinoは、1歳から9歳のお子さま向けに、絵本のお話を読み聞�
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
 
-Dino Book Readerは、1歳から9歳のお子さま向けに、絵本のお話を読み聞かせるアプリです。登場人物ごとに違う声で読み上げます。語り手がお話を進め、オオカミ、子ブタたち、ジンジャーブレッドマンがそれぞれの声で話します。
+Dinoは、1歳から9歳のお子さま向けに、絵本のお話を読み聞かせるアプリです。登場人物ごとに違う声で読み上げます。語り手がお話を進め、オオカミ、子ブタたち、ジンジャーブレッドマンがそれぞれの声で話します。
 
 お話を選ぶ
 おとなの方が、おはなしの本棚から本を選びます。やさしく語り直した昔ながらの童話で、どのページにも絵があります。4つのお話は無料です。どの本にも、選んだ言語のあらかじめ用意された声がついています。

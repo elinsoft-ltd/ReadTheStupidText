@@ -79,7 +79,7 @@ Machine draft from the English `play.md` (live-payment version); Play only, the 
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
 
-يقرأ تطبيق Dino Book Reader قصص الكتب المصورة بصوت عالٍ للأطفال من عمر 1 إلى 9 سنوات، بصوت مختلف لكل شخصية. يروي الراوي القصة، ويتحدث الذئب والخنازير الصغيرة ورجل خبز الزنجبيل كلٌّ بصوته الخاص.
+يقرأ تطبيق Dino قصص الكتب المصورة بصوت عالٍ للأطفال من عمر 1 إلى 9 سنوات، بصوت مختلف لكل شخصية. يروي الراوي القصة، ويتحدث الذئب والخنازير الصغيرة ورجل خبز الزنجبيل كلٌّ بصوته الخاص.
 
 اختر قصصك
 يختار شخص بالغ الكتب من رف القصص: حكايات كلاسيكية معاد سردها بلطف، مع صورة في كل صفحة. أربع قصص مجانية. يأتي كل كتاب بأصواته الجاهزة الخاصة به، باللغة التي تختارها.

@@ -79,7 +79,7 @@ Dino 为 1 至 9 岁的孩子朗读绘本故事，每个角色都有不同的声
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
 
-Dino Book Reader 为 1 至 9 岁的孩子朗读绘本故事，每个角色都有不同的声音。旁白讲述故事，大灰狼、小猪和姜饼人各用自己的声音说话。
+Dino 为 1 至 9 岁的孩子朗读绘本故事，每个角色都有不同的声音。旁白讲述故事，大灰狼、小猪和姜饼人各用自己的声音说话。
 
 挑选故事
 由大人从故事书架上挑选图书：温柔重述的经典童话，每一页都有插图。四个故事免费。每本书都带有预先制作好的配音，语言由您选择。
