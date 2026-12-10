@@ -1236,3 +1236,27 @@ script, regenerate the tables.
 | 206 | Rate Dino iPhone | 58 |
 | 207 | Rate Dino dark | 85 |
 | 208 | Rate Dino Windows | 112 |
+
+## Onboarding and background downloads — `Dino Reader 2026-12-09 Onboarding and Background Downloads.dc.html`
+
+- **Source:** claude.ai canvas <https://claude.ai/code/artifact/16e8b2ab-0a01-432b-973a-f35f61f629b1>, page "Dino Reader 2026-12-09 Onboarding and Background Downloads" (`project/Dino Reader 2026-12-09 Onboarding and Background Downloads.dc.html`).
+- **Copied:** 2026-12-10, read with the artifact file tool and copied byte for byte (sha256 `c1ff7c39…`), with its two pictures that were not here yet: `assets/dino-icon.png` (byte for byte the app's `Resources/Images/dino_icon.png`) and `assets/three-little-pigs/sample-straw-house.jpg` (byte for byte the book's `pictures/5.jpg`). `support.js` is not copied.
+- **Covers:** Slice 596. The older canvas "Dino onboarding 2026-12-09: bundled sample and background downloads" is superseded and not copied.
+- **User's prompt:** "Read the design canvas …, page "Dino Reader 2026-12-09 Onboarding and Background Downloads" … Where the two differ, the canvas page and my decisions below win. … Plan this as a new slice in `plan.md`, with the page in its Design section." The eleven decisions are quoted in full in the slice file.
+- **Reading it:** every frame sits on line 22; search for the caption.
+
+| Frame | Screen (caption) | Line |
+|---|---|---|
+| ON1 | Language | 22 |
+| ON2 | Story languages | 22 |
+| ON3 | Choose books | 22 |
+| ON4a | Listen, playing | 22 |
+| ON4b | Listen, played | 22 |
+| ON5 | Record your voice | 22 |
+| ON6 | Recording | 22 |
+| PL | Order of downloads | 22 |
+| SD1 | Books arriving | 22 |
+| SD2 | A book failed | 22 |
+| SD3 | Updating a book that already works | 22 |
+| SD4 | The clock in 5% steps | 22 |
+| SD5 | iPad, slow internet | 22 |
