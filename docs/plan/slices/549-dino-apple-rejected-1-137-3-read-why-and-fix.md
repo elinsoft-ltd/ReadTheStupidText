@@ -15,6 +15,48 @@ Slice 504 resubmitted Dino iOS as 1.137.3 (Made for Kids, band 5 and under, pare
 
 ## Work
 
-- [ ] 1. Read Apple's rejection reason (Resolution Center page of the submission https://appstoreconnect.apple.com/apps/6825053435/distribution/reviewsubmissions/details/b4e2d2c3-c545-48c5-850a-01fbf1143bf5; the API has no field for it; if the owner pastes it, use that). Write the guideline and Apple's words here.
+- [x] 1. Read Apple's rejection reason (Resolution Center page of the submission https://appstoreconnect.apple.com/apps/6825053435/distribution/reviewsubmissions/details/b4e2d2c3-c545-48c5-850a-01fbf1143bf5; the API has no field for it; if the owner pastes it, use that). Write the guideline and Apple's words here.
+  Read in App Store Connect via Chrome, 2026-12-10 (owner asked 'Slice 549: what do you want me to do?'):
+  ```text
+  Submission b4e2d2c3-c545-48c5-850a-01fbf1143bf5, iOS App 1.137.3 (20261205.204816), submitted Dec 5, 2026 10:00 PM by API user ZB69F5CR4L
+  Review status: Rejected - "2.1.0 Performance: App Completeness" (shown in the Items table). Page banner: "Unresolved Issues. Your app version was rejected and no other items submitted can be accepted or approved."
+  Attachments: none named on the page.
+
+  --- Apple message, 2026-12-08 10:16 PM (verbatim) ---
+  App Review Guideline Issue
+
+  This is an automated message. Additional information is required for review of this submission to proceed. See below for more information.
+
+  The app has been submitted for the Kids Category and we need additional information about how it complies with App Review Guideline 1.3.
+
+  Reply to this message in App Store Connect and provide complete and detailed responses to the following questions:
+
+  - Does the app include third-party analytics? If so, please provide details about what data is collected for this purpose.
+  - Does the app include third-party advertising? If so, please provide a link to the ad network's publicly-documented practices and policies for kids apps.
+  - Will the data be shared with any third parties? If so, for what purposes and where will this information be stored?
+  - Is the app collecting any user or device data for purposes beyond third-party analytics or third-party advertising? If so, please provide a complete and clear explanation of all planned uses of this data.
+
+  Support
+  - Reply to this message in your preferred language if you need assistance. If you need additional support, use the Contact Us module.
+  - Consult with fellow developers and Apple engineers on the Apple Developer Forums.
+
+  --- Reply already posted by Ashkan Sirous, "Yesterday 2:48 PM" (page time as read 2026-12-10) ---
+  Third-party analytics? No third-party analytics SDK is included. The app sends anonymous usage counts to our own server (dinoreader.sirous.uk, a Cloudflare Worker). Each count uses fixed lists only: the screen shown, the button pressed, the book id for our own books, the app language, a coarse install-age range and a coarse country/device bucket. There is no name, account, advertising ID, device ID or install ID, and no IP address is kept with the counts. A random per-launch session id is not tied to any device or person. A grown-up can turn counting off in Settings, behind the parental gate.
+
+  Third-party advertising?
+  No. The app has no ads and no ad SDKs.
+
+  Shared with third parties?
+  Not sold or shared for advertising or tracking. The anonymous counts are stored with Cloudflare Analytics Engine, and a copy without IP or identifiers goes to Ninjalog (EU-hosted log search). Both are processors working for us only. Crash reports go to our own server and are stored with Cloudflare.
+
+  Other data collection?
+  No. The app does not collect any PII data including names, photos, recordings, contacts or even deviceIds. Purchases go through Apple's In-App Purchase, behind the parental gate.
+
+  Privacy policy: https://dinoreader.sirous.uk/privacy
+
+  (Page also shows: "Resubmit to App Review" button disabled; "Cancel Submission" link.)
+  ```
+  Cause: not a defect. Apple's automated Kids Category (Guideline 1.3) questionnaire; the item shows 2.1.0 App Completeness because the answers were missing. The owner's reply is posted; 'Resubmit to App Review' is disabled, so it waits on Apple reading the reply.
+  Two mismatches to settle in item 2: (a) the reply cites https://dinoreader.sirous.uk/privacy while the App Privacy page lists https://elinsoft.co.uk/dino/privacy; (b) the reply says no device ID, but App Store App Privacy was published 2026-12-10 with Identifiers > Device ID (App Functionality, not linked) for Slice 470 push, which 1.137.3 does not contain.
 - [ ] 2. Fix the cause in the repo (code, listing text, metadata or privacy page) for Android and iOS together.
 - [ ] 3. Prepare the resubmission and stop; resubmitting goes only on the owner's own message that turn (`home/rules/store-publishing.md`).
