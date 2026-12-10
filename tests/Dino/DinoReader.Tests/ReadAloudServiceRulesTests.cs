@@ -372,12 +372,12 @@ public sealed class ReadAloudServiceRulesTests
 	}
 
 	[Fact]
-	public void A_non_immediate_Off_before_the_foreground_stops_after_the_grace_not_at_once()
+	public void A_non_immediate_Off_before_the_foreground_stops_once_the_foreground_is_entered()
 	{
 		var state = new ReadAloudLifecycle();
 		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
 		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Off, Title, immediate: false, nowMs: 10));
-		Assert.Equal(ReadAloudStep.StopAfterGrace, state.ForegroundEntered());
+		Assert.Equal(ReadAloudStep.Stop, state.ForegroundEntered()); // the service has no grace step: StopAfterGrace would leave it running
 	}
 
 	[Fact]

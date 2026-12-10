@@ -247,8 +247,12 @@ public sealed class ReadAloudService : Service
 	{
 		try
 		{
-			StopForeground(StopForegroundFlags.Remove);
-			CancelNotification();
+			if (ReferenceEquals(Current, this)) // a superseded instance must not remove the newer one's card
+			{
+				StopForeground(StopForegroundFlags.Remove);
+				CancelNotification();
+			}
+
 			_session?.Release();
 		}
 		catch (Exception ex)
