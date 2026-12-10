@@ -4,7 +4,7 @@ Index of the plan. Every slice has its own file under `docs/plan/slices/`; the n
 
 ## Status
 
-Open slices only. Finished slices (543 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
+Open slices only. Finished slices (544 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
 
 
 ### Read The Stupid Text
@@ -23,7 +23,6 @@ Open slices only. Finished slices (543 rows) are in [slices-done](docs/plan/note
 | 592 | Dino: iOS release checks left over | planned | | | [592](docs/plan/slices/592-dino-ios-release-checks.md) |
 | 570 | Dino: free books and their audio come through Cloudflare's CDN with regional copies | parked: outside: owner's go for the live Cloudflare setup (setup.mjs --apply, then the backfill); item 7 timings after that and the deploy | #1800 | | [570-dino-edge-cache-book-downloads.md](docs/plan/slices/570-dino-edge-cache-book-downloads.md) |
 | 572 | Dino: store books fall back from pre-made audio in production | planned (items 1-4 open, none built as of 2026-12-09: map hashed ids to titles and compare piece hashes with live packs, rebuild or fix hashing, no_pack/pack_failed causes, name the missed piece in the fallback row; the after-release re-read is a Watch in Outstanding work) | | | [572-dino-premade-audio-fallbacks-in-production.md](docs/plan/slices/572-dino-premade-audio-fallbacks-in-production.md) |
-| 563 | Dino: closing the app with its own "Close?" question is reported as a crash | planned (checked 2026-12-09: nothing built; items 1-6 open) | | | [563-dino-own-close-counted-as-crash.md](docs/plan/slices/563-dino-own-close-counted-as-crash.md) |
 | 565 | Dino: a billing error says which store error it was | planned (all 4 work items unbuilt, checked on origin/main 2026-12-09) | | | [565-dino-billing-error-carries-store-code.md](docs/plan/slices/565-dino-billing-error-carries-store-code.md) |
 | 567 | Dino: the Windows app writes its purchase trace to a file | planned (items 1-2 not built: Windows purchase trace to a LocalState file, plus its unit test; item 3 moved to a Watch line) | | | [567-dino-windows-purchase-trace-to-file.md](docs/plan/slices/567-dino-windows-purchase-trace-to-file.md) |
 | 552 | Dino: the reading screen's code, one file per feature (improvement batch, priority 1) | planned (ready: start condition 482 met, merged #1648 2026-12-09; nothing built as of 2026-12-09; items 1-5 open) | | | [552-dino-reading-code-one-file-per-feature.md](docs/plan/slices/552-dino-reading-code-one-file-per-feature.md) |
