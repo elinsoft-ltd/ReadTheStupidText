@@ -1,6 +1,8 @@
 ### Slice 487 — Dino: non-stop reading (the same book again or the next book on the shelf), with the music carrying on
 **Product:** Dino
 
+*Replaced by Slice 598 (docs/plan/slices/598-dino-playlists.md), 2026-12-10. Owner: "Add a new slice to Dino Reader: Playlists. It replaces Slice 487 (non-stop reading from the shelf)." Nothing of this slice was built; do not start it. Slice 598's **Replaces** table says where each behaviour and setting below went or that it is dropped. The text below is history.*
+
 *Plan cleanup check 2026-12-09 (night, 22:12): verdict keep open (not started). Start condition read live on origin/main: Slice 482 is built (PR #1648 merged); Slice 484 is still `planned` with no code and no PR, so the condition is NOT met. The night driver picked this slice in error; worktrees s487 and s487-2 sit at main with only an uncommitted edit to this file and no code, no PR. `git grep -E "ContinuousReading|dino.continuous" origin/main -- src tests` finds nothing: items 1-8 open. No outside waits or side items.*
 
 *Plan cleanup check 2026-12-09 (earlier): verdict keep open (not started). `git grep -E "ContinuousReading|dino.continuous" origin/main -- src tests` still finds nothing, so items 1-8 are open. Start condition still unmet: 482 and 484 are both `planned` on origin/main (482 claim PR #1648 open; 484 is ready, its own start condition 483 met 2026-12-08). No outside waits or side items.*

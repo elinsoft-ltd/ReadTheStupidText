@@ -1,0 +1,104 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T10:40:00Z"
+ },
+ "title": "Dino Reader playlists",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 \u00b7 Playlists tab (unlocked)",
+   "is_interactive": true
+  },
+  "Edit.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 \u00b7 Create / edit a playlist",
+   "is_interactive": true
+  },
+  "Music.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3 \u00b7 Background music list",
+   "is_interactive": true
+  },
+  "Playing.dc.html": {
+   "x": 0,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "4 \u00b7 Picture + text, unlocked",
+   "is_interactive": true
+  },
+  "Between.dc.html": {
+   "x": 470,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "5 \u00b7 Picture only, locked",
+   "is_interactive": true
+  },
+  "Locked.dc.html": {
+   "x": 940,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "6 \u00b7 Text only, locked",
+   "is_interactive": true
+  },
+  "LockScreen.dc.html": {
+   "x": 1410,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "7a \u00b7 Phone locked, card shown (setting on)",
+   "is_interactive": true
+  },
+  "LockScreenHidden.dc.html": {
+   "x": 1880,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "7b \u00b7 Phone locked, nothing shown (setting off)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Edit.dc.html",
+  "Music.dc.html",
+  "Playing.dc.html",
+  "Between.dc.html",
+  "Locked.dc.html",
+  "LockScreen.dc.html",
+  "LockScreenHidden.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Grown-up setup",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t2": {
+   "x": 0,
+   "y": 964,
+   "text": "Playing a playlist",
+   "kind": "title1",
+   "maxW": 2270
+  }
+ },
+ "designSystems": []
+}
