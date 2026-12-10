@@ -67,7 +67,7 @@ What's new: none (first version 1.0).
 
 Description (<= 4,000), live since 2026-11-15 (locale de-DE, read from App Store Connect 2026-11-27, includes the subscription paragraph, purchase bullet and the Terms and Privacy Policy lines with `https://elinsoft.co.uk/dino/privacy`):
 
-Dino Book Reader liest Kindern von 1 bis 9 Jahren Bilderbuch-Geschichten vor, mit einer eigenen Stimme für jede Figur. Der Erzähler erzählt die Geschichte, und der Wolf, die Schweinchen und der Lebkuchenmann sprechen jeweils mit ihrer eigenen Stimme.
+Dino liest Kindern von 1 bis 9 Jahren Bilderbuch-Geschichten vor, mit einer eigenen Stimme für jede Figur. Der Erzähler erzählt die Geschichte, und der Wolf, die Schweinchen und der Lebkuchenmann sprechen jeweils mit ihrer eigenen Stimme.
 
 GESCHICHTEN AUSSUCHEN
 Ein Erwachsener wählt Bücher aus dem Geschichtenregal: bekannte Märchen, sanft neu erzählt, mit einem Bild auf jeder Seite. Vier Geschichten sind kostenlos. Jedes Buch bringt seine eigenen vorproduzierten Stimmen mit, in der Sprache, die Sie wählen.

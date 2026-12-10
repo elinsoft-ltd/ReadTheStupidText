@@ -79,7 +79,7 @@ TEHTY LAPSILLE
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
 
-Dino Book Reader lukee kuvakirjojen satuja ääneen 1-9-vuotiaille lapsille, ja jokaisella hahmolla on eri ääni. Kertoja kertoo tarinan, ja susi, possut ja piparkakkumies puhuvat kukin omalla äänellään.
+Dino lukee kuvakirjojen satuja ääneen 1-9-vuotiaille lapsille, ja jokaisella hahmolla on eri ääni. Kertoja kertoo tarinan, ja susi, possut ja piparkakkumies puhuvat kukin omalla äänellään.
 
 VALITSE SADUT
 Aikuinen valitsee kirjat satuhyllystä: klassisia satuja kerrottuna lempeästi, jokaisella sivulla kuva. Neljä satua on ilmaista. Jokaisen kirjan mukana tulevat sen omat valmiit äänet valitsemallasi kielellä.
