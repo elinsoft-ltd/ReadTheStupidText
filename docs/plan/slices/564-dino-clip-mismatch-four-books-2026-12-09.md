@@ -1,7 +1,7 @@
 ### Slice 564 — Dino: recorded voice doesn't match the text in four books (Japanese and Farsi), seen 2026-12-09
 **Product:** Dino
 
-*Plan-cleanup check 2026-12-09 (verdict keep open): after `git lfs pull` of the four manifests, `dotnet test ... --filter EveryMidBookStart` on `origin/main` passed for `lion-and-mouse` ja and `three-little-pigs` ja (the Slice 506 probe covers every ja book). The fa probe (`EveryMidBookStart_OfAFarsiRead_...`) lists only billy-goats-gruff, three-little-pigs and freddy-and-the-slipper, so `gingerbread-man` and `x-marks-the-treasure` in fa are not yet probed: item 1 is half done, items 2-3 remain. `dino-v1.137.3` and later tags exist (latest `dino-v1.138.1`). The Watch is moved to Outstanding work.*
+*Built 2026-12-10, merged as PR #1802 (288736b01). All four books are clean on main (item 1 results below); whether the 1.136.0 rows are gone is the Watch line in `plan.md`.*
 
 *Planned 2026-12-09 from the owner's day summary. Owner, 2026-12-09: "definitly not for the audio doesnot match! add them!" The design below was decided by the planning session, not by the owner.*
 
