@@ -25,7 +25,9 @@ const copyHarness = (metaText) => {
     return { events, put };
 };
 
-test('Slice 570: access is read as the Worker reads it (only "paid" is paid), unreadable is null', () => {
+test('Slice 570: access is read as the Worker reads it (free only when absent, null or exactly "free"), unreadable is null', () => {
+    for (const wrong of ['"Paid"', '"premium"', 'true', '1', '"Free"']) assert.equal(accessOfMeta(`{"access":${wrong}}`), 'paid', wrong);
+    assert.equal(accessOfMeta('{"access":null}'), 'free');
     assert.equal(accessOfMeta('{"access":"paid"}'), 'paid');
     assert.equal(accessOfMeta('{"access":"free"}'), 'free');
     assert.equal(accessOfMeta('{}'), 'free');
