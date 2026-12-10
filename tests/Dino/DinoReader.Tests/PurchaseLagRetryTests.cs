@@ -1,4 +1,4 @@
-using DinoReader;
+using DinoReader.Core;
 using Xunit;
 
 namespace DinoReader.Tests;
