@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["J4TBWA5379.uk.sirous.dinoreader"],
+        "components": [{ "/": "/dino/sonos-link*", "comment": "Slice 479: the Sonos link page opens the Dino app" }]
+      }
+    ]
+  }
+}

@@ -12,6 +12,8 @@ import type { ProofSeal, ProofSealEnv } from "./proof-seal.ts";
 import { SubscriptionAnswerKind } from "./entitlements/subscription.ts";
 import type { SubscriptionSource } from "./entitlements/subscription.ts";
 import { Store, SubscriptionState } from "./entitlements/types.ts";
+import { LinkStep, recordLinkStep } from "./sonos-fault-usage.ts";
+import type { SpeakerUsage } from "./speaker-usage.ts";
 import { FaultCode, FaultMessage, SoapFault, SonosAction, escapeXml, readBoundedText, resultResponse, tag } from "./sonos-soap.ts";
 import type { LoginToken, SonosRequest } from "./sonos-soap.ts";
 
@@ -817,14 +819,21 @@ async function parseJson(request: Request): Promise<unknown> {
   }
 }
 
+/** Slice 479 B2: the confirm call, counted as `confirm_ok` (200) or `confirm_refused` (any other answer), with the app version when the body carries one. Nothing of the body but its version is read. */
+async function countedConfirm(body: unknown, db: D1Database, links: SonosLinks, request: Request, usage: SpeakerUsage | undefined): Promise<Response> {
+  const response = await confirmCall(body, db, links, request);
+  void recordLinkStep(usage, response.status === 200 ? LinkStep.ConfirmOk : LinkStep.ConfirmRefused, request, stringField(body, "version"));
+  return response;
+}
+
 /** The Dino app's calls (`confirm`, `unlink`): JSON in, JSON out; a failure of D1 is 503 and logged by name only. */
-export async function handleLinkApi(request: Request, links: SonosLinks): Promise<Response> {
+export async function handleLinkApi(request: Request, links: SonosLinks, usage?: SpeakerUsage): Promise<Response> {
   const body = await parseJson(request);
   const op = stringField(body, "op");
   if (op !== LinkOp.Confirm && op !== LinkOp.Unlink && op !== LinkOp.Renew) return badRequest();
   if (links.db === undefined) return jsonResponse(503, { error: "unavailable" });
   try {
-    if (op === LinkOp.Confirm) return await confirmCall(body, links.db, links, request);
+    if (op === LinkOp.Confirm) return await countedConfirm(body, links.db, links, request, usage);
     return op === LinkOp.Renew ? await renewCall(body, links.db, links, request) : await unlinkCall(body, links.db, clock(links));
   } catch (error) {
     console.warn(`${D1_ERROR_LOG} error=${error instanceof Error ? error.name : typeof error}`);
