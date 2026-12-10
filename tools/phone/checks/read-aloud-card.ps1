@@ -173,8 +173,23 @@ $notes += '4 quick leave ok'; Write-StepPass '4 quick leave'
 Open-BookPlaying | Out-Null
 $five = Wait-Until 'waiting for the card before the kill' $CardSeconds { $v = Get-CardView; if ((Test-Offers $v $PauseLabel) -and $v.Session.Found) { $v } }
 if (-not $five) { return (Fail '5 (kill while paused)' "no card to start from within $CardSeconds s") }
-Send-Key $script:KeyMediaPause
-if (-not (Wait-Until 'waiting for the paused card before the kill' 15 { $v = Get-CardView; if ((Test-Offers $v $PlayLabel) -and $v.Session.State -eq $script:PlaybackStatePaused) { $v } })) { return (Fail '5 (kill while paused)' 'the card did not reach Paused before the kill') }
+# the media key only reaches the session with the screen off (as in step 2): stay_on is 0 for this pause only, then put back
+Invoke-Adb $Phone @('shell', 'settings', 'put', 'global', 'stay_on_while_plugged_in', '0') | Out-Null
+try {
+    Send-Key $script:KeyPower
+    if (-not (Wait-Until 'waiting for the screen to switch off' 10 { (Get-PowerState $Phone).Wakefulness -in @('Asleep', 'Dozing') })) { return (Fail '5 (kill while paused)' 'the power key did not put the screen to sleep') }
+    Send-Key $script:KeyMediaPause
+    $pausedFive = Wait-Until 'waiting for the paused card before the kill' 15 { $v = Get-CardView; if ((Test-Offers $v $PlayLabel) -and $v.Session.State -eq $script:PlaybackStatePaused) { $v } }
+}
+finally {
+    Invoke-Adb $Phone @('shell', 'settings', 'put', 'global', 'stay_on_while_plugged_in', $stayOnOriginal) | Out-Null
+    Send-Key $script:KeyWakeup
+}
+if (-not $pausedFive) {
+    $v = Get-CardView
+    $lines = ((Get-LogText) -split "`n" | Where-Object { $_ -match '\[ReadAloud\]' } | Select-Object -Last 25) -join ' | '
+    return (Fail '5 (kill while paused)' "the card did not reach Paused before the kill: session $($v.Session.State), card [$($v.Excerpt)], log: $lines")
+}
 Stop-DevApp $Phone $package
 if (-not (Wait-Until 'waiting for the card to go after the kill' 15 { Test-CardGone })) { $v = Get-CardView; return (Fail '5 (kill while paused)' "after force-stop a card or session remains: card [$($v.Excerpt)], session found $($v.Session.Found)") }
 $notes += '5 force-stop ok (swipe from recents not driven)'; Write-StepPass '5 force-stop while paused'

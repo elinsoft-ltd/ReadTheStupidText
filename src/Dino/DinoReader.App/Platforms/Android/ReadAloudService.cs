@@ -30,7 +30,22 @@ public sealed class ReadAloudService : Service
 	/// <summary>The running service, so a step reaches it without another start; null when none runs.</summary>
 	internal static ReadAloudService? Current { get; private set; }
 
+	internal const string SessionTag = "DinoReadAloud";
+
+	/// <summary>Safety net: a lock never held longer than this without the renew loop renewing it, and that loop renews only while the page keeps sending card commands.</summary>
+	private static readonly long WakeLockTimeoutMs = (long)TimeSpan.FromMinutes(5).TotalMilliseconds;
+
 	private MediaSession? _session;
+	/// <summary>The page must have sent some card command (even a repeat no-op) within this long, else the renew loop lets the lock go (a dead page frees the CPU).</summary>
+	private static readonly long CommandFreshMs = (long)TimeSpan.FromMinutes(10).TotalMilliseconds;
+
+	private static long _lastCommandMs = System.Environment.TickCount64;
+
+	internal static void NoteCommand() => Interlocked.Exchange(ref _lastCommandMs, System.Environment.TickCount64);
+
+	private PowerManager.WakeLock? _wakeLock;
+	private bool _destroyed;
+	private readonly Handler _renew = new(Looper.MainLooper!);
 
 	public override IBinder? OnBind(Intent? intent) => null;
 
@@ -62,7 +77,17 @@ public sealed class ReadAloudService : Service
 	{
 		if (!State.ControlApplies())
 		{
+			if (State.Requested)
+			{
+				return; // a start is in flight: a service class has one instance, so the start command comes to this very instance, which keeps the foreground promise
+			}
+
 			CancelNotification(); // a stale card (the old service died while paused) whose Play would do nothing: remove it
+			if (ReferenceEquals(Current, this))
+			{
+				Current = null; // no start in flight: this instance is only dying
+			}
+
 			StopSelf(startId); // only if no later start arrived meanwhile
 			return;
 		}
@@ -102,8 +127,12 @@ public sealed class ReadAloudService : Service
 		{
 			// no-fallback: the system refused the foreground start; logged, the read carries on in the process as before this slice
 			Trace($"refused {ex.GetType().Name}");
-			State.ForegroundRefused();
-			Current = ReferenceEquals(Current, this) ? null : Current;
+			if (ReferenceEquals(Current, this)) // a superseded instance must not reset what a newer in-flight start owns
+			{
+				State.ForegroundRefused();
+				Current = null;
+			}
+
 			StopSelf();
 			return false;
 		}
@@ -123,7 +152,23 @@ public sealed class ReadAloudService : Service
 			case ReadAloudStep.Stop:
 				Release();
 				break;
+			case ReadAloudStep.StopAfterGrace:
+				ScheduleGrace();
+				break;
 		}
+	}
+
+	/// <summary>A live Off that arrived while the start was in flight: wait the grace, then stop only if no card came since.</summary>
+	private void ScheduleGrace()
+	{
+		long version = State.Version;
+		new Handler(Looper.MainLooper!).PostDelayed(() =>
+		{
+			if (ReferenceEquals(Current, this))
+			{
+				Execute(State.GraceElapsed(version));
+			}
+		}, (long)ReadAloudRules.OffGrace.TotalMilliseconds);
 	}
 
 	private void StartForegroundNow(Notification notification)
@@ -147,6 +192,7 @@ public sealed class ReadAloudService : Service
 			ReadAloudCard card = State.Desired == ReadAloudCard.Loading ? ReadAloudCard.Loading : ReadAloudCard.Playing;
 			StartForegroundNow(BuildNotification(card, State.Title));
 			State.Applied(card, foregrounded: true);
+			HoldWakeLock();
 			Trace("foreground");
 		}
 		catch (Exception ex)
@@ -163,6 +209,7 @@ public sealed class ReadAloudService : Service
 		try
 		{
 			EnsureSession();
+			ReleaseWakeLock();
 			Notification notification = BuildNotification(ReadAloudCard.Paused, State.Title);
 			StopForeground(StopForegroundFlags.Detach);
 			((NotificationManager)GetSystemService(NotificationService)!).Notify(NotificationId, notification);
@@ -177,6 +224,74 @@ public sealed class ReadAloudService : Service
 		}
 	}
 
+	/// <summary>A partial wake lock while the read plays: the silent beat between clips is a timer, which a foreground service alone does not keep running with the screen off. Acquired once, renewed (timeout restarted) on each Playing card; never throws into the read.</summary>
+	private void HoldWakeLock()
+	{
+		if (Looper.MyLooper() != Looper.MainLooper)
+		{
+			_renew.Post(HoldWakeLock); // every wake-lock change runs on the main looper, in call order, so none races another
+			return;
+		}
+
+		if (_destroyed)
+		{
+			return;
+		}
+
+		try
+		{
+			_wakeLock ??= ((PowerManager?)GetSystemService(PowerService))?.NewWakeLock(WakeLockFlags.Partial, SessionTag + ":wake");
+			if (_wakeLock is not null)
+			{
+				_wakeLock.SetReferenceCounted(false); // one Release always frees it, however many Playing cards renewed it
+				_wakeLock.Acquire(WakeLockTimeoutMs);
+				_renew.RemoveCallbacks(RenewWakeLock);
+				_renew.PostDelayed(RenewWakeLock, WakeLockTimeoutMs / 2); // a repeated Playing card is a no-op, so the lock renews itself while the read plays
+			}
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: the wake lock was refused; logged, the read carries on as before this lock
+			Trace($"wakelock failed {ex.GetType().Name}");
+		}
+	}
+
+	private void RenewWakeLock()
+	{
+		bool pageAlive = System.Environment.TickCount64 - Interlocked.Read(ref _lastCommandMs) < CommandFreshMs;
+		if (ReferenceEquals(Current, this) && pageAlive && State.Shown is ReadAloudCard.Playing or ReadAloudCard.Loading)
+		{
+			HoldWakeLock();
+		}
+		else
+		{
+			ReleaseWakeLock(); // no live page driving this card: stop renewing
+		}
+	}
+
+	private void ReleaseWakeLock()
+	{
+		if (Looper.MyLooper() != Looper.MainLooper)
+		{
+			_renew.Post(ReleaseWakeLock);
+			return;
+		}
+
+		_renew.RemoveCallbacks(RenewWakeLock);
+		try
+		{
+			if (_wakeLock?.IsHeld == true)
+			{
+				_wakeLock.Release();
+			}
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: the release failed; logged, the safety timeout frees the lock
+			Trace($"wakelock release failed {ex.GetType().Name}");
+		}
+	}
+
 	private void EnsureSession()
 	{
 		if (_session is not null)
@@ -184,7 +299,7 @@ public sealed class ReadAloudService : Service
 			return;
 		}
 
-		_session = new MediaSession(this, "DinoReadAloud");
+		_session = new MediaSession(this, SessionTag);
 		_session.SetCallback(new RemoteCallback());
 		_session.Active = true;
 	}
@@ -245,6 +360,7 @@ public sealed class ReadAloudService : Service
 
 	private void Release()
 	{
+		ReleaseWakeLock();
 		try
 		{
 			if (ReferenceEquals(Current, this)) // a superseded instance must not remove the newer one's card
@@ -296,6 +412,8 @@ public sealed class ReadAloudService : Service
 
 	public override void OnDestroy()
 	{
+		_destroyed = true;
+		ReleaseWakeLock();
 		_session?.Release();
 		_session = null;
 		if (ReferenceEquals(Current, this))
