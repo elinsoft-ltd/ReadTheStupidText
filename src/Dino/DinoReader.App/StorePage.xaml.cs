@@ -1267,6 +1267,12 @@ public partial class StorePage : ContentView, ICornerTabView
 			return;
 		}
 
+		if (!_loaded)
+		{
+			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // Slice 593: a cancelled price wait leaves _loaded false and no rows: a queued restore says so rather than "Nothing found" over an empty list
+			return;
+		}
+
 		_restoring = true;
 		HideRestoreMessage(); // the last restore's message never outlives the next try, even when the grown-up gate ends it early
 		_restoreRun?.Dispose();

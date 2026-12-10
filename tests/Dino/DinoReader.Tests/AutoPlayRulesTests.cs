@@ -34,4 +34,34 @@ public class AutoPlayRulesTests
         Assert.True(new AutoPlayRules().TryClaim(false, false, false, false));
         Assert.True(new AutoPlayRules().TryClaim(false, false, false, false));
     }
+
+    // Slice 593 (item 10): an empty first look does not spend the claim; the look that finds sentences still starts the read once.
+    [Fact]
+    public void An_empty_first_look_keeps_the_claim_for_a_later_look_that_finds_sentences()
+    {
+        var rules = new AutoPlayRules();
+
+        Assert.False(rules.TryClaim(false, false, false, false, nothingToRead: true));
+        Assert.True(rules.TryClaim(false, false, false, false));
+        Assert.False(rules.TryClaim(false, false, false, false));
+    }
+
+    // Slice 593 (items 8, 9, 11, 12): the page guards, checked on the source because the page is a MAUI type.
+    [Fact]
+    public void The_page_guards_the_auto_start_against_a_restart_switch_a_skip_and_a_test_flag_of_another_page()
+    {
+        string root = DinoReader.BookBuilder.StarterBuilder.RepoRoot();
+        string page = Flat(File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "ReadingPage.xaml.cs")));
+        string session = Flat(File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "ReadingSession.cs")));
+
+        Assert.Contains("sessionStarts != _session.StartRequests", page); // 8: a start made straight on the session
+        Assert.Contains("StartRequests++;", session);
+        Assert.Contains("_readRequests++; // Slice 593 (item 11)", page); // 11: a skip while idle
+        Assert.Contains("if (_suppressAutoPlay)", page); // 9: per page
+        Assert.DoesNotContain("if (SuppressAutoPlayForTests)", page);
+        // 12 (Slice 482 Decision 1, "any book"): every origin auto-plays, so the claim takes no origin
+        Assert.DoesNotContain("ReadOrigin", Flat(File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.Core", "AutoPlayRules.cs"))));
+    }
+
+    private static string Flat(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ");
 }
