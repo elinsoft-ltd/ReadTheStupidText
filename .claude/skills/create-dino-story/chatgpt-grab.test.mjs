@@ -16,7 +16,7 @@ const picture = (width, src = 'https://chatgpt.com/img/1', complete = true) => (
 function page(overrides = {}) {
   const state = {
     composerEnabled: true, fileInput: true, thumbnails: 1, users: 0, assistant: null, streaming: false, text: '', login: false,
-    onSend: null, typed: null, blockInsert: false, account: 'Elinsoft', menuOpen: false, notices: [], ...overrides,
+    onSend: null, typed: null, blockInsert: false, account: 'Alpha', accounts: ['Alpha', 'Beta'], menuOpen: false, notices: [], ...overrides,
   };
   const box = {
     disabled: false, innerText: '', getAttribute: () => (state.composerEnabled ? null : 'true'),
@@ -31,15 +31,16 @@ function page(overrides = {}) {
   // Measured live: two "Open profile menu" buttons (a hidden empty one first); the profile menu's first row opens a submenu of "<name> / <email>" rows.
   const hiddenProfile = { disabled: false, innerText: '', offsetWidth: 0, offsetHeight: 0, getAttribute: () => null, dispatchEvent: () => { }, click: () => { } };
   const profile = {
-    disabled: false, get innerText() { return state.profileText !== undefined ? state.profileText : state.account + '\nFree'; }, offsetWidth: 10, offsetHeight: 10,
+    disabled: false, get innerText() { if (state.loadingLeft > 0) { state.loadingLeft--; return 'Loading profile\nBS'; } if (state.pending && state.delayReads-- <= 0) { state.account = state.pending; state.pending = null; } return state.profileText !== undefined ? state.profileText : ((state.buttonAlias && state.buttonAlias[state.account]) || state.account) + '\nFree'; }, offsetWidth: 10, offsetHeight: 10,
     getAttribute: a => (a === 'aria-label' ? state.profileLabel || null : (a === 'title' ? state.profileTitle || null : null)),
     get childNodes() { return state.profileChildren || []; }, get textContent() { return (state.profileChildren || []).map(n => n.textContent).join(''); },
-    dispatchEvent: () => { }, click: () => { state.menuOpen = 1; },
+    dispatchEvent: () => { }, click: () => { if (state.stuckMenu && state.menuOpen) return; state.menuOpen = state.menuOpen ? 0 : 1; if (!state.menuOpen) state.closedByProfile = (state.closedByProfile || 0) + 1; },
   };
-  const trigger = () => ({ get innerText() { return state.account + ' / Free'; }, offsetWidth: 10, getAttribute: a => (a === 'aria-haspopup' ? 'menu' : null), dispatchEvent: () => { }, click: () => { state.menuOpen = 2; } });
-  const row = name => ({ innerText: name + ' / ' + name.toLowerCase() + '@mail.com', offsetWidth: 10, getAttribute: () => null, dispatchEvent: () => { }, click: () => { state.account = name; state.menuOpen = 0; } });
+  const trigger = () => ({ get innerText() { return state.triggerText !== undefined ? state.triggerText : (state.triggerName || state.account) + ' / Free'; }, offsetWidth: 10, getAttribute: a => (a === 'aria-haspopup' ? 'menu' : null), dispatchEvent: () => { }, click: () => { state.menuOpen = 2; } });
+  // state.mark: the menu marks the current account's row (aria-checked).
+  const row = name => ({ innerText: name + ' / ' + name.toLowerCase().replace(/\s/g, '') + '@mail.com', offsetWidth: 10, getAttribute: a => (a === 'aria-checked' && state.mark && state.account === name ? 'true' : null), dispatchEvent: () => { }, click: () => { if (state.rowNoop) return; if (state.delayReads) { state.pending = name; } else { state.account = name; } if (state.loadingReads) state.loadingLeft = state.loadingReads; state.menuOpen = 0; } });
   const document = {
-    body: { get innerText() { return state.text; }, appendChild: () => { }, },
+    body: { get innerText() { return state.text; }, appendChild: () => { }, dispatchEvent: () => { }, click: () => { state.bodyPressed = (state.bodyPressed || 0) + 1; if (state.stuckMenu && !state.stickyBody) state.menuOpen = 0; } },
     execCommand: (cmd, _ui, value) => {
       if (cmd === 'selectAll') { state.selected = true; box.innerText = state.blockInsert ? box.innerText : ''; }
       if (cmd === 'insertText' && !state.blockInsert) box.innerText = value;
@@ -59,7 +60,7 @@ function page(overrides = {}) {
     querySelectorAll: sel => {
       if (/aria-label="Send"/.test(sel)) return pageSends();
       if (/Open profile menu/.test(sel)) return [hiddenProfile, profile];
-      if (/role="menu"/.test(sel)) return state.menuOpen === 2 ? ['Elinsoft', 'ashkansirous'].map(row) : (state.menuOpen === 1 ? [trigger()] : []);
+      if (/role="menu"/.test(sel)) return state.menuOpen === 2 ? state.accounts.map(row) : (state.menuOpen === 1 ? [...(state.rowsBefore || []), trigger()] : (state.foreignMenu || []));
       if (/role="dialog"/.test(sel)) return state.notices.map(n => ({ innerText: n.text, closest: s => (n.sidebar && /nav/.test(s) ? {} : null) }));
       if (/author-role="user"/.test(sel)) return state.userNodes || Array.from({ length: state.users }, () => ({}));
       if (/author-role="assistant"/.test(sel)) return state.assistants || (state.assistant ? [state.assistant] : []);
@@ -213,11 +214,11 @@ test('grab with no picture says MISSING', async () => {
 test('account reads the profile button; switch clicks the other account row and answers the account now shown (Slice 535)', async () => {
   const p = page();
   const { window } = load(p);
-  assert.equal(window.__chatgptAccount(), 'Elinsoft');
-  assert.equal(await window.__chatgptSwitchAccount('Elinsoft'), 'ACCOUNT Elinsoft');
+  assert.equal(window.__chatgptAccount(), 'Alpha');
+  assert.equal(await window.__chatgptSwitchAccount('Alpha'), 'ACCOUNT Alpha');
   assert.equal(p.state.menuOpen, false);
-  assert.equal(await window.__chatgptSwitchAccount('ashkansirous'), 'ACCOUNT ashkansirous');
-  assert.equal(window.__chatgptAccount(), 'ashkansirous');
+  assert.equal(await window.__chatgptSwitchAccount('beta'), 'ACCOUNT Beta');
+  assert.equal(window.__chatgptAccount(), 'Beta');
   assert.ok(!p.state.sent, 'a switch never sends');
 });
 
@@ -342,9 +343,184 @@ test('the bitmap of a re-drawn picture is closed, also when the draw fails (find
 });
 
 test('switching back to the first account picks the submenu row with the email, never the first-level "<name> / Free" row', async () => {
-  const p = page({ account: 'ashkansirous' });
+  const p = page({ account: 'Beta' });
   const { window } = load(p);
-  assert.equal(await window.__chatgptSwitchAccount('Elinsoft'), 'ACCOUNT Elinsoft');
+  assert.equal(await window.__chatgptSwitchAccount('Alpha'), 'ACCOUNT Alpha');
+});
+
+test('account skips the "Loading profile" and initials lines the live button shows before the name (measured 2026-12-10)', () => {
+  const live = page({ profileText: 'Loading profile\nZQ\nzed q\nFree' });
+  assert.equal(load(live).window.__chatgptAccount(), 'zed q');
+  assert.equal(load(page({ profileText: 'ZQ\nzed q\nFree' })).window.__chatgptAccount(), 'zed q');
+});
+
+const THREE = ['Alpha One', 'Beta', 'Gamma'];
+// The row key the mock page gives a row: its text, lower case, spaces removed.
+const key = name => { const s = name.toLowerCase().replace(/\s/g, ''); return s + '/' + s + '@mail.com'; };
+
+test('accounts works with the live button text; the row key is the row text without spaces (Slice 597)', async () => {
+  const p = page({ profileText: 'Loading profile\nZQ\nzed q\nFree', account: 'zed q', accounts: ['zed q', 'zedquick'] });
+  assert.equal(await load(p).window.__chatgptAccounts(), `ACCOUNTS *zed q [${key('zed q')}] | zedquick [${key('zedquick')}]`);
+  const q = page({ account: 'zed q', accounts: ['zed q', 'zedquick'] });
+  assert.equal(await load(q).window.__chatgptSwitchNext([key('ZedQ').toUpperCase()]), `ACCOUNT zedquick [${key('zedquick')}]`);
+});
+
+test('accounts lists every submenu row, marks the current one, closes the menu by pressing the profile button, never switches (Slice 597)', async () => {
+  const p = page({ account: 'Alpha One', accounts: THREE });
+  assert.equal(await load(p).window.__chatgptAccounts(), `ACCOUNTS *Alpha One [${key('Alpha One')}] | Beta [${key('Beta')}] | Gamma [${key('Gamma')}]`);
+  assert.equal(p.state.menuOpen, 0);
+  assert.equal(p.state.account, 'Alpha One');
+  assert.equal(p.state.closedByProfile, 1);
+  assert.ok(!p.state.sent);
+});
+
+test('switchNext picks the first listed row whose key is not tried (Slice 597)', async () => {
+  const p = page({ account: 'Alpha One', accounts: THREE });
+  assert.equal(await load(p).window.__chatgptSwitchNext([key('Alpha One')]), `ACCOUNT Beta [${key('Beta')}]`);
+  assert.equal(p.state.account, 'Beta');
+  const q = page({ account: 'Alpha One', accounts: THREE });
+  assert.equal(await load(q).window.__chatgptSwitchNext([key('Alpha One'), key('Beta')]), `ACCOUNT Gamma [${key('Gamma')}]`);
+  assert.ok(!q.state.sent);
+});
+
+test('switchNext with every listed row tried says NONE LEFT with the names and closes the menu (Slice 597)', async () => {
+  const p = page({ account: 'Alpha One', accounts: THREE });
+  assert.equal(await load(p).window.__chatgptSwitchNext(THREE.map(key)), 'NONE LEFT: Alpha One | Beta | Gamma');
+  assert.equal(p.state.menuOpen, 0);
+  assert.equal(p.state.account, 'Alpha One');
+});
+
+test('check #2: the button spells the account unlike its row ("Elinsoft" vs "Elinsoft Ltd"): the tried row is still recognised, no ping-pong', async () => {
+  const alias = { 'Elinsoft Ltd': 'Elinsoft' };
+  const p = page({ account: 'Beta', accounts: ['Elinsoft Ltd', 'Beta'], buttonAlias: alias, mark: true });
+  assert.equal(await load(p).window.__chatgptSwitchNext([key('Elinsoft Ltd')]), 'NONE LEFT: Elinsoft Ltd | Beta');
+  assert.equal(p.state.account, 'Beta');
+  const q = page({ account: 'Elinsoft Ltd', accounts: ['Elinsoft Ltd', 'Beta'], buttonAlias: alias, mark: true, triggerName: 'Elinsoft' });
+  assert.equal(await load(q).window.__chatgptSwitchNext([key('Beta')]), 'NONE LEFT: Elinsoft Ltd | Beta');
+  assert.equal(q.state.account, 'Elinsoft Ltd');
+});
+
+test('check #3: a correct switch is done when the raw button text changed and held still, whatever name it spells', async () => {
+  const p = page({ account: 'Alpha One', accounts: ['Alpha One', 'Beta Corp'], buttonAlias: { 'Beta Corp': 'B. Corp' }, mark: true });
+  assert.equal(await load(p).window.__chatgptSwitchNext([]), `ACCOUNT Beta Corp [${key('Beta Corp')}]`);
+  assert.equal(p.state.account, 'Beta Corp');
+});
+
+test('a switch is not done while the button shows "Loading profile": it waits for the text to settle (check #1)', async () => {
+  const p = page({ account: 'Alpha One', accounts: ['Alpha One', 'Beta'], mark: true, loadingReads: 12 });
+  const { window, clock } = load(p);
+  const started = clock.now;
+  assert.equal(await window.__chatgptSwitchNext([]), `ACCOUNT Beta [${key('Beta')}]`);
+  assert.ok(clock.now - started >= 1000);
+  assert.ok(!/Loading/.test(p.document.querySelectorAll('Open profile menu')[1].innerText));
+});
+
+test('the current row is the one the menu marks; with none marked and none named like the button it is unknown: MISSING, never a guess (Slice 597)', async () => {
+  const marked = page({ account: 'Alpha One', accounts: THREE, mark: true, buttonAlias: { 'Alpha One': 'Totally Other' }, triggerName: 'Totally Other' });
+  assert.match(await load(marked).window.__chatgptAccounts(), /^ACCOUNTS \*Alpha One \[/);
+  const unknown = page({ account: 'Alpha One', accounts: THREE, buttonAlias: { 'Alpha One': 'Totally Other' }, triggerName: 'Totally Other' });
+  assert.equal(await load(unknown).window.__chatgptSwitchNext([]), 'MISSING: current account');
+  assert.equal(unknown.state.account, 'Alpha One');
+  assert.equal(unknown.state.menuOpen, 0);
+  assert.equal(await load(unknown).window.__chatgptAccounts(), `ACCOUNTS Alpha One [${key('Alpha One')}] | Beta [${key('Beta')}] | Gamma [${key('Gamma')}]`);
+});
+
+test('accounts and switchNext say MISSING when the profile button has no submenu rows (Slice 597)', async () => {
+  const p = page({ accounts: [] });
+  assert.match(await load(p).window.__chatgptAccounts(), /^MISSING: account rows/);
+  assert.match(await load(page({ accounts: [] })).window.__chatgptSwitchNext([]), /^MISSING: account rows/);
+});
+
+test('names match whole, never as a substring: "ashkan s" is not "Ashkan Sirous", both directions (review 2 #1)', async () => {
+  const both = ['Ashkan Sirous', 'ashkan s'];
+  const p = page({ account: 'Ashkan Sirous', accounts: both });
+  assert.equal(await load(p).window.__chatgptSwitchAccount('ashkan s'), 'ACCOUNT ashkan s');
+  assert.equal(p.state.account, 'ashkan s');
+  const q = page({ account: 'ashkan s', accounts: both });
+  assert.equal(await load(q).window.__chatgptSwitchAccount('Ashkan Sirous'), 'ACCOUNT Ashkan Sirous');
+  const r = page({ account: 'ashkan s', accounts: ['Beta', 'Ashkan Sirous', 'ashkan s'] });
+  assert.equal(await load(r).window.__chatgptSwitchAccount('ashkans'), 'ACCOUNT ashkan s');
+});
+
+test('switchNext waits for the real change: the button still shows the old name for a few reads (review 2 #1, #9)', async () => {
+  const p = page({ account: 'Ashkan Sirous', accounts: ['Ashkan Sirous', 'ashkan s'], delayReads: 6 });
+  assert.equal(await load(p).window.__chatgptSwitchNext([key('Ashkan Sirous')]), `ACCOUNT ashkan s [${key('ashkan s')}]`);
+  assert.equal(p.state.account, 'ashkan s');
+});
+
+test('with an unreadable button name the account submenu is not found: MISSING, nothing pressed, menu closed (check #5)', async () => {
+  const p = page({ profileText: '', account: 'Alpha One', accounts: ['Alpha One', 'Beta'] });
+  assert.match(await load(p).window.__chatgptAccounts(), /^MISSING: account submenu/);
+  assert.equal(p.state.account, 'Alpha One');
+  assert.equal(p.state.menuOpen, 0);
+});
+
+test('a menu that will not close before the call answers MISSING: menu would not close (check #6)', async () => {
+  const p = page({ account: 'Alpha One', accounts: THREE, menuOpen: 1, stuckMenu: true, stickyBody: true });
+  assert.match(await load(p).window.__chatgptAccounts(), /^MISSING: menu would not close/);
+});
+
+const otherRow = (text, haspopup) => ({ innerText: text, offsetWidth: 10, getAttribute: a => (a === 'aria-haspopup' && haspopup ? 'menu' : null), dispatchEvent: () => { }, click: () => { } });
+
+test('the first-level row reading "<name>" newline "Free" or "AS / <name>" without a plan is read by the same parser as the button (review 3 #1, #3)', async () => {
+  const nl = page({ account: 'zed q', accounts: ['zed q', 'Beta'], triggerText: 'zed q\nFree' });
+  assert.equal(await load(nl).window.__chatgptSwitchNext([]), `ACCOUNT Beta [${key('Beta')}]`);
+  const noPlan = page({ profileText: 'AS / zed q', account: 'zed q', accounts: ['zed q', 'Beta'], triggerText: 'AS / zed q' });
+  assert.equal(load(noPlan).window.__chatgptAccount(), 'zed q');
+  assert.match(await load(noPlan).window.__chatgptAccounts(), /^ACCOUNTS \*zed q \[/);
+});
+
+test('with no readable button name the level-1 row is never guessed from the other rows: MISSING (review 3 #2, check #5)', async () => {
+  const p = page({ profileText: '', account: 'Alpha', accounts: ['Alpha', 'Beta'], rowsBefore: [otherRow('Workspace / Team', true)] });
+  assert.match(await load(p).window.__chatgptAccounts(), /^MISSING: account submenu/);
+  assert.equal(p.state.account, 'Alpha');
+  const help = page({ profileText: '', account: 'Alpha', accounts: ['Alpha', 'Beta'], rowsBefore: [otherRow('Help', true)] });
+  assert.match(await load(help).window.__chatgptAccounts(), /^MISSING: account submenu/);
+});
+
+test('a string for tried is one key, not its letters (review 3 #4)', async () => {
+  const p = page({ account: 'Beta', accounts: ['Alpha One', 'Beta', 'Gamma'] });
+  assert.equal(await load(p).window.__chatgptSwitchNext(key('Alpha One')), `ACCOUNT Gamma [${key('Gamma')}]`);
+});
+
+test('an unrelated open menu is not the profile menu: nothing is pressed to close it (review 3 #7)', async () => {
+  const p = page({ account: 'Alpha', accounts: ['Alpha', 'Beta'], foreignMenu: [otherRow('Copy link', false)] });
+  assert.match(await load(p).window.__chatgptAccounts(), /^ACCOUNTS \*Alpha \[/);
+  assert.equal(p.state.closedByProfile, 1);
+});
+
+test('a menu that will not close with the profile press is closed by one press on the page body (review 2 #5)', async () => {
+  const p = page({ account: 'Alpha One', accounts: THREE, stuckMenu: true });
+  assert.match(await load(p).window.__chatgptAccounts(), /^ACCOUNTS \*Alpha One \[/);
+  assert.equal(p.state.menuOpen, 0);
+  assert.equal(p.state.bodyPressed, 1);
+});
+
+test('a row press that switches nothing answers FAILED and leaves the menu closed (review 2 #6)', async () => {
+  const p = page({ account: 'Alpha One', accounts: THREE, rowNoop: true });
+  assert.match(await load(p).window.__chatgptSwitchNext([key('Beta')]), /^FAILED: still showing Alpha One$/);
+  assert.equal(p.state.menuOpen, 0);
+  const q = page({ account: 'Alpha One', accounts: THREE, rowNoop: true });
+  assert.match(await load(q).window.__chatgptSwitchAccount('Beta'), /^FAILED: still showing/);
+  assert.equal(q.state.menuOpen, 0);
+});
+
+test('a button that shows only "Loading profile" and the initials has no name yet (review 2 #7)', () => {
+  assert.equal(load(page({ profileText: 'Loading profile\nAS' })).window.__chatgptAccount(), '');
+});
+
+test('check #1: a half-rendered button never answers "Loading profile" as the account, whatever fallback reads it', () => {
+  assert.equal(load(page({ profileText: 'Loading profile' })).window.__chatgptAccount(), '');
+  assert.equal(load(page({ profileText: 'Loading profile', profileLabel: 'Loading profile' })).window.__chatgptAccount(), '');
+  const children = [{ textContent: 'Loading profile' }, { textContent: 'AS' }];
+  assert.equal(load(page({ profileText: '', profileChildren: children })).window.__chatgptAccount(), 'AS');
+  assert.equal(load(page({ profileText: '', profileChildren: [{ textContent: 'Loading profile' }] })).window.__chatgptAccount(), '');
+});
+
+test('check #4: the plan word is dropped only from the last line; a plan-like or all-caps name stays a name', () => {
+  assert.equal(load(page({ profileText: 'Go\nFree' })).window.__chatgptAccount(), 'Go');
+  assert.equal(load(page({ profileText: 'Pro' })).window.__chatgptAccount(), 'Pro');
+  assert.equal(load(page({ profileText: 'I\nIBM\nFree' })).window.__chatgptAccount(), 'IBM');
 });
 
 test('a picture the user attached, rendered beside the bubble in the turn, is not the drawing; the real drawing then is (check3 #1)', async () => {
@@ -365,7 +541,7 @@ test('pictures are taken from the [data-response-body] inside the turn when it e
 });
 
 test('account falls back to the aria-label; with no readable name it is empty, never a made-up one (check3 #2)', () => {
-  assert.equal(load(page({ profileText: '', profileLabel: 'Elinsoft' })).window.__chatgptAccount(), 'Elinsoft');
+  assert.equal(load(page({ profileText: '', profileLabel: 'Alpha' })).window.__chatgptAccount(), 'Alpha');
   assert.equal(load(page({ profileText: '', profileLabel: 'Open profile menu' })).window.__chatgptAccount(), '');
   assert.equal(load(page({ profileText: '' })).window.__chatgptAccount(), '');
 });
@@ -418,7 +594,7 @@ test('the attached pictures are remembered in sessionStorage: a reloaded page st
 });
 
 test('account falls back to the title, then to the first child text; child texts never run together (check4 #4, #5)', () => {
-  assert.equal(load(page({ profileText: '', profileTitle: 'Elinsoft' })).window.__chatgptAccount(), 'Elinsoft');
-  const children = [{ textContent: 'Elinsoft' }, { textContent: 'Free' }];
-  assert.equal(load(page({ profileText: '', profileChildren: children })).window.__chatgptAccount(), 'Elinsoft');
+  assert.equal(load(page({ profileText: '', profileTitle: 'Alpha' })).window.__chatgptAccount(), 'Alpha');
+  const children = [{ textContent: 'Alpha' }, { textContent: 'Free' }];
+  assert.equal(load(page({ profileText: '', profileChildren: children })).window.__chatgptAccount(), 'Alpha');
 });
