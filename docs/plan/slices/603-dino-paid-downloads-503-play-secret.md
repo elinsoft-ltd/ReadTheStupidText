@@ -1,7 +1,7 @@
 ### Slice 603 — Paid book downloads answered 503 on Android: the secret upload script put a file path on the Worker instead of the Play key
 **Product:** Dino
 
-*Built 2026-12-10 by a cloud run (cse_012UYzYUbBeKNLEmDm5anHM7), not merged; item 4 is built and unit-tested but unticked until the live `--apply`/`--verify` run. No device test: node-only slice.*
+*Built 2026-12-10 by a cloud run (cse_012UYzYUbBeKNLEmDm5anHM7), items 1-3, 5, 6 merged as PR #1855 (c7aa30f); item 4 is built and unit-tested but unticked until the live `--apply`/`--verify` run. No device test: node-only slice.*
 
 **Touches:** `.github/scripts/upload-worker-secrets.mjs`, `.github/scripts/upload-worker-secrets.test.mjs`, `worker/entitlements/google.ts`, `worker/entitlements.test.mjs`, `worker/CLAUDE.md`
 
