@@ -1,7 +1,7 @@
 # Slice 415 — Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app
 **Product:** Dino
 
-*Alexa items D, F, G built 2026-12-09, merged as PR #1750 (d6f34c21a); not yet verified in the Alexa console or on an Echo (see Not yet verified). Sonos items: Slices 438 and 439. Planned 2026-11-18.*
+*Alexa items D, F, G built 2026-12-09, merged as PR #1750 (d6f34c21a) and PR #1836 (2026-12-10, the Alexa simulate test); not yet verified in the Alexa console or on an Echo (see Not yet verified). Sonos items: Slices 438 and 439. Planned 2026-11-18.*
 
 **Plan-cleanup check 2026-12-10 (owner lines):** verdict keep open. Of the three `**You:**` lines in *Not yet verified*, none is a plain owner step: the ISP submit is not a separate step (monthly ISP exists and is associated, goes with the skill certification, owner's go given 2026-12-10); the icons exist and Amazon holds them; the US/UK offer test is run by `ask smapi simulate-skill-v2` (own work, below). Really the owner's: Amazon's Royalty Tax Identity Interview and Payment Information (validation 18c1b02a failed on them; the result expired from the API after 60 minutes, so it could not be re-read, and no tool can read whether they are filled in), then one test purchase in the console. Own work still open: delete `dino_subscription_yearly.json` and the yearly name in `SUBSCRIPTION_REFERENCE_NAMES` (`worker/alexa-purchase.ts` line 19, still there on origin/main) with its tests; run the simulate check; after the account items, `ask smapi submit-skill-validation` then `submit-skill-for-certification` (the owner's go of 2026-12-10 covers it).
 
