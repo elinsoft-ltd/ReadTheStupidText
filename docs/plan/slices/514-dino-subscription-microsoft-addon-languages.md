@@ -1,6 +1,7 @@
 ### Slice 514 — Dino subscription: 14 other languages for the Microsoft add-ons and the Windows card check
 **Product:** Dino
 
+- 2026-12-10 plan cleanup check (owner-line cleanup): verdict close, no owner step left. Read live with the Store API credentials (`MS_STORE_*` in `D:\secrets\dinoreader\secrets.env`, GET only): `GET applications/9N9VHRLCZXN5/submissions/1152921505702585470` returns 404 (no such submission; the app has no pending submission, last published is 1152921505702664786), so the "UI-made in-progress submission" question is answered: there is none. Submission 2 of the add-ons: the Ingestion API refuses subscription add-ons (`inappproducts/9NQSJT497RH8` and `9MT0B184J9N3` return 400 "API does not support in-app-product type: Subscription"), but the public displaycatalog (DE and JP, read 2026-12-10) still lists 9NQSJT497RH8 with `LastModifiedDate` 2026-12-06T10:26Z, so the Submission 2 listings are live (as read 2026-12-08). The Windows card check waits on Slice 567 (purchase-trace file, planned), so it is a *Watch*, not an owner line (plan.md Watch for Slice 567 item 3).
 - 2026-12-08: certification is no longer an open wait (see "Certification read live 2026-12-08" below).
 - 2026-12-08 plan cleanup check: verdict close. Item 1 done and certified live; item 2 is only a device read on a Store-signed-in Windows install, so it is a *Not yet verified* line (kept below and in unverified.md), not slice work. Card-check code merged in #1675 (MERGED 2026-12-08T08:35Z).
 
