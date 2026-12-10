@@ -397,6 +397,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 578 | Dino: steady the store-server-errors and store-payment-required emulator flows | built (both flows 3/3 green on the emulator) | #1796 | | [578-dino-steady-store-emulator-flows.md](../slices/578-dino-steady-store-emulator-flows.md) |
 | 477 | Dino: a book keeps reading through a long lock, on battery, on every phone | built (checks in unverified.md: battery and long-lock runs, iPhone) | #1762 | | [477-dino-long-locked-read.md](../slices/477-dino-long-locked-read.md) |
 | 571 | Dino: find and fix why the app dies in the foreground with no crash report | built (items 1 and 2, Android Close fix; iOS deaths and the per-1,000 count are Watch lines in plan.md; checks in unverified.md) | #1801 | | [571-dino-ios-foreground-deaths-no-stack.md](../slices/571-dino-ios-foreground-deaths-no-stack.md) |
+| 563 | Dino: closing the app with its own "Close?" question is reported as a crash | built (the fix is Slice 571's; this slice added the flow and the proofs; the Watch line in plan.md reads the release) | #1804 | | [563-dino-own-close-counted-as-crash.md](../slices/563-dino-own-close-counted-as-crash.md) |
 
 ## Shared
 
