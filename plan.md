@@ -16,6 +16,8 @@ Open slices only. Finished slices (556 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 604 | Dino: reorder mode stalls on the owner's Pixel (Android 17): find the cause on that kind of device, and make the logs able to show it | planned | | | [604](docs/plan/slices/604-dino-reorder-freeze-on-pixel.md) |
+| 603 | Dino: paid book downloads answered 503 on Android: the secret upload script put a file path on the Worker instead of the Play key (fixed live 2026-12-10; the script and a log line remain) | planned | | | [603](docs/plan/slices/603-dino-paid-downloads-503-play-secret.md) |
 | 602 | Dino: the ChatGPT drawing agent refuses a book picture whose prompt or pictures break the skill's template | planned | | | [602](docs/plan/slices/602-chatgpt-draw-template-guard.md) |
 | 601 | Dino: the app freezes and is killed right after a subscription is bought (iOS), and dies again after a cancel | planned | | | [601](docs/plan/slices/601-dino-ios-freeze-after-subscription-change.md) |
 | 598 | Dino: playlists for grown-ups (books read one after another, shared background music, a reading screen that locks itself, a lock-screen setting); replaces 487 and 488 | planned (starts after 485; 484 is built and merged, #1821) | | | [598](docs/plan/slices/598-dino-playlists.md) |
