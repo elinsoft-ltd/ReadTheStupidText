@@ -1,7 +1,7 @@
 # Slice 575 — Pick and leftover-worktree tooling (split out of Slice 538 items 1-3, 5, 10, 13, 14, 25, 26, 44, 45, 58, 88)
 **Product:** Shared
 
-*Built 2026-12-10 in ClaudeSkills (15 of 16 items; item 12 not built, waits on the owner's hook line). ClaudeSkills PR: see the RTST PR body. Not merged.*
+*Built 2026-12-10 in ClaudeSkills (15 of 16 items; item 12 not built, waits on the owner's hook line). ClaudeSkills PR #692 merged; record merged as PR #1839 (bc309185f).*
 
 **Touches:** ClaudeSkills `skills/parallel-check/parallel_check.py`, `skills/run-wave/wave-step.mjs`, `skills/run-all-waves/clean-stale.mjs`, `next-slice.mjs`, `slice-runner.md`. Nothing in this repo's `src/`.
 

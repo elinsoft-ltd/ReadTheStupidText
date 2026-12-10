@@ -1081,6 +1081,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
+### Slice 597: ChatGPT account switch uses whatever accounts the switcher shows ([slice](slices/597-chatgpt-any-account.md))
+- [owner] **You:** reload the Dino picture helper extension | press Reload on the "Dino picture helper" extension at chrome://extensions, then a session runs one live `__chatgptAccounts()` call in Chrome and checks it lists the accounts (item 4)
+
+### Slice 575: Pick and leftover-worktree tooling ([slice](slices/575-pick-and-leftover-worktree-tooling.md))
+- [owner] **You:** register the 6-agent plan-cleanup cap hook | add a hook in ClaudeSkills `home/settings.json` `hooks` that refuses a 7th concurrent plan-cleanup Agent call, then tick item 12
+
 ### Slice 600: Elevated runner for session-run admin steps (desktop test VM refresh and similar) ([slice](slices/600-elevated-runner-for-desktop-vm-refresh.md))
 - [owner] **You:** register the desktop VM refresh task | open an elevated PowerShell 7 shell and run pwsh -NoProfile -File D:\ReadTheStupidText\tools\desktop-vm\Register-ElevatedRunner.ps1; it prints OK: task 'Rtst-DesktopVm-Refresh' registered
 - [session] Item 3 (the real refresh run via `Start-ElevatedRefresh.ps1`) follows once the task is registered. Unproven: the task launches the Store-installed `pwsh.exe` (a WindowsApps path) under Task Scheduler; if the task ends without `result.txt`, that path is the first suspect. Also untested (no elevation): the task runs as the registering user with an interactive logon, so only while the owner is logged on.
