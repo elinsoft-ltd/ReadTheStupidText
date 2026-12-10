@@ -16,12 +16,12 @@ public sealed class StoreValidationStageTests : IDisposable
     }
 
     [Theory]
-    [InlineData("text", StoreValidation.Stage.Text)]
-    [InlineData("Pictures", StoreValidation.Stage.Pictures)]
-    [InlineData("AUDIO", StoreValidation.Stage.Audio)]
-    public void AStageName_IsParsedIgnoringCase(string name, StoreValidation.Stage expected)
+    [InlineData("text", "Text")]
+    [InlineData("Pictures", "Pictures")]
+    [InlineData("AUDIO", "Audio")]
+    public void AStageName_IsParsedIgnoringCase(string name, string expected)
     {
-        Assert.Equal(expected, StoreValidation.ParseStage(name));
+        Assert.Equal(expected, StoreValidation.ParseStage(name)?.ToString());
     }
 
     [Theory]
@@ -94,6 +94,35 @@ public sealed class StoreValidationStageTests : IDisposable
         var bad = new BookFolder(source.Stem, source.Dir, source.Info with { Id = "Not A Valid Id!" });
 
         Assert.Contains(StoreValidation.TextProblems(bad), p => p.Contains("invalid id"));
+    }
+
+    [Fact]
+    public void TheBuildProbe_ReportsABookWhoseRealBuildThrows_AndPassesOtherwise()
+    {
+        BookFolder copy = CopyOfAStoreBook(extraPages: 0);
+
+        Assert.Contains(StoreValidation.BuildProbeProblems(copy, _ => throw new InvalidOperationException("bad translation")), p => p.Contains("does not build: bad translation"));
+        Assert.Empty(StoreValidation.TextProblems(copy));
+        Assert.Empty(StoreValidation.BuildProbeProblems(copy, spec => StoreBuilder.Build(spec)));
+    }
+
+    [Fact]
+    public void TheBuildProbe_IsSkippedForAStarter()
+    {
+        BookFolder starter = Books.Starters.First();
+
+        Assert.Empty(StoreValidation.BuildProbeProblems(starter, _ => throw new InvalidOperationException("never called")));
+    }
+
+    [Fact]
+    public void AStarter_IsNotHeldToTheStoreOnlyRulesAtTheTextStage()
+    {
+        foreach (BookFolder starter in Books.Starters)
+        {
+            IReadOnlyList<string> problems = StoreValidation.TextProblems(starter);
+
+            Assert.DoesNotContain(problems, p => p.Contains("titles") || p.Contains("pages; a store book has") || p.Contains("character") || p.Contains("voice"));
+        }
     }
 
     // A scratchpad copy of one live store book without its pictures or audio, its story given extra pages.

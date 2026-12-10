@@ -86,6 +86,7 @@ internal static class StoreValidation
         if (stage >= Stage.Pictures)
         {
             problems.AddRange(PictureCountProblems(book));
+            problems.AddRange(BuildProbeProblems(book));
             if (includeHighRes)
             {
                 problems.AddRange(HighResProblems(book));
@@ -121,9 +122,10 @@ internal static class StoreValidation
     {
         var problems = new List<string>();
         problems.AddRange(FieldProblems(book));
-        if (BookCommands.TitlesProblem(book.Stem, book.Titles) is { } titles)
+        bool store = book.Info.Kind == BookKind.Store;
+        if (store && BookCommands.TitlesProblem(book.Stem, book.Titles) is { } titles)
         {
-            problems.Add(titles);
+            problems.Add(titles); // a starter's titles are in ShippedTitles, not titles.json
         }
 
         if (book.Text is null)
@@ -134,7 +136,11 @@ internal static class StoreValidation
 
         try
         {
-            problems.AddRange(StoryProblems(book, StoreBuilder.Build(book.ToSpec())));
+            Story story = TextStory(book);
+            if (store)
+            {
+                problems.AddRange(StoryProblems(book, story)); // the page range and cast rules are store-only
+            }
         }
         catch (Exception e) when (e is InvalidOperationException or JsonException or IOException)
         {
@@ -161,6 +167,10 @@ internal static class StoreValidation
             yield return $"{book.Stem}/book.json has an invalid age range {book.Info.AgeMin}-{book.Info.AgeMax}";
         }
     }
+
+    // The story from the words alone: the text stage must not depend on pictures (a book not drawn yet has none, a half-drawn one has too few).
+    private static Story TextStory(BookFolder book) =>
+        StarterBuilder.Build(book.Info.Id, book.Info.Title, book.Text!, book.Info.Colour);
 
     private static IEnumerable<string> StoryProblems(BookFolder book, Story story)
     {
@@ -194,6 +204,25 @@ internal static class StoreValidation
         }
     }
 
+    // The real store build (translations, speak files, titles merge, pictures) as build --live runs it; from the pictures stage on, so the text stage stays independent of pictures.
+    internal static IReadOnlyList<string> BuildProbeProblems(BookFolder book, Func<StoreStorySpec, Story>? build = null)
+    {
+        if (book.Info.Kind != BookKind.Store || book.Text is null)
+        {
+            return []; // TextProblems already says the story is missing
+        }
+
+        try
+        {
+            (build ?? StoreBuilder.Build)(book.ToSpec());
+            return [];
+        }
+        catch (Exception e) when (e is InvalidOperationException or JsonException or IOException)
+        {
+            return [$"{book.Stem} does not build: {e.Message}"];
+        }
+    }
+
     private static IEnumerable<string> PictureCountProblems(BookFolder book)
     {
         if (book.Text is null)
@@ -204,7 +233,7 @@ internal static class StoreValidation
         Story story;
         try
         {
-            story = StoreBuilder.Build(book.ToSpec());
+            story = TextStory(book);
         }
         catch (Exception e) when (e is InvalidOperationException or JsonException or IOException)
         {
