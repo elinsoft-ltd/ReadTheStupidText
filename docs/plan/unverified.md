@@ -114,7 +114,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 556: Dino: the shelf's logic out of the page, tested without a device ([slice](slices/556-dino-shelf-logic-out-of-the-page.md))
 - [phone] The Android emulator shelf flows (iOS is compile-only here, no Mac).
 - [cloud] The iOS simulator shelf flows.
-- [phone] `lock.yaml` `LockChip` assertion is flaky (lines 104-105, failed once and passed 2 of 3 reruns, also seen 2026-12-07 before this change); suggest `extendedWaitUntil` with `notVisible`.
+- [phone] `lock.yaml` `LockChip` assertion is flaky (lines 104-105, failed once and passed 2 of 3 reruns, also seen 2026-12-07 before this change; second sighting 2026-12-10 on the S21: `Assert that id: LockChip is not visible` FAILED); suggest `extendedWaitUntil` with `notVisible`.
 
 ### Slice 415: Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app (Alexa items D, F, G) ([slice](slices/415-dino-speaker-subscription-link.md))
 - [owner] **You:** submit both ISP products in the Alexa console | https://developer.amazon.com/alexa/console/ask, open the Dino skill, In-Skill Products, check the monthly and yearly products, then submit (or `ask deploy`).
@@ -160,10 +160,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 481: Dino: Next while recording stops, keeps the take and turns the page; Skip hides while recording ([slice](slices/481-dino-next-while-recording-keeps-take.md))
 - [session] Windows VM: while recording only the Stop key works and Skip, Next, Back and Done are hidden (`tools/desktop-vm/checks/dino-record.ps1`); not run. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [phone] S21 flow `.maestro/dino/record-per-character.yaml`: Skip + Record, tap Record shows only Stop, tap Stop shows Record again + Next (Finish on the last step), Next turns the page, Play plays the take; not run. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] iOS: `RecordSwipeBack` restores the iOS edge-swipe gesture after recording (`Platforms/iOS/RecordSwipeBack.ios.cs`, not compiled here); iOS code never built or run. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] iOS, work item 5: the PlayAndRecord to Playback switch (`Platforms/iOS/RecordingAudio.ios.cs`) is done before the next page plays anything, and the new edge-swipe block (`RecordSwipeBack`) really stops the swipe-back while recording. No tool here can run an iPhone. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [phone] Android: Maestro `assertNotVisible: GrownUpBack` relies on the hidden Back (alpha 0, disabled) not counting as visible: confirm on the S21. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 474: Dino: quick-package follow-ups (review findings and slow-link list timeout) ([slice](slices/474-dino-quick-package-follow-ups.md))
 - [phone] Emulator, tablet `umts` slow-link check: the first-books list should now load (ListTimeout 45 s, retry attempts 20 s, total budget 120 s); the reproduction was not run. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -270,7 +268,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] A started `dino-story-illustrator` can call `Agent` with `subagent_type: gemini-draw` (its file has no `tools:` line; not verified live). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 491: Farsi text written speaker first in the book itself ([slice](slices/491-farsi-text-written-speaker-first.md))
-- [phone] The two Maestro flows (`spkfirst-pages.yaml`, `spkfirst-play.yaml`) were not shown to fail once when broken. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] The two Maestro flows (`spkfirst-pages.yaml`, `spkfirst-play.yaml`) were not shown to fail once when broken (both pass on the S21 2026-12-10; the fail-when-broken half is still open). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] The store books other than the 4 test books are seen on the device only after the merge's upload. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [owner] **For the owner (Farsi):** listen to the audio of converted lines (the action-clause and event-order shapes) | open any converted Farsi book in the Dino app on the S21 and play a page with an action after the quote.
 - [phone] The highlight never moving back within a page is not seen on the device (frames too sparse); it rests on the unit tests `SpeakerFirst.HighlightSentences` non-decreasing and `TortoiseOwlLineTests`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
