@@ -37,6 +37,8 @@
     <EmbeddedResource Include="..\..\..\src\Dino\DinoReader.App\Resources\Strings\Features\*.resx" Exclude="..\..\..\src\Dino\DinoReader.App\Resources\Strings\Features\*.*.resx" Link="Linked\Features\%(Filename)%(Extension)" WithCulture="false" LogicalName="DinoReader.Resources.Strings.Features.%(Filename).resources" />
     <!-- Slice 399: the Settings "Books and buying" lines, plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\SettingsBuyingText.cs" Link="Linked\SettingsBuyingText.cs" />
+    <!-- Slice 590: the iOS products answer's verdict (empty answer = failed query, retried once), plain .NET, tested on the real file. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Platforms\iOS\Purchases\PriceAnswerJudge.cs" Link="Linked\PriceAnswerJudge.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\FullShelfPlan.cs" Link="Linked\FullShelfPlan.cs" />
     <!-- Slice 433 item 6: the scroll-shelf and turn-page hooks' argument parsing and frame steps, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\ShelfScrollPlan.cs" Link="Linked\ShelfScrollPlan.cs" />

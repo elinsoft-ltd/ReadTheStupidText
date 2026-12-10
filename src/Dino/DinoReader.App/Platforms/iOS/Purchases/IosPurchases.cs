@@ -251,7 +251,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
         return new PurchaseSnapshot(prices, owned.Owned, pending, owned.Proofs, Reachable: true, Subscription: owned.Subscription(DateTimeOffset.UtcNow), PurchasedAt: owned.PurchasedAt.ToDictionary(e => e.Key, e => e.Value), Incomplete: owned.Incomplete);
     }
 
-    // Failed is true when the request failed or timed out (billing_error when the device has internet); products Apple does not know come back as no price (prices_missing).
+    // Failed is true when the request failed, timed out or came back with no priced product and no invalid id named, after one retry (billing_error when the device has internet); products Apple names as unknown come back as no price (prices_missing).
     // TrialAvailable (Slice 397) is Apple's per-account answer (isEligibleForIntroOffer) for the subscription plans; null when the request failed or the answer has none, which keeps "Try free".
     private static async Task<(Dictionary<string, string> Prices, bool Failed, bool? TrialAvailable)> QueryPricesAsync(StoreKit2Bridge bridge, IReadOnlyCollection<string> productIds, CancellationToken cancel)
     {
@@ -260,22 +260,37 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
             return ([], false, null);
         }
 
-        string? answer = await AskAsync(bridge.ProductsAsync(productIds), QueryTimeout, cancel);
-        (Dictionary<string, string> Prices, IReadOnlyList<string> Invalid)? read = answer is null ? null : StoreKit2Answers.Prices(answer);
-        if (read is null)
+        (string? answer, PriceVerdict verdict, Dictionary<string, string> prices, IReadOnlyList<string> invalid) = await AskProductsAsync(bridge, productIds, cancel);
+        if (PriceAnswerJudge.ShouldRetry(verdict, timedOut: answer is null))
         {
-            PurchaseTrace.Line($"products request failed or timed out error={(answer is null ? "timeout" : StoreKit2Answers.Error(answer))}"); // the domain and code only, never the localized text
+            // Slice 590: a zero-priced or failed answer may be a store that was not reached yet; one more ask before the read counts as a failed query.
+            PurchaseTrace.Line($"products retry after {verdict}"); // the Release trace proves which path ran
+            await Task.Delay(PriceAnswerJudge.RetryDelay, cancel); // a cancel here propagates (BookPurchases lets OperationCanceledException through): never a failed query or billing_error
+
+            (answer, verdict, prices, invalid) = await AskProductsAsync(bridge, productIds, cancel);
+        }
+
+        if (PriceAnswerJudge.IsFailedQuery(verdict))
+        {
+            PurchaseTrace.Line($"products request failed verdict={verdict} error={(answer is null ? "timeout" : StoreKit2Answers.Error(answer) ?? "none")} asked={productIds.Count}"); // the domain and code only, never the localized text; "none" with NoneKnown: an ok answer with no product and no invalid id
             return ([], true, null);
         }
 
-        PurchaseTrace.Line($"products response: got={read.Value.Prices.Count} invalid={string.Join(",", read.Value.Invalid)}"); // product ids Apple does not know (not yet approved or wrong id)
+        PurchaseTrace.Line($"products response: verdict={verdict} got={prices.Count} of={productIds.Count} invalid={string.Join(",", invalid)}"); // product ids Apple does not know (not yet approved, not for sale in this storefront, or a wrong id)
         bool? trialAvailable = SubscriptionTrialAnswer.Read(answer!);
         if (productIds.Any(SubscriptionProducts.Is)) // only a read that asked for the plans, as Android does (Slice 397 review #1)
         {
             PurchaseTrace.Line($"subscription trial available={(trialAvailable?.ToString() ?? "unknown")}"); // Slice 397: which card branch the next read shows (offer with the trial, or the plain price); the same line as Android's
         }
 
-        return (read.Value.Prices, false, trialAvailable);
+        return (prices, false, trialAvailable);
+    }
+
+    private static async Task<(string? Answer, PriceVerdict Verdict, Dictionary<string, string> Prices, IReadOnlyList<string> Invalid)> AskProductsAsync(StoreKit2Bridge bridge, IReadOnlyCollection<string> productIds, CancellationToken cancel)
+    {
+        string? answer = await AskAsync(bridge.ProductsAsync(productIds), QueryTimeout, cancel);
+        (PriceVerdict verdict, Dictionary<string, string> prices, IReadOnlyList<string> invalid) = PriceAnswerJudge.Judge(answer, productIds.Count);
+        return (answer, verdict, prices, invalid);
     }
 
     private static async Task<StoreKitEntitlements?> ReadEntitlementsAsync(StoreKit2Bridge bridge, CancellationToken cancel)

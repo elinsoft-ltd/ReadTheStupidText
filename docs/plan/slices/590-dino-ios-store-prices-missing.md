@@ -1,7 +1,7 @@
 # Slice 590 — Dino iOS: store prices missing (`store:prices_missing`, `store:billing_error`)
 **Product:** Dino
 
-*Planned 2026-12-09 (found by the iOS production check of the open `[owner]` lines; Slice 384's line "plans show in iOS app" ran in production and faulted).*
+*Built 2026-12-10 (items 1-3), not merged; item 4 and the iOS device check are still open. Planned 2026-12-09 (found by the iOS production check of the open `[owner]` lines; Slice 384's line "plans show in iOS app" ran in production and faulted).*
 
 **Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/StoreKit2Bridge.cs`, `tests/Dino/DinoReader.Tests/*`
 
@@ -18,11 +18,42 @@ Related, for context only: Slice 384 (docs/plan/slices/384-dino-subscription.md)
 
 ## Work items
 
-- [ ] 1. Find the cause from three sources together: (a) the events' detail fields and the Ninjalog session logs around them; (b) the code in `BookPurchases` and the iOS StoreKit path (`IosPurchases.cs`, `StoreKit2Bridge.cs`); (c) App Store Connect product state through its API: is every product id the app asks for approved and cleared for sale in those 14 countries.
-- [ ] 2. Fix it.
-- [ ] 3. Tests for the fixed path.
+- [x] 1. Find the cause from three sources together: (a) the events' detail fields and the Ninjalog session logs around them; (b) the code in `BookPurchases` and the iOS StoreKit path (`IosPurchases.cs`, `StoreKit2Bridge.cs`); (c) App Store Connect product state through its API: is every product id the app asks for approved and cleared for sale in those 14 countries.
+- [x] 2. Fix it.
+- [x] 3. Tests for the fixed path.
 - [ ] 4. After the next release, read the event rate of `store:prices_missing` and `store:billing_error` on iOS and write it here.
+
+## Changed while building
+
+- **Cause (likely, not proven):** Apple's `products(for:)` returns zero priced products with every asked id in `invalid` when the store is not reached; the code counted that as "no price" (`prices_missing`).
+- **Evidence:** Analytics Engine iOS fallbacks cluster in Saudi Arabia (77 sessions, 47 `prices_missing`, 6 `billing_error`) and in version 1.136.5. App Store Connect, read only: all 14 paid-book in-app purchases and both subscriptions are APPROVED and available in 175 territories including SAU, so App Store Connect is not at fault. The Ninjalog trace lines (`products response: got= of= invalid=`) were not read.
+- **Fix:** new `PriceAnswerJudge.cs` (verdicts `AllKnown`, `SomeUnknown`, `NonePriced`, `NoneKnown`, `Failed`). `IosPurchases.QueryPricesAsync` retries once after 2 s on a zero-priced or failed answer (not on a timeout; a cancel propagates). Final verdict: `NonePriced` stays `prices_missing`; `NoneKnown` or `Failed` is `billing_error` and keeps the last prices. `BookPurchases` trace adds the unpriced ids. Tests: `PriceAnswerJudgeTests`.
+- New file `PriceAnswerJudge.cs` sits beside the Touches paths (it is linked into the test project); `StoreKit2Bridge.cs` is untouched.
+
+## From review
+
+- review read: D:\ReadTheStupidText-worktrees\reviews\s590-high.md findings 7/7 "The cause is a guess stated as fact"
+- review read: D:\ReadTheStupidText-worktrees\reviews\s590-medium.md findings 5/5 "NoneKnown never fires on the wrapper's real empty answer."
+- review read: D:\ReadTheStupidText-worktrees\reviews\s590-medium-2.md findings 4/4 "Cancellation during the 2 s retry delay returns"
+- review read: D:\ReadTheStupidText-worktrees\reviews\s590-medium-3.md findings 3/3 "retry control flow untested (only pure helpers tested)"
+- Applied (high): cause wording made a hypothesis, cancel during the retry delay, the stale comment, the double compute of unpriced books, a blank price counted as priced.
+- Applied (medium): the real wrapper answer shape (empty list plus every id in `invalid`), cancel handling (propagates, no `billing_error`).
+- Skipped #5 (`reviews/s590-high.md`): "The retry sequence in `QueryPricesAsync` is untested." - the retry flow is iOS-only code that needs a device to run; only the pure helpers are tested.
+- Skipped #3 (`reviews/s590-medium.md`): "A cancel is reported as a timeout." - the null answer that also covers a cancel only changes a trace label, neither case retries.
+- Skipped #4 (`reviews/s590-medium-2.md`): "Retry and verdict handling live only under Platforms/iOS" - Android has no twin: its symptom is Slice 358 and its cause is a different billing library.
+- Suite: `reviews/s590-suite.md` (DinoReader.Tests 6263 passed, Shared.Tests 1876 passed; iOS compile and iOS device flow not run).
+
+## Review
+
+- D:\ReadTheStupidText-worktrees\reviews\s590-high.md
+- D:\ReadTheStupidText-worktrees\reviews\s590-medium.md
+- D:\ReadTheStupidText-worktrees\reviews\s590-medium-2.md
+- D:\ReadTheStupidText-worktrees\reviews\s590-medium-3.md
+- Suite: D:\ReadTheStupidText-worktrees\reviews\s590-suite.md
 
 ## Not yet verified
 
 - [ ] The event rate after the fix (item 4), read from `dino_usage` once a release is in real iOS users' hands.
+- [ ] iOS compile: there is no Mac here, CI compiles it.
+- [ ] The iOS price-load path on a device or TestFlight build.
+- [ ] Why Saudi Arabia is the hot spot: read the `products response` trace lines in Ninjalog once released.
