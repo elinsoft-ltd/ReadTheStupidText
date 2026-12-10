@@ -79,7 +79,7 @@ public sealed class ReadingPauseStateTests
 	[Fact]
 	public void The_session_clears_the_state_on_stop_and_on_a_new_play_and_Resume_takes_it()
 	{
-		string session = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "ReadingSession.cs"));
+		string session = ReadingSources.Session();
 
 		Assert.Contains("_pauseState.Clear(); // a stale flag must not fire on a later Resume", session);
 		Assert.Contains("_recorded = RecordedPlay.Playing;\r\n\t\t_pauseState.Clear();", session.ReplaceLineEndings("\r\n"));

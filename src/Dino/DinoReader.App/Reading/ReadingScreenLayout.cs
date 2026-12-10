@@ -1,0 +1,263 @@
+using System.Diagnostics;
+using DinoReader.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Sirous.Reading.Application;
+using Sirous.Reading.Application.Reading;
+using Sirous.Reading.Mobile.Shared;
+using DinoReader.Resources.Strings;
+
+namespace DinoReader;
+
+// Slice 552: the reading page's layout shapes, header, transport and chip placement, moved out of ReadingPage.xaml.cs.
+public partial class ReadingPage
+{
+	// The four shapes of the reading screen (Slice 98, Slice 174, mock Batch 37 frames 91-93): upright, picture only held sideways (the controls under the
+	// right half), picture + text held sideways (picture 40% left with the controls floating over its bottom, text 60% on the right at full height, the
+	// back button and view switch floating over the picture's corner) and text held sideways (a slim top row, the card, the controls below).
+	protected override void OnSizeAllocated(double width, double height)
+	{
+		base.OnSizeAllocated(width, height);
+		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height); // Slice 235 part C: the Windows window picks its shape through the seam, phones and tablets pass through
+		_layoutSize = new Size(width, height);
+		ApplyOpenBook();
+		UpdateHeaderLayout(width, height);
+		FitOverlayTransport();
+	}
+
+	private ReadingLayout LayoutFor(double width, double height) => LayoutFor(width, height, Surface.Mode);
+
+	private ReadingLayout LayoutFor(double width, double height, ReadingMode mode)
+	{
+		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height); // the same size the page was allocated, whichever caller asks
+		if (_book is not null)
+		{
+			return ReadingLayout.Upright; // Slice 403: an open book's right page is the upright phone layout; the left page is the picture
+		}
+
+		return ReadingLayoutRules.For(width, height, mode, PictureTextBook.IsPictureTextBook(_shownPages));
+	}
+
+	private void UpdateHeaderLayout(double width, double height)
+	{
+		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
+		ReadingLayout kind = LayoutFor(width, height);
+		bool rail = kind is not (ReadingLayout.Upright or ReadingLayout.Stacked) && LandscapeLayout.ReadingControls(height) == ControlsPlacement.Rail;
+		DeviceSize size = LandscapeLayout.SizeOf(width, height); // the surface margins depend on the size class too (a window resized across 600 dp)
+		if (kind != _layoutKind || rail != _railApplied || size != _sizeApplied)
+		{
+			_layoutKind = kind;
+			_railApplied = rail;
+			_sizeApplied = size;
+			Root.SizeChanged -= OnRootSizeChanged;
+			Root.SizeChanged += OnRootSizeChanged;
+			ApplyHeaderLayout();
+			ApplyTransportLayout();
+			RenderChrome();
+		}
+	}
+
+	private void OnRootSizeChanged(object? sender, EventArgs e) => FitOverlayTransport();
+
+	private bool Stacked => _layoutKind == ReadingLayout.Stacked;
+
+	// Held sideways: the three landscape shapes (Slice 234 added Stacked, a tablet held upright, which is neither upright-phone nor sideways).
+	private bool Sideways => _layoutKind is not (ReadingLayout.Upright or ReadingLayout.Stacked);
+
+	// Slice 232 (mock Batch 44): the back button, view switch and flag are a chip over the picture (or in the card's corner), in every sideways view; Slice 234: and in the stacked view (frames 134, 135).
+	private bool FloatingHeader => Sideways || Stacked;
+
+	// Under 480 dp tall (a phone held sideways) the controls stand in a rail at the right; taller (a tablet) they are a row under the text.
+	private bool ControlsInRail => _railApplied;
+
+	// Where the controls and the page card go: the surface takes the whole page (less the rail), with the chip floating over its corner.
+	private void ApplyTransportLayout()
+	{
+		bool rail = _railApplied;
+		Surface.SetControls(Sideways, rail ? ControlsPlacement.Rail : ControlsPlacement.Row, Stacked);
+		Root.ColumnDefinitions = rail ? [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] : [];
+		Grid.SetColumnSpan(Header, 1);
+		Grid.SetColumnSpan(SurfaceHost, 1);
+		Grid.SetRow(SurfaceHost, FloatingHeader ? 0 : 1);
+		Grid.SetRowSpan(SurfaceHost, !FloatingHeader ? 1 : 2); // sideways or stacked: over the floating header's row too, but above the status line and the dots (rows 2 and 3)
+		Grid.SetRow(Transport, rail ? 0 : 4);
+		Grid.SetRowSpan(Transport, rail ? 5 : 1);
+		Grid.SetColumn(Transport, rail ? 1 : 0);
+		Transport.Compact = rail;
+		Transport.Rail = rail;
+		SurfaceHost.Margin = SurfaceHostMargin();
+		(double size, double topInset) = TextStyleOf(_layoutKind, Surface.Mode);
+		Surface.SetTextStyle(size, topInset);
+		Transport.Wide = Stacked;
+		_bookArranged = null;
+		ArrangeOpenBook();
+		FitOverlayTransport();
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] reading controls={(rail ? "rail" : FloatingHeader ? "row" : "upright")} layout={_layoutKind}");
+#endif
+	}
+
+	private Thickness SurfaceHostMargin()
+	{
+		ReadingLayoutRules.SurfaceInsets inset = Stacked ? ReadingLayoutRules.StackedSurface : SideInsets();
+		return !FloatingHeader ? SurfaceMargin : new Thickness(inset.Left, inset.Top, inset.Right, inset.Bottom);
+	}
+
+	// Text only on the open book is the surface's two-page spread, drawn in the words' own type (Andika 24) with no top inset (the header sits above both pages).
+	private (double Size, double TopInset) TextStyleOf(ReadingLayout kind, ReadingMode mode) =>
+		_book is not null && FoldLayout.ViewOf(mode) == OpenBookView.WordsAcross ? (FoldLayout.OpenBookWordsSize, 0) : TextStyleFor(kind, mode);
+
+	// The text size and the room above the first line for a layout in a mode: text held sideways 26 (mock 93), text stacked 36 (mock 135, room for the chip), else the phone's size.
+	private static (double Size, double TopInset) TextStyleFor(ReadingLayout kind, ReadingMode mode) => kind switch
+	{
+		ReadingLayout.TextRow => (SidewaysTextSize, SidewaysTextTopInset),
+		ReadingLayout.Stacked when mode == ReadingMode.Text => (ReadingLayoutRules.StackedTextSizeFor(mode), ReadingLayoutRules.StackedTextOnlyTopInset),
+		_ => (ReadingMetrics.FontSize, 0),
+	};
+
+	// Held sideways on a tablet the row sits under the text card, not under the picture; the rail keeps the screen's right inset.
+	private void FitOverlayTransport()
+	{
+		double cardLeft = Sideways ? HeldTextCardLeft() : 0;
+		ApplySideTitle(cardLeft);
+		if (ControlsInRail)
+		{
+			Transport.Margin = RailMargin;
+			return;
+		}
+
+		bool underText = Sideways && _layoutKind == ReadingLayout.PictureOverlay;
+		Thickness margin = underText ? new Thickness(SideInsets().Left + cardLeft, 0, 0, 0) : default;
+		if (Transport.Margin != margin)
+		{
+			Transport.Margin = margin;
+		}
+	}
+
+	// The size of the last layout pass (the one UpdateHeaderLayout used), so the insets never read a Width/Height that moved on since.
+	private Size _layoutSize;
+
+	private ReadingLayoutRules.SurfaceInsets SideInsets() =>
+		ReadingLayoutRules.SidewaysSurface(_layoutSize.Width, _layoutSize.Height, ControlsInRail ? ControlsPlacement.Rail : ControlsPlacement.Row);
+
+	// Mock frame 127: on a tablet (controls a row) the book title stands above the text card, in the column beside the picture; PictureTextPages lowers the card by the same title block.
+	private void ApplySideTitle(double cardLeft)
+	{
+		ControlsPlacement controls = ControlsInRail ? ControlsPlacement.Rail : ControlsPlacement.Row;
+		bool drawsCard = Surface.FirstSentenceOnPage(Surface.CurrentPage) >= 0;
+		bool hasTitle = !string.IsNullOrWhiteSpace(SideTitle.Text);
+		bool show = ReadingLayoutRules.ShowsTabletTitle(_layoutKind, controls, cardLeft > 0, drawsCard, hasTitle);
+		SideTitle.TextColor = _theme.Ink;
+		SideTitle.Margin = new Thickness(cardLeft, 0, 0, 0);
+		if (SideTitle.IsVisible != show)
+		{
+			SideTitle.IsVisible = show;
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] reading tablet title={(show ? "shown" : "hidden")}");
+#endif
+		}
+
+		ApplyHeading();
+		Surface.SetCardTop(CardTopFor(show)); // the one value: it and the title's visibility come from the same `show`
+	}
+
+	// The title is one line with a tail ellipsis whose height follows the font (system font scale); the card is lowered by that same measured line.
+	private double CardTopFor(bool titleShown)
+	{
+		double measured = titleShown ? SideTitle.Measure(Math.Max(1, SurfaceHost.Width - SideTitle.Margin.Left), double.PositiveInfinity).Height : 0;
+		return ReadingLayoutRules.CardTop(titleShown, ReadingLayoutRules.TitleLine(measured));
+	}
+
+	// The text card's left edge on the page held, worked out here (outside any measure pass) by the same LandscapeLayout function the page's own columns use,
+	// from the held page's own picture and the surface's size.
+	private double HeldTextCardLeft()
+	{
+		int page = Surface.CurrentPage;
+		if (_story is not { } story || page < 0 || page >= _shownPages.Count || Surface.LaidOutFor.Width <= 0 || Surface.LaidOutFor.Height <= 0)
+		{
+			return 0;
+		}
+
+		StoryPage held = _shownPages[page];
+		string? image = held.ImageFile is null ? null : _library.TryResolveFile(story.Id, held.ImageFile);
+		double? aspect = image is null ? null : AspectOf(image);
+		bool pictureOnly = PictureTextPages.IsPictureOnly(Surface.Mode == ReadingMode.PictureAndText, story.TextInPictures, held);
+		return LandscapeLayout.TextCardLeft(Surface.LaidOutFor.Width, Surface.LaidOutFor.Height, aspect, pictureOnly);
+	}
+
+	// One file read per picture: resize, rotation and swipes ask again for the same held page, so the last answer is kept by path.
+	private (string Path, double Aspect) _heldAspect;
+
+	private double AspectOf(string image)
+	{
+		if (_heldAspect.Path == image)
+		{
+			return _heldAspect.Aspect;
+		}
+
+		double aspect = PageImageSize.Read(image) is { Height: > 0 } size ? size.Width / size.Height : 0;
+		_heldAspect = (image, aspect);
+		return aspect;
+	}
+
+	private void ApplyHeaderLayout()
+	{
+		bool floating = FloatingHeader;
+		bool compact = false;
+		bool noTitle = FloatingHeader;
+		Grid.SetRow(TitleLabel, compact ? 0 : 1);
+		Grid.SetColumn(TitleLabel, compact ? 1 : 0);
+		Grid.SetColumnSpan(TitleLabel, compact ? 1 : 3);
+		TitleLabel.IsVisible = !noTitle;
+		TitleLabel.FontSize = compact ? CompactTitleSize : FullTitleSize;
+		TitleLabel.MaxLines = compact ? 1 : -1;
+		TitleLabel.LineBreakMode = compact ? LineBreakMode.TailTruncation : LineBreakMode.WordWrap;
+		TitleLabel.VerticalOptions = compact ? LayoutOptions.Center : LayoutOptions.Fill;
+		// The title shares row 0 when compact (and is gone when floating), so the second row and the gap before it must not take any height.
+		Header.RowDefinitions[1].Height = compact || noTitle ? new GridLength(0) : GridLength.Auto;
+		Header.RowSpacing = compact || noTitle ? 0 : FullHeaderRowSpacing;
+		Header.HorizontalOptions = floating ? LayoutOptions.Start : LayoutOptions.Fill;
+		Header.VerticalOptions = floating ? LayoutOptions.Start : LayoutOptions.Fill;
+		Header.Margin = HeaderMargin();
+		ApplyHeading();
+		ApplyBackChip();
+	}
+
+	// The chip's place: stacked, 12 dp in from the top left of the picture panel or the text card (frames 134, 135); text held sideways, the card's corner; sideways with a picture, the picture's corner.
+	private Thickness HeaderMargin()
+	{
+		if (Stacked)
+		{
+			ReadingLayoutRules.SurfaceInsets chip = ReadingLayoutRules.StackedChip;
+			return new Thickness(chip.Left, chip.Top, 0, 0);
+		}
+
+		return _layoutKind == ReadingLayout.TextRow ? CardHeaderMargin : Sideways ? new Thickness(SideInsets().Left, ReadingLayoutRules.SidewaysTop, 0, 0) : default;
+	}
+
+	// The level-1 heading sits on whichever title label is visible (the header's, else the tablet's), so a screen reader hears which book this is. The Header grid carries no description or heading: on iOS that would make it one element hiding Back and the view switch (Slice 441).
+	private void ApplyHeading()
+	{
+		HeadingLabel chosen = ReadingLayoutRules.HeadingLabelFor(TitleLabel.IsVisible, SideTitle.IsVisible);
+		SemanticProperties.SetHeadingLevel(TitleLabel, chosen == HeadingLabel.Title ? SemanticHeadingLevel.Level1 : SemanticHeadingLevel.None);
+		SemanticProperties.SetHeadingLevel(SideTitle, chosen == HeadingLabel.Side ? SemanticHeadingLevel.Level1 : SemanticHeadingLevel.None);
+		if (_headingLabel == chosen)
+		{
+			return;
+		}
+
+		_headingLabel = chosen;
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] header heading={chosen.ToString().ToLowerInvariant()}");
+#endif
+	}
+
+	// Floating over the picture or in the card's corner the back button is a 44 px white circle (mock 92), and the view switch sits on the same chip, so both read on any picture.
+	private void ApplyBackChip()
+	{
+		Modes.OnPicture = FloatingHeader;
+		BackButton.BackgroundColor = FloatingHeader ? _theme.TextCard.WithAlpha(ChipAlpha) : Colors.Transparent;
+		BackButton.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = BackChipSize / 2 };
+		BackButton.Shadow = FloatingHeader ? new Shadow { Brush = Brush.Black, Opacity = 0.18f, Radius = 6, Offset = new Point(0, 2) } : null!;
+		ApplyLanguageChrome();
+	}
+}

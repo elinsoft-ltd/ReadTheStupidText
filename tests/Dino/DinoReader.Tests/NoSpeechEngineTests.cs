@@ -117,7 +117,7 @@ public partial class NoSpeechEngineTests
     [Fact]
     public void TheReadingSession_TakesNoSpeechReader_AndReportsOneFallbackForAPieceItDoesNotPlay()
     {
-        string session = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "ReadingSession.cs"));
+        string session = ReadingSources.Session();
 
         Assert.DoesNotContain("_reader", session);
         Assert.DoesNotContain("SpeakAsync", session);
