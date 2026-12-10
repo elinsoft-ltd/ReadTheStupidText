@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-10, not yet verified on iOS, a Release build or a real push: takeover items 1-8 merged as PR #1758 (ed04db62d); the push part P1, P3-P8 is built on this branch (P2 is owner steps only, see the note under P8) and passed on the S21 over USB (`new-books-push-tap` 52 s, `new-books-banner` 140 s); other heads not yet run (see Not yet verified). Item 1a is dropped as obsolete (see the 2026-12-09 check below).*
+*Built 2026-12-10, not yet verified on iOS, a Release build or a real push: takeover items 1-8 merged as PR #1758 (ed04db62d); the push part P1, P3-P8 is merged as PR #1812 (0f2075f59) (P2 is owner steps only, see the note under P8) and passed on the S21 over USB (`new-books-push-tap` 52 s, `new-books-banner` 140 s); other heads not yet run (see Not yet verified). Item 1a is dropped as obsolete (see the 2026-12-09 check below).*
 
 *Plan cleanup check 2026-12-09 (late, after PR #1758): verdict keep open for the push part P1-P8 only. Items 1-8 are built (`addedAt` code in `publish-store-books.mjs` on `origin/main`, merge a9d5b197b). Item 1a dropped as obsolete: all 18 live books carry `added`. P1-P8 not started: `git grep -il firebase origin/main -- tools/dino .github/workflows` finds nothing and no `dino-new-books-push` workflow exists; they are own work, no outside wait (P2's owner-only steps are by design). Live `/api/stories` shows `addedAt: null` on 0 of 18 set because the last `dino-store.yml` run (17:11Z) is older than the merge (18:04Z): the [chrome] Not yet verified line stays in `unverified.md`, it does not hold the slice.*
 

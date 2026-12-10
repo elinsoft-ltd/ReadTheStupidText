@@ -80,6 +80,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 593: Dino: follow-ups of slices 461 and 482 ([slice](slices/593-dino-461-482-followups.md))
+- [phone] Items 1, 4, 5, 8, 9, 11 and 12 are checked only by reading page source (the pages are MAUI types the test project cannot load): a device check of auto-play on open (restart switch, idle skip, test-flag open, every open route) and of the Store restore notice in the phone flows.
+
+### Slice 591: Dino: one `book_update` `failed:17:18` in production ([slice](slices/591-dino-book-update-failed-17-18.md))
+- [session] Item 2, the Ninjalog read: which of the five `Failed` sources produced the one `failed:17:18` row (404 give-up versus a transient failure); the night run could not reach Ninjalog, so the log was not read. Reopen the slice if the count grows or repeats per device.
+
+### Slice 590: Dino iOS: store prices missing ([slice](slices/590-dino-ios-store-prices-missing.md))
+- [session] The event rate of `store:prices_missing` and `store:billing_error` on iOS after the fix (item 4), read from `dino_usage` once a release is in real iOS users' hands (the Watch (Slice 590) line in plan.md).
+- [session] iOS compile of `PriceAnswerJudge.cs` and the `IosPurchases.QueryPricesAsync` retry: there is no Mac here, CI compiles it.
+- [phone] The iOS price-load path on a device or TestFlight build.
+- [session] Why Saudi Arabia is the hot spot: read the `products response` trace lines in Ninjalog once released.
+
 ### Slice 552: Dino: the reading screen's code, one file per feature ([slice](slices/552-dino-reading-code-one-file-per-feature.md))
 - [phone] Page swipe: Maestro flows `spkfirst-pages` and `dino-tablet-upright-pages` not run after the split.
 - [phone] Stop and resume across background (read-while-locked) not run on the S21.
@@ -140,7 +152,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** the same open-book flow on an iPhone; the iOS head was not compiled here.
 - [session] Windows VM: `tools/desktop-vm/checks/dino-open-book.ps1`.
 
-### Slice 470: Dino: a full-screen "new books" takeover when the app opens, items 1-8 ([slice](slices/470-dino-new-books-banner.md))
+### Slice 470: Dino: a full-screen "new books" takeover when the app opens, and the weekly push (items 1-8 and P1-P8) ([slice](slices/470-dino-new-books-banner.md))
+- [phone] The final opt-out ordering fix (the `Sync` generation counter) had no device run after it: it is ordering logic covered by unit tests only; run `new-books-push-tap` and a switch-off then switch-on on the S21 once the two Firebase config files exist.
 - [session] iOS runtime or simulator run of `new-books-banner`.
 - [session] Windows head runtime (`Build-TestPackage.ps1`).
 - [phone] Android emulator run of `new-books-banner`.
