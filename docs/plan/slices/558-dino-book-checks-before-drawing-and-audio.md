@@ -1,7 +1,7 @@
 ### Slice 558 — Dino books: the store's checks run before drawing and before audio, not only at publish
 **Product:** Dino
 
-*Plan-cleanup check 2026-12-09: keep open. Read live: no `--stage` option in `tools/dino/DinoReader.BookBuilder` on origin/main, no `StoreValidationStageTests.cs`, no `--stage` in `.claude/` agents or skill; `StoreValidation.cs` last changed in Slice 375. All 3 items are own work, none waits on an outside event. Slice 477 is being built by another session (not touched).*
+*Built 2026-12-10, merged as PR #1805 (c38749616). CLI and docs only, no device checks apply.*
 
 split-ok: its own change on the list the owner accepted on 2026-12-09 ("all"); it edits different files from every other slice of the batch and is useful alone.
 
@@ -18,7 +18,7 @@ split-ok: its own change on the list the owner accepted on 2026-12-09 ("all"); i
 
 **Verification.** `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`; `check <stem> --stage text` passes for every book under `content/dino/` that is live today, and fails with the page-count line for a copy of one book given a 19th page (scratchpad copy).
 
-*Built 2026-12-10, not merged. CLI and docs only: no device checks apply.*
+*Build record, 2026-12-10. CLI and docs only: no device checks apply.*
 
 *Built:* one `StageProblems(book, stage)` list in `tools/dino/DinoReader.BookBuilder/StoreValidation.cs` (stages text, pictures, audio); `CheckStage` in `BookCommands.cs`; the `--stage` flag in `Program.cs`; `tests/Dino/DinoReader.Tests/StoreValidationStageTests.cs`; edits to the writer and illustrator agents and `SKILL.md`. Starter books skip the store-only rules. The text stage does not depend on pictures. `BuildProbeProblems` keeps the real store build at the pictures stage and in `build --live`.
 

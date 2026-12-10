@@ -1,7 +1,7 @@
 # Slice 568 — Dino: apple-notifications.mjs finds the Apple key file the secrets store names
 **Product:** Dino
 
-*Built 2026-12-10, not merged; the libuv exit line is not yet checked on a live run (see Not yet verified).*
+*Built 2026-12-10, merged as PR #1803 (cd99d60f4); the libuv exit line is not yet checked on a live run (see Not yet verified).*
 
 *Planned 2026-12-09 while running Slice 458's live steps.*
 
