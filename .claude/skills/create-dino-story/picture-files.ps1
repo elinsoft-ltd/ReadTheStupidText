@@ -136,7 +136,7 @@ if ($HiresOf) {
   if (-not ($hiresSources | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })) { Stop-Files "FAILED: no ChatGPT file '$HiresOf' to log the high-res copy of (give its path or its name in the out folder's chatgpt-png)" }
   # The ChatGPT file's name carries its page (cand-<page>-<timestamp>.png): a mistyped -Page would log the verdict on the wrong page.
   $hiresPage = if ($Page) { $Page } else { $Name }
-  if ($hiresPage -and (Split-Path -Leaf $HiresOf) -notmatch "(?<![0-9])$([regex]::Escape($hiresPage))(?![0-9])") { Stop-Files "FAILED: the ChatGPT file '$(Split-Path -Leaf $HiresOf)' does not name page '$hiresPage' (-Page and -HiresOf must be the same picture)" }
+  if ($hiresPage -and (Split-Path -Leaf $HiresOf) -notmatch "^cand-$([regex]::Escape($hiresPage))-") { Stop-Files "FAILED: the ChatGPT file '$(Split-Path -Leaf $HiresOf)' does not name page '$hiresPage' (-Page and -HiresOf must be the same picture)" }
   $hiresEvent = if ($Verdict -eq 'pass') { 'check-pass' } else { 'check-fail' }
   Stop-Files "LOGGED-HIRES $($candidateFile.Name) | $(Write-Check $hiresEvent $candidateFile.Name)" 0
 }

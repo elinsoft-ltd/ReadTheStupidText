@@ -10,7 +10,7 @@
 
 *Plan-cleanup check 2026-12-08: keep open. F is done (origin/main `.claude/merge-gate.json` lists `docs/books/**`). D is half done: *Draw with ChatGPT* is in `prompts.md` line 152 (#1697); the Real-ESRGAN command is only in SKILL.md line 298, `prompts.md` has no *High-res copy*. E: the illustrator line 20 still says there is no high-res copy yet, and `picture-files.ps1` has no `-HiresOf` mode on origin/main (item C's claim of it is not found), so the high-res step and its log lines are not built. Live Verification runs not done. "Held by the interactive session" is not a wait: worktree `feat/chatgpt-draw` holds uncommitted edits of the old Gemini-copy design, and the next builder rebases on main (this file wins).*
 
-**Touches:** `.claude/agents/chatgpt-draw.md` (new), `.claude/skills/create-dino-story/chatgpt-grab.js` (new), `.claude/skills/create-dino-story/chatgpt-grab.test.mjs` (new), `.claude/skills/create-dino-story/gemini-step.ps1`, `.claude/skills/create-dino-story/picture-files.ps1`, `.claude/skills/create-dino-story/SKILL.md`, `.claude/skills/create-dino-story/prompts.md`, `tools/dino/prepare-story-pictures.ps1` (high-res path, read only unless it needs a flag), `.claude/agents/dino-story-illustrator.md`, `.claude/agents/gemini-draw.md`, `.claude/merge-gate.json`, `docs/plan/slices/535-dino-chatgpt-draw-gemini-upscale.md`
+**Touches:** `.claude/agents/chatgpt-draw.md` (new), `.claude/skills/create-dino-story/chatgpt-grab.js` (new), `.claude/skills/create-dino-story/chatgpt-grab.test.mjs` (new), `.claude/skills/create-dino-story/gemini-step.ps1`, `.claude/skills/create-dino-story/picture-files.ps1`, `.claude/skills/create-dino-story/SKILL.md`, `.claude/skills/create-dino-story/prompts.md`, `tools/dino/prepare-story-pictures.ps1` (high-res path, read only unless it needs a flag), `tools/dino/book-preview/model.mjs`, `tools/dino/book-preview/build-preview.test.mjs`, `tools/dino/picture-lessons/collect.mjs`, `tools/dino/picture-lessons/collect.test.mjs`, `.claude/skills/create-dino-story/picture-files.test.mjs`, `.claude/agents/dino-story-illustrator.md`, `.claude/agents/gemini-draw.md`, `.claude/merge-gate.json`, `docs/plan/slices/535-dino-chatgpt-draw-gemini-upscale.md`
 
 **Replaces:** the illustrator's page, cover and back-cover drawing step (`gemini-draw` drawing from a prompt plus the line-up). Kept: one agent per picture, one new chat per picture, own tab, the clipboard lock around paste and save, the picture log (`gemini-step.ps1 save` / `refused`, `picture-files.ps1`), the small copy and line-70 check, the accepted-page guard, `redo`, the backup folder, the two-illustrator limit, LIMIT stops the group. `gemini-draw` stays for `setup` sheets only; the high-res copy is not Gemini (see Decisions, 2026-12-08).
 
@@ -45,7 +45,8 @@ Slice 534 (`docs/plan/notes/2026-12-07-chatgpt-vs-gemini.md`): ChatGPT got 4 pic
 *Changed while building (2026-12-10):*
 - `picture-files.ps1 -HiresOf <ChatGPT file>` is a log mode: it logs `check-pass`/`check-fail` under model `Real-ESRGAN x4plus`, group `<group>-hires`, attachment the ChatGPT file; it checks that the ChatGPT file exists and that its name carries `-Page`.
 - `prompts.md` has *High-res copy*; `SKILL.md` and the illustrator's turn (6) hold the flow: Real-ESRGAN on the passed ChatGPT png (the one noted right after its SAVED line), a halo glance on a small copy (never the full-size x4), then log the verdict, then on pass convert the `.x4.png` to a real jpg with `chatgpt-png-to-jpg.ps1`, put it as `<hires folder>/<name>.jpg` in a hires folder seeded with the book's other pages, and run `prepare`. `gemini-draw.md` has the new loader rule.
-- `collect.mjs` (picture lessons) ignores rows whose group ends `-hires`, so a halo fail is not counted as a ChatGPT failure.
+- `collect.mjs` (picture lessons) and the book preview (`model.mjs` `isHiresRow`) ignore rows whose model is `Real-ESRGAN x4plus` or whose group is `hires` or ends `-hires`, so a halo fail is not counted as a ChatGPT failure.
+- The log order is: glance, convert and place the jpg in the hires folder, then log with `-HiresOf` (it needs the jpg to exist), then prepare on pass; on a fail remove the placed jpg and the x4 files.
 - The extension loads `chatgpt-grab.js`, so "never inject" stays. `prepare-story-pictures.ps1` is unchanged: a single image goes in as `<hires folder>/<name>.jpg`.
 
 *From review:*
@@ -54,6 +55,15 @@ Slice 534 (`docs/plan/notes/2026-12-07-chatgpt-vs-gemini.md`): ChatGPT got 4 pic
 - Fixed from the high pass: #1, #2, #3, #6, #7. Fixed from the medium pass: #1-#5.
 - Skipped #4 (`reviews/s535-high.md`): "nothing serialises the download or extract" - nit, no failure was seen; speculation about two illustrators unzipping at once, left as is.
 - Skipped #5 (`reviews/s535-high.md`): "does not say to run the `git lfs pull` fix first" - nit, no failure was seen; speculation about unfetched pointers, left as is.
+- Skipped #3 (`reviews/s535-check.md`): "Hires rows are logged without -Try, so Get-NextTry gives the page's latest try, not the try of the ChatGPT file." - nit; the caller chose to skip; the collector ignores hires rows by model and group.
+- Skipped #2 (`reviews/s535-check2.md`): "`-Group g1-hires` becomes `g1-hires-hires`; append the suffix only when missing." - nit; the caller chose to skip; code is final and the illustrator passes the plain group.
+- Skipped #3 (`reviews/s535-check2.md`): "with neither -Page nor -Name the page-match check is skipped and a log warning still exits 0 (LOGGED-HIRES ... | LOG WARNING); require -Page/-Name in -HiresOf mode." - nit; the caller chose to skip; the illustrator always passes -Page.
+- Skipped #4 (`reviews/s535-check2.md`): "a relative -HiresOf resolves against the cwd first, so a stale same-named file there passes the existence check; only the leaf is logged." - nit; the caller chose to skip; the illustrator passes the full path.
+- Skipped #5 (`reviews/s535-check2.md`): "isHiresRow also drops any ChatGPT/Gemini row whose group merely ends in "-hires", silently (no skipped-rows count). Match on model (plus group) only." - nit; the caller chose to skip; no other group is named `*-hires`.
+- Skipped #2 (`reviews/s535-check3.md`): "In -HiresOf mode a log failure still exits 0 with a success-looking prefix." - nit; the caller chose to skip; the review of the code is final and the illustrator always passes -Stem and -Page.
+- Skipped #3 (`reviews/s535-check3.md`): "isHiresRow matches any row whose group is `hires` or ends in `-hires`, or whose model is Real-ESRGAN." - nit; the caller chose to skip; no normal drawing group is named `*-hires`.
+- Skipped #4 (`reviews/s535-check3.md`): "collect.mjs now imports `../book-preview/model.mjs`, so one tool depends on another tool's module; a later top-level import or rename in model.mjs breaks the scheduled bi-weekly run, covered only by the new tests." - nit; the caller chose to skip; one shared rule was wanted and the tests cover the import.
+- Fixed check3 #1 by changing the docs (not the code): the order is glance, convert and place the jpg, log with `-HiresOf`, then prepare on pass or remove the placed jpg and x4 files on fail. Fixed check3 #5 (Touches and note).
 
 ## Verification
 
@@ -63,6 +73,7 @@ Slice 534 (`docs/plan/notes/2026-12-07-chatgpt-vs-gemini.md`): ChatGPT got 4 pic
 
 #### Not yet verified
 
+- `tools/dino/book-preview/build-preview.test.mjs` "Slice 496 #3" fails on origin/main too (pre-existing, not caused by this slice).
 - The real Real-ESRGAN run (download of the tool, `realesrgan-x4plus`, a 1792x2400 JPEG out of the x4 png) has not been run live; only the log mode and the prompt text are tested. Also not run: `prepare-story-pictures.ps1 -HighRes` on a real ChatGPT png converted by `chatgpt-png-to-jpg.ps1`, and the halo glance on a small copy.
 - One live picture end to end (the second Verification line above) was not run for the merged #1691 (PR test plan; the Chrome extension was not connected for the selector check).
 - A live account switch (the third Verification line above) was not run for #1691.
