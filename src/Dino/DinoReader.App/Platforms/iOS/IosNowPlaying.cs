@@ -1,5 +1,7 @@
 using Foundation;
 using MediaPlayer;
+using Sirous.Reading.Application;
+using Sirous.Reading.Application.Usage;
 using Sirous.Reading.Mobile.Shared;
 using UIKit;
 
@@ -17,11 +19,20 @@ internal sealed class IosNowPlaying : IReadAloudPlatform
 
 	public static void Install() => ReadAloudHost.Platform = new IosNowPlaying();
 
-	public void Show(ReadAloudCard card, string title, string? coverFile)
+	public void Show(ReadAloudCard card, string title, string? coverFile, long generation, bool immediate)
 	{
+		long version = ++_version;
 		if (card == ReadAloudCard.Off)
 		{
-			Clear();
+			if (immediate)
+			{
+				Clear();
+			}
+			else
+			{
+				BackgroundWork.Run(FallbackArea.Ui, () => ClearAfterGraceAsync(version), FallbackReason.TapFailed); // an idle between two reads is not a stop: a Playing a tick later keeps the session
+			}
+
 			return;
 		}
 
@@ -31,6 +42,20 @@ internal sealed class IosNowPlaying : IReadAloudPlatform
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ReadAloud] ios now-playing {card}");
 #endif
+	}
+
+	private long _version;
+
+	private async Task ClearAfterGraceAsync(long version)
+	{
+		await Task.Delay(ReadAloudRules.OffGrace);
+		await MainThread.InvokeOnMainThreadAsync(() =>
+		{
+			if (_version == version)
+			{
+				Clear();
+			}
+		});
 	}
 
 	private void Clear()

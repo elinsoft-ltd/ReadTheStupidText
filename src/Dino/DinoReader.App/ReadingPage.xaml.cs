@@ -44,7 +44,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private Action<bool>? _audibleHandler; // Slice 288: the same lifetime, for the listening-time tally
 	private Action<Story, ReadVoiceUse, string>? _voiceUsedHandler; // Slice 267: the same lifetime, for the voice-used count
 	private Action<ReadingEventKind, ReadStopReason?>? _playbackHandler; // Slice 250: subscribed while the page is on the stack, bound to the book shown then
-	private ReadAloudCard _readAloudCard; // Slice 477: the lock-screen card last asked of the platform (Off at first)
+	private ReadAloudCard _readAloudCard; // Slice 477: the lock-screen card last asked of the platform (Off at first), only for the Debug log line
+	private long _readAloudGeneration; // Slice 477: this visit's generation, so an older page's card cannot stop a newer page's service
 	private readonly PageFollower _follower = new();
 	private readonly BusyGuard _busy = new();
 	private readonly WaitOverlay _waitOverlay = DinoWait.OverPicture();
@@ -1488,35 +1489,36 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	// Slice 477: while a book plays the platform runs its media service (Android foreground service + MediaSession, iOS Now Playing), so a long lock on battery does not freeze the read; the lock screen's Pause and Play drive the session.
 	private void HookReadAloud()
 	{
-		UnhookReadAloud();
+		ReadAloudHost.PauseRequested -= OnRemotePause;
+		ReadAloudHost.PlayRequested -= OnRemotePlay;
 		ReadAloudHost.PauseRequested += OnRemotePause;
 		ReadAloudHost.PlayRequested += OnRemotePlay;
+		_readAloudGeneration = ReadAloudHost.NextGeneration(); // this visit now owns the card: an older page's late Off is dropped
+		ApplyReadAloud();
 	}
 
 	private void UnhookReadAloud()
 	{
 		ReadAloudHost.PauseRequested -= OnRemotePause;
 		ReadAloudHost.PlayRequested -= OnRemotePlay;
-		ApplyReadAloud();
+		ApplyReadAloud(); // the page is off the stack: an immediate Off (dropped if a newer page already owns the card)
 	}
 
-	/// <summary>Sends the card when it changed. A refused start is not retried for the same card (no loop per render); the next change of card (Pause then Play) asks again. <paramref name="force"/> re-sends the current card, for a lock-screen Play or Pause the session did not accept (the platform already changed its notification).</summary>
-	private void ApplyReadAloud(bool force = false)
+	/// <summary>Sends the card (Playing, Paused or Off) with this visit's generation; the service's state holder keeps what is shown and ignores a repeat. An Off the page sees while still live (an idle between two reads) is not immediate: the service waits a grace before stopping.</summary>
+	private void ApplyReadAloud()
 	{
 		SessionState state = _session.State;
 		bool live = _onStack && _onboarding is null && _story is not null;
-		ReadAloudCard card = live ? ReadAloudRules.CardFor(state is SessionState.Loading or SessionState.Playing, state == SessionState.Paused) : ReadAloudCard.Off;
-		if (card == _readAloudCard && !force)
-		{
-			return;
-		}
-
-		_readAloudCard = card;
+		ReadAloudCard card = live ? ReadAloudRules.CardFor(state == SessionState.Loading, state == SessionState.Playing, state == SessionState.Paused) : ReadAloudCard.Off;
 		string? cover = _story?.CoverImageFile is { } file && _story is { } book ? _library.TryResolveFile(book.Id, file) : null;
-		ReadAloudHost.Show(card, _story?.Title ?? string.Empty, cover);
+		ReadAloudHost.Show(card, _story?.Title ?? string.Empty, cover, _readAloudGeneration, immediate: !live);
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ReadAloud] card {card}");
+		if (card != _readAloudCard)
+		{
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ReadAloud] card {card}");
+		}
 #endif
+		_readAloudCard = card;
 	}
 
 	private void OnRemotePause()
@@ -1530,7 +1532,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		}
 		else
 		{
-			ApplyReadAloud(force: true); // a stale Pause: put the service back in line with the session
+			ApplyReadAloud(); // a stale Pause: put the service back in line with the session
 		}
 	}
 
@@ -1545,7 +1547,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		}
 		else
 		{
-			ApplyReadAloud(force: true); // a stale Play (the read ended): the service was put into Playing before the session refused, so send the real card (Off stops it)
+			ApplyReadAloud(); // a stale Play (the read ended): the service was put into Playing before the session refused, so send the real card (Off stops it after the grace)
 		}
 	}
 

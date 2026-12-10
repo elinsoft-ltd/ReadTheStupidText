@@ -245,7 +245,7 @@ public sealed class ReadingSession
 #endif
 	}
 
-	/// <summary>Slice 383: the page tells the session its window is stopped or back; it changes nothing but a Debug log line (nothing at all in Release), so a device check can tell a piece shown while the screen slept.</summary>
+	/// <summary>Slice 383: the page tells the session its window is stopped or back. It sets the window-stopped flag (the WindowStopped stop reason) and feeds the locked-page count on the read_stopped row in every build, and in Debug it also logs a line so a device check can tell a piece shown while the screen slept.</summary>
 	public void SetWindowStopped(bool stopped)
 	{
 		_windowStopped = stopped;
@@ -519,6 +519,7 @@ public sealed class ReadingSession
 		{
 			_countedOpen = false;
 			Playback?.Invoke(ReadingEventKind.Stopped, reason);
+			_lockedPages.Reset(); // Slice 477: the stop has read the count; the next read, however it starts, counts its own pages
 		}
 	}
 
