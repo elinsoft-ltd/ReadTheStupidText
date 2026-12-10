@@ -25,6 +25,8 @@ Starts 4 weeks after Slice 412's English App Store name and subtitle go live; fi
 
 *Plan cleanup 2026-12-09 (22:12):* rechecked again. Row 412 still in slices-done.md on origin/main; the last commits touching this slice or `appstore.md` are plan cleanups, no work started; start 2026-12-22 is 13 days away. All three items are own work and unstarted. Verdict: keep open (not started).
 
+*Plan cleanup 2026-12-10 (22:39):* rechecked. Row 412 still closed in slices-done.md; start 2026-12-22 is 12 days away; no work commit on `appstore.md` for this slice (last commit is Slice 504, unrelated). All three items are own work and unstarted. Verdict: keep open (not started).
+
 ## Work items
 
 1. [ ] Read App Store Connect search impressions and the search terms that brought views, GB and US
