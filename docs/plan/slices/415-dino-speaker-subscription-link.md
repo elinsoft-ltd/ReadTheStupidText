@@ -71,6 +71,17 @@ User, 2026-11-18 (this session, Decision 175):
    **Update (owner, 2026-12-09): the Alexa prices are US only, $1.99 a month and $9.99 a year** (Amazon allows in-skill
    purchases in kid skills only in the US, at $9.99 at most). The GBP figures above apply to the app, not Alexa. The UK
    test lines below no longer expect an offer on en-GB: the skill still ships to the UK, with free books only.
+   **Update (owner, 2026-12-10): no yearly plan on Alexa; only the monthly subscription at $1.99, US only** ("then we dont
+   sell yearly subscription. only monthly 1.99. that is my decision"). The owner wanted $14.99 a year, which is over
+   Amazon's $9.99 kid-skill limit. Done the same day: `dino_subscription_yearly` (amzn1.adg.product.150017f7-...) was detached
+   from the skill with `ask smapi disassociate-isp-with-skill`; the skill's development stage now lists only the monthly
+   product at 1.99 USD. Left to do in code: delete `alexa/skill-package/isps/subscription/dino_subscription_yearly.json`
+   and the yearly name in `SUBSCRIPTION_REFERENCE_NAMES` (`worker/alexa-purchase.ts`) and its tests (harmless meanwhile:
+   Amazon no longer returns the product).
+   **Certification blocked (2026-12-10, validation 18c1b02a):** Amazon's validation fails on two REQUIRED account items:
+   the Royalty Tax Identity Interview and Payment Information are not done for the vendor. Only the owner can enter them
+   (tax and bank details). After that: run `ask smapi submit-skill-validation`, then `submit-skill-for-certification`
+   (the owner gave the go on 2026-12-10).
    Yearly is `ALL_AMAZON_CHANNELS` (bought from the skill's Amazon page), monthly is `IN_SKILL_ONLY` (offered in the skill); both were created and associated on the development stage 2026-12-09, and Amazon accepted the en-GB locale blocks with US-only distribution.
 
 User, 2026-11-18: "you can start doing the research now. dont do the implementation yet". Item A runs; B-G wait for the
