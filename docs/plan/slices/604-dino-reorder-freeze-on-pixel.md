@@ -2,6 +2,8 @@
 **Product:** Dino
 **Kind:** investigation
 
+**Plan-cleanup check 2026-12-10:** keep open, nothing built. origin/main (43f46991f) has no `reorder_entered`, `reorder_slow` or `reorder-frames` outside this file; the reorder view/tile files last changed in Slices 382 and 418 (before this slice). No PR for 604 (the `#604` hit is an unrelated docs PR). Owner's words found in user-says (2026-12-10 20:51) are the report quoted under *Why*; the Pixel model and book count stay unanswered, so item 4 is not to wait for the owner's phone: it runs on Firebase Test Lab (or any arm64 Android 17 device); the owner's own Pixel is a bonus, not a wait.
+
 **Touches:** `src/Dino/DinoReader.App/ShelfReorderView.cs`, `src/Dino/DinoReader.App/ShelfReorderTiles.cs`, `src/Dino/DinoReader.App/UiUsage.cs`, `src/Dino/DinoReader.Core` (usage event names), `worker/events.ts` (`EVENT_RULES`), `site/dino/privacy.html`, `STORE.md`, `tools/phone/` (a reorder frame-time check)
 
 **Why.** Owner, 2026-12-10: "I tried testing the app on my pixel phone. The reordering is not working well. when I enable it the app goes into crazy mode as if it cannot produce the graphics and halts no wiggling happen. I cannot move the books around either. it was ok on my old iphone 8".
@@ -20,7 +22,7 @@
 - [ ] 1. Usage events for reorder mode, closed lists only: `reorder_entered` (detail: book-count bucket `1_5`, `6_12`, `13_25`, `26_plus`), `reorder_moved`, `reorder_left` (detail: `moved` or `unchanged`), and one `reorder_slow` when the first 3 seconds of reorder mode drop more than a quarter of their frames (measured with the platform's frame callback; Android and iOS both). Each needs its `UsageEventName`, `EVENT_RULES` rule, `UsageCounter` call, test, and a line in `site/dino/privacy.html` and `STORE.md`.
 - [ ] 2. A `[Reorder]` summary line that store builds do print (one line on enter: tiles built, shelf width, book count; one on leave), so a logcat from any phone shows whether the tiles were built.
 - [ ] 3. `tools/phone` check `reorder-frames`: the dev build with 12 seeded books, reorder mode for 10 s, `dumpsys gfxinfo` framestats, one drag, the order check; FAIL over 10% janky frames or when the order does not hold. Run it on the S21.
-- [ ] 4. The same check on Android 17: a Pixel-class arm64 device from Firebase Test Lab (a debug build, which never counts in production analytics), or the owner's Pixel when he hands it over. Record model, Android version, book count and the numbers here.
+- [ ] 4. The same check on Android 17: a Pixel-class arm64 device from Firebase Test Lab (a debug build, which never counts in production analytics); does not wait for the owner's Pixel (plan-cleanup 2026-12-10). Record model, Android version, book count and the numbers here.
 - [ ] 5. When a run shows the stall, write the fix as its own slice from what the run shows.
 
 **Not yet verified.**

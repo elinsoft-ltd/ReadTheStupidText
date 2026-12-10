@@ -1,6 +1,8 @@
 ### Slice 601 — Dino: the app freezes and is killed right after a subscription is bought (iOS), and dies again after a cancel
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-10 (origin/main 43f46991f): verdict keep open. All 7 work items are open and are this slice's own work; no outside waits. Claimed by draft PR #1846 (open, code follows on its branch). On main: `.maestro/dino/ios-subscription-flip.yaml` does not exist; `AspectRatioView.ArrangeOverride` still calls `InvalidateMeasure()` (line 39); `StoreKit2Bridge.OnAnswer` still has the silent `catch (Exception)` (lines 187-190). The "Not yet verified" real purchase on the iPhone stays in `unverified.md`, it does not hold the slice.*
+
 *Planned.*
 
 **Touches:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/AspectRatioView.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/StoreKit2Bridge.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/Crashes/IosCrashHooks.cs`, `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs`, `worker/crashes.ts`, `tools/crashes/pull-crashes.mjs`, `.maestro/dino/subscription.yaml`, `.maestro/dino/ios-subscription-flip.yaml` (new), `.github/workflows/dinoreader-ios-sim.yml`, `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`

@@ -1,6 +1,8 @@
 # Slice 600 — Elevated runner for session-run admin steps (desktop test VM refresh and similar)
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-10 22:43Z: verdict close. Items 1-2 are on origin/main (both scripts present under tools/desktop-vm/). Item 3 is the owner's one-time registration plus a real run; `Get-ScheduledTask Rtst-DesktopVm-Refresh` finds no task and no result.txt exists, and `user-says` finds no owner message about it. It stays as an Outstanding work line, not slice work.*
+
 *Built 2026-12-10, merged as PR #1833 (6f462d178, 2026-12-10); item 3 (the real run) waits on the owner's one-time registration. Planned 2026-12-10 by plan cleanup (found while closing Slice 493: its real refresh needs an elevated PowerShell that no session has).*
 
 **Touches:** `tools/desktop-vm/Register-ElevatedRunner.ps1`, `tools/desktop-vm/Start-ElevatedRefresh.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/CLAUDE.md`
@@ -13,7 +15,7 @@ Slice 493's VM refresh (`New-TestVm.ps1 -UpdateOnly`, which compacts `disk.vhdx`
 
 - [x] 1. Add `tools/desktop-vm/Register-ElevatedRunner.ps1`: run once by the owner in an elevated shell, it registers a scheduled task (run with highest privileges, trigger on demand only) that runs exactly `New-TestVm.ps1 -UpdateOnly` and writes its log to a known folder. Plus `Start-ElevatedRefresh.ps1` that a session calls (`schtasks /run`) and then reads the log. The task runs only that fixed script, never a command passed in.
 - [x] 2. README and `tools/desktop-vm/CLAUDE.md` line: how a session starts the refresh and reads the result.
-- [ ] 3. Run it once for real and record guest used space and `disk.vhdx` size before and after (before: 25.0 GB).
+- [~] 3. Run it once for real and record guest used space and `disk.vhdx` size before and after (before: 25.0 GB). Moved out by the 2026-12-10 plan-cleanup check: it needs the owner's one-time registration (an outside step), so it is now an *Outstanding work* line (owner registers; then a session runs `Start-ElevatedRefresh.ps1` and records the sizes, under Slice 493's refresh). Slice 600's own work (items 1-2) is done.
 
 ## Not yet verified
 

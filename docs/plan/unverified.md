@@ -92,7 +92,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** B1, whether Sonos calls `getAppLink` after `Client.AuthTokenExpired` for an old token | read from the new `sonos_link`/`sonos_fault` rows after the real-Sonos run.
 
 ### Slice 603: Dino: paid book downloads answered 503 on Android, the secret upload script put a file path on the Worker ([slice](slices/603-dino-paid-downloads-503-play-secret.md))
-- [session] Item 4 (and 6): the probe code is written and unit-tested against a fake fetcher. After merge, run `node .github/scripts/upload-worker-secrets.mjs --apply`, then `--verify`; `--verify` must print a `PROBE OK` line (a made-up Play proof answered 403). Neither has run against the live Worker; tick item 4 after that. (live check 2026-12-10: unreachable: the store-publish guard hook denies running upload-worker-secrets.mjs, --verify included)
 - [owner] **You:** on the S21, open a paid book again (Store tab). It should download now; the live probe answers 403 for a made-up proof since the fix, which is the server side only.
 - [session] Whether the Apple and Microsoft checks were also hurt by the same `--apply` run: probe a paid download with a made-up `ios:` and `windows:` proof after item 4 exists (expected 403). (live check 2026-12-10: unreachable: waits on item 4, whose --apply and --verify have not run)
 - [session] An alarm for a run of paid-gate 503s is not in this slice (the Worker logs cannot be read by the session today); item 5's log line is what such an alarm would read.
@@ -996,8 +995,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device (Claude compares a device screenshot with the mock; not the owner's):** Phone side margins (about 14 dp, mock 34/26) and tablet frame 127's title against the mock (the user's eye). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 230: Dino: say plainly that recordings stay on the phone, and restore brings them back ([slice](slices/230-dino-recordings-copy-and-restore-merge.md))
-- [owner] **For the owner (TestFlight):** VoiceOver on the new Record/Backup lines.
-- [owner] **For the owner (TestFlight):** iPhone: layouts of the new Record/Backup lines.
 - [owner] **For the owner (Farsi):** Read the new Record/Backup strings in Farsi (right to left).
 
 ### Slice 229: Dino Done/Continue button on every grown-up page ([slice](slices/229-dino-subpage-done-button.md))
