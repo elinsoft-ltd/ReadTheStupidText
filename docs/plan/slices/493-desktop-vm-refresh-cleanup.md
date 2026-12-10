@@ -129,6 +129,8 @@ review read: reviews/s493-medium-pass-8.md findings 4/4 "Resume-Shrink detects a
 
 #### Not yet verified
 
+*Plan-cleanup check 2026-12-10 (owner lines collapsed, verdict stays close):* the 8 `[owner/elevated]` lines below are one owner step, not eight. Live: no elevated route for a session exists. `where sudo gsudo` finds only `C:\Windows\System32\sudo.exe` and `sudo --help` says "Sudo is disabled on this machine"; gsudo is not installed; `net session` from the session shell fails (not elevated); `tools/desktop-vm` has no elevated runner (README line 58: Hyper-V needs no elevation, only the shrink does) and `schtasks` lists no admin task for the VM. `disk.vhdx` is still 26,881,294,336 bytes (2026-10-28), child `.avhdx` 4 MB (2026-12-09), so the refresh has not run. The single owner line is: **[owner] run `New-TestVm.ps1 -UpdateOnly` once in an elevated PowerShell**; it covers old lines 1 (superseded by its before/after numbers), 2, 5, 6, 7 and 8 together. After it, `Invoke-DesktopTest.ps1` needs no elevation, so that line is session work, and the interrupt test is optional (`test-shrink-state.ps1` covers the state machine). A numberless new slice proposes an elevated runner. Old lines kept below as history.
+
 - [owner/elevated: needs an elevated shell on the real VM] Item 1: mount `disk.vhdx` read-only, measure the big guest folders, write the numbers into this file.
 - [owner/elevated: needs an elevated shell on the real VM] Run `New-TestVm.ps1 -UpdateOnly` and record the guest used space and the `disk.vhdx` size before and after (before: 25.0 GB file).
 - [owner/elevated: needs an elevated shell on the real VM] Run `Invoke-DesktopTest.ps1` against the new `clean`.
