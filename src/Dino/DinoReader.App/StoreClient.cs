@@ -185,13 +185,14 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private const string PartExtension = ".part";
 	private const string CoverExtension = ".jpg";
 	private const int BufferBytes = 81920;
+	private const string ListTooLargeMessage = "The story list is larger than allowed.";
 	private const long MaxListBytes = 1024 * 1024;
 	private const long MaxCoverBytes = 5 * 1024 * 1024;
 	private const long MaxPackBytes = 400L * 1024 * 1024;
 	private static readonly TimeSpan ListTimeout = TimeSpan.FromSeconds(45); // Slice 474 item 2: a slow link (emulator umts) needs more than 20 s for the first try
 	private static readonly TimeSpan PurchaseReadBudget = TimeSpan.FromMilliseconds(400);
 	private static readonly TimeSpan PurchaseSettleBudget = TimeSpan.FromSeconds(25);
-	private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
+	private static readonly TimeSpan StallTimeout = StoreDownloadRun.StallTimeout; // Slice 577: the rule lives in Core
 
 	// One client for the process; a redirect is never followed (a 3xx fails the call), so the app only ever talks to BaseAddress. Infinite timeout because every call sets its own (a download can legitimately take minutes).
 	private readonly Dictionary<string, Task<DownloadOutcome>> _inFlight = [];
@@ -961,7 +962,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			await using Stream body = await response.OpenBodyAsync(StallTimeout, cancel); // through the guard, so an unread rest of the body closes off the UI thread with the response (Slice 400)
 			return HttpErrorClassifier.MessageFrom(await ReadBodyToEndAsync(body, cancel));
 		}
-		catch (Exception ex) when (ex is IOException or HttpRequestException or TimeoutException || (ex is OperationCanceledException && !callerCancel.IsCancellationRequested))
+		catch (Exception ex) when (ex is IOException or HttpRequestException or TimeoutException || StoreDownloadRun.IsStall(ex, callerCancel.IsCancellationRequested))
 		{
 			// no-fallback: an unreadable or stalled 400 body only means there is no server sentence (the general text shows); the caller reports the failure. A cancel by the caller still escapes.
 			Debug.WriteLine($"Dino Reader could not read the store's 400 message: {ex.Message}");
@@ -1037,52 +1038,23 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		GuardedResponse guarded, Stream target, long cap, IProgress<double>? progress, CancellationTokenSource stall, CancellationToken cancel, Action<long, long?>? bytes = null)
 	{
 		long? total = guarded.Message.Content.Headers.ContentLength;
-		if (total > cap)
-		{
-			throw new IOException("The download is larger than allowed.");
-		}
+		StoreDownloadRun.ThrowIfOverCap(total, cap);
 
 		await using Stream body = await guarded.OpenBodyAsync(StallTimeout, cancel);
-		byte[] buffer = new byte[BufferBytes];
-		long done = 0;
-		int read;
-		while ((read = await body.ReadAsync(buffer, cancel)) > 0)
+		await StoreBodyReader.CopyAsync(body, cap, BufferBytes, (chunk, token) => WriteLocalAsync(target, chunk, token), done =>
 		{
-			done += read;
-			if (done > cap)
-			{
-				throw new IOException("The download is larger than allowed.");
-			}
-
-			await WriteLocalAsync(target, buffer.AsMemory(0, read), cancel);
 			stall.CancelAfter(StallTimeout);
 			progress?.Report(total is > 0 ? (double)done / total.Value : 0);
 			bytes?.Invoke(done, total);
-		}
+		}, cancel);
 	}
 
 	private static async Task<string> ReadCappedTextAsync(GuardedResponse guarded, CancellationToken cancel)
 	{
-		if (guarded.Message.Content.Headers.ContentLength > MaxListBytes)
-		{
-			throw new IOException("The story list is larger than allowed.");
-		}
+		StoreDownloadRun.ThrowIfOverCap(guarded.Message.Content.Headers.ContentLength, MaxListBytes, ListTooLargeMessage);
 
 		await using Stream body = await guarded.OpenBodyAsync(StallTimeout, cancel);
-		using var copy = new MemoryStream();
-		byte[] buffer = new byte[BufferBytes];
-		int read;
-		while ((read = await body.ReadAsync(buffer, cancel)) > 0)
-		{
-			if (copy.Length + read > MaxListBytes)
-			{
-				throw new IOException("The story list is larger than allowed.");
-			}
-
-			copy.Write(buffer, 0, read);
-		}
-
-		return System.Text.Encoding.UTF8.GetString(copy.GetBuffer(), 0, (int)copy.Length);
+		return await StoreBodyReader.ReadTextAsync(body, MaxListBytes, BufferBytes, ListTooLargeMessage, cancel);
 	}
 
 	/// <summary>The absolute address of a server path. Only paths under <c>/api/stories</c> on the store's own host are accepted, so a
