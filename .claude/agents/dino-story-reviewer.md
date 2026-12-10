@@ -70,6 +70,10 @@ picture's **small copy** (`<name>.small.jpg`, 896x1200; the app copy in `content
   colour, door, windows, roof); time of day moves the way the story does; a prop stays with whoever has
   it; a character who leaves doesn't reappear; nothing appears that the text hasn't set up.
 - **The cover** shows the main characters as they look inside, and gives nothing frightening away.
+- **One finish across the book, covers included:** look at the cover, the back cover and every ChatGPT page side by
+  side with a Gemini page's small copy. Heavy dark outlines, hatching or scratchy pencil strokes, grainy or mottled
+  paint, or clearly stronger colour on one picture fail it (2026-12-10: the Ali Baba cover passed review with a rough
+  finish the owner caught).
 
 ## Report
 
