@@ -124,45 +124,20 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
     /// Slice 523: swaps the one queued count <paramref name="matches"/> for <paramref name="change"/> of it, in place, in ONE queue save (never remove-then-add). False when no queued count matches (it was already sent, or counting is off)
     /// or the save failed (the in-memory queue is put back first). Never throws.
     /// </summary>
-    public bool Replace(Func<TEvent, bool> matches, Func<TEvent, TEvent> change)
+    public UsageReplace Replace(Func<TEvent, bool> matches, Func<TEvent, TEvent> change)
     {
         try
         {
             lock (_queueLock)
             {
-                List<TEvent> queue = Queue();
-                int index = queue.FindIndex(new Predicate<TEvent>(matches));
-                if (index < 0)
-                {
-                    return false;
-                }
-
-                List<TEvent> snapshot = [.. queue];
-                queue[index] = change(queue[index]);
-                SaveOrRollBack(queue, snapshot);
-                return true;
+                return UsageQueueEdit.TryReplace(Queue(), matches, change, Save) ? UsageReplace.Replaced : UsageReplace.NotQueued;
             }
         }
         catch (Exception ex)
         {
             // no-fallback: counting is best effort and must never change what the app does
             Debug.WriteLine($"{options.LogName} could not replace a count: {ex.Message}");
-            return false;
-        }
-    }
-
-    // Call with _queueLock held. Saves; when the save throws, the in-memory queue goes back to <paramref name="before"/> (same list object) and the exception goes on.
-    private void SaveOrRollBack(List<TEvent> queue, List<TEvent> before)
-    {
-        try
-        {
-            Save(queue);
-        }
-        catch
-        {
-            queue.Clear();
-            queue.AddRange(before);
-            throw;
+            return UsageReplace.Failed;
         }
     }
 
@@ -183,12 +158,8 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
         lock (_queueLock)
         {
             List<TEvent> queue = Queue();
-            List<TEvent> snapshot = [.. queue];
             int before = queue.Count;
-            queue.AddRange(counts);
-            UsageQueueTrim.ToCap(queue, MaxQueued, options.IsNoise);
-
-            SaveOrRollBack(queue, snapshot); // Slice 523: a failed save leaves the queue as it was, so the count is neither queued nor counted twice
+            UsageQueueEdit.AddCapped(queue, counts, MaxQueued, options.IsNoise, Save); // Slice 523: a failed save leaves the queue as it was, so the count is neither queued nor counted twice
             // Only the count that first fills a batch starts a send: while a send keeps failing the queue stays full and must not spawn one per count.
             return (counts.Count, before < options.MaxBatch && queue.Count >= options.MaxBatch);
         }

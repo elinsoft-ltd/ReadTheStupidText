@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using DinoReader.Core;
 using Sirous.Reading.Application.Usage;
+using Sirous.Reading.Mobile.Shared.Usage;
 
 namespace DinoReader;
 
@@ -184,9 +185,9 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private async Task ReadThenCountAfterTestCheckAsync(string productId, StoreItem[] listed, string offer, CancellationToken cancel)
     {
         string id = Guid.NewGuid().ToString("N");
-        RecordBuy(productId, listed, PurchaseDetail.Bought, offer, PurchaseMark.Unverified, id);
+        bool queued = RecordBuy(productId, listed, PurchaseDetail.Bought, offer, PurchaseMark.Unverified, id);
         PurchaseSnapshot after = await ReadAsync(listed, restore: false, interactive: false, cancel);
-        _ = Task.Run(() => CountBoughtAfterTestCheckAsync(productId, id, after));
+        _ = Task.Run(() => CountBoughtAfterTestCheckAsync(productId, listed, offer, id, queued, after));
     }
 
     // Slice 502 decision 15: "a check that fails or times out records the count as unverified (also to dino_usage_beta), so an unknown never inflates sales". A failed ask is tried once more before that (review finding 3).
@@ -205,7 +206,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     }
 
     // Marks the queued buy once the Worker answered: a test buy is flagged test, a real buy loses its unverified flag, an answer that never came leaves it unverified. Runs after the sheet closed and the read; never throws.
-    private async Task CountBoughtAfterTestCheckAsync(string productId, string id, PurchaseSnapshot after)
+    private async Task CountBoughtAfterTestCheckAsync(string productId, StoreItem[] listed, string offer, string id, bool queued, PurchaseSnapshot after)
     {
         PurchaseMark mark = PurchaseMark.Unverified;
         try
@@ -222,18 +223,32 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
         finally
         {
-            ReplaceMarkOrReport(id, mark); // the one count, replaced in place
+            ReplaceMarkOrReport(productId, listed, offer, id, queued, mark); // the one count, replaced in place
         }
     }
 
-    // The replace runs fire-and-forget, so a throw from the counter would go unobserved: report it instead (review finding 2). The unverified row stays queued, so the buy is still counted.
-    private void ReplaceMarkOrReport(string id, PurchaseMark mark)
+    // The replace runs fire-and-forget, so a throw from the counter would go unobserved: report it instead (review finding 2). A replace that finds no queued row (already flushed as unverified) queues the answered count again
+    // under the same id (review finding 1; the Worker dedupes by id and dataset), and is traced and reported, never silent.
+    private void ReplaceMarkOrReport(string productId, StoreItem[] listed, string offer, string id, bool queued, PurchaseMark mark)
     {
         try
         {
-            if (mark != PurchaseMark.Unverified)
+            if (mark == PurchaseMark.Unverified || _usage is null)
             {
-                _usage?.ReplaceMark(id, mark);
+                return;
+            }
+
+            // A buy that was never queued (counting off, sampled out) has no row to replace and is not queued now (review finding 1, 3).
+            UsageReplace result = queued ? _usage.ReplaceMark(id, mark) : UsageReplace.NotQueued;
+            if (TestCheckAsk.NeedsRequeue(mark, queued, result == UsageReplace.Replaced))
+            {
+                PurchaseTrace.Line($"buy count not replaced ({result}), queued again: {mark}");
+                fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+                if (!RecordBuy(productId, listed, PurchaseDetail.Bought, offer, mark, id))
+                {
+                    PurchaseTrace.Line($"buy count could not be queued again: {mark}"); // review finding 2: the answered sale reaches neither dataset
+                    fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+                }
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -290,13 +305,8 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     };
 
     // A book count names the store book (its package id) the product unlocks, and nothing else; a book the listing does not know is not counted (the Worker would drop a book count with no id).
-    private void RecordBuy(string productId, StoreItem[] listed, string outcome, string offer, PurchaseMark mark = PurchaseMark.None, string? id = null)
-    {
-        if (CountOf(productId, listed, outcome, offer, mark, id) is { } count)
-        {
-            _usage?.Record(count);
-        }
-    }
+    private bool RecordBuy(string productId, StoreItem[] listed, string outcome, string offer, PurchaseMark mark = PurchaseMark.None, string? id = null) =>
+        CountOf(productId, listed, outcome, offer, mark, id) is { } count && _usage is not null && _usage.Record(count);
 
     private static PurchaseCount? CountOf(string productId, StoreItem[] listed, string outcome, string offer, PurchaseMark mark, string? id = null)
     {
