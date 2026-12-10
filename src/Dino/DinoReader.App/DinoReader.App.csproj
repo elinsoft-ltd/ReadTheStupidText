@@ -86,8 +86,8 @@
 	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And '$(Configuration)' == 'Release' And Exists('Platforms\iOS\GoogleService-Info.plist') And !$(RuntimeIdentifier.StartsWith('iossimulator'))">
 		<CodesignEntitlements>Platforms\iOS\Entitlements.Push.Release.plist</CodesignEntitlements>
 	</PropertyGroup>
-	<!-- Slice 479 A2: the Universal Links entitlement (associated-domains) is asked for only once the owner has enabled Associated Domains on the App ID, regenerated the profile and added the empty marker Platforms\iOS\AppLinks.enabled; a restricted entitlement forces signing, which the unsigned simulator compile check cannot do. The Push plists win when GoogleService-Info.plist exists (hence the second Exists test): those two plists must gain the same associated-domains key when both are on. -->
-	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\AppLinks.enabled') And !('$(Configuration)' == 'Release' And Exists('Platforms\iOS\GoogleService-Info.plist'))">
+	<!-- Slice 479 A2: the Universal Links entitlement (associated-domains) is asked for only once the owner has enabled Associated Domains on the App ID, regenerated the profile and added the empty marker Platforms\iOS\AppLinks.enabled; a restricted entitlement forces signing, which the unsigned simulator compile check cannot do. The Release Push plist wins in Release builds once GoogleService-Info.plist exists (hence the second test): Entitlements.Push.Release.plist must gain the same associated-domains key when both are on. Never for simulator builds. -->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\AppLinks.enabled') And !('$(Configuration)' == 'Release' And Exists('Platforms\iOS\GoogleService-Info.plist')) And !$(RuntimeIdentifier.StartsWith('iossimulator'))">
 		<CodesignEntitlements>Platforms\iOS\Entitlements.AppLinks.plist</CodesignEntitlements>
 	</PropertyGroup>
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
