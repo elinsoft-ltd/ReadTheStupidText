@@ -530,8 +530,9 @@ jobs:
           head -n 200 "$TRACE"
           { echo "### Layout trace lines"; echo '```'; head -n 50 "$TRACE"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      # Slice 601: the subscription-flip flow's verdict, read from the same file: every `[Subscription] shelf rebuild ms=<n>` must be under 500 and there must be no `[Layout] slow` line. The lines are printed above,
-      # before and after the fix, so the first run shows the freeze and the second shows it gone.
+      # Slice 601: the subscription-flip flow's verdict, read from the same file: after the first `flip step=` line no `[Main] stall ms=<n>` (the main-thread stall meter, Testing/MainThreadStallTrace.cs) and no
+      # `[Subscription] shelf rebuild ms=<n>` may be 500 or more, and the shelf must have rebuilt at least once. The `[Layout] slow` lines count layout events and the age of a burst, not main-thread time, so they are information only.
+      # The lines are printed above, before and after the fix, so the first run shows the freeze and the second shows it gone.
       - name: Subscription flip verdict
         if: ${{ always() && contains(env.FLOW, 'subscription-flip') }}
         run: |
@@ -553,19 +554,22 @@ jobs:
             echo "::error::no 'flip step=' line in the trace: it is not the flip flow's trace (a later flow in the batch started the app again). Run the flip flow alone or last."
             exit 1
           fi
-          # Only the layouts after the flow's first `flip step=` line count: the launch and first-run layouts before it say nothing about the flip.
-          SLOW="$(awk '/flip step=/ { f = 1 } f && /\[Layout\] slow page=/ { n++ } END { print n + 0 }' "$TRACE")"
+          # Only the lines after the flow's first `flip step=` line count: the launch and first-run layouts before it say nothing about the flip.
+          # The verdict is the main-thread stall meter (`[Main] stall ms=<n>`, one line per stall of 250 ms or more, written when it ends) and the rebuild time; the `[Layout] slow` lines count layout events and burst age, not main-thread time, so they are information only.
+          STALLS="$(awk '/flip step=/ { f = 1 } f && match($0, /\[Main\] stall ms=[0-9]+/) { v = substr($0, RSTART + 16, RLENGTH - 16) + 0; if (v >= 500) n++ } END { print n + 0 }' "$TRACE")"
+          WORST="$(awk '/flip step=/ { f = 1 } f && match($0, /\[Main\] (worst )?stall ms=[0-9]+/) { s = substr($0, RSTART, RLENGTH); sub(/.*ms=/, "", s); if (s + 0 > m) m = s + 0 } END { print m + 0 }' "$TRACE")"
           LONG="$(awk '/flip step=/ { f = 1 } f && match($0, /shelf rebuild ms=[0-9]+/) { v = substr($0, RSTART + 17, RLENGTH - 17) + 0; if (v >= 500) n++ } END { print n + 0 }' "$TRACE")"
-          SETTLED="$(awk '/flip step=/ { f = 1 } f && match($0, /shelf settled ms=-*[0-9]+/) { v = substr($0, RSTART + 17, RLENGTH - 17) + 0; if (v >= 500) n++ } END { print n + 0 }' "$TRACE")"
           REBUILDS="$(awk '/flip step=/ { f = 1 } f && /shelf rebuild ms=/ { n++ } END { print n + 0 }' "$TRACE")"
-          echo "rebuilds: ${REBUILDS:-0}; rebuilds of 500 ms or more: ${LONG:-0}; rebuild plus layout of 500 ms or more: ${SETTLED:-0}; slow layout lines: ${SLOW:-0}"
-          { echo "### Subscription flip"; echo "- rebuilds: ${REBUILDS:-0}, of 500 ms or more: ${LONG:-0}, with their layout: ${SETTLED:-0}"; echo "- slow layout lines: ${SLOW:-0}"; } >> "$GITHUB_STEP_SUMMARY"
+          REBUILD_TIMES="$(awk '/flip step=/ { f = 1 } f && match($0, /shelf rebuild ms=[0-9]+/) { printf "%s ", substr($0, RSTART + 17, RLENGTH - 17) } END { print "" }' "$TRACE")"
+          SLOW="$(awk '/flip step=/ { f = 1 } f && /\[Layout\] slow page=/ { n++ } END { print n + 0 }' "$TRACE")"
+          echo "worst main-thread stall: ${WORST:-0} ms; stalls of 500 ms or more: ${STALLS:-0}; rebuilds: ${REBUILDS:-0} (ms: ${REBUILD_TIMES}); rebuilds of 500 ms or more: ${LONG:-0}; slow layout lines (information only): ${SLOW:-0}"
+          { echo "### Subscription flip"; echo "- worst main-thread stall: ${WORST:-0} ms, stalls of 500 ms or more: ${STALLS:-0}"; echo "- rebuilds: ${REBUILDS:-0}, ms: ${REBUILD_TIMES}, of 500 ms or more: ${LONG:-0}"; echo "- slow layout lines (events and burst age, information only): ${SLOW:-0}"; } >> "$GITHUB_STEP_SUMMARY"
           if [ "${REBUILDS:-0}" = "0" ]; then
             echo "::error::the flip flow produced no 'shelf rebuild ms=' line: the shelf never rebuilt, so nothing was timed."
             exit 1
           fi
-          if [ "${LONG:-0}" != "0" ] || [ "${SETTLED:-0}" != "0" ] || [ "${SLOW:-0}" != "0" ]; then
-            echo "::error::the shelf rebuild or a layout burst was too slow (see the lines above)."
+          if [ "${STALLS:-0}" != "0" ] || [ "${LONG:-0}" != "0" ]; then
+            echo "::error::the main thread stalled for 500 ms or more, or a shelf rebuild took 500 ms or more (see the lines above)."
             exit 1
           fi
 
