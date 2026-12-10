@@ -25,7 +25,7 @@
 #   pwsh gemini-step.ps1 refused -Stem <stem> -Page <p> -Reason "<Gemini's reply>" [the picture-log fields below]
 #       logs a `refused` try (Gemini said it can't edit images, a policy refusal, 1095, "something went wrong"); touches nothing else.
 # Picture log (Slice 495): save and refused also append one line to docs/books/<stem>/picture-log.jsonl through tools/dino/picture-log.ps1, when
-# -Stem and -Page are given: -Stem <stem> -Page <p> [-Group r8] [-Account <email>] [-Model Hydrogen|ChatGPT] [-Chat new|same]  (Slice 535: a ChatGPT picture is saved the same way: -Model ChatGPT -Account <Elinsoft|ashkansirous>; its .png download is converted to <page>.jpg at quality 92 by chatgpt-png-to-jpg.ps1, and the original .png is kept in <out folder>/chatgpt-png/)
+# -Stem and -Page are given: -Stem <stem> -Page <p> [-Group r8] [-Account <email>] [-Model Hydrogen|ChatGPT] [-Chat new|same]  (Slice 535: a ChatGPT picture is saved the same way: -Model ChatGPT -Account <the account name the ChatGPT profile button shows>; its .png download is converted to <page>.jpg at quality 92 by chatgpt-png-to-jpg.ps1, and the original .png is kept in <out folder>/chatgpt-png/)
 # [-Attachments a.jpg,b.jpg] [-PromptFile <file with the exact text sent> | -Prompt <text>] [-Reason <text>]. A logging error never stops a save:
 # it prints one "LOG WARNING" line and the step carries on (its SAVED line and exit code are unchanged).
 # Exit codes: 0 done; 1 a step failed (the line says which); 2 saved but the small copy failed (never download again).
