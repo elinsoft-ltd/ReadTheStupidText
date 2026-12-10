@@ -3,6 +3,8 @@
 
 *Owner question dropped 2026-12-10 (Windows subscription add-on and Partner Center polling): settled by Slice 574 (docs/plan/slices/574-dino-windows-subscription-counts-partner-center.md).*
 
+*Parked 2026-12-10 by the night run: item 4's live writes wait on the owner. Left: the App Store Connect sandbox test (`test --sandbox --apply`, a store write that runs only on the owner's go that turn; the first try 2026-12-09 got Apple error 4040008) and the Play side (Pub/Sub topic, the Play Console RTDN field, the Cloud project id). `set-urls --apply` and the production `test --apply` were done 2026-12-09 (Slice 458 block in `docs/plan/unverified.md`); the night session's own park line said set-urls was still owed, which that record contradicts. Owner: say go for the sandbox test, then the Play steps in item 4 (the `**You:**` line under Slice 458 in `docs/plan/unverified.md`). The night run built nothing.*
+
 *Item 6 (Partner Center research, docs only) built 2026-12-05 and merged as PR #1551 (12a2a56a5). Only item 4 (console wiring by tool) is still open; the row stays planned.*
 
 *Plan cleanup check 2026-12-09 (second read, 22:14): keep open. Deploy is now read: `release-dino` run 48413222726 (main, push, 2026-12-09 21:48 UTC) completed success after the `STORE_DEDUP` merge, so the binding and routes are deployed (replaces "cannot be read" below); `set-urls --apply` is due on the owner's go that turn. Routes still 400/401, no new commit on `tools/dino/store-notifications`, `user-says` shows nothing new.*
