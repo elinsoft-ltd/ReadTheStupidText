@@ -4,10 +4,12 @@
  *
  *   node .github/scripts/upload-worker-secrets.mjs            dry run (the default): says which of the 8 secrets the store can supply; writes nothing, calls nothing
  *   node .github/scripts/upload-worker-secrets.mjs --apply    `wrangler secret put` each one (value piped on stdin, never a command-line argument), then lists the Worker's secret names
- *   node .github/scripts/upload-worker-secrets.mjs --verify   only the listing: exits 1 when any wanted name is not on the Worker
+ *   node .github/scripts/upload-worker-secrets.mjs --verify   only the listing plus the Play probe: exits 1 when any wanted name is not on the Worker or the Worker cannot ask Google
  *
  * A store entry may be a plain value (`NAME=value`) or a file entry (`NAME_FILE=<path under the secrets root>`, how the Apple .p8 is kept): the file's text is the value.
  * Every source is checked before anything is put: one missing source means the Worker is left untouched. Values are never printed. The run exits non-zero when any wanted secret has no source or is missing from the Worker's list afterwards, so "all set" can never be reported by hand.
+ * Slice 603: the Play entry may also hold a path to the service account JSON (how `store-products-local.mjs` keeps it); a value that is not JSON is read as that file. Every value is shape-checked before any put (names only, never values).
+ * After --apply and with --verify, one paid download with a made-up Play proof must answer 403 (503 = the Worker cannot ask Google).
  * Optional secret APPLE_IAP_ALLOW_SANDBOX is a staging switch and is left alone here.
  */
 import { spawnSync } from 'node:child_process';
@@ -33,6 +35,27 @@ export const WANTED = [
     { name: 'SONOS_PROOF_KEY', sources: ['SONOS_PROOF_KEY'] }, // Slice 469 item 14: 32 random bytes as base64; seals the Sonos subscription proof in D1 (worker/proof-seal.ts)
     { name: 'ALEXA_MEDIA_KEY', sources: ['ALEXA_MEDIA_KEY'] }, // Slice 415: random bytes as base64; signs the paid-book audio urls of the Alexa skill (worker/alexa-purchase.ts), without it paid books stay locked
 ];
+
+const PLAY_SECRET = 'PLAY_SERVICE_ACCOUNT_JSON';
+const PEM_HEADER = '-----BEGIN';
+
+/** Pure (Slice 603): true when `text` is a service account JSON with a string `client_email` and `private_key`. */
+export function isServiceAccountJson(text) {
+    try {
+        const parsed = JSON.parse(text);
+        return typeof parsed?.client_email === 'string' && typeof parsed?.private_key === 'string';
+    } catch {
+        return false;
+    }
+}
+
+/** Pure (Slice 603): why `value` is the wrong shape for the wanted secret `name` (a reason that never contains the value), or null when it is fine. One rule per secret: Play = service account JSON, the Apple key = a PEM header, the rest non-empty. */
+export function shapeProblem(name, value) {
+    if (typeof value !== 'string' || value.trim() === '') return 'empty';
+    if (name === PLAY_SECRET && !isServiceAccountJson(value)) return 'not a service account JSON';
+    if (PEM_SECRETS.includes(name) && !value.includes(PEM_HEADER)) return 'not a PEM key';
+    return null;
+}
 
 /** Pure: the KEY=value lines of a secrets.env (comment and blank lines skipped). */
 export function parseEnv(text, strictNames = WANTED_KEYS) {
@@ -81,11 +104,29 @@ export function resolveSecrets(entries, root, readText = (path) => readFileSync(
     const values = new Map();
     const missing = [];
     for (const { name, sources } of WANTED) {
-        const found = firstValue(entries, sources, root, readText, exists);
-        if (found.value) values.set(name, expandPemNewlines(name, found.value));
-        else missing.push({ name, why: found.why });
+        const found = playPathAsFile(name, firstValue(entries, sources, root, readText, exists), root, readText, exists);
+        const problem = found.value ? shapeProblem(name, expandPemNewlines(name, found.value)) : null;
+        if (found.value && problem === null) values.set(name, expandPemNewlines(name, found.value));
+        else missing.push({ name, why: found.value ? problem : found.why });
     }
     return { values, missing };
+}
+
+/** Slice 603: the Play entry holds a path to the JSON file in the store (the 2026-12-10 case); a value that does not parse as JSON is read as that file, relative to the project folder, then to the root. */
+function playPathAsFile(name, found, root, readText, exists) {
+    if (name !== PLAY_SECRET || !found.value) return found;
+    try {
+        JSON.parse(found.value);
+        return found;
+    } catch {
+        // no-fallback: not JSON, so it is tried as a path below
+    }
+    const candidates = [join(PROJECT_FOLDER, found.value), found.value];
+    if (!candidates.some((candidate) => isInsideRoot(root, candidate))) return { value: null, why: 'the Play entry points outside the secrets store' };
+    const path = candidates.filter((candidate) => isInsideRoot(root, candidate)).map((candidate) => resolve(root, candidate)).find((candidate) => exists(candidate));
+    if (path === undefined) return { value: null, why: 'the Play entry is neither JSON nor a file in the secrets store' };
+    const text = readText(path).trim();
+    return text ? { value: text } : { value: null, why: 'the Play entry names an empty file' };
 }
 
 function firstValue(entries, sources, root, readText, exists) {
@@ -198,11 +239,43 @@ function verifyOnWorker() {
     return missing.length > 0;
 }
 
+const MADE_UP_PLAY_PROOF = 'android:uk.sirous.dinoreader.sub:made-up-probe-token';
+const PROOF_HEADER = 'X-Purchase-Proof';
+export const STORIES_URL = 'https://dinoreader.sirous.uk/api/stories';
+export const PROBE_FAILED = 'the Worker cannot ask Google';
+
+/** Pure (Slice 603): the first paid book's download url in the live /api/stories list, or null. */
+export function paidDownloadUrl(listBody) {
+    const story = (listBody?.stories ?? []).find((entry) => entry?.access === 'paid' && typeof entry.downloadUrl === 'string');
+    return story ? story.downloadUrl : null;
+}
+
+/** Slice 603: proves the Play secret works: a paid download with a made-up Play proof must answer 403 (Google said 400/404 for it); 503 means the Worker could not ask. `fetcher` is injected. Returns { ok, text }. */
+export async function probePlayGate(fetcher = fetch, storiesUrl = STORIES_URL) {
+    try {
+        const list = await fetcher(storiesUrl);
+        const url = paidDownloadUrl(await list.json());
+        if (url === null) return { ok: false, text: 'no paid book in the live store list to probe' };
+        const answer = await fetcher(new URL(url, storiesUrl).href, { headers: { [PROOF_HEADER]: MADE_UP_PLAY_PROOF } });
+        if (answer.status === 403) return { ok: true, text: 'a made-up Play proof is answered 403: the Worker can ask Google' };
+        return { ok: false, text: answer.status === 503 ? PROBE_FAILED : `a made-up Play proof answered ${answer.status}, not 403` };
+    } catch (error) {
+        return { ok: false, text: `probe could not run (${error?.name ?? 'error'})` };
+    }
+}
+
+async function probeOnWorker() {
+    const probe = await probePlayGate();
+    console.log(`  ${probe.ok ? 'PROBE OK' : 'PROBE FAILED'}: ${probe.text}`);
+    return !probe.ok;
+}
+
 function main() {
     const mode = parseMode(process.argv.slice(2));
     process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..', '..'));
     if (mode === 'verify') {
-        process.exitCode = verifyOnWorker() ? 1 : 0;
+        const namesFailed = verifyOnWorker();
+        probeOnWorker().then((probeFailed) => { process.exitCode = namesFailed || probeFailed ? 1 : 0; });
         return;
     }
     const root = process.env.SECRETS_ROOT ?? DEFAULT_SECRETS_ROOT;
@@ -214,7 +287,12 @@ function main() {
         process.exitCode = missing.length > 0 ? 1 : 0;
         return;
     }
-    process.exitCode = applyAll(values, missing, putAll, verifyOnWorker) ? 1 : 0;
+    const failed = applyAll(values, missing, putAll, verifyOnWorker);
+    if (failed || missing.length > 0) {
+        process.exitCode = 1;
+        return;
+    }
+    probeOnWorker().then((probeFailed) => { process.exitCode = probeFailed ? 1 : 0; });
 }
 
 /** Every source is checked before any secret is put: one missing source means the Worker is left exactly as it was. Returns true when the run failed. */
