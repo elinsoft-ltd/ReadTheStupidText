@@ -81,7 +81,7 @@ CONÇU POUR LES ENFANTS
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
 
-Dino Book Reader lit à voix haute des histoires de livres illustrés aux enfants de 1 à 9 ans, avec une voix différente pour chaque personnage. Le narrateur raconte l'histoire, et le loup, les cochons et le bonhomme de pain d'épices parlent chacun avec leur propre voix.
+Dino lit à voix haute des histoires de livres illustrés aux enfants de 1 à 9 ans, avec une voix différente pour chaque personnage. Le narrateur raconte l'histoire, et le loup, les cochons et le bonhomme de pain d'épices parlent chacun avec leur propre voix.
 
 CHOISIR LES HISTOIRES
 Un adulte choisit des livres sur l'étagère des histoires : des contes classiques racontés avec douceur, avec une image sur chaque page. Quatre histoires sont gratuites. Chaque livre vient avec ses propres voix préenregistrées, dans la langue que vous choisissez.
