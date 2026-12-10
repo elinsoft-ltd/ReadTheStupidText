@@ -92,6 +92,7 @@ internal static class UiScreen
 		StoryLanguagesPage => UiScreens.StoryLanguages,
 		ReadingSpeedPage => UiScreens.ReadingSpeed,
 		AnimalSoundsPage => UiScreens.AnimalSounds,
+		MusicSettingsPage => UiScreens.Music,
 		UsageCountsPage => UiScreens.UsageCounts,
 		AboutPage => UiScreens.About,
 		ReportProblemPage => UiScreens.ReportProblem,

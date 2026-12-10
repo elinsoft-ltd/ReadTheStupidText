@@ -18,6 +18,7 @@ public static class PagesRegistration
 		services.AddTransient<StoryLanguagesPage>();
 		services.AddTransient<ReadingSpeedPage>();
 		services.AddTransient<AnimalSoundsPage>();
+		services.AddTransient<MusicSettingsPage>(); // Slice 484
 		services.AddTransient<UsageCountsPage>();
 		services.AddTransient<AboutPage>();
 		services.AddTransient<FirstRunPage>();

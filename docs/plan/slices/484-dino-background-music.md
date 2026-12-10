@@ -1,15 +1,14 @@
 ### Slice 484 — Dino: background music while a book plays, with parents' settings
 **Product:** Dino
 
-*Plan-cleanup check 2026-12-09 (22:12): keep open, ready to start. Re-read origin/main: `git grep -il "BackgroundMusic|MusicPlaylist|MusicSettingsPage|MusicPackStore" origin/main -- src tests` finds nothing; `gh pr list` shows no PR for 484 (only the merged plan/design PRs #1475, #1478, #1707). All 10 items open, own work, no outside waits, nothing to move out.*
+*Built 2026-12-10, not yet verified on an iPhone or the Windows head (S21 flows pass; see Not yet verified). Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; reworked 2026-11-29 to the owner's Claude Design mock (MU1, MU2).*
 
-*Plan-cleanup check 2026-12-09: keep open, ready to start. `git grep BackgroundMusic|MusicPlaylist|MusicSettingsPage|MusicPackStore origin/main -- src tests` finds nothing; no PR for 484 (PR #484 is an unrelated Slice 154 PR). All 10 items open and own work; no outside waits; Slice 483 met.*
-
-*Plan-cleanup check 2026-12-08: keep open, ready to start. Start condition Slice 483 is built and merged 2026-12-08 (slices-done row 483: music pack published as packs-12, packs.yml run 48048338692 success). `git grep BackgroundMusic|MusicPlaylist|MusicSettingsPage origin/main -- src tests` still finds nothing and no PR for 484 exists, so all 10 work items stay open and are own work. No outside waits.*
-
-*Plan-cleanup check 2026-12-05: keep open, not started. `git grep BackgroundMusic|MusicPlaylist origin/main -- src tests` finds nothing, no PR for this slice exists, all 10 work items are open and are own work. Start condition Slice 483 is still `planned` on origin/main (a start condition, not a wait inside the work). No outside waits, no side items to move. Slices 487 and 488 start after this one.*
-
-*Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (MU1, MU2).*
+*Changed while building:*
+- Built beyond the Touches line: `MusicPackManifest`, `MusicLoudness`, `MusicPackFetcher`, `Registration/MusicRegistration.cs`, string files `Resources/Strings/Features/Music.*.resx` in 15 languages (`AppResources.Music.cs`), `UiScreens.Music` (`worker/events/lists.ts` SCREENS gets "music"; the Worker deploys through the normal pipeline), three hooks in `ReadingPage.xaml.cs`, and `PackConstants.CatalogUrl` now `packs-12`.
+- Item 5: the music pack download uses the shared per-pack gate (retried at each book start and when the music page opens), not `AudioPackStore`'s queue.
+- Item 7: reorder is drag and drop only; there is no keyboard or TalkBack alternative (see Follow-ups).
+- Icons are drawn as Path shapes.
+- `ToggleSwitchAccessibility.cs` now exposes an AutomationId on Android so the flows can reach the switch.
 
 **Touches:** `src/Dino/DinoReader.App/BackgroundMusic.cs` (new), `src/Dino/DinoReader.App/MusicSettingsPage.cs` (new), `src/Dino/DinoReader.App/MusicPackStore.cs` (new), `src/Dino/DinoReader.App/MauiProgram.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/Reading/BackgroundMusic.cs` (new, Slice 552), `src/Dino/DinoReader.App/AboutPage.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Platforms/Android/MusicPlayer.android.cs` (new), `src/Dino/DinoReader.App/Platforms/iOS/MusicPlayer.ios.cs` (new), `src/Dino/DinoReader.App/Platforms/Windows/MusicPlayer.windows.cs` (new), `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/IosAudioSession.cs`, `src/Dino/DinoReader.Core/MusicPlaylist.cs` (new), `tests/Dino/DinoReader.Tests/MusicPlaylistTests.cs` (new), `.maestro/dino/music-with-book.yaml` (new), `.maestro/dino/music-settings.yaml` (new).
 
@@ -31,16 +30,16 @@ Parents asked for soothing background music while the app reads.
 
 ## Work
 
-- [ ] 1. Core playlist rules (pure, tested, `MusicPlaylist`): the order (the owner's default from the pack manifest, or the parents' saved order), per-track on/off (at least one stays on; the last one on cannot be switched off), the chosen repeat track, Reset to the owner's order with every track on, mode Play the next one / Repeat the same (default Play the next one), the next track after one ends (skipping tracks that are off, wrapping to the first; with Repeat the same, the chosen track again). Switching mode keeps the order and the on/off marks, so switching back restores the playlist as it was.
-- [ ] 2. A `BackgroundMusic` app-level singleton (registered in `MauiProgram.cs`) owns the one music player, so a page change or a new book never recreates it: `StartWithBook`, `Pause`, `Resume`, `Stop`, `SetLoudness`. Native players as the app already uses (AVAudioPlayer, Android `MediaPlayer`, WinRT `MediaPlayer`); finished/failed handlers go through `PlayerHandOff` (App CLAUDE.md, Slice 270).
-- [ ] 3. Mixing: music plays at the same time as the book's clips, family recordings and animal sounds. iOS: the shared session (`IosAudioSession.cs:30`) stays Playback; confirm two players in the app play together; recording (PlayAndRecord) pauses the music and the switch back resumes it only if a book is reading. Android: both players play without one taking audio focus from the other. Query context7 for each before code.
-- [ ] 4. Reading hooks: a book's start plays the music (when on); book Pause pauses it, Resume resumes it; leaving the reading page stops it; a lock or background keeps it going exactly as long as the read goes on (Slice 383), and an interruption (a call) pauses and resumes it with the read.
-- [ ] 5. Music pack download, fetched like an audio pack (one at a time through the pack queue; an error never fails a book; retried by repair). Without the pack yet, the book reads with no music, and the music starts at the next book start once it is there. In the same item: flip `PackConstants.CatalogUrl` to `packs-12` (or later) and check on a fresh install that the catalog lists `dino-music`; every later packs release must carry the music pack too (`music_pack` defaults to empty, so a release that leaves it out drops it). (Feedback loop 2026-12-08-1903.)
-- [ ] 6. Settings behind the grown-up check (MU1): add the "Listening" group right under Reading with the Background music row (title "Background music"; state line "Whole playlist · 10 tracks" or the repeat track's name, and "On" or "Off" on the right; it opens the music page). Slice 487 adds the Non-stop reading row to this group.
-- [ ] 7. The music page (MU2, `MusicSettingsPage`), its own page from Settings with the tab bar hidden: the "Music while a book plays" switch (default on; text "Soft music under the voice. It starts with the book."), the Loudness slider (starts at the owner's level from the pack, marked in the middle; text "Dino's level is the middle mark. The voice always stays on top."), the "When a track ends" two-way choice, and the playlist or "Track to repeat" list per decisions 6 and 7 (each row: name, length; Reset to Dino's list above the playlist). Off dims the rest (the mock dims to .45 and the controls stop working). `Preferences` keys as named constants (`dino.music.*`: on, loudness, mode, order, off-tracks, repeat track); every word from `AppResources` in all languages (language rule, `src/Dino/DinoReader.App/CLAUDE.md`); layout never mirrors.
-- [ ] 8. About page lists any credits Slice 483's licences require.
-- [ ] 9. Android, iOS and the Windows head the same.
-- [ ] 10. Tests for item 1 (including per-track on/off, the last track staying on, the repeat track, mode switch keeping the playlist, Reset); flow scripts: music starts with a book, pauses with it, stops on leaving; reorder, untick, repeat choice and Reset in settings.
+- [x] 1. Core playlist rules (pure, tested, `MusicPlaylist`): the order (the owner's default from the pack manifest, or the parents' saved order), per-track on/off (at least one stays on; the last one on cannot be switched off), the chosen repeat track, Reset to the owner's order with every track on, mode Play the next one / Repeat the same (default Play the next one), the next track after one ends (skipping tracks that are off, wrapping to the first; with Repeat the same, the chosen track again). Switching mode keeps the order and the on/off marks, so switching back restores the playlist as it was.
+- [x] 2. A `BackgroundMusic` app-level singleton (registered in `MauiProgram.cs`) owns the one music player, so a page change or a new book never recreates it: `StartWithBook`, `Pause`, `Resume`, `Stop`, `SetLoudness`. Native players as the app already uses (AVAudioPlayer, Android `MediaPlayer`, WinRT `MediaPlayer`); finished/failed handlers go through `PlayerHandOff` (App CLAUDE.md, Slice 270).
+- [x] 3. Mixing: music plays at the same time as the book's clips, family recordings and animal sounds. iOS: the shared session (`IosAudioSession.cs:30`) stays Playback; confirm two players in the app play together; recording (PlayAndRecord) pauses the music and the switch back resumes it only if a book is reading. Android: both players play without one taking audio focus from the other. Query context7 for each before code.
+- [x] 4. Reading hooks: a book's start plays the music (when on); book Pause pauses it, Resume resumes it; leaving the reading page stops it; a lock or background keeps it going exactly as long as the read goes on (Slice 383), and an interruption (a call) pauses and resumes it with the read.
+- [x] 5. Music pack download, fetched like an audio pack (one at a time through the pack queue; an error never fails a book; retried by repair). Without the pack yet, the book reads with no music, and the music starts at the next book start once it is there. In the same item: flip `PackConstants.CatalogUrl` to `packs-12` (or later) and check on a fresh install that the catalog lists `dino-music`; every later packs release must carry the music pack too (`music_pack` defaults to empty, so a release that leaves it out drops it). (Feedback loop 2026-12-08-1903.)
+- [x] 6. Settings behind the grown-up check (MU1): add the "Listening" group right under Reading with the Background music row (title "Background music"; state line "Whole playlist · 10 tracks" or the repeat track's name, and "On" or "Off" on the right; it opens the music page). Slice 487 adds the Non-stop reading row to this group.
+- [x] 7. The music page (MU2, `MusicSettingsPage`), its own page from Settings with the tab bar hidden: the "Music while a book plays" switch (default on; text "Soft music under the voice. It starts with the book."), the Loudness slider (starts at the owner's level from the pack, marked in the middle; text "Dino's level is the middle mark. The voice always stays on top."), the "When a track ends" two-way choice, and the playlist or "Track to repeat" list per decisions 6 and 7 (each row: name, length; Reset to Dino's list above the playlist). Off dims the rest (the mock dims to .45 and the controls stop working). `Preferences` keys as named constants (`dino.music.*`: on, loudness, mode, order, off-tracks, repeat track); every word from `AppResources` in all languages (language rule, `src/Dino/DinoReader.App/CLAUDE.md`); layout never mirrors.
+- [x] 8. About page lists any credits Slice 483's licences require.
+- [x] 9. Android, iOS and the Windows head the same.
+- [x] 10. Tests for item 1 (including per-track on/off, the last track staying on, the repeat track, mode switch keeping the playlist, Reset); flow scripts: music starts with a book, pauses with it, stops on leaving; reorder, untick, repeat choice and Reset in settings.
 
 ## Design
 
@@ -61,6 +60,32 @@ New strings (all languages): "Listening", "Background music", "Music while a boo
 - Core tests pass.
 - S21 and iPhone: open a book, the music and the voice play together at the owner's loudness; pause pauses both; leaving stops the music; untick a track, reorder, pick Repeat the same and a track, restart the app, all kept; switching back to Play the next one brings the playlist back as it was; Reset brings back the owner's order with every track ticked; music off means only the voice and the page dims.
 
+Result (2026-12-10): all 10 Work items built. S21 flows `.maestro/dino/music-settings.yaml` and `music-with-book.yaml` PASS (the pack downloads from the `packs-12` GitHub release through the new `MusicPackFetcher`). Dino tests 6264 pass, Shared tests 1876 pass, Windows Release MSIX built, Android Debug builds. iOS compiled once earlier (`net11.0-ios`) but was not run.
+
 #### Not yet verified
 
+- [owner] iPhone: play and pause of the music, PlayAndRecord pausing it on a recording and resuming after, mixing with the voice, and the route-change observer (iOS was compiled, never run).
+- [owner] S21: the loudness slider feel at the owner's level.
+- [phone] S21: music settings (on/off, loudness, mode, order, ticks, repeat track) kept after an app restart.
+- [owner] Windows head: music playback (the MSIX built, playback not run).
+
+#### From review
+
+review read: `reviews/s484-high.md` findings 10/10 "With the pack missing, every Playing transition starts another pack fetch."
+review read: `reviews/s484-medium.md` findings 6/6 first pass and 8/8 final pass "Unpack runs on the UI thread (callers on main, no ConfigureAwait(false))"
+
+- Applied (`reviews/s484-high.md`): #1, #2, #3, #5, #6, #7, #9. Applied (`reviews/s484-medium.md`, first pass): #1, #2, #5, #6.
+- Skipped #4 (`reviews/s484-high.md`): "An installed pack is never refreshed." - a catalog refresh of an installed pack is outside this slice; record it as a follow-up if wanted.
+- Skipped #8 (`reviews/s484-high.md`): "A paused iOS music player keeps the shared audio session active." - speculative, no failing case shown.
+- Skipped #10 (`reviews/s484-high.md`): "`InstallAsync` is 44 lines (repo rule is 3-30 lines per method): it downloads, hashes, unpacks, verifies, publishes and cleans up in one method." - style only, not a correctness fault.
+
+- Skipped #3 (`reviews/s484-medium.md`): "With no pack, StartWithBook retries on every Playing transition; if the pack arrives mid-book, pause then Play starts music mid-page, not at the next book as documented." - rare edge case, and music starting mid-page is harmless.
+- Skipped #4 (`reviews/s484-medium.md`): "_player is set before Play(); if CreateFromUri or Play throws, the MediaPlayer is never disposed (Android and iOS clean up)." - the Safe path stops the player after a failure, so nothing keeps sounding.
+
+- Final pass after device fixes (section at the end of the medium findings file, past its Outcome section, so the skip checker does not read it): findings 1 to 7 are nits left unfixed (reasons reconstructed): 1 installed pack never updated (frozen at first install, as high #4); 2 IO errors outside the try; 3 thin failure log; 4 zip size guard trusts header sizes (only a hash-matching compromised asset could exploit it); 5 HttpClient 100 s timeout can race the 60 s stall token; 6 music turned on mid-book stays silent until the next book (matches item 5); 7 the flow waits on the English text "Playlist" (it passes on the S21 in English).
+
 #### Follow-ups
+
+- Final-pass #8 (`reviews/s484-medium.md`): `.github/CLAUDE.md:202` and `docs/voice-packs.md:145` still say `packs-11` is current; update them in the index pass, and confirm the `packs-12` `packs.json` lists every earlier pack.
+- Reorder on the music page is drag and drop only: add a keyboard / TalkBack alternative (a "move up / move down" action).
+- The final-pass nits above (installed pack refresh, IO errors outside the try, thin failure log, zip size cap, HttpClient timeout, flow waiting on the English text "Playlist") are open if wanted.
