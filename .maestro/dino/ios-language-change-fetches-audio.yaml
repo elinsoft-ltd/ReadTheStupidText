@@ -1,0 +1,152 @@
+# Slice 561 item 4 (batch 5): iOS changing the app language fetches the books' audio in it (Slice 285, unverified L730). Mirror: language-change-fetches-audio.yaml.
+# The Language page (the real page, no hook sets it) starts the run for Farsi; the book opened afterwards must play and never say "This part has no sound". Needs the network and the live Farsi pack of Three Little Pigs.
+# LIMIT: the iOS job reads no log line, so "shelf audio fa: run starts (added)" is not proven here; a green flow shows only that the read plays without the no-sound page, so it cannot tell the fixed behaviour from the old fallback to the device voice (line 730 stays open until a person reads the simulator log). The Farsi pack is removed first (twice), so a pack left by an earlier flow does not hide a dropped fetch. English is restored in onFlowComplete. Built, not yet run.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up ok
+# expect-log: [AudioPack] shelf audio fa: run starts (added)
+# expect-log: [AudioPack] shelf audio fa: finished,
+# expect-log: [AudioPack] premade clip plays
+# expect-log: HOOK read start
+appId: uk.sirous.dinoreader.dbg
+name: iOS changing the app language fetches the books' audio in it
+# Put the screens back in English even when the flow fails, so later flows of a batch that wait on English labels still match; set-language rebuilds the root, so wait for the shelf.
+onFlowComplete:
+  - openLink: "dino-test://set-language?lang=en"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+  - extendedWaitUntil:
+      visible:
+        id: GalleryTitle
+      timeout: 30000
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# Remove a Farsi pack an earlier flow left, twice with a settle between (a missing pack is a no-op), so only the Language page's run can bring it back.
+- extendedWaitUntil:
+    visible:
+      id: PackSettleNeverShown
+    timeout: 15000
+    optional: true
+- openLink: "dino-test://remove-audio-pack?id=three-little-pigs&lang=fa"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: PackRemoveNeverShown
+    timeout: 8000
+    optional: true
+- openLink: "dino-test://remove-audio-pack?id=three-little-pigs&lang=fa"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: PackRemoveNeverShown
+    timeout: 5000
+    optional: true
+- openLink: "dino-test://enter-grown-up"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- runFlow:
+    when:
+      visible: Storyteller voices are ready
+    commands:
+      - tapOn: "OK"
+- tapOn:
+    id: GallerySettings
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: SettingsTitle
+    timeout: 10000
+- tapOn:
+    text: "Language.*"
+    waitToSettleTimeoutMs: 300
+# The Language page lists the languages by their own names (a row's accessibility label holds the name, so match inside it); Farsi switches the screens at once, GrownUpBack commits it and starts the run.
+- extendedWaitUntil:
+    visible: ".*فارسی.*"
+    timeout: 10000
+- tapOn:
+    text: ".*فارسی.*"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: GrownUpBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: SettingsTitle
+    timeout: 15000
+# Leave grown-up mode: the open-book hook refuses while grown-up mode is on.
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- tapOn:
+    id: GalleryLock
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 15000
+# The open-book hook waits for the book's pack before it plays (up to 120 s).
+- openLink: "dino-test://open-book?id=three-little-pigs&play=1"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 150000
+- extendedWaitUntil:
+    visible: "Pause|توقف"
+    timeout: 90000
+- assertNotVisible: "This part has no sound|این بخش صدا ندارد"
