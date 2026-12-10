@@ -779,6 +779,7 @@ const wordCount = (ssml) => ssml.replace(/<[^>]+>/g, " ").trim().split(/\s+/).le
 const T0 = Date.UTC(2026, 10, 26, 12);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const at = (ms) => ({ now: () => ms });
+const atWithOffer = (ms) => ({ now: () => ms, entitlement: async () => ({ entitled: false, offerProductId: "amzn1.adg.product.test-sub" }) }); // a market where Amazon sells the subscription (US)
 
 test("slice 457 decision 14: the launch is one short question about a random playable book, nothing else, and keeps the offered book", async () => {
   const seen = new Set();
@@ -819,7 +820,7 @@ test("slice 457 decision 14: 'yes' plays the offered book; with none offered, or
 test("slice 457 decision 15: 'no', 'search' and every older list wording give the same search reply", async () => {
   const replies = [];
   for (const name of ["AMAZON.NoIntent", "SearchIntent", "ListBooksIntent", "MoreBooksIntent"]) {
-    replies.push(speechOf((await call(intent(name), { env: shelf(), services: at(T0) })).json));
+    replies.push(speechOf((await call(intent(name), { env: shelf(), services: atWithOffer(T0) })).json));
   }
   assert.equal(new Set(replies).size, 1);
   assert.equal(replies[0], "<speak>There is 1 more book with the subscription. You have 2 books: Goldilocks and the Three Bears, The Little Red Hen. Which one?</speak>");
@@ -827,7 +828,7 @@ test("slice 457 decision 15: 'no', 'search' and every older list wording give th
 
 test("slice 457 decision 15: the subscription line is said once a week per account, then again after 7 days; the books are always said", async () => {
   const db = fakeDb();
-  const search = async (now, id = USER) => speechOf((await call(intent("SearchIntent"), { env: shelf({ STATS: db }), envelope: asUser({ session: { application: { applicationId: SKILL }, user: { userId: id } } }), services: at(now) })).json);
+  const search = async (now, id = USER) => speechOf((await call(intent("SearchIntent"), { env: shelf({ STATS: db }), envelope: asUser({ session: { application: { applicationId: SKILL }, user: { userId: id } } }), services: atWithOffer(now) })).json);
   assert.match(await search(T0), /^<speak>There is 1 more book with the subscription\. You have 2 books: /);
   assert.equal(db.told.get(USER), T0);
   const later = await search(T0 + 6 * DAY_MS);
@@ -844,7 +845,7 @@ test("slice 457 decision 15: while the told table is missing, or there is no dat
   const missing = fakeDb({ missingTold: true });
   for (const extra of [{ env: shelf({ STATS: missing }), envelope: asUser() }, { env: shelf() }, { env: shelf({ STATS: fakeDb() }) }]) {
     for (let n = 0; n < 2; n++) {
-      const { status, json } = await call(intent("SearchIntent"), { ...extra, services: at(T0) });
+      const { status, json } = await call(intent("SearchIntent"), { ...extra, services: atWithOffer(T0) });
       assert.equal(status, 200);
       assert.match(speechOf(json), /There is 1 more book with the subscription\. You have 2 books/);
     }
@@ -856,12 +857,20 @@ test("slice 457 decision 15: a failing told-table read skips the write, so one w
   const original = console.warn;
   console.warn = (...args) => warnings.push(args.join(" "));
   try {
-    const { status } = await call(intent("SearchIntent"), { env: shelf({ STATS: fakeDb({ missingTold: true }) }), envelope: asUser(), services: at(T0) });
+    const { status } = await call(intent("SearchIntent"), { env: shelf({ STATS: fakeDb({ missingTold: true }) }), envelope: asUser(), services: atWithOffer(T0) });
     assert.equal(status, 200);
   } finally {
     console.warn = original;
   }
   assert.equal(warnings.length, 1, warnings.join("\n"));
+});
+
+test("isp-us: with locked books but no product to offer (outside the US) the search never mentions a subscription, and the told date is not moved", async () => {
+  const db = fakeDb();
+  const { json } = await call(intent("SearchIntent"), { env: shelf({ STATS: db }), envelope: asUser(), services: at(T0) });
+  assert.doesNotMatch(speechOf(json), /subscription/);
+  assert.match(speechOf(json), /^<speak>You have 2 books: /);
+  assert.equal(db.told.size, 0);
 });
 
 test("slice 457 decision 15: no line when no book is locked; until Slice 415 every account counts as without the subscription", async () => {
@@ -871,7 +880,7 @@ test("slice 457 decision 15: no line when no book is locked; until Slice 415 eve
 });
 
 test("slice 457 decision 15: counts grammar and every playable book is named, with a count that matches", async () => {
-  assert.match(speechOf((await call(intent("SearchIntent"), { env: mixedBooks(3, 12) })).json), /^<speak>There are 12 more books with the subscription\. You have 3 books: /);
+  assert.match(speechOf((await call(intent("SearchIntent"), { env: mixedBooks(3, 12), services: atWithOffer(T0) })).json), /^<speak>There are 12 more books with the subscription\. You have 3 books: /);
   const many = speechOf((await call(intent("SearchIntent"), { env: manyBooks(8) })).json);
   assert.match(many, /You have 8 books: /);
   assert.equal((many.match(/Story Number/g) ?? []).length, 8);
@@ -963,7 +972,7 @@ test("slice 457: a paid book is never sent as a Play while paid books are gated;
   for (const request of [intent("ReadBookIntent", { book: { name: "book", value: "lion and the mouse" } }), intent("BookTitleIntent", { title: { name: "title", value: "the lion" } })]) {
     const { json } = await call(request, { env: shelf() });
     assert.equal(playsOf(json).length, 0);
-    assert.equal(speechOf(json), "<speak>The Lion and the Mouse comes with the subscription. Say: search.</speak>");
+    assert.equal(speechOf(json), "<speak>The Lion and the Mouse is a paid book. Say: search.</speak>");
     assert.equal(json.response.shouldEndSession, false);
   }
 });
@@ -1052,7 +1061,10 @@ test("slice 457 favourites: another account's favourites are never read, a paid 
   db.rows.push({ user_id: "amzn1.ask.account.OTHER", book: BOOK_C });
   assert.match(speechOf((await call(intent("ListFavouritesIntent"), { env: shelf({ STATS: db }), envelope: asUser() })).json), /no favourites yet/);
   const paid = (await call(intent("AddFavouriteIntent", { title: { name: "title", value: "lion" } }), { env: shelf({ STATS: db }), envelope: asUser() })).json;
-  assert.match(speechOf(paid), /comes with the subscription/);
+  assert.match(speechOf(paid), /is a paid book\. I can only save books that play right now/);
+  assert.doesNotMatch(speechOf(paid), /subscription/);
+  const offered = (await call(intent("AddFavouriteIntent", { title: { name: "title", value: "lion" } }), { env: shelf({ STATS: db }), envelope: asUser(), services: atWithOffer(T0) })).json;
+  assert.match(speechOf(offered), /comes with the subscription/);
   assert.equal(db.rows.length, 1);
   assert.match(speechOf((await call(intent("AddFavouriteIntent"), { env: shelf({ STATS: db }), envelope: asUser() })).json), /Tell me which book to save/);
 });
@@ -1493,4 +1505,175 @@ test("slice 457 review 4: the clip path is served by the assets layer on both ho
     const caught = patterns.filter((pattern) => (pattern.endsWith("*") ? path.startsWith(pattern.slice(0, -1)) : pattern === path));
     assert.deepEqual(caught, [], file);
   }
+});
+
+// ---- Slice 415 item D: Alexa In-Skill Purchasing ----
+
+const MEDIA_KEY = "test-media-key-0123456789abcdef";
+const PRODUCT = "amzn1.adg.product.test-sub";
+const entitledNow = { entitlement: async () => ({ entitled: true, offerProductId: null }), now: () => T0 };
+const notEntitled = (offerProductId = null) => ({ entitlement: async () => ({ entitled: false, offerProductId }), now: () => T0 });
+const askLion = intent("BookTitleIntent", { title: { name: "title", value: "the lion" } });
+
+test("slice 415: entitled customer plays a paid book through a signed url; the token and title are the book's", async () => {
+  const { json } = await call(askLion, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: entitledNow });
+  const [play] = playsOf(json);
+  assert.equal(parseToken(play.audioItem.stream.token).book, BOOK_P);
+  const url = new URL(play.audioItem.stream.url);
+  assert.equal(url.origin + url.pathname, "https://dinoreader.sirous.uk/alexa");
+  assert.deepEqual([...url.searchParams.keys()].sort(), ["exp", "m", "sig", "v"]);
+  assert.equal(url.searchParams.get("m"), `en/${BOOK_P}`);
+});
+
+test("slice 415: the signed url serves the paid track (ranges too); a wrong signature, a changed book, an expired url and no key are 403", async () => {
+  const { json } = await call(askLion, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: entitledNow });
+  const good = playsOf(json)[0].audioItem.stream.url;
+  const get = async (url, key = MEDIA_KEY, now = T0 + 1000, headers = {}) => handleAlexa(new Request(url, { headers }), shelf({ ALEXA_MEDIA_KEY: key }), "", serveObject, undefined, {}, { now: () => now });
+  const ok = await get(good);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get("Cache-Control"), "private, no-store");
+  assert.equal(await ok.text(), "m4a");
+  assert.ok([200, 206].includes((await get(good, MEDIA_KEY, T0 + 1000, { Range: "bytes=0-1" })).status), "a ranged read is served too");
+  const other = new URL(good);
+  other.searchParams.set("m", `en/${BOOK_A}`);
+  assert.equal((await get(other.href)).status, 403, "a signature is for one book");
+  const forged = new URL(good);
+  forged.searchParams.set("sig", "AAAA");
+  assert.equal((await get(forged.href)).status, 403);
+  assert.equal((await get(good, MEDIA_KEY, T0 + 7 * 60 * 60 * 1000)).status, 403, "expired");
+  assert.equal((await get(good, "another-key-0123456789abcdef")).status, 403);
+  assert.equal((await get(good, "")).status, 403, "no key: nothing is served");
+  assert.equal((await get("https://dinoreader.sirous.uk/alexa?m=en/x")).status, 403);
+});
+
+test("slice 415: entitled but no media key keeps paid books locked (fail closed)", async () => {
+  const { json } = await call(askLion, { env: shelf(), services: entitledNow });
+  assert.equal(playsOf(json).length, 0);
+  assert.match(speechOf(json), /is a paid book/);
+});
+
+test("isp-us: en-GB, not entitled, no product to offer: a plain paid-book line, no upsell, no Play, no way to buy named", async () => {
+  const gb = { ...askLion, locale: "en-GB" };
+  const { json } = await call(gb, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: notEntitled(null) });
+  assert.equal(playsOf(json).length, 0);
+  assert.equal(json.response.directives, undefined);
+  assert.equal(speechOf(json), "<speak>The Lion and the Mouse is a paid book. Say: search.</speak>");
+  assert.doesNotMatch(speechOf(json), /buy|app|website|subscri/i);
+  assert.equal(json.response.shouldEndSession, false);
+});
+
+test("slice 415: not entitled and purchasable: the paid book makes Alexa offer the subscription (Upsell, no Play); not purchasable keeps the spoken line", async () => {
+  const offered = (await call(askLion, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: notEntitled(PRODUCT) })).json;
+  assert.equal(playsOf(offered).length, 0);
+  const [upsell] = offered.response.directives;
+  assert.equal(upsell.type, "Connections.SendRequest");
+  assert.equal(upsell.name, "Upsell");
+  assert.equal(upsell.payload.InSkillProduct.productId, PRODUCT);
+  assert.equal(upsell.payload.upsellMessage, "The Lion and the Mouse comes with the subscription.");
+  assert.equal(upsell.token, `upsell:${BOOK_P}`);
+  assert.equal(offered.response.shouldEndSession, true);
+  const plain = (await call(askLion, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: notEntitled(null) })).json;
+  assert.equal(speechOf(plain), "<speak>The Lion and the Mouse is a paid book. Say: search.</speak>");
+  assert.equal(plain.response.directives, undefined);
+});
+
+test("slice 415: a customer Amazon cannot be asked about (a failing check, no token) is locked, never entitled", async () => {
+  const broken = { entitlement: async () => { throw new Error("amazon"); }, now: () => T0 };
+  const { json } = await call(askLion, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: broken });
+  assert.equal(playsOf(json).length, 0);
+  assert.equal((await call(askLion, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }) })).json.response.directives, undefined, "no apiAccessToken in the request: nothing to ask, nothing offered");
+});
+
+test("slice 415: search for an entitled customer asks which story; a free book plays the same for everyone", async () => {
+  const search = (await call(intent("SearchIntent"), { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: entitledNow })).json;
+  assert.match(speechOf(search), /Which story\?/);
+  const free = (await call(intent("BookTitleIntent", { title: { name: "title", value: "red hen" } }), { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: notEntitled(PRODUCT) })).json;
+  assert.equal(parseToken(playsOf(free)[0].audioItem.stream.token).book, BOOK_C);
+  assert.equal(playsOf(free)[0].audioItem.stream.url.includes("/api/stories/"), true, "a free book keeps its plain listen url");
+});
+
+test("slice 415: Amazon's answer to the offer gets one short spoken reply and no Play", async () => {
+  for (const [purchaseResult, pattern] of [["ACCEPTED", /Thank you/], ["ALREADY_PURCHASED", /Thank you/], ["PENDING_PURCHASE", /grown-up needs to approve/], ["DECLINED", /No problem/], ["ERROR", /did not work/]]) {
+    const { json } = await call({ type: "Connections.Response", name: "Upsell", payload: { purchaseResult }, token: `upsell:${BOOK_P}` }, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: notEntitled(null) });
+    assert.match(speechOf(json), pattern, purchaseResult);
+    assert.equal(json.response.directives, undefined);
+    assert.equal(json.response.shouldEndSession, false);
+  }
+  assert.doesNotMatch(speechOf((await call({ type: "Connections.Response", name: "Upsell", payload: { purchaseResult: "ERROR" }, token: `upsell:${BOOK_P}` })).json), /No problem/, "an error is not a decline");
+});
+
+test("slice 415: a Cancel result is never answered with thanks or a book", async () => {
+  const { json } = await call({ type: "Connections.Response", name: "Cancel", payload: { purchaseResult: "ACCEPTED" }, token: `upsell:${BOOK_P}` }, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: entitledNow });
+  assert.equal(json.response.outputSpeech, undefined, "no speech, so no thanks");
+  assert.equal(playsOf(json).length, 0);
+});
+
+test("slice 415: an entitled customer with no ALEXA_MEDIA_KEY logs purchase=nokey", async () => {
+  const lines = [];
+  const original = console.log;
+  console.log = (...parts) => lines.push(parts.join(" "));
+  try {
+    await call(askLion, { env: shelf(), services: entitledNow });
+  } finally {
+    console.log = original;
+  }
+  assert.ok(lines.includes("alexa purchase=nokey"), lines.join("|"));
+});
+
+test("slice 415: an accepted offer plays the book that was asked for, through its signed url", async () => {
+  const { json } = await call({ type: "Connections.Response", name: "Upsell", payload: { purchaseResult: "ACCEPTED" }, token: `upsell:${BOOK_P}` }, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: entitledNow });
+  const [play] = playsOf(json);
+  assert.equal(parseToken(play.audioItem.stream.token).book, BOOK_P);
+  assert.ok(new URL(play.audioItem.stream.url).searchParams.has("sig"));
+});
+
+test("slice 415: a customer seen entitled is not asked again, and a pause or stop never waits for Amazon", async () => {
+  const entitledCache = new Map();
+  let asks = 0;
+  const counting = { entitlement: async () => { asks += 1; return { entitled: true, offerProductId: null }; }, now: () => T0, entitledCache };
+  const envelope = asUser();
+  await call(askLion, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: counting, envelope });
+  await call(askLion, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: counting, envelope });
+  assert.equal(asks, 1, "the second request used the remembered answer");
+  const stopped = { entitlement: async () => { throw new Error("must not be asked"); }, now: () => T0, entitledCache: new Map() };
+  const { status } = await call({ type: "AudioPlayer.PlaybackStopped", token: `v1|${BOOK_P}|en|3|0`, offsetInMilliseconds: 1000 }, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: stopped, envelope });
+  assert.equal(status, 200);
+});
+
+test("slice 415 review 1: a paid book's stop or finish counts one listen row even when the entitlement cache is cold", async () => {
+  const stopped = { entitlement: async () => { throw new Error("must not be asked"); }, now: () => T0, entitledCache: new Map() };
+  const token = `v1|${BOOK_P}|en|3|0`;
+  const stop = await call({ type: "AudioPlayer.PlaybackStopped", token, offsetInMilliseconds: 480_000 }, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: stopped, envelope: asUser() });
+  assert.equal(stop.dataset.points.length, 1);
+  assert.deepEqual([...stop.dataset.points[0].blobs.slice(0, 3), stop.dataset.points[0].blobs[8]], ["book_listened", BOOK_P, "en", "reported"]);
+  assert.equal(stop.dataset.points[0].doubles[4], 480);
+  const done = await call({ type: "AudioPlayer.PlaybackFinished", token }, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: stopped, envelope: asUser() });
+  assert.equal(done.dataset.points.length, 1, "no offset: still one row, estimated");
+  assert.equal(done.dataset.points[0].blobs[8], "estimated");
+});
+
+test("slice 415: a malformed signature is a 403, not a 500", async () => {
+  const response = await handleAlexa(new Request("https://dinoreader.sirous.uk/alexa?m=en/x&v=1&exp=99999999999999&sig=A"), shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), "", serveObject, undefined, {}, { now: () => T0 });
+  assert.equal(response.status, 403);
+});
+
+test("slice 415: the entitlement check asks Amazon's API with the request's token and locale, and reads the subscription product only", async () => {
+  const { fetchEntitlement, entitlementOf } = await import("./alexa-purchase.ts");
+  const envelope = { context: { System: { apiEndpoint: "https://api.amazonalexa.com", apiAccessToken: "tok" } }, request: { locale: "en-GB" } };
+  let seen;
+  const answerWith = (body, ok = true) => async (url, init) => ((seen = { url, headers: init.headers }), { ok, json: async () => body });
+  const products = { inSkillProducts: [{ productId: "p0", referenceName: "other", entitled: "ENTITLED" }, { productId: "p-year", referenceName: "dino_subscription_yearly", entitled: "NOT_ENTITLED", purchasable: "PURCHASABLE" }, { productId: PRODUCT, referenceName: "dino_subscription_monthly", entitled: "NOT_ENTITLED", purchasable: "PURCHASABLE" }] };
+  assert.deepEqual(await fetchEntitlement(envelope, answerWith(products)), { entitled: false, offerProductId: PRODUCT });
+  assert.equal(seen.url, "https://api.amazonalexa.com/v1/users/~current/skills/~current/inSkillProducts");
+  assert.equal(seen.headers.Authorization, "bearer tok");
+  assert.equal(seen.headers["Accept-Language"], "en-GB");
+  assert.deepEqual(entitlementOf({ inSkillProducts: [{ referenceName: "dino_subscription_monthly", entitled: "NOT_ENTITLED" }, { referenceName: "dino_subscription_yearly", entitled: "ENTITLED" }] }), { entitled: true, offerProductId: null }, "the yearly plan opens the books too");
+  assert.deepEqual(entitlementOf({ inSkillProducts: [{ referenceName: "dino_subscription_monthly", entitled: "NOT_ENTITLED", purchasable: "NOT_PURCHASABLE", productId: PRODUCT }] }), { entitled: false, offerProductId: null });
+  assert.deepEqual(entitlementOf({ inSkillProducts: [{ referenceName: "other", entitled: "ENTITLED" }] }), { entitled: false, offerProductId: null }, "another product is not the subscription");
+  assert.deepEqual(await fetchEntitlement(envelope, answerWith(products, false)), { entitled: false, offerProductId: null });
+  assert.deepEqual(await fetchEntitlement(envelope, async () => { throw new Error("net"); }), { entitled: false, offerProductId: null });
+  const notAmazon = { ...envelope, context: { System: { apiEndpoint: "https://evil.example", apiAccessToken: "tok" } } };
+  seen = undefined;
+  assert.deepEqual(await fetchEntitlement(notAmazon, answerWith(products)), { entitled: false, offerProductId: null });
+  assert.equal(seen, undefined, "the bearer token is never sent to a host that is not Amazon's");
 });

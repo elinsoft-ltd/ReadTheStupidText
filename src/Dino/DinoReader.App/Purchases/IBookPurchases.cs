@@ -14,9 +14,10 @@ public enum BuyOutcome
 
 /// <summary>
 /// Slice 455: what a platform knows about the Buy that just ended, beyond its <see cref="BuyOutcome"/>, for the purchase usage count only. <paramref name="Offer"/> is a <see cref="PurchaseDetail"/> offer
-/// (<c>trial</c>, <c>paid</c> or <c>code</c>) when the store says which one applied, else null (the caller then uses what the card promised); <paramref name="AlreadyOwned"/> is true when the store said the account already owns it.
+/// (<c>trial</c>, <c>paid</c> or <c>code</c>) when the store says which one applied, else null (the caller then uses what the card promised); <paramref name="AlreadyOwned"/> is true when the store said the account already owns it;
+/// <paramref name="Test"/> (Slice 502) is true when the store itself marked the buy as a test one (iOS: StoreKit 2 <c>Transaction.environment</c> is sandbox or xcode); Android cannot know and the Worker is asked instead.
 /// </summary>
-public sealed record BuyNote(string? Offer = null, bool AlreadyOwned = false)
+public sealed record BuyNote(string? Offer = null, bool AlreadyOwned = false, bool Test = false)
 {
     public static BuyNote None { get; } = new();
 }

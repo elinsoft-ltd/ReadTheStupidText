@@ -59,6 +59,8 @@
   "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "readthestupidtext-downloads" }],
   // Slice 287: the dashboard's daily rollup table (worker/schema/stats.sql), created 2026-11-08.
   "d1_databases": [{ "binding": "STATS", "database_name": "dino-stats", "database_id": "e7fe3a48-af07-4331-ab1c-15882b802599" }],
+  // Slice 458: the notification-id dedup namespace (same id as wrangler.jsonc).
+  "kv_namespaces": [{ "binding": "STORE_DEDUP", "id": "3834f1ec9e454fc69996736b90bd2f77" }],
   "analytics_engine_datasets": [
     { "binding": "DINO_USAGE", "dataset": "dino_usage" },
     // Slice 251: Dino counts from TestFlight builds, never mixed into dino_usage.
@@ -74,14 +76,17 @@
     // Slice 346: GET /api/stories/windows-ticket, 6 per connection and minute (a Windows app asks once per store read).
     { "name": "TICKET_LIMITER", "namespace_id": "3460", "simple": { "limit": 6, "period": 60 } },
     // Slice 346: paid-book proofs that reach a store, 30 per connection and minute (see wrangler.jsonc).
-    { "name": "PAID_LIMITER", "namespace_id": "3461", "simple": { "limit": 30, "period": 60 } }
+    { "name": "PAID_LIMITER", "namespace_id": "3461", "simple": { "limit": 30, "period": 60 } },
+    // Slice 546 item 3: Sonos link renews, 10 per claim and minute (see wrangler.jsonc).
+    { "name": "RENEW_LIMITER", "namespace_id": "3462", "simple": { "limit": 10, "period": 60 } }
   ],
   // Slice 282: the Alexa skill id (amzn1.ask.skill...). Empty until the skill exists, and while it is empty
   // every Alexa request is refused with 400 (worker/alexa-verify.ts fails closed). Set it here, in BOTH wrangler configs, by a PR
   // once the skill exists, never in the dashboard: each deploy overwrites a dashboard value with this one.
   // Slice 419: Ninjalog forwarding of the Dino counts (worker/ninjalog.ts). On ("true", owner 2026-11-19); nothing is sent until
   // the NINJALOG_TOKEN Worker secret is set. Both configs must match (check-configs); change it by a PR, never in the dashboard.
-  "vars": { "ALEXA_SKILL_ID": "amzn1.ask.skill.32f02175-4e96-4a88-98c1-b858c48c048d", "ANALYTICS_ACCOUNT_ID": "985d711340bd2cf7bf5d71f04a7e84c9", "NINJALOG_ENABLED": "true", "BOOK_LINK_TARGET": "https://elinsoft.co.uk/dino" },
+  "vars": { "ALEXA_SKILL_ID": "amzn1.ask.skill.32f02175-4e96-4a88-98c1-b858c48c048d", "ANALYTICS_ACCOUNT_ID": "985d711340bd2cf7bf5d71f04a7e84c9", "NINJALOG_ENABLED": "true", "BOOK_LINK_TARGET": "https://elinsoft.co.uk/dino",
+    "STORE_GOOGLE_AUDIENCE": "https://dinoreader.sirous.uk/api/store/google", "STORE_GOOGLE_PUSH_EMAIL": "" },
 
   // Slice 287: the hourly rollup of Analytics Engine into D1 for /stats (worker/stats-rollup.ts). Harmless without the
   // STATS binding: it logs and returns. The STATS binding is above, next to r2_buckets (docs/DEPLOYING.md).

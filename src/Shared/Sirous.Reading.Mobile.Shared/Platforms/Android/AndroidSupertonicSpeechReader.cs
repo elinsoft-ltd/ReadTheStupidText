@@ -115,7 +115,9 @@ public sealed class AndroidSupertonicSpeechReader : ISpeechReader, IHeadStart, I
         }
     }
 
-    private readonly object _gate = new();
+    // Generation counter, synthesis and prepare tokens and the voice-swap decisions, one copy for all readers (Slice 562).
+    private readonly SupertonicReadState _readState = new();
+    private object _gate => _readState.Gate;
 
     // The built engines (at most two, keyed by model folder and pack version), each with the model it was
     // built from (Slice 51: engine kind, language, voices). Each read captures one BuiltEngine and uses
@@ -152,10 +154,6 @@ public sealed class AndroidSupertonicSpeechReader : ISpeechReader, IHeadStart, I
 
     private TaskCompletionSource<bool>? _chunkEnded;
     private CancellationTokenSource? _pollCts;
-
-    private int _generation;
-    private CancellationTokenSource? _synthCts;
-    private CancellationTokenSource? _prepareCts;
 
     // The read between its start and its end (changed under _gate): longer than PlaybackState,
     // which is Idle while the first chunk is still being synthesized. It ends only when its last
@@ -299,7 +297,7 @@ public sealed class AndroidSupertonicSpeechReader : ISpeechReader, IHeadStart, I
         {
             var read = new ActiveRead(engine, new ReadOwnership());
             _activeRead = read;
-            CancelPrepareLocked();
+            _readState.CancelPrepareLocked();
             return read;
         }
     }
@@ -356,7 +354,7 @@ public sealed class AndroidSupertonicSpeechReader : ISpeechReader, IHeadStart, I
             read = _activeRead;
         }
 
-        if (read is null || _state == PlaybackState.Idle || !read.Owners.TryJoin())
+        if (!SupertonicReadState.CanSkip(read is not null, _state == PlaybackState.Idle) || !read!.Owners.TryJoin())
         {
             return;
         }
@@ -653,7 +651,8 @@ public sealed class AndroidSupertonicSpeechReader : ISpeechReader, IHeadStart, I
         string? selected = Volatile.Read(ref _voiceId);
         VoiceInfo target = PickVoice(engine.Model, selected);
         bool sameVoice = target.Id == PickVoice(engine.Model, voiceId).Id;
-        if (sameVoice || index + 1 >= chunks.Count || chunks[index + 1].VoiceId is not null)
+        bool lastChunk = index + 1 >= chunks.Count;
+        if (!SupertonicReadState.ShouldSwapVoice(sameVoice, lastChunk, !lastChunk && chunks[index + 1].VoiceId is not null))
         {
             return null;
         }
@@ -663,7 +662,7 @@ public sealed class AndroidSupertonicSpeechReader : ISpeechReader, IHeadStart, I
         // by the loop once the new one is in place (generations still running hold their own reference).
         // If the new model cannot load, the read goes on in the current voice.
         BuiltEngine next = engine;
-        if (target.ModelDir != engine.Model.ModelDir)
+        if (SupertonicReadState.NeedsOwnEngine(target.ModelDir, engine.Model.ModelDir))
         {
             next = await Task.Run(() => TryAcquireForVoice(engine.Model, selected)) ?? engine;
         }
@@ -675,6 +674,7 @@ public sealed class AndroidSupertonicSpeechReader : ISpeechReader, IHeadStart, I
         }
 
         (int nextGeneration, CancellationToken nextToken) = BeginGeneration();
+        _log.Info($"voice changed mid-read; continuing at chunk {index + 2}/{chunks.Count} in the new voice");
         ReplaceActiveEngine(engine, next);
         return new VoiceSwap(next, index + 1, selected, nextGeneration, nextToken);
     }
@@ -959,9 +959,7 @@ public sealed class AndroidSupertonicSpeechReader : ISpeechReader, IHeadStart, I
 
     private void RecordChunkDuration(int index, TimeSpan duration)
     {
-        bool totalWasUnknown = _timing.CurrentTiming(TimeSpan.Zero).Total is null;
-        _timing.RecordChunkDuration(index, duration);
-        if (totalWasUnknown && _timing.CurrentTiming(TimeSpan.Zero).Total is not null)
+        if (SupertonicReadState.RecordChunkDuration(_timing, index, duration))
         {
             RaiseTiming(CurrentChunkPosition());
         }
@@ -1194,8 +1192,7 @@ public sealed class AndroidSupertonicSpeechReader : ISpeechReader, IHeadStart, I
         int inFlightAtStop = Volatile.Read(ref _generationsInFlight);
         lock (_gate)
         {
-            _synthCts?.Cancel();
-            _generation++;
+            _readState.InvalidateGeneration();
             stopped = _activeRead;
             _activeRead = null;
         }
@@ -1567,52 +1564,16 @@ public sealed class AndroidSupertonicSpeechReader : ISpeechReader, IHeadStart, I
         SpeechChunkPlanner.ForText(
             text, ReadHeadPolicy, firstChunkHint: _hints.Take(text, FirstChunkHints.ScopeOf(Volatile.Read(ref _voiceId), model)));
 
-    public void CancelPrepare()
-    {
-        lock (_gate)
-        {
-            CancelPrepareLocked();
-        }
-    }
-
-    // Called under _gate.
-    private void CancelPrepareLocked()
-    {
-        _prepareCts?.Cancel();
-        _prepareCts?.Dispose();
-        _prepareCts = null;
-    }
+    public void CancelPrepare() => _readState.CancelPrepare();
 
     // A newer prepare supersedes the one in flight; null when a read is in progress, which
     // must never share the engine with a prepare. Checked under the same lock that
     // BeginRead takes.
-    private CancellationToken? BeginPrepare()
-    {
-        lock (_gate)
-        {
-            if (_activeRead != null)
-            {
-                return null;
-            }
+    private CancellationToken? BeginPrepare() => _readState.BeginPrepare(() => _activeRead != null);
 
-            CancelPrepareLocked();
-            _prepareCts = new CancellationTokenSource();
-            return _prepareCts.Token;
-        }
-    }
+    private (int generation, CancellationToken token) BeginGeneration() => _readState.BeginGeneration();
 
-    private (int generation, CancellationToken token) BeginGeneration()
-    {
-        lock (_gate)
-        {
-            _synthCts?.Cancel();
-            _synthCts?.Dispose();
-            _synthCts = new CancellationTokenSource();
-            return (++_generation, _synthCts.Token);
-        }
-    }
-
-    private bool IsCurrent(int generation) => Volatile.Read(ref _generation) == generation;
+    private bool IsCurrent(int generation) => _readState.IsCurrent(generation);
 
     private AndroidMedia.MediaPlayer EnsurePlayer()
     {
@@ -1803,9 +1764,7 @@ public sealed class AndroidSupertonicSpeechReader : ISpeechReader, IHeadStart, I
     {
         _model.ReadyChanged -= OnModelReadyChanged;
         StopPolling();
-        CancelPrepare();
-        _synthCts?.Cancel();
-        _synthCts?.Dispose();
+        _readState.Dispose();
         lock (_playerLock)
         {
             _playerReady = false;

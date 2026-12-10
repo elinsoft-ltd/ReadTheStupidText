@@ -1,0 +1,141 @@
+# Slice 561 item 3: iOS pan on the shelf reorder (Slice 382's unverified line). Reorder mode opens from a book's sheet; a plain touch drag on a cover must not scroll the list before the drag,
+# a tap on a cover still lifts it, and the hook-driven move plus Done saves the order. Maestro's swipe moves nothing on iOS 27.2 (Testing/CLAUDE.md, Slice 433), so a swipe that did nothing leaves the reorder mode open, which is what is asserted; the order is read from the 2nd book's TileMore before the move (the pigs, after the order reset and an app restart), after Done (the tortoise) and after a second restart (the order was stored).
+# iOS only: the hooks go as openLink on the dino-test:// URL (launch arguments are read once, per launch). dinoreader-ios-sim.yml swaps the appId for the bundle id.
+appId: uk.sirous.dinoreader.dbg
+name: iOS shelf reorder, pan and tap lift, Done keeps the order
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+# The first launch on a fresh simulator took over 60 s to show the shelf (run 48284201711), so the wait is long.
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://shelf-order-reset"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The shelf on screen was loaded before the reset: restart so the default order is the one shown (and entering the grown-ups' corner is a launch argument).
+- launchApp:
+    # launchApp-restart: the order reset only takes effect on a fresh load of the shelf.
+    arguments:
+      cmd: enter-grown-up
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 120000
+# The tile titles are read from the options button of each tile (TileMore), in shelf order. Before: the 2nd book is the pigs.
+- copyTextFrom:
+    id: TileMore
+    index: 1
+- assertTrue: ${maestro.copiedText.toLowerCase().includes('pig')}
+- tapOn:
+    id: TileMore
+    index: 0
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: BookSheetReorder
+    timeout: 10000
+- tapOn:
+    id: BookSheetReorder
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReorderDone
+    timeout: 10000
+- assertVisible:
+    id: ReorderCancel
+# The touch drag on a cover (no hold): the mode stays open and the Done button is still there.
+- swipe:
+    from:
+      id: ReorderCover
+      index: 3
+    direction: UP
+    duration: 1200
+- extendedWaitUntil:
+    visible:
+      id: ReorderDone
+    timeout: 10000
+# Where the drag drops depends on the screen (it may have moved a cover), so Cancel and reopen the reorder mode: the shelf is back in its original order for the steps below (as in shelf-reorder.yaml).
+- tapOn:
+    id: ReorderCancel
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 10000
+- tapOn:
+    id: TileMore
+    index: 0
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: BookSheetReorder
+    timeout: 10000
+- tapOn:
+    id: BookSheetReorder
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReorderDone
+    timeout: 10000
+# A plain tap on a cover still lifts it (the touch pan must not eat the tap).
+- tapOn:
+    id: ReorderCover
+    index: 2
+    waitToSettleTimeoutMs: 300
+- assertVisible:
+    id: ReorderDone
+- openLink: "dino-test://shelf-reorder-move?from=4&to=2"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReorderDone
+    timeout: 10000
+- tapOn:
+    id: ReorderDone
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- assertNotVisible:
+    id: ReorderDone
+# After Done the 4th book (the tortoise) is 2nd.
+- copyTextFrom:
+    id: TileMore
+    index: 1
+- assertTrue: ${maestro.copiedText.toLowerCase().includes('tortoise')}
+# Restart: the order was stored, not just shown.
+- launchApp:
+    # launchApp-restart: the flow proves the saved shelf order survives a restart of the app.
+    arguments:
+      cmd: enter-grown-up
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 120000
+- copyTextFrom:
+    id: TileMore
+    index: 1
+- assertTrue: ${maestro.copiedText.toLowerCase().includes('tortoise')}

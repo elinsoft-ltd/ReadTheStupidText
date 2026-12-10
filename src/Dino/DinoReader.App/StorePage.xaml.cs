@@ -5,6 +5,7 @@ using System.Globalization;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Microsoft.Maui.Controls.Shapes;
+using Sirous.Reading.Application;
 using Sirous.Reading.Application.Net;
 using Sirous.Reading.Application.Usage;
 using WaitStage = Sirous.Reading.Application.Reading.WaitStage;
@@ -47,6 +48,26 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 	public event PropertyChangedEventHandler? PropertyChanged;
 
 	public StoreItem Item { get; } = item;
+
+	private bool _justArrived;
+
+	/// <summary>Slice 470: the card sits in the "Just arrived" group; it gets the 2 px warm gold edge (the design's #FFD98A), every other card none.</summary>
+	public bool IsJustArrived
+	{
+		get => _justArrived;
+		set
+		{
+			_justArrived = value;
+			Raise(nameof(EdgeBrush), nameof(EdgeThickness));
+		}
+	}
+
+	private static readonly Brush JustArrivedEdge = new SolidColorBrush(Color.FromArgb("#FFD98A"));
+	private const double JustArrivedEdgeThickness = 2;
+
+	public Brush EdgeBrush => _justArrived ? JustArrivedEdge : Brush.Transparent;
+
+	public double EdgeThickness => _justArrived ? JustArrivedEdgeThickness : 0;
 
 	/// <summary>The title in the app language (Slice 159): the listing's <c>titles</c>, else the shipped-titles table, else the listing's own title.</summary>
 	public string Title => ShippedTitles.ShownInStore(Item, LanguageChoice.Current());
@@ -341,6 +362,12 @@ public static class StoreText
 
 		return platform == DevicePlatform.WinUI ? AppResources.Store_NothingBought_Microsoft : AppResources.Store_NothingBought_Google;
 	}
+
+	/// <summary>Slice 461: the "nothing found" message: the account line, then a line pointing back to the free books already on the shelf. Composed here; the backend only reports the state.</summary>
+	public static string NothingFoundMessage(DevicePlatform platform, bool freeBooksOnShelf = true) =>
+		freeBooksOnShelf
+			? SentenceJoin.Join(NothingBoughtLine(platform), AppResources.Store_NothingBought_FreeBooks, AppResources.Culture.TwoLetterISOLanguageName) // ja and zh carry no space between sentences; AppResources.Culture is the app language, which an async flow keeps
+			: NothingBoughtLine(platform);
 }
 
 /// <summary>
@@ -389,9 +416,9 @@ public partial class StorePage : ContentView, ICornerTabView
 		_client = client;
 		_mode = mode;
 		_usage = usage;
+		_prices = new StorePriceCoordinator(PriceLookupTimeout, ReplanWhileShowingAsync, ReportPriceLookupFault);
 		StoryList.ItemsSource = _rows;
-		StoreRoot.Children.Remove(SubscriptionCard); // Slice 384: the card is the head of the book list, so it scrolls away with the books
-		StoryList.Header = SubscriptionCard;
+		StoryList.Header = BuildHeader(); // Slice 384: the card is the head of the book list, so it scrolls away with the books; Slice 470: the "Just arrived" group goes before it
 		BuildChips();
 		WaitOverlay overlay = DinoWait.OverPage(); // Slice 346: a purchase or a restore waits for the store; over 500 ms shows the shared wait overlay
 		Grid.SetRowSpan(overlay, 2);
@@ -424,7 +451,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			return;
 		}
 
-		MainThread.BeginInvokeOnMainThread(() => _ = ReplanRowsAsync());
+		MainThread.BeginInvokeOnMainThread(() => _ = BackgroundWork.Run(FallbackArea.Store, ReplanRowsAsync, FallbackReason.StoreFailed));
 	}
 
 	private bool _onScreen;
@@ -575,9 +602,15 @@ public partial class StorePage : ContentView, ICornerTabView
 	}
 
 	// no-tap-count (all five subscription presses): the closed UiControls list (shared with the Worker's CONTROLS) has no subscription control yet, and a new one is outside Slice 384's files; the store sheet's outcome is the fact that matters and the store holds it
-	private async void OnSubscribeMonthlyClicked(object? sender, EventArgs e) => await _busy.RunAsync(() => SubscribeAsync(SubscriptionProducts.Monthly)); // no-tap-count: see above
+	private async void OnSubscribeMonthlyClicked(object? sender, EventArgs e) // no-tap-count: see above
+	{
+		await BackgroundWork.Run(FallbackArea.Store, () => _busy.RunAsync(() => SubscribeAsync(SubscriptionProducts.Monthly)), FallbackReason.StoreFailed);
+	}
 
-	private async void OnSubscribeYearlyClicked(object? sender, EventArgs e) => await _busy.RunAsync(() => SubscribeAsync(SubscriptionProducts.Yearly)); // no-tap-count: see above
+	private async void OnSubscribeYearlyClicked(object? sender, EventArgs e) // no-tap-count: see above
+	{
+		await BackgroundWork.Run(FallbackArea.Store, () => _busy.RunAsync(() => SubscribeAsync(SubscriptionProducts.Yearly)), FallbackReason.StoreFailed);
+	}
 
 	// Slice 384: opens the store's own purchase sheet for the plan (behind the grown-ups gate like a book); the wait overlay shows past 500 ms. Cancelled changes nothing; a failure says so plainly. Whatever the sheet
 	// did, the store is read again and every row and the card follow it (a subscription that started opens the paid books for download at once).
@@ -595,14 +628,23 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 	}
 
-	private async void OnSubscriptionTermsTapped(object? sender, TappedEventArgs e) => // no-tap-count: a link to the store's terms page, see above
-		await _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.TermsFor(_client.Sales.Purchases.StoreName))));
+	private async void OnSubscriptionTermsTapped(object? sender, TappedEventArgs e) // no-tap-count: a link to the store's terms page, see above
+	{
+		await BackgroundWork.Run(FallbackArea.Store, () => _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.TermsFor(_client.Sales.Purchases.StoreName)))), FallbackReason.StoreFailed);
+	}
 
-	private async void OnSubscriptionPrivacyTapped(object? sender, TappedEventArgs e) => // no-tap-count: a link to the privacy page, see above
-		await _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.Privacy)));
+	private async void OnSubscriptionPrivacyTapped(object? sender, TappedEventArgs e) // no-tap-count: a link to the privacy page, see above
+	{
+		await BackgroundWork.Run(FallbackArea.Store, () => _external.RunAsync(() => Launcher.Default.OpenAsync(new Uri(SubscriptionLinks.Privacy))), FallbackReason.StoreFailed);
+	}
+
+	private async void OnSubscriptionManageTapped(object? sender, EventArgs e) // no-tap-count: opens the store's own subscription page, see above
+	{
+		await BackgroundWork.Run(FallbackArea.Store, ManageSubscriptionAsync, FallbackReason.StoreFailed);
+	}
 
 	// Slice 384: false means the store's sheet or page failed (BookPurchases has reported it): the grown-up is told. A tap while the store's sheet is already open does nothing.
-	private async void OnSubscriptionManageTapped(object? sender, EventArgs e) // no-tap-count: opens the store's own subscription page, see above
+	private async Task ManageSubscriptionAsync()
 	{
 		if (_external.IsActive)
 		{
@@ -619,10 +661,16 @@ public partial class StorePage : ContentView, ICornerTabView
 	/// <summary>The Store tab is on screen: the list loads the first time; later it only picks up the covers a tab switch cut short. A download that was running is not touched.</summary>
 	public async void Appearing()
 	{
+		await BackgroundWork.Run(FallbackArea.Store, AppearingAsync, FallbackReason.StoreFailed);
+	}
+
+	private async Task AppearingAsync()
+	{
 		_onScreen = true;
 		_onScreenStore = this;
 		_client.Sales.Purchases.Changed -= OnPurchasesChanged; // never twice, whatever the host raises
 		_client.Sales.Purchases.Changed += OnPurchasesChanged;
+		AcceptNewBooksHandOff(); // Slice 470
 		RenderFilter();
 		_client.Sales.RefreshConfigOnStoreTab(); // quiet, never awaited, at most once per 10 minutes
 		if (_lifetime.IsCancellationRequested)
@@ -632,22 +680,23 @@ public partial class StorePage : ContentView, ICornerTabView
 
 		if (_loading)
 		{
-			return; // the first load is still running: a second appearance must not start another one over the same rows (check2 #6: the hidden-change flag stays set for the next appearance)
+			if (!_loadToken.IsCancellationRequested)
+			{
+				return; // the first load is still running: a second appearance must not start another one over the same rows (check2 #6: the hidden-change flag stays set for the next appearance)
+			}
+
+			await _loadRun; // the page was left during that load: it ends at once (its wait stops on leaving), then this appearance loads again
+			if (_loading)
+			{
+				return;
+			}
 		}
 
 		bool changedWhileHidden = _purchasesChangedWhileHidden;
 		_purchasesChangedWhileHidden = false;
 		if (!_loaded)
 		{
-			_loading = true;
-			try
-			{
-				_loaded = await LoadAsync();
-			}
-			finally
-			{
-				_loading = false;
-			}
+			await RunLoadAsync();
 
 			bool restoreAfterLoad = TakeRestoreRequest(); // Slice 399: the one place a request is consumed after a load; the wait text shows at once
 			if (_loaded && (_client.Sales.SwitchKnownOn || changedWhileHidden))
@@ -664,20 +713,27 @@ public partial class StorePage : ContentView, ICornerTabView
 		{
 			bool restoreAfterRefresh = TakeRestoreRequest(); // Slice 399: the already-loaded Store shows "Restoring…" before the refresh below, which can take a network round trip
 			// Leaving the page may have cut the cover fetches short: pick the missing ones up again.
-			_ = LoadCoversAsync(_allRows.Where(r => r.Cover is null).ToList(), _lifetime.Token);
+			_ = BackgroundWork.Run(FallbackArea.Store, () => LoadCoversAsync(_allRows.Where(r => r.Cover is null).ToList(), _lifetime.Token), FallbackReason.StoreFailed);
 			await RefreshOnShelfAsync();
-			if (_client.Sales.SwitchKnownOn)
-			{
-				await RefreshPurchasesAsync(_lifetime.Token); // a book bought or redeemed elsewhere shows as owned without Restore (raises Changed)
-			}
+			await ReplanRowsAsync(); // the shelf refresh above may have changed rows (a removed book shows Get again), and the price read below can time out or fail: plan them whatever it does
+			Task<LookupResult>? refresh = StartSilentPriceRefresh(); // never awaited by the list: it stays usable while the store account answers
 
-			await ReplanRowsAsync();
 			if (restoreAfterRefresh)
 			{
+				if (refresh is not null)
+				{
+					await refresh; // Restore never runs on the state from before this refresh (it would also wait its turn, but the rows are then already current)
+				}
+
 				await RestoreNowAsync();
 			}
 		}
 	}
+
+	// Silent: no overlay, no notice and the list stays whatever the store account does; a book bought or redeemed elsewhere shows as owned without Restore (raises Changed), and a failure leaves the rows as they are.
+	// The coordinator plans the rows once when the read finished. Null when books are not sold (nothing to ask). It never faults, so a caller that drops the task loses nothing.
+	private Task<LookupResult>? StartSilentPriceRefresh() =>
+		_client.Sales.SwitchKnownOn ? RefreshPrices(_allRows.Select(r => r.Item)) : null;
 
 	// The tab view outlives a visit, so a book removed in Books meanwhile must show its Get pill again: every row that is not downloading follows the library.
 	private async Task RefreshOnShelfAsync()
@@ -742,6 +798,30 @@ public partial class StorePage : ContentView, ICornerTabView
 #endif
 	}
 
+	private CancellationToken _loadToken; // the page lifetime the running load started under: cancelled means that load is stale (its page visit was left)
+	private Task _loadRun = Task.CompletedTask;
+
+	// The one place a load starts: _loading and _loaded always end consistent, whatever path the load ends by.
+	private Task RunLoadAsync()
+	{
+		_loading = true;
+		_loadToken = _lifetime.Token;
+		_loadRun = LoadAndRecordAsync();
+		return _loadRun;
+	}
+
+	private async Task LoadAndRecordAsync()
+	{
+		try
+		{
+			_loaded = await LoadAsync();
+		}
+		finally
+		{
+			_loading = false;
+		}
+	}
+
 	/// <summary>Loads and shows the list; false when the page was left first, so the next appearance loads again. Runs from async void
 	/// handlers, so any other failure ends on the calm offline screen instead of crashing the app.</summary>
 	private async Task<bool> LoadAsync()
@@ -757,8 +837,7 @@ public partial class StorePage : ContentView, ICornerTabView
 				return true;
 			}
 
-			await ShowItemsAsync(listing.Items, cancel);
-			return true;
+			return await ShowItemsAsync(listing.Items, cancel);
 		}
 		catch (OperationCanceledException)
 		{
@@ -790,20 +869,89 @@ public partial class StorePage : ContentView, ICornerTabView
 		Show(OfflineView);
 	}
 
-	private async Task ShowItemsAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
+	// False when the grown-up cancelled the price wait: the offline view is up and the next appearance loads again, as after a left page.
+	private async Task<bool> ShowItemsAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
 	{
 		HashSet<string> onShelf = await _client.InstalledIdsAsync();
+		bool pricesFailed = false;
 		if (_client.Sales.SwitchKnownOn)
 		{
-			await _client.Sales.Purchases.RefreshAsync(items, cancel, interactive: true); // the grown-up opened the store page: the store may be asked in full (iOS replays the account's purchases once per run)
+			// Slice 461: the prices come from the store account and can take seconds; past 500 ms the shared wait overlay says so, so no price slot ever shows empty while they load.
+			// Cancel stops the wait and leaves the store on its calm offline view (Try again stays), so a stalled store account never traps the grown-up behind the overlay. The overlay always ends with the wait (WaitController's finally).
+			PriceWait outcome = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPrices, canCancel: true,
+				waitCancel => WaitForPricesAsync(items, waitCancel, cancel)); // the grown-up opened the store page: the store may be asked in full (iOS replays the account's purchases once per run)
+			if (outcome == PriceWait.Left)
+			{
+				return false; // no-fallback: the page was left; the next appearance loads again
+			}
+
+			if (outcome == PriceWait.Cancelled)
+			{
+				ShowOffline(null); // no-fallback: the grown-up tapped Cancel on the price wait; the lookup goes on and a Try again joins it
+				return false;
+			}
+
+			pricesFailed = outcome == PriceWait.Failed; // the lookup already reported its fault (FallbackArea.Store); the free books still show, and the next visit's refresh asks again
 		}
 
+		// Slice 461: free books first (BookAccess.FreeFirst), so the first rows are the ones that need no price.
+		IReadOnlyList<StoreItem> ordered = BookAccess.FreeFirst(_client.Sales.SwitchKnownOn, items, item => item);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreOrder] free={ordered.Count(i => i.Sale == BookSale.Free)} sold={ordered.Count(i => i.Sale == BookSale.Paid)} firstFree={ordered.Count > 0 && ordered[0].Sale == BookSale.Free}");
+#endif
 		_allRows.Clear();
-		_allRows.AddRange(items.Select(item => NewRow(item, onShelf)));
+		_allRows.AddRange(ordered.Select(item => NewRow(item, onShelf)));
 		ApplyPurchaseChrome();
 		RenderFilter();
 		Show(_allRows.Count == 0 ? EmptyView : ListPanel);
-		_ = LoadCoversAsync(_allRows.ToList(), cancel);
+		NewBooksFlow.RecordStoreVisit(items); // Slice 470: only a list that loaded and was drawn counts as seen (the 7 days are not touched)
+		if (pricesFailed)
+		{
+			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the books that need a price have none yet; the free ones read as usual
+		}
+
+		_ = BackgroundWork.Run(FallbackArea.Store, () => LoadCoversAsync(_allRows.ToList(), cancel), FallbackReason.StoreFailed);
+		return true;
+	}
+
+	private enum PriceWait { Done, Failed, Cancelled, Left }
+
+	// Play answers within 15 s and StoreKit within 20 s; past this the lookup is treated as hung, the wait ends on the offline notice and Try again starts a fresh lookup.
+	private static readonly TimeSpan PriceLookupTimeout = TimeSpan.FromSeconds(25);
+
+	// The one owner of every read of the store account: load, Appearing refresh, redeem and Restore all go through it, so a second read never runs beside it and the rows are planned once per read.
+	private readonly StorePriceCoordinator _prices;
+
+	// The coordinator's one replan path; a page that was left skips it (the next Appearing plans the rows again).
+	private Task ReplanWhileShowingAsync() => _lifetime.IsCancellationRequested ? Task.CompletedTask : ReplanRowsAsync();
+
+	private Task<LookupResult> RefreshPrices(IEnumerable<StoreItem> items)
+	{
+		List<StoreItem> listed = items.ToList();
+		return _prices.RefreshAsync(() => _client.Sales.Purchases.RefreshAsync(listed, CancellationToken.None, interactive: true));
+	}
+
+	private void ReportPriceLookupFault(Exception ex)
+	{
+		Debug.WriteLine($"Dino Reader store price lookup failed: {ex}");
+		_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // a fault is not a Cancel: the offline view, reported
+	}
+
+	// Waits for the lookup, or for the grown-up's Cancel, or for the page to be left; the first to finish wins, a finished lookup over a simultaneous Cancel. Cancel and leaving only stop the waiting: the lookup keeps running (until its timeout) and a later wait joins it.
+	private async Task<PriceWait> WaitForPricesAsync(IReadOnlyList<StoreItem> items, CancellationToken waitCancel, CancellationToken pageCancel)
+	{
+		Task<LookupResult> lookup = RefreshPrices(items);
+		TaskCompletionSource stop = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		using CancellationTokenRegistration onCancel = waitCancel.Register(() => stop.TrySetResult());
+		using CancellationTokenRegistration onLeave = pageCancel.Register(() => stop.TrySetResult());
+		await Task.WhenAny(lookup, stop.Task);
+		if (lookup.IsCompleted)
+		{
+			LookupResult result = await lookup; // never faults: the lookup reports its own failure; a timeout is a failure too
+			return result is LookupResult.Done or LookupResult.Busy ? PriceWait.Done : PriceWait.Failed; // Busy: a Restore or redeem is running, the store is not offline; the free list shows and that read plans the rows when it ends
+		}
+
+		return pageCancel.IsCancellationRequested ? PriceWait.Left : PriceWait.Cancelled;
 	}
 
 	private StoreRow NewRow(StoreItem item, HashSet<string> onShelf)
@@ -825,7 +973,8 @@ public partial class StorePage : ContentView, ICornerTabView
 	// Slice 112: filtering is on the phone, over the rows already fetched (so it works on the cached list offline); rows keep their download state.
 	private void ApplyFilter()
 	{
-		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows, r => r.Item, _state.Band, _state.Author);
+		// Slice 470: the "Just arrived" books sit in the header group, so the list below holds the others only.
+		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows.Where(r => !InJustArrived(r)).ToList(), r => r.Item, _state.Band, _state.Author);
 		if (!shown.SequenceEqual(_rows))
 		{
 			_rows.Clear(); // only when the resolved list changed, so coming back to the Store keeps its scroll
@@ -836,7 +985,8 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		// A filter that matches nothing says so, rather than leaving a blank list.
-		NoMatchLabel.IsVisible = _allRows.Count > 0 && _rows.Count == 0;
+		NoMatchLabel.IsVisible = _allRows.Count > JustArrivedRows().Count && _rows.Count == 0;
+		ApplyJustArrived();
 	}
 
 	// The four chips are built once; a tap only recolours them, so the tapped chip is never torn down inside its own handler.
@@ -883,7 +1033,7 @@ public partial class StorePage : ContentView, ICornerTabView
 #endif
 		foreach ((StoreAgeBand band, (Border chip, Label label)) in _chips)
 		{
-			chip.IsVisible = filterable && (band == StoreAgeBand.All || _state.VisibleBands.Contains(band));
+			chip.IsVisible = StoreFilterSelection.ChipVisible(_state, band);
 			bool selected = band == _state.Band;
 			string text = StoreText.BandLabel(band);
 			chip.BackgroundColor = selected ? (Color)Application.Current!.Resources[BrandColorKey] : Colors.White;
@@ -896,13 +1046,13 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private void SelectBand(StoreAgeBand band)
 	{
-		if (band == _band) // the requested band, not the resolved one: tapping "All ages" while a requested band is empty must still clear the request
+		if (StoreFilterSelection.SelectBand(band, _band, _state) is not { } request) // Slice 555: the rule is in Core (the requested band, not the resolved one; an author the shown list does not offer is dropped for good)
 		{
 			return;
 		}
 
-		_author = _state.Author; // Slice 394 decision: the requested band is kept, but an author the shown list does not offer is dropped for good
-		_band = band;
+		_author = request.Author;
+		_band = request.Band;
 		RenderFilter();
 	}
 
@@ -915,32 +1065,31 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private async void OnAuthorTapped(object? sender, TappedEventArgs e)
 	{
-		UiUsage.Tap(UiControls.Filter); // Slice 352: the author filter (which author is never counted)
-		// Each button label maps to its author (null for "Anyone"); an author named like a fixed button gets a visible number so the pick is never misread.
-		var choices = new Dictionary<string, string?> { [AppResources.Store_Anyone] = null };
-		foreach (string author in _state.AuthorsInBand)
+		await BackgroundWork.Run(FallbackArea.Store, () =>
 		{
-			choices[UniqueLabel(author, choices)] = author;
-		}
+			UiUsage.Tap(UiControls.Filter); // Slice 352: the author filter (which author is never counted)
+			return AuthorTappedAsync();
+		}, FallbackReason.StoreFailed);
+	}
+
+	private async Task AuthorTappedAsync()
+	{
+		// Each button label maps to its author (null for "Anyone"); an author named like a fixed button gets a visible number so the pick is never misread (Slice 555: StoreFilterSelection).
+		IReadOnlyList<StoreAuthorChoice> choices = StoreFilterSelection.AuthorChoices(AppResources.Store_Anyone, _state.AuthorsInBand, AppResources.Common_Cancel);
 
 		if (Window?.Page is not { } page)
 		{
 			return; // the tab is not on a window (it was torn down)
 		}
 
-		string? picked = await LockHolds.WhileAsync("author sheet", () => page.DisplayActionSheetAsync(AppResources.Store_Author, AppResources.Common_Cancel, null, [.. choices.Keys]));
-		if (picked is null || !choices.TryGetValue(picked, out string? chosen))
+		string? picked = await LockHolds.WhileAsync("author sheet", () => page.DisplayActionSheetAsync(AppResources.Store_Author, AppResources.Common_Cancel, null, [.. choices.Select(c => c.Label)]));
+		if (StoreFilterSelection.PickAuthor(choices, picked, _band) is not { } request)
 		{
 			return;
 		}
 
-		_author = chosen;
+		_author = request.Author;
 		RenderFilter();
-	}
-
-	private static string UniqueLabel(string author, Dictionary<string, string?> taken)
-	{
-		return ChoiceLabels.Unique(author, taken.Keys, AppResources.Common_Cancel);
 	}
 
 	// Covers arrive a few at a time after the list is on screen; a cover that cannot be fetched leaves the plain placeholder.
@@ -994,7 +1143,12 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private async void OnGetTapped(object? sender, TappedEventArgs e)
 	{
-		UiUsage.Tap(UiControls.Download); // Slice 352: the Get button of a store row
+		// Slice 352: the Get button of a store row is counted, then the tap runs as background work
+		await BackgroundWork.Run(FallbackArea.Store, () => { UiUsage.Tap(UiControls.Download); return GetTappedAsync(sender); }, FallbackReason.StoreFailed);
+	}
+
+	private async Task GetTappedAsync(object? sender)
+	{
 		if ((sender as BindableObject)?.BindingContext is not StoreRow row || !_mode.IsGrownUp)
 		{
 			return;
@@ -1044,28 +1198,32 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private async void OnRestorePurchasesClicked(object? sender, EventArgs e)
 	{
-		UiUsage.Tap(UiControls.Restore); // Slice 352
-		await RestoreNowAsync();
+		await BackgroundWork.Run(FallbackArea.Store, () =>
+		{
+			UiUsage.Tap(UiControls.Restore); // Slice 352
+			return RestoreNowAsync();
+		}, FallbackReason.StoreFailed);
 	}
 
 	// Slice 396: the 402 strip's "Bought it already? Restore purchases" and Ctrl+R run the very restore the first line runs.
 	// The tap lands on the whole strip (a bigger target, one accessibility action); only a strip that carries the link (a 402) acts.
 	private async void OnBoughtItAlreadyTapped(object? sender, TappedEventArgs e)
 	{
-		if ((sender as BindableObject)?.BindingContext is not StoreRow { HasBoughtItAlready: true })
+		await BackgroundWork.Run(FallbackArea.Store, () =>
 		{
-			return;
-		}
+			bool strip = (sender as BindableObject)?.BindingContext is StoreRow { HasBoughtItAlready: true };
+			if (strip)
+			{
+				UiUsage.Tap(UiControls.Restore);
+			}
 
-		UiUsage.Tap(UiControls.Restore);
-		await RestoreNowAsync();
+			return strip ? RestoreNowAsync() : Task.CompletedTask;
+		}, FallbackReason.StoreFailed);
 	}
 
 	private bool _restoring; // a restore is going: the first line already says "Restoring…", so a second tap (or Ctrl+R) is the same restore and is not started again
 
 	private static DateTime? _restoreRequestedAtUtc; // Slice 399: Settings asked for a restore at this UTC time; the Store tab consumes it once. Main thread only.
-
-	private static readonly TimeSpan RestoreRequestLifetime = TimeSpan.FromSeconds(30);
 
 	/// <summary>
 	/// Slice 399: Settings' Restore purchases row. The Store tab owns the restore (its wait text, its result message, its error): this only leaves one request carrying its UTC time, which the tab
@@ -1077,31 +1235,26 @@ public partial class StorePage : ContentView, ICornerTabView
 	// a request that cannot run (catalog not loaded, grown-up gate not met) shows the restore-failed notice; a restore already running answers it.
 	private bool TakeRestoreRequest()
 	{
-		if (_restoreRequestedAtUtc is not { } askedAt || !_onScreen)
+		TimeSpan? age = _restoreRequestedAtUtc is { } askedAt ? DateTime.UtcNow - askedAt : null;
+		RestoreRequestAction action = StoreRestoreRules.RequestAction(age, _onScreen, _loaded, _mode.IsGrownUp, _restoring); // Slice 555: the decision is in Core
+		if (action == RestoreRequestAction.Ignore)
 		{
 			return false;
 		}
 
-		_restoreRequestedAtUtc = null;
-		if (DateTime.UtcNow - askedAt > RestoreRequestLifetime)
+		_restoreRequestedAtUtc = null; // every other answer consumes the request (an expired one is dropped silently)
+		switch (action)
 		{
-			return false; // expired: dropped silently
+			case RestoreRequestAction.ShowNotice:
+				ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the notice the Restore link shows when the store could not be asked
+				return false;
+			case RestoreRequestAction.Run:
+				HideRestoreMessage();
+				ShowRestoring(true);
+				return true;
+			default:
+				return false; // expired, or the running restore's message is the answer
 		}
-
-		if (!_loaded || !_mode.IsGrownUp)
-		{
-			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the notice the Restore link shows when the store could not be asked
-			return false;
-		}
-
-		if (_restoring)
-		{
-			return false; // the running restore's message is the answer
-		}
-
-		HideRestoreMessage();
-		ShowRestoring(true);
-		return true;
 	}
 
 	// Slice 396 review: one restore at a time, visible from the tap (spinner) and queued behind a buy or a redeem that holds the guard, never dropped. Only the ask-the-store part holds the guard;
@@ -1130,9 +1283,10 @@ public partial class StorePage : ContentView, ICornerTabView
 		{
 			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // Slice 396: a restore that throws shows the "could not ask the store" notice, never a crash from the async-void handlers
 			Debug.WriteLine($"Dino Reader store restore failed: {ex}");
-			if (_restoreRun is { IsCancellationRequested: false })
+			RestoreFailureNotice notice = StoreRestoreRules.FailureNotice(ex is HttpRequestException, _restoreRun is not { IsCancellationRequested: false });
+			if (notice != RestoreFailureNotice.None)
 			{
-				ShowRestoreMessage(ex is HttpRequestException ? AppResources.Store_OfflineTitle : AppResources.Error_Server, RestoreMessageKind.Notice); // Slice 396 review #3: only a network error says "offline"; nothing shows once the tab is gone
+				ShowRestoreMessage(notice == RestoreFailureNotice.Offline ? AppResources.Store_OfflineTitle : AppResources.Error_Server, RestoreMessageKind.Notice); // Slice 396 review #3: only a network error says "offline"; nothing shows once the tab is gone
 			}
 		}
 		finally
@@ -1169,6 +1323,11 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private async void RestoreFromKeyboard()
 	{
+		await BackgroundWork.Run(FallbackArea.Store, RestoreFromKeyboardAsync, FallbackReason.StoreFailed);
+	}
+
+	private async Task RestoreFromKeyboardAsync()
+	{
 		UiUsage.Tap(UiControls.Restore);
 		await RestoreNowAsync();
 	}
@@ -1187,23 +1346,67 @@ public partial class StorePage : ContentView, ICornerTabView
 	private async Task RestorePurchasesAsync(CancellationToken cancel)
 	{
 		PurchaseSnapshot? snapshot = null;
+		Task<PurchaseSnapshot>? lateCall = null; // a store call that outlived the exclusive cap: it is not cancelled, so its answer is waited for and applied (Slice 461 review 12)
 		await _busy.RunWhenFreeAsync(async () =>
 		{
-			snapshot = await _client.Sales.Purchases.RestoreAsync(_allRows.Select(r => r.Item), CancellationToken.None);
-			await ReplanRowsAsync();
+			// Slice 461: an exclusive read of the one price coordinator: it waits for a refresh that is running (never beside it) and plans the rows once when the store answered.
+			List<StoreItem> items = _allRows.Select(r => r.Item).ToList();
+			Task<PurchaseSnapshot>? call = null;
+			LookupResult read = await _prices.ReadExclusiveAsync(() => call = _client.Sales.Purchases.RestoreAsync(items, CancellationToken.None)); // Slice 461 review: the exclusive read has its own generous cap (not the 25 s price timeout) so a sign-in sheet may take longer
+			switch (StoreRestoreRules.ReadStep(read == LookupResult.Done, read == LookupResult.TimedOut, call is { IsCompleted: false }, cancel.IsCancellationRequested, _mode.IsGrownUp)) // Slice 555: the decision is in Core
+			{
+				case RestoreReadStep.UseSnapshot:
+					snapshot = await call!;
+					break;
+				case RestoreReadStep.WaitForLateAnswer:
+					lateCall = call; // the sign-in sheet may still be open: the guard was held to the cap and ends with it (the queue is free from here); the purchases service keeps the late answer whatever page shows, the shelf step below runs only while this visit lasts
+					Debug.WriteLine("Dino Reader store restore: exclusive cap passed, waiting for the late answer");
+					break;
+				case RestoreReadStep.ShowNotice:
+					ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the store could not be asked (the lookup reported why)
+					break;
+			}
 		}, cancel); // Slice 396 review #1: leaving the tab ends a restore that is still queued behind a buy
-		if (snapshot is null || !_mode.IsGrownUp || cancel.IsCancellationRequested)
+		if (lateCall is not null)
 		{
-			return;
+			snapshot = await AwaitLateRestoreAsync(lateCall, cancel);
 		}
 
-		if (!snapshot.Reachable)
+		switch (StoreRestoreRules.SnapshotStep(snapshot is not null, snapshot?.Reachable ?? false, _mode.IsGrownUp, cancel.IsCancellationRequested))
 		{
-			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the store could not be asked: the message says so rather than "nothing found"
-			return;
+			case RestoreSnapshotStep.ShowNotice:
+				ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the store could not be asked: the message says so rather than "nothing found"
+				break;
+			case RestoreSnapshotStep.PutOnShelf:
+				await PutRestoredBooksOnShelfAsync(cancel);
+				break;
 		}
+	}
 
-		await PutRestoredBooksOnShelfAsync(cancel);
+	private async Task<PurchaseSnapshot?> AwaitLateRestoreAsync(Task<PurchaseSnapshot> late, CancellationToken cancel)
+	{
+		try
+		{
+			PurchaseSnapshot snapshot = await late.WaitAsync(cancel);
+			Debug.WriteLine("Dino Reader store restore: late answer applied");
+			return snapshot;
+		}
+		catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+		{
+			// no-fallback: the grown-up left the tab; the store call keeps running, the purchases service merges its late answer into what is owned and the coordinator plans the rows again, so nothing is lost
+			return null;
+		}
+		catch (Exception ex)
+		{
+			_client.Fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed);
+			Debug.WriteLine($"Dino Reader store restore failed late: {ex}");
+			if (StoreRestoreRules.LateFailureShowsNotice(cancel.IsCancellationRequested, _mode.IsGrownUp))
+			{
+				ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice);
+			}
+
+			return null;
+		}
 	}
 
 	// Slice 364 (mock S3, "They're on the shelf"): every bought book that is not on the shelf is fetched, one at a time with its own progress (a Failed row too); a bought book already arriving is awaited
@@ -1232,14 +1435,9 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		int arrived = arriving.Count(r => r.State == StoreRowState.Downloaded);
-		if (_allRows.Count == 0 && (ownedNow.Count > 0 || _client.Sales.SubscriptionActive))
-		{
-			HideRestoreMessage(); // the catalog is not loaded, so what the store says it owns cannot be matched to books: say nothing rather than guess
-			return;
-		}
-
-		bool ownsBooks = ownedNow.Count > 0 || _allRows.Any(r => BookAccess.BoughtProduct(r.Item, ownedNow) is not null); // the store's own owned list counts even for a book the catalog does not show; all on the shelf already is "restored", not "nothing bought"
-		RestoreLine line = StoreRowRestore.LineFor(arriving.Count - alreadyDownloading, arrived, alreadyDownloading, _client.Sales.SubscriptionActive, ownsBooks); // Slice 384: Restore also brings back a running subscription
+		bool catalogOwnsBook = _allRows.Any(r => BookAccess.BoughtProduct(r.Item, ownedNow) is not null); // the store's own owned list counts even for a book the catalog does not show; all on the shelf already is "restored", not "nothing bought"
+		// Slice 555: StoreRestoreRules decides (an empty catalog with something owned says nothing rather than guess; else StoreRowRestore.LineFor counts). Slice 384: Restore also brings back a running subscription
+		RestoreLine line = StoreRestoreRules.ShelfLine(_allRows.Count, ownedNow.Count, _client.Sales.SubscriptionActive, catalogOwnsBook, arriving.Count, alreadyDownloading, arrived);
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreRestore] toFetch={arriving.Count - alreadyDownloading} downloading={alreadyDownloading} arrived={arrived} line={line}");
 #endif
@@ -1263,7 +1461,7 @@ public partial class StorePage : ContentView, ICornerTabView
 				ShowRestoreMessage(AppResources.Store_OnShelf, RestoreMessageKind.Restored);
 				break;
 			case RestoreLine.NothingFound:
-				ShowRestoreMessage(StoreText.NothingBoughtLine(DeviceInfo.Platform), RestoreMessageKind.NothingFound);
+				ShowRestoreMessage(StoreText.NothingFoundMessage(DeviceInfo.Platform, _allRows.Any(r => r.Item.Sale == BookSale.Free && r.State == StoreRowState.Downloaded)), RestoreMessageKind.NothingFound);
 				break;
 			default:
 				HideRestoreMessage(); // every book failed: the rows' own strips say why
@@ -1296,7 +1494,7 @@ public partial class StorePage : ContentView, ICornerTabView
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreRestore] message={kind} text={text}");
 #endif
-		_ = HideRestoreMessageLaterAsync(_messageTimer.Token);
+		_ = BackgroundWork.Run(FallbackArea.Store, () => HideRestoreMessageLaterAsync(_messageTimer.Token), FallbackReason.StoreFailed);
 	}
 
 	private async Task HideRestoreMessageLaterAsync(CancellationToken token)
@@ -1318,26 +1516,40 @@ public partial class StorePage : ContentView, ICornerTabView
 		RestoreResultView.IsVisible = false;
 	}
 
-	private async void OnRedeemCodeClicked(object? sender, EventArgs e) => await _busy.RunAsync(async () =>
+	private async void OnRedeemCodeClicked(object? sender, EventArgs e)
 	{
-		UiUsage.Tap(UiControls.Pick); // Slice 352: the redeem-code button (the code itself is typed on the store's own screen, never seen here)
+		await BackgroundWork.Run(FallbackArea.Store, () => _busy.RunAsync(() =>
+		{
+			UiUsage.Tap(UiControls.Pick); // Slice 352: the redeem-code button (the code itself is typed on the store's own screen, never seen here)
+			return RedeemCodeAsync();
+		}), FallbackReason.StoreFailed);
+	}
+
+	private async Task RedeemCodeAsync()
+	{
 		HideRestoreMessage(); // a redeemed code changes what the last restore counted
 		await _external.RunAsync(_client.Sales.Purchases.RedeemCodeAsync); // the store's own redeem screen
-		await RefreshPurchasesAsync(CancellationToken.None); // a code redeemed there shows as owned without pressing Restore
-		await ReplanRowsAsync();
-	});
+		if (await RefreshAfterRedeemAsync() == LookupResult.Failed) // a code redeemed there shows as owned without pressing Restore (the coordinator plans the rows once it is read; a read that passed its cap keeps running and its late answer plans them, so no "offline" for a code that was in fact redeemed)
+		{
+			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // the store could not be asked
+		}
+	}
 
 	// The store can take up to 15 s (Play) or 20 s (StoreKit) to answer: past 500 ms the shared wait overlay shows (Slice 346).
-	private Task<PurchaseSnapshot> RefreshPurchasesAsync(CancellationToken cancel) =>
-		_wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPurchases, canCancel: false,
-			_ => _client.Sales.Purchases.RefreshAsync(_allRows.Select(r => r.Item), cancel, interactive: true));
+	// An exclusive read: a refresh already running began before the redeem, so it is waited out and the store is read afresh; a fault or timeout is reported by the lookup and leaves the rows as they were.
+	private Task<LookupResult> RefreshAfterRedeemAsync()
+	{
+		List<StoreItem> items = _allRows.Select(r => r.Item).ToList();
+		return _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPurchases, canCancel: false,
+			_ => _prices.ReadExclusiveAsync(() => _client.Sales.Purchases.RefreshAsync(items, CancellationToken.None, interactive: true))); // a redeem may wait for a sign-in sheet: the generous exclusive cap, so the overlay always ends
+	}
 
 	private async Task GetAsync(StoreRow row)
 	{
 		row.SetState(StoreRowState.Downloading);
 		// The filters in use when Get was tapped, not when the download ends.
-		bool ageFilterSet = _state.Band != StoreAgeBand.All;
-		bool authorFilterSet = _state.Author is not null;
+		bool ageFilterSet = StoreFilterSelection.AgeFilterSet(_state);
+		bool authorFilterSet = StoreFilterSelection.AuthorFilterSet(_state);
 		DownloadOutcome outcome = DownloadOutcome.Failed;
 		CancellationToken cancel = row.BeginDownload();
 		int run = row.Run;
@@ -1451,7 +1663,20 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private async void OnTryAgainClicked(object? sender, EventArgs e)
 	{
-		UiUsage.Tap(UiControls.Retry); // Slice 352
-		await _busy.RunAsync(LoadAsync);
+		await BackgroundWork.Run(FallbackArea.Store, () =>
+		{
+			UiUsage.Tap(UiControls.Retry); // Slice 352
+			return TryAgainClickedAsync();
+		}, FallbackReason.StoreFailed);
+	}
+
+	private async Task TryAgainClickedAsync()
+	{
+		if (_loading)
+		{
+			return; // an appearance load is running: a retry must not start a second LoadAsync over the same rows
+		}
+
+		await _busy.RunAsync(RunLoadAsync); // a successful retry counts as loaded, so the next appearance does not reload with a new price wait
 	}
 }

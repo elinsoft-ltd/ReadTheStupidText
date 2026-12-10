@@ -21,7 +21,13 @@ export const INPUT_PACKS = {
     translation_pack_version: (id) => id.startsWith('translation-'),
 };
 
-const INPUT_BLOCK = /^ {6}(\w*pack_version):\s*\r?\n((?: {8,}.*\r?\n?)*)/gm;
+// Inputs that stamp a catalog pack but are not `*_pack_version` inputs (no numeric default to compare).
+// `music_pack` is `<version>` or `<version>@<tag>`; its version is the part before any `@` (Slice 483).
+export const UNVERSIONED_INPUT_PACKS = {
+    music_pack: (id) => id === 'dino-music',
+};
+
+const INPUT_BLOCK =/^ {6}(\w*pack_version):\s*\r?\n((?: {8,}.*\r?\n?)*)/gm;
 const DEFAULT_LINE = /^\s+default:\s*'?"?(\d+)'?"?\s*$/m;
 
 export function readDefaults(workflowText) {
@@ -69,8 +75,52 @@ export function findLowerDefaults(defaults, catalog) {
 
 function findUnmappedPacks(catalog) {
     return catalog
-        .filter((pack) => !Object.values(INPUT_PACKS).some((matches) => matches(pack.id)))
+        .filter((pack) => !Object.values({ ...INPUT_PACKS, ...UNVERSIONED_INPUT_PACKS }).some((matches) => matches(pack.id)))
         .map((pack) => `${pack.id}: catalog pack matches no packs.yml version input; add it to INPUT_PACKS and packs.yml`);
+}
+
+const ENV_WRITE = /\b(?:echo|printf)\s+(?:-\w+\s+)?["']?(\w+)=.*\$\{?GITHUB_ENV\b/;
+const BLOCK_OPEN = /(?:^|[;&|]|\bthen|\bdo)\s*(?:if|case)\s/g;
+const BLOCK_CLOSE = /(?:^|[;&|])\s*(?:fi|esac)\b/g;
+
+// Splits the names written to $GITHUB_ENV (echo or printf, any quoting, `$GITHUB_ENV` or `${GITHUB_ENV}`, `>>` or tee)
+// into those written only inside an if/case block or after `&&`/`||`, and those written at the top of a step's script.
+function classifyEnvWrites(lines) {
+    const conditional = new Set();
+    const unconditional = new Set();
+    let depth = 0;
+    for (const line of lines) {
+        if (/^\s*-\s+name:/.test(line)) {
+            depth = 0;
+        }
+        const write = /^\s*#/.test(line) ? null : ENV_WRITE.exec(line);
+        if (write) {
+            const nested = depth > 0 || /\bcase\b|\bif\b|&&|\|\|/.test(line);
+            (nested ? conditional : unconditional).add(write[1]);
+        }
+        depth = Math.max(0, depth + (line.match(BLOCK_OPEN)?.length ?? 0) - (line.match(BLOCK_CLOSE)?.length ?? 0));
+    }
+    return { conditional, unconditional };
+}
+
+// Run 48044151071: a variable written to $GITHUB_ENV only inside a `case`/`if` is unset in later steps, so a bare
+// `$NAME` read under `set -u` fails. Returns each such variable read without a `:-` default.
+export function findConditionalEnvReads(workflowText) {
+    const lines = workflowText.split(/\r?\n/);
+    const { conditional, unconditional } = classifyEnvWrites(lines);
+    const problems = [];
+    for (const name of conditional) {
+        if (unconditional.has(name)) {
+            continue;
+        }
+        const bare = new RegExp(`\\$(?:${name}\\b|\\{${name}\\})`);
+        lines.forEach((line, index) => {
+            if (!/^\s*#/.test(line) && !/GITHUB_ENV/.test(line) && bare.test(line)) {
+                problems.push(`line ${index + 1}: ${name} is exported only conditionally; read it as \${${name}:-}`);
+            }
+        });
+    }
+    return problems;
 }
 
 const FETCH_TRIES = 3;
@@ -115,7 +165,8 @@ async function main() {
     if (Object.keys(defaults).length === 0) {
         throw new Error(`${WORKFLOW_PATH}: no *_pack_version input defaults were read (indentation changed?)`);
     }
-    const problems = findLowerDefaults(defaults, await loadCatalog(url, packsJsonPath));
+    const problems = findLowerDefaults(defaults, await loadCatalog(url, packsJsonPath))
+        .concat(findConditionalEnvReads(readFileSync(WORKFLOW_PATH, 'utf8')));
     for (const problem of problems) {
         console.error(`::error file=${WORKFLOW_PATH}::${problem}`);
     }

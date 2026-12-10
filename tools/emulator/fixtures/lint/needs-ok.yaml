@@ -1,4 +1,4 @@
-# needs: cellular-only
+# needs: cellular-only, tablet
 appId: uk.sirous.dinoreader.dbg
 ---
 - back

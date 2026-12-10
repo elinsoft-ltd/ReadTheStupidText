@@ -71,7 +71,9 @@ public sealed partial class IosSupertonicSpeechReader : ISpeechReader, IHeadStar
     private int _generationsInFlight;
     private readonly SynthesisQueueTrace _queueTrace = new();
 
-    private readonly object _gate = new();
+    // Generation counter, synthesis and prepare tokens and the voice-swap decisions, one copy for all readers (Slice 562).
+    private readonly SupertonicReadState _readState = new();
+    private object _gate => _readState.Gate;
 
     // The built engines (at most two, keyed by model folder and pack version), each with the model it
     // was built from (Slice 51: engine kind, language, voices). Each read captures one engine and uses
@@ -101,10 +103,6 @@ public sealed partial class IosSupertonicSpeechReader : ISpeechReader, IHeadStar
     // touched off the main thread.
     private long _positionTicks;
     private long _durationTicks;
-
-    private int _generation;
-    private CancellationTokenSource? _synthCts;
-    private CancellationTokenSource? _prepareCts;
 
     // The read between its start and its end (changed under _gate): longer than PlaybackState,
     // which is Idle while the first chunk is still being synthesized. It ends only when its last
@@ -247,7 +245,7 @@ public sealed partial class IosSupertonicSpeechReader : ISpeechReader, IHeadStar
         {
             var read = new ActiveRead(engine, new ReadOwnership());
             _activeRead = read;
-            CancelPrepareLocked();
+            _readState.CancelPrepareLocked();
             return read;
         }
     }
@@ -284,7 +282,7 @@ public sealed partial class IosSupertonicSpeechReader : ISpeechReader, IHeadStar
             read = _activeRead;
         }
 
-        if (read is null || _state == PlaybackState.Idle || !read.Owners.TryJoin())
+        if (!SupertonicReadState.CanSkip(read is not null, _state == PlaybackState.Idle) || !read!.Owners.TryJoin())
         {
             return;
         }
@@ -603,7 +601,8 @@ public sealed partial class IosSupertonicSpeechReader : ISpeechReader, IHeadStar
         string? selected = Volatile.Read(ref _voiceId);
         VoiceInfo target = PickVoice(engine.Model, selected);
         bool sameVoice = target.Id == PickVoice(engine.Model, voiceId).Id;
-        if (sameVoice || index + 1 >= chunks.Count || chunks[index + 1].VoiceId is not null)
+        bool lastChunk = index + 1 >= chunks.Count;
+        if (!SupertonicReadState.ShouldSwapVoice(sameVoice, lastChunk, !lastChunk && chunks[index + 1].VoiceId is not null))
         {
             return null;
         }
@@ -613,7 +612,7 @@ public sealed partial class IosSupertonicSpeechReader : ISpeechReader, IHeadStar
         // in place (generations still running hold their own reference). If the new model cannot load,
         // the read goes on in the current voice.
         IosBuiltEngine next = engine;
-        if (target.ModelDir != engine.Model.ModelDir)
+        if (SupertonicReadState.NeedsOwnEngine(target.ModelDir, engine.Model.ModelDir))
         {
             next = await Task.Run(() => TryAcquireForVoice(engine.Model, selected)) ?? engine;
         }
@@ -625,6 +624,7 @@ public sealed partial class IosSupertonicSpeechReader : ISpeechReader, IHeadStar
         }
 
         (int nextGeneration, CancellationToken nextToken) = BeginGeneration(); // cancels the old synthesis
+        _log.Info($"voice changed mid-read; continuing at chunk {index + 2}/{chunks.Count} in the new voice");
         ReplaceActiveEngine(engine, next);
         return new VoiceSwap(next, index + 1, selected, nextGeneration, nextToken);
     }
@@ -772,8 +772,7 @@ public sealed partial class IosSupertonicSpeechReader : ISpeechReader, IHeadStar
         int inFlightAtStop = Volatile.Read(ref _generationsInFlight);
         lock (_gate)
         {
-            _synthCts?.Cancel();
-            _generation++;
+            _readState.InvalidateGeneration();
             stopped = _activeRead;
             _activeRead = null;
         }
@@ -803,18 +802,9 @@ public sealed partial class IosSupertonicSpeechReader : ISpeechReader, IHeadStar
 #endif
     }
 
-    private (int generation, CancellationToken token) BeginGeneration()
-    {
-        lock (_gate)
-        {
-            _synthCts?.Cancel();
-            _synthCts?.Dispose();
-            _synthCts = new CancellationTokenSource();
-            return (++_generation, _synthCts.Token);
-        }
-    }
+    private (int generation, CancellationToken token) BeginGeneration() => _readState.BeginGeneration();
 
-    private bool IsCurrent(int generation) => Volatile.Read(ref _generation) == generation;
+    private bool IsCurrent(int generation) => _readState.IsCurrent(generation);
 
     private void RaiseTiming(TimeSpan positionInCurrentChunk)
     {
@@ -838,9 +828,7 @@ public sealed partial class IosSupertonicSpeechReader : ISpeechReader, IHeadStar
         _model.ReadyChanged -= OnModelReadyChanged;
         _interruptionObserver.Dispose();
         StopPolling();
-        CancelPrepare();
-        _synthCts?.Cancel();
-        _synthCts?.Dispose();
+        _readState.Dispose();
         ReleasePlayer();
         DeletePreviousChunkFile();
         DeleteCurrentChunkFile();

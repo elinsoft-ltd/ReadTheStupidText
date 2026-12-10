@@ -106,7 +106,7 @@ public sealed class UsageFallbackTests
     [Fact]
     public void The_Worker_takes_exactly_the_areas_and_reasons_the_app_can_send()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
 
         Assert.Equal(FallbackArea.All.Order(), ListIn(source, "FALLBACK_AREAS").Order());
         Assert.Equal(FallbackReason.All.Order(), ListIn(source, "FALLBACK_REASONS").Order());
@@ -115,7 +115,7 @@ public sealed class UsageFallbackTests
     [Fact]
     public void The_Worker_knows_the_fallback_event_name()
     {
-        string source = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events.ts"));
+        string source = WorkerEventsSource.Read(RepoRoot());
 
         Assert.Matches(new Regex(@"^\s+" + UsageEventName.Fallback + @":", RegexOptions.Multiline), source);
     }

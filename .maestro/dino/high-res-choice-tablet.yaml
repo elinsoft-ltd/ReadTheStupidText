@@ -1,7 +1,9 @@
 # Slice 375 C: a tablet (RTST_Tablet, 800 x 1280 dp, Wi-Fi) takes the high-res pack of a book that has one. open-book downloads lion-and-mouse from the live store through the store client's own
 # download and the Debug-only [HighRes] marker names the decision and the pack fetched. Run with: tools\emulator\run-flows.ps1 -App dino -Instance tablet -Flow high-res-choice-tablet
 # Needs the book's high-res pack to be live in the store (uploaded by dino-store.yml after this slice merges).
+# needs: tablet, unmetered
 # expect-log: HOOK skip-first-run ok
+# expect-log: HOOK fetch-audio-pack ok 1ca50c6936cc44788b992726784e8132 fa
 # expect-log: device=Tablet
 # expect-log: network=Unmetered highres=True size=High
 appId: uk.sirous.dinoreader.dbg
@@ -17,11 +19,18 @@ name: A tablet on Wi-Fi takes the high-res pack
     visible:
       id: StoryTile
     timeout: 60000
+# Slice 530: open-book never downloads a book; fetch-audio-pack downloads it from the live listing (32-hex id of lion-and-mouse) through the store client, so the [HighRes] choice line is written.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fetch-audio-pack
+      id: 1ca50c6936cc44788b992726784e8132
+      lang: fa
 - launchApp:
     stopApp: false
     arguments:
       cmd: open-book
-      id: lion-and-mouse
+      id: 1ca50c6936cc44788b992726784e8132
 - extendedWaitUntil:
     visible:
       id: ReadingSurface

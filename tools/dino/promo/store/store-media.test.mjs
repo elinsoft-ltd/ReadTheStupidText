@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import { assertCutFits, clipTiming, cutArgs, cutStart, encodeArgs, loadConfig, markName, markText, nextChange, readMark, recordingName } from './store-media.mjs';
+import { assertCutFits, claimDuoFolder, clearFiles, duoDisplayOf, duoFootageNames,clipTiming, cutArgs, cutOf, cutStart, DUO_STILLS, duoStillName, encodeArgs, footageFolder, loadConfig, markName, markText, nextChange, readMark, recordingName } from './store-media.mjs';
 
 test('a hook clip is anchored on the first screen change after the mark, inside the span; none is refused', () => {
     // iPhone run 45607850849, 1a-reading: frames at 0 and 5.43 s, mark 2.14 s (the turn-page step's start), span 11.48 s.
@@ -143,7 +143,82 @@ test('the cuts file holds the note timeline: 6 + 4 + three 1 s language clips + 
     const total = Object.values(config.clips).reduce((sum, cut) => sum + cut.seconds, 0);
     assert.equal(total, 6 + 4 + 3 + 3);
     for (const cut of Object.values(config.clips)) assert.ok(cut.seconds <= 4, 'no shot longer than about 4 s (the note)');
-    assert.deepEqual(Object.keys(config.devices).sort(), ['ipad', 'iphone']);
+    assert.deepEqual(Object.keys(config.devices).sort(), ['duo-inner', 'duo-outer', 'ipad', 'iphone']);
     assert.equal(config.devices.iphone.width + 'x' + config.devices.iphone.height, '886x1920');
     assert.equal(config.devices.ipad.width + 'x' + config.devices.ipad.height, '1600x1200');
+});
+
+test('the Duo preview is 886 x 1920 for both displays, one footage clip that has its own cut and recording name (Slice 444)', () => {
+    const config = loadConfig();
+    for (const key of ['duo-outer', 'duo-inner']) {
+        const device = config.devices[key];
+        assert.equal(device.width + 'x' + device.height, '886x1920', key);
+        assert.equal(device.target, 'preview-duo');
+        assert.equal(footageFolder(key, device), 'duo', 'both displays render from assets/footage/duo');
+        assert.equal(recordingName(device.label, '1-reading'), `store-dino-iphone-duo-${key.slice(4)}-video-1-reading.mp4`, 'the name the workflow uploads');
+    }
+    assert.deepEqual(Object.keys(config.duoClips), ['1-reading']);
+    assert.equal(cutOf(config, '1-reading'), config.duoClips['1-reading']);
+    assert.equal(cutOf(config, '1a-reading'), config.clips['1a-reading']);
+    assert.equal(cutOf(config, 'nope'), undefined);
+    assert.equal(footageFolder('iphone', config.devices.iphone), 'iphone');
+});
+
+test('the Duo flow has the steps the Duo cut marks, and no iPhone clip table entry leaks into it', () => {
+    const flow = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '.maestro', 'dino', 'store-shot-ios-duo-video-1-reading.yaml'), 'utf8');
+    const body = flow.split(/\r?\n---\r?\n/)[1] ?? '';
+    const after = body.split(/\r?\n/).filter((line) => /^- /.test(line)).map((line) => line.slice(2).replace(/:.*$/, ''));
+    const recorded = after.slice(after.indexOf('startRecording') + 1, after.indexOf('stopRecording'));
+    const cut = loadConfig().duoClips['1-reading'];
+    assert.equal(recorded[cut.markStep - 1], 'openLink', 'the mark is the start of the turn-page hook');
+    assert.equal(Object.keys(loadConfig().clips).includes('1-reading'), false);
+});
+
+test('the Duo stills are the four screens that have a preview caption, named as the workflow uploads them', () => {
+    assert.deepEqual(DUO_STILLS, ['2-voices', '3-record', '4-language', '5-shelf']);
+    assert.equal(duoStillName('outer', '2-voices'), 'store-dino-iphone-duo-outer-2-voices.png');
+    assert.equal(duoStillName('inner', '5-shelf'), 'store-dino-iphone-duo-inner-5-shelf.png');
+    assert.throws(() => duoStillName('both', '2-voices'), /outer' or 'inner/);
+});
+
+test('the Duo composition is 886 x 1920, 19 s, reads only the files the Duo steps produce and uses the shared caption ids', () => {
+    const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'variants', 'duo.html'), 'utf8');
+    assert.match(html, /data-width="886" data-height="1920"/);
+    assert.match(html, /data-composition-id="main" data-start="0" data-duration="19"/);
+    const sources = [...html.matchAll(/src="(assets\/footage\/duo\/[^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(sources, ['assets/footage/duo/1-reading.mp4', ...DUO_STILLS.map((s) => `assets/footage/duo/${s}.png`)]);
+    for (const id of ['cap1', 'cap2', 'cap3', 'cap4', 'cap5', 'cap6', 'endSub']) assert.ok(html.includes(`"id":"${id}"`), `variable ${id}`);
+});
+
+test('clearFiles removes only the named files, so a failed Duo step leaves none of the other display\'s stills or clip', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'duo-footage-'));
+    try {
+        for (const name of ['1-reading.mp4', ...DUO_STILLS.map((s) => `${s}.png`), 'keep.txt']) writeFileSync(join(dir, name), 'x');
+        clearFiles(dir, DUO_STILLS.map((s) => `${s}.png`));
+        clearFiles(dir, ['never-there.png']);
+        for (const s of DUO_STILLS) assert.equal(existsSync(join(dir, `${s}.png`)), false, `${s} cleared`);
+        assert.equal(existsSync(join(dir, '1-reading.mp4')), true, 'the clip is only cleared by the cut step');
+        assert.equal(existsSync(join(dir, 'keep.txt')), true);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the Duo folder belongs to one display: switching display clears the other display\'s clip and stills, the same display keeps them', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'duo-claim-'));
+    const names = duoFootageNames(loadConfig());
+    assert.deepEqual(names, [...DUO_STILLS.map((s) => `${s}.png`), '1-reading.mp4']);
+    try {
+        claimDuoFolder(dir, 'outer', names);
+        for (const name of [...names, 'keep.txt']) writeFileSync(join(dir, name), 'x');
+        claimDuoFolder(dir, 'outer', names);
+        for (const name of names) assert.equal(existsSync(join(dir, name)), true, `${name} kept for the same display`);
+        claimDuoFolder(dir, 'inner', names);
+        for (const name of names) assert.equal(existsSync(join(dir, name)), false, `${name} cleared for the other display`);
+        assert.equal(existsSync(join(dir, 'keep.txt')), true);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a Duo display comes only from duo-outer or duo-inner', () => {
+    assert.equal(duoDisplayOf('duo-outer'), 'outer');
+    assert.equal(duoDisplayOf('duo-inner'), 'inner');
+    for (const bad of ['iphone', 'duo', 'duo-both', 'duo-outer-x']) assert.throws(() => duoDisplayOf(bad), /duo-outer or duo-inner/);
 });

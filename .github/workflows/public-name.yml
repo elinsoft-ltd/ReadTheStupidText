@@ -13,12 +13,16 @@ on:
       - 'alexa/skill-package/**'
       - 'content/dino/*/book.json'
       - 'worker/*.ts'
+      - 'worker/events/**'
+      - 'worker/sonos/**'
       - 'docs/plan/slices/**'
       - 'src/Dino/DinoReader.App/DinoReader.App.csproj'
       - 'src/Dino/DinoReader.App/Platforms/Windows/Package.appxmanifest'
       - 'src/Dino/DinoReader.App/Resources/Strings/AppResources.resx'
       - 'tools/dino/*.mjs'
       - 'tools/dino/picture-lessons/**'
+      - 'tools/dino/store-notifications/**'
+      - '.github/scripts/store-products*.mjs'
       - 'tools/dino/public-name.json'
       - 'docs/store-listings/dino/*.md'
       - 'docs/analytics/ninjalog-*.template.json'
@@ -32,12 +36,16 @@ on:
       - 'alexa/skill-package/**'
       - 'content/dino/*/book.json'
       - 'worker/*.ts'
+      - 'worker/events/**'
+      - 'worker/sonos/**'
       - 'docs/plan/slices/**'
       - 'src/Dino/DinoReader.App/DinoReader.App.csproj'
       - 'src/Dino/DinoReader.App/Platforms/Windows/Package.appxmanifest'
       - 'src/Dino/DinoReader.App/Resources/Strings/AppResources.resx'
       - 'tools/dino/*.mjs'
       - 'tools/dino/picture-lessons/**'
+      - 'tools/dino/store-notifications/**'
+      - '.github/scripts/store-products*.mjs'
       - 'tools/dino/public-name.json'
       - 'docs/store-listings/dino/*.md'
       - 'docs/analytics/ninjalog-*.template.json'
@@ -70,4 +78,4 @@ jobs:
         run: node tools/dino/check-public-name.mjs
 
       - name: Test the check
-        run: node --test "tools/dino/*.test.mjs" "tools/dino/picture-lessons/*.test.mjs"
+        run: node --test "tools/dino/*.test.mjs" "tools/dino/picture-lessons/*.test.mjs" "tools/dino/store-notifications/*.test.mjs"

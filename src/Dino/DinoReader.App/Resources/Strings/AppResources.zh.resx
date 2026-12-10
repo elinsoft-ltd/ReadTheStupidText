@@ -312,7 +312,7 @@
   <data name="Update_Button" xml:space="preserve"><value>更新恐龙</value></data>
   <data name="Update_OpenTestFlight" xml:space="preserve"><value>打开 TestFlight</value></data>
   <data name="Update_OpenAppStore" xml:space="preserve"><value>打开 App Store</value></data>
-  <data name="RateReminder_Title" xml:space="preserve"><value>帮助其他家长找到 Dino</value></data><data name="RateReminder_Body" xml:space="preserve"><value>Dino 由一个小团队制作。你在{0}上的评分能帮助其他家长找到它。</value></data><data name="RateReminder_Rate" xml:space="preserve"><value>给 Dino 评分</value></data><data name="RateReminder_NotNow" xml:space="preserve"><value>以后再说</value></data><data name="RateReminder_Never" xml:space="preserve"><value>不再提醒</value></data><data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data><data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data><data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>  <data name="Version_NewReady" xml:space="preserve"><value>有新版本了</value></data>
+  <data name="Version_NewReady" xml:space="preserve"><value>有新版本了</value></data>
   <data name="Version_Title" xml:space="preserve"><value>版本</value></data>
   <data name="Usage_Title" xml:space="preserve"><value>帮助改进 Dino</value></data>
   <data name="Usage_Helper" xml:space="preserve"><value>只发送次数，例如“商店里的一本书读完了”。没有名字，没有编号，也不含你输入的任何内容。还会附带你所在的国家和大致的设备类型（手机或平板、内存范围）。如果应用崩溃，还可能发送崩溃报告：错误信息和一段简短的技术日志，绝不包含你读过或输入的任何内容。</value></data>
@@ -402,6 +402,7 @@
   <data name="Store_Free" xml:space="preserve"><value>免费</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>正在恢复…</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>这个 Google 账号还没有购买过任何内容。</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>你的免费书籍就在书架上。</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>这个 Apple ID 还没有购买过任何内容。</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>这个 Microsoft 账号还没有购买过任何内容。</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>已经买过了？恢复购买</value></data>
@@ -415,6 +416,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>有些书需要付一点费用。购买通过你的商店账户完成，我们不会收到任何关于你或你孩子的信息。</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>正在等待商店…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>正在检查你的购买…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>正在检查价格…</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>一个订阅，所有书</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>订阅期间可阅读所有书。你购买的书永远属于你。</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>免费试用，之后每月 {0}</value></data>
@@ -473,4 +475,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dino 商店现在较忙。请稍后再试。</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>重试</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>已连接，但 Sonos 上只能播放免费图书。Dino 无法确认你的订阅。订阅显示为有效后，请再次打开 Dino，付费图书就会加入。</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>新</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>新书到啦！</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} 本新书到啦！</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Dino 商店新鲜上架。</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>去商店看看</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>去商店看看</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>返回书籍</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>更多</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>在商店</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>新书：{0}。先打开家长锁，再进入商店。</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>还有 {0} 本新书。先打开家长锁，再进入商店。</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>新书</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>刚刚上架</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>全部书籍</value></data>
 </root>

@@ -366,6 +366,108 @@ function Test-UiDumpOk([string[]]$Output) {
     return ((@($Output) -join "`n") -match 'dumped to')
 }
 
+# --- Slice 548: the dump fallback chain. On the S21 (Android 15, 2026-12-08) every `uiautomator dump` died with exit 137 and no output because a leftover Maestro
+# driver (dev.mobile.maestro.test, an `am instrument` run) still held the one UiAutomation slot: logcat said "UiAutomationService ... already registered". Force-stopping
+# the driver made the plain dump work again; --compressed and /data/local/tmp also work once the slot is free (and fail the same while it is held).
+$script:DumpPathSdcard = '/sdcard/window.xml'
+$script:DumpPathTmp = '/data/local/tmp/window.xml'
+$script:DumpUnavailablePrefix = 'UIDUMP-UNAVAILABLE'
+$script:AutomationHolderPackages = @('dev.mobile.maestro.test', 'dev.mobile.maestro')   # test tooling only, never the user's apps or the dev apps
+$script:AutomationProcessMarker = 'com.android.commands.uiautomator'
+
+# The attempts in order: the plain dump, then (after freeing the UiAutomation slot) plain again, --compressed, and the other target path.
+function Get-UiDumpPlan {
+    return @(
+        @{ Name = 'plain'; Path = $script:DumpPathSdcard; Compressed = $false; FreeSlotFirst = $false },
+        @{ Name = 'plain after freeing the UiAutomation slot'; Path = $script:DumpPathSdcard; Compressed = $false; FreeSlotFirst = $true },
+        @{ Name = '--compressed'; Path = $script:DumpPathSdcard; Compressed = $true; FreeSlotFirst = $false },
+        @{ Name = "plain to $($script:DumpPathTmp)"; Path = $script:DumpPathTmp; Compressed = $false; FreeSlotFirst = $false }
+    )
+}
+
+function Get-UiDumpArguments($Step) {
+    $dump = @('shell', 'uiautomator', 'dump')
+    if ($Step.Compressed) { $dump += '--compressed' }
+    return $dump + $Step.Path
+}
+
+# Process ids (from `ps -A -o PID,ARGS` lines) of a leftover `uiautomator` command.
+function Get-LeftoverUiAutomatorPids([string[]]$PsLines) {
+    return @($PsLines | Where-Object { $_ -match [regex]::Escape($script:AutomationProcessMarker) } | ForEach-Object { if ($_ -match '^\s*(\d+)\s') { $Matches[1] } })
+}
+
+# The Maestro driver packages that `ps -A -o PID,ARGS` shows running.
+function Get-RunningHolderPackages([string[]]$PsLines) {
+    return @($script:AutomationHolderPackages | Where-Object { $package = $_; @($PsLines | Where-Object { "$_" -match "(^|\s)$([regex]::Escape($package))(\s|:|$)" }).Count -gt 0 })
+}
+
+# Frees the one UiAutomation slot: force-stops the Maestro driver and kills a leftover uiautomator process, but only what is actually running
+# (a Maestro flow from another session is not killed for nothing). -Blind (the dump died with exit 137, the signature of a held slot)
+# force-stops both packages even when ps shows none. Says what it stopped, and returns whether it stopped anything.
+function Stop-AutomationHolders([scriptblock]$Adb, [switch]$Blind) {
+    $psLines = @(& $Adb @('shell', 'ps', '-A', '-o', 'PID,ARGS'))
+    $packages = @(Get-RunningHolderPackages $psLines)
+    if ($Blind -and $packages.Count -eq 0) { $packages = @($script:AutomationHolderPackages) }
+    foreach ($package in $packages) { & $Adb @('shell', 'am', 'force-stop', $package) | Out-Null }
+    $leftovers = @(Get-LeftoverUiAutomatorPids $psLines)
+    foreach ($leftover in $leftovers) { & $Adb @('shell', 'kill', $leftover) | Out-Null }
+    $stopped = $packages.Count + $leftovers.Count -gt 0
+    if ($stopped) {
+        Write-Host "   (freed the UiAutomation slot: force-stopped $($packages -join ', '); killed $($leftovers.Count) leftover uiautomator process(es))"
+        Start-Sleep -Milliseconds 700
+    } else { Write-Host '   (no automation holder is running; retrying the dump)'; Start-Sleep -Milliseconds 700 }
+    return $stopped
+}
+
+$script:QuickDumpTimeoutSeconds = 8   # the adb timeout of a -Quick dump attempt
+
+# True when an adb error is the run-checks budget ending (the BUDGET: throw of Invoke-Adb, or the deadline already past): the caller must see it, not a generic DumpUnavailable.
+function Test-BudgetError([string]$Message) {
+    return ($Message -like "$($script:BudgetExceededPrefix)*") -or (Test-PastDeadline (Get-ActiveDeadline) (Get-Date))
+}
+
+# The error to rethrow for a budget end: the message itself when it already starts with BUDGET: , else a budget message (the deadline passed first), so run-checks reports TIMEOUT.
+function Get-BudgetErrorMessage([string]$Message) {
+    if ($Message -like "$($script:BudgetExceededPrefix)*") { return $Message }
+    return (New-BudgetExceededMessage 'dumping the screen')
+}
+
+# Tries the plan until one dump reports success, reads that file back and returns its XML. The old file is deleted before each attempt, so a stale dump is never
+# read. When every attempt fails it throws a message that starts with DumpUnavailablePrefix and lists what was tried (never a silent failure).
+# -Adb takes the adb call as a scriptblock taking the argument array (a test seam; the default is Invoke-Adb on $Phone).
+function Get-PhoneDumpXml([string]$Phone, [scriptblock]$Adb = $null, [switch]$Quick) {
+    # A closure runs in its own module and finds only global functions by name, so a script-scope Invoke-Adb (the script run as `./x.ps1`) would be "not recognized": capture the command itself.
+    $invokeAdb = Get-Command Invoke-Adb -CommandType Function
+    if (-not $Adb) { $Adb = { param($a) & $invokeAdb $Phone $a }.GetNewClosure() }
+    $tried = @()
+    $looksHeld = $false
+    $firstAttempt = $true
+    $plan = @(Get-UiDumpPlan)
+    # -Quick (the post-tap poll): only the first variant ($plan[0], plain dump), once, with a short adb timeout so it never outlasts the caller's deadline.
+    # It never frees a held slot or falls back to another variant: a poll that fails just reports DumpUnavailable and the caller polls again.
+    # The timeout is copied to a local first: a closure runs in its own module, where $script:QuickDumpTimeoutSeconds is empty.
+    if ($Quick) { $plan = @($plan[0]); $quickTimeout = $script:QuickDumpTimeoutSeconds; if (-not $PSBoundParameters.ContainsKey('Adb')) { $Adb = { param($a) & $invokeAdb $Phone $a $quickTimeout }.GetNewClosure() } }
+    foreach ($step in $plan) {
+        try {
+            if ($step.FreeSlotFirst) { Stop-AutomationHolders $Adb -Blind:$looksHeld | Out-Null }
+            & $Adb @('shell', 'rm', '-f', $step.Path) | Out-Null
+        } catch { if (Test-BudgetError $_.Exception.Message) { throw (Get-BudgetErrorMessage $_.Exception.Message) }; $tried += "$($step.Name): preparing the attempt failed ($($_.Exception.Message))" }
+        $result = @(); $exit = $null
+        try { $result = @(& $Adb (Get-UiDumpArguments $step)); $exit = $global:LASTEXITCODE } catch { if (Test-BudgetError $_.Exception.Message) { throw (Get-BudgetErrorMessage $_.Exception.Message) }; $result = @("$($_.Exception.Message)"); $exit = 'hung' }   # a hung dump is a failed variant, not the end of the chain; the run's budget ending is not
+        if ($firstAttempt) { $looksHeld = ($exit -eq 137); $firstAttempt = $false }
+        if (Test-UiDumpOk $result) {
+            $xml = ''
+            $xml = ''
+            try { $xml = ((& $Adb @('shell', 'cat', $step.Path)) -join "`n") } catch { if (Test-BudgetError $_.Exception.Message) { throw (Get-BudgetErrorMessage $_.Exception.Message) }; $tried += "$($step.Name): dump said success but reading the file back failed ($($_.Exception.Message))"; continue }
+            if ($xml -match '<hierarchy') { return $xml }
+            $tried += "$($step.Name): dump said success but the file read back had no <hierarchy> ($(if ($xml.Trim()) { 'garbage' } else { 'empty' }))"
+            continue
+        }
+        $tried += "$($step.Name): exit $exit, $(if ($result) { $result -join ' / ' } else { 'no output' })"
+    }
+    throw "$($script:DumpUnavailablePrefix): uiautomator dump failed in every variant. Usual cause: another automation client (a leftover Maestro driver, a stale uiautomator) holds the phone's one UiAutomation slot, or the phone is out of memory. Tried: $($tried -join '; '). Use the app's Debug test hooks and screenshots instead of tap/find."
+}
+
 # One string per node that has anything to show: text, description, id and the toggle state, so a switch or a radio row that flips counts as a change.
 function Get-ScreenSignature($Nodes) {
     return @(Select-AppNodes $Nodes | Where-Object { $_.Text -or $_.Desc -or $_.Id } |

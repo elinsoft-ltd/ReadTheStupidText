@@ -60,7 +60,6 @@ const META_FILE = 'meta.json';
 const COVER_FILE = 'cover.jpg';
 const STORY_ID_PATTERN = /^[0-9a-f]{32}$/;
 const AUDIO_PACK_FILE = /^audio-[a-z]{2,3}(?:-[a-z0-9]{2,8})?-v\d+\.zip$/;
-const QUICK_AUDIO_PACK_FILE = /^audio-[a-z]{2,3}(?:-[a-z0-9]{2,8})?-v\d+\.quick\.zip$/; // Slice 463
 const LISTEN_TRACK_FILE = /^listen-[a-z]{2,3}(?:-[a-z0-9]{2,8})?-v\d+\.m4a$/; // Slice 281
 const LISTEN_TRACK_KEY_PARTS = /\/([0-9a-f]{32})\/listen-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.m4a$/;
 const TRACK_ONLY = 'track'; // Slice 409: third word of an --audio-behind line whose pack is live (only the committed listening track goes up)
@@ -171,11 +170,8 @@ export const packageName = (version) => `story-v${version}.dino`;
 /** Slice 375 B: the high-res package of the same version, built beside the standard one only for a book with a complete high-res/ folder. */
 export const hdPackageName = (version) => `story-v${version}.hd.dino`;
 
-/** Slice 463: the quick package of the same version (448x600 pictures, AAC 24 kb/s), a third copy of the book for a slow first download; built beside the standard one when the folder holds it. */
+/** Slice 463: the quick package of the same version (448x600 pictures, the standard audio pack), a third copy of the book for a slow first download; built beside the standard one when the folder holds it. */
 export const quickPackageName = (version) => `story-v${version}.quick.dino`;
-
-/** Slice 463: the quick copy of an audio pack (AAC 24 kb/s), `audio-<lang>-v<n>.quick.zip`. */
-export const quickAudioPackName = (language, version) => `audio-${language}-v${version}.quick.zip`;
 
 /** Pure: a positive integer version from a meta value, else null. */
 export function parseVersion(value) {
@@ -233,12 +229,12 @@ export function bucketVersionMatches(liveText, builtVersion) {
  * bucket's. `liveMeta(upload)` returns the bucket's meta.json text, or null when there is none. A failing book is skipped, the
  * run then throws listing them (the error carries `done`). Returns the ids refreshed.
  */
-export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () => false, audioExists = packageExists, packageSize = null }) {
+export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () => false, audioExists = packageExists }) {
     const done = [];
     const failures = [];
     for (const book of plan.filter((item) => item.outcome === Outcome.UpToDate)) {
         try {
-            putAudioPacks(book, join(root, book.id), { put, packageExists: audioExists, packageSize }); // Slice 265: a pack built in this run goes up even when the meta is unchanged
+            putAudioPacks(book, join(root, book.id), { put, packageExists: audioExists }); // Slice 265: a pack built in this run goes up even when the meta is unchanged
             const upload = metaUpload(book, join(root, book.id));
             const live = liveMeta(upload);
             if (!metaDiffers(readFileSync(upload.path, 'utf8'), live)) continue;
@@ -283,15 +279,7 @@ export function audioUploadsFor({ id }, folder, metaText, fileExists = existsSyn
     const packs = Object.keys(audio).sort().map((language) => `audio-${language}-v${audio[language]?.version}.zip`)
         .filter((name) => AUDIO_PACK_FILE.test(name) && fileExists(join(folder, name)))
         .map((name) => ({ name, key: `${KEY_PREFIX}/${id}/${name}`, path: join(folder, name), contentType: 'application/zip', isAudioPack: true }));
-    return [...packs, ...quickAudioUploadsFor({ id }, folder, audio, fileExists), ...listenUploadsFor({ id }, folder, audio, fileExists)];
-}
-
-/** Pure (Slice 463): the quick copies (`audio-<lang>-v<n>.quick.zip`) of the packs meta.json lists with a `quickBytes`, when built into this folder. They go up with the packs, before meta.json, so a listed quick copy is always there. */
-export function quickAudioUploadsFor({ id }, folder, audio, fileExists = existsSync) {
-    return Object.keys(audio).sort().filter((language) => Number(audio[language]?.quickBytes) > 0)
-        .map((language) => ({ language, name: quickAudioPackName(language, audio[language]?.version) }))
-        .filter(({ name }) => QUICK_AUDIO_PACK_FILE.test(name) && fileExists(join(folder, name)))
-        .map(({ language, name }) => ({ name, key: `${KEY_PREFIX}/${id}/${name}`, path: join(folder, name), contentType: 'application/zip', isAudioPack: true, isQuickAudioPack: true, language }));
+    return [...packs, ...listenUploadsFor({ id }, folder, audio, fileExists)];
 }
 
 /** Pure (Slice 281): the listening tracks (`listen-<lang>-v<n>.m4a`, built by `BookBuilder build-listen`) of the packs meta.json lists with a `listenSeconds`, when built into this folder. They go up with the packs, before meta.json. */
@@ -308,11 +296,6 @@ export function listenUploadsFor({ id }, folder, audio, fileExists = existsSync)
  */
 export function audioPackIsLive(live, upload) {
     const match = /\/([0-9a-f]{32})\/(audio-.+\.zip)$/.exec(upload.key ?? '');
-    const quick = match ? /^audio-(.+)-v(\d+)\.quick\.zip$/.exec(match[2]) : null;
-    if (quick) {
-        const info = live.find((item) => item.id === match[1])?.audio?.[quick[1]]; // Slice 463: the Worker lists quickBytes only when the quick zip is in the bucket
-        return Number(info?.version) === Number(quick[2]) && Number(info?.quickBytes) > 0;
-    }
     const pack = match ? audioPackFileOf(match[2]) : null;
     if (!pack) return false;
     const story = live.find((item) => item.id === match[1]);
@@ -452,6 +435,75 @@ export function applyAccessToBuiltMetas(root, built, contentById, { storeSafe = 
     }
 }
 
+const ISO_DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+const ISO_8601_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/** Pure (Slice 470): a valid ISO 8601 timestamp (date, "T", time and a zone) normalised to UTC, else null. */
+export function normalisedTime(value) {
+    if (typeof value !== 'string' || !ISO_8601_TIME.test(value.trim())) return null;
+    const time = new Date(value.trim()).getTime();
+    return Number.isNaN(time) ? null : new Date(time).toISOString();
+}
+
+/**
+ * Pure (Slice 470): the `addedAt` (exact UTC time the book first went live) one book's meta.json must carry. It is written once and never changes on a later version:
+ * the live meta's `addedAt` wins; a book that is live without one is backfilled from its date-only `added` (live meta first, else the built one) at 00:00 UTC, and gets none when it has no `added`
+ * either (no tool reads the first upload time from R2, so such a book is never "new" in the app); a book that is not live yet gets `now`. `liveEntry` is the book's entry of the live-state file (null when it is not live).
+ */
+export function resolveAddedAt({ liveEntry, builtAdded, now }) {
+    if (!liveEntry || !(liveEntry.version > 0)) return normalisedTime(now);
+    const kept = normalisedTime(liveEntry.addedAt);
+    if (kept !== null) return kept;
+    const date = [liveEntry.added, builtAdded].find((added) => typeof added === 'string' && ISO_DATE_ONLY.test(added.trim()));
+    return date === undefined ? null : normalisedTime(`${date.trim()}T00:00:00.000Z`);
+}
+
+/** Pure (Slice 470): meta.json text carrying `addedAt`. Returns the text itself when it already has exactly that value, when `addedAt` is null, or when it is unreadable. */
+export function withAddedAt(metaText, addedAt) {
+    let meta;
+    try {
+        meta = JSON.parse(metaText);
+    } catch {
+        return metaText;
+    }
+    if (addedAt === null || meta.addedAt === addedAt) return metaText;
+    return `${JSON.stringify({ ...meta, addedAt }, null, 2)}\n`;
+}
+
+/** Pure (Slice 470): `{ addedAt }` and/or `{ added }` of a live meta.json text for the live-state file (each only when valid), else `{}`. */
+export function addedEntry(metaText) {
+    if (metaText === null || metaText === undefined) return {};
+    let meta;
+    try {
+        meta = JSON.parse(metaText);
+    } catch {
+        return {};
+    }
+    const addedAt = normalisedTime(meta?.addedAt);
+    const added = typeof meta?.added === 'string' && ISO_DATE_ONLY.test(meta.added.trim()) ? meta.added.trim() : null;
+    return { ...(addedAt === null ? {} : { addedAt }), ...(added === null ? {} : { added }) };
+}
+
+/** Writes each built book's `addedAt` (see resolveAddedAt) into its built meta.json; `state` is the live-state file's content, `now` the run's ISO time. */
+export function applyAddedAtToBuiltMetas(root, built, state, now) {
+    for (const { id } of built) {
+        const path = join(root, id, META_FILE);
+        if (!existsSync(path)) continue;
+        const text = readFileSync(path, 'utf8');
+        let builtAdded = null;
+        try {
+            builtAdded = JSON.parse(text).added ?? null;
+        } catch {
+            continue; // an unreadable meta is reported as invalid by the plan
+        }
+        const addedAt = resolveAddedAt({ liveEntry: state?.[id] ?? null, builtAdded, now });
+        if (addedAt === null) console.warn(`warning: ${id} is live without addedAt or added; it gets no addedAt and is never "new" in the app`);
+        const next = withAddedAt(text, addedAt);
+        if (next !== text) writeFileSync(path, next);
+    }
+}
+
 function readContentById() {
     const stems = readdirSync(CONTENT_ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory() && existsSync(join(CONTENT_ROOT, entry.name, BOOK_FILE))).map((entry) => entry.name);
     const infos = stems.map((stem) => ({ stem, info: JSON.parse(readFileSync(join(CONTENT_ROOT, stem, BOOK_FILE), 'utf8')) }));
@@ -481,12 +533,11 @@ function warnUnsentAudio(plan, root) {
 }
 
 /** Sends the audio packs of one built book that are not in the bucket yet (never overwritten: the same version is the same content), before the cover, package and meta.json. Returns the names sent. */
-export function putAudioPacks(book, folder, { put, packageExists, packageSize = null }) {
+export function putAudioPacks(book, folder, { put, packageExists }) {
     const sent = [];
     for (const upload of audioUploadsFor(book, folder, readFileSync(join(folder, META_FILE), 'utf8'))) {
         if (packageExists(upload)) {
             console.log(`${upload.key} already exists, not overwriting`);
-            if (upload.isQuickAudioPack) listQuickAudioBucketSize(folder, upload, packageSize); // review #4: a kept quick zip is listed with ITS size, as the quick package is (a rebuilt zip is not byte-reproducible)
             continue;
         }
         put(upload);
@@ -624,7 +675,7 @@ export function highestPackage(exists, from, window = PROBE_WINDOW) {
 export function liveStateOf(live, liveMeta, maxPackage = () => 0, extraIds = []) {
     const entries = live.map(({ id, version }) => {
         const metaText = liveMeta(id); // one read per story; an error from it propagates (never read as "no meta")
-        return [id, { version, contentHash: hashFromMeta(metaText), maxPackage: maxPackage(id, version + 1), ...bytesEntry(metaText), ...hdBytesEntry(metaText), ...audioEntry(metaText) }];
+        return [id, { version, contentHash: hashFromMeta(metaText), maxPackage: maxPackage(id, version + 1), ...bytesEntry(metaText), ...hdBytesEntry(metaText), ...audioEntry(metaText), ...addedEntry(metaText) }];
     });
     const liveIds = new Set(live.map((story) => story.id));
     const extra = extraIds.filter((id) => !liveIds.has(id)).map((id) => [id, { version: 0, contentHash: null, maxPackage: maxPackage(id, 1) }]);
@@ -712,12 +763,12 @@ function listBuilt(root) {
  * in the bucket (it is then not sent again). A failing book is skipped and the others still go up; the run then throws once listing every failed book
  * (the error carries `done`). A book without its meta stays unlisted. Returns the ids and versions uploaded.
  */
-export function runUploads(plan, root, { put, packageExists, audioExists = packageExists, hasCover = (folder) => existsSync(join(folder, COVER_FILE)), packageSize = null }) {
+export function runUploads(plan, root, { put, packageExists, audioExists = packageExists, hasCover = (folder) => existsSync(join(folder, COVER_FILE)), packageSize = null, now = () => new Date().toISOString() }) {
     const done = [];
     const failures = [];
     for (const book of plan.filter((item) => item.outcome === Outcome.Upload)) {
         try {
-            done.push({ id: book.id, version: uploadBook(book, root, { put, packageExists, audioExists, hasCover, packageSize }) });
+            done.push({ id: book.id, version: uploadBook(book, root, { put, packageExists, audioExists, hasCover, packageSize, now }) });
         } catch (error) {
             failures.push(`${book.id}: ${error instanceof Error ? error.message : String(error)}`);
         }
@@ -753,10 +804,18 @@ function settleVersion(book, folder, packageExists) {
     }
 }
 
-function uploadBook(book, root, { put, packageExists, audioExists = packageExists, hasCover, packageSize = null }) {
+/** Slice 470 review #2: a book that is not live yet is stamped with the moment its meta.json goes up (the moment it goes live), not the time the run started before the big uploads. */
+function stampGoLive(folder, now) {
+    const metaPath = join(folder, META_FILE);
+    const text = readFileSync(metaPath, 'utf8');
+    const next = withAddedAt(text, normalisedTime(now()));
+    if (next !== text) writeFileSync(metaPath, next);
+}
+
+function uploadBook(book, root, { put, packageExists, audioExists = packageExists, hasCover, packageSize = null, now = () => new Date().toISOString() }) {
     const folder = join(root, book.id);
     if (!existsSync(join(folder, packageName(book.version)))) throw new Error(`${book.id}: meta.json says v${book.version} but ${packageName(book.version)} is missing.`);
-    putAudioPacks(book, folder, { put, packageExists: audioExists, packageSize }); // Slice 265: the packs go up before the cover, package and meta.json (meta last, so a listed pack is always there)
+    putAudioPacks(book, folder, { put, packageExists: audioExists }); // Slice 265: the packs go up before the cover, package and meta.json (meta last, so a listed pack is always there)
     const { version, packageThere } = settleVersion(book, folder, packageExists);
     const hasHd = existsSync(join(folder, hdPackageName(version)));
     const hasQuick = existsSync(join(folder, quickPackageName(version)));
@@ -769,6 +828,7 @@ function uploadBook(book, root, { put, packageExists, audioExists = packageExist
             if (upload.isQuickPackage) listBucketSize(folder, upload, packageSize, 'quickBytes');
             continue;
         }
+        if (upload.name === META_FILE && book.liveVersion === null) stampGoLive(folder, now);
         put(upload);
     }
     return version;
@@ -785,18 +845,6 @@ function listBucketSize(folder, upload, packageSize, metaKey) {
     const meta = JSON.parse(readFileSync(metaPath, 'utf8'));
     if (meta[metaKey] === bytes) return;
     writeFileSync(metaPath, `${JSON.stringify({ ...meta, [metaKey]: bytes }, null, 2)}
-`);
-}
-
-/** Review #4: sets `audio.<language>.quickBytes` in the folder's meta.json to the size of the quick audio zip that is already in the bucket (`packageSize(upload)`; null or unknown leaves meta.json as built). */
-function listQuickAudioBucketSize(folder, upload, packageSize) {
-    const bytes = packageSize ? packageSize(upload) : null;
-    if (!Number.isInteger(bytes) || bytes <= 0) return;
-    const metaPath = join(folder, META_FILE);
-    const meta = JSON.parse(readFileSync(metaPath, 'utf8'));
-    if (!meta.audio?.[upload.language] || meta.audio[upload.language].quickBytes === bytes) return;
-    meta.audio[upload.language] = { ...meta.audio[upload.language], quickBytes: bytes };
-    writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}
 `);
 }
 
@@ -900,10 +948,14 @@ export function bucketAudioFromState(state) {
     return (id) => state?.[id]?.audio ?? null;
 }
 
-function bucketAudioOf(args) {
+function readBucketState(args) {
     const flag = args.indexOf('--bucket-state');
     if (flag === -1) throw new Error('--bucket-state <file> (the --live-state output) is required: it says which listening tracks the bucket lists.');
-    return bucketAudioFromState(JSON.parse(readFileSync(args[flag + 1], 'utf8')));
+    return JSON.parse(readFileSync(args[flag + 1], 'utf8'));
+}
+
+function bucketAudioOf(args) {
+    return bucketAudioFromState(readBucketState(args));
 }
 
 function packageInBucket(upload) {
@@ -1023,6 +1075,7 @@ async function main() {
     const bucketAudio = dryRun && !args.includes('--bucket-state') ? () => null : bucketAudioOf(args); // Slice 281: which tracks the bucket's meta.json lists (read once, by --live-state)
     const live = withBucketListen(await fetchLive(args, process.env), built.map((book) => book.id), bucketAudio);
     applyAccessToBuiltMetas(root, built, readContentById(), { storeSafe: await storeSafeOf(args, process.env) }); // Slice 346: free or paid and the product id, from book.json; also on --dry-run so the plan matches. storeSafe follows the live switch on every run
+    if (!dryRun || args.includes('--bucket-state')) applyAddedAtToBuiltMetas(root, built, readBucketState(args), new Date().toISOString()); // Slice 470: when each book first went live; needs the bucket state, so a dry run without it skips it
     pruneBuiltMetas(root, built, live); // also on --dry-run (it only edits the local built folder), so the plan matches the real run
     const complete = completeIdsOf(args, !dryRun); // Slice 277: fail closed, only a book with a complete audio verdict uploads anything
     const planned = planStoreUploads(built, live);
@@ -1042,7 +1095,7 @@ async function main() {
     const errors = [];
     for (const [step, assign] of [
         [() => runUploads(plan, root, { put: putToBucket, packageExists: packageInBucket, audioExists: audioExists, packageSize: packageSizeInBucket }), (done) => { uploaded = done; }],
-        [() => runMetaRefresh(plan, root, { put: putToBucket, liveMeta: metaInBucket, packageExists: packageInBucket, audioExists: audioExists, packageSize: packageSizeInBucket }), (done) => { refreshed = done; }],
+        [() => runMetaRefresh(plan, root, { put: putToBucket, liveMeta: metaInBucket, packageExists: packageInBucket, audioExists: audioExists }), (done) => { refreshed = done; }],
         [() => runDeletions(deletions, { remove: removeFromBucket }), (done) => { delisted = done; }],
     ]) {
         try {

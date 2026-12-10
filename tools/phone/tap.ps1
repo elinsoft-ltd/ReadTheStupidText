@@ -2,8 +2,9 @@
 .SYNOPSIS
   Taps an element of the app on screen, found by its text, resource id or content description (Slice 206).
 .DESCRIPTION
-  `uiautomator dump` to /sdcard/window.xml (the old file is deleted first and the dump must report success, retried once, else the script fails: a stale
-  dump is never tapped), read it back, check the app on screen is the expected dev app (-Package, default the .dbg package of -App rtst|dino; SystemUI
+  `uiautomator dump` (Slice 548 fallback chain in common.ps1 Get-PhoneDumpXml: plain, then after force-stopping a leftover Maestro driver / uiautomator, then --compressed,
+  then /data/local/tmp; the old file is deleted before each attempt and the dump must report success, so a stale dump is never tapped; when every variant fails
+  the script exits 8, nothing tapped, naming the cause and what was tried), read it back, check the app on screen is the expected dev app (-Package, default the .dbg package of -App rtst|dino; SystemUI
   nodes are ignored; exit 6 and nothing tapped when the screen shows another app), find the node among that app's nodes (exact match first, then case-insensitive
   contains; -Index picks the nth of several, 0-based; a contains match with more than one hit and no -Index exits 3 listing them, so "OK" never taps "Cook"),
   tap the centre of its bounds, wait until the screen changes (-WaitSeconds) and print what changed (nodes added or removed, including a switch or radio row
@@ -33,11 +34,10 @@ param(
 $ErrorActionPreference = 'Stop'; . (Join-Path $PSScriptRoot '..\rtst-maintenance.ps1'); Assert-RtstTestsAllowed $App   # Slice 510
 . (Join-Path $PSScriptRoot 'common.ps1')
 
-$script:DumpPath = '/sdcard/window.xml'
 $script:MaxSwipes = 6
 $script:SwipeMs = 300
 $script:PollMs = 500
-$script:DumpAttempts = 2
+$script:ExitDumpUnavailable = 8   # Slice 548: every dump variant failed; nothing was tapped
 $script:ExitExpectMissed = 5
 $script:ExitWrongApp = 6
 $script:ExitTapNotConfirmed = 7
@@ -45,15 +45,18 @@ $script:IndexGiven = $PSBoundParameters.ContainsKey('Index')
 $script:ExpectedPackage = if ($Package) { $Package } else { Get-DevPackage $App }
 Assert-DevPackage $script:ExpectedPackage
 
-function Get-ScreenNodes([string]$Phone) {
+function Get-ScreenNodes([string]$Phone, [switch]$Quick) {
     if ($XmlFile) { return @(Read-UiNodes (Get-Content $XmlFile -Raw)) }
-    for ($attempt = 1; $attempt -le $script:DumpAttempts; $attempt++) {
-        Invoke-Adb $Phone @('shell', 'rm', '-f', $script:DumpPath) | Out-Null
-        $result = Invoke-Adb $Phone @('shell', 'uiautomator', 'dump', $script:DumpPath)
-        if (Test-UiDumpOk $result) { return @(Read-UiNodes ((Invoke-Adb $Phone @('shell', 'cat', $script:DumpPath)) -join "`n")) }
-        Start-Sleep -Milliseconds 700
+    return @(Read-UiNodes (Get-PhoneDumpXml $Phone -Quick:$Quick))   # Slice 548: the fallback chain is in common.ps1
+}
+
+# Runs a dump before the tap; when no variant works it says why and exits 8 (nothing tapped). Other errors pass through.
+function Invoke-BeforeTap([scriptblock]$Body) {
+    try { return (& $Body) } catch {
+        if (-not $_.Exception.Message.StartsWith($script:DumpUnavailablePrefix)) { throw }
+        Write-Host $_.Exception.Message
+        exit $script:ExitDumpUnavailable
     }
-    throw "uiautomator dump failed $($script:DumpAttempts) times (the screen may never go idle): $($result -join ' | ')"
 }
 
 function Get-DistinctTexts($Nodes) {
@@ -118,7 +121,7 @@ function Write-ScreenChange([string]$Phone, $Before) {
     $afterNodes = $null
     do {
         Start-Sleep -Milliseconds $script:PollMs
-        try { $afterNodes = Get-ScreenNodes $Phone } catch { Write-Host "   (dump after the tap failed, trying again: $($_.Exception.Message))"; continue }
+        try { $afterNodes = Get-ScreenNodes $Phone -Quick } catch { if (Test-BudgetError $_.Exception.Message) { throw (Get-BudgetErrorMessage $_.Exception.Message) }; Write-Host "   (dump after the tap failed, trying again: $($_.Exception.Message))"; continue }
         $diff = Compare-Screens $Before $afterNodes
         if ($diff.Changed) {
             # Slice 216: the run output gets the changed texts only, cut to 120 characters; the full signatures go to tap-changes.log.
@@ -135,10 +138,10 @@ function Write-ScreenChange([string]$Phone, $Before) {
 $phone = if ($XmlFile) { 'saved-dump' } else { Find-Phone $Serial -AllowEmulator:$AllowEmulator }
 if (-not $phone) { Write-PairingAsk $Serial; exit 2 }
 if (-not $XmlFile) { Assert-PhoneLease $phone }
-if ($List) { Write-ScreenList (Get-ScreenNodes $phone); exit 0 }
+if ($List) { Invoke-BeforeTap { Write-ScreenList (Get-ScreenNodes $phone) }; exit 0 }
 $attribute = $PSCmdlet.ParameterSetName
 $value = switch ($attribute) { 'Text' { $Text } 'Id' { $Id } 'Desc' { $Desc } }
-$hit = Find-OnScreen $phone $attribute $value
+$hit = Invoke-BeforeTap { Find-OnScreen $phone $attribute $value }
 if ($hit.Ambiguous.Count -gt 0) {
     Write-Host "$($hit.Ambiguous.Count) elements only contain $attribute '$value' (no exact match); not guessing. Pass the full text, or -Index n to choose:"
     $i = 0; foreach ($n in $hit.Ambiguous) { Write-Host ("  [{0}] {1} | {2}" -f $i++, $(if ($n.Text) { $n.Text } else { $n.Desc }), $n.Id) }

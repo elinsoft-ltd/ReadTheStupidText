@@ -8,6 +8,10 @@ $script:FrameSpecs = @{
     'tablet'     = @{ Width = 1440; Height = 2560; Band = 0.0;  Start = 0.28; StatusPx = 63; NavPx = 0; MaxBottom = 0.01; Target = 'play-tablet' }
     'iphone-6.9' = @{ Width = 1320; Height = 2868; Band = 0.10; Start = 0.28; StatusPx = 186; NavPx = 0; MaxBottom = 0.06; Target = 'appstore-iphone-6.9' }
     # iPad: the raw shot is 2752 x 2064, so the band height is the crop; 5% (103 px) cuts 48 px of status bar and 55 px at the bottom, a little over the 40 px home-indicator zone, and MaxBottom (3%, 62 px) stops anything bigger.
+    # Slice 444 iPhone Duo (portrait, one set per display; the raw shot is exactly the output size). Band 10% like the iPhone. StatusPx is the iPhone 6.9's 6.5% of the height (186 / 2868) scaled to the Duo heights: an estimate until a real Duo shot is read
+    # (the extra cut at the bottom is then 3.5% of the height, inside MaxBottom 6%); frame-info.json in the raw folder overrides it. Raw files: <app>/iphone-duo-<display>/store-<app>-iphone-duo-<display>-<n>-<screen>.png (the dinoreader-ios-sim.yml draft release names).
+    'iphone-duo-outer' = @{ Width = 1398; Height = 2034; Band = 0.10; Start = 0.28; StatusPx = 132; NavPx = 0; MaxBottom = 0.06; Target = 'appstore-duo-outer' }
+    'iphone-duo-inner' = @{ Width = 2007; Height = 2853; Band = 0.10; Start = 0.28; StatusPx = 185; NavPx = 0; MaxBottom = 0.06; Target = 'appstore-duo-inner' }
     'ipad-13'    = @{ Width = 2752; Height = 2064; Band = 0.05; Start = 0.5; StatusPx = 48; NavPx = 0; MaxBottom = 0.03; Target = 'appstore-ipad-13' }
 }
 

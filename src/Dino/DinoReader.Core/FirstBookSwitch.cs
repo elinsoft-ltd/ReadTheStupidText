@@ -71,7 +71,7 @@ public static class FirstBookSwitch
 public sealed class SlowLinkWatch : IDisposable
 {
     private readonly CancellationTokenSource _cancel;
-    private readonly long? _total;
+    private long _total; // 0 = no listed size
     private readonly TimeSpan _checkAfter;
     private readonly System.Diagnostics.Stopwatch _stopwatch = System.Diagnostics.Stopwatch.StartNew();
     private readonly Func<TimeSpan> _clock;
@@ -89,7 +89,7 @@ public sealed class SlowLinkWatch : IDisposable
     public SlowLinkWatch(CancellationToken caller, long? totalBytes, TimeSpan? checkAfter = null, Func<TimeSpan>? clock = null)
     {
         _cancel = CancellationTokenSource.CreateLinkedTokenSource(caller);
-        _total = totalBytes;
+        _total = totalBytes ?? 0;
         _checkAfter = checkAfter ?? FirstBookSwitch.CheckAfter;
         _clock = clock ?? (() => _stopwatch.Elapsed);
         _clockStart = _clock();
@@ -129,11 +129,21 @@ public sealed class SlowLinkWatch : IDisposable
     }
 
     /// <summary>The fetch started over with another package (the high-res one fell back to standard): the clock and the byte count begin again, and the check comes after <see cref="FirstBookSwitch.CheckAfter"/> of the new fetch.</summary>
-    public void Restart()
+    public void Restart() => Restart(null, keepTotal: true);
+
+    /// <summary>As <see cref="Restart()"/>, and the new package's size is <paramref name="totalBytes"/> (the package fetched now is the standard one, smaller than the high-res one the watch started on; null: unknown).</summary>
+    public void Restart(long? totalBytes) => Restart(totalBytes, keepTotal: false);
+
+    private void Restart(long? totalBytes, bool keepTotal)
     {
         int generation = Interlocked.Increment(ref _generation);
         _clockStart = _clock();
-        Interlocked.Exchange(ref _bytes, 0);
+        Interlocked.Exchange(ref _bytes, 0); // reset first, then the total: a tick in between judges zero bytes, never old bytes against the new total
+        if (!keepTotal)
+        {
+            Interlocked.Exchange(ref _total, totalBytes ?? 0); // Slice 474 item 1
+        }
+
         Timer old = _timer;
         _timer = StartTimer(generation);
         old.Dispose();
@@ -153,8 +163,9 @@ public sealed class SlowLinkWatch : IDisposable
             elapsed = _checkAfter; // the timer fired a few ms before the clock reads the check time; it is the check time
         }
 
-        FirstBookChoice choice = FirstBookSwitch.Decide(bytes, elapsed, _total, _checkAfter);
-        Volatile.Write(ref _judgement, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{choice}: {bytes} of {_total?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?"} bytes in {elapsed.TotalSeconds:0.0} s"));
+        long? total = Interlocked.Read(ref _total) is > 0 and var listed ? listed : null;
+        FirstBookChoice choice = FirstBookSwitch.Decide(bytes, elapsed, total, _checkAfter);
+        Volatile.Write(ref _judgement, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{choice}: {bytes} of {total?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?"} bytes in {elapsed.TotalSeconds:0.0} s"));
         if (choice != FirstBookChoice.Switch)
         {
             return;
@@ -190,9 +201,6 @@ public static class QuickUpgradePlan
     /// <summary>The ledger entry of a book's quick upgrade (apart from its high-res upgrade, which uses the plain id).</summary>
     public static string LedgerKey(string id) => LedgerPrefix + id;
 
-    /// <summary>The ledger entry of one quick audio pack's replacement (apart from its book's), so a pack whose standard copy never installs is given up after <see cref="HighResLedger.MaxFailures"/> tries.</summary>
-    public static string PackLedgerKey(string id, string language) => $"quick-pack:{id}|{language}";
-
     /// <summary>
     /// The quick records whose book is not on the shelf and that an EARLIER launch wrote (a kill between the record and the import left them): to be dropped at the start of a pass, so they never steer a later install.
     /// A record this launch wrote (<paramref name="writtenThisLaunch"/>) is never dropped: its import may still be in flight (check pass 1, rule 2).
@@ -200,23 +208,11 @@ public static class QuickUpgradePlan
     public static IReadOnlyList<string> OrphanedQuickRecords(IReadOnlyDictionary<string, int> installedQuick, IReadOnlySet<string> onShelf, IReadOnlySet<string> writtenThisLaunch) =>
         installedQuick.Keys.Where(id => !onShelf.Contains(id) && !writtenThisLaunch.Contains(id)).ToList();
 
-    /// <summary>
-    /// Check pass 2 #1 (rule 2): a quick PACK record is forgotten only when the book is absent from a complete shelf read, or the listing moved on, AND the record was not written this launch
-    /// (its install may still be in flight). The caller reads the shelf with the complete-or-null read and does not call this when that read is null.
-    /// </summary>
-    public static bool ShouldForgetQuickPack(bool bookOnShelf, bool listingMatches, bool writtenThisLaunch) => (!bookOnShelf || !listingMatches) && !writtenThisLaunch;
-
     /// <summary>Check pass 1, rule 3: a quick record goes only when the import did not succeed AND the book is not on the shelf. A cancel after the book landed keeps it.</summary>
     public static bool ShouldForgetQuickRecord(bool importSucceeded, bool bookOnShelf) => !importSucceeded && !bookOnShelf;
 
-    /// <summary>Check pass 1, rule 4: whether a failed pack install counts toward the ledger. Only a bad file does (wrong size, a broken zip or clip, a 404); a network, timeout or disk fault counts nothing and the pass retries later.</summary>
-    public static bool CountsAsBadPack(PackFailureKind kind) => kind is PackFailureKind.Size or PackFailureKind.Unzip or PackFailureKind.Clip or PackFailureKind.Missing;
-
     /// <summary>Check pass 2 #5 (rule 4): whether a failed swap of a staged standard book package is the package's fault: only a fault that proves the file is corrupt: InvalidDataException (what System.IO.Compression throws for a bad zip), a manifest StoryPackageException or JsonException. NullReferenceException, KeyNotFoundException and ArgumentException are our own bugs (shelf or library code runs in the same try): transient, logged, never counted against a good package (medium check 3 #1). Storage, network, timeout and cancellation count nothing either.</summary>
     public static bool IsBadStagedPackage(Exception ex) => ex is InvalidDataException or StoryPackageException or System.Text.Json.JsonException;
-
-    /// <summary>Whether the standard copy of a quick pack may be fetched again: the same back-off the high-res upgrades use.</summary>
-    public static bool PackMayRetry(HighResLedger ledger, string id, string language, int version) => ledger.Allows(PackLedgerKey(id, language), version);
 
     /// <summary>
     /// The books to upgrade now, in id order: on the shelf at the catalogue's version, recorded as quick at that version, fetchable by this account, no standard package already staged for that version,
