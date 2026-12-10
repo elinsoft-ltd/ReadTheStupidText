@@ -56,9 +56,15 @@
 
 #### Review
 
-Findings files, under `D:/ReadTheStupidText-worktrees/reviews/`: `reviews/s561-high.md`, `reviews/s561-medium.md`, `reviews/s561-medium-2.md`, `reviews/s561-high-3.md`, `reviews/s561-medium-3.md`, `reviews/s561-medium-4.md`, `reviews/s561-medium-5.md`, `reviews/s561-high-4.md` (batch 4: 3 findings, all fixed: #1 the animal clip flow could false-pass, #2 the leave-book flow did not prove the stop, #3 clearState/order nit; fixed by flow headers that disclose the limits, keeping Slice 255 lines 808 and 814 open, and a language restore), `reviews/s561-medium-6.md` (batch 4: 4 nits, all skipped), plus the suite reports `reviews/s561-suite.md`, `reviews/s561-suite-3.md` and `reviews/s561-suite-4.md`.
+Findings files, under `D:/ReadTheStupidText-worktrees/reviews/`: `reviews/s561-high.md`, `reviews/s561-medium.md`, `reviews/s561-medium-2.md`, `reviews/s561-high-3.md`, `reviews/s561-medium-3.md`, `reviews/s561-medium-4.md`, `reviews/s561-medium-5.md`, `reviews/s561-high-4.md` (batch 4: 3 findings, all fixed: #1 the animal clip flow could false-pass, #2 the leave-book flow did not prove the stop, #3 clearState/order nit; fixed by flow headers that disclose the limits, keeping Slice 255 lines 808 and 814 open, and a language restore), `reviews/s561-medium-6.md` (batch 4: 4 nits, all skipped), `reviews/s561-medium-7.md` (batch 4: #1 fixed, 3 nits skipped), plus the suite reports `reviews/s561-suite.md`, `reviews/s561-suite-3.md` and `reviews/s561-suite-4.md`.
 
 #### From review
+
+review read: reviews/s561-medium-7.md findings 4/4 "docs/plan/notes/2026-12-ios-checks-triage.md:31, important. The row for line 808 says the log marker "animal clip Pig plays" was read and the line passed."
+- Fixed #1 (`reviews/s561-medium-7.md`): the triage row for line 808 now says the marker was read in the CI log of run 48464596446, not by the flow.
+- Skipped #2 (`reviews/s561-medium-7.md`): ".maestro/dino/ios-shelf-titles-follow-story-language.yaml:6, nit. Header says the selector fix is" - a comment only; fixing it needs a flow edit after review, and the iOS run result is recorded in this slice file.
+- Skipped #3 (`reviews/s561-medium-7.md`): ".maestro/dino/ios-shelf-titles-follow-story-language.yaml:104, nit. Unanchored `.*English.*` could also match the shelf button label or a title containing English; nothing enforces "only match while menu open"." - the unanchored match passed in CI run 48471422503.
+- Skipped #4 (`reviews/s561-medium-7.md`): ".maestro/dino/ios-leave-book-stops-read.yaml:4, nit. Header says the run had no "[Reading] left the page, read stopped" line and is NOT proven on iOS, yet `# expect-log:` for it (line 8) is kept." - the expect-log line is kept as the repo's marker convention; the header says it is unproven.
 
 review read: reviews/s561-medium-6.md findings 4/4 ".maestro/dino/ios-animal-clip-plays.yaml:42-49, nit. The flow cannot fail for the clip it is named after."
 - Skipped #1 (`reviews/s561-medium-6.md`): ".maestro/dino/ios-animal-clip-plays.yaml:42-49, nit. The flow cannot fail for the clip it is named after." - a limit the flow header already discloses; Slice 255 line 808 stays open and the flow is kept out of the Passed lines.
