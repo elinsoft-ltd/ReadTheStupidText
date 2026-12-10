@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Music_Title" xml:space="preserve"><value>موسيقى الخلفية</value></data>
+  <data name="Music_Group" xml:space="preserve"><value>الاستماع</value></data>
+  <data name="Music_SwitchTitle" xml:space="preserve"><value>موسيقى أثناء تشغيل الكتاب</value></data>
+  <data name="Music_SwitchSub" xml:space="preserve"><value>موسيقى هادئة تحت الصوت. تبدأ مع الكتاب.</value></data>
+  <data name="Music_LoudnessTitle" xml:space="preserve"><value>مستوى الصوت</value></data>
+  <data name="Music_LoudnessHelper" xml:space="preserve"><value>مستوى داينو هو العلامة الوسطى. يبقى الصوت دائمًا في المقدمة.</value></data>
+  <data name="Music_ModeTitle" xml:space="preserve"><value>عند انتهاء المقطوعة</value></data>
+  <data name="Music_ModeNext" xml:space="preserve"><value>تشغيل التالية</value></data>
+  <data name="Music_ModeRepeat" xml:space="preserve"><value>تكرار نفسها</value></data>
+  <data name="Music_RepeatTitle" xml:space="preserve"><value>المقطوعة المراد تكرارها</value></data>
+  <data name="Music_PlaylistTitle" xml:space="preserve"><value>قائمة التشغيل</value></data>
+  <data name="Music_Reset" xml:space="preserve"><value>إعادة قائمة داينو</value></data>
+  <data name="Music_WholePlaylist" xml:space="preserve"><value>كل القائمة · {0} مقطوعات</value></data>
+  <data name="Music_CreditsTitle" xml:space="preserve"><value>حقوق الموسيقى</value></data>
+  <data name="Music_MoveTrack" xml:space="preserve"><value>نقل {0}</value></data>
+  <data name="Music_TickTrack" xml:space="preserve"><value>تشغيل {0}</value></data>
+  <data name="Music_PickTrack" xml:space="preserve"><value>تكرار {0}</value></data>
+  <data name="Music_Getting" xml:space="preserve"><value>جارٍ تنزيل الموسيقى…</value></data>
+  <data name="Music_GetFailed" xml:space="preserve"><value>تعذّر تنزيل الموسيقى. ستتم المحاولة مرة أخرى مع الكتاب التالي.</value></data>
+</root>

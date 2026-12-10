@@ -15,7 +15,7 @@ public static class LockTapRules
 {
     private static readonly HashSet<string> GrownUpScreens =
     [
-        UiScreens.CornerBooks, UiScreens.CornerStore, UiScreens.CornerSettings, UiScreens.StoryLanguages, UiScreens.Language, UiScreens.ReadingSpeed, UiScreens.AnimalSounds,
+        UiScreens.CornerBooks, UiScreens.CornerStore, UiScreens.CornerSettings, UiScreens.StoryLanguages, UiScreens.Language, UiScreens.ReadingSpeed, UiScreens.AnimalSounds, UiScreens.Music,
         UiScreens.RecordIntro, UiScreens.Record, UiScreens.Backup, UiScreens.UsageCounts, UiScreens.About, UiScreens.ReportProblem, UiScreens.DropLanguage,
     ];
 

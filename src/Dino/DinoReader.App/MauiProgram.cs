@@ -55,6 +55,7 @@ public static class MauiProgram
 			.AddRecording()
 			.AddShelf()
 			.AddPacks()
+			.AddMusic() // Slice 484
 			.AddPurchases()
 			.AddStore()
 			.AddPages();

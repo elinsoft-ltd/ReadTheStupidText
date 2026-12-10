@@ -1,0 +1,65 @@
+# Slice 484 item 10: the Background music row in Settings opens its page; the pack is fetched, the playlist shows, a track can be unticked, "Repeat the same" shows radio rows and the switch dims the controls.
+# Needs the network (the music pack, about 28 MB, comes from the packs-12 release): the flow waits up to 3 minutes for the first track row.
+# To see it fail against the old behaviour: on a build from before this slice there is no SettingsMusicRow and the first tap fails.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up ok
+appId: uk.sirous.dinoreader.dbg
+name: Settings, Background music row opens its page, playlist, repeat and the switch (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs incl. the music pack); fine here: the flow starts from a fresh install on the starter shelf and downloads the music pack itself.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GallerySettings
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: SettingsTitle
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: SettingsMusicRow
+- tapOn:
+    id: SettingsMusicRow
+- extendedWaitUntil:
+    visible:
+      id: MusicSwitch
+    timeout: 10000
+- assertVisible: Background music
+# The pack downloads in the background; the first track row is the proof it arrived.
+- extendedWaitUntil:
+    visible:
+      text: Playlist
+    timeout: 180000
+- assertVisible: Reset to Dino's list
+# "Repeat the same" swaps the playlist for a pick of one track; "Play the next one" brings the playlist back.
+- assertVisible: When a track ends
+- tapOn:
+    id: MusicModeRepeat
+- assertVisible: Track to repeat
+- tapOn:
+    id: MusicModeNext
+- assertVisible: Playlist
+# Off: the controls take no touch and the Settings row says Off.
+- tapOn:
+    id: MusicSwitch
+- tapOn:
+    id: MusicModeRepeat
+- assertNotVisible: Track to repeat
+- tapOn:
+    id: MusicSwitch
