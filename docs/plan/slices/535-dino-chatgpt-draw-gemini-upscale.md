@@ -1,8 +1,8 @@
 ### Slice 535 — Dino pictures: draw with ChatGPT, then a local Real-ESRGAN high-res copy
 **Product:** Dino
-*Claimed 2026-12-10 by run-all-waves slice session (items D and E's high-res step).*
+*Built 2026-12-10 on branch feat/s535, PR #1788, not merged; items A-F all built. The Real-ESRGAN run and the live ChatGPT runs were not run live (see Not yet verified).*
 
-*Built in part 2026-12-08, PR #1691 (merge 4250e8e91): items A, B, C and E's drawing part (build notes: docs/plan/notes/2026-12-08-s535-chatgpt-draw-build.md). Left: D (prompts), F (merge gate contentPaths) and E's high-res step. Not verified: no live picture end to end and no live account switch were run, and the selectors are guesses from Slice 541's measurements. Still held by the interactive session in worktree feat/chatgpt-draw (uncommitted changes).*
+*History (superseded by the line above): built in part 2026-12-08, PR #1691 (merge 4250e8e91): items A, B, C and E's drawing part (build notes: docs/plan/notes/2026-12-08-s535-chatgpt-draw-build.md). Left: D (prompts), F (merge gate contentPaths) and E's high-res step. Not verified: no live picture end to end and no live account switch were run, and the selectors are guesses from Slice 541's measurements. Still held by the interactive session in worktree feat/chatgpt-draw (uncommitted changes).*
 
 *Plan-cleanup check 2026-12-09 (second, 22:12): keep open, no change. Re-read origin/main: no commit since #1697 touches the illustrator or create-dino-story; `git grep -i "HiresOf\|Real-ESRGAN"` still finds only illustrator line 20/58, SKILL.md 298 and `chatgpt-png-to-jpg.ps1`; no `-HiresOf` mode, no `prompts.md` High-res copy. Left own work: D's High-res copy paragraph, E's Real-ESRGAN step with `-HiresOf` log mode, the two live Verification runs.*
 
@@ -38,9 +38,22 @@ Slice 534 (`docs/plan/notes/2026-12-07-chatgpt-vs-gemini.md`): ChatGPT got 4 pic
 - [x] **A. `chatgpt-grab.js`** (injected whole, like `gemini-grab.js`): `__chatgptHealth()` (OK / LOGIN / LIMIT <reset text> / HUNG), `__chatgptAccount()` (the account name from the profile button), `__waitAttached(n)`, `__drawPicture(prompt, n)` (fill, check the text, send once, wait for the picture; READY / WAITING / REFUSED / LIMIT), `__resumeDraw()`, `__grab(1)` (fetch the newest picture's full-size file, start a download, answer `<mime> <bytes>`), `__switchAccount(name)` (open the menu, click the other account, wait for the page, answer the account now shown). Selectors read live in the implementer's own Chrome tab. A node test (`chatgpt-grab.test.mjs`) loads the file against a small DOM fixture for health, account and the limit text.
 - [x] **B. `chatgpt-draw` agent** (Haiku, the same brief and one-line answer as `gemini-draw`): own tab on `https://chatgpt.com/`, inject, health, read the account; `gemini-step.ps1 prepare` (usage check, lock, clipboard), paste, release, draw, grab, `gemini-step.ps1 save -Model ChatGPT -Account <account>`. The limit answer: under the lock, `__switchAccount` to the other account, new chat, again; both out: `LIMIT <both reset times>`. Close every tab it opened.
 - [x] **C. `gemini-step.ps1` and `picture-files.ps1`:** accept `-Model ChatGPT` and a `.png` download; the save writes the small copy and line-70 overlay as now. `picture-files.ps1` takes a `-HiresOf <ChatGPT file>` mode that logs `check-pass`/`check-fail` for the copy.
-- [ ] **D. Prompts:** `prompts.md` gains *Draw with ChatGPT* (the style line, the style page attachment, the `<SIZE>` line for ChatGPT: portrait 3:4) and *High-res copy* (the Real-ESRGAN command above and the halo glance). No `prompt-hires-page.txt` or `prompt-hires-cover.txt`: there is no Gemini copy prompt.
-- [ ] **E. Illustrator flow** (drawing part merged #1691; the Real-ESRGAN high-res step is left) (`dino-story-illustrator.md`, `SKILL.md`): a picture is (1) prompt file, (2) `chatgpt-draw`, (3) the check on its small copy and line-70 overlay with the three new anatomy items, (4) Real-ESRGAN x4plus on the passed ChatGPT png (cached tool in `tmp/realesrgan/`, downloaded if missing), (5) one glance at the result for halos, (6) the `prepare-story-pictures.ps1` high-res path and `picture-files.ps1` for both, the high-res copy becoming `<page>.jpg`; then the report. `setup` keeps Gemini. `gemini-draw.md` has no `hires` line; its loader rule still becomes "inject the whole file after every page load and call the functions directly; never store or inject a shortened copy" (2026-12-07: the `localStorage` loader and the Trusted Types fallback both failed, and an agent stored a cut-down copy).
+- [x] **D. Prompts:** `prompts.md` gains *Draw with ChatGPT* (the style line, the style page attachment, the `<SIZE>` line for ChatGPT: portrait 3:4) and *High-res copy* (the Real-ESRGAN command above and the halo glance). No `prompt-hires-page.txt` or `prompt-hires-cover.txt`: there is no Gemini copy prompt.
+- [x] **E. Illustrator flow** (drawing part merged #1691; the high-res step built in #1788) (`dino-story-illustrator.md`, `SKILL.md`): a picture is (1) prompt file, (2) `chatgpt-draw`, (3) the check on its small copy and line-70 overlay with the three new anatomy items, (4) Real-ESRGAN x4plus on the passed ChatGPT png (cached tool in `tmp/realesrgan/`, downloaded if missing), (5) one glance at the result for halos, (6) the `prepare-story-pictures.ps1` high-res path and `picture-files.ps1` for both, the high-res copy becoming `<page>.jpg`; then the report. `setup` keeps Gemini. `gemini-draw.md` has no `hires` line; its loader rule still becomes "inject the whole file after every page load and call the functions directly; never store or inject a shortened copy" (2026-12-07: the `localStorage` loader and the Trusted Types fallback both failed, and an agent stored a cut-down copy).
 - [x] **F. Merge gate:** add `docs/books/**` to `contentPaths`. (Done, read on origin/main 2026-12-08.)
+
+*Changed while building (2026-12-10):*
+- `picture-files.ps1 -HiresOf <ChatGPT file>` is a log mode: it logs `check-pass`/`check-fail` under model `Real-ESRGAN x4plus`, group `<group>-hires`, attachment the ChatGPT file; it checks that the ChatGPT file exists and that its name carries `-Page`.
+- `prompts.md` has *High-res copy*; `SKILL.md` and the illustrator's turn (6) hold the flow: Real-ESRGAN on the passed ChatGPT png (the one noted right after its SAVED line), a halo glance on a small copy (never the full-size x4), then log the verdict, then on pass convert the `.x4.png` to a real jpg with `chatgpt-png-to-jpg.ps1`, put it as `<hires folder>/<name>.jpg` in a hires folder seeded with the book's other pages, and run `prepare`. `gemini-draw.md` has the new loader rule.
+- `collect.mjs` (picture lessons) ignores rows whose group ends `-hires`, so a halo fail is not counted as a ChatGPT failure.
+- The extension loads `chatgpt-grab.js`, so "never inject" stays. `prepare-story-pictures.ps1` is unchanged: a single image goes in as `<hires folder>/<name>.jpg`.
+
+*From review:*
+- review read: `reviews/s535-high.md` findings 7/7 "Turn (6) orders: run Real-ESRGAN, glance, put the copy"
+- review read: `reviews/s535-medium.md` findings 5/5 "but no log row holds that file"
+- Fixed from the high pass: #1, #2, #3, #6, #7. Fixed from the medium pass: #1-#5.
+- Skipped #4 (`reviews/s535-high.md`): "nothing serialises the download or extract" - nit, no failure was seen; speculation about two illustrators unzipping at once, left as is.
+- Skipped #5 (`reviews/s535-high.md`): "does not say to run the `git lfs pull` fix first" - nit, no failure was seen; speculation about unfetched pointers, left as is.
 
 ## Verification
 
@@ -50,6 +63,7 @@ Slice 534 (`docs/plan/notes/2026-12-07-chatgpt-vs-gemini.md`): ChatGPT got 4 pic
 
 #### Not yet verified
 
+- The real Real-ESRGAN run (download of the tool, `realesrgan-x4plus`, a 1792x2400 JPEG out of the x4 png) has not been run live; only the log mode and the prompt text are tested. Also not run: `prepare-story-pictures.ps1 -HighRes` on a real ChatGPT png converted by `chatgpt-png-to-jpg.ps1`, and the halo glance on a small copy.
 - One live picture end to end (the second Verification line above) was not run for the merged #1691 (PR test plan; the Chrome extension was not connected for the selector check).
 - A live account switch (the third Verification line above) was not run for #1691.
 - The owner reloads the Dino picture helper extension so the merged `chatgpt-grab.js` loads (chrome://extensions).
