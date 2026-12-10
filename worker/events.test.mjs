@@ -898,6 +898,51 @@ test("Slice 376 item 5: audio_pack_download keeps its count (the pack version) a
   assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 4)), [[2, -1], [-1, -1], [-1, -1], [2, -1]]);
 });
 
+// ---- Slice 502: store test purchases never reach dino_usage ----
+const purchaseEvent = { ...shelfEvent, name: "purchase", book: "none", source: "none", detail: "sub_yearly.bought.paid", language: "und" };
+
+test("a purchase count flagged test goes only to the beta dataset, from the production route", async () => {
+  const env = betaRecorder();
+  assert.equal((await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, test: true }] }), env, on)).status, 204);
+  assert.equal(env.production.length, 0);
+  assert.equal(env.beta.length, 1);
+});
+
+test("a purchase count flagged unverified goes only to the beta dataset", async () => {
+  const env = betaRecorder();
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, unverified: true }] }), env, on);
+  assert.equal(env.production.length, 0);
+  assert.equal(env.beta.length, 1);
+});
+
+test("a flagged purchase is dropped, never written to production, when the beta binding is missing", async () => {
+  const env = recorder();
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, test: true }] }), env, on);
+  assert.equal(env.points.length, 0);
+});
+
+test("a flagged purchase on the beta route lands in beta, and an unflagged one on the production route still counts", async () => {
+  const env = betaRecorder();
+  await handleEvents(postTo("/api/events/beta", { events: [{ ...purchaseEvent, test: true }] }), env, on);
+  assert.equal(env.beta.length, 1);
+  await handleEvents(postTo("/api/events", { events: [purchaseEvent, { ...purchaseEvent, test: false }] }), env, on);
+  assert.equal(env.production.length, 2);
+  assert.equal(env.beta.length, 1);
+});
+
+test("the test flag changes nothing for a count that is not a purchase", async () => {
+  const env = betaRecorder();
+  await handleEvents(postTo("/api/events", { events: [{ ...shelfEvent, test: true }] }), env, on);
+  assert.equal(env.production.length, 1);
+  assert.equal(env.beta.length, 0);
+});
+
+test("a flagged but invalid purchase count is written nowhere", async () => {
+  const env = betaRecorder();
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, detail: "sub_yearly.bought", test: true }] }), env, on);
+  assert.equal(env.production.length + env.beta.length, 0);
+});
+
 // ---- Slice 288: listens and played seconds -----------------------------------------------------------------------------
 
 test("book_listened is a book count with no detail, from a shelf or own book, never about no book", () => {

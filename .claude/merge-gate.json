@@ -1,1 +1,1 @@
-{"contentPaths": ["content/dino/**", "docs/store-listings/**"], "workerPaths": ["worker/**", "!worker/**/*.md", "site/**", "wrangler*.jsonc", "package.json", "package-lock.json"]}
+{"contentPaths": ["content/dino/**", "docs/store-listings/**", "docs/books/**", "docs/marketing/**"], "singleReviewPaths": [".claude/skills/ad-builder/**"], "workerPaths": ["worker/**", "!worker/**/*.md", "site/**", "wrangler*.jsonc", "package.json", "package-lock.json"]}

@@ -16,7 +16,8 @@ Assert-Equal 'voice flow, the emulator HAS a TTS engine: runs' $false (Test-NoVo
 Assert-Equal 'flow without the need: not skipped' $false (Test-NoVoiceSkip @('cellular-only') $true)
 Assert-Equal 'no needs at all: not skipped' $false (Test-NoVoiceSkip @() $true)
 Assert-Equal 'several needs including voice, no engine: skipped' $true (Test-NoVoiceSkip @('voice', 'screen-cycle') $true)
-Assert-Equal 'one helper decides skipped: a SKIP result' $true (Test-FlowSkipped ([pscustomobject]@{ NotRun = 'SKIP a: no voice' }))
+Assert-Equal 'one helper decides skipped: a result with a typed skip reason' $true (Test-FlowSkipped ([pscustomobject]@{ NotRun = 'SKIP a: x'; SkipReason = 'no voice' }))
+Assert-Equal 'Slice 533: a message that starts with SKIP but has no typed reason is not a skip' $false (Test-FlowSkipped ([pscustomobject]@{ NotRun = 'SKIP a: no voice' }))
 Assert-Equal 'one helper decides skipped: another not-run reason is not a skip' $false (Test-FlowSkipped ([pscustomobject]@{ NotRun = 'app crashed in x' }))
 Assert-Equal 'one helper decides skipped: a pass is not a skip' $false (Test-FlowSkipped ([pscustomobject]@{ NotRun = $null }))
 Assert-Equal 'extra adb line before the answer still counts' $true (Test-NoTtsEngine "WARNING: linker something`r`nNo services found`r`n")
@@ -38,11 +39,28 @@ Assert-Equal 'adb error text with word/word: no skip' $false (Test-NoTtsEngine '
 Assert-Equal 'no TTS engine: adb answered "No services found"' $true (Test-NoTtsEngine "No services found`r`n")
 Assert-Equal 'TTS engine present: a component line' $false (Test-NoTtsEngine "Services:`n  priority=0 com.google.android.tts/.service.GoogleTTSService")
 Assert-Equal 'TTS engine present: bare component' $false (Test-NoTtsEngine 'com.google.android.tts/.service.GoogleTTSService')
-$mixed = Format-FlowsSummary 'rtst' @([pscustomobject]@{ Problem = 'x'; NotRun = $null }, [pscustomobject]@{ Problem = 'x'; NotRun = $null }, [pscustomobject]@{ Problem = $null; NotRun = 'SKIP a: no voice' }) 1.0
+$mixed = Format-FlowsSummary 'rtst' @([pscustomobject]@{ Problem = 'x'; NotRun = $null }, [pscustomobject]@{ Problem = 'x'; NotRun = $null }, [pscustomobject]@{ Problem = $null; NotRun = 'SKIP a: no voice'; SkipReason = 'no voice' }) 1.0
 Assert-Equal 'failures next to a skip keep the crash label and the real counts' 'rtst: 0 passed, 2 failed, 1 not run (app crashed; 1 skipped, no voice) in 1.0 s.' $mixed
-$summary = Format-FlowsSummary 'rtst' @([pscustomobject]@{ Problem = $null; NotRun = 'SKIP sentence-highlight: no voice' }, [pscustomobject]@{ Problem = $null; NotRun = $null }) 1.0
+$summary = Format-FlowsSummary 'rtst' @([pscustomobject]@{ Problem = $null; NotRun = 'SKIP sentence-highlight: no voice'; SkipReason = 'no voice' }, [pscustomobject]@{ Problem = $null; NotRun = $null }) 1.0
 Assert-Equal 'a skipped flow counts as not run, never passed' 'rtst: 1 passed, 0 failed, 1 not run (skipped, no voice) in 1.0 s.' $summary
 Assert-Equal 'the skip line names the flow and says no voice' $true ((Format-NoVoiceSkipLine 'sentence-highlight') -match '^SKIP sentence-highlight: no voice on this emulator')
+
+# Slice 533: a tablet-only skip is labelled "needs tablet", never "no voice", and the probe line follows the typed reason, not the message text.
+$tabletSkip = [pscustomobject]@{ Problem = $null; NotRun = 'SKIP high-res: no voice in this wording on purpose'; SkipReason = 'needs tablet' }
+$voiceSkip = [pscustomobject]@{ Problem = $null; NotRun = 'SKIP read: needs the tablet'; SkipReason = 'no voice' }
+$pass = [pscustomobject]@{ Problem = $null; NotRun = $null }
+Assert-Equal 'tablet skip only: summary says needs tablet' 'dino: 1 passed, 0 failed, 1 not run (skipped, needs tablet) in 1.0 s.' (Format-FlowsSummary 'dino' @($pass, $tabletSkip) 1.0)
+Assert-Equal 'tablet skip next to a failure: crash label plus needs tablet' 'dino: 0 passed, 1 failed, 1 not run (app crashed; 1 skipped, needs tablet) in 1.0 s.' (Format-FlowsSummary 'dino' @([pscustomobject]@{ Problem = 'x'; NotRun = $null }, $tabletSkip) 1.0)
+Assert-Equal 'both reasons: both named' 'dino: 1 passed, 0 failed, 2 not run (skipped, no voice and needs tablet) in 1.0 s.' (Format-FlowsSummary 'dino' @($pass, $voiceSkip, $tabletSkip) 1.0)
+Assert-Equal 'probe line: a tablet skip whose text says no voice does not trigger it' $false (Test-AnySkipReason @($pass, $tabletSkip) 'no voice')
+Assert-Equal 'probe line: a no-voice skip triggers it even when the text names the tablet' $true (Test-AnySkipReason @($pass, $voiceSkip) 'no voice')
+Assert-Equal 'run-flows no longer matches the skip message text for the probe line' $false ((Get-Content (Join-Path $PSScriptRoot 'run-flows.ps1') -Raw) -match [regex]::Escape("-like '*no voice*'"))
+$fakeFile = [System.IO.FileInfo]::new((Join-Path $PSScriptRoot 'x-flow.yaml'))
+$fnSource = (Get-Content (Join-Path $PSScriptRoot 'run-flows.ps1') -Raw)
+foreach ($fn in 'New-NoVoiceSkipResult', 'New-TabletSkipResult') { if ($fnSource -match "(?s)(function $fn\(.*?\r?\n\})") { . ([scriptblock]::Create($Matches[1])) } }
+Assert-Equal 'New-TabletSkipResult carries the needs tablet reason' 'needs tablet' (New-TabletSkipResult $fakeFile '1').SkipReason
+Assert-Equal 'New-TabletSkipResult is a skip' $true (Test-FlowSkipped (New-TabletSkipResult $fakeFile '1'))
+Assert-Equal 'New-NoVoiceSkipResult carries the no voice reason' 'no voice' (New-NoVoiceSkipResult $fakeFile).SkipReason
 
 if ($script:failed) { Write-Host "$($script:failed) check(s) failed."; exit 1 }
 Write-Host 'test-no-voice-skip: all checks passed.'

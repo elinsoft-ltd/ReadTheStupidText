@@ -4,6 +4,7 @@ using System.Diagnostics;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Microsoft.Extensions.DependencyInjection;
+using Sirous.Reading.Application;
 using Sirous.Reading.Application.Reading;
 using Sirous.Reading.Application.Settings;
 using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
@@ -66,7 +67,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	public GalleryPage(IStoryLibrary library, GrownUpGate gate, GrownUpMode mode, StoryActions actions, StarterStories starters, IServiceProvider services)
 	{
 		InitializeComponent();
-		_passes = new LatestWinsQueue<UiWork>((a, b) => a | b, RunUiPassAsync, ReportPassFailure);
+		_passes = new LatestWinsQueue<UiWork>((a, b) => a | b, new ShelfUiPass(_pending, () => Handler is not null, RunnableUiWork, RunShelfPassAsync, ui => PostToUiThreadAsync(() => ApplyChromeAndTab(ui))).RunAsync, ReportPassFailure);
 		_library = library;
 		_gate = gate;
 		_mode = mode;
@@ -75,6 +76,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_services = services;
 		StoryList.ItemsSource = _items;
 		BuildQueueBanner();
+		BuildNextBookBanner();
 		WireDesktopShelf();
 		StoryList.Scrolled += (_, e) =>
 		{
@@ -152,7 +154,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			StoryLanguages.SetPick(picked);
 			_services.GetRequiredService<UsageCounter>().RecordGeneral(UsageEventName.StoryLanguageSwitched, picked);
 			ApplyLanguageButton();
-			_ = RequestShelfCheckAsync();
+			_ = BackgroundWork.Run(FallbackArea.Library, RequestShelfCheckAsync, FallbackReason.ShelfRebuildOther);
 		});
 	}
 
@@ -180,11 +182,50 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	protected override void OnHandlerChanged()
 	{
 		base.OnHandlerChanged();
+		StopListeningForHighlightEnd(); // never twice; a page that lost its handler stops listening (the gallery is transient)
 		if (Handler is not null)
 		{
+			_highlightListener = new HighlightEndListener(this);
 			Replay();
 		}
 	}
+
+	private HighlightEndListener? _highlightListener;
+
+	private void StopListeningForHighlightEnd()
+	{
+		_highlightListener?.Dispose();
+		_highlightListener = null;
+	}
+
+	// Slice 461 review 13: the static Ended event must not keep a dropped page alive: it holds the page weakly and removes itself once the page is gone or when the handler goes.
+	private sealed class HighlightEndListener : IDisposable
+	{
+		private readonly WeakReference<GalleryPage> _page;
+
+		public HighlightEndListener(GalleryPage page)
+		{
+			_page = new WeakReference<GalleryPage>(page);
+			OnboardingShelfHighlight.Ended += OnEnded;
+		}
+
+		public void Dispose() => OnboardingShelfHighlight.Ended -= OnEnded;
+
+		private void OnEnded()
+		{
+			if (_page.TryGetTarget(out GalleryPage? page))
+			{
+				page.OnHighlightEnded();
+			}
+			else
+			{
+				Dispose();
+			}
+		}
+	}
+
+	// Slice 461: a book opened by any path (resume, link, keyboard, Play) ends the first-book highlight at once, whether or not this shelf appears again.
+	private void OnHighlightEnded() => MainThread.BeginInvokeOnMainThread(EndNextBookHighlight);
 
 	private readonly LatestWinsQueue<UiWork> _passes;
 
@@ -218,22 +259,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	private void RequestTab() => _ = RequestWork(UiWork.Tab);
 
-	// One pass: the shelf first (the list loads off the UI thread, one dispatch applies it), then the chrome, the tabs and the tab view, applied on the UI thread as one piece. A part that cannot run now
-	// (no handler, no window size yet) stays pending for Replay. The result is false when the requested shelf work is still pending after the pass.
-	private async Task<bool> RunUiPassAsync(UiWork request)
-	{
-		if (Handler is not null && _pending.TryTake(UiWorkRules.ShelfMask, out UiWork shelf))
-		{
-			await RunShelfPassAsync(shelf);
-		}
-
-		if (_pending.TryTake(RunnableUiWork(), out UiWork ui))
-		{
-			await PostToUiThreadAsync(() => ApplyChromeAndTab(ui));
-		}
-
-		return (request & UiWork.Shelf) == UiWork.None || !_pending.Has(UiWork.Shelf);
-	}
+	// One pass (Slice 556: the order and the result are Core's ShelfUiPass): the shelf first (the list loads off the UI thread, one dispatch applies it), then the chrome, the tabs and the tab view, applied on the UI thread as one piece.
 
 	private UiWork RunnableUiWork()
 	{
@@ -337,35 +363,17 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// The shelf bits are given back (as a forced rebuild) unless the rebuild was applied, so the next pass of any kind rebuilds, even a check-only one.
-	private async Task RunShelfPassAsync(UiWork taken)
-	{
-		bool force = (taken & UiWork.ShelfForce) != UiWork.None;
-		if (!force && !ShelfRefreshRule.ShouldRebuild(_shelfLanguage, _shelfTitleLanguage, LanguageChoice.Current(), ShelfTitleLanguage(), _pageAppeared))
-		{
-			return;
-		}
+	// Slice 556: the decisions (skip a check, give the bits back, silent teardown cancel) are Core's ShelfRebuildPass. A cancel with the page alive is an HttpClient timeout or a cancelled inner wait (Slice 317 item 6),
+	// a real failure, reported like any other; an HttpClient timeout is never silent, handler or not.
+	private Task RunShelfPassAsync(UiWork taken) =>
+		new ShelfRebuildPass(_pending, () => Handler is not null,
+			() => ShelfRefreshRule.ShouldRebuild(_shelfLanguage, _shelfTitleLanguage, LanguageChoice.Current(), ShelfTitleLanguage(), _pageAppeared),
+			RebuildShelfAsync, ReportShelfRefreshFailure).RunAsync(taken);
 
-		bool applied = false;
-		try
-		{
-			applied = await RebuildShelfAsync();
-		}
-		catch (OperationCanceledException ex) when (Handler is null && ex.InnerException is not TimeoutException)
-		{
-			// no-fallback: the page was torn down (its handler is gone) while the pass ran, so a cancel here is the teardown, not a failure; the shelf stays pending.
-			// An HttpClient timeout (TaskCanceledException wrapping a TimeoutException) is never silent, handler or not: it reports below.
-		}
-		catch (Exception ex)
-		{
-			// Slice 317 item 6 (313 check 3 #1): with the page alive, no token of the gallery's own reaches this pass (the wait is canCancel: false), so an OperationCanceledException here is an HttpClient timeout
-			// or a cancelled inner wait, a real failure: it is reported like any other, not dropped without a line.
-			Debug.WriteLine($"Dino Reader gallery refresh failed: {ex}");
-			DinoFallbacks.Report(FallbackArea.Library, FallbackUsage.ShelfRebuildReasonOf(ex)); // Slice 325: the shelf keeps what it showed and is rebuilt on the next request; the same for every merged requester
-		}
-		finally
-		{
-			_pending.Restore(UiWorkRules.ShelfUnfinished(taken, applied)); // a check stays a check, and a shelf that did not apply is tried once more, not on every replay
-		}
+	private static void ReportShelfRefreshFailure(Exception ex)
+	{
+		Debug.WriteLine($"Dino Reader gallery refresh failed: {ex}");
+		DinoFallbacks.Report(FallbackArea.Library, FallbackUsage.ShelfRebuildReasonOf(ex)); // Slice 325: the shelf keeps what it showed and is rebuilt on the next request; the same for every merged requester
 	}
 
 	// A trigger nobody waits for. RequestShelfRefresh never faults, so it needs no catch.
@@ -392,10 +400,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void OnShelfAudioChanged(object? sender, EventArgs e)
 	{
 		ApplyLanguageButton();
-		_ = RequestShelfCheckAsync();
+		BackgroundWork.Run(FallbackArea.Library, RequestShelfCheckAsync, FallbackReason.ShelfRebuildOther);
 	}
 
-	protected override async void OnAppearing()
+	protected override void OnAppearing() => BackgroundWork.Run(FallbackArea.Ui, OnAppearingAsync, FallbackReason.TapFailed); // Slice 556: the override must be void; the work is tracked, and a failure is reported once
+
+	private async Task OnAppearingAsync()
 	{
 		base.OnAppearing();
 		_appeared = true;
@@ -420,7 +430,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		StartBannerTimer();
 		store.Background.Changed -= OnBackgroundBooksChanged; // Slice 459: the first run's background queue shows on the shelf while it runs
 		store.Background.Changed += OnBackgroundBooksChanged;
-		_ = store.Background.ResumeAsync(); // Slice 459 (kill recovery): once per launch, the first run's saved jobs go on; it never throws
+		_ = BackgroundWork.Run(FallbackArea.Store, () => store.Background.ResumeAsync(), FallbackReason.TapFailed); // Slice 459 (kill recovery): once per launch, the first run's saved jobs go on; it never throws
 #if DEBUG
 		NetworkProbe.OverrideChanged -= OnNetworkOverrideChanged;
 		NetworkProbe.OverrideChanged += OnNetworkOverrideChanged;
@@ -428,15 +438,15 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ShelfAudioPacks shelfAudio = _services.GetRequiredService<ShelfAudioPacks>();
 		shelfAudio.Changed -= OnShelfAudioChanged;
 		shelfAudio.Changed += OnShelfAudioChanged;
-		_ = shelfAudio.RescanAsync(); // the gallery is shown: a pack that changed meanwhile shows in the child's list
+		_ = BackgroundWork.Run(FallbackArea.Pack, () => shelfAudio.RescanAsync(), FallbackReason.PackSyncFailed); // the gallery is shown: a pack that changed meanwhile shows in the child's list
 		StagedBookUpdates staged = _services.GetRequiredService<StagedBookUpdates>();
 		staged.Staged -= OnBookUpdateStaged;
 		staged.Staged += OnBookUpdateStaged; // Slice 313: while the shelf is shown no book is open, so a newly staged text is swapped in at once
 		ApplyMode();
 		SyncTabViews();
 		ShowScreen();
-		_ = OnboardingRoute.DeleteAbandonedTryAsync(_services); // Slice 362: a recorded try left behind (setup abandoned, or an earlier delete failed) is deleted now, under the store's one lock
-		_ = CleanOwnBooksAsync(); // started on its own, so a failing starter install or refresh never keeps it from running
+		_ = BackgroundWork.Run(FallbackArea.Library, () => OnboardingRoute.DeleteAbandonedTryAsync(_services), FallbackReason.TapFailed); // Slice 362: a recorded try left behind (setup abandoned, or an earlier delete failed) is deleted now, under the store's one lock
+		_ = BackgroundWork.Run(FallbackArea.Library, CleanOwnBooksAsync, FallbackReason.TapFailed); // started on its own, so a failing starter install or refresh never keeps it from running
 		_services.GetRequiredService<HighResUpgradeRunner>().Start(); // Slice 375 D: once per process; swaps high-res pictures in on Wi-Fi, in the background
 		try
 		{
@@ -577,7 +587,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		ApplyMode();
 		ShowScreen();
-		_ = RequestShelfRefresh(true); // Slice 384: a locked shelf leaves out the books a lapsed subscription locked; an unlocked one shows them greyed, so the tiles are built again for the new state
+		BackgroundWork.Run(FallbackArea.Library, () => RequestShelfRefresh(true), FallbackReason.ShelfRebuildOther); // Slice 384: a locked shelf leaves out the books a lapsed subscription locked; an unlocked one shows them greyed, so the tiles are built again for the new state
 		if (!_mode.IsGrownUp)
 		{
 			_settingsTab?.Reset(); // Slice 418 decision 14: a sub-page closes, and the next unlock starts at the Settings list
@@ -588,7 +598,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	private void ApplyMode()
 	{
-		_ = RequestShelfCheckAsync(); // the app language or the title language changed: the shelf titles (and the Add tile, rebuilt with them) follow it
+		BackgroundWork.Run(FallbackArea.Library, RequestShelfCheckAsync, FallbackReason.ShelfRebuildOther); // the app language or the title language changed: the shelf titles (and the Add tile, rebuilt with them) follow it
 
 		ApplyTexts();
 
@@ -622,12 +632,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// "Locked again: no grown-up taps for 30 seconds." after the timer, "Locked." after a tap on the lock (mock L7). Told once; a lock that happened under another page is told when this page appears.
 	private void ShowPendingLockMessage()
 	{
-		if (_mode.TakePendingMessage() is not { } reason)
+		LockReason? reason = _mode.TakePendingMessage();
+		ShelfLockMessage message = ShelfLockRules.MessageFor(reason);
+		if (message == ShelfLockMessage.None)
 		{
 			return;
 		}
 
-		_lockOverlay.ShowToast(reason == LockReason.Timer ? AppResources.Lock_LockedAgain : AppResources.Lock_LockedByHand);
+		_lockOverlay.ShowToast(message == ShelfLockMessage.LockedAgain ? AppResources.Lock_LockedAgain : AppResources.Lock_LockedByHand);
 		LockLog($"message reason={reason}");
 	}
 
@@ -640,7 +652,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// The lock was tapped (Slice 418 decisions 11 and 12): locked opens the unlock popup (hold 3 seconds, then the sum); unlocked locks at once, with no question.
-	private async void OnLockRequested() => await _busy.RunAsync(ToggleLockAsync);
+	private void OnLockRequested() => BackgroundWork.Run(FallbackArea.Ui, () => _busy.RunAsync(ToggleLockAsync), FallbackReason.TapFailed);
 
 	private async Task ToggleLockAsync()
 	{
@@ -720,7 +732,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			await _starters.InstallOnceAsync();
 			StagedBookUpdates staged = _services.GetRequiredService<StagedBookUpdates>();
 			await staged.ApplyOnceAsync();
-			if (staged.HasPending && ShelfFreeForSwap())
+			if (ShelfPageRules.ShouldApplyPendingStaged(staged.HasPending, ShelfFreeForSwap()))
 			{
 				await staged.ApplyPendingAsync(); // Slice 313: a text staged since the last apply, whenever the shelf shows and nothing is open over it
 			}
@@ -733,15 +745,15 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 313: a book is swapped (deleted and imported again under a new id) only while the shelf really is the page in front with nothing open over it: no book opening, no sheet, no modal,
 	// no other page pushed. Otherwise the staged text waits for the next refresh (the next appearing).
 	private bool ShelfFreeForSwap() =>
-		!_busy.IsBusy && _sheetStory is null && !BookInfo.IsVisible && !_reorder.IsVisible && Navigation.ModalStack.Count == 0
-		&& (Navigation.NavigationStack.LastOrDefault() is not { } top || top == this);
+		ShelfPageRules.FreeForSwap(_busy.IsBusy, _sheetStory is not null, BookInfo.IsVisible, _reorder.IsVisible, Navigation.ModalStack.Count,
+			Navigation.NavigationStack.LastOrDefault() is not { } top || top == this);
 
 	// True when the built list was applied; false when the page was torn down meanwhile (the job is dropped and the shelf stays stale).
 	private async Task<bool> RebuildShelfAsync()
 	{
 		await WaitForStagedUpdatesAsync();
 		IReadOnlyList<Story> stories = await _library.ListAsync();
-		_ = _services.GetRequiredService<ShelfAudioPacks>().RescanAsync(); // the shelf list changed: the snapshot of installed audio follows it
+		_ = BackgroundWork.Run(FallbackArea.Pack, () => _services.GetRequiredService<ShelfAudioPacks>().RescanAsync(), FallbackReason.PackSyncFailed); // the shelf list changed: the snapshot of installed audio follows it
 		string appLanguage = LanguageChoice.Current();
 		string titleLanguage = ShelfTitleLanguage();
 		// The awaits above can resume on the thread that finished the file read (the 0xc0000005 stack: ListAsync completing straight into this method), and everything below touches the shelf's
@@ -792,12 +804,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 398: the store's own price for a locked book's "Buy · price" pill; null for any other book or while the store has not given one (the pill then says "Buy this book").
 	private string? LockedBookPrice(BookSales sales, Story story)
 	{
-		if (!sales.IsLapsed(story) || story.SourceId is not { } sourceId || _services.GetRequiredService<StoreClient>().ListedItem(sourceId) is not { } item)
-		{
-			return null;
-		}
-
-		return BookAccess.PriceOf(item, sales.Purchases.Snapshot.Prices);
+		return ShelfLockRules.LockedBookPrice(sales.IsLapsed(story), story.SourceId, id => _services.GetRequiredService<StoreClient>().ListedItem(id), sales.Purchases.Snapshot.Prices);
 	}
 
 	// Locking and unlocking restyle the one chrome (Store and Settings fade or open, the lock and the chip change) and rebuild the tiles; the chrome's shape follows the window size only, never the lock.
@@ -977,12 +984,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The Reorder layer's grid and hint (Slice 321): the Windows head takes the mock's frame 176 over the whole page (the layer covers the rail, so no rail offset), a tablet or a phone held sideways the shelf's geometry, a phone upright frames 173/174.
 	private WindowShapeSeam.ReorderLayerShape ReorderShape(bool tablet, bool useShelf, WindowShapeSeam.ShelfGeometry shelfOnPage)
 	{
-		if (WindowShapeSeam.ReorderUsesDesktopGeometry(DesktopTips.IsWindows, tablet, _windowSize.Width, _windowSize.Height))
+		return ShelfReorderRules.ShapeOf(WindowShapeSeam.ReorderUsesDesktopGeometry(DesktopTips.IsWindows, tablet, _windowSize.Width, _windowSize.Height), useShelf) switch
 		{
-			return WindowShapeSeam.ReorderLayerDesktop(_windowSize.Width);
-		}
-
-		return useShelf ? WindowShapeSeam.ReorderLayerShelf(shelfOnPage) : WindowShapeSeam.ReorderLayerPhone();
+			ReorderShapeKind.Desktop => WindowShapeSeam.ReorderLayerDesktop(_windowSize.Width),
+			ReorderShapeKind.Shelf => WindowShapeSeam.ReorderLayerShelf(shelfOnPage),
+			_ => WindowShapeSeam.ReorderLayerPhone(),
+		};
 	}
 
 	// Slice 325: the corner's ink header (or rail, with the tab strip inside it and the tab bar gone) or the shelf's cream header (or rail). The rail column is 0 wide under a bar.
@@ -1098,10 +1105,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void ApplyContentHeaderTexts()
 	{
 		CornerTab tab = ShownTab;
-		string title = tab switch
+		string title = ShelfPageRules.HeaderTitleOf(tab) switch
 		{
-			CornerTab.Store => AppResources.Store_Title,
-			CornerTab.Settings => AppResources.Settings_Title,
+			ContentHeaderTitle.Store => AppResources.Store_Title,
+			ContentHeaderTitle.Settings => AppResources.Settings_Title,
 			_ => AppResources.Corner_TabBooks,
 		};
 		ContentTitle.Text = title;
@@ -1321,13 +1328,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// so Cancel, Back, leaving grown-up mode, the app going to the background and the app being killed all keep the stored order as it was.
 	private bool HandleReorderKey(DinoKeyAction action)
 	{
-		switch (action)
+		switch (ShelfReorderRules.RouteOf(action))
 		{
-			case DinoKeyAction.ReorderCancel:
+			case ReorderKeyRoute.Cancel:
 				CancelReorder();
 				return true;
-			case DinoKeyAction.ReorderDone:
-				_ = DoneReorderAsync(_reorder.Order);
+			case ReorderKeyRoute.Done:
+				BackgroundWork.Run(FallbackArea.Ui, () => DoneReorderAsync(_reorder.Order), FallbackReason.TapFailed);
 				return true;
 			default:
 				return _reorder.HandleKey(action);
@@ -1492,10 +1499,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 #endif
 
-	private async void OnStoryTapped(object? sender, TappedEventArgs e) => await ReadTappedTileAsync(sender); // no-tap-count: OpenTileAsync counts the press (UiUsage.Tap)
+	private void OnStoryTapped(object? sender, TappedEventArgs e) => BackgroundWork.Run(FallbackArea.Ui, () => ReadTappedTileAsync(sender), FallbackReason.TapFailed); // no-tap-count: OpenTileAsync counts the press (UiUsage.Tap)
 
 	// Slice 420: on the unlocked shelf the overlay's backdrop sits over the cover; a tap on it reads the book exactly like a tap on a bare cover (decision 6), and only the ••• opens the sheet.
-	private async void OnReadRequested(object? sender, EventArgs e) => await ReadTappedTileAsync(sender); // no-tap-count: OpenTileAsync counts the press (UiUsage.Tap)
+	private void OnReadRequested(object? sender, EventArgs e) => BackgroundWork.Run(FallbackArea.Ui, () => ReadTappedTileAsync(sender), FallbackReason.TapFailed); // no-tap-count: OpenTileAsync counts the press (UiUsage.Tap)
 
 	// The one tap-to-read path of a bare cover and of the overlay's backdrop, so the hold-suppression guard cannot drift between the two.
 	private async Task ReadTappedTileAsync(object? sender)
@@ -1521,7 +1528,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return Task.CompletedTask; // Slice 384: a greyed book opens nothing; its tile carries its two actions (Subscribe again, Buy this book)
 		}
 
-		return _busy.RunAsync(() => _actions.ReadAsync(Navigation, tile.Story)); // Slice 418 decision 6: a tap on a cover reads, unlocked too; the ••• opens the options
+		return _busy.RunAsync(() => ReadFromShelfAsync(tile.Story)); // Slice 418 decision 6: a tap on a cover reads, unlocked too; the ••• opens the options
 	}
 
 	// Slice 235 part C: Windows-only wiring on the native list (Enter, Space, right-click, focus return after a sheet), in Platforms/Windows/GalleryPage.Desktop.cs. No-ops elsewhere.
@@ -1567,7 +1574,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		CancelSheetCount();
 		var counting = new CancellationTokenSource();
 		_sheetCountCts = counting;
-		_ = ShowVoiceWhenReadyAsync(story, content.Plan, counting.Token);
+		_ = BackgroundWork.Run(FallbackArea.Ui, () => ShowVoiceWhenReadyAsync(story, content.Plan, counting.Token), FallbackReason.TapFailed);
 	}
 
 	private void CancelSheetCount()
@@ -1715,7 +1722,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		// Slice 418 decision 6: reading neither resets nor locks, as a cover tap; the shelf stays unlocked and says nothing when the grown-up comes back.
-		await _actions.ReadAsync(Navigation, story, ReadOrigins.Corner);
+		await ReadFromShelfAsync(story, ReadOrigins.Corner);
 	}
 
 	// Slice 384: the greyed book's two actions on the parents' shelf. Subscribe again opens the Store tab where the plans are; Buy this book opens the store's own sheet for the book (the wait overlay shows past 500 ms).
@@ -1743,6 +1750,119 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		row.Add(column, 1);
 		_queueBanner = new Border { AutomationId = "QueueBanner", IsVisible = false, Padding = new Thickness(14, 12), BackgroundColor = Color.FromArgb("#F0E8D8"), StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 16 }, Content = row };
 		ShelfBanners.Children.Add(_queueBanner);
+	}
+
+	private Border _nextBanner = null!;
+	private Image _nextCover = null!;
+	private Border _nextCoverFrame = null!;
+	private Label _nextTitle = null!;
+	private StoryTile? _nextTile;
+	private string? _nextLoggedId;
+	private string? _nextCoverKey;
+	private Label _nextPlayLabel = null!;
+	private Border _nextPlay = null!;
+
+	private const double NextCoverWidth = 72;
+	private const double NextCoverHeight = 96;
+	private const double NextPlayHeight = 56;
+
+	// Slice 461: right after the intro the shelf offers the first book that can be read now, highlighted above the grid with a large coral Play pill (the same pill as the sheet's Read now). Built in code beside the other
+	// banners; shown only while OnboardingShelfHighlight is armed (the intro just ended), and gone for good once any book is opened.
+	private void BuildNextBookBanner()
+	{
+		_nextCover = new Image { Aspect = Aspect.AspectFill, WidthRequest = NextCoverWidth, HeightRequest = NextCoverHeight, AutomationId = "NextBookCover" };
+		_nextCoverFrame = new Border { StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 }, WidthRequest = NextCoverWidth, HeightRequest = NextCoverHeight, VerticalOptions = LayoutOptions.Start, Content = _nextCover };
+		_nextTitle = new Label { AutomationId = "NextBookTitle", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Ink), MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation, VerticalOptions = LayoutOptions.Center };
+		_nextPlayLabel = new Label { Text = AppResources.Reading_Play, FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center };
+		Label playLabel = _nextPlayLabel;
+		var play = _nextPlay = new Border
+		{
+			AutomationId = "NextBookPlay", HeightRequest = NextPlayHeight, StrokeThickness = 0, BackgroundColor = DinoTokens.Get(DinoTokens.Coral), StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = NextPlayHeight / 2 },
+			Content = new HorizontalStackLayout
+			{
+				Spacing = 10, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
+				Children = { new IconView { Kind = IconKind.Play, Color = Colors.White, Filled = true, Size = 20, VerticalOptions = LayoutOptions.Center }, playLabel },
+			},
+		};
+		SemanticProperties.SetDescription(play, AppResources.Reading_Play);
+		Taps.AddTap(play, PlayNextBookAsync, UiControls.Play);
+		var column = new VerticalStackLayout { Spacing = 10, VerticalOptions = LayoutOptions.Center, Children = { _nextTitle, play } };
+		var row = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 14 };
+		row.Add(_nextCoverFrame, 0);
+		row.Add(column, 1);
+		_nextBanner = new Border { AutomationId = "NextBookBanner", IsVisible = false, Padding = new Thickness(14), BackgroundColor = DinoTokens.Get(DinoTokens.BrandTint), StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 20 }, Content = row };
+		ShelfBanners.Children.Insert(0, _nextBanner);
+	}
+
+	// Taps.AddTap counted the Play press, so the read starts here and not through OpenTileAsync (which would count a second press, the Book one).
+	private Task PlayNextBookAsync()
+	{
+		if (_nextTile is not { } tile)
+		{
+			return Task.CompletedTask;
+		}
+
+		return _busy.RunAsync(() => ReadFromShelfAsync(tile.Story));
+	}
+
+	// The one way the shelf opens a book (cover tap, Play banner, corner Read now): the highlight ends only once the reader has opened, so a blocked or failed read keeps the prompt.
+	private async Task ReadFromShelfAsync(Story story, string origin = ReadOrigins.Shelf)
+	{
+		if (await _actions.ReadAsync(Navigation, story, origin))
+		{
+			EndNextBookHighlight(); // a lapsed book returns without pushing the reader: the prompt stays
+		}
+	}
+
+	// Any read from the shelf ends the highlight for the rest of the run: the child has found a book.
+	private void EndNextBookHighlight()
+	{
+		OnboardingShelfHighlight.Clear(); // ReadAsync already cleared it: the banner hides whatever the flag says
+		_nextBanner.IsVisible = false;
+		ApplyShelfBanners();
+	}
+
+	// The banner follows the shelf: the first readable tile, or nothing when the highlight is not armed or the shelf has no readable book.
+	private void ApplyNextBookBanner(bool booksTab)
+	{
+		StoryTile? tile = booksTab && OnboardingShelfHighlight.Pending
+			? BookAccess.FirstPlayable(_items.OfType<StoryTile>(), item => !item.IsLapsed && item.Story.Pages.Count > 0) // the first book a cover tap would open; one with no pages (yet, or ever) is passed over, so the highlight never waits for an event that may not come
+			: null;
+
+		_nextTile = tile;
+		_nextBanner.IsVisible = tile is not null;
+		if (tile is null)
+		{
+			return;
+		}
+
+		_nextTitle.Text = tile.Title;
+		_nextPlayLabel.Text = AppResources.Reading_Play; // re-set on every apply so a language change shows
+		string playDescription = string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0}, {1}", AppResources.Reading_Play, tile.Title);
+		SemanticProperties.SetDescription(_nextPlay, playDescription); // the Play pill carries the label; the banner container has none, so a screen reader reaches the pill
+		string coverKey = tile.Story.Id + "|" + tile.CoverImagePath;
+		if (_nextCoverKey != coverKey)
+		{
+			_nextCoverKey = coverKey; // a new ImageSource makes MAUI reload the cover: only when the book or its picture changed
+			_nextCover.Source = tile.CoverImagePath is { } path ? ImageSource.FromFile(path) : null;
+			_nextCoverFrame.BackgroundColor = tile.CoverFill;
+		}
+
+		LogNextBook(tile);
+	}
+
+	private void LogNextBook(StoryTile tile)
+	{
+		if (_nextLoggedId == tile.Story.Id)
+		{
+			return;
+		}
+
+		_nextLoggedId = tile.Story.Id;
+		Debug.WriteLine($"Dino Reader shelf highlights the first book after the intro: {tile.Story.Id}");
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Onboarding] shelf highlight book={tile.Story.Id}"); // the onboarding flows' expect-log marker (RTST-TEST tag)
+#endif
 	}
 
 	private void OnBackgroundBooksChanged() => MainThread.BeginInvokeOnMainThread(ApplyShelfBanners);
@@ -1778,7 +1898,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 #endif
 
 	// Slice 398 (mock SB6, SB7): the Books tab's two banners. The "why" banner shows while any book is locked (it says it once for all of them); the calm sand notice shows only while offline, past the last end date the store
-	// gave and inside the 3 days (SubscriptionAccess.OfflineNotice). Both are the parents' Books tab only; the child's shelf never sees either.
+	// gave and inside the 3 days (SubscriptionAccess.OfflineNotice). Both are the parents' Books tab only; the child's shelf never sees either. The Slice 461 next-book highlight is the exception: it also shows in child mode.
 	private void ApplyShelfBanners()
 	{
 		BookSales sales = _services.GetRequiredService<BookSales>();
@@ -1788,7 +1908,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		LockedBanner.IsVisible = locked > 0;
 		OfflineBanner.IsVisible = locksOn is not null;
 		ApplyQueueBanner(books);
-		ShelfBanners.IsVisible = LockedBanner.IsVisible || OfflineBanner.IsVisible || _queueBanner.IsVisible;
+		ApplyNextBookBanner(_mode.Tab == CornerTab.Books); // Slice 461: the intro's highlight shows on the locked shelf too, so it is not tied to grown-up mode
+		ShelfBanners.IsVisible = LockedBanner.IsVisible || OfflineBanner.IsVisible || _queueBanner.IsVisible || _nextBanner.IsVisible;
 		ApplyShelfMargin(_shelfGeometry); // the list's own top follows whether a banner stands above it
 		if (locked > 0)
 		{
@@ -1867,8 +1988,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	private void OnBannerTick(object? sender, EventArgs e) => CheckLockedShelf();
 
-	private bool _lockedRebuildRunning;
-	private bool _lockedRebuildWanted;
+	private readonly LockedRebuildGate _lockedRebuild = new(); // Slice 556: one rebuild at a time (Core)
 
 	private void CheckLockedShelf()
 	{
@@ -1878,7 +1998,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			// Not while a reorder, a book sheet or another page is open over the shelf: the key still differs, so the next minute tick or the next appearing is the wanted rebuild.
 			if (ShelfFreeForSwap())
 			{
-				_ = RebuildLockedShelfAsync();
+				BackgroundWork.Run(FallbackArea.Library, RebuildLockedShelfAsync, FallbackReason.ShelfRebuildOther);
 			}
 		}
 	}
@@ -1886,31 +2006,29 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// One rebuild at a time: a check that finds one running marks one more as wanted and returns; the running one repeats once when it ends if the key still differs.
 	private async Task RebuildLockedShelfAsync()
 	{
-		if (_lockedRebuildRunning)
+		if (!_lockedRebuild.TryBegin())
 		{
-			_lockedRebuildWanted = true;
 			return;
 		}
 
-		_lockedRebuildRunning = true;
 		try
 		{
 			do
 			{
-				_lockedRebuildWanted = false;
+				_lockedRebuild.StartRound();
 				await RefreshShelfAsync();
 			}
-			while (_lockedRebuildWanted && LockedShelfKey(_services.GetRequiredService<BookSales>()) != _lockedShelfKey);
+			while (_lockedRebuild.ShouldRepeat(LockedShelfKey(_services.GetRequiredService<BookSales>()) != _lockedShelfKey));
 		}
 		finally
 		{
-			_lockedRebuildRunning = false;
+			_lockedRebuild.End();
 		}
 	}
 
 	// Which books are locked and what each one's Buy pill says, as one string: equal while nothing about them changed.
 	private string LockedShelfKey(BookSales sales) =>
-		string.Join('|', _lastShelfStories.Where(story => sales.IsLapsed(story)).Select(story => $"{story.Id}={LockedBookPrice(sales, story)}"));
+		ShelfLockRules.LockedKey(_lastShelfStories.Where(story => sales.IsLapsed(story)).Select(story => (story.Id, LockedBookPrice(sales, story))));
 
 	// The banner's "See plans in the Store" is the same Store tab as Subscribe again.
 	private void OnBannerPlansClicked(object? sender, EventArgs e) => _mode.SelectTab(CornerTab.Store); // no-tap-count: as OnLapsedSubscribeClicked
@@ -1930,7 +2048,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void OnNetworkOverrideChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(ApplyShelfBanners);
 #endif
 
-	private async void OnLapsedBuyClicked(object? sender, EventArgs e)
+	private void OnLapsedBuyClicked(object? sender, EventArgs e) => BackgroundWork.Run(FallbackArea.Store, () => LapsedBuyClickedAsync(sender), FallbackReason.TapFailed);
+
+	private async Task LapsedBuyClickedAsync(object? sender)
 	{
 		// no-tap-count: as above, the store sheet's outcome is the fact that matters and the store holds it
 		if (TileOf(sender) is { } tile && _mode.IsGrownUp)
@@ -2030,7 +2150,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// Waits for a save still in flight (a quick Back after a switch) so the tiles never keep the old flags; never throws out of async void.
-	private async void OnBookSheetDismissed()
+	private void OnBookSheetDismissed() => BackgroundWork.Run(FallbackArea.Ui, BookSheetDismissedAsync, FallbackReason.TapFailed);
+
+	private async Task BookSheetDismissedAsync()
 	{
 		CancelSheetCount();
 		RestoreTileFocus(); // Slice 235 part C: Esc or a click outside returns the keyboard to the book that opened the sheet (Windows only)
@@ -2073,7 +2195,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	// A tab of the corner (Slice 325 parts A and B): Books is the grid on this page; the Store and Settings tabs are views shown in TabHost inside the corner's chrome (ApplyTab), so the bar or rail never goes
 	// away and nothing is pushed. Ctrl+1/2/3 and the debug hook come here too.
-	private async void OnTabRequested(CornerTab tab)
+	private void OnTabRequested(CornerTab tab) => BackgroundWork.Run(FallbackArea.Ui, () => TabRequestedAsync(tab), FallbackReason.TapFailed);
+
+	private async Task TabRequestedAsync(CornerTab tab)
 	{
 		if (!_mode.IsGrownUp && tab != CornerTab.Books)
 		{
@@ -2194,7 +2318,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ContentHeader.IsVisible = _chrome.IsRail && !subPage; // Slice 418: beside a rail the title row (tab name, chip, flag) shows on every tab; under a bar the header above it does
 	}
 
-	private async void OnOpenRequested(object? sender, EventArgs e)
+	private void OnOpenRequested(object? sender, EventArgs e) => BackgroundWork.Run(FallbackArea.Ui, () => OpenRequestedAsync(sender), FallbackReason.TapFailed);
+
+	private async Task OpenRequestedAsync(object? sender)
 	{
 		if (_reorder.IsVisible || Environment.TickCount64 < _suppressTapUntil)
 		{
@@ -2211,7 +2337,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Seven taps on the title in grown-up mode flip the developer switch (Slice 91); the tiles are rebuilt, and the book sheet shows or hides Export.
 	private void OnTitleTapped(object? sender, TappedEventArgs e) => OnTitleTapped();
 
-	private async void OnTitleTapped()
+	private void OnTitleTapped() => BackgroundWork.Run(FallbackArea.Ui, TitleTappedAsync, FallbackReason.TapFailed);
+
+	private async Task TitleTappedAsync()
 	{
 		if (!_mode.IsGrownUp)
 		{
@@ -2255,13 +2383,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		if (_mode.IsGrownUp && _mode.Tab == CornerTab.Settings && _settingsTab is { SubPageOpen: true } settings)
 		{
-			_ = settings.GoBackAsync();
+			BackgroundWork.Run(FallbackArea.Ui, () => settings.GoBackAsync(), FallbackReason.TapFailed);
 			return true;
 		}
 
 		if (_mode.IsGrownUp && _mode.Tab != CornerTab.Books)
 		{
-			_ = SelectTabAsync(CornerTab.Books);
+			BackgroundWork.Run(FallbackArea.Ui, () => SelectTabAsync(CornerTab.Books), FallbackReason.TapFailed);
 			return true;
 		}
 
@@ -2282,7 +2410,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return true; // a modal is open or still closing: this back press is swallowed, never closes the app
 		}
 
-		_ = _busy.RunAsync(CloseIfConfirmedAsync);
+		BackgroundWork.Run(FallbackArea.Ui, () => _busy.RunAsync(CloseIfConfirmedAsync), FallbackReason.TapFailed);
 		return true;
 	}
 

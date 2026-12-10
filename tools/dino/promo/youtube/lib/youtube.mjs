@@ -8,6 +8,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { youtubeLanguage } from './metadata.mjs';
 
 const DEFAULT_SECRETS_FOLDER = 'D:/secrets/dinoreader';
 const REPO_ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
@@ -155,7 +156,7 @@ function listenForCode(expectedState) {
 }
 
 /** One authorised call; a 401 refreshes the token once and retries (bodies here are strings or buffers, so they can be resent). */
-async function call(auth, method, url, body, headers = {}) {
+export async function call(auth, method, url, body, headers = {}) {
   let response = await fetch(url, { method, headers: { Authorization: `Bearer ${await auth.get()}`, ...headers }, body });
   if (response.status === HTTP_UNAUTHORIZED) response = await fetch(url, { method, headers: { Authorization: `Bearer ${await auth.get(true)}`, ...headers }, body });
   if (!response.ok) {
@@ -329,11 +330,12 @@ export async function ensurePlaylist(token, title, language, privacy) {
   if (found && foundPublic && privacy !== PRIVACY.public) return null;
   if (found && !(privacy === PRIVACY.public && !foundPublic)) return found.id;
   const headers = { 'Content-Type': 'application/json' };
+  const defaultLanguage = youtubeLanguage(language);
   if (found) {
-    await call(token, 'PUT', `${API}/playlists?part=snippet,status`, JSON.stringify({ id: found.id, snippet: { title, defaultLanguage: language }, status: { privacyStatus: privacy } }), headers);
+    await call(token, 'PUT', `${API}/playlists?part=snippet,status`, JSON.stringify({ id: found.id, snippet: { title, defaultLanguage }, status: { privacyStatus: privacy } }), headers);
     return found.id;
   }
-  const created = await (await call(token, 'POST', `${API}/playlists?part=snippet,status`, JSON.stringify({ snippet: { title, defaultLanguage: language }, status: { privacyStatus: privacy } }), headers)).json();
+  const created = await (await call(token, 'POST', `${API}/playlists?part=snippet,status`, JSON.stringify({ snippet: { title, defaultLanguage }, status: { privacyStatus: privacy } }), headers)).json();
   return created.id;
 }
 
@@ -371,6 +373,26 @@ export async function setPrivacy(token, videoId, privacy) {
  */
 export async function updateSnippet(token, videoId, snippet) {
   await call(token, 'PUT', `${API}/videos?part=snippet`, JSON.stringify({ id: videoId, snippet }), { 'Content-Type': 'application/json' });
+}
+
+/**
+ * The channel's own uploads (Slice 435 item 10a): channels.list mine=true part=contentDetails gives relatedPlaylists.uploads, then
+ * playlistItems.list part=snippet on it, 50 a page, walking nextPageToken (context7 /websites/developers_google_youtube, "Retrieve my
+ * uploads"; the owner sees private and unlisted videos there too). 1 quota unit a call. Returns [{ id, title }].
+ */
+export async function listUploads(token) {
+  const channels = await (await call(token, 'GET', `${API}/channels?part=contentDetails&mine=true`)).json();
+  const uploadsId = channels.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (!uploadsId) throw new Error('channels.list mine=true returned no uploads playlist');
+  const found = [];
+  let pageToken = '';
+  do {
+    const url = `${API}/playlistItems?part=snippet&playlistId=${encodeURIComponent(uploadsId)}&maxResults=${PLAYLIST_FETCH_LIMIT}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+    const page = await (await call(token, 'GET', url)).json();
+    for (const item of page.items ?? []) found.push({ id: item.snippet?.resourceId?.videoId, title: item.snippet?.title ?? '' });
+    pageToken = page.nextPageToken ?? '';
+  } while (pageToken);
+  return found;
 }
 
 /** Reads a video back: title, language, kids flag, privacy (the Verification line's read-back). */

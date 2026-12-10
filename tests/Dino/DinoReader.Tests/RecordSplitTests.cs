@@ -330,8 +330,8 @@ public sealed class RecordSplitTests
 
         string page = File.ReadAllText(Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "RecordPage.cs"));
         Assert.Contains("if (OldClipsOf(take.Piece.Key).Count == 0)", page); // only a piece with no clip over it is saved at once
-        Assert.True(page.IndexOf("await SaveWithClipAsync(", StringComparison.Ordinal) < page.IndexOf("await DeleteReplacedFilesAsync(", StringComparison.Ordinal)); // new file and story first, replaced files last
-        Assert.True(page.IndexOf("await SaveWithClipAsync(", StringComparison.Ordinal) < page.IndexOf("TryDelete(take.Path);", page.IndexOf("await SaveWithClipAsync(", StringComparison.Ordinal), StringComparison.Ordinal)); // the take file goes only after the story saved
+        Assert.True(page.IndexOf("await RecordTakeCommit.CommitAsync(", StringComparison.Ordinal) < page.IndexOf("await RecordTakeCommit.DeleteReplacedAsync(", StringComparison.Ordinal)); // new file and story first, replaced files last
+        Assert.True(page.IndexOf("await RecordTakeCommit.CommitAsync(", StringComparison.Ordinal) < page.IndexOf("TryDelete(take.Path);", page.IndexOf("await RecordTakeCommit.CommitAsync(", StringComparison.Ordinal), StringComparison.Ordinal)); // the take file goes only after the story saved
 
         Story committed = StoryRecordings.WithClip(story, part, new PageRecording("en", 3));
         Assert.Equal([part], StoryRecordings.Clips(committed).Select(c => c.Key));

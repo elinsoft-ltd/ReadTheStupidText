@@ -53,6 +53,7 @@ Assert-Findings 'plain-dino-appid.yaml' @(New-Expect 1 'is not a dev package')  
 Assert-Findings 'no-separator.yaml' @(New-Expect 1 'no --- line')
 Assert-Findings 'no-appid.yaml' @(New-Expect 2 'the header has no appId')
 Assert-Findings 'needs-ok.yaml' @()
+Assert-Findings 'needs-unmetered-cellular.yaml' @(New-Expect 1 "'# needs: unmetered' contradicts 'cellular-only'")   # Slice 530
 Assert-Findings 'needs-stub-ok.yaml' @()   # Slice 320 item 5: report-stub and crash-stub are known needs
 Assert-Findings 'needs-two-stubs.yaml' @(New-Expect 1 'is a second host stub')   # Slice 320 check 1 #3: both stubs use port 8787
 Assert-Findings 'needs-unknown.yaml' @((New-Expect 1 "'# needs: wifi-only' is not a known value"), (New-Expect 2 "'# needs: offline' is not a known value"))
@@ -65,9 +66,25 @@ Assert-Findings 'expect-log-missing-source.yaml' @() '' (Join-Path $fixtures 'no
 Assert-Findings 'expect-log-two-words.yaml' @(New-Expect 2 'appears nowhere in the app source')
 Assert-Findings 'expect-log-order-swapped.yaml' @(New-Expect 2 'another order than the app logs them')   # Slice 406 item 3b: every word exists in the source, the order is the template's reversed
 Assert-Findings 'expect-log-order-ok.yaml' @()   # the template order, and a pair that spans a constant and a run-time value (`HOOK {name} fixture-done`) is left alone
-Assert-Findings 'expect-log-order-left-alone.yaml' @()   # review #6: `Pig home` spans a run-time value (`[Reading] {} went home`), no template holds it in either order
+Assert-Findings 'expect-log-order-left-alone.yaml' @(New-Expect 2 'differs from every log template')   # review #6: `Pig home` spans a run-time value (`[Reading] {} went home`), no template holds it in either order, so it is not an order finding; since review (3b2 medium) #2 the whole text is judged and it differs
 Assert-Findings 'expect-log-order-hole-value.yaml' @()   # review #3: `[Reading] {} sleeps` holds the marker's order (the hole is `Pig`); `sleeps Pig quietly` elsewhere is not a swap
 Assert-Findings 'expect-log-order-const-swapped.yaml' @(New-Expect 2 'another order than the app logs them')   # review #6: the tag HOOK reaches the template only through the resolved `{HookPrefix}` const
+Assert-Findings 'expect-log-whole-differs.yaml' @(New-Expect 2 'differs from every log template')   # Slice 406 item 3b2: every word exists in the source, no template holds the whole text (`delta` is only in another line)
+Assert-Findings 'expect-log-whole-ok.yaml' @()   # a literal logged whole, and a literal cut at its first run-time value (`[Fixture] value {n} ok`)
+Assert-Findings 'expect-log-whole-unresolved.yaml' @()   # the line's start is a value the registry cannot see (`{unseen} thing here`): left alone, never a finding
+Assert-Findings 'expect-log-wrapper-reworded.yaml' @(New-Expect 2 'differs from every log template')   # review #1: `{tag} failed` exists, but a marker that merely contains `failed` after other words is a reworded line
+Assert-Findings 'expect-log-multiword-hole-ok.yaml' @()   # review (3b2 medium) #1: a hole filled by several words (`[Store] {} opened`) never fails a good marker
+Assert-Findings 'expect-log-leading-multiword-ok.yaml' @()   # review (3b2 check) #2: a leading hole holding several words (`{} lost its hat` prints `Little Pig lost its hat`)
+Assert-Findings 'expect-log-punct-after-piece-ok.yaml' @()   # review (3b2 check) #3: punctuation after the last piece (`[Pack] download failed: timeout`)
+$sw = [Diagnostics.Stopwatch]::StartNew()
+Assert-Findings 'expect-log-many-holes-ok.yaml' @()   # review (3b2 check) #1: eight holes and twenty words, no exponential matching
+Assert-Equal 'a template with many holes is matched in under 2 seconds' $true ($sw.Elapsed.TotalSeconds -lt 2)
+Assert-Findings 'expect-log-wrapper-gibberish.yaml' @(New-Expect 2 'differs from every log template')   # review #2: a mistyped text after a wrapper tag no longer passes on its length
+Assert-Findings 'expect-log-wrapper-ok.yaml' @()   # review #1: a wrapper adds the tag, the text after it is the whole piece of `{tag} failed`
+Assert-Findings 'expect-log-order-camel-const-swapped.yaml' @(New-Expect 2 'another order than the app logs them')   # review #4: the tag CAMEL reaches the template only through the camelCase const `{hookTag}`
+# Slice 406 item 3b2 review #1-#6: a const-named property keeps its hole, `{} {} failed` behind a wrapper tag, Kotlin/Swift interpolation, an escaped `{{state}}`, many const holes.
+Assert-Findings 'expect-log-review-ok.yaml' @()
+Assert-Findings 'expect-log-start-anchored.yaml' @(New-Expect 2 'differs from every log template')   # review #4: `[Reading] ` ends a piece before a hole, but the words after it do not follow any template
 Assert-Findings 'expect-log-source-kinds.yaml' @()   # a marker logged by a Swift file, a literal cut at its first value, and one starting with a value (a warning, not a finding)
 Assert-Findings 'expect-log-escapes.yaml' @()   # Slice 406 item 3d: a marker in a C# verbatim string and one in a Kotlin-escaped string are found
 # Slice 406 item 3c: several flows joined with ';' are linted in one call, markers checked against the source.

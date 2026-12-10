@@ -2,11 +2,13 @@
 // the three SMAPI calls (getAppLink, getDeviceAuthToken, refreshAuthToken), the JSON calls the Dino app makes (confirm, unlink), the D1 rows
 // (worker/schema/sonos-homes.sql) and the words of the "Story language" row. Sources: docs/plan/slices/438-dino-sonos-link-story-language.md (B1).
 // A home is kept as hashes (SHA-256 of the household id, of the authToken and privateKey given to Sonos and of the subscription proof key) plus, since Slice 439, the subscription proof itself
-// in the `proof` column (plain, reachable only by this Worker; the proof is asked of Apple or Google here and is never sent to Sonos, a speaker or the app). The household id, the tokens and
+// in the `proof` column (sealed as `enc1:` AES-GCM when SONOS_PROOF_KEY is set, plain otherwise; reachable only by this Worker; the proof is asked of Apple or Google here and is never sent to Sonos, a speaker or the app). The household id, the tokens and
 // the proof never reach a log. The page Sonos opens is site/dino/sonos-link.html.
 
 import { isSubscriptionProduct } from "./products.ts";
 import { parseProof } from "./entitlements/proof.ts";
+import { isSealed, openStoredProof, proofSealFor, sealForStorage } from "./proof-seal.ts";
+import type { ProofSeal, ProofSealEnv } from "./proof-seal.ts";
 import { SubscriptionAnswerKind } from "./entitlements/subscription.ts";
 import type { SubscriptionSource } from "./entitlements/subscription.ts";
 import { Store, SubscriptionState } from "./entitlements/types.ts";
@@ -44,6 +46,15 @@ export interface SonosLinks {
   readonly now?: () => number;
   /** Slice 439: asks the store whether a home's subscription proof is active (the paid gate's switch, limit and cache, built in index.ts). Absent = no home has a subscription. */
   readonly subscription?: SubscriptionSource;
+  /** Slice 469 item 14: the Worker env holding the proof-sealing secret (worker/proof-seal.ts); absent or without the secret = proofs are stored plain, as before. */
+  readonly proofEnv?: ProofSealEnv;
+  /** Slice 546 item 3: the Worker-wide limit on renew calls for one claim (keyed on the claim's hash, the same for every isolate and every IP), built in index.ts from the RENEW_LIMITER binding. Absent = no extra limit (tests); index.ts answers false with no binding (fail closed). */
+  readonly renewLimit?: (claimHash: string) => Promise<boolean>;
+}
+
+/** The seal for these links (null without the secret). */
+export function sealOf(links: SonosLinks): Promise<ProofSeal | null> {
+  return proofSealFor(links.proofEnv ?? {});
 }
 
 /** A linked home as a browse sees it. `proof` is the subscription proof the app linked with (Slice 439), null for a home linked without one. */
@@ -282,8 +293,9 @@ export interface ConfirmedLink {
 }
 
 /** The Dino app's answer: saves the language (and the subscription proof, when it has one) on the pending row; returns the Sonos URL to open and whether the proof was kept (review 3, finding 1: a database without the `proof` column keeps none), or null for an unknown or expired code. */
-export async function confirmLink(db: D1Database, body: ConfirmBody, now: number): Promise<ConfirmedLink | null> {
+export async function confirmLink(db: D1Database, body: ConfirmBody, now: number, seal: ProofSeal | null = null): Promise<ConfirmedLink | null> {
   await purgeExpired(db, now);
+  const storedProof = await sealForStorage(seal, body.proof);
   const proof = body.proof === null ? null : await hashProof(body.proof);
   const claim = body.claim == null ? null : await hashClaim(body.claim);
   const codeHash = await hashCode(body.code);
@@ -291,14 +303,14 @@ export async function confirmLink(db: D1Database, body: ConfirmBody, now: number
   // Slice 466: three steps down, each only on a "no such column" error. With every column the claim is kept; a database with the `proof` column but not `claim_hash` (the Slice 466 ALTERs not run yet) keeps the proof and no
   // claim; a database with neither (Review 2, finding 1) still links, as a home without a subscription.
   try {
-    const row = await confirmUpdate(db, `proof = ?5, claim_hash = ?6`, [...base, body.proof, claim]); // the claim the app sends is the one stored (check-2 #4): the app sends its persisted claim for the code, so a retry is the same claim
+    const row = await confirmUpdate(db, `proof = ?5, claim_hash = ?6`, [...base, storedProof, claim]); // the claim the app sends is the one stored (check-2 #4): the app sends its persisted claim for the code, so a retry is the same claim
     return confirmResult(row, body, body.proof !== null, claim !== null && row !== null && (await homesKeepClaim(db)));
   } catch (error) {
     if (!isMissingColumn(error)) throw error;
     warnFallback("no-claim-column", error);
   }
   try {
-    return confirmResult(await confirmUpdate(db, `proof = ?5`, [...base, body.proof]), body, body.proof !== null, false);
+    return confirmResult(await confirmUpdate(db, `proof = ?5`, [...base, storedProof]), body, body.proof !== null, false);
   } catch (error) {
     if (!isMissingColumn(error)) throw error;
     warnFallback("no-proof-column", error);
@@ -433,19 +445,37 @@ function linkStatements(db: D1Database, key: LinkKey, tokenHash: string, keyHash
 }
 
 /** The home a request's login token belongs to, or null when the token is not (or no longer) one. Notes a use at most once a day. */
-export async function homeFor(db: D1Database, login: LoginToken, now: number): Promise<Home | null> {
+export async function homeFor(db: D1Database, login: LoginToken, now: number, seal: ProofSeal | null = null): Promise<Home | null> {
   const homeHash = await hashHome(login.householdId);
   const row = await homeRow(db, "home_hash = ?1 AND token_hash = ?2", [homeHash, await hashToken(login.token)]);
   if (row === null) return null;
   if (now - row.last_seen >= DAY_MS) await db.prepare(`UPDATE ${HOME_TABLE} SET last_seen = ?2 WHERE home_hash = ?1`).bind(homeHash, now).run();
-  return { homeHash, storyLanguage: row.story_language, proof: row.proof };
+  await resealPlainProof(db, homeHash, row.proof, seal);
+  return { homeHash, storyLanguage: row.story_language, proof: await openStoredProof(seal, row.proof) };
+}
+
+/**
+ * Slice 469 item 16: a row linked before SONOS_PROOF_KEY existed holds its proof plain; the first read with a seal present rewrites it as `enc1:` (the home row, and any pending row carrying the same plain proof).
+ * Best effort: a failed write never fails the read (one log line, error name only), the guard `proof = plain` leaves a row a renew changed meanwhile alone, and nothing happens without a seal or for a sealed row.
+ */
+async function resealPlainProof(db: D1Database, homeHash: string, stored: string | null, seal: ProofSeal | null): Promise<void> {
+  if (seal === null || stored === null || isSealed(stored)) return;
+  try {
+    const sealed = await seal.seal(stored);
+    await db.prepare(`UPDATE ${HOME_TABLE} SET proof = ?2 WHERE home_hash = ?1 AND proof = ?3`).bind(homeHash, sealed, stored).run();
+    await db.prepare(`UPDATE ${PENDING_TABLE} SET proof = ?1 WHERE proof = ?2`).bind(sealed, stored).run();
+  } catch (error) {
+    console.warn(`${D1_ERROR_LOG} fallback=proof-reseal-failed name=${(error as Error)?.name ?? "unknown"}`);
+  }
 }
 
 /** Slice 439: the home whose Sonos auth token this is (the media file route has no household id, only the token the player sends as `Authorization: Bearer`); null when it is not (or no longer) one. */
-export async function homeForToken(db: D1Database, token: string, now: number): Promise<Home | null> {
+export async function homeForToken(db: D1Database, token: string, now: number, seal: ProofSeal | null = null): Promise<Home | null> {
   const tokenHash = await hashToken(token);
   const row = await mediaRow(db, tokenHash, now);
-  return row === null ? null : { homeHash: row.home_hash, storyLanguage: row.story_language, proof: row.proof };
+  if (row === null) return null;
+  await resealPlainProof(db, row.home_hash, row.proof, seal);
+  return { homeHash: row.home_hash, storyLanguage: row.story_language, proof: await openStoredProof(seal, row.proof) };
 }
 
 // Slice 466: the token a refresh just replaced is still taken here for PREVIOUS_TOKEN_MS (a track queued before the refresh must not get 401). Browse and the other SMAPI calls take only the current token.
@@ -535,11 +565,11 @@ export async function holdsProof(db: D1Database, proof: string): Promise<boolean
  * home when no home holds the old proof, or when another home already holds the new one (one subscription, one home: that is a relink's job, never a renew's). Returns how many homes were updated.
  * The caller has checked the new proof with the store first (renewCall).
  */
-export async function renewProof(db: D1Database, oldProof: string, newProof: string): Promise<number> {
+export async function renewProof(db: D1Database, oldProof: string, newProof: string, seal: ProofSeal | null = null): Promise<number> {
   const oldHash = await hashProof(oldProof);
   const newHash = await hashProof(newProof);
   const free = `?1 = ?2 OR NOT EXISTS (SELECT 1 FROM ${HOME_TABLE} WHERE proof_hash = ?2)`;
-  return swapProof(db, "proof_hash = ?1", free, [oldHash, newHash, newProof]);
+  return swapProof(db, "proof_hash = ?1", free, [oldHash, newHash, (await sealForStorage(seal, newProof)) as string]);
 }
 
 /**
@@ -577,17 +607,17 @@ export async function holdsClaim(db: D1Database, claim: string): Promise<boolean
  * Slice 466: attaches (or swaps) the subscription proof of the home that holds this claim, so a home linked without a proof needs no relink when the grown-up subscribes later. As `renewProof`, it changes nothing when another
  * home already holds the proof (one subscription, one home). Returns how many homes were updated. The caller has checked the proof with the store first.
  */
-export async function attachProof(db: D1Database, claim: string, proof: string): Promise<number> {
+export async function attachProof(db: D1Database, claim: string, proof: string, seal: ProofSeal | null = null): Promise<number> {
   const claimHash = await hashClaim(claim);
   const proofHash = await hashProof(proof);
   const free = `proof_hash = ?2 OR NOT EXISTS (SELECT 1 FROM ${HOME_TABLE} WHERE proof_hash = ?2)`;
-  return swapProof(db, "claim_hash = ?1", free, [claimHash, proofHash, proof]);
+  return swapProof(db, "claim_hash = ?1", free, [claimHash, proofHash, (await sealForStorage(seal, proof)) as string]);
 }
 
 /** The home of a browse request, or the not-logged-in fault Sonos answers with its re-authorize prompt (Client.AuthTokenExpired). */
 export async function requireHome(request: SonosRequest, links: SonosLinks): Promise<Home> {
   const db = requireDb(links);
-  const home = request.login === null ? null : await guarded(() => homeFor(db, request.login as LoginToken, clock(links)));
+  const home = request.login === null ? null : await guarded(async () => homeFor(db, request.login as LoginToken, clock(links), await sealOf(links)));
   if (home === null) throw new SoapFault(FaultCode.AuthTokenExpired, FaultMessage.NotLoggedIn);
   return home;
 }
@@ -681,7 +711,7 @@ async function confirmCall(body: unknown, db: D1Database, links: SonosLinks, req
   const refused = check === ProofCheck.Off ? null : refusalOf(check);
   if (refused !== null) return refused;
   const confirm = check === ProofCheck.Off ? { ...sent, proof: null } : sent;
-  const linked = await confirmLink(db, confirm, clock(links));
+  const linked = await confirmLink(db, confirm, clock(links), await sealOf(links));
   return linked === null ? jsonResponse(404, { error: "unknown_link" }) : jsonResponse(200, { callback: linked.callback, proofStored: linked.proofStored, claimStored: linked.claimStored });
 }
 
@@ -758,6 +788,7 @@ async function renewCall(body: unknown, db: D1Database, links: SonosLinks, reque
   if (oldProof !== null && !PROOF_PATTERN.test(oldProof)) return badRequest();
   if ((oldProof !== null && !isSubscriptionProof(oldProof)) || !isSubscriptionProof(newProof)) return jsonResponse(400, { error: NOT_SUBSCRIPTION_ERROR });
   if (!renewLookupAllowed(clientKeyOf(request), clock(links))) return jsonResponse(429, { error: "rate_limited" });
+  if (claim !== null && links.renewLimit !== undefined && !(await links.renewLimit(await hashClaim(claim)))) return jsonResponse(429, { error: "rate_limited" });
   await purgeExpired(db, clock(links));
   const home = await renewHomeOf(db, claim, oldProof, clock(links));
   // Review high #1: a caller with no old proof, or one whose old/new pair never swapped, has nothing to repeat: it gets the 404 without a store call. Only a real repeat goes on to the store check below.
@@ -770,7 +801,8 @@ async function renewCall(body: unknown, db: D1Database, links: SonosLinks, reque
   const unconfirmed = refusalOf(check);
   if (unconfirmed !== null) return unconfirmed;
   if (!home.found) return jsonResponse(200, { renewed: 0 }); // a repeat of a swap that already happened (renewedFrom said so above): only a caller who knows both proofs gets "done"
-  const renewed = home.byClaim ? await attachProof(db, claim as string, newProof) : await renewProof(db, oldProof as string, newProof);
+  const seal = await sealOf(links);
+  const renewed = home.byClaim ? await attachProof(db, claim as string, newProof, seal) : await renewProof(db, oldProof as string, newProof, seal);
   return renewed === 0 ? jsonResponse(409, { error: PROOF_TAKEN_ERROR }) : jsonResponse(200, { renewed });
 }
 

@@ -1,13 +1,21 @@
 # Slice 439 — Dino: a linked Sonos home with an active Dino subscription plays the paid books
 **Product:** Dino
 
-*Planned 2026-11-24. Corrected the same day (owner: "no fucking owned books! sonos only works with subscriptions!").*
+*Plan-cleanup 2026-12-09 (origin/main): the allow line is NOT missing: ClaudeSkills commit e0fb329 (2026-12-05) added the "Dino Sonos clips upload" autoMode line to `home/settings.json`, and the installed `~/.claude/settings.json` contains it. So the earlier "needs the owner's allow line" notes below (park note, Parked 2026-12-07, the 2026-12-08 note, the `[owner]` C3 line) are stale: nothing waits on the owner. `curl https://dinoreader.app/sonos/subscribe/en.m4a` and `fa.m4a` still answer 404 (read 2026-12-09), so C3 is not rendered or uploaded. Verdict: keep open on C3 only; the next builder runs `python tools/dino/sonos-subscribe/subscribe_clips.py render` (GEMINI_API_KEY, ffmpeg), listens to a sample, runs `upload`, reads back `en.m4a`. Slice 547 item 1 (fa/ar re-render) follows that.*
+
+*Plan-cleanup 2026-12-08 (origin/main 9237d8570): C1, C2, C4-C6 stay built (PR #1421). The C3 script is on main (`tools/dino/sonos-subscribe/subscribe_clips.py`, #1641), but `curl https://dinoreader.app/sonos/subscribe/en.m4a` and `fa.m4a` still answer 404, so nothing is rendered or uploaded. `user-says` finds no owner message about the allow line; the 2026-12-05 decision already approves the upload, so nothing waits on the owner (the allow line exists, see the 2026-12-09 note above; the earlier "missing allow line" reading was wrong). Verdict: keep open on C3 only (render 15 clips with GEMINI_API_KEY + ffmpeg, listen to a sample, upload, read back).*
+
+- Park note (night 2026-12-07-2319, moved back to planned by the feedback loop so the next night retries): outside: C3 clips upload to production R2 (stale: the allow line exists since 2026-12-05, ClaudeSkills e0fb329; nothing waits on the owner); script built #1641.
+
+*Parked 2026-12-07: outside: the C3 clips upload to production R2 (stale since 2026-12-09: the auto-mode allow line "Dino Sonos clips upload" exists, so nothing waits on the owner); the render/upload script is built and merged (PR #1641, 34f7ac4). Left: render the 15 clips, upload, read back https://dinoreader.app/sonos/subscribe/en.m4a. C3 script and tests built and reviewed (3 passes); clips not rendered or uploaded yet. Planned 2026-11-24. Corrected the same day (owner: "no fucking owned books! sonos only works with subscriptions!").*
 
 *Plan-cleanup 2026-11-28 (origin/main d3cb55e4): C1, C2, C4, C5, C6 built (PR #1421 merged). Only C3 is own work left: no render script exists in `tools/` (`git ls-tree origin/main` finds none), and `curl https://dinoreader.app/sonos/subscribe/en.m4a` answers 404, so no clip is uploaded. Verdict: keep open on C3 only. The *Low follow-ups* and *From review* items below are moved to Slice 466 (planned, PR #1437); the D1 `ALTER TABLE` is a `[session]` line in `unverified.md`, not slice work; the S21/Sonos, iOS and native-speaker checks stay in `unverified.md`.*
 
 *Plan-cleanup 2026-11-25 (origin/main 1a8bf725): not started. `worker/sonos-link.ts` does not exist, `worker/sonos.ts` has no subscription check, no open Sonos PR, Slice 438 is still `planned`. The Why claims hold (`proof.ts`, `subscription.ts` exist). Verdict: keep open, C1-C6 all remain, nothing to move out.*
 
 *Plan-cleanup 2026-12-05 (origin/main 9c5c049c8): C1, C2, C4, C5, C6 stay built (PR #1421). C3 is still the only own work left: `curl https://dinoreader.app/sonos/subscribe/en.m4a` and `fa.m4a` answer 404, and `git ls-tree origin/main` finds no render script. The owner's 2026-12-05 decision (above) approves the upload, so C3 is not an outside wait: the next builder writes the render script under `tools/dino/` (added to Touches), renders the 15 clips and uploads them to R2 `dinoreader/sonos/subscribe-<lang>.m4a`. Verdict: keep open on C3 only. Nothing was uploaded by this check.*
+
+*Plan-cleanup 2026-12-09 (second check, origin/main): re-read live: `curl` en, fa and ar `.m4a` under `https://dinoreader.app/sonos/subscribe/` all answer 404; `subscribe_clips.py` and its tests are on main; ffmpeg is on PATH here. Nothing waits on an outside event. Verdict: keep open on C3 only (render, listen, upload, read back); the owner's native-speaker read stays in `unverified.md`.*
 
 **Starts after:** Slice 438 merges (a start condition, not a wait inside the work).
 
@@ -36,7 +44,7 @@ On origin/main (2026-11-24): a store proof is the header `X-Purchase-Proof: <sto
 
 ## Decisions
 
-**Decisions (user, 2026-12-05):** the owner approved the night run uploading the 15 subscribe clips to R2 at `dinoreader/sonos/subscribe-<lang>.m4a`. The owner adds the auto-mode allow line for it.
+**Decisions (user, 2026-12-05):** the owner approved the night run uploading the 15 subscribe clips to R2 at `dinoreader/sonos/subscribe-<lang>.m4a`. The auto-mode allow line for it ("Dino Sonos clips upload", `wrangler r2 object put` to the `readthestupidtext` bucket) exists in ClaudeSkills `home/settings.json` since 2026-12-05 (e0fb329); the script's upload runs exactly that command (`npx wrangler r2 object put readthestupidtext-downloads/dinoreader/sonos/subscribe-<lang>.m4a ... --remote`), so nothing waits on the owner.
 
 - **Subscription only** (owner, 2026-11-18, Slice 415 decision 1; 2026-11-24: "sonos only works with subscriptions"):
   a single-book or bundle purchase opens nothing on Sonos; only an active Dino subscription does.
@@ -73,7 +81,7 @@ On origin/main (2026-11-24): a store proof is the header `X-Purchase-Proof: <sto
 - [x] C2. `worker/sonos.ts`: for each paid track, the home's proof runs through the subscription check (cached as
       `gate.ts` does); active → playable; else `getMediaURI` returns the spoken subscribe message. `getMediaURI` checks
       again at play time.
-- [~] C3 (code and texts built; the clips are not rendered or uploaded, see Not yet verified). The spoken "subscribe in the Dino app" message in all 15 languages (rendered once with the apps' narrator
+- [~] C3 (code, texts and the render and upload script `tools/dino/sonos-subscribe/subscribe_clips.py` built; the clips are not rendered or uploaded, see Not yet verified). The spoken "subscribe in the Dino app" message in all 15 languages (rendered once with the apps' narrator
       voices, served from R2).
 - [x] C4. The Dino app re-sends the proof when the subscription renews or changes, Android and iOS.
 - [x] C5. Tests: active subscription plays; lapsed, none and a single-book proof give the subscribe message.
@@ -86,8 +94,7 @@ On origin/main (2026-11-24): a store proof is the header `X-Purchase-Proof: <sto
 
 ## Not yet verified
 
-- `[session]` C3 clips (a render run with the narrator voices, then an upload to R2 `dinoreader/sonos/subscribe-<lang>.m4a`; nothing was rendered or uploaded; C3 stays open on this wait): the 15 texts are `SUBSCRIBE_MESSAGES` in `worker/sonos-labels.ts`; each clip is an AAC `.m4a` uploaded to R2 as
-  `dinoreader/sonos/subscribe-<language>.m4a` (steps in `docs/DEPLOYING.md`, *The subscription proof column and the spoken message*). The render script itself (under `tools/dino/`) is outside this slice's Touches and is not written.
+- C3 clips (no owner step; the upload allow line exists): the render needs `GEMINI_API_KEY` and ffmpeg on PATH; then read back `/sonos/subscribe/en.m4a` (200 `audio/mp4`). Details: (the script is built: `tools/dino/sonos-subscribe/subscribe_clips.py`, offline tests pass; nothing was rendered or uploaded, because the render sends 15 Gemini requests and the upload writes production R2): run `python tools/dino/sonos-subscribe/subscribe_clips.py render` (key `GEMINI_API_KEY`, ffmpeg on PATH; narrator voice Hali as in `audio-cast.json`), listen to a sample, then `python tools/dino/sonos-subscribe/subscribe_clips.py upload` (wrangler `r2 object put readthestupidtext-downloads/dinoreader/sonos/subscribe-<lang>.m4a --remote`; covered by the allow line, decision 2026-12-05). Read back: `https://dinoreader.sirous.uk/sonos/subscribe/en.m4a` answers 200 `audio/mp4`. The 15 texts are `SUBSCRIBE_MESSAGES` in `worker/sonos-labels.ts` (steps in `docs/DEPLOYING.md`, *The subscription proof column and the spoken message*). The Gemini voice for the non-English clips is a model-chosen accent per text (language auto-detected), so the native read below also covers how each clip sounds.
 - `[session]` D1: apply the `ALTER TABLE ... ADD COLUMN proof TEXT` lines and the index lines in `docs/DEPLOYING.md` to the live STATS database before the batched release serves Sonos (not applied yet; this adds to the `sonos-homes.sql` step from Slice 438).
 - `[owner]` Device and Sonos sandbox (the Verification line above: the Sonos sandbox and S21 test-subscription run): that Sonos sends the `Authorization: Bearer <token>` from `getMediaURI`'s `httpHeaders` to the media route and plays the story (the S21 with a test subscription; a refreshed token is picked up by the next `getMediaURI`, a track already queued with the old token gets 401), that the message clip plays for a lapsed home, and that a renewal on the S21 reaches the Worker (Debug log `[SonosLink] proof renew Renewed`).
 - `[cloud]` iOS: the shared `BookPurchases` code compiled for Windows and Android only; an iOS compile and a TestFlight run are owed (no Mac here).
@@ -107,7 +114,16 @@ Checked this wave: worker tests 646, Dino 5199, Shared 1745, all pass; the Dino 
 - Move the app's stored proof to SecureStorage.
 - The rest of the low follow-ups written in *From review* below.
 
+#### Changed while building (C3, 2026-12-07)
+
+- `tools/dino/sonos-subscribe/subscribe_clips.py` renders the 15 `SUBSCRIBE_MESSAGES` (read from `worker/sonos-labels.ts`) with the narrator voice and uploads them with wrangler; `--dry-run` and `--lang` supported. Steps in `docs/DEPLOYING.md`. Tests: 20 offline tests, OK (`reviews/s439-suite.md`: `python -I -W error -m unittest discover` in `tools/dino/sonos-subscribe`, hand-run).
+- Nothing was rendered or uploaded; the slice stays in progress on C3.
+
 #### From review
+
+- review read: `reviews/s439-high.md` findings 8/8 "`render_one` does not catch `encode.EncodeError` / `SilentClipError`, so one bad clip kills the run." Applied findings 1, 2, 5, 6, 8; the others are the Skipped lines below.
+- review read: `reviews/s439-medium.md` findings 6/6 "A SUBSCRIBE_MESSAGES entry the parser cannot read is silently dropped, so fewer than 15 languages can render and upload." Applied findings 1-5; finding 6 is the Skipped line below.
+- review read: `reviews/s439-check.md` findings 4/4 "the operator reads a missing language, expects 404, gets 502" Applied findings 1, 2; the others are the Skipped lines below.
 
 - Skipped #6 (`reviews/s439/pr-1421-medium.md`): "`isSubscribed` answers getLastUpdate from per-isolate `subscriptionKnown` (else false) while browse uses the real store answer; the catalogue token includes `unlocked` and `subscribePrompt`." - an isolate-local flip only makes Sonos refetch the catalogue, with no wrong answer; low follow-up (derive the poll token without per-home flags).
 - Skipped #2 (`reviews/s439/pr-1421-check-medium.md`): "getLastUpdate builds its token from `subscriptionKnown` (per-isolate in-memory map, false on a cold isolate) while browse used `subscriptionActive` (asks the store), so the token differs between calls with nothing changed." - repeats medium #6 above, already skipped: an isolate-local flip only makes Sonos refetch the catalogue.
@@ -123,3 +139,9 @@ Checked this wave: worker tests 646, Dino 5199, Shared 1745, all pass; the Dino 
 - Skipped check4 #2 (`reviews/s439/pr-1421-check4-medium.md`): "an older overlapping read can overwrite a newer proof until the next read." - low follow-up: a narrow race between two store reads, fixed by the next read.
 - Low follow-up (check4, `reviews/s439/pr-1421-check4-medium.md`, not built): "one 403 on renew settles the proof for 6 hours (SettledFor), so a home with a lapsed proof stays on free books up to 6 hours after a brief store hiccup".
 - Review 4 (check 3) behaviour to know: calls from Sonos (browse, getMediaURI, the media route) key the store-call limiter on the linked home (`home:<homeHash>`), the app's confirm and renew stay on the client IP; a store read with no subscription answer keeps the remembered proof, only a reachable "not entitled" read drops it.
+- Skipped #6 (`reviews/s439-medium.md`): "tools/dino/sonos-subscribe/subscribe_clips.py:29-30, nit. NARRATOR_VOICE" - the narrator is fixed by the Decisions of 2026-12-05, and the clip is rendered once by hand and heard before upload.
+- Skipped #3 (`reviews/s439-high.md`): "tools/dino/sonos-subscribe/subscribe_clips.py:76, nit. An existing clip is always kept; nothing records which text it was made from" - the header and DEPLOYING.md now say to delete a language's file after a text fix; the clips are rendered once by hand and heard before upload, so a text-hash scheme or `--force` is more than the one-off needs.
+- Skipped #4 (`reviews/s439-high.md`): "tools/dino/sonos-subscribe/subscribe_clips.py:113-124, nit. `upload` checks only that each clip file exists, then overwrites production R2 objects for all chosen languages" - already covered: DEPLOYING.md says to listen to a sample before `upload`, and the zero-size refusal was added in the medium pass (medium #5).
+- Skipped #7 (`reviews/s439-high.md`): "tools/dino/sonos-subscribe/test_subscribe_clips.py:25-26 (and missing tests), nit. `test_an_escape_in_a_text_is_decoded` calls `json.loads` directly, never the script's parser" - already covered: the escape test now goes through `parse_messages`, `render_one` and non-dry-run `run_upload` have tests (the latter added in the medium pass).
+- Skipped #3 (`reviews/s439-check.md`): "tools/dino/sonos-subscribe/subscribe_clips.py:96, nit. Render keeps any existing clip; upload checks only exists and non-empty." - already documented: the script header and DEPLOYING.md tell the operator to delete a language's `subscribe-<lang>.m4a` after a text fix, and the operator listens to a sample before `upload`; a text-hash sidecar is more machinery than a once-rendered 15-clip set needs (same reasoning as the skipped #3 of `reviews/s439-high.md`).
+- Skipped #4 (`reviews/s439-check.md`): "tools/dino/sonos-subscribe/test_subscribe_clips.py:1, nit. The tests run only by a hand-typed `unittest discover`; no CI runs them, so a format change in worker/sonos-labels.ts (e.g. a wrapped message) breaks the parser unnoticed." - CI for Python tests is outside C3 (the clip tooling is operator-run); the tests are hand-run with `python -I -W error -m unittest discover` in `tools/dino/sonos-subscribe`.

@@ -248,6 +248,18 @@ test("Google: the push token must be Google's, for our audience and the push acc
   assert.equal(await check(oidc(), {}), false, "no audience or email configured: fails closed");
 });
 
+test("Google: an empty push email is refused with its own log line, not a silent 401", async () => {
+  const { fetcher } = recorded();
+  const logged = [];
+  const original = console.error;
+  console.error = (line) => logged.push(String(line));
+  try {
+    resetGoogleStoreCaches();
+    assert.equal(await verifyPushToken(oidc(), { ...GOOGLE_ENV, STORE_GOOGLE_PUSH_EMAIL: "" }, fetcher, nowS), false);
+  } finally { console.error = original; }
+  assert.ok(logged.some((line) => line.includes("STORE_GOOGLE_PUSH_EMAIL is not configured")));
+});
+
 test("Google: a push without a valid token is 401 and writes nothing", async () => {
   const none = await push(subNote(4), { subscription: playSub() }, {});
   assert.equal(none.response.status, 401);
@@ -266,6 +278,16 @@ test("Google: the purchase read decides trial or paid, plan, region and test", a
   const test = await push(subNote(4), { subscription: playSub({ testPurchase: {} }, { offerPhase: { freeTrial: {} } }) });
   assert.equal(test.e.prod.length, 0);
   assert.equal(test.e.beta.length, 1);
+});
+
+test("Google: a purchase read with \"testPurchase\": null is a real sale, in production, and so is its refund", async () => {
+  const sale = await push(subNote(4), { subscription: playSub({ testPurchase: null }) });
+  assert.equal(sale.e.prod.length, 1);
+  assert.equal(sale.e.beta.length, 0);
+  const voided = pubsub({ voidedPurchaseNotification: { purchaseToken: "T", orderId: "GPA.1", productType: 1, refundType: 1 } });
+  const refund = await push(voided, { subscription: playSub({ testPurchase: null }) });
+  assert.equal(refund.e.prod.length, 1);
+  assert.equal(refund.e.beta.length, 0);
 });
 
 test("Google: renewal kinds, conversion after a trial, and the other notification types", async () => {

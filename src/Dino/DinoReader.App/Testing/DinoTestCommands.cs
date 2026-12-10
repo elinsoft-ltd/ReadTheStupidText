@@ -53,6 +53,7 @@ internal static partial class DinoTestCommands
 	private const string PlayKey = "play";
 	private const string PlayOn = "1";
 	private const string PlayPageOnly = "page";
+	private const string PlayAuto = "auto"; // Slice 482: leave the start to the page's auto-play
 	private const string SessionField = "_session";
 	private const int RetryMilliseconds = 250;
 	private const int StableChecks = 4;
@@ -93,7 +94,7 @@ internal static partial class DinoTestCommands
 
 		if (command.Name == InstallAudioPackName)
 		{
-			_ = InstallAudioPackAsync(command.Get(IdKey, string.Empty), command.Get(TestHookDispatcher.LanguageKey, string.Empty), command.Get(MissKey, string.Empty) == MissTextMismatch);
+			_ = InstallAudioPackAsync(command.Get(IdKey, string.Empty), command.Get(TestHookDispatcher.LanguageKey, string.Empty), command.Get(MissKey, string.Empty) == MissTextMismatch, int.TryParse(command.Get(VersionKey, string.Empty), out int version) && version > 0 ? version : DefaultFixtureVersion);
 			return StartedOutcome;
 		}
 
@@ -289,9 +290,9 @@ internal static partial class DinoTestCommands
 
 	// Slice 246 C2 (Debug only): installs a small fixture audio pack for a book on the shelf, through the real pack store (size check, unzip, completeness check, rename), so a flow can read the
 	// book with pre-made clips without the network. Every translated piece of the book's table for the language gets the same short bundled recording (the pig's), keyed by the piece text's hash,
-	// so a piece the table lacks (a speaker tag the app adds) has no clip and is shown for a beat. Logs "HOOK install-audio-pack ok <book> <lang> v1" or "failed <reason>".
+	// so a piece the table lacks (a speaker tag the app adds) has no clip and is shown for a beat. Logs "HOOK install-audio-pack ok <book> <lang> v<version>" (version=N sets it, default 1) or "failed <reason>".
 	// Slice 273: miss=text_mismatch stores a wrong hash for every third entry, so those pieces find no clip (ClipMiss.TextMismatch) and the read is partial; no miss option = a complete pack.
-	private static async Task InstallAudioPackAsync(string id, string language, bool mismatch = false)
+	private static async Task InstallAudioPackAsync(string id, string language, bool mismatch = false, int version = DefaultFixtureVersion)
 	{
 		try
 		{
@@ -306,11 +307,11 @@ internal static partial class DinoTestCommands
 
 			string key = BundledTranslations.Key(language);
 			string zip = await WriteFixturePackAsync(bookId, key, await FixtureTextsAsync(services, story, key, table), mismatch);
-			var pack = new AudioPackInfo(FixtureVersion, new FileInfo(zip).Length, "fixture");
+			var pack = new AudioPackInfo(version, new FileInfo(zip).Length, "fixture");
 			AudioPackStore packs = services.GetRequiredService<AudioPackStore>();
 			await packs.RemoveAsync(bookId, key); // always replace: a pack left by an earlier run must never make this install "already installed"
 			PackInstall result = await packs.InstallAsync(bookId, key, pack, null, CancellationToken.None, new FixtureFetcher(zip));
-			Log(result == PackInstall.Installed || result == PackInstall.AlreadyInstalled ? $"{InstallAudioPackName} ok {bookId} {key} v{FixtureVersion}" : $"{InstallAudioPackName} failed {result}");
+			Log(result == PackInstall.Installed || result == PackInstall.AlreadyInstalled ? $"{InstallAudioPackName} ok {bookId} {key} v{version}" : $"{InstallAudioPackName} failed {result}");
 		}
 		catch (Exception ex)
 		{
@@ -394,7 +395,10 @@ internal static partial class DinoTestCommands
 
 	private static readonly TimeSpan ShelfDownloadTimeout = TimeSpan.FromMinutes(2);
 
-	private const int FixtureVersion = 1;
+	// Slice 524: the default stays 1 for every flow. A flow that must keep the fixture (the pack repair, ShelfAudioPacks: installed < listed, otherwise replaces it with the real pack once the book opens;
+	// S21 run, 2026-12-07: "pack ... v4: try starts" right after open-book, then every clip "file_missing") passes version=9999 and removes the pack again when it ends (remove-audio-pack).
+	private const int DefaultFixtureVersion = 1;
+	private const string VersionKey = "version";
 
 	// One clip file for each spoken piece, numbered by its position, so a read's log names the clip of the exact piece it played (the speaker-first flow checks the tag's own).
 	private static string FixtureClipOf(int index) => $"fixture-{index}.m4a";
@@ -653,7 +657,18 @@ internal static partial class DinoTestCommands
 			return;
 		}
 
-		ReadingPage? reading = await MainThread.InvokeOnMainThreadAsync(() => ReadingForAsync(services, root, story));
+		// Slice 482: a hook open stays idle (flows tap Play themselves) unless play=auto asks for the real open path's own auto-start.
+		ReadingPage.SuppressAutoPlayForTests = play != PlayAuto;
+		ReadingPage? reading;
+		try
+		{
+			reading = await MainThread.InvokeOnMainThreadAsync(() => ReadingForAsync(services, root, story, play));
+		}
+		finally
+		{
+			ReadingPage.SuppressAutoPlayForTests = false;
+		}
+
 		if (reading is null)
 		{
 			Log($"{Name} failed no reading screen");
@@ -690,10 +705,16 @@ internal static partial class DinoTestCommands
 	// Slice 177: the reading screen on top of the stack is reused only when it is a ReadingPage loaded for this same book (a second read in the same
 	// process, the warm timing run). Any other ReadingPage in the stack (under another page, or for another book) is closed first by going back to the
 	// gallery, so a second reading screen is never pushed. On the UI thread, which owns the navigation stack.
-	private static async Task<ReadingPage?> ReadingForAsync(IServiceProvider services, NavigationPage root, Story story)
+	private static async Task<ReadingPage?> ReadingForAsync(IServiceProvider services, NavigationPage root, Story story, string play)
 	{
 		if (root.Navigation.NavigationStack.LastOrDefault() is ReadingPage top && top.LoadedStoryId == story.Id)
 		{
+			if (play == PlayAuto)
+			{
+				// Slice 482: a reused page never runs Load again, so its open-time auto-start is not exercised; say so instead of leaving a flow to time out.
+				Log($"{Name} play=auto not exercised: the book's page was reused");
+			}
+
 			return top;
 		}
 
@@ -735,6 +756,11 @@ internal static partial class DinoTestCommands
 		}
 
 		Log($"{Name} opened page={page} of={story.Pages.Count} sentence={sentences.First}");
+		if (play == PlayAuto)
+		{
+			return; // the page's own auto-start reads from sentence 1
+		}
+
 		if (play != PlayOn && play != PlayPageOnly)
 		{
 			session.MoveTo(sentences.First);

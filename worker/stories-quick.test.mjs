@@ -1,16 +1,16 @@
-// Run: node --test worker/stories-quick.test.mjs (Slice 463: the quick first-book package, story-v<n>.quick.dino, and the quick copy of an audio pack).
+// Run: node --test worker/stories-quick.test.mjs (Slice 463: the quick first-book package, story-v<n>.quick.dino; an audio pack has no quick copy, item 6).
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { groupFolders, handleStories, offersQuick, parseAudio, parseMeta, quickAudioPackOf, quickPackageVersionOf } from "./stories.ts";
+import { groupFolders, handleStories, offersQuick, parseAudio, parseMeta, quickPackageVersionOf } from "./stories.ts";
 
 const ID = "7d0e5a4e000040008000000000000002";
 const FOLDER = `dinoreader/stories/${ID}/`;
 const baseMeta = { schemaVersion: 1, title: "Lion and Mouse", language: "en", version: 2, bytes: 4140000, hdBytes: 13100000 };
 const withQuick = { ...baseMeta, quickBytes: 1180000 };
 const files = ["story-v2.dino", "story-v2.hd.dino", "story-v2.quick.dino"];
-const audioMeta = { ...withQuick, audio: { en: { version: 3, bytes: 1660000, quickBytes: 850000 } } };
-const audioFiles = [...files, "audio-en-v3.zip", "audio-en-v3.quick.zip"];
+const audioMeta = { ...withQuick, audio: { en: { version: 3, bytes: 1660000 } } };
+const audioFiles = [...files, "audio-en-v3.zip"];
 
 function fakeBucket(meta, names) {
   const keys = [...names.map((file) => `${FOLDER}${file}`), `${FOLDER}meta.json`];
@@ -41,19 +41,15 @@ test("a quick package file name carries its version and is neither a standard no
   assert.deepEqual(folder.quickVersions, [2]);
 });
 
-test("a quick audio zip name carries its language and version and is not a standard pack", () => {
-  assert.deepEqual(quickAudioPackOf("audio-en-v3.quick.zip"), { language: "en", version: 3 });
-  assert.equal(quickAudioPackOf("audio-en-v3.zip"), null);
+test("a stray quick audio zip name is not an audio pack", () => {
   const folder = groupFolders(["audio-en-v3.zip", "audio-en-v3.quick.zip"].map((f) => `${FOLDER}${f}`)).get(ID);
   assert.deepEqual(folder.audio, { en: [3] });
-  assert.deepEqual(folder.audioQuick, { en: [3] });
 });
 
-test("meta quickBytes must be a positive integer, also inside an audio pack", () => {
+test("meta quickBytes must be a positive integer, and an audio pack has no quick size", () => {
   assert.equal(parseMeta(withQuick).quickBytes, 1180000);
   for (const bad of [0, -5, 1.5, "big", null]) assert.equal(parseMeta({ ...baseMeta, quickBytes: bad }).quickBytes, null, String(bad));
-  assert.equal(parseAudio({ en: { version: 3, bytes: 5, quickBytes: 2 } }).en.quickBytes, 2);
-  assert.equal("quickBytes" in parseAudio({ en: { version: 3, bytes: 5, quickBytes: -1 } }).en, false);
+  assert.equal("quickBytes" in parseAudio({ en: { version: 3, bytes: 5, quickBytes: 2 } }).en, false);
 });
 
 test("the list lists all three variants of a book: standard, high-res and quick", async () => {
@@ -74,13 +70,11 @@ test("the quick keys are absent unless meta lists the size AND the folder holds 
   assert.equal(offersQuick({ id: ID, meta: parseMeta(withQuick), version: 2, hasCover: false }), false);
 });
 
-test("an audio pack lists quickUrl and quickBytes only when its quick zip is in the folder", async () => {
-  const offered = (await listed(audioMeta, audioFiles)).audio.en;
+test("an audio pack lists no quick copy, even when meta or the folder still carries one", async () => {
+  const stale = { ...audioMeta, audio: { en: { version: 3, bytes: 1660000, quickBytes: 850000 } } };
+  const offered = (await listed(stale, [...audioFiles, "audio-en-v3.quick.zip"])).audio.en;
   assert.equal(offered.url, `/api/stories/${ID}/audio/en?v=3`);
-  assert.equal(offered.quickUrl, `/api/stories/${ID}/audio/en?v=3&size=quick`);
-  assert.equal(offered.quickBytes, 850000);
-  const notUploaded = (await listed(audioMeta, [...files, "audio-en-v3.zip"])).audio.en;
-  assert.equal("quickUrl" in notUploaded || "quickBytes" in notUploaded, false);
+  assert.equal("quickUrl" in offered || "quickBytes" in offered, false);
 });
 
 test("size=quick serves the quick package, the standard and hd ones are unchanged, and a missing quick file is a 404", async () => {
@@ -95,13 +89,11 @@ test("size=quick serves the quick package, the standard and hd ones are unchange
   assert.equal((await call(`/api/stories/${ID}/download?v=2&size=tiny`, withQuick, files)).response.status, 400);
 });
 
-test("size=quick on an audio pack serves its quick zip for the listed version only", async () => {
-  const quick = await call(`/api/stories/${ID}/audio/en?v=3&size=quick`, audioMeta, audioFiles);
-  assert.equal(quick.served[0].file.key, `${FOLDER}audio-en-v3.quick.zip`);
+test("size=quick on an audio pack is a 400 (item 6: the quick package uses the standard audio pack)", async () => {
+  const quick = await call(`/api/stories/${ID}/audio/en?v=3&size=quick`, audioMeta, [...audioFiles, "audio-en-v3.quick.zip"]);
+  assert.equal(quick.response.status, 400);
+  assert.equal(quick.served.length, 0);
   assert.equal((await call(`/api/stories/${ID}/audio/en?v=3`, audioMeta, audioFiles)).served[0].file.key, `${FOLDER}audio-en-v3.zip`);
-  const noQuick = await call(`/api/stories/${ID}/audio/en?v=3&size=quick`, audioMeta, [...files, "audio-en-v3.zip"]);
-  assert.equal(noQuick.response.status, 404);
-  assert.equal(noQuick.served.length, 0);
 });
 
 test("size=hd on an audio pack is a 400 (an audio pack has no high-res copy), Slice 463 F5", async () => {

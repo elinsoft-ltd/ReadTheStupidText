@@ -9,7 +9,7 @@
    - a `clearState` line needs a comment on the line above that starts `# clearState:` and says what it wipes and why that is fine for this flow.
    - a `launchApp` that carries `arguments` with a `cmd` and is not the flow's first `launchApp` must have `stopApp: false` (a hook sent to the
      running app must not restart it, Slice 212), or a `# launchApp-restart:` comment above it or inside it saying why a restart is wanted.
-   - a header line `# needs: <value>[, <value>]` may only name a known value (cellular-only: run-flows.ps1 turns Wi-Fi off for that flow, Slice 212).
+   - a header line `# needs: <value>[, <value>]` may only name a known value (cellular-only: run-flows.ps1 turns Wi-Fi off for that flow, Slice 212; slow-link: run-flows.ps1 throttles the emulator's network, Slice 532; tablet: a tablet-only flow, run-flows.ps1 runs it only with -Instance tablet and skips it with a line elsewhere, Slice 530; unmetered: run-flows.ps1 connects the emulator Wi-Fi and turns mobile data off for that flow, Slice 530).
    - the header has an `appId:` that is one of the two dev packages.
    - Slice 215: a `runFlow` that names a flow file (`runFlow: sub.yaml`, `runFlow: {file: sub.yaml}`, or `file:` under it) is followed (path relative to the flow) and its
      launchApp lines are judged as if inlined, so a hook launched from a sub-flow cannot escape the restart rule. The inline `launchApp: {...}` form is parsed
@@ -19,9 +19,9 @@
    - Slice 376 item 4 (Slice 354 item 3): every `- takeScreenshot: <name>` of a flow (not under an `rtst` folder: RTST has no mock frames) is listed in
      screenshot-frames.json (the contact-sheet manifest, -Manifest), so a shot nobody lays out fails here and not first in CI's test-contact-sheet.ps1.
    - Slice 406 item 3: every fixed word of every `# expect-log:` marker (the words up to its first run-time value: digit, `{`, `<`, `(`, or what follows an `=`) appears somewhere in the C#, Swift, Kotlin or Java
-     source under src (each word is checked against the source as a whole, not on one line; item 3b adds the log-template registry: two side-by-side marker words that the templates only hold swapped fail) (-SourceRoot, Testing/ included), so a reworded log line fails here and not in an 8-minute emulator run. It runs when linting a folder, or flows with -CheckSource
+     source under src (each word is checked against the source as a whole, not on one line; item 3b adds the log-template registry: two side-by-side marker words that the templates only hold swapped fail; item 3b2 judges the whole fixed text: when no template can begin it, a hole `{}` matching one run-time value, the marker fails, so a reworded line whose words all still exist in the source is caught; Kotlin `$x`, `${x}` and Swift `\(x)` count as holes) (-SourceRoot, Testing/ included), so a reworded log line fails here and not in an 8-minute emulator run. It runs when linting a folder, or flows with -CheckSource
      (run-flows.ps1 passes all its flows in one call joined with ';', so the source is read once: reading it costs seconds). Marker text in a C# verbatim string (`""`), or a Kotlin
-     string with `\$` or `\'`, is matched unescaped too (item 3d); an unreadable folder while walking the source is skipped (item 3e). A marker that starts with a value is printed as a warning (unchecked); a missing source folder is a warning too.
+     string with `\$` or `\'`, is matched unescaped too (item 3d); an unreadable folder while walking the source is skipped (item 3e). A marker that starts with a value, or is one word (no template can hold it), is printed as a warning (unchecked); a missing source folder is a warning too.
   Used by run-flows.ps1 (before any build). Its self-test, test-lint-flows.ps1, runs in CI (tools-selftests.yml, Slice 212) and by hand.
 #>
 param(
@@ -45,7 +45,7 @@ $script:MaestroCommands = @(
     'setPermissions', 'startRecording', 'stopApp', 'stopRecording', 'swipe', 'takeScreenshot', 'tapOn', 'toggleAirplaneMode', 'toggleDarkMode',
     'travel', 'waitForAnimationToEnd'
 )
-$script:NeedsValues = @('cellular-only', 'report-stub', 'crash-stub', 'screen-cycle', 'voice')   # Slice 317 item 4: voice = the flow reads aloud, so run-flows.ps1 skips it with a line on an emulator that has no voice; Slice 320 item 5: report-stub/crash-stub start a host stub (need-stubs.ps1); screen-cycle (Slice 322): run-flows.ps1 sleeps and wakes the screen on a timer while the flow runs
+$script:NeedsValues = @('cellular-only', 'report-stub', 'crash-stub', 'screen-cycle', 'voice', 'slow-link', 'tablet', 'unmetered')   # Slice 530: unmetered = run-flows.ps1 connects the emulator Wi-Fi (cmd wifi connect-network) and turns mobile data off, so the app reads an Unmetered link (the emulator keeps a Cellular profile beside Wi-Fi otherwise); the phone runner refuses it. tablet = the flow needs the tablet emulator (a phone takes the standard pack), so the phone runner skips it and the emulator runner runs it only on the tablet instance (a SKIP line on any other). Slice 532: slow-link = run-flows.ps1 holds the flow's download (tc police once the prefetch starts; -NetSpeed/-NetDelay throttle the link only when passed, no default); the phone runner skips it. Slice 317 item 4: voice = the flow reads aloud, so run-flows.ps1 skips it with a line on an emulator that has no voice; Slice 320 item 5: report-stub/crash-stub start a host stub (need-stubs.ps1); screen-cycle (Slice 322): run-flows.ps1 sleeps and wakes the screen on a timer while the flow runs
 $script:StubNeedsValues = @('report-stub', 'crash-stub')   # both listen on port 8787, so a flow may name only one
 $script:DevAppIds = @('uk.sirous.readthestupidtext', 'uk.sirous.dinoreader.dbg')
 # YAML's double-quoted escapes: 0 a b t n v f r e space " / \ N _ L P x u U (and a tab).
@@ -161,11 +161,14 @@ function Test-Header([string]$File, [string[]]$Lines, [int]$Separator) {
 # Slice 212: every `# needs:` header comment must name only known values, so a typo never silently runs a flow on the wrong network.
 function Test-Needs([string]$File, [string[]]$Lines, [int]$Separator) {
     $stubValues = New-Object System.Collections.Generic.List[string]
+    $named = New-Object System.Collections.Generic.List[string]
     for ($i = 0; $i -lt $Separator; $i++) {
         if ($Lines[$i] -notmatch '^#\s*needs:\s*(.*?)\s*$') { continue }
         $values = @($Matches[1] -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
         if ($values.Count -eq 0) { Add-Problem $File ($i + 1) "'# needs:' names no value (allowed: $($script:NeedsValues -join ', '))" }
         foreach ($v in $values) {
+            $named.Add($v)
+            if (($v -ceq 'unmetered' -and $named -ccontains 'cellular-only') -or ($v -ceq 'cellular-only' -and $named -ccontains 'unmetered')) { Add-Problem $File ($i + 1) "'# needs: unmetered' contradicts 'cellular-only' (Wi-Fi off with data on versus Wi-Fi on with data off): name only one" }
             if ($script:NeedsValues -cnotcontains $v) { Add-Problem $File ($i + 1) "'# needs: $v' is not a known value (allowed: $($script:NeedsValues -join ', '))" }
             elseif ($script:StubNeedsValues -ccontains $v) {
                 $stubValues.Add($v)
@@ -226,8 +229,10 @@ function Get-SourceText {
     if (-not $script:CheckSourceRule) { return $null }
     $off = "lint-flows: warning: source folder '$SourceRoot' does not exist or holds no source files, so '# expect-log:' markers are not checked against the source."
     if (-not (Test-Path -LiteralPath $SourceRoot -PathType Container)) { Write-Host $off; return $null }
-    $raw = ((Get-SourceFiles (Resolve-Path -LiteralPath $SourceRoot).Path | ForEach-Object { Read-SourceFile $_ }) -join "`n")
+    $files = @(Get-SourceFiles (Resolve-Path -LiteralPath $SourceRoot).Path)
+    $raw = (($files | ForEach-Object { Read-SourceFile $_ }) -join "`n")
     if (-not $raw) { Write-Host $off; return $null }
+    $script:SwiftSource = (($files | Where-Object { $_ -match '\.swift$' } | ForEach-Object { Read-SourceFile $_ }) -join "`n")   # the Swift raw-string form `#"..."#` is read from Swift files only
     $script:RawSource = $raw   # the log-template registry reads this copy only: each literal is unescaped on its own (Slice 406 item 3b)
     # A log line in C# source is written escaped (`\"`, `\\`, `{{`, `}}`), the marker is the text the app prints: search both forms.
     # Slice 406 item 3d: a C# verbatim or raw string doubles its quote (`""`), a Kotlin string escapes `\$` and `\'`: those forms are unescaped in a third copy.
@@ -261,24 +266,161 @@ function Test-MarkerInSource([string]$File, [int]$Index, [string]$Marker) {
     $missing = @($words | Where-Object { -not $script:SourceText.Contains($_) })
     if ($missing.Count) { Add-Problem $File ($Index + 1) "'# expect-log:' marker '$Marker' has text that appears nowhere in the app source or Testing/ under $(Split-Path $SourceRoot -Leaf) ($($missing -join ', ')): the log line was reworded or removed"; return }
     $swapped = Get-SwappedWordPair $words
-    if ($swapped) { Add-Problem $File ($Index + 1) "'# expect-log:' marker '$Marker' has its words in another order than the app logs them: the app's log templates hold '$($swapped[1]) ... $($swapped[0])' but never '$($swapped[0]) ... $($swapped[1])'" }
+    if ($swapped) { Add-Problem $File ($Index + 1) "'# expect-log:' marker '$Marker' has its words in another order than the app logs them: the app's log templates hold '$($swapped[1]) ... $($swapped[0])' but never '$($swapped[0]) ... $($swapped[1])'"; return }
+    Test-MarkerWholeText $File $Index $Marker $words
+}
+
+# Slice 406 item 3b2: the whole fixed text of a marker (Get-MarkerFixedText) against the log templates. A template hole `{}` stands for a value the registry cannot see (an enum member, a name
+# built in another literal, a hook name), so it matches anything, and the text after a hole is not judged. What is judged is where the text starts: it must lie inside one fixed piece of some
+# template, or start with the end of a fixed piece that a hole follows (`[Usage] {} session={}` holds `[Usage] book_opened`). A one-word marker has no template (a literal needs a space to be
+# one) and is counted as unchecked. Never fails what it cannot see into: a marker is reported only when no template can begin it.
+function Test-MarkerWholeText([string]$File, [int]$Index, [string]$Marker, [string[]]$Words) {
+    $fixed = Get-MarkerFixedText $Marker $Words
+    if (-not $fixed.Contains(' ')) { $script:Unchecked.Add(('{0}:{1}' -f $File, ($Index + 1))); return }
+    if (Test-FixedTextInTemplates $fixed) { return }
+    Add-Problem $File ($Index + 1) "'# expect-log:' marker '$Marker' differs from every log template of the app source: nothing the app logs starts with '$fixed' (the log line was reworded, or the marker is mistyped)"
+}
+
+# The marker up to the end of its last fixed word (Get-MarkerWords), with the punctuation that follows that word (`fa:`) kept.
+function Get-MarkerFixedText([string]$Marker, [string[]]$Words) {
+    $end = 0
+    foreach ($word in $Words) {
+        $at = $Marker.IndexOf($word, $end, [StringComparison]::Ordinal)
+        if ($at -lt 0) { break }
+        $end = $at + $word.Length
+        while ($end -lt $Marker.Length -and $Marker[$end] -eq ':') { $end++ }
+    }
+    return $Marker.Substring(0, $end).Trim()
+}
+
+# $script:TemplateList comes from Get-TemplatePieces: every log template as its array of fixed pieces (the text between the holes `{}`).
+function Test-FixedTextInTemplates([string]$Fixed) {
+    foreach ($pieces in $script:TemplateList) { if (Test-TextBeginsTemplate $Fixed $pieces) { return $true } }
+    # A tag a wrapper adds (`AudioPackLog.Write("premade clip plays")` prints `[AudioPack] premade clip plays`) is not in the literal. A template that starts with a hole (`{} failed`,
+    # `{} went home`) can hold that tag, or a name of two words (`Little Pig went home`), so its pieces only have to appear in order, the first hole at most two words (strict: the text
+    # may not end inside a hole). A template that starts with fixed text is judged on the text after the marker's first word.
+    $afterTag = $Fixed.Substring($Fixed.IndexOf(' ') + 1)
+    foreach ($pieces in $script:TemplateList) {
+        if ($pieces[0].Length -eq 0) { if ($pieces.Count -ge 2 -and (Test-TextBeginsTemplate $Fixed $pieces $true 2)) { return $true } }
+        elseif ($afterTag.Contains(' ') -and (Test-TextBeginsTemplate $afterTag $pieces)) { return $true }
+    }
+    return $false
+}
+
+# $true when $Text can be the start of a line the template prints. Slice 406 item 3b2 (third pass): no recursion. A hole is any run of characters, so the pieces are placed greedily,
+# each at its first place after the one before (the earliest place leaves the most text for the rest). Only a hole at the very start of the line is one word (a wrapper's tag), unless
+# $LeadingWords words (the first hole may hold that many). $Text may end inside a piece, or inside a hole while it is still one word (not when $Strict: `{} {} failed` would take any two words). After the last piece the line
+# ends or continues with a space or punctuation. Anchored at the template's start.
+function Test-TextBeginsTemplate([string]$Text, [string[]]$Pieces, [bool]$Strict = $false, [int]$LeadingWords = 1) {
+    $first = $Pieces[0]
+    if (-not $Strict -and $first.StartsWith($Text, [StringComparison]::Ordinal)) { return $true }
+    if (-not $Text.StartsWith($first, [StringComparison]::Ordinal)) { return $false }
+    $rest = $Text.Substring($first.Length)
+    if ($Pieces.Count -eq 1) { return Test-AfterLastPiece $rest }
+    for ($at = 1; $at -lt $Pieces.Count; $at++) {
+        $piece = $Pieces[$at]
+        $limit = $rest.Length
+        if ($at -eq 1 -and $first.Length -eq 0) { $limit = Get-NthSpace $rest $LeadingWords }
+        if (-not $Strict -and -not $rest.Contains(' ')) { return $true }
+        for ($k = [Math]::Max(0, $rest.Length - $piece.Length); $k -lt [Math]::Min($rest.Length, $limit + 1); $k++) { if ($piece.StartsWith($rest.Substring($k), [StringComparison]::Ordinal)) { return $true } }
+        $found = -1
+        for ($i = 0; $i -le $limit -and $i + $piece.Length -le $rest.Length; $i++) {
+            if ([string]::CompareOrdinal($rest, $i, $piece, 0, $piece.Length) -ne 0) { continue }
+            if ($at -lt $Pieces.Count - 1) { $found = $i; break }
+            if (Test-AfterLastPiece $rest.Substring($i + $piece.Length)) { return $true }
+        }
+        if ($found -lt 0) { return $false }
+        $rest = $rest.Substring($found + $piece.Length)
+    }
+    return $false
+}
+
+# The index of the Count-th space of $Text, or its length when it has fewer: where a leading hole of $Count words ends at the latest.
+function Get-NthSpace([string]$Text, [int]$Count) {
+    $at = -1
+    for ($done = 0; $done -lt $Count; $done++) { $at = $Text.IndexOf(' ', $at + 1); if ($at -lt 0) { return $Text.Length } }
+    return $at
+}
+
+# What may follow the last fixed piece of a template: the end of the text, a space (a value after it) or punctuation (`download failed: timeout`).
+function Test-AfterLastPiece([string]$Rest) {
+    return $Rest.Length -eq 0 -or ' :,.;'.Contains($Rest[0])
+}
+
+# $script:TemplateList holds every template as its array of fixed pieces (the text between the holes `{}`).
+function Get-TemplatePieces([string]$Templates) {
+    $script:TemplateList = @($Templates -split "`n" | Where-Object { $_ } | ForEach-Object { , @($_ -split '\{\}') })
 }
 
 # Slice 406 item 3b: the log-template registry. Every string literal of the source with a space in it is a template (a log line, or text near one), kept one per line with each
 # interpolation hole `{expr}` collapsed to `{}`, or to its value when the hole is exactly the name of a `const string` (the hook and marker prefixes). Enum values and holes built
 # in other literals stay `{}`: the real markers are built from constants and enums across files, so a whole-text match gave 139 to 403 false findings on the real flows (item 3).
 function Get-LogTemplates([string]$Source) {
-    $consts = @{}
-    foreach ($found in [regex]::Matches($Source, '\bconst\s+string\s+(\w+)\s*=\s*"([^"\\\r\n]*)"')) { $consts[$found.Groups[1].Value] = $found.Groups[2].Value }
-    $evaluator = [Text.RegularExpressions.MatchEvaluator]{ param($hole) if ($consts.ContainsKey($hole.Groups[1].Value)) { $consts[$hole.Groups[1].Value] } else { '{}' } }
+    $consts = Get-ConstValues $Source
     $templates = New-Object Collections.Generic.HashSet[string]
-    foreach ($found in [regex]::Matches($Source, '"(?:[^"\\\r\n]|\\.|"")*"')) {
-        $text = $found.Value.Substring(1, $found.Value.Length - 2)
-        if (-not $text.Contains(' ')) { continue }
-        for ($pass = 0; $pass -lt 4 -and $text.Contains('{'); $pass++) { $text = [regex]::Replace($text, '\{([^{}]*)\}', $evaluator) }
-        [void]$templates.Add($text.Replace('\"', '"').Replace('""', '"').Replace('\\', '\').Replace('\$', '$').Replace("\'", "'").Replace('{{', '{').Replace('}}', '}'))
+    $literals = @([regex]::Matches($Source, '"(?:[^"\\\r\n]|\\.|"")*"') | ForEach-Object { $_.Value.Substring(1, $_.Value.Length - 2) })
+    $literals += @([regex]::Matches([string]$script:SwiftSource, '#"([^\r\n]*?)"#') | ForEach-Object { $_.Groups[1].Value })   # a Swift raw string `#"a "b" c"#` holds quotes the line above would cut
+    foreach ($literal in $literals) {
+        if (-not $literal.Contains(' ')) { continue }
+        $literal = Convert-ForeignInterpolation $literal
+        foreach ($text in (Expand-ConstHoles $literal $consts)) {
+            # A hole is `{expr}` not part of an escaped `{{` ... `}}` pair.
+            for ($pass = 0; $pass -lt 4 -and $text.Contains('{'); $pass++) { $text = [regex]::Replace($text, '(?<!\{)\{[^{}]*\}(?!\})', '{}') }
+            $text = Close-OpenHole $text
+            [void]$templates.Add($text.Replace('\"', '"').Replace('""', '"').Replace('\\', '\').Replace('\$', '$').Replace("\'", "'").Replace('{{', '{').Replace('}}', '}'))
+        }
     }
     return ($templates -join "`n")
+}
+
+# Slice 406 item 3b2: every value each `const string` name has across the source (a name two files define differently, `HeldMarker`, keeps both: a template is made for each value).
+function Get-ConstValues([string]$Source) {
+    $values = @{}
+    foreach ($found in [regex]::Matches($Source, '\bconst\s+string\s+(\w+)\s*=\s*"([^"\\\r\n]*)"')) {
+        $name = $found.Groups[1].Value
+        if (-not $values.ContainsKey($name)) { $values[$name] = New-Object Collections.Generic.List[string] }
+        if (-not $values[$name].Contains($found.Groups[2].Value)) { $values[$name].Add($found.Groups[2].Value) }
+    }
+    return $values
+}
+
+# Kotlin and Java `$name` / `${expr}` and Swift `\(expr)` are interpolations: each is a hole `{}`, so a marker with a value there is never judged against the raw interpolation text
+# (an escaped `\$` stays). A `$` in C# text that is no interpolation also becomes a hole: the wider template can only pass a marker, never fail one.
+function Convert-ForeignInterpolation([string]$Literal) {
+    $Literal = [regex]::Replace($Literal, '(?<!\\)\$\{[^{}]*\}', '{}')
+    $Literal = [regex]::Replace($Literal, '(?<!\\)\$[A-Za-z_]\w*', '{}')
+    return [regex]::Replace($Literal, '\\\((?:[^()]|\([^()]*\))*\)', '{}')
+}
+
+# The texts a literal stands for when each hole that is a constant (`{name}`, `{Name}` or `{Class.Name}`, any case) is replaced by its value, one text per value. The hole also stays a
+# plain hole `{}` in every case: a property or enum member may share a const's name (`{State}`), and a qualifier is not matched to the class that declares the const. A name with more than
+# 8 values, or a hole that is no constant, stays a hole; an escaped `{{name}}` is no hole. Each literal gives at most 64 texts (past that only the `{}` form), so many holes cannot multiply.
+function Expand-ConstHoles([string]$Text, $Consts) {
+    $texts = @('')
+    $at = 0
+    foreach ($hole in [regex]::Matches($Text, '(?<!\{)\{(?:\w+\.)*(\w+)\}(?!\})')) {
+        $texts = @($texts | ForEach-Object { $_ + $Text.Substring($at, $hole.Index - $at) })
+        $at = $hole.Index + $hole.Length
+        $name = $hole.Groups[1].Value
+        $known = $Consts.ContainsKey($name) -and $Consts[$name].Count -le 8
+        $expanded = @($texts | ForEach-Object { $_ + '{}' })
+        if ($known -and $texts.Count * ($Consts[$name].Count + 1) -le 64) { foreach ($value in $Consts[$name]) { $expanded += @($texts | ForEach-Object { $_ + $value }) } }
+        $texts = $expanded
+    }
+    return @($texts | ForEach-Object { $_ + $Text.Substring($at) })
+}
+
+# Slice 406 item 3b2: a hole that holds a quote (`{(rail ? "a" : "b")}`) cuts the literal short, so its `{` is never closed here: everything from it on is one hole (`{}`), the part
+# after it is another literal. `{{` and `}}` (a brace written twice) and `{}` stay as they are.
+function Close-OpenHole([string]$Text) {
+    $i = 0
+    while ($i -lt $Text.Length) {
+        if ($Text[$i] -ne '{') { $i++; continue }
+        $next = if ($i + 1 -lt $Text.Length) { $Text[$i + 1] } else { [char]0 }
+        if ($next -eq '{' -or $next -eq '}') { $i += 2; continue }
+        return $Text.Substring(0, $i) + '{}'
+    }
+    return $Text
 }
 
 # The first adjacent pair of fixed marker words that the templates only hold the other way round (`clip animal` in the marker, `animal clip` in the templates that carry the marker's
@@ -485,10 +627,11 @@ $script:Unchecked = New-Object Collections.Generic.List[string]
 $script:SkippedFolders = New-Object Collections.Generic.List[string]
 $script:SourceText = Get-SourceText
 $script:Templates = if ($null -eq $script:SourceText) { '' } else { Get-LogTemplates $script:RawSource }
+Get-TemplatePieces $script:Templates
 Write-SkippedFoldersWarning
 foreach ($file in $files) { Test-FlowFile $file }
 foreach ($problem in $script:Problems) { Write-Host $problem }
-if ($script:Unchecked.Count) { Write-Host ("lint-flows: warning: {0} '# expect-log:' marker(s) start with a run-time value and are not checked against the source (unchecked marker), the first at {1}" -f $script:Unchecked.Count, $script:Unchecked[0]) }
+if ($script:Unchecked.Count) { Write-Host ("lint-flows: warning: {0} '# expect-log:' marker(s) start with a run-time value or are one word, and are not checked against the source (unchecked marker), the first at {1}" -f $script:Unchecked.Count, $script:Unchecked[0]) }
 Write-Host ("lint-flows: {0} flow(s) checked, {1} finding(s)." -f $files.Count, $script:Problems.Count)
 if ($script:Problems.Count -gt 0) { exit 1 }
 exit 0

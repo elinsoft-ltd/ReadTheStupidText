@@ -314,7 +314,7 @@
   <data name="Update_Button" xml:space="preserve"><value>Dino aktualisieren</value></data>
   <data name="Update_OpenTestFlight" xml:space="preserve"><value>TestFlight öffnen</value></data>
   <data name="Update_OpenAppStore" xml:space="preserve"><value>App Store öffnen</value></data>
-  <data name="RateReminder_Title" xml:space="preserve"><value>Hilf anderen Eltern, Dino zu finden</value></data><data name="RateReminder_Body" xml:space="preserve"><value>Dino wird von einem winzigen Team gemacht. Eine Bewertung im {0} hilft anderen Eltern, es zu finden.</value></data><data name="RateReminder_Rate" xml:space="preserve"><value>Dino bewerten</value></data><data name="RateReminder_NotNow" xml:space="preserve"><value>Nicht jetzt</value></data><data name="RateReminder_Never" xml:space="preserve"><value>Nicht mehr fragen</value></data><data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play Store</value></data><data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data><data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>  <data name="Version_NewReady" xml:space="preserve"><value>Eine neue Version ist bereit</value></data>
+  <data name="Version_NewReady" xml:space="preserve"><value>Eine neue Version ist bereit</value></data>
   <data name="Version_Title" xml:space="preserve"><value>Version</value></data>
   <data name="Usage_Title" xml:space="preserve"><value>Hilf mit, Dino besser zu machen</value></data>
   <data name="Usage_Helper" xml:space="preserve"><value>Sendet Zählungen wie „ein Buch aus dem Laden wurde zu Ende gelesen“. Keine Namen, keine Kennungen, nichts von dem, was du getippt hast. Dazu kommen dein Land und eine grobe Geräteart (Handy oder Tablet, Speichergröße). Stürzt die App ab, kann sie auch einen Absturzbericht senden: den Fehler und ein kurzes technisches Protokoll, nie etwas, das du gelesen oder getippt hast.</value></data>
@@ -403,6 +403,7 @@
   <data name="Store_Free" xml:space="preserve"><value>Kostenlos</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>Wird wiederhergestellt …</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>Mit diesem Google-Konto wurde noch nichts gekauft.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Deine kostenlosen Bücher warten im Regal.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Mit dieser Apple-ID wurde noch nichts gekauft.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Mit diesem Microsoft-Konto wurde noch nichts gekauft.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>Schon gekauft? Käufe wiederherstellen</value></data>
@@ -416,6 +417,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>Manche Bücher kosten ein bisschen. Sie werden über dein Store-Konto gekauft, und nichts über dich oder dein Kind wird an uns gesendet.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Warte auf den Store …</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Käufe werden geprüft …</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Preise werden geprüft …</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>Alle Bücher mit einem Abo</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Öffne alle Bücher, solange du abonniert bist. Gekaufte Bücher bleiben für immer deine.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Gratis testen, danach {0} pro Monat</value></data>
@@ -474,4 +476,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>Der Dino-Store ist gerade ausgelastet. Versuche es in einem Moment erneut.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Erneut versuchen</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Verbunden, aber auf Sonos laufen nur die kostenlosen Bücher. Dino konnte dein Abo nicht bestätigen. Öffne Dino erneut, sobald es als aktiv angezeigt wird, dann folgen die bezahlten Bücher.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>NEU</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Ein neues Buch ist da!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} neue Bücher sind da!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Frisch im Dino-Laden.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Im Laden ansehen</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Im Laden ansehen</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Zurück zu den Büchern</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>mehr</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>Im Laden</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Neu: {0}. Öffnet die Erwachsenensperre, dann den Laden.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} weitere neue Bücher. Öffnet die Erwachsenensperre, dann den Laden.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Neue Bücher</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Gerade angekommen</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Alle Bücher</value></data>
 </root>

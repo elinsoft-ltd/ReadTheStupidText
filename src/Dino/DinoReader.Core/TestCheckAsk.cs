@@ -1,0 +1,28 @@
+namespace DinoReader.Core;
+
+/// <summary>Slice 502: what is known about a count's purchase beyond its outcome. <see cref="Test"/>: the store says it was a test buy (Play license tester, Apple sandbox). <see cref="Unverified"/>: the store check gave no answer. Either goes to the beta dataset, never the sales one.</summary>
+public enum PurchaseMark
+{
+    None,
+    Test,
+    Unverified,
+}
+
+/// <summary>
+/// Slice 502 (medium review finding 2): what one ask of the Worker's purchase-test route came to. <paramref name="Test"/> is the answer (null when there was none); <paramref name="Retry"/> says whether asking again could
+/// change that (a network error, a timeout or a 5xx), never for a definitive refusal (404 switch off, 402, 403, 429), which a second try cannot change and only costs a slot of the per-client store-call limit.
+/// </summary>
+public readonly record struct TestCheckAsk(bool? Test, bool Retry)
+{
+    /// <summary>An answer that came.</summary>
+    public static TestCheckAsk Answered(bool test) => new(test, false);
+
+    /// <summary>No answer; <paramref name="status"/> is the HTTP status that came, or null when none did (network error, timeout, unreadable body).</summary>
+    public static TestCheckAsk NoAnswer(int? status) => new(null, RetriesAfter(status));
+
+    /// <summary>True when no status came at all or the Worker failed (5xx); false for any other status.</summary>
+    public static bool RetriesAfter(int? status) => status is null || status >= 500;
+
+    /// <summary>The mark a Bought count gets from the Worker's answer: a test buy is Test, a real one None, no answer Unverified (an unknown never counts as a sale).</summary>
+    public static PurchaseMark MarkOf(bool? test) => test switch { true => PurchaseMark.Test, false => PurchaseMark.None, _ => PurchaseMark.Unverified };
+}

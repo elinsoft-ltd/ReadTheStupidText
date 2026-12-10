@@ -100,7 +100,7 @@ onFlowComplete:
     visible:
       id: StoreRestoreResult
     timeout: 30000
-- assertNotVisible: 'Nothing bought with this .* yet\.'
+- assertNotVisible: 'Nothing bought with this .* yet\..*'
 - assertNotVisible:
     id: StoreRedeemCode
 # The second sold book is still for sale: one Buy pill remains.

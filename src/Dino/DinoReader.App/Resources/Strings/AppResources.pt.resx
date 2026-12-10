@@ -312,7 +312,7 @@
   <data name="Update_Button" xml:space="preserve"><value>Atualizar o Dino</value></data>
   <data name="Update_OpenTestFlight" xml:space="preserve"><value>Abrir o TestFlight</value></data>
   <data name="Update_OpenAppStore" xml:space="preserve"><value>Abrir a App Store</value></data>
-  <data name="RateReminder_Title" xml:space="preserve"><value>Ajude outros pais a encontrar o Dino</value></data><data name="RateReminder_Body" xml:space="preserve"><value>O Dino é feito por uma equipa muito pequena. Uma avaliação em {0} ajuda outros pais a encontrá-lo.</value></data><data name="RateReminder_Rate" xml:space="preserve"><value>Avaliar o Dino</value></data><data name="RateReminder_NotNow" xml:space="preserve"><value>Agora não</value></data><data name="RateReminder_Never" xml:space="preserve"><value>Não perguntar mais</value></data><data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data><data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data><data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>  <data name="Version_NewReady" xml:space="preserve"><value>Há uma nova versão</value></data>
+  <data name="Version_NewReady" xml:space="preserve"><value>Há uma nova versão</value></data>
   <data name="Version_Title" xml:space="preserve"><value>Versão</value></data>
   <data name="Usage_Title" xml:space="preserve"><value>Ajude a melhorar o Dino</value></data>
   <data name="Usage_Helper" xml:space="preserve"><value>Envia contagens como "um livro da loja foi terminado". Sem nomes, sem identificadores, nada do que você digitou. Também inclui o país e um tipo de aparelho aproximado (telefone ou tablet, faixa de memória). Se a app falhar, também pode enviar um relatório de falha: o erro e um breve registo técnico, nunca nada do que foi lido ou escrito.</value></data>
@@ -402,6 +402,7 @@
   <data name="Store_Free" xml:space="preserve"><value>Grátis</value></data>
   <data name="Store_Restoring" xml:space="preserve"><value>Restaurando…</value></data>
   <data name="Store_NothingBought_Google" xml:space="preserve"><value>Ainda não foi comprado nada com esta conta Google.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Seus livros grátis estão esperando na estante.</value></data>
   <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Ainda não foi comprado nada com este Apple ID.</value></data>
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Ainda não foi comprado nada com esta conta Microsoft.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>Já comprou? Restaurar compras</value></data>
@@ -415,6 +416,7 @@
   <data name="Store_FooterPaid" xml:space="preserve"><value>Alguns livros custam um pouco. São comprados pela sua conta da loja, e nada sobre você ou seu filho é enviado para nós.</value></data>
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Aguardando a loja…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Verificando suas compras…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Verificando os preços…</value></data>
   <data name="Sub_Title" xml:space="preserve"><value>Todos os livros com uma assinatura</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Abra todos os livros enquanto você for assinante. Os livros que você compra são seus para sempre.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Experimente grátis, depois {0} por mês</value></data>
@@ -473,4 +475,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>A loja do Dino está ocupada agora. Tente de novo em instantes.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Tentar de novo</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Ligado, mas no Sonos só vão tocar os livros grátis. O Dino não conseguiu confirmar a sua subscrição. Abra o Dino outra vez quando aparecer como ativa e os livros pagos seguem-se.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>NOVO</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Chegou um livro novo!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Chegaram {0} livros novos!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Fresquinhos na loja do Dino.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Ver na loja</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Ver na loja</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Voltar aos livros</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>mais</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>Na loja</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Novo: {0}. Abre o cadeado dos adultos e depois a loja.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>Mais {0} livros novos. Abre o cadeado dos adultos e depois a loja.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Livros novos</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Acabaram de chegar</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Todos os livros</value></data>
 </root>

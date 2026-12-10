@@ -7,7 +7,7 @@
 //                                     Slice 375 B: add &size=hd for the high-res package (story-v<n>.hd.dino, behind the same entitlement gate); `standard` is the default, any other size is a 400,
 //                                     and a book whose folder holds no high-res file at that version is a 404
 //                                     Slice 463: add &size=quick for the small first-book package (story-v<n>.quick.dino), same rules as hd
-//   GET /api/stories/<id>/audio/<lang>?v=<n>[&size=quick]   (Slice 463: the quick copy audio-<lang>-v<n>.quick.zip, only for the listed version and when the folder holds it)   Slice 246 B2: the audio pack of that book language (audio-<lang>-v<n>.zip), only when meta.json's `audio` lists exactly
+//   GET /api/stories/<id>/audio/<lang>?v=<n>   (Slice 463 item 6: an audio pack has no quick copy, `size=quick` is a 400)   Slice 246 B2: the audio pack of that book language (audio-<lang>-v<n>.zip), only when meta.json's `audio` lists exactly
 //                                     that language and version and the zip is in the folder; a missing or different ?v= is a 404. Immutable per version, cached for a day
 //   GET /api/stories/<id>/listen/<lang>?v=<n>   Slice 281: the one listening track of that book language (listen-<lang>-v<n>.m4a, audio/mp4, inline, Range for smart speakers), only when meta.json's
 //                                     `audio` lists that language at that version WITH `listenSeconds` and the .m4a is in the folder; same 404 rules as the audio route
@@ -40,10 +40,13 @@ import {
 import type { ServedFile } from "./downloads";
 import { GateAnswer } from "./entitlements/gate.ts";
 import type { PaidGate } from "./entitlements/gate.ts";
-import { PROOF_HEADER } from "./entitlements/proof.ts";
+import { PROOF_HEADER, WindowsReference } from "./entitlements/proof.ts";
+import type { WindowsReferenceName } from "./entitlements/proof.ts";
 import { SubscriptionAnswerKind } from "./entitlements/subscription.ts";
 import type { SubscriptionAnswer, SubscriptionSource } from "./entitlements/subscription.ts";
-import { isProductId, productsUnlocking } from "./products.ts";
+import { TestAnswerKind } from "./entitlements/purchase-test.ts";
+import type { TestAnswer, TestSource } from "./entitlements/purchase-test.ts";
+import { ProductFamily, isProductId, printProductOf, productsUnlocking } from "./products.ts";
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
 
 export const STORIES_API_PATH = "/api/stories";
@@ -52,6 +55,7 @@ const COVER_SEGMENT = "cover";
 const DOWNLOAD_SEGMENT = "download";
 const AUDIO_SEGMENT = "audio";
 const LISTEN_SEGMENT = "listen";
+const PRINT_ACCESS_SEGMENT = "print-access";
 const VERSION_PARAM = "v";
 const SIZE_PARAM = "size";
 
@@ -77,7 +81,7 @@ const REBUILD_BUDGET_MS = 3000;
 const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for every caller of buildEntries
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 /** Bump when a StoryEntry field is added, renamed or reshaped: an older copy in the Cache API is then never read. */
-const SHARED_SCHEMA_VERSION = 1;
+const SHARED_SCHEMA_VERSION = 2; // Slice 470: 2 adds meta.addedAt
 const SHARED_CATALOGUE_URL = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
 const MAX_STORIES = 200;
 const MAX_TITLE_LENGTH = 200;
@@ -92,7 +96,6 @@ const PACKAGE_FILE = /^story-v(\d+)\.dino$/;
 const HD_PACKAGE_FILE = /^story-v(\d+)\.hd\.dino$/;
 const QUICK_PACKAGE_FILE = /^story-v(\d+)\.quick\.dino$/;
 const AUDIO_FILE = /^audio-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.zip$/;
-const QUICK_AUDIO_FILE = /^audio-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.quick\.zip$/;
 const LISTEN_FILE = /^listen-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.m4a$/;
 const MAX_AUDIO_LANGUAGES = 40;
 const MAX_LISTEN_SECONDS = 86_400;
@@ -131,6 +134,8 @@ export interface StoryMeta {
   readonly pageCount: number | null;
   readonly minutes: number | null;
   readonly added: string | null;
+  /** Slice 470: the exact UTC time the book first went live (ISO 8601, written once by publish-store-books.mjs); null when meta has none, and the app then never counts the book as new. */
+  readonly addedAt: string | null;
   /** The optional one-line credit the store card shows ("Beatrix Potter, 1902"); older entries have none. */
   readonly credits: string | null;
   /** Slice 112: the age range the story suits (both set or both null; integers 0-18, min <= max). */
@@ -163,8 +168,6 @@ export interface AudioPackInfo {
   readonly bytes: number | null;
   /** Slice 281: the length in whole seconds of the book's `listen-<lang>-v<version>.m4a` track; the key is absent when the book has no track (or, on an offered entry, when the track is not in the folder). */
   readonly listenSeconds?: number;
-  /** Slice 463: the size of the pack's `audio-<lang>-v<version>.quick.zip` (AAC 24 kb/s); the key is absent when the pack has no quick copy (or, on an offered entry, when the zip is not in the folder). */
-  readonly quickBytes?: number;
 }
 
 /** One complete story: its checked meta, the package version it offers, and whether a cover was uploaded. */
@@ -192,8 +195,6 @@ interface Folder {
   /** Slice 463: the versions of `story-v<n>.quick.dino` in the folder. */
   quickVersions: number[];
   audio: Record<string, number[]>;
-  /** Slice 463: the versions of each language's `audio-<lang>-v<n>.quick.zip` in the folder. */
-  audioQuick: Record<string, number[]>;
   /** Slice 281: the versions of each language's `listen-<lang>-v<n>.m4a` track in the folder. */
   listen: Record<string, number[]>;
 }
@@ -243,16 +244,8 @@ export function quickPackageVersionOf(file: string): number | null {
   return POSITIVE_INTEGER.test(digits) ? Number(digits) : null;
 }
 
-/** Slice 463: the language and version an `audio-<lang>-v<n>.quick.zip` file name carries, or null for any other name. */
-export function quickAudioPackOf(file: string): { language: string; version: number } | null {
-  const match = QUICK_AUDIO_FILE.exec(file);
-  const language = match?.[1] ?? "";
-  const digits = match?.[2] ?? "";
-  return language !== "" && POSITIVE_INTEGER.test(digits) ? { language, version: Number(digits) } : null;
-}
-
 function emptyFolder(): Folder {
-  return { hasMeta: false, hasCover: false, versions: [], hdVersions: [], quickVersions: [], audio: {}, audioQuick: {}, listen: {} };
+  return { hasMeta: false, hasCover: false, versions: [], hdVersions: [], quickVersions: [], audio: {}, listen: {} };
 }
 
 /** Groups listed keys by story id; keys that are not a story file are ignored. */
@@ -267,8 +260,6 @@ export function groupFolders(keys: readonly string[]): Map<string, Folder> {
     if (hdVersion !== null) folder.hdVersions.push(hdVersion);
     const quickVersion = quickPackageVersionOf(parsed.file);
     if (quickVersion !== null) folder.quickVersions.push(quickVersion);
-    const quickAudio = quickAudioPackOf(parsed.file);
-    if (quickAudio !== null) (folder.audioQuick[quickAudio.language] ??= []).push(quickAudio.version);
     const audio = audioPackOf(parsed.file);
     if (audio !== null) (folder.audio[audio.language] ??= []).push(audio.version);
     const listen = listenTrackOf(parsed.file);
@@ -315,9 +306,7 @@ export function parseAudio(raw: unknown): Record<string, AudioPackInfo> | null {
     const sized = bytes !== null && bytes <= MAX_AUDIO_BYTES ? bytes : null;
     const seconds = positiveIntegerOrNull(pack["listenSeconds"]);
     const listen = seconds !== null && seconds <= MAX_LISTEN_SECONDS ? { listenSeconds: seconds } : {};
-    const quick = positiveIntegerOrNull(pack["quickBytes"]);
-    const quickSized = quick !== null && quick <= MAX_AUDIO_BYTES ? { quickBytes: quick } : {};
-    if (isAudioLanguage(code) && version !== null && Object.keys(kept).length < MAX_AUDIO_LANGUAGES) kept[code] = { version, bytes: sized, ...listen, ...quickSized };
+    if (isAudioLanguage(code) && version !== null && Object.keys(kept).length < MAX_AUDIO_LANGUAGES) kept[code] = { version, bytes: sized, ...listen };
   }
   return Object.keys(kept).length > 0 ? kept : null;
 }
@@ -329,18 +318,11 @@ function withHeldTrack(language: string, pack: AudioPackInfo, folder: Folder): A
   return rest;
 }
 
-/** Slice 463: a listed pack as offered: the quick copy is kept only when its `.quick.zip` is in the folder at the pack's version. */
-function withHeldQuick(language: string, pack: AudioPackInfo, folder: Folder): AudioPackInfo {
-  if (pack.quickBytes === undefined || folder.audioQuick[language]?.includes(pack.version) === true) return pack;
-  const { quickBytes: _quick, ...rest } = pack;
-  return rest;
-}
-
 /** The packs meta.json lists that the folder really holds; null when none. */
 export function offeredAudio(meta: StoryMeta, folder: Folder): Record<string, AudioPackInfo> | null {
   const listed = Object.entries(meta.audio ?? {})
     .filter(([language, pack]) => folder.audio[language]?.includes(pack.version) === true)
-    .map(([language, pack]) => [language, withHeldQuick(language, withHeldTrack(language, pack, folder), folder)] as const);
+    .map(([language, pack]) => [language, withHeldTrack(language, pack, folder)] as const);
   return listed.length > 0 ? Object.fromEntries(listed) : null;
 }
 
@@ -394,6 +376,7 @@ export function parseMeta(parsed: unknown): StoryMeta | null {
     pageCount: positiveIntegerOrNull(raw["pageCount"]),
     minutes: positiveIntegerOrNull(raw["minutes"]),
     added: boundedText(raw["added"], MAX_TITLE_LENGTH),
+    addedAt: parseAddedAt(raw["addedAt"]),
     credits: boundedText(raw["credits"], MAX_CREDITS_LENGTH),
     ageMin: ages.ageMin,
     ageMax: ages.ageMax,
@@ -408,6 +391,16 @@ export function parseMeta(parsed: unknown): StoryMeta | null {
     access: parseAccess(raw["access"]),
     productId: parseProductId(raw["productId"]),
   };
+}
+
+const ISO_8601_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/** Slice 470: an ISO 8601 timestamp (date, "T", time and a zone; the same pattern as the publish script and the app), normalised to UTC ("2026-12-01T10:00:00.000Z"); a wrong type or a non-date is null. */
+export function parseAddedAt(raw: unknown): string | null {
+  const text = boundedText(raw, MAX_TITLE_LENGTH);
+  if (text === null || !ISO_8601_TIME.test(text)) return null;
+  const time = new Date(text).getTime();
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
 }
 
 /** Slice 346: a meta without an `access` field is free (a listing published before the field existed stays open); only an explicit non-"free" value, "paid" or a wrong one, is paid. */
@@ -426,11 +419,16 @@ export function offeredVersion(meta: StoryMeta, uploaded: readonly number[]): nu
   return uploaded.length === 0 ? null : Math.max(...uploaded);
 }
 
-/** Slice 260: tagged books first, then newest first by `added`, then by title and id so equal dates stay in one order. */
+/** Slice 470: the release key a book sorts by: its exact `addedAt`, else the date-only `added`, else none. */
+function releaseKey(entry: StoryEntry): string {
+  return entry.meta.addedAt ?? entry.meta.added ?? "";
+}
+
+/** Slice 260 (470): tagged books first, then newest first by `addedAt` (falling back to `added`), then by title and id so equal dates stay in one order. */
 export function compareEntries(a: StoryEntry, b: StoryEntry): number {
   const byTagged = Number(b.meta.tags.length > 0) - Number(a.meta.tags.length > 0);
   if (byTagged !== 0) return byTagged;
-  const byDate = (b.meta.added ?? "").localeCompare(a.meta.added ?? "");
+  const byDate = releaseKey(b).localeCompare(releaseKey(a));
   return byDate !== 0 ? byDate : a.meta.title.localeCompare(b.meta.title) || a.id.localeCompare(b.id);
 }
 
@@ -448,16 +446,20 @@ export interface ListItem {
   readonly author: string | null;
   /** Slice 437: the date the book was added to the store (meta's `added`, YYYY-MM-DD), null when meta has none; Sonos orders "New stories" by it. */
   readonly added: string | null;
+  /** Slice 470: the exact UTC time the book first went live (ISO 8601); null when unknown. */
+  readonly addedAt: string | null;
   readonly titles: Readonly<Record<string, string>> | null;
   readonly creditsByLanguage: Readonly<Record<string, string>> | null;
   /** Slice 246 B2: the packs on offer per language (version, size, link); null when the book has none. */
-  readonly audio: Readonly<Record<string, AudioPackInfo & { readonly url: string; readonly listenUrl?: string; readonly quickUrl?: string }>> | null;
+  readonly audio: Readonly<Record<string, AudioPackInfo & { readonly url: string; readonly listenUrl?: string }>> | null;
   /** Slice 260: the store tags in list order (empty when none) and the package size in bytes (null when unknown). */
   readonly tags: readonly StoreTag[];
   readonly bytes: number | null;
   /** Slice 346: free or paid; the book's own product id and every product that unlocks it (its own plus each bundle that lists it). */
   readonly access: BookAccess;
   readonly productId: string | null;
+  /** Slice 408: the book's print product (the print app's own product, never in `unlockedBy`); null for a free book or one with no reading product. */
+  readonly printProductId: string | null;
   readonly unlockedBy: readonly string[];
   readonly coverUrl: string | null;
   readonly downloadUrl: string;
@@ -489,13 +491,12 @@ function quickItem(entry: StoryEntry, base: string): { quickDownloadUrl: string;
   return { quickDownloadUrl: `${base}${DOWNLOAD_SEGMENT}?${VERSION_PARAM}=${entry.version}&${SIZE_PARAM}=quick`, quickBytes: entry.meta.quickBytes };
 }
 
-type AudioItem = AudioPackInfo & { url: string; listenUrl?: string; quickUrl?: string };
+type AudioItem = AudioPackInfo & { url: string; listenUrl?: string };
 
 function audioItem(base: string, language: string, pack: AudioPackInfo): AudioItem {
   const query = `/${language}?${VERSION_PARAM}=${pack.version}`;
   const item: AudioItem = { ...pack, url: `${base}${AUDIO_SEGMENT}${query}` };
-  const withQuick = pack.quickBytes === undefined ? item : { ...item, quickUrl: `${base}${AUDIO_SEGMENT}${query}&${SIZE_PARAM}=quick` };
-  return pack.listenSeconds === undefined ? withQuick : { ...withQuick, listenUrl: `${base}${LISTEN_SEGMENT}${query}` };
+  return pack.listenSeconds === undefined ? item : { ...item, listenUrl: `${base}${LISTEN_SEGMENT}${query}` };
 }
 
 function audioItems(entry: StoryEntry, base: string): Record<string, AudioItem> | null {
@@ -521,6 +522,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     ageMax: entry.meta.ageMax,
     author: entry.meta.author,
     added: entry.meta.added,
+    addedAt: entry.meta.addedAt,
     titles: entry.meta.titles,
     creditsByLanguage: entry.meta.creditsByLanguage,
     audio: audioItems(entry, base),
@@ -528,6 +530,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     bytes: entry.meta.bytes,
     access: entry.meta.access,
     productId: entry.meta.productId,
+    printProductId: entry.meta.access === "paid" ? printProductOf(entry.meta.productId) : null,
     unlockedBy: entry.meta.access === "paid" ? productsUnlocking(entry.id, entry.meta.productId) : [],
     coverUrl: entry.hasCover ? `${base}${COVER_SEGMENT}${versioned}` : null,
     downloadUrl: `${base}${DOWNLOAD_SEGMENT}${versioned}`,
@@ -886,17 +889,8 @@ function serveAudio(request: Request, bucket: R2Bucket, entry: StoryEntry, langu
   const offered = isAudioLanguage(language) ? entry.audio?.[language] : undefined;
   if (version === null || version === "invalid" || offered === undefined || !servesAudioVersion(entry, language, offered.version, version)) return Promise.resolve(statusOnly(404));
   const size = requestedSize(new URL(request.url));
-  if (size === "invalid" || size === "hd") return Promise.resolve(badRequest("Unknown pack size. Use standard or quick.")); // Slice 463 F5: an audio pack has no high-res copy
-  if (size === "quick") return serveQuickAudio(request, bucket, entry, language, offered, version, serve);
+  if (size !== "standard") return Promise.resolve(badRequest("Unknown pack size. Use standard.")); // Slice 463 F5 and item 6: an audio pack has no high-res and no quick copy
   return serve(request, bucket, audioFile(entry.id, language, version), VERSIONED_CACHE);
-}
-
-// Slice 463: the quick copy of the pack, only for the listed version and only when meta lists its size and the folder holds the zip (offeredAudio keeps `quickBytes` only then); otherwise a 404.
-function serveQuickAudio(request: Request, bucket: R2Bucket, entry: StoryEntry, language: string, offered: AudioPackInfo, version: number, serve: ObjectServer): Promise<Response> {
-  if (offered.quickBytes === undefined || offered.version !== version) return Promise.resolve(statusOnly(404));
-  const fileName = `audio-${language}-v${version}.quick.zip`;
-  const file: ServedFile = { key: `${storyFolder(entry.id)}${fileName}`, contentType: AUDIO_CONTENT_TYPE, fileName, disposition: "attachment", unavailable: ErrorCode.StoryUnavailable };
-  return serve(request, bucket, file, VERSIONED_CACHE);
 }
 
 /** Slice 360: the listed version, or the highest older one the folder holds. */
@@ -946,11 +940,12 @@ function serveStoryFile(request: Request, bucket: R2Bucket, entry: StoryEntry, s
 const Gate = { Open: "open", Passed: "passed" } as const;
 
 async function paidDenial(request: Request, entry: StoryEntry, segment: string, paid: PaidGate | undefined): Promise<Response | typeof Gate.Open | typeof Gate.Passed> {
-  const isFile = segment === DOWNLOAD_SEGMENT || segment === AUDIO_SEGMENT || segment === LISTEN_SEGMENT;
+  const isFile = segment === DOWNLOAD_SEGMENT || segment === AUDIO_SEGMENT || segment === LISTEN_SEGMENT || segment === PRINT_ACCESS_SEGMENT; // Slice 408: print-access is checked like a file, with the print family
+  const family = segment === PRINT_ACCESS_SEGMENT ? ProductFamily.Print : ProductFamily.Read;
   if (paid === undefined || !isFile || entry.meta.access !== "paid") return Gate.Open;
   let answer: string;
   try {
-    answer = await paid(request.headers.get(PROOF_HEADER), { id: entry.id, productId: entry.meta.productId }, request.headers.get("CF-Connecting-IP") ?? UNKNOWN_CLIENT);
+    answer = await paid(request.headers.get(PROOF_HEADER), { id: entry.id, productId: entry.meta.productId, family }, request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT);
   } catch {
     return statusOnly(503); // the switch is on but a store check broke unexpectedly; never guess "owned"
   }
@@ -965,16 +960,24 @@ async function paidDenial(request: Request, entry: StoryEntry, segment: string, 
 export type WindowsTicketAnswer = { readonly ticket: string } | { readonly none: true } | { readonly limited: true };
 
 /** Slice 346: hands the Windows app the short-lived Entra ID ticket it needs to make a Microsoft Store ID key; `clientKey` only keys the rate limit and is never stored. */
-export type WindowsTicketSource = (clientKey: string) => Promise<WindowsTicketAnswer>;
+export type WindowsTicketSource = (clientKey: string, reference?: WindowsReferenceName) => Promise<WindowsTicketAnswer>;
 
 export const WINDOWS_TICKET_PATH = "/api/stories/windows-ticket";
 const UNKNOWN_CLIENT = "unknown";
+const CLIENT_IP_HEADER = "CF-Connecting-IP";
 const HTTP_TOO_MANY_REQUESTS = 429;
+
+const TICKET_APP_PARAM = "app";
+
+/** Slice 408: `?app=print` asks for the print app's ticket; a missing or any other value is the Dino reader's. */
+function ticketReferenceOf(request: Request): WindowsReferenceName {
+  return new URL(request.url).searchParams.get(TICKET_APP_PARAM) === WindowsReference.Print ? WindowsReference.Print : WindowsReference.Dino;
+}
 
 async function ticketResponse(request: Request, ticket: WindowsTicketSource | undefined): Promise<Response> {
   let answer: WindowsTicketAnswer = { none: true };
   try {
-    answer = ticket === undefined ? answer : await ticket(request.headers.get("CF-Connecting-IP") ?? UNKNOWN_CLIENT);
+    answer = ticket === undefined ? answer : await ticket(request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT, ticketReferenceOf(request));
   } catch {
     answer = { none: true }; // no ticket: the app then cannot make a Store ID key, so a Windows book stays unowned (never "owned")
   }
@@ -989,20 +992,49 @@ async function subscriptionResponse(request: Request, source: SubscriptionSource
   if (request.method === "HEAD") return statusOnly(source === undefined ? HTTP_NOT_FOUND : HTTP_OK); // review finding 8: a HEAD never asks a store or spends a rate-limit slot
   let answer: SubscriptionAnswer = { kind: SubscriptionAnswerKind.Off };
   try {
-    answer = source === undefined ? answer : await source(request.headers.get(PROOF_HEADER), request.headers.get("CF-Connecting-IP") ?? UNKNOWN_CLIENT);
+    answer = source === undefined ? answer : await source(request.headers.get(PROOF_HEADER), request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT);
   } catch (error) {
     // no-fallback: a store check broke unexpectedly (a bad proof, a signing failure); the app keeps what it holds. The error's name is logged (never the proof) so it is not mistaken for a store outage.
     console.warn(`subscription check threw ${error instanceof Error ? error.name : typeof error}`);
     return statusOnly(HTTP_UNAVAILABLE);
   }
-  if (answer.kind === SubscriptionAnswerKind.Status && answer.status !== undefined) return jsonResponse({ state: answer.status.state, expiresAt: answer.status.expiresAt }, 200, NO_CACHE);
+  if (answer.kind === SubscriptionAnswerKind.Status && answer.status !== undefined) return jsonResponse({ state: answer.status.state, expiresAt: answer.status.expiresAt, ...(answer.status.test === true ? { test: true } : {}) }, 200, NO_CACHE); // Slice 502: `test` only when Play says the subscription purchase is a test one
   const codes: Record<string, number> = { [SubscriptionAnswerKind.NoProof]: HTTP_PAYMENT_REQUIRED, [SubscriptionAnswerKind.BadProof]: HTTP_FORBIDDEN, [SubscriptionAnswerKind.CannotVerify]: HTTP_UNAVAILABLE, [SubscriptionAnswerKind.RateLimited]: HTTP_TOO_MANY_REQUESTS };
   return statusOnly(codes[answer.kind] ?? 404);
 }
 
-async function route(request: Request, bucket: R2Bucket, pathPrefix: string, serve: ObjectServer, paid?: PaidGate, ticket?: WindowsTicketSource, subscription?: SubscriptionSource, catalogue?: CatalogueRuntime): Promise<Response> {
+export const PURCHASE_TEST_PATH = "/api/stories/purchase-test";
+
+/** Slice 502 (review finding 8): a HEAD is 404 when the paid-books switch is off, as GET. It asks the source with no proof, which answers off or "no proof" before any store call or rate-limit slot. */
+async function purchaseTestHead(source: TestSource | undefined): Promise<Response> {
+  if (source === undefined) return statusOnly(HTTP_NOT_FOUND);
+  try {
+    return statusOnly((await source(null, UNKNOWN_CLIENT)).kind === TestAnswerKind.Off ? HTTP_NOT_FOUND : HTTP_OK);
+  } catch {
+    return statusOnly(HTTP_UNAVAILABLE); // no-fallback: a probe only; the switch could not be read
+  }
+}
+
+/** Slice 502: `{ test }`, whether Play says the purchase behind the proof was a test one; never cached, error codes as the subscription route's (404 off, 402 no proof, 403 bad proof, 429, 503). */
+async function purchaseTestResponse(request: Request, source: TestSource | undefined): Promise<Response> {
+  if (request.method === "HEAD") return purchaseTestHead(source);
+  let answer: TestAnswer = { kind: TestAnswerKind.Off };
+  try {
+    answer = source === undefined ? answer : await source(request.headers.get(PROOF_HEADER), request.headers.get(CLIENT_IP_HEADER) ?? UNKNOWN_CLIENT);
+  } catch (error) {
+    // no-fallback: the store check broke unexpectedly; the app counts the buy as unverified. The error's name is logged (never the proof).
+    console.warn(`purchase test check threw ${error instanceof Error ? error.name : typeof error}`);
+    return statusOnly(HTTP_UNAVAILABLE);
+  }
+  if (answer.kind === TestAnswerKind.Answer && answer.test !== undefined) return jsonResponse({ test: answer.test }, 200, NO_CACHE);
+  const codes: Record<string, number> = { [TestAnswerKind.NoProof]: HTTP_PAYMENT_REQUIRED, [TestAnswerKind.BadProof]: HTTP_FORBIDDEN, [TestAnswerKind.CannotVerify]: HTTP_UNAVAILABLE, [TestAnswerKind.RateLimited]: HTTP_TOO_MANY_REQUESTS };
+  return statusOnly(codes[answer.kind] ?? 404);
+}
+
+async function route(request: Request, bucket: R2Bucket, pathPrefix: string, serve: ObjectServer, paid?: PaidGate, ticket?: WindowsTicketSource, subscription?: SubscriptionSource, catalogue?: CatalogueRuntime, purchaseTest?: TestSource): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === SUBSCRIPTION_PATH) return subscriptionResponse(request, subscription);
+  if (pathname === PURCHASE_TEST_PATH) return purchaseTestResponse(request, purchaseTest);
   if (pathname === STORIES_API_PATH) {
     const entries = await currentEntries(bucket, catalogue);
     return entries === null ? statusOnly(503) : listResponse(entries, pathPrefix, request.method === "HEAD");
@@ -1021,6 +1053,7 @@ async function route(request: Request, bucket: R2Bucket, pathPrefix: string, ser
   if (entry === null) return statusOnly(404);
   const gate = await paidDenial(request, entry, segment, paid);
   if (gate instanceof Response) return gate;
+  if (segment === PRINT_ACCESS_SEGMENT) return statusOnly(HTTP_OK); // Slice 408: the print app's check; Open (free book or switch off) and Passed both mean "may print"
   return serveFile(request, bucket, { entry, segment, audioLanguage }, gate === Gate.Passed ? privateServer(serve) : serve);
 }
 
@@ -1054,6 +1087,7 @@ export async function handleStories(
   ticket?: WindowsTicketSource,
   subscription?: SubscriptionSource,
   catalogue?: CatalogueRuntime,
+  purchaseTest?: TestSource,
 ): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(null, { status: 405, headers: { Allow: ALLOWED_METHODS } });
@@ -1061,7 +1095,7 @@ export async function handleStories(
   if (!env.DOWNLOADS) return statusOnly(503);
   const kept = await keptSquareCover(request, env); // Slice 437: a kept crop is answered before any R2 read
   if (kept !== undefined) return kept;
-  const routed = await route(request, env.DOWNLOADS, pathPrefix, serve, paid, ticket, subscription, catalogue);
+  const routed = await route(request, env.DOWNLOADS, pathPrefix, serve, paid, ticket, subscription, catalogue, purchaseTest);
   const response = await squareCoverResponse(request, env, routed); // Slice 437: ?sq=1 on a cover asks for the square crop Sonos shows
   if (request.method !== "HEAD" || response.status < 400) return response;
   return new Response(null, { status: response.status, headers: response.headers });

@@ -37,3 +37,4 @@
 #### Not yet verified
 
 - [phone] A Farsi read that starts on a dialogue tag piece (e.g. billy-goats-gruff from "ترول گفت.") plays that piece from the pack: `read_voice` `premade`, no fa `text_mismatch` row (runtime change in `StoryVoicing`; only fast tests and a probe over the real manifests were run).
+- Live check 2026-12-07 (after wave 4): not run, no scripted phone flow reads this text and asserts `read_voice` `premade`. Needed: a Dino phone flow that opens billy-goats-gruff in Farsi at "ترول گفت.", starts the read and greps the usage line; it goes through its own reviewed slice (this docs run ships no code).

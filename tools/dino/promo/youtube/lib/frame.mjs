@@ -73,10 +73,11 @@ export function pageTextHtml(pieces, activeIndex) {
 }
 
 export const OVERFLOW_MARK = 'data-text-overflow';
+export const PANEL_TOLERANCE_PX = 2; // a piece may stick out of its panel by this much plus its own highlight padding (.22em: a line-ending piece with box-decoration-break:clone overshoots the panel by that, pt/ru/sv 2026-12-08) before the page counts as overflowing
 export const TEXT_MARGIN_PX = 24; // the page text must keep this far from the top and bottom edge of the 1080 px page
 
-/** A load-time script (probe stills only; never in a captured still) that marks <html data-text-overflow="1|0">: the text block leaves the page vertically, or a word is wider than its panel (the page clips both, so the picture would show cut-off text). */
-const OVERFLOW_PROBE = `<script>addEventListener('load',function(){var t=document.querySelector('.text');var r=t.getBoundingClientRect();var over=r.top<${TEXT_MARGIN_PX}||r.bottom>${PAGE_HEIGHT - TEXT_MARGIN_PX}||t.scrollWidth>t.clientWidth+1;document.documentElement.setAttribute('${OVERFLOW_MARK}',over?'1':'0')})</script>`;
+/** A load-time script (probe stills only; never in a captured still) that marks <html data-text-overflow="1|0">: the text block leaves the page vertically, or a piece of text reaches within the margin of the page's left or right edge (the page clips both, so the picture would show cut-off text). Horizontal: the real boxes of the pieces (highlight padding included), not scrollWidth, which a line ending in a padded piece trips by a few pixels inside the page's own side padding. */
+const OVERFLOW_PROBE = `<script>addEventListener('load',function(){var t=document.querySelector('.text');var r=t.getBoundingClientRect();var over=r.top<${TEXT_MARGIN_PX}||r.bottom>${PAGE_HEIGHT - TEXT_MARGIN_PX};var pn=document.querySelector('.panel').getBoundingClientRect();document.querySelectorAll('.piece').forEach(function(p){var b=p.getBoundingClientRect();var tol=parseFloat(getComputedStyle(p).paddingRight)+${PANEL_TOLERANCE_PX};if(b.left<${TEXT_MARGIN_PX}||b.right>${PAGE_WIDTH - TEXT_MARGIN_PX}||b.left<pn.left-tol||b.right>pn.right+tol)over=true});document.documentElement.setAttribute('${OVERFLOW_MARK}',over?'1':'0')})</script>`;
 
 /** Pure: reads the mark from the DOM Chrome dumped after the probe ran. true = overflow, false = fits, null = the probe did not run (no mark). */
 export function textOverflowOf(dom) {

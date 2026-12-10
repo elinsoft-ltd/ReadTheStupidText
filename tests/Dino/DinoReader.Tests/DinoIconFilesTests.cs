@@ -56,8 +56,35 @@ public class DinoIconFilesTests
         Assert.Equal(4, paths.Count(p => p.StartsWith("tools/dino/promo/") && p.EndsWith("assets/images/dino-icon.png")));
     }
 
+    [Fact]
+    public void TheAlexaIcons_AreInTheManifest_AndEveryIconTheSkillPackagePointsAtIsListed()
+    {
+        HashSet<string> paths = Manifest().Select(f => f.Path).ToHashSet();
+        string[] alexa = new[] { "en-GB_smallIcon.png", "en-GB_largeIcon.png", "en-US_smallIcon.png", "en-US_largeIcon.png" }
+            .Select(n => "alexa/skill-package/assets/" + n).ToArray();
+        Assert.All(alexa, p => Assert.Contains(p, paths));
+
+        string package = Path.Combine(StarterBuilder.RepoRoot(), "alexa", "skill-package");
+        List<string> jsonFiles = new() { Path.Combine(package, "skill.json") };
+        string ispFolder = Path.Combine(package, "isps");
+        Assert.True(Directory.Exists(ispFolder), "alexa/skill-package/isps does not exist");
+        jsonFiles.AddRange(Directory.GetFiles(ispFolder, "*.json", SearchOption.AllDirectories));
+        HashSet<string> referenced = new();
+        foreach (string file in jsonFiles)
+        {
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "\"(?:small|large)IconUri\"\\s*:\\s*\"file://([^\"]+)\""))
+            {
+                string path = "alexa/skill-package/" + m.Groups[1].Value;
+                referenced.Add(path);
+                Assert.True(paths.Contains(path), $"{Path.GetFileName(file)} points at {path}, which is not in icon-files.json");
+            }
+        }
+
+        Assert.All(alexa, p => Assert.True(referenced.Contains(p), $"the skill package does not reference {p}"));
+    }
+
     // The checked-in list tools/dino/icon/expected-sizes.txt (pinned from origin/main, not written by the script).
-    private const int ExpectedFileCount = 75;
+    private const int ExpectedFileCount = 79;
     private const string FeatureGraphic = "docs/store-listings/screenshots/dino/play-feature-graphic.png";
 
     private static List<IconFile> Expected() => File.ReadAllLines(Path.Combine(IconFolder, "expected-sizes.txt"))

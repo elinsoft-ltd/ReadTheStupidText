@@ -84,6 +84,8 @@
   "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "readthestupidtext-downloads" }],
   // Slice 287: the dashboard's daily rollup table (worker/schema/stats.sql), created 2026-11-08.
   "d1_databases": [{ "binding": "STATS", "database_name": "dino-stats", "database_id": "e7fe3a48-af07-4331-ab1c-15882b802599" }],
+  // Slice 458: the 7-day notification-id dedup (worker/store-notifications/dedup.ts); keep the same id in wrangler.workers-dev.jsonc.
+  "kv_namespaces": [{ "binding": "STORE_DEDUP", "id": "3834f1ec9e454fc69996736b90bd2f77" }],
   "analytics_engine_datasets": [
     { "binding": "DINO_USAGE", "dataset": "dino_usage" },
     // Slice 251: Dino counts from TestFlight builds, never mixed into dino_usage.
@@ -99,7 +101,9 @@
     // Slice 346: GET /api/stories/windows-ticket, 6 per connection and minute (a Windows app asks once per store read).
     { "name": "TICKET_LIMITER", "namespace_id": "3460", "simple": { "limit": 6, "period": 60 } },
     // Slice 346: paid-book proofs that reach a store (androidpublisher, StoreKit, Microsoft), 30 per connection and minute; a proof seen in the last minutes is answered from memory and does not count.
-    { "name": "PAID_LIMITER", "namespace_id": "3461", "simple": { "limit": 30, "period": 60 } }
+    { "name": "PAID_LIMITER", "namespace_id": "3461", "simple": { "limit": 30, "period": 60 } },
+    // Slice 546 item 3: Sonos link renews, 10 per claim and minute across every isolate (keyed on the claim's hash); no binding = renews answer 429.
+    { "name": "RENEW_LIMITER", "namespace_id": "3462", "simple": { "limit": 10, "period": 60 } }
   ],
 
   // Slice 282: the Alexa skill id (amzn1.ask.skill...). Empty until the skill exists, and while it is empty
@@ -107,7 +111,11 @@
   // once the skill exists, never in the dashboard: each deploy overwrites a dashboard value with this one.
   // Slice 419: Ninjalog forwarding of the Dino counts (worker/ninjalog.ts). On ("true", owner 2026-11-19); nothing is sent until
   // the NINJALOG_TOKEN Worker secret is set. Both configs must match (check-configs); change it by a PR, never in the dashboard.
-  "vars": { "ALEXA_SKILL_ID": "amzn1.ask.skill.32f02175-4e96-4a88-98c1-b858c48c048d", "ANALYTICS_ACCOUNT_ID": "985d711340bd2cf7bf5d71f04a7e84c9", "NINJALOG_ENABLED": "true", "BOOK_LINK_TARGET": "https://elinsoft.co.uk/dino" },
+  "vars": { "ALEXA_SKILL_ID": "amzn1.ask.skill.32f02175-4e96-4a88-98c1-b858c48c048d", "ANALYTICS_ACCOUNT_ID": "985d711340bd2cf7bf5d71f04a7e84c9", "NINJALOG_ENABLED": "true", "BOOK_LINK_TARGET": "https://elinsoft.co.uk/dino",
+    // Slice 458: the Play Pub/Sub push (worker/store-notifications/google.ts). The audience is the push endpoint; the email is the push
+    // subscription's service account. While either is empty every Google push gets 401. The audience is the production endpoint in both
+    // configs, so a push to the workers.dev URL is accepted only with a token minted for that audience. Fill the email before calling the Play wiring done.
+    "STORE_GOOGLE_AUDIENCE": "https://dinoreader.sirous.uk/api/store/google", "STORE_GOOGLE_PUSH_EMAIL": "" },
 
   // Slice 287: the hourly rollup of Analytics Engine into D1 for /stats (worker/stats-rollup.ts). Harmless without the
   // STATS binding: it logs and returns. The STATS binding is above, next to r2_buckets (docs/DEPLOYING.md).

@@ -119,6 +119,29 @@ public sealed class FirstBookSwitchTests
     }
 
     [Fact]
+    public void SlowLinkWatch_Restart_JudgesAgainstTheNewPackagesSize() // Slice 474 item 1
+    {
+        using var caller = new CancellationTokenSource();
+        TimeSpan now = TimeSpan.Zero;
+        using var watch = new SlowLinkWatch(caller.Token, Total * 10, TimeSpan.FromSeconds(3), () => now);
+        watch.Restart(Total); // the high-res fetch fell back to the (smaller) standard package
+        now = TimeSpan.FromSeconds(3);
+        watch.Observe(Total - 100_000); // 100 kB left at 460 kB/s: well within 10 s of the standard size; against the old size it would be 90 s left
+
+        Assert.False(watch.Switched);
+    }
+
+    [Fact]
+    public void StandardSize_SurvivesTheFirstBooksListRewritingBytes() // Slice 474 item 1 (review #1)
+    {
+        var listed = new StoreItem("b", "B", "en", 1, 1, null, null, null, "/d", Bytes: 3_000_000, HdDownloadUrl: "/d?hd", HdBytes: 10_000_000);
+        StoreItem shown = listed with { Bytes = listed.BytesFor(PictureSize.High), ListedBytes = listed.BytesFor(PictureSize.Standard) }; // what FirstBooksPage.ShowListAsync does
+
+        Assert.Equal(10_000_000, shown.BytesFor(PictureSize.High));
+        Assert.Equal(3_000_000, shown.BytesFor(PictureSize.Standard));
+    }
+
+    [Fact]
     public async Task SlowLinkWatch_LeavesAFastDownloadAlone()
     {
         using var caller = new CancellationTokenSource();
@@ -246,13 +269,13 @@ public sealed class FirstBookSwitchTests
     }
 
     [Fact]
-    public void TheListingCarriesTheQuickPackageAndEachPacksQuickCopy()
+    public void TheListingCarriesTheQuickPackage_AndAnAudioPackHasNoQuickCopy()
     {
         const string json = """
             {"stories":[
               {"id":"7d0e5a4e000040008000000000000001","title":"A","language":"en","schemaVersion":1,"version":2,"downloadUrl":"/d?v=2","bytes":3000000,"hdDownloadUrl":"/d?v=2&size=hd","hdBytes":10000000,
                "quickDownloadUrl":"/d?v=2&size=quick","quickBytes":330000,
-               "audio":{"en":{"version":3,"bytes":1660000,"url":"/a/en?v=3","quickUrl":"/a/en?v=3&size=quick","quickBytes":850000},"fa":{"version":1,"bytes":900000,"url":"/a/fa?v=1"}}},
+               "audio":{"en":{"version":3,"bytes":1660000,"url":"/a/en?v=3"},"fa":{"version":1,"bytes":900000,"url":"/a/fa?v=1"}}},
               {"id":"7d0e5a4e000040008000000000000002","title":"B","language":"en","schemaVersion":1,"version":1,"downloadUrl":"/d","quickDownloadUrl":"  ","quickBytes":-4}
             ]}
             """;
@@ -266,32 +289,12 @@ public sealed class FirstBookSwitchTests
         Assert.Equal(3_000_000, full.BytesFor(PictureSize.Standard));
         Assert.Equal(10_000_000, full.BytesFor(PictureSize.High));
         AudioPackInfo en = full.AudioIn("en")!;
-        Assert.Equal(new AudioPackInfo(3, 850_000, "/a/en?v=3&size=quick", "/a/en?v=3&size=quick", 850_000), en.AsQuick());
-        Assert.Equal("/a/en?v=3", en.Url);
-        AudioPackInfo fa = full.AudioIn("fa")!;
-        Assert.Equal(fa, fa.AsQuick()); // a pack with no quick copy is fetched as it is
+        Assert.Equal(new AudioPackInfo(3, 1_660_000, "/a/en?v=3"), en); // Slice 463 item 6: a quick book fetches the standard pack
 
         StoreItem none = items[1];
         Assert.False(none.HasQuick);
         Assert.Null(none.QuickBytes);
         Assert.Equal(none.Bytes, none.BytesFor(PictureSize.Quick));
-    }
-
-    [Fact]
-    public void QuickPack_AFailingStandardCopy_IsGivenUpAfterMaxFailures_PerPackAndVersion()
-    {
-        HighResLedger ledger = HighResLedger.Empty;
-        for (int i = 0; i < HighResLedger.MaxFailures; i++)
-        {
-            Assert.True(QuickUpgradePlan.PackMayRetry(ledger, "b", "fa", 3));
-            ledger = ledger.Apply(QuickUpgradePlan.PackLedgerKey("b", "fa"), 3, HighResOutcome.BadPackage);
-        }
-
-        Assert.False(QuickUpgradePlan.PackMayRetry(ledger, "b", "fa", 3)); // not fetched again on every pass
-        Assert.True(QuickUpgradePlan.PackMayRetry(ledger, "b", "nb", 3)); // another language of the book is its own entry
-        Assert.True(QuickUpgradePlan.PackMayRetry(ledger, "b", "fa", 4)); // a new pack version starts again
-        Assert.True(ledger.Allows(QuickUpgradePlan.LedgerKey("b"), 3)); // the book's own upgrade is not affected
-        Assert.True(QuickUpgradePlan.PackMayRetry(ledger.Remove(QuickUpgradePlan.PackLedgerKey("b", "fa")), "b", "fa", 3)); // forgetting the pack clears it
     }
 
     [Fact]
@@ -314,14 +317,6 @@ public sealed class FirstBookSwitchTests
 
         Assert.Equal(["earlier"], orphaned);
     }
-
-    [Theory]
-    [InlineData(true, true, false, false)] // book there, listing the same: nothing to forget
-    [InlineData(false, true, false, true)] // book absent from a complete read: forgotten
-    [InlineData(false, true, true, false)] // book absent but the record is this launch's (install in flight): kept
-    [InlineData(true, false, false, true)] // listing moved on: forgotten
-    public void QuickPackRecord_IsForgottenOnlyWhenGoneOrSupersededAndNotWrittenThisLaunch(bool onShelf, bool listingMatches, bool thisLaunch, bool forgotten) =>
-        Assert.Equal(forgotten, QuickUpgradePlan.ShouldForgetQuickPack(onShelf, listingMatches, thisLaunch));
 
     [Fact]
     public void OnlyAConfirmedBadPackage_CountsForAStagedStandardSwap()
@@ -363,16 +358,6 @@ public sealed class FirstBookSwitchTests
     [InlineData(true, true, false)]
     public void QuickRecord_GoesOnlyWhenTheBookIsNotOnTheShelf(bool importOk, bool onShelf, bool forgotten) =>
         Assert.Equal(forgotten, QuickUpgradePlan.ShouldForgetQuickRecord(importOk, onShelf));
-
-    [Theory]
-    [InlineData(PackFailureKind.Size, true)]
-    [InlineData(PackFailureKind.Unzip, true)]
-    [InlineData(PackFailureKind.Clip, true)]
-    [InlineData(PackFailureKind.Missing, true)]
-    [InlineData(PackFailureKind.Network, false)]
-    [InlineData(PackFailureKind.Storage, false)]
-    public void OnlyABadFile_CountsTowardTheLedger(PackFailureKind kind, bool counts) =>
-        Assert.Equal(counts, QuickUpgradePlan.CountsAsBadPack(kind));
 
     [Fact]
     public void QuickIsNeverChosenByTheDeviceRule()

@@ -28,6 +28,8 @@ import { createPaidGate } from "./entitlements/gate";
 import type { PaidGate, StoreCallLimit } from "./entitlements/gate";
 import { createSubscriptionSource } from "./entitlements/subscription";
 import type { SubscriptionSource } from "./entitlements/subscription";
+import { createTestSource } from "./entitlements/purchase-test";
+import type { TestSource } from "./entitlements/purchase-test";
 import type { EntitlementEnv } from "./entitlements/types";
 import { handleBookLink, isBookLinkPath } from "./book-links";
 import { CAMPAIGN_HOST, handleCampaignLink } from "./campaign-links";
@@ -41,12 +43,23 @@ import type { StoreNotificationsEnv } from "./store-notifications/handler";
 import { handleStats, isStatsApiPath, isStatsPath } from "./stats";
 import { runRollup } from "./stats-rollup";
 import type { StatsEnv } from "./stats-rollup";
+import type { ProofSealEnv } from "./proof-seal.ts";
 
 /** Slice 346: the rate limit in front of `windows-ticket` (wrangler `ratelimits`, both configs). */
 interface TicketLimiterEnv {
   readonly TICKET_LIMITER?: RateLimit;
   /** Slice 346: the per-client limit on paid-book proof checks that reach a store (wrangler `ratelimits`, both configs). */
   readonly PAID_LIMITER?: RateLimit;
+  /** Slice 546 item 3: the Worker-wide limit on Sonos link renews per claim (wrangler `ratelimits`, both configs). */
+  readonly RENEW_LIMITER?: RateLimit;
+}
+
+// Slice 546 item 3: renews for one claim (keyed on its hash, so every isolate and IP shares the count) get RENEW_LIMITER's rate (no limiter bound = no renew, fail closed: 429, like PAID_LIMITER).
+function renewLimitFor(env: Env): (claimHash: string) => Promise<boolean> {
+  return async (claimHash) => {
+    const limiter = (env as Env & TicketLimiterEnv).RENEW_LIMITER;
+    return limiter !== undefined && (await limiter.limit({ key: claimHash })).success;
+  };
 }
 
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {
@@ -74,11 +87,11 @@ function withPath(request: Request, url: URL, pathname: string): Request {
 // TICKET_LIMITER's rate per connection (no limiter bound = no ticket, fail closed); only then is the Entra token (Store collections audience) requested.
 // The connection's IP is only the limiter's key; nothing is logged.
 function windowsTicketFor(env: Env, enabled: () => Promise<boolean>, fetcher: (input: string, init?: RequestInit) => Promise<Response>): WindowsTicketSource {
-  return async (clientKey) => {
+  return async (clientKey, reference) => {
     const limiter = (env as Env & TicketLimiterEnv).TICKET_LIMITER;
     if (!(await enabled()) || limiter === undefined) return { none: true };
     if (!(await limiter.limit({ key: clientKey })).success) return { limited: true };
-    const ticket = await serviceTicket(env as Env & EntitlementEnv, fetcher);
+    const ticket = await serviceTicket(env as Env & EntitlementEnv, fetcher, reference); // Slice 408: the reference ("dino" or "print") picks the Entra app
     return ticket === null ? { none: true } : { ticket };
   };
 }
@@ -93,24 +106,24 @@ function storeCallLimitFor(env: Env): StoreCallLimit {
 
 // Slice 346: paid books. `paidBooks.enabled` (default off) in the Dino config object, read through the same short cache as the other switches;
 // the store keys are Worker secrets, and while one is missing that store answers "cannot verify" (403), never "owned".
-function paidGateFor(env: Env): { readonly gate: PaidGate; readonly ticket: WindowsTicketSource; readonly subscription: SubscriptionSource } {
+function paidGateFor(env: Env): { readonly gate: PaidGate; readonly ticket: WindowsTicketSource; readonly subscription: SubscriptionSource; readonly purchaseTest: TestSource } {
   const enabled = configCheck(env, APP_CONFIG_KEY, "paidBooks", (config) => config.paidBooks.enabled);
   const fetcher = (input: string, init?: RequestInit) => fetch(input, init);
   const options = { enabled, env: env as Env & EntitlementEnv, fetcher, limit: storeCallLimitFor(env) };
-  return { gate: createPaidGate(options), ticket: windowsTicketFor(env, enabled, fetcher), subscription: createSubscriptionSource(options) }; // Slice 384: the subscription route shares the gate's switch and store-call limit
+  return { gate: createPaidGate(options), ticket: windowsTicketFor(env, enabled, fetcher), subscription: createSubscriptionSource(options), purchaseTest: createTestSource(options) }; // Slice 502: the purchase-test route too; Slice 384: the subscription route shares the gate's switch and store-call limit
 }
 
 function serveStories(request: Request, url: URL, env: Env, site: ResolvedSite): Promise<Response> | Response {
   if (site.product !== Product.DinoReader) return new Response("Not found", { status: 404 });
   const pathPrefix = site.home === "/" ? "" : DINO_PATH_PREFIX;
   const paid = paidGateFor(env);
-  return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription);
+  return handleStories(withPath(request, url, site.path), env, pathPrefix, serveObject, paid.gate, paid.ticket, paid.subscription, undefined, paid.purchaseTest);
 }
 
 // Slice 283: Dino Reader's anonymous Sonos music service (worker/sonos.ts).
 // Slice 289: each play is counted in `dino_usage` under the apps' own telemetry switch (declared further down: function declarations are hoisted).
 // Slice 438: every home links through the Dino app, so the SMAPI calls need a login token checked against the STATS D1 (worker/sonos-link.ts); without the binding every call faults (fail closed).
-function serveSonos(request: Request, url: URL, env: Env & EventsEnv & NinjalogEnv & StatsEnv, site: ResolvedSite, ctx: ExecutionContext): Promise<Response> | Response {
+function serveSonos(request: Request, url: URL, env: Env & EventsEnv & NinjalogEnv & StatsEnv & ProofSealEnv, site: ResolvedSite, ctx: ExecutionContext): Promise<Response> | Response {
   if (site.product !== Product.DinoReader) return new Response("Not found", { status: 404 });
   const pathPrefix = site.home === "/" ? "" : DINO_PATH_PREFIX;
   // ctx.waitUntil is called as a method (destructuring it throws "Illegal invocation"); the play is counted after the answer is sent.
@@ -121,7 +134,7 @@ function serveSonos(request: Request, url: URL, env: Env & EventsEnv & NinjalogE
   const forwarded = withPath(request, url, site.path);
   if (isSonosReportingPath(site.path)) return handleSonosReporting(forwarded, env, pathPrefix, serveObject, usage, catalogue); // Slice 436: the players' play reports are the only place a Sonos play is counted
   // Slice 439: a linked home's subscription proof is checked with the paid gate's switch, store-call limit and cache (paidGateFor), never a second copy of them.
-  return handleSonos(forwarded, env, pathPrefix, serveObject, usage, catalogue, { db: env.STATS, subscription: paidGateFor(env).subscription });
+  return handleSonos(forwarded, env, pathPrefix, serveObject, usage, catalogue, { db: env.STATS, subscription: paidGateFor(env).subscription, proofEnv: env, renewLimit: renewLimitFor(env) });
 }
 
 // Slice 282: Dino Reader's anonymous Alexa kid skill (worker/alexa.ts); each segment played is counted like a Sonos play.
@@ -197,7 +210,7 @@ function serveStats(request: Request, url: URL, env: StatsEnv, site: ResolvedSit
   return isStatsApiPath(site.path) ? handleStats(withPath(request, url, site.path), env) : null;
 }
 
-async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv, ctx: ExecutionContext): Promise<Response> {
+async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & ProofSealEnv, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   // Slice 508: campaign short links (go.elinsoft.co.uk/<target>/<campaign>), before every Dino and RTST site rule.
   if (url.hostname === CAMPAIGN_HOST) return handleCampaignLink(request, url, env, (work) => ctx.waitUntil(work));
@@ -230,7 +243,7 @@ async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv, c
 }
 
 export default {
-  async fetch(request: Request, env: Env & StatsEnv & NinjalogEnv, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: Env & StatsEnv & NinjalogEnv & ProofSealEnv, ctx: ExecutionContext): Promise<Response> {
     return withSecurityHeaders(await serveAsset(request, env, ctx));
   },
   // Slice 287: the hourly cron (wrangler "triggers") rolls Analytics Engine into D1; it logs and returns when the STATS binding or token is absent.

@@ -50,6 +50,15 @@ public sealed class TextPages(string text, IReadOnlyList<SentenceSpan> sentences
 		_pages = FlowPager.Paginate(text, sentences, WrapWidth, linesPerPage, measurer);
 	}
 
+	/// <summary>Slice 542 item 3: takes the pagination another column over the same text and card already made, instead of paginating the same text again.</summary>
+	public void AdoptLayout(TextPages source)
+	{
+		_lines.Clear();
+		_card = source._card;
+		_textWidth = source._textWidth;
+		_pages = source._pages;
+	}
+
 	private double WrapWidth => _textWidth * ReadingMetrics.WrapSlack;
 
 	public void SetTheme(ReadingTheme newTheme) => _theme = newTheme;

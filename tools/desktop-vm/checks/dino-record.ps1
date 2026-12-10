@@ -231,6 +231,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Wait-Until { Find-Visible 'RecordButton' } 25 'the Record screen did not show a Record button' | Out-Null
         $skip = Find-Visible 'RecordSkip'; $next = Find-Visible 'RecordNext'
         if (-not $skip) { throw 'no Skip button' }
+        if ($next) { throw 'Slice 481: Skip and Next are on screen together on a piece that is not recorded' }
         $words = Find-Visible 'RecordPageWords'
         $names = (Get-VisibleNames (Get-DinoWindow) 40) -join ' / '
         "Record screen ($startNote): Skip=$([bool]$skip) Record=True Next=$([bool]$next) words=$([bool]$words) UI: $names"
@@ -306,9 +307,14 @@ Invoke-Check -ResultFile $ResultFile -Body {
         finally {
             # Always stop a running recording, also when the stage fails, so the mic is not left live for the next check.
             if (Find-Visible 'RecordStopButton') {
+                # Slice 481 (mock RC1): while recording Stop is the only control; Skip, Next and Back are hidden.
+                # Review 1 #6: a hidden Back is Opacity 0 and may still be returned by UI Automation, so it counts as showing only while it is enabled (hidden controls are also IsEnabled=false). The failure is thrown after the recording is stopped.
+                $back = Find-Visible 'GrownUpBack'
+                $leak = (Find-Visible 'RecordSkip') -or (Find-Visible 'RecordNext') -or ($back -and $back.Current.IsEnabled)
                 Press-Key $VkR
                 Start-Sleep -Seconds 2
                 $detail += "; second R: stop=$([bool](Find-Visible 'RecordStopButton')) play=$([bool](Find-Visible 'RecordPlay')) redo=$([bool](Find-Visible 'RecordRedo'))"
+                if ($leak) { throw 'FAIL: Skip, Next or an enabled Back showing while recording (only Stop may work)' }
             }
         }
         $detail

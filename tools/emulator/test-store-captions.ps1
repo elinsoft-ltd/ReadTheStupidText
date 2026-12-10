@@ -30,6 +30,10 @@ Assert-Equal 'phone is the Play phone size' '1080x1920' "$((Get-FrameSpec 'phone
 Assert-Equal 'tablet is the Play tablet size (true 9:16)' '1440x2560' "$((Get-FrameSpec 'tablet').Width)x$((Get-FrameSpec 'tablet').Height)"
 Assert-Equal 'iphone-6.9 size' '1320x2868' "$((Get-FrameSpec 'iphone-6.9').Width)x$((Get-FrameSpec 'iphone-6.9').Height)"
 Assert-Equal 'ipad-13 is landscape' '2752x2064' "$((Get-FrameSpec 'ipad-13').Width)x$((Get-FrameSpec 'ipad-13').Height)"
+Assert-Equal 'iphone-duo-outer size and target' '1398x2034 appstore-duo-outer' "$((Get-FrameSpec 'iphone-duo-outer').Width)x$((Get-FrameSpec 'iphone-duo-outer').Height) $((Get-FrameSpec 'iphone-duo-outer').Target)"
+Assert-Equal 'iphone-duo-inner size and target' '2007x2853 appstore-duo-inner' "$((Get-FrameSpec 'iphone-duo-inner').Width)x$((Get-FrameSpec 'iphone-duo-inner').Height) $((Get-FrameSpec 'iphone-duo-inner').Target)"
+Assert-Equal 'the Duo frame sizes are the size-check targets' $true (((Get-SizeRule (Get-FrameSpec 'iphone-duo-outer').Target).Width -eq 1398) -and ((Get-SizeRule (Get-FrameSpec 'iphone-duo-inner').Target).Height -eq 2853))
+Assert-Equal 'a Duo raw name gives its shot key' '1-picture' (Get-ShotKey 'store-dino-iphone-duo-outer-1-picture.png' 'dino' 'iphone-duo-outer')
 Assert-Equal 'the Play phone band is at most 20%' $true ((Get-FrameSpec 'phone').Band -le 0.20)
 Assert-Equal 'the Play tablet has no caption band' 0 (Get-FrameSpec 'tablet').Band
 Assert-Equal 'band is 15% of 1920' 288 (Get-BandHeight 1920 0.15)
@@ -113,7 +117,9 @@ $cases = @(
     @{ Form = 'phone'; W = 1080; H = 1695; Text = 'A different voice for every character'; Band = 288 },
     @{ Form = 'tablet'; W = 1440; H = 2623; Text = ''; Band = 0 },
     @{ Form = 'iphone-6.9'; W = 1320; H = 2868; Text = 'Stories in 15 languages'; Band = 287 },
-    @{ Form = 'ipad-13'; W = 2752; H = 2064; Text = 'Stories in 15 languages'; Band = 103 }
+    @{ Form = 'ipad-13'; W = 2752; H = 2064; Text = 'Stories in 15 languages'; Band = 103 },
+    @{ Form = 'iphone-duo-outer'; W = 1398; H = 2034; Text = 'Stories in 15 languages'; Band = 203 },
+    @{ Form = 'iphone-duo-inner'; W = 2007; H = 2853; Text = 'Stories in 15 languages'; Band = 285 }
 )
 $work = Join-Path ([IO.Path]::GetTempPath()) ("rtst-caps-" + [guid]::NewGuid().ToString('N'))
 try {

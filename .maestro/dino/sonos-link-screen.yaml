@@ -25,6 +25,22 @@ name: A Sonos link opens the Link screen and Connect answers on the screen
     commands:
       - tapOn:
           text: Open
+# Slice 528: a phone with the store build and the Debug build installed has two apps for dinoreader://, so Android asks "Open with" (two "Dino" icons) and the link never reached the app
+# (sweep devsweep-2141, screenshot at the failing step). The real link page names the package in its intent: URL, so a person never sees this chooser. The Debug build is the second icon
+# (the resolver lists uk.sirous.dinoreader, then uk.sirous.dinoreader.dbg); "Just once" keeps the choice from sticking for the next run. With one app installed no chooser shows and this is skipped.
+- extendedWaitUntil:
+    visible: "Open with"
+    optional: true
+    timeout: 5000
+- runFlow:
+    when:
+      platform: Android
+      visible: "Open with"
+    commands:
+      - tapOn:
+          text: "Dino"
+          index: 1
+      - tapOn: "Just once"
 - extendedWaitUntil:
     visible:
       id: SonosLinkTitle
