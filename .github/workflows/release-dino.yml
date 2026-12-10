@@ -20,8 +20,8 @@ name: release-dino
 # Dino Reader (Slice 58, Decision 72) is a second Android app. It compiles unsigned until its OWN four signing secrets exist
 # (DINOREADER_ANDROID_SIGNING_*; release-shared's `release-draft` reports whether they do as `android_signed`, which also requires
 # DINOREADER_PLAY_SERVICE_ACCOUNT_JSON so a half-configured repo never publishes a Dino-only GitHub release). With them, a release
-# run signs a DinoReader-<v>.aab/.apk, attaches both to the draft. No job here commits to Google Play (Slice 521): the .aab reaches Play only through
-# `play-submit.yml`, run on the owner's ask. A Dino-only change without the signing secrets cuts no release, like an unsigned iOS one.
+# run signs a DinoReader-<v>.aab/.apk, attaches both to the draft. Every release goes to Google Play's internal track and closed testing (`alpha`) by itself
+# (`play-test-dino`, Slice 599); production only by the owner, never from here (`play-submit.yml` is the hand-run route for an older tag). A Dino-only change without the signing secrets cuts no release, like an unsigned iOS one.
 #   * Dino Reader on iOS (Slice 67) is a signed target (`dinoios`): its own `dinoreader-ios.yml`, signed when the five team-wide iOS
 #     secrets AND DINOREADER_IOS_PROVISIONING_PROFILE_BASE64 exist (`ios_signed`), uploaded by `testflight-submit-dino`. Without
 #     them it compiles unsigned and ships nothing.
@@ -33,7 +33,7 @@ name: release-dino
 #
 # Flow: shared (release-shared.yml: version + ship-targets, shared + Dino tests, the draft release) -> build-dinoapp / build-dinoios /
 # build-dinowin (reusable workflows; they upload into the draft) -> release-publish-dino (only if every affected build succeeded; the
-# tag is created here, so a failed run leaves no tag) -> store-submit-dino / testflight-submit-dino (no Play job: Slice 521).
+# tag is created here, so a failed run leaves no tag) -> store-submit-dino / testflight-submit-dino / play-test-dino (Play internal + closed testing only, Slice 599).
 # The Dino store upload (Slice 158) lives in `dino-store.yml`, not here, so a story merge never queues behind this workflow's
 # concurrency group (Slice 239, "Changed after merge").
 
@@ -316,6 +316,41 @@ jobs:
             [ "$(marker_sha)" = "$sha" ] || { echo "::error::could not create ${MARKER_TAG}"; exit 1; }
           fi
           echo "Marked ${MARKER_TAG} at ${sha}"
+
+  # Slice 599: every Dino release goes to Google Play's internal track and closed testing (`alpha`), each its own edit, by itself;
+  # NEVER to production or production review (the owner's own step). Runs only when the Android build was signed (android_signed also
+  # requires DINOREADER_PLAY_SERVICE_ACCOUNT_JSON). play-upload.mjs commits with ERROR_IF_IN_REVIEW and, when a submission is in
+  # review, skips that track with a ::warning:: naming it (exit 0). The secret is set on the upload step only (Slice 521 review).
+  play-test-dino:
+    needs: [shared, release-publish-dino]
+    if: >-
+      !cancelled()
+      && needs.release-publish-dino.outputs.released == 'true'
+      && needs.shared.outputs.dinoapp == 'true'
+      && needs.shared.outputs.android_signed == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.shared.outputs.version }}
+    steps:
+      - name: Checkout (scripts only)
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Download the .aab from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "dino-v${VERSION}" --repo "${{ github.repository }}" --pattern "DinoReader-${VERSION}.aab" --dir play
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Upload to Play internal and closed testing (never production)
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node .github/scripts/play-upload.mjs uk.sirous.dinoreader "play/*.aab"
 
   # Slice 67: Dino Reader's own TestFlight upload (ASC app 6825053435, uk.sirous.dinoreader). Runs only when the
   # release was published with its signed .ipa, which needs DINOREADER_IOS_PROVISIONING_PROFILE_BASE64: with that
