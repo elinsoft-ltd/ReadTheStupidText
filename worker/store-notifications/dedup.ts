@@ -20,6 +20,19 @@ export async function alreadySeen(store: DedupStore | undefined, key: string): P
   return (await store.get(key)) !== null;
 }
 
+/** Slice 574: the count remembered under a key by `markCount` (0 when absent or not a number). Windows' daily poll re-reads a day and writes only what grew since. */
+export async function rememberedCount(store: DedupStore | undefined, key: string): Promise<number> {
+  if (store === undefined || hasNoId(key)) return 0;
+  const value = Number(await store.get(key));
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+/** Remembers the count written under a key for the dedup window (the KV value is the count; Apple and Google keep their one-character value). */
+export async function markCount(store: DedupStore | undefined, key: string, count: number): Promise<void> {
+  if (store === undefined || hasNoId(key)) return;
+  await store.put(key, String(count), { expirationTtl: DEDUP_TTL_S });
+}
+
 /** Remembers a counted key for the dedup window, after its row was written (a failed write must stay retryable). A key with no id part is never remembered. */
 export async function markSeen(store: DedupStore | undefined, key: string): Promise<void> {
   if (store === undefined || hasNoId(key)) return;

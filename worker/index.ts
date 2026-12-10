@@ -42,6 +42,8 @@ import { handleStoreNotification, isStorePath } from "./store-notifications/hand
 import type { StoreNotificationsEnv } from "./store-notifications/handler";
 import { handleStats, isStatsApiPath, isStatsPath } from "./stats";
 import { runRollup } from "./stats-rollup";
+import { WINDOWS_CRON, runWindowsPoll } from "./store-notifications/windows";
+import type { WindowsEnv } from "./store-notifications/windows";
 import type { StatsEnv } from "./stats-rollup";
 import type { ProofSealEnv } from "./proof-seal.ts";
 
@@ -247,7 +249,8 @@ export default {
     return withSecurityHeaders(await serveAsset(request, env, ctx));
   },
   // Slice 287: the hourly cron (wrangler "triggers") rolls Analytics Engine into D1; it logs and returns when the STATS binding or token is absent.
-  async scheduled(_controller: ScheduledController, env: Env & StatsEnv, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(runRollup(env));
+  // Slice 574: the daily cron polls the Microsoft Store's subscription counts (worker/store-notifications/windows.ts); every other cron is the hourly rollup.
+  async scheduled(controller: ScheduledController, env: Env & StatsEnv & WindowsEnv, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(controller.cron === WINDOWS_CRON ? runWindowsPoll(env) : runRollup(env));
   },
 } satisfies ExportedHandler<Env & StatsEnv & NinjalogEnv>;
