@@ -65,7 +65,8 @@ Open slices only. Finished slices (564 rows) are in [slices-done](docs/plan/note
 - [Dino copy for the 2026-11-13 mocks](docs/plan/notes/2026-11-13-dino-copy.md): final English text and string key for every screen of the Onboarding and Missing States mocks (Slices 357-360, 362, 363) (2026-11-13).
 - [2026-11-08 Unverified checks triage](docs/plan/notes/2026-11-08-unverified-triage.md): 106 of 523 open device checks closed (replaced by later code, already done, proven in production, or not a check), the rest tagged Android/iOS/Windows/Live/Logs; real gaps went to Slice 316.
 - [Feedback loop, run 2026-12-09-0923](docs/plan/notes/2026-12-09-feedback-loop.md): items to Slices 575, 576; new 592-594.
-- [Feedback loop, night 2026-12-09-0923](docs/plan/notes/2026-12-09-0923-feedback-loop.md): ClaudeSkills #685 (brief templates, run-checks per repo, Chrome account rule); Worker deployed 22:50Z; leftovers in Slice 595; ClaudeSkills PR 679 (secrets guard) still open; pass 2 not run.
+- [Feedback loop, night 2026-12-09-0923](docs/plan/notes/2026-12-09-0923-feedback-loop.md): ClaudeSkills #685; leftovers in Slice 595; pass 2 not run.
+- [Feedback loop, night 2026-12-10-0255](docs/plan/notes/2026-12-10-0255-feedback-loop.md): ClaudeSkills Slice 106; Slice 595 items 17-25.
 - [Plan intro paragraphs, 2026-12-09](docs/plan/notes/2026-12-09-plan-intro-paragraphs.md): the improvement-batch and M3 paragraphs, moved verbatim.
 - [CLAUDE.md history](docs/plan/notes/claude-md-history.md): the Batch 6-10 narrative blockquotes moved out of `CLAUDE.md` (2026-10-20).
 
