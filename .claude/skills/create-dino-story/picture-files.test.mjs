@@ -74,6 +74,18 @@ test('-HiresOf refuses a ChatGPT file of another page and logs nothing (Slice 53
   assert.equal(right.status, 0, right.stdout + right.stderr);
 });
 
+test('-HiresOf matches the page token right after cand-: cover is not back-cover, 10 is not a timestamp digit run (Slice 535 review #2)', { skip }, () => {
+  const { root, folder } = setUp();
+  fs.writeFileSync(path.join(folder, 'cand-back-cover-20261210-153012345.png'), 'chatgpt');
+  const cover = run(root, folder, ['-Verdict', 'pass', '-Page', 'cover', '-Group', 'g1', '-HiresOf', 'cand-back-cover-20261210-153012345.png']);
+  assert.equal(cover.status, 1, cover.stdout + cover.stderr);
+  assert.match(cover.stdout, /does not name page 'cover'/);
+  fs.writeFileSync(path.join(folder, 'cand-5-20261210-153012345.png'), 'chatgpt');
+  const ten = run(root, folder, ['-Verdict', 'pass', '-Page', '10', '-Group', 'g1', '-HiresOf', 'cand-5-20261210-153012345.png']);
+  assert.equal(ten.status, 1, ten.stdout + ten.stderr);
+  assert.equal(fs.existsSync(path.join(root, 'docs', 'books', 'demo', 'picture-log.jsonl')), false);
+});
+
 test('pass over an earlier accepted copy keeps the old one in previous/', { skip }, () => {
   const { root, folder } = setUp();
   fs.writeFileSync(path.join(folder, '5.jpg'), 'old');

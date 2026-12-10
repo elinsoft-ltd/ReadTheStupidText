@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isHiresRow } from '../book-preview/model.mjs'; // one rule for both consumers (Slice 535)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(HERE, '..', '..', '..');
@@ -28,7 +29,6 @@ const FAIL_EVENTS = ['check-fail', 'review-fail'];
 const PASS_EVENTS = ['check-pass', 'review-pass'];
 const REFUSED_EVENT = 'refused';
 const OWNER_EVENTS = ['owner-accept', 'owner-reject'];
-const HIRES_GROUP_SUFFIX = '-hires'; // picture-files.ps1 -HiresOf writes group `<group>-hires` (or `hires`)
 const STATUSES = ['passed', 'failed', 'refused'];
 
 export function parseLastRun(lessonsText) {
@@ -155,7 +155,7 @@ function describe(entry, tries) {
 export function summarise(everyRow) {
   // The Real-ESRGAN high-res rows (group `<g>-hires`, Slice 535) share the ChatGPT picture's try number but are not a drawing try:
   // a halo fail on the enlarged copy is not a ChatGPT failure.
-  const allRows = everyRow.filter((r) => !String(r.group ?? '').endsWith(HIRES_GROUP_SUFFIX));
+  const allRows = everyRow.filter((r) => !isHiresRow(r));
   const tries = indexTries(allRows);
   const listed = [...tries.values()].filter((t) => t.touched);
   const counts = newCounts();
