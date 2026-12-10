@@ -7,7 +7,7 @@
 
 *2026-12-09 (22:12) plan-cleanup check: keep open, not started, nothing to move out. Slice 535 row on origin/main: in progress; A, B, C, E's drawing part (#1691), D's Draw-with-ChatGPT prompts (#1697) and F merged; left D's High-res paragraph, E's Real-ESRGAN step and two live runs. No `chatgpt-picture` skill, `combine-reference.ps1` or Real-ESRGAN script on origin/main (git ls-tree). Work items A, B, C unbuilt.*
 
-*Planned.*
+*Built, merged as PR #1807 (4422559f3), 2026-12-10; the live flyer run with the high-res copy is still owed (see Verification).*
 
 **Starts after:** Slice 535 (the `chatgpt-draw` agent and `chatgpt-grab.js` it reuses).
 
@@ -28,7 +28,7 @@ Owner, 2026-12-07, asked whether ChatGPT drawing is for the Dino books only or f
 
 - [x] **A.** `chatgpt-picture` skill and the non-book `chatgpt-draw` brief (no script change: `gemini-step.ps1 save` without `-Stem/-Page` logs nothing and a path outside a book folder has no accepted-page guard; built, live flyer run still owed).
 - [x] **B.** `ad-builder` and `store-listing` point at it for any picture they need.
-- [ ] **C.** `CLAUDE.md` *Where the rules live* gets the skill's line (index pass).
+- [x] **C.** `CLAUDE.md` *Where the rules live* gets the skill's line (index pass, 2026-12-10).
 
 ## Verification
 
