@@ -10,7 +10,7 @@
 
 **Done when** each item is ticked with a test.
 
-*Built 2026-12-10, not yet merged.*
+*Built 2026-12-10, merged as PR #1795 (c51e62b1f).*
 
 *From review:*
 - review read: D:/ReadTheStupidText-worktrees/reviews/s594-high.md findings 3/3 "the loop runs over nothing and the test passes with no assertion"
