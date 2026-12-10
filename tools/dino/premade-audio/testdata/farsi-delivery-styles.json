@@ -36,6 +36,12 @@
    "Fox": "a warm, friendly grown-up voice, a kind storybook fox, for young children, standard Tehrani accent"
   }
  },
+ "gol-baghali-cat": {
+  "narrator": "a warm, lilting, sing-song storyteller voice for young children, like reading a nursery rhyme, standard Tehrani accent",
+  "characters": {
+   "Golbaghali": "a young, bright, bouncy little girl's voice for young children, standard Tehrani accent"
+  }
+ },
  "goldilocks": {
   "narrator": "warm, gentle, expressive storyteller voice for young children, standard Tehrani accent",
   "characters": {
@@ -52,6 +58,18 @@
    "Hazelnut": "a young, bright, warm voice for young children, standard Tehrani accent",
    "Referee": "a big, deep, warm grown-up voice, gentle and kind, for young children, standard Tehrani accent",
    "Crowd": "a big, loud, happy stadium crowd of football fans shouting together, warm and friendly for young children, standard Tehrani accent"
+  }
+ },
+ "happy-birthday-seagull": {
+  "narrator": "warm, gentle, expressive storyteller voice for young children, standard Tehrani accent",
+  "characters": {
+   "Seagull": "a young, bright, bouncy little girl's voice for young children, standard Tehrani accent",
+   "Kathryn": "a bold, bright, cheerful grown-up woman's voice, a kind pirate captain for young children, standard Tehrani accent",
+   "Izzy": "a young, bright, bouncy girl's voice for young children, standard Tehrani accent",
+   "Billy": "a young, bright, upbeat boy's voice for young children, standard Tehrani accent",
+   "Muffin": "a soft, bright little girl's voice for young children, sweet and warm, standard Tehrani accent",
+   "Bobby Breadcrumbs": "a young, bright, upbeat boy's voice for young children, standard Tehrani accent",
+   "Pancake Polly": "a warm, bubbly grown-up woman's voice, a jolly pirate cook for young children, standard Tehrani accent"
   }
  },
  "jack-and-the-beanstalk": {
