@@ -162,6 +162,17 @@ public class PurchaseUsageTests
         Assert.True(UsageBatch.ParseQueue(UsageBatch.QueueToJson([plain with { Test = true }]))[0].Test);
     }
 
+    [Fact]
+    public void A_purchase_id_is_sent_in_the_batch_survives_the_stored_queue_and_is_left_out_when_not_set()
+    {
+        const string id = "0123456789abcdef0123456789abcdef";
+        UsageEvent plain = UsageEvent.ForNoBook(UsageEventName.Purchase, UsageEvent.NoLanguage, "book.bought", 1, "1.0.0", AppPlatform.Android, DateTimeOffset.UnixEpoch);
+
+        Assert.DoesNotContain("\"id\"", UsageBatch.ToJson([plain]));
+        Assert.Contains("\"id\":\"" + id + "\"", UsageBatch.ToJson([plain with { Id = id }]));
+        Assert.Equal(id, UsageBatch.ParseQueue(UsageBatch.QueueToJson([plain with { Id = id, Unverified = true }]))[0].Id);
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

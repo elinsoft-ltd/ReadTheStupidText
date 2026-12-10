@@ -445,16 +445,20 @@ public sealed class UsageCounter
 			.ToList());
 
 	/// <summary>Queues a count about no book (a voice change, a launch, a language change); <paramref name="language"/> is the one the count is about.</summary>
-	public bool RecordGeneral(string name, string language, string detail = "", int? count = null, bool? test = null, bool? unverified = null, int? deviceCount = null) =>
+	public bool RecordGeneral(string name, string language, string detail = "", int? count = null, bool? test = null, bool? unverified = null, int? deviceCount = null, string? id = null) =>
 		_sender.Enqueue((sampleRate, now) =>
-			Stamp(UsageEvent.ForNoBook(name, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) with { Count = count, DeviceCount = deviceCount, Test = test, Unverified = unverified }));
+			Stamp(UsageEvent.ForNoBook(name, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) with { Count = count, DeviceCount = deviceCount, Test = test, Unverified = unverified, Id = id }));
 
 	/// <summary>Slice 267: queues a count about one store book by its package id (never its title), in <paramref name="language"/>, with a closed <paramref name="detail"/> (an audio pack download's outcome).</summary>
-	public bool RecordShelfBook(string name, string bookId, string language, string detail, int? count = null, bool? test = null, bool? unverified = null)
+	public bool RecordShelfBook(string name, string bookId, string language, string detail, int? count = null, bool? test = null, bool? unverified = null, string? id = null)
 	{
 		return _sender.Enqueue((sampleRate, now) => UsageEvent.ForShelfBook(
-			name, bookId, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) is { } counted ? Stamp(counted with { Count = count, Test = test, Unverified = unverified }) : null);
+			name, bookId, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) is { } counted ? Stamp(counted with { Count = count, Test = test, Unverified = unverified, Id = id }) : null);
 	}
+
+	/// <summary>Slice 523: replaces the still-queued purchase count with <paramref name="id"/> by the check's answer (test, or neither flag for a real sale), in place, in one queue save; false when it is no longer queued.</summary>
+	public UsageReplace ReplacePurchaseMark(string id, bool? test, bool? unverified) =>
+		_sender.Replace(e => e.Id == id, e => e with { Test = test, Unverified = unverified });
 
 	/// <summary>Queues a count about a store story (by its id, never its title) with the store filters in use.</summary>
 	public void RecordStoreDownload(StoreItem item, bool ageFilterSet, bool authorFilterSet) =>

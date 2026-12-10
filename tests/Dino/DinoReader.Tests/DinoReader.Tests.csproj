@@ -96,6 +96,8 @@
     <!-- The listen tally (Slice 288): plain .NET, so the 30 second rule and the played seconds are tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\ListenTally.cs" Link="Linked\ListenTally.cs" />
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Usage\UsageQueueTrim.cs" Link="Linked\UsageQueueTrim.cs" />
+    <!-- The pure queue edits behind UsageQueueSender.Replace and Enqueue (Slice 523): one save, rolled back when it throws. -->
+    <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Usage\UsageQueueEdit.cs" Link="Linked\UsageQueueEdit.cs" />
   </ItemGroup>
 
   <ItemGroup>

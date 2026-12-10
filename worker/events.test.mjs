@@ -1110,3 +1110,83 @@ test("Slice 574: a Windows store row is the Worker's own, so an app's batch can 
   const fromApp = { name: "store", book: "none", language: "und", source: "sub_monthly", hasRecording: false, version: "1.42.0", platform: "windows", day: "2026-12-10", sampleRate: 1, detail: "windows.subscribed.paid" };
   assert.equal(parseEvent(fromApp), null);
 });
+
+// ---- Slice 523: a purchase count's id is counted once ----
+const BUY_ID = "fedcba9876543210fedcba9876543210";
+
+function kvStore({ failGet = false, failPut = false } = {}) {
+  const keys = new Map();
+  return {
+    keys,
+    get: async (key) => {
+      if (failGet) throw new Error("kv down");
+      return keys.get(key) ?? null;
+    },
+    put: async (key, value, options) => {
+      if (failPut) throw new Error("kv down");
+      keys.set(key, { value, ttl: options.expirationTtl });
+    },
+  };
+}
+
+test("Slice 523: a resent purchase id is dropped, and the key expires", async () => {
+  const env = { ...betaRecorder(), STORE_DEDUP: kvStore() };
+  const batch = { events: [{ ...purchaseEvent, id: BUY_ID }] };
+  await handleEvents(postTo("/api/events", batch), env, on);
+  await handleEvents(postTo("/api/events", batch), env, on);
+  assert.equal(env.production.length, 1);
+  assert.ok([...env.STORE_DEDUP.keys.values()].every((k) => k.ttl > 0));
+});
+
+test("Slice 523: the same id twice in one batch counts once", async () => {
+  const env = { ...betaRecorder(), STORE_DEDUP: kvStore() };
+  const one = { ...purchaseEvent, id: BUY_ID };
+  await handleEvents(postTo("/api/events", { events: [one, one] }), env, on);
+  assert.equal(env.production.length, 1);
+});
+
+test("Slice 523: an unverified row then its real-sale answer with the same id counts once in each dataset", async () => {
+  const env = { ...betaRecorder(), STORE_DEDUP: kvStore() };
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID, unverified: true }] }), env, on);
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID, unverified: true }] }), env, on);
+  assert.equal(env.beta.length, 1);
+  assert.equal(env.production.length, 1);
+});
+
+test("Slice 523: a real sale then a resent unverified row with the same id counts once in each dataset", async () => {
+  const env = { ...betaRecorder(), STORE_DEDUP: kvStore() };
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID, unverified: true }] }), env, on);
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID, unverified: true }] }), env, on);
+  assert.equal(env.production.length, 1);
+  assert.equal(env.beta.length, 1);
+});
+
+test("Slice 523: the same id first sent to the beta route, then as a real sale, still counts once in production", async () => {
+  const env = { ...betaRecorder(), STORE_DEDUP: kvStore() };
+  await handleEvents(postTo("/api/events/beta", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+  await handleEvents(postTo("/api/events/beta", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+  assert.equal(env.beta.length, 1);
+  assert.equal(env.production.length, 1);
+});
+
+test("Slice 523: without the binding, with a broken one, or with a missing or malformed id every count is written as before", async () => {
+  const batch = { events: [{ ...purchaseEvent, id: BUY_ID }, { ...purchaseEvent, id: BUY_ID }, { ...purchaseEvent }, { ...purchaseEvent, id: "not-an-id" }, { ...purchaseEvent, id: "not-an-id" }] };
+  const none = betaRecorder();
+  await handleEvents(postTo("/api/events", batch), none, on);
+  assert.equal(none.production.length, 5);
+  for (const broken of [kvStore({ failGet: true }), kvStore({ failPut: true })]) {
+    const env = { ...betaRecorder(), STORE_DEDUP: broken };
+    await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+    assert.equal(env.production.length, 1);
+  }
+});
+
+test("Slice 523: an id on a count that is not a purchase is ignored", async () => {
+  const env = { ...recorder(), STORE_DEDUP: kvStore() };
+  await handleEvents(post({ events: [{ ...shelfEvent, id: BUY_ID }, { ...shelfEvent, id: BUY_ID }] }), env, on);
+  assert.equal(env.points.length, 2);
+  assert.equal(env.STORE_DEDUP.keys.size, 0);
+});
