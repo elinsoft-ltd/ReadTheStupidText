@@ -1,0 +1,40 @@
+# Slice 563 item 6: closing the app with its own "Close Dino?" question is not an unclean exit. Back on the shelf, Close, start again: the next start finds no run marker.
+# The log marker below fails against a build from before Slice 571: no `closing on purpose` note (MarkCleanExit is never called).
+# It proves only that the close path ran and cleared the marker. It does NOT assert the restart's clean exit: the markers are read after the flow ends from the whole log (no per-start split, no "must not appear" marker), so a restart that still found the marker (`unclean exit: session`) would not fail this flow. The unit test pins the marker clearing; the restart needs a device/Ninjalog check (slice, Not yet verified).
+# Android only (Back is the system key; there is no Quit on iOS).
+# expect-log: HOOK skip-first-run ok
+# expect-log: CRASH_REPORT closing on purpose, run marker cleared
+appId: uk.sirous.dinoreader.dbg
+name: Closing from the shelf's close question is not reported as a crash (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books, pending crash reports, the crash log); fine here: only the starter shelf is needed and an empty crash folder.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Close Dino: Kids Books & Stories\\?"
+    timeout: 10000
+- tapOn: "Close"
+# Quit ends the app; give the process time to go before the restart.
+- waitForAnimationToEnd:
+    timeout: 3000
+# stopApp: make sure the process is gone so the restart is a real cold start (Initialize runs again).
+- stopApp
+# launchApp-restart: no clearState, so the run marker (or its absence) from the closed run is what the next start reads.
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
