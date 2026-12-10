@@ -652,7 +652,8 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private void ReportPriceProblem(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read)
     {
         int sold = items.Count(i => i.Sale == BookSale.Paid);
-        int unpriced = read.PricesFailed || read.Restricted ? 0 : BookAccess.UnpricedBooks(items, BookAccess.KeepPrices(_snapshot.Prices, read.Prices)).Length; // the prices the cards use: the kept ones overlaid with this read
+        string[] unpricedBooks = read.PricesFailed || read.Restricted ? [] : BookAccess.UnpricedBooks(items, BookAccess.KeepPrices(_snapshot.Prices, read.Prices)); // the prices the cards use: the kept ones overlaid with this read
+        int unpriced = unpricedBooks.Length;
         string? reason = read.PricesFailed ? FallbackReason.BillingError : (unpriced > 0 ? FallbackReason.PricesMissing : null);
 #if DEBUG
         if (reason is not null)
@@ -669,7 +670,8 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         _reportedProblem = key;
         if (reason is not null)
         {
-            PurchaseTrace.Line($"price problem {reason}: unpriced_books={unpriced} sold_books={sold}");
+            string ids = reason == FallbackReason.PricesMissing ? string.Join(",", unpricedBooks) : string.Empty; // Slice 590: which books, so a run can tell one unapproved product from a whole empty answer
+            PurchaseTrace.Line($"price problem {reason}: unpriced_books={unpriced} sold_books={sold} unpriced={ids}");
             fallbacks.Report(FallbackArea.Store, reason); // billing_error: the price query itself failed (its code is in the platform's trace line); prices_missing: the cards say "can't be bought right now"
         }
     }
