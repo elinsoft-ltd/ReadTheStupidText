@@ -1,7 +1,7 @@
 ### Slice 563 — Dino: closing the app with its own "Close?" question is reported as a crash
 **Product:** Dino
 
-*Planned 2026-12-09 from the owner's day summary. Owner, 2026-12-09: "we need to add bugs in the slices for the findings ... I dont think we ahve anything for the crashes ... add them!" The design below was decided by the planning session, not by the owner.*
+*Built 2026-12-10, merged as PR #1804 (4bd334a1c); nothing left to verify on a device. Planned 2026-12-09 from the owner's day summary. Owner, 2026-12-09: "we need to add bugs in the slices for the findings ... I dont think we ahve anything for the crashes ... add them!" The design below was decided by the planning session, not by the owner.*
 
 split-ok: Slices 563, 564 and 565 are three different bugs found in one day's data, in different code (crash reporting, the clip packs, the purchase clients); each is useful alone.
 
