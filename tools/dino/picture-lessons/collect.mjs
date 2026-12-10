@@ -28,6 +28,7 @@ const FAIL_EVENTS = ['check-fail', 'review-fail'];
 const PASS_EVENTS = ['check-pass', 'review-pass'];
 const REFUSED_EVENT = 'refused';
 const OWNER_EVENTS = ['owner-accept', 'owner-reject'];
+const HIRES_GROUP_SUFFIX = '-hires'; // picture-files.ps1 -HiresOf writes group `<group>-hires` (or `hires`)
 const STATUSES = ['passed', 'failed', 'refused'];
 
 export function parseLastRun(lessonsText) {
@@ -151,7 +152,10 @@ function describe(entry, tries) {
 }
 
 // Rows must carry `_new` (set by collect). Counts are of tries, never of words.
-export function summarise(allRows) {
+export function summarise(everyRow) {
+  // The Real-ESRGAN high-res rows (group `<g>-hires`, Slice 535) share the ChatGPT picture's try number but are not a drawing try:
+  // a halo fail on the enlarged copy is not a ChatGPT failure.
+  const allRows = everyRow.filter((r) => !String(r.group ?? '').endsWith(HIRES_GROUP_SUFFIX));
   const tries = indexTries(allRows);
   const listed = [...tries.values()].filter((t) => t.touched);
   const counts = newCounts();

@@ -37,6 +37,43 @@ test('pass renames the picture and its small copy together, drops the overlay an
   assert.equal(row.reason, 'matches the plan');
 });
 
+test('-HiresOf only logs the Real-ESRGAN copy: model, group <g>-hires, attachment = the ChatGPT file, nothing renamed (Slice 535)', { skip }, () => {
+  const { root, folder } = setUp();
+  fs.writeFileSync(path.join(folder, 'cand-5-chatgpt.jpg'), 'chatgpt');
+  const before = names(folder);
+  for (const [verdict, event] of [['pass', 'check-pass'], ['fail', 'check-fail']]) {
+    const result = run(root, folder, ['-Verdict', verdict, '-Page', '5', '-Group', 'g1', '-HiresOf', 'cand-5-chatgpt.jpg', '-Reason', 'no halos']);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, new RegExp(`^LOGGED-HIRES cand-5\\.jpg \\| logged ${event}`));
+  }
+  assert.deepEqual(names(folder), before);
+  const [pass, fail] = rows(root);
+  assert.equal(pass.event, 'check-pass');
+  assert.equal(fail.event, 'check-fail');
+  assert.equal(pass.model, 'Real-ESRGAN x4plus');
+  assert.equal(pass.group, 'g1-hires');
+  assert.deepEqual(pass.attachments, ['cand-5-chatgpt.jpg']);
+});
+
+test('-HiresOf fails with a clear error when the ChatGPT file does not exist and logs nothing (Slice 535 review #6)', { skip }, () => {
+  const { root, folder } = setUp();
+  const result = run(root, folder, ['-Verdict', 'pass', '-Page', '5', '-Group', 'g1', '-HiresOf', 'missing-chatgpt.png']);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /^FAILED: no ChatGPT file 'missing-chatgpt\.png'/);
+  assert.equal(fs.existsSync(path.join(root, 'docs', 'books', 'demo', 'picture-log.jsonl')), false);
+});
+
+test('-HiresOf refuses a ChatGPT file of another page and logs nothing (Slice 535 review #5)', { skip }, () => {
+  const { root, folder } = setUp();
+  fs.writeFileSync(path.join(folder, 'cand-5-20261210-153012345.png'), 'chatgpt');
+  const wrong = run(root, folder, ['-Verdict', 'pass', '-Page', '7', '-Group', 'g1', '-HiresOf', 'cand-5-20261210-153012345.png']);
+  assert.equal(wrong.status, 1, wrong.stdout + wrong.stderr);
+  assert.match(wrong.stdout, /^FAILED: the ChatGPT file 'cand-5-20261210-153012345\.png' does not name page '7'/);
+  assert.equal(fs.existsSync(path.join(root, 'docs', 'books', 'demo', 'picture-log.jsonl')), false);
+  const right = run(root, folder, ['-Verdict', 'pass', '-Page', '5', '-Group', 'g1', '-HiresOf', 'cand-5-20261210-153012345.png']);
+  assert.equal(right.status, 0, right.stdout + right.stderr);
+});
+
 test('pass over an earlier accepted copy keeps the old one in previous/', { skip }, () => {
   const { root, folder } = setUp();
   fs.writeFileSync(path.join(folder, '5.jpg'), 'old');
