@@ -115,6 +115,11 @@ internal sealed class ReadAloudLifecycle
 			}
 
 			_generation = generation;
+			if (card == ReadAloudCard.Off && !immediate && _desired == ReadAloudCard.Off && !_offImmediate)
+			{
+				return ReadAloudStep.None; // a repeated live Off: the grace already pending (or nothing to stop) must not restart, or a page that re-sends every tick never lets the stop happen
+			}
+
 			_version++;
 			if (!string.IsNullOrEmpty(title))
 			{
@@ -180,8 +185,9 @@ internal sealed class ReadAloudLifecycle
 
 			_entered = true;
 			_foregrounded = true;
+			_shown = ReadAloudCard.Off; // the start command replaced any card with the minimal notification, so the card must be built again
 			ReadAloudStep step = Next();
-			return step == ReadAloudStep.StopAfterGrace ? ReadAloudStep.Stop : step; // the foreground promise is kept, so an Off meanwhile stops right away (the service has no grace step)
+			return step; // the promise is kept: a live Off meanwhile waits its grace (the service schedules it), a real stop stops now
 		}
 	}
 

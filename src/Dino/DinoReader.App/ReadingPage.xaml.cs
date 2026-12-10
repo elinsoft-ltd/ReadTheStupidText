@@ -1511,7 +1511,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		bool live = _onStack && _onboarding is null && _story is not null;
 		ReadAloudCard card = live ? ReadAloudRules.CardFor(state == SessionState.Loading, state == SessionState.Playing, state == SessionState.Paused) : ReadAloudCard.Off;
 		string? cover = _story?.CoverImageFile is { } file && _story is { } book ? _library.TryResolveFile(book.Id, file) : null;
-		ReadAloudHost.Show(card, _story?.Title ?? string.Empty, cover, _readAloudGeneration, immediate: !live);
+		ReadAloudHost.Show(card, _story?.Title ?? string.Empty, cover, _readAloudGeneration, immediate: !_onStack); // only leaving the page is a real stop; an overlay or a story switch gets the grace
 #if DEBUG
 		if (card != _readAloudCard)
 		{

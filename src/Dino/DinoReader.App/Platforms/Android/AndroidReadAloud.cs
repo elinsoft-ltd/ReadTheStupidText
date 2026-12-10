@@ -18,6 +18,7 @@ internal sealed class AndroidReadAloud : IReadAloudPlatform
 
 	public void Show(ReadAloudCard card, string title, string? coverFile, long generation, bool immediate)
 	{
+		ReadAloudService.NoteCommand(); // even a repeat no-op proves the page is alive: the wake lock renews only while commands keep coming
 		ReadAloudLifecycle state = ReadAloudService.State;
 		ReadAloudStep step = state.Request(generation, card, title, immediate, System.Environment.TickCount64);
 		switch (step)
@@ -63,6 +64,7 @@ internal sealed class AndroidReadAloud : IReadAloudPlatform
 	{
 		var handler = new Handler(Looper.MainLooper!);
 		handler.PostDelayed(() => ExecuteOnService(ReadAloudService.State.GraceElapsed(version)), (long)ReadAloudRules.OffGrace.TotalMilliseconds);
+		// the in-flight case (the service not yet foreground) is scheduled by the service itself when ForegroundEntered answers StopAfterGrace
 	}
 
 	private static void StartService(string title)

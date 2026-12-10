@@ -270,6 +270,17 @@ public sealed class ReadAloudServiceRulesTests
 	}
 
 	[Fact]
+	public void A_repeated_live_Off_does_not_restart_the_pending_grace()
+	{
+		ReadAloudLifecycle state = Running();
+		Assert.Equal(ReadAloudStep.StopAfterGrace, state.Request(1, ReadAloudCard.Off, Title, false, 10));
+		long scheduled = state.Version;
+		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Off, Title, false, 1_000)); // the page re-sends Off before the grace ends
+		Assert.Equal(scheduled, state.Version);
+		Assert.Equal(ReadAloudStep.Stop, state.GraceElapsed(scheduled));
+	}
+
+	[Fact]
 	public void A_transient_idle_followed_by_Playing_never_stops_the_service()
 	{
 		ReadAloudLifecycle state = Running();
@@ -372,12 +383,96 @@ public sealed class ReadAloudServiceRulesTests
 	}
 
 	[Fact]
-	public void A_non_immediate_Off_before_the_foreground_stops_once_the_foreground_is_entered()
+	public void A_live_Off_before_the_foreground_waits_its_grace_once_the_foreground_is_entered()
 	{
 		var state = new ReadAloudLifecycle();
 		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
 		Assert.Equal(ReadAloudStep.None, state.Request(1, ReadAloudCard.Off, Title, immediate: false, nowMs: 10));
-		Assert.Equal(ReadAloudStep.Stop, state.ForegroundEntered()); // the service has no grace step: StopAfterGrace would leave it running
+		Assert.Equal(ReadAloudStep.StopAfterGrace, state.ForegroundEntered()); // review: no instant stop, so the next Playing does not need a background start
+		long version = state.Version;
+		Assert.Equal(ReadAloudStep.ShowPlaying, state.Request(1, ReadAloudCard.Playing, Title, false, 500)); // Playing came back within the grace
+		Assert.Equal(ReadAloudStep.None, state.GraceElapsed(version));
+	}
+
+	[Fact]
+	public void A_live_Off_after_the_foreground_entered_that_stays_off_stops_when_the_grace_runs_out()
+	{
+		var state = new ReadAloudLifecycle();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 0);
+		state.ForegroundEntered();
+		Assert.Equal(ReadAloudStep.StopAfterGrace, state.Request(1, ReadAloudCard.Off, Title, false, 20));
+		Assert.Equal(ReadAloudStep.Stop, state.GraceElapsed(state.Version));
+	}
+
+	[Fact]
+	public void Off_then_Playing_after_a_stop_starts_a_new_service()
+	{
+		ReadAloudLifecycle state = Running();
+		Assert.Equal(ReadAloudStep.Stop, state.Request(1, ReadAloudCard.Off, Title, immediate: true, nowMs: 30));
+		state.Stopped(); // the service released itself
+		Assert.Equal(ReadAloudStep.StartService, state.Request(1, ReadAloudCard.Playing, Title, false, 40));
+	}
+
+	private static readonly string[] Events = ["Playing", "Loading", "Paused", "OffLive", "OffNow", "Entered", "Refused", "Grace", "Destroyed","OlderOff", "Late"];
+
+	/// <summary>Every sequence of four events, executed the way the Android service executes the answers: the holder never says Show or Stop while the foreground promise is open, and never asks for a start while one is in flight (a start older than the limit is stale and may be asked again).</summary>
+	[Fact]
+	public void No_sequence_of_events_shows_or_stops_before_the_foreground_or_starts_twice()
+	{
+		int total = Events.Length * Events.Length * Events.Length * Events.Length;
+		for (int sequence = 0; sequence < total; sequence++)
+		{
+			RunSequence(sequence);
+		}
+	}
+
+	private static void RunSequence(int sequence)
+	{
+		var state = new ReadAloudLifecycle();
+		long now = 0;
+		long graceVersion = state.Version;
+		for (int n = sequence, k = 0; k < 4; k++, n /= Events.Length)
+		{
+			now += 100;
+			bool startInFlightBefore = state.Requested && !state.Entered;
+			long startedAt = now;
+			ReadAloudStep step = Apply(state, Events[n % Events.Length], ref now, ref graceVersion);
+			bool stale = Events[n % Events.Length] == "Late";
+			Assert.False(step == ReadAloudStep.StartService && startInFlightBefore && !stale, "a second start while one is in flight");
+			bool promiseOpen = state.Requested && !state.Entered;
+			Assert.False(promiseOpen && step is ReadAloudStep.ShowPlaying or ReadAloudStep.ShowPaused or ReadAloudStep.Stop or ReadAloudStep.StopAfterGrace, "a step before StartForeground");
+			Execute(state, step);
+			Assert.False(state.Shown != ReadAloudCard.Off && !state.Entered, "a card shown by a service that never went foreground");
+			Assert.True(now >= startedAt);
+		}
+	}
+
+	private static ReadAloudStep Apply(ReadAloudLifecycle state, string ev, ref long now, ref long graceVersion)
+	{
+		switch (ev)
+		{
+			case "Playing": return state.Request(2, ReadAloudCard.Playing, Title, false, now);
+			case "Loading": return state.Request(2, ReadAloudCard.Loading, Title, false, now);
+			case "Paused": return state.Request(2, ReadAloudCard.Paused, Title, false, now);
+			case "OffLive": graceVersion = state.Version + 1; return state.Request(2, ReadAloudCard.Off, Title, false, now);
+			case "OffNow": return state.Request(2, ReadAloudCard.Off, Title, true, now);
+			case "Entered": return state.Requested && !state.Entered ? state.ForegroundEntered() : ReadAloudStep.None;
+			case "Refused": if (state.Requested && !state.Entered) { state.ForegroundRefused(); } return ReadAloudStep.None;
+			case "Grace": return state.GraceElapsed(graceVersion);
+			case "Destroyed": state.Destroyed(); return ReadAloudStep.None;
+			case "Late": now += 11_000; return state.Request(2, ReadAloudCard.Playing, Title, false, now);
+			default: return state.Request(1, ReadAloudCard.Off, Title, true, now); // an older page
+		}
+	}
+
+	private static void Execute(ReadAloudLifecycle state, ReadAloudStep step)
+	{
+		switch (step)
+		{
+			case ReadAloudStep.ShowPlaying: state.Applied(state.Desired == ReadAloudCard.Loading ? ReadAloudCard.Loading : ReadAloudCard.Playing, foregrounded: true); break;
+			case ReadAloudStep.ShowPaused: state.Applied(ReadAloudCard.Paused, foregrounded: false); break;
+			case ReadAloudStep.Stop: state.Stopped(); break;
+		}
 	}
 
 	[Fact]
@@ -390,6 +485,22 @@ public sealed class ReadAloudServiceRulesTests
 		Assert.Equal(ReadAloudStep.StartService, state.Request(1, ReadAloudCard.Playing, Title, false, 20)); // the next start is in flight
 		Assert.False(state.Destroyed()); // the old instance's OnDestroy must not wipe it
 		Assert.Equal(ReadAloudStep.ShowPlaying, state.ForegroundEntered());
+	}
+
+	[Fact]
+	public void ForegroundEntered_on_a_showing_service_answers_ShowPlaying_and_ShowPaused_again()
+	{
+		ReadAloudLifecycle state = Running();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 11_000); // already shown: nothing to do
+		state.Stopped();
+		state.Request(1, ReadAloudCard.Playing, Title, false, 12_000);
+		state.Applied(ReadAloudCard.Playing, foregrounded: true); // a first command's card shows
+		Assert.Equal(ReadAloudStep.ShowPlaying, state.ForegroundEntered()); // the second command's minimal notification replaced it
+
+		ReadAloudLifecycle pausedState = Running();
+		pausedState.Applied(ReadAloudCard.Paused, foregrounded: false);
+		pausedState.Request(1, ReadAloudCard.Paused, Title, false, 1);
+		Assert.Equal(ReadAloudStep.ShowPaused, pausedState.ForegroundEntered());
 	}
 
 	[Fact]
