@@ -150,7 +150,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The Dino picture helper extension is reloaded so the merged `chatgpt-grab.js` loads (the owner said 2026-12-08: "I already did Reload the picture helper"; chrome://extensions).
 
 ### Slice 549: Dino: Apple rejected 1.137.3, read why and fix ([slice](slices/549-dino-apple-rejected-1-137-3-read-why-and-fix.md))
-- [owner] **You:** paste Apple's rejection reason for Dino 1.137.3 | open https://appstoreconnect.apple.com/apps (Dino Reader > App Review > the rejected 1.137.3 submission, Resolution Center message) and paste the text into a chat, or say Claude may read it in your signed-in Chrome; it is not in the App Store Connect API (read 2026-12-10 start session). Blocks Slice 549 item 1.
+- [owner] **You:** decide the Dino App Privacy "Device ID" answer and the privacy-policy address | Apple's reply (posted 2026-12-09) says no device ID and cites https://dinoreader.sirous.uk/privacy; App Privacy lists Device ID and the store listing uses https://elinsoft.co.uk/dino/privacy (an older page without the push text, not in this repo). Check both at https://appstoreconnect.apple.com/apps/6825053435/distribution/privacy, then say "resubmit" once Apple has answered the thread https://appstoreconnect.apple.com/apps/6825053435/distribution/reviewsubmissions/details/b4e2d2c3-c545-48c5-850a-01fbf1143bf5 (Slice 549 items 2 and 3).
 
 ### Slice 555: Dino: the store's logic out of the page, tested without a device ([slice](slices/555-dino-store-logic-out-of-the-page.md))
 - [owner] iOS simulator store flows (browse, buy, restore, offline): no Mac was available.
