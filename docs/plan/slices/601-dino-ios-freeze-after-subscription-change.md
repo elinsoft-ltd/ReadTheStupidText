@@ -1,9 +1,9 @@
 ### Slice 601 — Dino: the app freezes and is killed right after a subscription is bought (iOS), and dies again after a cancel
 **Product:** Dino
 
-*Planned.*
+*In progress (wave 2026-12-10), draft PR.*
 
-**Touches:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/AspectRatioView.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/StoreKit2Bridge.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/Crashes/IosCrashHooks.cs`, `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs`, `worker/crashes.ts`, `tools/crashes/pull-crashes.mjs`, `.maestro/dino/subscription.yaml`, `.maestro/dino/ios-subscription-flip.yaml` (new), `.github/workflows/dinoreader-ios-sim.yml`, `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`
+**Touches:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/AspectRatioView.cs`, `src/Dino/DinoReader.App/StoryCover.xaml`, `src/Dino/DinoReader.App/StoryCover.xaml.cs`, `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/Testing/LayoutPassTally.cs`, `src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs`, `src/Dino/DinoReader.Core/**`, `src/Shared/Sirous.Reading.Application/Crashes/**`, `tools/crashes/pull-crashes.test.mjs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/StoreKit2Bridge.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/Crashes/IosCrashHooks.cs`, `src/Shared/Sirous.Reading.Application/Crashes/CrashReport.cs`, `worker/crashes.ts`, `tools/crashes/pull-crashes.mjs`, `.maestro/dino/subscription.yaml`, `.maestro/dino/ios-subscription-flip.yaml` (new), `.github/workflows/dinoreader-ios-sim.yml`, `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`
 
 **Why.** Owner, 2026-12-10, after testing the iOS TestFlight build: "there is a really bad bug. after purchasing the yearly package the app died. I subimted the report. I also canceled the subscription and it dies again."
 
@@ -38,6 +38,17 @@ The cancel: a cancelled plan stays active until its end date, so the code read e
 - Decided by this plan: the fix must hold on Android as well; the same shelf code runs there, so the same flow runs on both.
 - Decided by this plan: a freeze report must name where the app was stuck, so the stack cut is fixed in this slice.
 
+**Premise check (2026-12-10, read from `origin/main`; these corrections win over the item text below).**
+- `AspectRatioView.ArrangeOverride` (`AspectRatioView.cs:37-40`) calls `InvalidateMeasure()` whenever the arranged width differs from the last measured width by more than 0.5 dp on iOS and Android; it sits once in every shelf tile (`StoryCover.xaml:11`). This is the first thing to fix and to measure.
+- `GalleryPage.ApplyTab` (`GalleryPage.xaml.cs:2255`) holds no literal `LayoutIfNeeded`: it sets `StoryList.IsVisible`, `TabHost.IsVisible` and `TabHost.Content`, and MAUI's handler lays out after the set. "Must not force layout" in item 3 means those sets must not start a full tile layout.
+- The simulator workflow boots only the newest iOS runtime (`ios-sim-boot.sh:20-29`); no iOS 16 runtime is installed. Item 1 runs on the current simulator only; iOS 16 (the owner's iPhone) stays in *Not yet verified*.
+- The Debug hook `fake-subscription` (`DinoTestCommands.Purchases.cs:76-98`) raises no `storekit2 update` line, no app-foreground event and no Worker answer, so item 1's "extend the hook" step is needed. It is called from a flow with `openLink` on `dino-test://` (as `ios-layout-walk.yaml:6`).
+- `[Subscription] shelf total= shown=` already exists (`GalleryPage.xaml.cs:783`); item 1 adds no second one. The layout tally is `Testing/LayoutPassTally.cs` / `LayoutPassTrace.cs`, on in Debug builds.
+- `DinoReader.Tests` cannot host MAUI views: the re-measure rule and the "one change, one event" rule are tested as pure code (in `DinoReader.Core` or a linked file, with a `Compile Include` line in the test project). The heaviest-path walk of item 2 is a plain `net11.0` class under `Sirous.Reading.Application/Crashes`, tested in `Shared.Tests`, with the hang payload committed as a test fixture (device ids removed).
+- Item 6: the catch has a `// no-fallback:` line today; reporting a fallback lowers that file's number in `FallbackGuardBaseline.txt` if it is listed, and the report must never throw back into the Swift callback.
+- A change to `worker/crashes.ts` goes live only through Workers Builds on a merge to `main` that is not a skip-CI merge.
+- `subscription.yaml` is "written, not yet run": item 7 is its first S21 run (`pwsh tools/phone/run-flows.ps1 -App dino -Flow subscription`).
+
 **Work.**
 - [ ] 1. Reproduce on the iOS simulator: new flow `.maestro/dino/ios-subscription-flip.yaml` (open the corner, pass the gate, open the Store tab, flip the subscription to active with the Debug hook while the Store tab is on top, go back to the shelf, flip it to expired, then to active with a later end date as a cancel stand-in), run through `dinoreader-ios-sim.yml` on an iOS 16 and a current simulator, with the Slice 400 layout tally (`[Layout] slow page=...`) and a `[Subscription] shelf total= shown=` line printed before and after each rebuild. Record the main-thread time of each rebuild and the number of layout passes. If the hook cannot raise the same events as a real StoreKit update (the `storekit2 update` line, `Changed` twice, the app-foreground event), extend it until the log shows the same sequence as the owner's log above.
 - [ ] 2. Make a freeze report readable: in `IosCrashHooks.cs` keep the heaviest path of the MetricKit call-stack tree first (walk by sample count) so the 16 KB cap (`IosCrashHooks.cs:14`, `CrashReport.cs:65`, `worker/crashes.ts:41`) cuts the light branches, not the stuck one; unit-test it with the stored hang payload from this slice's record; `pull-crashes.mjs` prints that path symbolicated.
@@ -48,7 +59,7 @@ The cancel: a cancelled plan stays active until its end date, so the code read e
 - [ ] 7. Android: run `.maestro/dino/subscription.yaml` with the same flips and timings on the S21 dev build; the same limits apply.
 
 **Verification.**
-- Before the fix, item 1's run shows the freeze (or a rebuild time and layout-pass count far over the limit) on the iOS simulator; after the fix the same flow, same command, shows each rebuild under 500 ms on the main thread, no `hang` record and no `[Layout] slow` line, on both simulators.
+- Before the fix, item 1's run shows the freeze (or a rebuild time and layout-pass count far over the limit) on the iOS simulator; after the fix the same flow, same command, shows each rebuild under 500 ms on the main thread, no `hang` record and no `[Layout] slow` line, on the iOS simulator.
 - Android: the same numbers from the S21 run of `subscription.yaml`.
 - Unit tests: one `Changed` per real state change; the heaviest-path cut on the stored hang payload.
 - `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` and `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` green.
