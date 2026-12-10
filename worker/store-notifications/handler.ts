@@ -55,8 +55,13 @@ export function storeEvent(count: StoreCount, now: Date): UsageEvent {
 
 /** Why a count was not written: no dataset is bound for it (a config fault) or the row is not a valid `store` row. Neither is fixed by a redelivery. */
 function writeCount(count: StoreCount, env: StoreNotificationsEnv, now: Date): "written" | "unbound" | "invalid" {
+  return writeWeightedCount(count, env, now, FULL_WEIGHT);
+}
+
+/** Slice 574: one row that stands for `weight` counts (its sampleRate is 1 / weight, so `_sample_interval` sums to the count); a weight of 1 is the plain row. Windows' daily poll uses it. */
+export function writeWeightedCount(count: StoreCount, env: StoreNotificationsEnv, now: Date, weight: number): "written" | "unbound" | "invalid" {
   const dataset = count.test ? env.DINO_USAGE_BETA : env.DINO_USAGE; // production-only analytics: a sandbox or test purchase never reaches dino_usage
-  const event = storeEvent(count, now);
+  const event = { ...storeEvent(count, now), sampleRate: 1 / weight };
   if (dataset === undefined) return "unbound";
   if (!isStoreCount(event)) return "invalid";
   dataset.writeDataPoint(toDataPoint(event, { ...NO_CONTEXT, country: count.country }));
