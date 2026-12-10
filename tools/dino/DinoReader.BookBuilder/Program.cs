@@ -8,12 +8,13 @@ const string LiveFlag = "--live";
 const string LangFlag = "--lang";
 const string ClipsFlag = "--clips";
 const string VerdictFlag = "--verdict";
+const string StageFlag = "--stage";
 const string Usage = """
     usage: DinoReader.BookBuilder <command> [<stem>...]
       build [<stem>...] [--out <folder>] [--live <file>]   write artifacts/store/<id>/ for each book and rewrite committed starters whose content changed;
                                            --live (publish-store) is the live store's id to {version, contentHash}, so a changed store book is built as live + 1, and each store book is
                                            validated first: an invalid one is skipped and named, the valid ones are built, and the exit code is 2
-      check                                fail when a starter changed without a version bump or is stale, or a store book does not build
+      check [<stem> --stage text|pictures|audio]   fail when a starter changed without a version bump or is stale, or a store book does not build
       stamp [<stem>...] [--keep-version]   raise the version of changed starters and store their content hash (store books need none); --keep-version is for one-off seeding only
       dump-pieces [<stem>...]              write translations/pieces.json (the texts a book needs translated)
       dump-voices [--out <file>]           cast every book mechanically, as cast entries for the writers
@@ -44,8 +45,9 @@ string? livePath = Option(LiveFlag);
 string? language = Option(LangFlag);
 string? clipsPath = Option(ClipsFlag);
 string? verdictPath = Option(VerdictFlag);
+string? stageName = Option(StageFlag);
 bool liveCheck = command == "check-audio" && Array.IndexOf(arguments, LiveFlag) >= 0; // for check-audio --live is a switch, not a file
-List<string> stems = arguments.Skip(1).Where(a => !a.StartsWith("--") && a != outPath && (liveCheck || a != livePath) && a != language && a != clipsPath && a != verdictPath).ToList();
+List<string> stems = arguments.Skip(1).Where(a => !a.StartsWith("--") && a != outPath && (liveCheck || a != livePath) && a != language && a != clipsPath && a != verdictPath && a != stageName).ToList();
 
 try
 {
@@ -60,7 +62,7 @@ try
             StoreBuilder.OutputFolder = outPath;
             return await BookCommands.BuildAsync(stems, livePath);
         case "check":
-            return await BookCommands.CheckAsync();
+            return stageName is not null || Array.IndexOf(arguments, StageFlag) >= 0 ? BookCommands.CheckStage(stems, stageName) : await BookCommands.CheckAsync();
         case "stamp":
             return BookCommands.Stamp(stems, arguments.Contains(KeepVersionFlag));
         case "dump-pieces":
