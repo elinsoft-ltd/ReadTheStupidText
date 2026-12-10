@@ -1,0 +1,72 @@
+# Slice 484 item 10: with the music on, reading a book starts the music; leaving the book stops it.
+# The music pack is fetched first through the Settings page (the music only starts once the pack is on the phone), so the flow needs the network.
+# The proof is the Debug log lines the music writes ("[Music] ..."): run-flows.ps1 checks every expect-log line after the flow.
+# To see it fail against the old behaviour: on a build from before this slice there is no music row and no "[Music]" line.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK open-book opened page=1
+# expect-log: [Music] play
+# expect-log: [Music] stop
+appId: uk.sirous.dinoreader.dbg
+name: Reading a book starts the background music, leaving it stops it (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs incl. the music pack); fine here: the flow starts from a fresh install on the starter shelf and fetches the music pack itself.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GallerySettings
+    waitToSettleTimeoutMs: 300
+- scrollUntilVisible:
+    element:
+      id: SettingsMusicRow
+- tapOn:
+    id: SettingsMusicRow
+- extendedWaitUntil:
+    visible:
+      text: Playlist
+    timeout: 180000
+# The open-book hook refuses while the corner is unlocked ("failed grown-up"): restart the app (no clearState, so the music pack stays) to come back to the child shelf.
+- launchApp:
+    # launchApp-restart: the corner stays unlocked in the running app; a restart (no clearState) is the way back to the child shelf with the music pack kept.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      play: "1"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 60000
+# The read is Playing while the control describes itself as Pause; the music starts with it.
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 90000
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 15000

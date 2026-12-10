@@ -22,6 +22,7 @@ public static class UiScreens
     public const string Language = "language";
     public const string ReadingSpeed = "reading_speed";
     public const string AnimalSounds = "animal_sounds";
+    public const string Music = "music";
     public const string RecordIntro = "record_intro";
     public const string Record = "record";
     public const string Backup = "backup";
@@ -38,7 +39,7 @@ public static class UiScreens
     /// <summary>Every screen, in the order the Worker lists them.</summary>
     public static readonly IReadOnlyList<string> All =
     [
-        Intro1, Intro2, Intro3, Intro4, FirstRun, FirstBooks, Shelf, Reading, CornerBooks, CornerStore, CornerSettings, Gate, StoryLanguages, Language, ReadingSpeed, AnimalSounds,
+        Intro1, Intro2, Intro3, Intro4, FirstRun, FirstBooks, Shelf, Reading, CornerBooks, CornerStore, CornerSettings, Gate, StoryLanguages, Language, ReadingSpeed, AnimalSounds, Music,
         RecordIntro, Record, Backup, UsageCounts, About, ReportProblem, Update, CloseQuestion, DropLanguage,
     ];
 
