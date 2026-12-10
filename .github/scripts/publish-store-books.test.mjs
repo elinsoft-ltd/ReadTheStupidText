@@ -10,7 +10,7 @@ import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, co
 import { addedEntry, applyAddedAtToBuiltMetas, normalisedTime, resolveAddedAt, withAddedAt } from './publish-store-books.mjs';
 import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, paidSwitchOn, storeSafeOf } from './publish-store-books.mjs';
 
-import { FREE_BUCKET_NAME, accessOfMeta, builtMetaOf, lazyFreeBucketApi,deletePaidPublicFiles, deletePublicBook, paidBookIds, freeBucketApi, freeWranglerArgs, isPublicCopy, nextCursorOf, storyIdOfKey, withPublicCopy, withPublicDelete } from './publish-store-books.mjs';
+import { FREE_BUCKET_NAME, accessOfMeta, builtMetaOf, lazyFreeBucketApi,deleteBeforeDelisting, deletePaidPublicFiles, deletePublicBook, planPaidCleanup, knownPublicKeys, knownStateOfMeta, freeBucketApi, freeWranglerArgs, isPublicCopy, nextCursorOf, storyIdOfKey, withPublicCopy } from './publish-store-books.mjs';
 
 // Slice 570: the public copy of a free book's files, and the delete when a book turns paid or is delisted.
 const ID570 = 'a'.repeat(32);
@@ -64,12 +64,13 @@ test('Slice 570: a book whose meta cannot be read is neither copied nor deleted;
     assert.match(warnings[0], /no such bucket/);
 });
 
-test('Slice 570: delisting a book (its meta.json) queues the deletion; any other removal does not', () => {
-    const events = [];
-    const remove = withPublicDelete((key) => events.push(`remove:${key.split('/').pop()}`), (id) => events.push(`delete:${id}`));
-    remove(`dinoreader/stories/${ID570}/meta.json`);
-    remove(`dinoreader/stories/${ID570}/story-v1.dino`);
-    assert.deepEqual(events, ['remove:meta.json', `delete:${ID570}`, 'remove:story-v1.dino']);
+test('Slice 570 check #1: a delisted book whose public files cannot be deleted stays out of the removal (so it is planned again next run); the others go on', async () => {
+    const other = 'b'.repeat(32);
+    const api = { list: async (prefix) => { if (prefix.includes(ID570)) throw new Error('listing answered 403'); return []; }, remove: async () => {}, purge: async () => {} };
+    const { removable, errors } = await deleteBeforeDelisting([{ id: ID570 }, { id: other }], api);
+    assert.deepEqual(removable.map((story) => story.id), [other]);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0].message, /not delisted/);
     assert.equal(storyIdOfKey('crashes/x'), null);
 });
 
@@ -129,8 +130,79 @@ test('Slice 570 review #1: the paid cleanup runs for every paid id, a failing on
         mkdirSync(join(root, id));
         writeFileSync(join(root, id, 'meta.json'), JSON.stringify({ access }));
     }
-    assert.deepEqual(paidBookIds(root, [{ id: ID570 }, { id: other }]), [ID570]);
+    assert.deepEqual([...planPaidCleanup(root, [{ id: ID570 }, { id: other }]).targets.keys()], [ID570]);
     rmSync(root, { recursive: true, force: true });
+});
+
+const FINAL_OTHER = 'b'.repeat(32);
+const finalRoot = (files) => {
+    const root = mkdtempSync(join(tmpdir(), 'paid570c-'));
+    for (const [id, text] of Object.entries(files)) {
+        mkdirSync(join(root, id));
+        if (text !== null) writeFileSync(join(root, id, 'meta.json'), text);
+    }
+    return root;
+};
+const storeContent = (id, access, kind = 'store') => [id, { stem: `stem-${id.slice(0, 2)}`, info: { id, kind, access } }];
+
+test('Slice 570 final #2/#3/#4: an unreadable or unparsable meta.json is warned and skipped, or blocked when published, and never aborts the plan for the other books', () => {
+    const missing = 'c'.repeat(32);
+    const garbled = 'd'.repeat(32);
+    const root = finalRoot({ [ID570]: '{"access":"paid","version":2}', [missing]: null, [garbled]: '{"access":"pa' });
+    const warnings = [];
+    const built = [ID570, missing, garbled].map((id) => ({ id }));
+    const skipped = planPaidCleanup(root, built, { warn: (line) => warnings.push(line) });
+    assert.deepEqual([...skipped.targets.keys()], [ID570]);
+    assert.equal(warnings.length, 2);
+    assert.equal(skipped.errors.length, 0);
+    const published = planPaidCleanup(root, built, { publishing: new Set([garbled, missing]), warn: () => {} });
+    assert.deepEqual([...published.targets.keys()], [ID570]);
+    assert.deepEqual([...published.blocked].sort(), [missing, garbled].sort());
+    assert.equal(published.errors.length, 2);
+    rmSync(root, { recursive: true, force: true });
+});
+
+test('Slice 570 final #2: a store book that book.json makes paid is cleaned although it is not built this run; free, non-store and built-free books are not', () => {
+    const root = finalRoot({ [FINAL_OTHER]: '{"access":"free"}' });
+    const contentById = new Map([storeContent(ID570, 'paid'), storeContent('c'.repeat(32), 'free'), storeContent('d'.repeat(32), 'paid', 'ad'), storeContent(FINAL_OTHER, 'free')]);
+    const live = [{ id: ID570, version: 3, audio: { en: { version: 2 } } }];
+    const { targets } = planPaidCleanup(root, [{ id: FINAL_OTHER }], { contentById, live });
+    assert.deepEqual([...targets.keys()], [ID570]);
+    assert.ok(targets.get(ID570).includes(`dinoreader/stories/${ID570}/story-v3.dino`));
+    assert.ok(targets.get(ID570).includes(`dinoreader/stories/${ID570}/audio-en-v2.zip`));
+    rmSync(root, { recursive: true, force: true });
+});
+
+test('Slice 570 final #2: a built folder with a broken meta.json is still cleaned when book.json says paid', () => {
+    const root = finalRoot({ [ID570]: 'oops' });
+    const { targets } = planPaidCleanup(root, [{ id: ID570 }], { contentById: new Map([storeContent(ID570, 'paid')]), warn: () => {} });
+    assert.deepEqual([...targets.keys()], [ID570]);
+    rmSync(root, { recursive: true, force: true });
+});
+
+test('Slice 570 final #1: known keys are purged even when the list is empty (a purge that failed last run is redone); nothing known and nothing listed purges nothing', async () => {
+    const purged = [];
+    const api = { list: async () => [], remove: async () => {}, purge: async (keys) => { purged.push(...keys); } };
+    const known = knownPublicKeys(ID570, knownStateOfMeta('{"version":2,"audio":{"fa":{"version":4}}}'));
+    await deletePublicBook(ID570, api, known);
+    assert.deepEqual(purged.sort(), known.sort());
+    assert.ok(known.includes(`dinoreader/stories/${ID570}/story-v2.dino`) && known.includes(`dinoreader/stories/${ID570}/story-v1.quick.dino`) && known.includes(`dinoreader/stories/${ID570}/audio-fa-v4.zip`) && known.includes(`dinoreader/stories/${ID570}/cover.jpg`));
+    purged.length = 0;
+    await deletePublicBook(ID570, api, []);
+    assert.deepEqual(purged, []);
+    assert.deepEqual(knownStateOfMeta('not json'), {});
+});
+
+test('Slice 570 final #1: a purge that failed last run is retried by the next run for a paid book and for a delisted one', async () => {
+    const purged = [];
+    const api = { list: async () => [], remove: async () => {}, purge: async (keys) => { purged.push(...keys); } };
+    const { errors } = await deletePaidPublicFiles([ID570], api, undefined, (id) => knownPublicKeys(id, { version: 1 }));
+    assert.equal(errors.length, 0);
+    assert.ok(purged.includes(`dinoreader/stories/${ID570}/story-v1.dino`));
+    purged.length = 0;
+    const { removable } = await deleteBeforeDelisting([{ id: ID570, version: 5 }], api);
+    assert.equal(removable.length, 1);
+    assert.ok(purged.includes(`dinoreader/stories/${ID570}/story-v5.dino`));
 });
 
 const configAnswer = (body, ok = true) => async () => ({ ok, status: ok ? 200 : 503, json: async () => body });
