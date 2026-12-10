@@ -27,6 +27,9 @@ internal static partial class DinoTestCommands
 	private const string UsedValue = "used";
 	private const string PlanKey = "plan"; // Slice 397 item 7: fake-subscription plan=yearly|monthly (default monthly) picks which plan the pretend subscription is on, so the state line names the yearly or the monthly one
 	private const string YearlyValue = "yearly";
+	private const string EventsKey = "events"; // Slice 601: fake-subscription events=real raises the events of a real StoreKit update (see the hook's summary)
+	private const string RealValue = "real";
+	private const int WorkerAnswerDelayMilliseconds = 400;
 	private const string OnMode = "on";
 	private const string DefaultPrice = "$0.99";
 
@@ -71,6 +74,8 @@ internal static partial class DinoTestCommands
 	/// Slice 384 (Debug only): <c>fake-subscription state=none|trial|active|grace|expired [days=&lt;n&gt;] [plan=yearly|monthly] [trial=used]</c> changes the pretend store's subscription (the fake store must be on: <c>fake-purchases mode=on</c>) and reads the store at once,
 	/// so a flow can lapse and renew it with no money. <c>days</c> is how far from now the paid period ends (default 30, may be negative). Outcome: <c>HOOK fake-subscription ok &lt;state&gt;</c> or <c>failed ...</c>;
 	/// the purchase code logs <c>[Purchases] subscription state=... grants=...</c> after the read.
+	/// Slice 601: <c>events=real</c> also raises what a real StoreKit update does, in the owner's order: the <c>[Purchases] storekit2 update product=...</c> line, the read (its own
+	/// <c>Changed</c> when the state differs) and then a second <c>Changed</c> as the Worker's answer raises it (the app-foreground line is the platform's own and is not faked); logs <c>[Subscription] flip step=...</c> before and after each.
 	/// </summary>
 	private static async Task FakeSubscriptionAsync(TestHookCommand command)
 	{
@@ -93,9 +98,23 @@ internal static partial class DinoTestCommands
 			}
 
 			var sales = services.GetRequiredService<BookSales>();
+			bool real = command.Get(EventsKey, string.Empty) == RealValue;
+			if (real)
+			{
+				LayoutPassTrace.Note($"[Subscription] flip step=update state={state}");
+				PurchaseTrace.Line($"storekit2 update product={plan} (test hook)"); // the line the owner's log has first
+			}
+
 			sales.Purchases.MarkStale();
 			StoreListing listing = await services.GetRequiredService<StoreClient>().ListAsync(CancellationToken.None); // reads the fake store (the purchase read)
 			await sales.Purchases.RefreshAsync(listing.Items, CancellationToken.None, interactive: true); // ListAsync waits only a budget for the read; this one is awaited
+			if (real)
+			{
+				await Task.Delay(WorkerAnswerDelayMilliseconds); // the Worker answers after the device read
+				sales.Purchases.RaiseChangedAsWorkerAnswerForTest();
+				LayoutPassTrace.Note($"[Subscription] flip step=worker-answer state={state}");
+			}
+
 			Log($"{FakeSubscriptionName} ok {state}");
 		}
 		catch (Exception ex)

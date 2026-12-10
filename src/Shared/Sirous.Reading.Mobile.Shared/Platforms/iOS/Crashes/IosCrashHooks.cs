@@ -58,7 +58,8 @@ internal static class IosCrashHooks
         Preferences.Default.Set(ExitCountsEndKey, periodEnd.ToUniversalTime().Ticks);
     }
 
-    internal static string Cap(string? json) => json is null ? string.Empty : json.Length <= MaxJsonChars ? json : json[..MaxJsonChars];
+    // Slice 601: compact, heaviest branch first, light leaves dropped to fit, so the cap never cuts away the stuck path (a plain cut of MetricKit's indented text ended 5 frames below the root).
+    internal static string Cap(string? json) => CallStackTreeCap.Fit(json, MaxJsonChars);
 
     internal static string Describe(NSNumber? value) => value?.ToString() ?? NoValue;
 }
