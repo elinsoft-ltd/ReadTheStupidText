@@ -24,12 +24,12 @@ Why each class: the simulator has no microphone input, no real purchases (no App
 | 636 (Slice 349) | corner status bar and tabs | `dino-corner-status-bar-and-tabs.yaml` |
 | 666, 669 (Slice 325) | home bar and island insets, landscape flip, kids' shelf (an iPhone 8 is a simulator device; the real glass is not) | `dino-landscape-*.yaml`, `dino-redesign-*.yaml` |
 | 854, 867, 870 (Slice 232) | landscape reading screen, shelf, Record, Cast | `dino-landscape-*.yaml` |
-| 676, 677 (Slice 323) | Farsi shelf titles (Vazirmatn font) and picking فارسی | `shelf-titles-follow-story-language.yaml`; iOS flow built, not yet run: `ios-shelf-titles-follow-story-language.yaml` |
+| 676, 677 (Slice 323) | Farsi shelf titles (Vazirmatn font) and picking فارسی | `shelf-titles-follow-story-language.yaml`; iOS flow `ios-shelf-titles-follow-story-language.yaml` PASS (run 48471422503, 318 s); the Vazirmatn font look stays a person's read |
 | 730 (Slice 285) | changing the app language fetches the books' sound | `language-change-fetches-audio.yaml` |
 | 781 (Slice 262) | shelf-audio card and runner | `shelf-audio-on-start.yaml` |
 | 788 (Slice 261) | first-run book picker | `first-books-picker.yaml` |
-| 808 (Slice 255) | animal clip playback | `animal-clip-plays.yaml`; iOS flow built, not yet run: `ios-animal-clip-plays.yaml` (proves only "read runs, no crash"; line stays open until a person reads the simulator log for `[Reading] animal clip Pig plays`) |
-| 814 (Slice 248) | leaving a book stops its read | `leave-book-stops-read.yaml`; iOS flow built, not yet run: `ios-leave-book-stops-read.yaml` (proves only "second book opens idle"; line stays open until a person reads the log for `[Reading] left the page, read stopped`) |
+| 808 (Slice 255) | animal clip playback | `animal-clip-plays.yaml`; iOS flow `ios-animal-clip-plays.yaml` PASS (run 48464596446, 170 s); the log marker `animal clip Pig plays` was read: line passed |
+| 814 (Slice 248) | leaving a book stops its read | `leave-book-stops-read.yaml`; iOS flow `ios-leave-book-stops-read.yaml` PASS (run 48464596446, 187 s; proves only "second book opens idle"); the log marker `[Reading] left the page, read stopped` was not seen, so the line stays open |
 | 840 (Slice 246) | pre-made audio rate and playback; live store download | `premade-audio-plays.yaml`, `ios-read-audio.yaml` |
 | 844 (Slice 244) | the three-time Back / re-read / background run on Farsi Three Little Pigs (the iPhone 8 is a device pattern) | `ios-read-back-reread-background.yaml` (exists, add the Farsi variant) |
 | 652 (Slice 322), 620 (Slice 352) | `Window.Stopped` / `Resumed` handlers and the `DidEnterBackground` flush | `ios-read-back-reread-background.yaml` |
