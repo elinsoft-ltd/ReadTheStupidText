@@ -99,6 +99,41 @@ public class SharedLookupTests
 		Assert.Equal(2, starts);
 	}
 
+	// Slice 593 (item 2): a waiter that stops waiting (Cancel, leaving the page) abandons the returned task while the lookup runs on; a fault after that is reported once through onFault
+	// and never left on a task nobody awaits (the cancel sources are the waiter's own, the lookup itself runs on CancellationToken.None).
+	[Fact]
+	public async Task A_fault_after_the_waiter_stopped_waiting_is_observed_not_left_unobserved()
+	{
+		List<Exception> unobserved = [];
+		void Record(object? sender, UnobservedTaskExceptionEventArgs e) { lock (unobserved) { unobserved.Add(e.Exception); } }
+		TaskScheduler.UnobservedTaskException += Record;
+		try
+		{
+			SharedLookup lookup = new(Long);
+			TaskCompletionSource gate = new();
+			int faults = 0;
+			Task<LookupResult> abandoned = lookup.JoinOrStart(() => gate.Task, _ => faults++);
+			// the waiter gave up: nothing awaits `abandoned` until the lookup has failed
+
+			gate.SetException(new InvalidOperationException("late"));
+			Assert.Equal(LookupResult.Failed, await abandoned.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+			Assert.Equal(1, faults);
+			Assert.False(lookup.IsRunning);
+
+			GC.Collect();
+			GC.WaitForPendingFinalizers();
+			GC.Collect();
+			lock (unobserved)
+			{
+				Assert.Empty(unobserved);
+			}
+		}
+		finally
+		{
+			TaskScheduler.UnobservedTaskException -= Record;
+		}
+	}
+
 	[Fact]
 	public async Task A_late_fault_from_an_abandoned_lookup_does_not_surface()
 	{
