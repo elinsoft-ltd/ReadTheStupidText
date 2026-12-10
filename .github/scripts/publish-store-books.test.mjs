@@ -10,6 +10,129 @@ import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, co
 import { addedEntry, applyAddedAtToBuiltMetas, normalisedTime, resolveAddedAt, withAddedAt } from './publish-store-books.mjs';
 import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, paidSwitchOn, storeSafeOf } from './publish-store-books.mjs';
 
+import { FREE_BUCKET_NAME, accessOfMeta, builtMetaOf, lazyFreeBucketApi,deletePaidPublicFiles, deletePublicBook, paidBookIds, freeBucketApi, freeWranglerArgs, isPublicCopy, nextCursorOf, storyIdOfKey, withPublicCopy, withPublicDelete } from './publish-store-books.mjs';
+
+// Slice 570: the public copy of a free book's files, and the delete when a book turns paid or is delisted.
+const ID570 = 'a'.repeat(32);
+const upload570 = (name, folder = '/b') => ({ name, key: `dinoreader/stories/${ID570}/${name}`, path: `${folder}/${name}`, contentType: 'application/octet-stream' });
+const copyHarness = (metaText) => {
+    const events = [];
+    const put = withPublicCopy((upload) => events.push(`private:${upload.name}`), {
+        putFree: (upload) => events.push(`public:${upload.name}`),
+        readMeta: () => metaText,
+        warn: (line) => events.push(`warn:${line.slice(0, 30)}`),
+    });
+    return { events, put };
+};
+
+test('Slice 570: access is read as the Worker reads it (only "paid" is paid), unreadable is null', () => {
+    assert.equal(accessOfMeta('{"access":"paid"}'), 'paid');
+    assert.equal(accessOfMeta('{"access":"free"}'), 'free');
+    assert.equal(accessOfMeta('{}'), 'free');
+    assert.equal(accessOfMeta('not json'), null);
+    assert.equal(accessOfMeta('[1]'), null);
+});
+
+test('Slice 570: the cover, package, quick, high-res and audio packs are copied; meta.json and a listening track never', () => {
+    for (const name of ['cover.jpg', 'story-v3.dino', 'story-v3.hd.dino', 'story-v3.quick.dino', 'audio-en-v2.zip', 'audio-pt-br-v1.zip']) assert.equal(isPublicCopy({ name }), true, name);
+    for (const name of ['meta.json', 'listen-en-v2.m4a']) assert.equal(isPublicCopy({ name }), false, name);
+});
+
+test('Slice 570: a free file is copied to the public bucket right after the private put, under the same key', () => {
+    const { events, put } = copyHarness('{"access":"free"}');
+    for (const name of ['audio-en-v1.zip', 'cover.jpg', 'story-v1.dino', 'meta.json']) put(upload570(name));
+    assert.deepEqual(events, ['private:audio-en-v1.zip', 'public:audio-en-v1.zip', 'private:cover.jpg', 'public:cover.jpg', 'private:story-v1.dino', 'public:story-v1.dino', 'private:meta.json']);
+    assert.deepEqual(freeWranglerArgs(upload570('story-v1.dino')), ['r2', 'object', 'put', `${FREE_BUCKET_NAME}/dinoreader/stories/${ID570}/story-v1.dino`, '--file', '/b/story-v1.dino', '--remote', '--content-type', 'application/octet-stream']);
+});
+
+test('Slice 570: a paid book copies nothing to the public bucket', () => {
+    const { events, put } = copyHarness('{"access":"paid"}');
+    put(upload570('story-v1.dino'));
+    put(upload570('meta.json'));
+    assert.deepEqual(events, ['private:story-v1.dino', 'private:meta.json']);
+});
+
+test('Slice 570: a book whose meta cannot be read is neither copied nor deleted; a failed copy is a warning, not a failure', () => {
+    const unreadable = copyHarness('???');
+    unreadable.put(upload570('story-v1.dino'));
+    unreadable.put(upload570('meta.json'));
+    assert.deepEqual(unreadable.events, ['private:story-v1.dino', 'private:meta.json']);
+    const warnings = [];
+    const put = withPublicCopy(() => {}, { putFree: () => { throw new Error('no such bucket'); }, readMeta: () => '{"access":"free"}', warn: (line) => warnings.push(line) });
+    put(upload570('story-v1.dino'));
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /no such bucket/);
+});
+
+test('Slice 570: delisting a book (its meta.json) queues the deletion; any other removal does not', () => {
+    const events = [];
+    const remove = withPublicDelete((key) => events.push(`remove:${key.split('/').pop()}`), (id) => events.push(`delete:${id}`));
+    remove(`dinoreader/stories/${ID570}/meta.json`);
+    remove(`dinoreader/stories/${ID570}/story-v1.dino`);
+    assert.deepEqual(events, ['remove:meta.json', `delete:${ID570}`, 'remove:story-v1.dino']);
+    assert.equal(storyIdOfKey('crashes/x'), null);
+});
+
+const fakeApi = (pages, calls) => async (url, init = {}) => {
+    calls.push(`${init.method ?? 'GET'} ${url}`);
+    if (url.includes('/objects?')) {
+        const page = pages.shift();
+        return { status: page.status ?? 200, ok: (page.status ?? 200) < 400, json: async () => page.body };
+    }
+    if (url.includes('/zones?name=')) return { status: 200, ok: true, json: async () => ({ result: [{ id: 'zone1' }] }) };
+    return { status: 200, ok: true, json: async () => ({ success: true }) };
+};
+
+test('Slice 570: deleting a book lists every page of its prefix, deletes each key and purges the CDN copies', async () => {
+    const calls = [];
+    const pages = [
+        { body: { result: [{ key: `dinoreader/stories/${ID570}/a.dino` }], result_info: { cursor: 'next' } } },
+        { body: { result: [{ key: `dinoreader/stories/${ID570}/b.zip` }], result_info: {} } },
+    ];
+    const api = freeBucketApi({ CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'acct' }, fakeApi(pages, calls));
+    const keys = await deletePublicBook(ID570, api);
+    assert.equal(keys.length, 2);
+    assert.equal(calls.filter((call) => call.startsWith('DELETE ')).length, 2);
+    assert.ok(calls.some((call) => call.includes('cursor=next')));
+    assert.ok(calls.some((call) => call.startsWith('POST ') && call.endsWith('/zones/zone1/purge_cache')));
+    assert.equal(nextCursorOf({ result_info: { cursor: '' } }), null);
+});
+
+const credentials570 = { CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'acct' };
+
+test('Slice 570 review #2: a 404 or any other error on list throws (never "empty"), and the API needs a token and an account id', async () => {
+    for (const status of [404, 403, 500]) {
+        await assert.rejects(() => freeBucketApi(credentials570, fakeApi([{ status, body: null }], [])).list('p'), new RegExp(`answered ${status}`));
+    }
+    assert.throws(() => freeBucketApi({ CLOUDFLARE_API_TOKEN: 't' }), /both needed/);
+    assert.throws(() => freeBucketApi({ CLOUDFLARE_ACCOUNT_ID: 'a' }), /both needed/);
+});
+
+test('Slice 570 review #3: a failed purge fails the delete; a partial delete purges what it deleted, then throws', async () => {
+    const noPermission = { list: async () => ['k'], remove: async () => {}, purge: async () => { throw new Error('no permission'); } };
+    await assert.rejects(() => deletePublicBook(ID570, noPermission), /no permission/);
+    const purged = [];
+    const partial = { list: async () => ['a', 'b', 'c'], remove: async (key) => { if (key === 'b') throw new Error('delete b failed'); }, purge: async (keys) => { purged.push(...keys); } };
+    await assert.rejects(() => deletePublicBook(ID570, partial), /delete b failed/);
+    assert.deepEqual(purged, ['a']);
+});
+
+test('Slice 570 review #1: the paid cleanup runs for every paid id, a failing one is blocked and reported, the others go on', async () => {
+    const other = 'b'.repeat(32);
+    const api = { list: async (prefix) => { if (prefix.includes(ID570)) throw new Error('listing answered 403'); return []; }, remove: async () => {}, purge: async () => {} };
+    const { blocked, errors } = await deletePaidPublicFiles([ID570, other], api);
+    assert.deepEqual([...blocked], [ID570]);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0].message, /listing answered 403/);
+    const root = mkdtempSync(join(tmpdir(), 'paid570-'));
+    for (const [id, access] of [[ID570, 'paid'], [other, 'free']]) {
+        mkdirSync(join(root, id));
+        writeFileSync(join(root, id, 'meta.json'), JSON.stringify({ access }));
+    }
+    assert.deepEqual(paidBookIds(root, [{ id: ID570 }, { id: other }]), [ID570]);
+    rmSync(root, { recursive: true, force: true });
+});
+
 const configAnswer = (body, ok = true) => async () => ({ ok, status: ok ? 200 : 503, json: async () => body });
 const noWait = async () => {};
 
@@ -854,4 +977,21 @@ test('Slice 470: applyAddedAtToBuiltMetas stamps a new book with now and keeps a
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
+});
+
+test('Slice 570: the free bucket API is built on first use, so a run with nothing to clean up needs no Cloudflare variables', async () => {
+    const api = lazyFreeBucketApi({});
+    assert.equal(typeof api.list, 'function');
+    await assert.rejects(() => api.list('p/'), /CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID/);
+    assert.deepEqual(await deletePaidPublicFiles([], lazyFreeBucketApi({})), { blocked: new Set(), errors: [] });
+});
+
+test('Slice 570: a missing meta.json beside the uploaded file means access unknown (no public copy, no throw); other read errors still throw', () => {
+    const missing = () => { throw Object.assign(new Error('gone'), { code: 'ENOENT' }); };
+    assert.equal(builtMetaOf({ path: '/x/story.dino' }, missing), '');
+    const events = [];
+    const put = withPublicCopy(() => events.push('private'), { putFree: () => events.push('public'), readMeta: (upload) => builtMetaOf(upload, missing) });
+    put(upload570('story-v1.dino'));
+    assert.deepEqual(events, ['private']);
+    assert.throws(() => builtMetaOf({ path: '/x/a' }, () => { throw Object.assign(new Error('denied'), { code: 'EACCES' }); }), /denied/);
 });
