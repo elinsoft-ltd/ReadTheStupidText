@@ -169,14 +169,18 @@ onFlowComplete:
     id: StoreSubscriptionManage
 - assertVisible: "Included"
 # The other sold book is now one to Get (the subscription opens it); downloading it records that the subscription alone opened it.
-- extendedWaitUntil:
-    visible: "Get"
+# The subscription card heads the list, so the fourth row (its Get pill) lies below the fold: scroll to it first. The pill's text is "Get" and its accessible name "Get <title>" (StorePage.xaml:107-111, StorePage.xaml.cs:110,337), so 'Get( .*)?' matches it as either.
+- scrollUntilVisible:
+    element:
+      text: 'Get( .*)?'
+    direction: DOWN
     timeout: 30000
 - tapOn:
-    text: "Get"
+    text: 'Get( .*)?'
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    notVisible: "Get"
+    notVisible:
+      text: 'Get( .*)?'
     timeout: 60000
 # The subscription ends: the store says so at once (online). The Books tab greys the subscription book with its two actions; the bought book and the free books carry on.
 - launchApp:
