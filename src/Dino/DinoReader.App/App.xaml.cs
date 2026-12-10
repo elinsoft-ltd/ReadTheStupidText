@@ -59,6 +59,9 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		}
 
 		SystemBarIcons.ForPage(page);
+#if DEBUG
+		DinoReader.Testing.LayoutPassTrace.Attach(page); // Slice 400 item 3: Debug-only per-page layout trace
+#endif
 #if WINDOWS
 		DinoTitleBar.ForPage(page); // Slice 235 part B: the title bar takes the page's colour
 #endif
@@ -317,12 +320,22 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		BackgroundWork.Run(FallbackArea.Config, () => _services.GetRequiredService<UsageCounter>().FlushAsync(), FallbackReason.ConfigDefault);
 	}
 
-	private static NavigationPage BuildNavigation(Page root) => new(root)
+	private static NavigationPage BuildNavigation(Page root)
 	{
-		BarBackgroundColor = DinoTokens.Get(DinoTokens.Cream),
-		BarTextColor = DinoTokens.Get(DinoTokens.Ink),
-		FlowDirection = UiFlow.Screen,
-	};
+#if DEBUG
+		DinoReader.Testing.LayoutPassTrace.Attach(root); // Slice 400 item 3: before the first layout, so the cold-start burst is counted
+#endif
+		var navigation = new NavigationPage(root)
+		{
+			BarBackgroundColor = DinoTokens.Get(DinoTokens.Cream),
+			BarTextColor = DinoTokens.Get(DinoTokens.Ink),
+			FlowDirection = UiFlow.Screen,
+		};
+#if DEBUG
+		navigation.Pushed += (_, e) => DinoReader.Testing.LayoutPassTrace.Attach(e.Page); // a pushed page; PageAppearing below still covers the rest
+#endif
+		return navigation;
+	}
 
 	// The Farsi UI font is written into the shared styles once, before the first page that needs it is built.
 	private void ApplyRightToLeftFonts()
