@@ -90,7 +90,8 @@
 
   // Slice 287: the hourly rollup of Analytics Engine into D1 for /stats (worker/stats-rollup.ts). Harmless without the
   // STATS binding: it logs and returns. The STATS binding is above, next to r2_buckets (docs/DEPLOYING.md).
-  "triggers": { "crons": ["7 * * * *"] },
+  // Slice 574: same as wrangler.jsonc.
+  "triggers": { "crons": ["7 * * * *", "17 4 * * *"] },
 
   // Slice 501: same as wrangler.jsonc (check-configs keeps them in sync).
   "build": { "command": "node worker/check-site-eol.mjs" },

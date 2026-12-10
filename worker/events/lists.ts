@@ -173,7 +173,8 @@ export const MAX_SINCE_LAUNCH = 86_400;
 // ---- Store notifications and purchases (Slices 458, 455) -----------------------------------------------------------------
 // Slice 458: a store notification's detail is "<platform>.<kind>.<offer>", like "ios.trial_started.trial" or "android.book_bought.paid". Only the Worker writes it (EventRule.serverOnly), from a signed store notification.
 export const STORE_SEPARATOR = ".";
-export const STORE_PLATFORMS = ["android", "ios"] as const;
+export const WINDOWS_STORE_PLATFORM = "windows";
+export const STORE_PLATFORMS = ["android", "ios", WINDOWS_STORE_PLATFORM] as const; // Slice 574: windows rows come from the daily Partner Center poll and use the subscription kinds with offer "paid" only
 export const STORE_SUBSCRIPTION_KINDS = ["trial_started", "subscribed", "converted", "renewed", "cancelled", "expired", "refunded", "grace", "billing_retry", "code_redeemed"] as const;
 export const STORE_BOOK_KINDS = ["book_bought", "book_refunded"] as const;
 export const STORE_OFFERS = ["trial", "paid", "code"] as const;
