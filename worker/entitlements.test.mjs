@@ -932,6 +932,7 @@ test("Slice 603: a Google check that cannot ask logs the failed step, never the 
     assert.match(await stepOf({ PLAY_SERVICE_ACCOUNT_JSON: "D:/secrets/readthestupidtext/key.json" }, never), /\(service account not JSON\)/);
     assert.match(await stepOf({ PLAY_SERVICE_ACCOUNT_JSON: "{}" }, never, true), /\(service account not JSON\)/);
     assert.match(await stepOf(ENV, recorded([["oauth2.googleapis.com", json({}, 401)]]).fetcher), /\(token refused 401\)/);
+    assert.match(await stepOf(ENV, recorded([["oauth2.googleapis.com", json({})]]).fetcher), /\(token reply without access_token\)/);
     assert.match(await stepOf(ENV, recorded([token, ["/tokens/", json({}, 503)]]).fetcher), /\(purchases api 503\)/);
     assert.match(await stepOf(ENV, recorded([token, ["/subscriptionsv2/", json({}, 500)]]).fetcher, true), /\(purchases api 500\)/);
     const throwing = async () => { throw new TypeError("boom tok123 at"); };

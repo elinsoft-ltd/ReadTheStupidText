@@ -129,7 +129,7 @@ const playResult = (value, read, exists) => resolveSecrets(PATH_PLAY(value), ROO
 
 test('Slice 603: a path-valued Play entry (the 2026-12-10 case) resolves to the JSON of the file it names', () => {
     const asked = [];
-    const { values, missing } = playResult('readthestupidtext/play.json', (path) => `${PLAY_JSON}\n`, (path) => { asked.push(path); return path.endsWith('readthestupidtext/play.json') && !path.includes('dinoreader'); });
+    const { values, missing } = playResult('readthestupidtext/play.json', (path) => `${PLAY_JSON}\n`, (path) => { asked.push(path); const normalized = path.replaceAll('\\', '/'); return normalized.endsWith('readthestupidtext/play.json') && !normalized.includes('dinoreader'); });
     assert.deepEqual(missing, []);
     assert.equal(values.get('PLAY_SERVICE_ACCOUNT_JSON'), PLAY_JSON);
     assert.equal(asked.length >= 1, true);
@@ -174,7 +174,20 @@ test('Slice 603: a wrong-shaped Apple key stops the run as a missing source', ()
     assert.deepEqual(missing.map((m) => [m.name, m.why]), [['APPLE_IAP_KEY_P8', 'not a PEM key']]);
 });
 
-const answer = (status, body = {}) => ({ status, json: async () => body });
+const answer = (status, body = {}) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
+
+test('Slice 603: a stories list that is not OK or not JSON is not conclusive and does not fail', async () => {
+    const limited = await probePlayGate(async () => answer(429), 'https://x.test/api/stories');
+    assert.deepEqual([limited.ok, limited.text], [true, 'probe not conclusive (stories list 429)']);
+    const html = await probePlayGate(async () => ({ status: 200, ok: true, json: async () => { throw new SyntaxError('<html'); } }), 'https://x.test/api/stories');
+    assert.deepEqual([html.ok, html.text], [true, 'probe not conclusive (stories list 200)']);
+});
+
+test('Slice 603: a Play path that is a directory or unreadable is a missing source, never a thrown error', () => {
+    const { missing } = playResult('readthestupidtext/play.json', () => { throw Object.assign(new Error('EISDIR'), { code: 'EISDIR' }); }, () => true);
+    assert.deepEqual(missing.map((m) => m.name), ['PLAY_SERVICE_ACCOUNT_JSON']);
+    assert.match(missing[0].why, /cannot be read/);
+});
 const STORIES = { stories: [{ access: 'free', downloadUrl: '/free' }, { access: 'paid', downloadUrl: '/api/stories/abc/download?v=2' }] };
 
 test('Slice 603: paidDownloadUrl picks the first paid book', () => {
@@ -192,5 +205,15 @@ test('Slice 603: the probe passes on 403 and fails on 503 with "the Worker canno
     assert.deepEqual([failed.ok, failed.text], [false, PROBE_FAILED]);
     assert.equal((await probePlayGate(make(200), 'https://x.test/api/stories')).ok, false);
     assert.equal((await probePlayGate(async () => { throw new TypeError('down'); }, 'https://x.test/api/stories')).ok, false);
-    assert.equal((await probePlayGate(async () => answer(200, { stories: [] }), 'https://x.test/api/stories')).ok, false);
+    const noPaid = await probePlayGate(async () => answer(200, { stories: [] }), 'https://x.test/api/stories');
+    assert.deepEqual([noPaid.ok, noPaid.text], [true, 'probe skipped: no paid book listed']);
+    const limited = await probePlayGate(make(429), 'https://x.test/api/stories');
+    assert.deepEqual([limited.ok, limited.text], [true, 'probe not conclusive (429)']);
+    const failed200 = await probePlayGate(make(200), 'https://x.test/api/stories');
+    assert.match(failed200.text, /200/);
+    const timedOut = await probePlayGate(async () => { throw new DOMException('t', 'TimeoutError'); }, 'https://x.test/api/stories');
+    assert.deepEqual([timedOut.ok, timedOut.text], [true, 'probe not conclusive (timeout)']);
+    const signals = [];
+    await probePlayGate(async (url, init) => { signals.push(init?.signal); return String(url).includes('/api/stories/abc') ? answer(403) : answer(200, STORIES); }, 'https://x.test/api/stories');
+    assert.ok(signals.length === 2 && signals.every((signal) => signal instanceof AbortSignal));
 });
