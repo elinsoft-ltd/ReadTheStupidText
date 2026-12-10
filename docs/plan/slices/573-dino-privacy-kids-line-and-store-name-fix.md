@@ -1,7 +1,7 @@
 # Slice 573 — Dino: privacy page Kids-category line and store-text name fix
 **Product:** Dino
 
-*Built 2026-12-10, not merged; the store push is not done (waits for the owner's own message that turn). Planned 2026-12-09 by the plan cleanup (moved out of Slice 504).*
+*Built 2026-12-10, merged as PR #1790 (36824dc84); the store push is not done (waits for the owner's own message that turn). Planned 2026-12-09 by the plan cleanup (moved out of Slice 504).*
 
 **Touches:** `site/dino/privacy.html`, `docs/store-listings/dino/` (de.md and any other App Store text that says "Dino Book Reader").
 
