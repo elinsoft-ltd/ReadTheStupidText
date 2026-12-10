@@ -1,0 +1,70 @@
+// Run: node --test worker/sonos-fault-usage.test.mjs (Slice 479 B2: Sonos linking steps and faults counted in dino_usage, with nothing that names a home).
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { LinkStep, faultEvent, linkStepEvent, recordLinkStep, recordSonosFault } from "./sonos-fault-usage.ts";
+
+const REQUEST = new Request("https://dino.test/sonos", { method: "POST" });
+const NOW = new Date("2026-12-10T10:00:00Z");
+
+function usageOf({ enabled = true, throwing = false } = {}) {
+  const points = [];
+  const deferred = [];
+  const dataset = { writeDataPoint: (point) => (throwing ? (() => { throw new Error("boom"); })() : points.push(point)) };
+  return { points, deferred, usage: { dataset, telemetryEnabled: async () => enabled, defer: (work) => deferred.push(work) } };
+}
+
+test("a link step is one sonos_link row with the step as detail and the confirm's app version", () => {
+  const event = linkStepEvent(LinkStep.ConfirmOk, "1.2.3", NOW);
+  assert.equal(event.name, "sonos_link");
+  assert.equal(event.platform, "sonos");
+  assert.equal(event.detail, "confirm_ok");
+  assert.equal(event.version, "1.2.3");
+  assert.equal(event.book, "");
+  assert.equal(event.day, "2026-12-10");
+});
+
+test("an app version that is not a dotted number is dropped", () => {
+  for (const bad of [null, "", "abc", "1.2.3; drop", "household-1"]) assert.equal(linkStepEvent(LinkStep.AppLink, bad, NOW).version, "");
+});
+
+test("a fault is one sonos_fault row: code, a colon, the SOAP method", () => {
+  const event = faultEvent("Client.AuthTokenExpired", "getMetadata", NOW);
+  assert.equal(event.name, "sonos_fault");
+  assert.equal(event.detail, "Client.AuthTokenExpired:getMetadata");
+  assert.equal(event.version, "");
+});
+
+test("a method that is not plain letters is counted as unparsed, never copied", () => {
+  for (const bad of [null, "get Metadata", "x".repeat(41), "<script>", "Sonos_HOME_ONE_abc123"]) assert.equal(faultEvent("Server.ServiceUnknownError", bad, NOW).detail, "Server.ServiceUnknownError:unparsed");
+});
+
+test("recording writes one data point, hands the work to defer, and returns true", async () => {
+  const { points, deferred, usage } = usageOf();
+  const written = await recordLinkStep(usage, LinkStep.TokenRetry, REQUEST, null, NOW);
+  assert.equal(written, true);
+  assert.equal(points.length, 1);
+  assert.equal(deferred.length, 1);
+  assert.ok(points[0].blobs.includes("sonos_link") && points[0].blobs.includes("token_retry"));
+});
+
+test("a fault row carries no household, token or link code", async () => {
+  const { points, usage } = usageOf();
+  await recordSonosFault(usage, "Client.AuthTokenExpired", "getMetadata", REQUEST, NOW);
+  assert.equal(points.length, 1);
+  assert.ok(points[0].blobs.includes("Client.AuthTokenExpired:getMetadata"));
+});
+
+test("with telemetry off, no dataset or no usage, nothing is written", async () => {
+  const off = usageOf({ enabled: false });
+  assert.equal(await recordLinkStep(off.usage, LinkStep.AppLink, REQUEST), false);
+  assert.equal(off.points.length, 0);
+  assert.equal(await recordSonosFault({ dataset: undefined, telemetryEnabled: async () => true }, "x", "y", REQUEST), false);
+  assert.equal(await recordSonosFault(undefined, "x", "y", REQUEST), false);
+});
+
+test("a failing dataset or a failing switch never throws", async () => {
+  assert.equal(await recordLinkStep(usageOf({ throwing: true }).usage, LinkStep.Refresh, REQUEST), false);
+  const broken = { dataset: { writeDataPoint: () => {} }, telemetryEnabled: async () => { throw new Error("r2 down"); } };
+  assert.equal(await recordSonosFault(broken, "Server.ServiceUnavailable", "getMetadata", REQUEST), false);
+});

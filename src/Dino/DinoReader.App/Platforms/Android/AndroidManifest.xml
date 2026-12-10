@@ -8,7 +8,7 @@
 		<meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
 	</application>
 	<!-- Slice 438: the Sonos link. The intent filter for dinoreader://sonos-link is declared on MainActivity ([IntentFilter], MainActivity.cs), which the build merges into this manifest as that activity's own element; no permission is needed to receive a link. -->
-	<!-- A web page can only start this app through that scheme (the link page's intent: URL); no https app link is claimed, so no assetlinks.json is needed. -->
+	<!-- Slice 479 A2: a second filter on MainActivity claims the verified https App Link for the link page on both hosts (assetlinks.json in site/.well-known); the scheme above stays for the link page's intent: URL. -->
 	<!-- Network is used only to download the books' pre-made audio and, behind the grown-up gate, the story list and the stories a grown-up picks (Slice 92) and, for a bought book, Google Play's purchase token in a request header (Slice 346: kept by nobody, no account); text never leaves the device. -->
 	<uses-permission android:name="android.permission.INTERNET" />
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

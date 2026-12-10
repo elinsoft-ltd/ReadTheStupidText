@@ -13,6 +13,7 @@ public class SonosLinkTests
     [InlineData("dinoreader://sonos-link?code=0123456789abcdef0123456789abcdef")]
     [InlineData("dinoreader://sonos-link?x=1&code=0123456789abcdef0123456789abcdef")]
     [InlineData("https://dinoreader.sirous.uk/dino/sonos-link.html?code=0123456789abcdef0123456789abcdef")]
+    [InlineData("https://dino.elinsoft.co.uk/dino/sonos-link.html?code=0123456789abcdef0123456789abcdef")] // Slice 479 A4: the Elinsoft host Sonos gets now
     public void CodeOf_ReadsTheCodeFromAnAppLinkOrTheSitePage(string link) => Assert.Equal(Code, SonosLink.CodeOf(link));
 
     [Theory]
@@ -28,6 +29,8 @@ public class SonosLinkTests
     [InlineData("https://evil.example/dino/sonos-link.html?code=0123456789abcdef0123456789abcdef")]
     [InlineData("https://evil.example/sonos-link?code=0123456789abcdef0123456789abcdef")]
     [InlineData("http://dinoreader.sirous.uk/dino/sonos-link.html?code=0123456789abcdef0123456789abcdef")]
+    [InlineData("http://dino.elinsoft.co.uk/dino/sonos-link.html?code=0123456789abcdef0123456789abcdef")]
+    [InlineData("https://dino.elinsoft.co.uk.evil.example/dino/sonos-link.html?code=0123456789abcdef0123456789abcdef")]
     public void CodeOf_RefusesAnythingElse(string? link) => Assert.Null(SonosLink.CodeOf(link));
 
     [Theory]
@@ -73,6 +76,15 @@ public class SonosLinkTests
 
         using JsonDocument proved = JsonDocument.Parse(SonosLink.ConfirmBody(Code, "fa", "proof-123456"));
         Assert.Equal("proof-123456", proved.RootElement.GetProperty("proof").GetString());
+    }
+
+    [Fact]
+    public void ConfirmBody_CarriesTheAppVersionOnlyWhenThereIsOne()
+    {
+        using JsonDocument with = JsonDocument.Parse(SonosLink.ConfirmBody(Code, "en", null, null, "1.2.3"));
+        Assert.Equal("1.2.3", with.RootElement.GetProperty("version").GetString());
+        using JsonDocument without = JsonDocument.Parse(SonosLink.ConfirmBody(Code, "en"));
+        Assert.False(without.RootElement.TryGetProperty("version", out _));
     }
 
     [Theory]
