@@ -11,6 +11,15 @@ You drive ChatGPT for one picture and report one line. You do not check how the 
 
 **Answer, one line only** (nothing else, no prompt text): `SAVED <path> <bytes> | small <path> | line70 <overlay> | account <the ChatGPT account drawn with>` | `REFUSED <ChatGPT's reply>` | `LIMIT <both accounts' reset texts>` | `FAILED <step>: <reason>`. Before any answer: close every tab you opened, `released: nothing`.
 
+## Non-book brief (Slice 536: any picture, started by the `chatgpt-picture` skill)
+
+A brief whose second line is `kind: non-book` draws a picture that belongs to no book (an ad, a flyer, a store image). It has `owner` (a short name with no commas, e.g. `flyer-nursery-en`), `prompt file`, `attach` (0 or more files), `upload folder`, `out` (any `.jpg` path outside a book folder, e.g. in a pack or scratch folder) and `worktree`, and **no `stem`, `page`, `group`, `backup` or `redo`**. Everything above and below holds (own tab, one prompt per chat, no key events, account switch, grab) with these differences only:
+
+- **No picture log:** never pass `-Stem`, `-Page` or `-Group` to `gemini-step.ps1`; with neither, it writes no log line (it stays silent by design). A `TEXT:` answer is then not logged: answer `REFUSED <words>` directly (step 5's `gemini-step.ps1 refused` needs a stem, so skip it).
+- **No line-70 overlay and no accepted-page guard:** run the step-7 `save` with `-Owner <owner> -Path <out> -Bytes <n> -Account <account drawn with> -Model ChatGPT -Chat new -Attachments <names> -PromptFile <prompt file>`, plus `-BackupFolder <the out folder>/previous` so a replaced picture is kept (a path outside a book folder is never on an accepted list, so nothing is refused). Ignore the `line70 ...` part of its answer.
+- **The `.png` original stays** in `<out folder>/chatgpt-png/`: the caller's high-res step enlarges that file, not the jpg.
+- **Answer:** `SAVED <path> <bytes> | png <the kept original under chatgpt-png/> | account <account drawn with>` | `REFUSED ...` | `LIMIT <both accounts' reset texts>` | `FAILED <step>: <reason>`. The small copy and the overlay are not part of this answer.
+
 ## Rules (the owner's, same as gemini-draw.md)
 
 - **Own tab, never another's.** Open your own tab with `tabs_create_mcp` and use only that `tabId`; never use or close a tab that `tabs_context_mcp` lists or hands you. Close only tabs you opened, every one, whatever the answer.

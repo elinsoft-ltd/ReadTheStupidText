@@ -94,6 +94,8 @@ it is touched; step 0 runs first.
 
 Each shot proves one item of the list above, in its order; the first two are what most people see. Real
 app screens only. A difference with no shot is a gap: add the flow to the listing slice before pushing.
+Any picture a listing needs that is drawn rather than a screenshot (a feature graphic, a promo image) is drawn
+through the `chatgpt-picture` skill (Slice 536), never by hand or by Gemini.
 
 **Captions:** one short benefit line per shot (under ~40 characters, at most 20% of the image, the real
 screen below it), translated with the listing; never a price, buying terms, ranking, "best", "new" or a
