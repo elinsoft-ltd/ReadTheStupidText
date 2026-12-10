@@ -352,9 +352,13 @@ public sealed partial class ReadingSession
 		ClearPending();
 	}
 
+	/// <summary>Slice 593 (item 8): how many reads were asked for from outside; the page's auto-start compares it to see that nothing else started a read while it waited.</summary>
+	public int StartRequests { get; private set; }
+
 	/// <summary>Reads from the start of <paramref name="sentence"/> on. A start asked for from outside counts as a started read (Slice 250); the read's own continuations do not.</summary>
 	public Task StartAtAsync(int sentence)
 	{
+		StartRequests++;
 		if (_story is not null && sentence >= 0 && sentence < _sentences.Count)
 		{
 			RaiseStopped(ReadStopReason.Restarted); // a start that cuts a running read closes it first

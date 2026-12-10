@@ -10,9 +10,10 @@ public sealed class AutoPlayRules
     private bool _claimed;
 
     /// <summary>True exactly once per open, when nothing else owns the start: the page just appeared, no intro, demo or onboarding read, and nothing is playing yet. Later calls are false.</summary>
-    public bool TryClaim(bool introRead, bool demoRead, bool onboarding, bool alreadyStarted)
+    /// <param name="nothingToRead">Slice 593 (item 10): the first look found no sentence (a picture-only or late-split book): the claim is not spent, so the look that finds sentences can still start the read once.</param>
+    public bool TryClaim(bool introRead, bool demoRead, bool onboarding, bool alreadyStarted, bool nothingToRead = false)
     {
-        if (_claimed)
+        if (_claimed || nothingToRead)
         {
             return false;
         }
