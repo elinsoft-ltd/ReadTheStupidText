@@ -401,6 +401,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 504 | Dino for ages 1 to 9: Apple Kids category (5 and under), shelves 1-5 and 6-9, store text and screenshots, then resubmit iOS | built (item 7b hook #1809; checks in unverified.md: shot 6 retake; 8c Microsoft and owner steps in plan.md) | #1536, #1809 | | [504-dino-ages-1-to-9-and-apple-kids-category.md](../slices/504-dino-ages-1-to-9-and-apple-kids-category.md) |
 | 591 | Dino: one `book_update` `failed:17:18` in production (decode it, fix or record why expected) | built (decoded, no code change, test added; the Ninjalog read is in unverified.md; the swap-fault risk is in plan.md) | #1814 | | [591-dino-book-update-failed-17-18.md](../slices/591-dino-book-update-failed-17-18.md) |
 | 593 | Dino: follow-ups of slices 461 and 482 | built (checks in unverified.md: a device check of auto-play on open and the Store restore notice) | #1820 | | [593-dino-461-482-followups.md](../slices/593-dino-461-482-followups.md) |
+| 484 | Dino: background music while a book plays, with parents' settings | built (checks in unverified.md) | #1821 | | [484-dino-background-music.md](../slices/484-dino-background-music.md) |
+| 565 | Dino: a billing error says which store error it was | built (checks in unverified.md) | #1826 | | [565-dino-billing-error-carries-store-code.md](../slices/565-dino-billing-error-carries-store-code.md) |
 | 590 | Dino iOS: store prices missing (`store:prices_missing`, `store:billing_error`) so plans and book prices do not show | built (items 1-3; the after-release rate read is a Watch line in plan.md; checks in unverified.md) | #1816 | | [590-dino-ios-store-prices-missing.md](../slices/590-dino-ios-store-prices-missing.md) |
 
 ## Shared
