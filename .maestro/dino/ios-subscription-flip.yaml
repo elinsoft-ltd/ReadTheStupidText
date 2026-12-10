@@ -1,19 +1,22 @@
-# Slice 601: the iOS freeze after a subscription change (both deaths of the owner's 2026-12-10 test were 10 s scene-update watchdog kills of a main thread busy in layout). Flip the pretend subscription with
-# the Debug hook while the Store tab is on top, the way a real buy starts there, then go back to the shelf, lapse it, renew it with a later end date and flip a cancel stand-in (auto-renew off: same end date), with fast tab switches
-# and the app sent to the background right after, since the second death's stack ran through GalleryPage.ApplyTab with the app in the background.
+# Slice 601: the iOS freeze after a subscription change (both deaths of the owner's 2026-12-10 test were 10 s scene-update watchdog kills of a main thread busy in layout, with a full shelf). Puts 16 tiles on the shelf from the four local test
+# books (hook `big-shelf`, no network, no download through a Get pill: every even tile is a sold book the subscription opened, so a lapse locks 8 tiles and a renewal opens them), then flips the pretend subscription with the Debug hook while the Store tab
+# is on top, the way a real buy starts there, goes back to the shelf, switches tabs fast, renews it, flips a cancel stand-in (auto-renew off: same end date) and lapses it again, with the app sent to the background right after, since the second death's stack ran
+# through GalleryPage.ApplyTab with the app in the background.
 # `events=real` makes the hook log the owner's first line (`[Purchases] storekit2 update product=...`) and raise the Worker's second Changed after the device read (the app-foreground line is the platform's own).
-# The evidence is layout-trace.log in the app's data folder (dinoreader-ios-sim.yml's "Layout trace lines" step prints it for this flow): `[Subscription] flip step=...`, `[Subscription] store changed shelf action=...`,
-# `[Subscription] shelf total= shown=` and `[Subscription] shelf rebuild ms=<n>` before and after each rebuild, and the Slice 400 `[Layout] slow page=... passes=... ms=...` lines. The step fails the job on a rebuild of 500 ms or more
-# or on any slow line. The flow asserts only that each screen shows (a frozen or killed app fails the waits).
-# iOS only (hooks go as openLink on the dino-test:// URL; launch arguments are read once, per launch). The Android twin is subscription.yaml, which carries the same flips. dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
+# The verdict is the main-thread stall meter (Testing/MainThreadStallTrace.cs): `[Main] stall ms=<n>` for every stall of 250 ms or more, and the hook `main-stall label=<what just ran>` after each flip, tab-switch group and background return writes
+# `[Main] worst stall ms=<n> since=<label>`. The layout tally's `[Layout] slow` lines count layout events and the age of a burst, not main-thread time, so they are information only.
+# The evidence is layout-trace.log in the app's data folder (dinoreader-ios-sim.yml's "Layout trace lines" step prints it for this flow, its "Subscription flip verdict" step judges it): `[Subscription] flip step=...`, `[Subscription] shelf rebuild ms=<n>` and the [Main] lines.
+# The step fails the job on a stall or a rebuild of 500 ms or more after the first flip, or when no rebuild ran. The flow asserts only that each screen shows (a frozen or killed app fails the waits).
+# iOS only (hooks go as openLink on the dino-test:// URL; launch arguments are read once, per launch). The Android twin is the last section of subscription.yaml, which carries the same flips on the same big shelf. dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
 # expect-log: HOOK test-store ok ok
-# expect-log: HOOK fake-purchases ok on paid=2 owned=0
+# expect-log: HOOK fake-purchases ok on paid=0 owned=0
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK fake-subscription ok active
+# expect-log: HOOK big-shelf ok 16 sold=8
 # expect-log: HOOK fake-subscription ok expired
-# expect-log: [Subscription] shelf total=4 shown=4 lapsed=1 grownUp=True
+# expect-log: [Main] worst stall ms=
 appId: uk.sirous.dinoreader.dbg
-name: Flip the subscription on and off with the Store tab on top, tab switches and a background (iOS freeze check)
+name: Flip the subscription on and off on a 16-tile shelf with the Store tab on top, tab switches and a background (iOS freeze check)
 ---
 - launchApp:
     # No clearState: the CI simulator install is fresh (the workflow installs the app just before), and a kept install of a person's own simulator keeps its books, which only makes the shelf bigger.
@@ -24,8 +27,8 @@ name: Flip the subscription on and off with the Store tab on top, tab switches a
     visible:
       id: FirstRunLanguage
     timeout: 60000
-# The sale is set before the first run is skipped: skip-first-run then puts only the two unsold (free) test books on the shelf.
-- openLink: "dino-test://fake-purchases?mode=on&paid=gingerbread-man,three-little-pigs&price=$0.99&buy=ok"
+# The fake store is on with no sold test book: the four test books land free and the 16 copies of the big shelf carry their own sale.
+- openLink: "dino-test://fake-purchases?mode=on&price=$0.99&buy=ok"
 - runFlow:
     when:
       visible: ".*Open in.*"
@@ -43,6 +46,33 @@ name: Flip the subscription on and off with the Store tab on top, tab switches a
     visible:
       id: StoryTile
     timeout: 60000
+# The subscription runs (set up with no flip events, so the first `flip step=` line is the first real flip below), then the big shelf: a sold book downloaded while the subscription runs is recorded as opened by it.
+- openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- openLink: "dino-test://big-shelf?tiles=16"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The last tile carries a title of its own and the newest import shows first: when it is on the shelf, all 16 are.
+- extendedWaitUntil:
+    visible: "Big shelf ready"
+    timeout: 180000
+# The stall meter counts from here: what the setup did says nothing about the flips.
+- openLink: "dino-test://main-stall?label=setup"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
 # The Store tab on top, as when a buy starts there.
 - openLink: "dino-test://enter-grown-up?tab=store"
 - runFlow:
@@ -55,47 +85,7 @@ name: Flip the subscription on and off with the Store tab on top, tab switches a
     visible:
       id: StoreSubscriptionCard
     timeout: 30000
-# 1. The yearly plan becomes active while the Store tab is on top (the owner's first death).
-- openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365&events=real"
-- runFlow:
-    when:
-      visible: ".*Open in.*"
-    commands:
-      - tapOn:
-          text: Open
-- extendedWaitUntil:
-    visible: "You are subscribed. Every book is open."
-    timeout: 60000
-# The sold book is now one to Get (the subscription opens it); downloading it puts it on the shelf, so a later lapse really changes a tile.
-# The subscription card heads the list, so the Get pill lies below the fold: scroll to it first. The pill's text is "Get" and its accessible name "Get <title>" (StorePage.xaml:107-111, StorePage.xaml.cs:110,337), so 'Get( .*)?' matches it as either.
-- scrollUntilVisible:
-    element:
-      text: 'Get( .*)?'
-    direction: DOWN
-    timeout: 30000
-# Tap until none is left (each download takes its Get away; the repeat ends as soon as none shows).
-- repeat:
-    while:
-      visible:
-        text: 'Get( .*)?'
-    times: 4
-    commands:
-      - tapOn:
-          text: 'Get( .*)?'
-          waitToSettleTimeoutMs: 300
-      - waitForAnimationToEnd:
-          timeout: 4000
-- extendedWaitUntil:
-    notVisible:
-      text: 'Get( .*)?'
-    timeout: 60000
-# Back to the top of the Store tab, where the subscription card is (the next step asserts it).
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionCard
-    direction: UP
-    timeout: 30000
-# 2. The subscription lapses while the Store tab is on top: the shelf must not be rebuilt behind it.
+# 1. The subscription lapses while the Store tab is on top: 8 of the 16 tiles lock, and the shelf must not be rebuilt behind the Store tab.
 - openLink: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
 - runFlow:
     when:
@@ -107,7 +97,14 @@ name: Flip the subscription on and off with the Store tab on top, tab switches a
     timeout: 8000
 - assertVisible:
     id: StoreSubscriptionCard
-# Back to the shelf: the deferred rebuild runs now and the lapsed book shows its two actions.
+- openLink: "dino-test://main-stall?label=lapse-store-on-top"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# Back to the shelf: the deferred rebuild runs now and the locked tiles show their two actions.
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300
@@ -115,7 +112,14 @@ name: Flip the subscription on and off with the Store tab on top, tab switches a
     element:
       id: LapsedSubscribe
     timeout: 60000
-# Fast tab switches right after (the second death's path ran through GalleryPage.ApplyTab).
+- openLink: "dino-test://main-stall?label=books-tab-after-lapse"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# 2. Fast tab switches right after (the second death's path ran through GalleryPage.ApplyTab).
 - repeat:
     times: 3
     commands:
@@ -127,7 +131,71 @@ name: Flip the subscription on and off with the Store tab on top, tab switches a
           waitToSettleTimeoutMs: 200
 - assertVisible:
     id: StoryTile
-# 3. Renewed with a later end date (the cancel stand-in's first half): the book comes back with no download.
+- openLink: "dino-test://main-stall?label=tab-switches-while-locked"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# 3. A buy on the Store tab with the 8 locked tiles waiting behind it (the owner's first death): the subscription becomes active while the Store tab is on top.
+- tapOn:
+    id: GalleryStore
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreSubscriptionCard
+    timeout: 30000
+- openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365&events=real"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: "You are subscribed. Every book is open."
+    timeout: 60000
+- openLink: "dino-test://main-stall?label=purchase-store-on-top"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LapsedSubscribe
+    timeout: 60000
+- openLink: "dino-test://main-stall?label=books-tab-after-purchase"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# 4. Lapse and renew with the Books tab itself on top (a later end date).
+- openLink: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LapsedSubscribe
+    timeout: 60000
+- openLink: "dino-test://main-stall?label=lapse-books-on-top"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
 - openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=400&events=real"
 - runFlow:
     when:
@@ -139,7 +207,14 @@ name: Flip the subscription on and off with the Store tab on top, tab switches a
     notVisible:
       id: LapsedSubscribe
     timeout: 60000
-# 4. The cancel stand-in: auto-renew off keeps the plan active until its end date, so the same state and end date arrive again; the manage sheet closes (the app goes to the background and returns) and the tabs switch.
+- openLink: "dino-test://main-stall?label=renewal-books-on-top"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# 5. The cancel stand-in: auto-renew off keeps the plan active until its end date, so the same state and end date arrive again; the manage sheet closes (the app goes to the background and returns) and the tabs switch.
 - openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=400&events=real"
 - runFlow:
     when:
@@ -166,7 +241,14 @@ name: Flip the subscription on and off with the Store tab on top, tab switches a
       - tapOn:
           id: CornerTabBooks
           waitToSettleTimeoutMs: 200
-# Lapsing once more with the app sent to the background right after: the layout must finish inside the time the system allows.
+- openLink: "dino-test://main-stall?label=cancel-stand-in-background-return-tab-switches"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# 6. Lapsing once more with the app sent to the background right after: the layout must finish inside the time the system allows.
 - openLink: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
 - runFlow:
     when:
@@ -188,3 +270,10 @@ name: Flip the subscription on and off with the Store tab on top, tab switches a
     visible:
       id: GalleryTitle
     timeout: 30000
+- openLink: "dino-test://main-stall?label=lapse-then-background-return"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
