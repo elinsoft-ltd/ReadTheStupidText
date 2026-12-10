@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Slice 479 A2: used only when Platforms\iOS\AppLinks.enabled exists (DinoReader.App.csproj), i.e. once the Associated Domains capability is on the App ID and in the provisioning profile. Sonos's https link page then opens the app (apple-app-site-association on each host). The rest still comes from the profile. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:dino.elinsoft.co.uk</string>
+		<string>applinks:dinoreader.sirous.uk</string>
+	</array>
+</dict>
+</plist>
