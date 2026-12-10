@@ -1,7 +1,7 @@
 # Slice 574 — Dino: Windows subscription sales counts from the Partner Center analytics API
 **Product:** Dino
 
-*Planned 2026-12-09 by the plan cleanup (from Slice 458 item 6).*
+*Planned 2026-12-09 by the plan cleanup (from Slice 458 item 6). Items 1 and 2 built 2026-12-10, merged as PR #1793 (8f3e0cfb4); item 3 (live proof after the first poll) is a Watch line in plan.md, not own work.*
 
 **Touches:** `tools/dino/store-notifications/`, `worker/store-notifications/`, `worker/events/lists.ts`, `worker/events/dino.ts`, `worker/events.test.mjs`, `worker/index.ts`, `wrangler.jsonc`, `wrangler.workers-dev.jsonc` (widened 2026-12-10 by the slice session: item 2's write side can only live in the Worker), `.github/workflows/partner-center-read.yml` (read only), `docs/plan/slices/458-dino-store-server-notifications.md` (reference only).
 

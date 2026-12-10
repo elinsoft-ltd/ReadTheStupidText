@@ -80,6 +80,20 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 577: Dino: the store download's stalled-part, wrong-size and purchase-lag retry out of StoreClient, with tests ([slice](slices/577-dino-store-download-retry-out-of-storeclient.md))
+- [phone] A device store download on the S21 (a first-book download and a paid-book download) after the read-loop move; not run in this session, a later device check run owns it.
+
+### Slice 573: Dino: privacy page Kids-category line and store-text name fix ([slice](slices/573-dino-privacy-kids-line-and-store-name-fix.md))
+- [owner] Store push of the new App Store text: not done; it happens only when the owner asks for it in their own message that turn (store-publishing rule).
+- [owner] The owner's Farsi and English native read of the store text.
+
+### Slice 535: Dino pictures: draw with ChatGPT, then a high-res copy ([slice](slices/535-dino-chatgpt-draw-gemini-upscale.md))
+- [session] `tools/dino/book-preview/build-preview.test.mjs` "Slice 496 #3" fails on origin/main too (pre-existing, not caused by this slice).
+- [session] The real Real-ESRGAN run (download of the tool, `realesrgan-x4plus`, a 1792x2400 JPEG out of the x4 png) has not been run live; only the log mode and the prompt text are tested. Also not run: `prepare-story-pictures.ps1 -HighRes` on a real ChatGPT png converted by `chatgpt-png-to-jpg.ps1`, and the halo glance on a small copy.
+- [chrome] One live picture end to end (`chatgpt-draw` on a test stem outside `content/`, answers SAVED, check passes, picture log line `model ChatGPT`) was not run for the merged #1691 (the Chrome extension was not connected for the selector check).
+- [chrome] A live account switch (to the other account and back, both names read from the page, no picture spent) was not run for #1691.
+- [session] The Dino picture helper extension is reloaded so the merged `chatgpt-grab.js` loads (the owner said 2026-12-08: "I already did Reload the picture helper"; chrome://extensions).
+
 ### Slice 549: Dino: Apple rejected 1.137.3, read why and fix ([slice](slices/549-dino-apple-rejected-1-137-3-read-why-and-fix.md))
 - [owner] **You:** paste Apple's rejection reason for Dino 1.137.3 | open https://appstoreconnect.apple.com/apps (Dino Reader > App Review > the rejected 1.137.3 submission, Resolution Center message) and paste the text into a chat, or say Claude may read it in your signed-in Chrome; it is not in the App Store Connect API (read 2026-12-10 start session). Blocks Slice 549 item 1.
 
@@ -145,11 +159,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 542: Dino: fold open-book follow-ups (Slice 403 review leftovers) ([slice](slices/542-dino-fold-open-book-followups.md))
 - [owner] **You:** A physical foldable: the real hinge was not reached; the emulator Fold8 inner profile and the flow-hook fold and unfold passed. ([slice](slices/542-dino-fold-open-book-followups.md))
-
-### Slice 535: Dino pictures: draw with ChatGPT, then a high-res copy ([slice](slices/535-dino-chatgpt-draw-gemini-upscale.md))
-- [session] **Session:** the owner reloaded the Dino picture helper extension (owner, 2026-12-08: "I already did Reload the picture helper"), so the merged chatgpt-grab.js is loaded.
-- [chrome] **Device:** One live picture end to end (`chatgpt-draw` on a test stem outside `content/`, answers SAVED, check passes, picture log line `model ChatGPT`) was not run for #1691. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json on this PC, so no Chrome domain is allowed)
-- [chrome] **Device:** A live account switch (to the other account and back, both names read from the page, no picture spent) was not run for #1691. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json on this PC, so no Chrome domain is allowed)
 
 ### Slice 408: Dino Worker: print-the-damn-book's own print products, a print-access check and the print app's Windows ticket ([slice](slices/408-print-app-purchases.md))
 - [owner] **For the owner (console and account steps, once print-the-damn-book Slice 24 gives the print app id):** Partner Center association of the Worker's Entra app with the print app.
@@ -842,7 +851,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 255: Dino: real animal recordings instead of voiced animal sound words ([slice](slices/255-dino-real-animal-sounds.md))
 - [phone] **Device:** Farsi clip on a device (the device run's `lang=fa` launch may not have been applied to the running app). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **For the owner (TestFlight):** iPhone: animal clip playback.
 
 ### Slice 257: Dino: a quote after "said Mouse." is the Mouse's, not the Lion's ([slice](slices/257-lion-and-mouse-speaker.md))
 - [phone] **Device:** On a device, Lion and the Mouse reads the Mouse's line ("I didn't mean to wake you up. ...") in the Mouse's voice (no device run: pure Core logic, covered by the unit tests). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
