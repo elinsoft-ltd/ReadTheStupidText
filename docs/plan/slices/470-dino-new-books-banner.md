@@ -247,7 +247,7 @@ Owner, 2026-12-03, RefineScope:
 - [x] P7. **Privacy.** (texts done; the two store forms are `**You:**` lines in `unverified.md`) Update `PRIVACY.md` and `site/dino/privacy.html`: what Firebase receives (a device token held by Google, the topic, which names the app language and the phone's time zone offset) and nothing else. Update the Play Data safety form and the App Store privacy answers by API where one exists, else name each console page with its deep link. Keep the AndroidManifest and Info.plist comments in step with this.
 - [x] P8. **Tests and flows.** Unit tests for the tap-to-takeover hand-off and the switch state. Add a Debug hook that fakes a notification tap, and a scripted flow `new-books-push-tap` (cold and warm, the takeover shows even after it was seen).
 
-**P2 note:** P2's remaining work is owner steps only (Firebase project and the two config files, the Apple push key, the FCM sender secret): each is a `**You:**` line in `docs/plan/unverified.md`. P2 stays unticked for that reason; the rest of the slice is done, and the app builds and runs without the two config files (push stays off until they exist).
+**P2 note (2026-12-10):** turning on Push for the App ID made the "Dino Reader App Store" profile INVALID (read via the ASC API); the signed iOS release needs it regenerated (same name, cert KVG4XZZVPB) and `DINOREADER_IOS_PROVISIONING_PROFILE_BASE64` plus `D:\secrets\dinoreader\ios\DinoReader_App_Store.mobileprovision` replaced. The unsigned simulator compile skips the push entitlement (csproj condition on `iossimulator`).
 
 *Built (push, 2026-12-10):*
 
