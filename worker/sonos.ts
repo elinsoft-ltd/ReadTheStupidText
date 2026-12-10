@@ -6,7 +6,9 @@
 // A new Sonos route or action goes in its part's file.
 
 import type { CatalogueRuntime, ObjectServer } from "./stories.ts";
-import { FaultCode, FaultMessage, SoapFault, acceptedLanguages, faultResponse, parseSonosRequest, readBoundedText } from "./sonos-soap.ts";
+import { recordLinkStep, recordSonosFault, LinkStep } from "./sonos-fault-usage.ts";
+import type { LinkStepName } from "./sonos-fault-usage.ts";
+import { FaultCode, FaultMessage, SonosAction, SoapFault, acceptedLanguages, faultResponse, parseSonosRequest, readBoundedText } from "./sonos-soap.ts";
 import { answerLinkAction, handleLinkApi, isJsonRequest, isLinkAction, requireHome } from "./sonos-link.ts";
 import type { SonosLinks } from "./sonos-link.ts";
 import type { SpeakerUsage } from "./speaker-usage.ts";
@@ -25,15 +27,27 @@ const ACCEPT_LANGUAGE_HEADER = "Accept-Language";
 const ALLOWED_METHODS = "POST";
 const NOT_ALLOWED_STATUS = 405;
 
-async function respond(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPrefix: string, serve: ObjectServer, usage: SpeakerUsage | undefined, catalogue: CatalogueRuntime | undefined, links: SonosLinks | undefined): Promise<Response> {
+// Slice 479 B2: the link call that succeeded, as the step it counts for.
+const LINK_STEP_OF_ACTION: Readonly<Record<string, LinkStepName>> = { [SonosAction.GetAppLink]: LinkStep.AppLink, [SonosAction.GetDeviceAuthToken]: LinkStep.TokenOk, [SonosAction.RefreshAuthToken]: LinkStep.Refresh };
+const LINK_STEP_OF_FAULT: Readonly<Record<string, LinkStepName>> = { [FaultCode.NotLinkedRetry]: LinkStep.TokenRetry, [FaultCode.NotLinkedFailure]: LinkStep.TokenFailed };
+
+/** What the catch needs to count a fault: the SOAP method, once the request was read. */
+interface Seen {
+  method: string | null;
+}
+
+async function respond(request: Request, env: { DOWNLOADS?: R2Bucket }, pathPrefix: string, serve: ObjectServer, usage: SpeakerUsage | undefined, catalogue: CatalogueRuntime | undefined, links: SonosLinks | undefined, seen: Seen): Promise<Response> {
   const text = await readBoundedText(request);
   if (text === null) throw new SoapFault(FaultCode.Unknown, FaultMessage.TooLarge);
   const parsed = parseSonosRequest(text);
   if (parsed === null) throw new SoapFault(FaultCode.Unknown, FaultMessage.NotSoap);
+  seen.method = parsed.action;
   const origin = new URL(request.url).origin;
   if (isLinkAction(parsed.action)) {
     if (links === undefined) throw new SoapFault(FaultCode.Unknown, FaultMessage.Unsupported);
-    return answerLinkAction(parsed, links, origin);
+    const answered = await answerLinkAction(parsed, links, origin);
+    void recordLinkStep(usage, LINK_STEP_OF_ACTION[parsed.action] as LinkStepName, request);
+    return answered;
   }
   // Slice 438: with links, every other call needs the home's login token (an unlinked home gets Client.AuthTokenExpired, which makes Sonos ask the grown-up to link again).
   const home = links === undefined ? null : await requireHome(parsed, links);
@@ -60,11 +74,21 @@ export async function handleSonos(request: Request, env: { DOWNLOADS?: R2Bucket 
     return spoken !== null ? serveSubscribeMessage(request, env, serve, spoken) : answerMedia(request, { env, pathPrefix, serve, catalogue, links }, media as { language: string; storyId: string });
   }
   if (request.method !== "POST") return new Response(null, { status: NOT_ALLOWED_STATUS, headers: { Allow: ALLOWED_METHODS } });
-  if (links !== undefined && isJsonRequest(request)) return handleLinkApi(request, links);
+  if (links !== undefined && isJsonRequest(request)) return handleLinkApi(request, links, usage);
+  const seen: Seen = { method: null };
   try {
-    return await respond(request, env, pathPrefix, serve, usage, catalogue, links);
+    return await respond(request, env, pathPrefix, serve, usage, catalogue, links, seen);
   } catch (error) {
     // no-fallback: the fault is the answer; a failure is never logged here (ids and titles stay out of logs; stories.ts logs only a catalogue rebuild's error name)
-    return faultResponse(error instanceof SoapFault ? error : new SoapFault(FaultCode.Unavailable, FaultMessage.Unavailable));
+    const fault = error instanceof SoapFault ? error : new SoapFault(FaultCode.Unavailable, FaultMessage.Unavailable);
+    countFault(usage, fault, seen.method, request);
+    return faultResponse(fault);
   }
+}
+
+/** Slice 479 B2: every fault is counted (code and method only), and a link fault Sonos reads as "try again" or "failed" also as its link step. */
+function countFault(usage: SpeakerUsage | undefined, fault: SoapFault, method: string | null, request: Request): void {
+  void recordSonosFault(usage, fault.code, method, request);
+  const step = LINK_STEP_OF_FAULT[fault.code];
+  if (step !== undefined && method === SonosAction.GetDeviceAuthToken) void recordLinkStep(usage, step, request);
 }

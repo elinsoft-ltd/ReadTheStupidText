@@ -108,7 +108,30 @@ public static class MauiProgram
 	private static void AddSonosLinkHandlers(MauiAppBuilder builder) =>
 		builder.ConfigureLifecycleEvents(events => events.AddiOS(ios => ios
 			.SceneOpenUrl((_, contexts) => ReceiveSonosLinks(contexts))
-			.SceneWillConnect((_, _, options) => ReceiveSonosLinks(options.UrlContexts))));
+			.SceneWillConnect((_, _, options) =>
+			{
+				ReceiveSonosLinks(options.UrlContexts);
+				ReceiveUniversalLinks(options.UserActivities);
+			})
+			// Slice 479 A2: an https Universal Link arrives as a browsing-web user activity, on a cold start in the connection options and otherwise here.
+			.SceneContinueUserActivity((_, activity) => ReceiveUniversalLink(activity))));
+
+	private static bool ReceiveUniversalLinks(Foundation.NSSet<Foundation.NSUserActivity>? activities)
+	{
+		foreach (Foundation.NSUserActivity activity in activities?.ToArray() ?? [])
+		{
+			ReceiveUniversalLink(activity);
+		}
+
+		return false;
+	}
+
+	private static bool ReceiveUniversalLink(Foundation.NSUserActivity activity)
+	{
+		SonosLinkRouter.Receive(activity.WebPageUrl?.AbsoluteString); // only a browsing-web activity has a page url; SonosLink.CodeOf drops any other address
+
+		return false;
+	}
 
 	private static bool ReceiveSonosLinks(Foundation.NSSet<UIKit.UIOpenUrlContext>? contexts)
 	{

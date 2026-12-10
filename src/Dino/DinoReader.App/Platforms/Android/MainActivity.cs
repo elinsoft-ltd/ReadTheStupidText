@@ -13,6 +13,8 @@ namespace DinoReader;
 [Activity(WindowSoftInputMode = SoftInput.AdjustResize, Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 // Slice 438: Sonos opens dinoreader://sonos-link?code=... (from the link page's intent: URL) to link a home; SonosLinkRouter shows the Link screen.
 [IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = "dinoreader", DataHost = "sonos-link")]
+// Slice 479 A2: the same link page as a verified Android App Link (assetlinks.json on each host), so Sonos's https appUrl opens the app directly; the page still serves a phone without the app.
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], AutoVerify = true, DataScheme = "https", DataHosts = ["dino.elinsoft.co.uk", "dinoreader.sirous.uk"], DataPathPrefix = "/dino/sonos-link")]
 public class MainActivity : MauiAppCompatActivity
 {
 	// MAUI sets the bar icons from the system night mode, but only the reading screen follows it.

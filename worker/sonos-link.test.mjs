@@ -1246,3 +1246,68 @@ test("the link page sends a phone without the app to the store of its system", (
   const home = readFileSync(new URL("../site/dino/index.html", import.meta.url), "utf8");
   for (const url of [PLAY, "https://apps.apple.com/app/id6825053435", "https://apps.microsoft.com/detail/9N9VHRLCZXN5"]) assert.ok(home.includes(url), `${url} is on the Dino home page`);
 });
+
+// Slice 479 A2: the files that make the link page a verified Android App Link and an iOS Universal Link.
+test("assetlinks.json and apple-app-site-association name the Dino app, and _headers serves both as JSON", () => {
+  const read = (path) => readFileSync(new URL(`../site/${path}`, import.meta.url), "utf8");
+  const android = JSON.parse(read(".well-known/assetlinks.json"))[0];
+  assert.deepEqual(android.relation, ["delegate_permission/common.handle_all_urls"]);
+  assert.equal(android.target.package_name, "uk.sirous.dinoreader");
+  for (const print of android.target.sha256_cert_fingerprints) assert.match(print, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  const apple = JSON.parse(read(".well-known/apple-app-site-association")).applinks.details[0];
+  assert.deepEqual(apple.appIDs, ["J4TBWA5379.uk.sirous.dinoreader"]);
+  assert.equal(apple.components[0]["/"], "/dino/sonos-link*");
+  const headers = read("_headers");
+  for (const file of ["assetlinks.json", "apple-app-site-association"]) assert.match(headers, new RegExp(`/\\.well-known/${file}\\s+Content-Type: application/json`));
+});
+
+// Slice 479 B1/B2: an old connection is told to authorize again, and each step and fault is counted with nothing that names a home.
+function countedWorld() {
+  const w = world();
+  const points = [];
+  const usage = { dataset: { writeDataPoint: (point) => points.push(point) }, telemetryEnabled: async () => true };
+  const soap = async (action, inner = "", login = null) => {
+    const request = new Request("https://dino.test/sonos", { method: "POST", body: envelope(action, inner, login) });
+    const response = await handleSonos(request, bucket, "", serveObject, usage, undefined, w.links);
+    return response.text();
+  };
+  const api = async (body) => (await handleSonos(new Request("https://dino.test/sonos", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }), bucket, "", serveObject, usage, undefined, w.links)).status;
+  const details = async () => (await new Promise((resolve) => setTimeout(resolve, 20)), points.map((point) => point.blobs.filter((blob) => /^(sonos_|app_link|confirm_|token_|refresh|Client\.|Server\.)/.test(blob))));
+  return { w, soap, api, details, points };
+}
+
+test("an old connection's token (a home never linked) gets Client.AuthTokenExpired on browse and on refresh, so Sonos asks to authorize again", async () => {
+  const { soap } = countedWorld();
+  const old = { token: "a".repeat(64), key: "b".repeat(64), householdId: HOME_1 };
+  assert.match(await soap("getMetadata", "<ns:id>root</ns:id><ns:index>0</ns:index><ns:count>10</ns:count>", old), /<faultcode>Client\.AuthTokenExpired<\/faultcode>/);
+  assert.match(await soap("refreshAuthToken", "", old), /<faultcode>Client\.AuthTokenExpired<\/faultcode>/);
+  assert.match(await soap("getMetadata", "<ns:id>root</ns:id><ns:index>0</ns:index><ns:count>10</ns:count>", null), /<faultcode>Client\.AuthTokenExpired<\/faultcode>/);
+});
+
+test("every link step and fault is counted once, with the step or fault code and method only", async () => {
+  const { w, soap, api, details, points } = countedWorld();
+  const link = await soap("getAppLink", `<ns:householdId>${HOME_1}</ns:householdId><ns:callbackPath>${CALLBACK}</ns:callbackPath>`);
+  const code = between(link, "linkCode");
+  await soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`); // not confirmed yet: retry
+  assert.equal(await api({ op: "confirm", code, language: "fa", version: "1.4.0" }), 200);
+  assert.equal(await api({ op: "confirm", code: "f".repeat(32), language: "fa" }), 404);
+  const done = await soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+  const login = { token: between(done, "authToken"), key: between(done, "privateKey"), householdId: HOME_1 };
+  await soap("refreshAuthToken", "", login);
+  await soap("getMetadata", "<ns:id>root</ns:id><ns:index>0</ns:index><ns:count>10</ns:count>", { ...login, token: "0".repeat(64) });
+  const rows = await details();
+  assert.deepEqual(rows, [
+    ["sonos_link", "app_link"],
+    ["sonos_fault", "Client.NOT_LINKED_RETRY:getDeviceAuthToken"],
+    ["sonos_link", "token_retry"],
+    ["sonos_link", "confirm_ok"],
+    ["sonos_link", "confirm_refused"],
+    ["sonos_link", "token_ok"],
+    ["sonos_link", "refresh"],
+    ["sonos_fault", "Client.AuthTokenExpired:getMetadata"],
+  ]);
+  assert.equal(points.find((point) => point.blobs.includes("confirm_ok")).blobs.includes("1.4.0"), true, "the confirm's app version is kept");
+  const everything = JSON.stringify(points);
+  for (const secret of [HOME_1, code, login.token, login.key]) assert.ok(!everything.includes(secret), "no household, code or token reaches a row");
+  assert.equal(w.links.db === undefined, false);
+});

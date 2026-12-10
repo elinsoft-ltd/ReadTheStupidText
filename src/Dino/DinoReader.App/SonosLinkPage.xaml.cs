@@ -188,7 +188,7 @@ public partial class SonosLinkPage : ContentPage
 	{
 		using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
 		timeout.CancelAfter(CallTimeout);
-		using var content = new StringContent(SonosLink.ConfirmBody(_code, language, proof, claim), Encoding.UTF8, JsonMime);
+		using var content = new StringContent(SonosLink.ConfirmBody(_code, language, proof, claim, AppInfo.Current.VersionString), Encoding.UTF8, JsonMime);
 		try
 		{
 			using HttpResponseMessage response = await Http.PostAsync(SonosEndpoint, content, timeout.Token);

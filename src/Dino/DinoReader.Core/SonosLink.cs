@@ -14,6 +14,9 @@ public static class SonosLink
     public const int CodeLength = 32;
 
     private const string SiteHost = "dinoreader.sirous.uk";
+    // Slice 479 A4: Sonos now gets the Elinsoft host (Slice 467), links already handed out carry the old one; the app's own calls keep SiteHost.
+    private const string ElinsoftSiteHost = "dino.elinsoft.co.uk";
+    private static readonly string[] LinkPageHosts = [SiteHost, ElinsoftSiteHost];
     private const string SonosHost = "sonos.com";
     private const string SonosSchemePrefix = "sonos";
     private const string OperationField = "op";
@@ -21,6 +24,7 @@ public static class SonosLink
     private const string LanguageField = "language";
     private const string ProofField = "proof";
     private const string ClaimField = "claim";
+    private const string VersionField = "version";
     private const int ClaimBytes = 16;
     private const string CallbackField = "callback";
     private const string ProofStoredField = "proofStored";
@@ -52,7 +56,7 @@ public static class SonosLink
 
     private static bool IsLinkAddress(Uri uri) =>
         (uri.Scheme == Scheme && uri.Host == LinkHost)
-        || (uri.Scheme == Uri.UriSchemeHttps && uri.Host == SiteHost && uri.AbsolutePath.EndsWith("/sonos-link.html", StringComparison.Ordinal));
+        || (uri.Scheme == Uri.UriSchemeHttps && LinkPageHosts.Contains(uri.Host) && uri.AbsolutePath.EndsWith("/sonos-link.html", StringComparison.Ordinal));
 
     private static bool IsCode(string value) =>
         value.Length == CodeLength && value.All(c => c is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
@@ -68,7 +72,7 @@ public static class SonosLink
     public static string NewClaim() => Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(ClaimBytes)).ToLowerInvariant();
 
     /// <summary>The JSON the app posts to the Worker when the grown-up presses Connect. <paramref name="proof"/> is the subscription proof key (Slice 439), null until then.</summary>
-    public static string ConfirmBody(string code, string language, string? proof = null, string? claim = null)
+    public static string ConfirmBody(string code, string language, string? proof = null, string? claim = null, string? version = null)
     {
         var fields = new Dictionary<string, string>
         {
@@ -84,6 +88,11 @@ public static class SonosLink
         if (!string.IsNullOrEmpty(claim))
         {
             fields[ClaimField] = claim;
+        }
+
+        if (!string.IsNullOrEmpty(version))
+        {
+            fields[VersionField] = version; // Slice 479 B2: the Worker counts it on the confirm row, so a stuck link ties to an app build
         }
 
         return JsonSerializer.Serialize(fields);
