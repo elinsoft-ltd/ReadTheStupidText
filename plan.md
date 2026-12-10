@@ -16,6 +16,7 @@ Open slices only. Finished slices (555 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 602 | Dino: the ChatGPT drawing agent refuses a book picture whose prompt or pictures break the skill's template | planned | | | [602](docs/plan/slices/602-chatgpt-draw-template-guard.md) |
 | 601 | Dino: the app freezes and is killed right after a subscription is bought (iOS), and dies again after a cancel | planned | | | [601](docs/plan/slices/601-dino-ios-freeze-after-subscription-change.md) |
 | 598 | Dino: playlists for grown-ups (books read one after another, shared background music, a reading screen that locks itself, a lock-screen setting); replaces 487 and 488 | planned (starts after 485; 484 is built and merged, #1821) | | | [598](docs/plan/slices/598-dino-playlists.md) |
 | 596 | Dino: onboarding with a bundled Three Little Pigs page, no waiting, and books that download in the background (clock covers, quiet updates, tablet slow-internet pop-up, analytics) | planned | | | [596](docs/plan/slices/596-dino-onboarding-bundled-page-and-background-downloads.md) |
