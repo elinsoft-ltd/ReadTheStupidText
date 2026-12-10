@@ -14,6 +14,8 @@ split-ok: its own change on the list the owner accepted on 2026-12-09 ("all"); i
 **Work.**
 - [ ] 1. `check <stem> --stage text`: the checks that need only text (id, title/author/credit, age range, `titles.json`, `story.md`, builds, 8 to 18 pages, every character in the cast, no shared or default voice), for one book, exit 1 with the same problem lines the publish job prints. Unit tests per check.
 - [ ] 2. `check <stem> --stage pictures`: adds one picture per page and the high-res gate (aspect, JPEG). `--stage audio` is today's `check-audio`. `build --live` keeps running all of them; one list of checks, three entry points.
-- [ ] 3. The writer agent ends with `--stage text` and reports its output; the illustrator agent starts with `--stage text` (refuses to draw on a failure) and ends with `--stage pictures`; `SKILL.md` requires `--stage pictures` before any audio render and names the three stages next to the book states of `book-plan.md`.
+- [x] 3. The writer agent ends with `--stage text` and reports its output; the illustrator agent starts with `--stage text` (refuses to draw on a failure) and ends with `--stage pictures`; `SKILL.md` requires `--stage pictures` before any audio render and names the three stages next to the book states of `book-plan.md`.
 
 **Verification.** `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`; `check <stem> --stage text` passes for every book under `content/dino/` that is live today, and fails with the page-count line for a copy of one book given a 19th page (scratchpad copy).
+
+**Not yet verified.** The cloud session has no `dotnet`: items 1 and 2 (code and `StoreValidationStageTests.cs`) were written but never built or run, so they stay unticked. Still to run: `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`; `check <stem> --stage text` for every live book under `content/dino/`; the 19-page failure on a scratchpad copy.
