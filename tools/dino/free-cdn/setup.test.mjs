@@ -56,6 +56,14 @@ test('apply creates the bucket, binds the domain, turns smart tiered cache on an
   assert.deepEqual(byPath('/entrypoint').rules, [cacheRule()]);
 });
 
+test('the entry point PUT body has only name, description and rules (kind and phase make the live API answer 400)', async () => {
+  const { requests, call } = fakeCloudflare();
+  await runSetup({ call, account: ACCOUNT, apply: true });
+  const body = writes(requests).find((request) => request.path.endsWith('/entrypoint')).body;
+  assert.deepEqual(Object.keys(body).sort(), ['description', 'name', 'rules']);
+  assert.ok(!('kind' in body) && !('phase' in body));
+});
+
 test('the cache rule keeps only 200 and 206 answers for 30 days, on the files host only, never an error answer', () => {
   const rule = cacheRule();
   assert.equal(rule.expression, `(http.host eq "${FILES_HOST}")`);
