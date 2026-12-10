@@ -46,7 +46,7 @@ const ALLOWED_METHODS = "POST";
 const APPS = ["dino", "rtst"] as const;
 const PLATFORMS = ["android", "ios"] as const;
 export const USER_REPORT_KIND = "user_report";
-const KINDS = ["managed", "native", "unclean_exit", "anr", "low_memory", "hang", USER_REPORT_KIND] as const;
+const KINDS = ["managed", "native", "unclean_exit", "unclean_followup", "anr", "low_memory", "hang", USER_REPORT_KIND] as const;
 // A user report (Slice 249, "Report a problem") names itself with a code the person can quote: 8 letters and digits without 0, O, 1, I and L, carried as the message
 // `user report <code>`. Nothing else about it is free text. The app's ReportCode.Alphabet must match.
 const USER_REPORT_MESSAGE = /^user report ([A-HJ-KM-NP-Z2-9]{8})$/;

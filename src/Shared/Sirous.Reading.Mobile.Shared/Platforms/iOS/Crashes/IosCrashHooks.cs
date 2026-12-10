@@ -103,6 +103,7 @@ internal sealed class IosMetricSubscriber(Action<NativeCrash> deliver) : NSObjec
             if (newest?.ApplicationExitMetrics is { } exits)
             {
                 IosCrashHooks.RememberExitCounts(CrashReportBuilder.ExitCountsText(CountsOf(exits)), EndOf(newest));
+                SendFollowUp(exits, EndOf(newest));
             }
         }
         catch (Exception ex)
@@ -112,10 +113,21 @@ internal sealed class IosMetricSubscriber(Action<NativeCrash> deliver) : NSObjec
         }
     }
 
+    // Slice 571 item 2: an unclean-exit report sent before this payload came, whose death the payload's period covers, is sent again with the foreground counts (a death in front is a foreground exit); none above zero, no follow-up.
+    private static void SendFollowUp(MXAppExitMetric exits, DateTime periodEnd)
+    {
+        string? foreground = CrashReportBuilder.ExitCountsList(CountsOf(exits).Where(c => c.Name.StartsWith(ForegroundPrefix, StringComparison.Ordinal)));
+        if (foreground is not null)
+        {
+            CrashReporter.OnForegroundExitCounts(foreground, new DateTimeOffset(DateTime.SpecifyKind(periodEnd, DateTimeKind.Utc)));
+        }
+    }
+
     // A payload with no end date sorts first and counts as not recent; the conversion never touches a null NSDate.
     private static DateTime EndOf(MXMetricPayload payload) => payload.TimeStampEnd is { } end ? (DateTime)end : DateTime.MinValue;
 
     // Short names: the report message is cut at 200 characters and the counts come last.
+    private const string ForegroundPrefix = "fg ";
     private const string ForeMemory = "fg memory";
     private const string ForeWatchdog = "fg watchdog";
     private const string ForeBadAccess = "fg bad access";

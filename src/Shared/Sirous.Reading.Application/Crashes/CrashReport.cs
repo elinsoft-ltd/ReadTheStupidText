@@ -21,6 +21,9 @@ public static class CrashKind
     /// <summary>The run marker was still there at the next launch and no crash report was written (a native crash, a memory kill, the battery).</summary>
     public const string UncleanExit = "unclean_exit";
 
+    /// <summary>Slice 571 item 2, iOS: the same death sent again with MetricKit's foreground exit counts. A kind of its own, so no count of <see cref="UncleanExit"/> (Worker, report.mjs, item 4's rate) counts the death twice.</summary>
+    public const string UncleanFollowUp = "unclean_followup";
+
     /// <summary>Android <c>REASON_ANR</c>.</summary>
     public const string Anr = "anr";
 

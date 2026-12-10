@@ -10,6 +10,7 @@ using Sirous.Reading.Application.Settings;
 using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
 using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 using Sirous.Reading.Domain.Reading;
+using Sirous.Reading.Mobile.Shared.Crashes;
 using Sirous.Reading.Mobile.Shared.Waiting;
 
 namespace DinoReader;
@@ -2418,6 +2419,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		if (await CloseQuestionPage.AskAsync(Navigation))
 		{
+			CrashReporter.MarkCleanExit(); // Slice 571: closing on purpose is not an unclean exit
 			Application.Current?.Quit();
 		}
 	}
