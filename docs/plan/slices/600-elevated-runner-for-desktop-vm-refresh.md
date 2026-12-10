@@ -1,7 +1,7 @@
 # Slice 600 — Elevated runner for session-run admin steps (desktop test VM refresh and similar)
 **Product:** Shared
 
-*Planned 2026-12-10 by plan cleanup (found while closing Slice 493: its real refresh needs an elevated PowerShell that no session has).*
+*Built 2026-12-10, not merged; item 3 (the real run) waits on the owner's one-time registration. Planned 2026-12-10 by plan cleanup (found while closing Slice 493: its real refresh needs an elevated PowerShell that no session has).*
 
 **Touches:** `tools/desktop-vm/Register-ElevatedRunner.ps1`, `tools/desktop-vm/Start-ElevatedRefresh.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/CLAUDE.md`
 
@@ -11,11 +11,45 @@ Slice 493's VM refresh (`New-TestVm.ps1 -UpdateOnly`, which compacts `disk.vhdx`
 
 ## Work
 
-- [ ] 1. Add `tools/desktop-vm/Register-ElevatedRunner.ps1`: run once by the owner in an elevated shell, it registers a scheduled task (run with highest privileges, trigger on demand only) that runs exactly `New-TestVm.ps1 -UpdateOnly` and writes its log to a known folder. Plus `Start-ElevatedRefresh.ps1` that a session calls (`schtasks /run`) and then reads the log. The task runs only that fixed script, never a command passed in.
-- [ ] 2. README and `tools/desktop-vm/CLAUDE.md` line: how a session starts the refresh and reads the result.
+- [x] 1. Add `tools/desktop-vm/Register-ElevatedRunner.ps1`: run once by the owner in an elevated shell, it registers a scheduled task (run with highest privileges, trigger on demand only) that runs exactly `New-TestVm.ps1 -UpdateOnly` and writes its log to a known folder. Plus `Start-ElevatedRefresh.ps1` that a session calls (`schtasks /run`) and then reads the log. The task runs only that fixed script, never a command passed in.
+- [x] 2. README and `tools/desktop-vm/CLAUDE.md` line: how a session starts the refresh and reads the result.
 - [ ] 3. Run it once for real and record guest used space and `disk.vhdx` size before and after (before: 25.0 GB).
+
+## Not yet verified
+
+- **You:** register the task once, from the primary checkout after this slice merges, in an elevated PowerShell 7 shell: `pwsh -NoProfile -File D:\ReadTheStupidText\tools\desktop-vm\Register-ElevatedRunner.ps1` (it prints `OK: task 'Rtst-DesktopVm-Refresh' registered`). Item 3 (the real run, via `Start-ElevatedRefresh.ps1`) follows from a session once it is registered. Unproven: the task launches the Store-installed `pwsh.exe` (a WindowsApps path) under Task Scheduler; if the task ends without `result.txt`, that path is the first suspect.
+- Checked without elevation: `Register-ElevatedRunner.ps1 -DryRun` prints the definition; `Start-ElevatedRefresh.ps1` exits 2 with the register command when the task is absent.
+
+- Not tested (no elevation here): the task runs as the registering user with `-LogonType Interactive`, so it works only while the owner is logged on (hidden window). SYSTEM or S4U was not chosen because the VM credential comes from `D:\secrets` and `%LOCALAPPDATA%` paths that I could not check under another account without running elevated. If the owner wants it to run logged off, that is a follow-up to test.
 
 ## Decisions
 
+- What runs elevated is a copy, not the checkout: registration copies `New-TestVm.ps1`, `_common.ps1` and `autounattend.template.xml` into `%ProgramData%\RtstDesktopVm\runner` (SYSTEM and Administrators only) and the task runs the wrapper `run-refresh.ps1` there; logs and `result.txt` go to `%ProgramData%\RtstDesktopVm\logs` (Administrators write, Users read). After those VM scripts change, the owner re-runs `Register-ElevatedRunner.ps1` to refresh the copy. The VM root is always New-TestVm's default (`-VmRoot` was dropped from both scripts).
 - The one-time registration stays an owner step (it needs an elevated shell once); every later refresh is session work.
 - Alternative the owner may prefer: switch Windows sudo on in Settings, Developer settings (inline mode), which also lets a session elevate; broader than a fixed task, so not the default.
+
+#### Built
+
+- `Register-ElevatedRunner.ps1` copies `New-TestVm.ps1`, `_common.ps1` and `autounattend.template.xml` to the admin-only `%ProgramData%\RtstDesktopVm\runner` and registers the on-demand task `Rtst-DesktopVm-Refresh` (highest privilege, interactive logon, 8 h limit). The wrapper always writes `result.txt`.
+- `Start-ElevatedRefresh.ps1` runs `schtasks /run`, polls, and exits 0 only on `EXIT 0`; exit 2 when the task is not registered.
+
+#### From review
+
+- review read: `reviews/s600-high.md` findings 8/8 "Elevated task runs scripts from a user-writable checkout (privilege escalation)."
+- review read: `reviews/s600-medium.md` findings 6/6 "3 h task limit may cut a slow refresh mid-shrink."
+- Every other finding of both passes was fixed (the Interactive principal was kept, with a hidden window added).
+- Skipped #3 (`reviews/s600-medium.md`): "task bakes in the registering pwsh path." - same issue as the high pass's pwsh-path nit: the path stays the registration-time one; the register script prints it.
+- Skipped #8 (`reviews/s600-high.md`): "tools/desktop-vm/Register-ElevatedRunner.ps1:60, nit. The task bakes in the current pwsh path," - not applied: the path stays the registration-time one; the register script prints it and the owner re-registers after a PowerShell update.
+
+#### Review
+
+- `D:\ReadTheStupidText-worktrees\reviews\s600-high.md`
+- `D:\ReadTheStupidText-worktrees\reviews\s600-medium.md`
+
+#### For CLAUDE.md
+
+Already added in `tools/desktop-vm/CLAUDE.md` by the builder; the index pass lifts it (Slice 600: docs/plan/slices/600-elevated-runner-for-desktop-vm-refresh.md).
+
+#### For README.md
+
+Already added in `tools/desktop-vm/README.md` by the builder; the index pass lifts it.
