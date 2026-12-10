@@ -390,6 +390,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 577 | Dino: the store download's stalled-part, wrong-size and purchase-lag retry out of StoreClient, with tests | built (checks in unverified.md) | #1794 | | [577-dino-store-download-retry-out-of-storeclient.md](../slices/577-dino-store-download-retry-out-of-storeclient.md) |
 | 535 | Dino pictures: draw with ChatGPT, then a high-res copy (made locally with Real-ESRGAN x4plus, not a Gemini redraw) | built, items A-F (checks in unverified.md: live Real-ESRGAN and ChatGPT runs) | #1655, #1691, #1697, #1788 | | [535-dino-chatgpt-draw-gemini-upscale.md](../slices/535-dino-chatgpt-draw-gemini-upscale.md) |
 | 574 | Dino: Windows subscription sales counts from the Partner Center analytics API | built (items 1-2; item 3, the live proof after the first poll, is a Watch line in plan.md) | #1793 | | [574-dino-windows-subscription-counts-partner-center.md](../slices/574-dino-windows-subscription-counts-partner-center.md) |
+| 594 | Dino: orphan clips and AccentTests on main | built (checks in unverified.md) | #1795 | | [594-dino-orphan-clips-accenttests.md](../slices/594-dino-orphan-clips-accenttests.md) |
 
 ## Shared
 
