@@ -40,6 +40,7 @@ signed copy sits in `<VmRoot>\sign` and is deleted in a `finally`. Runs take a h
 ## Files
 
 - `New-TestVm.ps1` builds the VM from nothing (`-Force` rebuilds, `-UpdateOnly` refreshes). `Reset-TestVm.ps1 [-Start]` restores `clean`.
+- `Register-ElevatedRunner.ps1` (owner, in an elevated PowerShell 7 shell, from the primary checkout) registers the on-demand scheduled task `Rtst-DesktopVm-Refresh` (highest privileges, runs only `New-TestVm.ps1 -UpdateOnly`, log and `result.txt` in `%ProgramData%\RtstDesktopVm\logs`). The task runs an admin-only copy of `New-TestVm.ps1`, `_common.ps1` and `autounattend.template.xml` in `%ProgramData%\RtstDesktopVm\runner`, so a session cannot edit what runs elevated: **re-run the register script after those files change** (and after a PowerShell update, which moves the baked-in `pwsh.exe`). It runs only while the owner is logged on. A session then runs `pwsh -NoProfile -File tools/desktop-vm/Start-ElevatedRefresh.ps1`: it starts the task, polls, prints the log tail and exits 0 only on `EXIT 0` (exit 2 = task not registered, 5 = timeout). `-DryRun` on the register script prints the task definition without elevation. (Slice 600)
 - `Invoke-DesktopTest.ps1` is the runner; `_common.ps1` holds the shared code; `autounattend.template.xml` is the answer file.
 - `checks/*.ps1` run inside the VM in the signed-in desktop session (a PowerShell Direct session is a separate,
   non-interactive logon, so each check runs as a one-shot scheduled task). Each writes `{pass,message}`; `_lib.ps1` has
