@@ -316,6 +316,7 @@ trousers or none).
 - [ ] Indoors/outdoors and time of day match the text (no grass on an indoor floor).
 - [ ] Every character has the right number of arms, hands, legs, paws and wings (Slice 350: a lion with three hands, an extra limb).
 - [ ] Objects and tools have their real shape, not melted or twisted.
+- [ ] The finish matches the book's accepted Gemini pages, checked side by side with one page's small copy (cover and back cover included): smooth even colour, soft blended shading, thin clean outlines. Heavy dark outlines, hatching or scratchy pencil strokes, grainy or mottled paint, or clearly stronger colour fail (Ali Baba's ChatGPT cover passed every other item and the owner found it rough, 2026-12-10).
 - [ ] A page whose place matches the pages next to it repeats their background about 95% (same props, such as the berries); otherwise it is clearly a different place.
 - [ ] The picture doesn't contradict the story or put a character in danger the text doesn't have (a pig still building while the wolf is there).
 - [ ] The action matches the text exactly (a hug is a hug, not a bird sitting on a hat).

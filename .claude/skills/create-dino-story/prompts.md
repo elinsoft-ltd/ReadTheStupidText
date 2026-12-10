@@ -161,6 +161,12 @@ director's brief to that illustrator, not as a list of style words. What went wr
 - **One small reference strip** (line-up, place and page squeezed into 2048x454) left Seagull about 130 px tall and
   the style page 340 px wide: too small for faces, eyes or proportions, so ChatGPT invented its own versions.
 - **Shouting and long "do not" lists** (EXACTLY, HIGHEST PRIORITY, ten negatives) do not make it copy better.
+- **A copy of a copy** (Ali Baba cover, owner 2026-12-10: "it has rough painting"): an r4 cover prompt used medium
+  words, and the next prompt attached that rough ChatGPT cover as "the cover painting to keep, keep its painting style".
+  The accepted cover came out with heavy dark outlines and pencil hatching, unlike every Gemini page. The cover and the
+  back cover follow this template like any page: Image 1 is always an owner-accepted **Gemini** page, never a ChatGPT
+  picture, and an earlier cover is never attached as a style or "keep" reference; describe its design (title banner,
+  frame, who stands where) in words.
 
 **Before writing the prompt, check:**
 
