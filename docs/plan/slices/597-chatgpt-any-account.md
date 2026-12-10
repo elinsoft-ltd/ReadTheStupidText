@@ -1,7 +1,7 @@
 # Slice 597 — Dino pictures: ChatGPT account switch uses whatever accounts the switcher shows, never fixed names
 **Product:** Shared
 
-*Planned 2026-12-10.*
+*Built 2026-12-10, merged as PR #1823 (a2bef456b); item 4 (live call after the extension reload) not yet verified.*
 
 **Touches:** `.claude/skills/create-dino-story/chatgpt-grab.js`, `.claude/skills/create-dino-story/chatgpt-grab.test.mjs`, `.claude/agents/chatgpt-draw.md`, `.claude/agents/dino-story-illustrator.md`, `.claude/skills/create-dino-story/SKILL.md`, `.claude/skills/create-dino-story/gemini-step.ps1` (comment only), `.claude/skills/chatgpt-picture/SKILL.md` (if it names accounts), `.claude/agents/chatgpt-draw.md` hash line
 
