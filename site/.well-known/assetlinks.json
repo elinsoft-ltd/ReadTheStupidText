@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uk.sirous.dinoreader",
+      "sha256_cert_fingerprints": [
+        "AD:3E:F6:32:14:6F:44:97:53:C4:C6:CE:F7:2B:B0:49:77:BB:46:96:16:32:39:C2:FE:2C:17:E1:40:28:BA:AE"
+      ]
+    }
+  }
+]
