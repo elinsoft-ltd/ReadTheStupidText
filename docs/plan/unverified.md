@@ -80,6 +80,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 594: Dino: orphan clips in 14 books and the AccentTests failure on main ([slice](slices/594-dino-orphan-clips-accenttests.md))
+- [session] The listen tracks were not rebuilt after the 425 orphan clips were deleted (the orphans are in no manifest, so no listen track names them); confirm one affected book's listen track still plays through.
+
 ### Slice 577: Dino: the store download's stalled-part, wrong-size and purchase-lag retry out of StoreClient, with tests ([slice](slices/577-dino-store-download-retry-out-of-storeclient.md))
 - [phone] A device store download on the S21 (a first-book download and a paid-book download) after the read-loop move; not run in this session, a later device check run owns it.
 
