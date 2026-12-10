@@ -35,3 +35,19 @@ x-marks-the-treasure: en, ar, da, de, es uploaded on 2026-12-09 (below); the oth
 | x-marks-the-treasure | es | MSr78sxBoTE |
 
 lion-and-mouse is complete. The run stopped at x-marks-the-treasure/fa (rendered, not uploaded): "YouTube's upload limit for this channel is reached". The x-marks-the-treasure ar render passed this time (110 entries).
+
+## Run 2026-12-10 (all unlisted, made for kids, thumbnail and playlist read back by the run)
+| Book | Lang | Video id |
+|---|---|---|
+| x-marks-the-treasure | fa | g-9ugJ5i3Cw |
+| x-marks-the-treasure | fi | lsaRN4XMtJU |
+| x-marks-the-treasure | fr | DV0Ph5eeHR8 |
+| x-marks-the-treasure | nb | -5r_OAwlcFM |
+| x-marks-the-treasure | nl | uSA4KlFT7CE |
+| x-marks-the-treasure | pt | FwLCZXK7w-A |
+| x-marks-the-treasure | ru | zTrbTmq7Vd0 |
+| x-marks-the-treasure | sv | Se3C7yScWEA |
+| x-marks-the-treasure | zh | rRdulNzz9hg |
+| gingerbread-man | en | 67l2C6O2rb4 |
+
+30 of 60 are up. The run stopped at exit 2 (upload limit) at gingerbread-man/ar (rendered PASS, not uploaded). x-marks-the-treasure/ja failed the render check on pages 12 and 16 ("page text does not fit the page", cut off at the edge), so it is not uploaded. Left: x-marks-the-treasure ja (blocked by that fix), gingerbread-man 14 languages, three-little-pigs 15.
