@@ -2,6 +2,30 @@
   "source": "src/Dino/Branding/dino-icon-full.png",
   "files": [
     {
+      "path": "alexa/skill-package/assets/en-GB_largeIcon.png",
+      "width": 512,
+      "height": 512,
+      "alpha": false
+    },
+    {
+      "path": "alexa/skill-package/assets/en-GB_smallIcon.png",
+      "width": 108,
+      "height": 108,
+      "alpha": false
+    },
+    {
+      "path": "alexa/skill-package/assets/en-US_largeIcon.png",
+      "width": 512,
+      "height": 512,
+      "alpha": false
+    },
+    {
+      "path": "alexa/skill-package/assets/en-US_smallIcon.png",
+      "width": 108,
+      "height": 108,
+      "alpha": false
+    },
+    {
       "path": "site/dino/icon.png",
       "width": 192,
       "height": 192,

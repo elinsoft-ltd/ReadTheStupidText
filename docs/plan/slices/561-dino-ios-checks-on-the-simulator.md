@@ -3,6 +3,8 @@
 
 *Planned 2026-12-09. Priority 3 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner. iOS only by nature: it moves iOS checks that the Android side already runs by script.*
 
+*Plan-cleanup check 2026-12-09 (verdict: keep open): items 1 to 3 are done (six flows exist on origin/main and ran green in run 48320106732). Item 4 is the only own work left: the other rows of triage section B have no iOS flow (`git ls-tree origin/main .maestro/dino/`). Item 5 waits on item 4 for the owner list; passed lines 878 (Slice 230) and 788 (Slice 261) are for the index pass to remove from `unverified.md`. No outside wait found. The `plan.md` row said "planned" while this file says in progress: corrected in the index block.*
+
 **Touches:** `.maestro/dino/ios-*.yaml`, `.github/workflows/dinoreader-ios-sim.yml`, `.github/CLAUDE.md`, `docs/plan/notes/2026-12-ios-checks-triage.md` (new)
 
 **Why.** 64 lines in `docs/plan/unverified.md` are tagged `(TestFlight)`: they wait for the owner to sit with an iPhone. Many need no hardware (their own text says "simulator or TestFlight": the pan check at line 532, backup and restore at 878, reading speed at 680, the line reader at 924). The simulator workflow exists (`dinoreader-ios-sim.yml`, hand-run, 90 minutes) but runs one flow, `ios-read-back-reread-background.yaml`.

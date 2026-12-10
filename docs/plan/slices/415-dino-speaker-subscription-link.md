@@ -68,6 +68,10 @@ User, 2026-11-18 (this session, Decision 175):
    the same rule a new Alexa link replaces the old one.
 7. **The Alexa subscription costs the same as the app: £1.99 a month or £14.99 a year, no free trial** (owner,
    2026-11-26, "agree" to: one price everywhere so parents never see two prices; Amazon's cut accepted).
+   **Update (owner, 2026-12-09): the Alexa prices are US only, $1.99 a month and $9.99 a year** (Amazon allows in-skill
+   purchases in kid skills only in the US, at $9.99 at most). The GBP figures above apply to the app, not Alexa. The UK
+   test lines below no longer expect an offer on en-GB: the skill still ships to the UK, with free books only.
+   Yearly is `ALL_AMAZON_CHANNELS` (bought from the skill's Amazon page), monthly is `IN_SKILL_ONLY` (offered in the skill); both were created and associated on the development stage 2026-12-09, and Amazon accepted the en-GB locale blocks with US-only distribution.
 
 User, 2026-11-18: "you can start doing the research now. dont do the implementation yet". Item A runs; B-G wait for the
 user's go after the research is read.
@@ -203,14 +207,14 @@ subscriptions!". This slice keeps Alexa (D) and the Alexa parts of F and G.
 
 ## Not yet verified (Alexa, items D, F, G; built 2026-12-09)
 
-- **You:** set the Worker secret `ALEXA_MEDIA_KEY` | generate 32 random bytes as base64, add `ALEXA_MEDIA_KEY=<value>` to `D:\secrets\dinoreader\secrets.env` (`manage-secrets`), run `node .github/scripts/upload-worker-secrets.mjs --apply`, confirm it lists the name (`docs/DEPLOYING.md`, Sonos section, step 5). Without it paid books stay locked.
+- Done (ALEXA_MEDIA_KEY): Key generated, stored in D:\secrets and set on the Worker (2026-12-09, owner's yes; secrets commit d74eefe).
 - **You:** submit both ISP products in the Alexa console | https://developer.amazon.com/alexa/console/ask, open the Dino skill, In-Skill Products, check the monthly and yearly products, then submit (or `ask deploy`).
-- **You:** confirm the US prices and whether the yearly plan is offered | the ISP files price the US listing at 1.99 / 14.99 USD, copied from the UK GBP numbers (Decision 7 fixes only GBP); in the console above, In-Skill Products, set or confirm each US price.
+- [x] ~~**You:** confirm the US prices and whether the yearly plan is offered~~ Answered (owner, 2026-12-09: "yes" to "US only at $1.99 a month and $9.99 a year"; Amazon allows in-skill purchasing in kid skills only in the US, at $9.99 at most). Both ISP files are now US only, monthly 1.99 USD, yearly 9.99 USD, and both products were created and linked to the skill's development stage by ASK CLI on 2026-12-09 (`get-isp-list-for-skill-id --stage development`: `dino_subscription_monthly` 1.99 and `dino_subscription_yearly` 9.99, both `COMPLETE`).
 - **You:** UK and US test purchase | https://developer.amazon.com/alexa/console/ask, Test tab, en-US then en-GB: ask for a paid book, expect the offer; buy as a test purchase; ask again, expect it plays. Record exactly what Amazon shows on en-GB (does it offer and sell there).
 - **You:** check the `upsellMessage` and ISP icon paths | in the same Test tab, a paid title with `&` should read correctly (code escapes the title as SSML, unconfirmed); `ask deploy` or the console must accept the ISP `file://assets/...` icon paths (no icon files exist under `isps/`).
 - US console: no purchase gives the locked message plus the offer; after a test purchase a paid book plays.
 - UK console and Echo: does Amazon offer and sell on en-GB, does a test purchase go through, does the paid book play. Record what Amazon shows.
-- ISP files under `alexa/skill-package/isps/subscription/` were written from Amazon's docs; the folder path and some key names (`entitled`, `purchasable`, pricing block) are unconfirmed until `ask deploy` or the console accepts them.
+- [x] ~~ISP files under `alexa/skill-package/isps/subscription/` were written from Amazon's docs; the folder path and some key names (`entitled`, `purchasable`, pricing block) are unconfirmed until `ask deploy` or the console accepts them.~~ Checked 2026-12-09: Amazon's `createInSkillProduct` accepted both files after one fix (`promotableState` `NOT_PROMOTABLE` is not a valid value; now `IN_SKILL_ONLY`). `ask deploy` of the skill package does not create ISPs (the list stayed empty after the package deploy); they were created with `ask smapi create-isp-for-vendor` and `associate-isp-with-skill`, with the skill's own uploaded icon URLs in place of the `file://assets/...` paths.
 
 ## Review
 
