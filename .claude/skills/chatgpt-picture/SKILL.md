@@ -5,7 +5,7 @@ description: Draw any one picture that is not a Dino book page (an ad or flyer p
 
 # Draw any picture with ChatGPT
 
-For a picture that is **not** a book page or cover (those go through `create-dino-story`). It uses what Slice 535 built: the Haiku agent `chatgpt-draw` (`.claude/agents/chatgpt-draw.md`), the helper `chatgpt-grab.js` and the two signed-in Free accounts (Elinsoft, ashkansirous). Never Gemini, never a paid plan, never a request for a sign-in.
+For a picture that is **not** a book page or cover (those go through `create-dino-story`). It uses what Slice 535 built: the Haiku agent `chatgpt-draw` (`.claude/agents/chatgpt-draw.md`), the helper `chatgpt-grab.js` and the signed-in Free accounts the ChatGPT profile menu lists (no account is named here; Slice 597). Never Gemini, never a paid plan, never a request for a sign-in.
 
 ## Input
 
@@ -37,7 +37,7 @@ For a picture that is **not** a book page or cover (those go through `create-din
 ## Limits (the same as the books)
 
 - Free accounts only; never upgrade, never pay, never ask the owner to sign in.
-- `LIMIT` stops the work: report both accounts' reset times from the line, never retry before them, never switch to Gemini on your own.
+- `LIMIT` stops the work: report every account's reset time from the line, never retry before them, never switch to Gemini on your own.
 - `chatgpt.com` shows no access or a CAPTCHA: stop and report the host and address (`home/rules/chrome-browser.md`), never guess.
 - At most one `chatgpt-draw` runs per picture; the book illustrators and this skill share the same two accounts, so the agent's in-flight markers and lock cover both.
 
