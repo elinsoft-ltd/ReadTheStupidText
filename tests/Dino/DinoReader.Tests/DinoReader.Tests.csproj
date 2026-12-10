@@ -40,6 +40,8 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\FullShelfPlan.cs" Link="Linked\FullShelfPlan.cs" />
     <!-- Slice 433 item 6: the scroll-shelf and turn-page hooks' argument parsing and frame steps, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\ShelfScrollPlan.cs" Link="Linked\ShelfScrollPlan.cs" />
+    <!-- Slice 400 item 3: the Debug per-page layout trace's burst counting, plain .NET. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\LayoutPassTally.cs" Link="Linked\LayoutPassTally.cs" />
     <!-- Slice 452: the sound-pill hook's state and percent parsing, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\SoundPillHookPlan.cs" Link="Linked\SoundPillHookPlan.cs" />
     <!-- Slice 504 item 7b: the lock-countdown hook's mode parsing and the chip's held-back words, plain .NET. -->
