@@ -24,7 +24,9 @@ $ErrorActionPreference = 'Stop'
 # Keep TaskName and the folder names in sync with Start-ElevatedRefresh.ps1.
 $TaskName = 'Rtst-DesktopVm-Refresh'
 $RootName = 'RtstDesktopVm'
-$ExecutionLimitHours = 8   # Start-ElevatedRefresh.ps1 waits this long by default (480 min): above update + merge + shrink + reboot
+$ExecutionLimitHours = 8   # the task is killed at this limit; Start-ElevatedRefresh.ps1 waits longer by default (500 min)
+# Trust boundary: the copied files are admin-only, but New-TestVm.ps1 -UpdateOnly (run elevated) still reads user-writable data
+# (_common.ps1 defaults to D:\ReadTheStupidText-worktrees\_desktop-vm and D:\secrets\...); that data is trusted input.
 # Only these are copied. New-TestVm.ps1 -UpdateOnly uses only the VM helpers of _common.ps1 (checked 2026-12-10 against its
 # calls), never the repo-relative ones (Get-PackCatalogUrl resolves $PSScriptRoot\..\.., Get-HostPackZip uses Get-WorktreesRoot,
 # defined nowhere here). If -UpdateOnly ever needs one of those, copy what it needs here.
@@ -58,8 +60,10 @@ $logDir = Join-Path (Split-Path $PSScriptRoot -Parent) 'logs'
 $log = Join-Path $logDir 'refresh.log'
 $result = Join-Path $logDir 'result.txt'
 $code = 1
+$logDirOk = $false
 try {
     if ((Get-Item -LiteralPath $logDir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing to write through the link $logDir." }
+    $logDirOk = $true
     foreach ($file in $log, $result) {
         if (Test-Path -LiteralPath $file) {
             if ((Get-Item -LiteralPath $file -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing to write through the link $file." }
@@ -67,17 +71,21 @@ try {
         }
     }
     $child = Join-Path $PSHOME 'pwsh.exe'
+    # Only machine-wide module folders: a user-level or inherited PSModulePath would autoload a planted module as admin.
+    $env:PSModulePath = (Join-Path $PSHOME 'Modules'), (Join-Path $env:ProgramFiles 'PowerShell\Modules'), (Join-Path $env:windir 'System32\WindowsPowerShell\v1.0\Modules') -join ';'
     & $child -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'New-TestVm.ps1') -UpdateOnly *>&1 | Out-File -LiteralPath $log -Encoding utf8
     $code = $LASTEXITCODE
 }
 catch {
-    "WRAPPER ERROR: $($_ | Out-String)" | Out-File -LiteralPath $log -Encoding utf8 -Append
+    if ($logDirOk) { "WRAPPER ERROR: $($_ | Out-String)" | Out-File -LiteralPath $log -Encoding utf8 -Append }
     $code = 1
 }
 finally {
-    $tmp = Join-Path $logDir 'result.tmp'
-    Set-Content -LiteralPath $tmp -Value ('EXIT ' + $code)
-    Move-Item -LiteralPath $tmp -Destination $result -Force
+    if ($logDirOk) {
+        $tmp = Join-Path $logDir 'result.tmp'
+        Set-Content -LiteralPath $tmp -Value ('EXIT ' + $code)
+        Move-Item -LiteralPath $tmp -Destination $result -Force
+    }
 }
 '@
 }
@@ -127,18 +135,53 @@ function Register-ElevatedRefreshTask {
     Register-ScheduledTask -TaskName $Spec.TaskName -Action $action -Principal $principal -Settings $settings -Force | Out-Null
 }
 
-$pwsh = (Get-Process -Id $PID).Path
-$spec = Get-ElevatedRefreshSpec -Root (Join-Path $env:ProgramData $RootName) -PwshPath $pwsh
+function Test-AdminOnlyWrite {
+    # True when only SYSTEM, Administrators, TrustedInstaller and the owner-less CREATOR OWNER may write to $Path (a file or a folder).
+    param([string] $Path)
+    $trusted = @('S-1-5-18', 'S-1-5-32-544', 'S-1-3-0', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+    $writeMask = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, WriteAttributes, WriteExtendedAttributes, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+    $acl = Get-Acl -LiteralPath $Path
+    $ownerSid = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
+    if ($ownerSid -notin $trusted) { return $false }
+    foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+        if ($rule.AccessControlType -ne 'Allow' -or $rule.IdentityReference.Value -in $trusted) { continue }
+        if ($rule.FileSystemRights -band $writeMask) { return $false }
+    }
+    return $true
+}
+
+function Get-SafePwshPath {
+    # The pwsh.exe the elevated task may run: this shell's, or the machine-wide install, and only when its file and folder are
+    # admin-only (a user-writable copy, e.g. under WindowsApps or a per-user folder, would hand elevated code to a non-admin).
+    $candidates = @((Get-Process -Id $PID).Path, (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe')) | Select-Object -Unique
+    foreach ($path in $candidates) {
+        if (-not (Test-Path -LiteralPath $path)) { continue }
+        $safe = Test-AdminOnlyWrite $path
+        # Every folder above it too, up to (not including) the drive root, whose default ACL lets users create folders.
+        for ($dir = Split-Path $path -Parent; $safe -and (Split-Path $dir -Parent); $dir = Split-Path $dir -Parent) { $safe = Test-AdminOnlyWrite $dir }
+        if ($safe) { return $path }
+    }
+    return $null
+}
+
+$pwsh = Get-SafePwshPath
 if ($DryRun) {
-    $spec | ConvertTo-Json
+    $dry = Get-ElevatedRefreshSpec -Root (Join-Path $env:ProgramData $RootName) -PwshPath $pwsh
+    $dry | Add-Member -NotePropertyName PwshIsAdminOnly -NotePropertyValue ([bool] $pwsh)
+    $dry | ConvertTo-Json
     exit 0
 }
+if (-not $pwsh) {
+    [Console]::WriteLine('FAIL: no admin-only pwsh.exe found (this shell''s copy, or C:\Program Files\PowerShell\7\pwsh.exe, must not be writable by non-admins). The elevated task would run user-writable code. Install the machine-wide PowerShell 7 (elevated): winget install --id Microsoft.PowerShell --installer-type wix --scope machine, then run this script again from it.')
+    exit 1
+}
+$spec = Get-ElevatedRefreshSpec -Root (Join-Path $env:ProgramData $RootName) -PwshPath $pwsh
 if (-not (Test-Elevated)) {
     [Console]::WriteLine('FAIL: this must run in an elevated PowerShell 7 shell (Run as administrator): pwsh -NoProfile -File "' + $PSCommandPath + '"')
     exit 1
 }
 $existing = Get-ScheduledTask -TaskName $spec.TaskName -ErrorAction SilentlyContinue
-if ($existing -and $existing.State -eq 'Running') {
+if ($existing -and [string]$existing.State -in 'Running', 'Queued') {
     [Console]::WriteLine("FAIL: '$($spec.TaskName)' is running a refresh now; registering again would delete its runner folder. Wait for it to finish.")
     exit 1
 }

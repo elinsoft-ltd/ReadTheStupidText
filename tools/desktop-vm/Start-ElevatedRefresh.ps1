@@ -5,9 +5,9 @@
   Needs no elevation. It runs only that fixed task: nothing is passed through to it.
 #>
 param(
-    [int] $TimeoutMin = 480,   # the task's own execution limit (Register-ElevatedRunner.ps1)
+    [int] $TimeoutMin = 500,   # above the task's own 8 h (480 min) execution limit (Register-ElevatedRunner.ps1)
     [int] $PollSec = 10,
-    [int] $StartGraceSec = 60,
+    [int] $StartGraceSec = 180,
     [int] $TailLines = 40
 )
 $ErrorActionPreference = 'Stop'
@@ -56,7 +56,7 @@ if (-not $task) {
     Write-Line "FAIL: the scheduled task '$TaskName' is not registered. The owner registers it once, in an elevated PowerShell 7 shell: pwsh -NoProfile -File `"$(Join-Path $PSScriptRoot 'Register-ElevatedRunner.ps1')`""
     exit 2
 }
-if ($task.State -eq 'Running') { Write-Line "FAIL: '$TaskName' is already running (another refresh); wait for it."; exit 3 }
+if ([string]$task.State -in 'Running', 'Queued') { Write-Line "FAIL: '$TaskName' is already running (another refresh); wait for it."; exit 3 }
 
 $started = Get-Date   # result.txt and refresh.log older than this are a previous run's (the admin-only folder is cleared by the task itself)
 & schtasks.exe /run /tn $TaskName | Out-Null
@@ -67,7 +67,7 @@ $endedReads = 0
 while ($true) {
     Start-Sleep -Seconds $PollSec   # fixed-wait: polling interval of a scheduled-task run
     $text = Read-FreshFile -Path $resultFile -Since $started.AddSeconds(-2)
-    $state = [string](Get-ScheduledTask -TaskName $TaskName).State
+    $state = try { [string](Get-ScheduledTask -TaskName $TaskName -ErrorAction Stop).State } catch { 'Running' }   # a failed read counts as unknown, never as ended
     $elapsed = ((Get-Date) - $started).TotalSeconds
     $outcome = Get-RefreshOutcome -ResultText $text -TaskState $state -SecondsSinceStart $elapsed -GraceSec $StartGraceSec
     # A single non-running state read can be a blip: give up on "ended without result" only after two reads in a row.
@@ -81,5 +81,5 @@ switch ($outcome) {
     'success' { Write-Line 'OK: the VM refresh finished (result EXIT 0).'; exit 0 }
     'failed' { Write-Line "FAIL: the VM refresh failed ($($text.Trim()))."; exit 1 }
     'timeout' { Write-Line "FAIL: no result after $TimeoutMin min; the task may still be running (state $state)."; exit 5 }
-    default { Write-Line "FAIL: the task ended without writing $resultFile (it did not start, was stopped, or the owner is not logged on: the task runs only while the owner is)."; exit 1 }
+    default { Write-Line "FAIL: the task ended without writing $resultFile (it did not start, was stopped, hit its 8 h limit, or the owner is not logged on: the task runs only while the owner is)."; exit 1 }
 }
