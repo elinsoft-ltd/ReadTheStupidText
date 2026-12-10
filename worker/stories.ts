@@ -1031,7 +1031,7 @@ async function purchaseTestResponse(request: Request, source: TestSource | undef
   return statusOnly(codes[answer.kind] ?? 404);
 }
 
-async function route(request: Request, bucket: R2Bucket, pathPrefix: string, serve: ObjectServer, paid?: PaidGate, ticket?: WindowsTicketSource, subscription?: SubscriptionSource, catalogue?: CatalogueRuntime, purchaseTest?: TestSource): Promise<Response> {
+async function route(request: Request, bucket: R2Bucket, pathPrefix: string, serve: ObjectServer, paid?: PaidGate, ticket?: WindowsTicketSource, subscription?: SubscriptionSource, catalogue?: CatalogueRuntime, purchaseTest?: TestSource, freeFiles?: FreeFilesFetch): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === SUBSCRIPTION_PATH) return subscriptionResponse(request, subscription);
   if (pathname === PURCHASE_TEST_PATH) return purchaseTestResponse(request, purchaseTest);
@@ -1054,7 +1054,89 @@ async function route(request: Request, bucket: R2Bucket, pathPrefix: string, ser
   const gate = await paidDenial(request, entry, segment, paid);
   if (gate instanceof Response) return gate;
   if (segment === PRINT_ACCESS_SEGMENT) return statusOnly(HTTP_OK); // Slice 408: the print app's check; Open (free book or switch off) and Passed both mean "may print"
-  return serveFile(request, bucket, { entry, segment, audioLanguage }, gate === Gate.Passed ? privateServer(serve) : serve);
+  if (gate === Gate.Passed) return serveFile(request, bucket, { entry, segment, audioLanguage }, privateServer(serve));
+  const viaCdn = isCdnFile(entry, segment) ? cdnServer(serve, freeFiles ?? defaultFreeFiles) : serve;
+  return serveFile(request, bucket, { entry, segment, audioLanguage }, viaCdn);
+}
+
+// ---- Slice 570: a free book's package and audio packs are read through the CDN (files.elinsoft.co.uk, the public bucket `dino-free-files`), never a paid book's ----
+
+/** The public bucket's custom domain; every key is the same as in the private bucket. */
+export const FREE_FILES_ORIGIN = "https://files.elinsoft.co.uk/";
+/** 30 days: every file name carries its version and is never overwritten. */
+export const FREE_FILES_TTL_SECONDS = 2_592_000;
+/** Only a 200-299 answer is cached; every other status gets a negative TTL (do not cache at all), so a 404 for a file not copied yet or a 5xx never sticks for 30 days. */
+export const FREE_FILES_TTL_BY_STATUS = { "200-299": FREE_FILES_TTL_SECONDS, "300-599": -1 } as const;
+/** The CDN read gives up after this long and the private bucket answers instead. */
+export const FREE_FILES_TIMEOUT_MS = 5000;
+const CDN_STATUSES: readonly number[] = [200, 206, 304];
+const CDN_FORWARDED_HEADERS = ["Range", "If-Range", "If-None-Match"] as const;
+
+/** `fetch` with Cloudflare's `cf` options; injected so a test can see the exact URL and options. */
+export type FreeFilesFetch = (url: string, init: RequestInit) => Promise<Response>;
+
+const defaultFreeFiles: FreeFilesFetch = (url, init) => fetch(url, init);
+
+/** Only a free book's download and audio routes use the CDN: paid is never, the cover is a key the owner may replace (so never cached for 30 days), a listening track is not copied. */
+function isCdnFile(entry: StoryEntry, segment: string): boolean {
+  return entry.meta.access !== "paid" && (segment === DOWNLOAD_SEGMENT || segment === AUDIO_SEGMENT);
+}
+
+/** The answer's headers are today's (file headers, the route's cache rule); the validators and length come from the CDN's own answer. */
+function cdnHeaders(file: ServedFile, from: Response, cacheControl: string): Headers {
+  const headers = new Headers({
+    "Content-Type": file.contentType,
+    "Content-Disposition": `${file.disposition}; filename="${file.fileName}"`,
+    "Cache-Control": cacheControl,
+    "Accept-Ranges": "bytes",
+  });
+  for (const name of ["ETag", "Content-Length", "Content-Range"]) {
+    const value = from.headers.get(name);
+    if (value !== null) headers.set(name, value);
+  }
+  return headers;
+}
+
+/** Slice 570: one line per fallback so the log shows which path served. The key is public; nothing else is logged. */
+function reportCdnFallback(key: string, reason: string): void {
+  // no-fallback: this IS the reported fallback of the CDN read (the private bucket answers instead)
+  console.warn(`free_files fallback: ${reason} ${key}`);
+}
+
+/** The timeout covers only the wait for the response headers: the timer is cleared once the fetch resolves, so a large body streams with no deadline (a signal left armed would cut it). */
+export async function fetchUntilHeaders(fetcher: FreeFilesFetch, url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException("timed out", "TimeoutError")), timeoutMs);
+  try {
+    return await fetcher(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The CDN's answer for one file, or null (reported) when the file must come from the private bucket. HEAD, Range, If-Range and If-None-Match are forwarded as they came, so the CDN's own ETag is the one the client sees. */
+async function readThroughCdn(request: Request, file: ServedFile, cacheControl: string, fetcher: FreeFilesFetch): Promise<Response | null> {
+  const headers = new Headers({ "Accept-Encoding": "identity" });
+  for (const name of CDN_FORWARDED_HEADERS) {
+    const value = request.headers.get(name);
+    if (value !== null) headers.set(name, value);
+  }
+  let answer: Response;
+  try {
+    answer = await fetchUntilHeaders(fetcher, `${FREE_FILES_ORIGIN}${file.key}`, { method: request.method, headers, cf: { cacheEverything: true, cacheTtlByStatus: FREE_FILES_TTL_BY_STATUS } }, FREE_FILES_TIMEOUT_MS);
+  } catch (error) {
+    reportCdnFallback(file.key, `threw ${error instanceof Error ? error.name : typeof error}`);
+    return null;
+  }
+  if (!CDN_STATUSES.includes(answer.status)) {
+    reportCdnFallback(file.key, `status ${answer.status}`);
+    return null;
+  }
+  return new Response(request.method === "HEAD" || answer.status === 304 ? null : answer.body, { status: answer.status, headers: cdnHeaders(file, answer, cacheControl) });
+}
+
+function cdnServer(serve: ObjectServer, fetcher: FreeFilesFetch): ObjectServer {
+  return async (request, bucket, file, cacheControl) => (await readThroughCdn(request, file, cacheControl, fetcher)) ?? serve(request, bucket, file, cacheControl);
 }
 
 // Slice 346: the same server with the file's cache rule replaced by PAID_CACHE.
@@ -1088,6 +1170,7 @@ export async function handleStories(
   subscription?: SubscriptionSource,
   catalogue?: CatalogueRuntime,
   purchaseTest?: TestSource,
+  freeFiles?: FreeFilesFetch,
 ): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(null, { status: 405, headers: { Allow: ALLOWED_METHODS } });
@@ -1095,7 +1178,7 @@ export async function handleStories(
   if (!env.DOWNLOADS) return statusOnly(503);
   const kept = await keptSquareCover(request, env); // Slice 437: a kept crop is answered before any R2 read
   if (kept !== undefined) return kept;
-  const routed = await route(request, env.DOWNLOADS, pathPrefix, serve, paid, ticket, subscription, catalogue, purchaseTest);
+  const routed = await route(request, env.DOWNLOADS, pathPrefix, serve, paid, ticket, subscription, catalogue, purchaseTest, freeFiles);
   const response = await squareCoverResponse(request, env, routed); // Slice 437: ?sq=1 on a cover asks for the square crop Sonos shows
   if (request.method !== "HEAD" || response.status < 400) return response;
   return new Response(null, { status: response.status, headers: response.headers });

@@ -23,25 +23,25 @@ Read 2026-12-09/10:
 
 ## Work
 
-- [ ] 1. Setup script `tools/dino/free-cdn/setup.mjs` (new), using the Cloudflare API with a token from `D:\secrets` (`manage-secrets`). It is idempotent and prints what it changed. It does four things:
+- [ ] 1. (code written and tested with a fake fetch, `--dry-run` default and `--apply`; the live run and read-back are an owner step, see *Not yet verified*) Setup script `tools/dino/free-cdn/setup.mjs` (new), using the Cloudflare API with a token from `D:\secrets` (`manage-secrets`). It is idempotent and prints what it changed. It does four things:
   - creates the bucket `dino-free-files` with location hint WEUR;
   - binds the custom domain `files.elinsoft.co.uk` and keeps `r2.dev` off;
   - turns Smart Tiered Cache on for `elinsoft.co.uk`;
   - adds one Cache Rule: host `files.elinsoft.co.uk`, cache everything, edge TTL 30 days (every file name carries its version and is never overwritten).
 
   The build runs it once and writes the API's read-back here.
-- [ ] 2. Copying: `upload-store-story.ps1` and `publish-store-books.mjs` copy every file of a **free** book (package, quick, high-res, every audio pack, cover) to `dino-free-files` under the same key, before `meta.json` goes up, as today. A book that turns paid or is delisted has its files deleted from the public bucket in the same run. Test the copy and delete rules in `publish-store-books.test.mjs`.
+- [x] 2. Copying: `upload-store-story.ps1` and `publish-store-books.mjs` copy every file of a **free** book (package, quick, high-res, every audio pack, cover) to `dino-free-files` under the same key, before `meta.json` goes up, as today. A book that turns paid or is delisted has its files deleted from the public bucket in the same run. Test the copy and delete rules in `publish-store-books.test.mjs`.
 - [ ] 3. Backfill once: copy today's free books' current and one-behind versions (the one-behind rule, `worker/CLAUDE.md`) with the same script. Write the count here.
-- [ ] 4. Worker: for a free book, after today's checks (the version, size and language rules, the 404s), `fetch("https://files.elinsoft.co.uk/<key>", { cf: { cacheEverything: true, cacheTtl: 2592000 } })` and pass the body on with today's headers.
+- [x] 4. Worker: for a free book, after today's checks (the version, size and language rules, the 404s), `fetch("https://files.elinsoft.co.uk/<key>", { cf: { cacheEverything: true, cacheTtl: 2592000 } })` and pass the body on with today's headers.
   - If that fetch fails or answers non-200, fall back to the R2 binding, as today, and report the fallback (`FallbackArea`-style worker log, `worker/CLAUDE.md`).
   - Paid books never take this path.
-  - Range and HEAD behave as today (write here how they are passed through).
-- [ ] 5. Tests in `worker/stories-cdn.test.mjs`:
+  - Range and HEAD behave as today (write here how they are passed through). **Built:** `Range`, `If-Range` and `If-None-Match` are copied onto the CDN request and the request method is kept, so a HEAD is a HEAD to the CDN and the answer has no body; 200, 206 and 304 pass through (ETag, Content-Length, Content-Range from the CDN; Content-Type, Content-Disposition, Cache-Control, Accept-Ranges as today); `Accept-Encoding: identity` is sent so the bytes are not recompressed; any other status or a throw falls back to the R2 path.
+- [x] 5. Tests in `worker/stories-cdn.test.mjs`:
   - a free book uses the CDN fetch with the exact key;
   - a paid book never calls it, even when proof is missing or valid;
   - a CDN failure falls back to R2;
   - an unlisted version is still a 404 before any fetch.
-- [ ] 6. `worker/CLAUDE.md`: the public bucket holds only free files. Every upload path copies to it and every paid switch or delisting deletes from it.
+- [x] 6. `worker/CLAUDE.md`: the public bucket holds only free files. Every upload path copies to it and every paid switch or delisting deletes from it.
 - [ ] 7. Before and after, from here: time the three-little-pigs `download` and `audio/en` (both free) twice each. The second answer from `files.elinsoft.co.uk` must show `cf-cache-status: HIT`. Write the numbers here.
 
 The apps do not change (their URLs stay the same), so there is no Android or iOS task. Both platforms, and Windows, use the same Worker routes.
@@ -53,3 +53,52 @@ The apps do not change (their URLs stay the same), so there is no Android or iOS
   - `curl -sD - https://files.elinsoft.co.uk/<a free key>` answers `cf-cache-status: HIT` on the second call;
   - the same request for a paid book's key answers 404;
   - the app routes still download both a free book and a paid book (with proof) on the S21.
+
+## Built (headless night run, no live Cloudflare change)
+
+Items 2, 4, 5, 6 built; item 1 code only. Tests: `worker/*.test.mjs` 876 pass (7 new in `stories-cdn.test.mjs`), `publish-store-books.test.mjs` 98 pass (8 new), `tools/dino/free-cdn/setup.test.mjs` 6 pass; `tsc` clean.
+
+Deviations and findings:
+- The `FREE_FILES_ORIGIN` and TTL constants live in `worker/stories.ts`, not `download-keys.mjs`, because `download-keys.d.mts` is outside Touches.
+- The public copy includes the cover (item 2 lists it) but the Worker still serves the cover and listen tracks from R2; only `download` and `audio` use the CDN.
+- A failed public copy in CI is a warning, not a failed run (the Worker falls back to R2). A paid->free flip copies only the files built in that run; older files are served through the fallback until the backfill (item 3).
+- Cache risk (review fix): the cache rule uses `bypass_by_default` with `status_code_ttl` for 200 and 206 only, and the Worker's CDN fetch uses `cacheTtlByStatus` (`200-299` 30 days, `300-599` -1 = never cached), so a 404 or 5xx is never stored. The rule shape (`bypass_by_default` + `status_code_ttl`) is from memory of the Rulesets API and not seen live: check it in the dry run before `--apply`.
+- Deleting a book's public files needs `CLOUDFLARE_API_TOKEN` to carry R2 edit and Cache Purge. Review fix: every paid built book is cleaned (list, delete, purge) BEFORE any upload of the run, on every run; a list error (a 404 too), a delete error or a purge error fails the run and drops that book's uploads, so its paid meta.json never goes up while a public copy may exist. `upload-store-story.ps1` does the same through the API, also under `-MetaOnly`. The public bucket must therefore exist (run setup first). The R2 REST list and delete object shapes were taken from the docs, not seen live. Cleanup now runs idempotently on every run and always purges the known keys (`deletePublicBook` `knownKeys`, `planPaidCleanup`), so a purge that fails after the delete succeeded is retried by the next run. The only residual: the purge covers only the known keys (current and one-behind versions), so keys of older versions deleted earlier may stay cached up to 30 days; the failed run is the signal.
+- The CDN read waits at most 5 s for the response headers (`FREE_FILES_TIMEOUT_MS`, `fetchUntilHeaders` in `worker/stories.ts`) and then falls back to R2; the timer is cleared once headers arrive, so a long body is never cut (review fix: a plain `AbortSignal.timeout` would have cut big downloads at 5 s).
+- Review fixes also made: the free-bucket API client is built lazily (`freeBucketApi` in `publish-store-books.mjs`), so a run that needs no cleanup does not need the Cloudflare account variables; `builtMetaOf` is exported with an injectable reader and treats a missing book-folder `meta.json` as "unknown, no public copy" (medium #3).
+
+#### From review
+
+- review read: `reviews/s570-high.md` findings 8/8 "A Range request is forwarded to the CDN as is." The high findings the Outcome section marks Fixed are applied; the two it leaves out are skipped below.
+- review read: `reviews/s570-medium.md` findings 6/6 "AbortSignal.timeout(5000) stays armed while the body streams" The medium findings the Outcome section marks Fixed are applied; the three it leaves out are skipped below.
+- The suite file `reviews/s570-suite.md` was not read by this pass (named in the brief only as the suite result).
+
+- Skipped #6 (`reviews/s570-high.md`): "Public copies are made only when a file is actually uploaded to the private bucket." - not fixed in this round: a missed copy still serves correctly through the R2 fallback (a logged Worker line), and the backfill (item 3) repairs it; the caller decided not to widen this slice.
+- Skipped #4 (`reviews/s570-medium.md`): "isPublicCopy copies cover.jpg to the public bucket but the Worker's isCdnFile never reads the cover via the CDN; the objects are unused and can go stale." - nit, not fixed: item 2 of this slice lists the cover as a public copy, a stale unused cover is harmless, and dropping it would change the .ps1 sync too.
+- Skipped #5 (`reviews/s570-medium.md`): "A public copy is made only when a file is actually uploaded to the private bucket; a failed copy is a warning and skipped uploads are never retried." - nit, same as skipped #6 of the high review: the R2 fallback serves it and the backfill (item 3) repairs it.
+- Skipped #6 (`reviews/s570-medium.md`): "Range requests are forwarded as is; a cold-cache 206 is generally not stored whole, so resumable downloads may never warm the cache." - nit, same as skipped #7 of the high review: one miss, then R2; the live run (item 7) checks the ETag and HIT.
+- Skipped #7 (`reviews/s570-high.md`): "A Range request is forwarded to the CDN as is." - not fixed in this round: a cold Range request only misses once and goes to R2; the first non-range request warms the cache. The ETag match is checked in the live run (item 7).
+- review read: `reviews/s570-check.md` findings 5/5 "A delisted book's public files are deleted only after the run and never retried." Findings 1 and 2 are fixed (`deleteBeforeDelisting` before the removal; `paidBookIds` skips an unreadable meta.json with a warning); 3 to 5 are skipped below.
+- Skipped #3 (`reviews/s570-check.md`): "The CDN keeps 200/206 for 30 days on the assumption that file names are never overwritten, but a rebuild without a version bump can re-put the same `story-v<n>.dino`; only deletes are purged." - nit, not fixed: every content change bumps the version (the file name carries it); a same-version re-put is a build mistake the version rule already forbids.
+- Skipped #4 (`reviews/s570-check.md`): "`ensureCacheRule` matches only the rule description, so a rule edited in the dashboard (different expression or TTL, or disabled) is reported "present" and never repaired." - nit, not fixed: the rule is created only by this script; repairing a hand-edited rule is out of this slice, and the dry-run read-back shows it.
+- Skipped #5 (`reviews/s570-check.md`): "The paid cleanup runs on every non-dry run before `checkDeletionLimit` and the audio checks; if the token or account id is missing (local run) and a paid book exists, cleanup fails for it, the book is blocked and the run goes red though nothing changed." - nit, not fixed: failing closed is intended (a paid book must never go up while a public copy may exist); the run is CI, which always has both secrets. (The check now runs before the cleanup as a side effect of fix 1.)
+
+- review read: `reviews/s570-final.md` findings 5/5 "A failed CDN purge is never retried: files are deleted before the purge, so the next run lists nothing and skips the purge." Findings 1 to 4 are fixed as one design: the public-bucket cleanup is idempotent on every run (`planPaidCleanup`: every built folder's meta.json plus every store book that book.json makes paid and that is not built; `deletePublicBook` always purges the deleted keys plus the known keys of `knownPublicKeys`, even when the list is empty; an unparsable meta.json is warned and skipped, or blocked with an error when the book is being published, and never aborts the run); 5 is skipped below.
+- Skipped #5 (`reviews/s570-final.md`): ".github/scripts/publish-store-books.mjs:1293, nit. Public files are deleted before the private meta.json removal; if runDeletions then fails, the book stays live and free but its public copies are gone and not re-created, so downloads silently bypass the CDN until a version bump." - nit, not fixed: the order is needed so a failed delete never leaves files behind a delisted book (a failure keeps the book live and retried), and the R2 fallback serves the files correctly in the meantime; the backfill (item 3) re-copies.
+- review read: `reviews/s570-final2.md` findings 5/5 "A failed CDN purge is only half retried: the next run purges just `knownPublicKeys`" (0 important, 5 nits, all skipped below).
+- Skipped #1 (`reviews/s570-final2.md`): "A failed CDN purge is only half retried: the next run purges just `knownPublicKeys`" - nit, not fixed: older-version keys were already public as a free book, and the failed run is the visible signal; recorded as the residual in the Built section.
+- Skipped #2 (`reviews/s570-final2.md`): "`purge` looks up the zone id on every call, so each paid book costs an extra API call per run" - nit, not fixed: one extra cheap API call per paid book in CI, no correctness effect.
+- Skipped #3 (`reviews/s570-final2.md`): "When a delete fails and the purge then also throws, the purge error replaces the delete error" - nit, not fixed: the run fails either way, and both errors are logged by the failing step.
+- Skipped #4 (`reviews/s570-final2.md`): "`paidByContent` uses `accessOf(content.info, content.stem)` with the default (not store-safe) options" - nit, not fixed: wasted calls only, and `applyAccessToBuiltMetas` treats the same book as paid.
+- Skipped #5 (`reviews/s570-final2.md`): "`builtMetaOf` re-reads and parses meta.json for each uploaded file of a book" - nit, not fixed: wasted work only, reading from disk each time is intended.
+- Review files (for the PR's `## Review` section), all under `D:\ReadTheStupidText-worktrees\reviews\`: `s570-high.md`, `s570-medium.md`, `s570-check.md`, `s570-final.md`, `s570-final2.md`, and the suite file `s570-suite.md`.
+
+## Not yet verified (owner or after-deploy steps, unticked on purpose)
+
+The live Cloudflare changes (bucket, custom domain, Tiered Cache, cache rule, the backfill copies) are production writes and run only on the owner's go in their own message; this build made none of them.
+
+- [owner] Item 1 live run: `node tools/dino/free-cdn/setup.mjs` (dry run, also check the cache-rule shape and the R2 list/delete routes that were not seen live), then `--apply` on the owner's go, then write the read-back here.
+- [owner] Item 3 backfill: after item 1, copy the free books' current and one-behind files (the upload scripts, on the owner's go); write the count here.
+- [chrome] Item 7 timings, after the deploy through the pipeline and item 1: before/after for three-little-pigs `download` and `audio/en`, second answer `cf-cache-status: HIT`; also compare the ETag of a CDN answer with the R2 path's.
+- [chrome] The Verification curl checks after the deploy: `files.elinsoft.co.uk/<free key>` HIT on the second call, a paid book's key 404.
+- [phone] The S21 download of a free book and a paid book (with proof) through the app routes, after the deploy.
