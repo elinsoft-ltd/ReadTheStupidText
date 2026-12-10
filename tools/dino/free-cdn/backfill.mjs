@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isEntryPoint } from '../music/music-lib.mjs';
 import { BUCKET_NAME } from '../../../.github/scripts/r2-wrangler.mjs';
-import { FREE_BUCKET_NAME, accessOfMeta, isPublicCopy, knownPublicKeys, knownStateOfMeta, nextCursorOf } from '../../../.github/scripts/publish-store-books.mjs';
+import { FREE_BUCKET_NAME, accessOf, accessOfMeta, isPublicCopy, knownPublicKeys, knownStateOfMeta, nextCursorOf } from '../../../.github/scripts/publish-store-books.mjs';
 
 export const STORY_PREFIX = 'dinoreader/stories/';
 export const META_NAME = 'meta.json';
@@ -85,31 +85,37 @@ export function sameObject(source, target) {
   return source.etag === target.etag || String(source.etag).includes('-') || String(target.etag).includes('-');
 }
 
-/** The meta.json text of a book when it is free (meta access exactly `free` and book.json, where there is one, `free` too); null when paid, unknown, disagreeing or unreadable. */
-async function freeMetaText(rest, id, contentAccess, say) {
+/** The meta.json text of a book when it is free (meta.json free by accessOfMeta AND its content book.json says `free` by CI's accessOf rule); null when paid, disagreeing, or with no book.json entry (counted in `stats.unlisted`). */
+async function freeMetaText(rest, id, contentAccess, say, stats = { unlisted: 0 }) {
   const text = new TextDecoder().decode((await rest.get(BUCKET_NAME, `${STORY_PREFIX}${id}/${META_NAME}`)).bytes);
   const content = contentAccess.get(id);
-  if (isFreeMeta(text) && (content === undefined || content === FREE)) return text;
-  say(`skipping ${id}: not free (meta.json ${isFreeMeta(text) ? 'says free' : 'is not exactly "free"'}, book.json ${content ?? 'not found'})`);
+  if (content === undefined) {
+    stats.unlisted++;
+    say(`skipping ${id}: no content book.json has this story id, so its access cannot be confirmed`);
+    return null;
+  }
+  if (isFreeMeta(text) && content === FREE) return text;
+  say(`skipping ${id}: not free (meta.json ${isFreeMeta(text) ? 'says free' : 'is not exactly "free"'}, book.json ${content})`);
   return null;
 }
 
 /** The free books of the private bucket as `{ id, text }`; a book whose meta.json cannot be read is counted in `failed`. */
 async function freeBooks(rest, listing, contentAccess, say) {
   const books = [];
+  const stats = { unlisted: 0 };
   let failed = 0;
   for (const { key } of listing.filter((object) => object.key.endsWith(`/${META_NAME}`))) {
     const id = /^dinoreader\/stories\/([0-9a-f]{32})\/meta\.json$/.exec(key)?.[1];
     if (!id) continue;
     try {
-      const text = await freeMetaText(rest, id, contentAccess, say);
+      const text = await freeMetaText(rest, id, contentAccess, say, stats);
       if (text !== null) books.push({ id, text });
     } catch (error) {
       failed++;
       say(`failed reading ${key}: ${error.message}`);
     }
   }
-  return { books, failed };
+  return { books, failed, unlisted: stats.unlisted };
 }
 
 /** Copies one key when the public bucket lacks it; returns `copied`, `skipped` or `missing` (nothing in the private bucket to copy). Throws when the read, the size check or the write fails. */
@@ -155,30 +161,40 @@ export async function runBackfill({ rest, apply = false, say = () => {}, content
   const publicList = await rest.list(FREE_BUCKET_NAME, STORY_PREFIX);
   const privateByKey = new Map(privateList.map((object) => [object.key, object]));
   const publicByKey = new Map(publicList.map((object) => [object.key, object]));
-  const { books, failed } = await freeBooks(rest, privateList, contentAccess, say);
-  const counts = { copied: 0, skipped: 0, missing: 0, failed };
+  const { books, failed, unlisted } = await freeBooks(rest, privateList, contentAccess, say);
+  const counts = { copied: 0, skipped: unlisted, missing: 0, failed };
   for (const book of books) await copyBook(book, { rest, contentAccess, say, privateByKey, publicByKey, apply }, counts);
   const line = `copied ${counts.copied}, skipped ${counts.skipped}, failed ${counts.failed}, missing ${counts.missing}, books ${books.length}`;
   say(line);
   return { ...counts, books: books.length, line };
 }
 
-/** Story id (lower case) -> `free` or `paid` from each content folder's book.json, by the shared accessOfMeta rule. A malformed or id-less book.json is skipped with a printed reason and counted: returns `{ access, skipped }`. */
+function parseBook(text) {
+  try {
+    const info = JSON.parse(text);
+    return info !== null && typeof info === 'object' && !Array.isArray(info) ? info : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Story id (lower case) -> `free` or `paid` from each content folder's book.json, by CI's own accessOf rule (only an explicit `free` is free; no `access` is paid). With duplicate ids, paid wins. A malformed or id-less book.json is skipped with a printed reason and counted: returns `{ access, skipped }`. */
 export function readContentAccess(root = CONTENT_ROOT, say = () => {}) {
   const access = new Map();
   let skipped = 0;
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     const path = join(root, entry.name, BOOK_FILE);
     if (!entry.isDirectory() || !existsSync(path)) continue;
-    const text = readFileSync(path, 'utf8');
-    const state = accessOfMeta(text);
-    const id = state === null ? undefined : JSON.parse(text).id;
+    const info = parseBook(readFileSync(path, 'utf8'));
+    const id = info?.id;
     if (id === undefined || id === null || id === '') {
       skipped++;
-      say(`skipping ${path}: ${state === null ? 'malformed book.json' : 'book.json has no id'}`);
+      say(`skipping ${path}: ${info === null ? 'malformed book.json' : 'book.json has no id'}`);
       continue;
     }
-    access.set(String(id).toLowerCase(), state);
+    const key = String(id).toLowerCase();
+    const state = accessOf(info, entry.name).access;
+    access.set(key, access.get(key) === 'paid' ? 'paid' : state);
   }
   return { access, skipped };
 }
