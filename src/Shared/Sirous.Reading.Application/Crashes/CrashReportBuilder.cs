@@ -90,8 +90,15 @@ public static class CrashReportBuilder
     /// </summary>
     public static string? ExitCountsText(IEnumerable<(string Name, long Count)> counts)
     {
+        string? list = ExitCountsList(counts);
+        return list is null ? null : ExitCountsPrefix + list;
+    }
+
+    /// <summary>The counts above zero as <c>name count, name count</c> with no lead-in words; null when there are none. Pure.</summary>
+    public static string? ExitCountsList(IEnumerable<(string Name, long Count)> counts)
+    {
         string[] named = counts.Where(c => c.Count > 0).Select(c => $"{c.Name} {c.Count}").ToArray();
-        return named.Length == 0 ? null : ExitCountsPrefix + string.Join(", ", named);
+        return named.Length == 0 ? null : string.Join(", ", named);
     }
 
     private const string UncleanExitSentence = "The run marker was left behind";
