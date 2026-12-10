@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 	<!-- Dino Reader is a children's app. Slice 305: it links no ML Kit (Mobile.Shared is built without it for Dino), so there is no MlKitInitProvider to remove from the merged manifest. -->
 	<application android:allowBackup="false" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true">
+		<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="new_books" />
+		<!-- Slice 470 review 1 #1: FCM makes no token until a grown-up said yes (NewBooksPushPlatform.EnableAsync turns auto-init on); no analytics collection. -->
+		<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+		<meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
 	</application>
 	<!-- Slice 438: the Sonos link. The intent filter for dinoreader://sonos-link is declared on MainActivity ([IntentFilter], MainActivity.cs), which the build merges into this manifest as that activity's own element; no permission is needed to receive a link. -->
 	<!-- A web page can only start this app through that scheme (the link page's intent: URL); no https app link is claimed, so no assetlinks.json is needed. -->
@@ -25,4 +29,6 @@
 	<uses-permission android:name="android.permission.RECORD_AUDIO" />
 	<!-- Slice 360: the grown-ups' 3-second press (GalleryPage) gives a click of haptic feedback (MAUI HapticFeedback), which needs this normal permission on Android (no prompt); iOS needs no key for it. -->
 	<uses-permission android:name="android.permission.VIBRATE" />
+	<!-- Slice 470 P3, P7: the weekly "new books" alert. Firebase Cloud Messaging joins one topic named after the app language and the phone's time zone offset (dino-new-books-en-p0100), only after a grown-up said yes in the Store's
+	     one-time offer or the Settings switch; Google holds a device token for that, nothing else is sent (no analytics, no account). The tray shows the message on this channel, created at start when the Firebase file is in the build. -->
 </manifest>

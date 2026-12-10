@@ -12,7 +12,8 @@ namespace DinoReader.Testing;
 /// Slice 470 (the new-books takeover): the Debug hook <c>new-books mode=reset|setup|state|since</c>. <c>reset</c> forgets the saved times and the fake release times (the next cold start is a first launch of this version).
 /// <c>setup [count=&lt;n&gt;] [days=&lt;d&gt;] [visit=&lt;days ago&gt;] [shown=&lt;days ago&gt;|none]</c> saves the fake: the first <c>count</c> Store books released <c>days</c> days ago, the last Store visit <c>visit</c> days ago and the takeover
 /// last shown <c>shown</c> days ago (the newest shown release is set to the same day, so no book counts as shown); it also marks the times as migrated. <c>state</c> logs the saved times. <c>since days=&lt;d&gt;</c> is the
-/// notification tap's entry point (Slice 471) over the shelf. Every outcome is <c>HOOK new-books ok &lt;mode&gt;</c> or <c>failed &lt;reason&gt;</c>; the takeover itself writes <c>[NewBooks] ...</c> lines.
+/// notification tap's entry point (Slice 471) over the shelf. <c>push-tap [days=&lt;d&gt;]</c> (Slice 470 P8) fakes the tap itself: it hands the release time to <see cref="NewBooksPushRouter"/> exactly as MainActivity or the iOS
+/// notification delegate does, so a cold start with it skips the cold-start takeover and the tap opens the takeover even when the books were seen. Every outcome is <c>HOOK new-books ok &lt;mode&gt;</c> or <c>failed &lt;reason&gt;</c>; the takeover itself writes <c>[NewBooks] ...</c> lines.
 /// </summary>
 internal static partial class DinoTestCommands
 {
@@ -53,7 +54,8 @@ internal static partial class DinoTestCommands
 				"setup" => NewBooksSetup(command),
 				"state" => NewBooksState(),
 				"since" => NewBooksSince(command),
-				_ => $"{TestHookDispatcher.Failed} bad mode '{mode}' (use reset, setup, state or since)",
+				"push-tap" => NewBooksPushTap(command),
+				_ => $"{TestHookDispatcher.Failed} bad mode '{mode}' (use reset, setup, state, since or push-tap)",
 			};
 		}
 		catch (Exception ex)
@@ -121,6 +123,18 @@ internal static partial class DinoTestCommands
 	{
 		PreferencesNewBooksTimes times = NewBooksFlow.Times;
 		return $"{TestHookDispatcher.Ok} state visit={times.LastVisit?.ToString("O", CultureInfo.InvariantCulture) ?? NewBooksNone} newestShown={times.NewestShown?.ToString("O", CultureInfo.InvariantCulture) ?? NewBooksNone} lastShownAt={times.LastShownAt?.ToString("O", CultureInfo.InvariantCulture) ?? NewBooksNone} migrated={times.Migrated}";
+	}
+
+	// Slice 470 P8: the same hand-off a real notification tap makes (the router logs [NewBooksPush] lines for each branch).
+	private static string NewBooksPushTap(TestHookCommand command)
+	{
+		if (!TryDays(command, NewBooksDaysKey, 0, out double days))
+		{
+			return $"{TestHookDispatcher.Failed} days must be a number";
+		}
+
+		NewBooksPushRouter.Receive(DateTimeOffset.UtcNow.AddDays(-days));
+		return $"{TestHookDispatcher.Ok} push-tap days={days:0.##}";
 	}
 
 	// The notification tap's entry point, started and left running; its own [NewBooks] lines say what it did.

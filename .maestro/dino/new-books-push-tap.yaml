@@ -1,0 +1,90 @@
+# Slice 470 P8 device check (to commit): the notification tap opens the new-books takeover. The Debug hook `new-books mode=push-tap days=<d>` hands the release time to NewBooksPushRouter exactly as MainActivity
+# (Android) or the notification delegate (iOS) does for a real tap, so the real FCM message is not needed. (a) Warm: the takeover was already shown today (a cold start shows none), yet the tap opens it with the books newer than the tap's time.
+# (b) Cold: a launch that carries the tap skips the cold-start takeover (it would race the tap) and the tap opens it once, never twice.
+# Not scripted here: the real FCM delivery and the phone's permission prompt (a real send from the workflow's test-topic run is the owner's check).
+# expect-log: [NewBooksPush] tap since
+# expect-log: [NewBooks] skipped tap-pending
+# expect-log: HOOK new-books ok push-tap days=2
+appId: uk.sirous.dinoreader.dbg
+name: New books push tap - opens the takeover warm and cold, even when it was shown today
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: new-books
+        mode: reset
+---
+# (a) warm: books released 1 day ago, the takeover shown just now
+- launchApp:
+    # clearState: wipes the dev app's data (settings, own books, the saved new-books times); fine here: the flow saves its own fake with the new-books hook straight after.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: setup
+      count: "3"
+      days: "1"
+      visit: "10"
+      shown: "0"
+      store: ok
+- launchApp:
+    arguments: {}
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertNotVisible:
+    id: NewBooksPage
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: push-tap
+      days: "2"
+- extendedWaitUntil:
+    visible:
+      id: NewBooksPage
+    timeout: 30000
+- assertVisible:
+    id: NewBooksCover-0
+- tapOn:
+    id: NewBooksBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 15000
+- assertNotVisible:
+    id: NewBooksPage
+# (b) cold: the launch carries the tap, the cold-start takeover yields to it, and the tap shows the takeover once
+# launchApp-restart: a cold start is the point of this half; the tap must be pending before the cold-start takeover decides.
+- launchApp:
+    arguments:
+      cmd: new-books
+      mode: push-tap
+      days: "2"
+- extendedWaitUntil:
+    visible:
+      id: NewBooksPage
+    timeout: 60000
+- tapOn:
+    id: NewBooksBack
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertNotVisible:
+    id: NewBooksPage

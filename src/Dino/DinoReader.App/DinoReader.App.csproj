@@ -81,6 +81,11 @@
 		<CodesignEntitlements>Platforms\iOS\Entitlements.plist</CodesignEntitlements>
 		<AppIcon>AppIcon</AppIcon>
 	</PropertyGroup>
+	<!-- Slice 470 P2: the push entitlement is asked for only once the owner's GoogleService-Info.plist is in the repo (the Push capability is then on the App ID and in the profiles); until then the build signs as before. -->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\GoogleService-Info.plist')">
+		<CodesignEntitlements Condition="'$(Configuration)' == 'Release'">Platforms\iOS\Entitlements.Push.Release.plist</CodesignEntitlements>
+		<CodesignEntitlements Condition="'$(Configuration)' != 'Release'">Platforms\iOS\Entitlements.Push.Debug.plist</CodesignEntitlements>
+	</PropertyGroup>
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
 		<!-- The privacy manifest App Store Connect requires. -->
 		<BundleResource Include="Platforms\iOS\Resources\PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
@@ -176,6 +181,19 @@
 		<!-- Slice 403: Jetpack WindowManager fold bounds (FoldingFeature) for the open-book layouts; WindowJava has the callback adapter. -->
 		<PackageReference Include="Xamarin.AndroidX.Window" Version="1.5.1.3" />
 		<PackageReference Include="Xamarin.AndroidX.Window.WindowJava" Version="1.5.1.3" />
+		<!-- Slice 470 P3: Firebase Cloud Messaging for the weekly new-books alert (topic subscribe only, no analytics; privacy text in PRIVACY.md). -->
+		<PackageReference Include="Xamarin.Firebase.Messaging" Version="126.0.1" />
+	</ItemGroup>
+	<!-- Slice 470 P2: the owner's Firebase file is not in the repo until the project exists; with no file the build still works and push reports "not available" (NewBooksPushPlatform.Available). -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And Exists('Platforms\Android\google-services.json')">
+		<GoogleServicesJson Include="Platforms\Android\google-services.json" />
+	</ItemGroup>
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+		<PackageReference Include="AdamE.Firebase.iOS.Core" Version="12.19.3.1" />
+		<PackageReference Include="AdamE.Firebase.iOS.CloudMessaging" Version="12.19.3.1" />
+	</ItemGroup>
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\GoogleService-Info.plist')">
+		<BundleResource Include="Platforms\iOS\GoogleService-Info.plist" Link="GoogleService-Info.plist" />
 	</ItemGroup>
 	<!-- Slice 403 review 1 #6: R8 keep rules for the WindowManager classes the fold adapter reaches over JNI by name (the packages' own consumer rules only cover the sidecar and reflection guards). -->
 	<ItemGroup Condition="'$(Configuration)' == 'Release' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">

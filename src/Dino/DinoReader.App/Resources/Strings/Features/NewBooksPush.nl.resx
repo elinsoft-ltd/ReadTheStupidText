@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Nieuwe boeken niet missen?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Dino kan je hooguit één keer per week een kort bericht sturen als er nieuwe boeken zijn. Je kunt dit altijd uitzetten bij Instellingen.</value></data>
+  <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>Ja, graag</value></data>
+  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>Nee, bedankt</value></data>
+  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>Laat me weten van nieuwe boeken</value></data>
+  <data name="NewBooksPush_SwitchSub" xml:space="preserve"><value>Een kort bericht, hooguit één keer per week, als er nieuwe boeken zijn</value></data>
+  <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>Meldingen staan uit</value></data>
+  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>Om nieuwe boeken te horen, sta je meldingen van Dino toe in de instellingen van je telefoon en zet je dit daarna weer aan.</value></data>
+  <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Nieuwe boeken</value></data>
+</root>

@@ -15,7 +15,11 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 {
 	internal static PreferencesNewBooksTimes Times { get; } = new();
 
-	private bool _showing;
+	// Static (Slice 470 push, review skip #1): the cold-start path and a notification tap each build their own flow, and only one takeover may be up at a time.
+	private static bool _showing;
+
+	/// <summary>True while a takeover is on screen (a notification tap then has nothing to add).</summary>
+	internal static bool IsShowing => _showing;
 
 	/// <summary>First launch of this version: the visit time is now, so no book already in the Store shows as new (a new install and an update alike).</summary>
 	public static void Migrate()
@@ -42,6 +46,12 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 		if (updateRequired || !OnShelf(navigation))
 		{
 			Log("skipped not-on-shelf");
+			return;
+		}
+
+		if (NewBooksPushRouter.TapPending)
+		{
+			Log("skipped tap-pending"); // a notification tap is on its way to the takeover for the books it announced
 			return;
 		}
 
@@ -74,7 +84,7 @@ internal sealed class NewBooksFlow(StoreClient store, GrownUpGate gate, GrownUpM
 		return await ShowAsync(navigation, NewBooksRules.Since(items, since));
 	}
 
-	private static bool OnShelf(NavigationPage? navigation) =>
+	internal static bool OnShelf(NavigationPage? navigation) =>
 		navigation is { CurrentPage: GalleryPage } && navigation.Navigation.ModalStack.Count == 0;
 
 	// The catalogue of the Store, or null when it cannot be reached: a failed fetch shows nothing.
