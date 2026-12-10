@@ -28,7 +28,7 @@ Sessions read: 46 run-all-waves sessions of 2026-12-09 (slice, wave, housekeepin
 - Not-fixed follow-ups of Slices 461 and 482: new Slice 593 (items 1-12).
 - 14 orphan-clip books and the AccentTests failure on main: new Slice 594 (items 1-2).
 - iOS release confirm step, sim run after 561, 561 review skips: new Slice 592 (items 1-3).
-- Claude GitHub App not installed on elinsoft-ltd: plan.md Outstanding work, Needs you.
+- Claude GitHub App not installed on elinsoft-ltd: plan.md Outstanding work, Needs you. Closed 2026-12-10: owner said 'GitHub app is installed'; `gh api orgs/elinsoft-ltd/installations` shows app `claude`, all repositories, installed 2026-12-09T14:53:59Z, so the 403 came before the install and the finding was already stale when written.
 - ClaudeSkills CI failing since 2026-12-08: plan.md Outstanding work, Needs you (also a Watch in Slice 550).
 
 ## Not slice work
