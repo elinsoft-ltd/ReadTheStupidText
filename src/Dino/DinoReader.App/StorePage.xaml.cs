@@ -408,6 +408,7 @@ public partial class StorePage : ContentView, ICornerTabView
 #endif
 	private bool _loaded;
 	private bool _loading;
+	private bool _loadCancelled; // Slice 593: the last load ended cancelled; set when it ends, cleared when the next one starts
 
 	public StorePage(StoreClient client, GrownUpMode mode, UsageCounter usage, ExternalActivityGuard external)
 	{
@@ -805,6 +806,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private Task RunLoadAsync()
 	{
 		_loading = true;
+		_loadCancelled = false;
 		_loadToken = _lifetime.Token;
 		_loadRun = LoadAndRecordAsync();
 		return _loadRun;
@@ -815,6 +817,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		try
 		{
 			_loaded = await LoadAsync();
+			_loadCancelled = !_loaded; // the load ended cancelled (price wait or page left): no rows to restore against until the next load
 		}
 		finally
 		{
@@ -1267,9 +1270,9 @@ public partial class StorePage : ContentView, ICornerTabView
 			return;
 		}
 
-		if (!_loaded)
+		if (_loadCancelled)
 		{
-			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // Slice 593: a cancelled price wait leaves _loaded false and no rows: a queued restore says so rather than "Nothing found" over an empty list
+			ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice); // Slice 593: a cancelled price wait leaves no rows: a queued restore says so rather than "Nothing found" over an empty list (a load still running does not set this)
 			return;
 		}
 

@@ -677,16 +677,7 @@ internal static partial class DinoTestCommands
 		}
 
 		// Slice 482: a hook open stays idle (flows tap Play themselves) unless play=auto asks for the real open path's own auto-start.
-		ReadingPage.SuppressAutoPlayForTests = play != PlayAuto;
-		ReadingPage? reading;
-		try
-		{
-			reading = await MainThread.InvokeOnMainThreadAsync(() => ReadingForAsync(services, root, story, play));
-		}
-		finally
-		{
-			ReadingPage.SuppressAutoPlayForTests = false;
-		}
+		ReadingPage? reading = await MainThread.InvokeOnMainThreadAsync(() => ReadingForAsync(services, root, story, play)); // Slice 593 (item 9): the flag goes to the one page this open makes, through ReadingForAsync
 
 		if (reading is null)
 		{
@@ -704,9 +695,9 @@ internal static partial class DinoTestCommands
 	}
 
 	// On the UI thread, the same way a tile tap opens it (StoryActions.ReadAsync); the page it pushed is the top of the stack.
-	private static async Task<ReadingPage?> OpenReadingAsync(IServiceProvider services, NavigationPage root, Story story)
+	private static async Task<ReadingPage?> OpenReadingAsync(IServiceProvider services, NavigationPage root, Story story, bool suppressAutoPlay)
 	{
-		await services.GetRequiredService<StoryActions>().ReadAsync(root.Navigation, story);
+		await services.GetRequiredService<StoryActions>().ReadAsync(root.Navigation, story, beforeLoad: page => page.SuppressAutoPlay = suppressAutoPlay);
 		return root.Navigation.NavigationStack.LastOrDefault() as ReadingPage;
 	}
 
@@ -742,7 +733,7 @@ internal static partial class DinoTestCommands
 			await root.Navigation.PopToRootAsync();
 		}
 
-		return await OpenReadingAsync(services, root, story);
+		return await OpenReadingAsync(services, root, story, play != PlayAuto);
 	}
 
 	// The gallery is the root of the window's navigation once first run is done; before that there is nothing to open a book from.

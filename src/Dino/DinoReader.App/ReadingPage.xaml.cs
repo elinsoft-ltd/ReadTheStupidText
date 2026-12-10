@@ -88,8 +88,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private int _readRequests; // Slice 482: counts StartReadAtAsync calls, so the auto-start can tell a tap got in first
 #if DEBUG
 	// Slice 482: the open-book test hook sets this so a plain hook open stays idle (existing flows tap Play themselves); play=auto opts in.
-	internal static bool SuppressAutoPlayForTests;
-	private readonly bool _suppressAutoPlay = SuppressAutoPlayForTests; // Slice 593 (item 9): read once when this page is made, so a later open is never held back by the flag a test set for another page
+	// Slice 593 (item 9): per page, set by the hook through StoryActions.ReadAsync's beforeLoad on the one page it opens, so an overlapping real open is never held back.
+	internal bool SuppressAutoPlay { get; set; }
 #endif
 	private bool _introRead; // Slice 228: opened by the intro's read step, which plays at once and goes back to the intro when the book ends
 	private bool _demoRead; // Slice 228: never cleared, so the demo read counts no book open or finish even after the page started leaving
@@ -185,7 +185,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 
 		_autoPlay = new AutoPlayRules(); // Slice 482: one auto-start per open, never per OnAppearing
 #if DEBUG
-		if (_suppressAutoPlay)
+		if (SuppressAutoPlay)
 		{
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[Reading] autoplay suppressed by the test hook");
 			return;
@@ -205,7 +205,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		}
 
 		bool started = _session.State != SessionState.Idle;
-		bool go = rules.TryClaim(_introRead, _demoRead, _onboarding is not null, started, nothingToRead: _sentences.Count == 0); // Slice 593 (item 10): an empty first look does not spend the claim
+		bool go = rules.TryClaim(_introRead, _demoRead, _onboarding is not null, started); // Slice 593 (item 10): sentences are cut once in Load, before this runs, so a late split cannot happen here
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] autoplay {(go ? "start" : "skip")}");
 #endif
@@ -1072,8 +1072,12 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 			_session.Stop(ReadStopReason.Skipped);
 		}
 
-		_readRequests++; // Slice 593 (item 11): a skip while idle is a grown-up's touch: an auto-start waiting for the language does not read from the skipped-to sentence
+		bool moved = _session.CurrentSentence != plan.Target;
 		_session.MoveTo(plan.Target);
+		if (moved)
+		{
+			_readRequests++; // Slice 593 (item 11): only a skip that moved the mark is a grown-up's touch: an auto-start waiting for the language does not read from the skipped-to sentence
+		}
 	}
 
 	// A recorded page is one unit: skipping forward leaves from its last sentence, skipping back from its first (Slice 111). A part take's sentences are one unit too (Slice 443 review): Next never replays the take.

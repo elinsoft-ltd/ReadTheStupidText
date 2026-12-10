@@ -56,9 +56,14 @@ public class AutoPlayRulesTests
 
         Assert.Contains("sessionStarts != _session.StartRequests", page); // 8: a start made straight on the session
         Assert.Contains("StartRequests++;", session);
-        Assert.Contains("_readRequests++; // Slice 593 (item 11)", page); // 11: a skip while idle
-        Assert.Contains("if (_suppressAutoPlay)", page); // 9: per page
-        Assert.DoesNotContain("if (SuppressAutoPlayForTests)", page);
+        Assert.Contains("bool moved = _session.CurrentSentence != plan.Target; _session.MoveTo(plan.Target); if (moved) { _readRequests++;", page); // 11: only a skip that moves the mark
+        Assert.Contains("if (SuppressAutoPlay)", page); // 9: per page, set through StoryActions.ReadAsync's beforeLoad
+        Assert.DoesNotContain("SuppressAutoPlayForTests", page);
+        string actions = Flat(File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "StoryActions.cs")));
+        string hook = Flat(File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Testing", "DinoTestCommands.cs")));
+        Assert.Contains("beforeLoad?.Invoke(reading); // Slice 593 (item 9)", actions);
+        Assert.Contains("beforeLoad: page => page.SuppressAutoPlay = suppressAutoPlay", hook);
+        Assert.DoesNotContain("SuppressAutoPlayForTests", hook);
         // 12 (Slice 482 Decision 1, "any book"): every origin auto-plays, so the claim takes no origin
         Assert.DoesNotContain("ReadOrigin", Flat(File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.Core", "AutoPlayRules.cs"))));
     }
