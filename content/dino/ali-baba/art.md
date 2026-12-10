@@ -170,8 +170,8 @@ never European, Portuguese or pirate clothes (no wide-brimmed felt hats with a l
 
 | page | file | bytes | date |
 |---|---|---|---|
-| cover | cover.jpg (try 4, ChatGPT design idea 1: ribbon banner and tile frame, D:/dino-work/ali-baba/r9/cand-cover-idea1.jpg; high-res Real-ESRGAN x4plus 1233478 bytes) | 387997 | 2026-12-09 (accepted on the preview page) |
-| back-cover | back-cover.jpg (try 12, ChatGPT r10 try a: the three friends on the left, the darugheh leading Captain and Kamal; D:/dino-work/ali-baba/r10/tries/back-cover-try9.jpg; high-res Real-ESRGAN x4plus 784520 bytes) | 254466 | 2026-12-09 (accepted on the preview page: "it is fine! I accepted it") |
+| cover | cover.jpg (try 12, ChatGPT g11 from the template: the try 4 design redrawn with page 2's smooth finish, D:/dino-work/ali-baba/g11/cand-cover.jpg; high-res Real-ESRGAN x4plus 1017587 bytes) | 317255 | 2026-12-10 (owner in chat: "ok. this one is good. put it in the book and publish it") |
+| back-cover | back-cover.jpg (try 13, ChatGPT g7: the r10 scene smaller and lower, calm wall in the middle; D:/dino-work/ali-baba/g7/back-cover.jpg, 415752 bytes before install; high-res Real-ESRGAN x4plus) | 211732 | 2026-12-10 (owner in chat: "back cover approved") |
 | 1 | 1.jpg (try 3, D:/dino-work/ali-baba/g1/1.jpg) | 3705304 | 2026-12-08 (accepted on the preview page) |
 | 2 | 2.jpg (try 3, D:/dino-work/ali-baba/g1/2.jpg) | 3583173 | 2026-12-08 (accepted on the preview page) |
 | 3 | 3.jpg (try 1, D:/dino-work/ali-baba/g1/3.jpg) | 3550745 | 2026-12-08 (accepted on the preview page) |
@@ -189,6 +189,13 @@ never European, Portuguese or pirate clothes (no wide-brimmed felt hats with a l
 | 16 | 16.jpg (try 2, D:/dino-work/ali-baba/g4/16.jpg) | 3340288 | 2026-12-08 (accepted on the preview page) |
 | 17 | 17.jpg (try 3, ChatGPT, D:/dino-work/ali-baba/g5/tries/17-try2.jpg; high-res/17.jpg) | 1162817 | 2026-12-09 (accepted on the preview page) |
 | 18 | 18.jpg (try 4, ChatGPT, D:/dino-work/ali-baba/r1/tries/18-try1.jpg; high-res/18.jpg) | 1012939 | 2026-12-09 (accepted on the preview page; installed over try 5) |
+
+## Withdrawn acceptances
+
+| page | withdrawn row | date |
+|---|---|---|
+| cover | try 4, ChatGPT design idea 1, D:/dino-work/ali-baba/r9/cand-cover-idea1.jpg, app copy 387997 bytes, accepted 2026-12-09 (preview page) | 2026-12-10 (owner found its finish rough; approved try 12, the same design, in its place) |
+| back-cover | try 12, ChatGPT r10 try a, D:/dino-work/ali-baba/r10/tries/back-cover-try9.jpg, app copy 254466 bytes, accepted 2026-12-09 ("it is fine! I accepted it") | 2026-12-10 (owner approved try 13 in its place) |
 
 ## Places (the same in every picture)
 
