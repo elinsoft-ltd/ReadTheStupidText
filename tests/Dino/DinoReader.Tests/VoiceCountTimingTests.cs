@@ -18,7 +18,7 @@ public class VoiceCountTimingTests
 	[Fact]
 	public void A_read_that_starts_counts_no_voice_until_its_first_clip_plays()
 	{
-		string session = Source("ReadingSession.cs");
+		string session = ReadingSources.Session().ReplaceLineEndings("\n");
 
 		string start = Body(session, "private async Task StartVoicedReadAsync(");
 		Assert.DoesNotContain("CountVoiceOncePerBook(", start); // starting a read only records what to count
