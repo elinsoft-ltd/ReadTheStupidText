@@ -80,6 +80,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 479: Dino: adding Dino Reader on Sonos opens the Dino app and finishes the link ([slice](slices/479-dino-sonos-link-opens-app.md))
+- [owner] **You:** Play app-signing certificate for the App Link | add the Play app-signing SHA-256 to `site/.well-known/assetlinks.json` (Play Console > App signing: https://play.google.com/console/developers/ then the Dino app > Test and release > App signing); until then a Play-installed build does not verify the App Link.
+- [owner] **You:** Associated Domains for iOS Universal Links | enable Associated Domains on the Dino App ID and regenerate `DinoReader_App_Store.mobileprovision` at https://developer.apple.com/account/resources/identifiers/list, then add the empty file `src/Dino/DinoReader.App/Platforms/iOS/AppLinks.enabled` (when Push, Slice 470, is also on, its two `Entitlements.Push.*.plist` files must gain the same `associated-domains` key).
+- [chrome] `curl -sI https://dino.elinsoft.co.uk/.well-known/assetlinks.json` and `.../apple-app-site-association` give 200 with `application/json` after deploy (the merge after de5102ae4 is not deployed yet).
+- [phone] A1 reproduction on the S21 (released tester build): add Dino Reader in the Sonos app, record what opens (Sonos's browser, Chrome, nothing) with logcat for `uk.sirous.dinoreader` and the Sonos app; then open the link page address in Chrome.
+- [phone] `adb shell pm get-app-links uk.sirous.dinoreader` shows both hosts `verified`.
+- [owner] **You:** real-Sonos link run on your home | the Dino app's Link screen opens, Connect returns to Sonos, the root lists books, live D1 shows one `sonos_homes` row with a proof (Sonos app on your Sonos home).
+- [owner] **You:** rerun of the Sonos link device check | the confirm body now carries the app version.
+- [phone] iOS simulator: the Universal Link opens the Link screen (the real iPhone run goes with the TestFlight build).
+- [chrome] `dino_usage` shows `sonos_link` and `sonos_fault` rows from that run (`analytics-query`).
+- [owner] **You:** B1, whether Sonos calls `getAppLink` after `Client.AuthTokenExpired` for an old token | read from the new `sonos_link`/`sonos_fault` rows after the real-Sonos run.
+
 ### Slice 599: Every Dino release goes to Play internal and closed testing by itself; never to production ([slice](slices/599-play-test-tracks-automatic.md))
 - [session] The next `release-dino` run's `play-test-dino` job is green, and the Play tracks read live (edits.insert, tracks.list, edits.delete) show the new versionCode on `internal` and `alpha`, production unchanged.
 - [owner] **You:** check the Play media-playback video and declaration | after the site deploy, https://dinoreader.sirous.uk/videos/read-aloud-media-playback.mp4 should play; then in the [Play Console app content page](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/app-content/overview) confirm the `FOREGROUND_SERVICE_MEDIA_PLAYBACK` declaration accepts it (the form still listed only DATA_SYNC on 2026-12-10).
