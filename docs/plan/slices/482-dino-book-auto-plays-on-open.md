@@ -1,6 +1,8 @@
 ### Slice 482 — Dino: every book starts reading by itself when opened
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-10: verdict close (all five work items ticked, PR #1648 merged, 99a51bdfd is an ancestor of origin/main). The line "the iOS head was not compiled here" is stale: `dinoreader-ios` (`dotnet publish` of the iOS head) run 48559714585 succeeded on fec66691ba, which contains 482, and `release-dino.yml` runs 48517948349 (2026-12-10 09:46Z, dino-v1.138.2) and 48424308453 succeeded after the merge, so the iOS head compiles and a TestFlight build with it was cut. What is left is a run, not a compile: moved to a `[session]` line (iOS simulator flow through `dinoreader-ios-sim.yml`) plus the real iPhone look, which joins the owner's TestFlight session (Slice 519 group line). Neither holds the slice.*
+
 *Built 2026-12-07 (items 1-5), origin/main merged in on 2026-12-09, reviewed (four passes), fast checks green, device run on the S21 (USB) passed for the flow and `unlocked-cover-reads`; merged as PR #1648 (99a51bdfd). iPhone and Windows VM checks not run, see *Not yet verified*.*
 
 *Changed while building:* `ReadingSession.cs` and `tools/desktop-vm/checks/dino-open-book.ps1` were not changed (the auto-start sits in `ReadingPage.xaml.cs` and reuses the Play path). The Debug `open-book` hook (`Testing/DinoTestCommands.cs`) now stays idle unless the flow passes `play=auto`, so the ~60 flows that open a book with it and then expect or tap Play are unchanged; the only shelf-tile open, `unlocked-cover-reads.yaml`, got a comment only (0 flows needed a behaviour change). New flow `.maestro/dino/open-book-auto-plays.yaml`. Auto-start is logged as a read start with its origin, with no UiUsage Play tap, on purpose.
