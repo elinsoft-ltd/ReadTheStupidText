@@ -16,3 +16,4 @@ Short link: `https://go.elinsoft.co.uk/<target>/<campaign>` (QR codes add `?q=1`
 | `tt-parents-en-2612` | `https://go.elinsoft.co.uk/dino/tt-parents-en-2612` | dino | product | tt | parents | en | not posted yet, pack ready | 2026-12-08 | docs/marketing/packs/tt-parents-en-2612/ |
 | `ig-parents-en-2612` | `https://go.elinsoft.co.uk/dino/ig-parents-en-2612` | dino | product | ig | parents | en | not posted yet, pack ready | 2026-12-08 | docs/marketing/packs/ig-parents-en-2612/ |
 | `fb-parents-fa-2612` | `https://go.elinsoft.co.uk/dino/fb-parents-fa-2612` | dino | product | fb | parents | fa | not posted yet, NOT reviewed (farsi-review and owner read pending) | 2026-12-08 | docs/marketing/packs/fb-parents-fa-2612/ |
+| `flyer-expats-en-2612` | `https://go.elinsoft.co.uk/dino/flyer-expats-en-2612` | dino | product | flyer | expats | en | not posted yet, pack ready | 2026-12-10 | docs/marketing/packs/flyer-expats-en-2612/ |
