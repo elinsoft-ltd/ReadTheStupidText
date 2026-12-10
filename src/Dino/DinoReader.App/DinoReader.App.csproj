@@ -86,6 +86,10 @@
 		<CodesignEntitlements Condition="'$(Configuration)' == 'Release'">Platforms\iOS\Entitlements.Push.Release.plist</CodesignEntitlements>
 		<CodesignEntitlements Condition="'$(Configuration)' != 'Release'">Platforms\iOS\Entitlements.Push.Debug.plist</CodesignEntitlements>
 	</PropertyGroup>
+	<!-- Slice 479 A2: the Universal Links entitlement (associated-domains) is asked for only once the owner has enabled Associated Domains on the App ID, regenerated the profile and added the empty marker Platforms\iOS\AppLinks.enabled; a restricted entitlement forces signing, which the unsigned simulator compile check cannot do. The Push plists win when GoogleService-Info.plist exists (hence the second Exists test): those two plists must gain the same associated-domains key when both are on. -->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\AppLinks.enabled') And !Exists('Platforms\iOS\GoogleService-Info.plist')">
+		<CodesignEntitlements>Platforms\iOS\Entitlements.AppLinks.plist</CodesignEntitlements>
+	</PropertyGroup>
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
 		<!-- The privacy manifest App Store Connect requires. -->
 		<BundleResource Include="Platforms\iOS\Resources\PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
