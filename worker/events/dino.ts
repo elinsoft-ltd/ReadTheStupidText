@@ -127,7 +127,8 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   read_started: { sources: BOOK_SOURCES, detail: originDetail },
   read_paused: { sources: BOOK_SOURCES, detail: emptyDetail, seconds: true },
   read_resumed: { sources: BOOK_SOURCES, detail: emptyDetail },
-  read_stopped: { sources: BOOK_SOURCES, detail: detailIn(READ_STOP_REASONS), seconds: true },
+  // Slice 477: `count` is the pages the read moved on while the phone was locked (double3, 0 when none); no `deviceCount`.
+  read_stopped: { sources: BOOK_SOURCES, detail: detailIn(READ_STOP_REASONS), seconds: true, counts: true, deviceCount: false },
   book_left: { sources: BOOK_SOURCES, detail: emptyDetail },
   // Slice 288: a reading reached 30 s of played audio (one per reading); `seconds` is double5 on read_paused / read_stopped only (an app's book_listened carries none and one sent to /api/events is ignored; only a speaker platform's row (Slice 289, speaker-usage.ts, platform `sonos`, detail `estimated`) carries an estimated `seconds`, so always filter hours on blob1 and blob7).
   book_listened: { sources: BOOK_SOURCES, detail: emptyDetail },

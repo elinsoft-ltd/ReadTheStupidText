@@ -114,7 +114,7 @@ export const NO_COUNT = -1;
 export const BOOK_UPDATE_RESULTS = ["staged", "updated", "skipped_edited", "failed"] as const;
 export const BOOK_UPDATE_VERSION = /^\d{1,4}$/;
 export const AUDIO_PACK_OUTCOMES = ["started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled"] as const;
-// Slice 250: why a read stopped (the app's ReadStopReason; a test keeps the two lists the same). `window_stopped` is accepted though no caller emits it yet.
+// Slice 250: why a read stopped (the app's ReadStopReason; a test keeps the two lists the same). `window_stopped` is sent (Slice 477) when the system tore the page down while the window was stopped.
 export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "language_changed", "restarted", "window_stopped", "skipped", "failed", "other"] as const;
 
 // ---- Screens, taps, settings and read origins (Slice 352) ----------------------------------------------------------------
