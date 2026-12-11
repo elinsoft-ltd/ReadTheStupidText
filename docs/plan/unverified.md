@@ -80,9 +80,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
-### Slice 612: Dino: ChatGPT drawing reads the upload's real answer (HTTP 429) and waits at most 5 minutes ([slice](slices/612-chatgpt-upload-429.md))
-- [x] Done: the owner reloaded the "Dino picture helper" extension and the chatgpt.com tabs after the merge (owner, 2026-12-11: "I reloaded it").
-
 ### Slice 607: Dino: a cover skill for front and back covers ([slice](slices/607-dino-cover-skill.md))
 - [session] No real cover run has been done with the skill yet: the 5-ideas page and the series cover have not been drawn from it.
 - [session] The 5-ideas Artifact page has no builder script; it is described in prose and reuses the existing click rules, so it has not been built or clicked.
@@ -1120,6 +1117,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The next full emulator run of the four changed flows (premade-audio-past-roar, -starter, -plays, book-text-and-sound-in-step) on a build with the pack installed. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 518: Feedback loop 2026-12-05-1415: tooling and plan leftovers ([slice](slices/518-feedback-loop-2026-12-05-1415-leftovers.md))
+- [phone] `.maestro/dino/helpers/pass-grown-up-gate.yaml` (called by `rate-reminder-card.yaml`): lint-flows passes (156 flows, 0 findings) but the flow was not run on a device.
+- [chrome] Item 11's D1 gate (`worker/apply-d1-schema.mjs`) is wired into `build.command` (PR #1887) but has never run against the real D1 database: it stays off until the owner sets `D1_SCHEMA_GATE=1` on Workers Builds.
+- [owner] **You:** give the Workers Builds token D1 edit permission and set `D1_SCHEMA_GATE=1` | open https://dash.cloudflare.com/?to=/:account/workers/services, pick the Dino Worker, then Settings, Build, edit the API token to allow D1 edit and add the build variable `D1_SCHEMA_GATE` = `1` (Slice 518 item 11).
 
 ### Slice 513: Emulator runner tidy-ups (follow-ups of Slice 301) ([slice](slices/513-emulator-runner-tidy-ups.md))
 - [phone] **Device:** the next real emulator run shows the new runner stuck text and the per-flow time limits including sub-flow waits and loop scaling (`repeat:` / `retry:`), and the `LIMIT <flow>: ...` line printed at flow start for a flow that has a loop. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
