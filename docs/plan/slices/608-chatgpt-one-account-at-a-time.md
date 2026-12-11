@@ -1,6 +1,9 @@
 # Slice 608: one ChatGPT account in use at a time
 
 **Product:** Dino
+
+*Built 2026-12-11, merged as PR #1869 (433d70836).*
+
 **Touches:** `.claude/skills/create-dino-story/chatgpt-inflight.ps1`, `.claude/skills/create-dino-story/chatgpt-inflight.test.mjs`, `.claude/agents/chatgpt-draw.md`, `.claude/agents/dino-story-illustrator.md`, `.claude/skills/chatgpt-picture/SKILL.md`
 
 ## Why
