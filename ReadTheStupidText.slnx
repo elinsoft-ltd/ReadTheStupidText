@@ -32,6 +32,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Rtst/ReadTheStupidText.Tests/ReadTheStupidText.Tests.csproj" />
     <Project Path="tests/Shared/Shared.Tests/Shared.Tests.csproj" />
+    <Project Path="tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj" />
     <Project Path="tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj" />
   </Folder>
 </Solution>
