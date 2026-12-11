@@ -80,6 +80,7 @@ internal static class OnboardingRoute
 	public static Task AfterBooksAsync(IServiceProvider services)
 	{
 		StartShelfAudio(services);
+		_otherBookChoice = null; // a fresh run picks its book anew; listen and voice then share that one choice
 		OnboardingUsage.StepDone(services.GetRequiredService<UsageCounter>(), OnboardingStep.Books);
 		// Slice 617: the listen step may fetch or build a translation to pick its page, so it is built behind the resume page's wait overlay (shown only after 500 ms).
 		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(new OnboardingResumePage(services, OnboardingStep.Listen));
