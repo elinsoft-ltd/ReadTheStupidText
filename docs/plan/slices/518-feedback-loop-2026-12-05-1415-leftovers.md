@@ -15,7 +15,7 @@
 
 *Planned 2026-12-05 by the night's feedback loop ([note](../notes/2026-12-05-1415-feedback-loop.md)); not started.* The loop's 30-minute budget ran out before these could be fixed in ClaudeSkills; each is built on a `chore/` branch there (or here, where it says so) and ticked with its PR. Entry numbers are lines of the loop's digest.
 
-**Touches:** `D:\ClaudeSkills` (skills/run-wave/ff-primary.mjs, skills/feedback-loop/store-publish-guard.mjs, the phone-network guard, brief-plan-guard, agents/store-listing.md, agents/device-test.md, skills/run-all-waves/), and in this repo `.github/workflows/release-dino.yml`, `.claude/merge-gate.json`, `.maestro/dino/`, plan files; widened 2026-12-11 for the remaining own work: `.github/workflows/release-dino.yml`, `.github/workflows/release-shared.yml`, `worker/` migration scripts and `tools/emulator/run-flows.ps1` with its self-test.
+**Touches:** `D:\ClaudeSkills` (skills/run-wave/ff-primary.mjs, skills/feedback-loop/store-publish-guard.mjs, the phone-network guard, brief-plan-guard, agents/store-listing.md, agents/device-test.md, skills/run-all-waves/), and in this repo `.github/workflows/release-dino.yml`, `.claude/merge-gate.json`, `.maestro/dino/`, plan files; widened 2026-12-11 for the remaining own work: `.github/workflows/release-dino.yml`, `.github/workflows/release-shared.yml`, `worker/` migration scripts and `tools/emulator/run-flows.ps1` with its self-test; widened 2026-12-11 (round 3) for item 11's wiring: `wrangler.jsonc`, `wrangler.workers-dev.jsonc` (`build.command` only), `worker/apply-d1-schema.mjs` header comment, `.github/CLAUDE.md`.
 **Migrations:** none
 
 ## Work
