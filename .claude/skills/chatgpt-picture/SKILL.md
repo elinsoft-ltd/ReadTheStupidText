@@ -1,11 +1,11 @@
 ---
 name: chatgpt-picture
-description: Draw any one picture that is not a Dino book page (an ad or flyer picture, a store image, a social post picture) in ChatGPT in the user's Chrome - a prompt, optional reference pictures and an output path go to the chatgpt-draw agent, then optionally a local Real-ESRGAN x4plus high-res copy. Free ChatGPT accounts only. Use from ad-builder and store-listing, or on "draw this with ChatGPT", "make a picture for ...". Slice 536.
+description: Draw any one picture that is not a Dino book page (an ad or flyer picture, a store image, a social post picture) in ChatGPT in the user's Chrome - a prompt, optional reference pictures and an output path go to the chatgpt-draw agent, then optionally a local Real-ESRGAN x4plus high-res copy. Free or paid ChatGPT accounts, never upgraded or paid for. Use from ad-builder and store-listing, or on "draw this with ChatGPT", "make a picture for ...". Slice 536.
 ---
 
 # Draw any picture with ChatGPT
 
-For a picture that is **not** a book page or cover (those go through `create-dino-story`). It uses what Slice 535 built: the Haiku agent `chatgpt-draw` (`.claude/agents/chatgpt-draw.md`), the helper `chatgpt-grab.js` and the signed-in Free accounts the ChatGPT profile menu lists (no account is named here; Slice 597). Never Gemini, never a paid plan, never a request for a sign-in.
+For a picture that is **not** a book page or cover (those go through `create-dino-story`). It uses what Slice 535 built: the Haiku agent `chatgpt-draw` (`.claude/agents/chatgpt-draw.md`), the helper `chatgpt-grab.js` and the signed-in accounts (Free or paid) the ChatGPT profile menu lists (no account is named here; Slice 597). Never Gemini; never upgrade or pay, never a request for a sign-in.
 
 ## Input
 
@@ -38,7 +38,8 @@ For a picture that is **not** a book page or cover (those go through `create-din
 
 ## Limits (the same as the books)
 
-- Free accounts only; never upgrade, never pay, never ask the owner to sign in.
+- Accounts may be Free or paid (owner upgraded one to Go, 2026-12-11; never assume a count); never upgrade, never pay, never ask the owner to sign in.
+- `LIMIT attachments <account>: HTTP <status> <path part>: <toast>` (Slice 612) is ChatGPT's own upload call failing (e.g. 429): start `chatgpt-draw` once more with the brief line `avoid account: <that account>`; if that also fails the same way, stop and report both answers word for word.
 - `LIMIT` (no account left) stops the work: report every account's limit kind, ChatGPT's alert text and reset time from the line (an `attachments` limit does not stop a picture with no attachment), never retry before them, never switch to Gemini on your own.
 - `BUSY` (Slice 608) means another agent is still drawing on the one ChatGPT account in use, so nothing was switched: wait a few minutes (e.g. 5) and start `chatgpt-draw` again for the same picture, at most 4 retries (about 20 minutes), then report it as blocked with the owners named; never wait for tomorrow because of it.
 - `chatgpt.com` shows no access or a CAPTCHA: stop and report the host and address (`home/rules/chrome-browser.md`), never guess.
