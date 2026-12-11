@@ -1,6 +1,8 @@
 # Slice 610: send ChatGPT one reference sheet, not five pictures
 
 **Product:** Dino
+
+> Plan-cleanup check 2026-12-11: keep open. Item 3 is built (commit 088683a7b on origin/main fde3c5e9d). Items 1, 2 and 4 are still unbuilt: `git ls-tree origin/main` finds no `reference-sheet.ps1`, and `.claude` has no "panel 1" wording (dino-cover SKILL.md line 48 still says "Image 1"). No outside waits; the attachment-limit reset (Dec 12) is not a wait inside the work, item 4 can use any account with capacity. User's words on attachments found 2026-12-10: ChatGPT said free accounts get 3 file uploads a day, which is why this slice exists.
 **Touches:** `.claude/agents/dino-story-illustrator.md`, `.claude/skills/create-dino-story/prompts.md`, `.claude/skills/dino-cover/SKILL.md`, a new `.claude/skills/create-dino-story/reference-sheet.ps1` and its test
 
 ## Why

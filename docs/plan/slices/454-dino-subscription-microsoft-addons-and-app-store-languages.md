@@ -2,6 +2,8 @@
 **Product:** Dino
 **Touches:** `.github/scripts/store-products.mjs`, `.github/scripts/store-products.test.mjs`, `docs/store-listings/dino/subscription-listings.md`, this file
 
+*Plan cleanup recheck 2026-12-11 (20:37), verdict keep open (item 2 only).* Nothing changed: `git log origin/main -- .github/scripts/store-products.mjs` still ends at e9e267a9c (2026-12-02); `user-says` (subscription locales, 14 languages, apply the locales, store-products, subscription text) found 0 owner messages asking for the apply. No App Store read re-run today (the 2026-12-08 read, `en-US` only, stands). The apply is owner-ask only (Outstanding work line kept).
+
 *Plan cleanup recheck 2026-12-10 (22:39), verdict keep open (item 2 only).* Nothing changed: script last commit still e9e267a9c (2026-12-02), `APPLE_NON_DRAFT_VERSION_STATES` still at line 1765, `user-says` (subscription locales, 14 languages, apply the locales, store-products) found 0 owner messages asking for the apply. No App Store read re-run (the 2026-12-08 read stands). The apply is owner-ask only (Outstanding work line kept).
 
 *Plan cleanup recheck 2026-12-09 (second run, 22:12), verdict keep open (item 2 only).* Nothing changed: `git log origin/main -- .github/scripts/store-products.mjs` still ends at e9e267a9c; the deny-list is still at line 1765; `user-says` (terms: subscription locales, 14 languages, locales, store-products) found 0 owner messages asking for the apply. The apply is owner-ask only, listed in Outstanding work.
