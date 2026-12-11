@@ -197,3 +197,12 @@ Full-size 1792x2400 originals, untouched Gemini files, in `high-res/` as flat JP
 For the user (non-blocking): the bottom 27% is a plain strip (flat colour or paper, no scene) on the cover, 1, 2, 3, 4, 5, 6, 7, 9 and 10; pages 8, 11, 12, 13 and 14 have only light grass texture there.
 
 Full review 2026-11-17 (dino-story-reviewer): **PASS**. Notes for the user (accepted pictures, kept): page 5 Owl has no stick and the Tortoise's flower sits on her shell (Owl has no stick on 13-14 either); on page 4 the start line ends before the runners; on page 9 the Tortoise stands on her back legs; the back cover is a moonlit night while the story ends at sunset, and its two characters sit in the bottom strip; story text page 5 has an all-capitals "GO!" that a voice may spell out (a later text pass).
+
+## New front cover (Slice 611)
+
+Three ideas were drawn on the New Dino covers page:
+- Idea 1 (accepted): a morning start line, the Hare and the Tortoise side by side, the Owl with her stick raised; chunky racing-red title and AESOP.
+- Idea 2: the Hare asleep under the beech while the Tortoise walks past; arched cream serif title.
+- Idea 3: a sunset finish line under the oak; golden flowing title.
+
+**Accepted by the owner 2026-12-11: "Owner, 2026-12-11: picked idea 1 on the New Dino covers page."** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). Ideas 2 and 3 are dropped. The book has no quick package. Starter book: restamped and the starter `.dino` rebuilt.
