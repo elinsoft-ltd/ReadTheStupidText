@@ -2,7 +2,7 @@
 **Product:** Shared
 **Kind:** tooling
 
-*Planned 2026-12-11 (owner, RefineScope 2026-12-11). First written by a cloud session on `feat/s604` (claim PR #1875); moved to its own plan branch because a feature branch edits only its own slice file, and renumbered 612 → 613 because another branch holds 612.*
+*Built 2026-12-11 on `feat/s613`, proven in a real cloud run (item 4); reviewed high and medium; not merged. Planned 2026-12-11 (owner, RefineScope 2026-12-11). First written by a cloud session on `feat/s604` (claim PR #1875); moved to its own plan branch because a feature branch edits only its own slice file, and renumbered 612 → 613 because another branch holds 612.*
 
 **Touches:** `.claude/settings.json` (one more `SessionStart` hook), `tools/cloud/ensure-dotnet.sh` (new), `tools/cloud/ensure-dotnet.test.mjs` (new), `.github/workflows/tools-selftests.yml` (runs the test), `tests/CLAUDE.md` (two lines). Optionally the claude.ai cloud environment's settings (item 5 only).
 
@@ -27,15 +27,31 @@
   - Never set `DOTNET_ROOT` on the owner's PC.
 - [x] 2. **Register the hook** in `.claude/settings.json` next to the `usage-tick` hook, with a timeout of 600 s (the SDK is about 200 MB). Keep the existing hook unchanged.
 - [x] 3. **A test for the script's branching.** Cover: not remote, so it exits without touching anything. SDK already there, so it skips. Source (a) fails and (b) works, so the right env lines are written. Both fail, so the warning line is printed and it exits 0. Stub `curl` and `docker` on `PATH`; no network. Wire the test into the repo's existing script-test runner.
-- [ ] 4. **Prove it in a real cloud session.** Start a cloud session on this branch the same way cloud slices are started. Read its result. Record which source worked and the time it took. Record that `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` ran to the end, with its pass/fail counts. If `DinoReader.BookBuilder` or `DinoReader.Core` needs something Linux lacks, record what and why.
-- [ ] 5. **Only if (a) and (b) both fail in item 4:** add `builds.dotnet.microsoft.com` to the cloud environment's "Allowed domains" yourself. Keep "Limited". Do it through the owner's signed-in Chrome on https://claude.ai/code (environment selector under the message box, settings icon on the environment, Network access), on the owner's go of 2026-12-11. Then rerun item 4. If Chrome cannot reach claude.ai, report the access gap under the `chrome-browser` rule, not a click guide.
+- [x] 4. **Prove it in a real cloud session.** Done: see *Proof* below. Start a cloud session on this branch the same way cloud slices are started. Read its result. Record which source worked and the time it took. Record that `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` ran to the end, with its pass/fail counts. If `DinoReader.BookBuilder` or `DinoReader.Core` needs something Linux lacks, record what and why.
+- [x] 5. Not needed: source (b) worked, so the allowed-domains list was not changed. **Only if (a) and (b) both fail in item 4:** add `builds.dotnet.microsoft.com` to the cloud environment's "Allowed domains" yourself. Keep "Limited". Do it through the owner's signed-in Chrome on https://claude.ai/code (environment selector under the message box, settings icon on the environment, Network access), on the owner's go of 2026-12-11. Then rerun item 4. If Chrome cannot reach claude.ai, report the access gap under the `chrome-browser` rule, not a click guide.
 - [x] 6. **`tests/CLAUDE.md`, two lines.**
   - What a cloud session can build: the Dino core and Dino tests yes. Shared/Rtst tests, MAUI heads, Android and iOS no.
   - The warning rule: when the startup hook said "No .NET SDK", the PR body's first line is "C# not compiled: no .NET SDK in this cloud session".
 
+#### Built
+`tools/cloud/ensure-dotnet.sh`, run by a `SessionStart` hook (`startup|resume`, 600 s timeout) only when `CLAUDE_CODE_REMOTE=true`.
+- Skips when `~/.dotnet` already holds the SDK that `global.json` names (major.minor taken from `global.json`, not hard-coded).
+- Source (a) `dotnet-install.sh`, then source (b) the `mcr.microsoft.com/dotnet/sdk` image (starts `dockerd` if needed). Every step has a time limit (curl, installer, `docker info`, pull, create), so the total stays under the hook's 600 s and the loud "No .NET SDK" line always prints on failure.
+- Image tag: the exact `global.json` version first, then the floating `major.minor` tag.
+- Success is a working `dotnet`, not only `--list-sdks`; when ICU is missing it sets `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`.
+- Env lines go to `$CLAUDE_ENV_FILE` once, guarded by a marker comment line of the script's own (another hook's `DOTNET_ROOT` does not suppress it); with no env file it uses a fallback file.
+
+#### Proof (item 4)
+Real cloud run `cse_012UYzYQuzsfjw4z8DZFdTTc` (2026-12-11 17:50Z, routine `run-wave-ReadTheStupidText-worker-1`, branch `feat/s613` at `eb03bda6c`):
+- `CLAUDE_CODE_REMOTE=true`, docker present. `bash tools/cloud/ensure-dotnet.sh` printed "ensure-dotnet: .NET SDK 11.0.100 ready via mcr.microsoft.com image in 18s". Source (a) was refused (`builds.dotnet.microsoft.com` HTTP 403 through the agent proxy); source (b) worked.
+- `dotnet --list-sdks` showed 11.0.100.
+- `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` exit 0: "Passed! total: 6436 failed: 0 succeeded: 6389 skipped: 47 duration 16s". The skips are Git LFS audio manifests not pulled and live-pack env vars; nothing Linux-specific.
+- `CLAUDE_ENV_FILE` was empty in that run (the script used its fallback file), so the env-file path is covered only by the node tests.
+
 **Not yet verified.**
-- Everything in *Work*.
-- Unchecked: whether `mcr.microsoft.com` image layers (served from `*.data.mcr.microsoft.com`) pass the default allowlist, and whether Docker's daemon runs in a cloud session. Item 4 settles both.
+- [cloud] (after merge, not an owner step) The `SessionStart` hook itself firing at session start. The proof run switched to the branch after it started, so the hook from `.claude/settings.json` was not read. Check the first cloud session started after this merges: its start output must show the `ensure-dotnet` line.
 
 #### From review
+- review read: `reviews/613-high.md` findings 7/7 "No time limit on curl, the installer or docker pull." - all 7 fixed (outcome list in the file).
+- review read: `reviews/613-medium.md` findings 6/6 "A newer SDK can never count as present" - findings 1 to 5 fixed, the sixth skipped (below).
 - Skipped #6 (`reviews/613-medium.md`): "The branch edits a shared rules file directly; the global rule says a feature branch edits only its own slice file and `CLAUDE.md` changes in the `update-docs` index pass." - the slice's Touches line lists tests/CLAUDE.md, so the edit is accepted.
