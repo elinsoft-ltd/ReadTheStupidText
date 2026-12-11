@@ -15,6 +15,9 @@ Open slices only. Finished slices (573 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 620 | Dino: onboarding gets a "Music" step between Listen and Your voice (story over music, on/off switch, loudness; steps become 6) | planned (starts after 596 and 598) | | | [620](docs/plan/slices/620-dino-onboarding-music-step.md) |
+| 619 | Dino: parents add up to 5 of their own music files (MP3, M4A, WAV, 20 MB each) to the background music list, with "Dino's and mine / Only mine" | planned (starts after 598) | | | [619](docs/plan/slices/619-dino-own-music.md) |
+| 618 | Dino: a clearer ⋮ button on each book of the unlocked shelf, and a one-time tip that points at it | planned | | | [618](docs/plan/slices/618-dino-shelf-menu-button-and-first-unlock-tip.md) |
 | 617 | Dino: onboarding must not skip the listen and voice steps when the first ticked book is not the demo | planned | | | [617](docs/plan/slices/617-dino-onboarding-non-demo-first-book.md) |
 | 610 | Dino: send ChatGPT one reference sheet, not five pictures | planned (items 1, 2 and 4 open; item 3 built, same-chat reuse, 088683a7b) | | | [610](docs/plan/slices/610-chatgpt-one-reference-sheet.md) |
 | 611 | Dino: new front covers for 15 store books (3 ideas each on one preview page, owner picks) | in progress (item 1 done; 2 of 15 covers live: three-little-pigs, gingerbread-man; 13 left; #1890, #1891 and #1896 Tortoise and the Hare cover merged) | | | [611](docs/plan/slices/611-new-covers-for-store-books.md) |
