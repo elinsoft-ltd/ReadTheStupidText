@@ -116,11 +116,26 @@ test('no key events anywhere in the helper', () => {
   assert.ok(!/KeyboardEvent|keydown|keyup|keypress|dispatchKey|sendKeys|\.type\(/i.test(source));
 });
 
+test('a stale banner never makes draw LIMIT: a plain text reply with a limit banner on the page is TEXT (review #1); a banner alone at the timeout is NOT DRAWN (review #2)', async () => {
+  const banner = [{ text: "You're out of images. Try again tomorrow at 9:41 PM." }];
+  const texted = page({ notices: banner, onSend: s => { s.users = 1; s.assistant = assistantTurn('Here is a description of the scene.', []); } });
+  assert.match(await load(texted).window.__chatgptDraw(PROMPT, 1), /^TEXT: Here is a description/);
+  const silent = page({ notices: banner, onSend: s => { s.users = 1; } });
+  const answer = await load(silent).window.__chatgptDraw(PROMPT, 1);
+  assert.doesNotMatch(answer, /^LIMIT/);
+});
+
+test('a limit in the new reply is LIMIT even while the stop button still shows (review #3)', async () => {
+  const text = "You're out of images. Try again tomorrow at 9:41 PM.";
+  const p = page({ streaming: true, onSend: s => { s.users = 1; s.assistant = assistantTurn(text); } });
+  assert.match(await load(p).window.__chatgptDraw(PROMPT, 1), /^LIMIT: You're out of images/);
+});
+
 test('health: OK, LOADING, SIGNED OUT, LIMIT', () => {
   assert.equal(load(page()).window.__chatgptHealth(), 'OK');
   assert.equal(load(page({ composerEnabled: false })).window.__chatgptHealth(), 'LOADING');
   assert.equal(load(page({ login: true })).window.__chatgptHealth(), 'SIGNED OUT');
-  assert.match(load(page({ notices: [{ text: 'Image generation limit reached, try later' }] })).window.__chatgptHealth(), /^LIMIT: Image generation limit/);
+  assert.match(load(page({ notices: [{ text: 'Image generation limit reached, try later' }] })).window.__chatgptHealth(), /^OK \| NOTICE: Image generation limit/);
 });
 
 test('ready: READY at once, LOADING <s> when the composer never comes within one call', async () => {
@@ -226,12 +241,13 @@ test('switch to an account the menu does not list says MISSING', async () => {
   assert.match(await load(page()).window.__chatgptSwitchAccount('nobody'), /^MISSING: account row nobody/);
 });
 
-test('limit text: health and draw answer LIMIT with the reset time, nothing is sent; an answer in words with the limit text is LIMIT too', async () => {
+test('limit text: health answers LIMIT with the reset time but a banner never stops a send (Slice 614); an answer in words with the limit text is LIMIT', async () => {
   const text = "You're out of images. Try again tomorrow at 9:41 PM.";
   const blocked = page({ notices: [{ text }] });
-  assert.match(load(blocked).window.__chatgptHealth(), /^LIMIT: .*out of images.*9:41 PM\.?$/);
-  assert.match(await load(blocked).window.__chatgptDraw(PROMPT, 1), /^LIMIT: /);
-  assert.ok(!blocked.state.sent);
+  assert.match(load(blocked).window.__chatgptHealth(), /^OK \| NOTICE: .*out of images.*9:41 PM\.?$/);
+  const draw = await load(blocked).window.__chatgptDraw(PROMPT, 1);
+  assert.ok(blocked.state.sent, 'the prompt was sent although a banner showed');
+  assert.doesNotMatch(draw, /^LIMIT: (?!.*out of images)/);
   const answered = page({ onSend: s => { s.users = 1; s.assistant = assistantTurn(text); } });
   assert.match(await load(answered).window.__chatgptDraw(PROMPT, 1), /^LIMIT: You're out of images/);
 });
@@ -290,7 +306,7 @@ test('grab re-draws a WebP to a PNG and names it .png; an unreadable type fails 
 
 test('a long limit answer keeps the reset time in health and draw (findings 1 and 12)', async () => {
   const text = "You're out of images for now. " + 'Free accounts can make a few pictures each day, and you have used them all. '.repeat(4) + 'Try again tomorrow at 3:15 PM. Upgrade for more.';
-  assert.match(load(page({ notices: [{ text }] })).window.__chatgptHealth(), /^LIMIT: .*3:15 PM\.$/);
+  assert.match(load(page({ notices: [{ text }] })).window.__chatgptHealth(), /^OK \| NOTICE: .*3:15 PM\.$/);
   const answered = page({ onSend: s => { s.users = 1; s.assistant = assistantTurn(text); } });
   const answer = await load(answered).window.__chatgptDraw(PROMPT, 1);
   assert.ok(answer.length > 200 && answer.includes('3:15 PM'), answer);
