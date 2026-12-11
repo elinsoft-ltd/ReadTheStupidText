@@ -1,4 +1,6 @@
 ### Slice 604 — Reorder mode stalls on the owner's Pixel (Android 17): find the cause on that kind of device, and make the app's logs able to show it
+*Built 2026-12-11 (items 1 and 2; item 3 written only), not merged, not yet run on any device. Items 3 (S21 run), 4 and 5 are open.*
+
 **Product:** Dino
 **Kind:** investigation
 
@@ -21,9 +23,27 @@
 **Work.**
 - [x] 1. Usage events for reorder mode, closed lists only: `reorder_entered` (detail: book-count bucket `1_5`, `6_12`, `13_25`, `26_plus`), `reorder_moved`, `reorder_left` (detail: `moved` or `unchanged`), and one `reorder_slow` when the first 3 seconds of reorder mode drop more than a quarter of their frames (measured with the platform's frame callback; Android and iOS both). Each needs its `UsageEventName`, `EVENT_RULES` rule, `UsageCounter` call, test, and a line in `site/dino/privacy.html` and `STORE.md`.
 - [x] 2. A `[Reorder]` summary line that store builds do print (one line on enter: tiles built, shelf width, book count; one on leave), so a logcat from any phone shows whether the tiles were built.
-- [ ] 3. `tools/phone` check `reorder-frames`: the dev build with 12 seeded books, reorder mode for 10 s, `dumpsys gfxinfo` framestats, one drag, the order check; FAIL over 10% janky frames or when the order does not hold. Run it on the S21 (not run: written only).
+- [ ] 3. `tools/phone` check `reorder-frames`: the dev build with 12 seeded books, reorder mode for 10 s, `dumpsys gfxinfo` framestats, one drag, the order check; FAIL over 10% janky frames or when the order does not hold. Run it on the S21 (written only: `tools/phone/checks/reorder-frames.ps1` exists and is listed in `tools/phone/test-run-checks.ps1`; not run, `preflight.md` said no phone on 2026-12-10/11: the pre-flight timed out).
 - [ ] 4. The same check on Android 17: a Pixel-class arm64 device from Firebase Test Lab (a debug build, which never counts in production analytics); does not wait for the owner's Pixel (plan-cleanup 2026-12-10). Record model, Android version, book count and the numbers here.
 - [ ] 5. When a run shows the stall, write the fix as its own slice from what the run shows.
 
+**Changed while building:**
+- Items 1 and 2: usage events `reorder_entered`, `reorder_moved`, `reorder_left`, `reorder_slow` with the `[Reorder]` summary lines printed by store builds; the frame meter and usage session are `ReorderFrameMeter` / `ReorderUsageSession` in `src/Dino/DinoReader.Core/ReorderUsage.cs`, the platform frame probe is `ReorderFrameProbe` in `ShelfReorderTiles.cs`: Android `Choreographer`, iOS `CADisplayLink`, Windows none.
+- `EVENT_RULES` lives in `worker/events/dino.ts` (the Touches line names `worker/events.ts`, which only re-exports).
+- Files edited outside the Touches line: `worker/events/dino.ts`, `tools/phone/test-run-checks.ps1`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (the `reorder-frames` check's test hook calls `GalleryPage.DebugReorderMove`).
+
+**From review:** (both findings files read in full)
+- review read: `reviews/s604-high.md` findings 7/7 "The iOS frame probe does not compile". All 7 fixed per its Outcome: iOS `CADisplayLink.Create` signature (1), the check now enters grown-up mode (2), the order check for exactly 12 books (3), the expected frame time derived from the callbacks instead of the screen rate (4), long gaps and the tile-build freeze (5), `reorder_left` on Cancel or auto-lock (6), the Android callback no longer disposed inside its own `DoFrame` (7).
+- review read: `reviews/s604-medium.md` findings 4/4 "`FrameInterval()` takes the lower quartile of observed gaps". All 4 fixed per its Outcome: a long gap is no longer discarded (1), the measured frame interval is bounded (2), `reorder_moved` after arrow moves (3), the Android probe's clock base (4).
+- No findings skipped.
+
+**Checks run (2026-12-11):** `Shared.Tests` 1887, `DinoReader.Tests` 6463 and the worker tests 902 passed; the Windows, Android (Debug) and iOS (compile-only) builds succeeded.
+
 **Not yet verified.**
-- Everything in *Work*; this slice is the investigation. Items 1 to 3 are written but nothing was built or run here (no .NET SDK in the cloud session): the C# (`ReorderUsage.cs`, `ReorderFrameProbe` in `ShelfReorderTiles.cs`, the view wiring), the `ReorderUsageTests`, the Android/iOS frame callbacks and `tools/phone/checks/reorder-frames.ps1` are unbuilt and unrun. The worker tests (`events*.test.mjs`) pass. Item 3's S21 run, items 4 and 5 are open. `EVENT_RULES` lives in `worker/events/dino.ts` (the Touches line names `worker/events.ts`, which only re-exports).
+- Item 3: the `reorder-frames` run on the S21 (no phone that night: the pre-flight timed out). [phone]
+- Item 4: the same check on Android 17 / a Pixel-class arm64 device from Firebase Test Lab. [cloud]
+- The frame probe on a real device: the Android (`Choreographer`) and iOS (`CADisplayLink`) branches of `ReorderFrameProbe` compile only; nobody has seen a `reorder_slow` or the `[Reorder]` lines from a real phone. [phone]
+- Item 5 is open until a run shows the stall.
+
+#### For CLAUDE.md
+- `src/Dino/DinoReader.App/CLAUDE.md`: reorder mode reports `reorder_entered`, `reorder_moved`, `reorder_left` and `reorder_slow` through `UiUsage`, with closed detail lists kept equal in `ReorderUsage.cs` and `EVENT_RULES` (`worker/events/dino.ts`); `ReorderUsageTests` fails when they differ. Its `[Reorder]` summary lines print in store builds, so a logcat from any phone shows whether the tiles were built. (Slice 604: docs/plan/slices/604-dino-reorder-freeze-on-pixel.md)

@@ -36,39 +36,91 @@ public static class ReorderUsage
 
 /// <summary>
 /// Slice 604: counts the frames of the reorder mode's first <see cref="ReorderUsage.SlowWindowMs"/> from the platform's frame callback times (Android Choreographer, iOS CADisplayLink).
-/// A gap of n frame intervals between two callbacks is one shown frame and n - 1 dropped ones. Pure: the platform feeds it times in milliseconds.
+/// The frame interval is measured from the gaps (lower quartile), the constructor value only serves until <see cref="MinGapsToMeasure"/> gaps are seen; a gap of n intervals is one shown frame and n - 1 dropped ones;
+/// the interval is clamped to 60-120 Hz; a gap counts at most <see cref="MaxFramesPerGap"/> frames and one over <see cref="MaxGapMs"/> is not counted (the page stops the probe in the background). Pure: the platform feeds it times in milliseconds.
 /// </summary>
 public sealed class ReorderFrameMeter(double expectedFrameMs)
 {
+    public const double MaxGapMs = 5000;
+    public const int MaxFramesPerGap = 30;
+    public const double MinFrameMs = 1000.0 / 120;
+    public const double MaxFrameMs = 1000.0 / 60;
+    public const int MinGapsToMeasure = 4;
     private const double SlowShare = 0.25;
-    private readonly double _expectedFrameMs = expectedFrameMs > 0 ? expectedFrameMs : 1000.0 / 60;
+    private readonly double _fallbackFrameMs = expectedFrameMs > 0 ? expectedFrameMs : 1000.0 / 60;
+    private readonly List<double> _gaps = [];
     private double _startMs;
     private double _lastMs;
     private bool _started;
 
-    public int Total { get; private set; }
+    public int Total => Count().Total;
 
-    public int Dropped { get; private set; }
+    public int Dropped => Count().Dropped;
 
     /// <summary>True once more than a quarter of the frames of the window were dropped.</summary>
-    public bool IsSlow => Total > 0 && Dropped > Total * SlowShare;
+    public bool IsSlow
+    {
+        get
+        {
+            (int total, int dropped) = Count();
+            return total > 0 && dropped > total * SlowShare;
+        }
+    }
+
+    /// <summary>Starts the window at <paramref name="timestampMs"/> (the platform's frame clock) before the first callback, so work done before it (building the tiles) shows as a long first gap.</summary>
+    public void Begin(double timestampMs)
+    {
+        if (!_started)
+        {
+            _started = true;
+            _startMs = _lastMs = timestampMs;
+        }
+    }
 
     /// <summary>Takes one callback time; returns true when the window is over (this callback is the first at or after its end).</summary>
     public bool Add(double timestampMs)
     {
         if (!_started)
         {
-            _started = true;
-            _startMs = timestampMs;
-            _lastMs = timestampMs;
+            Begin(timestampMs);
             return false;
         }
 
-        int frames = Math.Max(1, (int)Math.Round((timestampMs - _lastMs) / _expectedFrameMs));
-        Total += frames;
-        Dropped += frames - 1;
+        double gap = timestampMs - _lastMs;
+        if (gap > 0 && gap <= MaxGapMs)
+        {
+            _gaps.Add(gap); // a gap of 0 or less (a stale first callback before Begin) is no gap; the next one is measured from this callback
+        } // a gap over MaxGapMs is not counted: the page stops the probe when the app goes to the background, so only a stray one is left
+
         _lastMs = timestampMs;
         return timestampMs - _startMs >= ReorderUsage.SlowWindowMs;
+    }
+
+    private (int Total, int Dropped) Count()
+    {
+        double interval = FrameInterval();
+        int total = 0;
+        int dropped = 0;
+        foreach (double gap in _gaps)
+        {
+            int frames = Math.Clamp((int)Math.Round(gap / interval), 1, MaxFramesPerGap); // a 2 s freeze counts, at a capped weight
+            total += frames;
+            dropped += frames - 1;
+        }
+
+        return (total, dropped);
+    }
+
+    // The frame interval is measured (the lower quartile of the gaps), never read from the screen's top refresh rate: a 60 fps app on a 120 Hz or adaptive panel is smooth.
+    private double FrameInterval()
+    {
+        if (_gaps.Count < MinGapsToMeasure)
+        {
+            return Math.Clamp(_fallbackFrameMs, MinFrameMs, MaxFrameMs);
+        }
+
+        double[] sorted = [.. _gaps.Order()];
+        return Math.Clamp(sorted[(sorted.Length - 1) / 4], MinFrameMs, MaxFrameMs); // a steady 33 ms is two 60 Hz frames each, so slow; a 60 fps cap on a 120 Hz panel stays 0
     }
 }
 
@@ -100,8 +152,8 @@ public sealed class ReorderUsageSession
         return true;
     }
 
-    /// <summary>The mode closed: null when it was not open (nothing to count), else whether the order ended different from how it opened.</summary>
-    public bool? Close(IReadOnlyList<string> order)
+    /// <summary>The mode closed: null when it was not open (nothing to count), else whether the order was saved (<paramref name="saved"/>: Done, not Cancel or an auto-lock) and ended different from how it opened.</summary>
+    public bool? Close(IReadOnlyList<string> order, bool saved)
     {
         if (!_open)
         {
@@ -109,6 +161,6 @@ public sealed class ReorderUsageSession
         }
 
         _open = false;
-        return !order.SequenceEqual(_opened);
+        return saved && !order.SequenceEqual(_opened); // Cancel and an auto-lock save nothing: the order is unchanged
     }
 }

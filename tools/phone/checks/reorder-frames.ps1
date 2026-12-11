@@ -37,7 +37,8 @@ function Get-GfxJank([string[]]$Lines) {
 # The drag of book 12 to the front: the 12th id first, the other eleven unchanged.
 function Test-OrderHeld([string[]]$Before, [string[]]$After) {
     if ($Before.Count -lt 12 -or $After.Count -ne $Before.Count) { return $false }
-    $expected = @($Before[11]) + @($Before[0..10]) + @($Before[12..($Before.Count - 1)] | Where-Object { $_ })
+    $expected = @($Before[11]) + @($Before[0..10])
+    if ($Before.Count -gt 12) { $expected += @($Before[12..($Before.Count - 1)]) }   # for exactly 12 books 12..11 would run backwards and add the 12th id again
     return (($expected -join ',') -ceq ($After -join ','))
 }
 
@@ -55,6 +56,11 @@ Set-DevNoUsageMarker $Phone $package
 $sent = Send-DevHook $Phone $App 'full-shelf' @{}
 $shelf = Wait-LogMatch $Phone $package $appPid 'HOOK full-shelf (ok|failed|fault)' $ShelfSeconds $sent 'waiting for the 12-book shelf'
 if (-not $shelf -or $shelf.Line -notmatch 'HOOK full-shelf ok') { throw "The shelf was not filled: $(if ($shelf) { ($shelf.Line -split 'RTST-TEST ')[-1].Trim() } else { "no answer in $ShelfSeconds s" })" }
+
+# The reorder mode opens only in grown-up mode: unlock for the default 600 s, so the lock timer cannot close the mode during the measurement.
+$sent = Send-DevHook $Phone $App 'unlock' @{ seconds = '600' }
+$unlock = Wait-LogMatch $Phone $package $appPid 'HOOK unlock (entered|failed|fault)' $HookSeconds $sent 'waiting for grown-up mode'
+if (-not $unlock -or $unlock.Line -notmatch 'HOOK unlock entered') { throw "Grown-up mode was not entered: $(if ($unlock) { ($unlock.Line -split 'RTST-TEST ')[-1].Trim() } else { "no answer in $HookSeconds s" })" }
 
 $before = Get-HookOrder $appPid 'shelf-reorder-move' @{ from = '1'; to = '1' }   # opens the mode; same position, same order
 if ($before.Count -lt 12) { return (New-CheckResult $false "the shelf holds $($before.Count) books, the check needs 12 (full-shelf).") }

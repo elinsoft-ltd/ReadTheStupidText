@@ -132,6 +132,7 @@ internal sealed class ShelfReorderView : Grid
 	public void Open(IReadOnlyList<StoryTile> tiles, string? liftedId, WindowShapeSeam.ReorderLayerShape shape, double titleHeight)
 	{
 		ReorderTrace.Step($"view open begin books={tiles.Count} lifted={liftedId is not null}");
+		_frames.Start(); // before the tiles are built: a freeze while building them is the first frame gap
 		ClearEntries();
 		_lastLayoutWidth = 0; // a second open at the same width, or a first show at width 0, must still lay the tiles out
 		_geometry = shape.Grid; // the mock's grid for this platform (Slice 321)
@@ -310,6 +311,7 @@ internal sealed class ShelfReorderView : Grid
 		if (from >= 0 && target != _kbIndex && _keyboardHolding && AtSlot(_kbIndex) is { } held)
 		{
 			ApplyOrder(ShelfOrder.MoveToSlot(Order, held.Id, target));
+			NoteMoved(); // a lifted arrow move changes the order now, so Cancel or a lock after it still counts it
 			DebugLog($"key move {_kbIndex + 1} to {target + 1}");
 		}
 
@@ -328,12 +330,12 @@ internal sealed class ShelfReorderView : Grid
 		PlaceLit(Math.Max(_kbIndex, 0), animate: true);
 	}
 
-	/// <summary>Hides the mode and forgets its state; nothing is saved.</summary>
-	public void Close()
+	/// <summary>Hides the mode and forgets its state; nothing is saved here. <paramref name="saved"/> says the page saved the order first (Done), for the usage count.</summary>
+	public void Close(bool saved)
 	{
 		ReorderTrace.Step("view close begin");
 		_closing = true;
-		EndUsage();
+		EndUsage(saved);
 		ClearEntries();
 		_drag.Reset();
 		IsVisible = false;
@@ -745,8 +747,10 @@ internal sealed class ShelfReorderView : Grid
 		_usage.Open([.. tiles.Select(t => t.Story.Id)]);
 		UiUsage.ReorderEntered(tiles.Count);
 		ReorderLog.Summary($"open books={tiles.Count} tiles={_entries.Count} width={_scroll.Width:0}");
-		_frames.Start();
 	}
+
+	/// <summary>Ends the frame window early (the gallery left the screen: background or lock), so the time away never counts as dropped frames.</summary>
+	public void StopFrames() => _frames.Stop();
 
 	private void NoteMoved()
 	{
@@ -756,10 +760,10 @@ internal sealed class ShelfReorderView : Grid
 		}
 	}
 
-	private void EndUsage()
+	private void EndUsage(bool saved)
 	{
 		_frames.Stop();
-		if (_usage.Close(Order) is { } moved)
+		if (_usage.Close(Order, saved) is { } moved)
 		{
 			UiUsage.ReorderLeft(moved);
 			ReorderLog.Summary($"close moved={moved} tiles={_entries.Count}");
