@@ -73,6 +73,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		// A new window (activity recreated, second desktop window) always starts locked.
 		NewBooksFlow.Migrate(); // Slice 470: before anything can read the saved times
 		_services.GetRequiredService<GrownUpMode>().Leave();
+		using var span = MainThreadSpans.Measure(nameof(CreateWindow)); // Slice 606 (item e): app start's main-thread part, with its first page built inside
 		var navigation = _navigation = BuildNavigation(RootPage());
 		var window = new Window(navigation);
 		Action<string> openLink = OpenSonosLink;
