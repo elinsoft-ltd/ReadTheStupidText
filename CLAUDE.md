@@ -37,6 +37,7 @@ change) is still a normal `plan.md` slice.
 - `.github/CLAUDE.md` — CI quota rules, release workflows, versioning, licence detail, signing, iOS, packs, APK downloads.
 - `worker/CLAUDE.md` — the Cloudflare Worker, `site/`, usage counts, the Dino story store.
 - `.claude/skills/create-dino-story/SKILL.md` — making or illustrating a Dino book: repo agents `dino-story-writer` (Opus), `dino-story-illustrator` (Sonnet, **at most two running at once**, JS-only input, one `gemini-lock`) and `dino-story-reviewer` (Opus, after each; its pass is required to ship).
+- `.claude/skills/dino-cover/SKILL.md` — a Dino book's front cover (title and author on it) and back cover: the Captain Kathryn and Seagull series reuses the Happy Birthday Seagull design, any other book gets 5 ideas for the owner to pick first (Slice 607: docs/plan/slices/607-dino-cover-skill.md).
 - `.claude/skills/offer-codes-fetch/SKILL.md`, `offer-codes-create` — free subscription codes via repo agent `offer-codes` (Haiku); codes live only in `D:\secrets\dinoreader\offer-codes\`.
 - `.claude/skills/farsi-review-book/SKILL.md` — Farsi pronunciation review via repo agent `farsi-review` (Sonnet).
 - `.claude/skills/ad-builder/SKILL.md` — Dino ads: flyers, social posts and short videos for one audience, each with a tracked short link (`go.elinsoft.co.uk`); the owner posts or prints, the skill never posts; ChatGPT draws the flyer and `place-qr.mjs` puts the real QR in (Slice 509: docs/plan/slices/509-ad-builder-skill.md).
