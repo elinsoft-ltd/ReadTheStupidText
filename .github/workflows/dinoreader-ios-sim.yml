@@ -522,6 +522,9 @@ jobs:
             exit 0
           fi
           echo "== $TRACE"
+          # Slice 601: the whole file's [Main], [Subscription] and HOOK lines (no head cut), each with its line number in the trace so their order against the [Layout] lines can be told.
+          echo "== [Main] / [Subscription] / HOOK lines of the whole trace (<line number in the trace>:<line>)"
+          grep -n -E '^(\[Main\]|\[Subscription\]|HOOK)' "$TRACE" || echo "(none)"
           if ! grep -q '\[Layout\] slow page=' "$TRACE"; then
             echo "layout-trace.log exists but holds no slow line: the trace ran and no page had a burst of 40 layout events or 500 ms."
             { echo "### Layout trace lines"; echo "The trace ran: no slow page."; } >> "$GITHUB_STEP_SUMMARY"
@@ -562,6 +565,9 @@ jobs:
           REBUILDS="$(awk '/flip step=/ { f = 1 } f && /shelf rebuild ms=/ { n++ } END { print n + 0 }' "$TRACE")"
           REBUILD_TIMES="$(awk '/flip step=/ { f = 1 } f && match($0, /shelf rebuild ms=[0-9]+/) { printf "%s ", substr($0, RSTART + 17, RLENGTH - 17) } END { print "" }' "$TRACE")"
           SLOW="$(awk '/flip step=/ { f = 1 } f && /\[Layout\] slow page=/ { n++ } END { print n + 0 }' "$TRACE")"
+          # Every stall line after the first flip step, whole: each names what filled it (`spans=<name>:<ms>x<calls>,... other=<ms>`, Testing/MainThreadSpans.cs).
+          echo "== [Main] stall and worst stall lines after the first flip step"
+          awk '/flip step=/ { f = 1 } f && /\[Main\] (worst )?stall / { print }' "$TRACE"
           echo "worst main-thread stall: ${WORST:-0} ms; stalls of 500 ms or more: ${STALLS:-0}; rebuilds: ${REBUILDS:-0} (ms: ${REBUILD_TIMES}); rebuilds of 500 ms or more: ${LONG:-0}; slow layout lines (information only): ${SLOW:-0}"
           { echo "### Subscription flip"; echo "- worst main-thread stall: ${WORST:-0} ms, stalls of 500 ms or more: ${STALLS:-0}"; echo "- rebuilds: ${REBUILDS:-0}, ms: ${REBUILD_TIMES}, of 500 ms or more: ${LONG:-0}"; echo "- slow layout lines (events and burst age, information only): ${SLOW:-0}"; } >> "$GITHUB_STEP_SUMMARY"
           if [ "${REBUILDS:-0}" = "0" ]; then

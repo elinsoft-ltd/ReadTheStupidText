@@ -62,8 +62,9 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
       - tapOn:
           text: Open
 # The last tile carries a title of its own and the newest import shows first: when it is on the shelf, all 16 are.
-- extendedWaitUntil:
-    visible: "Big shelf ready"
+- scrollUntilVisible:
+    element: "Big shelf ready"
+    direction: UP
     timeout: 180000
 # The stall meter counts from here: what the setup did says nothing about the flips.
 - openLink: "dino-test://main-stall?label=setup"
@@ -81,9 +82,11 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
     commands:
       - tapOn:
           text: Open
-- extendedWaitUntil:
-    visible:
+# The Store list may keep a scroll position on a kept install: scroll up to the card at its top.
+- scrollUntilVisible:
+    element:
       id: StoreSubscriptionCard
+    direction: UP
     timeout: 30000
 # 1. The subscription lapses while the Store tab is on top: 8 of the 16 tiles lock, and the shelf must not be rebuilt behind the Store tab.
 - openLink: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
@@ -142,9 +145,10 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
 - tapOn:
     id: GalleryStore
     waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: StoreSubscriptionCard
+    direction: UP
     timeout: 30000
 - openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365&events=real"
 - runFlow:

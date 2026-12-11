@@ -23,7 +23,16 @@ internal static class MainThreadStallTrace
 	/// <summary>The <c>main-stall</c> hook: writes the worst stall since the last report under <paramref name="label"/> (what the flow just did) and starts counting again.</summary>
 	internal static string Report(string label)
 	{
-		string line = $"[Main] worst stall ms={Meter.TakeWorst()} since={(string.IsNullOrWhiteSpace(label) ? "start" : label.Trim())}";
+		long worst = Meter.TakeWorst();
+		string spans;
+		lock (Gate)
+		{
+			spans = worst > 0 && worst == _worstStall ? _worstSpans : MainThreadSpanRecorder.Format(worst, []); // a worst wait under the stall threshold has no spans kept
+			_worstStall = 0;
+			_worstSpans = string.Empty;
+		}
+
+		string line = $"[Main] worst stall ms={worst} since={(string.IsNullOrWhiteSpace(label) ? "start" : label.Trim())} {spans}";
 		LayoutPassTrace.Note(line);
 		return line;
 	}
@@ -32,16 +41,33 @@ internal static class MainThreadStallTrace
 	{
 		if (Meter.OnTimer(Clock.ElapsedMilliseconds) is { } tick)
 		{
+			MainThreadSpans.Recorder.ResetWindow(); // the window is what the main thread did from this post to the tick running
 			MainThread.BeginInvokeOnMainThread(() => Ran(tick));
 		}
 	}
 
+	// Main thread. The window is taken at every run (it starts again with the next post); a stall's line names what filled it (Slice 601: the meter said how long, not what).
 	private static void Ran(StallTick tick)
 	{
+		IReadOnlyList<SpanTotal> window = MainThreadSpans.Recorder.TakeWindow();
 		if (Meter.OnTickRan(tick, Clock.ElapsedMilliseconds) is { } stall)
 		{
-			LayoutPassTrace.Note($"[Main] stall ms={stall}");
+			string spans = MainThreadSpanRecorder.Format(stall, window);
+			lock (Gate)
+			{
+				if (stall >= _worstStall)
+				{
+					_worstStall = stall;
+					_worstSpans = spans;
+				}
+			}
+
+			LayoutPassTrace.Note($"[Main] stall ms={stall} {spans}");
 		}
 	}
+
+	private static readonly object Gate = new();
+	private static long _worstStall; // the worst stall since the last Report, and its span text
+	private static string _worstSpans = string.Empty;
 }
 #endif

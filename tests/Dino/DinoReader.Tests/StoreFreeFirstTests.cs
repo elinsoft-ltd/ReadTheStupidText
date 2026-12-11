@@ -130,7 +130,7 @@ public class StoreFreeFirstTests
         int arm = route.IndexOf("OnboardingShelfHighlight.Arm();", StringComparison.Ordinal);
         int replace = route.IndexOf("ReplaceRoot(services.GetRequiredService<GalleryPage>())", arm, StringComparison.Ordinal);
         Assert.True(arm > 0 && replace > arm);
-        Assert.Contains("_items.Add(item); } ApplyShelfBanners();", gallery);
+        Assert.Contains("_items.Add(item); } } ApplyShelfBanners();", gallery); // Slice 601: the adds sit inside a Debug-only span block; the banners still follow them
         Assert.Contains("ApplyNextBookBanner(_mode.Tab == CornerTab.Books);", gallery);
     }
 
