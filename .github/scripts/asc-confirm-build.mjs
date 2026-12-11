@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import { APPS, ascToken, createAscClient } from './ios-review-cadence.mjs';
 
-export const WAIT_SECONDS = 600;
+export const WAIT_SECONDS = 1800; // Slice 592: Apple took 15-19 minutes to list a valid upload (1.138.0, 1.138.4); 600 s gave up 15 s early
 export const POLL_SECONDS = 30;
 
 /**
