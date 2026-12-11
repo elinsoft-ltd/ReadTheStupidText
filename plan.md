@@ -39,6 +39,7 @@ Open slices only. Finished slices (571 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 615 | Shared tests run on Linux, so cloud sessions run them and the PC keeps only the Windows-only part | planned | | | [615-shared-tests-run-on-linux.md](docs/plan/slices/615-shared-tests-run-on-linux.md) |
 | 595 | Feedback loop 2026-12-09-0923: repo tooling and test leftovers (selftests timeout, accent test list, lock flow, orphan allowlist, lint-flows, expect-crash, review leftovers) | planned (not started; open: items 3, 5-9, 10 lease restore, 12-14, 16; item 11 and the Dino half of item 10 look built on main, checked 2026-12-10) | | | [595-feedback-loop-2026-12-09-0923-leftovers.md](docs/plan/slices/595-feedback-loop-2026-12-09-0923-leftovers.md) |
 | 576 | Brief templates, gates and live-check tags (split out of Slice 538) | planned (nothing started; 18 of 19 items open, item 12 done; checked 2026-12-10) | | | [576-brief-templates-gates-and-live-check-tags.md](docs/plan/slices/576-brief-templates-gates-and-live-check-tags.md) |
 | 550 | Night-driver tooling leftovers, part 2 (Slice 538 items 49-85, ClaudeSkills work) | planned; not started (work is Slice 538 items 49-85, ClaudeSkills tooling; starts once ClaudeSkills GitHub Actions can run, newest run 2026-12-08 failed in 3-5 s; checked 2026-12-10) | | | [550-night-driver-tooling-leftovers-part-2.md](docs/plan/slices/550-night-driver-tooling-leftovers-part-2.md) |
