@@ -163,3 +163,13 @@ Reviewer notes: full review PASS 2026-10-26 after the redraws. Net story: p6 ham
 - Page 1 (user decision 2026-11-13): the blue-sky picture with the slim tree in the middle ("different angle of the same place. it is ok").
 - Page 4 (user decision 2026-11-13): try 2, a clear laugh with small fang tips, accepted by the user.
 - Page 13 (user decision 2026-11-13): accepted; the lowest paw ends just above the 70% line (about 69%).
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-11)
+
+The earlier cover is superseded: the book got a new front cover with the title "THE LION AND THE MOUSE" in the picture and the author line AESOP. Three ideas were drawn in ChatGPT:
+
+- Idea 1: the Lion and the Mouse in the long grass under the tree on a golden afternoon.
+- Idea 2: a riverbank morning with the Lion draped in a loose net.
+- Idea 3: **(accepted)** a golden-pink sunset: the sleepy Lion with the Mouse curled asleep on his paw.
+
+**Accepted by the owner 2026-12-11: picked idea 3 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384), `quick/cover.jpg` (448x600) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.
