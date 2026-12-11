@@ -1,6 +1,7 @@
 ### Slice 615 — Shared tests run on Linux, so cloud sessions run them and the PC keeps only the Windows-only part
 **Product:** Shared
 **Kind:** tooling
+**Claimed:** 2026-12-11 night run (branch `feat/s615`, draft PR)
 
 *Planned 2026-12-11 (owner, RefineScope 2026-12-11: "agree on all"). Sibling slice in ClaudeSkills: Slice 107 (cloud gate), a different repo.*
 
