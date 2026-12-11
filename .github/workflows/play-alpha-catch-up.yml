@@ -1,0 +1,43 @@
+name: play-alpha-catch-up
+
+# Slice 605: closed testing (Play track `alpha`) always catches up with internal testing. Every hour (and on demand) it reads both
+# tracks and, when internal is ahead, sets alpha to the same release with .github/scripts/play-alpha-catch-up.mjs. It writes only
+# `alpha`, never production or beta; a refused commit (changes in review) ends as a warning and the next run retries.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: play-alpha-catch-up
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  catch-up:
+    runs-on: ubuntu-latest
+    steps:
+      # A dispatch accepts any ref; only main's reviewed copy may touch Play.
+      - name: Refuse any ref but main
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != "refs/heads/main" ]; then echo "::error::play-alpha-catch-up runs only on main (this run is on '$REF')."; exit 1; fi
+
+      - name: Checkout (scripts only)
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Copy internal testing to closed testing when it is ahead
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node .github/scripts/play-alpha-catch-up.mjs uk.sirous.dinoreader

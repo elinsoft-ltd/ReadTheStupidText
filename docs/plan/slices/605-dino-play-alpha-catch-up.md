@@ -16,12 +16,13 @@
 - Slice 599's built items are not repeated: the two-edit upload and `ERROR_IF_IN_REVIEW` stay as they are.
 
 **Work.**
-- [ ] 1. `play-upload.mjs`: when the alpha write is refused because something is in review, the job writes it to the job summary and ends with a visible outcome (a named step annotation, not only a bare `::warning::`), so a lagging alpha is seen in the run. Test in `play-upload.test.mjs`.
-- [ ] 2. `play-alpha-catch-up.mjs` and `.github/workflows/play-alpha-catch-up.yml` (hourly schedule plus `workflow_dispatch`): read the `internal` and `alpha` tracks through the Play API. When internal's versionCode is ahead of alpha's, set alpha to the same release with status `completed` and commit with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`; if refused, exit with the in-review outcome and retry on the next run. It never touches production or beta (the Slice 599 guard test in `ship-targets.test.mjs` covers the new files too).
-- [ ] 3. `play-alpha-catch-up.test.mjs`: unit tests for the decision (internal ahead, equal, alpha ahead, alpha write refused as in review, internal empty) with a fake Play client; one test that no call names a track other than `internal` (read) and `alpha`.
+- [x] 1. `play-upload.mjs`: when the alpha write is refused because something is in review, the job writes it to the job summary and ends with a visible outcome (a named step annotation, not only a bare `::warning::`), so a lagging alpha is seen in the run. Test in `play-upload.test.mjs`.
+- [x] 2. `play-alpha-catch-up.mjs` and `.github/workflows/play-alpha-catch-up.yml` (hourly schedule plus `workflow_dispatch`): read the `internal` and `alpha` tracks through the Play API. When internal's versionCode is ahead of alpha's, set alpha to the same release with status `completed` and commit with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`; if refused, exit with the in-review outcome and retry on the next run. It never touches production or beta (the Slice 599 guard test in `ship-targets.test.mjs` covers the new files too).
+- [x] 3. `play-alpha-catch-up.test.mjs`: unit tests for the decision (internal ahead, equal, alpha ahead, alpha write refused as in review, internal empty) with a fake Play client; one test that no call names a track other than `internal` (read) and `alpha`.
 - [ ] 4. actionlint clean; `node --test .github/scripts/*.test.mjs` green.
 
 **Verification.** Tests above, plus the live read below.
 
 **Not yet verified.**
+- [ ] Item 4: actionlint on `play-alpha-catch-up.yml` (not installed in the cloud session); `node --test .github/scripts/*.test.mjs` passed (636 tests).
 - [session] After the next internal upload, alpha equals internal within one catch-up run: read both tracks live through the Play API (a read-only edit insert, tracks.list, edit delete), production unchanged.
