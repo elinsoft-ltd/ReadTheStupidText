@@ -218,7 +218,8 @@ Prompt templates: [prompts.md](prompts.md).
     (names left to right, heights in Carrot units, Carrot = 1; Pillow only). It cuts the row into connected figures, rescales each
     to its own height on one baseline and saves the result; if it finds a different number of figures than names it writes
     nothing and prints the boxes (exit 2): tune `--gap`, `--bg-tol` or `--min-area` and rerun. Paste the true-size file as the line-up.
-  - **Page chats**: **one prompt per chat**: every picture gets its own new chat, so one picture can't influence the next
+  - **ChatGPT page chats (Slice 610; owner, 2026-12-11): one chat per book for up to 4 pictures.** The first picture goes in a new chat with the reference attachments; the next ones are sent by `chatgpt-draw` with `chat: same <the first picture's chat url>` and no attachments, saying "as in the pictures above" (prompts.md *Draw with ChatGPT*). A new chat starts after 4 pictures, for another book, or when the account changes (a same chat belongs to one account). ChatGPT does not carry an old picture's mistakes into the next one the way Gemini does, so this is allowed for ChatGPT only.
+  - **Gemini page chats**: **one prompt per chat**: every picture gets its own new chat, so one picture can't influence the next
     (the user, 2026-11-10, Slice 350; all Dino illustration work). A redo of a
     bad result also gets a new chat; the only exception is a small patch of a bad result, which may continue that chat while the
     chat stays at or under 3 picture requests (the patch counts as one). Past 3, or if the bad picture would steer the patch, start a new chat. Start each by giving it the line-up (plus the sheets of the characters on those pages), then
