@@ -26,6 +26,12 @@ Owner, 2026-12-11: "I need a new cover for all the books I have in the store exc
 - [ ] 2. For each book in the order above: write 3 ideas, draw the 3 small pictures, and add the book to the preview page.
 - [ ] 3. For each idea the owner picks: draw it at full size, run the checks and make the high-res copy. Show it to the owner. On their yes, install it, merge it and confirm the `dino-store` run.
 
+## resume: (night 2026-12-11, nothing drawn)
+
+- Item 2 did not start. The headless night session and its illustrator agent have no `Artifact` tool, so the preview page (and the owner's Pick/Change clicks) cannot be published or read from there. Run item 2 from a session that has Artifact (an interactive one), or build the page as local HTML first and publish it from such a session.
+- The worktree's `content/dino/*/high-res/*.jpg` are LFS pointer files: for Image 1 (the style page), copy the page from the primary checkout `D:\ReadTheStupidText` or run `git lfs pull` for the 15 books' `high-res` folders, or `chatgpt-draw` uploads pointer text.
+- `three-little-pigs/characters/` holds only `lineup.jpg`; check each of the other 14 books for character sheets; where only a line-up exists, use it as the character reference and say so on the page.
+
 ## Watch
 
 - Free ChatGPT accounts allow 25 pictures each a day. The 45 idea pictures plus 15 full-size covers take about two days on two accounts.
