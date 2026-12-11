@@ -49,7 +49,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private WindowShapeSeam.ReorderLayerShape _reorderGeometry = WindowShapeSeam.ReorderLayerShelf(default); // the Reorder layer's own grid and hint, from the mock per platform (Slice 321); a tablet copies the shelf's geometry, moved right by the rail's width
 	private bool _savingOrder; // Done is saving the order
 	private long _suppressTapUntil; // Environment.TickCount64: the release that ends a 1 s hold must not open a sheet
-	private readonly ObservableCollection<object> _items = [];
+	private ObservableCollection<object> _items = []; // the list's source; a reset swaps it for a new one (ApplyBuiltShelf), so every reader takes it at the time of use
+	private readonly ShelfTileSync _tileSync = new(); // Slice 601: which tiles a rebuild must edit, replace or leave alone
 	private Story? _sheetStory; // the book the "This book" sheet is open on
 	private CancellationTokenSource? _sheetCountCts; // the sheet's background count of each language's recordings: cancelled when the sheet closes or another book opens
 	private string? _reopenSheetFor; // the book whose Record flow is open: the sheet opens again on it when the flow is left
@@ -826,13 +827,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		// The awaits above can resume on the thread that finished the file read (the 0xc0000005 stack: ListAsync completing straight into this method), and everything below touches the shelf's
 		// WinUI children: hop to the UI thread (a no-op when already there), and stop for a page whose window is gone. (Slice 325)
 		bool applied = false;
+		Dictionary<string, string> stamps = await Task.Run(() => ShelfTileSync.StampsOf(stories)); // off the main thread: a hash of each story, to tell which tiles really changed (Slice 601)
 #if DEBUG
 		var rebuildClock = Stopwatch.StartNew();
 #endif
 		await OnUiThreadAsync(() =>
 		{
 			using var span = MainThreadSpans.Measure(nameof(RebuildShelfAsync)); // the main-thread part of RefreshShelfAsync/RebuildShelfAsync (the rest of both awaits)
-			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage);
+			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps);
 		});
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf rebuild ms={rebuildClock.ElapsedMilliseconds} applied={applied}"); // Slice 601: the main-thread time of one rebuild, next to the [Layout] slow lines the layout trace writes
@@ -855,7 +857,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 #endif
 
-	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage)
+	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage, IReadOnlyDictionary<string, string> stamps)
 	{
 		if (Handler is null)
 		{
@@ -866,11 +868,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 #if DEBUG
 		ReorderLog($"shelf order {string.Join(",", stories.Select(s => s.Id))}");
 #endif
-		using (MainThreadSpans.Measure("StoryList.ClearItems"))
-		{
-			_items.Clear(); // the bound list sees the removals
-		}
-
 		BookSales sales = _services.GetRequiredService<BookSales>();
 		_lastShelfStories = stories;
 		_lockedShelfKey = LockedShelfKey(sales);
@@ -884,14 +881,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			built = [.. GalleryItems.Build(shown, _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLapsed(story), story => LockedBookPrice(sales, story))];
 		}
 
-		using (MainThreadSpans.Measure("StoryList.AddItems")) // the statement that hands the tiles to the bound StoryList
-		{
-			foreach (StoryTile item in built)
-			{
-				_items.Add(item);
-			}
-		}
-
+		ApplyShelfEdit(built, stamps);
 		ApplyShelfBanners();
 
 #if DEBUG
@@ -905,6 +895,25 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		ApplyModeChrome(_mode.IsGrownUp);
 		return true;
+	}
+
+	// Slice 601: the bound list is edited, not cleared and refilled: no event when nothing changed, one Replace per tile whose shown state changed, a few removes and inserts for books that came or went, and one new source for anything bigger
+	// (see ShelfTileSync and ShelfTileEdit). A reset swaps the field and the list's source once; every other reader of _items reads the field when it runs.
+	private void ApplyShelfEdit(IReadOnlyList<StoryTile> built, IReadOnlyDictionary<string, string> stamps)
+	{
+		ShelfSyncResult result = _tileSync.Apply(_items, built, stamps);
+		if (result.NewItems is { } fresh)
+		{
+			using (MainThreadSpans.Measure("StoryList.ResetItems"))
+			{
+				_items = fresh;
+				StoryList.ItemsSource = _items; // the one collection event of a reset, as the list's own rebind
+			}
+		}
+
+#if DEBUG
+		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf edit={result.Kind} events={result.Events} updated={result.Updated}"); // the subscription flow's expect-log marker (Slice 601)
+#endif
 	}
 
 	// Slice 398: the store's own price for a locked book's "Buy · price" pill; null for any other book or while the store has not given one (the pill then says "Buy this book").
@@ -2389,14 +2398,35 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool corner = _mode.IsGrownUp;
 		CornerTab tab = corner ? _mode.Tab : CornerTab.Books;
 		bool hosted = corner && tab != CornerTab.Books;
-		StoryList.IsVisible = !hosted;
-		TabHost.IsVisible = hosted;
-		if (hosted)
+		using (MainThreadSpans.Measure("ApplyTab.ListVisible"))
 		{
-			TabHost.Content = (View)TabViewOf(tab);
+			if (StoryList.IsVisible == hosted) // ApplyTab runs on every flip and minute tick: a set of the value already there still reaches the platform view
+			{
+				StoryList.IsVisible = !hosted;
+			}
 		}
 
-		ApplyContentHeaderTexts();
+		using (MainThreadSpans.Measure("ApplyTab.HostVisible"))
+		{
+			if (TabHost.IsVisible != hosted)
+			{
+				TabHost.IsVisible = hosted;
+			}
+		}
+
+		using (MainThreadSpans.Measure("ApplyTab.HostContent"))
+		{
+			if (hosted && TabViewOf(tab) is View tabView && !ReferenceEquals(TabHost.Content, tabView))
+			{
+				TabHost.Content = tabView;
+			}
+		}
+
+		using (MainThreadSpans.Measure("ApplyTab.HeaderTexts"))
+		{
+			ApplyContentHeaderTexts();
+		}
+
 		ApplyTabShape();
 		CheckLockedShelf();
 		SyncTabViews();
@@ -2447,10 +2477,19 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		CornerSizes sizes = CornerLayout.SizesOf(_chrome, _windowSize.Width, FoldState.Screen);
 		bool subPage = _mode.Tab == CornerTab.Settings && _settingsTab is { SubPageOpen: true };
 		double top = subPage && _chrome.IsRail ? sizes.Content.Top : 0;
-		TabHost.Margin = new Thickness(sizes.Content.Left, top, sizes.Content.Right, 0);
+		Thickness margin = new(sizes.Content.Left, top, sizes.Content.Right, 0);
+		if (TabHost.Margin != margin)
+		{
+			TabHost.Margin = margin; // a set of the same value still lays the host out again
+		}
+
 		_store?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth), _windowSize.Width);
 		_settingsTab?.ApplyShape(_windowSize.Width, _windowSize.Height);
-		ContentHeader.IsVisible = _chrome.IsRail && !subPage; // Slice 418: beside a rail the title row (tab name, chip, flag) shows on every tab; under a bar the header above it does
+		bool headerVisible = _chrome.IsRail && !subPage;
+		if (ContentHeader.IsVisible != headerVisible)
+		{
+			ContentHeader.IsVisible = headerVisible; // Slice 418: beside a rail the title row (tab name, chip, flag) shows on every tab; under a bar the header above it does
+		}
 	}
 
 	private void OnOpenRequested(object? sender, EventArgs e) => BackgroundWork.Run(FallbackArea.Ui, () => OpenRequestedAsync(sender), FallbackReason.TapFailed);

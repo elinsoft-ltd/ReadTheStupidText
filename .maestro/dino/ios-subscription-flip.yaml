@@ -14,6 +14,7 @@
 # expect-log: HOOK fake-subscription ok active
 # expect-log: HOOK big-shelf ok 16 sold=8
 # expect-log: HOOK fake-subscription ok expired
+# expect-log: [Subscription] shelf edit=
 # expect-log: [Main] worst stall ms=
 appId: uk.sirous.dinoreader.dbg
 name: Flip the subscription on and off on a 16-tile shelf with the Store tab on top, tab switches and a background (iOS freeze check)
