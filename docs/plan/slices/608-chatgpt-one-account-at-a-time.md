@@ -14,6 +14,8 @@ it work then switch to the other profile. fix it if it is not the case".
 
 ## Decisions
 
+- **A warning never blocks; only a failed step does** (owner, 2026-12-11: "the agent should not rely on pop up shit like that ! it should try uploading, writing the prompt and sending. if it fails on any steps, then it should report it."). ChatGPT showed an upload-limit warning on elinsoft-2 carried over from the other account; with 3 attachments the cover then drew fine. chatgpt-draw always uploads and sends, judges attachments only by the count, and answers `FAILED attach` with the page's words, never `LIMIT` or a switch for attachments.
+
 - The in-flight marker is left at the start of a picture, before attaching, not only right before sending.
 - `WaitClear` waits up to 9 minutes (one Bash call of 600 s). A marker counts for 10 minutes; older ones are a dead agent's. The agent refreshes its marker
   (re-`Mark`) in every WAITING pass and before the step 6 grab, so a live marker never goes stale.
