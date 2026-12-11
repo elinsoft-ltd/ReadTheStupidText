@@ -88,3 +88,6 @@ review read: `reviews/s482-medium4.md` findings 2/2 "The failure is reported as 
 - Skipped #2 (`reviews/s482-medium4.md`): "Load replaces _autoPlay and starts a task per call" - a nit; `Load` is documented as once per page, so a second call on one page does not happen.
 
 - Skipped #6 (`reviews/s482-high.md`): "The slice file does not match what the diff built." - the slice's status, work items and Not yet verified are written by the update-docs step after the fixes, not by a code fix.
+
+## Follow-ups
+- Live check 2026-12-11: the S21 check "opening and closing the book sheet gives no second start, lock and unlock carries on reading" is unreachable: `open-book-auto-plays.yaml` and `lock.yaml` cover neither. Needed: a Maestro flow with log markers for one start per open and reading across lock/unlock (its own reviewed slice).
