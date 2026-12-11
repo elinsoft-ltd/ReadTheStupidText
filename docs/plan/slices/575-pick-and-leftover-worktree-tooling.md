@@ -1,7 +1,9 @@
 # Slice 575 — Pick and leftover-worktree tooling (split out of Slice 538 items 1-3, 5, 10, 13, 14, 25, 26, 44, 45, 58, 88)
 **Product:** Shared
 
-*Built 2026-12-10 in ClaudeSkills (15 of 16 items; item 12 not built, waits on the owner's hook line). ClaudeSkills PR: see the RTST PR body. Not merged.*
+*Built 2026-12-10 in ClaudeSkills (15 of 16 items; item 12 not built, waits on the owner's hook line). ClaudeSkills PR #692 merged; record merged as PR #1839 (bc309185f).*
+
+*Plan-cleanup check 2026-12-10: close. Items 1-11 and 13-16 are built and merged. Item 12 is moved out: it is an owner step (a hook line in ClaudeSkills `home/settings.json`, which a builder never edits), not builder work; checked on ClaudeSkills origin/main, no plan-cleanup cap hook is registered (the cap is still prose at `skills/plan-cleanup/SKILL.md` step 3). It stays as one Outstanding work line; the owner never said anything about it (`user-says`: 0 matches).*
 
 **Touches:** ClaudeSkills `skills/parallel-check/parallel_check.py`, `skills/run-wave/wave-step.mjs`, `skills/run-all-waves/clean-stale.mjs`, `next-slice.mjs`, `slice-runner.md`. Nothing in this repo's `src/`.
 
@@ -18,7 +20,7 @@ Build in ClaudeSkills. Each item keeps its text and Verify line from Slice 538 (
 9. [x] Picker ignores `Starts after: Slice N`: `next-slice.mjs` honours only `starts after YYYY-MM-DD` and `parallel_check.py` has no slice-dependency check, so 487 and 488 were picked before 484 was built. Verify: a fixture slice with `Starts after: Slice N` (N not built) is not offered. (feedback loop 2026-12-09)
 10. [x] A slice that needs an idle machine (480) was picked beside other work. Verify: the pick leaves a needs-idle slice out while another slice runs. (feedback loop 2026-12-09)
 11. [x] Tonight's leftover worktrees are not in item 7's list: s487, s487-2, s488, s552, s542, s461, s515-2, s540-index, `_shelf-s480`; the merged remote branch `feat/s435-3` (PR #1722) is still on origin because housekeeping 3 wrote "I'd have asked" instead of deleting it. Verify: clean-stale lists and removes them; housekeeping deletes merged remote heads without asking. (feedback loop 2026-12-09)
-12. [ ] NOT BUILT (Slice 575 builder: a refusing hook must be registered in `home/settings.json` `hooks`, which a builder never edits, and the plan-cleanup Agent calls leave no running-agent count a script could read; the cap is still prose in `skills/plan-cleanup/SKILL.md` line 26; needs the owner's hook line or a driver that dispatches the agents itself). The plan-cleanup "at most 6 agents at once" cap is prose only; 7 ran on 2026-12-09. Verify: a dispatcher or hook refuses a 7th. (feedback loop 2026-12-09)
+12. [moved 2026-12-10 to an Outstanding work owner line; not this slice's builder work] NOT BUILT (Slice 575 builder: a refusing hook must be registered in `home/settings.json` `hooks`, which a builder never edits, and the plan-cleanup Agent calls leave no running-agent count a script could read; the cap is still prose in `skills/plan-cleanup/SKILL.md` line 26; needs the owner's hook line or a driver that dispatches the agents itself). The plan-cleanup "at most 6 agents at once" cap is prose only; 7 ran on 2026-12-09. Verify: a dispatcher or hook refuses a 7th. (feedback loop 2026-12-09)
 13. [x] `status.json` of the night run went stale (still showed housekeeping-5 long after). Verify: status.json is rewritten at each driver step. (feedback loop 2026-12-09)
 14. [x] The night board card said "done" for slices that built nothing. Verify: a slice session with no merged PR reports "not built". (feedback loop 2026-12-09)
 15. [x] Slice sessions that ended with an empty log (435, 469, 561 try 2, housekeeping 1): nobody read the cause. Verify: the driver logs exit code and last stderr lines for a session with an empty log. (feedback loop 2026-12-09)

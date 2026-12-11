@@ -82,23 +82,30 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 479: Dino: adding Dino Reader on Sonos opens the Dino app and finishes the link ([slice](slices/479-dino-sonos-link-opens-app.md))
 - [owner] **You:** Play app-signing certificate for the App Link | add the Play app-signing SHA-256 to `site/.well-known/assetlinks.json` (Play Console > App signing: https://play.google.com/console/developers/ then the Dino app > Test and release > App signing); until then a Play-installed build does not verify the App Link.
-- [owner] **You:** Associated Domains for iOS Universal Links | enable Associated Domains on the Dino App ID and regenerate `DinoReader_App_Store.mobileprovision` at https://developer.apple.com/account/resources/identifiers/list, then add the empty file `src/Dino/DinoReader.App/Platforms/iOS/AppLinks.enabled` (when Push, Slice 470, is also on, its two `Entitlements.Push.*.plist` files must gain the same `associated-domains` key).
-- [chrome] `curl -sI https://dino.elinsoft.co.uk/.well-known/assetlinks.json` and `.../apple-app-site-association` give 200 with `application/json` after deploy (the merge after de5102ae4 is not deployed yet).
+- [owner] **You:** Associated Domains for iOS Universal Links | enable Associated Domains on the Dino App ID and regenerate `DinoReader_App_Store.mobileprovision` at https://developer.apple.com/account/resources/identifiers/list, then add the empty file `src/Dino/DinoReader.App/Platforms/iOS/AppLinks.enabled` (Push, Slice 470, is on: `Entitlements.Push.Release.plist` must gain the same `associated-domains` key).
 - [phone] A1 reproduction on the S21 (released tester build): add Dino Reader in the Sonos app, record what opens (Sonos's browser, Chrome, nothing) with logcat for `uk.sirous.dinoreader` and the Sonos app; then open the link page address in Chrome.
-- [phone] `adb shell pm get-app-links uk.sirous.dinoreader` shows both hosts `verified`.
+- [phone] `adb shell pm get-app-links uk.sirous.dinoreader` shows both hosts `verified`. (live check 2026-12-10: unreachable: the S21 store install is 1.138.3; Play got no 1.138.4 because a submission is in review)
 - [owner] **You:** real-Sonos link run on your home | the Dino app's Link screen opens, Connect returns to Sonos, the root lists books, live D1 shows one `sonos_homes` row with a proof (Sonos app on your Sonos home).
 - [owner] **You:** rerun of the Sonos link device check | the confirm body now carries the app version.
 - [phone] iOS simulator: the Universal Link opens the Link screen (the real iPhone run goes with the TestFlight build).
 - [chrome] `dino_usage` shows `sonos_link` and `sonos_fault` rows from that run (`analytics-query`).
 - [owner] **You:** B1, whether Sonos calls `getAppLink` after `Client.AuthTokenExpired` for an old token | read from the new `sonos_link`/`sonos_fault` rows after the real-Sonos run.
 
+### Slice 603: Dino: paid book downloads answered 503 on Android, the secret upload script put a file path on the Worker ([slice](slices/603-dino-paid-downloads-503-play-secret.md))
+- [owner] **You:** on the S21, open a paid book again (Store tab). It should download now; the live probe answers 403 for a made-up proof since the fix, which is the server side only.
+- [session] Whether the Apple and Microsoft checks were also hurt by the same `--apply` run: probe a paid download with a made-up `ios:` and `windows:` proof after item 4 exists (expected 403). (live check 2026-12-10: unreachable: waits on item 4, whose --apply and --verify have not run)
+- [session] An alarm for a run of paid-gate 503s is not in this slice (the Worker logs cannot be read by the session today); item 5's log line is what such an alarm would read.
+
+### Slice 602: Dino: the ChatGPT drawing agent refuses a book picture whose prompt or pictures break the skill's template ([slice](slices/602-chatgpt-draw-template-guard.md))
+- [session] The next real book picture drawn after merge passes the check (read its picture-log row).
+- [session] The illustrator writes the `brief file:` line correctly in a real run.
+
 ### Slice 599: Every Dino release goes to Play internal and closed testing by itself; never to production ([slice](slices/599-play-test-tracks-automatic.md))
-- [session] The next `release-dino` run's `play-test-dino` job is green, and the Play tracks read live (edits.insert, tracks.list, edits.delete) show the new versionCode on `internal` and `alpha`, production unchanged.
+- [session] The next `release-dino` run's `play-test-dino` job is green, and the Play tracks read live (edits.insert, tracks.list, edits.delete) show the new versionCode on `internal` and `alpha`, production unchanged. (live check 2026-12-10: unreachable: play-test-dino was green in run 48652765599 but updated no track, a submission is in review (CHANGES_ALREADY_IN_REVIEW))
 - [owner] **You:** check the Play media-playback video and declaration | after the site deploy, https://dinoreader.sirous.uk/videos/read-aloud-media-playback.mp4 should play; then in the [Play Console app content page](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/app-content/overview) confirm the `FOREGROUND_SERVICE_MEDIA_PLAYBACK` declaration accepts it (the form still listed only DATA_SYNC on 2026-12-10).
 
 ### Slice 565: Dino: a billing error says which store error it was ([slice](slices/565-dino-billing-error-carries-store-code.md))
 - [phone] Emulator check not reached: with no Play account signed in, the Debug marker `[Purchases] billing error prices code=3` should show code 3. No x86_64 Debug APK is cached and no flow asserts the marker; a new flow with `# expect-log:` is needed.
-- [session] The Android and iOS heads were not compiled on this Windows host; CI and Mac builds compile them. The unchecked bits are the `(int?)answer.Result?.ResponseCode` cast and the `StoreKit2Answers.Error` parsing.
 
 ### Slice 484: Dino: background music while a book plays, with parents' settings ([slice](slices/484-dino-background-music.md))
 - [owner] iPhone: play and pause of the music, PlayAndRecord pausing it on a recording and resuming after, mixing with the voice, and the route-change observer (iOS was compiled, never run).
@@ -110,16 +117,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Items 1, 4, 5, 8, 9, 11 and 12 are checked only by reading page source (the pages are MAUI types the test project cannot load): a device check of auto-play on open (restart switch, idle skip, test-flag open, every open route) and of the Store restore notice in the phone flows.
 
 ### Slice 591: Dino: one `book_update` `failed:17:18` in production ([slice](slices/591-dino-book-update-failed-17-18.md))
-- [session] Item 2, the Ninjalog read: which of the five `Failed` sources produced the one `failed:17:18` row (404 give-up versus a transient failure); the night run could not reach Ninjalog, so the log was not read. Reopen the slice if the count grows or repeats per device.
+- [session] Item 2, the Ninjalog read: which of the five `Failed` sources produced the one `failed:17:18` row (404 give-up versus a transient failure); the night run could not reach Ninjalog, so the log was not read. Reopen the slice if the count grows or repeats per device. (live check 2026-12-10: unreachable: no Ninjalog tool loaded in this session)
 
 ### Slice 590: Dino iOS: store prices missing ([slice](slices/590-dino-ios-store-prices-missing.md))
 - [session] The event rate of `store:prices_missing` and `store:billing_error` on iOS after the fix (item 4), read from `dino_usage` once a release is in real iOS users' hands (the Watch (Slice 590) line in plan.md).
-- [session] iOS compile of `PriceAnswerJudge.cs` and the `IosPurchases.QueryPricesAsync` retry: there is no Mac here, CI compiles it.
 - [phone] The iOS price-load path on a device or TestFlight build.
-- [session] Why Saudi Arabia is the hot spot: read the `products response` trace lines in Ninjalog once released.
+- [session] Why Saudi Arabia is the hot spot: read the `products response` trace lines in Ninjalog once released. (live check 2026-12-10: unreachable: no Ninjalog tool loaded in this session)
 
 ### Slice 552: Dino: the reading screen's code, one file per feature ([slice](slices/552-dino-reading-code-one-file-per-feature.md))
-- [phone] Page swipe: Maestro flows `spkfirst-pages` and `dino-tablet-upright-pages` not run after the split.
+- [phone] Page swipe: Maestro flows `spkfirst-pages` and `dino-tablet-upright-pages` not run after the split. (live check 2026-12-10: unreachable: the Maestro driver died at launchApp twice on the S21 (no page-swipe verdict); dino-tablet-upright-pages needs the tablet emulator)
 - [phone] Stop and resume across background (read-while-locked) not run on the S21.
 - [phone] iOS simulator reading flows not run.
 
@@ -127,16 +133,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] One live flyer picture drawn through `chatgpt-picture` with a Real-ESRGAN x4plus high-res copy saved at 1792x2400 (or the size the brief asks), in the run's own tabs; then `node --test .claude/skills/create-dino-story/*.test.mjs` still passes.
 
 ### Slice 571: Dino: find and fix why the app dies in the foreground with no crash report ([slice](slices/571-dino-ios-foreground-deaths-no-stack.md))
-- [session] Deploy order: the Worker (`worker/crashes.ts`) goes out through the release pipeline before the app release that sends `unclean_followup`; an older Worker answers 400 for the new kind and the follow-up is dropped (the first report is unaffected).
+- [session] Deploy order: the Worker (`worker/crashes.ts`) goes out through the release pipeline before the app release that sends `unclean_followup`; an older Worker answers 400 for the new kind and the follow-up is dropped (the first report is unaffected). (live check 2026-12-10: unreachable: the deployments list does not tell code deploys from secret puts, so the order cannot be read; the Worker (deploy 22:22 UTC) and 1.138.4 are both out now)
 - [phone] The Close flow on an Android phone: Gallery, grown-up gate, Close, then the next launch sends no `unclean_exit` (no device run in this slice).
 - [phone] The iOS MetricKit follow-up end to end on an iPhone (a real foreground death, the payload arriving, `unclean_followup` in R2); needs an iOS release and a death in the wild, see the first Watch line in plan.md.
-- [session] The `#if IOS` code (`CrashReporter.AwaitExitCounts`, `IosMetricSubscriber.SendFollowUp`) and the Android `GalleryPage` call were not compiled by this slice's build (Windows only); CI's iOS and Android jobs are the first compile.
 
 ### Slice 570: Dino: free books and their audio come through Cloudflare's CDN with regional copies ([slice](slices/570-dino-edge-cache-book-downloads.md))
 - [owner] **You:** say go for the free-books CDN setup | reply "go"; we run `node tools/dino/free-cdn/setup.mjs` as a dry run first, then `node tools/dino/free-cdn/setup.mjs --apply` (bucket `dino-free-files`, domain `files.elinsoft.co.uk`, Tiered Cache, one cache rule) and the backfill of the free books (items 1 and 3). The live Cloudflare changes run only on your go in your own message.
 - [session] Item 1 dry run: `node tools/dino/free-cdn/setup.mjs`, also check the cache-rule shape and the R2 list/delete routes that were not seen live; after the owner's go, write the `--apply` read-back in the slice file.
-- [chrome] Item 7 timings, after the deploy through the pipeline and item 1: before/after for three-little-pigs `download` and `audio/en`, second answer `cf-cache-status: HIT`; also compare the ETag of a CDN answer with the R2 path's.
-- [chrome] The curl checks after the deploy: `files.elinsoft.co.uk/<free key>` HIT on the second call, a paid book's key 404.
+- [chrome] Item 7 timings, after the deploy through the pipeline and item 1: before/after for three-little-pigs `download` and `audio/en`, second answer `cf-cache-status: HIT`; also compare the ETag of a CDN answer with the R2 path's. (live check 2026-12-10: unreachable: no before timing can be taken once the CDN route is live; after: download 0.27 s and 0.41 s, audio/en 0.21 s and 0.20 s, files.elinsoft.co.uk HIT, same ETag on both paths)
 - [phone] The S21 download of a free book and a paid book (with proof) through the app routes, after the deploy.
 
 ### Slice 568: Dino: apple-notifications.mjs finds the Apple key file the secrets store names ([slice](slices/568-dino-apple-notifications-key-path.md))
@@ -159,7 +163,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] The owner's Farsi and English native read of the store text.
 
 ### Slice 535: Dino pictures: draw with ChatGPT, then a high-res copy ([slice](slices/535-dino-chatgpt-draw-gemini-upscale.md))
-- [session] `tools/dino/book-preview/build-preview.test.mjs` "Slice 496 #3" fails on origin/main too (pre-existing, not caused by this slice).
+- [session] `tools/dino/book-preview/build-preview.test.mjs` "Slice 496 #3" fails on origin/main too (pre-existing, not caused by this slice). (live check 2026-12-10: failed, follow-up in Slice 535)
 - [session] The real Real-ESRGAN run (download of the tool, `realesrgan-x4plus`, a 1792x2400 JPEG out of the x4 png) has not been run live; only the log mode and the prompt text are tested. Also not run: `prepare-story-pictures.ps1 -HighRes` on a real ChatGPT png converted by `chatgpt-png-to-jpg.ps1`, and the halo glance on a small copy.
 - [chrome] One live picture end to end (`chatgpt-draw` on a test stem outside `content/`, answers SAVED, check passes, picture log line `model ChatGPT`) was not run for the merged #1691 (the Chrome extension was not connected for the selector check).
 - [chrome] A live account switch (to the other account and back, both names read from the page, no picture spent) was not run for #1691.
@@ -180,20 +184,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Windows VM: `tools/desktop-vm/checks/dino-open-book.ps1`.
 
 ### Slice 470: Dino: a full-screen "new books" takeover when the app opens, and the weekly push (items 1-8 and P1-P8) ([slice](slices/470-dino-new-books-banner.md))
-- [phone] The final opt-out ordering fix (the `Sync` generation counter) had no device run after it: it is ordering logic covered by unit tests only; run `new-books-push-tap` and a switch-off then switch-on on the S21 once the two Firebase config files exist.
+- [phone] The final opt-out ordering fix (the `Sync` generation counter) had no device run after it: it is ordering logic covered by unit tests only; run `new-books-push-tap` and a switch-off then switch-on on the S21 (the two Firebase config files are merged, PR #1842). (live check 2026-12-10: unreachable: new-books-push-tap passed on the S21 (dev build daba0e1b60e3); no scripted flow for switch-off then switch-on, follow-up in Slice 470)
+- [session] (P2 note, 2026-12-10) turning on Push made the "Dino Reader App Store" provisioning profile INVALID; the signed iOS release needs it regenerated (same name, cert KVG4XZZVPB) and DINOREADER_IOS_PROVISIONING_PROFILE_BASE64 plus the stored .mobileprovision replaced
+- [phone] the push offer and the Settings switch on a real store install
 - [session] iOS runtime or simulator run of `new-books-banner`.
 - [session] Windows head runtime (`Build-TestPackage.ps1`).
 - [phone] Android emulator run of `new-books-banner`.
 - [phone] Screenshots of 1, 2, 3, 4, 5 and 7 new books compared with NB1-NB6+, and the Store with NB7 (including a 7-row "Just arrived" group).
-- [chrome] Live `/api/stories` carries `addedAt` on every item, after the first merge.
-- [owner] **You:** Firebase project for Dino push | create it at https://console.firebase.google.com/ (Add project, then add an Android app `uk.sirous.dinoreader` and an iOS app `uk.sirous.dinoreader`), download `google-services.json` into `src/Dino/DinoReader.App/Platforms/Android/` and `GoogleService-Info.plist` into `src/Dino/DinoReader.App/Platforms/iOS/`, commit both (the app builds without them; push stays off until they exist). No tool could do this: the `firebase` and `gcloud` CLIs are not installed here (Slice 470 P2).
-- [owner] **You:** Apple push key into Firebase | upload the existing Apple push key (.p8; Key ID and Team ID are in the Lets-Call-Mom Apple setup, `D:\secrets`) at https://console.firebase.google.com/ > Project settings > Cloud Messaging > Apple app configuration (Slice 470 P2; the Push Notifications capability of the App ID is tool work, see the `[session]` line below).
-- [session] FCM sender key and Push capability (Slice 470 P2, P6; tool work once the Firebase project exists): create the sender key via IAM/gcloud, save it with the manage-secrets skill, `gh secret set FCM_SERVICE_ACCOUNT_JSON`, and switch on Push Notifications for the App ID `uk.sirous.dinoreader` via the ASC API.
-- [owner] **You:** Play Data safety for push | saved in Chrome 2026-12-10 (owner: "do 470 in chrome"), not yet sent: "Device or other IDs" already existed (collected, not shared, optional, Analytics) and now also has App functionality. Not sent because Closed testing Alpha 1.138.x was in review; your go sends it ("Submit 1 change for review") once nothing is in review, at https://play.google.com/console/u/1/developers/5892509739539100062/app/4974567301865424326/publishing (Slice 470 P7).
+- [owner] **You:** Play Data safety for push | saved in Chrome 2026-12-10 (owner: "do 470 in chrome"), not yet sent: "Device or other IDs" already existed (collected, not shared, optional, Analytics) and now also has App functionality. Not sent because Closed testing Alpha 1.138.x was in review; owner said yes 2026-12-10 ("then yes": send it once Alpha 1.138.x clears review), at https://play.google.com/console/u/1/developers/5892509739539100062/app/4974567301865424326/publishing (Slice 470 P7).
 - [session] Real dry run (`dino-new-books-push` workflow, dry_run on), then a test-topic send received on the S21 and an iPhone; switch off, send again: nothing arrives; run `new-books-push-tap` on the emulator and an iOS simulator.
-- [session] iOS head compile of the push code (`NewBooksPushPlatform.ios.cs`, `AppDelegate.cs`, entitlements); Android Release (R8) build with Firebase (a keep rule may be needed).
-- [session] Binding signatures of `Xamarin.Firebase.Messaging` and `AdamE.Firebase.iOS.CloudMessaging` as used in the push platform files were not checked against the package docs; confirm at the first restore and build with the two config files.
-- [session] Worker `npm test` in `worker/` was not run for the push part (no node_modules in the worktree).
 
 ### Slice 557: Dino: the family-recording logic out of the pages, tested without a device ([slice](slices/557-dino-recording-logic-out-of-the-pages.md))
 - [phone] Undo of a take, listen back, and leaving the record page and coming back on the S21 (no Maestro flow covers them).
@@ -203,7 +202,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Farsi and Japanese rate-reminder card render: no flow exists for language fa or ja.
 - [phone] Language switch to Japanese with the moved keys.
 - [phone] The device run reused a cached APK; its build key was not confirmed to include these changes, so re-run the rate-reminder-card and set-language flows on a fresh build.
-- [session] iOS and Windows Release builds: the next release-dino run on main builds both heads (#1752 merged 16:41 UTC, after the 15:56 run); read its `build-dinoios` and `build-dinowin` jobs.
 - [owner] **For the owner (TestFlight):** the language switch on a TestFlight build: the moved keys show in English, Farsi and Japanese.
 
 ### Slice 556: Dino: the shelf's logic out of the page, tested without a device ([slice](slices/556-dino-shelf-logic-out-of-the-page.md))
@@ -228,7 +226,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** The same fresh-install checks (German then English) on the Windows VM (the VM window has no tag of its own).
 
 ### Slice 559: Worker: events and Sonos code, one file per part ([slice](slices/559-worker-events-and-sonos-one-file-per-part.md))
-- [chrome] After the pipeline deploys (batched, so not live until the driver's release): `https://dino.elinsoft.co.uk/api/stories` answers 200 with the same `schemaVersion`, and the Sonos and events routes answer as before.
 
 ### Slice 522: Dino: raise Play's DEX obfuscation score from 24% to at least 25% ([slice](slices/522-dino-dex-obfuscation-25.md))
 - [chrome] **Device:** Play Console App bundle explorer: read DEX obfuscation (>= 25%) after the next Dino release (a Watch line in `plan.md`; the deep link is built from the Dino app id).
@@ -998,8 +995,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device (Claude compares a device screenshot with the mock; not the owner's):** Phone side margins (about 14 dp, mock 34/26) and tablet frame 127's title against the mock (the user's eye). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 230: Dino: say plainly that recordings stay on the phone, and restore brings them back ([slice](slices/230-dino-recordings-copy-and-restore-merge.md))
-- [owner] **For the owner (TestFlight):** VoiceOver on the new Record/Backup lines.
-- [owner] **For the owner (TestFlight):** iPhone: layouts of the new Record/Backup lines.
 - [owner] **For the owner (Farsi):** Read the new Record/Backup strings in Farsi (right to left).
 
 ### Slice 229: Dino Done/Continue button on every grown-up page ([slice](slices/229-dino-subpage-done-button.md))
@@ -1080,6 +1075,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 597: ChatGPT account switch uses whatever accounts the switcher shows ([slice](slices/597-chatgpt-any-account.md))
+- [owner] **You:** reload the Dino picture helper extension | press Reload on the "Dino picture helper" extension at chrome://extensions, then a session runs one live `__chatgptAccounts()` call in Chrome and checks it lists the accounts (item 4)
+
+### Slice 575: Pick and leftover-worktree tooling ([slice](slices/575-pick-and-leftover-worktree-tooling.md))
+- [owner] **You:** register the 6-agent plan-cleanup cap hook | add a hook in ClaudeSkills `home/settings.json` `hooks` that refuses a 7th concurrent plan-cleanup Agent call, then tick item 12
 
 ### Slice 600: Elevated runner for session-run admin steps (desktop test VM refresh and similar) ([slice](slices/600-elevated-runner-for-desktop-vm-refresh.md))
 - [owner] **You:** register the desktop VM refresh task | open an elevated PowerShell 7 shell and run pwsh -NoProfile -File D:\ReadTheStupidText\tools\desktop-vm\Register-ElevatedRunner.ps1; it prints OK: task 'Rtst-DesktopVm-Refresh' registered
