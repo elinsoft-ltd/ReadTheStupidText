@@ -90,6 +90,10 @@ const purchaseDetail = (value: unknown): boolean => {
 };
 const purchaseSource = (detail: string): string => (detail.startsWith(PURCHASE_BOOK + PURCHASE_SEPARATOR) ? SHELF_SOURCE : NO_BOOK);
 
+// Slice 604: the reorder mode's closed lists (ReorderUsage in DinoReader.Core holds the same two; ReorderUsageTests compares them).
+const REORDER_BOOK_BUCKETS = ["1_5", "6_12", "13_25", "26_plus"] as const;
+const REORDER_LEFT_DETAILS = ["moved", "unchanged"] as const;
+
 // Slice 352: a read's origin (book_opened, read_started) is empty for an older build, else one of READ_ORIGINS.
 const originDetail = (value: unknown): boolean => emptyDetail(value) || oneOf(READ_ORIGINS, value);
 
@@ -152,6 +156,11 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   setting_changed: { sources: [NO_BOOK], detail: settingDetail },
   app_backgrounded: { sources: [NO_BOOK], detail: detailIn([...SCREENS, NO_SCREEN]) },
   app_resumed: { sources: [NO_BOOK], detail: detailIn([...SCREENS, NO_SCREEN]) },
+  // Slice 604: the shelf's reorder mode, all about no book. entered: the shelf's book-count bucket; left: moved or unchanged; moved and slow (the first 3 s dropped over a quarter of their frames) have no detail.
+  reorder_entered: { sources: [NO_BOOK], detail: detailIn(REORDER_BOOK_BUCKETS) },
+  reorder_moved: { sources: [NO_BOOK], detail: emptyDetail },
+  reorder_left: { sources: [NO_BOOK], detail: detailIn(REORDER_LEFT_DETAILS) },
+  reorder_slow: { sources: [NO_BOOK], detail: emptyDetail },
 };
 export const LANGUAGE_PATTERN = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/;
 /** The version pattern both phone endpoints check (Slice 227 shares it with `/api/crash`). */

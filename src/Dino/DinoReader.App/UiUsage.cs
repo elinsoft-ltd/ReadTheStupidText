@@ -139,6 +139,18 @@ internal static class UiUsage
 		}
 	}
 
+	/// <summary>Slice 604: the reorder mode opened with <paramref name="books"/> books (counted as a bucket, never the number).</summary>
+	public static void ReorderEntered(int books) => Record(UsageEventName.ReorderEntered, ReorderUsage.BookBucket(books));
+
+	/// <summary>Slice 604: one drop or key move changed the order.</summary>
+	public static void ReorderMoved() => Record(UsageEventName.ReorderMoved, string.Empty);
+
+	/// <summary>Slice 604: the reorder mode closed; <paramref name="moved"/> is whether the order ended different from how it opened.</summary>
+	public static void ReorderLeft(bool moved) => Record(UsageEventName.ReorderLeft, ReorderUsage.LeftDetail(moved));
+
+	/// <summary>Slice 604: the first seconds of the reorder mode dropped more than a quarter of their frames.</summary>
+	public static void ReorderSlow() => Record(UsageEventName.ReorderSlow, string.Empty);
+
 	// Slice 418 item 5: every counted press goes through here (SilentButtonGuardTests), so this is where a grown-up tap puts the shelf's 30 seconds back to full; reading and page turns never do.
 	private static void NoteGrownUpTap(string screen, string control)
 	{

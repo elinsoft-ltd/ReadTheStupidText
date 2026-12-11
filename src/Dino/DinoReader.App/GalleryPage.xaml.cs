@@ -499,6 +499,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		base.OnDisappearing();
 		_appeared = false;
+		_reorder.StopFrames(); // Slice 604: the app in the background or a locked phone is no dropped frame
 		FoldState.Changed -= OnFoldChanged;
 		SyncTabViews();
 		CancelSheetCount();
@@ -1552,7 +1553,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		if (_reorder.IsVisible)
 		{
-			_reorder.Close();
+			_reorder.Close(saved: why == "done");
 			ReorderLog($"closed: {why}");
 			RunOwedRebuild();
 		}
