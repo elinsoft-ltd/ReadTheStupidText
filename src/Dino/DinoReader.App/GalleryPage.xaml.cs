@@ -49,7 +49,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private WindowShapeSeam.ReorderLayerShape _reorderGeometry = WindowShapeSeam.ReorderLayerShelf(default); // the Reorder layer's own grid and hint, from the mock per platform (Slice 321); a tablet copies the shelf's geometry, moved right by the rail's width
 	private bool _savingOrder; // Done is saving the order
 	private long _suppressTapUntil; // Environment.TickCount64: the release that ends a 1 s hold must not open a sheet
-	private readonly ObservableCollection<object> _items = []; // the list's source, edited in place (ShelfTileSync), never swapped
+	private readonly ShelfItems _items = []; // the list's source, edited in place (ShelfTileSync), never swapped
 	private bool _listHidden; // Slice 601: the one source for "the books list is hidden behind the Store or Settings tab"; the list's own IsVisible is never set (PlatformHidden), so no reader asks it
 	private readonly ShelfTileSync _tileSync = new(); // Slice 601: which tiles a rebuild must edit, replace or leave alone
 	private Story? _sheetStory; // the book the "This book" sheet is open on
@@ -70,6 +70,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	public GalleryPage(IStoryLibrary library, GrownUpGate gate, GrownUpMode mode, StoryActions actions, StarterStories starters, IServiceProvider services)
 	{
+		using var buildSpan = MainThreadSpans.Measure("GalleryPage.Build"); // Slice 606: the constructor on the main thread (app start: item e)
 		InitializeComponent();
 		_passes = new LatestWinsQueue<UiWork>((a, b) => a | b, new ShelfUiPass(_pending, () => Handler is not null, RunnableUiWork, RunShelfPassAsync, ui => PostToUiThreadAsync(() => ApplyChromeAndTab(ui))).RunAsync, ReportPassFailure);
 		_library = library;
@@ -961,6 +962,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	protected override void OnSizeAllocated(double width, double height)
 	{
+		using var span = MainThreadSpans.Measure(nameof(OnSizeAllocated)); // Slice 606: the first size and every rotation; the layout pass itself is PageMeasure/PageArrange
 		base.OnSizeAllocated(width, height);
 		(width, height) = WindowShapeSeam.Effective(DesktopTips.IsWindows, width, height);
 		if (width > 0 && height > 0 && (width != _windowSize.Width || height != _windowSize.Height))

@@ -13,6 +13,9 @@ public enum ShelfEditKind
     Reset,
 }
 
+/// <summary>A run of neighbouring tiles to remove with one list change: <see cref="Count"/> tiles from <see cref="Start"/> (Slice 606).</summary>
+public readonly record struct ShelfRemoveRun(int Start, int Count);
+
 /// <summary>One step of an <see cref="ShelfEditKind.Edit"/> plan: <see cref="Insert"/> false removes the tile at <see cref="Index"/> of the list as it stands at that step; true inserts the built tile that sits at <see cref="Index"/> of the built list, at that same index.</summary>
 public readonly record struct ShelfTileStep(bool Insert, int Index);
 
@@ -72,5 +75,27 @@ public static class ShelfTileEdit
         }
 
         return new ShelfTilePlan(ShelfEditKind.Edit, steps);
+    }
+
+    /// <summary>
+    /// Slice 606: the remove steps of a plan joined into runs of neighbouring indices, one list change per run instead of one per book (8 removes were 702 ms on iOS).
+    /// Each run is the lowest index and a count, in the order to apply them (highest first, so every index is still right when it is used). Inserts are not part of it.
+    /// </summary>
+    public static IReadOnlyList<ShelfRemoveRun> RemoveRuns(ShelfTilePlan plan)
+    {
+        List<ShelfRemoveRun> runs = [];
+        foreach (ShelfTileStep step in plan.Steps.Where(s => !s.Insert))
+        {
+            if (runs.Count > 0 && runs[^1].Start == step.Index + 1)
+            {
+                runs[^1] = new ShelfRemoveRun(step.Index, runs[^1].Count + 1);
+            }
+            else
+            {
+                runs.Add(new ShelfRemoveRun(step.Index, 1));
+            }
+        }
+
+        return runs;
     }
 }

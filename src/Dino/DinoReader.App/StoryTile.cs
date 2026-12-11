@@ -1,10 +1,11 @@
+using System.ComponentModel;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
 
 namespace DinoReader;
 
 /// <summary>What the gallery grid binds to for one story: its cover, labels and the mode the "⋯" overlay follows.</summary>
-public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImagePath, GrownUpMode Mode)
+public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImagePath, GrownUpMode Mode) : INotifyPropertyChanged
 {
 	/// <summary>The title in the app language when the book has one (Slice 159); the story's own otherwise.</summary>
 	public string? DisplayTitle { get; init; }
@@ -77,11 +78,28 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string YourVoiceLabel => AppResources.Record_You;
 
 	/// <summary>Slice 601: one string of every value the tile templates bind, as computed now. The shelf compares it (with the story's own hash) to see whether a tile must be replaced, so a property added above that is not
-	/// named here fails <c>StoryTileShownKeyGuardTests</c>. <see cref="Story"/> is covered by the story's hash; <see cref="Mode"/> by its grown-up flag.</summary>
+	/// named here fails <c>StoryTileShownKeyGuardTests</c>. <see cref="Story"/> is covered by the story's hash; <see cref="Mode"/> by <see cref="CornerKey"/>, which the shelf compares apart.</summary>
 	public string ShownKey => string.Join('|',
-		Title, TileOpacity, ShowMore, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, DisplayTitle,
+		Title, TileOpacity, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, DisplayTitle,
 		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont,
-		MoreHint, HasYourVoice, YourVoiceLabel, Mode.IsGrownUp);
+		MoreHint, HasYourVoice, YourVoiceLabel);
+
+	/// <summary>Slice 606: the values only the grown-ups' corner changes (the lock): kept out of <see cref="ShownKey"/> so leaving or entering the corner does not replace the tile (28 ms a tile on iOS, 633 ms for 20).
+	/// The shelf compares this key apart and, when only it differs, calls <see cref="NotifyCornerChanged"/> on the tile on show: <see cref="ShowMore"/> reads the live <see cref="Mode"/>, so one property change redraws the "..." dot.</summary>
+	public string CornerKey => string.Join('|', ShowMore, Mode.IsGrownUp);
+
+	/// <summary>Raised by <see cref="NotifyCornerChanged"/> only; the tile template binds <see cref="ShowMore"/> and so follows it.</summary>
+	public event PropertyChangedEventHandler? PropertyChanged;
+
+	/// <summary>Slice 606: equality is the tile's values only; the synthesized one would also compare the event's backing delegate, so a bound tile would differ from an equal fresh one.</summary>
+	public bool Equals(StoryTile? other) => other is not null
+		&& Story == other.Story && CoverColour == other.CoverColour && CoverImagePath == other.CoverImagePath && Mode == other.Mode
+		&& DisplayTitle == other.DisplayTitle && IsLapsed == other.IsLapsed && BuyPrice == other.BuyPrice;
+
+	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, BuyPrice);
+
+	/// <summary>Slice 606: tells the bound tile that the corner changed (the "..." dot shows or hides) without replacing it.</summary>
+	public void NotifyCornerChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowMore)));
 
 	public static StoryTile From(Story story, IStoryLibrary library, GrownUpMode mode, string? displayTitle = null, bool lapsed = false, string? buyPrice = null)
 	{
