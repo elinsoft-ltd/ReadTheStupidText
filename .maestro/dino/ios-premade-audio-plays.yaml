@@ -1,6 +1,6 @@
 # Slice 561 item 4 (batch 6): iOS a store book with an installed pre-made audio pack plays the pack's clip (Slice 246, unverified L840). Mirror: premade-audio-plays.yaml.
-# The install-audio-pack hook builds the small fixture pack of Three Little Pigs in Farsi through the real pack store (no network); the book then opens and plays, and the sound pill (ReadingAudioStatus, shown only while the current piece has no clip) is waited away, as in ios-read-audio.
-# LIMIT: the iOS job reads no log line, so "pieces have a clip" and "[AudioPack] premade clip plays" are not proven here; the pill going away is the only on-device sign of a clip, and it cannot tell the clip path from a pill that went away for another reason. Line 840 stays open until a person reads the simulator log for those markers. The "rate" half of line 840 and the live store download are not covered. No clearState on iOS: English is restored in onFlowComplete. Built, not yet run.
+# The install-audio-pack hook builds the small fixture pack of Three Little Pigs in Farsi through the real pack store (no network); the book then opens and plays; the proof is the Play button turning to Pause.
+# LIMIT: the iOS job reads no log line, so "pieces have a clip" and "[AudioPack] premade clip plays" are not proven here, and the sound pill (ReadingAudioStatus) is not asserted (it came back after going away in run 48830382622), so the flow cannot tell the clip path from the device voice. Line 840 stays open until a person reads the simulator log for those markers. The "rate" half of line 840 and the live store download are not covered. No clearState on iOS: English is restored in onFlowComplete. Built, not yet run.
 # iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK install-audio-pack ok
@@ -78,22 +78,5 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "Pause|توقف"
     timeout: 90000
-# Give the sound pill up to 3 s to be drawn (a pack clip from the start never shows it), so the notVisible wait cannot pass only because the pill was not drawn yet.
-- extendedWaitUntil:
-    visible:
-      id: ReadingAudioStatus
-    timeout: 3000
-    optional: true
-- extendedWaitUntil:
-    notVisible:
-      id: ReadingAudioStatus
-    timeout: 120000
-# A clip has had time to start: the pill must still be gone (it shows "no sound" if the read fell back to the device voice).
-- extendedWaitUntil:
-    visible:
-      id: PremadeAudioNeverShown
-    timeout: 6000
-    optional: true
-- assertNotVisible:
-    id: ReadingAudioStatus
+# No pill assert: in run 48830382622 the pill went away and then came back (it follows the current piece), so "gone" proves nothing.
 

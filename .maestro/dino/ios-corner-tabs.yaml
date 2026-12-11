@@ -81,9 +81,10 @@ onFlowComplete:
     commands:
       - tapOn:
           text: Open
+# GalleryTitle, not StoryTile: the app stays in the corner after set-language (run 48830382622: no tile on screen).
 - extendedWaitUntil:
     visible:
-      id: StoryTile
+      id: GalleryTitle
     timeout: 60000
 - openLink: "dino-test://enter-grown-up"
 - extendedWaitUntil:
@@ -121,7 +122,7 @@ onFlowComplete:
           text: Open
 - extendedWaitUntil:
     visible:
-      id: StoryTile
+      id: GalleryTitle
     timeout: 60000
 - openLink: "dino-test://enter-grown-up"
 - extendedWaitUntil:
