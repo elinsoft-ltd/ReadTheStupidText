@@ -154,3 +154,14 @@ test('Slice 496: a saved line for a file that is gone is still logged, without `
   assert.equal(added.status, 0, added.stdout + added.stderr);
   assert.equal('kept' in rows(root)[0], false);
 });
+
+test('Slice 610: -Chat takes new, same and a real chatgpt.com chat address (also inside a project), and refuses another text', { skip }, () => {
+  const root = newRoot();
+  const chats = ['new', 'same', 'https://chatgpt.com/c/abc-123', 'https://chatgpt.com/g/g-p-1-book/c/abc-123'];
+  for (const chat of chats) {
+    const added = run(root, 'add', ['-Page', '7', '-Event', 'saved', '-Chat', chat]);
+    assert.equal(added.status, 0, added.stdout + added.stderr);
+  }
+  assert.deepEqual(rows(root).map(r => r.chat), chats);
+  assert.notEqual(run(root, 'add', ['-Page', '7', '-Event', 'saved', '-Chat', 'https://example.com/c/x']).status, 0);
+});

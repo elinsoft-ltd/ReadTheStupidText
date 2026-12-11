@@ -110,9 +110,15 @@ function allowedPhrases(promptsText) {
   return [...promptsText.matchAll(ALLOWED_PHRASE_REGEX)].map(m => m[0]);
 }
 
-function checkPrompt(prompt, template, allowed = []) {
+// Slice 610: `chat: same <url>` is a follow-up picture in the book's ChatGPT chat: no attachments are needed (the first message holds the references)
+// and the prompt asks for another page "as in the pictures above", so the first-sentence and Image 1 checks do not apply; the medium-word check does.
+// The address may sit inside a project or custom GPT: https://chatgpt.com/g/g-p-.../c/<id>.
+const SAME_CHAT_URL = /^same\s+https:\/\/chatgpt\.com\/(?:[^\s?#]+\/)?c\/\S+$/i;
+const isSameChat = fields => /^same\b/i.test(fields.chat || '');
+
+function checkPrompt(prompt, template, allowed = [], sameChat = false) {
   const fails = [];
-  if (!prompt.trimStart().startsWith(template)) fails.push(`prompt does not start with the template's first sentence: "${template}"`);
+  if (!sameChat && !prompt.trimStart().startsWith(template)) fails.push(`prompt does not start with the template's first sentence: "${template}"`);
   const scanned = allowed.reduce((text, phrase) => text.split(phrase).join(' '), prompt);
   const words = [...new Set([...scanned.matchAll(MEDIUM_REGEX)].map(m => m[0].toLowerCase()))];
   if (words.length) fails.push(`prompt contains medium words: ${words.join(', ')}`);
@@ -145,13 +151,17 @@ export function checkBrief(briefText, promptsText = fs.readFileSync(PROMPTS_MD, 
   const resolved = names.map(n => resolveAttach(n, fields, root));
   resolved.filter(f => !fs.existsSync(f)).forEach(f => fails.push(`attach file not found: ${f}`));
   const ctx = buildContext(fields, root, stem);
-  if (!names.length) fails.push('no attach file: Image 1 must be an accepted Gemini page of this book');
-  else if (fs.existsSync(resolved[0])) fails.push(...checkFirstAttach(resolved[0], ctx));
+  const sameChat = isSameChat(fields);
+  if (sameChat && !SAME_CHAT_URL.test(fields.chat)) fails.push('chat: same needs the chat address (chat: same https://chatgpt.com/c/<id>)');
+  if (sameChat && !(fields.account || '').trim()) fails.push('chat: same needs an account line: the account the first picture of the chat was drawn with');
+  if (sameChat && names.length)fails.push('chat: same attaches nothing (the book chat already holds the references)');
+  if (!names.length && !sameChat) fails.push('no attach file: Image 1 must be an accepted Gemini page of this book');
+  else if (names.length && fs.existsSync(resolved[0])) fails.push(...checkFirstAttach(resolved[0], ctx));
   const files = resolved.filter(f => fs.existsSync(f));
   fails.push(...checkForbiddenAttach(files, ctx), ...checkLaterAttach(resolved.slice(1).filter(f => fs.existsSync(f)), ctx));
   const promptFile = path.resolve(root, fields['prompt file'] || '');
   if (!fields['prompt file'] || !fs.existsSync(promptFile)) fails.push(`prompt file not found: ${fields['prompt file'] || '(none)'}`);
-  else fails.push(...checkPrompt(fs.readFileSync(promptFile, 'utf8'), templateFirstSentence(promptsText), allowedPhrases(promptsText)));
+  else fails.push(...checkPrompt(fs.readFileSync(promptFile, 'utf8'), templateFirstSentence(promptsText), allowedPhrases(promptsText), sameChat));
   return { skipped: false, fails };
 }
 

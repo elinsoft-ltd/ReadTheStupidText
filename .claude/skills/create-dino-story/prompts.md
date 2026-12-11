@@ -136,6 +136,8 @@ director's brief to that illustrator, not as a list of style words. What went wr
    lighting.
 4. **No repeats:** each instruction once.
 
+**One chat per book, up to 4 pictures (Slice 610; owner, 2026-12-11).** The prompt below goes in the first message of the book's chat, with the attachments. The next pictures of the same book (up to 4 in the chat, same account) are sent in that chat with `chat: same <url>` in the `chatgpt-draw` brief and no attachments: the opening and the "attached images" block are replaced by "Another page for the same book, as in the pictures above (same characters, same finish as the first picture and the attached references). Match them exactly." and the rest (Sizes, The picture, Keep out) is written as below, each instruction once. A new chat (with the attachments again) starts after the 4th picture, for another book, or when the account changes. Gemini keeps one prompt per chat.
+
 ```
 This is a new page for an existing children's picture book. Paint it the way the book's own illustrator would: it must sit next to the other pages with no visible change in the characters or in the finish.
 

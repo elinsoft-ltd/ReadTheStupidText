@@ -3,7 +3,7 @@
 // so all input is DOM (`execCommand`, `element.click()`). The page needs about 35 s after load before its composer works: `await __chatgptReady()` waits for it.
 // Every call returns within about 40 s (Chrome cuts a call at about 45 s) with ONE line:
 //   `__chatgptHealth()` OK | LOADING | SIGNED OUT | LIMIT: <text>      `__chatgptReady(maxMs=38000)` READY | LOADING <s> (call again, up to 120 s in all)
-//   `__chatgptAttached()` <n pictures in the composer>                  `__chatgptDraw(prompt, pictures)` READY | chat=<url>, WAITING, TEXT: <200 chars>, REFUSED: ..., UNCONFIRMED: ..., MISSING: ...
+//   `__chatgptAttached()` <n pictures in the composer>                  `__chatgptDraw(prompt, pictures, 'same'?)` ('same' = a follow-up in a chat that already has messages, grabs only the picture after the newest message; Slice 610) READY | chat=<url>, WAITING, TEXT: <200 chars>, REFUSED: ..., UNCONFIRMED: ..., MISSING: ...
 //   `__chatgptAccount()` the account shown on the profile button        `__chatgptSwitchAccount(name)` ACCOUNT <name> | MISSING | FAILED (Slice 535; never sends; the page may reload: check again)
 //   `__chatgptAccounts()` ACCOUNTS <name> [<row key>] | ... (current marked *) | MISSING     `__chatgptSwitchNext(tried = row keys)` ACCOUNT <row name> [<row key>] | NONE LEFT: <names> | MISSING | FAILED (Slice 597: an account is its switcher row key, never a name)
 //   LIMIT: <text with the reset time> comes from health, draw and resume when ChatGPT says "out of images ... try again tomorrow at <time>".
@@ -101,8 +101,7 @@ const limitSentence = (text, at) => {
   const stop = text.slice(from).search(/[.!?](\s|$)/);
   return normal(text.slice(start, stop < 0 ? text.length : from + stop + 1));
 };
-const limitText = () => {
-  const turn = lastAssistant();
+const limitText = (turn = lastAssistant()) => {
   const sources = all(document, SELECTOR.notice).filter(el => !inSidebar(el)).map(el => normal(el.innerText));
   if (turn) sources.push(normal(turn.innerText));
   for (const text of sources) { const found = text.match(LIMIT_PATTERN); if (found) return limitSentence(text, found.index); }
@@ -199,17 +198,28 @@ const waitNewUserMessage = async before => {
   return false;
 };
 
-const refusal = (prompt, pictures) => {
-  if (userCount() > 0) return 'REFUSED: this chat already has a message, one prompt per chat';
+// Slice 610: the third argument of __chatgptDraw is SAME_CHAT for a follow-up prompt in a chat that already holds messages (one book, up to 4 pictures);
+// anything else is a new chat and keeps the one-prompt-per-chat refusal.
+const SAME_CHAT = 'same';
+const refusal = (prompt, pictures, mode) => {
+  if (mode === SAME_CHAT && userCount() === 0) return 'REFUSED: same chat has no message yet, open the chat that holds the first picture';
+  if (mode !== SAME_CHAT && userCount() > 0) return 'REFUSED: this chat already has a message, one prompt per chat';
   if (!composerReady()) return 'REFUSED: composer not ready';
   const attached = attachedCount();
   if (attached < pictures) return `REFUSED: ${attached} picture(s) attached, expected ${pictures}`;
   return '';
 };
 
+// An existing chat loads its messages after the composer is ready: a same chat waits up to 10 s for the first one before it is refused.
+const waitChatMessages = async () => {
+  for (let waited = 0; waited < 10000 && userCount() === 0; waited += POLL_MS) await pause(POLL_MS);
+};
+
 let drawStartedAt = 0;
 let drawBefore = 0;       // pictures already in the newest answer when the prompt was sent
 let answersBefore = 0;    // answers on the page when the prompt was sent
+// The answer to the prompt just sent: none until the page holds a newer answer than at send time (a same chat still shows the previous picture's text).
+const newAnswer = () => (assistantTurns().length > answersBefore ? lastAssistant() : null);
 // Once the page holds a newer answer than at send time, the newest answer is the new one and starts from no pictures.
 const drawBaseline = () => (assistantTurns().length > answersBefore ? 0 : drawBefore);
 let answerSignature = '';
@@ -226,11 +236,11 @@ const waitForDrawing = async () => {
   while (Date.now() - callStart < CALL_BUDGET_MS) {
     const pictures = drawnPictures();
     const elapsed = Date.now() - drawStartedAt;
-    const turn = lastAssistant();
+    const turn = newAnswer();
     const words = turn ? normal(turn.innerText) : '';
     const streaming = !!document.querySelector(SELECTOR.stop);
     const unchangedMs = answerState(words, pictures, streaming);
-    const limit = limitText();
+    const limit = limitText(turn);
     const baseline = drawBaseline();
     if (pictures.length > baseline && !streaming && unchangedMs >= SETTLE_MS) return `READY | chat=${chatUrl()}`;
     if (limit && pictures.length <= baseline) return 'LIMIT: ' + limit;
@@ -243,16 +253,19 @@ const waitForDrawing = async () => {
   return 'WAITING: still drawing (call __chatgptResume() again)';
 };
 
-window.__chatgptDraw = async (prompt, pictures) => {
+window.__chatgptDraw = async (prompt, pictures, mode) => {
   const limit = health();
   if (limit.startsWith('LIMIT')) return limit;
-  const refused = refusal(prompt, pictures);
+  if (mode === SAME_CHAT) await waitChatMessages();
+  const refused = refusal(prompt, pictures, mode);
   if (refused) return refused;
   if (!putPrompt(prompt)) return 'REFUSED: prompt differs';
   const button = await findSend();
   if (!button) return 'MISSING: send button';
   const before = userCount();
-  attachedSrcs = composerImages().map(img => img.src).filter(Boolean);
+  const attachedNow = composerImages().map(img => img.src).filter(Boolean);
+  // A same chat keeps the earlier messages' attached pictures on the list; the grab takes only pictures after the newest user message anyway (afterNewestUser).
+  attachedSrcs = mode === SAME_CHAT ? attachedSrcs.concat(attachedNow) : attachedNow;
   saveAttached(attachedSrcs);
   answersBefore = assistantTurns().length;
   drawBefore = drawnPictures().length;
