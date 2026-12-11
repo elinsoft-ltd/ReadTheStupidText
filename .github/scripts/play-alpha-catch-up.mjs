@@ -22,12 +22,20 @@ export function highestCode(release) {
     return release ? Math.max(...release.versionCodes.map(Number)) : 0;
 }
 
-// Pure decision: 'internal-empty' | 'up-to-date' | 'catch-up'.
+// Pure decision: 'internal-empty' | 'no-source' | 'up-to-date' | 'catch-up'. Only a `completed` internal release is a source:
+// a draft, inProgress or halted one must never be rolled out to closed testers.
 export function decide(internalBody, alphaBody) {
-    const internal = newestRelease(internalBody);
-    if (!internal) return { action: 'internal-empty' };
+    if (!newestRelease(internalBody)) return { action: 'internal-empty' };
+    const internal = newestRelease({ releases: (internalBody.releases ?? []).filter((r) => r.status === 'completed') });
+    if (!internal) return { action: 'no-source' };
     if (highestCode(internal) <= highestCode(newestRelease(alphaBody))) return { action: 'up-to-date' };
     return { action: 'catch-up', release: internal };
+}
+
+// An edit the Play API no longer accepts because another edit committed first (HTTP 409, or 400 "obsolete").
+export function isEditConflict(err) {
+    if (!(err instanceof PlayApiError)) return false;
+    return err.status === 409 || (err.status === 400 && /obsolete/i.test(JSON.stringify(err.body)));
 }
 
 async function readTrack(fetchFn, editUrl, track, token) {
@@ -47,7 +55,7 @@ async function dropEdit(fetchFn, editUrl, token, log) {
     }
 }
 
-// Returns { outcome: 'internal-empty' | 'up-to-date' | 'caught-up' | 'in-review', versionCode? }. Other errors are thrown.
+// Returns { outcome: 'internal-empty' | 'no-source' | 'up-to-date' | 'caught-up' | 'in-review' | 'edit-conflict', versionCode? }. Other errors are thrown.
 export async function catchUp({ packageName, token, fetchFn = fetch, log = () => {} }) {
     const base = `${API}/${packageName}/edits`;
     const edit = await call(fetchFn, base, { method: 'POST' }, token);
@@ -61,13 +69,18 @@ export async function catchUp({ packageName, token, fetchFn = fetch, log = () =>
     }
     const { versionCodes, name, releaseNotes } = decision.release;
     const release = { versionCodes, status: 'completed', ...(name ? { name } : {}), ...(releaseNotes ? { releaseNotes } : {}) };
-    await call(fetchFn, `${editUrl}/tracks/${WRITE_TRACK}`, {
-        method: 'PUT', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ track: WRITE_TRACK, releases: [release] }),
-    }, token);
     try {
+        await call(fetchFn, `${editUrl}/tracks/${WRITE_TRACK}`, {
+            method: 'PUT', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ track: WRITE_TRACK, releases: [release] }),
+        }, token);
         await call(fetchFn, `${editUrl}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW`, { method: 'POST' }, token);
     } catch (err) {
+        if (isEditConflict(err)) {
+            log(`${WRITE_TRACK}: edit conflict (another edit committed first), the next run retries`);
+            await dropEdit(fetchFn, editUrl, token, log);
+            return { outcome: 'edit-conflict', versionCode: highestCode(decision.release) };
+        }
         if (!isInReviewError(err)) throw err;
         log(`${WRITE_TRACK}: commit refused: CHANGES_ALREADY_IN_REVIEW, deleting the edit`);
         await dropEdit(fetchFn, editUrl, token, log);
@@ -80,6 +93,8 @@ export function describe(result) {
     const code = result.versionCode ? ` (versionCode ${result.versionCode})` : '';
     return {
         'internal-empty': 'Play internal track has no release; nothing to copy.',
+        'no-source': 'Play internal track has no completed release (a draft, in-progress or halted one is never copied); nothing to copy.',
+        'edit-conflict': `Another Play edit committed first${code}; the next run retries.`,
         'up-to-date': 'Closed testing (alpha) is already at or ahead of internal testing.',
         'caught-up': `Closed testing (alpha) now matches internal testing${code}.`,
         'in-review': `Closed testing (alpha) is still behind internal testing${code}: a submission is in review; the next run retries.`,
