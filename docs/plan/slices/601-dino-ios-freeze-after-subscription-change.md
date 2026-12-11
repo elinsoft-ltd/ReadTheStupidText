@@ -83,6 +83,8 @@ Why items 1 to 6 stay unticked: 1 ran on the current simulator only (no iOS 16 r
 - Unit tests: one `Changed` per real state change; the heaviest-path cut on the stored hang payload.
 - `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` and `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` green.
 
+resume: (2026-12-11 night run) PR #1846 is green but its merge was denied the night before and the iOS target is not met. The simulator run of the final code failed twice for reasons outside the code: run 48811766686 (dispatched without `-f flows=`, so a later flow restarted the app and the verdict found no `flip step=` line) and run 48816945747 (dispatched with `-f flows=.maestro/dino/ios-subscription-flip.yaml`; the `simulator` job was cancelled after 15 minutes with no steps, a runner that never started). Next: dispatch `gh workflow run dinoreader-ios-sim.yml --ref fix/s601 -f flows=.maestro/dino/ios-subscription-flip.yaml` again when a macOS runner is free, read the stalls against Results, fix the four remaining stalls or merge the PR as the partial it states it is. Delete this note before the merge.
+
 **Not yet verified**
 - [owner] A real purchase and a real cancel on the owner's iPhone (iOS 16.7.16) with the TestFlight build that holds this change; the simulator cannot buy.
 - [session] A simulator run of the final code (the tile key and repeated-id fixes after e888a0be6 have none): `dinoreader-ios-sim.yml` on this branch, stalls and rebuilds read against the numbers in Results.
