@@ -49,7 +49,7 @@ export function signJwt(account, now = Math.floor(Date.now() / 1000)) {
     return `${head}.${claims}.${sig}`;
 }
 
-async function call(fetchFn, url, init, token) {
+export async function call(fetchFn, url, init, token) {
     const res = await fetchFn(url, { ...init, headers: { authorization: `Bearer ${token}`, ...(init?.headers ?? {}) } });
     const text = await res.text();
     let body = text;
@@ -126,10 +126,18 @@ export function findAab(spec) {
 }
 
 // A skipped track means Play did not get this release there: a warning (not a notice) naming the tracks, plus a summary line.
+// Slice 605: a skipped alpha also gets its own named annotation and a summary heading, so a lagging closed track is seen in the run.
+export const ALPHA_BEHIND_TITLE = 'Play alpha behind internal';
 export function writeSkipWarning(skipped, summaryPath = process.env.GITHUB_STEP_SUMMARY) {
     const text = `${SKIP_NOTICE} (not updated: ${skipped.join(', ')})`;
     console.log(`::warning title=Play upload::${text}`);
-    if (summaryPath) appendFileSync(summaryPath, `${text}\n`);
+    const lines = [text];
+    if (skipped.includes('alpha')) {
+        const behind = 'Closed testing (alpha) was not updated and may be behind internal testing; the play-alpha-catch-up workflow retries hourly.';
+        console.log(`::warning title=${ALPHA_BEHIND_TITLE}::${behind}`);
+        lines.unshift(`## ${ALPHA_BEHIND_TITLE}`, behind);
+    }
+    if (summaryPath) appendFileSync(summaryPath, `${lines.join('\n')}\n`);
 }
 
 async function main() {
