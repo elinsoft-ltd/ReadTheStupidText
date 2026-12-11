@@ -34,6 +34,16 @@ Line-up: [`three-little-pigs/characters/lineup.jpg`](three-little-pigs/character
 Lesson: one long chat mixed scenes and outfits; a fresh chat with the line-up pasted and every outfit
 spelled out (including what a character does not wear) got it right first time.
 
+### New front cover (dino-cover skill, Slice 611, 2026-12-11)
+
+The Cover row above is superseded: the book got a new front cover with the title "THE THREE LITTLE PIGS" in the picture and no author line (`author` is `Traditional`). Three ideas were drawn in ChatGPT (account elinsoft-2):
+
+- Idea 1: the three pigs in front of the brick house; lettering in a brick-red title.
+- Idea 2: the Wolf huffing, the pigs at the window; lettering in a soft-blue title on a lilac dusk.
+- **Idea 3 (accepted):** the three pigs dancing in a circle on the meadow in front of the brick house at sunset, the Wolf small at the right edge waving; yellow serif capitals across a pink-orange sunset sky.
+
+**Accepted by the owner 2026-12-11: "idea 3 is good. approved".** Installed as `cover.jpg` (app size, 246395 bytes), `cover-thumb.jpg` (288x384, 29265 bytes) and `high-res/cover.jpg` (745501 bytes) from ChatGPT's 1086x1448 picture through Real-ESRGAN x4plus (no halos at a downscaled glance). Ideas 1 and 2 are dropped. Store book: no stamp, no version change; `publish-store` uploads it as live + 1 after merge.
+
 ## Slice 123: 16 pages, one action each
 
 The user found two actions on each of the 6 pages: the pig's act and the Wolf's answer. Pages are
