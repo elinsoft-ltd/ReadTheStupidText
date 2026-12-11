@@ -2,6 +2,8 @@
 **Product:** Shared
 **Kind:** tooling
 
+*Plan-cleanup check 2026-12-11: keep open, nothing built yet. Read live: `Sirous.Reading.Infrastructure.csproj` and `Shared.Tests.csproj` on `origin/main` still target only `net11.0-windows10.0.19041.0`; `tests/Shared/Shared.Windows.Tests` does not exist; draft PR #1893 (`feat/s615`) is open (claimed, no work merged). All claims in Why hold. No outside waits and no foreign items in the work list. Slice 616 (RTST leaves the solution) starts after this slice and rewrites the same files; it is its own work, not an item here.*
+
 *Planned 2026-12-11 (owner, RefineScope 2026-12-11: "agree on all"). Sibling slice in ClaudeSkills: Slice 107 (cloud gate), a different repo.*
 
 **Touches:** `src/Shared/Sirous.Reading.Infrastructure/**`, `tests/Shared/Shared.Tests/**`, `tests/Shared/Shared.Windows.Tests/` (new), `ReadTheStupidText.slnx`, `.github/workflows/tests.yml`, `tests/CLAUDE.md`, `src/Shared/Sirous.Reading.Infrastructure/CLAUDE.md`
