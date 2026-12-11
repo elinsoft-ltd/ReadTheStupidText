@@ -15,7 +15,8 @@
 
 *Planned 2026-12-05 by the night's feedback loop ([note](../notes/2026-12-05-1415-feedback-loop.md)); not started.* The loop's 30-minute budget ran out before these could be fixed in ClaudeSkills; each is built on a `chore/` branch there (or here, where it says so) and ticked with its PR. Entry numbers are lines of the loop's digest.
 
-**Touches:** `D:\ClaudeSkills` (skills/run-wave/ff-primary.mjs, skills/feedback-loop/store-publish-guard.mjs, the phone-network guard, brief-plan-guard, agents/store-listing.md, agents/device-test.md, skills/run-all-waves/), and in this repo `.github/workflows/release-dino.yml`, `.claude/merge-gate.json`, `.maestro/dino/`, plan files.
+**Touches:** `D:\ClaudeSkills` (skills/run-wave/ff-primary.mjs, skills/feedback-loop/store-publish-guard.mjs, the phone-network guard, brief-plan-guard, agents/store-listing.md, agents/device-test.md, skills/run-all-waves/), and in this repo `.github/workflows/release-dino.yml`, `.claude/merge-gate.json`, `.maestro/dino/`, plan files; widened 2026-12-11 for the remaining own work: `.github/workflows/release-dino.yml`, `.github/workflows/release-shared.yml`, `worker/` migration scripts and `tools/emulator/run-flows.ps1` with its self-test.
+**Migrations:** none
 
 ## Work
 - [x] 1. *(Built 2026-12-06 in ClaudeSkills, PR #649, merged as 4e33235, by the owner's interactive session; not wave work.)* **ff-primary accepts an edit whose content equals origin/main.** Both primaries are stuck: `D:\ReadTheStupidText` holds 11 `docs/store-listings/dino/*.md` edits (md5 equal to main for sv/da, entry 4660) and stays at 05a4e68c3, so the merged Slice 510 RTST guard is not in the primary; `D:\ClaudeSkills` holds a staged `home/settings.json` equal to origin/main (entries 2416-2559). Verify: a test with an LF/CRLF-identical and a content-identical edit, both fast-forward.
