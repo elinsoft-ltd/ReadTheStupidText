@@ -268,4 +268,4 @@ The earlier cover is superseded: the book got a new front cover with the title "
 - Idea 2: the Fox's river at sunset; arched teal title.
 - **Idea 3 (accepted):** a cosy kitchen; raspberry-red title on a cream ribbon.
 
-**Accepted by the owner 2026-12-11: picked idea 3 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (4344x5792, then `prepare-story-pictures.ps1 -HighRes`). Ideas 1 and 2 are dropped. Starter book: restamped (version 20) and the starter `.dino` rebuilt.
+**Accepted by the owner 2026-12-11: picked idea 3 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (4344x5792, then `prepare-story-pictures.ps1 -HighRes`). Ideas 1 and 2 are dropped. Starter book: restamped (version 21, quick cover too) and the starter `.dino` rebuilt.
