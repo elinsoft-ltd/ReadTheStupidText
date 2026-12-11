@@ -1,7 +1,9 @@
 ### Slice 606 — Dino: the remaining iOS main-thread stalls after a subscription change, and the slow app start
 **Product:** Dino
 
-*In progress (claimed).*
+*In progress (part 1 merged: spans, tile update in place, range remove off; part 2: measure and fix a, b, e).*
+
+**resume:** the next session runs `dinoreader-ios-sim.yml` with `.maestro/dino/ios-subscription-flip.yaml` and the S21 `run-flows.ps1 -App dino -Flow subscription`, reads the new spans (`StorePage.Measure`/`Arrange`/`Build`, `GalleryPage.Build`, `OnSizeAllocated`, `CreateWindow`), then does items 4, 5 and 6 and decides `RangeRemoveIsSafe`. The S21 was not available in part 1 (pre-flight failed), so item 1's measurement and every before/after number are still open.
 
 **Starts after:** PR #1846 is merged (it holds the stall meter, the named spans, the `big-shelf` hook and the flows this slice measures with).
 
@@ -29,6 +31,12 @@
 - [ ] 5. Fix what item 1 names for e, or move e to its own slice if it is not the same code.
 - [ ] 6. `.maestro/dino/ios-subscription-flip.yaml` and `.maestro/dino/subscription.yaml` keep passing, and the simulator job's verdict step passes.
 
+**Built so far (code only, headless session; no simulator or S21 run, so no numbers).**
+- Item 1 (spans, Debug only): `StorePage.Measure`, `StorePage.Arrange`, `StorePage.Build` (a), `GalleryPage.OnSizeAllocated` (first layout, b and e), `GalleryPage.Build` and `CreateWindow` (e, the first page's build is inside it). The existing spans already cover `GalleryItems.Build`, `ApplyTab*` and the resume subscribers. **Still to do:** run the simulator job and the S21 flow, read which span now holds a's 771 ms, b's 1150 ms and e's `since=setup`; that decides items 4 and 5. Code reading alone named no cause for a, b or e, so no fix was written for them.
+- Item 2 (c, code done): `StoryTile.ShownKey` no longer holds `ShowMore` and `Mode.IsGrownUp`; they are in `StoryTile.CornerKey`. `ShelfTileSync` compares the two keys apart (`ShelfTileKeys.Compare`): corner-only difference calls `StoryTile.NotifyCornerChanged()` on the tile on show (no collection event, `updated` stays 0), any other difference replaces as before. **Still to do:** before and after `shelf edit=... updated=` and rebuild ms on both platforms.
+- Item 3 (d, code done, unmeasured): `ShelfTileEdit.RemoveRuns` joins neighbouring removes; `ShelfItems.RemoveRange` raises one Remove event per run, used on iOS and Android only (`ShelfTileSync.RangeRemoveIsSafe`; Windows keeps single removes). `shelf edit=... events=` now counts runs. Review of #1: range remove implemented, off by default (`RangeRemoveIsSafe` returns false, single removes ship) until a device run on the iOS simulator and the S21 shows it faster and safe. **Still to do:** measure on both platforms, then flip it on; if a run is no faster than the single removes, or a platform list mishandles a range Remove, set `RangeRemoveIsSafe` to false (the single-remove path is unchanged).
+- Tests: `ShelfTileChangeTests` (Compare, CornerKey source guard, RemoveRuns), the existing `StoryTileShownKeyGuardTests` still pass. Items 4, 5, 6 are not started: they need item 1's numbers.
+
 **Android and iOS.** Shared code, so each item has its Android number (S21) and its iOS number (simulator) in the slice.
 
 **Verification.**
@@ -38,3 +46,25 @@
 - Not yet verified until the owner does it: a purchase and a cancel on the owner's iPhone with a TestFlight build.
 
 **Out of scope.** Anything in RTST (maintenance mode).
+
+#### From review
+
+- review read: `reviews/606-high.md` findings 5/5 "ShelfTileSync.cs:26 (and :140, :169), important" - outcome: 4 fixed, 1 skipped (#5, below).
+- review read: `reviews/606-medium.md` findings 3/3 "Hand-written Equals/GetHashCode compare only 7 members" - outcome: 3 nits, all skipped (below).
+- Skipped #5 (`reviews/606-high.md`): "On CornerOnly the kept tile is only notified for ShowMore." - no other reader of Mode.* off the tile exists today (TileOverlay's root binding is overridden at its one use site, GalleryPage.xaml:79).
+- Skipped #1 (`reviews/606-medium.md`): "src/Dino/DinoReader.App/ShelfTileSync.cs:170, nit. Range-remove ships off (RangeRemoveIsSafe => false); comment line" - intended: it ships off until a device run (item 3 stays unticked, in Not yet verified).
+- Skipped #2 (`reviews/606-medium.md`): "src/Dino/DinoReader.App/StoryTile.cs:95-99, nit. Hand-written Equals/GetHashCode compare only 7 members; a later" - speculation about a future change; the members are the record's own seven.
+- Skipped #3 (`reviews/606-medium.md`): "tests/Dino/DinoReader.Tests/ShelfTileChangeTests.cs:39-41, nit. Tests slice StoryTile.cs source text with IndexOf/Substring instead" - the repo's source-guard tests already work this way (StoryTileShownKeyGuardTests); MAUI types cannot be built in the test project.
+
+## Review
+
+Findings files (in `D:\ReadTheStupidText-worktrees\reviews\`):
+- `reviews/606-high.md`: 5 findings, 4 fixed, 1 skipped (#5).
+- `reviews/606-medium.md`: 3 findings, all nits, all skipped.
+- `reviews/606-suite.md` (suite run): all green. Shared.Tests 1887 passed; DinoReader.Tests 6430 passed, 44 skipped; Windows Release MSIX built (`Build-TestPackage.ps1 -App dino`).
+
+#### Not yet verified
+
+- [phone] S21 `run-flows.ps1 -App dino -Flow subscription`: not run (the S21 failed pre-flight in part 1); the spans, item 2's `updated=` and item 3's range remove are unmeasured there.
+- [chrome] iOS simulator verdict: `dinoreader-ios-sim.yml` with `.maestro/dino/ios-subscription-flip.yaml` not run for this code.
+- [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.

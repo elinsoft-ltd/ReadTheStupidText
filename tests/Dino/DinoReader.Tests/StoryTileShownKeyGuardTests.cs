@@ -9,8 +9,10 @@ namespace DinoReader.Tests;
 /// </summary>
 public sealed class StoryTileShownKeyGuardTests
 {
-    // Covered by the story's own hash (Story) or by the key itself (ShownKey).
-    private static readonly string[] Exempt = ["Story", "ShownKey"];
+    // Covered by the story's own hash (Story), by the key itself (ShownKey), or by the corner key the shelf compares apart (CornerKey, and ShowMore which only it reads; Slice 606).
+    private static readonly string[] Exempt = ["Story", "ShownKey", "CornerKey", "ShowMore"];
+
+    private static string Expression(string source, string start) => source[source.IndexOf(start, StringComparison.Ordinal)..][..(source[source.IndexOf(start, StringComparison.Ordinal)..].IndexOf(");", StringComparison.Ordinal) + 2)];
 
     private static string Source(string file) => File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", file));
 
@@ -19,7 +21,7 @@ public sealed class StoryTileShownKeyGuardTests
     {
         string source = Source("StoryTile.cs");
         string tile = source[source.IndexOf("public sealed record StoryTile", StringComparison.Ordinal)..source.IndexOf("public static StoryTile From(", StringComparison.Ordinal)];
-        string key = source[source.IndexOf("public string ShownKey", StringComparison.Ordinal)..source.IndexOf("public static StoryTile From(", StringComparison.Ordinal)];
+        string key = Expression(source, "public string ShownKey");
 
         List<string> names = [.. Regex.Matches(tile, @"public\s+(?!static\b)[\w<>?]+\s+(\w+)\s*(?:=>|\{)").Select(m => m.Groups[1].Value).Except(Exempt)];
 
@@ -28,11 +30,30 @@ public sealed class StoryTileShownKeyGuardTests
     }
 
     [Fact]
-    public void The_key_names_the_grown_up_mode_the_record_parameter_hides()
+    public void The_corner_key_names_the_grown_up_mode_the_record_parameter_hides()
+    {
+        string corner = Expression(Source("StoryTile.cs"), "public string CornerKey");
+
+        Assert.Contains("Mode.IsGrownUp", corner);
+        Assert.Contains("ShowMore", corner);
+    }
+
+    [Fact]
+    public void The_shown_key_is_the_expression_only_not_its_doc_text()
+    {
+        string key = Expression(Source("StoryTile.cs"), "public string ShownKey");
+
+        Assert.DoesNotContain("CornerKey", key);
+        Assert.DoesNotContain("Mode.IsGrownUp", key);
+    }
+
+    [Fact]
+    public void The_tile_declares_its_own_equality_so_the_event_subscribers_stay_out_of_it()
     {
         string source = Source("StoryTile.cs");
 
-        Assert.Contains("Mode.IsGrownUp", source[source.IndexOf("public string ShownKey", StringComparison.Ordinal)..]);
+        Assert.Contains("public bool Equals(StoryTile? other)", source);
+        Assert.Contains("public override int GetHashCode()", source);
     }
 
     [Fact]

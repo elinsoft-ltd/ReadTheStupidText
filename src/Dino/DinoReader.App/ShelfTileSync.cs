@@ -1,10 +1,31 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Security.Cryptography;
 using System.Text;
 using DinoReader.Core;
 using MainThreadSpans = DinoReader.Testing.MainThreadSpans;
 
 namespace DinoReader;
+
+/// <summary>Slice 606: the shelf's bound list. Adds one change that removes a run of neighbouring items as a single collection event (a plain ObservableCollection raises one per item).</summary>
+internal sealed class ShelfItems : ObservableCollection<object>
+{
+	/// <summary>Removes <paramref name="count"/> items from <paramref name="start"/> and raises one Remove event naming all of them.</summary>
+	internal void RemoveRange(int start, int count)
+	{
+		CheckReentrancy();
+		List<object> removed = [.. Items.Skip(start).Take(count)];
+		for (int i = 0; i < removed.Count; i++)
+		{
+			Items.RemoveAt(start);
+		}
+
+		OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
+		OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
+		OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, removed, start));
+	}
+}
 
 /// <summary>What <see cref="ShelfTileSync.Apply"/> did: <see cref="Events"/> collection events raised on the bound list and <see cref="Updated"/> tiles replaced because what they show changed.</summary>
 internal sealed record ShelfSyncResult(ShelfEditKind Kind, int Events, int Updated);
@@ -17,6 +38,7 @@ internal sealed record ShelfSyncResult(ShelfEditKind Kind, int Events, int Updat
 internal sealed class ShelfTileSync
 {
 	private Dictionary<string, string> _keys = [];
+	private Dictionary<string, string> _corners = []; // Slice 606: the corner-only key per book (the lock), kept apart so a lock change notifies the tile instead of replacing it
 
 	/// <summary>A hash of each story's whole stored form, by id. Slow for a big shelf: call it off the main thread. A story that cannot be written gets a one-off stamp, so its tile is always replaced.</summary>
 	internal static Dictionary<string, string> StampsOf(IReadOnlyList<Story> stories)
@@ -48,9 +70,10 @@ internal sealed class ShelfTileSync
 		string.Join('#', stamps.GetValueOrDefault(tile.Story.Id, string.Empty), tile.ShownKey);
 
 	/// <summary>Edits <paramref name="items"/> to hold <paramref name="built"/>; a reset clears the same collection and adds every tile (a new collection bound as the list's source cost more).</summary>
-	internal ShelfSyncResult Apply(ObservableCollection<object> items, IReadOnlyList<StoryTile> built, IReadOnlyDictionary<string, string> stamps)
+	internal ShelfSyncResult Apply(ShelfItems items, IReadOnlyList<StoryTile> built, IReadOnlyDictionary<string, string> stamps)
 	{
 		Dictionary<string, string> newKeys = ShelfTileKeys.ById(built.Select(tile => (tile.Story.Id, KeyOf(tile, stamps)))); // never throws on a repeated id: Plan sends that list to a reset
+		Dictionary<string, string> newCorners = ShelfTileKeys.ById(built.Select(tile => (tile.Story.Id, tile.CornerKey)));
 		List<string> shownIds = [.. items.OfType<StoryTile>().Select(tile => tile.Story.Id)];
 		List<string> builtIds = [.. built.Select(tile => tile.Story.Id)];
 		ShelfTilePlan plan = items.Count == shownIds.Count
@@ -58,12 +81,13 @@ internal sealed class ShelfTileSync
 			: ShelfTilePlan.ResetAll;
 		ShelfSyncResult result = plan.Kind == ShelfEditKind.Reset
 			? Reset(items, built)
-			: EditInPlace(items, built, plan, newKeys);
+			: EditInPlace(items, built, plan, newKeys, newCorners);
 		_keys = newKeys;
+		_corners = newCorners;
 		return result;
 	}
 
-	private static ShelfSyncResult Reset(ObservableCollection<object> items, IReadOnlyList<StoryTile> built)
+	private static ShelfSyncResult Reset(ShelfItems items, IReadOnlyList<StoryTile> built)
 	{
 		using (MainThreadSpans.Measure("StoryList.ResetItems"))
 		{
@@ -77,21 +101,12 @@ internal sealed class ShelfTileSync
 		return new ShelfSyncResult(ShelfEditKind.Reset, built.Count + 1, 0);
 	}
 
-	private ShelfSyncResult EditInPlace(ObservableCollection<object> items, IReadOnlyList<StoryTile> built, ShelfTilePlan plan, Dictionary<string, string> newKeys)
+	private ShelfSyncResult EditInPlace(ShelfItems items, IReadOnlyList<StoryTile> built, ShelfTilePlan plan, Dictionary<string, string> newKeys, Dictionary<string, string> newCorners)
 	{
+		int events = 0;
 		using (MainThreadSpans.Measure("StoryList.EditItems"))
 		{
-			foreach (ShelfTileStep step in plan.Steps)
-			{
-				if (step.Insert)
-				{
-					items.Insert(step.Index, built[step.Index]);
-				}
-				else
-				{
-					items.RemoveAt(step.Index);
-				}
-			}
+			events = RemoveGone(items, plan) + InsertNew(items, built, plan);
 		}
 
 		int updated = 0;
@@ -100,14 +115,57 @@ internal sealed class ShelfTileSync
 			for (int i = 0; i < built.Count; i++)
 			{
 				string id = built[i].Story.Id;
-				if (_keys.TryGetValue(id, out string? old) && old != newKeys[id])
+				switch (ShelfTileKeys.Compare(_keys.GetValueOrDefault(id), newKeys[id], _corners.GetValueOrDefault(id), newCorners[id]))
 				{
-					items[i] = built[i]; // one Replace event: that cell binds the new tile
-					updated++;
+					case TileChange.Replace:
+						items[i] = built[i]; // one Replace event: that cell binds the new tile
+						updated++;
+						break;
+					case TileChange.CornerOnly:
+						(items[i] as StoryTile)?.NotifyCornerChanged(); // Slice 606: the same tile, no collection event; its "..." dot follows the live mode
+						break;
 				}
 			}
 		}
 
-		return new ShelfSyncResult(plan.Kind, plan.Steps.Count, updated);
+		return new ShelfSyncResult(plan.Kind, events, updated);
 	}
+
+	// Slice 606: neighbouring removes are one list change where the platform list takes a range remove (iOS and Android); others, and a lone book, go one at a time.
+	private static int RemoveGone(ShelfItems items, ShelfTilePlan plan)
+	{
+		IReadOnlyList<ShelfRemoveRun> runs = ShelfTileEdit.RemoveRuns(plan);
+		foreach (ShelfRemoveRun run in runs)
+		{
+			if (run.Count > 1 && RangeRemoveIsSafe)
+			{
+				items.RemoveRange(run.Start, run.Count);
+			}
+			else
+			{
+				for (int i = 0; i < run.Count; i++)
+				{
+					items.RemoveAt(run.Start + run.Count - 1 - i); // highest first, as the plan's indices expect
+				}
+			}
+		}
+
+		return runs.Sum(run => run.Count > 1 && RangeRemoveIsSafe ? 1 : run.Count);
+	}
+
+	private static int InsertNew(ShelfItems items, IReadOnlyList<StoryTile> built, ShelfTilePlan plan)
+	{
+		int inserted = 0;
+		foreach (ShelfTileStep step in plan.Steps.Where(s => s.Insert))
+		{
+			items.Insert(step.Index, built[step.Index]);
+			inserted++;
+		}
+
+		return inserted;
+	}
+
+	// Slice 606 (d): a Remove event naming several neighbouring items is read by MAUI's iOS and Android lists as one range; WinUI's list is left to single removes. Not yet measured on a device: see the slice's Not yet verified.
+	// Off until a device run (iOS simulator, S21) shows the range Remove is faster and safe (review of Slice 606, finding 1); the single-remove path is the shipped one.
+	private static bool RangeRemoveIsSafe => false;
 }
