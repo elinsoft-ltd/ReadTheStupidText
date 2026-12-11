@@ -232,3 +232,13 @@ Not run: D2 (`dino-story-reviewer` over the high-res files) and D3 (commit). The
 
 - `high-res/back-cover.jpg` re-saved through `prepare-story-pictures.ps1 -HighRes`: 3,107,191 bytes down to 780,809 (under the 1.5 MB gate).
 - Page 11 try 3 (chat 3f114df28269a88d, Hydrogen, 3245019 bytes): swan higher on the bank, water's edge at about 38%, but the reflection's head and beak curl down to about 79%, worse than try 2. Not used. Best of the 3 is **try 2 (chat a4777b29e13dce22), kept in `high-res/11.jpg`**: the swan and everything else are above the line; only the reflection's neck curve reaches about 74.4% (reviewer's full-size measure), about 33 px into the bottom 27%. **For the user (D1 rule, 3 tries used):** accept this reflection tip, or ask for a drawing with the reflection left out or the head lifted. Try 1 (chat 093daca037e3930c) was about 75%.
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-11)
+
+The earlier cover is superseded: the book got a new front cover with the title "THE UGLY DUCKLING" in the picture and the author line HANS CHRISTIAN ANDERSEN. Three ideas were drawn in ChatGPT:
+
+- Idea 1: a bright morning at the farm pond: the young swan gliding on the water under the willow.
+- Idea 2: **(accepted)** a tender scene on the grassy bank under the willow: the grey Duckling with Mother Duck in her blue bonnet and three yellow ducklings.
+- Idea 3: late-afternoon golden light on the pond: the young white swan standing in the shallows with the three adult swans.
+
+**Accepted by the owner 2026-12-11: picked idea 2 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.
