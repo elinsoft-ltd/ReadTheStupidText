@@ -418,6 +418,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 605 | Dino: closed testing (Play alpha) always catches up with internal testing | built (merged with [skip ci], not live until the next release; the live read of the Play tracks is in unverified.md) | #1865 | | [605-dino-play-alpha-catch-up.md](../slices/605-dino-play-alpha-catch-up.md) |
 | 570 | Dino: free books and their audio come through Cloudflare's CDN with regional copies | built (live setup, backfill and cache timings read back 2026-12-11; the S21 download and the ETag compare are in unverified.md) | #1800, #1819, #1866 | | [570-dino-edge-cache-book-downloads.md](../slices/570-dino-edge-cache-book-downloads.md) |
 | 608 | Dino: one ChatGPT account in use at a time | built | #1869 | | [608-chatgpt-one-account-at-a-time.md](../slices/608-chatgpt-one-account-at-a-time.md) |
+| 612 | Dino: ChatGPT drawing reads the upload's real answer (HTTP 429) and waits at most 5 minutes | built | #1880 | | [612-chatgpt-upload-429.md](../slices/612-chatgpt-upload-429.md) |
 
 ## Shared
 
@@ -585,6 +586,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 575 | Pick and leftover-worktree tooling (split out of Slice 538) | built: items 1-11, 13-16 (ClaudeSkills #692, record #1839); item 12 (plan-cleanup 6-agent cap hook) moved to an Outstanding work owner line | #1839 | | [575-pick-and-leftover-worktree-tooling.md](../slices/575-pick-and-leftover-worktree-tooling.md) |
 | 600 | Elevated runner for the desktop test VM refresh | built (#1833): `Register-ElevatedRunner.ps1` and `Start-ElevatedRefresh.ps1` merged; the one-time registration and the first real run are an Outstanding work line | #1833 | | [600-elevated-runner-for-desktop-vm-refresh.md](../slices/600-elevated-runner-for-desktop-vm-refresh.md) |
 | 609 | One medium review for anything that is not code | built | #1869 | | [609-one-medium-review-for-non-code.md](../slices/609-one-medium-review-for-non-code.md) |
+| 613 | Cloud agent sessions get the .NET 11 SDK from a startup hook (Dino tests build and run in the cloud; no owner steps) | built | #1879 | | [613-cloud-sessions-build-with-dotnet-sdk.md](../slices/613-cloud-sessions-build-with-dotnet-sdk.md) |
 
 ## Batch ordering notes
 
