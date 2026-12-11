@@ -412,8 +412,24 @@ public partial class StorePage : ContentView, ICornerTabView
 	private bool _loading;
 	private bool _loadCancelled; // Slice 593: the last load ended cancelled; set when it ends, cleared when the next one starts
 
+#if DEBUG
+	// Slice 606: the page's own measure and arrange passes (the whole Store tree is inside them), only wrapped for the stall lines' spans; the 782 ms at a lapse had its time here, in no span.
+	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
+	{
+		using var span = MainThreadSpans.Measure("StorePage.Measure");
+		return base.MeasureOverride(widthConstraint, heightConstraint);
+	}
+
+	protected override Size ArrangeOverride(Rect bounds)
+	{
+		using var span = MainThreadSpans.Measure("StorePage.Arrange");
+		return base.ArrangeOverride(bounds);
+	}
+#endif
+
 	public StorePage(StoreClient client, GrownUpMode mode, UsageCounter usage, ExternalActivityGuard external)
 	{
+		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
 		_external = external;
 		_client = client;
