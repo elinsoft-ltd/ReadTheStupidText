@@ -171,18 +171,19 @@ const limitSentence = (text, at) => {
   const stop = text.slice(from).search(/[.!?](\s|$)/);
   return normal(text.slice(start, stop < 0 ? text.length : from + stop + 1));
 };
-const limitText = (turn = lastAssistant()) => {
-  const sources = all(document, SELECTOR.notice).filter(el => !inSidebar(el)).map(el => normal(el.innerText));
-  if (turn) sources.push(normal(turn.innerText));
-  for (const text of sources) { const found = text.match(LIMIT_PATTERN); if (found) return limitSentence(text, found.index); }
+const limitIn = text => { const found = text.match(LIMIT_PATTERN); return found ? limitSentence(text, found.index) : ''; };
+// Slice 614: a limit is read only from ChatGPT's reply to our own prompt, never from a banner.
+const replyLimitText = turn => (turn ? limitIn(normal(turn.innerText)) : '');
+// A banner or dialog outside the sidebar that talks about a limit: informational only (health reports it as a NOTICE, nothing stops on it).
+const noticeLimitText = () => {
+  for (const el of all(document, SELECTOR.notice).filter(e => !inSidebar(e))) { const found = limitIn(normal(el.innerText)); if (found) return found; }
   return '';
 };
 
 const health = () => {
   if (document.querySelector(SELECTOR.login)) return 'SIGNED OUT';
-  const limit = limitText();
-  if (limit) return 'LIMIT: ' + limit;
-  return composerReady() ? 'OK' : 'LOADING';
+  const notice = noticeLimitText();
+  return (composerReady() ? 'OK' : 'LOADING') + (notice ? ' | NOTICE: ' + notice : '');
 };
 
 window.__chatgptHealth = () => health();
@@ -315,7 +316,8 @@ const waitForDrawing = async () => {
     const words = turn ? normal(turn.innerText) : '';
     const streaming = !!document.querySelector(SELECTOR.stop);
     const unchangedMs = answerState(words, pictures, streaming);
-    const limit = limitText(turn);
+    // Slice 614: a limit is read only from the reply turn to this send (never a banner, never without a reply); it counts even while the stop button still shows.
+    const limit = replyLimitText(turn);
     const baseline = drawBaseline();
     if (pictures.length > baseline && !streaming && unchangedMs >= SETTLE_MS) return `READY | chat=${chatUrl()}`;
     if (limit && pictures.length <= baseline) return 'LIMIT: ' + limit;
@@ -329,8 +331,7 @@ const waitForDrawing = async () => {
 };
 
 window.__chatgptDraw = async (prompt, pictures, mode) => {
-  const limit = health();
-  if (limit.startsWith('LIMIT')) return limit;
+  // Slice 614: a banner on the page never stops a send; a limit is only ever read from the reply after the send.
   if (mode === SAME_CHAT) await waitChatMessages();
   const refused = refusal(prompt, pictures, mode);
   if (refused) return refused;
