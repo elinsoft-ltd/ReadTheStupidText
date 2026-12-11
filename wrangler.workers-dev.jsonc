@@ -93,8 +93,8 @@
   // Slice 574: same as wrangler.jsonc.
   "triggers": { "crons": ["7 * * * *", "17 4 * * *"] },
 
-  // Slice 501: same as wrangler.jsonc (check-configs keeps them in sync).
-  "build": { "command": "node worker/check-site-eol.mjs" },
+  // Slice 501: same as wrangler.jsonc (keep build.command equal by hand; check-configs does not read it).
+  "build": { "command": "node worker/check-site-eol.mjs && node worker/apply-d1-schema.mjs" },
 
   "observability": { "enabled": true }
 }
