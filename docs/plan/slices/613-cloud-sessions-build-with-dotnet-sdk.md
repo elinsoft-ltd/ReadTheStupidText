@@ -2,7 +2,7 @@
 **Product:** Shared
 **Kind:** tooling
 
-*Built 2026-12-11 on `feat/s613`, proven in a real cloud run (item 4); reviewed high and medium; not merged. Planned 2026-12-11 (owner, RefineScope 2026-12-11). First written by a cloud session on `feat/s604` (claim PR #1875); moved to its own plan branch because a feature branch edits only its own slice file, and renumbered 612 → 613 because another branch holds 612.*
+*Built 2026-12-11 on `feat/s613`, proven in a real cloud run (item 4); reviewed high and medium; merged as PR #1879 (857c1648e). Planned 2026-12-11 (owner, RefineScope 2026-12-11). First written by a cloud session on `feat/s604` (claim PR #1875); moved to its own plan branch because a feature branch edits only its own slice file, and renumbered 612 → 613 because another branch holds 612.*
 
 **Touches:** `.claude/settings.json` (one more `SessionStart` hook), `tools/cloud/ensure-dotnet.sh` (new), `tools/cloud/ensure-dotnet.test.mjs` (new), `.github/workflows/tools-selftests.yml` (runs the test), `tests/CLAUDE.md` (two lines). Optionally the claude.ai cloud environment's settings (item 5 only).
 
