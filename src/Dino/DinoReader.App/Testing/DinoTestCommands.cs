@@ -166,6 +166,12 @@ internal static partial class DinoTestCommands
 			return StartedOutcome;
 		}
 
+		if (command.Name == ShelfTipHook.Name)
+		{
+			Log($"{ShelfTipHook.Name} {ShelfTipHook.Apply(command.Get(ModeKey, string.Empty))}");
+			return StartedOutcome;
+		}
+
 		if (command.Name == FakeOfflineName)
 		{
 			FakeOffline(command);

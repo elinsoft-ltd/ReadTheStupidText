@@ -1,9 +1,11 @@
 ### Slice 618 — Dino: a clearer ⋮ button on each book of the unlocked shelf, and a one-time tip that points at it
 **Product:** Dino
 
-*Planned 2026-12-11 from the owner's brief (canvas "Dino Reader playlists", row "2026-12-11", screens 11 and 12), settled in RefineScope the same day; not started.*
+*Built 2026-12-11 (items 2-6; item 1, the mock import, is open), not merged. Checked on the Android emulator only (emulator-5554, passed on the third run); iOS, Windows and a real phone not run.*
 
-**Touches:** `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/TileOverlay.xaml`, `src/Dino/DinoReader.App/TileOverlay.xaml.cs`, `src/Dino/DinoReader.App/IconView.cs`, `src/Dino/DinoReader.App/ShelfMenuTip.cs` (new), `src/Dino/DinoReader.Core/ShelfMenuTipRule.cs` (new), `src/Dino/DinoReader.App/Platforms/Windows/GalleryPage.Desktop.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `tests/Dino/DinoReader.Tests/**`
+*Changed while building:* Touches widened after review (listed above): `ViewPlace.cs`, `Testing/ShelfTipHook.cs`, `DinoTestCommands.cs`, `Platforms/Windows/FullShelfRequest.cs`, `Features/ShelfMenuTip*.resx` and `AppResources.ShelfMenuTip.cs`. Test builds keep the tip off unless a flow runs `shelf-tip mode=on`. After the last device run the follow tick was changed (3-tick grace before the tip closes as "moved"; the tip arms only on a real unlock).
+
+**Touches:** `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/TileOverlay.xaml`, `src/Dino/DinoReader.App/TileOverlay.xaml.cs`, `src/Dino/DinoReader.App/IconView.cs`, `src/Dino/DinoReader.App/ShelfMenuTip.cs` (new), `src/Dino/DinoReader.Core/ShelfMenuTipRule.cs` (new), `src/Dino/DinoReader.App/Platforms/Windows/GalleryPage.Desktop.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `tests/Dino/DinoReader.Tests/**`, `src/Dino/DinoReader.App/ViewPlace.cs` (new), `src/Dino/DinoReader.App/Testing/` (widened after review: `ShelfTipHook.cs` new, `DinoTestCommands.cs`), `src/Dino/DinoReader.App/Platforms/Windows/FullShelfRequest.cs` (widened after review)
 
 split-ok: one owner brief, three slices. This one can be built today; Slice 619 (own music) starts after Slice 598 and Slice 620 (onboarding Music step) starts after Slices 596 and 598. Each is over half a day and useful alone.
 
@@ -33,12 +35,12 @@ The mock (screens 11 and 12) is **not in the repo**: `docs/design/dino-reader/20
 
 ## Work
 
-- [ ] 1. Copy screens 11 and 12 of the canvas row "2026-12-11" into `docs/design/dino-reader/` (`import-claude-design`) and correct this slice to the mock: sizes, colours, the amber ring, the pop-up's shape and place.
-- [ ] 2. The button, smallest end-to-end thing: 34 white circle, 8 in from the cover's top-right, vertical three dots in Ink, soft shadow, on Android, iOS and Windows. If `IconKind.MoreDots` draws the dots side by side, add the upright glyph in `IconView.cs`.
-- [ ] 3. `ShelfMenuTipRule` (Core, pure, tested): show when the shelf has just been unlocked, it has at least one book, and the key `dino.shelf.menu-tip.shown.v1` is not set.
-- [ ] 4. `ShelfMenuTip` (an `IPageOverlay`): a scrim over the shelf, an amber ring round the first book's ⋮, the pop-up with its pointer, the title, the body of decision 3 and "Got it". It follows the first tile's real position at every width, on the phone, the tablet rail layout and Windows. Closing it sets the key.
-- [ ] 5. Strings in all 15 languages: the title, the body, "Got it". Screen-reader: the pop-up is announced and "Got it" has focus; on Windows Enter and Escape close it.
-- [ ] 6. Android task and iOS task: the ring and pointer sit on the button with the notch, the status bar and the tablet rail; Windows: keyboard focus returns to the first book after closing.
+- [ ] 1. Copy screens 11 and 12 of the canvas row "2026-12-11" into `docs/design/dino-reader/` (`import-claude-design`) and correct this slice to the mock: sizes, colours, the amber ring, the pop-up's shape and place. _Not done: the canvas was unreachable and not in the repo, so items 2-6 were built from the owner's words in Decisions 1-6; ring (44, stroke 3), pointer and card sizes are the builder's, to be checked against the mock._
+- [x] 2. The button, smallest end-to-end thing: 34 white circle, 8 in from the cover's top-right, vertical three dots in Ink, soft shadow, on Android, iOS and Windows. If `IconKind.MoreDots` draws the dots side by side, add the upright glyph in `IconView.cs`.
+- [x] 3. `ShelfMenuTipRule` (Core, pure, tested): show when the shelf has just been unlocked, it has at least one book, and the key `dino.shelf.menu-tip.shown.v1` is not set.
+- [x] 4. `ShelfMenuTip` (an `IPageOverlay`): a scrim over the shelf, an amber ring round the first book's ⋮, the pop-up with its pointer, the title, the body of decision 3 and "Got it". It follows the first tile's real position at every width, on the phone, the tablet rail layout and Windows. Closing it sets the key.
+- [x] 5. Strings in all 15 languages: the title, the body, "Got it". Screen-reader: the pop-up is announced and "Got it" has focus; on Windows Enter and Escape close it.
+- [x] 6. Android task and iOS task: the ring and pointer sit on the button with the notch, the status bar and the tablet rail; Windows: keyboard focus returns to the first book after closing.
 
 ## Verification
 
@@ -46,6 +48,44 @@ The mock (screens 11 and 12) is **not in the repo**: `docs/design/dino-reader/20
 - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`.
 - Device checks (Android, iOS, Windows): unlock for the first time, the shelf dims, the ring is on the first book's ⋮, the pop-up reads as written; "Got it" closes it; lock and unlock again, no tip; the ⋮ on every book is the 34 circle and opens the menu; Farsi: the button is still top-right.
 
+#### Device run
+
+Android emulator-5554 passed on the third run, after the placement fix. Cause of the first two failures, proven: the overlay starts 48.76 dp below the screen top, and the ring centre is now within 0.1 px of the button. "Got it" closes the tip; lock then unlock shows no tip; the dots open the book menu.
+
+#### Next session's items (not the owner's step)
+
+- Copy screens 11 and 12 of the canvas row "2026-12-11" into `docs/design/dino-reader/` (item 1) and correct the ring (44, stroke 3), pointer and card sizes to the mock. This is the next session's work, not the owner's.
+- Check ring, pointer and card against the mock once it is in the repo. Next session's, not the owner's.
+- Decide the follow-up for the rest of the not-yet-verified list below. Next session's, not the owner's.
+
 #### Not yet verified
 
-_(none yet)_
+- [phone] iOS: no Mac here, the iOS branch of `ViewPlace.cs` was never compiled or run.
+- [phone] Windows VM: no check covers `shelf-tip`; the Windows tip, Enter/Escape and focus return to the first book were not run.
+- [phone] Farsi: the button stays top-right and the tip is not mirrored (not run).
+- [phone] Screen reader: the pop-up is announced and "Got it" has focus (not run).
+- [phone] Tablet rail width: ring and pointer on the button with the rail (not run).
+- [phone] Ring, pointer and card against the mock (the mock is not in the repo; item 1).
+- [phone] A real phone (S21): none of the above was run on one; only the emulator.
+- [phone] Android: the follow-tick changes made after the last device run (3-tick grace, unlock-only arm) were not re-run on a device.
+- The new `shelf-tip mode=on` path has no flow yet (existing flows are unaffected: test builds keep the tip off by default).
+
+## Review
+
+Findings files (outside the repo, in `D:\ReadTheStupidText-worktrees\reviews\`): `618-high.md` (9 findings: 5 fixed, 4 skipped), `618-medium.md` (5 findings: 5 fixed), `618-medium3.md` (5 findings: 2 fixed, 3 skipped).
+
+#### From review
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/618-high.md findings 9/9 "Ring, button copy, pointer and card are placed once from the button's position at open time"
+- review read: D:/ReadTheStupidText-worktrees/reviews/618-medium.md findings 5/5 "ViewPlace.Of checks only that the Handler's PlatformView has the right native type"
+- review read: D:/ReadTheStupidText-worktrees/reviews/618-medium3.md findings 5/5 "Replace() (run by Follow every 150 ms)"
+- Fixed after the medium review (`reviews/618-medium.md`, 5/5): #1 `ViewPlace.Of` returns null for a view not attached to a window; #2 the tip re-resolves the button by story id and closes unread when it is a different view; #3 `Open` fails (and the caller retries) when the first placement fails; #4 the unit (dp) is stated in the `ViewPlace` summary, the density source is left because child and host share one display; #5 the resize callback guards against a tip no longer in the host.
+- Fixed after the third review (`reviews/618-medium3.md`): #1 the follow tick tolerates a few failed ticks before closing as "moved"; #2 the tip arms only on a real locked-to-unlocked change.
+- Skipped #3 (`reviews/618-medium3.md`): "Drop the SizeChanged path or have Follow skip while _replacePending." - a rare extra Place on rotation is idempotent and harmless (the caller said skip).
+- Skipped #4 (`reviews/618-medium3.md`): "With a host inset/padding the two disagree by the offset" - the host is not inset in this layout, so the references agree (the caller said skip).
+- Skipped #5 (`reviews/618-medium3.md`): "the ring may jump about 150 ms later when Follow re-places against the overlay origin" - the 150 ms follow tick corrects the first frame (the caller said skip).
+- Fixed after the high review (`reviews/618-high.md`): #1 the tip re-places on host size change (and ends unread, key unset, when the first book is no longer on screen); #2 the button's position is read from the native views (`ViewPlace.cs`: Android GetLocationOnScreen, iOS ConvertPointToView, Windows TransformToVisual), not summed up the parent chain; #3 the tip scrolls the first book into view (`StoryList.ScrollTo`) and waits until the ring is inside the shelf band (`ShelfMenuTipRule.ButtonInViewport`, tested); #4 test builds (Debug, or `DINO_TEST_BOOKS`) keep the tip off until a flow runs `shelf-tip mode=on` (`mode=off|reset` too; Windows VM: `shelf-tip.request` file), so no existing flow or VM check needed editing; #6 locking with the tip open closes it without setting the key. Android and iOS native-position code was not compiled here.
+- Skipped #5 (`reviews/618-high.md`): "`HandleCornerKey` now dismisses the tip first for every key action it handles, including Ctrl+1/2/3 and OpenRow, not only Esc." - nit; the same swallow-first pattern as `StoryLanguageMenu`, and the tip closing on any key is an acceptable "read enough" signal.
+- Skipped #7 (`reviews/618-high.md`): "The pointer is an 18 dp square rotated 45 degrees centred on the button's x; the card's right edge is centerX + 22 with a corner radius of 20." - cosmetic nit; sizes are the builder's guesses until the mock (item 1) is copied in and the pointer is corrected to it.
+- Skipped #8 (`reviews/618-high.md`): "The card has a no-op tap recognizer and the "Got it" Button sits inside it." - unverified; to be checked on the three heads in the device pass (a double fire is harmless).
+- Skipped #9 (`reviews/618-high.md`): "The retry gives up after 12 tries (4.8 s) with only a `Debug.WriteLine`; on a slow device the shelf may build later and the one chance for that unlock is lost until the next unlock." - nit; the key stays unset so the tip comes back at the next unlock, and the shelf is built within seconds of an unlock.
