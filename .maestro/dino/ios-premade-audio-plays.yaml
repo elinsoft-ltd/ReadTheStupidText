@@ -1,0 +1,82 @@
+# Slice 561 item 4 (batch 6): iOS a store book with an installed pre-made audio pack plays the pack's clip (Slice 246, unverified L840). Mirror: premade-audio-plays.yaml.
+# The install-audio-pack hook builds the small fixture pack of Three Little Pigs in Farsi through the real pack store (no network); the book then opens and plays; the proof is the Play button turning to Pause.
+# LIMIT: the iOS job reads no log line, so "pieces have a clip" and "[AudioPack] premade clip plays" are not proven here, and the sound pill (ReadingAudioStatus) is not asserted (it came back after going away in run 48830382622), so the flow cannot tell the clip path from the device voice. Line 840 stays open until a person reads the simulator log for those markers. The "rate" half of line 840 and the live store download are not covered. No clearState on iOS: English is restored in onFlowComplete. Built, not yet run.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK install-audio-pack ok
+# expect-log: pieces have a clip
+# expect-log: [AudioPack] premade clip plays
+# expect-log: HOOK read start
+appId: uk.sirous.dinoreader.dbg
+name: iOS a store book with an audio pack plays the pack's clips
+# Put the screens back in English even when the flow fails; set-language rebuilds the root, so wait for the shelf.
+onFlowComplete:
+  - openLink: "dino-test://set-language?lang=en"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+  - extendedWaitUntil:
+      visible:
+        id: GalleryTitle
+      timeout: 30000
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: fa
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# Let the launch fetch of the real Farsi pack (Slice 530) finish first, so it cannot replace the fixture after the install.
+- extendedWaitUntil:
+    visible:
+      id: PackSettleNeverShown
+    timeout: 15000
+    optional: true
+- openLink: "dino-test://install-audio-pack?id=three-little-pigs&lang=fa"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The install runs in the background (a few small files): give it a moment before the read looks the pack up.
+- extendedWaitUntil:
+    visible:
+      id: PackInstallNeverShown
+    timeout: 6000
+    optional: true
+- openLink: "dino-test://open-book?id=three-little-pigs&play=1"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+# The Play button describes itself as Pause while the read is Playing; a clip counts as playing.
+- extendedWaitUntil:
+    visible: "Pause|توقف"
+    timeout: 90000
+# No pill assert: in run 48830382622 the pill went away and then came back (it follows the current piece), so "gone" proves nothing.
+
