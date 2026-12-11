@@ -1,5 +1,7 @@
 # Slice 612: ChatGPT drawing reads the upload's real answer (HTTP 429) and waits at most 5 minutes
 
+*Built 2026-12-11, merged as PR #1880 (76d26fb92).*
+
 **Product:** Dino
 **Kind:** tooling
 **Touches:** `.claude/skills/create-dino-story/chatgpt-grab.js`, `chatgpt-grab.test.mjs`, `manifest.json`, `chatgpt-inflight.ps1` (and its test if any), `.claude/agents/chatgpt-draw.md`, `.claude/agents/dino-story-illustrator.md`, `.claude/skills/chatgpt-picture/SKILL.md`, `.claude/skills/create-dino-story/SKILL.md`
