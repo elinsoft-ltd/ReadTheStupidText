@@ -30,14 +30,15 @@ For a picture that is **not** a book page or cover (those go through `create-din
    worktree: <worktree path>
    ```
 
-   No `stem`, `page`, `group`, `backup` or `redo`: no picture log, no line-70 overlay, no accepted-page guard. The agent answers one line: `SAVED <path> <bytes> | png <original> | account <name>`, `REFUSED <ChatGPT's words>`, `LIMIT <both reset texts>` or `FAILED <step>: <reason>`.
+   No `stem`, `page`, `group`, `backup` or `redo`: no picture log, no line-70 overlay, no accepted-page guard. The agent answers one line: `SAVED <path> <bytes> | png <original> | account <name>`, `REFUSED <ChatGPT's words>`, `LIMIT <attachments|pictures> <account>: <alert text> / ...` (each account's limit kind and ChatGPT's alert text), `BUSY <account>: <reset> (not switched: <owners> still drawing)` or `FAILED <step>: <reason>`.
 3. **Look at the picture yourself** (full size, word by word for any text the picture must carry). A fault: one new start with a corrected prompt in a new chat, at most 2 fix rounds; keep the best (a fix round can make text worse). Known flaws left go into the caller's notes, never hidden.
 4. **High-res, only when asked, local, never Gemini** (owner, 2026-12-08: Gemini's redraw drifted). The picture is about 1024x1536 (or 1086x1448); enlarge the kept original png (`<out folder>/chatgpt-png/<newest>.png`) with Real-ESRGAN x4plus exactly as `.claude/skills/create-dino-story/prompts.md` *High-res copy* says: unzip the official `realesrgan-ncnn-vulkan-20220424-windows.zip` (xinntao/Real-ESRGAN v0.2.5.0) into the git-ignored `tmp/realesrgan/` when missing, then `tmp/realesrgan/realesrgan-ncnn-vulkan.exe -i <png> -o <work>/<name>.x4.png -n realesrgan-x4plus -s 4` (never the anime model; about a minute). Glance once for light halos around outlines; a clear halo fails the copy and the plain picture stays. Make a real JPEG of it with `chatgpt-png-to-jpg.ps1` and, when the brief names a size (e.g. 1792x2400), scale or crop to that size with a separate command; the high-res copy goes beside the plain one as `<name>-hires.jpg`.
 
 ## Limits (the same as the books)
 
 - Free accounts only; never upgrade, never pay, never ask the owner to sign in.
-- `LIMIT` stops the work: report every account's reset time from the line, never retry before them, never switch to Gemini on your own.
+- `LIMIT` (no account left) stops the work: report every account's limit kind, ChatGPT's alert text and reset time from the line (an `attachments` limit does not stop a picture with no attachment), never retry before them, never switch to Gemini on your own.
+- `BUSY` (Slice 608) means another agent is still drawing on the one ChatGPT account in use, so nothing was switched: wait a few minutes (e.g. 5) and start `chatgpt-draw` again for the same picture, at most 4 retries (about 20 minutes), then report it as blocked with the owners named; never wait for tomorrow because of it.
 - `chatgpt.com` shows no access or a CAPTCHA: stop and report the host and address (`home/rules/chrome-browser.md`), never guess.
 - At most one `chatgpt-draw` runs per picture; the book illustrators and this skill share the same two accounts, so the agent's in-flight markers and lock cover both.
 
