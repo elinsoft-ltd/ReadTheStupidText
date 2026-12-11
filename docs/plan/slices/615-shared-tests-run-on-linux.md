@@ -5,6 +5,8 @@
 
 *Built 2026-12-11 (items 1-7), reviewed twice and fixed, not merged; the real cloud-session run and the PR's `tests.yml` run are not yet verified. Planned 2026-12-11 (owner, RefineScope 2026-12-11: "agree on all"). Sibling slice in ClaudeSkills: Slice 107 (cloud gate), a different repo.*
 
+*Slice 616 (RTST leaves the solution) starts after this slice and rewrites the same files; it is its own work, not an item here.*
+
 **Touches:** `src/Shared/Sirous.Reading.Infrastructure/**`, `tests/Shared/Shared.Tests/**`, `tests/Shared/Shared.Windows.Tests/` (new), `ReadTheStupidText.slnx`, `.github/workflows/tests.yml`, `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `tests/CLAUDE.md`, `src/Shared/Sirous.Reading.Infrastructure/CLAUDE.md`, `tools/test-targets.ps1`, `tools/test-test-targets.ps1`, `.github/CLAUDE.md`
 
 **Why.** The owner wants less work on their PC and more on Anthropic's cloud sessions. Today a cloud session builds the Dino core and runs `tests/Dino/DinoReader.Tests` (6436 tests, 0 failed, 16 s; Slice 613 proof). `tests/Shared/Shared.Tests` cannot run there: it targets `net11.0-windows10.0.19041.0` only because it references `Sirous.Reading.Infrastructure`, which has that target. The test project's own comment says the tests "exercise only pure logic and never load the WinRT/native engine". Slice 613 Decision 4 left this out on purpose ("Making the Shared tests run on Linux is not this slice").

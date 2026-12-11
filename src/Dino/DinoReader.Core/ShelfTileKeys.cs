@@ -17,4 +17,36 @@ public static class ShelfTileKeys
 
         return keys;
     }
+
+    /// <summary>
+    /// Slice 606: what a kept book's tile needs after a rebuild. A book with no old key is new (an insert put its tile there): <see cref="TileChange.None"/>.
+    /// A changed shown key is a <see cref="TileChange.Replace"/>; when only the corner key (the lock) differs the tile stays and is told (<see cref="TileChange.CornerOnly"/>).
+    /// </summary>
+    public static TileChange Compare(string? oldShown, string newShown, string? oldCorner, string newCorner)
+    {
+        if (oldShown is null)
+        {
+            return TileChange.None;
+        }
+
+        if (oldShown != newShown)
+        {
+            return TileChange.Replace;
+        }
+
+        return oldCorner == newCorner ? TileChange.None : TileChange.CornerOnly;
+    }
+}
+
+/// <summary>What <see cref="ShelfTileKeys.Compare"/> says to do with one kept tile (Slice 606).</summary>
+public enum TileChange
+{
+    /// <summary>Nothing it shows changed (or it is new).</summary>
+    None,
+
+    /// <summary>Only the corner-only parts changed: the same tile is notified, not replaced.</summary>
+    CornerOnly,
+
+    /// <summary>Something it shows changed: the tile at that index is replaced.</summary>
+    Replace,
 }
