@@ -3,6 +3,8 @@
 
 *Planned 2026-12-09 by the plan cleanup (split out of Slice 538).*
 
+*Part 2 claimed 2026-12-11 (branch `feat/s576-2`): items 2, 4, 6, 7 are built in ClaudeSkills; item 19 (merge of ClaudeSkills PR #679) stays with the coordinator.*
+
 *Plan cleanup check 2026-12-10: stays open, nothing started (no PR, no claim). Checked live: `TAGS` at `skills/run-all-waves/live-checks.mjs:15` has no unknown-tag lint yet (item 5; note the file is under `run-all-waves`, not `run-wave`); no check-pass stage in `skills/run-wave/wave-gate.mjs` (item 4); ClaudeSkills PR #679 still OPEN (item 19); `agents/device-test.md` has no 60 s poll rule (item 13). Item 12 is already done: `tools-selftests.yml` `selftests` job has `timeout-minutes: 15` on origin/main. All other items are own work; none waits on an outside event.*
 
 **Touches:** ClaudeSkills `skills/run-wave/`, `skills/run-all-waves/`, `skills/feedback-loop/`, `home/`. Nothing in this repo's `src/`.
