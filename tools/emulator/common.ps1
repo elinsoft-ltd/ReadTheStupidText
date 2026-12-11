@@ -436,8 +436,8 @@ function Invoke-AdbBounded([string[]]$AdbArgs, [int]$Seconds = 15) {
 # Slice 269 (moved from run-flows.ps1 so test-log-marker.ps1 can load it): the marker starts a token and ends it: no word character follows,
 # and no ".", "/" or "-" followed by a word character either. `PAGE 1` must not match `PAGE 10`, `PAGE 1.5`, `PAGE 1/10` or `PAGE 1-x`, but `PAGE 1,` and `PAGE 1:` match.
 function Test-LogMarker([string]$Log, [string]$Marker) {
-    # Slice 601: a marker that ends in a non-word character (`ms=`) is a prefix on purpose, the run-time value follows it, so the "no word character follows" rule applies only to a marker ending in a word character.
-    $tail = if ($Marker -match '\w$') { '(?!\w|[./-]\w)' } else { '' }
+    # Slice 601: a marker that ends in "=" (`ms=`) is a prefix on purpose, the run-time value follows it, so the end-of-token rule is dropped for it alone; every other marker keeps the rule.
+    $tail = if ($Marker.EndsWith('=')) { '' } else { '(?!\w|[./-]\w)' }
     return $Log -match ('(?<!\S)' + [regex]::Escape($Marker) + $tail)
 }
 

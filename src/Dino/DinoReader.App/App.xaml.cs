@@ -592,12 +592,17 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		await MainThread.InvokeOnMainThreadAsync(() => CloseGrownUpPagesAsync(navigation));
 	}
 
-	// Slice 601: runs a main-thread subscriber of the foreground event inside a Debug-only span (the stall lines name it); Release runs it plainly.
+	// Slice 601: runs a main-thread subscriber of the foreground event inside a Debug-only span (the stall lines name it); Release compiles the measuring out and just calls the subscriber.
+#if DEBUG
 	private static void Spanned(string name, Action action)
 	{
 		using var span = MainThreadSpans.Measure(name);
 		action();
 	}
+#else
+	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+	private static void Spanned(string name, Action action) => action();
+#endif
 
 	private void OnResumed(NavigationPage navigation, ExternalActivityGuard external)
 	{

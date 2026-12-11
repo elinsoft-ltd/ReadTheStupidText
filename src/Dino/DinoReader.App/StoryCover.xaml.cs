@@ -20,10 +20,12 @@ public partial class StoryCover : ContentView
 		using var span = MainThreadSpans.Measure("StoryCover.Ctor"); // Slice 601: counts the tile views made, shown on a stall line
 		InitializeComponent();
 		CoverPicture.PropertyChanged += OnPictureChanged;
+#if DEBUG
 		BindingContextChanged += (_, _) =>
 		{
-			using var bound = MainThreadSpans.Measure("Tile.Bound"); // Slice 601: counts the tiles bound (a cell reused for another tile counts again)
+			using var bound = MainThreadSpans.Measure("Tile.Bound"); // Slice 601: counts the tiles bound (a cell reused for another tile counts again); not attached in Release
 		};
+#endif
 		HandlerChanged += (_, _) =>
 		{
 			if (Handler is null)
