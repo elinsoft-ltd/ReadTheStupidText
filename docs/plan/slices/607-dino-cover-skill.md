@@ -1,7 +1,11 @@
 ### Slice 607 — Dino: a cover skill for front and back covers (series design, or 5 ideas to pick from)
 **Product:** Dino
 
-*Planned.*
+*Built 2026-12-11, not merged; no real cover run done with the skill yet.*
+
+*Changed while building:* `.claude/skills/dino-cover/SKILL.md` has series mode (the Seagull design) and ideas mode (5 ideas, an owner page with Accept/Change per idea), and the back-cover rules moved in. The cover text is removed from `create-dino-story` (`SKILL.md`, `prompts.md`) and from `.claude/agents/dino-story-illustrator.md`; those now point to the new skill. `CLAUDE.md` has one line under *Where the rules live*.
+
+*From review:* none; Markdown-only change, and the gate gives Markdown files no review.
 
 **Touches:** `.claude/skills/dino-cover/**` (new), `.claude/skills/create-dino-story/SKILL.md`, `.claude/skills/create-dino-story/prompts.md` (*Cover*, *Back cover* and the cover lines of *Draw with ChatGPT* move to the new skill), `.claude/agents/dino-story-illustrator.md` (covers no longer drawn in `pages` groups), `CLAUDE.md` (one line under *Where the rules live*)
 
@@ -15,7 +19,14 @@
 - The back cover moves into the same skill with its existing rules (whole scene, no words, open middle for the credits).
 
 **Work:**
-- [ ] 1. Write `.claude/skills/dino-cover/SKILL.md`: series mode and ideas mode as above, the lettering guidance (the owner's examples), the ChatGPT prompt for a titled cover, the check list (characters match the sheets, text spelled exactly, finish matches the book's pages), the high-res copy, installing `cover.jpg`, `cover-thumb.jpg`, `high-res/cover.jpg` and the back cover, and the owner page with Accept/Change per idea.
-- [ ] 2. Record each series' design in the skill (Seagull series: the Happy Birthday Seagull cover, which elements and words).
-- [ ] 3. Move the cover and back cover text out of `create-dino-story` (SKILL.md, prompts.md) and the illustrator's `pages` groups; `create-dino-story` points to the new skill for covers.
-- [ ] 4. Add the skill line to `CLAUDE.md` *Where the rules live*.
+- [x] 1. Write `.claude/skills/dino-cover/SKILL.md`: series mode and ideas mode as above, the lettering guidance (the owner's examples), the ChatGPT prompt for a titled cover, the check list (characters match the sheets, text spelled exactly, finish matches the book's pages), the high-res copy, installing `cover.jpg`, `cover-thumb.jpg`, `high-res/cover.jpg` and the back cover, and the owner page with Accept/Change per idea.
+- [x] 2. Record each series' design in the skill (Seagull series: the Happy Birthday Seagull cover, which elements and words).
+- [x] 3. Move the cover and back cover text out of `create-dino-story` (SKILL.md, prompts.md) and the illustrator's `pages` groups; `create-dino-story` points to the new skill for covers.
+- [x] 4. Add the skill line to `CLAUDE.md` *Where the rules live*.
+
+#### For CLAUDE.md
+- `.claude/skills/dino-cover/SKILL.md` — front and back covers of Dino books: the Seagull series reuses the Happy Birthday Seagull design; any other book gets 5 cover ideas on one owner page (Accept/Change), and only the picked idea is drawn at full size. `create-dino-story` and the illustrator no longer draw covers. (Slice 607: docs/plan/slices/607-dino-cover-skill.md)
+
+#### Not yet verified
+- [owner] No real cover run has been done with the skill yet: the 5-ideas page and the series cover have not been drawn from it.
+- [owner] The 5-ideas Artifact page has no builder script; it is described in prose and reuses the existing click rules, so it has not been built or clicked.
