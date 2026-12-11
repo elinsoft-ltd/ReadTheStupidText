@@ -79,12 +79,14 @@ internal static class ReorderLog
 /// </summary>
 internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> finished)
 {
+	private const double FallbackFrameMs = 1000.0 / 60;
 	private ReorderFrameMeter? _meter;
 
 	public void Start()
 	{
 		Stop();
-		_meter = new ReorderFrameMeter(ExpectedFrameMs());
+		_meter = new ReorderFrameMeter(FallbackFrameMs); // the real interval is measured from the callbacks, never read from the screen's top refresh rate
+		_meter.Begin(NowMs()); // before the tiles are built, so a freeze in that work is the first gap
 		StartPlatform();
 	}
 
@@ -112,13 +114,7 @@ internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> 
 #if ANDROID
 	private FrameCallback? _callback;
 
-	private static double ExpectedFrameMs()
-	{
-#pragma warning disable CA1422 // Display.RefreshRate through the window manager works on every API level the app supports
-		float rate = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.WindowManager?.DefaultDisplay?.RefreshRate ?? 60f;
-#pragma warning restore CA1422
-		return rate > 0 ? 1000.0 / rate : 1000.0 / 60;
-	}
+	private static double NowMs() => Java.Lang.JavaSystem.NanoTime() / 1_000_000.0; // the Choreographer's frame time base
 
 	private void StartPlatform()
 	{
@@ -131,8 +127,7 @@ internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> 
 		if (_callback is { } callback)
 		{
 			_callback = null;
-			Android.Views.Choreographer.Instance?.RemoveFrameCallback(callback);
-			callback.Dispose();
+			Android.Views.Choreographer.Instance?.RemoveFrameCallback(callback); // not disposed: this can run inside the callback's own DoFrame; the small wrapper is collected
 		}
 	}
 
@@ -150,11 +145,11 @@ internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> 
 #elif IOS
 	private CoreAnimation.CADisplayLink? _link;
 
-	private static double ExpectedFrameMs() => 1000.0 / Math.Max(1, (double)UIKit.UIScreen.MainScreen.MaximumFramesPerSecond);
+	private static double NowMs() => CoreAnimation.CAAnimation.CurrentMediaTime() * 1000.0; // the CADisplayLink timestamp's time base
 
 	private void StartPlatform()
 	{
-		_link = CoreAnimation.CADisplayLink.Create(link => OnFrame(link.Timestamp * 1000.0));
+		_link = CoreAnimation.CADisplayLink.Create(() => OnFrame(_link!.Timestamp * 1000.0)); // Create(System.Action) in the iOS pack; the link is read from the field
 		_link.AddToRunLoop(Foundation.NSRunLoop.Main, Foundation.NSRunLoopMode.Common);
 	}
 
@@ -164,7 +159,7 @@ internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> 
 		_link = null;
 	}
 #else
-	private static double ExpectedFrameMs() => 1000.0 / 60;
+	private static double NowMs() => Environment.TickCount64;
 
 	private void StartPlatform()
 	{
