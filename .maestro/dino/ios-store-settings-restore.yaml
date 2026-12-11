@@ -1,0 +1,112 @@
+# Slice 561 item 4 (batch 5): iOS Store tab of the grown-ups' corner and its Restore link (Slice 396, unverified L484). Mirror: dino-redesign-store-settings.yaml (portrait part) and the Restore step of after-onboarding-shelf-store.yaml.
+# The Store tab shows its sub-line and cards with no back arrow and no Done; Settings opens its Reading speed page inside the tab with a back arrow that returns to the list; the Restore link, with the pretend store on and nothing bought, shows the "Nothing bought" line. The link only, no purchase.
+# LIMIT: the Restore check is weaker than the Android mirror (after-onboarding-shelf-store.yaml): no paid list or price is sent, only "Nothing bought" is asserted (not the free-books pointer), and the log marker is the generic "toFetch=", not "message=NothingFound"; line 484 stays open for a person to read the log.
+# Not covered: the landscape half of the Android flow (rail, two screenshots; the iOS landscape checks are Slice 561 section B lines 666/669/854). No clearState on iOS. Built, not yet run.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up ok
+# expect-log: [Redesign] corner tab=store chrome=bar
+# expect-log: [StoreRestore] toFetch=
+appId: uk.sirous.dinoreader.dbg
+name: iOS Store tab, Settings page with a back arrow, and the Restore link
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://test-store?mode=ok"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- openLink: "dino-test://fake-purchases?mode=on&buy=ok"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- openLink: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: GalleryStoreSub
+    timeout: 30000
+- assertNotVisible:
+    id: StoryTile
+- assertNotVisible:
+    id: GrownUpBack
+- assertNotVisible:
+    id: GrownUpDone
+- assertVisible:
+    id: CornerTabBooks
+- assertVisible:
+    id: GallerySettings
+- extendedWaitUntil:
+    visible: "On the shelf|Get"
+    timeout: 30000
+# Restore with nothing bought: the link shows a message that starts "Nothing bought" (the Apple ID line, then a pointer to the free books).
+- extendedWaitUntil:
+    visible:
+      id: StoreRestorePurchases
+    timeout: 30000
+- tapOn:
+    id: StoreRestorePurchases
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Nothing bought.*"
+    timeout: 30000
+# Settings: the list; a row opens its page inside the tab, with the back arrow and no Done; the arrow returns to the list.
+- tapOn:
+    id: GallerySettings
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: SettingsReadingSpeedRow
+    timeout: 10000
+- assertNotVisible:
+    id: GalleryStoreSub
+- tapOn:
+    id: SettingsReadingSpeedRow
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: Slower is easier for little ones
+    timeout: 10000
+- assertVisible:
+    id: GrownUpBack
+- assertNotVisible:
+    id: GrownUpDoneReadingSpeedPage
+- tapOn:
+    id: GrownUpBack
+- extendedWaitUntil:
+    visible:
+      id: SettingsReadingSpeedRow
+    timeout: 10000
