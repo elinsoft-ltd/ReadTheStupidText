@@ -30,11 +30,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private const string TileCoverRadiusKey = "TileCoverRadius";
 	private const string TileShadowOpacityKey = "TileShadowOpacity";
 	private const string TileShadowOffsetKey = "TileShadowOffset";
-	private const string TileMoreSizeKey = "TileMoreSize";
-	private const string TileMoreRadiusKey = "TileMoreRadius";
-	private const string TileMoreInsetKey = "TileMoreInset";
 	private const double ShelfCoverShadowOpacity = 0.08;
-	private const double MoreDotRadiusShare = 0.5;
 	private const long TapSuppressMilliseconds = 800;
 
 	private readonly IStoryLibrary _library;
@@ -641,8 +637,94 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			_settingsTab?.Reset(); // Slice 418 decision 14: a sub-page closes, and the next unlock starts at the Settings list
 			CloseReorder("locked"); // Slice 264: locking cancels the reorder mode; nothing was saved
 			BookInfo.Dismiss(); // also refreshes the tiles when a switch was saved
+			_menuTipPending = false;
+			_menuTipUnlocked = false;
+			ShelfMenuTip.DismissOpen(GalleryRoot, markShown: false); // locked with the tip open (the app left the foreground): it was not read, so it comes back at the next unlock
+		}
+		else if (!_menuTipUnlocked)
+		{
+			_menuTipUnlocked = true;
+			ArmMenuTip(); // Slice 618: the first unlock shows the menu tip once (only on the locked-to-unlocked change, never on a later property change while unlocked)
 		}
 	});
+
+	// Slice 618 (decisions 2, 4, 5): right after an unlock the one-time tip over the shelf. The books and their covers are built after the unlock, so it waits (a few short retries) for the first book's
+	// button to be laid out; an empty shelf, a shown tip or a busy page ends the wait for this unlock. ShelfMenuTipRule (Core, tested) decides.
+	private const int MenuTipRetryMilliseconds = 400;
+	private const int MenuTipMaxTries = 12;
+	private bool _menuTipPending;
+	private bool _menuTipUnlocked;
+	private int _menuTipTries;
+
+	private void ArmMenuTip()
+	{
+		_menuTipPending = true;
+		_menuTipTries = 0;
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(MenuTipRetryMilliseconds), TryShowMenuTip);
+	}
+
+	private void TryShowMenuTip()
+	{
+		if (!_menuTipPending || !_mode.IsGrownUp)
+		{
+			return;
+		}
+
+		StoryTile? first = _items.OfType<StoryTile>().FirstOrDefault();
+		if (!ShelfMenuTipRule.ShouldShow(justUnlocked: true, _items.OfType<StoryTile>().Count(), ShelfMenuTip.AlreadyShown))
+		{
+			_menuTipPending = false; // shown before, or no book on the shelf at this unlock: it waits for the next unlock
+			return;
+		}
+
+		if (ShelfMenuTip.Suppressed)
+		{
+			_menuTipPending = false; // a test build keeps the tip off until a flow asks for it (shelf-tip mode=on), so the flows that tap a book's dots button right after unlocking never meet it
+			return;
+		}
+
+		View? button = first is null || !_appeared || _mode.Tab != CornerTab.Books || IsMenuTipBlocked() ? null : TileOverlay.MoreButtonOf(first.Story.Id);
+		if (button is not null && !FirstButtonOnScreen(button))
+		{
+			StoryList.ScrollTo(_items.IndexOf(first!), position: ScrollToPosition.Start, animate: false); // the shelf was scrolled before the lock: bring the first book back, then look again
+			button = null;
+		}
+
+		string? firstId = first?.Story.Id;
+		if (button is null || firstId is null || !ShelfMenuTip.Open(GalleryRoot, firstId, button, () => FocusFirstBookAfterTip(firstId)))
+		{
+			if (++_menuTipTries < MenuTipMaxTries)
+			{
+				Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(MenuTipRetryMilliseconds), TryShowMenuTip);
+			}
+			else
+			{
+				_menuTipPending = false;
+				Debug.WriteLine("Dino Reader shelf menu tip gave up: the first book's button never showed");
+			}
+
+			return;
+		}
+
+		_menuTipPending = false;
+	}
+
+	// The first book's button is ringed only when it sits wholly inside the shelf's visible band (under the header, above the fold).
+	private bool FirstButtonOnScreen(View button)
+	{
+		if (ShelfMenuTip.ButtonCenter(GalleryRoot, button) is not { } center || ViewPlace.Of(StoryList, GalleryRoot) is not { } list)
+		{
+			return false;
+		}
+
+		return ShelfMenuTip.ButtonInView(GalleryRoot, button) && ShelfMenuTipRule.ButtonInViewport(center.Y, ShelfMenuTip.RingRadius, list.Y, StoryList.Height);
+	}
+
+	private bool IsMenuTipBlocked() =>
+		_busy.IsBusy || _reorder.IsVisible || BookInfo.IsVisible || StoryLanguageMenu.IsOpenIn(GalleryRoot) || ShelfMenuTip.IsOpenIn(GalleryRoot) || Navigation.ModalStack.Count > 0;
+
+	// Windows: the keyboard returns to the first book once the tip closes (Slice 618 item 6); a no-op on Android and iOS.
+	partial void FocusFirstBookAfterTip(string storyId);
 
 	private void ApplyMode()
 	{
@@ -720,7 +802,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Windows Ctrl+L (Slice 418): the same as a tap on the lock; nothing while another action runs.
 	internal bool TryToggleLockFromKeyboard()
 	{
-		if (_busy.IsBusy || _reorder.IsVisible || BookInfo.IsVisible || StoryLanguageMenu.IsOpenIn(GalleryRoot))
+		if (_busy.IsBusy || _reorder.IsVisible || BookInfo.IsVisible || StoryLanguageMenu.IsOpenIn(GalleryRoot) || ShelfMenuTip.IsOpenIn(GalleryRoot))
 		{
 			return false;
 		}
@@ -1228,23 +1310,17 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// The cover, its title and the grown-ups' "⋯" dot follow the window's family; they are page resources the tiles bind to, written only when the value really changes.
-	// Slice 418: the covers are the shelf's (mock L1 and L4 draw the same cover locked and unlocked); the ••• badge is the mock's 32 dp white circle, 6 dp from the cover's top right.
+	// Slice 418: the covers are the shelf's (mock L1 and L4 draw the same cover locked and unlocked); the menu button is a fixed 34 dp circle 8 dp in (Slice 618), set in TileOverlay.xaml.
 	private void ApplyTileSizes(ChromeShape chrome)
 	{
 		using var span = MainThreadSpans.Measure(nameof(ApplyTileSizes));
 		ShelfSizes s = ShelfTitleRules.SizesOf(chrome);
-		SetResourceIfChanged(TileMoreSizeKey, MoreBadgeSize);
-		SetResourceIfChanged(TileMoreRadiusKey, new CornerRadius(MoreBadgeSize * MoreDotRadiusShare));
-		SetResourceIfChanged(TileMoreInsetKey, new Thickness(0, MoreBadgeInset, MoreBadgeInset, 0));
 		SetResourceIfChanged(TileCoverRadiusKey, new CornerRadius(s.CoverRadius));
 		SetResourceIfChanged(TileTitleSizeKey, s.TileTitle);
 		SetResourceIfChanged(TileSpacingKey, s.TileGap);
 		SetResourceIfChanged(TileShadowOpacityKey, ShelfCoverShadowOpacity);
 		SetResourceIfChanged(TileShadowOffsetKey, s.ShadowOffset); // 4 dp, and 5 on a tablet held upright (mock KT1); StoryCover.ShadowDepth carries it to Shadow.Offset
 	}
-
-	private const double MoreBadgeSize = 32;
-	private const double MoreBadgeInset = 6;
 
 	// A grid of this many columns (the sideways row retired with the 2026-11-08 design). The first book on screen stays on screen.
 	private void ApplyShelfList(int columns)
@@ -1406,7 +1482,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Esc and Ctrl+1/2/3 (Slice 325): an open language list closes first; then the corner's way back is the coral pill's path, a tab key picks a tab, and on the shelf Esc asks to close the app.
 	private bool HandleCornerKey(DinoKeyAction action)
 	{
-		if (StoryLanguageMenu.DismissOpen(GalleryRoot))
+		if (ShelfMenuTip.DismissOpen(GalleryRoot) || StoryLanguageMenu.DismissOpen(GalleryRoot))
 		{
 			return true;
 		}
@@ -2528,7 +2604,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 418: Back closes the language list, the reorder layer, the sheet; on Settings a sub-page goes up to the list first; on Store or Settings it goes to Books; on Books it asks to close the app (Slice 174).
 	protected override bool OnBackButtonPressed()
 	{
-		if (StoryLanguageMenu.DismissOpen(GalleryRoot))
+		if (ShelfMenuTip.DismissOpen(GalleryRoot) || StoryLanguageMenu.DismissOpen(GalleryRoot))
 		{
 			return true; // the open language list closes first
 		}

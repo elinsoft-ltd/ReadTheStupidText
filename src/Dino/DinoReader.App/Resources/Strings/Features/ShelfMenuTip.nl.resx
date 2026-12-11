@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ShelfMenuTip_Title" xml:space="preserve"><value>Zie wat je met een verhaal kunt doen</value></data>
+  <data name="ShelfMenuTip_Body" xml:space="preserve"><value>Tik op de knop ⋮ bij een boek om je stem op te nemen, de pagina's te bewerken, het op de plank te verplaatsen of te verwijderen.</value></data>
+  <data name="ShelfMenuTip_GotIt" xml:space="preserve"><value>Begrepen</value></data>
+</root>
