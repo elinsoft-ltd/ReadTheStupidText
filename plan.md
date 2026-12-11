@@ -15,6 +15,7 @@ Open slices only. Finished slices (564 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 611 | Dino: new front covers for 15 store books (3 ideas each on one preview page, owner picks) | in progress (item 1 done) | | | [611](docs/plan/slices/611-new-covers-for-store-books.md) |
 | 607 | Dino: a cover skill for front and back covers (series design, or 5 ideas to pick from) | planned | | | [607](docs/plan/slices/607-dino-cover-skill.md) |
 | 606 | Dino: the remaining iOS main-thread stalls after a subscription change, and the slow app start | planned (starts after PR #1846 merges; items 1-6 open) | | | [606](docs/plan/slices/606-dino-ios-remaining-main-thread-stalls.md) |
 | 605 | Dino: closed testing (Play alpha) always catches up with internal testing | planned (nothing built; items 1-4 open) | | | [605](docs/plan/slices/605-dino-play-alpha-catch-up.md) |
