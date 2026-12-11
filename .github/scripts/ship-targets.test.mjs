@@ -40,6 +40,7 @@ const CASES = [
     ['Documents (Slice 432): RTST everywhere and Dino Windows, not the Dino phone apps', ['src/Shared/Sirous.Reading.Documents/X.cs'], { windows: true, android: true, ios: true, dinowin: true }],
     ['unit tests build and ship nothing', ['tests/Rtst/ReadTheStupidText.Tests/X.cs'], {}],
     ['shared unit tests build and ship nothing', ['tests/Shared/Shared.Tests/X.cs'], {}],
+    ['shared Windows unit tests build and ship nothing (Slice 615)', ['tests/Shared/Shared.Windows.Tests/X.cs'], {}],
     // Slice 316 item 8: no build or test job goes through the solution file (each builds its own csproj), so editing it, e.g. a Dino-only line, ships nothing.
     ['solution file builds and ships nothing', ['ReadTheStupidText.slnx'], {}],
     ['global.json', ['global.json'], ALL3],
@@ -146,6 +147,7 @@ const SUITE_CASES = [
     ['MainThreadStub.cs (linked) selects both', ['tests/Shared/Shared.Tests/MainThreadStub.cs'], { shared: true, rtst: true }],
     ['a change to RTST tests only selects only the RTST suite', ['tests/Rtst/ReadTheStupidText.Tests/X.cs'], { shared: false, rtst: true }],
     ['a change to the shared tests only selects only the shared suite', ['tests/Shared/Shared.Tests/X.cs'], { shared: true, rtst: false }],
+    ['a change to the shared Windows tests only selects only the shared suite (Slice 615)', ['tests/Shared/Shared.Windows.Tests/X.cs'], { shared: true, rtst: false }],
     ['Dino Reader tests alone select neither .NET suite here (dinoreader.yml owns them)', ['tests/Dino/DinoReader.Tests/ParserTests.cs'], { shared: false, rtst: false }],
     ['Markdown selects nothing', ['src/Shared/Sirous.Reading.Application/CLAUDE.md'], { shared: false, rtst: false }],
     ['an unknown range selects both', null, { shared: true, rtst: true }],
