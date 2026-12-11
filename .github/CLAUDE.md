@@ -104,7 +104,7 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > **Dino CI rule:** keep Dino-only paths out of the core paths in `ship-targets.mjs`, so a Dino-only change starts only
 > `release-dino.yml` and `dinoreader.yml`, never an RTST build. (Slice 59: docs/plan/slices/59-dialogue-parser-voice-caster.md)
 
-> **Test gating (Slice 368):** `tests.yml` runs a `shared` job and an `rtst` job; `release-shared.yml` calls it as `shared-test` (any
+> **Test gating (Slice 368):** `tests.yml` runs a `shared` job, a `shared-windows` job (Windows-only shared tests, Slice 615) and an `rtst` job; `release-shared.yml` calls it as `shared-test` (any
 > product build) and `rtst-test` (RTST builds). RTST builds and its release draft need both `success`; Dino builds and its
 > release draft need `shared-test` `success`. No `skipped` is accepted for a gate's test job. (Slice 368: docs/plan/slices/368-shared-tests-project.md)
 

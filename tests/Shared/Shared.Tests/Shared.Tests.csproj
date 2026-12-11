@@ -7,9 +7,9 @@
     <Nullable>enable</Nullable>
     <OutputType>Exe</OutputType>
     <RootNamespace>ReadTheStupidText.Tests</RootNamespace>
-    <!-- Matches Infrastructure's TFM so it can be referenced; the tests exercise
-         only pure logic and never load the WinRT/native engine. -->
-    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+    <!-- Slice 615: plain net11.0 so Linux (cloud sessions, ubuntu CI) runs it; it uses Infrastructure's net11.0 target,
+         which leaves out the Windows-API files. Tests that need those are in Shared.Windows.Tests. -->
+    <TargetFramework>net11.0</TargetFramework>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     <IsPackable>false</IsPackable>
   </PropertyGroup>

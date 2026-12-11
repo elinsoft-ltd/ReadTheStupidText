@@ -127,7 +127,7 @@ export const GROUPS = {
     // pull_request.paths (which runs them on PRs) stays derived from GROUPS, and so testSuites() can pick the suites.
     // unittests: RTST's own (tray, control panel, phone app); sharedtests: the shared engine's (Slice 368).
     unittests: { include: ['tests/Rtst/ReadTheStupidText.Tests/'] },
-    sharedtests: { include: ['tests/Shared/Shared.Tests/'] },
+    sharedtests: { include: ['tests/Shared/Shared.Tests/', 'tests/Shared/Shared.Windows.Tests/'] },
     // The pin checker SherpaVersionPinTests runs, and the pin sites outside every other group (Slice 368): they select the shared suite only.
     sherpapins: { include: ['.github/scripts/check-sherpa-pins.mjs', '.github/workflows/packs.yml', 'tools/dino/sound-words-test/requirements.txt'] },
     // Infrastructure is in `windows` too (RTST's suite builds on it); on its own it is shared code (Dino Reader on Windows reads with it).

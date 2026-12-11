@@ -13,6 +13,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ReadTheStupidText.Tests" />
     <InternalsVisibleTo Include="Shared.Tests" />
+    <InternalsVisibleTo Include="Shared.Windows.Tests" />
   </ItemGroup>
 
   <!-- Local neural TTS engine (sherpa-onnx runtime, Apache-2.0) running the
@@ -38,11 +39,34 @@
     <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
   </ItemGroup>
 
+  <!-- Slice 615: the plain net11.0 target is what Linux (cloud sessions, ubuntu CI) builds; files that use a Windows API
+       (WinRT, user32/kernel32) compile only for the Windows target. A new Windows-API file goes in Windows/ (removed here
+       by folder); the older ones are listed. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <Compile Remove="Windows\**" />
+    <Compile Remove="Input\NativeMethods.cs" />
+    <Compile Remove="Reading\AudioChunkPaths.cs" />
+    <Compile Remove="Reading\ClipboardReader.cs" />
+    <Compile Remove="Reading\CompositeSpeechReader.cs" />
+    <Compile Remove="Reading\PackFolders.cs" />
+    <Compile Remove="Reading\SpeechReader.cs" />
+    <Compile Remove="Reading\SupertonicSpeechReader.cs" />
+    <Compile Remove="Settings\LocalSettingsStore.cs" />
+    <Compile Remove="Translation\WindowsPackUpdateNetwork.cs" />
+    <Compile Remove="Usage\UsageFileStore.cs" />
+    <Compile Remove="Usage\WindowsDeviceProbe.cs" />
+    <Compile Remove="Usage\WindowsUsage.cs" />
+  </ItemGroup>
+
   <PropertyGroup>
-    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
-    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <TargetFrameworks>net11.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">net11.0;net11.0-windows10.0.19041.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-windows10.0.19041.0'">
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 
 </Project>
