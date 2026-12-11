@@ -3,6 +3,8 @@
 
 *Planned 2026-12-09 by the feedback loop.*
 
+*Claimed 2026-12-11 by a night run (branch `feat/s592`).*
+
 *Plan cleanup check 2026-12-10 (keep open, nothing built yet):* item 1: run 48342623485 job `testflight-submit-dino` still shows the failed confirm step, but its log has expired (`gh run view --log` returns 1 line), so the cause cannot be read; later release-dino runs 48517948349, 48592076524 and 48661475589 ended success, so the confirm step passed on newer builds. `.github/scripts/asc-confirm-build.mjs` already polls 600 s every 30 s (`WAIT_SECONDS`), unchanged since Slice 354. Item 2: `gh run list --workflow dinoreader-ios-sim.yml` shows no run on `main`; the latest five are workflow_dispatch runs on `fix/s601*` and `feat/s561-3`, all failure (latest 48655769201, 2026-12-10 21:50Z); that is Slice 601's work, not this item. Item 3: the three `ios-back-cover-*` rows exist in `tools/emulator/screenshot-frames.json` (lines 42-44); not checked for a kept screenshot beyond that.
 
 **Touches:** `.github/workflows/dinoreader-ios-sim.yml`, `.github/workflows/release-dino.yml`, `tools/emulator/screenshot-frames.json`
