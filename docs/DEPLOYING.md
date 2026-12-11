@@ -253,6 +253,15 @@ A home linked without a subscription gets one later through a claim the app made
 
 A Worker deployed first still works: without `prev_token_*` the media route takes only the current token (logged `fallback=no-previous-token-column`); without `claim_hash` the link keeps the proof and stores no claim (logged `fallback=no-claim-column`) and a renew by claim falls back to the old proof (503, which the app retries, when it sent none). Run all five lines: a relink clears the previous token, so with `claim_hash` but not `prev_token_*` a link is kept with the proof and no claim. Homes linked before this have no claim: they keep the old-proof renew path, or are linked again.
 
+### The Sonos link page as an app link (Slice 479)
+
+`https://dino.elinsoft.co.uk/dino/sonos-link*` and `https://dinoreader.sirous.uk/dino/sonos-link*` open the Dino app directly (Android App Links, iOS Universal Links). Two files in `site/.well-known/` prove it, and `site/_headers` serves both as `application/json` (the Apple file has no extension):
+
+- `assetlinks.json` lists the SHA-256 fingerprints of the certificates that sign `uk.sirous.dinoreader`. The upload certificate: `keytool -list -v -keystore D:\secrets\dinoreader\dinoreader-upload.jks` (the passwords are in the secrets store; read one key at a time). The Play app signing certificate is the one users' installs carry: Play Console > the app > Test and release > App signing > "App signing key certificate" SHA-256 (or `androidpublisher` `generatedapks` `certificateSha256Hash`). Both go in the `sha256_cert_fingerprints` list; without the Play one a Play-installed app does not verify.
+- `apple-app-site-association` names the app id `J4TBWA5379.uk.sirous.dinoreader`. The App ID must have the Associated Domains capability and the provisioning profile must be regenerated with it before the empty marker file `src/Dino/DinoReader.App/Platforms/iOS/AppLinks.enabled` is added; with the marker the build uses `Entitlements.AppLinks.plist` (`com.apple.developer.associated-domains`), without it the entitlement is not asked for. A signed build with the marker but no capability fails codesigning.
+
+Check live after the deploy: `curl -sI https://dino.elinsoft.co.uk/.well-known/assetlinks.json` and `curl -sI https://dino.elinsoft.co.uk/.well-known/apple-app-site-association` (200, `content-type: application/json`; the same for `dinoreader.sirous.uk`). On the S21: `adb shell pm get-app-links uk.sirous.dinoreader` shows both hosts `verified`.
+
 ## Deploying from Windows
 
 A Windows checkout with `core.autocrlf=true` writes `site/` with CRLF line endings, which would upload different bytes than git (and than Workers Builds on Linux). `npm run deploy` runs `worker/check-site-eol.mjs` first and refuses, and every plain `wrangler deploy` (Workers Builds included) runs it too through `build.command` in both wrangler configs; fix with `git -c core.autocrlf=false checkout -- site/`.

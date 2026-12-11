@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using Sirous.Reading.Mobile.Shared.Usage;
 
 namespace DinoReader;
 
@@ -6,7 +7,7 @@ namespace DinoReader;
 /// Slice 455: where <see cref="BookPurchases"/> records a buy, restore or code outcome (the <c>purchase</c> usage count). <paramref name="BookId"/> and <paramref name="Language"/> are the store book's package id and language
 /// for a book count and null for everything else. Never a price, an account, a transaction or a receipt.
 /// </summary>
-public sealed record PurchaseCount(string What, string Outcome, string? Offer = null, string? BookId = null, string? Language = null, PurchaseMark Mark = PurchaseMark.None)
+public sealed record PurchaseCount(string What, string Outcome, string? Offer = null, string? BookId = null, string? Language = null, PurchaseMark Mark = PurchaseMark.None, string? Id = null)
 {
     public string Detail => PurchaseDetail.Of(What, Outcome, Offer);
 }
@@ -16,6 +17,9 @@ public interface IPurchaseUsage
 {
     /// <summary>Queues the count; true when it was queued (false when counting is off or the config has no copy yet).</summary>
     bool Record(PurchaseCount count);
+
+    /// <summary>Slice 523: replaces the still-queued count with the same <see cref="PurchaseCount.Id"/> by <paramref name="count"/>'s mark, in place; false when none is queued.</summary>
+    UsageReplace ReplaceMark(string id, PurchaseMark mark);
 
     /// <summary>True once the redemptions already on this device (from before this build counted them) were noted; kept in local preferences, never sent.</summary>
     bool HasCodeBaseline { get; }
@@ -44,11 +48,14 @@ public sealed class PurchaseUsage(UsageCounter usage) : IPurchaseUsage
         bool? unverified = count.Mark == PurchaseMark.Unverified ? true : null;
         if (count.BookId is { } bookId)
         {
-            return usage.RecordShelfBook(UsageEventName.Purchase, bookId, count.Language ?? UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified); // same meaning as the general count: true only when queued
+            return usage.RecordShelfBook(UsageEventName.Purchase, bookId, count.Language ?? UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id); // same meaning as the general count: true only when queued
         }
 
-        return usage.RecordGeneral(UsageEventName.Purchase, UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified);
+        return usage.RecordGeneral(UsageEventName.Purchase, UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id);
     }
+
+    public UsageReplace ReplaceMark(string id, PurchaseMark mark) =>
+        usage.ReplacePurchaseMark(id, mark == PurchaseMark.Test ? true : null, mark == PurchaseMark.Unverified ? true : null);
 
     public bool HasCodeBaseline => Preferences.Default.Get(CodeBaselineKey, false);
 

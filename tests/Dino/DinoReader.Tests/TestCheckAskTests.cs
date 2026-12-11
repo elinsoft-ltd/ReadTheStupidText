@@ -28,6 +28,16 @@ public sealed class TestCheckAskTests
         Assert.Equal(PurchaseMark.Unverified, TestCheckAsk.MarkOf(null));
     }
 
+    [Theory]
+    [InlineData(PurchaseMark.None, true, false, true)]
+    [InlineData(PurchaseMark.Test, true, false, true)]
+    [InlineData(PurchaseMark.None, true, true, false)]
+    [InlineData(PurchaseMark.Unverified, true, false, false)]
+    [InlineData(PurchaseMark.None, false, false, false)] // never queued (counting off, sampled out): nothing to requeue
+    [InlineData(PurchaseMark.Test, false, false, false)]
+    public void An_answer_whose_unverified_row_was_already_sent_is_queued_again(PurchaseMark mark, bool firstQueued, bool replaced, bool expected) =>
+        Assert.Equal(expected, TestCheckAsk.NeedsRequeue(mark, firstQueued, replaced));
+
     [Fact]
     public void An_answer_is_not_asked_again()
     {

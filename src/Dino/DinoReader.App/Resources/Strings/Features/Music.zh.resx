@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Music_Title" xml:space="preserve"><value>背景音乐</value></data>
+  <data name="Music_Group" xml:space="preserve"><value>聆听</value></data>
+  <data name="Music_SwitchTitle" xml:space="preserve"><value>读书时的音乐</value></data>
+  <data name="Music_SwitchSub" xml:space="preserve"><value>轻柔的音乐衬在声音下面，随书一起开始。</value></data>
+  <data name="Music_LoudnessTitle" xml:space="preserve"><value>音量</value></data>
+  <data name="Music_LoudnessHelper" xml:space="preserve"><value>迪诺的音量是中间刻度。人声始终在最上面。</value></data>
+  <data name="Music_ModeTitle" xml:space="preserve"><value>一首结束后</value></data>
+  <data name="Music_ModeNext" xml:space="preserve"><value>播放下一首</value></data>
+  <data name="Music_ModeRepeat" xml:space="preserve"><value>重复同一首</value></data>
+  <data name="Music_RepeatTitle" xml:space="preserve"><value>要重复的曲目</value></data>
+  <data name="Music_PlaylistTitle" xml:space="preserve"><value>播放列表</value></data>
+  <data name="Music_Reset" xml:space="preserve"><value>恢复为迪诺的列表</value></data>
+  <data name="Music_WholePlaylist" xml:space="preserve"><value>完整播放列表 · {0} 首</value></data>
+  <data name="Music_CreditsTitle" xml:space="preserve"><value>音乐致谢</value></data>
+  <data name="Music_MoveTrack" xml:space="preserve"><value>移动{0}</value></data>
+  <data name="Music_TickTrack" xml:space="preserve"><value>播放{0}</value></data>
+  <data name="Music_PickTrack" xml:space="preserve"><value>重复{0}</value></data>
+  <data name="Music_Getting" xml:space="preserve"><value>正在获取音乐…</value></data>
+  <data name="Music_GetFailed" xml:space="preserve"><value>音乐下载失败，下一本书时会再试。</value></data>
+</root>

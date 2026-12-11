@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isHiresRow } from '../book-preview/model.mjs'; // one rule for both consumers (Slice 535)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(HERE, '..', '..', '..');
@@ -151,7 +152,10 @@ function describe(entry, tries) {
 }
 
 // Rows must carry `_new` (set by collect). Counts are of tries, never of words.
-export function summarise(allRows) {
+export function summarise(everyRow) {
+  // The Real-ESRGAN high-res rows (group `<g>-hires`, Slice 535) share the ChatGPT picture's try number but are not a drawing try:
+  // a halo fail on the enlarged copy is not a ChatGPT failure.
+  const allRows = everyRow.filter((r) => !isHiresRow(r));
   const tries = indexTries(allRows);
   const listed = [...tries.values()].filter((t) => t.touched);
   const counts = newCounts();

@@ -475,4 +475,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dino 商店现在较忙。请稍后再试。</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>重试</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>已连接，但 Sonos 上只能播放免费图书。Dino 无法确认你的订阅。订阅显示为有效后，请再次打开 Dino，付费图书就会加入。</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>新</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>新书到啦！</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} 本新书到啦！</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Dino 商店新鲜上架。</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>去商店看看</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>去商店看看</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>返回书籍</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>更多</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>在商店</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>新书：{0}。先打开家长锁，再进入商店。</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>还有 {0} 本新书。先打开家长锁，再进入商店。</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>新书</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>刚刚上架</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>全部书籍</value></data>
 </root>

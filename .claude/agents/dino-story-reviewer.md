@@ -56,7 +56,8 @@ picture's **small copy** (`<name>.small.jpg`, 896x1200; the app copy in `content
   - every character is whole above the 73% line (at least the bottom 27% free; prompts ask for 32%, the user, 2026-11-15; `line70.ps1` keeps its old name but draws the line at 73%): heads, bodies, legs, feet, paws, tails and anything they hold. Run
     `pwsh <repo or worktree root>/.claude/skills/create-dino-story/line70.ps1 <picture>` (for a picture under a `\content\dino\` folder it writes its small copy and the overlay to
     `%TEMP%\line70\<hash of the picture's full path>\`, so you change nothing in the repo) and read the `.line70.png` whose path it prints; any part of a
-    character inside the tinted bottom 27% fails (the app's words cover that strip);
+    character inside the tinted bottom 27% fails (the app's words cover that strip). **Pages only: never apply the line to the front or back cover**
+    (no words lie over them; owner, 2026-12-10: "the 30% does not apply to the back and front covers"; a 2026-12-10 review failed Ali Baba's cover for feet in the strip);
   - every character has the right number of arms, hands, legs, paws and wings;
   - the scene fills the whole frame, with no plain white or empty strip at the top or bottom;
   - there are no words, letters or signs in the picture;
@@ -70,6 +71,10 @@ picture's **small copy** (`<name>.small.jpg`, 896x1200; the app copy in `content
   colour, door, windows, roof); time of day moves the way the story does; a prop stays with whoever has
   it; a character who leaves doesn't reappear; nothing appears that the text hasn't set up.
 - **The cover** shows the main characters as they look inside, and gives nothing frightening away.
+- **One finish across the book, covers included:** look at the cover, the back cover and every ChatGPT page side by
+  side with a Gemini page's small copy. Heavy dark outlines, hatching or scratchy pencil strokes, grainy or mottled
+  paint, or clearly stronger colour on one picture fail it (2026-12-10: the Ali Baba cover passed review with a rough
+  finish the owner caught).
 
 ## Report
 

@@ -1,0 +1,86 @@
+# Slice 400 item 3: walk the main pages on a small iPhone simulator so the Debug per-page layout trace (src/Dino/DinoReader.App/Testing/LayoutPassTrace.cs) sees each one: the shelf, the grown-ups' Store and Settings tabs,
+# the shelf again, a book's reading page (two page turns) and back. Aim: name the page behind the iOS scene-update 0x8BADF00D block (a MAUI layout pass, Slice 400 Findings).
+# The flow asserts only that each page shows; the evidence is layout-trace.log in the app's data folder (lines `[Layout] slow page=<Page> passes=<n> ms=<ms>`), which dinoreader-ios-sim.yml prints in its "Layout trace lines" step.
+# No lines in the log means no burst reached 40 events or 500 ms; the step says so. Run it with the default device pattern (the smallest iPhone, the 2 GB-class width) and no clearState (nothing here needs a clean install).
+# iOS only: hooks go as openLink on the dino-test:// URL (launch arguments are read once, per launch); dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK open-book opened page=1
+appId: uk.sirous.dinoreader.dbg
+name: Layout walk over the main pages (iOS diagnostics)
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- waitForAnimationToEnd
+# Grown-ups' Store tab, then Settings, then the Books tab again. iOS asks "Open in <app>?" for a custom-scheme link: Open is tapped only while that prompt's own text is on screen.
+- openLink: "dino-test://enter-grown-up?tab=store"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- waitForAnimationToEnd:
+    timeout: 5000
+- openLink: "dino-test://enter-grown-up?tab=settings"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- waitForAnimationToEnd:
+    timeout: 5000
+- openLink: "dino-test://enter-grown-up?tab=books"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+# A book's reading page, two turns, back to the shelf.
+- openLink: "dino-test://open-book?id=three-little-pigs"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+- openLink: "dino-test://turn-page?dir=next"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- waitForAnimationToEnd:
+    timeout: 5000
+- openLink: "dino-test://turn-page?dir=next"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000

@@ -14,6 +14,7 @@
       "ageMax": 8,
       "author": "Traditional",
       "added": "2026-11-20",
+      "addedAt": "2026-11-20T09:15:00.000Z",
       "titles": {
         "fa": "گلدی‌لاکس",
         "de": "Goldlöckchen"
@@ -69,6 +70,7 @@
       "ageMax": 6,
       "author": "Aesop",
       "added": "2026-10-01",
+      "addedAt": null,
       "titles": {
         "fa": "شیر و موش"
       },

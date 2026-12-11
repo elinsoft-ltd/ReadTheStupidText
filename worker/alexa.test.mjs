@@ -779,6 +779,7 @@ const wordCount = (ssml) => ssml.replace(/<[^>]+>/g, " ").trim().split(/\s+/).le
 const T0 = Date.UTC(2026, 10, 26, 12);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const at = (ms) => ({ now: () => ms });
+const atWithOffer = (ms) => ({ now: () => ms, entitlement: async () => ({ entitled: false, offerProductId: "amzn1.adg.product.test-sub" }) }); // a market where Amazon sells the subscription (US)
 
 test("slice 457 decision 14: the launch is one short question about a random playable book, nothing else, and keeps the offered book", async () => {
   const seen = new Set();
@@ -819,7 +820,7 @@ test("slice 457 decision 14: 'yes' plays the offered book; with none offered, or
 test("slice 457 decision 15: 'no', 'search' and every older list wording give the same search reply", async () => {
   const replies = [];
   for (const name of ["AMAZON.NoIntent", "SearchIntent", "ListBooksIntent", "MoreBooksIntent"]) {
-    replies.push(speechOf((await call(intent(name), { env: shelf(), services: at(T0) })).json));
+    replies.push(speechOf((await call(intent(name), { env: shelf(), services: atWithOffer(T0) })).json));
   }
   assert.equal(new Set(replies).size, 1);
   assert.equal(replies[0], "<speak>There is 1 more book with the subscription. You have 2 books: Goldilocks and the Three Bears, The Little Red Hen. Which one?</speak>");
@@ -827,7 +828,7 @@ test("slice 457 decision 15: 'no', 'search' and every older list wording give th
 
 test("slice 457 decision 15: the subscription line is said once a week per account, then again after 7 days; the books are always said", async () => {
   const db = fakeDb();
-  const search = async (now, id = USER) => speechOf((await call(intent("SearchIntent"), { env: shelf({ STATS: db }), envelope: asUser({ session: { application: { applicationId: SKILL }, user: { userId: id } } }), services: at(now) })).json);
+  const search = async (now, id = USER) => speechOf((await call(intent("SearchIntent"), { env: shelf({ STATS: db }), envelope: asUser({ session: { application: { applicationId: SKILL }, user: { userId: id } } }), services: atWithOffer(now) })).json);
   assert.match(await search(T0), /^<speak>There is 1 more book with the subscription\. You have 2 books: /);
   assert.equal(db.told.get(USER), T0);
   const later = await search(T0 + 6 * DAY_MS);
@@ -844,7 +845,7 @@ test("slice 457 decision 15: while the told table is missing, or there is no dat
   const missing = fakeDb({ missingTold: true });
   for (const extra of [{ env: shelf({ STATS: missing }), envelope: asUser() }, { env: shelf() }, { env: shelf({ STATS: fakeDb() }) }]) {
     for (let n = 0; n < 2; n++) {
-      const { status, json } = await call(intent("SearchIntent"), { ...extra, services: at(T0) });
+      const { status, json } = await call(intent("SearchIntent"), { ...extra, services: atWithOffer(T0) });
       assert.equal(status, 200);
       assert.match(speechOf(json), /There is 1 more book with the subscription\. You have 2 books/);
     }
@@ -856,12 +857,20 @@ test("slice 457 decision 15: a failing told-table read skips the write, so one w
   const original = console.warn;
   console.warn = (...args) => warnings.push(args.join(" "));
   try {
-    const { status } = await call(intent("SearchIntent"), { env: shelf({ STATS: fakeDb({ missingTold: true }) }), envelope: asUser(), services: at(T0) });
+    const { status } = await call(intent("SearchIntent"), { env: shelf({ STATS: fakeDb({ missingTold: true }) }), envelope: asUser(), services: atWithOffer(T0) });
     assert.equal(status, 200);
   } finally {
     console.warn = original;
   }
   assert.equal(warnings.length, 1, warnings.join("\n"));
+});
+
+test("isp-us: with locked books but no product to offer (outside the US) the search never mentions a subscription, and the told date is not moved", async () => {
+  const db = fakeDb();
+  const { json } = await call(intent("SearchIntent"), { env: shelf({ STATS: db }), envelope: asUser(), services: at(T0) });
+  assert.doesNotMatch(speechOf(json), /subscription/);
+  assert.match(speechOf(json), /^<speak>You have 2 books: /);
+  assert.equal(db.told.size, 0);
 });
 
 test("slice 457 decision 15: no line when no book is locked; until Slice 415 every account counts as without the subscription", async () => {
@@ -871,7 +880,7 @@ test("slice 457 decision 15: no line when no book is locked; until Slice 415 eve
 });
 
 test("slice 457 decision 15: counts grammar and every playable book is named, with a count that matches", async () => {
-  assert.match(speechOf((await call(intent("SearchIntent"), { env: mixedBooks(3, 12) })).json), /^<speak>There are 12 more books with the subscription\. You have 3 books: /);
+  assert.match(speechOf((await call(intent("SearchIntent"), { env: mixedBooks(3, 12), services: atWithOffer(T0) })).json), /^<speak>There are 12 more books with the subscription\. You have 3 books: /);
   const many = speechOf((await call(intent("SearchIntent"), { env: manyBooks(8) })).json);
   assert.match(many, /You have 8 books: /);
   assert.equal((many.match(/Story Number/g) ?? []).length, 8);
@@ -963,7 +972,7 @@ test("slice 457: a paid book is never sent as a Play while paid books are gated;
   for (const request of [intent("ReadBookIntent", { book: { name: "book", value: "lion and the mouse" } }), intent("BookTitleIntent", { title: { name: "title", value: "the lion" } })]) {
     const { json } = await call(request, { env: shelf() });
     assert.equal(playsOf(json).length, 0);
-    assert.equal(speechOf(json), "<speak>The Lion and the Mouse comes with the subscription. Say: search.</speak>");
+    assert.equal(speechOf(json), "<speak>The Lion and the Mouse is a paid book. Say: search.</speak>");
     assert.equal(json.response.shouldEndSession, false);
   }
 });
@@ -1052,7 +1061,10 @@ test("slice 457 favourites: another account's favourites are never read, a paid 
   db.rows.push({ user_id: "amzn1.ask.account.OTHER", book: BOOK_C });
   assert.match(speechOf((await call(intent("ListFavouritesIntent"), { env: shelf({ STATS: db }), envelope: asUser() })).json), /no favourites yet/);
   const paid = (await call(intent("AddFavouriteIntent", { title: { name: "title", value: "lion" } }), { env: shelf({ STATS: db }), envelope: asUser() })).json;
-  assert.match(speechOf(paid), /comes with the subscription/);
+  assert.match(speechOf(paid), /is a paid book\. I can only save books that play right now/);
+  assert.doesNotMatch(speechOf(paid), /subscription/);
+  const offered = (await call(intent("AddFavouriteIntent", { title: { name: "title", value: "lion" } }), { env: shelf({ STATS: db }), envelope: asUser(), services: atWithOffer(T0) })).json;
+  assert.match(speechOf(offered), /comes with the subscription/);
   assert.equal(db.rows.length, 1);
   assert.match(speechOf((await call(intent("AddFavouriteIntent"), { env: shelf({ STATS: db }), envelope: asUser() })).json), /Tell me which book to save/);
 });
@@ -1537,7 +1549,17 @@ test("slice 415: the signed url serves the paid track (ranges too); a wrong sign
 test("slice 415: entitled but no media key keeps paid books locked (fail closed)", async () => {
   const { json } = await call(askLion, { env: shelf(), services: entitledNow });
   assert.equal(playsOf(json).length, 0);
-  assert.match(speechOf(json), /comes with the subscription/);
+  assert.match(speechOf(json), /is a paid book/);
+});
+
+test("isp-us: en-GB, not entitled, no product to offer: a plain paid-book line, no upsell, no Play, no way to buy named", async () => {
+  const gb = { ...askLion, locale: "en-GB" };
+  const { json } = await call(gb, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: notEntitled(null) });
+  assert.equal(playsOf(json).length, 0);
+  assert.equal(json.response.directives, undefined);
+  assert.equal(speechOf(json), "<speak>The Lion and the Mouse is a paid book. Say: search.</speak>");
+  assert.doesNotMatch(speechOf(json), /buy|app|website|subscri/i);
+  assert.equal(json.response.shouldEndSession, false);
 });
 
 test("slice 415: not entitled and purchasable: the paid book makes Alexa offer the subscription (Upsell, no Play); not purchasable keeps the spoken line", async () => {
@@ -1551,7 +1573,7 @@ test("slice 415: not entitled and purchasable: the paid book makes Alexa offer t
   assert.equal(upsell.token, `upsell:${BOOK_P}`);
   assert.equal(offered.response.shouldEndSession, true);
   const plain = (await call(askLion, { env: shelf({ ALEXA_MEDIA_KEY: MEDIA_KEY }), services: notEntitled(null) })).json;
-  assert.equal(speechOf(plain), "<speak>The Lion and the Mouse comes with the subscription. Say: search.</speak>");
+  assert.equal(speechOf(plain), "<speak>The Lion and the Mouse is a paid book. Say: search.</speak>");
   assert.equal(plain.response.directives, undefined);
 });
 

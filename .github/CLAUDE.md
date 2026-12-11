@@ -22,10 +22,13 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > store-submit, testflight-submit (the `-dino` twins in `release-dino.yml`). `site-checks` (advisory) is in
 > `release-rtst.yml` only.
 >
-> **No release commits to Google Play (Slice 521):** neither release workflow has a Play job. `play-submit.yml` (dispatch only, input `tag` =
-> `dino-v<x.y.z>` or `rtst-v<x.y.z>`) is the only Play write: it downloads that release's `.aab` and runs `.github/scripts/play-upload.mjs`
-> (commit with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`). Run it only on the owner's ask. Why: on 2026-12-05 Google accepted
-> `ERROR_IF_IN_REVIEW` commits while a review waited, so the setting did not protect it (Slice 478 relied on it).
+> **Play gets every Dino release by itself, on test tracks only (Slice 599):** `release-dino.yml`'s `play-test-dino` job (after
+> `release-publish-dino`, only when the Android build was signed) runs `.github/scripts/play-upload.mjs`, which puts the new versionCode on
+> `internal` and `alpha`, each its own edit committed with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`. Nothing is ever sent to production or
+> production review automatically: that stays the owner's own step (`ship-targets.test.mjs` fails if a workflow names the production track or
+> another job runs the script). `release-rtst.yml` has no Play job (maintenance mode). `play-submit.yml` (dispatch only, input `tag`) stays the
+> hand-run route for an older tag, on the owner's ask. Why the in-review setting is not a guard: on 2026-12-05 Google accepted
+> `ERROR_IF_IN_REVIEW` commits while a review waited (Slice 521).
 >
 > **Push `paths`:** (`release-rtst.yml` has none since Slice 507.) `release-rtst.yml` was everything except what only Dino reads (its app, Core, tests,
 > book builder, `GitVersion.dino.yml`, its workflows and scripts) and `content/dino/**`; `release-dino.yml`'s list is derived from
@@ -79,7 +82,7 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > `.github/scripts/find-release.sh`, `ship-targets.mjs`, `GitVersion.yml`,
 > `global.json` and `Directory.Build.props`, so a PR that edits any of them (even a Dino
 > Reader-only PR adding a project to the solution) builds all platforms, cuts a version and submits to
-> TestFlight on merge (Play uploads only through `play-submit.yml`, Slice 521) (the Store only if a Windows path also changed, see above). Expect that, or batch such
+> TestFlight on merge (Dino also goes to Play internal + closed testing, Slice 599) (the Store only if a Windows path also changed, see above). Expect that, or batch such
 > edits. (Slice 70: docs/plan/slices/70-split-build-pipeline.md)
 
 > **The SDK is pinned in `global.json`** (`11.0.100` is the floor, `rollForward: latestPatch`, so any installed 11.0.1xx at or above it; Slice 379 part B moved the repo to .NET 11): runner images
@@ -210,6 +213,7 @@ APKs are not served from the site or R2: `/download` and everything under it (`/
 - The Android workflows check `platforms/android-37*` after `InstallAndroidDependencies` (the installed folder is `android-37.0`). `dinoreader-ios-sim.yml` cold-starts the app before Maestro (alive after 20 s, no crash report) and sets `MAESTRO_DRIVER_STARTUP_TIMEOUT` on the flow step, because Maestro 2.12.0 needs a longer driver timeout on iOS 27. (Slice 379: docs/plan/slices/379-everything-to-latest-stable.md)
 - Local builds on `main` need SDK 11.0.100: this PC has no system-wide .NET 11 SDK (a worktree can use its ignored `tmp/dotnet`), so install it before building main. (Slice 379: docs/plan/slices/379-everything-to-latest-stable.md)
 - iOS store screenshots come only from `store-screenshots.yml` (dispatch-only, macOS simulator); `store-shot-*` flows are skipped by `run-flows` and `lint-flows.ps1`, and `release-rtst.yml` excludes their paths. The workflow is one job per app and device; Dino has five flows, `.maestro/dino/store-shot-ios-<n>-<screen>.yaml`, one Maestro run per shot (420 s limit, one retry); each shot is uploaded to the draft release `store-shots-<app>-<device>-<run id>` as it is taken, so `gh run rerun <run id> --failed` retakes only what is missing. (Slice 291: docs/plan/slices/291-store-listings-and-screenshots.md)
+- The iPhone Duo shots also come from `dinoreader-ios-sim.yml` (inputs `duo_store_shots` and `duo_display`, drafts `store-shots-dino-iphone-duo-<display>-<run id>-<run attempt>`, no retry, a per-flow limit of 2400 s for flow 1 and 1200 s for the others), not only from `store-screenshots.yml`. (Slice 444: docs/plan/slices/444-dino-iphone-duo-store-screenshots-and-preview.md)
 - `ios-review-cadence.mjs appstore` (`appstore-submit.yml`) takes the app's READY_TO_SUBMIT in-app purchases, subscription groups and subscriptions into the same review submission as the version; Apple wants a first product submitted with an app version. A refused add fails the app before anything is submitted. (Slice 291: docs/plan/slices/291-store-listings-and-screenshots.md)
 - `.github/scripts/ios-sim-driver-ready.sh`: the warm-up never kills processes by name pattern (it can hit the flow's own driver), and the time it measures is charged to the store-shots budget. (Slice 393: docs/plan/slices/393-feedback-loop-2026-11-14-1547-leftovers.md)
 - `main` requires one check, `all-checks` (`pr-gate.yml`, every PR, no path filter): it waits for every other check run and status on the head commit and fails if one failed. Never make a path-filtered workflow's check required; a new PR workflow needs nothing extra, the gate waits for it. Dependabot PRs get auto-merge (`dependabot-auto-merge.yml`, merge commit); its token's merge starts no release, and a Dependabot PR touching `.github/workflows/**` may need a session to merge it once green. After re-running a red job the gate passes on its own if the rerun goes green within 10 minutes; otherwise re-run `all-checks`. A head commit carrying a skip-CI marker gets no gate, so never put one on a PR's head commit. (Slice 456: docs/plan/slices/456-dependabot-prs-test-and-merge-themselves.md)

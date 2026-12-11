@@ -15,7 +15,7 @@ Source: live check 2026-12-08 on emulator-5554 (origin/main fb5795278, Debug bui
 2. [x] Rewritten, no app fix: update the flow `.maestro/dino/dino-corner-status-bar-and-tabs.yaml` (header comment, `expect-log` line 7 and any other ink/`#2B2540` expectation) to the current corner: `[StatusBar] page=GalleryPage bg=#FFF6E6 flag=False darkIcons=True` on Books, and the sand colour on Store and Settings; fix the matching frame labels in `tools/emulator/screenshot-frames.json` if they say ink.
 3. [x] Verify: flow `dino-corner-status-bar-and-tabs` passes on the emulator with the updated marker, and a screenshot of the corner shows dark status-bar icons on the cream page. Verified on emulator-5554, 2026-12-09: the flow passed (101.7 s); logcat showed `[StatusBar] page=GalleryPage bg=#FFF6E6 flag=False darkIcons=True` (Books) and `bg=#F3EFE6 flag=False darkIcons=True` (Store, Settings); screenshot `shot-349-corner-store-en` shows dark icons on the light page; `lint-flows.ps1` over 200 flows: 0 findings.
 
-*Built 2026-12-09, verified on emulator-5554, not merged.* Changed while building: `run-suite.mjs` does not exist in this repo, so the checks were `lint-flows.ps1` and the emulator flow run. No app code changed.
+*Built 2026-12-09, verified on emulator-5554, merged as PR #1754 (efb9ea628).* Changed while building: `run-suite.mjs` does not exist in this repo, so the checks were `lint-flows.ps1` and the emulator flow run. No app code changed.
 
 ## Review
 

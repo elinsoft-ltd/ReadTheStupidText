@@ -119,7 +119,8 @@
 
   // Slice 287: the hourly rollup of Analytics Engine into D1 for /stats (worker/stats-rollup.ts). Harmless without the
   // STATS binding: it logs and returns. The STATS binding is above, next to r2_buckets (docs/DEPLOYING.md).
-  "triggers": { "crons": ["7 * * * *"] },
+  // Slice 574: the daily poll of the Microsoft Store's subscription counts (worker/store-notifications/windows.ts WINDOWS_CRON; it reads the MS_STORE_* secrets and logs and returns without them).
+  "triggers": { "crons": ["7 * * * *", "17 4 * * *"] },
 
   // Slice 501: Workers Builds runs only `wrangler deploy`, so the CRLF check of `npm run deploy` runs here instead (wrangler runs build.command before every deploy). Both configs must match.
   "build": { "command": "node worker/check-site-eol.mjs" },

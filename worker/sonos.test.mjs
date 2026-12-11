@@ -292,7 +292,13 @@ test("the service never logs", async () => {
 // Slice 436: Sonos plays are counted from the player's report (sonos-reporting.test.mjs), never here.
 function countingUsage(enabled = true) {
   const points = [];
-  return { points, usage: { dataset: { writeDataPoint: (point) => points.push(point) }, telemetryEnabled: async () => enabled } };
+  const deferred = [];
+  const usage = { dataset: { writeDataPoint: (point) => points.push(point) }, telemetryEnabled: async () => enabled, defer: (work) => deferred.push(work) };
+  // Waits for every write the worker handed to defer (ctx.waitUntil), including ones deferred while waiting.
+  const settled = async () => {
+    for (let seen = 0; seen < deferred.length; seen = deferred.length) await Promise.all(deferred.slice(seen));
+  };
+  return { points, usage, settled };
 }
 
 async function callCounting(usage, action, inner) {
@@ -321,13 +327,25 @@ test("browsing, metadata and last-update write no row", async () => {
 });
 
 test("an unknown track on getMediaURI is a fault answer and one fallback row (A3)", async () => {
-  const { points, usage } = countingUsage();
+  const { points, usage, settled } = countingUsage();
   const missing = await callCounting(usage, "getMediaURI", "<id>track:en:nope</id>");
   assert.equal(missing.response.status, 500);
-  assert.equal(points.length, 1);
-  assert.equal(points[0].blobs[0], "fallback");
-  assert.equal(points[0].blobs[6], "sonos");
-  assert.equal(points[0].blobs[8], "library:story_unreadable");
+  await settled();
+  const fallback = points.filter((point) => point.blobs[0] === "fallback");
+  assert.equal(fallback.length, 1);
+  assert.equal(fallback[0].blobs[6], "sonos");
+  assert.equal(fallback[0].blobs[8], "library:story_unreadable");
+  // Slice 479 B2: the fault itself is counted too, as a sonos_fault row with the code and the method.
+  assert.deepEqual(points.filter((point) => point.blobs[0] === "sonos_fault").map((point) => point.blobs[8]), ["Client.ItemNotFound:getMediaURI"]);
+});
+
+test("a made-up SOAP method is counted as unparsed, never under its own name (review 1 #3)", async () => {
+  const { points, usage, settled } = countingUsage();
+  await callCounting(usage, "Fooabcdef", "<id>x</id>");
+  await settled();
+  const details = points.filter((point) => point.blobs[0] === "sonos_fault").map((point) => point.blobs[8]);
+  assert.equal(details.length, 1);
+  assert.match(details[0], /:unparsed$/);
 });
 
 test("with telemetry off an unknown track writes nothing", async () => {

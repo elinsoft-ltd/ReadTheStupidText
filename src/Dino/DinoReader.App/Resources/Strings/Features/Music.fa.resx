@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Music_Title" xml:space="preserve"><value>موسیقی پس‌زمینه</value></data>
+  <data name="Music_Group" xml:space="preserve"><value>گوش دادن</value></data>
+  <data name="Music_SwitchTitle" xml:space="preserve"><value>موسیقی هنگام پخش کتاب</value></data>
+  <data name="Music_SwitchSub" xml:space="preserve"><value>موسیقی آرام زیر صدا. همراه کتاب شروع می‌شود.</value></data>
+  <data name="Music_LoudnessTitle" xml:space="preserve"><value>بلندی صدا</value></data>
+  <data name="Music_LoudnessHelper" xml:space="preserve"><value>سطح داینو نشانهٔ وسط است. صدای کتاب همیشه بالاتر می‌ماند.</value></data>
+  <data name="Music_ModeTitle" xml:space="preserve"><value>وقتی یک قطعه تمام می‌شود</value></data>
+  <data name="Music_ModeNext" xml:space="preserve"><value>پخش قطعهٔ بعدی</value></data>
+  <data name="Music_ModeRepeat" xml:space="preserve"><value>تکرار همان قطعه</value></data>
+  <data name="Music_RepeatTitle" xml:space="preserve"><value>قطعه برای تکرار</value></data>
+  <data name="Music_PlaylistTitle" xml:space="preserve"><value>فهرست پخش</value></data>
+  <data name="Music_Reset" xml:space="preserve"><value>بازگشت به فهرست داینو</value></data>
+  <data name="Music_WholePlaylist" xml:space="preserve"><value>کل فهرست · {0} قطعه</value></data>
+  <data name="Music_CreditsTitle" xml:space="preserve"><value>سازندگان موسیقی</value></data>
+  <data name="Music_MoveTrack" xml:space="preserve"><value>جابه‌جایی {0}</value></data>
+  <data name="Music_TickTrack" xml:space="preserve"><value>پخش {0}</value></data>
+  <data name="Music_PickTrack" xml:space="preserve"><value>تکرار {0}</value></data>
+  <data name="Music_Getting" xml:space="preserve"><value>در حال گرفتن موسیقی…</value></data>
+  <data name="Music_GetFailed" xml:space="preserve"><value>موسیقی گرفته نشد. کتاب بعدی دوباره تلاش می‌شود.</value></data>
+</root>

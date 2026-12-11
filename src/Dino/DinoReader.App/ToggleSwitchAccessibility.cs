@@ -29,6 +29,11 @@ internal sealed class ToggleSwitchAccessibility(ToggleSwitch toggle) : AView.Acc
 		}
 
 		info.ContentDescription = Microsoft.Maui.Controls.SemanticProperties.GetDescription(toggle);
+		if (!string.IsNullOrEmpty(toggle.AutomationId))
+		{
+			// This delegate replaces MAUI's own, which is what publishes the AutomationId as the view's resource-id; without it Maestro (id:) and UI Automation cannot find the switch.
+			info.ViewIdResourceName = toggle.AutomationId;
+		}
 	}
 
 	/// <summary>Installs the delegate on the native view of <paramref name="toggle"/> once it has one.</summary>

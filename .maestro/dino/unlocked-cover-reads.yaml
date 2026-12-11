@@ -24,7 +24,7 @@ name: A cover tap on the unlocked shelf reads the book
     visible:
       id: LockChip
     timeout: 30000
-# The cover itself (not its dots): the first StoryTile.
+# The cover itself (not its dots): the first StoryTile. A real open reads by itself (Slice 482); Back below stops that read.
 - tapOn:
     id: StoryTile
     index: 0

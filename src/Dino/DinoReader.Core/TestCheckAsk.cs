@@ -25,4 +25,7 @@ public readonly record struct TestCheckAsk(bool? Test, bool Retry)
 
     /// <summary>The mark a Bought count gets from the Worker's answer: a test buy is Test, a real one None, no answer Unverified (an unknown never counts as a sale).</summary>
     public static PurchaseMark MarkOf(bool? test) => test switch { true => PurchaseMark.Test, false => PurchaseMark.None, _ => PurchaseMark.Unverified };
+
+    /// <summary>Slice 523 (review finding 1): true when the answered mark must be queued as a new count with the same id: the answer is final (not Unverified) but the unverified row was no longer queued to replace (already flushed). The Worker dedupes by id and dataset, so the sale is not counted twice.</summary>
+    public static bool NeedsRequeue(PurchaseMark mark, bool firstQueued, bool replaced) => mark != PurchaseMark.Unverified && firstQueued && !replaced;
 }

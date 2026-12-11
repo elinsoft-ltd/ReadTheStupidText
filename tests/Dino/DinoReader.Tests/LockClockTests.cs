@@ -105,6 +105,10 @@ public class LockClockTests
         Assert.False(clock.IsHeld);
     }
 
+    [Fact]
+    public void The_music_settings_page_is_a_grown_up_screen_so_its_switch_and_slider_keep_the_lock_open() =>
+        Assert.True(LockTapRules.IsGrownUpScreen(UiScreens.Music));
+
     [Theory]
     [InlineData(UiScreens.CornerStore, false, true)]
     [InlineData(UiScreens.CornerSettings, false, true)]

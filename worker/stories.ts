@@ -81,7 +81,7 @@ const REBUILD_BUDGET_MS = 3000;
 const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for every caller of buildEntries
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 /** Bump when a StoryEntry field is added, renamed or reshaped: an older copy in the Cache API is then never read. */
-const SHARED_SCHEMA_VERSION = 1;
+const SHARED_SCHEMA_VERSION = 2; // Slice 470: 2 adds meta.addedAt
 const SHARED_CATALOGUE_URL = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
 const MAX_STORIES = 200;
 const MAX_TITLE_LENGTH = 200;
@@ -134,6 +134,8 @@ export interface StoryMeta {
   readonly pageCount: number | null;
   readonly minutes: number | null;
   readonly added: string | null;
+  /** Slice 470: the exact UTC time the book first went live (ISO 8601, written once by publish-store-books.mjs); null when meta has none, and the app then never counts the book as new. */
+  readonly addedAt: string | null;
   /** The optional one-line credit the store card shows ("Beatrix Potter, 1902"); older entries have none. */
   readonly credits: string | null;
   /** Slice 112: the age range the story suits (both set or both null; integers 0-18, min <= max). */
@@ -374,6 +376,7 @@ export function parseMeta(parsed: unknown): StoryMeta | null {
     pageCount: positiveIntegerOrNull(raw["pageCount"]),
     minutes: positiveIntegerOrNull(raw["minutes"]),
     added: boundedText(raw["added"], MAX_TITLE_LENGTH),
+    addedAt: parseAddedAt(raw["addedAt"]),
     credits: boundedText(raw["credits"], MAX_CREDITS_LENGTH),
     ageMin: ages.ageMin,
     ageMax: ages.ageMax,
@@ -388,6 +391,16 @@ export function parseMeta(parsed: unknown): StoryMeta | null {
     access: parseAccess(raw["access"]),
     productId: parseProductId(raw["productId"]),
   };
+}
+
+const ISO_8601_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/** Slice 470: an ISO 8601 timestamp (date, "T", time and a zone; the same pattern as the publish script and the app), normalised to UTC ("2026-12-01T10:00:00.000Z"); a wrong type or a non-date is null. */
+export function parseAddedAt(raw: unknown): string | null {
+  const text = boundedText(raw, MAX_TITLE_LENGTH);
+  if (text === null || !ISO_8601_TIME.test(text)) return null;
+  const time = new Date(text).getTime();
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
 }
 
 /** Slice 346: a meta without an `access` field is free (a listing published before the field existed stays open); only an explicit non-"free" value, "paid" or a wrong one, is paid. */
@@ -406,11 +419,16 @@ export function offeredVersion(meta: StoryMeta, uploaded: readonly number[]): nu
   return uploaded.length === 0 ? null : Math.max(...uploaded);
 }
 
-/** Slice 260: tagged books first, then newest first by `added`, then by title and id so equal dates stay in one order. */
+/** Slice 470: the release key a book sorts by: its exact `addedAt`, else the date-only `added`, else none. */
+function releaseKey(entry: StoryEntry): string {
+  return entry.meta.addedAt ?? entry.meta.added ?? "";
+}
+
+/** Slice 260 (470): tagged books first, then newest first by `addedAt` (falling back to `added`), then by title and id so equal dates stay in one order. */
 export function compareEntries(a: StoryEntry, b: StoryEntry): number {
   const byTagged = Number(b.meta.tags.length > 0) - Number(a.meta.tags.length > 0);
   if (byTagged !== 0) return byTagged;
-  const byDate = (b.meta.added ?? "").localeCompare(a.meta.added ?? "");
+  const byDate = releaseKey(b).localeCompare(releaseKey(a));
   return byDate !== 0 ? byDate : a.meta.title.localeCompare(b.meta.title) || a.id.localeCompare(b.id);
 }
 
@@ -428,6 +446,8 @@ export interface ListItem {
   readonly author: string | null;
   /** Slice 437: the date the book was added to the store (meta's `added`, YYYY-MM-DD), null when meta has none; Sonos orders "New stories" by it. */
   readonly added: string | null;
+  /** Slice 470: the exact UTC time the book first went live (ISO 8601); null when unknown. */
+  readonly addedAt: string | null;
   readonly titles: Readonly<Record<string, string>> | null;
   readonly creditsByLanguage: Readonly<Record<string, string>> | null;
   /** Slice 246 B2: the packs on offer per language (version, size, link); null when the book has none. */
@@ -502,6 +522,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     ageMax: entry.meta.ageMax,
     author: entry.meta.author,
     added: entry.meta.added,
+    addedAt: entry.meta.addedAt,
     titles: entry.meta.titles,
     creditsByLanguage: entry.meta.creditsByLanguage,
     audio: audioItems(entry, base),
@@ -1010,7 +1031,7 @@ async function purchaseTestResponse(request: Request, source: TestSource | undef
   return statusOnly(codes[answer.kind] ?? 404);
 }
 
-async function route(request: Request, bucket: R2Bucket, pathPrefix: string, serve: ObjectServer, paid?: PaidGate, ticket?: WindowsTicketSource, subscription?: SubscriptionSource, catalogue?: CatalogueRuntime, purchaseTest?: TestSource): Promise<Response> {
+async function route(request: Request, bucket: R2Bucket, pathPrefix: string, serve: ObjectServer, paid?: PaidGate, ticket?: WindowsTicketSource, subscription?: SubscriptionSource, catalogue?: CatalogueRuntime, purchaseTest?: TestSource, freeFiles?: FreeFilesFetch): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === SUBSCRIPTION_PATH) return subscriptionResponse(request, subscription);
   if (pathname === PURCHASE_TEST_PATH) return purchaseTestResponse(request, purchaseTest);
@@ -1033,7 +1054,89 @@ async function route(request: Request, bucket: R2Bucket, pathPrefix: string, ser
   const gate = await paidDenial(request, entry, segment, paid);
   if (gate instanceof Response) return gate;
   if (segment === PRINT_ACCESS_SEGMENT) return statusOnly(HTTP_OK); // Slice 408: the print app's check; Open (free book or switch off) and Passed both mean "may print"
-  return serveFile(request, bucket, { entry, segment, audioLanguage }, gate === Gate.Passed ? privateServer(serve) : serve);
+  if (gate === Gate.Passed) return serveFile(request, bucket, { entry, segment, audioLanguage }, privateServer(serve));
+  const viaCdn = isCdnFile(entry, segment) ? cdnServer(serve, freeFiles ?? defaultFreeFiles) : serve;
+  return serveFile(request, bucket, { entry, segment, audioLanguage }, viaCdn);
+}
+
+// ---- Slice 570: a free book's package and audio packs are read through the CDN (files.elinsoft.co.uk, the public bucket `dino-free-files`), never a paid book's ----
+
+/** The public bucket's custom domain; every key is the same as in the private bucket. */
+export const FREE_FILES_ORIGIN = "https://files.elinsoft.co.uk/";
+/** 30 days: every file name carries its version and is never overwritten. */
+export const FREE_FILES_TTL_SECONDS = 2_592_000;
+/** Only a 200-299 answer is cached; every other status gets a negative TTL (do not cache at all), so a 404 for a file not copied yet or a 5xx never sticks for 30 days. */
+export const FREE_FILES_TTL_BY_STATUS = { "200-299": FREE_FILES_TTL_SECONDS, "300-599": -1 } as const;
+/** The CDN read gives up after this long and the private bucket answers instead. */
+export const FREE_FILES_TIMEOUT_MS = 5000;
+const CDN_STATUSES: readonly number[] = [200, 206, 304];
+const CDN_FORWARDED_HEADERS = ["Range", "If-Range", "If-None-Match"] as const;
+
+/** `fetch` with Cloudflare's `cf` options; injected so a test can see the exact URL and options. */
+export type FreeFilesFetch = (url: string, init: RequestInit) => Promise<Response>;
+
+const defaultFreeFiles: FreeFilesFetch = (url, init) => fetch(url, init);
+
+/** Only a free book's download and audio routes use the CDN: paid is never, the cover is a key the owner may replace (so never cached for 30 days), a listening track is not copied. */
+function isCdnFile(entry: StoryEntry, segment: string): boolean {
+  return entry.meta.access !== "paid" && (segment === DOWNLOAD_SEGMENT || segment === AUDIO_SEGMENT);
+}
+
+/** The answer's headers are today's (file headers, the route's cache rule); the validators and length come from the CDN's own answer. */
+function cdnHeaders(file: ServedFile, from: Response, cacheControl: string): Headers {
+  const headers = new Headers({
+    "Content-Type": file.contentType,
+    "Content-Disposition": `${file.disposition}; filename="${file.fileName}"`,
+    "Cache-Control": cacheControl,
+    "Accept-Ranges": "bytes",
+  });
+  for (const name of ["ETag", "Content-Length", "Content-Range"]) {
+    const value = from.headers.get(name);
+    if (value !== null) headers.set(name, value);
+  }
+  return headers;
+}
+
+/** Slice 570: one line per fallback so the log shows which path served. The key is public; nothing else is logged. */
+function reportCdnFallback(key: string, reason: string): void {
+  // no-fallback: this IS the reported fallback of the CDN read (the private bucket answers instead)
+  console.warn(`free_files fallback: ${reason} ${key}`);
+}
+
+/** The timeout covers only the wait for the response headers: the timer is cleared once the fetch resolves, so a large body streams with no deadline (a signal left armed would cut it). */
+export async function fetchUntilHeaders(fetcher: FreeFilesFetch, url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException("timed out", "TimeoutError")), timeoutMs);
+  try {
+    return await fetcher(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The CDN's answer for one file, or null (reported) when the file must come from the private bucket. HEAD, Range, If-Range and If-None-Match are forwarded as they came, so the CDN's own ETag is the one the client sees. */
+async function readThroughCdn(request: Request, file: ServedFile, cacheControl: string, fetcher: FreeFilesFetch): Promise<Response | null> {
+  const headers = new Headers({ "Accept-Encoding": "identity" });
+  for (const name of CDN_FORWARDED_HEADERS) {
+    const value = request.headers.get(name);
+    if (value !== null) headers.set(name, value);
+  }
+  let answer: Response;
+  try {
+    answer = await fetchUntilHeaders(fetcher, `${FREE_FILES_ORIGIN}${file.key}`, { method: request.method, headers, cf: { cacheEverything: true, cacheTtlByStatus: FREE_FILES_TTL_BY_STATUS } }, FREE_FILES_TIMEOUT_MS);
+  } catch (error) {
+    reportCdnFallback(file.key, `threw ${error instanceof Error ? error.name : typeof error}`);
+    return null;
+  }
+  if (!CDN_STATUSES.includes(answer.status)) {
+    reportCdnFallback(file.key, `status ${answer.status}`);
+    return null;
+  }
+  return new Response(request.method === "HEAD" || answer.status === 304 ? null : answer.body, { status: answer.status, headers: cdnHeaders(file, answer, cacheControl) });
+}
+
+function cdnServer(serve: ObjectServer, fetcher: FreeFilesFetch): ObjectServer {
+  return async (request, bucket, file, cacheControl) => (await readThroughCdn(request, file, cacheControl, fetcher)) ?? serve(request, bucket, file, cacheControl);
 }
 
 // Slice 346: the same server with the file's cache rule replaced by PAID_CACHE.
@@ -1067,6 +1170,7 @@ export async function handleStories(
   subscription?: SubscriptionSource,
   catalogue?: CatalogueRuntime,
   purchaseTest?: TestSource,
+  freeFiles?: FreeFilesFetch,
 ): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(null, { status: 405, headers: { Allow: ALLOWED_METHODS } });
@@ -1074,7 +1178,7 @@ export async function handleStories(
   if (!env.DOWNLOADS) return statusOnly(503);
   const kept = await keptSquareCover(request, env); // Slice 437: a kept crop is answered before any R2 read
   if (kept !== undefined) return kept;
-  const routed = await route(request, env.DOWNLOADS, pathPrefix, serve, paid, ticket, subscription, catalogue, purchaseTest);
+  const routed = await route(request, env.DOWNLOADS, pathPrefix, serve, paid, ticket, subscription, catalogue, purchaseTest, freeFiles);
   const response = await squareCoverResponse(request, env, routed); // Slice 437: ?sq=1 on a cover asks for the square crop Sonos shows
   if (request.method !== "HEAD" || response.status < 400) return response;
   return new Response(null, { status: response.status, headers: response.headers });

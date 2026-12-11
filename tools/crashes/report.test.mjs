@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { appleCrashTime, appleCrashVersion, buildReport, daysSince, pairUncleanExits, parseArgs, readAppleCrashes, readPlayCrashes } from "./report.mjs";
+import { appleCrashTime, appleCrashVersion, buildReport, daysSince, formatSummary, pairUncleanExits, parseArgs, readAppleCrashes, readPlayCrashes } from "./report.mjs";
 
 const log = (time, version) => `Incident Identifier: x\nDate/Time:         ${time}\nVersion:           ${version} (20261101.9)\n`;
 const exit = (minute, version = "1.88.0", platform = "ios", extra = {}) => ({ app: "dino", platform, version, channel: "testflight", kind: "unclean_exit", exceptionType: "unclean_exit", message: "m", stack: "", logTail: "", minute, ...extra });
@@ -67,4 +67,16 @@ test("the whole report with stubbed pulls: pairing, symbolicated frames, and a s
   assert.equal(notRun.length, 1);
   assert.equal(readAppleCrashes(dirs.apple).length, 1);
   assert.equal(readPlayCrashes(dirs.play)[0].version, "42");
+});
+
+test("an iOS unclean-exit follow-up (its own kind) is not paired or listed as a second unclean exit (Slice 571)", () => {
+  const followUp = exit("2026-11-01T10:10Z", "1.88.0", "ios", { kind: "unclean_followup", exceptionType: "unclean_followup" });
+  assert.deepEqual(pairUncleanExits([followUp], [apple("2026-11-01T10:05:00Z")]), []);
+});
+
+test("the summary shows an unclean-exit follow-up on its unclean_exit line, never as a crash group of its own (Slice 571)", () => {
+  const reports = [exit("2026-11-01T10:00Z"), exit("2026-11-01T10:10Z", "1.88.0", "ios", { kind: "unclean_followup", exceptionType: "unclean_followup", message: "exit counts: 1 abnormal" })];
+  const text = formatSummary({ args: { app: "dino", since: "2026-11-01" }, reports, crashes: [], pairs: pairUncleanExits(reports, []), symbolized: new Map(), notRun: [] });
+  assert.doesNotMatch(text, /\d+ x unclean_followup/);
+  assert.match(text, /foreground exit counts \(follow-up at 2026-11-01T10:10Z\): exit counts: 1 abnormal/);
 });

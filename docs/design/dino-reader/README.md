@@ -1236,3 +1236,48 @@ script, regenerate the tables.
 | 206 | Rate Dino iPhone | 58 |
 | 207 | Rate Dino dark | 85 |
 | 208 | Rate Dino Windows | 112 |
+
+## Onboarding and background downloads — `Dino Reader 2026-12-09 Onboarding and Background Downloads.dc.html`
+
+- **Source:** claude.ai canvas <https://claude.ai/code/artifact/16e8b2ab-0a01-432b-973a-f35f61f629b1>, page "Dino Reader 2026-12-09 Onboarding and Background Downloads" (`project/Dino Reader 2026-12-09 Onboarding and Background Downloads.dc.html`).
+- **Copied:** 2026-12-10, read with the artifact file tool and copied byte for byte (sha256 `c1ff7c39…`), with its two pictures that were not here yet: `assets/dino-icon.png` (byte for byte the app's `Resources/Images/dino_icon.png`) and `assets/three-little-pigs/sample-straw-house.jpg` (byte for byte the book's `pictures/5.jpg`). `support.js` is not copied.
+- **Covers:** Slice 596. The older canvas "Dino onboarding 2026-12-09: bundled sample and background downloads" is superseded and not copied.
+- **User's prompt:** "Read the design canvas …, page "Dino Reader 2026-12-09 Onboarding and Background Downloads" … Where the two differ, the canvas page and my decisions below win. … Plan this as a new slice in `plan.md`, with the page in its Design section." The eleven decisions are quoted in full in the slice file.
+- **Reading it:** every frame sits on line 22; search for the caption.
+
+| Frame | Screen (caption) | Line |
+|---|---|---|
+| ON1 | Language | 22 |
+| ON2 | Story languages | 22 |
+| ON3 | Choose books | 22 |
+| ON4a | Listen, playing | 22 |
+| ON4b | Listen, played | 22 |
+| ON5 | Record your voice | 22 |
+| ON6 | Recording | 22 |
+| PL | Order of downloads | 22 |
+| SD1 | Books arriving | 22 |
+| SD2 | A book failed | 22 |
+| SD3 | Updating a book that already works | 22 |
+| SD4 | The clock in 5% steps | 22 |
+| SD5 | iPad, slow internet | 22 |
+
+## Playlists — `2026-12-10-playlists/project/` ("Dino Reader playlists")
+
+- **Source:** claude.ai Design canvas <https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj> (artifact `639532d9-0eea-43e9-b127-cbd745c069e8`), version 1796905317-c81a.
+- **Copied:** 2026-12-10, read with the artifact file tool and copied byte for byte: the eight boards and `canvas.json`. `support.js` is not copied. The two pictures the boards load from the canvas (`/_blob/fd7e2779…`, the Dino icon; `/_blob/652ce093…`, a Three Little Pigs page) are not copied: they are stand-ins for the app icon and a real book page.
+- **Covers:** Slice 598. An earlier version of the canvas (1796901315-4606) had one lock-screen board with no buttons; the owner replaced it the same day with boards 7a and 7b and the "Show on the phone's lock screen" switch on board 1. The newer version is the one copied.
+- **User's prompt:** "Add a new slice to Dino Reader: Playlists. It replaces Slice 487 (non-stop reading from the shelf). … Design canvas (source of truth for layout and wording): "Dino Reader playlists" …" and, later, "Lock screen setting (Playlists tab, screen 1): "Show on the phone's lock screen", on/off, grown-up only. …". Both are quoted decision by decision in the slice file.
+- **Reading it:** one file per board; each board's markup sits on one or two long lines (line 19 to 27); search for the caption or the words.
+
+| Board | File | Screen |
+|---|---|---|
+| 1 | `Main.dc.html` | Playlists tab (unlocked) |
+| 2 | `Edit.dc.html` | Create / edit a playlist |
+| 3 | `Music.dc.html` | Background music list |
+| 4 | `Playing.dc.html` | Picture + text, unlocked |
+| 5 | `Between.dc.html` | Picture only, locked |
+| 6 | `Locked.dc.html` | Text only, locked |
+| 7a | `LockScreen.dc.html` | Phone locked, card shown (setting on) |
+| 7b | `LockScreenHidden.dc.html` | Phone locked, nothing shown (setting off) |
+
+Refresh: read each `project/` file of the canvas again with the artifact file tool into this folder, then re-run `design-to-plan`.

@@ -9,6 +9,8 @@
 
 *Plan-cleanup check 2026-12-09 (verdict: keep open):* the 2026-12-08 note above is out of date. PR #1665 is MERGED (`gh pr view 1665` mergedAt 2026-12-08T22:40:57Z); `git grep SkipCompact|Optimize-VHD origin/main -- tools/desktop-vm` now finds it in New-TestVm.ps1, README.md, CLAUDE.md and `test-shrink-state.ps1`. Items 2-5 are built and merged. Live: `disk.vhdx` is still 26,881,294,336 bytes (written 2026-10-28), so no refresh has run on it yet. Left own work: item 1 (measure, elevated shell, a session step not a wait). The Verification runs stay in *Not yet verified* (`unverified.md`) and do not hold the slice. The Follow-up (add `test-shrink-state.ps1` to `tools-selftests.yml`) is not this slice's work: `git grep test-shrink-state origin/main -- .github/workflows` finds nothing; moved to an *Outstanding work* line.
 
+*Plan-cleanup check 2026-12-09 22:12 (verdict: close):* PR #1665 MERGED 2026-12-08T22:40:57Z; `git grep -c SkipCompact origin/main -- tools/desktop-vm` finds it in New-TestVm.ps1 (7), README, CLAUDE.md; `disk.vhdx` still 26,881,294,336 bytes (2026-10-28), so no real refresh has run. Item 1 (measure the guest folders before cleanup) was a pre-build step to size the gain; the cleanup is now built and the real `-UpdateOnly` run prints guest used space and file size before and after, which is the measurement that matters. Item 1 and every run in Verification need an elevated shell on the real VM: they stay in *Not yet verified* (`unverified.md`) and do not hold the slice (rule 6). Items 2-5 are done, so the slice's own work is finished.
+
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/CLAUDE.md`
 
 
@@ -41,7 +43,7 @@ planning session did not have. Item 1 measures it.
 
 ## Work
 
-- [ ] 1. **Measure first (elevated).** Mount `disk.vhdx` read-only, list the big guest folders (`Windows\WinSxS`,
+- [x] 1. (moved to *Not yet verified*: elevated step, superseded by the before/after numbers of the real refresh run, 2026-12-09) **Measure first (elevated).** Mount `disk.vhdx` read-only, list the big guest folders (`Windows\WinSxS`,
   `Windows\SoftwareDistribution`, `Windows\Logs`, `Windows\Temp`, `ProgramData`, `Users`, `hiberfil.sys`,
   `pagefile.sys`), and write the numbers into this file. Dismount before anything else runs.
 - [x] 2. **Guest cleanup before the checkpoint** (new function, called after `Disable-GuestWindowsUpdate` and before
@@ -126,6 +128,8 @@ review read: reviews/s493-medium-pass-8.md findings 4/4 "Resume-Shrink detects a
 - `reviews/s493-suite.md`: `New-TestVm.ps1` parses in pwsh and Windows PowerShell 5.1 with 0 errors; `test-check-dryrun.ps1`, `test-memory-guard.ps1` and `test-crash-evidence.ps1` pass in both.
 
 #### Not yet verified
+
+*Plan-cleanup check 2026-12-10 (owner lines collapsed, verdict stays close):* the 8 `[owner/elevated]` lines below are one owner step, not eight. Live: no elevated route for a session exists. `where sudo gsudo` finds only `C:\Windows\System32\sudo.exe` and `sudo --help` says "Sudo is disabled on this machine"; gsudo is not installed; `net session` from the session shell fails (not elevated); `tools/desktop-vm` has no elevated runner (README line 58: Hyper-V needs no elevation, only the shrink does) and `schtasks` lists no admin task for the VM. `disk.vhdx` is still 26,881,294,336 bytes (2026-10-28), child `.avhdx` 4 MB (2026-12-09), so the refresh has not run. The single owner line is: **[owner] run `New-TestVm.ps1 -UpdateOnly` once in an elevated PowerShell**; it covers old lines 1 (superseded by its before/after numbers), 2, 5, 6, 7 and 8 together. After it, `Invoke-DesktopTest.ps1` needs no elevation, so that line is session work, and the interrupt test is optional (`test-shrink-state.ps1` covers the state machine). A numberless new slice proposes an elevated runner. Old lines kept below as history.
 
 - [owner/elevated: needs an elevated shell on the real VM] Item 1: mount `disk.vhdx` read-only, measure the big guest folders, write the numbers into this file.
 - [owner/elevated: needs an elevated shell on the real VM] Run `New-TestVm.ps1 -UpdateOnly` and record the guest used space and the `disk.vhdx` size before and after (before: 25.0 GB file).

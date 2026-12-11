@@ -474,4 +474,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dinos butik har travlt lige nu. Prøv igen om lidt.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Prøv igen</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Forbundet, men kun de gratis bøger afspilles på Sonos. Dino kunne ikke bekræfte dit abonnement. Åbn Dino igen, når det vises som aktivt, så følger de betalte bøger med.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>NY</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>En ny bog er her!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} nye bøger er her!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Frisk fra Dino-butikken.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Se den i butikken</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Se dem i butikken</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Tilbage til bøgerne</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>flere</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>I butikken</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Ny: {0}. Åbner de voksnes lås og derefter butikken.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} flere nye bøger. Åbner de voksnes lås og derefter butikken.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Nye bøger</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Lige ankommet</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Alle bøger</value></data>
 </root>

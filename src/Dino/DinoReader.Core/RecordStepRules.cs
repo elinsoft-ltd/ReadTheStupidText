@@ -15,9 +15,25 @@ public sealed record RecordRowShown(bool Skip, bool Record, bool Stop, bool Redo
     public bool AnyOnRow => Skip || Record || Stop || Redo || Play || Next;
 }
 
+/// <summary>What Next does (Slice 557): nothing (not idle, or the piece is not recorded), go to the next piece, or finish on the last one.</summary>
+public enum NextStep
+{
+    Stay,
+    Advance,
+    Finish,
+}
+
 /// <summary>The per-state button rule of the Record screen (Slice 481, Claude Design RC1): Skip and Next are never shown together; while recording only Stop shows, with Back and Done hidden too.</summary>
 public static class RecordStepRules
 {
+    /// <summary>The row state of a piece (Slice 557): Starting, Recording and Stopping all count as recording; otherwise a kept or new take makes it Recorded.</summary>
+    public static RecordRowState StateOf(RecorderState recorder, bool recorded) =>
+        recorder != RecorderState.Idle ? RecordRowState.Recording : recorded ? RecordRowState.Recorded : RecordRowState.NotRecorded;
+
+    /// <summary>What Next does at piece <paramref name="index"/> of <paramref name="count"/>: only an idle recorder with the piece recorded moves on; the last piece finishes.</summary>
+    public static NextStep AfterNext(bool idle, bool recorded, int index, int count) =>
+        !idle || !recorded ? NextStep.Stay : index >= count - 1 ? NextStep.Finish : NextStep.Advance;
+
     /// <summary>
     /// What shows for <paramref name="state"/>. Not recorded: Skip + Record (no Skip in the onboarding or when <paramref name="listening"/>, its space kept). Recorded: Record again, Play and Next (Finish on the last
     /// step, the same slot). Recording: Stop only. Done is also hidden in the onboarding, where Finish is the way on.

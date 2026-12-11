@@ -1,6 +1,8 @@
 # Slice 439 — Dino: a linked Sonos home with an active Dino subscription plays the paid books
 **Product:** Dino
 
+*Plan-cleanup 2026-12-10 (origin/main 43f46991f): re-read live: `curl` en, fa and ar `.m4a` under `https://dinoreader.app/sonos/subscribe/` all answer 404. The script is on main (21baddae6) and Slice 537's Persian text fix (dc8344b43) is on main too, so the render uses the current text. Nothing waits on an outside event or the owner. Verdict: keep open on C3 only (render all 15 incl. fa/ar, listen, upload, read back en/fa/ar 200). The Slice 547 item 1 Watch line is folded into C3: the first render already uses the fixed text.*
+
 *Plan-cleanup 2026-12-09 (origin/main): the allow line is NOT missing: ClaudeSkills commit e0fb329 (2026-12-05) added the "Dino Sonos clips upload" autoMode line to `home/settings.json`, and the installed `~/.claude/settings.json` contains it. So the earlier "needs the owner's allow line" notes below (park note, Parked 2026-12-07, the 2026-12-08 note, the `[owner]` C3 line) are stale: nothing waits on the owner. `curl https://dinoreader.app/sonos/subscribe/en.m4a` and `fa.m4a` still answer 404 (read 2026-12-09), so C3 is not rendered or uploaded. Verdict: keep open on C3 only; the next builder runs `python tools/dino/sonos-subscribe/subscribe_clips.py render` (GEMINI_API_KEY, ffmpeg), listens to a sample, runs `upload`, reads back `en.m4a`. Slice 547 item 1 (fa/ar re-render) follows that.*
 
 *Plan-cleanup 2026-12-08 (origin/main 9237d8570): C1, C2, C4-C6 stay built (PR #1421). The C3 script is on main (`tools/dino/sonos-subscribe/subscribe_clips.py`, #1641), but `curl https://dinoreader.app/sonos/subscribe/en.m4a` and `fa.m4a` still answer 404, so nothing is rendered or uploaded. `user-says` finds no owner message about the allow line; the 2026-12-05 decision already approves the upload, so nothing waits on the owner (the allow line exists, see the 2026-12-09 note above; the earlier "missing allow line" reading was wrong). Verdict: keep open on C3 only (render 15 clips with GEMINI_API_KEY + ffmpeg, listen to a sample, upload, read back).*
@@ -14,6 +16,8 @@
 *Plan-cleanup 2026-11-25 (origin/main 1a8bf725): not started. `worker/sonos-link.ts` does not exist, `worker/sonos.ts` has no subscription check, no open Sonos PR, Slice 438 is still `planned`. The Why claims hold (`proof.ts`, `subscription.ts` exist). Verdict: keep open, C1-C6 all remain, nothing to move out.*
 
 *Plan-cleanup 2026-12-05 (origin/main 9c5c049c8): C1, C2, C4, C5, C6 stay built (PR #1421). C3 is still the only own work left: `curl https://dinoreader.app/sonos/subscribe/en.m4a` and `fa.m4a` answer 404, and `git ls-tree origin/main` finds no render script. The owner's 2026-12-05 decision (above) approves the upload, so C3 is not an outside wait: the next builder writes the render script under `tools/dino/` (added to Touches), renders the 15 clips and uploads them to R2 `dinoreader/sonos/subscribe-<lang>.m4a`. Verdict: keep open on C3 only. Nothing was uploaded by this check.*
+
+*Plan-cleanup 2026-12-09 (second check, origin/main): re-read live: `curl` en, fa and ar `.m4a` under `https://dinoreader.app/sonos/subscribe/` all answer 404; `subscribe_clips.py` and its tests are on main; ffmpeg is on PATH here. Nothing waits on an outside event. Verdict: keep open on C3 only (render, listen, upload, read back); the owner's native-speaker read stays in `unverified.md`.*
 
 **Starts after:** Slice 438 merges (a start condition, not a wait inside the work).
 
@@ -79,7 +83,7 @@ On origin/main (2026-11-24): a store proof is the header `X-Purchase-Proof: <sto
 - [x] C2. `worker/sonos.ts`: for each paid track, the home's proof runs through the subscription check (cached as
       `gate.ts` does); active → playable; else `getMediaURI` returns the spoken subscribe message. `getMediaURI` checks
       again at play time.
-- [~] C3 (code, texts and the render and upload script `tools/dino/sonos-subscribe/subscribe_clips.py` built; the clips are not rendered or uploaded, see Not yet verified). The spoken "subscribe in the Dino app" message in all 15 languages (rendered once with the apps' narrator
+- [ ] C3 (code, texts and the render and upload script `tools/dino/sonos-subscribe/subscribe_clips.py` built; the clips are not rendered or uploaded, see Not yet verified). The spoken "subscribe in the Dino app" message in all 15 languages (rendered once with the apps' narrator
       voices, served from R2).
 - [x] C4. The Dino app re-sends the proof when the subscription renews or changes, Android and iOS.
 - [x] C5. Tests: active subscription plays; lapsed, none and a single-book proof give the subscribe message.

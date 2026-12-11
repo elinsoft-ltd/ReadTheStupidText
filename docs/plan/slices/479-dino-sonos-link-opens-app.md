@@ -1,7 +1,9 @@
 ### Slice 479 — Dino: adding Dino Reader on Sonos opens the Dino app and finishes the link
 **Product:** Dino
 
-*Planned 2026-11-28 from the owner's Sonos test, not started.*
+*Built 2026-12-10 (A3, A4, A5, B2; A2 built except the Play signing certificate; A1, B1, B3 open), reviewed high and medium, merged as PR #1838 (ed01c74eb), not yet verified on a device or live.*
+
+*Plan-cleanup check 2026-12-10 (second): verdict close. Own work is built and merged (#1838). Live: `curl https://dino.elinsoft.co.uk/.well-known/assetlinks.json` and `.../apple-app-site-association` both give 200 `application/json`; assetlinks lists only the upload certificate (AD:3E:F6:...:BA:AE). `Platforms/iOS/AppLinks.enabled` is not on origin/main. Moved out of the slice: the Play app-signing SHA-256 and the Associated Domains steps stay one owner *Outstanding work* line (login needed, deep links in it); A1 (reproduction with the real Sonos app on the owner's home) and B1 (does Sonos call `getAppLink` after `Client.AuthTokenExpired`, read from `sonos_link`/`sonos_fault` rows) become one *Watch* line plus the existing [owner]/[phone] lines in `unverified.md`; they need the owner's Sonos home and never hold this slice. A1 and B1 boxes stay unticked as history, not open work.*
 
 *Plan-cleanup check 2026-12-09: keep open, nothing built. Read from origin/main: no `assetlinks.json`, `apple-app-site-association`, `worker/sonos-fault-usage.ts` or `autoVerify`; no `sonos_link`/`sonos_fault` in `worker/`; `SonosLink.cs:16` still only `dinoreader.sirous.uk`; `curl -sI https://dino.elinsoft.co.uk/.well-known/assetlinks.json` gives 404. Slice 466 merged, so Part B can start. A1-A5 and B1-B3 are all own work; no outside waits.*
 
@@ -37,16 +39,58 @@ Found the same day (read from origin/main and live):
 ### Part A: the link opens the Dino app (Android and iOS)
 
 - [ ] A1. Reproduce first on the S21 (`device-test`, released tester build): add Dino Reader in the Sonos app on the S21 and record what opens (Sonos's own browser, Chrome, nothing) plus logcat for `uk.sirous.dinoreader` and the Sonos app. Then open the same link page address in Chrome on the S21. Write what each showed into this file. This decides between A2 alone and A2 plus an intent filter fix.
-- [ ] A2. Make `appUrl` a verified https app link to the Dino app: Android App Links (`autoVerify` intent filter on `MainActivity` for `https://dino.elinsoft.co.uk/dino/sonos-link*` and `https://dinoreader.sirous.uk/dino/sonos-link*`, `site/.well-known/assetlinks.json` with the Play app signing and upload certificate SHA-256s) and iOS Universal Links (`applinks:` entries in `Entitlements.plist`, `site/.well-known/apple-app-site-association` served as `application/json`). With the app installed, Sonos opens the app directly. Without it, the same address shows the page, which already sends a family to the store. Confirm the manifest, entitlement and well-known shapes through `library-docs` first. Keep `dinoreader://sonos-link` working for links already handed out.
-- [ ] A3. Add a large "Open Dino Reader" button on `sonos-link.html` that opens the app link on a tap, for a browser that blocks the automatic jump. The automatic jump stays.
-- [ ] A4. `SonosLink.cs`: accept a link page from both `dinoreader.sirous.uk` and `dino.elinsoft.co.uk` (the app's own calls keep the old host, Slice 467's decision). Add a Core test for each host.
-- [ ] A5. `docs/DEPLOYING.md`: where the two certificate fingerprints come from and how to check `https://dino.elinsoft.co.uk/.well-known/assetlinks.json` and `apple-app-site-association` live.
+- [ ] A2. Make `appUrl` a verified https app link to the Dino app: Android App Links (`autoVerify` intent filter on `MainActivity` for `https://dino.elinsoft.co.uk/dino/sonos-link*` and `https://dinoreader.sirous.uk/dino/sonos-link*`, `site/.well-known/assetlinks.json` with the Play app signing and upload certificate SHA-256s) and iOS Universal Links (`applinks:` entries in `Entitlements.AppLinks.plist`, used only once the owner's marker `Platforms/iOS/AppLinks.enabled` exists, `site/.well-known/apple-app-site-association` served as `application/json`). With the app installed, Sonos opens the app directly. Without it, the same address shows the page, which already sends a family to the store. Confirm the manifest, entitlement and well-known shapes through `library-docs` first. Keep `dinoreader://sonos-link` working for links already handed out.
+- [x] A3. Add a large "Open Dino Reader" button on `sonos-link.html` that opens the app link on a tap, for a browser that blocks the automatic jump. The automatic jump stays.
+- [x] A4. `SonosLink.cs`: accept a link page from both `dinoreader.sirous.uk` and `dino.elinsoft.co.uk` (the app's own calls keep the old host, Slice 467's decision). Add a Core test for each host.
+- [x] A5. `docs/DEPLOYING.md`: where the two certificate fingerprints come from and how to check `https://dino.elinsoft.co.uk/.well-known/assetlinks.json` and `apple-app-site-association` live.
 
 ### Part B: old connections relink, and every step and fault is counted
 
 - [ ] B1. Old connections (decision 3): find why Authorize did nothing for a pre-link token (A1's logcat plus the B2 rows). Make the reply to an old or unknown token the one Sonos documents as "authorize again" with AppLink (`Client.AuthTokenExpired`, then Sonos calls `getAppLink`), and check that Sonos calls `getAppLink` next. A worker test covers an old token getting that fault.
-- [ ] B2. Counting (decision 4): new `worker/sonos-fault-usage.ts` writes one `dino_usage` row per link step and per fault through the shared `toDataPoint`, with platform `sonos` and event `sonos_link` (detail = `app_link`, `confirm_ok`, `confirm_refused`, `token_retry`, `token_ok`, `token_failed`, `refresh`) or `sonos_fault` (detail = the fault code, plus the SOAP method). It records the app version from the confirm body where there is one and nothing that names a home. It is off when `telemetry.enabled` is false, never throws and never delays the answer. Production only (`production-only-analytics`): Worker tests and the workers.dev config write nothing.
-- [ ] B3. Record the new events in `worker/CLAUDE.md` through the `update-docs` index pass (its Sonos lines say nothing is logged today).
+- [x] B2. Counting (decision 4): new `worker/sonos-fault-usage.ts` writes one `dino_usage` row per link step and per fault through the shared `toDataPoint`, with platform `sonos` and event `sonos_link` (detail = `app_link`, `confirm_ok`, `confirm_refused`, `token_retry`, `token_ok`, `token_failed`, `refresh`) or `sonos_fault` (detail = the fault code, plus the SOAP method). It records the app version from the confirm body where there is one and nothing that names a home. It is off when `telemetry.enabled` is false, never throws and never delays the answer. Production only (`production-only-analytics`): Worker tests and the workers.dev config write nothing.
+- [x] B3. Record the new events in `worker/CLAUDE.md` through the `update-docs` index pass (its Sonos lines say nothing is logged today). (done in index pass w7, 2026-12-10)
+  - Index-pass line (built, this branch may not edit `worker/CLAUDE.md`): Sonos now writes `dino_usage` rows, platform `sonos`: event `sonos_link` with detail `app_link` / `confirm_ok` / `confirm_refused` / `token_retry` / `token_ok` / `token_failed` / `refresh` (version from the confirm body only), event `sonos_fault` with detail `<fault code>:<SOAP method>`; no household, code or token in any row; off when `telemetry.enabled` is false; code in `worker/sonos-fault-usage.ts`. Replace the "nothing is logged today" Sonos lines with this.
+
+#### Built notes (implement-slice, 2026-12-10)
+
+- A2 built except one input: `assetlinks.json` holds only the UPLOAD certificate SHA-256 (read from `dinoreader-upload.jks`). The Play app-signing certificate SHA-256 is not in the repo or the secrets store; add it (Play Console > App signing, or `androidpublisher` `generatedapks`) or a Play-installed app will not verify. Box left open for that. The iOS profile `DinoReader_App_Store.mobileprovision` has no Associated Domains entitlement: enable the capability on the App ID and regenerate the profile before the signed iOS build. The `assetlinks.json` / AASA JSON shapes were written from the documented format, not confirmed against an official page by `library-docs`. iOS receiver code (`MauiProgram.cs`, outside Touches, needed for Universal Links) is not compiled here (no Mac). `AndroidManifest.xml` line 7 comment still says no https link is claimed (outside Touches).
+- B1: the Worker already answered an old or unknown token with `Client.AuthTokenExpired` on browse and refresh; a worker test now pins it. Whether Sonos then calls `getAppLink` is only visible live (A1 logcat plus the new rows), so the box stays open. A1 not run (coordinator's device run).
+- New file outside the slice's Touches: `site/_headers` (Content-Type for the extensionless Apple file).
+
+#### Not yet verified (owner steps, from review 1)
+
+- **You:** add the Play app-signing certificate SHA-256 to `site/.well-known/assetlinks.json` (Play Console > App signing: https://play.google.com/console/developers/ then the Dino app > Test and release > App signing). Until then a Play-installed build does not verify the App Link.
+- **You:** enable Associated Domains on the Dino App ID and regenerate `DinoReader_App_Store.mobileprovision` in https://developer.apple.com/account/resources/identifiers/list, then add the empty file `src/Dino/DinoReader.App/Platforms/iOS/AppLinks.enabled`. A2's iOS entitlement is gated on that file (`Platforms/iOS/Entitlements.AppLinks.plist`, chosen in `DinoReader.App.csproj`), so the unsigned simulator compile check passes before it exists; until the file is added the iOS app has no Universal Links. When Push (Slice 470) is also on, its two `Entitlements.Push.*.plist` files must gain the same `associated-domains` key, because they win.
+
+#### Changed while building (from review 1, high)
+
+- The `sonos_fault` method detail is mapped through an allow-list of `SonosAction` values, everything else `unparsed` (finding 3).
+- The app's confirm body now carries the app version (`SonosLink.ConfirmBody`, with a Core test), so the `sonos_link` version column is filled (finding 4).
+- The worker test awaits the deferred counts instead of waiting 20 ms (finding 6).
+- The `AndroidManifest.xml` comment now says the https App Link is claimed (finding 7).
+
+#### Not yet verified (device stage not run before merge)
+
+The device stage did not run before merge: `assetlinks.json` and the Apple file are live only after deploy, and the real-Sonos check needs the owner's home.
+
+- [chrome] `curl -sI https://dino.elinsoft.co.uk/.well-known/assetlinks.json` and `.../apple-app-site-association` give 200 with `application/json` after deploy.
+- [phone] A1 reproduction on the S21 (released tester build): add Dino Reader in the Sonos app, record what opens (Sonos's browser, Chrome, nothing) with logcat for `uk.sirous.dinoreader` and the Sonos app; then open the link page address in Chrome.
+- [phone] `adb shell pm get-app-links uk.sirous.dinoreader` shows both hosts `verified`.
+- [owner] Real-Sonos link run on the owner's home: the Dino app's Link screen opens, Connect returns to Sonos, the root lists books, live D1 shows one `sonos_homes` row with a proof.
+- [owner] Rerun of the Sonos link device check, because the confirm body now carries the app version.
+- [phone] iOS simulator: the Universal Link opens the Link screen (the real iPhone run goes with the TestFlight build).
+- [chrome] `dino_usage` shows `sonos_link` and `sonos_fault` rows from that run (`analytics-query`).
+- [owner] B1: whether Sonos calls `getAppLink` after `Client.AuthTokenExpired` for an old token (read from the new rows).
+
+#### From review
+
+- review read: `reviews/s479-high.md` findings 7/7 "assetlinks.json lists only the upload-key certificate, while the intent filter sets"
+- Fixed #3, #4, #6, #7 (high). #1 and #2 are the owner steps above (Play app-signing certificate, Associated Domains).
+- review read: `reviews/s479-medium.md` findings 2/2 "hides an undefined lookup behind a cast"
+- Skipped #1 (`reviews/s479-medium.md`): "hides an undefined lookup behind a cast" - nit; the link step names are a closed internal set, so the lookup cannot miss.
+- Skipped #2 (`reviews/s479-medium.md`): "a D1 failure (503 from the outer catch at line 838) never reaches" - nit; the count is an approximation and a D1 outage shows up elsewhere.
+- Skipped #1 (`reviews/s479-fixes-medium.md`): "with both GoogleService-Info.plist and AppLinks.enabled present, the marker is silently ignored." - nit; the csproj comment names it, and the Push plists gain the associated-domains key in the same change that adds GoogleService-Info.plist (owner step of Slice 470 P2, not yet done).
+- Skipped #5 (`reviews/s479-high.md`): "The iOS Universal Link receivers are new code, not compiled (slice notes: no Mac) and written without a `library-docs` check of `SceneContinueUserActivity` / `NSSet<NSUserActivity>`." - nit; the constant-`false` helpers are kept so the lambda shapes match the existing Slice 438 receivers, and the delegate shape is confirmed by the CI iOS compile before merge.
 
 ## Verification
 

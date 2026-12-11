@@ -27,7 +27,7 @@
 </head>
 <body>
   <h1>Privacy Policy &mdash; Dino: Kids Books &amp; Stories</h1>
-  <p class="eff"><strong>Effective date:</strong> 19 November 2026</p>
+  <p class="eff"><strong>Effective date:</strong> 10 December 2026</p>
 
   <p class="lede">Dino: Kids Books &amp; Stories (&ldquo;the app&rdquo;) is a story app for children aged 1 to 9. It reads
   stories aloud with a different voice for each character, and a family can record their own voice for the characters. This policy explains how the app handles
@@ -205,31 +205,52 @@
   reports; it is not shared and never used for advertising or tracking.</p>
 
 
+  <h2 id="new-books-notification">The &ldquo;new books&rdquo; notification (optional)</h2>
+  <p>A grown-up is asked once, in the Store, whether the app may tell them on Saturday evening that new books have arrived; the answer can be changed any time in Settings, and the notification is off until a grown-up says yes. Only when the answer is yes, the app asks the phone for permission to show notifications and then registers the phone with Google&rsquo;s Firebase Cloud Messaging (and, on iPhone, Apple&rsquo;s push service), which delivers the notice. Google receives a random device token (an installation id held by Google, never by this project) and the name of one topic the phone joins, which holds only the app&rsquo;s language and the phone&rsquo;s time-zone offset (for example &ldquo;en, UTC+1&rdquo;), so that the notice arrives at about 17:00 local time. This project keeps no list of phones, tokens or topics, and the notice carries no name, account or personal detail; tapping it opens the app&rsquo;s own new-books page, and the app sends no count about it. Answering no, or switching it off later, leaves the topic and removes the Firebase installation, and the app then receives nothing from Firebase. What Google and Apple process is governed by their own privacy policies.</p>
+
   <h2>Permissions</h2>
   <p>The app declares the <strong>Internet</strong> and <strong>Network state</strong> permissions,
   used only to download stories and their audio, send the counts and reports described above, and to tell &ldquo;offline&rdquo;
   from a failed download. On Android it also declares the <strong>Billing</strong> permission (Google Play&rsquo;s in-app purchase service, used only for the purchases described above) and the <strong>Microphone</strong> permission (on iPhone and Windows the
   matching microphone access), asked for only when a grown-up first taps record on the Record screen, and used only while
-  a recording is running. On Android the app also declares the <strong>Foreground service</strong> (data sync) and <strong>Notifications</strong> permissions, because it includes a shared download component that can keep a large download running with a progress notice that has a Cancel button, and a &ldquo;download paused&rdquo; notice. This app downloads no such packs, so nothing starts that component; the permissions send nothing. The app&rsquo;s code never asks for camera, photo, contacts or location access. The iPhone build still declares camera and photo-library usage texts that nothing uses; they are being removed. Saving or restoring a backup uses the standard file picker or share sheet of the device, and the app only opens the file a grown-up picks.</p>
+  a recording is running. On Android the app also declares the <strong>Foreground service</strong> (data sync) and <strong>Notifications</strong> permissions, because it includes a shared download component that can keep a large download running with a progress notice that has a Cancel button, and a &ldquo;download paused&rdquo; notice. This app downloads no such packs, so nothing starts that component; the permissions send nothing. The Notifications permission is also used, and asked for only after a grown-up says yes, for the optional &ldquo;new books&rdquo; notification described above. The app&rsquo;s code never asks for camera, photo, contacts or location access. The iPhone build still declares camera and photo-library usage texts that nothing uses; they are being removed. Saving or restoring a backup uses the standard file picker or share sheet of the device, and the app only opens the file a grown-up picks.</p>
 
   <h2>Children&rsquo;s privacy</h2>
   <p>Dino: Kids Books &amp; Stories is designed for children, and the app does not ask for, collect or share personal information about anyone, including children: no name, email address, photos or recordings. It has no accounts of its own, no ads, no social
-  features, no behavioural tracking, and no way for a child to send information to anyone. The only data
+  features, no behavioural tracking, and no way for a child to send information to anyone. For children&rsquo;s apps in general: the app contains no advertising and no advertising, tracking or analytics software from any other company, and it sends no name, account or identifier to anyone; its anonymous counts and crash reports (which include only coarse device details such as form factor and ranges, see above) go to this project&rsquo;s own server, which passes them to its two processors, Cloudflare and Ninjalog, and the device&rsquo;s IP address appears only in Cloudflare&rsquo;s short request log. The only data
   that leaves the device is the anonymous counts and crash reports described above (no identifier, off at a grown-up&rsquo;s choice),
   and a Report a problem that a grown-up chooses to send, none of which includes any content a child creates. A grown-up can buy extra books through the app store: the store handles the purchase, this project receives no name or payment detail, and a child cannot buy anything without passing the grown-ups gate. Settings and the story library sit behind a
   grown-ups gate. Because the app collects no personal information, there is nothing for a parent to review, correct or
   delete beyond the content on their own device, which they can remove by deleting a story or
   clearing the app&rsquo;s storage. The only personal data this project&rsquo;s server keeps is the connecting IP address in its short request log
   (see &ldquo;Server request log&rdquo; above); log entries hold no name or account,
-  and Cloudflare deletes them on its own schedule.</p>
+  and Cloudflare deletes them on its own schedule. See &ldquo;Deleting your data&rdquo; below for how long the rest is kept
+  and how to ask for deletion.</p>
+
+  <h2>Deleting your data</h2>
+  <p>The app keeps no account, so there is nothing to sign in to or delete in the app itself. What the project keeps, and for how long:</p>
+  <ul>
+    <li><strong>The server request log</strong> (which can include the IP address) is deleted by Cloudflare on its own schedule (see &ldquo;Server request log&rdquo; above).</li>
+    <li><strong>The anonymous per-launch counts and crash reports</strong> hold nothing personal and are deleted automatically after about three months
+    (about three months at Cloudflare Analytics Engine, 90 days at Ninjalog). <strong>Report a problem</strong> reports are deleted after 90 days.
+    The anonymous daily totals, which hold no identifier, are kept.</li>
+    <li><strong>A Sonos link</strong> is ended by removing Dino in the Sonos app, and its unused row is deleted after 400 days without use.
+    <strong>Alexa favourites</strong> are removed by voice (&ldquo;remove&rdquo; a book &ldquo;from my favourites&rdquo;); the favourites and the weekly-reminder row are otherwise kept
+    (see the Alexa section above).</li>
+  </ul>
+  <p>To ask for your data to be deleted sooner, or with any question about it, email
+  <a href="mailto:info@elinsoft.co.uk">info@elinsoft.co.uk</a>. Say what you want deleted and include what lets it be found: the
+  8-character code that Report a problem showed after sending, or, for Sonos or Alexa, which account link it is and roughly when you set it up.
+  The anonymous counts and the request log hold no name, identifier or device id, so there is nothing to match a request to; they leave on the schedule above.</p>
 
   <h2>Changes to this policy</h2>
   <p>If this policy changes, the updated version will be published at this same URL with a new
   effective date.</p>
 
   <h2>Contact</h2>
-  <p>Questions about this policy can be raised by opening an issue at
-  <a href="https://github.com/ashkansirous/ReadTheStupidText/issues">the GitHub repository</a>.</p>
+  <p>Questions about this policy, and requests to delete your data, can be sent by email to
+  <a href="mailto:info@elinsoft.co.uk">info@elinsoft.co.uk</a>. General bugs and questions can also be raised by opening an issue at
+  <a href="https://github.com/ashkansirous/ReadTheStupidText/issues">the GitHub repository</a> (public: do not put personal details in an issue).</p>
 
   <footer>&copy; 2026 Ashkan Sirous. <a href="./">Dino: Kids Books &amp; Stories</a></footer>
 </body>

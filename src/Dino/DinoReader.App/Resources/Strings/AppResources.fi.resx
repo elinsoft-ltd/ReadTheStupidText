@@ -474,4 +474,19 @@
   <data name="SonosLink_Busy" xml:space="preserve"><value>Dinon kauppa on juuri nyt kiireinen. Yritä hetken kuluttua uudelleen.</value></data>
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>Yritä uudelleen</value></data>
   <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Yhdistetty, mutta Sonosissa soivat vain ilmaiset kirjat. Dino ei voinut vahvistaa tilaustasi. Avaa Dino uudelleen, kun tilaus näkyy aktiivisena, niin maksulliset kirjat tulevat mukaan.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>UUSI</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Uusi kirja on täällä!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>{0} uutta kirjaa on täällä!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Tuoreena Dinon kaupassa.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Katso kaupassa</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Katso ne kaupassa</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Takaisin kirjoihin</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>lisää</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>Kaupassa</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Uusi: {0}. Avaa aikuisten lukon ja sitten kaupan.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} uutta kirjaa lisää. Avaa aikuisten lukon ja sitten kaupan.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Uudet kirjat</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Juuri saapunut</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Kaikki kirjat</value></data>
 </root>

@@ -71,11 +71,15 @@ public class StoreFreeFirstTests
         Assert.Equal(expected, SentenceJoin.Join("A.", "B.", language));
     }
 
+    // Slice 593 (item 6): source assertions compare text with every run of whitespace (CRLF, LF, tabs, spaces) folded to one space, so a line-ending or indent change never fails them.
+    private static string Flat(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ");
+
+    private static string AppSource(string file) => Flat(File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", file)));
+
     [Fact]
     public void ThePriceWait_RacesTheLookupAgainstCancel_AndACancelledWaitIsNotALoadedStore()
     {
-        string app = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
-        string store = File.ReadAllText(Path.Combine(app, "StorePage.xaml.cs"));
+        string store = AppSource("StorePage.xaml.cs");
 
         Assert.Contains("await Task.WhenAny(lookup, stop.Task);", store);
         int from = store.IndexOf("private Task<LookupResult> RefreshPrices(", StringComparison.Ordinal);
@@ -92,10 +96,65 @@ public class StoreFreeFirstTests
     [Fact]
     public void TheNextBookHighlight_EndsOnlyAfterTheReaderOpened_ThroughOneShelfRead()
     {
-        string gallery = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "GalleryPage.xaml.cs"));
+        string gallery = AppSource("GalleryPage.xaml.cs");
 
-        string flat = System.Text.RegularExpressions.Regex.Replace(gallery, @"\s+", " ");
-        Assert.Contains("if (await _actions.ReadAsync(Navigation, story, origin)) { EndNextBookHighlight();", flat);
+        Assert.Contains("if (await _actions.ReadAsync(Navigation, story, origin)) { EndNextBookHighlight();", gallery);
         Assert.DoesNotContain("EndNextBookHighlight(); // Slice 461", gallery);
+    }
+
+    // Slice 593 (item 1): a restore asked for while the store is not loaded (a cancelled price wait) shows the notice and never runs against empty rows.
+    [Fact]
+    public void ARestoreOnAStoreThatIsNotLoaded_ShowsTheNoticeInsteadOfNothingFound()
+    {
+        string store = AppSource("StorePage.xaml.cs");
+        int from = store.IndexOf("private async Task RestoreNowAsync()", StringComparison.Ordinal);
+        Assert.True(from >= 0);
+        string body = store[from..];
+
+        Assert.Contains("_loadCancelled = !_loaded;", store);
+        Assert.Contains("_loading = true; _loadCancelled = false;", store);
+        int guard = body.IndexOf("if (_loadCancelled) { ShowRestoreMessage(AppResources.Store_OfflineTitle, RestoreMessageKind.Notice);", StringComparison.Ordinal);
+        Assert.True(guard > 0 && guard < body.IndexOf("_restoring = true;", StringComparison.Ordinal));
+    }
+
+    // Slice 593 (item 5): the gallery behind the first-book highlight is made fresh by each ReplaceRoot (a transient page), the highlight is armed before it is resolved, and every shelf build ends in ApplyShelfBanners.
+    [Fact]
+    public void TheArmedHighlight_ReachesAFreshGallery_WhoseShelfBuildAppliesTheBanners()
+    {
+        string root = StarterBuilder.RepoRoot();
+        string registration = Flat(File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "Registration", "PagesRegistration.cs")));
+        string route = AppSource("OnboardingSteps.Route.cs");
+        string gallery = AppSource("GalleryPage.xaml.cs");
+
+        Assert.Contains("services.AddTransient<GalleryPage>();", registration);
+        int arm = route.IndexOf("OnboardingShelfHighlight.Arm();", StringComparison.Ordinal);
+        int replace = route.IndexOf("ReplaceRoot(services.GetRequiredService<GalleryPage>())", arm, StringComparison.Ordinal);
+        Assert.True(arm > 0 && replace > arm);
+        Assert.Contains("_items.Add(item); } ApplyShelfBanners();", gallery);
+        Assert.Contains("ApplyNextBookBanner(_mode.Tab == CornerTab.Books);", gallery);
+    }
+
+    // Slice 593 (item 3): the sentence join takes the app language, which an async flow keeps, never CurrentUICulture.
+    [Fact]
+    public void TheNothingFoundMessage_JoinsWithTheAppCulture()
+    {
+        string store = AppSource("StorePage.xaml.cs");
+
+        Assert.Contains("AppResources.Store_NothingBought_FreeBooks, AppResources.Culture.TwoLetterISOLanguageName)", store);
+        Assert.DoesNotContain("CurrentUICulture.TwoLetterISOLanguageName", store);
+    }
+
+    // Slice 593 (item 4): any open ends the highlight (the shelf hides its banner through Ended); a lapsed book returns before that and keeps it.
+    [Fact]
+    public void AnyBookThatOpens_EndsTheHighlight_ALapsedOneKeepsIt()
+    {
+        string actions = AppSource("StoryActions.cs");
+        int lapsed = actions.IndexOf("IsLapsed(story)", StringComparison.Ordinal);
+        int push = actions.IndexOf("await navigation.PushAsync(reading);", StringComparison.Ordinal);
+        int clear = actions.IndexOf("OnboardingShelfHighlight.Clear();", StringComparison.Ordinal);
+
+        Assert.True(lapsed > 0 && lapsed < push && push < clear);
+        Assert.Contains("return false;", actions[lapsed..push]); // the lapsed book leaves before the clear
+        Assert.Contains("OnboardingShelfHighlight.Ended += OnEnded;", AppSource("GalleryPage.xaml.cs"));
     }
 }

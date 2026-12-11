@@ -875,6 +875,19 @@ test("a fallback and a read_voice carry their counts as double3 and double4, and
   assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 4)), [[3, -1], [8, 2], [-1, -1], [-1, -1]]);
 });
 
+test("Slice 565: store:billing_error keeps its store code as double4, every other fallback drops deviceCount, a malformed code is dropped from the row", async () => {
+  const env = recorder();
+  const events = [
+    { ...noBook, name: "fallback", detail: "store:billing_error", count: 1, deviceCount: 3 },
+    { ...noBook, name: "fallback", detail: "store:billing_error", count: 1, deviceCount: 101 },
+    { ...noBook, name: "fallback", detail: "store:billing_error", count: 1 },
+    { ...noBook, name: "fallback", detail: "store:billing_error", count: 1, deviceCount: -5 },
+    { ...noBook, name: "fallback", detail: "store:prices_missing", count: 1, deviceCount: 3 },
+  ];
+  await handleEvents(post({ events }), env, on);
+  assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 4)), [[1, 3], [1, 101], [1, -1], [1, -1], [1, -1]]);
+});
+
 test("count and deviceCount are kept only for fallback and read_voice and dropped from every other event", async () => {
   const env = recorder();
   const events = [
@@ -963,6 +976,17 @@ test("seconds is kept for read_paused and read_stopped as double5 (-1 when absen
   ];
   await handleEvents(post({ events }), env, on);
   assert.deepEqual(env.points.map((p) => p.doubles[4]), [35, 10, -1, -1, 0]);
+});
+
+test("read_stopped keeps count (pages moved while locked) as double3 with no device count, and read_paused still drops it (Slice 477)", async () => {
+  const env = recorder();
+  const events = [
+    { ...shelfEvent, name: "read_stopped", detail: "window_stopped", seconds: 600, count: 12, deviceCount: 3 },
+    { ...shelfEvent, name: "read_stopped", detail: "finished", seconds: 10 },
+    { ...shelfEvent, name: "read_paused", seconds: 5, count: 4 },
+  ];
+  await handleEvents(post({ events }), env, on);
+  assert.deepEqual(env.points.map((p) => [p.doubles[2], p.doubles[3]]), [[12, -1], [-1, -1], [-1, -1]]);
 });
 
 test("a malformed or out-of-range seconds is dropped from the row, never the event", async () => {
@@ -1080,4 +1104,89 @@ test("Slice 425: each unreadable-story site has its own reason; story_unreadable
     "library:story_empty:short", "library:story_empty:0123456789ABCDEF0123456789ABCDEF", `library:story_empty:${id}:x`, "library:story_empty:", "library:story_bogus"]) {
     assert.equal(parseEvent({ ...noBook, name: "fallback", detail })?.detail, undefined, detail);
   }
+});
+
+test("Slice 574: a Windows store row is the Worker's own, so an app's batch can never write one", () => {
+  const fromApp = { name: "store", book: "none", language: "und", source: "sub_monthly", hasRecording: false, version: "1.42.0", platform: "windows", day: "2026-12-10", sampleRate: 1, detail: "windows.subscribed.paid" };
+  assert.equal(parseEvent(fromApp), null);
+});
+
+// ---- Slice 523: a purchase count's id is counted once ----
+const BUY_ID = "fedcba9876543210fedcba9876543210";
+
+function kvStore({ failGet = false, failPut = false } = {}) {
+  const keys = new Map();
+  return {
+    keys,
+    get: async (key) => {
+      if (failGet) throw new Error("kv down");
+      return keys.get(key) ?? null;
+    },
+    put: async (key, value, options) => {
+      if (failPut) throw new Error("kv down");
+      keys.set(key, { value, ttl: options.expirationTtl });
+    },
+  };
+}
+
+test("Slice 523: a resent purchase id is dropped, and the key expires", async () => {
+  const env = { ...betaRecorder(), STORE_DEDUP: kvStore() };
+  const batch = { events: [{ ...purchaseEvent, id: BUY_ID }] };
+  await handleEvents(postTo("/api/events", batch), env, on);
+  await handleEvents(postTo("/api/events", batch), env, on);
+  assert.equal(env.production.length, 1);
+  assert.ok([...env.STORE_DEDUP.keys.values()].every((k) => k.ttl > 0));
+});
+
+test("Slice 523: the same id twice in one batch counts once", async () => {
+  const env = { ...betaRecorder(), STORE_DEDUP: kvStore() };
+  const one = { ...purchaseEvent, id: BUY_ID };
+  await handleEvents(postTo("/api/events", { events: [one, one] }), env, on);
+  assert.equal(env.production.length, 1);
+});
+
+test("Slice 523: an unverified row then its real-sale answer with the same id counts once in each dataset", async () => {
+  const env = { ...betaRecorder(), STORE_DEDUP: kvStore() };
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID, unverified: true }] }), env, on);
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID, unverified: true }] }), env, on);
+  assert.equal(env.beta.length, 1);
+  assert.equal(env.production.length, 1);
+});
+
+test("Slice 523: a real sale then a resent unverified row with the same id counts once in each dataset", async () => {
+  const env = { ...betaRecorder(), STORE_DEDUP: kvStore() };
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID, unverified: true }] }), env, on);
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID, unverified: true }] }), env, on);
+  assert.equal(env.production.length, 1);
+  assert.equal(env.beta.length, 1);
+});
+
+test("Slice 523: the same id first sent to the beta route, then as a real sale, still counts once in production", async () => {
+  const env = { ...betaRecorder(), STORE_DEDUP: kvStore() };
+  await handleEvents(postTo("/api/events/beta", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+  await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+  await handleEvents(postTo("/api/events/beta", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+  assert.equal(env.beta.length, 1);
+  assert.equal(env.production.length, 1);
+});
+
+test("Slice 523: without the binding, with a broken one, or with a missing or malformed id every count is written as before", async () => {
+  const batch = { events: [{ ...purchaseEvent, id: BUY_ID }, { ...purchaseEvent, id: BUY_ID }, { ...purchaseEvent }, { ...purchaseEvent, id: "not-an-id" }, { ...purchaseEvent, id: "not-an-id" }] };
+  const none = betaRecorder();
+  await handleEvents(postTo("/api/events", batch), none, on);
+  assert.equal(none.production.length, 5);
+  for (const broken of [kvStore({ failGet: true }), kvStore({ failPut: true })]) {
+    const env = { ...betaRecorder(), STORE_DEDUP: broken };
+    await handleEvents(postTo("/api/events", { events: [{ ...purchaseEvent, id: BUY_ID }] }), env, on);
+    assert.equal(env.production.length, 1);
+  }
+});
+
+test("Slice 523: an id on a count that is not a purchase is ignored", async () => {
+  const env = { ...recorder(), STORE_DEDUP: kvStore() };
+  await handleEvents(post({ events: [{ ...shelfEvent, id: BUY_ID }, { ...shelfEvent, id: BUY_ID }] }), env, on);
+  assert.equal(env.points.length, 2);
+  assert.equal(env.STORE_DEDUP.keys.size, 0);
 });

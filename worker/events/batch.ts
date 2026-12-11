@@ -6,7 +6,9 @@ import { NO_CONTEXT, countryOf, isRobotCount, parseDevice } from "./device.ts";
 import type { BatchContext } from "./device.ts";
 import { parseEvent } from "./dino.ts";
 import type { UsageEvent } from "./dino.ts";
-import { EVENTS_PATH, LISTEN_NUMBERS, MAX_EVENTS_PER_REQUEST, PLAN_STATES, PURCHASE_EVENT, TEST_KEY, UNVERIFIED_KEY, isRecord } from "./lists.ts";
+import { EVENTS_PATH, LISTEN_NUMBERS, MAX_EVENTS_PER_REQUEST, PLAN_STATES, PURCHASE_EVENT, PURCHASE_ID_KEY, PURCHASE_ID_PATTERN, TEST_KEY, UNVERIFIED_KEY, isRecord } from "./lists.ts";
+import { alreadySeen, markSeen } from "../store-notifications/dedup.ts";
+import type { DedupStore } from "../store-notifications/dedup.ts";
 
 const MAX_BODY_BYTES = 32 * 1024;
 const ALLOWED_METHODS = "POST";
@@ -22,6 +24,8 @@ export interface EventsEnv {
   readonly DINO_USAGE?: AnalyticsEngineDataset;
   /** Slice 251: TestFlight builds' counts (`dino_usage_beta`), never mixed into `DINO_USAGE`. */
   readonly DINO_USAGE_BETA?: AnalyticsEngineDataset;
+  /** Slice 523: the KV namespace (bound by Slice 458) that remembers a purchase count's id for seven days, so a resend never counts twice. Without it every count is written as before. */
+  readonly STORE_DEDUP?: DedupStore;
 }
 
 /** Slice 251: TestFlight batches post to their own route, which only writes `DINO_USAGE_BETA`. A Worker without it answers 404, so a beta batch can never reach `dino_usage`. */
@@ -103,7 +107,7 @@ export function isEventsPath(pathname: string): boolean {
 }
 
 /** Turns one raw count into a data point; null when the count is invalid. */
-type PointMaker = (raw: unknown, context: BatchContext) => AnalyticsEngineDataPoint | null;
+type PointMaker = (raw: unknown, context: BatchContext) => AnalyticsEngineDataPoint | null | Promise<AnalyticsEngineDataPoint | null>;
 
 // The connection's country as Cloudflare saw it (undefined in tests and local dev, where there is no `cf`); nothing else about the connection is read.
 export function requestCountry(request: Request): unknown {
@@ -129,7 +133,7 @@ export async function handleBatch(request: Request, dataset: AnalyticsEngineData
   const context = { country: countryOf(requestCountry(request)), device: parseDevice(isRecord(body) ? body["device"] : undefined) };
   for (const raw of events) {
     if (isRobotCount(raw, context.device)) continue;
-    const point = makePoint(raw, context);
+    const point = await makePoint(raw, context);
     if (point !== null) dataset.writeDataPoint(point);
   }
   return reply(204);
@@ -159,18 +163,52 @@ export function isTestPurchase(raw: unknown): boolean {
   return isRecord(raw) && raw["name"] === PURCHASE_EVENT && (raw[TEST_KEY] === true || raw[UNVERIFIED_KEY] === true);
 }
 
+const PURCHASE_DEDUP_PREFIX = "purchase:";
+
+/** Slice 523: the KV key of a purchase count's id, or null when the count has none (an older build, or not a purchase). The dataset is part of the key: the same id first sent unverified (beta) and later answered as a real sale must still count once in production. */
+export function purchaseDedupKey(raw: unknown, toBeta: boolean): string | null {
+  if (!isRecord(raw) || raw["name"] !== PURCHASE_EVENT) return null;
+  const id = raw[PURCHASE_ID_KEY];
+  return typeof id === "string" && PURCHASE_ID_PATTERN.test(id) ? `${PURCHASE_DEDUP_PREFIX}${id}:${toBeta ? "beta" : "prod"}` : null;
+}
+
+// A KV failure must never lose a count: an unreadable key counts as not seen, an unwritable one is skipped.
+async function seenBefore(store: DedupStore | undefined, key: string | null): Promise<boolean> {
+  if (key === null) return false;
+  try {
+    return await alreadySeen(store, key);
+  } catch {
+    // no-fallback: the dedup store is best effort; a double count beats a lost one
+    return false;
+  }
+}
+
+async function remember(store: DedupStore | undefined, key: string | null): Promise<void> {
+  if (key === null) return;
+  try {
+    await markSeen(store, key);
+  } catch {
+    // no-fallback: the dedup store is best effort; a double count beats a lost one
+  }
+}
+
 /** Answers POST /api/events: 204 when taken or deliberately dropped, 400/413 for a body that is not a batch of counts. `tee` gets the counts written to `DINO_USAGE` (never the beta route's) after a 204. A flagged test purchase (Slice 502) goes to `DINO_USAGE_BETA` on either route, never to `DINO_USAGE`. */
 export async function handleEvents(request: Request, env: EventsEnv, telemetryEnabled: TelemetryCheck, tee?: WrittenTee): Promise<Response> {
   const beta = isBetaPath(new URL(request.url).pathname);
   const written: WrittenCount[] = [];
-  const response = await handleBatch(request, beta ? env.DINO_USAGE_BETA : env.DINO_USAGE, telemetryEnabled, (raw, context) => {
+  const response = await handleBatch(request, beta ? env.DINO_USAGE_BETA : env.DINO_USAGE, telemetryEnabled, async (raw, context) => {
     const event = parseEvent(raw);
     if (event === null) return null;
-    if (!beta && isTestPurchase(raw)) {
+    const toBeta = beta || isTestPurchase(raw);
+    const dedupKey = purchaseDedupKey(raw, toBeta);
+    if (await seenBefore(env.STORE_DEDUP, dedupKey)) return null; // Slice 523: a resent purchase id is dropped
+    if (!beta && toBeta) {
       env.DINO_USAGE_BETA?.writeDataPoint(toDataPoint(event, context)); // no beta binding: the count is dropped, never written to production
+      await remember(env.STORE_DEDUP, dedupKey);
       return null;
     }
     if (!beta) written.push({ event, context });
+    await remember(env.STORE_DEDUP, dedupKey);
     return toDataPoint(event, context);
   }, !beta);
   if (response.status === NO_CONTENT && written.length > 0) runTee(tee, written);

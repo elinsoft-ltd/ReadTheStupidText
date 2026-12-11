@@ -41,6 +41,8 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Zone Read + Cache Purge on elinsoft.co.uk (the owner's CF_FREE_CDN_TOKEN): only the public-files CDN purge uses it.
+      CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7

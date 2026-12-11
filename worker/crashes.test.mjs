@@ -332,3 +332,11 @@ test("the app config carries crashReports.enabled, off unless a literal true", (
     assert.deepEqual(parseAppConfig({ crashReports: value }).crashReports, { enabled: false }, JSON.stringify(value));
   }
 });
+
+// Slice 571 item 2: an iOS unclean-exit follow-up is its own kind, so the unclean-exit count never counts one death twice.
+test("an unclean_followup report is kept under its own kind, apart from unclean_exit", () => {
+  const followUp = { ...report, kind: "unclean_followup", exceptionType: "unclean_followup", message: "Follow-up to the unclean exit of 2026-12-03T03:03Z; fg memory 1", stack: "", logTail: "" };
+  assert.equal(parseCrash(followUp, "dino")?.kind, "unclean_followup");
+  assert.equal(toCrashDataPoint(parseCrash(followUp, "dino")).indexes[0], "unclean_followup");
+  assert.equal(parseCrash({ ...followUp, kind: "unclean_exit" }, "dino")?.kind, "unclean_exit");
+});
