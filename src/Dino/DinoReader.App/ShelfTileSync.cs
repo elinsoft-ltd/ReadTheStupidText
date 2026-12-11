@@ -36,23 +36,24 @@ internal sealed class ShelfTileSync
 		{
 			return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(StoryJson.Serialize(story))));
 		}
-		catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or NotSupportedException)
+		catch (Exception ex) when (ex is not OutOfMemoryException)
 		{
-			// no-fallback: a story that cannot be written is simply treated as changed, so its tile is replaced
+			// no-fallback: any story that cannot be written (a serializer failure of any kind) is simply treated as changed, so its tile is replaced and the other books still rebuild
 			return Guid.NewGuid().ToString("N");
 		}
 	}
 
+	// The story's own hash plus the tile's ShownKey: every value the tile templates bind, as the tile computes it now (so the app language, the price text and the lock all count).
 	private static string KeyOf(StoryTile tile, IReadOnlyDictionary<string, string> stamps) =>
-		string.Join('|', stamps.GetValueOrDefault(tile.Story.Id, string.Empty), tile.Title, tile.IsLapsed, tile.BuyPrice, tile.CoverImagePath, tile.Mode.IsGrownUp);
+		string.Join('#', stamps.GetValueOrDefault(tile.Story.Id, string.Empty), tile.ShownKey);
 
 	/// <summary>Edits <paramref name="items"/> to hold <paramref name="built"/>; a reset clears the same collection and adds every tile (a new collection bound as the list's source cost more).</summary>
 	internal ShelfSyncResult Apply(ObservableCollection<object> items, IReadOnlyList<StoryTile> built, IReadOnlyDictionary<string, string> stamps)
 	{
-		Dictionary<string, string> newKeys = built.ToDictionary(tile => tile.Story.Id, tile => KeyOf(tile, stamps), StringComparer.Ordinal);
+		Dictionary<string, string> newKeys = ShelfTileKeys.ById(built.Select(tile => (tile.Story.Id, KeyOf(tile, stamps)))); // never throws on a repeated id: Plan sends that list to a reset
 		List<string> shownIds = [.. items.OfType<StoryTile>().Select(tile => tile.Story.Id)];
 		List<string> builtIds = [.. built.Select(tile => tile.Story.Id)];
-		ShelfTilePlan plan = items.Count == shownIds.Count && builtIds.Distinct(StringComparer.Ordinal).Count() == builtIds.Count
+		ShelfTilePlan plan = items.Count == shownIds.Count
 			? ShelfTileEdit.Plan(shownIds, builtIds)
 			: ShelfTilePlan.ResetAll;
 		ShelfSyncResult result = plan.Kind == ShelfEditKind.Reset
