@@ -264,3 +264,13 @@ For the user:
 - Recovered pages (line70 and bottom strip): the cover, 7, 8, 11 and 12 have feet, rug edge or chair feet on or slightly past the 73% line (12: rug and Baby Bear's feet slightly over); 1, 2, 3, 9 and 10 pass; the bottom is a plain-ish floor strip on 4, 6, 7, 8, 9, 10, 11 and 12, a real scene (meadow, path) on 1, 2 and 3.
 
 Full review 2026-11-17 (dino-story-reviewer): **PASS**. Notes for the user (accepted pictures, kept): feet on the 73% line on the cover and page 14 (Baby Bear slightly past); page 12 crosses by more than noted above (Baby Bear's lower body, the chair legs and Goldilocks' shoes); the page 13 copy adds spoons for Papa and Mama Bear and opens Papa's eyes; page 1's bottom 40% is a flat green lawn and 2-3 are flat-ish, page 3 has a misty white top; the cottage and windows change between pages; on page 8 Baby Bear holds his chair, not the loose leg; the approved back cover shows Goldilocks asleep outdoors with the bears, while the story ends with her home with Mum (the user turned down a similar Three Little Pigs back cover).
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-11)
+
+The earlier cover is superseded: the book got a new front cover with the title "GOLDILOCKS AND THE THREE BEARS" in the picture and no author line (`author` is `Traditional`). Three ideas were drawn in ChatGPT:
+
+- Idea 1: the bears' round table with four bowls of porridge.
+- Idea 2: a sunny morning outside the bears' cottage, everyone waving.
+- Idea 3: **(accepted)** a dusky bedroom: Goldilocks asleep under the patchwork quilt, the three bears peering in on tiptoe.
+
+**Accepted by the owner 2026-12-11: picked idea 3 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.
