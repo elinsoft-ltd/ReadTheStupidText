@@ -70,6 +70,11 @@
 - Skipped #4 (`reviews/s518-high-3.md`): "A checkout path containing a space splits the `--file` argument, so `--force` from the desk fails" - only a desk `--force` run on Windows; Workers Builds runs on Linux.
 - Skipped #5 (`reviews/s518-high-3.md`): "No test runs the script with a clean env and expects exit 0 plus the "skipped" line" - check-configs and the 6 script tests cover the script; the wiring is two config lines.
 - Skipped #2 (`reviews/s518-medium-3.md`): "executeArgs has no --config; both configs bind the same D1 database" - no `--config` is wrangler's default and both configs bind the same database.
+- review read: `reviews/s518-check-3.md` (file `D:\ReadTheStupidText-worktrees\reviews\s518-2-check-3.md`) findings 5/5 "docs/plan/slices/518-feedback-loop-2026-12-05-1415-leftovers.md:29 (item 11), important. Item 11 is ticked [x] but" - #3 (`worker/CLAUDE.md` line 9 omitted the second build step) applied; #1, #2, #4 and #5 skipped below.
+- Skipped #1 (`reviews/s518-check-3.md`): "docs/plan/slices/518-feedback-loop-2026-12-05-1415-leftovers.md:29 (item 11), important. Item 11 is ticked [x] but" - the item's own work (the wiring) is built; what is left is the owner's token permission and variable, kept as the `[owner]` and `[chrome]` lines under Not yet verified, not as an open box of this slice.
+- Skipped #2 (`reviews/s518-check-3.md`): "docs/plan/slices/518-feedback-loop-2026-12-05-1415-leftovers.md:79, nit. Owner-step link has a literal `:account` placeholder and" - `https://dash.cloudflare.com/?to=/:account/...` is Cloudflare's own redirect form that fills the signed-in account in; no account id is in the repo.
+- Skipped #4 (`reviews/s518-check-3.md`): "worker/apply-d1-schema.mjs:42, nit. On a signal kill result.status is null and" - message wording only; the exit code is still 1 and the deploy still blocks.
+- Skipped #5 (`reviews/s518-check-3.md`): "wrangler.jsonc:126, pre_existing. The gate applies only idempotent CREATE IF NOT" - marked pre_existing by the review; it is documented in `.github/CLAUDE.md` and `docs/DEPLOYING.md` as a by-hand step.
 - Suite round 3: check-configs in sync, `apply-d1-schema.test.mjs` 6 pass; `tsc` not run (no `node_modules` in the worktree).
 
 #### Not yet verified
