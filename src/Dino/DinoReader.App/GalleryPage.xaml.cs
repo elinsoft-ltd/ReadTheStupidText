@@ -49,7 +49,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private WindowShapeSeam.ReorderLayerShape _reorderGeometry = WindowShapeSeam.ReorderLayerShelf(default); // the Reorder layer's own grid and hint, from the mock per platform (Slice 321); a tablet copies the shelf's geometry, moved right by the rail's width
 	private bool _savingOrder; // Done is saving the order
 	private long _suppressTapUntil; // Environment.TickCount64: the release that ends a 1 s hold must not open a sheet
-	private ObservableCollection<object> _items = []; // the list's source; a reset swaps it for a new one (ApplyBuiltShelf), so every reader takes it at the time of use
+	private readonly ObservableCollection<object> _items = []; // the list's source, edited in place (ShelfTileSync), never swapped
+	private bool _listHidden; // Slice 601: the one source for "the books list is hidden behind the Store or Settings tab"; the list's own IsVisible is never set (PlatformHidden), so no reader asks it
 	private readonly ShelfTileSync _tileSync = new(); // Slice 601: which tiles a rebuild must edit, replace or leave alone
 	private Story? _sheetStory; // the book the "This book" sheet is open on
 	private CancellationTokenSource? _sheetCountCts; // the sheet's background count of each language's recordings: cancelled when the sheet closes or another book opens
@@ -78,6 +79,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_starters = starters;
 		_services = services;
 		StoryList.ItemsSource = _items;
+		StoryList.HandlerChanged += (_, _) => PlatformHidden.Apply(StoryList, _listHidden); // a new native list starts shown
 		BuildQueueBanner();
 		BuildNextBookBanner();
 		WireDesktopShelf();
@@ -539,7 +541,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 				BackgroundWork.Run(FallbackArea.Library, RunOwedRebuildWhenIdleAsync, FallbackReason.ShelfRebuildOther);
 			}
 		}
-		else if (StoryList.IsVisible)
+		else if (!_listHidden)
 		{
 			ApplyShelfBanners();
 		}
@@ -791,7 +793,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The sheet input is the sheet really on screen (BookInfo.IsVisible), never _sheetStory: that field stays set after a normal dismiss (the sheet's actions read it once it is closed). The one gate for every rebuild and swap (Slice 601).
 	private bool ShelfFreeForSwap() =>
 		ShelfPageRules.FreeForSwap(_busy.IsBusy, BookInfo.IsVisible, _reorder.IsVisible, Navigation.ModalStack.Count,
-			Navigation.NavigationStack.LastOrDefault() is not { } top || top == this, StoryList.IsVisible, _sheetActionsRunning > 0);
+			Navigation.NavigationStack.LastOrDefault() is not { } top || top == this, !_listHidden, _sheetActionsRunning > 0);
 
 	// Slice 601: sheet rows that hide the sheet and then await their action (read, record, reorder, export, remove) count here from the tap to the end of the action, so a swap or rebuild never runs in the gap between
 	// the sheet hiding and the action taking the busy guard. Main thread only; the BookSheet hides and calls the page's handler in the same synchronous step, so the count is up before the main thread yields.
@@ -897,20 +899,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		return true;
 	}
 
-	// Slice 601: the bound list is edited, not cleared and refilled: no event when nothing changed, one Replace per tile whose shown state changed, a few removes and inserts for books that came or went, and one new source for anything bigger
-	// (see ShelfTileSync and ShelfTileEdit). A reset swaps the field and the list's source once; every other reader of _items reads the field when it runs.
+	// Slice 601: the bound list is edited, not cleared and refilled: no event when nothing changed, one Replace per tile whose shown state changed, removes and inserts for books that came or went, and a clear plus adds on the same collection only when a kept book moved
+	// (see ShelfTileSync and ShelfTileEdit). The list's ItemsSource is never swapped.
 	private void ApplyShelfEdit(IReadOnlyList<StoryTile> built, IReadOnlyDictionary<string, string> stamps)
 	{
 		ShelfSyncResult result = _tileSync.Apply(_items, built, stamps);
-		if (result.NewItems is { } fresh)
-		{
-			using (MainThreadSpans.Measure("StoryList.ResetItems"))
-			{
-				_items = fresh;
-				StoryList.ItemsSource = _items; // the one collection event of a reset, as the list's own rebind
-			}
-		}
-
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf edit={result.Kind} events={result.Events} updated={result.Updated}"); // the subscription flow's expect-log marker (Slice 601)
 #endif
@@ -1315,13 +1308,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 	}
 
-	// Replacing ItemsLayout alone left the list blank on Android after a rotation (the RecyclerView kept its old layout manager's state; likely, not proven from MAUI source): a fresh bind draws the covers on both platforms.
-	private void ReattachItems()
-	{
-		StoryList.ItemsSource = null;
-		StoryList.ItemsSource = _items;
-	}
-
 	private string BookIdAt(int index) => index >= 0 && index < _items.Count && _items[index] is StoryTile tile ? tile.Story.Id : string.Empty;
 
 	// A Scrolled event moves the anchor only when no swap is pending; the first one after the post-swap ScrollTo ends the swap (ScrollAnchorRules).
@@ -1595,7 +1581,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	/// <summary>Slice 433 item 6, the scroll-shelf hook: scrolls the books list down by <paramref name="fraction"/> of its visible height (up when negative) over <paramref name="milliseconds"/>, animated. Empty when it did, else why not.</summary>
 	internal async Task<string> DebugScrollShelfAsync(double fraction, int milliseconds)
 	{
-		if (!StoryList.IsVisible || _reorder.IsVisible || StoryList.Height <= 0 || Navigation.NavigationStack.Count > 1)
+		if (_listHidden || _reorder.IsVisible || StoryList.Height <= 0 || Navigation.NavigationStack.Count > 1)
 		{
 			return "shelf not showing";
 		}
@@ -2400,9 +2386,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool hosted = corner && tab != CornerTab.Books;
 		using (MainThreadSpans.Measure("ApplyTab.ListVisible"))
 		{
-			if (StoryList.IsVisible == hosted) // ApplyTab runs on every flip and minute tick: a set of the value already there still reaches the platform view
+			if (_listHidden != hosted) // ApplyTab runs on every flip and minute tick: a set of the value already there still reaches the platform view
 			{
-				StoryList.IsVisible = !hosted;
+				_listHidden = hosted;
+				PlatformHidden.Apply(StoryList, hosted); // Slice 601: the native view only; MAUI's IsVisible relisted every cell of the CollectionView on iOS (557 to 671 ms, then a 1.2 to 1.7 s relayout)
 			}
 		}
 

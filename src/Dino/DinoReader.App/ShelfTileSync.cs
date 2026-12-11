@@ -6,8 +6,8 @@ using MainThreadSpans = DinoReader.Testing.MainThreadSpans;
 
 namespace DinoReader;
 
-/// <summary>What <see cref="ShelfTileSync.Apply"/> did: <see cref="Events"/> collection events raised on the bound list, <see cref="Updated"/> tiles replaced because what they show changed, and for a reset the new collection the caller must bind.</summary>
-internal sealed record ShelfSyncResult(ShelfEditKind Kind, int Events, int Updated, ObservableCollection<object>? NewItems);
+/// <summary>What <see cref="ShelfTileSync.Apply"/> did: <see cref="Events"/> collection events raised on the bound list and <see cref="Updated"/> tiles replaced because what they show changed.</summary>
+internal sealed record ShelfSyncResult(ShelfEditKind Kind, int Events, int Updated);
 
 /// <summary>
 /// Slice 601: brings the shelf's bound tile list to the tiles just built with the fewest collection events (a subscription flip used to clear it and add every tile again: 25 adds cost 8.5 s of main thread on iOS).
@@ -46,31 +46,34 @@ internal sealed class ShelfTileSync
 	private static string KeyOf(StoryTile tile, IReadOnlyDictionary<string, string> stamps) =>
 		string.Join('|', stamps.GetValueOrDefault(tile.Story.Id, string.Empty), tile.Title, tile.IsLapsed, tile.BuyPrice, tile.CoverImagePath, tile.Mode.IsGrownUp);
 
-	/// <summary>Edits <paramref name="items"/> to hold <paramref name="built"/>; on a reset <paramref name="items"/> is left alone and the result carries the new collection.</summary>
+	/// <summary>Edits <paramref name="items"/> to hold <paramref name="built"/>; a reset clears the same collection and adds every tile (a new collection bound as the list's source cost more).</summary>
 	internal ShelfSyncResult Apply(ObservableCollection<object> items, IReadOnlyList<StoryTile> built, IReadOnlyDictionary<string, string> stamps)
 	{
 		Dictionary<string, string> newKeys = built.ToDictionary(tile => tile.Story.Id, tile => KeyOf(tile, stamps), StringComparer.Ordinal);
 		List<string> shownIds = [.. items.OfType<StoryTile>().Select(tile => tile.Story.Id)];
 		List<string> builtIds = [.. built.Select(tile => tile.Story.Id)];
 		ShelfTilePlan plan = items.Count == shownIds.Count && builtIds.Distinct(StringComparer.Ordinal).Count() == builtIds.Count
-			? ShelfTileEdit.Plan(shownIds, builtIds, ShelfTileEdit.MaxEvents)
+			? ShelfTileEdit.Plan(shownIds, builtIds)
 			: ShelfTilePlan.ResetAll;
-		ShelfSyncResult result = plan.Kind == ShelfEditKind.Reset // only removes and inserts are held to the limit; any number of in-place replaces rides along
-			? Reset(built)
+		ShelfSyncResult result = plan.Kind == ShelfEditKind.Reset
+			? Reset(items, built)
 			: EditInPlace(items, built, plan, newKeys);
 		_keys = newKeys;
 		return result;
 	}
 
-	private static ShelfSyncResult Reset(IReadOnlyList<StoryTile> built)
+	private static ShelfSyncResult Reset(ObservableCollection<object> items, IReadOnlyList<StoryTile> built)
 	{
-		ObservableCollection<object> fresh;
-		using (MainThreadSpans.Measure("StoryList.AddItems")) // the new collection is not bound yet: no event reaches the list
+		using (MainThreadSpans.Measure("StoryList.ResetItems"))
 		{
-			fresh = new ObservableCollection<object>(built);
+			items.Clear();
+			foreach (StoryTile tile in built)
+			{
+				items.Add(tile);
+			}
 		}
 
-		return new ShelfSyncResult(ShelfEditKind.Reset, 1, 0, fresh);
+		return new ShelfSyncResult(ShelfEditKind.Reset, built.Count + 1, 0);
 	}
 
 	private ShelfSyncResult EditInPlace(ObservableCollection<object> items, IReadOnlyList<StoryTile> built, ShelfTilePlan plan, Dictionary<string, string> newKeys)
@@ -104,6 +107,6 @@ internal sealed class ShelfTileSync
 			}
 		}
 
-		return new ShelfSyncResult(plan.Kind, plan.Steps.Count, updated, null);
+		return new ShelfSyncResult(plan.Kind, plan.Steps.Count, updated);
 	}
 }
