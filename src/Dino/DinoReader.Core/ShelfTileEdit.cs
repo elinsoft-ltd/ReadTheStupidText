@@ -6,10 +6,10 @@ public enum ShelfEditKind
     /// <summary>The same book ids in the same order: the collection is not touched (a changed tile is replaced in place by the caller).</summary>
     Keep,
 
-    /// <summary>A few removes and inserts, applied in order.</summary>
+    /// <summary>Removes and inserts for the books that went and came, applied in order, whatever their number.</summary>
     Edit,
 
-    /// <summary>Too many changes, a new order or a repeated id: the caller puts the new tiles in a new collection and swaps the list's source once.</summary>
+    /// <summary>A kept book moved or an id is repeated: the caller clears the same collection and adds every built tile.</summary>
     Reset,
 }
 
@@ -26,19 +26,16 @@ public sealed record ShelfTilePlan(ShelfEditKind Kind, IReadOnlyList<ShelfTileSt
 
 /// <summary>
 /// Slice 601: a subscription flip rebuilt the whole shelf (clear, then one add per tile) and each of those collection events cost the main thread 180 to 700 ms on iOS with 20 tiles.
-/// This is the pure comparison of the book ids on show with the ids just built: the smallest edit, or a reset when the edit would be long.
+/// This is the pure comparison of the book ids on show with the ids just built: the smallest edit. Swapping the list's source for a new collection cost more on both platforms than clear-and-add on the same one, so it is never done.
 /// </summary>
 public static class ShelfTileEdit
 {
-    /// <summary>The most removes and inserts a rebuild may raise before one reset is cheaper; tiles replaced in place are not counted.</summary>
-    public const int MaxEvents = 4;
-
     /// <summary>
-    /// Same ids in the same order: <see cref="ShelfEditKind.Keep"/>. Ids gone and ids new, the kept ids in the same relative order, and at most <paramref name="maxEdits"/> steps:
+    /// Same ids in the same order: <see cref="ShelfEditKind.Keep"/>. Ids gone and ids new, the kept ids in the same relative order, any number of them:
     /// <see cref="ShelfEditKind.Edit"/> (removes from the highest index down, then inserts from the lowest built index up, so each index is right when it is used).
-    /// A kept id that moved, a repeated id, or more steps than <paramref name="maxEdits"/>: <see cref="ShelfEditKind.Reset"/>.
+    /// A kept id that moved or a repeated id: <see cref="ShelfEditKind.Reset"/>.
     /// </summary>
-    public static ShelfTilePlan Plan(IReadOnlyList<string> shownIds, IReadOnlyList<string> builtIds, int maxEdits)
+    public static ShelfTilePlan Plan(IReadOnlyList<string> shownIds, IReadOnlyList<string> builtIds)
     {
         if (shownIds.SequenceEqual(builtIds, StringComparer.Ordinal))
         {
@@ -74,6 +71,6 @@ public static class ShelfTileEdit
             }
         }
 
-        return steps.Count <= maxEdits ? new ShelfTilePlan(ShelfEditKind.Edit, steps) : ShelfTilePlan.ResetAll;
+        return new ShelfTilePlan(ShelfEditKind.Edit, steps);
     }
 }
