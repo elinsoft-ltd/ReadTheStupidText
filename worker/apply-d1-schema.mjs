@@ -1,5 +1,5 @@
 // Slice 518 item 11: apply the D1 schema files before the Worker deploys, so a deploy never runs ahead of its tables.
-// NOT YET WIRED: it is not in `build.command` of either wrangler config (Slice 518 item 11 stays open). Once wired, wrangler runs it before
+// Wired (Slice 518 round 3): it is the second step of `build.command` in both wrangler configs, so wrangler runs it before
 // every deploy (Workers Builds included) and a failure here fails the build, so the deploy does not happen. It applies every
 // worker/schema/*.sql, sorted. The files are idempotent (`CREATE ... IF NOT EXISTS`); `ALTER` statements (a column added to an
 // existing table) are NOT covered and still need to be run by hand first (docs/DEPLOYING.md).
