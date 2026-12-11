@@ -744,6 +744,13 @@ test('Slice 599: only release-dino.yml play-test-dino runs play-upload.mjs; no w
     assert.deepEqual(TEST_TRACKS, ['internal', 'alpha']);
     const script = readFileSync(fileURLToPath(new URL('./play-upload.mjs', import.meta.url)), 'utf8').replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(script, /production|beta/i, 'play-upload.mjs must not name production, beta or Public beta');
+    const catchUpScript = readFileSync(fileURLToPath(new URL('./play-alpha-catch-up.mjs', import.meta.url)), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(catchUpScript, /production|beta/i, 'play-alpha-catch-up.mjs must not name production, beta or Public beta');
+    const catchUp = readFileSync(`${WORKFLOWS_DIR}play-alpha-catch-up.yml`, 'utf8');
+    const catchUpOn = catchUp.split(/^on:\r?\n/m)[1].split(/^\S/m)[0];
+    assert.deepEqual([...catchUpOn.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]), ['schedule', 'workflow_dispatch']);
+    assert.match(catchUp, /- name: Refuse any ref but main\r?\n\s+env:\r?\n\s+REF: \$\{\{ github\.ref \}\}\r?\n\s+run: \|[\s\S]*?if \[ "\$REF" != "refs\/heads\/main" \]; then [^\n]*exit 1; fi/);
+    assert.match(catchUp, /timeout-minutes: \d+/);
     const play = readFileSync(`${WORKFLOWS_DIR}play-submit.yml`, 'utf8');
     const refusal =play.split(/- name: Refuse any ref but main\r?\n/)[1].split(/\r?\n\s*- name: /)[0];
     assert.match(refusal, /REF: \$\{\{ github\.ref \}\}/);
