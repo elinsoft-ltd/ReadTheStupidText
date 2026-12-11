@@ -15,6 +15,7 @@ Open slices only. Finished slices (564 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 606 | Dino: the remaining iOS main-thread stalls after a subscription change, and the slow app start | planned (starts after PR #1846 merges; items 1-6 open) | | | [606](docs/plan/slices/606-dino-ios-remaining-main-thread-stalls.md) |
 | 605 | Dino: closed testing (Play alpha) always catches up with internal testing | planned (nothing built; items 1-4 open) | | | [605](docs/plan/slices/605-dino-play-alpha-catch-up.md) |
 | 604 | Dino: reorder mode stalls on the owner's Pixel (Android 17): find the cause on that kind of device, and make the logs able to show it | planned (nothing built; items 1-5 open; item 4 runs on Firebase Test Lab, no wait on the owner's Pixel) | | | [604](docs/plan/slices/604-dino-reorder-freeze-on-pixel.md) |
 | 601 | Dino: the app freezes and is killed right after a subscription is bought (iOS), and dies again after a cancel | planned (claimed by draft PR #1846, code follows; items 1-7 open) | | | [601](docs/plan/slices/601-dino-ios-freeze-after-subscription-change.md) |
