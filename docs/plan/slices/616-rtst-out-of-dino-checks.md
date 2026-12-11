@@ -2,6 +2,8 @@
 **Product:** Shared
 **Kind:** tooling
 
+*Plan-cleanup check 2026-12-11: keep planned, nothing built. Read from `origin/main`: `Shared.Tests.csproj` lines 25-28 still link the two RTST fakes and `UiCulture.cs`; `ReadTheStupidText.slnx` still holds the four RTST projects; `tools/test-targets.ps1` still names `rtst-android` (7 hits); no `ReadTheStupidText.Rtst.slnx` exists. Start condition Slice 615 is still planned with draft PR #1893 open (not merged). The `ReadTheStupidText.slnx` name lookups in `build-cache.ps1` and `Books.cs` are as item 6 says. Owner's words, 2026-12-11T20:25: "RTST is irrelevant and has no users. I dont care about it".*
+
 *Planned 2026-12-11 (owner, 2026-12-11: "RTST is irrelevant and has no users. I dont care about it").*
 
 **Starts after:** Slice 615 (it rewrites `Shared.Tests.csproj`, `ReadTheStupidText.slnx` and `tests/CLAUDE.md`; draft PR #1893 was open when this was planned).

@@ -3,7 +3,9 @@
 
 *Planned.*
 
-**Starts after:** PR #1846 is merged (it holds the stall meter, the named spans, the `big-shelf` hook and the flows this slice measures with).
+*Plan-cleanup check 2026-12-11: keep open, ready to start. PR #1846 merged 2026-12-11T16:42:20Z (`gh pr view 1846`); `ShelfTileSync.cs`, `.maestro/dino/ios-subscription-flip.yaml`, `ReplanRowsAsync` and the `big-shelf` hook are on origin/main. No work item is built (no commit for items 1-6 on origin/main). Nothing moved out; no outside waits.*
+
+**Starts after:** PR #1846 is merged (met 2026-12-11; it holds the stall meter, the named spans, the `big-shelf` hook and the flows this slice measures with).
 
 **Touches:** `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/StoryTile.cs`, `src/Dino/DinoReader.App/ShelfTileSync.cs` (new, comes with PR #1846), `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/MauiProgram.cs`, `src/Dino/DinoReader.App/Testing/**`, `src/Dino/DinoReader.Core/**`, `.maestro/dino/subscription.yaml`, `.maestro/dino/ios-subscription-flip.yaml` (new, comes with PR #1846), `.github/workflows/dinoreader-ios-sim.yml`, `tests/Dino/DinoReader.Tests/**`
 

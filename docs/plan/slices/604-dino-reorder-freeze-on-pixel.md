@@ -1,7 +1,9 @@
 ### Slice 604 — Reorder mode stalls on the owner's Pixel (Android 17): find the cause on that kind of device, and make the app's logs able to show it
-*Built 2026-12-11 (items 1 and 2; item 3 written only), not merged, not yet run on any device. Items 3 (S21 run), 4 and 5 are open.*
+*Built 2026-12-11 (items 1 and 2; item 3 written only), merged in #1875 (2026-12-11T18:11Z), not yet run on any device. Items 3 (S21 run), 4 and 5 are open.*
 
 **Product:** Dino
+
+**Plan-cleanup check 2026-12-11:** keep open. Corrected the status line (it said "not merged"): `gh pr view 1875` shows MERGED 2026-12-11T18:11:13Z, and origin/main has `ReorderSlow` in `UsageEvent.cs` and `tools/phone/checks/reorder-frames.ps1`; dino-v1.138.6 (20:37Z) is the latest release. Items 1 and 2 are done. Items 3 and 4 are this slice's own work (device runs, no outside wait; Firebase Test Lab is a tool, not a vendor reply); item 5 depends on their result. user-says shows no owner answer on the Pixel model or book count (only the 2026-12-10T20:51 report), so the owner question stays an optional note, nothing waits on it.
 **Kind:** investigation
 
 **Plan-cleanup check 2026-12-10:** keep open, nothing built. origin/main (43f46991f) has no `reorder_entered`, `reorder_slow` or `reorder-frames` outside this file; the reorder view/tile files last changed in Slices 382 and 418 (before this slice). No PR for 604 (the `#604` hit is an unrelated docs PR). Owner's words found in user-says (2026-12-10 20:51) are the report quoted under *Why*; the Pixel model and book count stay unanswered, so item 4 is not to wait for the owner's phone: it runs on Firebase Test Lab (or any arm64 Android 17 device); the owner's own Pixel is a bonus, not a wait.
