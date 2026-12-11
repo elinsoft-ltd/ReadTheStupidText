@@ -1,7 +1,8 @@
 name: tests
 
-# The pure-logic unit tests (net11.0-windows: they reference Infrastructure), in two projects (Slice 368):
-# tests/Shared/Shared.Tests (the engine both apps ship) and tests/Rtst/ReadTheStupidText.Tests (RTST's own). Slice 128: they run for
+# The pure-logic unit tests, in three projects (Slice 368, Slice 615): tests/Shared/Shared.Tests (the engine both apps ship; plain
+# net11.0, runs on ubuntu: job `shared`), tests/Shared/Shared.Windows.Tests (the part that needs Infrastructure's Windows target;
+# windows-latest: job `shared-windows`) and tests/Rtst/ReadTheStupidText.Tests (RTST's own, net11.0-windows). Slice 128: they run for
 # RTST targets only (windows, android, ios); Dino Reader's suite is dinoreader.yml. release-shared.yml calls this workflow twice:
 # `shared-test` (suite: shared) whenever any product output builds, and `rtst-test` (suite: rtst) when an RTST output builds,
 # so the shared suite runs once per product run (release-rtst.yml is hand-run only since Slice 507, so a push starts Dino alone) and every build gate needs `success` from each test job it depends on.
@@ -19,6 +20,7 @@ on:
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'src/Shared/Sirous.Reading.Documents/**'
       - 'tests/Shared/Shared.Tests/**'
+      - 'tests/Shared/Shared.Windows.Tests/**'
       - 'global.json'
       - 'Directory.Build.props'
       - 'src/Shared/SherpaOnnxVersion.props'
@@ -96,10 +98,29 @@ jobs:
 
   # The shared engine's tests (Domain, Application, Documents, Infrastructure's engines, Mobile.Shared's pure logic):
   # both products ship this code, so release-shared.yml gates the RTST and the Dino Reader builds on it.
+  # Slice 615: plain net11.0 on Linux (Infrastructure's net11.0 target leaves out the Windows-API files); the Windows-only part is `shared-windows`.
   shared:
     needs: select
     # Fail closed (Slice 368): on a pull request a `select` that did not succeed (failed, cancelled) runs the suite anyway, never skips it.
     # select runs on pull requests only, so every other run reads the caller's suite (inputs.suite; empty for a hand run = both).
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' && (needs.select.result != 'success' || needs.select.outputs.shared == 'true') || github.event_name != 'pull_request' && inputs.suite != 'rtst') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json # Slice 353: one SDK pin for every job
+
+      - name: Run shared unit tests
+        run: dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj --configuration Release
+
+  # Slice 615: the small part that needs Infrastructure's Windows target (the WinRT readers, ClipboardReader, the sherpa-onnx native load on
+  # Windows). Selected and gating exactly like `shared`: release-shared.yml's `shared-test` needs every job of this workflow to succeed.
+  shared-windows:
+    needs: select
     if: ${{ !cancelled() && (github.event_name == 'pull_request' && (needs.select.result != 'success' || needs.select.outputs.shared == 'true') || github.event_name != 'pull_request' && inputs.suite != 'rtst') }}
     runs-on: windows-latest
     steps:
@@ -111,7 +132,7 @@ jobs:
         with:
           global-json-file: global.json # Slice 353: one SDK pin for every job
 
-      # Slice 507: moved here from the `rtst` job; Dino's phone runs use these scripts too.
+      # Slice 507: moved here from the `rtst` job; Dino's phone runs use these scripts too. (They are PowerShell, so they stay on Windows.)
       - name: Phone script self-tests
         timeout-minutes: 5
         shell: pwsh
@@ -120,8 +141,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./tools/phone/test-timing.ps1
 
-      - name: Run shared unit tests
-        run: dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj --configuration Release
+      - name: Run Windows-only shared unit tests
+        run: dotnet test tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj --configuration Release
 
   # RTST's own tests (tray, control panel, the RTST phone app). Slice 507: RTST is in maintenance mode, so this job never runs on a
   # pull request (and `select` no longer decides it); it runs only when a caller or a hand run asks for it (inputs.suite rtst or all).
