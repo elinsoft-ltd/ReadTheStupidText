@@ -39,4 +39,4 @@ it work then switch to the other profile. fix it if it is not the case".
 #### From review
 
 - Medium pass (`reviews/s608-medium.md`) fixes: a `switching` marker that a first `Mark` waits for, a CreateNew lock around WaitClear and first Mark, BUSY retry cap of 4, Clear list after the first Mark, `svg` and `txt` narrowed in the merge gate (slice 609), account field kept for diagnostics.
-- Skipped #7 (`reviews/s608-medium.md`): "Fail-closed test covers only a missing folder; no case for an unparseable/future-dated marker or Mark on an unwritable folder (exit 1, not 3)." - optional; an unreadable (not missing) folder cannot be made reliably on Windows, and the missing-folder test already covers the fail-closed path.
+- Skipped #7 (`D:\ReadTheStupidText-worktrees\chatgpt-one-account\reviews\s608-medium.md`): "Fail-closed test covers only a missing folder; no case for an unparseable/future-dated marker or Mark on an unwritable folder (exit 1, not 3)." - optional; an unreadable (not missing) folder cannot be made reliably on Windows, and the missing-folder test already covers the fail-closed path.
