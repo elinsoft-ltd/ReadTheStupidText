@@ -1,6 +1,6 @@
 # Slice 495: one JSON line for every picture try of a Dino book, in docs/books/<stem>/picture-log.jsonl (never inside content/dino/).
 #   pwsh tools/dino/picture-log.ps1 add -Stem <stem> -Page <p> -Event <e> [-Try <n>] [-Group r8] [-Account <email>] [-Model Hydrogen]
-#        [-Chat new|same] [-Attachments a.jpg,b.jpg] [-Prompt <text> | -PromptFile <file>] [-File <path>] [-Reason <text>] [-By illustrator]
+#        [-Chat new|same|https://chatgpt.com/c/<id>] [-Attachments a.jpg,b.jpg] [-Prompt <text> | -PromptFile <file>] [-File <path>] [-Reason <text>] [-By illustrator]
 #   pwsh tools/dino/picture-log.ps1 show -Stem <stem> [-Page <p>] [-Full]     prints a page's history (-Full adds the prompt)
 # Page: cover, back-cover, a page number, or a sheet name such as lineup. Without -Try, `saved` and `refused` start the page's next try
 # (highest try so far + 1) and every other event belongs to the page's current try (1 when there is none yet).
@@ -16,7 +16,7 @@ param(
   [string]$Group = '',
   [string]$Account = '',
   [string]$Model = '',
-  [ValidateSet('', 'new', 'same')][string]$Chat = '',
+  [ValidatePattern('^(|new|same|https://chatgpt\.com/\S+)$')][string]$Chat = '',   # Slice 610: the real chat address of a ChatGPT picture is allowed too
   [string]$Attachments = '',   # file names joined by a comma (pwsh -File passes a comma list as one string)
   [string]$Prompt = '',
   [string]$PromptFile = '',   # the exact text sent, read as UTF-8 (use it for a multi-line prompt)

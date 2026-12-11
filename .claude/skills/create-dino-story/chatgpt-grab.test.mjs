@@ -598,3 +598,68 @@ test('account falls back to the title, then to the first child text; child texts
   const children = [{ textContent: 'Alpha' }, { textContent: 'Free' }];
   assert.equal(load(page({ profileText: '', profileChildren: children })).window.__chatgptAccount(), 'Alpha');
 });
+
+// Slice 610: a same chat (one book, up to 4 pictures) takes a follow-up prompt and grabs only the picture after the newest user message.
+const SAME = 'same';
+const newestUser = { compareDocumentPosition: img => (img.isNew ? 4 : 2) };   // 4 = the picture follows the node, 2 = it precedes it
+const sameChatPage = (answer, extra = {}) => page({
+  users: 1, userNodes: [{}], thumbnails: 0,
+  onSend: s => { s.userNodes = [{}, newestUser]; s.users = 2; s.assistant = answer(); }, ...extra,
+});
+const oldPicture = { ...picture(1024, 'https://chatgpt.com/img/first'), naturalHeight: 1536, isNew: false };
+const newPicture = { ...picture(1024, 'https://chatgpt.com/img/second'), naturalHeight: 1536, isNew: true };
+
+test('same chat: a follow-up prompt is sent in a chat that already has a message; a new chat still refuses it (Slice 610)', async () => {
+  const same = sameChatPage(() => assistantTurn('', [oldPicture, newPicture]));
+  assert.equal(await load(same).window.__chatgptDraw(PROMPT, 0, SAME), 'READY | chat=https://chatgpt.com/c/abc');
+  assert.ok(same.state.sent);
+  const fresh = sameChatPage(() => assistantTurn('', [newPicture]));
+  assert.match(await load(fresh).window.__chatgptDraw(PROMPT, 0), /^REFUSED: this chat already has a message/);
+  assert.ok(!fresh.state.sent);
+});
+
+test('same chat with no message yet is refused: it is not the chat that holds the first picture (Slice 610)', async () => {
+  const p = page({ thumbnails: 0 });
+  assert.match(await load(p).window.__chatgptDraw(PROMPT, 0, SAME), /^REFUSED: same chat has no message/);
+  assert.ok(!p.state.sent);
+});
+
+test('same chat still refuses a composer not ready and too few attached pictures (Slice 610)', async () => {
+  const closed = sameChatPage(() => null, { composerEnabled: false });
+  assert.match(await load(closed).window.__chatgptDraw(PROMPT, 0, SAME), /composer not ready/);
+  const short = sameChatPage(() => null);
+  assert.match(await load(short).window.__chatgptDraw(PROMPT, 1, SAME), /0 picture\(s\) attached, expected 1/);
+  assert.ok(!closed.state.sent && !short.state.sent);
+});
+
+test('same chat: the earlier picture alone is never the new one, so the wait is not READY (Slice 610)', async () => {
+  const p = sameChatPage(() => assistantTurn('', [oldPicture]));
+  assert.match(await load(p).window.__chatgptDraw(PROMPT, 0, SAME), /^WAITING/);
+});
+
+test('same chat: grab takes only the newest picture, never an earlier one in the chat, even a bigger one (Slice 610)', async () => {
+  const biggerOld = { ...oldPicture, naturalHeight: 4000 };
+  const p = sameChatPage(() => assistantTurn('', [biggerOld, newPicture]));
+  let fetched;
+  const fetchStub = async url => { fetched = url; return { ok: true, blob: async () => new Blob([new Uint8Array(5)], { type: 'image/png' }) }; };
+  const { window } = load(p, { fetch: fetchStub });
+  await window.__chatgptDraw(PROMPT, 0, SAME);
+  await window.__chatgptGrab();
+  assert.equal(fetched, 'https://chatgpt.com/img/second');
+});
+
+test('same chat: the previous answer text is never the new answer while no newer answer exists (review #2)', async () => {
+  const old = assistantTurn('Here is the picture of the first page.', [oldPicture]);
+  const p = page({ users: 1, userNodes: [{}], thumbnails: 0, assistants: [old], onSend: s => { s.userNodes = [{}, newestUser]; s.users = 2; } });
+  const result = await load(p).window.__chatgptDraw(PROMPT, 0, SAME);
+  assert.doesNotMatch(result, /^TEXT/);
+  assert.doesNotMatch(result, /first page/);
+});
+
+test('same chat: the messages of an opened chat may load after the composer, so it waits before refusing (review #4)', async () => {
+  const p = sameChatPage(() => assistantTurn('', [oldPicture, newPicture]));
+  const real = p.document.querySelectorAll;
+  let userReads = 0;
+  p.document.querySelectorAll = sel => (/author-role="user"/.test(sel) && !p.state.sent && ++userReads < 5 ? [] : real(sel));
+  assert.equal(await load(p).window.__chatgptDraw(PROMPT, 0, SAME), 'READY | chat=https://chatgpt.com/c/abc');
+});
