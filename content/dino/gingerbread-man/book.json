@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "bee62232085d4c1ab50cdf574530f473",
   "title": "The Gingerbread Man",
-  "version": 19,
+  "version": 21,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -80,7 +80,7 @@
     "Grandpa",
     "Granny"
   ],
-  "contentHash": "f25ead77009a44646d1b1f37f825e82c56a3212c832124c3c70ac3e936e8a3d2",
+  "contentHash": "ee0b161504c930255e6c3a009d08680927315038ae371f925ab2d2140aca54c7",
   "creditsByLanguage": {
     "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",
     "da": "Genfortalt folkeeventyr · frit at dele",
