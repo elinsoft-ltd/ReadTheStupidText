@@ -78,3 +78,6 @@ Slice 534 (`docs/plan/notes/2026-12-07-chatgpt-vs-gemini.md`): ChatGPT got 4 pic
 - One live picture end to end (the second Verification line above) was not run for the merged #1691 (PR test plan; the Chrome extension was not connected for the selector check).
 - A live account switch (the third Verification line above) was not run for #1691.
 - The owner reloads the Dino picture helper extension so the merged `chatgpt-grab.js` loads (chrome://extensions).
+
+**Follow-ups.**
+- [ ] (live check 2026-12-10, origin/main 4e898485b) `node --test tools/dino/book-preview/build-preview.test.mjs` still fails: 18 tests, 17 pass, 1 fail. Failing test: "Slice 496 #3: $-patterns in the story, a reason or the title stay literal; every title marker is filled", `TypeError: Cannot read properties of null (reading '1')` at `build-preview.test.mjs:139:63` (a regex match returns null). Fix the test or the builder so the file is green.

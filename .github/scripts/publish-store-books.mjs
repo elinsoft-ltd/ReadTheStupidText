@@ -975,9 +975,11 @@ export function nextCursorOf(body) {
 export function freeBucketApi(env, fetchFn = fetch) {
     if (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) throw new Error('CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are both needed to list and delete the public files.');
     const headers = { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`, 'Content-Type': 'application/json' };
+    // The CDN purge needs Zone Read and Cache Purge on the free-files zone, which the upload token lacks: CI passes a separate CLOUDFLARE_PURGE_TOKEN for it.
+    const purgeHeaders = env.CLOUDFLARE_PURGE_TOKEN ? { ...headers, Authorization: `Bearer ${env.CLOUDFLARE_PURGE_TOKEN}` } : headers;
     const bucket = `${CLOUDFLARE_API}/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/r2/buckets/${FREE_BUCKET_NAME}/objects`;
-    const call = async (url, init = {}) => {
-        const response = await fetchFn(url, { headers, ...init });
+    const call = async (url, init = {}, callHeaders = headers) => {
+        const response = await fetchFn(url, { headers: callHeaders, ...init });
         return { status: response.status, ok: response.ok, body: await response.json().catch(() => null) };
     };
     return {
@@ -998,12 +1000,12 @@ export function freeBucketApi(env, fetchFn = fetch) {
             if (!answer.ok && answer.status !== HTTP_NOT_FOUND) throw new Error(`deleting ${key} from ${FREE_BUCKET_NAME} answered ${answer.status}`);
         },
         async purge(keys) {
-            const zone = await call(`${CLOUDFLARE_API}/zones?name=${FREE_FILES_ZONE}`);
+            const zone = await call(`${CLOUDFLARE_API}/zones?name=${FREE_FILES_ZONE}`, {}, purgeHeaders);
             const zoneId = zone.body?.result?.[0]?.id;
             if (!zone.ok || !zoneId) throw new Error(`zone ${FREE_FILES_ZONE} not found (${zone.status})`);
             for (let start = 0; start < keys.length; start += PURGE_BATCH) {
                 const files = keys.slice(start, start + PURGE_BATCH).map((key) => `https://${FREE_FILES_HOST}/${key}`);
-                const answer = await call(`${CLOUDFLARE_API}/zones/${zoneId}/purge_cache`, { method: 'POST', body: JSON.stringify({ files }) });
+                const answer = await call(`${CLOUDFLARE_API}/zones/${zoneId}/purge_cache`, { method: 'POST', body: JSON.stringify({ files }) }, purgeHeaders);
                 if (!answer.ok) throw new Error(`purging answered ${answer.status}`);
             }
         },

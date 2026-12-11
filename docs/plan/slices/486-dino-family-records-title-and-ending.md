@@ -1,6 +1,8 @@
 ### Slice 486 — Dino: families record the title and the ending line too
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-10 (22:39 run): keep open, not started. origin/main 43f46991f: Slice 485 row still "planned, not started"; git grep for title/ending clip code in src and tests finds only unrelated BookSheet record-pill labels. All 5 items open, own work, no outside waits; nothing moved out.*
+
 *Plan-cleanup check 2026-12-09 (22:12 run): keep open, not started. Re-read: Slice 485 row still "planned, not started", no title/ending clip code in src (git grep on origin/main), RecordStepRules built (481, later refactored by 557). All 5 items open, own work, no outside waits; nothing moved out.*
 
 *Plan-cleanup check 2026-12-09: keep open, not started. Re-read origin/main: Slice 481 built (#1642, in slices-done), Slice 485 still "planned, not started" in plan.md, no code built. Starts-after unmet for 485 only (a start condition, not a wait). All 5 work items open, own work, no outside waits; nothing moved out.*
