@@ -82,3 +82,13 @@ test("a speaker row has no screen", () => {
   const point = toDataPoint(parseEvent({ ...shelf, name: "book_opened" }));
   assert.equal(point.blobs[19], "none");
 });
+
+test("reorder mode counts take their closed detail and are about no book (Slice 604)", () => {
+  for (const detail of ["1_5", "6_12", "13_25", "26_plus"]) assert.equal(parseEvent(ui("reorder_entered", detail))?.detail, detail, detail);
+  for (const detail of ["moved", "unchanged"]) assert.equal(parseEvent(ui("reorder_left", detail))?.detail, detail, detail);
+  for (const name of ["reorder_moved", "reorder_slow"]) assert.equal(parseEvent(ui(name, ""))?.name, name);
+  for (const bad of ["", "0", "1-5", "27", "a book title", "moved"]) assert.equal(parseEvent(ui("reorder_entered", bad)), null, bad);
+  for (const bad of ["", "3", "moved:1", "left"]) assert.equal(parseEvent(ui("reorder_left", bad)), null, bad);
+  for (const name of ["reorder_moved", "reorder_slow"]) assert.equal(parseEvent(ui(name, "extra")), null, name);
+  for (const name of ["reorder_entered", "reorder_moved", "reorder_left", "reorder_slow"]) assert.equal(parseEvent({ ...shelf, name, detail: name === "reorder_left" ? "moved" : "" }), null, name);
+});

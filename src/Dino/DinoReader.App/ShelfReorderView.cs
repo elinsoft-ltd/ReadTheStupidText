@@ -40,6 +40,8 @@ internal sealed class ShelfReorderView : Grid
 	private readonly ShelfDragSession _drag = new(); // the drag's end decisions (undo on cancel, keep a landed drop, either event order) live here in Core
 	private bool _closing;
 	private int _kbIndex = -1; // the spot the keyboard focus is on; -1 until a key is pressed
+	private readonly ReorderUsageSession _usage = new();
+	private readonly ReorderFrameProbe _frames;
 	private bool _keyboardHolding; // Space lifted the focused cover and the arrows carry it
 	private (IReadOnlyList<StoryTile> Tiles, string? LiftedId)? _pending; // Slice 382: the covers wait here until the scroll has a width, so each picture loads at its real size
 	private const int PanTickMs = 50;
@@ -55,6 +57,7 @@ internal sealed class ShelfReorderView : Grid
 
 	public ShelfReorderView()
 	{
+		_frames = new ReorderFrameProbe(OnFramesMeasured);
 		IsVisible = false;
 		BackgroundColor = DinoTokens.Get(DinoTokens.Sand);
 		AutomationId = "ReorderView";
@@ -151,6 +154,7 @@ internal sealed class ShelfReorderView : Grid
 		IsVisible = true;
 		Dispatcher.Dispatch(Relayout);
 		ReorderTrace.Step("view open end");
+		BeginUsage(tiles);
 	}
 
 	// Slice 382, the blurred covers on the first open: the scroll is hidden until the first Open, so its width is 0 and the tiles were built 1 dp wide; the cover pictures decode to the size of
@@ -291,6 +295,7 @@ internal sealed class ShelfReorderView : Grid
 		else
 		{
 			SetLifted(entry, false); // covers lifted by other means are left as they are
+			NoteMoved();
 		}
 
 		ShowKeyboardFocus();
@@ -328,6 +333,7 @@ internal sealed class ShelfReorderView : Grid
 	{
 		ReorderTrace.Step("view close begin");
 		_closing = true;
+		EndUsage();
 		ClearEntries();
 		_drag.Reset();
 		IsVisible = false;
@@ -366,6 +372,7 @@ internal sealed class ShelfReorderView : Grid
 			_pending = null;
 			_grid = FitGrid(_scroll.Width, _titleHeight);
 			AddEntries(pending.Tiles, pending.LiftedId);
+			ReorderLog.Summary($"tiles built late tiles={_entries.Count} width={_scroll.Width:0}");
 			DebugLog($"covers built at width {_scroll.Width:0}");
 		}
 
@@ -699,6 +706,7 @@ internal sealed class ShelfReorderView : Grid
 		if (outcome.EndVisual)
 		{
 			EndDrag();
+			NoteMoved();
 		}
 	}
 
@@ -729,6 +737,42 @@ internal sealed class ShelfReorderView : Grid
 		}
 
 		DebugLog($"dropped at {entry.Slot + 1}");
+	}
+
+	// Slice 604: the usage counts of one visit (entered, moved, left, slow) and the [Reorder] summary lines a store build prints.
+	private void BeginUsage(IReadOnlyList<StoryTile> tiles)
+	{
+		_usage.Open([.. tiles.Select(t => t.Story.Id)]);
+		UiUsage.ReorderEntered(tiles.Count);
+		ReorderLog.Summary($"open books={tiles.Count} tiles={_entries.Count} width={_scroll.Width:0}");
+		_frames.Start();
+	}
+
+	private void NoteMoved()
+	{
+		if (_usage.NoteOrder(Order))
+		{
+			UiUsage.ReorderMoved();
+		}
+	}
+
+	private void EndUsage()
+	{
+		_frames.Stop();
+		if (_usage.Close(Order) is { } moved)
+		{
+			UiUsage.ReorderLeft(moved);
+			ReorderLog.Summary($"close moved={moved} tiles={_entries.Count}");
+		}
+	}
+
+	private void OnFramesMeasured(ReorderFrameMeter meter, bool complete)
+	{
+		ReorderLog.Summary($"frames total={meter.Total} dropped={meter.Dropped} complete={complete} slow={meter.IsSlow}");
+		if (complete && meter.IsSlow)
+		{
+			UiUsage.ReorderSlow();
+		}
 	}
 
 	/// <summary>Debug-only (the shelf-reorder flow): moves the book at 1-based position <paramref name="from"/> to position <paramref name="to"/>, by the rule a drop uses; returns the ids in the new order.</summary>
