@@ -39,6 +39,18 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     /// <summary>Raised after a read that changed the snapshot, on whatever thread ran it; a subscriber that touches UI marshals itself.</summary>
     public event EventHandler? Changed;
 
+#if DEBUG
+    /// <summary>Slice 601 (Debug only): raises <see cref="Changed"/> as the Worker's answer does after the device read, so the flow's second event arrives without a real Worker (the Debug fake store never asks it).</summary>
+    public void RaiseChangedAsWorkerAnswerForTest() => RaiseChanged();
+#endif
+
+    // Slice 601: one span around the raise when it runs on the main thread, so the subscribers' total shows in a stall line (Debug only; a no-op in Release).
+    private void RaiseChanged()
+    {
+        using var span = DinoReader.Testing.MainThreadSpans.Measure("BookPurchases.RaiseChanged");
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>The last read as the books must see it: the subscription's products are owned only while the kept record still grants access (<see cref="SubscriptionAccess.OwnedWhile"/>).</summary>
     public PurchaseSnapshot Snapshot
     {
@@ -444,7 +456,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             RecordBought(listed); // before Changed: the shelf the event rebuilds must see the book as bought, not as opened by the subscription
             if (subscriptionChanged || snapshotChanged)
             {
-                Changed?.Invoke(this, EventArgs.Empty); // the shelf locks or opens its subscription books
+                RaiseChanged(); // the shelf locks or opens its subscription books
             }
 
             StartEndCheck(read, hasInternet);
@@ -456,7 +468,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             fallbacks.Report(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult))); // Slice 460: a Store that says "not associated" (0x803F6107) has its own reason; anything else is "other" (store_failed)
             if (NoteRead(HasInternet(), pricesFailed: true))
             {
-                Changed?.Invoke(this, EventArgs.Empty);
+                RaiseChanged();
             }
 
             return new ReadResult(_snapshot, null, HasInternet());
@@ -572,7 +584,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
             if (KeepWorkerAnswer(answer, readNumber))
             {
-                Changed?.Invoke(this, EventArgs.Empty); // the shelf locks or opens its subscription books
+                RaiseChanged(); // the shelf locks or opens its subscription books
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -592,7 +604,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         bool grantedBefore = subscription.Grants;
         (SubscriptionRecord? before, SubscriptionRecord? after) = subscription.Merge(new SubscriptionAnswer.Worker(readNumber, answer.State, answer.ExpiresAt));
         PurchaseTrace.Line($"subscription from the Worker {after?.State} ends={(after?.EndsAt is { } end ? end.ToString("yyyy-MM-dd") : "none")} grants={subscription.Grants}");
-        return grantedBefore != subscription.Grants || before?.State != after?.State || before?.EndsAt != after?.EndsAt;
+        return SubscriptionChangeRule.Differs(grantedBefore, subscription.Grants, before, after); // Slice 601: one Changed per real change (Core's rule, unit-tested)
     }
 
     // A listed book the account now owns by purchase (its own product, not the subscription) is bought for good: its record never goes back to "the subscription opened it".

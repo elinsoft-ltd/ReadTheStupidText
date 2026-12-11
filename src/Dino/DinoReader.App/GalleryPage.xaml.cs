@@ -12,6 +12,7 @@ using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 using Sirous.Reading.Domain.Reading;
 using Sirous.Reading.Mobile.Shared.Crashes;
 using Sirous.Reading.Mobile.Shared.Waiting;
+using MainThreadSpans = DinoReader.Testing.MainThreadSpans; // Slice 601: Debug-only spans for the stall lines (a no-op in Release)
 
 namespace DinoReader;
 
@@ -48,7 +49,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private WindowShapeSeam.ReorderLayerShape _reorderGeometry = WindowShapeSeam.ReorderLayerShelf(default); // the Reorder layer's own grid and hint, from the mock per platform (Slice 321); a tablet copies the shelf's geometry, moved right by the rail's width
 	private bool _savingOrder; // Done is saving the order
 	private long _suppressTapUntil; // Environment.TickCount64: the release that ends a 1 s hold must not open a sheet
-	private readonly ObservableCollection<object> _items = [];
+	private readonly ObservableCollection<object> _items = []; // the list's source, edited in place (ShelfTileSync), never swapped
+	private bool _listHidden; // Slice 601: the one source for "the books list is hidden behind the Store or Settings tab"; the list's own IsVisible is never set (PlatformHidden), so no reader asks it
+	private readonly ShelfTileSync _tileSync = new(); // Slice 601: which tiles a rebuild must edit, replace or leave alone
 	private Story? _sheetStory; // the book the "This book" sheet is open on
 	private CancellationTokenSource? _sheetCountCts; // the sheet's background count of each language's recordings: cancelled when the sheet closes or another book opens
 	private string? _reopenSheetFor; // the book whose Record flow is open: the sheet opens again on it when the flow is left
@@ -76,6 +79,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_starters = starters;
 		_services = services;
 		StoryList.ItemsSource = _items;
+		StoryList.HandlerChanged += (_, _) => PlatformHidden.Apply(StoryList, _listHidden); // a new native list starts shown
 		BuildQueueBanner();
 		BuildNextBookBanner();
 		WireDesktopShelf();
@@ -270,6 +274,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Every bit this piece does not finish (a part that cannot run, or an exception that leaves it) goes back to _pending. An exception is not swallowed: it reaches the queue's onError.
 	private void ApplyChromeAndTab(UiWork taken)
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyChromeAndTab));
 		UiWork left = taken;
 		try
 		{
@@ -514,10 +519,50 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// Slice 384: the store said something new (raised on any thread); the shelf is built again so a lapsed subscription's books grey out or leave, and a renewed one's come back.
-	private void OnPurchasesChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(async () =>
+	// Slice 601: only a real change of the locked books rebuilds, and only while the list shows; a hidden list (the buy starts on the Store tab) is checked again by ApplyTab when Books returns (CheckLockedShelf), so
+	// the phone never lays out every tile behind a buying sheet (the 10 s watchdog kill). The banners are cheap and follow the answer either way.
+	private void OnPurchasesChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(() =>
 	{
-		await RefreshShelfAsync();
+		using var span = MainThreadSpans.Measure(nameof(OnPurchasesChanged));
+		ShelfPurchaseAction action = ShelfPurchaseRefresh.Decide(_lockedShelfKey, LockedShelfKey(_services.GetRequiredService<BookSales>()), ShelfFreeForSwap());
+#if DEBUG
+		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] store changed shelf action={action}"); // the freeze flow's marker: which branch ran (hook log and layout-trace.log)
+#endif
+		if (action != ShelfPurchaseAction.Keep)
+		{
+			// The same gate as the minute tick: one rebuild at a time, a second Changed while it runs only marks one more (latest wins), and never while a reorder, a sheet, a sheet action, another page or a hidden list (Store or Settings tab) is in the way.
+			// Slice 601: a change that finds the shelf not free is owed, not dropped: it runs when the shelf is next free (RunOwedRebuild: a sheet, sheet action or reorder ending, the Books tab returning, the running action ending).
+			if (_owedRebuild.Request(action == ShelfPurchaseAction.Rebuild))
+			{
+				BackgroundWork.Run(FallbackArea.Library, RebuildLockedShelfAsync, FallbackReason.ShelfRebuildOther);
+			}
+			else
+			{
+				BackgroundWork.Run(FallbackArea.Library, RunOwedRebuildWhenIdleAsync, FallbackReason.ShelfRebuildOther);
+			}
+		}
+		else if (!_listHidden)
+		{
+			ApplyShelfBanners();
+		}
 	});
+
+	private readonly OwedShelfRebuild _owedRebuild = new(); // Slice 601 (Core): the rebuild a busy shelf owes
+
+	// Called when something that kept the shelf busy ended (a sheet or the reorder mode closed): runs the owed rebuild if the shelf is free now and the locked books still differ.
+	private void RunOwedRebuild() => MainThread.BeginInvokeOnMainThread(() =>
+	{
+		if (_owedRebuild.TakeIfFree(ShelfFreeForSwap()) && LockedShelfKey(_services.GetRequiredService<BookSales>()) != _lockedShelfKey)
+		{
+			BackgroundWork.Run(FallbackArea.Library, RebuildLockedShelfAsync, FallbackReason.ShelfRebuildOther);
+		}
+	});
+
+	private async Task RunOwedRebuildWhenIdleAsync()
+	{
+		await _busy.WhenFreeAsync(); // a buy in flight holds the busy guard; its end is the moment the shelf may be free
+		RunOwedRebuild();
+	}
 
 	// Slice 313: a newer book text was staged while the shelf shows (raised on a background thread). The refresh applies it behind the "Updating your books" overlay when the shelf is free;
 	// the packs made for the new text follow through StagedBookUpdates.Swapped (ShelfAudioPacks plans again), so nothing is retried here: a text that could not be applied waits for the next appearing.
@@ -745,9 +790,33 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	// Slice 313: a book is swapped (deleted and imported again under a new id) only while the shelf really is the page in front with nothing open over it: no book opening, no sheet, no modal,
 	// no other page pushed. Otherwise the staged text waits for the next refresh (the next appearing).
+	// The sheet input is the sheet really on screen (BookInfo.IsVisible), never _sheetStory: that field stays set after a normal dismiss (the sheet's actions read it once it is closed). The one gate for every rebuild and swap (Slice 601).
 	private bool ShelfFreeForSwap() =>
-		ShelfPageRules.FreeForSwap(_busy.IsBusy, _sheetStory is not null, BookInfo.IsVisible, _reorder.IsVisible, Navigation.ModalStack.Count,
-			Navigation.NavigationStack.LastOrDefault() is not { } top || top == this);
+		ShelfPageRules.FreeForSwap(_busy.IsBusy, BookInfo.IsVisible, _reorder.IsVisible, Navigation.ModalStack.Count,
+			Navigation.NavigationStack.LastOrDefault() is not { } top || top == this, !_listHidden, _sheetActionsRunning > 0);
+
+	// Slice 601: sheet rows that hide the sheet and then await their action (read, record, reorder, export, remove) count here from the tap to the end of the action, so a swap or rebuild never runs in the gap between
+	// the sheet hiding and the action taking the busy guard. Main thread only; the BookSheet hides and calls the page's handler in the same synchronous step, so the count is up before the main thread yields.
+	private int _sheetActionsRunning;
+
+	private async Task RunSheetActionAsync(Func<Task> action, bool hideSheet)
+	{
+		_sheetActionsRunning++;
+		try
+		{
+			if (hideSheet)
+			{
+				BookInfo.Hide();
+			}
+
+			await action();
+		}
+		finally
+		{
+			_sheetActionsRunning--;
+			RunOwedRebuild(); // a store change that arrived during the action
+		}
+	}
 
 	// True when the built list was applied; false when the page was torn down meanwhile (the job is dropped and the shelf stays stale).
 	private async Task<bool> RebuildShelfAsync()
@@ -760,33 +829,61 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		// The awaits above can resume on the thread that finished the file read (the 0xc0000005 stack: ListAsync completing straight into this method), and everything below touches the shelf's
 		// WinUI children: hop to the UI thread (a no-op when already there), and stop for a page whose window is gone. (Slice 325)
 		bool applied = false;
-		await OnUiThreadAsync(() => applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage));
+		Dictionary<string, string> stamps = await Task.Run(() => ShelfTileSync.StampsOf(stories)); // off the main thread: a hash of each story, to tell which tiles really changed (Slice 601)
+#if DEBUG
+		var rebuildClock = Stopwatch.StartNew();
+#endif
+		await OnUiThreadAsync(() =>
+		{
+			using var span = MainThreadSpans.Measure(nameof(RebuildShelfAsync)); // the main-thread part of RefreshShelfAsync/RebuildShelfAsync (the rest of both awaits)
+			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage, stamps);
+		});
+#if DEBUG
+		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf rebuild ms={rebuildClock.ElapsedMilliseconds} applied={applied}"); // Slice 601: the main-thread time of one rebuild, next to the [Layout] slow lines the layout trace writes
+		if (applied)
+		{
+			await NoteShelfSettledAsync(rebuildClock);
+		}
+#endif
 		return applied;
 	}
 
-	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage)
+#if DEBUG
+	// Slice 601: the freeze was in the layout pass that follows the rebuild, after the clock above stopped. A main-thread job queued after a short wait only runs once that pass is over, so the time from the
+	// rebuild's start to that job (less the wait) is the rebuild plus its layout; the flip verdict fails the run when it is 500 ms or more.
+	private static async Task NoteShelfSettledAsync(Stopwatch rebuildClock)
+	{
+		await Task.Delay(100);
+		await OnUiThreadAsync(() => { });
+		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf settled ms={rebuildClock.ElapsedMilliseconds - 100}");
+	}
+#endif
+
+	private bool ApplyBuiltShelf(IReadOnlyList<Story> stories, string appLanguage, string titleLanguage, IReadOnlyDictionary<string, string> stamps)
 	{
 		if (Handler is null)
 		{
 			return false; // a torn-down page drops the job
 		}
 
+		using var span = MainThreadSpans.Measure(nameof(ApplyBuiltShelf));
 #if DEBUG
 		ReorderLog($"shelf order {string.Join(",", stories.Select(s => s.Id))}");
 #endif
-		_items.Clear();
 		BookSales sales = _services.GetRequiredService<BookSales>();
 		_lastShelfStories = stories;
 		_lockedShelfKey = LockedShelfKey(sales);
 		IReadOnlyList<Story> shown = _mode.IsGrownUp ? stories : [.. stories.Where(story => !sales.IsLapsed(story))]; // Slice 384: a lapsed subscription's books are removed from the child's shelf, greyed on the parents'; their files stay
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Subscription] shelf total={stories.Count} shown={shown.Count} lapsed={stories.Count(story => sales.IsLapsed(story))} grownUp={_mode.IsGrownUp}"); // the subscription flow's expect-log markers
+		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf total={stories.Count} shown={shown.Count} lapsed={stories.Count(story => sales.IsLapsed(story))} grownUp={_mode.IsGrownUp}"); // the subscription flow's expect-log markers
 #endif
-		foreach (StoryTile item in GalleryItems.Build(shown, _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLapsed(story), story => LockedBookPrice(sales, story)))
+		List<StoryTile> built;
+		using (MainThreadSpans.Measure("GalleryItems.Build"))
 		{
-			_items.Add(item);
+			built = [.. GalleryItems.Build(shown, _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLapsed(story), story => LockedBookPrice(sales, story))];
 		}
 
+		ApplyShelfEdit(built, stamps);
 		ApplyShelfBanners();
 
 #if DEBUG
@@ -800,6 +897,16 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		ApplyModeChrome(_mode.IsGrownUp);
 		return true;
+	}
+
+	// Slice 601: the bound list is edited, not cleared and refilled: no event when nothing changed, one Replace per tile whose shown state changed, removes and inserts for books that came or went, and a clear plus adds on the same collection only when a kept book moved
+	// (see ShelfTileSync and ShelfTileEdit). The list's ItemsSource is never swapped.
+	private void ApplyShelfEdit(IReadOnlyList<StoryTile> built, IReadOnlyDictionary<string, string> stamps)
+	{
+		ShelfSyncResult result = _tileSync.Apply(_items, built, stamps);
+#if DEBUG
+		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf edit={result.Kind} events={result.Events} updated={result.Updated}"); // the subscription flow's expect-log marker (Slice 601)
+#endif
 	}
 
 	// Slice 398: the store's own price for a locked book's "Buy · price" pill; null for any other book or while the store has not given one (the pill then says "Buy this book").
@@ -875,6 +982,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	private void ApplyShapeOnce()
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyShapeOnce));
 		if (_windowSize.Width <= 0)
 		{
 			return;
@@ -1120,6 +1228,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 418: the covers are the shelf's (mock L1 and L4 draw the same cover locked and unlocked); the ••• badge is the mock's 32 dp white circle, 6 dp from the cover's top right.
 	private void ApplyTileSizes(ChromeShape chrome)
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyTileSizes));
 		ShelfSizes s = ShelfTitleRules.SizesOf(chrome);
 		SetResourceIfChanged(TileMoreSizeKey, MoreBadgeSize);
 		SetResourceIfChanged(TileMoreRadiusKey, new CornerRadius(MoreBadgeSize * MoreDotRadiusShare));
@@ -1137,6 +1246,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// A grid of this many columns (the sideways row retired with the 2026-11-08 design). The first book on screen stays on screen.
 	private void ApplyShelfList(int columns)
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyShelfList));
 		double horizontalGap = _shelfGeometry.GapX; // the same record the Reorder layer copies, so the two gaps cannot drift
 		double verticalGap = _shelfGeometry.GapY;
 		_swapPhase = ScrollSwapPhase.SwapStarted;
@@ -1196,13 +1306,6 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			Resources[key] = value;
 		}
-	}
-
-	// Replacing ItemsLayout alone left the list blank on Android after a rotation (the RecyclerView kept its old layout manager's state; likely, not proven from MAUI source): a fresh bind draws the covers on both platforms.
-	private void ReattachItems()
-	{
-		StoryList.ItemsSource = null;
-		StoryList.ItemsSource = _items;
 	}
 
 	private string BookIdAt(int index) => index >= 0 && index < _items.Count && _items[index] is StoryTile tile ? tile.Story.Id : string.Empty;
@@ -1361,7 +1464,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// The sheet closed with Hide, not Dismiss, so a switch saved in it is refreshed here before the layer takes its snapshot of the shelf.
-	private Task OpenSheetReorderAsync() => RunGrownUpAsync(async () =>
+	private Task OpenSheetReorderAsync() => RunSheetActionAsync(() => RunGrownUpAsync(async () =>
 	{
 		ReorderTrace.Step("sheet reorder row chosen");
 		await SettledSheetStoryAsync();
@@ -1373,7 +1476,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		OpenReorder(_sheetStory?.Id);
-	});
+	}), hideSheet: true);
 
 	private void OnHoldRequested(object? sender, HoldRequestedEventArgs e)
 	{
@@ -1451,6 +1554,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			_reorder.Close();
 			ReorderLog($"closed: {why}");
+			RunOwedRebuild();
 		}
 	}
 
@@ -1477,7 +1581,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	/// <summary>Slice 433 item 6, the scroll-shelf hook: scrolls the books list down by <paramref name="fraction"/> of its visible height (up when negative) over <paramref name="milliseconds"/>, animated. Empty when it did, else why not.</summary>
 	internal async Task<string> DebugScrollShelfAsync(double fraction, int milliseconds)
 	{
-		if (!StoryList.IsVisible || _reorder.IsVisible || StoryList.Height <= 0 || Navigation.NavigationStack.Count > 1)
+		if (_listHidden || _reorder.IsVisible || StoryList.Height <= 0 || Navigation.NavigationStack.Count > 1)
 		{
 			return "shelf not showing";
 		}
@@ -1704,13 +1808,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// Read now (Slice 228): the sheet is already closed; the page leaves grown-up mode (ending a pending hand-over, as "Ready for my child" would) and opens the book, so Back from the reader lands on the kids' shelf.
-	private async Task ReadSheetBookAsync()
+	private Task ReadSheetBookAsync() => RunSheetActionAsync(async () =>
 	{
 		if (await SettledSheetStoryAsync() is { } story)
 		{
 			await RunGrownUpAsync(() => LeaveAndReadAsync(story));
 		}
-	}
+	}, hideSheet: true);
 
 	private async Task LeaveAndReadAsync(Story story)
 	{
@@ -1902,6 +2006,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// gave and inside the 3 days (SubscriptionAccess.OfflineNotice). Both are the parents' Books tab only; the child's shelf never sees either. The Slice 461 next-book highlight is the exception: it also shows in child mode.
 	private void ApplyShelfBanners()
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyShelfBanners));
 		BookSales sales = _services.GetRequiredService<BookSales>();
 		bool books = _mode.IsGrownUp && _mode.Tab == CornerTab.Books;
 		int locked = books ? BookAccess.LockedCount(_items.OfType<StoryTile>().Select(tile => tile.IsLapsed ? ShelfAccess.LockedByLapse : ShelfAccess.Readable)) : 0;
@@ -1950,8 +2055,24 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private const double LockBadgeTopShare = 0.22; // mock SB6: the badge's top edge is 22% of the cover's height down
 
 	// The grid this is raised on holds the cover alone (the title and pills are outside it), so its height is the cover's; the badge's margin follows it and the badge sits where the mock puts it at every tile size.
+#if DEBUG
+	// Slice 601: the page's own measure and arrange passes (the whole tree below it is inside them), only wrapped for the stall lines' spans.
+	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
+	{
+		using var span = MainThreadSpans.Measure("PageMeasure");
+		return base.MeasureOverride(widthConstraint, heightConstraint);
+	}
+
+	protected override Size ArrangeOverride(Rect bounds)
+	{
+		using var span = MainThreadSpans.Measure("PageArrange");
+		return base.ArrangeOverride(bounds);
+	}
+#endif
+
 	private void OnTileCoverSizeChanged(object? sender, EventArgs e)
 	{
+		using var span = MainThreadSpans.Measure(nameof(OnTileCoverSizeChanged)); // also the tile's BindingContextChanged handler (GalleryPage.xaml)
 		if (sender is Grid tile && tile.Children.OfType<Border>().FirstOrDefault(child => child.AutomationId == "LapsedLockBadge") is { } badge && tile.Width > 0)
 		{
 			badge.Margin = new Thickness(0, tile.Height * LockBadgeTopShare, 0, 0);
@@ -1993,11 +2114,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	private void CheckLockedShelf()
 	{
+		using var span = MainThreadSpans.Measure(nameof(CheckLockedShelf));
 		ApplyShelfBanners();
 		if (LockedShelfKey(_services.GetRequiredService<BookSales>()) != _lockedShelfKey)
 		{
 			// Not while a reorder, a book sheet or another page is open over the shelf: the key still differs, so the next minute tick or the next appearing is the wanted rebuild.
-			if (ShelfFreeForSwap())
+			// Slice 601: the same latest-wins queue as the Changed handler: free now runs once; busy owes it to the next place that frees the shelf (RunOwedRebuild) or the next check.
+			if (_owedRebuild.Request(ShelfFreeForSwap()))
 			{
 				BackgroundWork.Run(FallbackArea.Library, RebuildLockedShelfAsync, FallbackReason.ShelfRebuildOther);
 			}
@@ -2081,7 +2204,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 	}
 
-	private async Task OpenSheetRecordAsync()
+	private Task OpenSheetRecordAsync() => RunSheetActionAsync(async () =>
 	{
 		if (await SettledSheetStoryAsync() is { } story)
 		{
@@ -2093,24 +2216,25 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 				}
 			});
 		}
-	}
+	}, hideSheet: true);
 
-	private async Task ExportSheetBookAsync()
+	// The export row leaves the sheet open (the share sheet comes over it), so it only counts as an action (hideSheet false).
+	private Task ExportSheetBookAsync() => RunSheetActionAsync(async () =>
 	{
 		if (await SettledSheetStoryAsync() is { } story)
 		{
 			await RunGrownUpAsync(() => _actions.ExportAsync(story));
 		}
-	}
+	}, hideSheet: false);
 
 	// Remove from the shelf (Slice 189): asks first, with the sheet still open behind the question; a Store book says it can come back for free. Declined leaves the sheet as it was.
-	private async Task RemoveSheetBookAsync()
+	private Task RemoveSheetBookAsync() => RunSheetActionAsync(async () =>
 	{
 		if (_sheetStory is { } story)
 		{
-			await RunGrownUpAsync(() => RemoveBookAsync(story));
+			await RunGrownUpAsync(() => RemoveBookAsync(story)); // RemoveBookAsync hides the sheet itself, only after the question is answered: a declined question leaves it open (hideSheet false)
 		}
-	}
+	}, hideSheet: false);
 
 	// Holds the sheet's save lock from the question to the delete, so a pending switch save cannot write the folder back; a save queued behind it finds no sheet story and skips.
 	private async Task RemoveBookAsync(Story story)
@@ -2166,6 +2290,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 				_sheetChanged = false;
 				await RefreshShelfAsync();
 			}
+
+			RunOwedRebuild(); // Slice 601: a store change that arrived while the sheet was open
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
@@ -2254,17 +2380,40 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// What the content area shows now: the books grid, or the Store or Settings view in place of it (grown-up mock frames T2 and W1). Safe to call at any time; it only reads the mode and the last layout pass.
 	private void ApplyTab()
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyTab));
 		bool corner = _mode.IsGrownUp;
 		CornerTab tab = corner ? _mode.Tab : CornerTab.Books;
 		bool hosted = corner && tab != CornerTab.Books;
-		StoryList.IsVisible = !hosted;
-		TabHost.IsVisible = hosted;
-		if (hosted)
+		using (MainThreadSpans.Measure("ApplyTab.ListVisible"))
 		{
-			TabHost.Content = (View)TabViewOf(tab);
+			if (_listHidden != hosted) // ApplyTab runs on every flip and minute tick: a set of the value already there still reaches the platform view
+			{
+				_listHidden = hosted;
+				PlatformHidden.Apply(StoryList, hosted); // Slice 601: the native view only; MAUI's IsVisible relisted every cell of the CollectionView on iOS (557 to 671 ms, then a 1.2 to 1.7 s relayout)
+			}
 		}
 
-		ApplyContentHeaderTexts();
+		using (MainThreadSpans.Measure("ApplyTab.HostVisible"))
+		{
+			if (TabHost.IsVisible != hosted)
+			{
+				TabHost.IsVisible = hosted;
+			}
+		}
+
+		using (MainThreadSpans.Measure("ApplyTab.HostContent"))
+		{
+			if (hosted && TabViewOf(tab) is View tabView && !ReferenceEquals(TabHost.Content, tabView))
+			{
+				TabHost.Content = tabView;
+			}
+		}
+
+		using (MainThreadSpans.Measure("ApplyTab.HeaderTexts"))
+		{
+			ApplyContentHeaderTexts();
+		}
+
 		ApplyTabShape();
 		CheckLockedShelf();
 		SyncTabViews();
@@ -2291,6 +2440,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The shown tab view is told it appeared or disappeared, once per change: only while this page is on screen, in the corner, on that tab.
 	private void SyncTabViews()
 	{
+		using var span = MainThreadSpans.Measure(nameof(SyncTabViews));
 		ICornerTabView? wanted = _appeared && _mode.IsGrownUp && _mode.Tab != CornerTab.Books ? TabViewOf(_mode.Tab) : null;
 		if (ReferenceEquals(wanted, _shownTab))
 		{
@@ -2305,6 +2455,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The hosted views take the window's size, and the host takes the corner's side margins (the lists inside have none of their own). With a Settings sub-page open the tab's own title row steps aside for the page's header.
 	private void ApplyTabShape()
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyTabShape));
 		if (_windowSize.Width <= 0)
 		{
 			return;
@@ -2313,10 +2464,19 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		CornerSizes sizes = CornerLayout.SizesOf(_chrome, _windowSize.Width, FoldState.Screen);
 		bool subPage = _mode.Tab == CornerTab.Settings && _settingsTab is { SubPageOpen: true };
 		double top = subPage && _chrome.IsRail ? sizes.Content.Top : 0;
-		TabHost.Margin = new Thickness(sizes.Content.Left, top, sizes.Content.Right, 0);
+		Thickness margin = new(sizes.Content.Left, top, sizes.Content.Right, 0);
+		if (TabHost.Margin != margin)
+		{
+			TabHost.Margin = margin; // a set of the same value still lays the host out again
+		}
+
 		_store?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth), _windowSize.Width);
 		_settingsTab?.ApplyShape(_windowSize.Width, _windowSize.Height);
-		ContentHeader.IsVisible = _chrome.IsRail && !subPage; // Slice 418: beside a rail the title row (tab name, chip, flag) shows on every tab; under a bar the header above it does
+		bool headerVisible = _chrome.IsRail && !subPage;
+		if (ContentHeader.IsVisible != headerVisible)
+		{
+			ContentHeader.IsVisible = headerVisible; // Slice 418: beside a rail the title row (tab name, chip, flag) shows on every tab; under a bar the header above it does
+		}
 	}
 
 	private void OnOpenRequested(object? sender, EventArgs e) => BackgroundWork.Run(FallbackArea.Ui, () => OpenRequestedAsync(sender), FallbackReason.TapFailed);

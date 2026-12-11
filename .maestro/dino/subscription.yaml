@@ -26,6 +26,11 @@
 # expect-log: HOOK fake-subscription ok active
 # expect-log: [Purchases] subscription state=Active grants=True
 # expect-log: [Subscription] shelf total=4 shown=4 lapsed=0 grownUp=False
+# Slice 601: the flips raise the real update's events (events=real), the lapse arrives with the Store tab on top and waits for the Books tab, and each rebuild's main-thread time is logged (the S21 run reads it: under 500 ms).
+# expect-log: [Subscription] flip step=worker-answer state=expired
+# expect-log: [Subscription] store changed shelf action=Owed
+# expect-log: [Subscription] shelf rebuild ms=
+# expect-log: [Subscription] shelf edit=
 # Slice 398 (mock SB6 to SB8): the Books tab's "why" banner and the locked tile's two pills while the book is locked, the child's shelf with neither, and the calm offline notice (hook fake-offline) that is never a lock. Against the old
 # behaviour (a plain greyed tile with a caption, no banner, no offline notice) the banner, the lock badge, the price pill and the notice all fail. Written, not yet run.
 # Slice 465: a phone held upright draws 2 columns since Slice 418 (ShelfTitleRules.Columns); the marker is written once, when the layout is first built (grownUp=False then), so neither 3 nor grownUp=True is ever logged on a phone.
@@ -34,6 +39,9 @@
 # expect-log: HOOK fake-offline ok on
 # expect-log: [Subscription] banners locked=0 offline=shown
 # expect-log: HOOK fake-offline ok off
+# Slice 601 item 7: the big shelf and the stall meter's reports (the S21 run reads the worst stall of each: under 500 ms).
+# expect-log: HOOK big-shelf ok 16 sold=8
+# expect-log: [Main] worst stall ms=
 appId: uk.sirous.dinoreader.dbg
 name: A subscription opens every paid book; when it ends a subscription book greys out for parents and leaves the child's shelf, and renewing brings it back
 onFlowComplete:
@@ -165,14 +173,18 @@ onFlowComplete:
     id: StoreSubscriptionManage
 - assertVisible: "Included"
 # The other sold book is now one to Get (the subscription opens it); downloading it records that the subscription alone opened it.
-- extendedWaitUntil:
-    visible: "Get"
+# The subscription card heads the list, so the fourth row (its Get pill) lies below the fold: scroll to it first. The pill's text is "Get" and its accessible name "Get <title>" (StorePage.xaml:107-111, StorePage.xaml.cs:110,337), so 'Get( .*)?' matches it as either.
+- scrollUntilVisible:
+    element:
+      text: 'Get( .*)?'
+    direction: DOWN
     timeout: 30000
 - tapOn:
-    text: "Get"
+    text: 'Get( .*)?'
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    notVisible: "Get"
+    notVisible:
+      text: 'Get( .*)?'
     timeout: 60000
 # The subscription ends: the store says so at once (online). The Books tab greys the subscription book with its two actions; the bought book and the free books carry on.
 - launchApp:
@@ -181,6 +193,8 @@ onFlowComplete:
       cmd: fake-subscription
       state: expired
       days: "-1"
+      events: real
+# Slice 601 item 7: the flip happened with the Store tab on top, so the shelf is not rebuilt behind it; the rebuild waits for the Books tab (the iOS freeze's first death started this way). Same flips and timings as ios-subscription-flip.yaml.
 - launchApp:
     stopApp: false
     arguments:
@@ -196,6 +210,18 @@ onFlowComplete:
     timeout: 30000
 - assertVisible:
     id: LapsedBuy
+- assertVisible:
+    id: StoryTile
+# Slice 601 item 5: fast tab switches right after the lapse (the iOS freeze's second death ran through GalleryPage.ApplyTab).
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          id: GalleryStore
+          waitToSettleTimeoutMs: 200
+      - tapOn:
+          id: CornerTabBooks
+          waitToSettleTimeoutMs: 200
 - assertVisible:
     id: StoryTile
 # Slice 398 (mock SB6): the "why" banner at the top of the Books tab with its two links, the locked tile's two pills (Buy carries the store's price) and no drawn "Locked" caption.
@@ -216,9 +242,11 @@ onFlowComplete:
 - assertVisible: '.*Locked: the subscription ended.*'
 # "See plans in the Store" opens the Store tab (Slice 397's card for a lapsed subscription), then back to the Books tab.
 - tapOn: "See plans in the Store"
-- extendedWaitUntil:
-    visible:
+# The Store list is still scrolled down to the Get pill from earlier, so the card at the top is off screen: scroll up to it.
+- scrollUntilVisible:
+    element:
       id: StoreSubscriptionCard
+    direction: UP
     timeout: 30000
 - tapOn:
     id: CornerTabBooks
@@ -254,6 +282,12 @@ onFlowComplete:
 - tapOn:
     id: GalleryStore
     waitToSettleTimeoutMs: 300
+# Same list position as before; scroll up to the card so the next lines never depend on where it was left.
+- scrollUntilVisible:
+    element:
+      id: StoreSubscriptionCard
+    direction: UP
+    timeout: 30000
 - extendedWaitUntil:
     visible: "Your subscription ended"
     timeout: 30000
@@ -301,6 +335,12 @@ onFlowComplete:
 - assertVisible: 'Every book stays open until .* while Google Play tries again.*'
 - assertVisible:
     id: StoreSubscriptionFixPayment
+# The grace card is taller (more text and the Fix payment button), so the row tags sit below the fold: scroll down to the first "Included" tag.
+- scrollUntilVisible:
+    element:
+      text: "Included"
+    direction: DOWN
+    timeout: 30000
 - assertVisible: "Included"
 # Back to the shelf-lapsed state for the renewal below.
 - launchApp:
@@ -316,6 +356,7 @@ onFlowComplete:
       cmd: fake-subscription
       state: active
       days: "30"
+      events: real
 - launchApp:
     stopApp: false
     arguments:
@@ -375,3 +416,182 @@ onFlowComplete:
     timeout: 10000
 - assertNotVisible:
     id: LapsedBuy
+# Slice 601 item 7: the freeze flips again on a 16-tile shelf (the same big shelf and the same flips as ios-subscription-flip.yaml). The subscription is made active first (a sold book downloaded while it runs is recorded as opened by it),
+# the hook big-shelf puts 16 copies of the four local test books on the shelf with no network (8 of them sold, so a lapse locks 8 tiles), and the hook main-stall writes the worst main-thread stall after each flip, tab-switch group and background return.
+# This section does not depend on a Get pill: nothing is downloaded through the Store tab.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-subscription
+      state: active
+      plan: yearly
+      days: "365"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: big-shelf
+      tiles: "16"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: books
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 300
+# The last tile carries a title of its own and the newest import shows first: when it is on the shelf, all 16 are. The Books tab may be scrolled from the sections above, so scroll up to the top row.
+- scrollUntilVisible:
+    element: "Big shelf ready"
+    direction: UP
+    timeout: 180000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: main-stall
+      label: setup
+- tapOn:
+    id: GalleryStore
+    waitToSettleTimeoutMs: 300
+# The Store list keeps its scroll position (an earlier section left it down at "Included"): scroll up to the card at its top.
+- scrollUntilVisible:
+    element:
+      id: StoreSubscriptionCard
+    direction: UP
+    timeout: 30000
+# 1. Lapse with the Store tab on top: 8 tiles lock, no rebuild behind the Store tab; then the Books tab and its deferred rebuild.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-subscription
+      state: expired
+      plan: yearly
+      days: "-1"
+      events: real
+- waitForAnimationToEnd:
+    timeout: 8000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: main-stall
+      label: lapse-store-on-top
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 300
+- scrollUntilVisible:
+    element:
+      id: LapsedSubscribe
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: main-stall
+      label: books-tab-after-lapse
+# 2. Fast tab switches right after.
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          id: GalleryStore
+          waitToSettleTimeoutMs: 200
+      - tapOn:
+          id: CornerTabBooks
+          waitToSettleTimeoutMs: 200
+- assertVisible:
+    id: StoryTile
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: main-stall
+      label: tab-switches-while-locked
+# 3. A purchase on the Store tab with the locked tiles waiting behind it.
+- tapOn:
+    id: GalleryStore
+    waitToSettleTimeoutMs: 300
+- scrollUntilVisible:
+    element:
+      id: StoreSubscriptionCard
+    direction: UP
+    timeout: 30000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-subscription
+      state: active
+      plan: yearly
+      days: "365"
+      events: real
+- extendedWaitUntil:
+    visible: "You are subscribed. Every book is open."
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: main-stall
+      label: purchase-store-on-top
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LapsedSubscribe
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: main-stall
+      label: books-tab-after-purchase
+# 4. The cancel stand-in: auto-renew off keeps the plan active until its end date (the same state and end date arrive again); the app goes to the background and returns, then the tabs switch.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-subscription
+      state: active
+      plan: yearly
+      days: "365"
+      events: real
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 3000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: state
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          id: GalleryStore
+          waitToSettleTimeoutMs: 200
+      - tapOn:
+          id: CornerTabBooks
+          waitToSettleTimeoutMs: 200
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: main-stall
+      label: cancel-stand-in-background-return-tab-switches
+# 5. Lapsing once more with the app sent to the background right after.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-subscription
+      state: expired
+      plan: yearly
+      days: "-1"
+      events: real
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 12000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: state
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: main-stall
+      label: lapse-then-background-return
