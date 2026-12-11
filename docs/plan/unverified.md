@@ -81,7 +81,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Dino Reader
 
 ### Slice 612: Dino: ChatGPT drawing reads the upload's real answer (HTTP 429) and waits at most 5 minutes ([slice](slices/612-chatgpt-upload-429.md))
-- [owner] **You:** after this merges, press Reload on "Dino picture helper" at chrome://extensions and reload the chatgpt.com tabs (the helper hash changes).
+- [x] Done: the owner reloaded the "Dino picture helper" extension and the chatgpt.com tabs after the merge (owner, 2026-12-11: "I reloaded it").
 
 ### Slice 607: Dino: a cover skill for front and back covers ([slice](slices/607-dino-cover-skill.md))
 - [session] No real cover run has been done with the skill yet: the 5-ideas page and the series cover have not been drawn from it.

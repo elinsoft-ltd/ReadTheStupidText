@@ -31,4 +31,4 @@ Owner, 2026-12-11, with a DevTools screenshot: on the Elinsoft account every pic
 
 ## Not yet verified
 
-- [owner] **You:** after this merges, press Reload on "Dino picture helper" at chrome://extensions and reload the chatgpt.com tabs (the helper hash changes).
+- [x] Done: the owner reloaded the "Dino picture helper" extension and the chatgpt.com tabs after the merge (owner, 2026-12-11: "I reloaded it").
