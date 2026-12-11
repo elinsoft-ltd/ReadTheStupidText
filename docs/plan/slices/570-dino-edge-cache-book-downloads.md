@@ -25,7 +25,7 @@ Read 2026-12-09/10:
 
 ## Work
 
-- [ ] 1. (code written and tested with a fake fetch, `--dry-run` default and `--apply`; the live run and read-back are an owner step, see *Not yet verified*) Setup script `tools/dino/free-cdn/setup.mjs` (new), using the Cloudflare API with a token from `D:\secrets` (`manage-secrets`). It is idempotent and prints what it changed. It does four things:
+- [x] 1. (**Live read-back 2026-12-11, dry run with the read token:** `bucket dino-free-files: exists`, `custom domain files.elinsoft.co.uk: bound`, `r2.dev public URL: off`, `smart tiered cache: on`, `cache rule: present`; the owner's go was "Slice 570 do it in chrome", 2026-12-10, and the setup was applied that day.) Setup script `tools/dino/free-cdn/setup.mjs` (new), using the Cloudflare API with a token from `D:\secrets` (`manage-secrets`). It is idempotent and prints what it changed. It does four things:
   - creates the bucket `dino-free-files` with location hint WEUR;
   - binds the custom domain `files.elinsoft.co.uk` and keeps `r2.dev` off;
   - turns Smart Tiered Cache on for `elinsoft.co.uk`;
@@ -33,7 +33,7 @@ Read 2026-12-09/10:
 
   The build runs it once and writes the API's read-back here.
 - [x] 2. Copying: `upload-store-story.ps1` and `publish-store-books.mjs` copy every file of a **free** book (package, quick, high-res, every audio pack, cover) to `dino-free-files` under the same key, before `meta.json` goes up, as today. A book that turns paid or is delisted has its files deleted from the public bucket in the same run. Test the copy and delete rules in `publish-store-books.test.mjs`.
-- [ ] 3. Backfill once: copy today's free books' current and one-behind versions (the one-behind rule, `worker/CLAUDE.md`) with the same script. Write the count here.
+- [x] 3. Backfill once: copy today's free books' current and one-behind versions (the one-behind rule, `worker/CLAUDE.md`) with the same script. Write the count here. **Read 2026-12-11 (dry run, read token):** `node tools/dino/free-cdn/backfill.mjs` printed `copied 0, skipped 105, failed 0, missing 4, books 4`: nothing is left to copy (the 4 free books' files are already in `dino-free-files`; the 4 "missing" are known one-behind keys with no private object).
 - [x] 4. Worker: for a free book, after today's checks (the version, size and language rules, the 404s), `fetch("https://files.elinsoft.co.uk/<key>", { cf: { cacheEverything: true, cacheTtl: 2592000 } })` and pass the body on with today's headers.
   - If that fetch fails or answers non-200, fall back to the R2 binding, as today, and report the fallback (`FallbackArea`-style worker log, `worker/CLAUDE.md`).
   - Paid books never take this path.
@@ -44,7 +44,7 @@ Read 2026-12-09/10:
   - a CDN failure falls back to R2;
   - an unlisted version is still a 404 before any fetch.
 - [x] 6. `worker/CLAUDE.md`: the public bucket holds only free files. Every upload path copies to it and every paid switch or delisting deletes from it.
-- [ ] 7. Before and after, from here: time the three-little-pigs `download` and `audio/en` (both free) twice each. The second answer from `files.elinsoft.co.uk` must show `cf-cache-status: HIT`. Write the numbers here.
+- [x] 7. Before and after, from here: time the three-little-pigs `download` and `audio/en` (both free) twice each. The second answer from `files.elinsoft.co.uk` must show `cf-cache-status: HIT`. Write the numbers here. **Read 2026-12-11 (curl from this PC, UK):** app route `download?v=23` (3.9 MB) 0.58 s and 0.56 s, `audio/en` (1.5 MB) 0.32 s and 0.55 s; `files.elinsoft.co.uk/.../story-v23.dino` GET three times: `cf-cache-status: HIT`, `Age: 98175` (cached since the day before), 0.30, 0.13, 0.17 s. No "before" timing exists (the CDN route was already live when this was read), so the gain is not measured; the HIT and age show the cache works.
 
 The apps do not change (their URLs stay the same), so there is no Android or iOS task. Both platforms, and Windows, use the same Worker routes.
 
