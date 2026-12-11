@@ -1,6 +1,6 @@
 ---
 name: dino-cover
-description: Make the front cover (with the book's title and the author's name) and the back cover of a Dino Reader book. A series book (Captain Kathryn and Seagull) reuses the series design; any other book first gets 5 different cover ideas on one page for the owner to pick or refine, then only the picked idea is drawn and finished. Use when the user says "make a cover", "cover for <book>", "redo the cover", "back cover", or when create-dino-story reaches the cover. Slice 607.
+description: Make the front cover (with the book's title and the author's name) and the back cover of a Dino Reader book. A series book (Captain Kathryn and Seagull) reuses the series design; any other book first gets 3 different cover ideas on one page for the owner to pick or refine, then only the picked idea is drawn and finished. Use when the user says "make a cover", "cover for <book>", "redo the cover", "back cover", or when create-dino-story reaches the cover. Slice 607.
 ---
 
 # Dino covers (front and back)
@@ -17,7 +17,7 @@ description: Make the front cover (with the book's title and the author's name) 
 
 ## Mode 1: series book, reuse the series design (no ideas round)
 
-A book of a series gets the series cover design, only the scene and the title change. **Never show 5 ideas for a series book.**
+A book of a series gets the series cover design, only the scene and the title change. **Never show ideas for a series book.**
 
 **Captain Kathryn and Seagull** (the owner's series: `x-marks-the-treasure`, `happy-birthday-seagull`, `love-from-seagull-island`, later books). The design is the *Happy Birthday Seagull* cover (`content/dino/happy-birthday-seagull/cover.jpg`, accepted by the owner 2026-12-07, "good. use them for happy birthday seagull"; read from that file, not from memory):
 
@@ -31,13 +31,17 @@ The cover prompt asks for this layout in words (see *The prompt*); the Happy Bir
 
 A new series gets its design recorded here (a new subsection with the same elements: title treatment, emblem, author line, scene) the first time its cover is accepted.
 
-## Mode 2: any other book, 5 ideas first
+## Mode 2: any other book, 3 ideas first
 
-When the owner asks for a cover of a book that is not in a series with a recorded design above:
+When the owner asks for a cover of a book that is not in a series with a recorded design above (3 ideas, owner 2026-12-11: "suggest 3 ideas, show me in a preview page and let me pick one for refining or to push to production"; it was 5):
 
-1. **Come up with 5 different ideas** for the front cover (read `story.md`, the cast lines in `art.md` and the picture plan). Each idea differs in more than colour: the scene (which moment, which characters large), the title lettering (style, colour, where it sits, any shape from the story worked into a letter) and the palette. Write each as one line: scene, lettering, colours.
-2. **Show them to the owner on one page** (a private Artifact page, as the book's picture-status page in `create-dino-story` does: a small picture each, the idea line under it, **Accept** and **Change** (with a note) per idea; the click rules in `create-dino-story` apply). The small pictures are drawn at the small size (`Output size: small`), cheap tries; the 5 are drawn in the book's own finish from the accepted sheets, with the real title and author in them. The owner picks one, or asks to refine one ("ask to pick 1 or refine it", owner 2026-12-11). A refine goes back to one new small picture of that idea; never a new 5.
-3. **Only the picked idea is drawn at full size and finished** (prompt, checks, high-res copy, install below). The other four are dropped; their lines stay in the book's `art.md` under the cover row so the choice is on record.
+**Author line:** the `author` from `book.json` when it names a person (`Aesop`, `Brothers Grimm`, `Hans Christian Andersen`, `Ashkan Sirous`, ...); when it is `Traditional`, the cover carries **no author line** at all, only the title (owner, 2026-12-11, Slice 611).
+
+**Several books at once** (Slice 611): one preview page for all of them, a section per book, filled in book by book as its 3 small pictures are drawn; picks are handled per book.
+
+1. **Come up with 3 different ideas** for the front cover (read `story.md`, the cast lines in `art.md` and the picture plan). Each idea differs in more than colour: the scene (which moment, which characters large), the title lettering (style, colour, where it sits, any shape from the story worked into a letter) and the palette. Write each as one line: scene, lettering, colours.
+2. **Show them to the owner on one page** (a private Artifact page, as the book's picture-status page in `create-dino-story` does: a small picture each, the idea line under it, **Accept** and **Change** (with a note) per idea; the click rules in `create-dino-story` apply). The small pictures are drawn at the small size (`Output size: small`), cheap tries; the 3 are drawn in the book's own finish from the accepted sheets, with the real title and author in them. The owner picks one, or asks to refine one ("ask to pick 1 or refine it", owner 2026-12-11). A refine goes back to one new small picture of that idea; never a new 3.
+3. **Only the picked idea is drawn at full size and finished** (prompt, checks, high-res copy, install below). The other two are dropped; their lines stay in the book's `art.md` under the cover row so the choice is on record.
 
 ## The prompt (ChatGPT, `prompts.md` *Draw with ChatGPT* template)
 
