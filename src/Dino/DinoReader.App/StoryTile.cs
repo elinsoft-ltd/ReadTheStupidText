@@ -76,6 +76,13 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// <summary>The chip's text, also what a screen reader says.</summary>
 	public string YourVoiceLabel => AppResources.Record_You;
 
+	/// <summary>Slice 601: one string of every value the tile templates bind, as computed now. The shelf compares it (with the story's own hash) to see whether a tile must be replaced, so a property added above that is not
+	/// named here fails <c>StoryTileShownKeyGuardTests</c>. <see cref="Story"/> is covered by the story's hash; <see cref="Mode"/> by its grown-up flag.</summary>
+	public string ShownKey => string.Join('|',
+		Title, TileOpacity, ShowMore, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, DisplayTitle,
+		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont,
+		MoreHint, HasYourVoice, YourVoiceLabel, Mode.IsGrownUp);
+
 	public static StoryTile From(Story story, IStoryLibrary library, GrownUpMode mode, string? displayTitle = null, bool lapsed = false, string? buyPrice = null)
 	{
 		string? image = library.TryResolveFile(story.Id, story.CoverImageFile);

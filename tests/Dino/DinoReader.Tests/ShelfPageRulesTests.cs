@@ -14,13 +14,14 @@ public class ShelfPageRulesTests
     [Fact]
     public void The_shelf_is_free_only_when_nothing_is_open_over_it()
     {
-        Assert.True(ShelfPageRules.FreeForSwap(false, false, false, false, 0, true));
-        Assert.False(ShelfPageRules.FreeForSwap(true, false, false, false, 0, true));
-        Assert.False(ShelfPageRules.FreeForSwap(false, true, false, false, 0, true));
-        Assert.False(ShelfPageRules.FreeForSwap(false, false, true, false, 0, true));
-        Assert.False(ShelfPageRules.FreeForSwap(false, false, false, true, 0, true));
-        Assert.False(ShelfPageRules.FreeForSwap(false, false, false, false, 1, true));
-        Assert.False(ShelfPageRules.FreeForSwap(false, false, false, false, 0, false));
+        Assert.True(ShelfPageRules.FreeForSwap(false, false, false, 0, true, true, false));
+        Assert.False(ShelfPageRules.FreeForSwap(true, false, false, 0, true, true, false));
+        Assert.False(ShelfPageRules.FreeForSwap(false, true, false, 0, true, true, false));
+        Assert.False(ShelfPageRules.FreeForSwap(false, false, true, 0, true, true, false));
+        Assert.False(ShelfPageRules.FreeForSwap(false, false, false, 1, true, true, false));
+        Assert.False(ShelfPageRules.FreeForSwap(false, false, false, 0, false, true, false));
+        Assert.False(ShelfPageRules.FreeForSwap(false, false, false, 0, true, listVisible: false, sheetActionRunning: false)); // the Store or Settings tab hides the list
+        Assert.False(ShelfPageRules.FreeForSwap(false, false, false, 0, true, listVisible: true, sheetActionRunning: true)); // a sheet row hid the sheet and its action has not ended
     }
 
     [Theory]
