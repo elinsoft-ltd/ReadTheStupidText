@@ -9,6 +9,8 @@ on:
     - cron: '17 * * * *'
   workflow_dispatch:
 
+# Own group, never release-dino's: a shared group would let a pending catch-up replace a pending release run. An edit conflict
+# with release-dino's play-test-dino job is a soft retry in the script (next hourly run).
 concurrency:
   group: play-alpha-catch-up
   cancel-in-progress: false
@@ -19,6 +21,7 @@ permissions:
 jobs:
   catch-up:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # A dispatch accepts any ref; only main's reviewed copy may touch Play.
       - name: Refuse any ref but main

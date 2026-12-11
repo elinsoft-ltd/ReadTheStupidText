@@ -92,3 +92,40 @@ test('report: in-review is a named warning, written to the summary', () => {
     assert.match(lines[0], /^::warning title=Play alpha behind internal::/);
     assert.equal(readFileSync(file, 'utf8').trim(), describe({ outcome: 'in-review', versionCode: 8 }));
 });
+
+test('only a completed internal release is a source: draft, inProgress and halted give no-source and write nothing', async () => {
+    for (const status of ['draft', 'inProgress', 'halted']) {
+        const internal = { releases: [{ versionCodes: ['1139000'], status }] };
+        assert.deepEqual(decide(internal, rel(1138003)), { action: 'no-source' }, status);
+        const fake = fakePlay({ internal, alpha: rel(1138003) });
+        assert.deepEqual(await run(fake), { outcome: 'no-source' }, status);
+        assert.ok(!fake.calls.some((c) => c.method === 'PUT' || c.url.includes(':commit')), status);
+        assert.ok(fake.calls.some((c) => c.method === 'DELETE'), status);
+    }
+});
+
+test('a completed release is copied even when a newer draft sits above it', () => {
+    const internal = { releases: [{ versionCodes: ['9'], status: 'draft' }, { versionCodes: ['8'], status: 'completed' }] };
+    const decision = decide(internal, rel(3));
+    assert.equal(decision.action, 'catch-up');
+    assert.deepEqual(decision.release.versionCodes, ['8']);
+});
+
+test('an edit conflict (409, or 400 obsolete) is a soft retry-next-run outcome, not a throw', async () => {
+    for (const [status, body] of [[409, { error: { code: 409, message: 'conflict' } }], [400, { error: { code: 400, message: 'Edit obsolete' } }]]) {
+        const calls = [];
+        const fetchFn = async (url, init = {}) => {
+            const method = init.method ?? 'GET';
+            calls.push({ url, method });
+            let st = 200;
+            let b = {};
+            if (url.endsWith('/edits') && method === 'POST') b = { id: 'e1' };
+            else if (url.endsWith('/tracks/internal')) b = rel(8);
+            else if (url.endsWith('/tracks/alpha') && method === 'GET') b = rel(3);
+            else if (url.includes(':commit')) { st = status; b = body; }
+            return { ok: st < 300, status: st, text: async () => JSON.stringify(b) };
+        };
+        assert.deepEqual(await catchUp({ packageName: 'p', token: 't', fetchFn }), { outcome: 'edit-conflict', versionCode: 8 }, String(status));
+        assert.ok(calls.some((c) => c.method === 'DELETE'));
+    }
+});
