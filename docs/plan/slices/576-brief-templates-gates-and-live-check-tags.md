@@ -12,12 +12,12 @@
 Build in ClaudeSkills. Each item keeps its text and Verify line from Slice 538 (`docs/plan/slices/538-feedback-loop-2026-12-07-2319-leftovers.md`).
 
 1. [x] (built; tests `brief-templates-576.test.mjs`) Main-shell guard denial list in `all-waves-supervise.md` (item 6); run-checks and ship brief templates carry real paths and every required field (items 7, 8, 15, 17, 18, 19).
-2. [ ] (partly built: `ledger-rotate.mjs` + `ledger-rotate.test.mjs`, 4 tests, `wave-step.mjs` reads archives; resume: `run-all-waves.ps1` driver does not call it yet, doc-only housekeeping bullet in `all-waves-driver.md`) Wave ledger rotation under 100 KB (item 9; ledger was 303,485 bytes on 2026-12-09).
+2. [x] (built; `ledger-rotate.mjs` + `ledger-rotate.test.mjs`, 4 tests, `wave-step.mjs` reads archives; part 2: `run-all-waves.ps1` `Invoke-LedgerRotate` before every slice and housekeeping session, fails open, `ledger-rotate-driver-576.test.mjs`, 3 tests; ClaudeSkills branch `feat/s576-part2`) Wave ledger rotation under 100 KB (item 9; ledger was 303,485 bytes on 2026-12-09).
 3. [x] (built; `findings-append-only-guard.test.mjs`, 4 tests; wired in `home/settings.json`; ship-branch board resend in `agents/ship-branch.md`) Findings files append-only guard (item 11); ship-branch board step on a card with no steps (item 12).
-4. [ ] resume: not built; needs a design decision on where the ledger records a "fix round" and a "check pass" stage and how a comment-only diff is told apart. `wave-gate.mjs` gets a check-pass stage before shipping (item 28; not present on ClaudeSkills `81e61cd`).
+4. [x] (built part 2; `wave-gate.mjs stage --stage shipping` is refused while the stage trail `<worktrees>/stage-trail/slice-<N>.txt` has a `fix 1`/`fix 2`/`device` stage with no later `checks`; no comment-only exemption; `wave-gate-check-pass-576.test.mjs`, 2 tests; documented in `slice-runner-details.md`) `wave-gate.mjs` gets a check-pass stage before shipping (item 28; not present on ClaudeSkills `81e61cd`).
 5. [x] (built; `live-checks-576.test.mjs`, 2 tests; prompt text in `run-all-waves.ps1`; owed: retag the RTST `unverified.md` lines, until then `--lint` there fails) `live-checks.mjs --lint` fails on an unknown tag (item 39; `TAGS` at `live-checks.mjs:15` unchanged); `[chrome]` local config and Worker deploy read (items 46, 47).
-6. [ ] (partly: #29 and #32 as doc lines in `brief-templates.md`; resume: #33 `push-branch.mjs` rejection text + retry (outside Touches, `skills/parallel-check/`), #34 settings.json parse in housekeeping + `watch-agents.mjs` missing session dir, #35 watcher wake on `next-slice` none) Skip-line quoting, Touches gaps in claims, push-branch reason, settings.json cut off, idle-pool watcher (items 29, 32, 33, 34, 35).
-7. [ ] (partly: #41 `brief-plan-guard.mjs` exemptions, #86 `no-asutc.test.mjs`; resume: #40 coordinator hand-off, #42 board done with an open slice item, #48 `ccr.environment_id` doc, #20 `run-all-waves.test.mjs` check 6 item 4 flake not reproduced) Coordinator context hand-off, `brief-plan-guard` false refusals, board done with open item, cloud placement id (items 40, 41, 42, 48); `-AsUTC` grep test (item 86); `run-all-waves.test.mjs` flake (item 20).
+6. [x] (built; #29 and #32 as doc lines in `brief-templates.md`; part 2: #33 `push-branch.mjs` rejection text + one retry, 2 tests in `push-branch.test.mjs` (the `skills/parallel-check/` Touches note was waived by the coordinator); #34 `settings-check.mjs` + housekeeping line + `watch-agents.mjs sessionDirProblem`, `settings-check.test.mjs`; #35 driver writes `poolIdleSince`, watcher `driver: pool idle` wake after 20 min, `watch-agents-idle-pool-576.test.mjs`) Skip-line quoting, Touches gaps in claims, push-branch reason, settings.json cut off, idle-pool watcher (items 29, 32, 33, 34, 35).
+7. [ ] (partly: #41 `brief-plan-guard.mjs` exemptions, #86 `no-asutc.test.mjs`; part 2 built: #40 hand-off doc in `coordinator-rules.md` (no 150k hand-off, autocompact plus ledger), #42 `board.mjs` refuses `mark_done` with an open Work item (`board-open-item-576.test.mjs`, 3 tests) + `agents/ship-branch.md` M8, #48 `cloud.md` owner bootstrap for `ccr.environment_id`; resume: #20 `run-all-waves.test.mjs` check 6 item 4 flake not reproduced (full file takes 730 s, not run), and #40's check that the medium findings of #1640-#1642 were applied is not done) Coordinator context hand-off, `brief-plan-guard` false refusals, board done with open item, cloud placement id (items 40, 41, 42, 48); `-AsUTC` grep test (item 86); `run-all-waves.test.mjs` flake (item 20).
 8. [x] (built; `count-unverified-owner.test.mjs`, 3 tests) The `plan.md` line "N of the unverified checks are tagged You" has no script: the index-pass agent hand-counted 147, then 24 (real 188, `[owner]` lines per section). Add it to `~/.claude/skills/run-wave/count-unverified.mjs --write`; briefs name that real path (a brief named a non-existent `tools/count-unverified.mjs`). Verify: --write sets the line, --check fails on a wrong number. (feedback loop 2026-12-09)
 9. [x] (built; `brief-templates-576.test.mjs`, `ship-brief-fields.mjs`) ship-branch PR bodies carried ticked placeholders before any run ("49,6xx", and a `--lint-docs: exit 0` check that does not exist; the coordinator invented it). Verify: merge-gate refuses a body with a ticked line holding `x` placeholders or naming a flag the script rejects. (feedback loop 2026-12-09)
 10. [x] (doc, `skills/plan-cleanup/SKILL.md`) Plan-cleanup: Slice 538 wrote new-slice body files outside the run folder, and `plan-cleanup/SKILL.md` steps 2 and 3 name different folders for the same files. Verify: one folder named in both steps. (feedback loop 2026-12-09)
@@ -47,7 +47,23 @@ Build in ClaudeSkills. Each item keeps its text and Verify line from Slice 538 (
 
 *Checks:* 80 changed test files passed; `run-all-waves.test.mjs` passed 173 tests but took 730 s. `line-endings.mjs` flags `skills/feedback-loop/brief-plan-guard.mjs` in the working copy only (HEAD is LF, autocrlf), not in the commit.
 
+*Part 2 built 2026-12-11 in ClaudeSkills on branch `feat/s576-part2` (ClaudeSkills PR #698, merged as faafdfd; items 2, 4, 6 ticked; 7 partly). Items 7 (#20 flake, #1640-#1642 findings check) and 19 (merge of ClaudeSkills PR #679) stay open.*
+
+*From review (part 2):*
+- review read: D:/ReadTheStupidText-worktrees/reviews/s576p2-high.md findings 6/6 "skills/run-wave/board.mjs:928, important"
+- High findings 1, 2 and 4 fixed.
+- Skipped #3 (`reviews/s576p2-high.md`): "The trail restarts only on a `claiming` stage written through the writer" - nit, not fixed.
+- Skipped #5 (`reviews/s576p2-high.md`): "The failure message shows only the last 3 output lines" - nit, not fixed.
+- Skipped #6 (`reviews/s576p2-high.md`): "The check-pass gate decides on the stage word alone" - speculation, not fixed.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s576p2-medium.md findings 8/8 "skills/run-wave/board.mjs:927, important"
+- Medium findings 1, 2, 3, 4, 6 and 7 fixed.
+- Skipped #5 (`reviews/s576p2-medium.md`): "Any non-zero exit is retried once, including deterministic refusals" - nit, not fixed.
+- Skipped #8 (`reviews/s576p2-medium.md`): "BOM strip is a regex holding an invisible U+FEFF literal" - nit, not fixed.
+
+*Checks (part 2):* `run-suite.mjs --changed` 79 of 79 files passed, 0 failed; control-chars and line-endings exit 0. The full `run-all-waves.test.mjs` (730 s) is covered by that run only for changed files.
+
 #### Not yet verified
+- Linux-only tests (`cloud/setup.test.mjs`, `install.test.mjs` jq tests) were not run on this Windows host; CI or a Linux host runs them.
 - `[owner]` retag of the RTST `docs/plan/unverified.md` lines so `live-checks.mjs --lint` passes there (item 5, own work, resume).
 
 **Done when** each item is ticked with a test.
