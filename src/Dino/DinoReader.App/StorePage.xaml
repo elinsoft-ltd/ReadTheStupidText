@@ -66,7 +66,7 @@
 
         <DataTemplate x:Key="StoreRowTemplate" x:DataType="local:StoreRow">
             <!-- Slice 364 (Missing States mock S1-S3): the card is 12 padding, 10 between the row and the message strip under it. -->
-            <Border BackgroundColor="White" StrokeThickness="0" Padding="12">
+            <Border BackgroundColor="White" Stroke="{Binding EdgeBrush}" StrokeThickness="{Binding EdgeThickness}" Padding="12">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="18" />
                 </Border.StrokeShape>
@@ -367,6 +367,22 @@
                 </VerticalStackLayout>
             </Grid>
         </Border>
+
+        <!-- Slice 470 (mock New Books, Store frame): the books of the takeover sit first, under a NEW tag and "Just arrived", each card edged 2 px in warm gold; "All books" heads the rest. The page puts both into the
+             CollectionView header with the subscription card (StorePage.JustArrived.cs); the group shows only after the takeover's hand-off and is gone when the corner locks. -->
+        <VerticalStackLayout x:Name="JustArrivedGroup" AutomationId="StoreJustArrived" IsVisible="False" Spacing="10" Margin="0,0,0,14">
+            <HorizontalStackLayout Spacing="8" Padding="2,0,4,0">
+                <Border HeightRequest="24" Padding="10,0" BackgroundColor="#FFF0C2" StrokeThickness="0" VerticalOptions="Center">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="12" />
+                    </Border.StrokeShape>
+                    <Label x:Name="JustArrivedTag" FontSize="12" FontAttributes="Bold" CharacterSpacing="1.2" TextColor="#8A5A00" VerticalOptions="Center" />
+                </Border>
+                <Label x:Name="JustArrivedTitle" FontSize="17" FontAttributes="Bold" TextColor="{StaticResource Ink}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <VerticalStackLayout x:Name="JustArrivedList" Spacing="10" BindableLayout.ItemTemplate="{StaticResource StoreRowTemplate}" />
+        </VerticalStackLayout>
+        <Label x:Name="AllBooksHeader" IsVisible="False" FontSize="17" FontAttributes="Bold" TextColor="{StaticResource Ink}" Padding="2,0,4,0" Margin="0,0,0,10" />
 
         <!-- Slice 396 (Subscription mock RR1, RR2, RR3): the Store's first line is "Restore purchases" at the right (the corner's own title row says "Store" and "Picked and cast for Dino" above it), shown only while books are sold
              (the remote switch). A running restore turns its icon into a spinner and its text into "Restoring…"; nothing blocks (no wait overlay). Redeem a code is not here on purpose: it is in Settings (Slice 399) and in the message

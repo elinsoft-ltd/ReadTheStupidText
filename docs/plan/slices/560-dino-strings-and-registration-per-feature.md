@@ -3,7 +3,7 @@
 
 split-ok: its own change on the list the owner accepted on 2026-12-09 ("all"); it edits different files from every other slice of the batch and is useful alone.
 
-*Built 2026-12-09, not merged; emulator flows passed, Farsi/Japanese card render, iOS and Windows Release builds not verified (see Not yet verified).* *Planned 2026-12-09. Priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
+*Built 2026-12-09, merged as PR #1752 (716e966f8); emulator flows passed, Farsi/Japanese card render, iOS and Windows Release builds not verified (see Not yet verified).* *Planned 2026-12-09. Priority 2 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner.*
 
 **Touches:** `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `src/Dino/DinoReader.App/Resources/Strings/Features/**` (new), `src/Dino/DinoReader.App/MauiProgram.cs`, `src/Dino/DinoReader.App/Registration/**` (new), `src/Dino/DinoReader.App/DinoReader.App.csproj`, `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`, `tests/Dino/DinoReader.Tests/LocalizedUiTests.cs`, `tests/Dino/DinoReader.Tests/NoHardCodedUiTextTests.cs`, `tests/Dino/DinoReader.Tests/LocalizedUiClickTests.cs`
 
@@ -44,7 +44,7 @@ split-ok: its own change on the list the owner accepted on 2026-12-09 ("all"); i
 - Skipped #4 (`reviews/s560-high.md`): "registration order now rests on the" call order in `MauiProgram.cs`, which no test pins - every registration is a lazy singleton of a distinct type, so order changes no behaviour.
 - Skipped #5 (`reviews/s560-high.md`): "words in `Features/*.resx` are not scanned" - `tools/dino/check-public-name.mjs` is outside this slice's Touches; it scans only the main resx.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-09)
 The two lines under "Lines for `src/Dino/DinoReader.App/CLAUDE.md`" above (Slice 560).
 
 #### Not yet verified

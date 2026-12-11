@@ -20,8 +20,6 @@ public sealed class AudioClipManifestTests
     /// </summary>
     private static readonly string[] BooksStillWithOrphans =
     [
-        "billy-goats-gruff", "freddy-and-the-slipper", "gingerbread-man", "gol-baghali-cat", "good-enough", "happy-birthday-seagull", "jack-and-the-beanstalk",
-        "lion-and-mouse", "little-red-hen", "love-from-seagull-island", "red-riding-hood", "town-mouse-country-mouse", "ugly-duckling", "x-marks-the-treasure",
     ];
 
     private static string ContentFolder => Path.Combine(StarterBuilder.RepoRoot(), "content", "dino");

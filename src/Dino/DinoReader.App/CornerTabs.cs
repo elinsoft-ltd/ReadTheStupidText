@@ -128,13 +128,24 @@ internal sealed class CornerTabs : Grid
 		}
 	}
 
+	// Slice 504 item 7b: the Debug hook lock-countdown mode=hide also empties the rail's live "Locks itself in {N}s" line, so a tablet shot carries no countdown.
+	private static string TipText(int seconds)
+	{
+		string text = AppResources.Format(AppResources.Lock_TapToLock, seconds);
+#if DEBUG
+		return DinoReader.Testing.CountdownHidePlan.TextFor(text);
+#else
+		return text;
+#endif
+	}
+
 	/// <summary>The seconds on the rail's "Locks itself in {0}s" line.</summary>
 	public void SetSeconds(int seconds)
 	{
 		_seconds = seconds;
 		if (_tip is not null)
 		{
-			_tip.Text = AppResources.Format(AppResources.Lock_TapToLock, seconds);
+			_tip.Text = TipText(seconds);
 		}
 	}
 
@@ -468,7 +479,7 @@ internal sealed class CornerTabs : Grid
 			if (_tip is not null)
 			{
 				_tip.IsVisible = open;
-				_tip.Text = AppResources.Format(AppResources.Lock_TapToLock, _seconds);
+				_tip.Text = TipText(_seconds);
 			}
 		}
 		else if (_lockLabel!.Parent is VerticalStackLayout column)

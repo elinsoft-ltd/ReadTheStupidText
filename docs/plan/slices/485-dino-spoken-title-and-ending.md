@@ -1,6 +1,10 @@
 ### Slice 485 — Dino: the narrator says the book's name at the start and "And that was the story of …" at the end
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-10 (22:39 run): keep open, not started. `git grep -e StoryEndingLine -e SpokenTitleAndEnding -e TitleEndingPieces origin/main -- src tools tests` finds nothing (origin/main 43f46991f); PR #1477 MERGED 2026-11-29. Items 1-6 and 2b open, no waits, nothing to move out. Slice 598 starts after this one.*
+
+*Plan-cleanup check 2026-12-09 (22:12 run): keep open, not started. Re-read: `git grep StoryEndingLine origin/main` finds nothing; PR #1477 MERGED 2026-11-29T20:19Z. Nothing to move out; items 1-6 open.*
+
 *Plan-cleanup check 2026-12-09: keep open, not started. `git grep StoryEndingLine origin/main -- src tools tests` still finds nothing; PR #1477 merged, PR #1484 CLOSED (`gh pr view`). No waits, no side items to move. Work items 1-6 all open.*
 
 *Plan-cleanup check 2026-12-08: keep open, not started (own work items 1-6 all open). `git grep StoryEndingLine origin/main -- src tools tests` finds nothing. PR #1477 MERGED 2026-11-29. Draft PR #1484 (Sinbad book) is now CLOSED (`gh pr view 1484`, updated 2026-12-08T11:25Z), so the overlap note below no longer applies. No waits inside this slice.*
@@ -9,7 +13,7 @@
 
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started.*
 
-**Touches:** `tools/dino/premade-audio/` (title and ending clips), `content/dino/*/audio/**` (new clips per book and language), `content/dino/*/book.json` (version bump per book), `src/Dino/DinoReader.Core/StoryEndingLine.cs` (new, the ending sentence per language), `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `tests/Dino/DinoReader.Tests/TitleEndingPiecesTests.cs` (new), `tests/Dino/DinoReader.Tests/StoryEndingLineTests.cs` (new), `tools/dino/premade-audio/clip_manifest.py`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryTranslator.cs` (read only), `tools/dino/DinoReader.BookBuilder/` (`AudioPacks.cs`, `AudioCoverage.cs`, `ListenTrack*.cs`), `content/dino/*/audio-cast.json`.
+**Touches:** `tools/dino/premade-audio/` (title and ending clips), `content/dino/*/audio/**` (new clips per book and language), `content/dino/*/book.json` (version bump per book), `src/Dino/DinoReader.Core/StoryEndingLine.cs` (new, the ending sentence per language), `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.App/Reading/SpokenTitleAndEnding.cs` (new, Slice 552), `tests/Dino/DinoReader.Tests/TitleEndingPiecesTests.cs` (new), `tests/Dino/DinoReader.Tests/StoryEndingLineTests.cs` (new), `tools/dino/premade-audio/clip_manifest.py`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryTranslator.cs` (read only), `tools/dino/DinoReader.BookBuilder/` (`AudioPacks.cs`, `AudioCoverage.cs`, `ListenTrack*.cs`), `content/dino/*/audio-cast.json`.
 
 **Starts after:** open PR #1477 (Farsi and Arabic speaker-first text; plan-not-needed: 491) merges: it changes `StoryVoicing.cs` and the Pigs fa/ar text, so Pigs' clips are rendered only after it.
 
@@ -29,6 +33,7 @@ Parents want the book's name read out when it starts and a closing line when it 
 
 - [ ] 1. The ending line per language: "And that was the story of {title}" written naturally in each of Dino's languages, with the per-language title (`StoryTranslator.ShelfTitle`). Farsi goes through the usual pronunciation table. The same sentence is the line families read in Slice 486's ending step (RC3 shows "And that was the story of The Three Little Pigs.").
 - [ ] 2. The premade-audio pipeline renders two more clips per book per language in the narrator's voice: the title and the ending line, same encoding and manifest as page clips.
+- [ ] 2b. Added 2026-12-10 for Slice 598 (playlists; owner: "Every book after that: "…and that was the story of X." then "Now, the story of Y.""; putting the clip in this slice was suggested by the planning session so each book is rendered and updated once, and the owner did not object): a third clip per book per language, "Now, the story of {title}", written naturally in each language like item 1's line (Core, next to `StoryEndingLine`), rendered and shipped with the other two (16 books x 15 languages = 240 more clips). This slice only makes and ships the clip and lets the pack reader find it; Slice 598 plays it. Tests: the sentence per language, and the manifest section holds three clips.
 - [ ] 3. Render, run the existing clip checks, bump every book and ship through the normal book update and audio packs.
 - [ ] 4. Playback: the title clip plays before the first page when a read starts from the first page; the ending clip plays after the last story page, before the back cover. Starting mid-book plays no title. A book or language without the clips yet reads as today.
 - [ ] 5. Android, iOS and the Windows head the same (shared code).

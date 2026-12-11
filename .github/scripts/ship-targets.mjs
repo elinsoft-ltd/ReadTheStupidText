@@ -230,7 +230,7 @@ export const GROUPS = {
         include: [DINO_VERSION_CONFIG, 'src/Dino/DinoReader.Core/', 'tests/Dino/DinoReader.Tests/', 'tests/contracts/', 'tools/dino/DinoReader.BookBuilder/', '.github/workflows/dinoreader.yml',
             // Slice 498: Dino's suite (DinoIconFilesTests) checks the icon copies outside the app against the one source
             // picture, so an edit to the source, the generator or one of these copies runs it (app-side icons are in dinoapp).
-            'src/Dino/Branding/', 'tools/dino/icon/', 'site/dino/icon.png', 'tools/dino/promo/store/assets/images/dino-icon.png', 'tools/dino/promo/linkedin/*/assets/images/dino-icon.png',
+            'src/Dino/Branding/', 'tools/dino/icon/', 'site/dino/icon.png', 'alexa/skill-package/assets/','tools/dino/promo/store/assets/images/dino-icon.png', 'tools/dino/promo/linkedin/*/assets/images/dino-icon.png',
             'docs/store-listings/screenshots/dino/play-feature-graphic.png'],
     },
     // Slice 369: each product's own release workflow. Editing one rebuilds that product's targets only (the shared half,

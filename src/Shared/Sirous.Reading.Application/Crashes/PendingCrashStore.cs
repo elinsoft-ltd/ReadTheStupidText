@@ -19,7 +19,11 @@ public sealed class PendingCrashStore(string folder)
 
     private string RunMarkerPath => Path.Combine(folder, RunMarkerName);
 
+    private const string AwaitingCountsName = "unclean-awaiting-exit-counts.txt";
+
     private string UncleanTailPath => Path.Combine(folder, UncleanTailName);
+
+    private string AwaitingCountsPath => Path.Combine(folder, AwaitingCountsName);
 
     /// <summary>Writes <paramref name="report"/> as a new pending file and drops the oldest beyond <see cref="MaxPending"/>. Returns whether it was kept.</summary>
     public bool Save(CrashReport report, DateTimeOffset now)
@@ -129,6 +133,7 @@ public sealed class PendingCrashStore(string folder)
         }
 
         Delete(UncleanTailPath);
+        Delete(AwaitingCountsPath);
     }
 
     /// <summary>
@@ -172,6 +177,58 @@ public sealed class PendingCrashStore(string folder)
             // no-fallback: without the note a repeat of this death is reported again (better than a lost report).
         }
     }
+
+    /// <summary>Slice 571 item 2: remembers the unclean-exit report just stored (without its log tail, which is already in the stored report), to send it again with MetricKit's exit counts when a payload covering <paramref name="death"/> arrives later. One note: a newer death replaces it. Never throws.</summary>
+    public void NoteAwaitingExitCounts(CrashReport report, DateTimeOffset death)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(AwaitingCountsPath, $"{death.UtcTicks}\n{CrashReportJson.ToJson(report with { LogTail = string.Empty })}", new UTF8Encoding(false));
+        }
+        catch (Exception)
+        {
+            // no-fallback: without the note this death gets no follow-up; the first report is already stored.
+        }
+    }
+
+    /// <summary>
+    /// The report noted by <see cref="NoteAwaitingExitCounts"/>, once (the note is removed), when its death is at most <paramref name="maxAge"/> old and the payload period ending at
+    /// <paramref name="periodEnd"/> covers it. A payload that ended before the death leaves the note for a later payload; a too old or unreadable note is removed and gives null.
+    /// </summary>
+    public CrashReport? TakeAwaitingExitCounts(DateTimeOffset now, TimeSpan maxAge, DateTimeOffset periodEnd)
+    {
+        try
+        {
+            if (!File.Exists(AwaitingCountsPath))
+            {
+                return null;
+            }
+
+            string[] parts = File.ReadAllText(AwaitingCountsPath, Encoding.UTF8).Split('\n', 2);
+            if (parts.Length != 2 || !long.TryParse(parts[0], out long ticks) || now.UtcTicks - ticks > maxAge.Ticks)
+            {
+                Delete(AwaitingCountsPath);
+                return null;
+            }
+
+            if (!UncleanFollowUp.PeriodCoversDeath(periodEnd, new DateTimeOffset(ticks, TimeSpan.Zero)))
+            {
+                return null; // an earlier day's payload: keep the note for the one that covers the death
+            }
+
+            Delete(AwaitingCountsPath);
+            return CrashReportJson.Parse(parts[1]);
+        }
+        catch (Exception)
+        {
+            // no-fallback: an unreadable note means no follow-up (null).
+            return null;
+        }
+    }
+
+    /// <summary>Removes the note of <see cref="NoteAwaitingExitCounts"/> (crash reporting is off, so no follow-up will be sent). Never throws.</summary>
+    public void DiscardAwaitingExitCounts() => Delete(AwaitingCountsPath);
 
     private static string? UncleanKey(string logTail, DateTimeOffset? launchStart) =>
         logTail.Length == 0 || launchStart is not { } start

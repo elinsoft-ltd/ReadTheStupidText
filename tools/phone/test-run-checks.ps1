@@ -617,6 +617,7 @@ $expected = [ordered]@{
     'paused-notification'         = @{ Apps = 'rtst'; Estimate = 240; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paused-notification-network' = @{ Apps = 'rtst'; Estimate = 200; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paused-notification-repost'  = @{ Apps = 'rtst'; Estimate = 300; PerRun = $null; Pack = $true; Variant = 'debug' }
+    'read-aloud-card'             = @{ Apps = 'dino'; Estimate = 360; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 477
     'short-lines'                 = @{ Apps = 'dino'; Estimate = 0; PerRun = $null; Pack = $false; Variant = 'debug' }   # retired (Slice 320 item 4): never planned, so no budget or pack pre-flight
     'tap-by-text'                 = @{ Apps = 'dino'; Estimate = 90; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 548
     'translate'                   = @{ Apps = 'rtst'; Estimate = 150; PerRun = $null; Pack = $true; Variant = 'debug' }

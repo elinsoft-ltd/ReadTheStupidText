@@ -72,4 +72,9 @@ Mock: Claude Design canvas "Dino Reader 2026-11-29 Music, Non-stop Reading and R
 - Skipped #9 (`reviews/s481-high.md`): "Work item 5 asks to check that the iOS PlayAndRecord to Playback switch (`Platforms/iOS/RecordingAudio.ios.cs:19, 52`) is done before the next page plays anything." - an iOS device check that no tool here can run; recorded under Not yet verified as [phone-ios].
 - Skipped #6 (`reviews/s481-check.md`): "Hold sets IsEnabled = !hidden, overriding any IsEnabled the owner set on Back/Done; un-hiding forces true." - nothing else sets IsEnabled on the header's Back or Done, so the override changes no behaviour; the hide is the only writer.
 
+#### Device run 2026-12-10
+
+- S21 R3CR30FQT0V, cached Debug build, `tools/phone/run-flows.ps1 -App dino`, ~03:10 UTC: `.maestro/dino/record-per-character.yaml` PASSED (Skip + Record, tap Record shows only Stop, Stop shows Record again + Next, Next turns the page, Play plays the take). Log: `D:\ReadTheStupidText-worktrees\reviews\prenight-phone-2026-12-10.log`.
+- The same run confirmed the hidden Back (alpha 0, disabled) does not count as visible for `assertNotVisible: GrownUpBack`: `settings-back-arrow` and `record-per-character` both pass with it.
+
 #### Follow-ups

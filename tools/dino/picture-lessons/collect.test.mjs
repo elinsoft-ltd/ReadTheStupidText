@@ -116,6 +116,29 @@ test('the collector counts verdicts from the event, never from the words of a no
   assert.equal(result.tries.find((t) => t.try === 4).status, 'unchecked'); // listed, not counted yet
 });
 
+test('a Real-ESRGAN hires check row is not a ChatGPT failure (Slice 535 review #2)', () => {
+  const root = makeRepo([
+    row({ try: 1, model: 'ChatGPT', account: 'a@x' }),
+    row({ try: 1, event: 'check-pass', reason: 'ok' }),
+    row({ try: 1, event: 'check-fail', group: 'g1-hires', model: 'Real-ESRGAN x4plus', account: '', reason: 'halo' }),
+  ], 'Last run: 2026-12-01\n');
+  const result = collect({ root });
+  assert.deepEqual(result.counts, { tries: 1, passed: 1, failed: 0, refused: 0 });
+  assert.equal(result.byModel['Real-ESRGAN x4plus'], undefined);
+});
+
+test('a Real-ESRGAN hires row with no group (group "hires" or none) is not a ChatGPT failure (Slice 535 review #1)', () => {
+  const root = makeRepo([
+    row({ try: 1, model: 'ChatGPT', account: 'a@x' }),
+    row({ try: 1, event: 'check-pass', reason: 'ok' }),
+    row({ try: 1, event: 'check-fail', group: 'hires', model: 'Real-ESRGAN x4plus', account: '', reason: 'halo' }),
+    row({ try: 1, event: 'check-fail', group: '', model: 'Real-ESRGAN x4plus', account: '', reason: 'halo' }),
+  ], 'Last run: 2026-12-01\n');
+  const result = collect({ root });
+  assert.deepEqual(result.counts, { tries: 1, passed: 1, failed: 0, refused: 0 });
+  assert.equal(result.byModel['Real-ESRGAN x4plus'], undefined);
+});
+
 test('a try saved in one run and checked in the next is counted once (finding 8)', () => {
   const root = makeRepo([row({ try: 1 })], 'Last run: 2026-12-01\n');
   const lessons = path.join(root, LESSONS_FILE);

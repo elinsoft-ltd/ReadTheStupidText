@@ -59,6 +59,9 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		}
 
 		SystemBarIcons.ForPage(page);
+#if DEBUG
+		DinoReader.Testing.LayoutPassTrace.Attach(page); // Slice 400 item 3: Debug-only per-page layout trace
+#endif
 #if WINDOWS
 		DinoTitleBar.ForPage(page); // Slice 235 part B: the title bar takes the page's colour
 #endif
@@ -67,12 +70,17 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
 		// A new window (activity recreated, second desktop window) always starts locked.
+		NewBooksFlow.Migrate(); // Slice 470: before anything can read the saved times
 		_services.GetRequiredService<GrownUpMode>().Leave();
 		var navigation = _navigation = BuildNavigation(RootPage());
 		var window = new Window(navigation);
 		Action<string> openLink = OpenSonosLink;
 		window.Created += (_, _) => SonosLinkRouter.Attach(openLink); // Slice 438: a link that started the app waits for the window
 		window.Destroying += (_, _) => SonosLinkRouter.Detach(openLink); // a link arriving while the window is gone waits for the next one
+		Func<DateTimeOffset, Task> openNewBooks = OpenNewBooksFromPushAsync;
+		window.Created += (_, _) => NewBooksPushRouter.Attach(openNewBooks); // Slice 470 P3, P4: a notification tap that started the app waits for the window
+		window.Destroying += (_, _) => NewBooksPushRouter.Detach(openNewBooks);
+		_ = BackgroundWork.Run(FallbackArea.Store, NewBooksPushController.RefreshAtStartAsync, FallbackReason.StoreFailed); // Slice 470 P6a: the topic follows the language and the UTC offset at every start
 		StartLock(window); // Slice 418: the 30-second lock ticks for the whole life of the window
 #if WINDOWS
 		DinoWindowFrame.Attach(window); // Slice 235: size, minimum, remembered place and title bar of the desktop window
@@ -157,6 +165,46 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 
 	private LockTimer? _lockTimer;
 
+	// Slice 470: the "new books" takeover, once per cold start, after the config fetch (it needs the update screen's verdict). The page goes up on the main thread.
+	private Task ShowNewBooksAsync() => MainThread.InvokeOnMainThreadAsync(() =>
+		new NewBooksFlow(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<GrownUpGate>(), _services.GetRequiredService<GrownUpMode>())
+			.ShowOnColdStartAsync(_navigation, _config.UpdateRequired));
+
+	private const int NewBooksTapShelfSeconds = 300; // review 3 #3: how long a tap waits for the shelf to come up (a first-run or language page can sit for a while)
+	private const int NewBooksTapShelfAttempts = 3;  // tries once the shelf is up (a failed catalogue fetch is retried a little)
+	private static readonly TimeSpan NewBooksTapRetry = TimeSpan.FromSeconds(1);
+
+	// Slice 470 P3, P4: a tapped "new books" notification shows the takeover for the books since its release time, with no lock, even when it was seen before. The shelf may not be up yet (cold start, a modal open), so it tries
+	// for a few seconds; a takeover already on screen, or a tap that never finds the shelf, ends it. The flow saves the shown time, so the 7 days restart.
+	private async Task OpenNewBooksFromPushAsync(DateTimeOffset since)
+	{
+		int shelfTries = 0;
+		for (int second = 0; second < NewBooksTapShelfSeconds && shelfTries < NewBooksTapShelfAttempts && !NewBooksFlow.IsShowing; second++)
+		{
+			(bool onShelf, bool shown) = await MainThread.InvokeOnMainThreadAsync(async () =>
+				NewBooksFlow.OnShelf(_navigation)
+					? (true, await new NewBooksFlow(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<GrownUpGate>(), _services.GetRequiredService<GrownUpMode>())
+						.ShowSinceAsync(_navigation, since))
+					: (false, false));
+			NewBooksPushRouter.Log($"tap second={second} onShelf={onShelf} shown={shown}");
+			if (shown)
+			{
+				return;
+			}
+
+			shelfTries += onShelf ? 1 : 0; // review 3 #3: only a try made with the shelf up counts; waiting for the shelf is not limited to 10 seconds
+			await Task.Delay(NewBooksTapRetry);
+		}
+
+		if (!NewBooksFlow.IsShowing)
+		{
+			// Review 3 #3: the shelf was up and the books since the tap came back empty (or the catalogue failed), or the shelf never came up in five minutes: the tap stops holding the cold-start takeover back and that takeover runs as it would have without the tap.
+			NewBooksPushRouter.Abandon(since);
+			NewBooksPushRouter.Log("tap gave up, cold-start takeover runs");
+			await ShowNewBooksAsync();
+		}
+	}
+
 	// The launch count waits for the first config fetch, which says whether counting is on at all (Slice 134); the fetch is joined, not repeated.
 	// Then the queue is sent, so a session with no reading still reports (the start-up flush ran before this count existed).
 	private async Task CountLaunchAsync()
@@ -164,6 +212,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		try
 		{
 			await _config.RefreshAsync();
+			_ = BackgroundWork.Run(FallbackArea.Store, ShowNewBooksAsync, FallbackReason.UpdateCheckFailed); // Slice 470
 			_ = BackgroundWork.Run(FallbackArea.Store, CheckBookUpdatesAsync, FallbackReason.UpdateCheckFailed);
 			_ = BackgroundWork.Run(FallbackArea.Pack, () => _services.GetRequiredService<OldVoicePacksCleanup>().RunOnceAsync(), FallbackReason.PackSyncFailed); // never throws; a failed delete is reported and retried at the next start
 			ResumeShelfAudio(force: true);
@@ -271,12 +320,22 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		BackgroundWork.Run(FallbackArea.Config, () => _services.GetRequiredService<UsageCounter>().FlushAsync(), FallbackReason.ConfigDefault);
 	}
 
-	private static NavigationPage BuildNavigation(Page root) => new(root)
+	private static NavigationPage BuildNavigation(Page root)
 	{
-		BarBackgroundColor = DinoTokens.Get(DinoTokens.Cream),
-		BarTextColor = DinoTokens.Get(DinoTokens.Ink),
-		FlowDirection = UiFlow.Screen,
-	};
+#if DEBUG
+		DinoReader.Testing.LayoutPassTrace.Attach(root); // Slice 400 item 3: before the first layout, so the cold-start burst is counted
+#endif
+		var navigation = new NavigationPage(root)
+		{
+			BarBackgroundColor = DinoTokens.Get(DinoTokens.Cream),
+			BarTextColor = DinoTokens.Get(DinoTokens.Ink),
+			FlowDirection = UiFlow.Screen,
+		};
+#if DEBUG
+		navigation.Pushed += (_, e) => DinoReader.Testing.LayoutPassTrace.Attach(e.Page); // a pushed page; PageAppearing below still covers the rest
+#endif
+		return navigation;
+	}
 
 	// The Farsi UI font is written into the shared styles once, before the first page that needs it is built.
 	private void ApplyRightToLeftFonts()

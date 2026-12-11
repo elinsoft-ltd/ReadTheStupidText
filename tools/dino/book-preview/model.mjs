@@ -53,11 +53,22 @@ export const pageKey = value => `${value}`.trim().toLowerCase();
 
 // Each try keeps its own picture: `kept` is the per-try copy picture-log.ps1 made when the try was saved; `file` is the shared
 // path the picture was saved at (every try of a page saves to the same name), so it is trusted only for the newest try that used it.
+const HIRES_MODEL = 'Real-ESRGAN x4plus';
+const HIRES_GROUP = 'hires';
+const HIRES_GROUP_SUFFIX = '-hires'; // picture-files.ps1 -HiresOf writes group `<group>-hires` (or `hires`)
+
+// A Real-ESRGAN row: its model, a group `<g>-hires`, or the bare group `hires` (a -HiresOf run with no -Group). It shares the
+// ChatGPT picture's try number but is not a drawing try; the preview and picture-lessons/collect.mjs both ignore it.
+export function isHiresRow(r) {
+  const group = String(r.group ?? '');
+  return r.model === HIRES_MODEL || group === HIRES_GROUP || group.endsWith(HIRES_GROUP_SUFFIX);
+}
+
 export function groupTries(rows, key) {
   const tries = new Map();
   let seq = 0;
   for (const row of rows) {
-    if (pageKey(row.page) !== key) continue;
+    if (pageKey(row.page) !== key || isHiresRow(row)) continue;
     const number = Number(row.try) || 1;
     if (!tries.has(number)) tries.set(number, { try: number, events: [], file: '', kept: '', fileReused: false, prompt: '' });
     const entry = tries.get(number);

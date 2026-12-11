@@ -107,6 +107,8 @@ export const FALLBACK_REASONS = [
 // Slice 425: the reasons whose detail may carry a third part, the store book's catalogue id ("library:story_empty:<id>"); every other reason takes exactly two parts.
 export const FALLBACK_BOOK_AREA = "library";
 export const FALLBACK_BOOK_REASONS = ["story_id_mismatch", "story_empty", "story_invalid", "story_newer_version", "story_no_pages", "story_missing_fields", "backup_book_unapplied"] as const;
+// Slice 565: the one fallback that carries the store's own error number, as the row's `deviceCount` (double4, "store_code" in the docs; -1 for none). Any other fallback's `deviceCount` is dropped.
+export const FALLBACK_STORE_CODE_DETAIL = "store:billing_error";
 export const MAX_COUNT = 1_000_000;
 export const MAX_SECONDS = 86_400;
 export const NO_COUNT = -1;
@@ -114,7 +116,7 @@ export const NO_COUNT = -1;
 export const BOOK_UPDATE_RESULTS = ["staged", "updated", "skipped_edited", "failed"] as const;
 export const BOOK_UPDATE_VERSION = /^\d{1,4}$/;
 export const AUDIO_PACK_OUTCOMES = ["started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled"] as const;
-// Slice 250: why a read stopped (the app's ReadStopReason; a test keeps the two lists the same). `window_stopped` is accepted though no caller emits it yet.
+// Slice 250: why a read stopped (the app's ReadStopReason; a test keeps the two lists the same). `window_stopped` is sent (Slice 477) when the system tore the page down while the window was stopped.
 export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "language_changed", "restarted", "window_stopped", "skipped", "failed", "other"] as const;
 
 // ---- Screens, taps, settings and read origins (Slice 352) ----------------------------------------------------------------
@@ -122,7 +124,7 @@ export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "languag
 // UiUsageTests fails when they drift. The screen a count was made on is also stored on every row as blob20 ("none" for an old build or a count made before any page).
 // A `tap` or `screen` count's detail is "<screen>:<control or action>"; `setting_changed` is "<setting>:<value>"; app_backgrounded / app_resumed carry the screen alone.
 export const SCREENS = [
-  "intro_1", "intro_2", "intro_3", "intro_4", "first_run", "first_books", "shelf", "reading", "corner_books", "corner_store", "corner_settings", "gate", "story_languages", "language", "reading_speed", "animal_sounds",
+  "intro_1", "intro_2", "intro_3", "intro_4", "first_run", "first_books", "shelf", "reading", "corner_books", "corner_store", "corner_settings", "gate", "story_languages", "language", "reading_speed", "animal_sounds", "music",
   "record_intro", "record", "backup", "usage_counts", "about", "report_problem", "update", "close_question", "drop_language",
 ] as const;
 export const SCREEN_ACTIONS = ["shown", "next", "back", "skip", "close", "quick_upgraded"] as const;
@@ -173,7 +175,8 @@ export const MAX_SINCE_LAUNCH = 86_400;
 // ---- Store notifications and purchases (Slices 458, 455) -----------------------------------------------------------------
 // Slice 458: a store notification's detail is "<platform>.<kind>.<offer>", like "ios.trial_started.trial" or "android.book_bought.paid". Only the Worker writes it (EventRule.serverOnly), from a signed store notification.
 export const STORE_SEPARATOR = ".";
-export const STORE_PLATFORMS = ["android", "ios"] as const;
+export const WINDOWS_STORE_PLATFORM = "windows";
+export const STORE_PLATFORMS = ["android", "ios", WINDOWS_STORE_PLATFORM] as const; // Slice 574: windows rows come from the daily Partner Center poll and use the subscription kinds with offer "paid" only
 export const STORE_SUBSCRIPTION_KINDS = ["trial_started", "subscribed", "converted", "renewed", "cancelled", "expired", "refunded", "grace", "billing_retry", "code_redeemed"] as const;
 export const STORE_BOOK_KINDS = ["book_bought", "book_refunded"] as const;
 export const STORE_OFFERS = ["trial", "paid", "code"] as const;
@@ -186,6 +189,8 @@ export const STORE_PLAN_SOURCES = [PLAN_MONTHLY_SOURCE, PLAN_YEARLY_SOURCE] as c
 export const PURCHASE_EVENT = "purchase";
 export const TEST_KEY = "test"; // Slice 502: the app's JSON keys for a flagged purchase count (UsageEvent.Test, UsageEvent.Unverified)
 export const UNVERIFIED_KEY = "unverified";
+export const PURCHASE_ID_KEY = "id"; // Slice 523: a purchase count's stable id (UsageEvent.Id, 32 hex digits); a resend carries the same one
+export const PURCHASE_ID_PATTERN = /^[0-9a-f]{32}$/;
 export const PURCHASE_SEPARATOR = ".";
 export const PURCHASE_BOOK = "book";
 export const PURCHASE_SUBSCRIPTIONS = ["sub_monthly", "sub_yearly"] as const;

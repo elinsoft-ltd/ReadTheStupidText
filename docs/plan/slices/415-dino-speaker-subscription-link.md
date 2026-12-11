@@ -1,7 +1,9 @@
 # Slice 415 — Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app
 **Product:** Dino
 
-*Alexa items D, F, G built 2026-12-09, not merged; not yet verified in the Alexa console or on an Echo (see Not yet verified). Sonos items: Slices 438 and 439. Planned 2026-11-18.*
+*Alexa items D, F, G built 2026-12-09, merged as PR #1750 (d6f34c21a) and PR #1836 (2026-12-10, the Alexa simulate test); not yet verified in the Alexa console or on an Echo (see Not yet verified). Sonos items: Slices 438 and 439. Planned 2026-11-18.*
+
+**Plan-cleanup check 2026-12-10 (owner lines):** verdict keep open. Of the three `**You:**` lines in *Not yet verified*, none is a plain owner step: the ISP submit is not a separate step (monthly ISP exists and is associated, goes with the skill certification, owner's go given 2026-12-10); the icons exist and Amazon holds them; the US/UK offer test is run by `ask smapi simulate-skill-v2` (own work, below). Really the owner's: Amazon's Royalty Tax Identity Interview and Payment Information (validation 18c1b02a failed on them; the result expired from the API after 60 minutes, so it could not be re-read, and no tool can read whether they are filled in), then one test purchase in the console. Own work still open: delete `dino_subscription_yearly.json` and the yearly name in `SUBSCRIPTION_REFERENCE_NAMES` (`worker/alexa-purchase.ts` line 19, still there on origin/main) with its tests; run the simulate check; after the account items, `ask smapi submit-skill-validation` then `submit-skill-for-certification` (the owner's go of 2026-12-10 covers it).
 
 **Plan-cleanup check 2026-12-09:** verdict keep open, Alexa D (with F, G) only; nothing changed since 2026-12-08. Read on origin/main: `alexa/skill-package/skill.json` line 42 `"allowsPurchases": false`, lines 9 and 23 still say "nothing to buy", `worker/alexa.ts` has no entitlement or In-Skill Purchasing code (last commit 2026-11-26, Slice 457). Slice 439 still `planned` (its own work). `user-says` found no new Alexa price or purchase answer; decision 7 stands. No outside wait.
 
@@ -68,6 +70,21 @@ User, 2026-11-18 (this session, Decision 175):
    the same rule a new Alexa link replaces the old one.
 7. **The Alexa subscription costs the same as the app: £1.99 a month or £14.99 a year, no free trial** (owner,
    2026-11-26, "agree" to: one price everywhere so parents never see two prices; Amazon's cut accepted).
+   **Update (owner, 2026-12-09): the Alexa prices are US only, $1.99 a month and $9.99 a year** (Amazon allows in-skill
+   purchases in kid skills only in the US, at $9.99 at most). The GBP figures above apply to the app, not Alexa. The UK
+   test lines below no longer expect an offer on en-GB: the skill still ships to the UK, with free books only.
+   **Update (owner, 2026-12-10): no yearly plan on Alexa; only the monthly subscription at $1.99, US only** ("then we dont
+   sell yearly subscription. only monthly 1.99. that is my decision"). The owner wanted $14.99 a year, which is over
+   Amazon's $9.99 kid-skill limit. Done the same day: `dino_subscription_yearly` (amzn1.adg.product.150017f7-...) was detached
+   from the skill with `ask smapi disassociate-isp-with-skill`; the skill's development stage now lists only the monthly
+   product at 1.99 USD. Left to do in code: delete `alexa/skill-package/isps/subscription/dino_subscription_yearly.json`
+   and the yearly name in `SUBSCRIPTION_REFERENCE_NAMES` (`worker/alexa-purchase.ts`) and its tests (harmless meanwhile:
+   Amazon no longer returns the product).
+   **Certification blocked (2026-12-10, validation 18c1b02a):** Amazon's validation fails on two REQUIRED account items:
+   the Royalty Tax Identity Interview and Payment Information are not done for the vendor. Only the owner can enter them
+   (tax and bank details). After that: run `ask smapi submit-skill-validation`, then `submit-skill-for-certification`
+   (the owner gave the go on 2026-12-10).
+   Yearly is `ALL_AMAZON_CHANNELS` (bought from the skill's Amazon page), monthly is `IN_SKILL_ONLY` (offered in the skill); both were created and associated on the development stage 2026-12-09, and Amazon accepted the en-GB locale blocks with US-only distribution.
 
 User, 2026-11-18: "you can start doing the research now. dont do the implementation yet". Item A runs; B-G wait for the
 user's go after the research is read.
@@ -203,21 +220,26 @@ subscriptions!". This slice keeps Alexa (D) and the Alexa parts of F and G.
 
 ## Not yet verified (Alexa, items D, F, G; built 2026-12-09)
 
-- **You:** set the Worker secret `ALEXA_MEDIA_KEY` | generate 32 random bytes as base64, add `ALEXA_MEDIA_KEY=<value>` to `D:\secrets\dinoreader\secrets.env` (`manage-secrets`), run `node .github/scripts/upload-worker-secrets.mjs --apply`, confirm it lists the name (`docs/DEPLOYING.md`, Sonos section, step 5). Without it paid books stay locked.
-- **You:** submit both ISP products in the Alexa console | https://developer.amazon.com/alexa/console/ask, open the Dino skill, In-Skill Products, check the monthly and yearly products, then submit (or `ask deploy`).
-- **You:** confirm the US prices and whether the yearly plan is offered | the ISP files price the US listing at 1.99 / 14.99 USD, copied from the UK GBP numbers (Decision 7 fixes only GBP); in the console above, In-Skill Products, set or confirm each US price.
-- **You:** UK and US test purchase | https://developer.amazon.com/alexa/console/ask, Test tab, en-US then en-GB: ask for a paid book, expect the offer; buy as a test purchase; ask again, expect it plays. Record exactly what Amazon shows on en-GB (does it offer and sell there).
-- **You:** check the `upsellMessage` and ISP icon paths | in the same Test tab, a paid title with `&` should read correctly (code escapes the title as SSML, unconfirmed); `ask deploy` or the console must accept the ISP `file://assets/...` icon paths (no icon files exist under `isps/`).
+- Done (ALEXA_MEDIA_KEY): Key generated, stored in D:\secrets and set on the Worker (2026-12-09, owner's yes; secrets commit d74eefe).
+- [x] ~~**You:** submit both ISP products in the Alexa console~~ Not an owner step (plan-cleanup check 2026-12-10). Read live: `ask smapi get-isp-list-for-skill-id -g development` lists only `dino_subscription_monthly` (1.99 USD, `COMPLETE`, `PURCHASABLE`, `IN_SKILL_ONLY`, last updated 2026-12-09); the yearly product was detached (decision 7). An ISP is not submitted on its own: it goes to certification with the skill, and the owner already gave that go (2026-12-10). The only owner part left is the two account items in decision 7 (tax interview, payment information); see the *Watch* line in the index block.
+- [x] ~~**You:** confirm the US prices and whether the yearly plan is offered~~ Answered (owner, 2026-12-09: "yes" to "US only at $1.99 a month and $9.99 a year"; Amazon allows in-skill purchasing in kid skills only in the US, at $9.99 at most). Both ISP files are now US only, monthly 1.99 USD, yearly 9.99 USD, and both products were created and linked to the skill's development stage by ASK CLI on 2026-12-09 (`get-isp-list-for-skill-id --stage development`: `dino_subscription_monthly` 1.99 and `dino_subscription_yearly` 9.99, both `COMPLETE`).
+- [x] **Own work (moved from "You", 2026-12-10): US and UK test** | run 2026-12-10 by a tool, not the owner. The ASK CLI has no `simulate-skill-v2`; `ask smapi simulate-skill` plus `get-skill-simulation` were used on skill `amzn1.ask.skill.32f02175-4e96-4a88-98c1-b858c48c048d`, development stage, phrase "alexa, ask dino books to play The Little Red Hen" (a paid book per the live `/api/stories`). Both runs SUCCESSFUL, intent `ReadBookIntent`:
+  - en-GB: speech "The Little Red Hen is a paid book. Say: search.", no `Upsell` directive. PASS, matches decision 7 (US only).
+  - en-US: same speech and no `Upsell`. The simulator's `inSkillProducts` shows `dino_subscription_monthly` entitled `NOT_ENTITLED`, purchasable `NOT_PURCHASABLE`, purchaseMode `TEST`, endpoint `api.eu.amazonalexa.com` (the simulator user is most likely in Amazon's EU marketplace, so the US product is not purchasable there). `worker/alexa-purchase.ts:67` offers only when purchasable is `PURCHASABLE`, so the locked-message path works but the Upsell path is NOT proven by simulation.
+  - `&` in a title: no live title has `&`; the SSML returned is XML-escaped and valid and `worker/alexa.test.mjs:476` asserts "Goldilocks &amp; Bears"; the `upsellMessage` text itself was not exercised.
+- *Watch* (not a hold on this slice): the US offer, the `upsellMessage` `&` reading, and a test purchase followed by "ask again, it plays" are confirmed by the owner on a US-marketplace account in the Alexa console Test tab (https://developer.amazon.com/alexa/console/ask, Test) or on a US Echo after certification passes. No ASK CLI call makes a purchase.
+- [x] ~~**You:** check the `upsellMessage` and ISP icon paths~~ Icons settled (plan-cleanup check 2026-12-10): `alexa/skill-package/assets/en-GB_*Icon.png` and `en-US_*Icon.png` (small and large) exist on origin/main (Slice 569), and `ask smapi get-isp-definition --product-id amzn1.adg.product.d50380fb-... -g development` shows small and large icon URIs on both locales, so Amazon accepted the icons. The `file://assets/...` paths in the repo's ISP JSON are only the source; they are not what Amazon holds. Left, own work: whether `upsellMessage` reads `&` in a title correctly was run through `ask smapi simulate-skill` on 2026-12-10 (see the own-work line above): no live title has `&`, so only the *Watch* line above remains.
 - US console: no purchase gives the locked message plus the offer; after a test purchase a paid book plays.
 - UK console and Echo: does Amazon offer and sell on en-GB, does a test purchase go through, does the paid book play. Record what Amazon shows.
-- ISP files under `alexa/skill-package/isps/subscription/` were written from Amazon's docs; the folder path and some key names (`entitled`, `purchasable`, pricing block) are unconfirmed until `ask deploy` or the console accepts them.
+- [x] ~~ISP files under `alexa/skill-package/isps/subscription/` were written from Amazon's docs; the folder path and some key names (`entitled`, `purchasable`, pricing block) are unconfirmed until `ask deploy` or the console accepts them.~~ Checked 2026-12-09: Amazon's `createInSkillProduct` accepted both files after one fix (`promotableState` `NOT_PROMOTABLE` is not a valid value; now `IN_SKILL_ONLY`). `ask deploy` of the skill package does not create ISPs (the list stayed empty after the package deploy); they were created with `ask smapi create-isp-for-vendor` and `associate-isp-with-skill`, with the skill's own uploaded icon URLs in place of the `file://assets/...` paths.
 
 ## Review
 
 - `D:\ReadTheStupidText-worktrees\reviews\slice-415-high.md`
 - `D:\ReadTheStupidText-worktrees\reviews\slice-415-medium.md`
+- 2026-12-10 simulate-skill test record: docs only, no code reviewed.
 
-#### For CLAUDE.md (to lift later)
+#### For CLAUDE.md (lifted 2026-12-09)
 
 - `worker/CLAUDE.md` Alexa paragraph is stale: add the entitlement check (`worker/alexa-purchase.ts`, asked lazily, 5-minute in-memory cache), the signed paid-audio GET route (`ALEXA_MEDIA_KEY`, fail closed), the `purchase=` log result words, and that the kid skill sells through Amazon In-Skill Purchasing with no account linking (Slice 415: docs/plan/slices/415-dino-speaker-subscription-link.md).
 

@@ -117,6 +117,23 @@ internal static class BookCommands
         return 0;
     }
 
+    /// <summary>Slice 558: <c>check &lt;stem&gt; --stage text|pictures|audio</c>: the publish job's checks for one book, up to that stage, printing the same problem lines; exit 1 when there is any.</summary>
+    public static int CheckStage(IReadOnlyList<string> stems, string? stageName)
+    {
+        if (stems.Count != 1 || StoreValidation.ParseStage(stageName) is not { } stage)
+        {
+            Console.Error.WriteLine("check --stage needs one book and a stage: check <stem> --stage text|pictures|audio");
+            return 1;
+        }
+
+        BookFolder book = Books.Folder(stems[0]);
+        List<string> problems = StoreValidation.StageProblems(book, stage).ToList();
+        problems.AddRange(IdProblems().Where(p => p.Contains(book.Info.Id)));
+        problems.ForEach(p => Console.Error.WriteLine(p));
+        Console.WriteLine(problems.Count == 0 ? $"{book.Stem} passes the {stageName!.ToLowerInvariant()} stage." : $"{book.Stem}: {problems.Count} problem(s) at the {stageName!.ToLowerInvariant()} stage.");
+        return problems.Count == 0 ? 0 : 1;
+    }
+
     /// <summary>Fails (exit code 1) when a starter's content differs from its stored hash (raise its version with <c>stamp</c>), a committed starter differs from what its folder builds, or a store
     /// book does not build or lacks a title in a language. A store book needs no stamp (Slice 239).</summary>
     public static async Task<int> CheckAsync()

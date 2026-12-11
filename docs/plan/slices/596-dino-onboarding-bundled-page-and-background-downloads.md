@@ -1,0 +1,170 @@
+# Slice 596 — Dino: onboarding with a bundled Three Little Pigs page, no waiting, and books that download in the background
+**Product:** Dino
+
+*Planned 2026-12-10.*
+
+*Plan cleanup check 2026-12-10 (origin/main 43f46991f): keep open, not started. No branch or PR for it (`gh pr list --search 596`: only the plan PR #1792, merged). `DownloadPlan`, `CoverProgress` and `Resources/Raw/onboarding-sample` do not exist on main (`git grep`, `git ls-tree`); `FirstBooksPage.ShowGetting` is still there. All 11 work items stay open and are the slice's own work; no outside wait inside the slice. The kill-criterion line under "Lift to plan.md" is a Watch line, not slice work.*
+
+**Touches:** `src/Dino/DinoReader.App/FirstBooksPage.cs`, `src/Dino/DinoReader.App/FirstBooksPage.Card.cs`, `src/Dino/DinoReader.App/FirstBooksPage.Covers.cs`, `src/Dino/DinoReader.App/FirstBooksPage.Views.cs`, `src/Dino/DinoReader.App/FirstBooksLoadCopy.cs`, `src/Dino/DinoReader.App/OnboardingListenPage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`, `src/Dino/DinoReader.App/OnboardingVoicePage.cs`, `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/FirstBookPrefetch.cs`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`, `src/Dino/DinoReader.App/HighResUpgradeRunner.cs`, `src/Dino/DinoReader.App/HighResUpgrades.cs`, `src/Dino/DinoReader.App/BookUpdater.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Platforms/Windows/GalleryPage.Desktop.cs`, `src/Dino/DinoReader.App/StoryTile.cs`, `src/Dino/DinoReader.App/StoryCover.xaml`, `src/Dino/DinoReader.App/StoryCover.xaml.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/UiUsage.cs`, `src/Dino/DinoReader.App/Registration/StoreRegistration.cs`, `src/Dino/DinoReader.App/DinoReader.App.csproj`, `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/Features/BackgroundDownloads*.resx` (new), `src/Dino/DinoReader.App/CLAUDE.md`, `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/FirstBookSwitch.cs`, `src/Dino/DinoReader.Core/FirstBooks.cs`, `src/Dino/DinoReader.Core/PictureSizeChoice.cs`, `src/Dino/DinoReader.Core/HighResUpgradePlan.cs`, `src/Dino/DinoReader.Core/DownloadPlan.cs` (new), `src/Dino/DinoReader.Core/CoverProgress.cs` (new), `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/UiUsage.cs`, `tools/dino/onboarding-sample/` (new), `worker/events/dino.ts`, `worker/events/lists.ts`, `worker/events.test.mjs`, `worker/events-ui.test.mjs`, `site/dino/privacy.html`, `STORE.md`, `docs/analytics/dino-session-queries.md`, `tests/Dino/DinoReader.Tests/**`, `.maestro/dino/**`, `tools/desktop-vm/checks/dino-onboarding.ps1`, `tools/desktop-vm/checks/dino-onboarding-keys.ps1`, `tools/desktop-vm/checks/dino-onboarding-skip.ps1`
+
+**Replaces:**
+- *First-books wait screen* (Slice 459; `FirstBooksPage.ShowGetting`, "Getting your books…", "Book N of M", Cancel): removed. Its jobs: (a) holds the parent until book 1 and its main-language sound are on the shelf: dropped on purpose (owner decision 2); (b) Cancel stops the prefetch and the queue: dropped on purpose (owner, 2026-12-10, question 2); (c) offline, cancelled and failed texts (`FirstBooks_Offline*`, `FirstBooks_Cancelled*`, `FirstBooks_Failed*`): the *list* of books to pick from still needs the internet, so the picker keeps its own offline and failed-to-load states with Try again; only the states of the *download* wait go; (d) the 3-second slow switch runs here: moved into the background queue (item 4); (e) counts `wait_shown getting_file` and `getting_quick_file`: replaced by the events in *Analytics*.
+- *Listen page source* (Slice 418; `OnboardingDemo.Pages`, first of four books found on the shelf, page 13 of Three Little Pigs with Pim, step skipped when none is on the shelf): replaced by the bundled page 5 for everyone; the step is never skipped. Continue dim and deaf until the page ends: replaced by Skip, then Continue, always live. Play again, the `wizard` read origin and `DemoReadCounting` (the demo is not a read): kept.
+- *Shelf queue banner* (Slice 459; "N more books are on their way", "Getting the audio for your books", Cancel, Try again on failure; parents' Books tab only): the progress lines and Cancel go (each cover shows its own progress); the failure line with Try again stays, as drawn in SD2.
+- *"Updating your books…" wait* (Slice 181; full-screen after 500 ms during `RebuildShelfAsync`, no Cancel, a book cannot be opened while it shows, swap at the next start before the shelf's first read, edited books skipped, a swap never touches an open book, at most once per 7 days): the full-screen wait is removed and replaced by the bar of SD3. Kept: staging, the 7-day rule, edited books skipped, never swapping an open book. Changed: the swap also happens while the app runs, as soon as the new copy is staged and the book is closed.
+
+## Why
+
+Today a new parent waits on "Getting your books…" until the first book and its sound are on the shelf, and the Listen step plays whatever book came down, so on a slow connection the first thing Dino does is make the parent wait (scope doc: 14 or more sessions waited over 20 s in 19-26 Nov and at least one left). This slice makes the first "wow" instant and the same for everyone: one Three Little Pigs page ships inside the app, the picked books download while the parent listens and records, and the shelf shows honest progress per book.
+
+Sources: the design page `docs/design/dino-reader/Dino Reader 2026-12-09 Onboarding and Background Downloads.dc.html` (canvas <https://claude.ai/code/artifact/16e8b2ab-0a01-432b-973a-f35f61f629b1>), and the scope doc `Scope Inbox/dino-reader/2026-12-09-onboarding-bundled-sample-and-background-downloads.md` in the owner's Drive. Where they differ, the design page and the owner's decisions below win. The older canvas "Dino onboarding 2026-12-09: bundled sample and background downloads" is superseded and not used.
+
+Follows up: Slice 459 (wait screen removed, its queue and prefetch kept), Slice 463 (the quick switch moves into the queue), Slice 418 (Listen and recording pages), Slice 181 (book updates). Slice 488 (music switch and non-stop card on the Listen page; planned, starts after Slice 484) builds on the page this slice leaves; this slice does not wait for it and does not build its switch or card.
+
+## Decisions
+
+### Owner, 2026-12-10 (their words, "final, don't ask again")
+
+*Onboarding*
+1. The Listen page is the **same Three Little Pigs page for everyone**, whatever books they pick. A short sound pack (3 sentences, 3 different voices, every app language) and one picture ship **inside the app**, so it plays straight after install with no internet. The page is the wolf at the straw house: the storyteller ("He knocked on the door. Knock, knock, knock!"), Wolf ("Little pig, little pig, let me come in!") and Pip ("No, no, no! Not by the hair of my chinny chin chin!"). Use the published book's exact sentences.
+2. Steps as now: app language → story languages → choose books → Listen → record your voice. After choosing books there is **no waiting**: Continue goes straight to Listen and the books download in the background. Remove the first-books wait screen.
+3. On Listen, the button says **Skip** while the page hasn't been heard to the end, and **Continue** once it has. It is never disabled. Everything else already agreed for this page stays.
+4. **Recording uses the same page and the same text as Listen:** same picture, and the parent records Pip's line. "Skip this step" stays at the bottom of both recording screens. Otherwise recording is as now.
+
+*Background downloads*
+
+5. Always try standard quality. After 3 seconds, if the speed is too low, switch the first book to low quality at once. Download the rest of the picked books in standard, then download the low-quality book again in standard at the end, swapped in quietly.
+6. **iPad:** the first book in standard, the rest in high quality. If it's slow like on phones, the first book comes in low quality and the rest in standard, and then the pop-up in item 10 shows.
+
+*Shelf*
+
+7. A book that has never been downloaded is **disabled** until it's ready. While it downloads, its cover is dark and lights up **clockwise from 12 o'clock like a clock**: 25% = a bright quarter, 50% = right half bright, left half in shadow, 100% = ready. **Steps of 5% only** (5, 10, 15…), never 1% or 2%.
+8. A first download that failed: a dark cover with a retry badge. The shelf banner only shows failures, with Retry.
+9. Re-downloading a book that already works (a new version, or higher quality): **no "Updating" takeover, no dimming, no dark/bright clock, nothing disabled.** Only a thin bar under the cover with a small "Updating… 60%" line right under it, both above the title. The book keeps working as normal.
+10. **iPad slow pop-up:** shown **once, as soon as the parent reaches the shelf**, while the books are still downloading, and never during Listen or recording. Text: "Your internet is very slow, so we're downloading your books in lower quality. We'll download them again in higher quality later, in the background." Buttons: **OK** (high-quality copies come in later in the background) and **Only download high quality** (from then on this iPad downloads only high quality, and upgrades the books it has in the background while they keep working).
+
+*Also*
+
+11. The app logo in every design is `src/Dino/DinoReader.App/Resources/Images/dino_icon.png`. (Checked 2026-12-10: the design page's `assets/dino-icon.png` is byte for byte that file.)
+
+*Answers to the three questions, 2026-12-10 ("ok with me")*
+
+12. The "iPad" plan covers every tablet (iPad and Android tablets) and the Windows app, and only on Wi-Fi (an unmetered link). On mobile data a tablet behaves like a phone. This is what `PictureSizeChoice` already does.
+13. The Cancel button for downloads goes away with the new banner.
+14. The failure button says **"Try again"** (the existing `Store_TryAgain`), not "Retry" as drawn.
+15. "also, dont forget analytics for these": see *Analytics*.
+
+Decision 1 is the owner's exception to the rule "No book ships in the app ... Never add a book to the app again" (`src/Dino/DinoReader.App/CLAUDE.md`): one page's picture and three lines of sound ship in the app as the onboarding sample; no book does.
+
+### Decided by this planning session, 2026-12-10 (where the mock and the owner's decisions are silent; these stand)
+
+- **"Low", "standard", "high"** are the code's `quick` (448x600 pictures), `standard` (896x1200) and `hd` (1792x2400). Sound has one quality. "Too slow" is Slice 463's rule unchanged: 3 seconds in, more than 10 seconds left (`FirstBookSwitch.Decide`), judged once per run on book 1.
+- **A book with no low-quality package stays in standard** (the existing fallback). Read live 2026-12-10 from `https://dinoreader.sirous.uk/api/stories`: 4 of 18 books list one (Three Little Pigs, Lion and the Mouse, Gingerbread Man, X Marks the Treasure). Three Little Pigs is the pre-ticked first book.
+- **The sample's sound**: the storyteller's two sentences, the Wolf's line and Pip's line, cut from the published book's own clips per language (in English: `ab265ff8…-Hali`, `8e35c0d9…-Hali`, `1ef0120e…-Elio`, `25d4777f…-Cleo`, about 89 KB together). The short "said Wolf." and "said Pip." clips ship too if the page reads them today, so the page sounds as it does in the book. The picture is the book's `pictures/5.jpg` (the design's `sample-straw-house.jpg` is byte for byte that file). All 15 languages; the whole sample stays under 2.5 MB.
+- **The sample page shows the three lines of the design** ("He knocked on the door. Knock, knock, knock!", then the Wolf's and Pip's lines), not the page's first two storyteller sentences.
+- **The sample updates only with the app.** A test fails when the bundled text or clips no longer match the published book's page 5.
+- **A book is "ready"** when its pictures and its main-language sound are in. Other languages' sound never holds it back.
+- **Progress** counts the bytes of pictures plus main-language sound against their listed sizes, floored to 5%.
+- **A tap on a dark book** gives a small shake and nothing else. A tap on a failed book's retry badge retries that book.
+- **The clock covers show wherever the book's cover shows** on the shelf (the child's shelf and the grown-ups' Books tab). The failure banner stays where the queue banner is today.
+- **Quiet swap**: a re-downloaded copy is swapped in as soon as it is staged and the book is closed; if the book is open, when it closes. The reading position is kept. A failed re-download shows nothing and is tried again at the next start.
+- **The pop-up** shows on tablets and Windows only (decision 12), once per install, the first time the shelf shows after the slow switch fired. "Only download high quality" is saved on the device; from then on first downloads go straight to high quality with no low or standard step.
+- **"That's you!"** (the hear-yourself screen after recording) stays and replays the bundled page with the parent as Pip.
+
+## Design
+
+Mock: `docs/design/dino-reader/Dino Reader 2026-12-09 Onboarding and Background Downloads.dc.html` (search for the caption, the file is one long line per group). Build exactly what it shows, except decision 14's button text.
+
+| Frame | Shows | Values to copy |
+|---|---|---|
+| ON1-ON3 | Language, story languages, choose books | as now; ON3's Continue goes straight to Listen |
+| ON4a | Listen, playing | step line "Step 4 of 5 · Listen", title, body, book title, the straw-house picture, the speaker chip (Wolf), the three lines, button **Skip** |
+| ON4b | Listen, played | same, button **Continue** |
+| ON5 | Record your voice (intro) | "Record Pip's line on this page, then hear the page with you as Pip. You can skip this.", the stays-on-this-phone card, mic line, button "Record Pip's line", "Skip this step" |
+| ON6 | Recording | title "Pip's line", "Line 1 of 1", the same picture, "Pip says:", the line, Record, Next, "Skip this step" |
+| PL | Order of downloads | the four lists in *Work*, item 4 |
+| SD1 | Books arriving | dark cover = the cover at `brightness(.35) saturate(.7)`; the bright part is the same cover masked by a wedge from 12 o'clock, clockwise; title of a not-ready book in `#5a5470` (ready: `#2b2540`); corner radius 16 |
+| SD2 | A book failed | dark cover with a round white 44 px badge in the middle holding the retry arrow; banner `#FFF0EA` with `#A4462A` text and icon, radius 14, text "1 book didn't download.", white pill button 36 px high |
+| SD3 | Updating a book that works | under the cover: a 3 px bar, track `#ECE7FF`, fill `#5B57E8`, radius 2; right under it "Updating… 60%" at 12.5 px, weight 500, `#5a5470`; then the title. The cover is untouched |
+| SD4 | The clock in 5% steps | 0% queued (all dark), 25%, 50%, 75%, 100% ready (all bright) |
+| SD5 | iPad, slow internet | scrim `rgba(20,14,40,.5)`; card 440 wide, `#FFF6E6`, radius 28; a 52 px `#ECE7FF` tile with the Wi-Fi icon in `#5B57E8`; the text at 18 px; primary **OK** (56 px, `#FF7A59`, shadow `#E2583A`); second button outlined "Only download high quality" (52 px, border `#d9d2c4`) |
+
+Rules from `src/Dino/DinoReader.App/CLAUDE.md` that apply: the layout never mirrors (the clock always runs clockwise, also in Farsi and Arabic); no literal UI words; every press is counted; Android, iOS and Windows share this code with no `#if`.
+
+## Strings
+
+New keys go in `Resources/Strings/Features/BackgroundDownloads.resx` and its 14 language files; changed keys stay in `AppResources*.resx`. Every one in all 15 languages (`LocalizedUiTests`).
+
+| Screen | Key | English | |
+|---|---|---|---|
+| Listen | `Onboarding_ListenSkip` | Skip | new |
+| Listen | `Common_Continue` | Continue | existing |
+| Record intro | `Onboarding_VoiceBody` | Record {0}'s line on this page, then hear the page with **you** as {0}. You can skip this. | changed (was "lines") |
+| Record intro | `Onboarding_RecordLines` | Record {0}'s line | changed (was "lines") |
+| Recording | `Onboarding_RecordLineTitle` | {0}'s line | new |
+| Recording | `Record_LineOf`, `Record_Says`, `Record_Next` | Line {0} of {1} · {0} says: · Next | existing |
+| Both recording screens | `Onboarding_SkipStep` | Skip this step | existing |
+| Shelf, failure banner | `Shelf_DownloadFailed_One` | 1 book didn't download. | new |
+| Shelf, failure banner | `Shelf_DownloadFailed_Other` | {0} books didn't download. | new |
+| Shelf, banner button and cover badge | `Store_TryAgain` | Try again | existing |
+| Shelf, working book updating | `Shelf_Updating` | Updating… {0}% | new |
+| Shelf, dark cover (screen reader) | `Shelf_Downloading_A11y` | {0}, downloading, {1} percent | new |
+| Shelf, failed cover (screen reader) | `Shelf_DownloadFailed_A11y` | {0}, didn't download. Try again. | new |
+| Shelf, updating bar (screen reader) | `Shelf_Updating_A11y` | {0}, updating | new |
+| Slow-internet pop-up | `SlowInternet_Body` | Your internet is very slow, so we're downloading your books in lower quality. We'll download them again in higher quality later, in the background. | new |
+| Slow-internet pop-up | `Common_Ok` | OK | existing |
+| Slow-internet pop-up | `SlowInternet_OnlyHigh` | Only download high quality | new |
+
+Removed keys (all languages): `FirstBooks_Getting`, `FirstBooks_BookOf`, `Gallery_UpdatingBooks`, `FirstBooks_Queue_One`, `FirstBooks_Queue_Other`, `FirstBooks_Queue_Audio`, `FirstBooks_Queue_Failed`, `FirstBooks_CancelledTitle`, `FirstBooks_CancelledBody`. Kept: `Wait_GettingBook` and `Wait_WaitingInternet` (used elsewhere), `FirstBooks_OfflineTitle/Body` and `FirstBooks_FailedTitle/Body` (the picker's own list-loading states).
+
+## Analytics
+
+Rules (`worker/CLAUDE.md`, `src/Dino/DinoReader.App/CLAUDE.md`): closed lists only, no id but the per-launch session id, no typed text, no book title; a new event needs a `UsageEventName`, a rule in `EVENT_RULES`, a `UsageCounter` call, a test, and a line in `site/dino/privacy.html` and `STORE.md`; only real users on production builds send (`UsageGate`, unchanged).
+
+| What we want to know | Event | Detail (closed list) | When |
+|---|---|---|---|
+| Did the parent hear the page or skip it | `intro_step` (existing) | `listen:tried` (Continue) · `listen:skipped` (Skip) | leaving Listen |
+| Which button they pressed | `tap` (existing) | `listen:continue` (existing) · `listen:skip` (new control) | on press |
+| How many books were ready on reaching the shelf (the kill-criterion number) | `shelf_arrived` (new) | `<none\|some\|all>:<quick\|standard\|hd>` | once, the first time the shelf shows after onboarding |
+| How often the internet is judged slow, and on what device | `download_plan` (new) | `<phone\|tablet>:<normal\|slow\|high_only>` | once per run, when the 3-second judgement is made (or skipped because of "only high quality") |
+| Each first download's result | `first_download` (new) | `<quick\|standard\|hd>:<done\|failed\|retried>` | per book in the queue |
+| Each quiet re-download's result | `quality_upgrade` (new) | `<quick\|standard>:<standard\|hd>:<done\|failed>` | per book; version updates keep `book_update` |
+| The pop-up and its answer | `screen` + `tap` (existing events) | `slow_popup:shown` · `slow_popup:ok` · `slow_popup:high_only` | new screen name and two controls |
+| Retries and taps on books that are not ready | `tap` (existing) | `shelf:retry` (existing) · `shelf:cover_retry` · `shelf:not_ready` (new controls) | on press |
+
+Stops firing, on purpose: `wait_shown`/`wait_cancelled` `getting_file:*` and `getting_quick_file:*` from the first-books page (the stage names stay in the lists; other screens still send `getting_file`); `wait_shown saving:*` from the shelf's "Updating" wait; taps `first_books:cancel` and `shelf:cancel`. Keeps firing: `store_download`, `audio_pack_download`, `book_update`, `screen shelf:quick_upgraded`, all fallbacks. `docs/analytics/dino-session-queries.md` gets the before/after note and the `shelf_arrived` query.
+
+## Work
+
+1. [ ] **The bundled page plays on Listen, with Skip then Continue** (smallest end-to-end piece). A tool in `tools/dino/onboarding-sample/` copies page 5's picture, text and the four clips per language out of `content/dino/three-little-pigs/` into `Resources/Raw/onboarding-sample/` with flat names (Windows drops folders; follow the animal-sounds `MauiAsset` line). `OnboardingDemo` describes the one bundled page instead of the four-book list; the Listen step plays it for every user in the app language's story language, never skips, and needs no network. The button shows `Onboarding_ListenSkip` until the page has played to its end once, then `Common_Continue`; never dim, never deaf. Android, iOS and Windows.
+2. [ ] **No waiting after the picker.** Continue on "Choose your first books" saves the picks, hands them to the `FirstBookPrefetch`/`BackgroundBooks` queue and goes straight to Listen. Delete `ShowGetting`, the "Book N of M" line, the wait's Cancel and its cancelled state; keep the picker's own offline and failed-to-load states. Android, iOS and Windows.
+3. [ ] **Recording uses the same page.** The record intro and the record page take the bundled page and Pip's line ("Line 1 of 1"), with the singular texts; "That's you!" replays the bundled page with the parent as Pip; "Skip this step" stays on both recording screens; the try is still deleted when setup ends. Android, iOS and Windows.
+4. [ ] **One pure download plan** (`DownloadPlan` in `DinoReader.Core`, next to `FirstBookSwitch` and `PictureSizeChoice`) owns the order and the quality, and the queue follows it:
+   - Phone, normal: book 1 standard with its main-language sound → the other books standard → the other story languages' sound.
+   - Phone, slow: book 1 starts standard; after 3 s, if too slow, book 1 switches to low at once → the other books standard → the other languages' sound → book 1 again in standard, swapped in quietly.
+   - Tablet or Windows on Wi-Fi, normal: book 1 standard → the other books high → the other languages' sound → book 1 again in high.
+   - Tablet or Windows on Wi-Fi, slow: book 1 low → the other books standard → the other languages' sound, then book 1 standard → later, in the background, every book in high.
+   - "Only download high quality" chosen: every first download in high, no judgement.
+   - The queue survives closing the app (as Slice 459) and never swaps a book that is open.
+5. [ ] **Shelf, first downloads.** A never-downloaded book is disabled; its cover is dark and lights up clockwise from 12 o'clock in 5% steps (`CoverProgress` in Core floors the percent; SD1, SD4); queued = fully dark; at 100% it turns bright and works. A tap gives a small shake. Screen-reader label `Shelf_Downloading_A11y`. Android, iOS and Windows.
+6. [ ] **Shelf, failures.** A failed first download shows the dark cover with the retry badge; the banner shows only "1 book didn't download." / "{0} books didn't download." with Try again; the queue's progress lines and Cancel are gone (SD2).
+7. [ ] **Shelf, re-downloads.** Remove the "Updating your books…" full-screen wait. A new version, low → standard and standard → high show only the 3 px bar and "Updating… {0}%" under the cover (5% steps too); the book opens and reads as normal; the copy is swapped when staged and the book is closed (SD3).
+8. [ ] **Slow-internet pop-up** on tablets and Windows (SD5): once per install, the first time the shelf shows after the slow switch, never during Listen or recording. OK closes it. "Only download high quality" saves the choice, sends later first downloads straight to high and queues the books already here for a quiet upgrade.
+9. [ ] **Analytics** as in the table: the four new event names in `UsageEventName` and `EVENT_RULES`, the new screen and controls in `UiUsage`/`lists.ts`, tests on both sides, a line each in `site/dino/privacy.html` and `STORE.md`, and the queries in `docs/analytics/dino-session-queries.md`.
+10. [ ] **Strings** as in the table, all 15 languages; remove the dead keys.
+11. [ ] **Scripted flows and rules.** Update the flows that wait on the first-books screen or expect `[Onboarding] listen enter kind=Listen page=13` (`.maestro/dino/first-book-*.yaml`, `first-books-*.yaml`, `onboarding-*.yaml`, `after-onboarding-shelf-store.yaml`, `dino-fold-onboarding-*.yaml`, `ios-first-books-picker.yaml`, the three `tools/desktop-vm/checks/dino-onboarding*.ps1`); new markers go through `TestHookLog.Write`. Rewrite the lines of `src/Dino/DinoReader.App/CLAUDE.md` this changes (the bundled-sample exception to "No book ships in the app", the first-run description, the wait rule for the shelf).
+
+## Verification
+
+- Unit tests (`tests/Dino/DinoReader.Tests`): `DownloadPlan` for the five orders above, the single slow judgement, a book with no low-quality package; `CoverProgress` (47% shows 45%, 0 and 100 exact); Skip/Continue label state; the bundled sample matches the published page 5 text and clips in every language; `LocalizedUiTests`, `NoHardCodedUiTextTests`, `SilentButtonGuardTests`, `UiUsageTests`, `UsageEventTests` green. `worker/events.test.mjs` and `events-ui.test.mjs` accept the new names and refuse values outside the lists.
+- Android (S21) and iOS: a fresh install with the network off after the book list loads reaches Listen, plays the page in three voices, and reaches recording with Pip's line. With a throttled link, the first book switches to low after 3 seconds and is replaced by standard at the end, with only the thin bar showing.
+- Shelf pictures at 0, 25, 50, 75 and 100%, the failed cover with its banner, and the updating bar, each compared with SD1-SD4; one of them in Farsi to show the clock does not mirror.
+- A staged update never blocks opening a book, and is swapped in after the book is closed.
+- Tablet (Android tablet emulator and iPad simulator) and the Windows VM: normal link gets book 1 standard and the rest high; throttled link shows the pop-up once on the shelf, and each button does what decision 10 says.
+- App size: the installed sample is under 2.5 MB.
+
+## Lift to plan.md in the index pass
+
+- Watch (kill criterion from the scope doc): one week after the release that carries this slice reaches the stores, read `shelf_arrived` on `dino_usage`; if `none:*` is above 20% of first launches, write a slice for a "Your first book is almost ready" state on the shelf.
+- The two Watch lines about low-quality packages (Slice 463 item 7, Slice 532) are out of date: the live list shows them since 2026-12-10.
+- Slice 488's row: it builds on this slice's Listen page.

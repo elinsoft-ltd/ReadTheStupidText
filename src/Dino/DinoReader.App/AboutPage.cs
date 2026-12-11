@@ -12,6 +12,7 @@ public sealed class AboutPage : SettingsSubPage
 	private readonly AppConfigClient _config;
 	private readonly IServiceProvider _services;
 	private View? _card;
+	private View? _credits;
 
 	public AboutPage(AppConfigClient config, IServiceProvider services)
 		: base(AppResources.Settings_About)
@@ -45,5 +46,32 @@ public sealed class AboutPage : SettingsSubPage
 
 		_card = VersionCard.Build(_config, Busy); // Slice 362, Decision 5: "Show the intro again" is gone, there is no replay of the onboarding
 		Body.Children.Add(_card);
+		ShowMusicCredits();
+	}
+
+	// Slice 484 item 8: the music pack's credit lines, shown once the pack is on the phone (nothing when it is not, or lists none).
+	private void ShowMusicCredits()
+	{
+		if (_credits is not null)
+		{
+			Body.Children.Remove(_credits);
+			_credits = null;
+		}
+
+		var credits = _services.GetService<MusicPackStore>()?.Installed?.Manifest.Credits;
+		if (credits is null || credits.Count == 0)
+		{
+			return;
+		}
+
+		var lines = new VerticalStackLayout { Spacing = 6 };
+		lines.Add(OwnScript.InOwnScript(new Label { Text = AppResources.Music_CreditsTitle, FontSize = 15, FontAttributes = FontAttributes.Bold }));
+		foreach (string credit in credits)
+		{
+			lines.Add(new Label { Text = credit, FontSize = 12.5, TextColor = DinoTokens.Get(DinoTokens.Body) });
+		}
+
+		_credits = new Border { BackgroundColor = Colors.White, StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 }, Padding = 14, Content = lines, AutomationId = "AboutMusicCredits" };
+		Body.Children.Add(_credits);
 	}
 }

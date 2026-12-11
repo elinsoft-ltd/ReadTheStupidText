@@ -120,6 +120,27 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
         }
     }
 
+    /// <summary>
+    /// Slice 523: swaps the one queued count <paramref name="matches"/> for <paramref name="change"/> of it, in place, in ONE queue save (never remove-then-add). False when no queued count matches (it was already sent, or counting is off)
+    /// or the save failed (the in-memory queue is put back first). Never throws.
+    /// </summary>
+    public UsageReplace Replace(Func<TEvent, bool> matches, Func<TEvent, TEvent> change)
+    {
+        try
+        {
+            lock (_queueLock)
+            {
+                return UsageQueueEdit.TryReplace(Queue(), matches, change, Save) ? UsageReplace.Replaced : UsageReplace.NotQueued;
+            }
+        }
+        catch (Exception ex)
+        {
+            // no-fallback: counting is best effort and must never change what the app does
+            Debug.WriteLine($"{options.LogName} could not replace a count: {ex.Message}");
+            return UsageReplace.Failed;
+        }
+    }
+
     private (int Queued, bool BatchFull) EnqueueCore(Func<double, DateTimeOffset, IReadOnlyList<TEvent>> make)
     {
         (bool enabled, double sampleRate) = options.Telemetry();
@@ -138,10 +159,7 @@ public sealed class UsageQueueSender<TEvent>(UsageQueueOptions<TEvent> options)
         {
             List<TEvent> queue = Queue();
             int before = queue.Count;
-            queue.AddRange(counts);
-            UsageQueueTrim.ToCap(queue, MaxQueued, options.IsNoise);
-
-            Save(queue);
+            UsageQueueEdit.AddCapped(queue, counts, MaxQueued, options.IsNoise, Save); // Slice 523: a failed save leaves the queue as it was, so the count is neither queued nor counted twice
             // Only the count that first fills a batch starts a send: while a send keeps failing the queue stays full and must not spawn one per count.
             return (counts.Count, before < options.MaxBatch && queue.Count >= options.MaxBatch);
         }

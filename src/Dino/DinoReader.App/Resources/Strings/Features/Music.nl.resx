@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Music_Title" xml:space="preserve"><value>Achtergrondmuziek</value></data>
+  <data name="Music_Group" xml:space="preserve"><value>Luisteren</value></data>
+  <data name="Music_SwitchTitle" xml:space="preserve"><value>Muziek terwijl een boek speelt</value></data>
+  <data name="Music_SwitchSub" xml:space="preserve"><value>Zachte muziek onder de stem. Ze begint met het boek.</value></data>
+  <data name="Music_LoudnessTitle" xml:space="preserve"><value>Volume</value></data>
+  <data name="Music_LoudnessHelper" xml:space="preserve"><value>Dino's niveau is het middelste streepje. De stem blijft altijd bovenaan.</value></data>
+  <data name="Music_ModeTitle" xml:space="preserve"><value>Als een nummer afloopt</value></data>
+  <data name="Music_ModeNext" xml:space="preserve"><value>Het volgende spelen</value></data>
+  <data name="Music_ModeRepeat" xml:space="preserve"><value>Hetzelfde herhalen</value></data>
+  <data name="Music_RepeatTitle" xml:space="preserve"><value>Nummer om te herhalen</value></data>
+  <data name="Music_PlaylistTitle" xml:space="preserve"><value>Afspeellijst</value></data>
+  <data name="Music_Reset" xml:space="preserve"><value>Terug naar Dino's lijst</value></data>
+  <data name="Music_WholePlaylist" xml:space="preserve"><value>Hele afspeellijst · {0} nummers</value></data>
+  <data name="Music_CreditsTitle" xml:space="preserve"><value>Muziekcredits</value></data>
+  <data name="Music_MoveTrack" xml:space="preserve"><value>{0} verplaatsen</value></data>
+  <data name="Music_TickTrack" xml:space="preserve"><value>{0} afspelen</value></data>
+  <data name="Music_PickTrack" xml:space="preserve"><value>{0} herhalen</value></data>
+  <data name="Music_Getting" xml:space="preserve"><value>Muziek ophalen…</value></data>
+  <data name="Music_GetFailed" xml:space="preserve"><value>De muziek kon niet worden gedownload. Bij het volgende boek wordt het opnieuw geprobeerd.</value></data>
+</root>

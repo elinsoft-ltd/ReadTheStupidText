@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Android.BillingClient.Api;
 using DinoReader.Core;
+using Sirous.Reading.Application.Usage;
 
 namespace DinoReader;
 
@@ -29,18 +30,18 @@ public sealed class AndroidPurchases : IBookPurchases
 
     public async Task<PurchaseSnapshot> RefreshAsync(IReadOnlyCollection<string> productIds, bool interactive, CancellationToken cancel)
     {
-        BillingClient? client = await ConnectAsync();
+        (BillingClient? client, int? refused) = await ConnectAsync(); // the refusal code travels with this read, never in a field another read could overwrite (Slice 460)
         if (client is null)
         {
-            return PurchaseSnapshot.Empty;
+            return refused is { } code ? PurchaseSnapshot.Empty with { PricesFailed = true, StoreCode = StoreCodes.OfPlay(code) } : PurchaseSnapshot.Empty; // unreachable (the last snapshot stays), but a Play refusal is a billing_error with its code
         }
 
         string[] bookProducts = [.. productIds.Where(id => !SubscriptionProducts.Is(id))];
-        (Dictionary<string, string> prices, bool pricesFailed) = await QueryPricesAsync(client, bookProducts); // any non-OK code is a failed query; whether the store was reached is BookPurchases' call (the device's internet), never a code table
+        (Dictionary<string, string> prices, bool pricesFailed, int? storeCode) = await QueryPricesAsync(client, bookProducts); // any non-OK code is a failed query; whether the store was reached is BookPurchases' call (the device's internet), never a code table
         bool? trialAvailable = null;
         if (productIds.Any(SubscriptionProducts.Is))
         {
-            (Dictionary<string, string> planPrices, _) = await QueryPricesAsync(client, [SubscriptionProducts.Subscription], BillingClient.ProductType.Subs); // a failed subscription query only means no subscription card, never a red strip for the books
+            (Dictionary<string, string> planPrices, _, _) = await QueryPricesAsync(client, [SubscriptionProducts.Subscription], BillingClient.ProductType.Subs); // a failed subscription query only means no subscription card, never a red strip for the books
             foreach ((string plan, string price) in planPrices)
             {
                 prices[plan] = price;
@@ -51,7 +52,7 @@ public sealed class AndroidPurchases : IBookPurchases
         }
 
         (HashSet<string> owned, HashSet<string> pending, Dictionary<string, string> proofs, bool ok, SubscriptionStatus? subscription, Dictionary<string, DateTimeOffset> purchasedAt) = await QueryOwnedAsync(client);
-        return new PurchaseSnapshot(prices, owned, pending, proofs, ok, pricesFailed, Subscription: subscription, PurchasedAt: purchasedAt, TrialAvailable: trialAvailable);
+        return new PurchaseSnapshot(prices, owned, pending, proofs, ok, pricesFailed, Subscription: subscription, PurchasedAt: purchasedAt, TrialAvailable: trialAvailable, StoreCode: pricesFailed ? storeCode : null);
     }
 
     // Play has no separate restore: what the account owns is read again.
@@ -66,7 +67,7 @@ public sealed class AndroidPurchases : IBookPurchases
     public async Task<BuyOutcome> BuyAsync(string productId, bool withTrial, CancellationToken cancel)
     {
         LastBuyNote = BuyNote.None; // first: an early Failed below must not leave the previous buy's note (an already-owned one) to be read
-        BillingClient? client = await ConnectAsync();
+        (BillingClient? client, _) = await ConnectAsync();
         if (client is null || Platform.CurrentActivity is not { } activity)
         {
             return BuyOutcome.Failed;
@@ -115,11 +116,12 @@ public sealed class AndroidPurchases : IBookPurchases
 
     public async Task<bool> ManageSubscriptionAsync() => await Launcher.Default.OpenAsync(new Uri(ManageAddress));
 
-    private async Task<BillingClient?> ConnectAsync()
+    // The client when ready; else null, with the response code Play refused setup with (null for a timeout or a throw).
+    private async Task<(BillingClient? Client, int? Refused)> ConnectAsync()
     {
         if (_client is { IsReady: true })
         {
-            return _client;
+            return (_client, null);
         }
 
         EndClient(); // one client at a time: a client that is not ready is ended, not left reconnecting beside the new one
@@ -129,23 +131,24 @@ public sealed class AndroidPurchases : IBookPurchases
             BillingClient client = BillingClient.NewBuilder(Platform.AppContext).SetListener(_updates).EnablePendingPurchases(pending).EnableAutoServiceReconnection().Build();
             _client = client;
             _updates.Client = client;
-            var ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var ready = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
             client.StartConnection(new SetupListener(ready));
             Task finished = await Task.WhenAny(ready.Task, Task.Delay(SetupTimeout));
-            if (finished == ready.Task && ready.Task.Result)
+            if (finished == ready.Task && ready.Task.Result == (int)BillingResponseCode.Ok)
             {
-                return client;
+                return (client, null);
             }
 
+            int? refused = finished == ready.Task ? ready.Task.Result : null; // Play answered with a refusal (BILLING_UNAVAILABLE, no account): its code rides on this read; a timeout has none
             EndClient(); // setup timed out or Play refused: the next call starts again from nothing
-            return null;
+            return (null, refused);
         }
         catch (Exception ex) when (ex is Java.Lang.Exception or InvalidOperationException)
         {
             // no-fallback: BookPurchases reports the empty snapshot (store_unreachable) that follows; the Play store simply is not there (no Play, or a robot)
             Debug.WriteLine($"Dino Reader could not connect to Google Play Billing: {ex.Message}");
             EndClient();
-            return null;
+            return (null, null);
         }
     }
 
@@ -157,12 +160,12 @@ public sealed class AndroidPurchases : IBookPurchases
         old?.EndConnection();
     }
 
-    private async Task<(Dictionary<string, string> Prices, bool Failed)> QueryPricesAsync(BillingClient client, IReadOnlyCollection<string> productIds, string productType = BillingClient.ProductType.Inapp)
+    private async Task<(Dictionary<string, string> Prices, bool Failed, int? Code)> QueryPricesAsync(BillingClient client, IReadOnlyCollection<string> productIds, string productType = BillingClient.ProductType.Inapp)
     {
         var prices = new Dictionary<string, string>();
         if (productIds.Count == 0)
         {
-            return (prices, false);
+            return (prices, false, null);
         }
 
         var products = productIds.Select(id => QueryProductDetailsParams.Product.NewBuilder().SetProductId(id).SetProductType(productType).Build()).ToList();
@@ -172,7 +175,7 @@ public sealed class AndroidPurchases : IBookPurchases
         DetailsAnswer? answer = await QueryViaListenerAsync(client, query, productIds.Count);
         if (answer is null)
         {
-            return (prices, true); // no answer or a throw: a failed query (BookPurchases reports billing_error); the trace line says which
+            return (prices, true, StoreCodes.None); // no answer or a throw: a failed query (BookPurchases reports billing_error); the trace line says which
         }
 
         TraceDetails(productIds.Count, answer);
@@ -189,7 +192,7 @@ public sealed class AndroidPurchases : IBookPurchases
             }
         }
 
-        return (prices, !IsOk(answer.Result)); // any non-OK code is a failed query (BookPurchases reports billing_error when the device has internet; the code is in the trace line above); OK with no price is prices_missing
+        return (prices, !IsOk(answer.Result), StoreCodes.OfPlay((int?)answer.Result?.ResponseCode)); // any non-OK code is a failed query (BookPurchases reports billing_error when the device has internet, with the code as the row's store code, Slice 565); OK with no price is prices_missing
     }
 
     // Slice 384: Play's one subscription has two base plans (monthly, yearly), each with an optional 7-day trial offer that Play lists only for an account that may still use it. The price is the recurring one (the last pricing phase of the
@@ -357,9 +360,9 @@ public sealed class AndroidPurchases : IBookPurchases
         }
     }
 
-    private sealed class SetupListener(TaskCompletionSource<bool> ready) : Java.Lang.Object, IBillingClientStateListener
+    private sealed class SetupListener(TaskCompletionSource<int> ready) : Java.Lang.Object, IBillingClientStateListener
     {
-        public void OnBillingSetupFinished(BillingResult result) => ready.TrySetResult(result.ResponseCode == BillingResponseCode.Ok);
+        public void OnBillingSetupFinished(BillingResult result) => ready.TrySetResult((int)result.ResponseCode);
 
         public void OnBillingServiceDisconnected()
         {

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { SKIP_NOTICE } from './play-upload.mjs';
+import { SKIP_NOTICE, TEST_TRACKS } from './play-upload.mjs';
 import { CONTENT_MARKDOWN, GROUPS, IGNORED_PATTERNS, PRODUCTS, bumpKind, changedFilesSince, localChangedFiles, matchesPattern, newestAppTag, parseCommits, parseLocalArgs, planFor, plansFromEnv, productBump, releaseWorkflows, shipTargets, shipTargetsPerProduct, testSuites } from './ship-targets.mjs';
 
 // Slice 265: every book is store-only content (Slice 299: dino-starters.json is gone); the book stems are read from the real content folders, so a renamed book cannot leave these tests empty.
@@ -727,12 +727,25 @@ test('Slice 317: the Dino marker job mirrors the RTST one (never moves or adds a
     assert.doesNotMatch(job, /--force|-X PATCH/);
 });
 
-test('Slice 521: no release workflow commits to Play; play-submit.yml is dispatch-only', () => {
-    for (const file of readdirSync(WORKFLOWS_DIR).filter((f) => /\.ya?ml$/.test(f) && f !== 'play-submit.yml')) {
-        assert.doesNotMatch(readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8'), /play-upload\.mjs|androidpublisher/, file);
+test('Slice 599: only release-dino.yml play-test-dino runs play-upload.mjs; no workflow names the production track; play-submit.yml is dispatch-only', () => {
+    for (const file of readdirSync(WORKFLOWS_DIR).filter((f) => /\.ya?ml$/.test(f))) {
+        const text = readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8');
+        assert.doesNotMatch(text, /tracks\/production|track: *['"]?production|\btrack:\s*production/i, file);
+        if (file === 'play-submit.yml') continue;
+        if (file === 'release-dino.yml') {
+            const outside = text.replace(/^\s*#.*$/gm, '').replace(/^ {2}play-test-dino:\r?\n(?:(?: {4}|\r?\n).*\r?\n?)*/m, '');
+            assert.doesNotMatch(outside, /play-upload\.mjs|androidpublisher/, file);
+            assert.match(text, /^ {2}play-test-dino:/m);
+            assert.match(text, /node \.github\/scripts\/play-upload\.mjs uk\.sirous\.dinoreader/);
+        } else {
+            assert.doesNotMatch(text, /play-upload\.mjs|androidpublisher/, file);
+        }
     }
+    assert.deepEqual(TEST_TRACKS, ['internal', 'alpha']);
+    const script = readFileSync(fileURLToPath(new URL('./play-upload.mjs', import.meta.url)), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(script, /production|beta/i, 'play-upload.mjs must not name production, beta or Public beta');
     const play = readFileSync(`${WORKFLOWS_DIR}play-submit.yml`, 'utf8');
-    const refusal = play.split(/- name: Refuse any ref but main\r?\n/)[1].split(/\r?\n\s*- name: /)[0];
+    const refusal =play.split(/- name: Refuse any ref but main\r?\n/)[1].split(/\r?\n\s*- name: /)[0];
     assert.match(refusal, /REF: \$\{\{ github\.ref \}\}/);
     assert.match(refusal, /run: \|[\s\S]*if \[ "\$REF" != "refs\/heads\/main" \]; then [^\n]*exit 1; fi/);
     const onBlock = play.split(/^on:\r?\n/m)[1].split(/^\S/m)[0];

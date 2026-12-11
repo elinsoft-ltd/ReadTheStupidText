@@ -30,11 +30,11 @@ is about twice the height of the pigs">. Each character appears exactly once. <S
 ```
 Make the book cover. <STYLE> Portrait 3:4. The characters, with their outfits: <Name 1: look, what
 they wear and do NOT wear>, <Name 2: ...>. Exactly <k> characters. <Scene: the main characters together, the story's key
-place>. <Villain, if any, shown silly not scary>. Every character stays whole in the top 68% of the
-picture: heads, bodies, legs, feet, paws, tails and anything they hold all end above the 68% line. The
-bottom 32% is calm scene (<grass, flowers, floor or water>) with no character or any part of one in it,
-never a plain empty strip. <FULL BLEED> <SIZE>
+place>. <Villain, if any, shown silly not scary>. <FULL BLEED> <SIZE>
 ```
+
+The bottom-strip rule (prompt 32%, check 27%) never applies to a front or back cover: no words lie over them, so characters may
+stand anywhere, feet in the bottom strip included (owner, 2026-12-10: "the 30% does not apply to the back and front covers").
 
 `<FULL BLEED>` = `One continuous full-bleed picture from edge to edge, the same scene running to the bottom edge: no border, frame,
 vignette, white margin, blank paper, seam or separate band.` (`gemini-lessons.md` `{#full-bleed}`: seams, bands, postcard insets and
@@ -161,6 +161,12 @@ director's brief to that illustrator, not as a list of style words. What went wr
 - **One small reference strip** (line-up, place and page squeezed into 2048x454) left Seagull about 130 px tall and
   the style page 340 px wide: too small for faces, eyes or proportions, so ChatGPT invented its own versions.
 - **Shouting and long "do not" lists** (EXACTLY, HIGHEST PRIORITY, ten negatives) do not make it copy better.
+- **A copy of a copy** (Ali Baba cover, owner 2026-12-10: "it has rough painting"): an r4 cover prompt used medium
+  words, and the next prompt attached that rough ChatGPT cover as "the cover painting to keep, keep its painting style".
+  The accepted cover came out with heavy dark outlines and pencil hatching, unlike every Gemini page. The cover and the
+  back cover follow this template like any page: Image 1 is always an owner-accepted **Gemini** page, never a ChatGPT
+  picture, and an earlier cover is never attached as a style or "keep" reference; describe its design (title banner,
+  frame, who stands where) in words.
 
 **Before writing the prompt, check:**
 
@@ -188,7 +194,21 @@ Character fidelity and finish fidelity matter equally. Where my words and the im
 
 Sizes: <relative sizes, e.g. Seagull is about as wide as Kathryn's hat>.
 
-The picture: portrait 3:4, full-bleed to every edge. <Who is where, doing what, with which expression, from the picture plan. The text-area rule: pages, every character whole above the 68% line and the bottom 32% only scene; back cover, the open middle.>
+The picture: portrait 3:4, full-bleed to every edge. <Who is where, doing what, with which expression, from the picture plan. The text-area rule: pages, every character whole above the 68% line and the bottom 32% only scene; front cover, none (characters may stand anywhere); back cover, the open middle only.>
 
 Keep out: other people or animals; text or writing of any kind; borders or frames; anyone hurt; teeth showing<; page-specific bans>.
 ```
+
+## High-res copy (a passed ChatGPT picture; no prompt, no Gemini)
+
+Owner, 2026-12-08 (Slice 535): a passed ChatGPT picture (about 1086x1448) is enlarged locally by Real-ESRGAN, never redrawn by Gemini
+(Gemini's faithful copy dropped a scarf and changed a head and an eye). There is no copy prompt file. Unzip the official
+`realesrgan-ncnn-vulkan-20220424-windows.zip` (xinntao/Real-ESRGAN release v0.2.5.0) into the git-ignored `tmp/realesrgan/` when missing, then:
+
+```
+tmp/realesrgan/realesrgan-ncnn-vulkan.exe -i <passed ChatGPT png> -o <work>/<name>.x4.png -n realesrgan-x4plus -s 4
+```
+
+Never the anime model. It takes about a minute per picture. Glance once at the `.x4.png` for light halos around outlines (the only known flaw;
+flat areas come out slightly smoother, which is fine): a clear halo fails the copy, and the ChatGPT picture stays the picture. Then
+`tools/dino/prepare-story-pictures.ps1 -HighRes` (3:4 crop, 1792x2400 cap, JPEG 85) makes the book's `high-res/<page>.jpg`.

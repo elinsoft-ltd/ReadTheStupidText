@@ -1,7 +1,13 @@
 ### Slice 487 — Dino: non-stop reading (the same book again or the next book on the shelf), with the music carrying on
 **Product:** Dino
 
-*Plan cleanup check 2026-12-09: verdict keep open (not started). `git grep -E "ContinuousReading|dino.continuous" origin/main -- src tests` still finds nothing, so items 1-8 are open. Start condition still unmet: 482 and 484 are both `planned` on origin/main (482 claim PR #1648 open; 484 is ready, its own start condition 483 met 2026-12-08). No outside waits or side items.*
+*Replaced by Slice 598 (docs/plan/slices/598-dino-playlists.md), 2026-12-10. Owner: "Add a new slice to Dino Reader: Playlists. It replaces Slice 487 (non-stop reading from the shelf)." Nothing of this slice was built; do not start it. Slice 598's **Replaces** table says where each behaviour and setting below went or that it is dropped. The text below is history.*
+
+*Plan cleanup check 2026-12-10 (22:39): verdict close (replaced, nothing built). `git grep -E "ContinuousReading|dino.continuous|NonStopReading" origin/main -- src tests .maestro` finds nothing, so no code exists. Slice 598 is on origin/main (PR #1825) with its **Replaces** table covering every behaviour and setting of this slice (kept: items 3 and the music flow; dropped on purpose: the rest). Items 1-8 stay unticked because they were never built; they are history. The row leaves the open table.*
+
+*Plan cleanup check 2026-12-09 (night, 22:12): verdict keep open (not started). Start condition read live on origin/main: Slice 482 is built (PR #1648 merged); Slice 484 is still `planned` with no code and no PR, so the condition is NOT met. The night driver picked this slice in error; worktrees s487 and s487-2 sit at main with only an uncommitted edit to this file and no code, no PR. `git grep -E "ContinuousReading|dino.continuous" origin/main -- src tests` finds nothing: items 1-8 open. No outside waits or side items.*
+
+*Plan cleanup check 2026-12-09 (earlier): verdict keep open (not started). `git grep -E "ContinuousReading|dino.continuous" origin/main -- src tests` still finds nothing, so items 1-8 are open. Start condition still unmet: 482 and 484 are both `planned` on origin/main (482 claim PR #1648 open; 484 is ready, its own start condition 483 met 2026-12-08). No outside waits or side items.*
 
 *Plan cleanup check 2026-12-08: verdict keep open (not started). The same `git grep` on origin/main still finds nothing, so items 1-8 are open. Slice 482 is still `planned` (unpushed local commit f19faefff) and 484 is `planned` (starts after 483), so the start condition is unmet. No outside waits or side items.*
 
@@ -9,7 +15,7 @@
 
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started. Reworked 2026-11-29 to the owner's Claude Design mock (MU1, MU3, MU4).*
 
-**Touches:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/BackCoverPages.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/ContinuousReadingPage.cs` (new), `src/Dino/DinoReader.Core/ContinuousReading.cs` (new), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/ContinuousReadingTests.cs` (new), `.maestro/dino/continuous-reading.yaml` (new).
+**Touches:** `src/Dino/DinoReader.App/Reading/NonStopReading.cs` (new, Slice 552), `src/Dino/DinoReader.App/BackCoverPages.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/ContinuousReadingPage.cs` (new), `src/Dino/DinoReader.Core/ContinuousReading.cs` (new), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/ContinuousReadingTests.cs` (new), `.maestro/dino/continuous-reading.yaml` (new).
 
 **Starts after:** Slice 482 (auto-play) and Slice 484 (the music service, for item 5; and the Settings "Listening" group, item 4).
 

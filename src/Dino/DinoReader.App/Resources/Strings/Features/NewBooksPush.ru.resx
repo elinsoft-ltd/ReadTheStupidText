@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Узнавать о новых книгах?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Dino может присылать короткое сообщение, не чаще раза в неделю, когда появляются новые книги. Это можно отключить в любой момент в Настройках.</value></data>
+  <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>Да, сообщайте</value></data>
+  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>Нет, спасибо</value></data>
+  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>Сообщать о новых книгах</value></data>
+  <data name="NewBooksPush_SwitchSub" xml:space="preserve"><value>Короткое сообщение не чаще раза в неделю, когда появляются новые книги</value></data>
+  <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>Уведомления выключены</value></data>
+  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>Чтобы узнавать о новых книгах, разрешите уведомления от Dino в настройках телефона, а затем снова включите эту функцию.</value></data>
+  <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Новые книги</value></data>
+</root>

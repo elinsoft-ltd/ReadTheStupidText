@@ -5,6 +5,7 @@
 //   `__chatgptHealth()` OK | LOADING | SIGNED OUT | LIMIT: <text>      `__chatgptReady(maxMs=38000)` READY | LOADING <s> (call again, up to 120 s in all)
 //   `__chatgptAttached()` <n pictures in the composer>                  `__chatgptDraw(prompt, pictures)` READY | chat=<url>, WAITING, TEXT: <200 chars>, REFUSED: ..., UNCONFIRMED: ..., MISSING: ...
 //   `__chatgptAccount()` the account shown on the profile button        `__chatgptSwitchAccount(name)` ACCOUNT <name> | MISSING | FAILED (Slice 535; never sends; the page may reload: check again)
+//   `__chatgptAccounts()` ACCOUNTS <name> [<row key>] | ... (current marked *) | MISSING     `__chatgptSwitchNext(tried = row keys)` ACCOUNT <row name> [<row key>] | NONE LEFT: <names> | MISSING | FAILED (Slice 597: an account is its switcher row key, never a name)
 //   LIMIT: <text with the reset time> comes from health, draw and resume when ChatGPT says "out of images ... try again tomorrow at <time>".
 //   `__chatgptResume()` continues the wait, never sends                 `__chatgptGrab()` <mime> <bytes> (starts a download chatgpt-<time>.png or .jpg by its type; save it with gemini-step.ps1 save -Bytes <n>)
 // On every page load it stores itself in localStorage ('chatsrc' + 'chatver'); chatgpt-draw.md's helper check reads 'chatver'. Never paste or eval this file.
@@ -18,6 +19,7 @@ const CALL_BUDGET_MS = 38000;       // one call never runs longer (Chrome cuts a
 const READY_TOTAL_MS = 120000;      // the page may need this long to hydrate
 const DRAW_TOTAL_MS = 150000;       // no picture after this long: the answer is TEXT or NOT DRAWN
 const POLL_MS = 500;
+const ACCOUNT_STABLE_MS = 1000;     // after an account switch the button text must hold still this long
 const TEXT_GRACE_MS = 15000;        // words, no picture, and the answer has not changed for this long: it answered in words
 const SETTLE_MS = 3000;             // a picture is READY only when the answer has not changed for this long (no half-drawn preview)
 const LIMIT_PATTERN = /(image generation (limit|unavailable)|reached the (image|daily|free) (generation )?limit|out of images|try again (tomorrow|later)? ?at [^.\n]{0,40})/i;   // images only: a generic "usage limit" in any dialog is not this
@@ -116,14 +118,31 @@ const health = () => {
 
 window.__chatgptHealth = () => health();
 
-// The account now shown on the profile button (Slice 535: two Free accounts, one session for every Chrome tab).
+// The account now shown on the profile button (Slice 535: Free accounts, one session for every Chrome tab).
 // The page has two "Open profile menu" buttons (a hidden, empty one and the sidebar one that shows the name and plan): the shown one with text is the account.
 const shown = el => !!(el.offsetWidth || el.offsetHeight);
 const GENERIC_LABEL = /^open profile menu$/i;   // the button's own label, not an account name
 const labelName = b => [b.getAttribute && b.getAttribute('aria-label'), b.getAttribute && b.getAttribute('title')].map(normal).find(t => t && !GENERIC_LABEL.test(t)) || '';
-// The child texts are joined with a newline, so "Elinsoft" and "Free" in two elements never run together as "ElinsoftFree".
+// The child texts are joined with a newline, so a name and "Free" in two elements never run together.
 const childLines = b => (b.childNodes && b.childNodes.length ? Array.from(b.childNodes).map(n => n.textContent || '').join('\n') : String(b.textContent || ''));
-const buttonName = b => normal(String(b.innerText || '').split('\n')[0]) || labelName(b) || normal(childLines(b).split('\n').find(line => normal(line)) || '');
+// Measured live 2026-12-10: the button text is "Loading profile / AS / <name> / Free": a loading line and the initials come before the name, the plan after it.
+const NOT_A_NAME = /^(loading profile|open profile menu)$/i;
+const PLAN_WORD = /^(free|plus|pro|team|go|business|enterprise)$/i;
+const INITIALS = /^[A-Z]{1,3}$/;
+// One parser for the button and the menu's first-level row: lines split on newlines and " / ", the loading line, the plan word and the initials dropped; the first line left is the name.
+const nameLine = text => {
+  const raw = String(text || '').split('\n').flatMap(line => line.split(' / ')).map(normal).filter(Boolean);
+  // The plan word is only ever the last line ("Go" or "Pro" as an account name stays a name).
+  const lines = raw.filter((line, i) => !NOT_A_NAME.test(line) && !(raw.length > 1 && i === raw.length - 1 && PLAN_WORD.test(line)));
+  // Half-rendered button ("Loading profile / AS"): only the initials are there, no name yet.
+  if (raw.some(line => NOT_A_NAME.test(line)) && lines.length && lines.every(line => INITIALS.test(line))) return '';
+  const named = lines.filter(line => !INITIALS.test(line));
+  return named.length ? named[0] : (lines[lines.length - 1] || '');
+};
+const LOADING_TEXT = /loading profile/i;
+const firstRealLine = text => normal(String(text || '').split('\n').find(line => normal(line) && !NOT_A_NAME.test(normal(line))) || '');
+// Never "Loading profile": a button that is still loading has no name yet.
+const buttonName = b => nameLine(b.innerText) || (LOADING_TEXT.test(String(b.innerText || '')) ? '' : (labelName(b) || firstRealLine(childLines(b))));
 const profileButton = () => { const list = all(document, SELECTOR.profile).filter(shown); return list.find(b => buttonName(b)) || list[0] || null; };
 // '' when no name can be read (a collapsed sidebar shows an avatar only): the caller treats that as "cannot tell", never as a changed account.
 const accountName = () => { const b = profileButton(); return b ? buttonName(b) : ''; };
@@ -252,16 +271,42 @@ window.__chatgptResume = async () => {
 
 // Measured live 2026-12-08: the profile menu's first row (current account + plan, aria-haspopup="menu") opens a submenu whose rows read
 // "<name> / <email>" (and "Add account"); only those rows carry an "@", so the first-level row of the same name is never picked.
-const menuRowFor = name => {
-  const wanted = name.toLowerCase();
-  return all(document, SELECTOR.menuRows).find(row => shown(row) && normal(row.innerText).includes('@') && normal(row.innerText).toLowerCase().includes(wanted)) || null;
+// Slice 597: account names are never written in the skill; they are whatever the submenu lists. Names compare case-insensitively with spaces removed ("Ashkan Sirous" = "ashkansirous").
+const squash = text => normal(text).replace(/\s+/g, '').toLowerCase();
+const sameName = (a, b) => !!squash(a) && squash(a) === squash(b);
+// Whole names only (never a substring: "ashkan s" is not "Ashkan Sirous").
+// Only the profile menu counts (its rows carry an "@" or open a submenu); any other open menu is not ours to close.
+const profileMenuRow = row => normal(row.innerText).includes('@') || row.getAttribute('aria-haspopup') === 'menu';
+const menuShown = () => all(document, SELECTOR.menuRows).some(row => shown(row) && profileMenuRow(row));
+const accountRows = () => all(document, SELECTOR.menuRows).filter(row => shown(row) && normal(row.innerText).includes('@'));
+// A row reads "<name> / <email>": the name is what comes before " / ".
+const rowName = row => normal(normal(row.innerText).split(' / ')[0].split(' ').filter(word => !word.includes('@')).join(' '));
+// An account's identity is its switcher row key: the row's text, lower case, spaces removed. `tried` holds only row keys; the button's name is never compared with it.
+const rowKey = row => squash(row.innerText);
+const menuRowFor = name => accountRows().find(row => sameName(rowName(row), name)) || null;
+// A row the menu itself marks as the current one (aria-checked / aria-current / aria-selected / data-state=checked / a check icon).
+const markedRow = row => {
+  const on = a => { const v = row.getAttribute(a); return !!v && v !== 'false'; };
+  return on('aria-checked') || on('aria-current') || on('aria-selected') || row.getAttribute('data-state') === 'checked' || !!(row.querySelector && row.querySelector('[data-testid*="check"], svg[class*="check"]'));
 };
-const accountSubmenuTrigger = () => all(document, SELECTOR.menuRows).find(row => shown(row) && row.getAttribute('aria-haspopup') === 'menu' && normal(row.innerText).toLowerCase().includes(accountName().toLowerCase())) || null;
+// The current row: the one row the menu marks, else the one row whose name part equals the parsed button name, else null (unknown: callers answer MISSING, never guess).
+const currentRow = rows => {
+  const marked = rows.filter(markedRow);
+  if (marked.length === 1) return marked[0];
+  const name = accountName();
+  const named = name ? rows.filter(row => sameName(rowName(row), name)) : [];
+  return named.length === 1 ? named[0] : null;
+};
+// The account row (level 1, aria-haspopup="menu", no email) that opens the submenu: its text is the button's text; none or several: null (MISSING).
+const accountSubmenuTrigger = () => {
+  const name = accountName();
+  const list = all(document, SELECTOR.menuRows).filter(row => shown(row) && row.getAttribute('aria-haspopup') === 'menu' && !normal(row.innerText).includes('@') && name && sameName(nameLine(row.innerText), name));
+  return list.length === 1 ? list[0] : null;
+};
 
-// Opens the profile menu and clicks the row of the other account, then waits until the profile button shows it. ChatGPT may reload the page
-// on a switch (the call then dies with the page): the agent re-runs the helper check, __chatgptReady and __chatgptAccount. Never sends a prompt.
-window.__chatgptSwitchAccount = async name => {
-  if (accountName().toLowerCase().includes(String(name).toLowerCase())) return 'ACCOUNT ' + accountName();
+// Opens the profile menu and its account submenu; null when open, else a MISSING line. The submenu stays open for the caller.
+const openAccountSubmenu = async () => {
+  if (menuShown() && !(await closeMenu())) return 'MISSING: menu would not close';
   const profile = profileButton();
   if (!enabled(profile)) return 'MISSING: profile button';
   press(profile);
@@ -269,15 +314,85 @@ window.__chatgptSwitchAccount = async name => {
   for (let waited = 0; waited < 8000 && !trigger; waited += POLL_MS) { await pause(POLL_MS); trigger = accountSubmenuTrigger(); }
   if (!trigger) return 'MISSING: account submenu';
   press(trigger);
-  let row = null;
-  for (let waited = 0; waited < 8000 && !row; waited += POLL_MS) { await pause(POLL_MS); row = menuRowFor(String(name)); }
-  if (!row) return 'MISSING: account row ' + name;
-  press(row);
+  for (let waited = 0; waited < 8000 && !accountRows().length; waited += POLL_MS) await pause(POLL_MS);
+  return accountRows().length ? null : 'MISSING: account rows';
+};
+// DOM only: a pointer press on the profile button again closes the menu (never an Escape key event).
+// Waits up to 2 s for the rows to go; if the menu is still open, one pointer press on the page body (an outside click). True when closed.
+const closeMenu = async () => {
+  for (const target of [profileButton, () => document.body]) {
+    if (!menuShown()) return true;
+    const el = target();
+    if (!el) continue;
+    press(el);
+    for (let waited = 0; waited < 2000 && menuShown(); waited += POLL_MS) await pause(POLL_MS);
+  }
+  return !menuShown();
+};
+// Every answer leaves the menu closed; when it will not close the answer says so.
+const finish = async answer => ((await closeMenu()) ? answer : answer + ' (menu still open)');
+
+// A row as the agent reads it: `<name> [<row key>]`; the key is what goes into `tried`.
+const describeRow = row => rowName(row) + ' [' + rowKey(row) + ']';
+
+// Answers `ACCOUNTS <name> [<key>] | ...` with `*` before the current one (only when it is known) or `MISSING: ...`. Never switches, never sends.
+window.__chatgptAccounts = async () => {
+  const missing = await openAccountSubmenu();
+  if (missing) return finish(missing);
+  const rows = accountRows();
+  const current = currentRow(rows);
+  return finish('ACCOUNTS ' + rows.map(row => (row === current ? '*' : '') + describeRow(row)).join(' | '));
+};
+
+// The button's raw text: a switch is done when it differs from before the press, holds no "Loading profile" and stays the same for 1 s. No name is compared.
+const rawButtonText = () => { const b = profileButton(); return b ? String(b.innerText || '') : ''; };
+const waitForAccount = async (before, answer) => {
+  let seen = null;
+  let since = 0;
   for (let waited = 0; waited < 25000; waited += POLL_MS) {
-    if (accountName().toLowerCase().includes(String(name).toLowerCase()) && composerReady()) return 'ACCOUNT ' + accountName();
+    const now = rawButtonText();
+    if (now === before || LOADING_TEXT.test(now)) seen = null;
+    else if (now !== seen) { seen = now; since = Date.now(); }
+    else if (Date.now() - since >= ACCOUNT_STABLE_MS && composerReady()) return finish(answer);
     await pause(POLL_MS);
   }
-  return 'FAILED: still showing ' + accountName();
+  return finish('FAILED: still showing ' + accountName());
+};
+
+const pressRow = async row => {
+  try { press(row); return null; } catch (error) { return finish('FAILED: ' + error.message); }
+};
+
+// Opens the profile menu and clicks the row of the other account, then waits until the profile button shows it. ChatGPT may reload the page
+// on a switch (the call then dies with the page): the agent re-runs the helper check, __chatgptReady and __chatgptAccount. Never sends a prompt.
+window.__chatgptSwitchAccount = async name => {
+  const before = accountName();
+  if (sameName(before, String(name))) return 'ACCOUNT ' + before;
+  const beforeText = rawButtonText();
+  const missing = await openAccountSubmenu();
+  if (missing) return finish(missing);
+  const row = menuRowFor(String(name));
+  if (!row) return finish('MISSING: account row ' + name);
+  const answer = 'ACCOUNT ' + rowName(row);
+  const failed = await pressRow(row);
+  return failed || waitForAccount(beforeText, answer);
+};
+
+// `tried` = row keys (the text inside [...] of __chatgptAccounts) of accounts already out of images. The current row is always counted in.
+// Switches to the first listed row whose key is not in it. Answers `ACCOUNT <row name> [<row key>]`, `NONE LEFT: <listed names>`,
+// `MISSING: current account` (the menu marks no row and no row is named like the button), `MISSING: ...` or `FAILED: ...`. Never sends a prompt.
+window.__chatgptSwitchNext = async tried => {
+  const beforeText = rawButtonText();
+  const missing = await openAccountSubmenu();
+  if (missing) return finish(missing);
+  const rows = accountRows();
+  const current = currentRow(rows);
+  if (!current) return finish('MISSING: current account');
+  const out = [...[].concat(tried == null ? [] : tried).map(squash), rowKey(current)];
+  const next = rows.find(row => !out.includes(rowKey(row)));
+  if (!next) return finish('NONE LEFT: ' + rows.map(rowName).join(' | '));
+  const failed = await pressRow(next);
+  return failed || waitForAccount(beforeText, 'ACCOUNT ' + describeRow(next));
 };
 
 const download = (blob, name) => {

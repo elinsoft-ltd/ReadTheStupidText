@@ -504,6 +504,32 @@ jobs:
           echo "== $FIT"
           head -n 200 "$FIT"
 
+      # Slice 400 item 3: the Debug per-page layout trace (LayoutPassTrace) writes `[Layout] slow page=<Page> passes=<n> ms=<ms>` lines to layout-trace.log in the app's data folder; copy it out of the container. Job log only, no artifact.
+      - name: Layout trace lines
+        if: ${{ always() && contains(env.FLOW, 'layout-walk') }}
+        run: |
+          set -uo pipefail
+          if [ -z "${SIM_UDID:-}" ] || [ -z "${BUNDLE_ID:-}" ]; then
+            echo "No simulator or app was set up: nothing to show."
+            exit 0
+          fi
+          DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>&1)" || { echo "no data container: $DATA"; exit 0; }
+          TRACE="$(find "$DATA" -name layout-trace.log -print -quit 2>/dev/null)"
+          if [ -z "$TRACE" ]; then
+            # The trace writes the file only when a burst is slow, so a missing file is ambiguous: say so, and mark it, never "nothing slow".
+            echo "::warning::no layout-trace.log in the app's data folder: the trace never ran (it writes a 'trace started' line at its first page; not a Debug build, or the app never reached a page), so this is NOT proof that no page was slow."
+            { echo "### Layout trace lines"; echo "No layout-trace.log: the trace never ran, so this is not proof that nothing was slow."; } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "== $TRACE"
+          if ! grep -q '\[Layout\] slow page=' "$TRACE"; then
+            echo "layout-trace.log exists but holds no slow line: the trace ran and no page had a burst of 40 layout events or 500 ms."
+            { echo "### Layout trace lines"; echo "The trace ran: no slow page."; } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          head -n 200 "$TRACE"
+          { echo "### Layout trace lines"; echo '```'; head -n 50 "$TRACE"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       # Slice 561: the backup-recordings hook (ios-backup-restore-recordings.yaml) writes its outcome line to backup-recordings.result in the app's data folder; the flow cannot read it, so this step does and fails the job unless it says "ok bytes=".
       - name: Backup restore result
         if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}

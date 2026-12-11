@@ -185,6 +185,7 @@ public sealed class BookTextCurrencyTests
     [InlineData(BookUpdateResult.Updated, 1, 12, "updated:1:12")]
     [InlineData(BookUpdateResult.SkippedEdited, 5, 6, "skipped_edited:5:6")]
     [InlineData(BookUpdateResult.Failed, -1, 6, "failed:0:6")]
+    [InlineData(BookUpdateResult.Failed, 17, 18, "failed:17:18")] // Slice 591: the one production failure, a store v17 -> v18 update
     public void The_book_update_detail_is_result_from_to(string result, int from, int to, string expected)
     {
         Assert.Equal(expected, BookUpdateUsage.Detail(result, from, to));

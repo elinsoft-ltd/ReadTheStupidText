@@ -240,6 +240,21 @@
           "name": "DINO_BOOK_TITLE",
           "values": [
             {
+              "id": "8b223ff191e94e13b4940d45f21ed7ad",
+              "name": {
+                "value": "Ali Baba and the Forty Thieves",
+                "synonyms": [
+                  "ali baba",
+                  "forty thieves",
+                  "the forty thieves",
+                  "ali",
+                  "baba",
+                  "forty",
+                  "thieves"
+                ]
+              }
+            },
+            {
               "id": "32d04b935a5649088293314cc648c825",
               "name": {
                 "value": "The Three Billy Goats Gruff",

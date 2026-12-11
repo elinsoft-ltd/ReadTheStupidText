@@ -1,8 +1,10 @@
 using DinoReader.Core;
 using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackCodeMemory = Sirous.Reading.Application.Usage.FallbackCodeMemory;
 using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 using FallbackTally = Sirous.Reading.Application.Usage.FallbackTally;
 using FallbackTotal = Sirous.Reading.Application.Usage.FallbackTotal;
+using StoreCodes = Sirous.Reading.Application.Usage.StoreCodes;
 using UsageBuckets = Sirous.Reading.Application.Usage.UsageBuckets;
 using UsageWaitStage = Sirous.Reading.Application.Usage.UsageWaitStage;
 using Sirous.Reading.Mobile.Shared.Waiting;
@@ -28,6 +30,7 @@ public sealed class UsageCounter
 
 	private readonly UsageQueueSender<UsageEvent> _sender;
 	private readonly FallbackTally _fallbacks = new(); // Slice 273: in memory, so a new launch starts at zero
+	private readonly FallbackCodeMemory _fallbackCodes = new(); // Slice 565: the latest store code per fallback, for its session-total row
 	private readonly Dictionary<(string Book, string Language), (Story Story, string? Language)> _fallbackStories = []; // the book and language behind each tally entry, for the flush's repeat rows
 	private readonly UsageSession _session = new(); // Slice 250: one per process start, in memory only; a cold start is a new session
 	private readonly UsageLaunch _launch = new(new PreferencesLaunchStore(), DateOnly.FromDateTime(DateTime.UtcNow), () => Environment.TickCount64); // Slice 351: counts this launch; buckets only, the stored day and count are never sent
@@ -299,7 +302,7 @@ public sealed class UsageCounter
 	/// Slice 273 part B: counts a fallback that is about no book (a speech or translation fallback with no story at hand), in <paramref name="language"/> when known. Same once-per-session rule as
 	/// <see cref="RecordFallback"/>, with the book left empty in the tally.
 	/// </summary>
-	public void RecordGeneralFallback(string area, string reason, string? language = null)
+	public void RecordGeneralFallback(string area, string reason, string? language = null, int? storeCode = null)
 	{
 		string? detail = FallbackUsage.Detail(area, reason);
 		if (detail is null || _configHold.TryHold(area, reason, language))
@@ -308,14 +311,16 @@ public sealed class UsageCounter
 		}
 
 		string readIn = NormalisedLanguage(language);
+		int? code = StoreCodes.Carries(area, reason) && StoreCodes.IsCode(storeCode) ? storeCode : null; // Slice 565: only a billing_error row carries the store's own error number (double4); the Worker drops it from any other
+		_fallbackCodes.Note(area, reason, readIn, code); // the latest real code rides on the session-total row too
 		int times = _fallbacks.Note(area, reason, string.Empty, readIn);
 		bool first = FallbackTally.IsFirst(times);
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Usage] fallback {detail} times={times} {(first ? "queued" : "counted, sent with the session flush")}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Usage] fallback {detail} times={times} {(first ? "queued" : "counted, sent with the session flush")}{(code is null ? "" : $" store_code={code}")}");
 #endif
 		if (first)
 		{
-			RecordGeneral(UsageEventName.Fallback, readIn.Length == 0 ? UsageEvent.NoLanguage : readIn, detail, times);
+			RecordGeneral(UsageEventName.Fallback, readIn.Length == 0 ? UsageEvent.NoLanguage : readIn, detail, times, deviceCount: code);
 		}
 	}
 
@@ -357,7 +362,7 @@ public sealed class UsageCounter
 			{
 				if (FallbackUsage.Detail(total.Area, total.Reason, total.Book) is { } general)
 				{
-					RecordGeneral(UsageEventName.Fallback, total.Language.Length == 0 ? UsageEvent.NoLanguage : total.Language, general, total.Count);
+					RecordGeneral(UsageEventName.Fallback, total.Language.Length == 0 ? UsageEvent.NoLanguage : total.Language, general, total.Count, deviceCount: _fallbackCodes.Take(total.Area, total.Reason, total.Language)); // Slice 565: the latest store code, not only the first row's
 				}
 
 				continue;
@@ -440,16 +445,20 @@ public sealed class UsageCounter
 			.ToList());
 
 	/// <summary>Queues a count about no book (a voice change, a launch, a language change); <paramref name="language"/> is the one the count is about.</summary>
-	public bool RecordGeneral(string name, string language, string detail = "", int? count = null, bool? test = null, bool? unverified = null) =>
+	public bool RecordGeneral(string name, string language, string detail = "", int? count = null, bool? test = null, bool? unverified = null, int? deviceCount = null, string? id = null) =>
 		_sender.Enqueue((sampleRate, now) =>
-			Stamp(UsageEvent.ForNoBook(name, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) with { Count = count, Test = test, Unverified = unverified }));
+			Stamp(UsageEvent.ForNoBook(name, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) with { Count = count, DeviceCount = deviceCount, Test = test, Unverified = unverified, Id = id }));
 
 	/// <summary>Slice 267: queues a count about one store book by its package id (never its title), in <paramref name="language"/>, with a closed <paramref name="detail"/> (an audio pack download's outcome).</summary>
-	public bool RecordShelfBook(string name, string bookId, string language, string detail, int? count = null, bool? test = null, bool? unverified = null)
+	public bool RecordShelfBook(string name, string bookId, string language, string detail, int? count = null, bool? test = null, bool? unverified = null, string? id = null)
 	{
 		return _sender.Enqueue((sampleRate, now) => UsageEvent.ForShelfBook(
-			name, bookId, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) is { } counted ? Stamp(counted with { Count = count, Test = test, Unverified = unverified }) : null);
+			name, bookId, language, detail, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now) is { } counted ? Stamp(counted with { Count = count, Test = test, Unverified = unverified, Id = id }) : null);
 	}
+
+	/// <summary>Slice 523: replaces the still-queued purchase count with <paramref name="id"/> by the check's answer (test, or neither flag for a real sale), in place, in one queue save; false when it is no longer queued.</summary>
+	public UsageReplace ReplacePurchaseMark(string id, bool? test, bool? unverified) =>
+		_sender.Replace(e => e.Id == id, e => e with { Test = test, Unverified = unverified });
 
 	/// <summary>Queues a count about a store story (by its id, never its title) with the store filters in use.</summary>
 	public void RecordStoreDownload(StoreItem item, bool ageFilterSet, bool authorFilterSet) =>

@@ -12,9 +12,16 @@ public class AppDelegate : MauiUIApplicationDelegate
 	public override bool FinishedLaunching(UIKit.UIApplication application, NSDictionary? launchOptions)
 	{
 		IosPackStorage.ExcludePacksFromBackup();
+		IosNowPlaying.Install(); // Slice 477: the lock screen's Now Playing card and Play/Pause for a read
+		NewBooksPushPlatform.Install(); // Slice 470 P4: Firebase and the notification-centre delegate must be set before launch ends, so a tap that started the app is delivered
 		_ = StoreKit2Bridge.Load(); // Slice 390: the Transaction.updates listener runs from launch, so an Ask to Buy approval or renewal arriving before the first refresh is not finished unseen (the first refresh reads Apple's list anyway)
 		return base.FinishedLaunching(application, launchOptions);
 	}
+
+	// Slice 470 P4: Firebase's own swizzling is off (Info.plist), so Apple's push token is handed over here. Same [Export] reason as below: there is no base method to override.
+	[Export("application:didRegisterForRemoteNotificationsWithDeviceToken:")]
+	public void RegisteredForRemoteNotifications(UIKit.UIApplication application, NSData deviceToken) =>
+		NewBooksPushPlatform.SetApnsToken(deviceToken);
 
 	// Slice 183: the system relaunched the app for a finished background pack download; the downloader calls the handler when its events are done.
 	// MauiUIApplicationDelegate derives from UIResponder and only implements IUIApplicationDelegate, so there is no base method to

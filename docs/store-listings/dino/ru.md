@@ -79,7 +79,7 @@ Dino читает вслух истории из книжек с картинк�
 
 Includes the subscription paragraph, the purchase bullet, and the Terms of Use and Privacy Policy lines (privacy URL `https://elinsoft.co.uk/dino/privacy`). This text is the App Store description; it replaces the "Google Play" to "App Store" derivation described above. Machine draft, native read open.
 
-Dino Book Reader читает вслух истории из книжек с картинками детям от 1 до 9 лет, и у каждого героя свой голос. Рассказчик ведёт историю, а волк, поросята и пряничный человечек говорят каждый своим голосом.
+Dino читает вслух истории из книжек с картинками детям от 1 до 9 лет, и у каждого героя свой голос. Рассказчик ведёт историю, а волк, поросята и пряничный человечек говорят каждый своим голосом.
 
 ВЫБЕРИТЕ СКАЗКИ
 Взрослый выбирает книги на полке историй: классические сказки в мягком пересказе, на каждой странице картинка. Четыре сказки бесплатны. К каждой книге прилагаются готовые голоса на выбранном вами языке.

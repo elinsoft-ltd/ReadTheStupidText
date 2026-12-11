@@ -9,6 +9,7 @@ param(
   [Parameter(Mandatory = $true)][string]$Id,
   [string]$Root = (Join-Path $PSScriptRoot '..' '..' 'artifacts' 'store'),
   [string]$Bucket = 'readthestupidtext-downloads',
+  [string]$FreeBucket = 'dino-free-files',
   [switch]$MetaOnly,
   # Slice 277: run only the audio-completeness check and upload nothing (the dry run).
   [switch]$CheckOnly
@@ -57,7 +58,58 @@ function Send-Object([string]$Name, [string]$ContentType) {
   $file = Join-Path $folder $Name
   & npx wrangler r2 object put "$Bucket/dinoreader/stories/$Id/$Name" --file $file --content-type $ContentType --remote
   if ($LASTEXITCODE -ne 0) { throw "Upload of $Name failed." }
+  Sync-PublicCopy $Name $ContentType $file
 }
+
+# Slice 570: a FREE book's files (package, high-res and quick packages, audio packs, cover; never meta.json) are also copied to the public bucket $FreeBucket under the same key, right after the private put,
+# so before meta.json. The Worker reads free files through the CDN from there and falls back to the private bucket for a file the public one lacks, so a failed copy only warns.
+# A PAID book copies nothing: Remove-PublicBook (below, run before anything is sent, -MetaOnly included) lists the whole folder through the Cloudflare API, deletes every file (all old versions and audio packs too)
+# and purges the CDN copies, like CI (publish-store-books.mjs deletePublicBook); any failure stops the script before meta.json goes up. Free = access is not 'paid', as the Worker reads it.
+function Sync-PublicCopy([string]$Name, [string]$ContentType, [string]$File) {
+  if ($Name -eq 'meta.json') { return }
+  if ($meta.access -eq 'paid') { return }
+  $key = "$FreeBucket/dinoreader/stories/$Id/$Name"
+  & npx wrangler r2 object put $key --file $File --content-type $ContentType --remote
+  if ($LASTEXITCODE -ne 0) { Write-Warning "Public copy of $Name failed; the Worker serves it from the private bucket until it is copied." }
+}
+
+# Slice 570 review #5: every public file of a paid book goes (and is purged from the CDN) BEFORE its paid meta.json is sent. Needs CLOUDFLARE_API_TOKEN (R2 edit + Cache Purge) and CLOUDFLARE_ACCOUNT_ID.
+# A list, delete or purge that fails throws (no 404 shortcut); the keys already deleted are purged before the delete error is raised.
+function Remove-PublicBook {
+  if (-not $env:CLOUDFLARE_API_TOKEN -or -not $env:CLOUDFLARE_ACCOUNT_ID) { throw 'A paid book needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to delete its public files; nothing was sent.' }
+  $headers = @{ Authorization = "Bearer $($env:CLOUDFLARE_API_TOKEN)" }
+  $api = 'https://api.cloudflare.com/client/v4'
+  $objects = "$api/accounts/$($env:CLOUDFLARE_ACCOUNT_ID)/r2/buckets/$FreeBucket/objects"
+  $prefix = "dinoreader/stories/$Id/"
+  $keys = @()
+  $cursor = $null
+  do {
+    $uri = "${objects}?prefix=$([uri]::EscapeDataString($prefix))&per_page=1000"
+    if ($cursor) { $uri += "&cursor=$([uri]::EscapeDataString($cursor))" }
+    $page = Invoke-RestMethod -Uri $uri -Headers $headers -Method Get
+    $keys += @($page.result | ForEach-Object { $_.key })
+    $cursor = $page.result_info.cursor
+  } while ($cursor)
+  $deleted = @()
+  $failure = $null
+  foreach ($key in $keys) {
+    try {
+      Invoke-RestMethod -Uri "$objects/$([uri]::EscapeDataString($key))" -Headers $headers -Method Delete | Out-Null
+      $deleted += $key
+    } catch { $failure = $_; break }
+  }
+  if ($deleted.Count -gt 0) {
+    $zone = (Invoke-RestMethod -Uri "$api/zones?name=elinsoft.co.uk" -Headers $headers -Method Get).result | Select-Object -First 1
+    if (-not $zone) { throw 'Zone elinsoft.co.uk not found, so the CDN copies were not purged.' }
+    for ($start = 0; $start -lt $deleted.Count; $start += 30) {
+      $files = @($deleted[$start..([Math]::Min($start + 29, $deleted.Count - 1))] | ForEach-Object { "https://files.elinsoft.co.uk/$_" })
+      Invoke-RestMethod -Uri "$api/zones/$($zone.id)/purge_cache" -Headers $headers -Method Post -ContentType 'application/json' -Body (@{ files = $files } | ConvertTo-Json) | Out-Null
+    }
+    Write-Host "Removed and purged $($deleted.Count) public file(s) of $Id."
+  }
+  if ($failure) { throw "Deleting a public file failed: $($failure.Exception.Message)" }
+}
+if ($meta.access -eq 'paid') { Remove-PublicBook }
 
 if (-not $MetaOnly) {
   if (Test-Path (Join-Path $folder 'cover.jpg')) { Send-Object 'cover.jpg' 'image/jpeg' }

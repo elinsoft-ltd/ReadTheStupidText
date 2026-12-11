@@ -1,6 +1,7 @@
 // Slice 498: makes every copy of the Dino app icon from the one source picture, src/Dino/Branding/dino-icon-full.png
 // (1254 x 1254, no transparency), and the hand-traced outline tools/dino/icon/dino-mask.svg. Run from the repo root:
 //   node tools/dino/icon/make-icons.mjs [--sheet <contact-sheet.png>]
+// (Slice 569 adds the four Alexa skill icons under alexa/skill-package/assets.)
 // Every output is listed in tools/dino/icon/README.md and in the manifest tools/dino/icon/icon-files.json (written here, read by
 // DinoIconFilesTests). A file is rewritten only when its bytes change, so a second run changes nothing.
 // `sharp` is not a dependency of this repo: `npm ci` installs it because wrangler's miniflare depends on it and npm hoists it to
@@ -43,6 +44,9 @@ const SQUARE_TILES = [["Square44x44Logo", 44], ["Square71x71Logo", 71], ["Square
 const WIDE_TILES = [["Wide310x150Logo", 310, 150, WIDE_FILL], ["SplashScreen", 620, 300, SPLASH_FILL]];
 const WINDOWS_SCALES = [100, 125, 150, 200, 400];
 const UNPLATED_SIZES = [16, 24, 32, 48, 256];
+const ALEXA_ASSETS = "alexa/skill-package/assets";
+const ALEXA_ICONS = [["smallIcon", 108], ["largeIcon", 512]]; // Amazon's skill manifest sizes, PNG
+const ALEXA_LOCALES = ["en-GB", "en-US"];
 const PROMO_COPIES = [
   "tools/dino/promo/store/assets/images/dino-icon.png",
   "tools/dino/promo/linkedin/a-deleted-feature/assets/images/dino-icon.png",
@@ -193,6 +197,14 @@ async function pictures(art, out) {
   for (const path of PROMO_COPIES) out.set(path, promo);
 }
 
+// Slice 569: the Alexa skill's icons, the full picture square (smallIconUri 108, largeIconUri 512); en-GB and en-US are the same bytes.
+async function alexaIcons(art, out) {
+  for (const [name, side] of ALEXA_ICONS) {
+    const bytes = await sharp(art.rgb).resize(side, side).removeAlpha().png(PNG).toBuffer();
+    for (const locale of ALEXA_LOCALES) out.set(`${ALEXA_ASSETS}/${locale}_${name}.png`, bytes);
+  }
+}
+
 async function buildAll() {
   const art = await loadCutout();
   const out = new Map();
@@ -200,6 +212,7 @@ async function buildAll() {
   await iosIcons(art, out);
   await windowsAssets(art, out);
   await pictures(art, out);
+  await alexaIcons(art, out);
   return { out, art };
 }
 

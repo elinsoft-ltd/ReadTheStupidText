@@ -37,19 +37,23 @@
     <EmbeddedResource Include="..\..\..\src\Dino\DinoReader.App\Resources\Strings\Features\*.resx" Exclude="..\..\..\src\Dino\DinoReader.App\Resources\Strings\Features\*.*.resx" Link="Linked\Features\%(Filename)%(Extension)" WithCulture="false" LogicalName="DinoReader.Resources.Strings.Features.%(Filename).resources" />
     <!-- Slice 399: the Settings "Books and buying" lines, plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\SettingsBuyingText.cs" Link="Linked\SettingsBuyingText.cs" />
+    <!-- Slice 590: the iOS products answer's verdict (empty answer = failed query, retried once), plain .NET, tested on the real file. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Platforms\iOS\Purchases\PriceAnswerJudge.cs" Link="Linked\PriceAnswerJudge.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\FullShelfPlan.cs" Link="Linked\FullShelfPlan.cs" />
     <!-- Slice 433 item 6: the scroll-shelf and turn-page hooks' argument parsing and frame steps, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\ShelfScrollPlan.cs" Link="Linked\ShelfScrollPlan.cs" />
+    <!-- Slice 400 item 3: the Debug per-page layout trace's burst counting, plain .NET. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\LayoutPassTally.cs" Link="Linked\LayoutPassTally.cs" />
     <!-- Slice 452: the sound-pill hook's state and percent parsing, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\SoundPillHookPlan.cs" Link="Linked\SoundPillHookPlan.cs" />
+    <!-- Slice 504 item 7b: the lock-countdown hook's mode parsing and the chip's held-back words, plain .NET. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\CountdownHidePlan.cs" Link="Linked\CountdownHidePlan.cs" />
     <EmbeddedResource Include="..\..\..\src\Dino\DinoReader.App\Resources\Strings\AppResources.resx" Link="Linked\AppResources.resx" LogicalName="DinoReader.Resources.Strings.AppResources.resources" />
     <!-- The own-books cleanup's decision and failure handling (Slice 278 A3): plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\OwnBooksCleanupRun.cs" Link="Linked\OwnBooksCleanupRun.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\BusyGuard.cs" Link="Linked\BusyGuard.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\SharedLookup.cs" Link="Linked\SharedLookup.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\StorePriceCoordinator.cs" Link="Linked\StorePriceCoordinator.cs" />
-    <!-- Slice 346 E3: the retry schedule for a 403 on a paid download, and the row's cancel slot: plain .NET, tested on the real files. -->
-    <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\PurchaseLagRetry.cs" Link="Linked\PurchaseLagRetry.cs" />
     <!-- Slice 439 C4: when a linked Sonos home's subscription proof must be swapped at the Worker; plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\SonosProofRenewal.cs" Link="Linked\SonosProofRenewal.cs" />
     <!-- Slice 466 item 3: the one-time move of the proof from Preferences to the secret store; plain .NET, tested on the real file. -->
@@ -63,6 +67,8 @@
     <!-- Slice 453: which "could not load" copy the first-books picker shows: plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\FirstBooksLoadCopy.cs" Link="Linked\FirstBooksLoadCopy.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\StoreListError.cs" Link="Linked\StoreListError.cs" />
+    <!-- Slice 567: the Windows head's purchase-trace file sink, plain .NET. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Platforms\Windows\PurchaseTraceFile.cs" Link="Linked\PurchaseTraceFile.cs" />
     <!-- Slice 377: the connection-cancel scope is plain .NET behind a seam, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\ConnectionCancelScope.cs" Link="Linked\ConnectionCancelScope.cs" />
     <!-- The usage session (Slice 250): plain .NET, so its id, sequence and roll are tested on the real file. -->
@@ -70,10 +76,14 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\UsageLaunch.cs" Link="Linked\UsageLaunch.cs" />
     <!-- The audio pack store (Slice 246 C2): plain .NET, so its install states are tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\AudioPackStore.cs" Link="Linked\AudioPackStore.cs" />
+    <!-- The background-music pack store (Slice 484): plain .NET, so the version order of its folders is tested on the real file. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\MusicPackStore.cs" Link="Linked\MusicPackStore.cs" />
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\MusicPackFetcher.cs" Link="Linked\MusicPackFetcher.cs" />
     <!-- The player hand-off (Slice 270): plain .NET, so the "release after the native call returned" contract is tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\PlayerHandOff.cs" Link="Linked\PlayerHandOff.cs" />
     <!-- The recorded-page pause state (Slice 271), split out of ReadingSession so it needs no MAUI main thread. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\ReadingPauseState.cs" Link="Linked\ReadingPauseState.cs" />
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\ReadAloudRules.cs" Link="Linked\ReadAloudRules.cs" />
     <!-- The pending read_voice count (Slice 297), split out of ReadingSession so it needs no MAUI main thread. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\PendingVoiceCount.cs" Link="Linked\PendingVoiceCount.cs" />
     <!-- The iOS update button's link and text per install channel (Slice 276). -->
@@ -86,6 +96,8 @@
     <!-- The listen tally (Slice 288): plain .NET, so the 30 second rule and the played seconds are tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\ListenTally.cs" Link="Linked\ListenTally.cs" />
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Usage\UsageQueueTrim.cs" Link="Linked\UsageQueueTrim.cs" />
+    <!-- The pure queue edits behind UsageQueueSender.Replace and Enqueue (Slice 523): one save, rolled back when it throws. -->
+    <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Usage\UsageQueueEdit.cs" Link="Linked\UsageQueueEdit.cs" />
   </ItemGroup>
 
   <ItemGroup>

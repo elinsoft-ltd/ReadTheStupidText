@@ -73,7 +73,7 @@ public class HighlightMarksTests
     [Fact]
     public void The_session_marks_a_piece_and_a_part_take_through_the_reads_marks()
     {
-        string session = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "ReadingSession.cs"));
+        string session = ReadingSources.Session();
 
         Assert.Contains("MarkSentence(read, segment.SourceStart);", session);
         Assert.Contains("MarkSentence(read, take.SourceStart);", session);
