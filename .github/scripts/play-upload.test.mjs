@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TEST_TRACKS, uploadTestTracks, isInReviewError, PlayApiError, signJwt, getToken, findAab, writeSkipWarning, SKIP_NOTICE } from './play-upload.mjs';
+import { TEST_TRACKS, uploadTestTracks, isInReviewError, PlayApiError, signJwt, getToken, findAab, writeSkipWarning, SKIP_NOTICE, ALPHA_BEHIND_TITLE } from './play-upload.mjs';
 
 // Slice 478: the Play commit never cancels a submission in review. `commits` = the answer to each commit in order
 // (internal first, then alpha): a status number, or [status, body].
@@ -175,4 +175,18 @@ test('Slice 599: the skip is a ::warning:: naming the skipped tracks, and goes t
     assert.match(lines[0], /^::warning title=Play upload::Play test-track upload skipped: a submission is in review \(not updated: internal, alpha\)$/);
     assert.ok(readFileSync(file, 'utf8').includes(SKIP_NOTICE));
     assert.match(readFileSync(file, 'utf8'), /internal, alpha/);
+});
+
+test('Slice 605: a skipped alpha gets a named "behind internal" annotation and a summary heading; an internal-only skip does not', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'play-'));
+    const lines = [];
+    const orig = console.log;
+    console.log = (m) => lines.push(m);
+    const alphaFile = join(dir, 'a.md');
+    const internalFile = join(dir, 'i.md');
+    try { writeSkipWarning(['alpha'], alphaFile); writeSkipWarning(['internal'], internalFile); } finally { console.log = orig; }
+    assert.ok(lines.some((l) => l.startsWith(`::warning title=${ALPHA_BEHIND_TITLE}::`)), lines.join('|'));
+    assert.equal(lines.filter((l) => l.includes(ALPHA_BEHIND_TITLE)).length, 1);
+    assert.match(readFileSync(alphaFile, 'utf8'), new RegExp(`^## ${ALPHA_BEHIND_TITLE}`));
+    assert.doesNotMatch(readFileSync(internalFile, 'utf8'), /behind internal/);
 });
