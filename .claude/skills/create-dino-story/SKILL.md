@@ -93,7 +93,7 @@ context free of screenshots, pictures and 14 translation files.
      words accept them; write the acceptance (files, date, the owner's words) in `art.md` under `## Characters accepted by
      the owner` the same turn. A change the owner asks for goes back to a `setup` illustrator for those sheets only, then
      the page again. A book whose characters the owner already accepted skips this step.
-   - **Pages, 2 illustrators (`pages` mode), each with its own page group** (cover + pages 1-7, 8-14 ...):
+   - **Pages, 2 illustrators (`pages` mode), each with its own page group** (pages 1-7, 8-14 ...; **never the cover or back cover: those are made by the `dino-cover` skill**, Slice 607):
      each pastes the line-up and the place sheet its pages use (two pictures: `Put` the line-up and paste, wait for the thumbnail,
      then `Put` the place sheet and paste, all inside one lock hold), works in its own tab with the lock owner
      `<stem>-<group>`, the group label a simple word without commas (`g1`..`g4`; the brief lists each group's pages), saves candidates to its own sub-folder of the working folder and writes its check rows to
@@ -179,9 +179,7 @@ never stops, delays or fails a book; never wait on a report.**
   each of the 14 non-English languages and every name the back cover shows (each `storyBy` name, `Ashkan Sirous` for a retold book and the illustration, nothing for `"traditional"`). Take a name from the
   same book's `creditsByLanguage` first, else the usual form in that language (de "Äsop", fr "Ésope", fa «ازوپ»); write it so it fits the app's label ("Story by {0}", so "den Brüdern Grimm", not "Brüder Grimm" after "von").
   A Latin-script language keeps a personal name as written unless it has its own form. The builder (`Books.ReadInfo`) refuses a book that misses a name or language; `stamp` a starter after.
-  **Slice 359: every book also gets a drawn back-cover picture** (one per book, no words in it, a full scene from the book edge to edge, never half a picture of empty sky (owner, 2026-12-02), its middle third calm background with no character because the reader lays the credit lines over it): `content/dino/<stem>/back-cover.jpg`
-  (app size) and `content/dino/<stem>/high-res/back-cover.jpg` (the untouched Gemini file, LFS). `check` fails a book without `back-cover.jpg` (Good Enough alone until it is redrawn). Draw it with the
-  `prompts.md` *Back cover* prompt in the style that fits the book; compare it with the book's story and its own pictures, not only its look (see the illustrator and reviewer rules).
+  **Slice 359: every book also gets a drawn back-cover picture** (`content/dino/<stem>/back-cover.jpg` and `high-res/back-cover.jpg`; `check` fails a book without `back-cover.jpg`). **The front cover and the back cover are made by the `dino-cover` skill** (`.claude/skills/dino-cover/SKILL.md`, Slice 607): a series book reuses the series design, any other book gets 5 ideas for the owner to pick first; its rules, prompt, checks and install steps live there, not here.
 - **Farsi first, with the English (owner, 2026-11-30).** A new book's first round is the English text, the picture plan and the Farsi translation (`translations/fa.json`); the owner reads both and listens to the Farsi before approving. The Farsi follows **`docs/books/fa-glossary.md`**: everyday Farsi words, not Arabic ones (sailor is «ملوان», never «بحری»), and **every name in the story written with its vowel marks** (سَندباد, حَسَن; the vowels as Farsi speakers say the name, not as the English spells it), because the voice cannot guess an unmarked name. The writer adds every name of the book, and every word the owner corrects, to the glossary in the same round, and uses the glossary's spelling everywhere in the book.
 - The other 13 translations, **only after the user has read and approved the English and Farsi** (2026-11-17: a new book was translated before the user's read, then rewritten, and all 14 translations were lost). The writer translates them once the user says it is right. `dotnet run --project tools/dino/DinoReader.BookBuilder -- dump-pieces <stem>` writes `translations/pieces.json`;
   translate into `content/dino/<stem>/translations/<lang>.json` (every language in `UiLanguage.Supported`, 14 besides English).
@@ -395,8 +393,7 @@ Record each pass in the art record table (page, attempt number, why earlier atte
   path: `content/dino/<stem>`. It checks the
   count, makes every picture 3:4 at most 896x1200 (never upscaled), JPEG quality 85, and writes `<target>/pictures/1..N.jpg`,
   `<target>/cover.jpg` and `<target>/cover-thumb.jpg` (288x384, the small cover the store list fetches).
-- The back cover (Slice 359) goes through the same script, so its app copy is made the same way: copy the picture twice into an empty scratch folder as `cover.jpg` and `1.jpg`, run the script with page count 1 and a scratch
-  target, and copy that target's `cover.jpg` to `content/dino/<stem>/back-cover.jpg`. The untouched original goes to `content/dino/<stem>/high-res/back-cover.jpg` (Slice 350 rules: LFS, never read by the build).
+- The cover and back cover are installed by the `dino-cover` skill (its *High-res copy and installing* and *Back cover* sections; Slice 607).
   Then `stamp` a starter (a store book needs none) and `build` a starter so its committed package carries the picture.
 - Last, `pwsh .claude/skills/create-dino-story/contact-sheet.ps1 <working folder> <pageCount> <working folder>/contact-sheet.jpg`
   for the coordinator's second look.
