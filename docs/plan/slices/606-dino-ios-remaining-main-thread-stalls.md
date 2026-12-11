@@ -1,7 +1,7 @@
 ### Slice 606 — Dino: the remaining iOS main-thread stalls after a subscription change, and the slow app start
 **Product:** Dino
 
-*Planned.*
+*In progress (claimed).*
 
 **Starts after:** PR #1846 is merged (it holds the stall meter, the named spans, the `big-shelf` hook and the flows this slice measures with).
 
