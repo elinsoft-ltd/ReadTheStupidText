@@ -75,7 +75,7 @@ const assistantTurn = (words, pictures = []) => ({ innerText: words, closest: ()
 
 function load(p, extra = {}) {
   const clock = { now: 1000000 };
-  const window = { location: { href: 'https://chatgpt.com/c/abc' } };
+  const window = extra.window || { location: { href: 'https://chatgpt.com/c/abc' } };
   const stored = {};
   const context = {
     window, document: p.document, Promise, console, Math, Array, String, Number, Blob,
@@ -107,7 +107,7 @@ test('the extension loads chatgpt-grab.js into the page world of every chatgpt.c
   const entry = manifest.content_scripts.find(s => s.js.includes('chatgpt-grab.js'));
   assert.deepEqual(entry.matches, ['https://chatgpt.com/*']);
   assert.equal(entry.world, 'MAIN');
-  assert.equal(entry.run_at, 'document_idle');
+  assert.equal(entry.run_at, 'document_start');   // Slice 612: before ChatGPT's own scripts, so the fetch wrapper sees every upload call
   assert.ok(!entry.all_frames);
   assert.ok(manifest.content_scripts.some(s => s.js.includes('gemini-grab.js') && s.matches.includes('https://gemini.google.com/*')));
 });
@@ -662,4 +662,165 @@ test('same chat: the messages of an opened chat may load after the composer, so 
   let userReads = 0;
   p.document.querySelectorAll = sel => (/author-role="user"/.test(sel) && !p.state.sent && ++userReads < 5 ? [] : real(sel));
   assert.equal(await load(p).window.__chatgptDraw(PROMPT, 0, SAME), 'READY | chat=https://chatgpt.com/c/abc');
+});
+
+// Slice 612: the real HTTP answer of ChatGPT's own upload calls.
+const FILES_URL = 'https://chatgpt.com/backend-api/files/upload_reservations/file-1/claim_and_finish';
+const TOAST = "We're having trouble processing uploads right now. Please try again later";
+const withToast = (p, text) => {
+  const real = p.document.querySelectorAll;
+  p.document.querySelectorAll = sel => (/role="alert"/.test(sel) ? (text ? [{ innerText: text }] : []) : real(sel));
+};
+const loadWithFetch = (answers, text = TOAST) => {
+  const original = async input => { const url = typeof input === 'object' ? input.url : input; return { status: answers[url] ?? 200, url }; };
+  const p = page();
+  withToast(p, text);
+  const loaded = load(p, { window: { location: { href: 'https://chatgpt.com/c/abc' }, fetch: original } });
+  return { ...loaded, original };
+};
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
+test('upload status: a 429 on claim_and_finish is recorded and reported with the toast text', async () => {
+  const { window } = loadWithFetch({ [FILES_URL]: 429 });
+  assert.equal(window.__chatgptUploadStatus(), 'OK');
+  await window.fetch(FILES_URL, { method: 'POST' });
+  await tick();
+  assert.equal(window.__chatgptUploadStatus(), `UPLOAD FAILED 429 claim_and_finish: ${TOAST}`);
+});
+
+const POST = { method: 'POST' };
+const CREATE_URL = 'https://chatgpt.com/backend-api/files';
+
+test('upload status: the upload-creation call without a trailing slash is recorded (a POST), a GET of an old picture is not', async () => {
+  const { window } = loadWithFetch({ [CREATE_URL + '?x=1']: 429, 'https://chatgpt.com/backend-api/files/download/file-9': 403 });
+  await window.fetch('https://chatgpt.com/backend-api/files/download/file-9');
+  await window.fetch({ url: 'https://chatgpt.com/backend-api/files/download/file-9', method: 'GET' });
+  await tick();
+  assert.equal(window.__chatgptUploadStatus(), 'OK');
+  await window.fetch(CREATE_URL + '?x=1', POST);
+  await tick();
+  assert.match(window.__chatgptUploadStatus(), /^UPLOAD FAILED \d+ files:/);
+});
+
+test('upload status: the wrapper never throws into the page and never changes the answer, whatever the request looks like', async () => {
+  const seen = [];
+  const original = async (...args) => { seen.push(args); return { status: 200 }; };
+  const p = page();
+  const { window } = load(p, { window: { location: { href: 'https://chatgpt.com/c/abc' }, fetch: original } });
+  const hostile = { get url() { throw new Error('no url'); }, get method() { throw new Error('no method'); } };
+  assert.deepEqual(await window.fetch(hostile), { status: 200 });
+  assert.deepEqual(await window.fetch(Symbol.iterator, { get method() { throw new Error('boom'); } }), { status: 200 });
+  assert.equal(seen.length, 2);
+  // A rejecting original rejects as before, and a throwing original throws as before.
+  const failing = load(page(), { window: { location: { href: 'x' }, fetch: async () => { throw new Error('net'); } } }).window;
+  await assert.rejects(failing.fetch(CREATE_URL, POST), /net/);
+  const sync = load(page(), { window: { location: { href: 'x' }, fetch: () => { throw new Error('sync'); } } }).window;
+  assert.throws(() => sync.fetch(CREATE_URL, POST), /sync/);
+  // A response without a status does not break the recording.
+  const bare = load(page(), { window: { location: { href: 'x' }, fetch: async () => undefined } }).window;
+  assert.equal(await bare.fetch(CREATE_URL, POST), undefined);
+  await tick();
+  assert.equal(bare.__chatgptUploadStatus(), 'OK');
+});
+
+test('upload status: the toast must mention the upload; the text is kept when the answer arrives and a later success of the same call clears the record', async () => {
+  const answers = { [FILES_URL]: 429 };
+  const original = async url => ({ status: answers[url] ?? 200 });
+  const p = page();
+  const alerts = [{ innerText: 'Your plan renews soon' }, { innerText: TOAST }];
+  const real = p.document.querySelectorAll;
+  p.document.querySelectorAll = sel => (/role="alert"/.test(sel) ? alerts : real(sel));
+  const { window } = load(p, { window: { location: { href: 'https://chatgpt.com/c/abc' }, fetch: original } });
+  await window.fetch(FILES_URL, POST);
+  await tick();
+  alerts.length = 0;   // the toast vanished before the status is asked
+  assert.equal(window.__chatgptUploadStatus(), `UPLOAD FAILED 429 claim_and_finish: ${TOAST}`);
+  answers[FILES_URL] = 200;   // ChatGPT retried the same call and it worked
+  await window.fetch(FILES_URL, POST);
+  await tick();
+  assert.equal(window.__chatgptUploadStatus(), 'OK');
+  // An unrelated alert alone is never the evidence.
+  answers[FILES_URL] = 500;
+  alerts.push({ innerText: 'Your plan renews soon' });
+  await window.fetch(FILES_URL, POST);
+  await tick();
+  assert.equal(window.__chatgptUploadStatus(), 'UPLOAD FAILED 500 claim_and_finish: no message');
+});
+
+test('draw: a late upload failure after the count matched is answered as UPLOAD FAILED, never as a count', async () => {
+  const original = async () => ({ status: 429 });
+  const p = page({ thumbnails: 1 });
+  const { window } = load(p, { window: { location: { href: 'https://chatgpt.com/c/abc' }, fetch: original } });
+  assert.equal(window.__chatgptAttached(), 1);
+  await window.fetch(FILES_URL, POST);
+  await tick();
+  assert.match(await window.__chatgptDraw(PROMPT, 1), /^REFUSED: UPLOAD FAILED 429 claim_and_finish: /);
+  assert.ok(!p.state.sent);
+  window.__chatgptAttachStart();
+  assert.ok(!(await window.__chatgptDraw(PROMPT, 0)).startsWith('REFUSED: UPLOAD'));
+});
+
+test('upload status: a failure without a toast says "no message"; a 200 and non-files URLs are not failures', async () => {
+  const none = loadWithFetch({ [FILES_URL]: 500 }, '');
+  await none.window.fetch(FILES_URL, { method: 'POST' });
+  await tick();
+  assert.equal(none.window.__chatgptUploadStatus(), 'UPLOAD FAILED 500 claim_and_finish: no message');
+  const fine = loadWithFetch({ 'https://chatgpt.com/backend-api/files/x/ok': 200, 'https://chatgpt.com/backend-api/conversation': 429 });
+  await fine.window.fetch('https://chatgpt.com/backend-api/files/x/ok');
+  await fine.window.fetch('https://chatgpt.com/backend-api/conversation');
+  await tick();
+  assert.equal(fine.window.__chatgptUploadStatus(), 'OK');
+});
+
+test('upload status: the wrapped fetch returns the original response untouched', async () => {
+  const { window, original } = loadWithFetch({ [FILES_URL]: 429 });
+  const response = await window.fetch(FILES_URL);
+  assert.deepEqual(response, { status: 429, url: FILES_URL });
+  assert.notEqual(window.fetch, original);
+  assert.equal(window.fetch.chatgptWrapped, true);
+});
+
+test('upload status: __chatgptAttachStart clears the record', async () => {
+  const { window } = loadWithFetch({ [FILES_URL]: 429 });
+  await window.fetch(FILES_URL, { method: 'POST' });
+  await tick();
+  assert.match(window.__chatgptUploadStatus(), /^UPLOAD FAILED 429/);
+  assert.equal(window.__chatgptAttachStart(), 'OK');
+  assert.equal(window.__chatgptUploadStatus(), 'OK');
+});
+
+// A tiny element tree: node(text, children, own) with parentElement, querySelectorAll('img'|'button'), contains and innerText (own text plus the children's).
+const node = (kind, text = '', children = [], extra = {}) => {
+  const el = { kind, own: text, children, parentElement: null, ...extra };
+  children.forEach(child => { child.parentElement = el; });
+  const walk = () => children.flatMap(child => [child, ...child.walk()]);
+  el.walk = walk;
+  el.querySelectorAll = sel => walk().filter(n => n.kind === sel);
+  el.contains = other => other === el || walk().includes(other);
+  Object.defineProperty(el, 'innerText', { get: () => [el.own, ...children.map(child => child.innerText)].filter(Boolean).join(' ') });
+  return el;
+};
+const picNode = src => node('img', '', [], { src, naturalWidth: 40, complete: true });
+const goodTile = n => node('div', `photo${n}.png`, [picNode(`https://chatgpt.com/attached/${n}`), node('button', 'Remove')]);
+const failedTile = (n, withImage = true) => node('div', `photo${n}.png Upload failed`, [...(withImage ? [picNode(`https://chatgpt.com/attached/${n}`)] : []), node('button', 'Retry'), node('button', 'Remove')]);
+const attachedIn = (tiles, typed = '') => {
+  const p = page();
+  Object.assign(p.box, { kind: 'box', own: typed, children: [], walk: () => [], innerText: typed });
+  const form = node('form', '', [node('section', '', [node('div', '', tiles), p.box])]);   // the prompt box shares a wrapper with the tiles
+  p.box.closest = sel => (sel === 'form' ? form : null);
+  return load(p).window.__chatgptAttached();
+};
+
+test('attached never counts a tile that says "Upload failed"', () => {
+  assert.equal(attachedIn([goodTile(0), failedTile(1)]), 1);
+  assert.equal(attachedIn([goodTile(0)]), 1);
+});
+
+test('attached: a failed tile with no picture does not make the good tile count as failed', () => {
+  assert.equal(attachedIn([failedTile(0, false), goodTile(1)]), 1);
+  assert.equal(attachedIn([goodTile(0), failedTile(1, false)]), 1);
+});
+
+test('attached: the text typed in the prompt box never counts, even "upload failed"', () => {
+  assert.equal(attachedIn([goodTile(0)], 'Draw a sign that says Upload failed'), 1);
 });

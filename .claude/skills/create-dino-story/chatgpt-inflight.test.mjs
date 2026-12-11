@@ -41,22 +41,25 @@ test('WaitClear never answers CLEAR while another owner is in flight: BUSY with 
   assert.doesNotMatch(result.stdout, /CLEAR/);
 });
 
-test('WaitClear still counts a marker 5 minutes old (a picture can take that long)', { skip }, () => {
+test('WaitClear still counts a marker 4.5 minutes old (a picture can take that long; Slice 612)', { skip }, () => {
   const dir = folder();
   run(dir, 'Mark', 'slow', '-Tab', '4', '-Account', 'a');
-  const old = new Date(Date.now() - 5 * 60 * 1000);
+  const old = new Date(Date.now() - 4.5 * 60 * 1000);
   fs.utimesSync(markerOf(dir, 'slow'), old, old);
   const result = run(dir, 'WaitClear', 'me', '-MaxWaitSeconds', '1');
   assert.equal(result.status, 3);
 });
 
-test('WaitClear ignores a marker older than 10 minutes (a dead agent)', { skip }, () => {
+test('WaitClear ignores a marker older than 5 minutes (a dead agent; Slice 612), and honours one of 4 minutes', { skip }, () => {
   const dir = folder();
   run(dir, 'Mark', 'ghost', '-Tab', '3', '-Account', 'a');
-  const old = new Date(Date.now() - 11 * 60 * 1000);
+  const old = new Date(Date.now() - 6 * 60 * 1000);
   fs.utimesSync(markerOf(dir, 'ghost'), old, old);
   const result = run(dir, 'WaitClear', 'me', '-MaxWaitSeconds', '5');
   assert.equal(result.stdout.trim(), 'CLEAR');
+  const recent = new Date(Date.now() - 4 * 60 * 1000);
+  fs.utimesSync(markerOf(dir, 'ghost'), recent, recent);
+  assert.equal(run(dir, 'Check', 'me').status, 3);
 });
 
 test('WaitClear returns CLEAR as soon as the other owner clears', { skip }, async () => {
@@ -148,6 +151,17 @@ test('a refresh Mark (the caller already has a marker) never waits for a switch'
   run(dir, 'Mark', 'drawer', '-Tab', '5');
   fs.writeFileSync(markerOf(dir, 'switcher'), JSON.stringify({ owner: 'switcher', switching: true }));
   assert.equal(run(dir, 'Mark', 'drawer', '-Tab', '5', '-Account', 'a', '-MarkWaitSeconds', '1').status, 0);
+});
+
+test('Mark -Switching refreshes the switching marker and keeps it switching (Slice 612 review #7)', { skip }, () => {
+  const dir = folder();
+  assert.equal(run(dir, 'WaitClear', 'switcher', '-Tab', '1', '-Account', 'a', '-MaxWaitSeconds', '2').status, 0);
+  const old = new Date(Date.now() - 280 * 1000);
+  fs.utimesSync(markerOf(dir, 'switcher'), old, old);
+  assert.equal(run(dir, 'Mark', 'switcher', '-Switching').status, 0);
+  assert.equal(JSON.parse(fs.readFileSync(markerOf(dir, 'switcher'), 'utf8')).switching, true);
+  assert.ok(Date.now() - fs.statSync(markerOf(dir, 'switcher')).mtimeMs < 60000, 'the marker age restarted');
+  assert.equal(run(dir, 'Check', 'newcomer').status, 3, 'another agent still sees the switch');
 });
 
 test('a fresh lock file blocks WaitClear (BUSY), a stale one (30 s) is broken (review #2)', { skip }, () => {
