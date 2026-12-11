@@ -81,7 +81,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Dino Reader
 
 ### Slice 617: Dino onboarding: a non-demo first book must not skip the listen and voice steps ([slice](slices/617-dino-onboarding-non-demo-first-book.md))
-- [session] Device check not yet run: in onboarding untick The Three Little Pigs and tick two books that are not Pigs, Lion and Mouse, Gingerbread Man or X Marks the Treasure; after Continue the listen step and then the voice step show (log marker `[Onboarding] route demo other book page`), and a pick that includes a free book shows that book's demo page first. No flow covers this case yet (`.maestro/dino/onboarding-two-languages.yaml` ticks Pigs).
+- [session] Device check not yet run: in onboarding untick The Three Little Pigs and tick two books that are not Pigs, Lion and Mouse, Gingerbread Man or X Marks the Treasure; after Continue the listen step and then the voice step show (log marker `[Onboarding] route demo other book page`), and a pick that includes a free book shows that book's demo page first. No flow covers this case yet (`.maestro/dino/onboarding-two-languages.yaml` ticks Pigs). (live check 2026-12-11: unreachable: no scripted flow on origin/main, flow need added to Slice 617)
 
 ### Slice 607: Dino: a cover skill for front and back covers ([slice](slices/607-dino-cover-skill.md))
 - [session] No real cover run has been done with the skill yet: the 5-ideas page and the series cover have not been drawn from it.
@@ -120,7 +120,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 484: Dino: background music while a book plays, with parents' settings ([slice](slices/484-dino-background-music.md))
 - [owner] iPhone: play and pause of the music, PlayAndRecord pausing it on a recording and resuming after, mixing with the voice, and the route-change observer (iOS was compiled, never run).
 - [owner] S21: the loudness slider feel at the owner's level.
-- [phone] S21: music settings (on/off, loudness, mode, order, ticks, repeat track) kept after an app restart.
+- [phone] S21: music settings (on/off, loudness, mode, order, ticks, repeat track) kept after an app restart. (live check 2026-12-11: unreachable: no scripted flow restarts the app with music settings, flow need added to Slice 484)
 - [owner] Windows head: music playback (the MSIX built, playback not run).
 
 ### Slice 593: Dino: follow-ups of slices 461 and 482 ([slice](slices/593-dino-461-482-followups.md))
@@ -136,7 +136,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 552: Dino: the reading screen's code, one file per feature ([slice](slices/552-dino-reading-code-one-file-per-feature.md))
 - [phone] Page swipe: Maestro flows `spkfirst-pages` and `dino-tablet-upright-pages` not run after the split. (live check 2026-12-10: unreachable: the Maestro driver died at launchApp twice on the S21 (no page-swipe verdict); dino-tablet-upright-pages needs the tablet emulator)
-- [phone] Stop and resume across background (read-while-locked) not run on the S21.
 - [phone] iOS simulator reading flows not run.
 
 ### Slice 536: Draw any picture with ChatGPT (ads, flyers, store images) ([slice](slices/536-chatgpt-draw-any-picture.md))
@@ -144,7 +143,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 571: Dino: find and fix why the app dies in the foreground with no crash report ([slice](slices/571-dino-ios-foreground-deaths-no-stack.md))
 - [session] Deploy order: the Worker (`worker/crashes.ts`) goes out through the release pipeline before the app release that sends `unclean_followup`; an older Worker answers 400 for the new kind and the follow-up is dropped (the first report is unaffected). (live check 2026-12-10: unreachable: the deployments list does not tell code deploys from secret puts, so the order cannot be read; the Worker (deploy 22:22 UTC) and 1.138.4 are both out now)
-- [phone] The Close flow on an Android phone: Gallery, grown-up gate, Close, then the next launch sends no `unclean_exit` (no device run in this slice).
+- [phone] The Close flow on an Android phone: Gallery, grown-up gate, Close, then the next launch sends no `unclean_exit` (no device run in this slice). (live check 2026-12-11: unreachable: no scripted flow drives Gallery, grown-up gate, Close and the next launch, flow need added to Slice 571)
 - [phone] The iOS MetricKit follow-up end to end on an iPhone (a real foreground death, the payload arriving, `unclean_followup` in R2); needs an iOS release and a death in the wild, see the first Watch line in plan.md.
 
 ### Slice 570: Dino: free books and their audio come through Cloudflare's CDN with regional copies ([slice](slices/570-dino-edge-cache-book-downloads.md))
@@ -157,7 +156,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 477: Dino: a book keeps reading through a long lock, on battery, on every phone ([slice](slices/477-dino-long-locked-read.md))
 - [phone] The 10-minute run on battery on the S21 (USB unplugged, wireless adb) with `.maestro/dino/read-long-lock.yaml`, the `dumpsys deviceidle force-idle` run, the emulator run, and a book longer than 10 minutes (the test book ends in about 99 s). The only device run so far was on USB power.
 - [phone] The notification-tap Pause on a fresh service (the tap with no page open), and the Loading card on a slow first load.
-- [phone] `tools/phone/checks/read-aloud-card.ps1` step 5 (force-stop while paused) failed at "the card did not reach Paused before the kill", cause not diagnosed: fix the check (pause by media key with the screen awake), re-run it, and re-check that a swipe from recents removes a playing card.
+- [phone] `tools/phone/checks/read-aloud-card.ps1` step 5 (force-stop while paused) failed at "the card did not reach Paused before the kill", cause not diagnosed: fix the check (pause by media key with the screen awake), re-run it, and re-check that a swipe from recents removes a playing card. (live check 2026-12-11: unreachable: step 5 passed on the S21 2026-12-11; no check drives the swipe from recents, need added to Slice 477)
 - [owner] **For the owner (TestFlight):** iPhone: a book reads to the end with the phone locked for 10 minutes (TestFlight build); iOS Now Playing is compile-only so far (`-p:IncludeIos=true`).
 
 ### Slice 594: Dino: orphan clips in 14 books and the AccentTests failure on main ([slice](slices/594-dino-orphan-clips-accenttests.md))
@@ -183,10 +182,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 555: Dino: the store's logic out of the page, tested without a device ([slice](slices/555-dino-store-logic-out-of-the-page.md))
 - [owner] iOS simulator store flows (browse, buy, restore, offline): no Mac was available.
 - [phone] A successful book download and a cancel mid-download: no flow covers them.
-- [phone] The S21 was not run.
+- [phone] The S21 was not run. (live check 2026-12-11: failed, follow-up in Slice 556)
 
 ### Slice 482: Dino: every book starts reading by itself when opened ([slice](slices/482-dino-book-auto-plays-on-open.md))
-- [phone] S21: opening and closing the book sheet gives no second start, and lock and unlock carries on reading as today (the flow passed but does not cover these).
+- [phone] S21: opening and closing the book sheet gives no second start, and lock and unlock carries on reading as today (the flow passed but does not cover these). (live check 2026-12-11: unreachable: no scripted flow covers sheet open/close or lock/unlock, flow need added to Slice 482)
 - [session] Slice 482: run `gh workflow run dinoreader-ios-sim.yml -f flow=.maestro/dino/open-book-auto-plays.yaml` (iOS simulator, workflow_dispatch; check the flow's log markers exist on iOS first, if not the flow needs an ios- variant) and read the result with `gh run list --workflow dinoreader-ios-sim.yml --limit 3`. The iOS head compiles in CI (dinoreader-ios run 48559714585 success on fec66691ba, read 2026-12-10).
 - [owner] **For the owner (TestFlight):** Slice 482, on an iPhone from TestFlight (dino-v1.138.2 or later): open a free book, reading starts with no tap and the button shows Pause. (Joins the grouped TestFlight session line of Slice 519; no card of its own. Not owner-only if the iOS-sim [session] line above passes: then drop it.)
 - [session] Windows VM: `tools/desktop-vm/checks/dino-open-book.ps1`.
@@ -209,13 +208,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 560: Dino: a new feature adds its own strings file and its own registration file ([slice](slices/560-dino-strings-and-registration-per-feature.md))
 - [phone] Farsi and Japanese rate-reminder card render: no flow exists for language fa or ja.
 - [phone] Language switch to Japanese with the moved keys.
-- [phone] The device run reused a cached APK; its build key was not confirmed to include these changes, so re-run the rate-reminder-card and set-language flows on a fresh build.
 - [owner] **For the owner (TestFlight):** the language switch on a TestFlight build: the moved keys show in English, Farsi and Japanese.
 
 ### Slice 556: Dino: the shelf's logic out of the page, tested without a device ([slice](slices/556-dino-shelf-logic-out-of-the-page.md))
 - [phone] The Android emulator shelf flows (iOS is compile-only here, no Mac).
 - [cloud] The iOS simulator shelf flows.
-- [phone] `lock.yaml` `LockChip` assertion is flaky (lines 104-105, failed once and passed 2 of 3 reruns, also seen 2026-12-07 before this change; second sighting 2026-12-10 on the S21: `Assert that id: LockChip is not visible` FAILED); suggest `extendedWaitUntil` with `notVisible`.
+- [phone] `lock.yaml` `LockChip` assertion is flaky (lines 104-105, failed once and passed 2 of 3 reruns, also seen 2026-12-07 before this change; second sighting 2026-12-10 on the S21: `Assert that id: LockChip is not visible` FAILED); suggest `extendedWaitUntil` with `notVisible`. (live check 2026-12-11: failed, follow-up in Slice 556)
 
 ### Slice 415: Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app (Alexa items D, F, G) ([slice](slices/415-dino-speaker-subscription-link.md))
 - [owner] **You:** Amazon Royalty Tax Identity Interview and Payment Information at https://developer.amazon.com/settings/console/mycontracts (certification waits on them); after certification passes, one test purchase in the Test tab https://developer.amazon.com/alexa/console/ask, en-US then en-GB: ask for a paid book, expect the offer, buy, ask again, expect it plays; record what Amazon shows on en-GB. The ISP submit and icon checks are closed (yearly detached, monthly COMPLETE, icons on main and in Amazon's definition, read 2026-12-10); the US/UK offer simulation is own work in Slice 415.
@@ -224,7 +222,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - ~~[session] ISP files under `alexa/skill-package/isps/subscription/` were written from Amazon's docs; key names unconfirmed~~ Done 2026-12-09: Amazon accepted both files through `ask smapi create-isp-for-vendor` after `promotableState` was fixed (NOT_PROMOTABLE is not a valid value; monthly IN_SKILL_ONLY, yearly ALL_AMAZON_CHANNELS, PR #1775). `ask deploy` of the package does not create ISPs.
 
 ### Slice 546: Dino: follow-ups left only in merged slices' text ([slice](slices/546-dino-followups-left-in-merged-slices-490-508-512.md))
-- [chrome] LFS-less CI shows a visible skip for the orphan tests (without LFS the manifests are pointers, so the tests skip; whether CI shows that skip is not checked).
 
 ### Slice 461: Dino: after onboarding a new parent sees a book to play, and the store doesn't look empty ([slice](slices/461-dino-after-onboarding-next-book-and-store.md))
 - [phone] **Device:** Item 1 (the box stays unticked in the slice file): a fresh German, then English, install on Android shows the shelf highlight and a free-first store; check the corner store (prices loading, failed, offline) and Restore with nothing bought; count which books have German text and audio per page on a device.
@@ -1084,7 +1081,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 613: Cloud agent sessions get the .NET 11 SDK from a startup hook ([slice](slices/613-cloud-sessions-build-with-dotnet-sdk.md))
-- [cloud] The `SessionStart` hook itself firing at session start (not an owner step): the proof run switched to the branch after it started, so the hook from `.claude/settings.json` was not read. Check the first cloud session started after this merges: its start output must show the `ensure-dotnet` line.
+- [cloud] The `SessionStart` hook itself firing at session start (not an owner step): the proof run switched to the branch after it started, so the hook from `.claude/settings.json` was not read. Check the first cloud session started after this merges: its start output must show the `ensure-dotnet` line. (live check 2026-12-11: unreachable: this headless run has no cloud session to start)
 
 ### Slice 597: ChatGPT account switch uses whatever accounts the switcher shows ([slice](slices/597-chatgpt-any-account.md))
 - [owner] **You:** reload the Dino picture helper extension | press Reload on the "Dino picture helper" extension at chrome://extensions, then a session runs one live `__chatgptAccounts()` call in Chrome and checks it lists the accounts (item 4)
@@ -1109,7 +1106,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 554: One tracked runner for background work, and a guard that only goes down ([slice](slices/554-background-work-runner-and-guard.md))
 - [phone] **Device:** Android emulator `crash-report-reaches-stub` failed twice on 2026-12-09: Maestro's crash watch (`run-flows.ps1`, `Find-AppCrashLines` in `tools/emulator/speed.ps1`) kills the run at the flow's deliberate `crash-test kind=managed` crash; the diff does not touch `CrashTestHook` and the harness has no allowance for a deliberate crash; whether `main` passes this flow is unproven. `dino-redesign-shelf` passed.
 - [owner] **For the owner (TestFlight):** Dino start-up on a TestFlight build (iOS compile done in the release-dino run on main, 2026-12-09 15:56 UTC, head b898b6d3, which includes #1739; checked 2026-12-09).
-- [phone] **Device:** Dino start-up on the S21 not run (the lease was held by another run).
 
 ### Slice 493: Desktop test VM: the monthly refresh cleans update leftovers and shrinks the disk file ([slice](slices/493-desktop-vm-refresh-cleanup.md))
 - [owner] **You (one command):** in an elevated PowerShell on this PC run `pwsh -NoProfile -File D:\ReadTheStupidText\tools\desktop-vm\New-TestVm.ps1 -UpdateOnly` (Slice 493). It cleans the guest, compacts `disk.vhdx` (26,881,294,336 bytes now) and prints the size before and after. A session then reads the numbers, runs `Invoke-DesktopTest.ps1` (no elevation) and records both in the slice file. Check: `ls -l /d/ReadTheStupidText-worktrees/_desktop-vm/vm/disk.vhdx` shrinks.
@@ -1120,8 +1116,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The next full emulator run of the four changed flows (premade-audio-past-roar, -starter, -plays, book-text-and-sound-in-step) on a build with the pack installed. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 518: Feedback loop 2026-12-05-1415: tooling and plan leftovers ([slice](slices/518-feedback-loop-2026-12-05-1415-leftovers.md))
-- [phone] `.maestro/dino/helpers/pass-grown-up-gate.yaml` (called by `rate-reminder-card.yaml`): lint-flows passes (156 flows, 0 findings) but the flow was not run on a device.
-- [chrome] Item 11's D1 gate (`worker/apply-d1-schema.mjs`) is wired into `build.command` (PR #1887) but has never run against the real D1 database: it stays off until the owner sets `D1_SCHEMA_GATE=1` on Workers Builds.
+- [chrome] Item 11's D1 gate (`worker/apply-d1-schema.mjs`) is wired into `build.command` (PR #1887) but has never run against the real D1 database: it stays off until the owner sets `D1_SCHEMA_GATE=1` on Workers Builds. (live check 2026-12-11: unreachable: waits on the owner setting D1_SCHEMA_GATE=1 and the token D1 edit permission on Workers Builds)
 - [owner] **You:** give the Workers Builds token D1 edit permission and set `D1_SCHEMA_GATE=1` | open https://dash.cloudflare.com/?to=/:account/workers/services, pick the Dino Worker, then Settings, Build, edit the API token to allow D1 edit and add the build variable `D1_SCHEMA_GATE` = `1` (Slice 518 item 11).
 
 ### Slice 513: Emulator runner tidy-ups (follow-ups of Slice 301) ([slice](slices/513-emulator-runner-tidy-ups.md))
@@ -1140,7 +1135,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 406: Feedback loop 2026-11-17-2105 leftovers ([slice](slices/406-feedback-loop-2026-11-17-2105-leftovers.md))
 - [cloud] The `flow-lint` job starts on the first src-only PR after PR #1443 merges and the full self-test set is skipped (the job gating has no self-test). (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
-- [cloud] Item 3b2 (merged as PR #1732): `test-lint-flows.ps1` and `lint-flows.ps1` on the real flows have run only on this PC (pwsh 7.7.0 and Windows PowerShell 5.1); the first CI run of `tools-selftests.yml` / `flow-lint` after the merge should pass the same way (covers item 3b's first CI run too).
 
 ### Slice 442: Phone, emulator and iOS harness follow-ups ([slice](slices/442-phone-emulator-ios-harness-followups.md))
 - [cloud] The `ios-sim-*.sh` and `dinoreader-ios-sim.yml` changes (budget guard, `kill_driver`, settle seconds, 1080 s step budget) run on the CI Mac: check the next iOS simulator workflow run. (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)

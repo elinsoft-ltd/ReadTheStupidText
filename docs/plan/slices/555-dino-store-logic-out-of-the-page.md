@@ -52,3 +52,6 @@ split-ok: Slices 555, 556 and 557 are the same kind of change on three different
 - [owner] iOS simulator store flows (browse, buy, restore, offline): no Mac was available.
 - [phone] A successful book download and a cancel mid-download: no flow covers them.
 - [phone] The S21 was not run.
+
+## Follow-ups
+- Live check 2026-12-11 (S21, Debug faf66cc6f): `store-restore`, `store-server-errors` and `store-age-chips` passed; `dino-redesign-store-settings` failed on the LockChip assertion (follow-up in Slice 556).

@@ -89,3 +89,6 @@ review read: `reviews/s484-medium.md` findings 6/6 first pass and 8/8 final pass
 - Final-pass #8 (`reviews/s484-medium.md`): `.github/CLAUDE.md:202` and `docs/voice-packs.md:145` still say `packs-11` is current; update them in the index pass, and confirm the `packs-12` `packs.json` lists every earlier pack.
 - Reorder on the music page is drag and drop only: add a keyboard / TalkBack alternative (a "move up / move down" action).
 - The final-pass nits above (installed pack refresh, IO errors outside the try, thin failure log, zip size cap, HttpClient timeout, flow waiting on the English text "Playlist") are open if wanted.
+
+## Follow-ups
+- Live check 2026-12-11: the S21 check "music settings kept after an app restart" is unreachable: `music-settings.yaml` and `music-with-book.yaml` do not restart the app. Needed: a Maestro flow that sets each music setting, restarts the app and asserts them (its own reviewed slice).

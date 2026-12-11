@@ -48,3 +48,6 @@ A family that unticks the demo book (Pigs) and ticks only a non-demo book first 
 - Skipped #4 (`reviews/617-check.md`): "`AfterBooksAsync` now only roots the resume page; `OnboardingState.Begin(Listen)` runs later in `ShowStepAsync` on `OnAppearing`." - pre-existing resume behaviour outside this slice.
 - Skipped #5 (`reviews/617-check.md`): "`SpeakersOf` counts `s.Speaker` only and ignores `Parts`, while the listen step plays the same page with its Parts." - already skipped as a duplicate of high #5 / medium #1: the voice step cuts Parts=null, so SpeakersOf matches it.
 - Skipped #6 (`reviews/617-check.md`): "Tests cover `DemoBookIn` through `PlanContinue` and `PageFor` only; the `_otherBookChoice` keep/reset, the `DemoAsync` skip of `Pick`, and the `AfterBooksAsync` resume-page route are untested." - the App project is not compiled by the test project.
+
+## Follow-ups
+- Live check 2026-12-11: the onboarding check (Pigs unticked, two non-demo books ticked, listen then voice step, marker `[Onboarding] route demo other book page`) is unreachable: no flow on origin/main asserts that marker. Needed: a Maestro flow for this pick (its own reviewed slice).
