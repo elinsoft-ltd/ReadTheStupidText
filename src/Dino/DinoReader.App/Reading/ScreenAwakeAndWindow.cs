@@ -34,6 +34,7 @@ public partial class ReadingPage
 
 	private void OnWindowResumedKeepScreen(object? sender, EventArgs e)
 	{
+		using var span = DinoReader.Testing.MainThreadSpans.Measure(nameof(OnWindowResumedKeepScreen)); // Slice 601: a foreground subscriber, Debug-only span
 		ScreenAwake.Suspend(false);
 		_session.SetWindowStopped(false);
 	}

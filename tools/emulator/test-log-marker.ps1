@@ -18,6 +18,8 @@ Assert-Equal 'PAGE 1 does not match PAGE 1/10' $false (Test-LogMarker "PAGE 1/10
 Assert-Equal 'PAGE 1 does not match PAGE 1-x' $false (Test-LogMarker "PAGE 1-x" 'PAGE 1')
 Assert-Equal 'a marker followed by a full stop at the end matches' $true (Test-LogMarker "done PAGE 1." 'PAGE 1')
 Assert-Equal 'a marker inside a longer token does not match' $false (Test-LogMarker "XPAGE 1" 'PAGE 1')
+Assert-Equal 'a marker ending in = matches its value (Slice 601)' $true (Test-LogMarker "I RTST-TEST: [Main] worst stall ms=27 since=x" '[Main] worst stall ms=')
+Assert-Equal 'a marker ending in = still needs a token start (Slice 601)' $false (Test-LogMarker "XYms=27" 'ms=')
 Assert-Equal 'regex characters in a marker are literal' $true (Test-LogMarker "got a.b (1)" 'a.b (1)')
 
 if ($script:failed -gt 0) { Write-Host "$($script:failed) check(s) failed."; exit 1 }

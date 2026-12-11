@@ -77,6 +77,8 @@ internal static partial class DinoTestCommands
 	/// Slice 601: <c>events=real</c> also raises what a real StoreKit update does, in the owner's order: the <c>[Purchases] storekit2 update product=...</c> line, the read (its own
 	/// <c>Changed</c> when the state differs) and then a second <c>Changed</c> as the Worker's answer raises it (the app-foreground line is the platform's own and is not faked); logs <c>[Subscription] flip step=...</c> before and after each.
 	/// </summary>
+	private const string FakeSubscriptionSpan = "Hook.fake-subscription";
+
 	private static async Task FakeSubscriptionAsync(TestHookCommand command)
 	{
 		try
@@ -91,10 +93,13 @@ internal static partial class DinoTestCommands
 			string state = command.Get(StateKey, "none");
 			int days = int.TryParse(command.Get(DaysKey, "30"), out int parsed) ? parsed : 30;
 			string plan = command.Get(PlanKey, string.Empty) == YearlyValue ? SubscriptionProducts.Yearly : SubscriptionProducts.Monthly;
-			fake.Subscription = FakeSubscriptionOf(state, days, plan);
-			if (command.Get(TrialKey, string.Empty) is { Length: > 0 } trial)
+			using (MainThreadSpans.Measure(FakeSubscriptionSpan)) // Slice 601: the test tool's own main-thread time, told apart from the app's
 			{
-				fake.TrialAvailable = trial != UsedValue;
+				fake.Subscription = FakeSubscriptionOf(state, days, plan);
+				if (command.Get(TrialKey, string.Empty) is { Length: > 0 } trial)
+				{
+					fake.TrialAvailable = trial != UsedValue;
+				}
 			}
 
 			var sales = services.GetRequiredService<BookSales>();
@@ -105,13 +110,21 @@ internal static partial class DinoTestCommands
 				PurchaseTrace.Line($"storekit2 update product={plan} (test hook)"); // the line the owner's log has first
 			}
 
-			sales.Purchases.MarkStale();
+			using (MainThreadSpans.Measure(FakeSubscriptionSpan))
+			{
+				sales.Purchases.MarkStale();
+			}
+
 			StoreListing listing = await services.GetRequiredService<StoreClient>().ListAsync(CancellationToken.None); // reads the fake store (the purchase read)
 			await sales.Purchases.RefreshAsync(listing.Items, CancellationToken.None, interactive: true); // ListAsync waits only a budget for the read; this one is awaited
 			if (real)
 			{
 				await Task.Delay(WorkerAnswerDelayMilliseconds); // the Worker answers after the device read
-				sales.Purchases.RaiseChangedAsWorkerAnswerForTest();
+				using (MainThreadSpans.Measure(FakeSubscriptionSpan)) // the raise itself is the app's BookPurchases.RaiseChanged span, taken off this one
+				{
+					sales.Purchases.RaiseChangedAsWorkerAnswerForTest();
+				}
+
 				LayoutPassTrace.Note($"[Subscription] flip step=worker-answer state={state}");
 			}
 

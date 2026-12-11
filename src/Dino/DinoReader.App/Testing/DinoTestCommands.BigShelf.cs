@@ -18,6 +18,7 @@ namespace DinoReader.Testing;
 internal static partial class DinoTestCommands
 {
 	private const string BigShelfName = "big-shelf";
+	private const string BigShelfSpan = "Hook.big-shelf";
 	private const string MainStallName = "main-stall";
 	private const string TilesKey = "tiles";
 	private const string LabelKey = "label";
@@ -35,6 +36,7 @@ internal static partial class DinoTestCommands
 	{
 		if (command.Name == BigShelfName)
 		{
+			using var span = MainThreadSpans.Measure(BigShelfSpan); // Slice 601: the test tool's own main-thread time, told apart from the app's
 			int tiles = BigShelfPlan.ParseTiles(command.Get(TilesKey, string.Empty));
 			_ = BackgroundWork.Run(FallbackArea.Store, () => BigShelfAsync(tiles), FallbackReason.UpdateCheckFailed); // BigShelfAsync catches everything itself and logs it
 			return StartedOutcome;
@@ -65,6 +67,7 @@ internal static partial class DinoTestCommands
 			{
 				StoreItem copy = CopyItem(originals[plan[i].SourceIndex], plan[i], last: i == plan.Count - 1);
 				DownloadOutcome outcome = await store.DownloadAsync(copy, new Progress<double>(), CancellationToken.None);
+				using var span = MainThreadSpans.Measure(BigShelfSpan); // after the await: main thread only when the download resumed there
 				bool recorded = !plan[i].Sold || sales.Purchases.Subscription.UnlockOf(copy.Id) == BookUnlock.Subscription;
 				Log($"{BigShelfName} tile {i} {outcome} sold={plan[i].Sold} recorded={recorded}");
 				landed += outcome == DownloadOutcome.Done && recorded ? 1 : 0;

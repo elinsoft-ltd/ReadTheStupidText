@@ -12,6 +12,7 @@ using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 using Sirous.Reading.Domain.Reading;
 using Sirous.Reading.Mobile.Shared.Crashes;
 using Sirous.Reading.Mobile.Shared.Waiting;
+using MainThreadSpans = DinoReader.Testing.MainThreadSpans; // Slice 601: Debug-only spans for the stall lines (a no-op in Release)
 
 namespace DinoReader;
 
@@ -270,6 +271,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Every bit this piece does not finish (a part that cannot run, or an exception that leaves it) goes back to _pending. An exception is not swallowed: it reaches the queue's onError.
 	private void ApplyChromeAndTab(UiWork taken)
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyChromeAndTab));
 		UiWork left = taken;
 		try
 		{
@@ -518,6 +520,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// the phone never lays out every tile behind a buying sheet (the 10 s watchdog kill). The banners are cheap and follow the answer either way.
 	private void OnPurchasesChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(() =>
 	{
+		using var span = MainThreadSpans.Measure(nameof(OnPurchasesChanged));
 		ShelfPurchaseAction action = ShelfPurchaseRefresh.Decide(_lockedShelfKey, LockedShelfKey(_services.GetRequiredService<BookSales>()), ShelfFreeForSwap());
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] store changed shelf action={action}"); // the freeze flow's marker: which branch ran (hook log and layout-trace.log)
@@ -826,7 +829,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 #if DEBUG
 		var rebuildClock = Stopwatch.StartNew();
 #endif
-		await OnUiThreadAsync(() => applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage));
+		await OnUiThreadAsync(() =>
+		{
+			using var span = MainThreadSpans.Measure(nameof(RebuildShelfAsync)); // the main-thread part of RefreshShelfAsync/RebuildShelfAsync (the rest of both awaits)
+			applied = ApplyBuiltShelf(stories, appLanguage, titleLanguage);
+		});
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf rebuild ms={rebuildClock.ElapsedMilliseconds} applied={applied}"); // Slice 601: the main-thread time of one rebuild, next to the [Layout] slow lines the layout trace writes
 		if (applied)
@@ -855,10 +862,15 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return false; // a torn-down page drops the job
 		}
 
+		using var span = MainThreadSpans.Measure(nameof(ApplyBuiltShelf));
 #if DEBUG
 		ReorderLog($"shelf order {string.Join(",", stories.Select(s => s.Id))}");
 #endif
-		_items.Clear();
+		using (MainThreadSpans.Measure("StoryList.ClearItems"))
+		{
+			_items.Clear(); // the bound list sees the removals
+		}
+
 		BookSales sales = _services.GetRequiredService<BookSales>();
 		_lastShelfStories = stories;
 		_lockedShelfKey = LockedShelfKey(sales);
@@ -866,9 +878,18 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf total={stories.Count} shown={shown.Count} lapsed={stories.Count(story => sales.IsLapsed(story))} grownUp={_mode.IsGrownUp}"); // the subscription flow's expect-log markers
 #endif
-		foreach (StoryTile item in GalleryItems.Build(shown, _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLapsed(story), story => LockedBookPrice(sales, story)))
+		List<StoryTile> built;
+		using (MainThreadSpans.Measure("GalleryItems.Build"))
 		{
-			_items.Add(item);
+			built = [.. GalleryItems.Build(shown, _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLapsed(story), story => LockedBookPrice(sales, story))];
+		}
+
+		using (MainThreadSpans.Measure("StoryList.AddItems")) // the statement that hands the tiles to the bound StoryList
+		{
+			foreach (StoryTile item in built)
+			{
+				_items.Add(item);
+			}
 		}
 
 		ApplyShelfBanners();
@@ -959,6 +980,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	private void ApplyShapeOnce()
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyShapeOnce));
 		if (_windowSize.Width <= 0)
 		{
 			return;
@@ -1204,6 +1226,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 418: the covers are the shelf's (mock L1 and L4 draw the same cover locked and unlocked); the ••• badge is the mock's 32 dp white circle, 6 dp from the cover's top right.
 	private void ApplyTileSizes(ChromeShape chrome)
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyTileSizes));
 		ShelfSizes s = ShelfTitleRules.SizesOf(chrome);
 		SetResourceIfChanged(TileMoreSizeKey, MoreBadgeSize);
 		SetResourceIfChanged(TileMoreRadiusKey, new CornerRadius(MoreBadgeSize * MoreDotRadiusShare));
@@ -1221,6 +1244,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// A grid of this many columns (the sideways row retired with the 2026-11-08 design). The first book on screen stays on screen.
 	private void ApplyShelfList(int columns)
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyShelfList));
 		double horizontalGap = _shelfGeometry.GapX; // the same record the Reorder layer copies, so the two gaps cannot drift
 		double verticalGap = _shelfGeometry.GapY;
 		_swapPhase = ScrollSwapPhase.SwapStarted;
@@ -1987,6 +2011,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// gave and inside the 3 days (SubscriptionAccess.OfflineNotice). Both are the parents' Books tab only; the child's shelf never sees either. The Slice 461 next-book highlight is the exception: it also shows in child mode.
 	private void ApplyShelfBanners()
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyShelfBanners));
 		BookSales sales = _services.GetRequiredService<BookSales>();
 		bool books = _mode.IsGrownUp && _mode.Tab == CornerTab.Books;
 		int locked = books ? BookAccess.LockedCount(_items.OfType<StoryTile>().Select(tile => tile.IsLapsed ? ShelfAccess.LockedByLapse : ShelfAccess.Readable)) : 0;
@@ -2035,8 +2060,24 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private const double LockBadgeTopShare = 0.22; // mock SB6: the badge's top edge is 22% of the cover's height down
 
 	// The grid this is raised on holds the cover alone (the title and pills are outside it), so its height is the cover's; the badge's margin follows it and the badge sits where the mock puts it at every tile size.
+#if DEBUG
+	// Slice 601: the page's own measure and arrange passes (the whole tree below it is inside them), only wrapped for the stall lines' spans.
+	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
+	{
+		using var span = MainThreadSpans.Measure("PageMeasure");
+		return base.MeasureOverride(widthConstraint, heightConstraint);
+	}
+
+	protected override Size ArrangeOverride(Rect bounds)
+	{
+		using var span = MainThreadSpans.Measure("PageArrange");
+		return base.ArrangeOverride(bounds);
+	}
+#endif
+
 	private void OnTileCoverSizeChanged(object? sender, EventArgs e)
 	{
+		using var span = MainThreadSpans.Measure(nameof(OnTileCoverSizeChanged)); // also the tile's BindingContextChanged handler (GalleryPage.xaml)
 		if (sender is Grid tile && tile.Children.OfType<Border>().FirstOrDefault(child => child.AutomationId == "LapsedLockBadge") is { } badge && tile.Width > 0)
 		{
 			badge.Margin = new Thickness(0, tile.Height * LockBadgeTopShare, 0, 0);
@@ -2078,6 +2119,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	private void CheckLockedShelf()
 	{
+		using var span = MainThreadSpans.Measure(nameof(CheckLockedShelf));
 		ApplyShelfBanners();
 		if (LockedShelfKey(_services.GetRequiredService<BookSales>()) != _lockedShelfKey)
 		{
@@ -2343,6 +2385,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// What the content area shows now: the books grid, or the Store or Settings view in place of it (grown-up mock frames T2 and W1). Safe to call at any time; it only reads the mode and the last layout pass.
 	private void ApplyTab()
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyTab));
 		bool corner = _mode.IsGrownUp;
 		CornerTab tab = corner ? _mode.Tab : CornerTab.Books;
 		bool hosted = corner && tab != CornerTab.Books;
@@ -2380,6 +2423,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The shown tab view is told it appeared or disappeared, once per change: only while this page is on screen, in the corner, on that tab.
 	private void SyncTabViews()
 	{
+		using var span = MainThreadSpans.Measure(nameof(SyncTabViews));
 		ICornerTabView? wanted = _appeared && _mode.IsGrownUp && _mode.Tab != CornerTab.Books ? TabViewOf(_mode.Tab) : null;
 		if (ReferenceEquals(wanted, _shownTab))
 		{
@@ -2394,6 +2438,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// The hosted views take the window's size, and the host takes the corner's side margins (the lists inside have none of their own). With a Settings sub-page open the tab's own title row steps aside for the page's header.
 	private void ApplyTabShape()
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyTabShape));
 		if (_windowSize.Width <= 0)
 		{
 			return;

@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using MainThreadSpans = DinoReader.Testing.MainThreadSpans; // Slice 601: Debug-only spans for the stall lines (a no-op in Release)
 
 namespace DinoReader;
 
@@ -21,6 +22,7 @@ public class AspectRatioView : ContentView
 
 	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
 	{
+		using var span = MainThreadSpans.Measure("AspectRatioView.Measure");
 		double width = double.IsFinite(widthConstraint) ? widthConstraint : UnconstrainedWidth();
 		double height = HeightFor(width);
 		lastMeasuredWidth = width;
@@ -40,6 +42,7 @@ public class AspectRatioView : ContentView
 
 	protected override Size ArrangeOverride(Rect bounds)
 	{
+		using var span = MainThreadSpans.Measure("AspectRatioView.Arrange");
 		// Never clamp to the offered height (a recycled cell may carry a stale one): width x ratio always wins.
 		double height = HeightFor(bounds.Width);
 		// Windows only: above layout rounding, as WinUI measures 189.6 as 189 and arranges 190, and a smaller threshold looped into a layout cycle (Slice 264). Android and iOS keep 0.5 dp.

@@ -10,6 +10,7 @@ using Sirous.Reading.Application.Net;
 using Sirous.Reading.Application.Usage;
 using WaitStage = Sirous.Reading.Application.Reading.WaitStage;
 using Sirous.Reading.Mobile.Shared.Waiting;
+using MainThreadSpans = DinoReader.Testing.MainThreadSpans; // Slice 601: Debug-only spans for the stall lines (a no-op in Release)
 
 namespace DinoReader;
 
@@ -262,6 +263,7 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 	/// <summary>Shows what <see cref="BookAccess"/> decided for this row. A download that is running or has just failed is never overwritten.</summary>
 	public void Apply(StoreCardPlan plan, bool included = false)
 	{
+		using var span = MainThreadSpans.Measure("StoreRow.Apply");
 		if (_state == StoreRowState.Downloading || (_state == StoreRowState.Failed && plan.Action != StoreAction.OnShelf))
 		{
 			return;
@@ -446,6 +448,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	// Check8 #7: a change that comes while the tab is hidden (also after a failed first load) is only remembered; the next Appearing replans, so no row keeps a stale Buy pill for an owned book.
 	private void OnPurchasesChanged(object? sender, EventArgs e)
 	{
+		using var span = MainThreadSpans.Measure("StorePage.OnPurchasesChanged");
 		if (!_onScreen)
 		{
 			_purchasesChangedWhileHidden = true;
@@ -463,6 +466,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		try
 		{
 			HashSet<string> onShelf = await _client.InstalledIdsAsync();
+			using var span = MainThreadSpans.Measure(nameof(ReplanRowsAsync)); // the main-thread part, after the await
 			foreach (StoreRow row in _allRows.ToList())
 			{
 				row.Apply(_client.Sales.PlanFor(row.Item, onShelf.Contains(row.Item.Id)), _client.Sales.IsIncluded(row.Item));
@@ -977,6 +981,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	// Slice 112: filtering is on the phone, over the rows already fetched (so it works on the cached list offline); rows keep their download state.
 	private void ApplyFilter()
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyFilter));
 		// Slice 470: the "Just arrived" books sit in the header group, so the list below holds the others only.
 		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows.Where(r => !InJustArrived(r)).ToList(), r => r.Item, _state.Band, _state.Author);
 		if (!shown.SequenceEqual(_rows))

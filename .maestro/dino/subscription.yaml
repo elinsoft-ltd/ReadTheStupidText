@@ -438,9 +438,10 @@ onFlowComplete:
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300
-# The last tile carries a title of its own and the newest import shows first: when it is on the shelf, all 16 are.
-- extendedWaitUntil:
-    visible: "Big shelf ready"
+# The last tile carries a title of its own and the newest import shows first: when it is on the shelf, all 16 are. The Books tab may be scrolled from the sections above, so scroll up to the top row.
+- scrollUntilVisible:
+    element: "Big shelf ready"
+    direction: UP
     timeout: 180000
 - launchApp:
     stopApp: false
@@ -450,9 +451,11 @@ onFlowComplete:
 - tapOn:
     id: GalleryStore
     waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
+# The Store list keeps its scroll position (an earlier section left it down at "Included"): scroll up to the card at its top.
+- scrollUntilVisible:
+    element:
       id: StoreSubscriptionCard
+    direction: UP
     timeout: 30000
 # 1. Lapse with the Store tab on top: 8 tiles lock, no rebuild behind the Store tab; then the Books tab and its deferred rebuild.
 - launchApp:
@@ -503,9 +506,10 @@ onFlowComplete:
 - tapOn:
     id: GalleryStore
     waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: StoreSubscriptionCard
+    direction: UP
     timeout: 30000
 - launchApp:
     stopApp: false
