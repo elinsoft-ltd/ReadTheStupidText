@@ -65,6 +65,33 @@ test('a Gemini page + sheets + template prompt passes', () => {
   assert.deepEqual(run(makeRoot()), []);
 });
 
+const CHAT_URL = 'https://chatgpt.com/c/abc-123';
+const FOLLOW_UP = 'Another page for the same book, as in the pictures above. The picture: portrait 3:4.\n';
+
+test('chat: same with no attachments and a follow-up prompt passes (Slice 610)', () => {
+  assert.deepEqual(run(makeRoot(), { attach: '0', chat: `same ${CHAT_URL}`, account: 'Alpha' }, FOLLOW_UP), []);
+});
+
+test('chat: same accepts a project or custom GPT chat address, and needs the account line (Slice 610 review #5, #7)', () => {
+  const root = makeRoot();
+  const project = 'https://chatgpt.com/g/g-p-123-book/c/abc-123';
+  assert.deepEqual(run(root, { attach: '0', chat: `same ${project}`, account: 'Alpha' }, FOLLOW_UP), []);
+  assert.match(run(root, { attach: '0', chat: `same ${CHAT_URL}` }, FOLLOW_UP).join(), /needs an account line/);
+});
+
+test('chat: same needs the chat address, attaches nothing, and still refuses medium words (Slice 610)', () => {
+  const root = makeRoot();
+  assert.match(run(root, { attach: '0', chat: 'same', account: 'Alpha' }, FOLLOW_UP).join(), /needs the chat address/);
+  assert.match(run(root, { chat: `same ${CHAT_URL}`, account: 'Alpha' }, FOLLOW_UP).join(), /attaches nothing/);
+  assert.match(run(root, { attach: '0', chat: `same ${CHAT_URL}`, account: 'Alpha' }, 'Another page, soft watercolour washes.\n').join(), /medium words/);
+});
+
+test('without chat: same, no attach file and a prompt without the template still fail (Slice 610)', () => {
+  const root = makeRoot();
+  assert.match(run(root, { attach: '0' }, GOOD_PROMPT).join(), /no attach file/);
+  assert.match(run(root, {}, FOLLOW_UP).join(), /does not start with the template/);
+});
+
 test('a copy of the Gemini page in the upload folder still passes (by hash)', () => {
   assert.deepEqual(run(makeRoot(), { attach: 'copy-of-page2.jpg, content/dino/demo/characters/sheet-b.jpg' }), []);
 });
