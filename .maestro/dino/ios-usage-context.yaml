@@ -1,0 +1,48 @@
+# Slice 561 item 4 (batch 8): iOS a second launch runs with the usage context on (Slice 351 L625 / Slice 500 L212; the lines stay open: the proof is a log line the iOS job does not read). Mirror: usage-context.yaml.
+# The app is launched, set to English with set-language (the hook always applies, as in the mirror), stopped and started again with the data kept, so the second launch is never `first` and never launch 1.
+# LIMIT: this flow proves ONLY two launches and a visible shelf; it does not check uiLang, installAge, launchNo, listenNo or planState. The usage fields live in the Debug log line `[Usage] seq=<n> <name> session=<id> uiLang=en installAge=d0 launchNo=2 listenNo=0 planState=never sinceLaunch=<s>`; the iOS job drops expect-log lines and no id on screen carries it, so a green FLOW PASS proves only that the app survives two launches and shows the shelf, and lines 625 and 212 stay open until a person reads the simulator log. launchNo=2 holds only when this is the second launch of a fresh install (an earlier flow in the batch raises it); no clearState on iOS.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
+# expect-log: HOOK skip-first-run ok
+# expect-log: uiLang=en
+# expect-log: installAge=d0
+# expect-log: launchNo=2
+# expect-log: listenNo=0
+# expect-log: planState=never
+appId: uk.sirous.dinoreader.dbg
+name: iOS app survives a second launch and shows the shelf (usage fields are not checked here)
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data, so the second launch below counts as a later launch.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# skip-first-run ignores the language once one is stored, so set it explicitly (set-language always applies).
+- openLink: "dino-test://set-language?lang=en&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 60000
+# launchApp-restart: a second launch of the app is the point of this flow (the launch count must rise), so the app is stopped and started again
+- launchApp:
+    stopApp: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 120000
