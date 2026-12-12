@@ -130,3 +130,13 @@ Full-size 1792x2400 originals, untouched Gemini files, in `high-res/` as flat JP
 - Check rows for the redraws are in the redraw `checks.md` files (scratch folder).
 
 Full review 2026-11-17 (dino-story-reviewer): round 1 failed pages 2-5 (replaced above); round 2 **PASS**. Non-blocking: page 2's bridge is a tall braced timber frame, heavier than the low plank bridge on 3-6 (as in the accepted original); on page 4 the Troll's other arm hangs down instead of folded and the deck reaches his hip; on page 5 Little Billy stands by a clover instead of grazing.
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-12)
+
+The earlier cover is superseded: the book got a new front cover with the title "THE THREE BILLY GOATS GRUFF" in the picture and no author line (`author` is `Traditional`). Three ideas were drawn in ChatGPT:
+
+- Idea 1: a sunny day at the low wooden plank bridge over the shallow clear river.
+- Idea 2: a golden afternoon in the bright green flower meadow on the far side of the river, the bridge small in the background.
+- Idea 3: **(accepted)** close and warm at the pebbly bank beside the bridge.
+
+**Accepted by the owner 2026-12-11: picked idea 3 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.

@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "61bb25b8f132413c82a4208827c7563b",
   "title": "Good Enough",
-  "version": 15,
+  "version": 16,
   "ageMin": 6,
   "ageMax": 8,
   "author": "Ashkan Sirous",
@@ -55,7 +55,7 @@
   "animals": {
     "Carrot": "Rabbit"
   },
-  "contentHash": "faf566edf0ee624a17679cfec6bfcf6a46fb3e88c93fd1c6b018a2011162ada2",
+  "contentHash": "b0837ce9ec0c1d1725eb594fbd9031d66209968ec9573fda75653b03173a213f",
   "creditsByLanguage": {
     "ar": "كتاب مصوّر من Dino: Kids Books & Stories",
     "da": "En billedbog fra Dino: Kids Books & Stories",
