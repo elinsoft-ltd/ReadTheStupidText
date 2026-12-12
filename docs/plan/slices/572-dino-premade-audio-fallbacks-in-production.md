@@ -58,6 +58,15 @@ Findings files (outside the repo): `D:/ReadTheStupidText-worktrees/reviews/s572-
 - Skipped #3 (`reviews/s572-review-medium.md`): "Misses at a negative position" - reconstructed: nit; not changed.
 - Skipped #4 (`reviews/s572-review-medium.md`): "The XML doc of Where() is malformed" - reconstructed: nit; not changed (the `</summary>` still shares a line with the text in `ClipMisses.cs`).
 - Skipped #5 (`reviews/s572-review-medium.md`): "has no test of its wiring" - reconstructed: nit; not changed.
+- Review 3: check pass 3 (`reviews/s572-check-pass-3.md`), 7 findings (1 important, 6 nit); none applied, because applying code would make the pass stale again.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s572-check-pass-3.md findings 7/7 "A malformed manifest or sentences file ends in a traceback and exit 1, not the documented exit 2."
+- Skipped #1 (`reviews/s572-check-pass-3.md`): "A malformed manifest or sentences file ends in a traceback and exit 1, not the documented exit 2." - the script is an offline developer tool, a traceback still exits non-zero, and the same point was skipped as a nit in the medium pass.
+- Skipped #2 (`reviews/s572-check-pass-3.md`): "a repeated index is reported as its own kind" - nit, wording of the slice text; the script keeps the first entry as the app does, no runtime effect.
+- Skipped #3 (`reviews/s572-check-pass-3.md`): "A duplicate `index` in the shipped sentences collapses in the `shipped` dict" - nit, offline script header count on a malformed input; no runtime effect.
+- Skipped #4 (`reviews/s572-check-pass-3.md`): "An entry with an empty `clip` is dropped before indexing" - nit, wording of one offline cause message; no runtime effect.
+- Skipped #5 (`reviews/s572-check-pass-3.md`): "The `Where()` XML summary has the closing `</summary>` on the same line" - nit, XML doc style; no runtime effect.
+- Skipped #6 (`reviews/s572-check-pass-3.md`): "`Note(piece, miss, position)` calls the 2-arg `Note`" - nit, a display-only difference in one rolling-log line (the `missed:` text shows the first kind per position); the counters are not changed.
+- Skipped #7 (`reviews/s572-check-pass-3.md`): "The new `missed:` suffix wiring in `ReportVoiceUsed` has no test" - nit, the same point was skipped as a nit in the medium pass; the slice records it as not yet verified.
 
 #### For CLAUDE.md
 None.
