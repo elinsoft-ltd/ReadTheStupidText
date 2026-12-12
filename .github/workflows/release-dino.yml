@@ -409,6 +409,7 @@ jobs:
           echo "build=$(plutil -extract CFBundleVersion raw -o - "$RUNNER_TEMP/Info.plist")" >> "$GITHUB_OUTPUT"
 
       - name: Confirm App Store Connect received the build
+        timeout-minutes: 40 # asc-confirm-build.mjs waits up to WAIT_SECONDS = 1800 (30 min) for Apple to list the upload
         env:
           BUILD_NUMBER: ${{ steps.ipa.outputs.build }}
           ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
