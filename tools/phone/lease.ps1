@@ -80,6 +80,9 @@ if ($Take) {
         # Review 2: the screen timeout as it is at the moment this owner takes the phone; -Release puts it back.
         try { if (Save-StayOnForLease $adbSerial $Serial $Owner) { Write-Host "Recorded $($script:StayOnSetting) for '$Owner'; -Release writes it back." } }
         catch { Write-Host "WARNING: could not record the screen timeout: $($_.Exception.Message)" }
+        # Slice 621 item 14: the dev builds installed now; run-flows.ps1 refuses to measure when one changes under this lease (a foreign install).
+        try { $builds = @(Save-InstalledBuildForLease $adbSerial $Serial $Owner); Write-Host "Recorded the installed dev build$(if ($builds.Count) { 's: ' + ($builds -join ', ') } else { ': none installed' }) for '$Owner'." }
+        catch { Write-Host "WARNING: could not record the installed dev builds: $($_.Exception.Message)" }
     }
     Write-Host "Phone $Serial leased to '$Owner' for $Minutes min. Set `$env:$($script:LeaseOwnerVariable) = '$Owner' in the session that runs the phone scripts."
     exit 0
