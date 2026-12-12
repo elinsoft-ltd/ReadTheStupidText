@@ -160,6 +160,13 @@ public sealed partial class ReadingSession
 				return;
 			}
 
+			if (SpokenTitleAndEnding.IsSpokenLine(premade))
+			{
+				AudioPackLog.Write("spoken title or ending clip could not play, skipped"); // Slice 485: a line that will not play is left out, never shown for a beat
+				SkipClip(read, read.Index);
+				return;
+			}
+
 			step = read.Steps[read.Index] = PlaybackSteps.AsSilentPiece(step); // no usable clip: this piece is shown for a beat
 		}
 
@@ -175,7 +182,7 @@ public sealed partial class ReadingSession
 	private void MarkSentence(StepRead read, int sourceStart)
 	{
 		int sentence = StorySentences.IndexAt(_sentences, sourceStart);
-		if (read != _stepRead || sentence < 0)
+		if (read != _stepRead || sentence < 0 || sourceStart < 0 || sourceStart > _sentences[^1].End) // Slice 485: a position outside the text (the title's -1, the ending's int.MaxValue) marks nothing
 		{
 			return;
 		}

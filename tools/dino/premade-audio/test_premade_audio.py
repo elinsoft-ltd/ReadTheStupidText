@@ -415,6 +415,45 @@ class ManifestTests(Base):
         self.assertEqual(text_hash("a"), data["entries"][0]["hash"])
         self.assertEqual({0}, set(Manifest(folder, "book", "fa").entries))
 
+    def test_a_spoken_section_that_is_not_an_object_of_objects_takes_the_unreadable_manifest_path(self):
+        for bad in ('null', '[]', '{"title": "x"}'):
+            folder = os.path.join(self.tmp, "m")
+            os.makedirs(folder, exist_ok=True)
+            path = os.path.join(folder, "manifest.json")
+            pathlib.Path(path).write_text('{"version": 3, "book": "b", "language": "fa", "entries": [], "spoken": %s}' % bad, encoding="utf8")
+            manifest = Manifest(folder, "book", "fa")
+            self.assertEqual({}, manifest.spoken)
+            self.assertTrue(os.path.isfile(path + ".bak"))
+            os.remove(path + ".bak")
+
+    def test_the_spoken_section_holds_three_clips_stays_a_version_three_manifest_and_leaves_the_entries_alone(self):
+        folder = os.path.join(self.tmp, "m")
+        manifest = Manifest(folder, "book", "fa")
+        delivery = audio_cast.Delivery("Hali", "s", "")
+        manifest.set(sentence(0, "a"), delivery, "v", "a.wav")
+        for kind, text in [("title", "T"), ("ending", "And that was the story of T."), ("nowStory", "Now, the story of T.")]:
+            manifest.set_spoken(kind, text, delivery, "v", f"{kind}.wav")
+        manifest.save({0})
+        data = json.loads(pathlib.Path(folder, "manifest.json").read_text(encoding="utf8"))
+        self.assertEqual(3, data["version"])  # shipped apps accept only version 3 and ignore the extra key
+        self.assertEqual(["title", "ending", "nowStory"], list(data["spoken"]))
+        self.assertEqual(text_hash("T"), data["spoken"]["title"]["hash"])
+        self.assertEqual([0], [e["index"] for e in data["entries"]])  # check-audio reads entries only: the section never shifts a position
+        reloaded = Manifest(folder, "book", "fa")
+        self.assertEqual({"title", "ending", "nowStory"}, set(reloaded.spoken))
+        self.assertEqual({0}, set(reloaded.entries))
+
+    def test_a_manifest_without_the_spoken_section_stays_version_three_and_an_unknown_line_is_refused(self):
+        folder = os.path.join(self.tmp, "m")
+        manifest = Manifest(folder, "book", "fa")
+        manifest.set(sentence(0, "a"), audio_cast.Delivery("Hali", "s", ""), "v", "a.wav")
+        manifest.save({0})
+        data = json.loads(pathlib.Path(folder, "manifest.json").read_text(encoding="utf8"))
+        self.assertEqual(3, data["version"])
+        self.assertNotIn("spoken", data)
+        with self.assertRaises(ValueError):
+            manifest.set_spoken("intro", "x", audio_cast.Delivery("Hali", "s", ""), "v", "x.wav")
+
     def test_a_dry_run_never_renames_an_unreadable_manifest(self):
         folder = os.path.join(self.tmp, "m")
         os.makedirs(folder)

@@ -15,7 +15,7 @@
 
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started.*
 
-**Touches:** `tools/dino/premade-audio/` (title and ending clips), `content/dino/*/audio/**` (new clips per book and language), `content/dino/*/book.json` (version bump per book), `src/Dino/DinoReader.Core/StoryEndingLine.cs` (new, the ending sentence per language), `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.App/Reading/SpokenTitleAndEnding.cs` (new, Slice 552), `tests/Dino/DinoReader.Tests/TitleEndingPiecesTests.cs` (new), `tests/Dino/DinoReader.Tests/StoryEndingLineTests.cs` (new), `tools/dino/premade-audio/clip_manifest.py`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryTranslator.cs` (read only), `tools/dino/DinoReader.BookBuilder/` (`AudioPacks.cs`, `AudioCoverage.cs`, `ListenTrack*.cs`), `content/dino/*/audio-cast.json`.
+**Touches:** `tools/dino/premade-audio/` (title and ending clips), `content/dino/*/audio/**` (new clips per book and language), `content/dino/*/book.json` (version bump per book), `src/Dino/DinoReader.Core/StoryEndingLine.cs` (new, the ending sentence per language), `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.App/Reading/SpokenTitleAndEnding.cs` (new, Slice 552), `tests/Dino/DinoReader.Tests/TitleEndingPiecesTests.cs` (new), `tests/Dino/DinoReader.Tests/StoryEndingLineTests.cs` (new), `tools/dino/premade-audio/clip_manifest.py`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryTranslator.cs` (read only), `tools/dino/DinoReader.BookBuilder/` (`AudioPacks.cs`, `AudioCoverage.cs`, `ListenTrack*.cs`), `content/dino/*/audio-cast.json`, `src/Dino/DinoReader.Core/PremadeAudio.cs` (widened 2026-12-12: `Parse` accepts only manifest version 3, so the manifest bump needs it; found by the cloud run, which stopped on it), and the tests that read the manifest version, `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs`, `src/Dino/DinoReader.App/Reading/ReadingSession.Steps.cs` (playback hook, widened 2026-12-12) and `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (Compile link for the new App file).
 
 **Starts after:** open PR #1477 (Farsi and Arabic speaker-first text; plan-not-needed: 491) merges: it changes `StoryVoicing.cs` and the Pigs fa/ar text, so Pigs' clips are rendered only after it.
 
@@ -30,16 +30,17 @@ Parents want the book's name read out when it starts and a closing line when it 
 1. "it should say the name of the book out loud. At the end of the book it should say "And that was the story of xxx" for example "and that was the story of the ugly little duck" for sure these are in the same language as the book is being read."
 2. Accepted in RefineScope: pre-made clips in the book's narrator voice for every book and every language, one audio update per book.
 3. Owner, 2026-11-29, Claude Design canvas (note `noscreen`): this slice is sound only. The title is said over the cover page, the ending line over the last page before the back cover.
+4. Rollout (settled in the high review of 2026-12-12, `reviews/485-high.md` finding 2): the manifest `version` stays 3 and the `spoken` section is an extra key, so apps already shipped (which accept only version 3 and ignore unknown keys) keep reading re-rendered packs; the new reader reads `spoken` from a version-3 manifest. No version 4 exists.
 
 ## Work
 
-- [ ] 1. The ending line per language: "And that was the story of {title}" written naturally in each of Dino's languages, with the per-language title (`StoryTranslator.ShelfTitle`). Farsi goes through the usual pronunciation table. The same sentence is the line families read in Slice 486's ending step (RC3 shows "And that was the story of The Three Little Pigs.").
+- [x] 1. The ending line per language: "And that was the story of {title}" written naturally in each of Dino's languages, with the per-language title (`StoryTranslator.ShelfTitle`). Farsi goes through the usual pronunciation table. The same sentence is the line families read in Slice 486's ending step (RC3 shows "And that was the story of The Three Little Pigs.").
 - [ ] 2. The premade-audio pipeline renders two more clips per book per language in the narrator's voice: the title and the ending line, same encoding and manifest as page clips.
 - [ ] 2b. Added 2026-12-10 for Slice 598 (playlists; owner: "Every book after that: "…and that was the story of X." then "Now, the story of Y.""; putting the clip in this slice was suggested by the planning session so each book is rendered and updated once, and the owner did not object): a third clip per book per language, "Now, the story of {title}", written naturally in each language like item 1's line (Core, next to `StoryEndingLine`), rendered and shipped with the other two (16 books x 15 languages = 240 more clips). This slice only makes and ships the clip and lets the pack reader find it; Slice 598 plays it. Tests: the sentence per language, and the manifest section holds three clips.
 - [ ] 3. Render, run the existing clip checks, bump every book and ship through the normal book update and audio packs.
-- [ ] 4. Playback: the title clip plays before the first page when a read starts from the first page; the ending clip plays after the last story page, before the back cover. Starting mid-book plays no title. A book or language without the clips yet reads as today.
-- [ ] 5. Android, iOS and the Windows head the same (shared code).
-- [ ] 6. Tests: piece order for a read from page 1 and from a middle page; a missing clip is skipped.
+- [x] 4. Playback: the title clip plays before the first page when a read starts from the first page; the ending clip plays after the last story page, before the back cover. Starting mid-book plays no title. A book or language without the clips yet reads as today.
+- [x] 5. Android, iOS and the Windows head the same (shared code).
+- [x] 6. Tests: piece order for a read from page 1 and from a middle page; a missing clip is skipped.
 
 ## Design
 
@@ -49,6 +50,30 @@ No screen change (canvas note `noscreen`): "485 spoken title and ending: sound o
 
 - Tests pass. S21 and iPhone: open a book in English and in one other language; the title is said first, over the cover page, and the ending line last, over the last page, in that language.
 
+## Review
+
+- `reviews/485-high.md` (high pass)
+- `reviews/485-medium.md` (medium pass)
+
+## From review
+
+- review read: `reviews/485-high.md` findings 5/5 "A title or ending clip that fails while playing becomes a silent piece shown for a beat"
+- High pass: findings 1-5 all fixed.
+- review read: `reviews/485-medium.md` findings 5/5 "ending dropped when the last page is a parent recording"
+- Medium pass (`reviews/485-medium.md`): five nits, none a correctness, crash or data-loss issue; lines follow.
+- Skipped #1 (`reviews/485-medium.md`): "ending dropped when the last page is a parent recording" - own books only (parent recordings), the read still finishes; a nit, not fixed.
+- Skipped #2 (`reviews/485-medium.md`): "skipped title/ending clip is never reported as a fallback" - a nit; the line is skipped and the story reads as before, no data lost.
+- Skipped #3 (`reviews/485-medium.md`): "drop_stale never revalidates the spoken section" - a nit; an orphan clip after a rename costs only pack size, the new title is skipped.
+- Skipped #4 (`reviews/485-medium.md`): "one bad optional spoken clip name fails the whole pack" - a nit; same rule as entries (a clip name outside the pack makes the pack unusable), kept for consistency.
+- Skipped #5 (`reviews/485-medium.md`): "session behaviour of this slice is untested" - a nit; extra tests, not a correctness fix.
+
+*Changed while building:* the build is code only; items 2 and 2b are built on the code side (reader, builder, manifest), rendering is open. The existing python test `AccentTests` (ali-baba not in the pinned list) fails on origin/main too, so it is not from this slice.
+
 #### Not yet verified
+
+- [session] Items 2 and 2b stay open (rendering): the renderer must hash exactly `StoryTranslator.ShelfTitle` for the title, `StoryEndingLine.Ending(language, title)` for the ending and the `StoryEndingLine` now-story sentence, then call `ClipManifest.set_spoken`. The code side is built: manifest still version 3 with a `spoken` section holding `title`, `ending`, `nowStory` (Decision 4), the C# reader, the Python loader and writer, and the pack zip. A later session of this slice runs it.
+- [session] Item 3 is not done: render 480 + 240 clips on this PC with `generate.py --batch`, run `build-listen-all <book>` per book, bump every book's version and ship. A later session of this slice runs it.
+- [phone] S21 and iPhone, once clips exist: the title plays over the cover page and the ending over the last page, with the highlight and page unmoved while they play (the session skips `MarkPiece` for them; only a device run shows how the cover and last page look meanwhile). Run after the clips are shipped.
+- [session] Items 2/2b coverage check that a manifest holds all three clips, and the `ListenTrack` join of the spoken clips, were left out as scope.
 
 #### Follow-ups

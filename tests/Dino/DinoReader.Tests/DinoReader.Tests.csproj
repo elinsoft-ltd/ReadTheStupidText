@@ -98,6 +98,8 @@
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Usage\UsageQueueTrim.cs" Link="Linked\UsageQueueTrim.cs" />
     <!-- The pure queue edits behind UsageQueueSender.Replace and Enqueue (Slice 523): one save, rolled back when it throws. -->
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Usage\UsageQueueEdit.cs" Link="Linked\UsageQueueEdit.cs" />
+    <!-- The title and ending lines as pieces of a read (Slice 485): the order, the missing-clip skip and the marker the session recognises. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Reading\SpokenTitleAndEnding.cs" Link="Linked\SpokenTitleAndEnding.cs" />
   </ItemGroup>
 
   <ItemGroup>
