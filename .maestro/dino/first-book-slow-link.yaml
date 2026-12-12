@@ -1,10 +1,13 @@
 # Slice 463 F9: on a slow link (the download held by `# needs: slow-link`, see below; a plain -netspeed throttle such as umts breaks the store list) the first book still lands: real store (no test-store hook), pick one book, wait for the getting page to finish.
 # The flow fails when the "[FirstBooks] landed" line is missing: run-flows.ps1 checks every expect-log line after the flow (the wait below is only a delay for the download to end).
 # To see it fail against the old behaviour: a failed or cancelled download logs "[FirstBooks] failed" or "cancelled" and never "landed".
-# Slice 532 (2026-12-07): `[FirstBooks] landed-quick` is NOT expected here. It is logged only when the quick package was what landed (StoreClient.SwitchedToQuick), and the live store lists no quick package for any book (GET https://dinoreader.sirous.uk/api/stories, 2026-12-07: 18 books, none with a quick size or URL), so the app has nothing to switch to and the held standard download simply finishes after the release. The quick switch itself is covered by the pure tests of FirstBookSwitch/SlowLinkWatch; put the line back when the store serves quick packages.
+# Slice 626 (2026-12-12): `[FirstBooks] landed-quick` is expected again. It is logged only when the quick package was what landed (StoreClient.SwitchedToQuick), and the live store now lists quick packages (GET https://dinoreader.sirous.uk/api/stories, 2026-12-12: 4 books with a quickDownloadUrl), so the held standard download is switched to the quick package; the wiring is covered by StoreClientQuickSwitchWiringTests.
+# Condition `landed-quick` relies on: the book that downloads first (FirstBookCard-1 here; the prefetch's pick, FirstBooks.Order list order) has a quickDownloadUrl in the live list. The picker offers no way to choose a book by id (card ids are indexes), so this is not forced: if card 1 is a non-quick book, the book lands normally and only `landed-quick` is missing (the app is fine). Check the live list order before trusting a failure.
+# `[FirstBooks] landed` is the baseline: it also matches inside `landed-quick`, and the quick path logs `landed` first, so the two lines are not independent facts.
 # `# needs: slow-link` holds only the download (run-flows.ps1: a tc police on the emulator's uplink from the `[Prefetch] downloading` line for -HoldSeconds, default 20), so WaitLine shows and then clears, and "landed" proves the book still lands after a stalled download.
 # needs: slow-link
 # expect-log: [FirstBooks] landed
+# expect-log: [FirstBooks] landed-quick
 appId: uk.sirous.dinoreader.dbg
 name: slice 463 slow-link first book lands
 ---
