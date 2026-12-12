@@ -3,6 +3,8 @@
 
 *Planned 2026-12-12 (decided by the session that investigated the owner's question; investigation first). Built in part 2026-12-12, merged as PR #1927 (6eb66de25), slice stays open: items 1 (log line only) and 2 are built; item 1's cause and fix, item 3 and item 4 are not done.*
 
+*Plan-cleanup check 2026-12-12 (run 0833):* verdict keep open, own work left is item 3 only. Next Dino release is out: `git tag -l 'dino-v*'` newest `dino-v1.139.1` (release 2026-12-12T08:04Z), and #1927 (6eb66de25) is in it; the S21 on 1.139.1 logs no behind-books line (see Not yet verified). Item 1 (name the books) is built; its remaining S21 look is moved out: no behind list exists to read on 1.139.1, and a stuck book on other devices can only be seen from user data. Item 4 waits on users updating and on data, so it moved out as a *Watch* line (index block, `dino_usage` `premade_audio:text_mismatch` by app version, 1.137.3 and later). Item 3 needs no release and is the work left. Items 1 and 4 below stay as history; see the index block for where they went.
+
 **Kind:** investigation
 
 **Touches:** `src/Dino/DinoReader.App/BookUpdater.cs`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs`, `src/Dino/DinoReader.Core/ClipMisses.cs`, `src/Dino/DinoReader.Core/AudioPackUsage.cs`, `src/Dino/DinoReader.Core/PremadeAudio.cs`, `worker/events/batch.ts`, `worker/events.test.mjs`, `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`

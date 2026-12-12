@@ -1,7 +1,8 @@
 # Slice 611: new front covers for 15 store books
 
 **Product:** Dino
-**Plan-cleanup check 2026-12-11 (verdict: keep open):** 2 of 15 covers are live: three-little-pigs (PR #1881, quick-package cover PR #1891) and gingerbread-man (PR #1890, owner pick idea 3), each followed by a green `dino-store` run (48844335323, 48869093672, 48869476348). The other 13 books still have their old cover (`git log origin/main -- content/dino/<stem>/cover.jpg` shows Slice 157 only). Claim PR #1872 is a draft, open. The ChatGPT daily limit under *Watch* is a throughput note, not a wait that blocks the work.
+**Plan-cleanup check 2026-12-12 (verdict: close):** all 15 covers are on main (`git log origin/main -- content/dino/<stem>/cover.jpg` shows a 2026-12-11/12 commit for each); claim PR #1872 and the cover PRs are merged; `dino-store` runs are green (latest 48949508354, 2026-12-12). Items 2 and 3 ticked. The ChatGPT daily-limit *Watch* line is obsolete (no limit hit, drawing finished). The plan.md row still said 2 of 15; it is stale.
+**Earlier check 2026-12-11 (verdict: keep open, now superseded):** 2 of 15 covers are live: three-little-pigs (PR #1881, quick-package cover PR #1891) and gingerbread-man (PR #1890, owner pick idea 3), each followed by a green `dino-store` run (48844335323, 48869093672, 48869476348). The other 13 books still have their old cover (`git log origin/main -- content/dino/<stem>/cover.jpg` shows Slice 157 only). Claim PR #1872 is a draft, open. The ChatGPT daily limit under *Watch* is a throughput note, not a wait that blocks the work.
 **Touches:** `.claude/skills/dino-cover/SKILL.md`, `content/dino/<stem>/cover.jpg`, `cover-thumb.jpg`, `high-res/cover.jpg`, `art.md` and `docs/books/<stem>/picture-log.jsonl` of the 15 books below (one PR per accepted cover)
 
 ## Why
@@ -24,8 +25,8 @@ Owner, 2026-12-11: "I need a new cover for all the books I have in the store exc
 ## Work
 
 - [x] 1. `dino-cover` SKILL.md: 3 ideas, the author-line rule, and one page for several books.
-- [ ] 2. (done for three-little-pigs and gingerbread-man; 13 books left: tortoise-and-hare onwards) For each book in the order above: write 3 ideas, draw the 3 small pictures, and add the book to the preview page.
-- [ ] 3. (done for three-little-pigs and gingerbread-man, installed, merged, dino-store green; 13 left) For each idea the owner picks: draw it at full size, run the checks and make the high-res copy. Show it to the owner. On their yes, install it, merge it and confirm the `dino-store` run.
+- [x] 2. (done for all 15, checked 2026-12-12: owner picked all 15) For each book in the order above: write 3 ideas, draw the 3 small pictures, and add the book to the preview page.
+- [x] 3. (done for all 15, checked 2026-12-12: every cover.jpg last changed 2026-12-11/12 on origin/main; PRs #1872, #1881, #1890, #1891, #1896, #1900, #1902, #1904, #1908, #1914 merged; dino-store runs success, latest 48949508354) For each idea the owner picks: draw it at full size, run the checks and make the high-res copy. Show it to the owner. On their yes, install it, merge it and confirm the `dino-store` run.
 
 ## Picks
 

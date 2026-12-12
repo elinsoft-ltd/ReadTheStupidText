@@ -1,6 +1,8 @@
 ### Slice 618 — Dino: a clearer ⋮ button on each book of the unlocked shelf, and a one-time tip that points at it
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-12 (origin/main 13742c9da): verdict keep open, one own-work item left: item 1 (import screens 11 and 12 of the canvas row "2026-12-11" and correct ring/pointer/card sizes to the mock). Read live: `git ls-tree origin/main docs/design/dino-reader/` still lists only the 2026-11-28, 2026-11-29 and 2026-12-10 folders, so the mock is still not in the repo; items 2-6 are built (ShelfMenuTip.cs, ShelfMenuTipRule, ViewPlace.cs, `shelf-tip` hook present on origin/main). The import needs DesignSync from a main thread (a subagent cannot call it). The third "Next session's items" line ("decide the follow-up for the not-yet-verified list") is dropped from this slice: unverified device checks never hold a slice (they stay in `unverified.md`); the second line is part of item 1.*
+
 *Built 2026-12-11 (items 2-6; item 1, the mock import, is open), merged as PR #1905 (c52cda499). Checked on the Android emulator only (emulator-5554, passed on the third run); iOS, Windows and a real phone not run.*
 
 *Changed while building:* Touches widened after review (listed above): `ViewPlace.cs`, `Testing/ShelfTipHook.cs`, `DinoTestCommands.cs`, `Platforms/Windows/FullShelfRequest.cs`, `Features/ShelfMenuTip*.resx` and `AppResources.ShelfMenuTip.cs`. Test builds keep the tip off unless a flow runs `shelf-tip mode=on`. After the last device run the follow tick was changed (3-tick grace before the tip closes as "moved"; the tip arms only on a real unlock).

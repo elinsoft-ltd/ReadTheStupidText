@@ -1,6 +1,8 @@
 ### Slice 486 — Dino: families record the title and the ending line too
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-12 (08:33 run, plan.md at 13742c9da): keep open, not started. Slice 485 row on origin/main is still "planned" but now has #1928 and #1930 merged (item 1 and rendering built: `StoryVoicing.cs` line 142 plays the narrator's title/ending via `SpokenLine.Title` and `StoryEndingLine.Ending`); 18 books still to render. No family title/ending record step in src (git grep). All 5 items open, own work, no outside waits; nothing moved out. Starts-after (481 built, 485 pieces exist) is a start condition only.*
+
 *Plan-cleanup check 2026-12-11 (20:37 run): keep open, not started. origin/main: Slice 485 row still "planned (not started)", no title/ending clip code in src (git grep finds only BookSheet record-pill labels), RecordStepRules present. All 5 items open, own work, no outside waits; nothing moved out.*
 
 *Plan-cleanup check 2026-12-10 (22:39 run): keep open, not started. origin/main 43f46991f: Slice 485 row still "planned, not started"; git grep for title/ending clip code in src and tests finds only unrelated BookSheet record-pill labels. All 5 items open, own work, no outside waits; nothing moved out.*

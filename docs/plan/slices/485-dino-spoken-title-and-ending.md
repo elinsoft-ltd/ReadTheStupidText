@@ -1,6 +1,8 @@
 ### Slice 485 — Dino: the narrator says the book's name at the start and "And that was the story of …" at the end
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-12 (08:33 run): keep open. Built: item 1, 4-6 and the rendering code (PRs #1928, #1930; `git grep StoryEndingLine origin/main` finds Core and StoryVoicing). Rendered: only three-little-pigs (`git grep -l '"spoken"' origin/main -- content/dino` finds only three-little-pigs; the gingerbread-man hit is a `fa.marks.json`, unrelated). Own work left: items 2, 2b, 3 for the other 18 books. No outside waits; the phone check stays in Not yet verified (unverified.md).*
+
 *Plan-cleanup check 2026-12-11 (20:37 run): keep open, not started. `git grep -e StoryEndingLine -e SpokenTitleAndEnding -e TitleEndingPieces -e "Now, the story of" origin/main -- src tools tests` finds nothing (origin/main fde3c5e9d); PR #1477 MERGED 2026-11-29T20:19Z. Items 1-6 and 2b open, no waits, nothing to move out.*
 
 *Plan-cleanup check 2026-12-10 (22:39 run): keep open, not started. `git grep -e StoryEndingLine -e SpokenTitleAndEnding -e TitleEndingPieces origin/main -- src tools tests` finds nothing (origin/main 43f46991f); PR #1477 MERGED 2026-11-29. Items 1-6 and 2b open, no waits, nothing to move out. Slice 598 starts after this one.*
