@@ -22,6 +22,7 @@ public sealed class ClipMisses
     private readonly HashSet<int> _textMismatch = [];
     private readonly HashSet<int> _fileMissing = [];
     private readonly HashSet<int> _noClip = [];
+    private readonly SortedDictionary<int, ClipMiss> _positions = [];
 
     /// <summary>Pieces whose clip did not fit the text, with the ones that had no entry at all (<see cref="NoClip"/>).</summary>
     public int TextMismatch => _textMismatch.Count;
@@ -30,6 +31,42 @@ public sealed class ClipMisses
     public int NoClip => _noClip.Count;
 
     public int FileMissing => _fileMissing.Count;
+
+    /// <summary>
+    /// Slice 572: <paramref name="position"/> is the piece's place in the pack (the manifest's index; negative when the read found no place for it). The first miss of a position stands, so looking the same piece up again
+    /// never changes what <see cref="Where"/> says.
+    /// </summary>
+    public void Note(int piece, ClipMiss miss, int position)
+    {
+        Note(piece, miss);
+        if (miss is not ClipMiss.None && position >= 0)
+        {
+            _positions.TryAdd(position, miss);
+        }
+    }
+
+    /// <summary>
+    /// Slice 572: which pack positions missed and how, for the rolling log and the fallback row (positions only, never the text): <c>text_mismatch 3,7; no_clip 9; file_missing 2</c>, each list sorted and cut to
+    /// <see cref="MaxPositionsShown"/> with a trailing <c>+n</c>; empty when no position was noted. The language the pack is for rides on the row itself.
+    /// </summary>
+    public string Where()
+    {
+        var groups = new List<string>();
+        foreach ((ClipMiss miss, string name) in new[] { (ClipMiss.TextMismatch, "text_mismatch"), (ClipMiss.NoClip, "no_clip"), (ClipMiss.FileMissing, "file_missing") })
+        {
+            List<int> positions = _positions.Where(p => p.Value == miss).Select(p => p.Key).ToList();
+            if (positions.Count > 0)
+            {
+                string more = positions.Count > MaxPositionsShown ? $"+{positions.Count - MaxPositionsShown}" : string.Empty;
+                groups.Add($"{name} {string.Join(',', positions.Take(MaxPositionsShown))}{more}");
+            }
+        }
+
+        return string.Join("; ", groups);
+    }
+
+    /// <summary>How many positions of one kind <see cref="Where"/> lists before it counts the rest.</summary>
+    public const int MaxPositionsShown = 8;
 
     public void Note(int piece, ClipMiss miss)
     {

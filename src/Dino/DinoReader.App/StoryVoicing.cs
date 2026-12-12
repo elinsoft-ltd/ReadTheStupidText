@@ -90,7 +90,8 @@ public sealed class StoryVoicing
 		}
 
 		use = use with { FallbackReason = ClipMisses.ReadReasonFor(UsageEvent.ShelfId(story.SourceId) is not null, use.FallbackReason) }; // Slice 351 review: an own book reports no pack fallback, on any path
-		AudioPackLog.Write($"{story.SourceId ?? UsageSource.Own}: read voice {use.Detail} ({clips} pieces by clip, {device} with no clip)");
+		string missed = why.Misses?.Where() ?? string.Empty; // Slice 572: which pack positions missed (no text), so the next mismatch names itself
+		AudioPackLog.Write($"{story.SourceId ?? UsageSource.Own}: read voice {use.Detail} ({clips} pieces by clip, {device} with no clip){(missed.Length > 0 ? $", missed: {missed}" : string.Empty)}");
 		return use;
 	}
 
@@ -156,7 +157,7 @@ public sealed class StoryVoicing
 			// Slice 476: a mid-book read of a speaker-first language finds each piece's place in the whole book's order; counting from the end is only the fallback.
 			int position = Positions?[piece] ?? (Offset < 0 ? -1 : Offset + PremadeAudio.SpokenCount(PlainPieces.Take(piece).Select(p => p.Segment.Text))); // no place and no usable count: no clip
 			ClipLookup found = Pack.Find(position, text);
-			Misses.Note(piece, found.Miss);
+			Misses.Note(piece, found.Miss, position); // Slice 572: the position names the piece in the log
 			return found.Path;
 		}
 	}

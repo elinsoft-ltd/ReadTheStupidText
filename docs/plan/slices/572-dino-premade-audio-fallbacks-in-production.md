@@ -28,3 +28,14 @@
 3. [ ] `no_pack` and `pack_failed`: find why these books had no pack or the pack failed (the rolling-log lines `[AudioPack] pack ...` in R2 crash or problem reports, the pack list served by the Worker), and fix it.
 4. [ ] The fallback row says which piece missed (position and language, no text), so the next mismatch names itself.
 5. [moved out 2026-12-09 to a Watch line in Outstanding work; not this slice's work] After release, read the same fallbacks for the new version with `analytics-query` and write the numbers here next to 1.136.5's.
+
+## Built in the cloud run (2026-12-12)
+- Item 1, script: `tools/dino/premade-audio/compare_pack_hashes.py` (+ `test_compare_pack_hashes.py`, fixtures only) compares a `dump-sentences` JSON with a pack `manifest.json`, hashing as `PremadeAudio.HashOf` and `clip_manifest.text_hash` do, and lists the differing positions with a likely cause (no text printed). Never calls R2 or the Worker.
+- Item 2: `PremadeAudio.HashOf` (SHA-256 of the NFC text) and the builder's `text_hash` are the same; no hashing difference found, so no hashing fix was made.
+- Item 4, partly: `ClipMisses.Where()` names the missed pack positions per kind, and `StoryVoicing.ReportVoiceUsed` writes them (no text) into the rolling log line. The analytics fallback row (`area:reason`, language) still carries no position: that needs `FallbackUsage.cs`, `UsageCounter.cs`, `ReadingCounts.cs` and the Worker's closed detail list, none on this slice's **Touches:** line.
+
+## Not yet verified
+- Item 1: running the compare script against the live packs (needs the manifests from R2 and the hashed-id-to-title map).
+- Item 2: any pack rebuild.
+- Item 3 and item 5.
+- Item 4: the position in the fallback row itself (see above); the log line is untested on a device.
