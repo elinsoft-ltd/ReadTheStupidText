@@ -16,9 +16,10 @@ name: iOS app survives a second launch and shows the shelf (usage fields are not
     arguments:
       cmd: skip-first-run
       lang: en
+# GalleryTitle, not StoryTile: run 48924993221 found no tile on screen after a cold start (the iOS flows wait on the title).
 - extendedWaitUntil:
     visible:
-      id: StoryTile
+      id: GalleryTitle
     timeout: 300000
 # skip-first-run ignores the language once one is stored, so set it explicitly (set-language always applies).
 - openLink: "dino-test://set-language?lang=en&voice=0"
@@ -42,7 +43,8 @@ name: iOS app survives a second launch and shows the shelf (usage fields are not
     arguments:
       cmd: skip-first-run
       lang: en
+# The shelf is proven by its title (the app may sit in the corner, where no tile shows).
 - extendedWaitUntil:
     visible:
-      id: StoryTile
+      id: GalleryTitle
     timeout: 120000
