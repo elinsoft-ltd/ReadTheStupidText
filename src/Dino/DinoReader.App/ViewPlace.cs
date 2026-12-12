@@ -61,9 +61,9 @@ internal static class ViewPlace
 			Windows.Foundation.Point at = nativeChild.TransformToVisual(nativeHost).TransformPoint(new Windows.Foundation.Point(0, 0));
 			return new Point(at.X, at.Y);
 		}
-		catch (ArgumentException)
+		catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.Runtime.InteropServices.COMException)
 		{
-			// no-fallback: the two elements left the shared visual tree between the check and the call; the caller treats null as "cannot locate" and closes the tip unread
+			// no-fallback: the two elements left the shared visual tree (or a recycled cell failed the transform) between the check and the call; the caller treats null as "cannot locate" and closes the tip unread
 			return null;
 		}
 #else
