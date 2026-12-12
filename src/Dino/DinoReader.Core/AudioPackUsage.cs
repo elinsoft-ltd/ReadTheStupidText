@@ -91,4 +91,4 @@ public static class AudioPackUsage
 /// The voice a read used (Slice 273): the <c>read_voice</c> detail, how many pieces were read by pre-made clips and by the device voice, and the <c>fallback</c> reason (a
 /// <see cref="FallbackReason"/> value) when some or all pieces fell back, else null.
 /// </summary>
-public sealed record ReadVoiceUse(string Detail, int ClipPieces, int DevicePieces, string? FallbackReason);
+public sealed record ReadVoiceUse(string Detail, int ClipPieces, int DevicePieces, string? FallbackReason, int? MissedPosition = null); // Slice 572: MissedPosition is the lowest pack position that missed for FallbackReason, when known
