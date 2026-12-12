@@ -29,7 +29,7 @@
 
 ## Review
 
-Findings files: `D:\ReadTheStupidText-worktrees\reviews\610-high.md`, `D:\ReadTheStupidText-worktrees\reviews\610-medium.md`; suite run: `D:\ReadTheStupidText-worktrees\reviews\610-suite.md`.
+Findings files: `D:\ReadTheStupidText-worktrees\reviews\610-high.md`, `D:\ReadTheStupidText-worktrees\reviews\610-medium.md`, `D:\ReadTheStupidText-worktrees\reviews\610-medium-check.md`; suite run: `D:\ReadTheStupidText-worktrees\reviews\610-suite.md`.
 
 #### Not yet verified
 
@@ -41,3 +41,10 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\610-high.md`, `D:\ReadTh
 - Skipped #1 (`D:\ReadTheStupidText-worktrees\reviews\610-medium.md`): "A brief with a refsheet skips checkFirstAttach and checkLaterAttach, so panel sources are never checked (panel 1 an accepted Gemini page, rest from characters/)." - the panel sources cannot be known from the brief; already recorded as Open in this slice.
 - Skipped #4 (`D:\ReadTheStupidText-worktrees\reviews\610-medium.md`): "Pictures drawn as loaded, EXIF orientation ignored; panel height sized from the single tallest aspect so mixed aspects waste space; no warning when a panel falls under the ~650 px that prompts.md promises (6 panels is about 666 px rows)." - speculative for the Gemini/ChatGPT pictures this takes (no EXIF rotation, similar aspects).
 - Skipped #6 (`D:\ReadTheStupidText-worktrees\reviews\610-medium.md`): "New checker paths untested: sheet plus a second attach, sheet outside out/book folder, wrong page name, non-JPEG sheet, chat: same with a sheet." - the checker paths are covered in check-chatgpt-brief.test.mjs; the Ali Baba skip is the same as the sibling script tests.
+- review read: `D:\ReadTheStupidText-worktrees\reviews\610-medium-check.md` findings 6/6 "Sheet briefs skip the page/characters checks; a sheet built from cover/back cover/cand-*/wrong page passes"
+- Skipped #1 (`D:\ReadTheStupidText-worktrees\reviews\610-medium-check.md`): "Sheet briefs skip the page/characters checks; a sheet built from cover/back cover/cand-*/wrong page passes" - the brief carries no field naming the panel sources, so the checker cannot confirm panel 1 is a Gemini page or that no cover/cand is inside the composite; the same limit is recorded Open in this slice (two review rounds), and accepting the sheet by name, folder and JPEG header is the designed trade-off.
+- Skipped #2 (`D:\ReadTheStupidText-worktrees\reviews\610-medium-check.md`): "`pageFromOwner` falls back to text after the last hyphen when owner lacks" - nit, a speculative edge case (hyphenated page name with no stem) for pictures this pipeline names itself.
+- Skipped #3 (`D:\ReadTheStupidText-worktrees\reviews\610-medium-check.md`): "`SHEET_NAME` accepts `.jpeg` but `checkSheetFile` wants" - nit, the script always writes `.jpg`, so a `.jpeg` sheet is never produced here.
+- Skipped #4 (`D:\ReadTheStupidText-worktrees\reviews\610-medium-check.md`): "`isInside` is textual: no symlink/junction resolution, and" - nit, the out and book folders are made by the pipeline and hold no symlinks or `..sheets` folders.
+- Skipped #5 (`D:\ReadTheStupidText-worktrees\reviews\610-medium-check.md`): "No check that OutFile differs from an input picture, no extension check;" - nit, the illustrator passes a fresh `refsheet-<page>.jpg` path, never an input picture.
+- Skipped #6 (`D:\ReadTheStupidText-worktrees\reviews\610-medium-check.md`): "System.Drawing ignores EXIF orientation; a rotated JPEG appears sideways and" - nit, Gemini and ChatGPT pictures carry no EXIF rotation (same reason as the skip of 610-medium.md #4).
