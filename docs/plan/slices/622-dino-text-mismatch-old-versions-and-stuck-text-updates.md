@@ -73,6 +73,7 @@ Open nits, medium pass (`reviews/622-medium.md`):
 - [phone] Item 1: the log line now names each behind book (`<id8> v<installed>><store>`, `BookTextCurrency.NameBehind`, unit tested). Which 4 books are behind and why (two S21 cold starts on a Play build with this change) is not known; no code fix was made.
 - [chrome] Item 2: the app side compiled in local Android and Windows builds; live `premade_audio` fallback rows from a new build carrying `double9` / `double10` are not checked.
 - Items 3 and 4 not started (server comparison, live query by app version).
+- Follow-up (live check 2026-12-12): the S21 had Play 1.138.3, which logged "4 book(s)" behind on every launch; after updating it from Play internal to 1.139.1 (versionCode 1139001), two cold starts logged only `[AudioPack] shelf audio en/fa: run starts (launch)` and `nothing to fetch (0 book(s) without a pack)`, no behind-books line. The update (or its first start) cleared the 4; the pre-update list was not captured, so which books and why stays unknown. Next step: read `dino_usage` for the behind-books event by app version (item 4) instead of the S21.
 
 ## Out of scope
 
