@@ -13,6 +13,8 @@
 
 *Plan-cleanup check 2026-12-12 (21:24 run): verdict keep open. `git log origin/main --since=2026-12-12` on `AudioPackStore.cs`, `ClipMisses.cs` and `StoryVoicing.cs` is empty; `git grep "Slice 572" origin/main -- src tools tests` is empty; no pack-hash compare script under `tools/dino/` (only `BookBuilder` pack builders). Items 1-4 still unbuilt own work. Newest tag `dino-v1.139.3` carries no 572 fix; the item 5 Watch line stays in Outstanding work.*
 
+*Built in part 2026-12-12 on branch feat/s572 (not merged): the log line and the offline compare script are built; items 1 (live run), 3 and 5 and item 4's analytics row are not. Items stay unticked.*
+
 **Touches:** `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.Core/ClipMisses.cs`, `tools/dino/**` (pack build), the affected books' audio packs, `tests/Dino/DinoReader.Tests/*AudioPack*Tests.cs`
 
 **Why:** `dino_usage` fallbacks `premade_audio:*`, production, last 30 days (read with `analytics-query` 2026-12-09; weighted rows, a session can write several, sessions in brackets). Books are hashed ids:
@@ -34,8 +36,37 @@
 - Item 2: `PremadeAudio.HashOf` (SHA-256 of the NFC text) and the builder's `text_hash` are the same; no hashing difference found, so no hashing fix was made.
 - Item 4, partly: `ClipMisses.Where()` names the missed pack positions per kind, and `StoryVoicing.ReportVoiceUsed` writes them (no text) into the rolling log line. The analytics fallback row (`area:reason`, language) still carries no position: that needs `FallbackUsage.cs`, `UsageCounter.cs`, `ReadingCounts.cs` and the Worker's closed detail list, none on this slice's **Touches:** line.
 
-## Not yet verified
+*Changed while building:*
+- Item 1 script: the first manifest entry for an index wins, as in the app (`clips.TryAdd` in `PremadeAudio.ClipsOf`); a repeated index is reported as its own kind. The cause "unicode normalisation" compares the raw strings and then their NFC forms (the first review found the NFD branch unreachable, the second found the test hiding it). The script hashes the builder's dump text, so a difference that exists only in the text a device builds still needs a hash taken on the device.
+- Item 2: needed no change; the app (`PremadeAudio.HashOf`) and the builder (`text_hash`) both hash SHA-256 of the NFC text.
+- Item 4, next try: the analytics row needs `FallbackUsage.cs`, `UsageCounter.cs`, `ReadingCounts.cs` and the Worker's detail list, which are outside **Touches:**. Add them to **Touches:** for the next try, or plan the row as a follow-up slice (none written yet).
+
+## Review
+Findings files (outside the repo): `D:/ReadTheStupidText-worktrees/reviews/s572-review-1.md` (high), `D:/ReadTheStupidText-worktrees/reviews/s572-review-2.md` (medium); suite result `D:/ReadTheStupidText-worktrees/reviews/s572-suite.md` (all green: DinoReader.Tests 6539 passed, 0 failed; Shared.Tests 1885; python 158).
+
+#### From review
+- review read: D:/ReadTheStupidText-worktrees/reviews/s572-review-1.md findings 7/7 "The script judges a pack differently from the app when a manifest has two entries with the same index."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s572-review-2.md findings 5/5 "Malformed input crashes with a traceback"
+- Review 1: #1 (important, duplicate index) applied; #6 (the `Where()` doc said the fallback row) applied, the doc now says the rolling log only. The other five were left out, with the reason only as the fixer's summary gave it (style; no per-finding reason was written, so these lines are reconstructed) (`reviews/s572-review-1.md`):
+- Skipped #2 (`reviews/s572-review-1.md`): "Only the file loading is inside the try block that returns exit code 2." - reconstructed: nit, style; not changed.
+- Skipped #3 (`reviews/s572-review-1.md`): "The NFD branch in `cause()` is unreachable" - reconstructed: nit, style; the same point came back as important in review 2 #1 and was fixed there.
+- Skipped #4 (`reviews/s572-review-1.md`): "writes the miss kinds as literal strings" - reconstructed: nit, style; not changed.
+- Skipped #5 (`reviews/s572-review-1.md`): "is counted but never recorded in `_positions`" - reconstructed: nit, style; not changed.
+- Skipped #7 (`reviews/s572-review-1.md`): "Nothing covers the two changed call sites" - reconstructed: nit, style; not changed.
+- Review 2: #1 (important, NFD label) applied. The other four are nits left out, reasons reconstructed (the fixer gave none per finding) (`reviews/s572-review-2.md`):
+- Skipped #2 (`reviews/s572-review-2.md`): "Malformed input crashes with a traceback" - reconstructed: nit; not changed.
+- Skipped #3 (`reviews/s572-review-2.md`): "Misses at a negative position" - reconstructed: nit; not changed.
+- Skipped #4 (`reviews/s572-review-2.md`): "The XML doc of Where() is malformed" - reconstructed: nit; not changed (the `</summary>` still shares a line with the text in `ClipMisses.cs`).
+- Skipped #5 (`reviews/s572-review-2.md`): "has no test of its wiring" - reconstructed: nit; not changed.
+
+#### For CLAUDE.md
+None.
+
+#### For README.md
+None (no user-facing change).
+
+#### Not yet verified
 - Item 1: running the compare script against the live packs (needs the manifests from R2 and the hashed-id-to-title map).
-- Item 2: any pack rebuild.
-- Item 3 and item 5.
-- Item 4: the position in the fallback row itself (see above); the log line is untested on a device.
+- Item 2: any pack rebuild (none was needed by the offline check; live packs not compared).
+- Item 3 and item 5 not started.
+- Item 4: the position in the analytics fallback row (see above). The rolling-log `missed:` line needs no device run (log line and offline script only); it is covered by unit tests of `ClipMisses.Where()` only, not of the `StoryVoicing` wiring.
