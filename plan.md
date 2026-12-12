@@ -73,7 +73,7 @@ Open slices only. Finished slices (590 rows) are in [slices-done](docs/plan/note
 - [Feedback loop, night 2026-12-09-0923](docs/plan/notes/2026-12-09-0923-feedback-loop.md): ClaudeSkills #685; leftovers in Slice 595; pass 2 not run.
 - [Feedback loop, night 2026-12-10-0255](docs/plan/notes/2026-12-10-0255-feedback-loop.md): ClaudeSkills Slice 106; Slice 595 items 17-25.
 - [Feedback loop, night 2026-12-11-1425](docs/plan/notes/2026-12-11-1425-feedback-loop.md): new Slice 621; Slice 458 un-parked; rows 615-617 fixed; Slice 618 resume line.
-- [Feedback loop, night 2026-12-12-0955](docs/plan/notes/2026-12-12-0955-feedback-loop.md): new Slice 635 (50 items, two passes); Worker still undeployed (Slice 627 item 1, build f2808070 failed); no parked rows.
+- [Feedback loop, night 2026-12-12-0955](docs/plan/notes/2026-12-12-0955-feedback-loop.md): new Slice 635 (68 items, three passes, not converged); Worker still undeployed (Slice 627 item 1, build f2808070 failed); no parked rows.
 - [Feedback loop, night 2026-12-12-0031](docs/plan/notes/2026-12-12-0031-feedback-loop.md): new Slice 627 (28 items); findings guard re-installed; Worker still undeployed (Slice 627 item 1); no parked rows.
 - [Plan intro paragraphs, 2026-12-09](docs/plan/notes/2026-12-09-plan-intro-paragraphs.md): the improvement-batch and M3 paragraphs, moved verbatim.
 - [CLAUDE.md history](docs/plan/notes/claude-md-history.md): the Batch 6-10 narrative blockquotes moved out of `CLAUDE.md` (2026-10-20).
