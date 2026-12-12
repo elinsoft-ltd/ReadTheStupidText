@@ -2,7 +2,7 @@
 **Product:** Dino
 **Touches:** `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`, `src/Dino/DinoReader.Core/FirstBooks.cs`, `tests/Dino/DinoReader.Tests/**`
 
-*Built 2026-12-11, not merged. The non-demo first-book case has no emulator flow; its device check is in `docs/plan/unverified.md`.*
+*Built 2026-12-11, merged as PR #1899 (2026-12-11T22:16Z). The non-demo first-book case has no emulator flow; its device check is in `docs/plan/unverified.md`.*
 
 *Planned 2026-12-11 by the plan cleanup (split out of Slice 538 item 43).*
 
