@@ -6,7 +6,7 @@ import { NO_CONTEXT, countryOf, isRobotCount, parseDevice } from "./device.ts";
 import type { BatchContext } from "./device.ts";
 import { parseEvent } from "./dino.ts";
 import type { UsageEvent } from "./dino.ts";
-import { EVENTS_PATH, LISTEN_NUMBERS, MAX_EVENTS_PER_REQUEST, PLAN_STATES, PURCHASE_EVENT, PURCHASE_ID_KEY, PURCHASE_ID_PATTERN, TEST_KEY, UNVERIFIED_KEY, isRecord } from "./lists.ts";
+import { EVENTS_PATH, LISTEN_NUMBERS, MAX_EVENTS_PER_REQUEST, NO_COUNT, PLAN_STATES, PURCHASE_EVENT, PURCHASE_ID_KEY, PURCHASE_ID_PATTERN, TEST_KEY, UNVERIFIED_KEY, isRecord } from "./lists.ts";
 import { alreadySeen, markSeen } from "../store-notifications/dedup.ts";
 import type { DedupStore } from "../store-notifications/dedup.ts";
 
@@ -49,7 +49,7 @@ export function toDataPoint(event: UsageEvent, context: BatchContext = NO_CONTEX
       event.uiLang, event.installAge, event.launchNo, // blob17-blob19 (Slice 351)
       event.screen, // blob20 (Slice 352): the screen the count was made on
     ],
-    doubles: [1 / event.sampleRate, event.seq, event.count, event.deviceCount, event.seconds, event.sinceLaunch, codeOf(LISTEN_NUMBERS, event.listenNo), codeOf(PLAN_STATES, event.planState)], // double7 listen range, double8 plan state (Slice 500)
+    doubles: [1 / event.sampleRate, event.seq, event.count, event.deviceCount, event.seconds, event.sinceLaunch, codeOf(LISTEN_NUMBERS, event.listenNo), codeOf(PLAN_STATES, event.planState), ...versionDoubles(event)], // double7 listen range, double8 plan state (Slice 500); double9 text version and double10 pack version only on a premade_audio fallback that carries them (Slice 622) double7 listen range, double8 plan state (Slice 500)
   };
 }
 
@@ -215,4 +215,9 @@ export async function handleEvents(request: Request, env: EventsEnv, telemetryEn
   }, !beta);
   if (response.status === NO_CONTENT && written.length > 0) runTee(tee, written);
   return response;
+}
+
+/** Slice 622: double9 (text version) and double10 (pack version) of a premade_audio fallback, -1 for one the build did not send; no doubles at all for every other row, so their rows keep their length. */
+function versionDoubles(event: UsageEvent): number[] {
+  return event.textVersion === NO_COUNT && event.packVersion === NO_COUNT ? [] : [event.textVersion, event.packVersion];
 }

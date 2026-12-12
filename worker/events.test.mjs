@@ -133,7 +133,7 @@ test("only POST is answered", async () => {
 test("the path check and the parser agree on the shapes they accept", () => {
   assert.ok(isEventsPath("/api/events"));
   assert.ok(!isEventsPath("/api/events/"));
-  assert.deepEqual(parseEvent(shelfEvent), { ...shelfEvent, detail: "", session: "", seq: -1, count: -1, deviceCount: -1, seconds: -1, uiLang: "none", installAge: "none", launchNo: "none", listenNo: "none", planState: "none", sinceLaunch: -1, screen: "none" });
+  assert.deepEqual(parseEvent(shelfEvent), { ...shelfEvent, detail: "", session: "", seq: -1, count: -1, deviceCount: -1, textVersion: -1, packVersion: -1, seconds: -1, uiLang: "none", installAge: "none", launchNo: "none", listenNo: "none", planState: "none", sinceLaunch: -1, screen: "none" });
   assert.equal(parseEvent({ ...shelfEvent, language: "pt-BR" })?.language, "pt-BR");
   assert.equal(toDataPoint(shelfEvent).indexes.length, 1);
 });
@@ -742,7 +742,7 @@ test("the listen range and plan state are written as double7 and double8 codes, 
   assert.equal(point.doubles.length, 8);
   assert.equal(LISTEN_NUMBERS[point.doubles[6] - 1], listenNo);
   assert.equal(PLAN_STATES[point.doubles[7] - 1], planState);
-  assert.deepEqual(point.doubles.slice(6), [6, 3]);
+  assert.deepEqual(point.doubles.slice(6, 8), [6, 3]);
 });
 
 test("every closed listen range and plan state is accepted, a missing or invalid one is none (code 0) and keeps the event", () => {
@@ -751,7 +751,7 @@ test("every closed listen range and plan state is accepted, a missing or invalid
   for (const bad of ["7", "trial", "", 4, null]) {
     const event = parseEvent({ ...shelfEvent, listenNo: bad, planState: bad });
     assert.deepEqual([event?.listenNo, event?.planState], ["none", "none"], String(bad));
-    assert.deepEqual(toDataPoint(event).doubles.slice(6), [0, 0]);
+    assert.deepEqual(toDataPoint(event).doubles.slice(6, 8), [0, 0]);
   }
 });
 
@@ -1214,4 +1214,16 @@ test("a batch without the tester flag still goes to production", async () => {
   await handleEvents(postTo("/api/events", { schemaVersion: 1, events: [shelfEvent] }), env, on);
   assert.equal(env.production.length, 1);
   assert.equal(env.beta.length, 0);
+});
+
+test("Slice 622: a premade_audio fallback keeps textVersion and packVersion as double9 and double10, every other event drops them", async () => {
+  const env = recorder();
+  const events = [
+    { ...shelfEvent, name: "fallback", detail: "premade_audio:text_mismatch", count: 1, textVersion: 21, packVersion: 1 },
+    { ...shelfEvent, name: "fallback", detail: "premade_audio:text_mismatch", count: 1, textVersion: -3, packVersion: 1.5 },
+    { ...shelfEvent, name: "fallback", detail: "store:billing_error", count: 1, textVersion: 21, packVersion: 1 },
+    { ...shelfEvent, name: "read_voice", detail: "partial", count: 8, textVersion: 21, packVersion: 1 },
+  ];
+  await handleEvents(post({ events }), env, on);
+  assert.deepEqual(env.points.map((p) => p.doubles.slice(8, 10)), [[21, 1], [], [], []]);
 });
