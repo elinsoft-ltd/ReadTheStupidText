@@ -46,6 +46,8 @@
 
 **Out of scope.** Deleting RTST code or its workflows; RTST store listings; renaming `RTST_*` variables or the repo.
 
+*Built 2026-12-12: merged as PR #1952 (a156feb24, 2026-12-12T17:29Z, [skip ci] batch merge; not live until a later merge without the marker). Index pass done 2026-12-12: root `CLAUDE.md`, `README.md`, `src/Rtst/ReadTheStupidText.App/CLAUDE.md` and `tools/emulator/README.md` updated. `tools-selftests.yml` and `tests.yml` on the PR not yet read.*
+
 **Built (implement-slice, 2026-12-12).**
 - Item 1 table (read from the types each test file names, checked against the Dino project references: Domain, Application, Mobile.Shared with Infrastructure and Documents, DinoReader.Core): all 111 test files in `Shared.Tests` test types in `src/Shared/*`, which Dino reaches. The one RTST-only subject was RTST's own `UiCulture` (`src/Rtst/.../UiCulture.cs`, linked into the csproj), used by 2 tests in `FallbackPartCTests.cs`. Totals before: 1887 tests; RTST-only: 1 class (a partial of `FallbackPartCTests`), 2 tests; Dino-reachable: 1885 tests.
 - Item 2: the 2 tests moved to `tests/Rtst/ReadTheStupidText.Tests/UiCultureFallbackTests.cs`. `Shared.Tests` 1887 -> 1885 (0 failed). `FallbackGuardBaseline.txt` unchanged (no `src/` catch changed). RTST tests 630 -> 632 (+2; 2 skipped as before).
