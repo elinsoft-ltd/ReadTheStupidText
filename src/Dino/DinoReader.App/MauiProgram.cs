@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-#if IOS
+#if IOS || (DEBUG && ANDROID)
 using Microsoft.Maui.LifecycleEvents;
 #endif
 using DinoReader.Core;
@@ -24,6 +24,12 @@ public static class MauiProgram
 
 	public static MauiApp CreateMauiApp()
 	{
+#if DEBUG
+#if ANDROID || IOS
+		DinoReader.Testing.MainThreadStallTrace.Start(); // Slice 631 item 1: first of all, so the stall meter's first window holds the app object's build too (not on Windows: the tick posts to a main thread that does not exist yet there; the Debug hooks start it later)
+#endif
+		DinoReader.Testing.StartupMarks.Mark("CreateMauiApp.Begin");
+#endif
 		// Slice 227: first of all, so even a crash during start-up leaves a pending report; it follows the grown-up's usage switch.
 		CrashReporter.Start(CrashApp.Dino, UsageCounter.EnabledKey);
 		// Before anything reads the culture (services, resources, the first page), including the UI thread's own.
@@ -66,9 +72,25 @@ public static class MauiProgram
 #if DEBUG
 		builder.Logging.AddDebug();
 		builder.AddTestHooks(TestHookScheme);
+#if ANDROID || IOS
+		AddStartupMarks(builder); // Slice 631 item 1: the platform's own start-up steps
+#endif
+		DinoReader.Testing.StartupMarks.Mark("CreateMauiApp.BuilderConfigured");
 #endif
 
+#if ANDROID || IOS
+		MauiApp app;
+		using (DinoReader.Testing.MainThreadSpans.Measure("CreateMauiApp.Build")) // Slice 631 item 1: Debug-only span (nothing in Release); not on Windows, whose main thread does not exist yet
+		{
+			app = builder.Build();
+		}
+#else
 		MauiApp app = builder.Build();
+#endif
+
+#if DEBUG
+		DinoReader.Testing.StartupMarks.Mark("CreateMauiApp.Built");
+#endif
 		StoreClient.InstallProofSource(app.Services.GetRequiredService<StoreClient>()); // Slice 346: store requests for a sold book's files carry the store's purchase proof
 		WireConfigFallbacks(app.Services); // before the first config fetch starts (FlushAsync and BeginCrashReports below), so a fast failure is not lost
 		// Counts left from an earlier session go out now (Slice 133); the counter does nothing when counting is off.
@@ -88,9 +110,29 @@ public static class MauiProgram
 		DinoReader.Testing.DinoTestCommands.ChainNewBooksHooks(); // Slice 470: the new-books takeover's setup hook
 		DinoReader.Testing.DinoTestCommands.ChainBigShelfHooks(); // Slice 601: the big-shelf and main-stall hooks, and the stall meter's start
 		CrashTestHook.Install(); // Slice 227: after the app's own Debug commands, so it chains onto them
+		DinoReader.Testing.StartupMarks.Mark("CreateMauiApp.End");
+		DinoReader.Testing.StartupMarks.Flush(); // Slice 631 item 1: the marks made so far are written now that the services exist
 #endif
 		return app;
 	}
+
+#if DEBUG && (ANDROID || IOS)
+	// Slice 631 item 1: Debug-only marks at the platform's own start-up steps, the one piece of the first stall window no span of ours can wrap. Android: activity created / post-created / resumed; iOS: scene connected / activated.
+	private static void AddStartupMarks(MauiAppBuilder builder) =>
+		builder.ConfigureLifecycleEvents(events =>
+		{
+#if ANDROID
+			events.AddAndroid(android => android
+				.OnCreate((_, _) => DinoReader.Testing.StartupMarks.Mark("Android.Activity.OnCreate"))
+				.OnPostCreate((_, _) => DinoReader.Testing.StartupMarks.Mark("Android.Activity.OnPostCreate"))
+				.OnResume(_ => DinoReader.Testing.StartupMarks.Mark("Android.Activity.OnResume")));
+#else
+			events.AddiOS(ios => ios
+				.SceneWillConnect((_, _, _) => DinoReader.Testing.StartupMarks.Mark("iOS.Scene.WillConnect"))
+				.SceneOnActivated(_ => DinoReader.Testing.StartupMarks.Mark("iOS.Scene.Activated")));
+#endif
+		});
+#endif
 
 	// Slice 273 part C: the config client reports "last good copy used" / "default used" through the app's sink. The sink only queues a count (it never fetches the config),
 	// so reporting from the client's own failure path cannot loop. Wired after the build because the sink depends on the counter, which depends on the config client.
