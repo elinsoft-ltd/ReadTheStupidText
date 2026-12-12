@@ -77,9 +77,15 @@ internal static class StartupMarks
 		};
 	}
 
-	// The time the process had already run when this class first loaded (Android and iOS both start it before CreateMauiApp); 0 when unreadable.
+	// The time the process had already run when this class first loaded (Android starts it before CreateMauiApp); 0 when unreadable.
+	// iOS has no Process.StartTime (CA1416), so there <c>at=</c> counts from this class's load, which is the first mark's moment.
 	private static long ProcessAge()
 	{
+		if (OperatingSystem.IsIOS())
+		{
+			return 0;
+		}
+
 		try
 		{
 			using Process process = Process.GetCurrentProcess();
