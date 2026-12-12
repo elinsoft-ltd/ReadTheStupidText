@@ -3,6 +3,8 @@
 
 *Planned 2026-12-11 from the owner's brief (canvas "Dino Reader playlists", row "2026-12-11", screens 8 and 9), settled in RefineScope the same day; not started.*
 
+*Plan-cleanup check 2026-12-12 (origin/main 13742c9da): verdict keep open, not started. No own-music code on main (`git grep -i "OwnMusic|own:" origin/main -- src` finds nothing); no 598 playlist code (plan row: not started). The mock for screens 8 and 9 is still not in `docs/design/dino-reader/2026-12-10-playlists/project/`. All work items are own work; none is an outside wait. "Starts after: Slice 598" is a start condition. user-says found no later words on this slice.*
+
 **Touches:** `src/Dino/DinoReader.App/MusicSettingsPage.cs`, `src/Dino/DinoReader.App/BackgroundMusic.cs`, `src/Dino/DinoReader.App/Reading/BackgroundMusic.cs`, `src/Dino/DinoReader.App/OwnMusicStore.cs` (new), `src/Dino/DinoReader.App/OwnMusicPicker.cs` (new), `src/Dino/DinoReader.App/Platforms/Android/MusicPlayer.android.cs`, `src/Dino/DinoReader.App/Platforms/iOS/MusicPlayer.ios.cs`, `src/Dino/DinoReader.App/Platforms/Windows/MusicPlayer.windows.cs`, `src/Dino/DinoReader.Core/MusicPlaylist.cs`, `src/Dino/DinoReader.Core/OwnMusic.cs` (new), `src/Dino/DinoReader.App/Resources/Strings/Features/Music*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.Music.cs`, `tests/Dino/DinoReader.Tests/**`
 
 **Starts after:** Slice 598 (playlists). It redraws the music list page this slice adds to: each row's play button, the track length, the preview player and the page's place under the Playlists tab are Slice 598 work items 8 and decisions 24-30.
