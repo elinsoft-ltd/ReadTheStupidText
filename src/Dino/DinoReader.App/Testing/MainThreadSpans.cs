@@ -31,6 +31,30 @@ internal static class MainThreadSpans
 		return new SpanScope(true);
 	}
 
+	/// <summary>
+	/// Slice 606 part 2: the platform's layout that follows a main-thread apply (UIKit lays out after our code returns, so no span sees it). Call at the end of the apply; the time from the call to the next turn of the main loop is written as
+	/// <c>[Layout] after name=&lt;name&gt; ms=&lt;n&gt;</c>, so a 700 ms stall with no span of ours shows which apply it followed.
+	/// </summary>
+	internal const long AfterLayoutReportMilliseconds = 50; // a quicker turn is no stall and writes no line
+
+	internal static void AfterLayout(string name)
+	{
+		if (!MainThread.IsMainThread || Microsoft.Maui.Dispatching.Dispatcher.GetForCurrentThread() is not { } dispatcher)
+		{
+			return;
+		}
+
+		long start = Clock.ElapsedMilliseconds;
+		dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(1), () =>
+		{
+			long ms = Clock.ElapsedMilliseconds - start;
+			if (ms >= AfterLayoutReportMilliseconds)
+			{
+				Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Layout] after name={name} ms={ms}");
+			}
+		});
+	}
+
 	internal readonly struct SpanScope(bool open) : IDisposable
 	{
 		public void Dispose()
@@ -48,6 +72,11 @@ internal static class MainThreadSpans
 {
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	internal static SpanScope Measure(string name) => default;
+
+	[MethodImpl(MethodImplOptions.AggressiveInlining)]
+	internal static void AfterLayout(string name)
+	{
+	}
 
 	internal readonly struct SpanScope : IDisposable
 	{

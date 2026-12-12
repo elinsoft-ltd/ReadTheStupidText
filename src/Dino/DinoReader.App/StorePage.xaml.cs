@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -58,6 +57,11 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 		get => _justArrived;
 		set
 		{
+			if (_justArrived == value)
+			{
+				return; // Slice 606 part 2: every filter pass sets every row; a same value must not rebind each card's edge
+			}
+
 			_justArrived = value;
 			Raise(nameof(EdgeBrush), nameof(EdgeThickness));
 		}
@@ -394,7 +398,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private const string BodyColorKey = "Body";
 
 	private readonly BusyGuard _busy = new();
-	private readonly ObservableCollection<StoreRow> _rows = [];
+	private IReadOnlyList<StoreRow> _rows = []; // replaced whole by ApplyFilter (one list change for the platform)
 	private readonly List<StoreRow> _allRows = [];
 	private StoreAgeBand _band = StoreAgeBand.All; // Slice 394: the REQUESTED band and author; what is shown is _state, from StoreFilter.Resolve
 	private string? _author;
@@ -556,6 +560,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private bool _yearlyShownCounted;
 	private bool _cardWide;
 	private double _plansColumn = DinoReader.Core.SubscriptionCard.PlansColumnWidth;
+	private (bool Split, double Column)? _cardLayoutKey; // the card layout last applied (null: none yet)
 	private bool _cardShowsPlans;
 	private bool _planShowsTrial = true;
 
@@ -613,6 +618,13 @@ public partial class StorePage : ContentView, ICornerTabView
 	private void ApplyCardLayout()
 	{
 		bool split = _cardWide && _cardShowsPlans;
+		double column = split ? _plansColumn : 0;
+		if (_cardLayoutKey == (split, column))
+		{
+			return; // Slice 606 part 2: the card is the list's header, so any set below can lay the header and the list out again; the same split changes nothing
+		}
+
+		_cardLayoutKey = (split, column);
 		SubscriptionGrid.ColumnDefinitions[1].Width = split ? _plansColumn : 0;
 		SubscriptionGrid.ColumnSpacing = split ? CardColumnGap : 0; // spacing only where a column or row shows: the hidden parts add no blank space (review fix 6)
 		SubscriptionPlans.Margin = split ? new Thickness(0) : new Thickness(0, CardRowGap, 0, 0);
@@ -1002,16 +1014,14 @@ public partial class StorePage : ContentView, ICornerTabView
 		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows.Where(r => !InJustArrived(r)).ToList(), r => r.Item, _state.Band, _state.Author);
 		if (!shown.SequenceEqual(_rows))
 		{
-			_rows.Clear(); // only when the resolved list changed, so coming back to the Store keeps its scroll
-			foreach (StoreRow row in shown)
-			{
-				_rows.Add(row);
-			}
+			_rows = shown.ToList(); // only when the resolved list changed, so coming back to the Store keeps its scroll
+			StoryList.ItemsSource = _rows; // Slice 606 part 2: one reload; Clear plus an Add per row was a platform update per row (iOS laid the list out again for each)
 		}
 
 		// A filter that matches nothing says so, rather than leaving a blank list.
 		NoMatchLabel.IsVisible = _allRows.Count > JustArrivedRows().Count && _rows.Count == 0;
 		ApplyJustArrived();
+		MainThreadSpans.AfterLayout(nameof(ApplyFilter)); // Debug: the platform layout that follows (the 738 ms at a lapse was in no span)
 	}
 
 	// The four chips are built once; a tap only recolours them, so the tapped chip is never torn down inside its own handler.
