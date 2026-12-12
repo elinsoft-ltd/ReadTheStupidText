@@ -1,0 +1,168 @@
+# Slice 561 item 4 (batch 8): iOS a 402 on Get tells the family to buy the book first, a 404 says the book left the Store (Slice 357 L1096 / Slice 364 L580; stays open until a person reads the log). Mirror: store-payment-required.yaml.
+# The pretend store makes three-little-pigs owned but not on the shelf (Get pill); the Debug test store refuses with 402 (strip "You need to buy this book first. Bought it already? Restore purchases"), then 404 (strip "This book isn't in the Store any more." and no Try again button). Every hook goes as openLink.
+# ORDER: independent of run order. This flow sells three-little-pigs, ios-store-server-errors sells gingerbread-man, and a 402 or 404 downloads nothing, so neither flow leaves the other's book on the shelf (no clearState on iOS). Only a rerun of the same flow after a download would find the book on the shelf. The price is passed as a bare number (a dollar sign does not survive the URL). The iOS job drops the expect-log lines, so "[StoreError] row kind=PaymentRequired" and "kind=NotFound" are unread: the proof is the strip text on screen, in English only. The 429 and 503 half is ios-store-server-errors.yaml.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: HOOK test-store ok status402
+# expect-log: HOOK fake-purchases ok on paid=1 owned=1
+# expect-log: HOOK skip-first-run ok
+# expect-log: [StoreError] row kind=PaymentRequired
+# expect-log: [StoreError] row kind=NotFound
+appId: uk.sirous.dinoreader.dbg
+name: iOS a 402 on Get tells the family to buy the book first
+# Put the test store and the pretend store back even when the flow fails.
+onFlowComplete:
+  - openLink: "dino-test://test-store?mode=ok"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+  - openLink: "dino-test://fake-purchases?mode=off"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://test-store?mode=ok"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- openLink: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&owned=three-little-pigs&price=0.99&buy=ok"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- openLink: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: GalleryStoreSub
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Get"
+    speed: 90
+    timeout: 60000
+# Only now does the test store start refusing: the row is already on screen.
+- openLink: "dino-test://test-store?mode=status402"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- runFlow:
+    when:
+      notVisible: "Get"
+    commands:
+      - scrollUntilVisible:
+          element: "Get"
+          speed: 90
+          timeout: 60000
+- tapOn:
+    text: "Get"
+    waitToSettleTimeoutMs: 300
+# The strip is drawn below the row: scroll to it first.
+- scrollUntilVisible:
+    element: "You need to buy this book first.*"
+    centerElement: true
+    speed: 90
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "You need to buy this book first\\. Bought it already\\? Restore purchases"
+    timeout: 30000
+# 404: the book is not in the Store any more: a red strip and no button.
+- openLink: "dino-test://test-store?mode=status404"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The list keeps its scroll offset, so Try again may sit above the viewport: look up first, then down.
+- runFlow:
+    when:
+      notVisible: "Try again"
+    commands:
+      - scrollUntilVisible:
+          element: "Try again"
+          direction: UP
+          centerElement: true
+          timeout: 10000
+          optional: true
+- scrollUntilVisible:
+    element: "Try again"
+    centerElement: true
+    speed: 90
+    timeout: 60000
+- tapOn:
+    text: "Try again"
+    waitToSettleTimeoutMs: 300
+- runFlow:
+    when:
+      notVisible: "This book isn.t in the Store any more.*"
+    commands:
+      - scrollUntilVisible:
+          element: "This book isn.t in the Store any more.*"
+          direction: UP
+          centerElement: true
+          timeout: 10000
+          optional: true
+- scrollUntilVisible:
+    element: "This book isn.t in the Store any more.*"
+    centerElement: true
+    speed: 90
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "This book isn.t in the Store any more\\."
+    timeout: 30000
+- assertNotVisible: "Try again"
