@@ -90,6 +90,7 @@ public sealed class StoryVoicing
 		}
 
 		use = use with { FallbackReason = ClipMisses.ReadReasonFor(UsageEvent.ShelfId(story.SourceId) is not null, use.FallbackReason) }; // Slice 351 review: an own book reports no pack fallback, on any path
+		use = use with { MissedPosition = use.FallbackReason is { } shown ? why.Misses?.FirstPositionFor(shown) : null }; // Slice 572: the analytics fallback row names the first missed position (a number, no text)
 		string missed = why.Misses?.Where() ?? string.Empty; // Slice 572: which pack positions missed (no text), so the next mismatch names itself
 		AudioPackLog.Write($"{story.SourceId ?? UsageSource.Own}: read voice {use.Detail} ({clips} pieces by clip, {device} with no clip){(missed.Length > 0 ? $", missed: {missed}" : string.Empty)}");
 		return use;

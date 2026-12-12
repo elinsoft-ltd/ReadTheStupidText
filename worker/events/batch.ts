@@ -217,7 +217,7 @@ export async function handleEvents(request: Request, env: EventsEnv, telemetryEn
   return response;
 }
 
-/** Slice 622: double9 (text version) and double10 (pack version) of a premade_audio fallback, -1 for one the build did not send; no doubles at all for every other row, so their rows keep their length. */
+/** Slice 622: double9 (text version) and double10 (pack version) of a premade_audio fallback, -1 for one the build did not send; Slice 572: double11 is the first missed pack position (-1 for none). No doubles at all for every other row, so their rows keep their length. */
 function versionDoubles(event: UsageEvent): number[] {
-  return event.textVersion === NO_COUNT && event.packVersion === NO_COUNT ? [] : [event.textVersion, event.packVersion];
+  return event.textVersion === NO_COUNT && event.packVersion === NO_COUNT && event.missedPosition === NO_COUNT ? [] : [event.textVersion, event.packVersion, event.missedPosition];
 }
