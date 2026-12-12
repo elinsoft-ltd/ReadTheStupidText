@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { checkBrief, parseBrief, templateFirstSentence, attachList } from './check-chatgpt-brief.mjs';
+import { checkBrief, parseBrief, templateFirstSentence, attachList, isPrimaryCheckout } from './check-chatgpt-brief.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.join(HERE, 'check-chatgpt-brief.mjs');
@@ -72,11 +72,11 @@ test('chat: same with no attachments and a follow-up prompt passes (Slice 610)',
   assert.deepEqual(run(makeRoot(), { attach: '0', chat: `same ${CHAT_URL}`, account: 'Alpha' }, FOLLOW_UP), []);
 });
 
-test('chat: same accepts a project or custom GPT chat address, and needs the account line (Slice 610 review #5, #7)', () => {
+test('chat: same accepts a project or custom GPT chat address, and needs no account line (Slice 614: a name never stops a picture)', () => {
   const root = makeRoot();
   const project = 'https://chatgpt.com/g/g-p-123-book/c/abc-123';
   assert.deepEqual(run(root, { attach: '0', chat: `same ${project}`, account: 'Alpha' }, FOLLOW_UP), []);
-  assert.match(run(root, { attach: '0', chat: `same ${CHAT_URL}` }, FOLLOW_UP).join(), /needs an account line/);
+  assert.deepEqual(run(root, { attach: '0', chat: `same ${CHAT_URL}` }, FOLLOW_UP), []);
 });
 
 test('chat: same needs the chat address, attaches nothing, and still refuses medium words (Slice 610)', () => {
@@ -161,6 +161,42 @@ test('a non-book brief is not checked', () => {
   const res = checkBrief(brief(root, { kind: 'non-book', attach: '0' }), PROMPTS);
   assert.equal(res.skipped, true);
   assert.deepEqual(res.fails, []);
+});
+
+test('Slice 614: avoid account is refused, and account: only with chat: same', () => {
+  const root = makeRoot();
+  assert.match(run(root, { 'avoid account': 'Elinsoft' }).join(), /avoid account: is not allowed/);
+  assert.match(run(root, { account: 'Elinsoft' }).join(), /account: is only allowed with chat: same/);
+  assert.deepEqual(run(root, { attach: '0', chat: `same ${CHAT_URL}`, account: 'Alpha' }, FOLLOW_UP), []);
+  const nonBook = checkBrief(brief(root, { kind: 'non-book', attach: '0', 'avoid account': 'X' }), PROMPTS);
+  assert.equal(nonBook.skipped, false);
+  assert.match(nonBook.fails.join(), /avoid account/);
+  for (const spelling of ['avoid-account', 'avoid  account', 'Avoid_Account']) assert.match(run(root, { [spelling]: 'Elinsoft' }).join(), /avoid account: is not allowed/, spelling);
+});
+
+test('Slice 614: a non-book brief with no log folder and no stem in a primary checkout is not refused; with a stem it is', () => {
+  const root = makeRoot();
+  fs.mkdirSync(path.join(root, '.git'));
+  const plain = checkBrief(brief(root, { kind: 'non-book', attach: '0', stem: undefined }).replace(/^stem: undefined\n/m, ''), PROMPTS);
+  assert.deepEqual(plain.fails, []);
+  assert.match(checkBrief(brief(root, { kind: 'non-book', attach: '0' }), PROMPTS).fails.join(), /primary checkout/);
+});
+
+test('Slice 614: a brief whose worktree (or log folder) is the primary checkout is refused', () => {
+  const root = makeRoot();
+  fs.mkdirSync(path.join(root, '.git'));
+  assert.match(run(root, {}).join(), /primary checkout/);
+  const work = path.join(root, 'work');
+  assert.match(run(root, { 'log folder': work }).join(), /primary checkout/);
+  assert.match(run(root, { 'log folder': 'work' }).join(), /primary checkout/);
+  fs.rmSync(path.join(root, '.git'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.git'), 'gitdir: elsewhere');
+  assert.deepEqual(run(root, {}), []);
+  // review #6: a relative log folder is judged against the brief's worktree (where the logger runs), not the checker's cwd
+  assert.deepEqual(run(root, { 'log folder': 'work' }), []);
+  // review #8: a prose line with an underscored word is not a brief field
+  assert.deepEqual(parseBrief('Some_Note: x\nlog-folder: y'), {});
+  assert.equal(isPrimaryCheckout(path.join(os.tmpdir(), 'no-such-folder-614')), false);
 });
 
 test('the template sentence is read from prompts.md', () => {
