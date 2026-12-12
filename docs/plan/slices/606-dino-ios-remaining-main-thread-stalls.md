@@ -5,7 +5,9 @@
 
 **resume:** the next session runs `dinoreader-ios-sim.yml` with `.maestro/dino/ios-subscription-flip.yaml` and the S21 `run-flows.ps1 -App dino -Flow subscription`, reads the new spans (`StorePage.Measure`/`Arrange`/`Build`, `GalleryPage.Build`, `OnSizeAllocated`, `CreateWindow`), then does items 4, 5 and 6 and decides `RangeRemoveIsSafe`. The S21 was not available in part 1 (pre-flight failed), so item 1's measurement and every before/after number are still open.
 
-*Plan-cleanup check 2026-12-11: keep open, ready to start. PR #1846 merged 2026-12-11T16:42:20Z (`gh pr view 1846`); `ShelfTileSync.cs`, `.maestro/dino/ios-subscription-flip.yaml`, `ReplanRowsAsync` and the `big-shelf` hook are on origin/main. No work item is built (no commit for items 1-6 on origin/main). Nothing moved out; no outside waits.*
+*Plan-cleanup check 2026-12-12: keep open. Part 1 is merged as PR #1892 (`gh pr view 1892`: MERGED 2026-12-11T21:08:21Z). On origin/main: spans `StorePage.Measure` (StorePage.xaml.cs:419), `StoryTile.CornerKey` and `NotifyCornerChanged` (item 2 code), `RangeRemoveIsSafe => false` (item 3 code, off). The 2026-12-11 line below saying "no work item is built" is replaced by this: code for items 1-3 is built, none measured. Still open, all own work: run the simulator job and the S21 flow and read the spans (item 1), measure items 2 and 3, then items 4, 5, 6. No outside waits; the owner's TestFlight check stays in Not yet verified.*
+
+*(Superseded) Plan-cleanup check 2026-12-11: keep open, ready to start. PR #1846 merged 2026-12-11T16:42:20Z (`gh pr view 1846`); `ShelfTileSync.cs`, `.maestro/dino/ios-subscription-flip.yaml`, `ReplanRowsAsync` and the `big-shelf` hook are on origin/main. No work item is built (no commit for items 1-6 on origin/main). Nothing moved out; no outside waits.*
 
 **Starts after:** PR #1846 is merged (met 2026-12-11; it holds the stall meter, the named spans, the `big-shelf` hook and the flows this slice measures with).
 

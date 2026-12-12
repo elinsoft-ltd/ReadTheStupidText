@@ -3,6 +3,8 @@
 
 *Planned 2026-12-11 from the owner's brief (canvas "Dino Reader playlists", row "2026-12-11", screen 10), settled in RefineScope the same day; not started.*
 
+*Plan-cleanup check 2026-12-12 (plan.md at 13742c9da): verdict keep open, not started. Start conditions unmet: Slice 596 row says "not started; no branch or PR, all 11 work items open" and Slice 598 row says "starts after 485; not started, no playlist code on main". On origin/main there is no `OnboardingMusicPage.cs`, no `onboarding-sample/` and no `Playlists/` folder; `OnboardingSteps.cs` and `OnboardingDemo.cs` were last changed by Slice 418 (five steps). Screen 10 of the canvas is still not in `docs/design/dino-reader/` (work item 1 stays open). No outside waits; the `Starts after` line is a start condition, not a wait.*
+
 **Touches:** `src/Dino/DinoReader.App/Onboarding*.cs`, `src/Dino/DinoReader.App/OnboardingMusicPage.cs` (new), `src/Dino/DinoReader.App/BackgroundMusic.cs`, `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new, Slice 596), `src/Dino/DinoReader.App/Playlists/` (new, Slice 598), `src/Dino/DinoReader.Core/Playlists/` (new, Slice 598), `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `worker/events.ts`, `tools/dino/music/**`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `tests/Dino/DinoReader.Tests/**`
 
 **Starts after:** Slice 596 (the Three Little Pigs page and its three sentences shipped inside the app; this step shows the same page) and Slice 598 (playlists: "music on/off becomes the default for playlists" has nothing to save into before it).

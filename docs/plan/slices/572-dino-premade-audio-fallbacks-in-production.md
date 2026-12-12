@@ -9,6 +9,8 @@
 
 *Plan-cleanup check 2026-12-11: verdict keep open. `git log origin/main --since=2026-12-10` on `AudioPackStore.cs`, `ClipMisses.cs` and `StoryVoicing.cs` is empty; `tools/dino/premade-audio/` holds only generators (no pack-hash compare script, no `text_mismatch` match under `tools/`), so items 1-4 are still unbuilt own work. No outside waits inside the slice; the item 5 Watch line stays in Outstanding work.*
 
+*Plan-cleanup check 2026-12-12: verdict keep open. `git log origin/main --since=2026-12-11` on `AudioPackStore.cs`, `ClipMisses.cs` and `StoryVoicing.cs` shows only 435427464 (Slice 485 spoken title/ending clips: a `FindClip` refactor, not a fix for these fallbacks); `tools/dino/` still has no pack-hash compare script and `git grep text_mismatch origin/main -- tools` is empty, and `ClipMisses.cs` has no piece position in the fallback row. Items 1-4 are still unbuilt own work. Newest tag is `dino-v1.139.1`; no release carries a 572 fix, so the item 5 Watch line stays in Outstanding work.*
+
 **Touches:** `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.Core/ClipMisses.cs`, `tools/dino/**` (pack build), the affected books' audio packs, `tests/Dino/DinoReader.Tests/*AudioPack*Tests.cs`
 
 **Why:** `dino_usage` fallbacks `premade_audio:*`, production, last 30 days (read with `analytics-query` 2026-12-09; weighted rows, a session can write several, sessions in brackets). Books are hashed ids:
