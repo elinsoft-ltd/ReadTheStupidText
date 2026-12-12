@@ -168,12 +168,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Items 1, 4, 5, 8, 9, 11 and 12 are checked only by reading page source (the pages are MAUI types the test project cannot load): a device check of auto-play on open (restart switch, idle skip, test-flag open, every open route) and of the Store restore notice in the phone flows.
 
 ### Slice 591: Dino: one `book_update` `failed:17:18` in production ([slice](slices/591-dino-book-update-failed-17-18.md))
-- [session] Item 2, the Ninjalog read: which of the five `Failed` sources produced the one `failed:17:18` row (404 give-up versus a transient failure); the night run could not reach Ninjalog, so the log was not read. Reopen the slice if the count grows or repeats per device. (live check 2026-12-10: unreachable: no Ninjalog tool loaded in this session)
+- [session] Item 2, the Ninjalog read: which of the five `Failed` sources produced the one `failed:17:18` row (404 give-up versus a transient failure); the night run could not reach Ninjalog, so the log was not read. Reopen the slice if the count grows or repeats per device. (live check 2026-12-12: unreachable: no Ninjalog tool loaded in this session)
 
 ### Slice 590: Dino iOS: store prices missing ([slice](slices/590-dino-ios-store-prices-missing.md))
 - [session] The event rate of `store:prices_missing` and `store:billing_error` on iOS after the fix (item 4), read from `dino_usage` once a release is in real iOS users' hands (the Watch (Slice 590) line in plan.md). (live check 2026-12-12: unreachable: the fix first ships in dino-v1.138.3 and only 1 iOS app_opened on 1.138.3 or later in 14 days (no 590 fallback on it), too few for a rate; 1.136.5 still shows 84 prices_missing and 7 billing_error)
 - [phone] The iOS price-load path on a device or TestFlight build.
-- [session] Why Saudi Arabia is the hot spot: read the `products response` trace lines in Ninjalog once released. (live check 2026-12-10: unreachable: no Ninjalog tool loaded in this session)
+- [session] Why Saudi Arabia is the hot spot: read the `products response` trace lines in Ninjalog once released. (live check 2026-12-12: unreachable: no Ninjalog tool loaded in this session)
 
 ### Slice 552: Dino: the reading screen's code, one file per feature ([slice](slices/552-dino-reading-code-one-file-per-feature.md))
 - [phone] Page swipe: Maestro flows `spkfirst-pages` and `dino-tablet-upright-pages` not run after the split. (live check 2026-12-12: unreachable: `spkfirst-pages` PASS on the S21 on rerun (76.4 s; the first run failed once at `ReadingSurface is visible` after the fa `open-book` hook); `dino-tablet-upright-pages` not run: no cached x86_64 tablet build)
@@ -196,7 +196,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 477: Dino: a book keeps reading through a long lock, on battery, on every phone ([slice](slices/477-dino-long-locked-read.md))
 - [phone] The 10-minute run on battery on the S21 (USB unplugged, wireless adb) with `.maestro/dino/read-long-lock.yaml`, the `dumpsys deviceidle force-idle` run, the emulator run, and a book longer than 10 minutes (the test book ends in about 99 s). The only device run so far was on USB power.
 - [phone] The notification-tap Pause on a fresh service (the tap with no page open), and the Loading card on a slow first load.
-- [phone] `tools/phone/checks/read-aloud-card.ps1` step 5 (force-stop while paused) failed at "the card did not reach Paused before the kill", cause not diagnosed: fix the check (pause by media key with the screen awake), re-run it, and re-check that a swipe from recents removes a playing card. (live check 2026-12-11: unreachable: step 5 passed on the S21 2026-12-11; no check drives the swipe from recents, need added to Slice 477)
+- [phone] `tools/phone/checks/read-aloud-card.ps1` step 5 (force-stop while paused) failed at "the card did not reach Paused before the kill", cause not diagnosed: fix the check (pause by media key with the screen awake), re-run it, and re-check that a swipe from recents removes a playing card. (live check 2026-12-12: failed, follow-up in Slice 477)
 - [owner] **For the owner (TestFlight):** iPhone: a book reads to the end with the phone locked for 10 minutes (TestFlight build); iOS Now Playing is compile-only so far (`-p:IncludeIos=true`).
 
 ### Slice 594: Dino: orphan clips in 14 books and the AccentTests failure on main ([slice](slices/594-dino-orphan-clips-accenttests.md))
@@ -210,7 +210,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] The owner's Farsi and English native read of the store text.
 
 ### Slice 535: Dino pictures: draw with ChatGPT, then a high-res copy ([slice](slices/535-dino-chatgpt-draw-gemini-upscale.md))
-- [session] `tools/dino/book-preview/build-preview.test.mjs` "Slice 496 #3" fails on origin/main too (pre-existing, not caused by this slice). (live check 2026-12-10: failed, follow-up in Slice 535)
+- [session] `tools/dino/book-preview/build-preview.test.mjs` "Slice 496 #3" fails on origin/main too (pre-existing, not caused by this slice). (live check 2026-12-12: failed, follow-up in Slice 535)
 - [session] The real Real-ESRGAN run (download of the tool, `realesrgan-x4plus`, a 1792x2400 JPEG out of the x4 png) has not been run live; only the log mode and the prompt text are tested. Also not run: `prepare-story-pictures.ps1 -HighRes` on a real ChatGPT png converted by `chatgpt-png-to-jpg.ps1`, and the halo glance on a small copy.
 - [chrome] One live picture end to end (`chatgpt-draw` on a test stem outside `content/`, answers SAVED, check passes, picture log line `model ChatGPT`) was not run for the merged #1691 (the Chrome extension was not connected for the selector check).
 - [chrome] A live account switch (to the other account and back, both names read from the page, no picture spent) was not run for #1691.
@@ -232,7 +232,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 470: Dino: a full-screen "new books" takeover when the app opens, and the weekly push (items 1-8 and P1-P8) ([slice](slices/470-dino-new-books-banner.md))
 - [phone] The final opt-out ordering fix (the `Sync` generation counter) had no device run after it: it is ordering logic covered by unit tests only; run `new-books-push-tap` and a switch-off then switch-on on the S21 (the two Firebase config files are merged, PR #1842). (live check 2026-12-10: unreachable: new-books-push-tap passed on the S21 (dev build daba0e1b60e3); no scripted flow for switch-off then switch-on, follow-up in Slice 470)
-- [session] (P2 note, 2026-12-10) turning on Push made the "Dino Reader App Store" provisioning profile INVALID; the signed iOS release needs it regenerated (same name, cert KVG4XZZVPB) and DINOREADER_IOS_PROVISIONING_PROFILE_BASE64 plus the stored .mobileprovision replaced
 - [phone] the push offer and the Settings switch on a real store install
 - [session] iOS runtime or simulator run of `new-books-banner`.
 - [session] Windows head runtime (`Build-TestPackage.ps1`).
@@ -249,14 +248,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (TestFlight):** the language switch on a TestFlight build: the moved keys show in English, Farsi and Japanese.
 
 ### Slice 556: Dino: the shelf's logic out of the page, tested without a device ([slice](slices/556-dino-shelf-logic-out-of-the-page.md))
-- [phone] The Android emulator shelf flows (iOS is compile-only here, no Mac).
 - [cloud] The iOS simulator shelf flows.
-- [phone] `lock.yaml` `LockChip` assertion is flaky (lines 104-105, failed once and passed 2 of 3 reruns, also seen 2026-12-07 before this change; second sighting 2026-12-10 on the S21: `Assert that id: LockChip is not visible` FAILED); suggest `extendedWaitUntil` with `notVisible`. (live check 2026-12-11: failed, follow-up in Slice 556)
+- [phone] `lock.yaml` `LockChip` assertion is flaky (lines 104-105, failed once and passed 2 of 3 reruns, also seen 2026-12-07 before this change; second sighting 2026-12-10 on the S21: `Assert that id: LockChip is not visible` FAILED); suggest `extendedWaitUntil` with `notVisible`. (live check 2026-12-12: unreachable: flake not reproduced, 4 of 4 runs passed on the S21; the wait fix stays a follow-up in Slice 556)
 
 ### Slice 415: Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app (Alexa items D, F, G) ([slice](slices/415-dino-speaker-subscription-link.md))
 - [owner] **You:** Amazon Royalty Tax Identity Interview and Payment Information at https://developer.amazon.com/settings/console/mycontracts (certification waits on them); after certification passes, one test purchase in the Test tab https://developer.amazon.com/alexa/console/ask, en-US then en-GB: ask for a paid book, expect the offer, buy, ask again, expect it plays; record what Amazon shows on en-GB. The ISP submit and icon checks are closed (yearly detached, monthly COMPLETE, icons on main and in Amazon's definition, read 2026-12-10); the US/UK offer simulation is own work in Slice 415.
 - ~~[owner] **You:** confirm the US prices and whether the yearly plan is offered~~ Done 2026-12-09 (owner: "yes" to US only at $1.99 a month and $9.99 a year). PR #1775 made both ISP files US only at those prices; both products were created and associated on the skill's development stage with `ask smapi` and read back COMPLETE at 1.99 and 9.99 USD.
-- [session] Done 2026-12-09: the skill's icons are the new Dino icon (Slice 569, PR #1771); the package was uploaded to the development stage with `ask deploy --target skill-metadata` and the icon read back from the dev-stage manifest is the new one.
 - ~~[session] ISP files under `alexa/skill-package/isps/subscription/` were written from Amazon's docs; key names unconfirmed~~ Done 2026-12-09: Amazon accepted both files through `ask smapi create-isp-for-vendor` after `promotableState` was fixed (NOT_PROMOTABLE is not a valid value; monthly IN_SKILL_ONLY, yearly ALL_AMAZON_CHANNELS, PR #1775). `ask deploy` of the package does not create ISPs.
 
 ### Slice 546: Dino: follow-ups left only in merged slices' text ([slice](slices/546-dino-followups-left-in-merged-slices-490-508-512.md))
@@ -278,7 +275,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (console and account steps, once print-the-damn-book Slice 24 gives the print app id):** Partner Center association of the Worker's Entra app with the print app.
 
 ### Slice 523: Dino: keep an Android buy's count when the app is killed inside the test check ([slice](slices/523-dino-keep-buy-count-over-a-kill.md))
-- [session] **Session:** decided 2026-12-07 (Slice 523 Decision): the seen purchase ids go in Slice 458's `STORE_DEDUP` KV namespace, no D1; nothing for the owner.
 - [phone] The Android buy flow with the app killed inside the test check: store purchase flows cannot be scripted, so one `bought` row (beta) on the next run is unchecked; a real sale answered in time shows one production row, and the Worker's KV key `purchase:<id>:<prod|beta>` appears with a 7-day TTL after a real batch.
 - [phone] The `BookPurchases.cs` wiring has no unit harness (Windows build only), so it is untested.
 - [session] The `Failed` replace path (`UsageReplace.Failed`, requeue) is untested.
@@ -1107,8 +1103,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
-### Slice 616: RTST leaves the solution, the local check picker and the shared tests ([slice](slices/616-rtst-out-of-dino-checks.md))
-- [chrome] `tools-selftests.yml` and `tests.yml` run green on PR #1952 (they run only there; the PR merged with [skip ci], so read the PR's check runs, and the first later merge without the marker runs them on main).
 
 ### Slice 613: Cloud agent sessions get the .NET 11 SDK from a startup hook ([slice](slices/613-cloud-sessions-build-with-dotnet-sdk.md))
 - [cloud] The `SessionStart` hook itself firing at session start (not an owner step): the proof run switched to the branch after it started, so the hook from `.claude/settings.json` was not read. Check the first cloud session started after this merges: its start output must show the `ensure-dotnet` line. (live check 2026-12-11: unreachable: this headless run has no cloud session to start)

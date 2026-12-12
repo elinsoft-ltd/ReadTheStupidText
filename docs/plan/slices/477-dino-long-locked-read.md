@@ -117,3 +117,4 @@ Findings files in `D:/ReadTheStupidText-worktrees/reviews/`: `s477-high-3.md`, `
 
 ## Follow-ups
 - Live check 2026-12-11 (S21, Debug faf66cc6f): `read-aloud-card` steps 1-5 pass, step 5 no longer fails. Still not driven: removing a playing card by a swipe from recents; needs a check step (its own reviewed slice).
+- [ ] Live check 2026-12-12 (S21 USB, dev build 99.0.0 of 678c3a4b1, same `src/` as release ce762e8aa): `read-aloud-card.ps1 -Phone R3CR30FQT0V -App dino` steps 1-4 pass, step 5 FAILS again: "the card did not reach Paused before the kill: session 2, card [NotificationRecord(…". It passed 2026-12-11 and failed before that, so step 5 is flaky: fix the check (pause by media key with the screen awake) and find why the card misses Paused. Log: `D:\ReadTheStupidText-worktrees\reviews\lc-final-b2-read-aloud-card.log`.
