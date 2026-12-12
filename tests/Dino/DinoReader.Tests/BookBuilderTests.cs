@@ -31,6 +31,39 @@ public sealed class BookBuilderTests : IDisposable
     }
 
     [Fact]
+    public void BookFolders_SkipsAFolderWithNoBookFile_ButStillRejectsAWrongCaseBookFile()
+    {
+        // Slice 538 item 31: a README-only folder (Slice 483's content/dino/music) is not a book; Book.json is the Linux case mistake and still fails.
+        string book = Path.Combine(_root, "a-book");
+        string notes = Path.Combine(_root, "music");
+        Directory.CreateDirectory(book);
+        Directory.CreateDirectory(notes);
+        File.WriteAllText(Path.Combine(book, BookFolder.BookFile), "{}");
+        File.WriteAllText(Path.Combine(notes, "README.md"), "not a book");
+
+        Assert.Equal(new[] { book }, Books.BookFolders(new[] { book, notes }));
+
+        // misnamed book files differ from book.json by more than case, so these fail on Windows too
+        foreach (string misnamed in new[] { "books.json", "book.json.txt" })
+        {
+            string folder = Path.Combine(_root, "misnamed-" + misnamed);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, misnamed), "{}");
+            Assert.Throws<InvalidOperationException>(() => Books.BookFolders(new[] { book, folder }));
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            return; // the Windows file system matches Book.json as book.json, so the wrong-case failure is only reachable on Linux (CI)
+        }
+
+        string wrongCase = Path.Combine(_root, "wrong-case");
+        Directory.CreateDirectory(wrongCase);
+        File.WriteAllText(Path.Combine(wrongCase, "Book.json"), "{}");
+        Assert.Throws<InvalidOperationException>(() => Books.BookFolders(new[] { book, wrongCase }));
+    }
+
+    [Fact]
     public async Task Check_PassesOnTheCommittedBooks_SoNoStarterChangedWithoutAVersionBump()
     {
         Assert.Equal(0, await BookCommands.CheckAsync());

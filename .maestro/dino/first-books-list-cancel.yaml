@@ -1,0 +1,50 @@
+# Slice 538 item 21 (Slice 453 follow-up 4; also Slice 299's first-run picker line): Cancel while the first-books LIST loads shows the cancelled copy with Try again (not "Connect to the internet"),
+# and the log carries `cancelled-load`, not `failed-load` or `offline`. The `test-store mode=liststall` hook holds the list call until Cancel, so WaitCancel can be tapped on it.
+# Against the old behaviour a cancelled list showed the offline copy (FirstBooksOffline with the offline badge) and logged `offline`/`failed-load`, so the cancelled-load expect-log failed.
+# expect-log: HOOK test-store ok liststall
+# expect-log: [TestStore] list stalled until cancelled
+# expect-log: [FirstBooks] cancelled-load listed=0 ticked=0 onShelf=0
+appId: uk.sirous.dinoreader.dbg
+name: Cancelling the first-books list load shows the cancelled copy
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books), on purpose: the flow is the fresh install's first run, which starts with the language page and an empty shelf.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: liststall
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- tapOn:
+    text: "Continue"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+# The list call is held: the wait shows after 500 ms with its Cancel.
+- extendedWaitUntil:
+    visible:
+      id: WaitCancel
+    timeout: 15000
+- tapOn:
+    id: WaitCancel
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: FirstBooksOffline
+    timeout: 15000
+- assertVisible:
+    id: FirstBooksTryAgain
+- assertNotVisible:
+    id: FirstBooksPicker
+# The cancelled copy, not the offline one: the log line above is the proof (the layer and its Try again are shared by the three copies).
