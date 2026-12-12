@@ -21,11 +21,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- SilentLog and TestSettings, also used by the RTST-only tests (one file, linked into both projects). -->
-    <Compile Include="..\..\Rtst\ReadTheStupidText.Tests\TestFakes.cs" Link="TestFakes.cs" />
-    <Compile Include="..\..\Rtst\ReadTheStupidText.Tests\TranslationFakes.cs" Link="TranslationFakes.cs" />
-    <!-- Pure BCL helper from the Android-only Mobile project, compiled in (Slice 53); FallbackPartCTests checks its fallback. -->
-    <Compile Include="..\..\..\src\Rtst\ReadTheStupidText.Mobile\UiCulture.cs" Link="Mobile\UiCulture.cs" />
+    <!-- Slice 616: TestFakes.cs and TranslationFakes.cs (SilentLog, TestSettings, FakeTranslator, FakeDetector) are plain files of this
+         project; ReadTheStupidText.Tests links them. No file here is compiled from an RTST folder. -->
     <!-- Debug-only test-hook command parser (Slice 162); its file is empty outside Debug. -->
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Testing\TestHookCommand.cs" Link="Mobile\TestHookCommand.cs" />
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Testing\TestHookLaunchKeys.cs" Link="Mobile\TestHookLaunchKeys.cs" />
