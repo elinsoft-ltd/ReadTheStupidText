@@ -1,11 +1,13 @@
 ### Slice 538 — Feedback loop 2026-12-07-2319: tooling leftovers
 **Product:** Shared
 
+**Closed 2026-12-12 (index pass):** repo side built (#1931, #1933). Every unticked box below is MOVED (items 1-16 to Slice 575, brief/gate/live-check items to 576, items 49-85 to 550, item 43 to 617): do not build them from this file.
+
 **Claimed again 2026-12-12 (draft PR, feat/s538-2):** the rest of this repo's own work: item 23 (decision taken: an Android-only Debug hook `open-link` that starts the VIEW intent for the app's own package, so the 528 flow no longer picks a chooser row; iOS keeps `openLink`) and item 37's `analytics-query` read. Everything else still unticked is ClaudeSkills work or moved (Slices 550, 575, 576, 617).
 
 **Claimed 2026-12-12 (draft PR, feat/s538):** repo-side items 21-24, 31, 37, 38, 87, 89 are being worked in this slice.
 
-*Built 2026-12-12 (repo side), not merged.* Done as ticked: items 21, 22 (repo side), 23, 24, 31, 37, 38, 87, 89. Every other unticked item is ClaudeSkills work or moved to Slices 550, 575, 576 and 617.
+*Built 2026-12-12 (repo side), merged as PR #1931 (f6bdb016d) and PR #1933 (6f8c7a6b0).* Done as ticked: items 21, 22 (repo side), 23, 24, 31, 37, 38, 87, 89. Every other unticked item is ClaudeSkills work or moved to Slices 550, 575, 576 and 617.
 
 *Changed while building:* item 23 is built as an Android-only Debug hook `open-link` (`DinoTestCommands.OpenLink.cs`, `OpenLinkPlan.cs`) because Maestro's `openLink` step has no package option; `sonos-link-screen.yaml` relaunches with the hook on Android and keeps `openLink` on iOS. Item 37 is done: the `analytics-query` read and the note on the 3 Dec 1-3 test-buy rows are in `502-dino-test-purchase-flag.md`, and its line is tagged `[session]`. Item 22's runner side (`start-detached.ps1` start, pid and log) is ClaudeSkills work.
 
