@@ -282,7 +282,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The UIA retry path never fired in the passing VM runs, so the intermittent "Unrecognized error." failure in "Esc on the shelf asks to close" stays unproven as fixed; watch later full VM runs for a `UIA search for ... failed (attempt` log line and a pass after it. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 530: Dino: `high-res-choice-phone`, `high-res-swap-on-wifi`, `lock`, `shelf-audio-on-start` fail on the S21 ([slice](slices/530-dino-flow-high-res-and-lock-and-shelf-audio-fail.md))
-- [emulator] `high-res-swap-on-wifi` (`# needs: tablet`) FAILS on the tablet emulator after #1623: its expect-log names the wrong book (slice device run 4).
+- [phone] `high-res-swap-on-wifi` (`# needs: tablet`) FAILS on the tablet emulator after #1623: its expect-log names the wrong book (slice device run 4).
 
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
 - [session] Item 3: re-record the landscape footage with `Invoke-DesktopTest.ps1 -App dino -Check dino-store-shots` with the machine alone; the run prints `RECORDING LOCK: held` and each clip's repeated-frame count (0 or within the 2% limit); then `media-review` on the clips and the render for jumps. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
