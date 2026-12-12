@@ -42,22 +42,22 @@
 - Item 4, next try: the analytics row needs `FallbackUsage.cs`, `UsageCounter.cs`, `ReadingCounts.cs` and the Worker's detail list, which are outside **Touches:**. Add them to **Touches:** for the next try, or plan the row as a follow-up slice (none written yet).
 
 ## Review
-Findings files (outside the repo): `D:/ReadTheStupidText-worktrees/reviews/s572-review-1.md` (high), `D:/ReadTheStupidText-worktrees/reviews/s572-review-2.md` (medium); suite result `D:/ReadTheStupidText-worktrees/reviews/s572-suite.md` (all green: DinoReader.Tests 6539 passed, 0 failed; Shared.Tests 1885; python 158).
+Findings files (outside the repo): `D:/ReadTheStupidText-worktrees/reviews/s572-review-high.md` (high), `D:/ReadTheStupidText-worktrees/reviews/s572-review-medium.md` (medium); suite result `D:/ReadTheStupidText-worktrees/reviews/s572-suite.md` (all green: DinoReader.Tests 6539 passed, 0 failed; Shared.Tests 1885; python 158).
 
 #### From review
-- review read: D:/ReadTheStupidText-worktrees/reviews/s572-review-1.md findings 7/7 "The script judges a pack differently from the app when a manifest has two entries with the same index."
-- review read: D:/ReadTheStupidText-worktrees/reviews/s572-review-2.md findings 5/5 "Malformed input crashes with a traceback"
-- Review 1: #1 (important, duplicate index) applied; #6 (the `Where()` doc said the fallback row) applied, the doc now says the rolling log only. The other five were left out, with the reason only as the fixer's summary gave it (style; no per-finding reason was written, so these lines are reconstructed) (`reviews/s572-review-1.md`):
-- Skipped #2 (`reviews/s572-review-1.md`): "Only the file loading is inside the try block that returns exit code 2." - reconstructed: nit, style; not changed.
-- Skipped #3 (`reviews/s572-review-1.md`): "The NFD branch in `cause()` is unreachable" - reconstructed: nit, style; the same point came back as important in review 2 #1 and was fixed there.
-- Skipped #4 (`reviews/s572-review-1.md`): "writes the miss kinds as literal strings" - reconstructed: nit, style; not changed.
-- Skipped #5 (`reviews/s572-review-1.md`): "is counted but never recorded in `_positions`" - reconstructed: nit, style; not changed.
-- Skipped #7 (`reviews/s572-review-1.md`): "Nothing covers the two changed call sites" - reconstructed: nit, style; not changed.
-- Review 2: #1 (important, NFD label) applied. The other four are nits left out, reasons reconstructed (the fixer gave none per finding) (`reviews/s572-review-2.md`):
-- Skipped #2 (`reviews/s572-review-2.md`): "Malformed input crashes with a traceback" - reconstructed: nit; not changed.
-- Skipped #3 (`reviews/s572-review-2.md`): "Misses at a negative position" - reconstructed: nit; not changed.
-- Skipped #4 (`reviews/s572-review-2.md`): "The XML doc of Where() is malformed" - reconstructed: nit; not changed (the `</summary>` still shares a line with the text in `ClipMisses.cs`).
-- Skipped #5 (`reviews/s572-review-2.md`): "has no test of its wiring" - reconstructed: nit; not changed.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s572-review-high.md findings 7/7 "The script judges a pack differently from the app when a manifest has two entries with the same index."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s572-review-medium.md findings 5/5 "Malformed input crashes with a traceback"
+- Review 1: #1 (important, duplicate index) applied; #6 (the `Where()` doc said the fallback row) applied, the doc now says the rolling log only. The other five were left out, with the reason only as the fixer's summary gave it (style; no per-finding reason was written, so these lines are reconstructed) (`reviews/s572-review-high.md`):
+- Skipped #2 (`reviews/s572-review-high.md`): "Only the file loading is inside the try block that returns exit code 2." - reconstructed: nit, style; not changed.
+- Skipped #3 (`reviews/s572-review-high.md`): "The NFD branch in `cause()` is unreachable" - reconstructed: nit, style; the same point came back as important in review 2 #1 and was fixed there.
+- Skipped #4 (`reviews/s572-review-high.md`): "writes the miss kinds as literal strings" - reconstructed: nit, style; not changed.
+- Skipped #5 (`reviews/s572-review-high.md`): "is counted but never recorded in `_positions`" - reconstructed: nit, style; not changed.
+- Skipped #7 (`reviews/s572-review-high.md`): "Nothing covers the two changed call sites" - reconstructed: nit, style; not changed.
+- Review 2: #1 (important, NFD label) applied. The other four are nits left out, reasons reconstructed (the fixer gave none per finding) (`reviews/s572-review-medium.md`):
+- Skipped #2 (`reviews/s572-review-medium.md`): "Malformed input crashes with a traceback" - reconstructed: nit; not changed.
+- Skipped #3 (`reviews/s572-review-medium.md`): "Misses at a negative position" - reconstructed: nit; not changed.
+- Skipped #4 (`reviews/s572-review-medium.md`): "The XML doc of Where() is malformed" - reconstructed: nit; not changed (the `</summary>` still shares a line with the text in `ClipMisses.cs`).
+- Skipped #5 (`reviews/s572-review-medium.md`): "has no test of its wiring" - reconstructed: nit; not changed.
 
 #### For CLAUDE.md
 None.
