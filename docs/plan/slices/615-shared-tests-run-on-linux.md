@@ -72,7 +72,7 @@
 
 **Not yet verified.**
 - [cloud] A real cloud session on this branch runs `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` and `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` under the "Limited" network (restore works, `node` is on PATH for `SherpaVersionPinTests`), with counts and seconds recorded here.
-- [cloud] The `tests.yml` run of this PR (ubuntu `shared` and Windows `shared-windows` jobs) is read from the PR checks after push.
+- [cloud] The `tests.yml` run of this PR (ubuntu `shared` and Windows `shared-windows` jobs) is read from the PR checks after push. Read 2026-12-12 on a later PR (run 48982287558, `feat/s485-3`): `shared` (ubuntu) success, 61 s; `shared-windows` success, 74 s; `rtst` skipped.
 
 **Verification.**
 - A real cloud session on this branch: `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` and `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` run to the end; counts and seconds recorded here.
