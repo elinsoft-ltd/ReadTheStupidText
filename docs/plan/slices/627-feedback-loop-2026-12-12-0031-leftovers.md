@@ -4,6 +4,8 @@
 
 *Planned 2026-12-12 by the feedback loop of night 2026-12-12-0031 (note: `docs/plan/notes/2026-12-12-0031-feedback-loop.md`). Entry numbers are digest lines of that loop's pass 1. Slice 621 is past 50 items, so this night's leftovers get their own slice (Slice 94 rule).*
 
+*Built 2026-12-12 (this repo's part only, not merged; not yet verified on real runs): items 14, 15, 16 and 23 (workflow part) built, each with an open "b" remainder where one exists. Item 17 NOT built (needs a new test hook, reason in the item). Items 1-12, 21-22 and 24-27 are ClaudeSkills work and were NOT done by this PR: they need a ClaudeSkills branch (items 2 and 13 are noted there as done or owned by ClaudeSkills Slice 106). Items 18, 19, 20 and 28 are left to the index pass. Checks run: worker 913 tests pass, Python 146 pass, actionlint clean. No device run (workflow and worker changes only).*
+
 **Touches:** ClaudeSkills `skills/run-wave/batch-release.mjs`, `skills/run-wave/wave-step.mjs`, `skills/run-wave/brief-templates.md`, `skills/run-all-waves/run-all-waves.ps1`, `agents/run-checks.md`, `agents/ship-branch.md`, `agents/code-review-pass.md`, `agents/fix-review-findings.md`, `home/hooks/primary-checkout-guard.mjs`; this repo `.github/workflows/` (ARM64 build), `worker/campaign-links.ts`, `docs/marketing/campaigns.md`, `tools/dino/` Python accent tests, `plan.md` *Outstanding work*.
 
 ## Work items
@@ -24,7 +26,8 @@ ClaudeSkills (branch and PR in D:\ClaudeSkills, merged, then `install.ps1`):
 - [ ] 12. **Leftover folders and worktrees with no named holder**: `D:\ReadTheStupidText-worktrees\lc-0031-final`, `s617` (a process holds it), registered worktrees `lc-2026-12-11-1425-final` and `run-all-waves/2026-12-07-2319/lc-final`. Name the holder (`handle.exe` or `Get-Process` by path), stop it if it is ours, `rmdir`; `git worktree prune`. Verify: `git worktree list` and the folder list show none of them.
 - [ ] 21. **A merged guard was not registered in the installed settings** (entry 422): `findings-append-only-guard.mjs` (ClaudeSkills 7f0a8d0, 2026-12-11) was in `home/settings.json` but not in `~/.claude/settings.json`, so batch 8 of Slice 561 overwrote batch 7's `s561-medium-12.md`. This loop re-ran `install.ps1` (the guard is now registered, read back). Add a check (in `install.ps1` or a hook test) that fails when a hook script named in `home/settings.json` is missing from the installed settings, and find why the 2026-12-11 install skipped it. Verify: the check fails on a settings file with one hook removed.
 - [ ] 22. **The claim step is refused "nothing to commit"** (3 times: entries 131, 189 for 610, 170 for 624, 183 for 561): `wave-step claim-prep` writes a `**Claim:**`/`resume:` line itself before the claim commit. Verify: a claim on a slice with no diff opens a draft PR first try.
-- [ ] 23. **A hung iOS simulator step cost ~2 hours** (entry 488; run 48916517680 sat in "Run the flow" from 02:21Z, cancelled ~03:23Z although `FLOW_TIMEOUT_S=900`): add a step `timeout-minutes` in `dinoreader-ios-sim.yml` and have the poll brief report a step past its cap. Also document that the `flows` input needs full `.maestro/dino/x.yaml` paths (run 48916308478 failed in 41 s on bare names). Verify: a hung flow fails at the cap.
+- [x] 23. *Built (workflow part): `dinoreader-ios-sim.yml` "Run the flow" has `timeout-minutes: 200` (170 for a Duo run; a batch is capped at 12 flows by "Check the flow input"), "Build the Debug simulator app" 45, and the `flows` input description says full `.maestro/dino/<name>.yaml` paths are required. The poll-brief part (report a step past its cap) is ClaudeSkills work, not done here; "a hung flow fails at the cap" needs a real run.* **A hung iOS simulator step cost ~2 hours** (entry 488; run 48916517680 sat in "Run the flow" from 02:21Z, cancelled ~03:23Z although `FLOW_TIMEOUT_S=900`): add a step `timeout-minutes` in `dinoreader-ios-sim.yml` and have the poll brief report a step past its cap. Also document that the `flows` input needs full `.maestro/dino/x.yaml` paths (run 48916308478 failed in 41 s on bare names). Verify: a hung flow fails at the cap.
+- [ ] 23b. Still open from item 23: the poll brief reports a step past its cap (ClaudeSkills work), and a real run shows a hung flow failing at the cap.
 - [ ] 24. **`check-review-skips.mjs` crashes (EISDIR) on a directory argument** (entries 391, 466): exit 2 with the usage line; the run-checks brief template passes slice files. Verify: a directory argument prints the usage.
 - [ ] 25. **Brief templates name `.github/scripts/control-chars.mjs` and `line-endings.mjs`, which do not exist in the repo** (entry 300): point them at `~/.claude/skills/feedback-loop/`. Verify: grep finds no repo path for them in the templates.
 - [ ] 26. **Board parent `dino/slice-618` was refused (project is `readthestupidtext`)** (entry 336): find where the wrong id came from and make the slice runner build the key from the board's project id. Verify: the next slice card report is accepted first try.
@@ -34,10 +37,52 @@ ClaudeSkills (branch and PR in D:\ClaudeSkills, merged, then `install.ps1`):
 
 This repo:
 
-- [ ] 14. **ARM64 `GenerateDepsFile` (MSB4018) failed 5 times tonight** (s618 once, #1926 twice, #1927 twice; entries 374, 588, 664, 681). Slice 621 item 23's "fix it if it repeats" condition is met: serialise the two target frameworks' restore/build in the ARM64 job or add one retry of that step. Verify: 3 green ARM64 runs in a row on main.
-- [ ] 15. **`AccentTests` fails on origin/main: the pinned list lacks `ali-baba`** (entry 687). Add it, and say in Slice 485 whether CI runs the Python suite. Verify: the test passes on main.
-- [ ] 16. **Campaign hits that arrive with no known slug lose the slug** (interactive session 3cf191f1, entries 116, 149: 13 "other" hits, the Chinese-group post could not be told apart). `worker/campaign-links.ts` records the raw slug (bounded length, no personal data) so a post with an unplanned link is still countable; `docs/marketing/campaigns.md` rows say "posted" for the posts the owner made (23 Facebook clicks were counted). Verify: a request to an unknown slug shows up in `dino_usage` with that slug.
-- [ ] 17. **Store Get behind the grown-up gate has no scripted flow** (entry 1862): the check used raw `input tap`; add a flow so `tap.ps1` need not touch the store package. Verify: the flow runs on the S21.
+- [x] 14. *Built: the "Build and package MSIX" step of `dinoreader-windows.yml` (both platforms) now runs `dotnet publish` once more after a 10 s pause when the first try fails, with a `::warning::`; "3 green ARM64 runs on main" still to be seen.* **ARM64 `GenerateDepsFile` (MSB4018) failed 5 times tonight** (s618 once, #1926 twice, #1927 twice; entries 374, 588, 664, 681). Slice 621 item 23's "fix it if it repeats" condition is met: serialise the two target frameworks' restore/build in the ARM64 job or add one retry of that step. Verify: 3 green ARM64 runs in a row on main.
+- [ ] 14b. Still open from item 14: 3 green ARM64 runs in a row on main (needs real runs after merge).
+- [x] 15. *Built: `ali-baba` added to `tools/dino/premade-audio/testdata/farsi-delivery-styles.json` (values taken from the book's cast through the same `styled()` call); `python -I -m unittest discover -s . -p "test_premade_audio.py"` in that folder: 146 tests OK. CI does NOT run this Python suite: `tools-selftests.yml` runs `unittest discover` only in `tools/dino/promo/youtube`, so main stayed green while it failed (running the suite in CI is not part of this item).* **`AccentTests` fails on origin/main: the pinned list lacks `ali-baba`** (entry 687). Add it, and say in Slice 485 whether CI runs the Python suite. Verify: the test passes on main.
+- [x] 16. *Built (code only): an `other` hit now carries `slug` (the requested slug, only `a-z 0-9 . _ -`, anything else `_`, cut to 64) in its `campaigns` Ninjalog document; test added, `node --test worker/campaign-links.test.mjs` 26 pass. Correction to the premise: campaign hits go to the Ninjalog index `campaigns`, not `dino_usage`. `docs/marketing/campaigns.md` NOT changed: its rows all say "not posted yet" and nothing in the file shows which posts the owner made, so no "posted" was invented; the owner or the next ad-builder run sets it.* **Campaign hits that arrive with no known slug lose the slug** (interactive session 3cf191f1, entries 116, 149: 13 "other" hits, the Chinese-group post could not be told apart). `worker/campaign-links.ts` records the raw slug (bounded length, no personal data) so a post with an unplanned link is still countable; `docs/marketing/campaigns.md` rows say "posted" for the posts the owner made (23 Facebook clicks were counted). Verify: a request to an unknown slug shows up in `dino_usage` with that slug.
+- [ ] 16b. Still open from item 16: `docs/marketing/campaigns.md` rows say "posted" for the posts the owner made (not changed, no evidence of which posts were made; the owner or the next ad-builder run sets it).
+- [ ] 17. *NOT built, needs a decision: the real gate is a 3 s hold plus a sum, which no flow drives (`lock.yaml` and `grown-ups-button.yaml` say so; every flow uses the `enter-grown-up` hook). A flow of Store Get through the hook already exists for the failure paths (`store-payment-required.yaml`, `store-server-errors.yaml`), and a flow that solves the real sum would need a new test hook that exposes the sum, which is outside this slice's Touches.* **Store Get behind the grown-up gate has no scripted flow** (entry 1862): the check used raw `input tap`; add a flow so `tap.ps1` need not touch the store package. Verify: the flow runs on the S21.
 - [ ] 18. **538 review leftovers live only in pruned review files**: high nit 6 ("ok is logged before the link is delivered") and the `_pending` queue gap (`reviews/538-high.md`, `538-medium.md`). Decide each in Slice 538 (fix or skip line). Verify: Slice 538 names both.
 - [ ] 19. **`plan.md` owner line for the Play app-signing certificate contradicts Slice 479 line 79** (no Play login is needed any more): rewrite the line to point at Slice 479 A2. Verify: no owner step remains for it.
 - [ ] 20. **The iOS 1.138.4 crash (SIGABRT, 1 report) was never read** (3cf191f1, entry 189): read its stack through `analytics-query` and plan the fix. Verify: the slice names the frame.
+
+#### From review
+
+- review read: `reviews/627-high.md` findings 5/5 "The 90-minute cap on the non-Duo" - applied #1 (cap scaled, 200 minutes) and #5 (b-items split out); #2, #3, #4 skipped below.
+- review read: `reviews/627-medium.md` findings 6/6 "otherSlug turns every non-ASCII character" - applied #1, #2 and #6; #3, #4, #5 skipped below.
+- Skipped #2 (`reviews/627-high.md`): "The Duo cap of 170 minutes leaves about 10 minutes over the worst case of 160 minutes (flow 1 at 2400 s plus 6 flows at 1200 s)." - the cap is a hang guard; 10 minutes of margin covers the release calls and the worst case needs every flow at its limit.
+- Skipped #3 (`reviews/627-high.md`): "The MSB4018 retry is blind: one try after `sleep 10`, on both platforms." - one retry of a known file-lock flake is exactly what item 14 asks for; a real compile error still fails twice.
+- Skipped #4 (`reviews/627-high.md`): "The raw slug of every unmatched request is now stored in the `campaigns` Ninjalog index." - the slug is filtered to `a-z 0-9 . _ -` and cut to 64 characters, and item 16 asks for exactly this.
+- Skipped #3 (`reviews/627-medium.md`): "The retry runs after any publish failure, not only MSB4018; a real compile error costs a second full publish." - one retry of a known flake is what item 14 asks for; a real error fails twice and still fails the job, at the cost of one more publish.
+- Skipped #4 (`reviews/627-medium.md`): "The step moved from pwsh to `shell: bash` on a Windows runner (MSYS path/argument conversion, matrix value spliced into a bash function), untested on ARM64." - not a bug: the job runs on `windows-latest` (x64; ARM64 is only the matrix `Platform` value, cross-built), and nine other steps of the same job already use `shell: bash` with Git Bash; the publish arguments hold no path that MSYS would convert.
+- Skipped #5 (`reviews/627-medium.md`): "The raw requested slug of any unmatched request (up to 64 characters, only the character set filtered) is written to the campaigns index, so anyone can write text like an email-shaped string into analytics." - the slug is filtered to `a-z 0-9 . _ - ~` and cut to 64 characters, and item 16 asks for exactly this; "@" is already turned into `_`.
+- Skipped #6 (`reviews/627-medium.md`): "Item 23 (and 14, 16) is ticked [x] while 23b/14b/16b hold the open remainder and the verify ("a hung flow fails at the cap") never ran; the item also repeats the original request after the built note." - already fixed in fix round 1: 14b, 16b and 23b are separate unticked boxes, so the open remainder is not hidden.
+
+## Review
+
+Findings files (outside the repo, in `D:\ReadTheStupidText-worktrees\reviews`):
+
+- `reviews/627-high.md`
+
+Reviewed files:
+.github/workflows/dinoreader-ios-sim.yml 53c8ea3b76e94dda6717922ead8c53f135f5286f
+.github/workflows/dinoreader-windows.yml 186571179751c3093b6d2d11cad72b76185b306c
+tools/dino/premade-audio/testdata/farsi-delivery-styles.json 25cbf0aebc19dd9dab207add2e6d6bcdfeb72f3b
+worker/campaign-links.test.mjs 99959c52b10571e2a4ce1b880b5ecdf5679d0e9d
+worker/campaign-links.ts 435a0793d8452217e6897b01cb6c3d85a35b4ad4
+
+- `reviews/627-medium.md`
+
+Reviewed files:
+.github/workflows/dinoreader-ios-sim.yml a7c304163351ac7639e8102424ce61ea2871d697
+.github/workflows/dinoreader-windows.yml 186571179751c3093b6d2d11cad72b76185b306c
+tools/dino/premade-audio/testdata/farsi-delivery-styles.json 25cbf0aebc19dd9dab207add2e6d6bcdfeb72f3b
+worker/campaign-links.test.mjs 99959c52b10571e2a4ce1b880b5ecdf5679d0e9d
+worker/campaign-links.ts 435a0793d8452217e6897b01cb6c3d85a35b4ad4
+
+#### Not yet verified
+
+- [chrome] 3 green ARM64 runs in a row on main after the MSB4018 retry (item 14b).
+- [chrome] A hung iOS simulator flow fails at the step cap (item 23b; `dinoreader-ios-sim.yml`).
+- [chrome] After the Worker deploys, a request to an unknown slug shows with its `slug` in the `campaigns` Ninjalog index (item 16).
