@@ -99,8 +99,8 @@ function Select-Platform([string[]]$Runs) {
 }
 
 # ---- Slice 207: -Checks, the fast checks (builds and unit tests) a change needs.
-$testGroups = @{ 'ReadTheStupidText.Tests' = 'Rtst'; 'Shared.Tests' = 'Shared'; 'DinoReader.Tests' = 'Dino' }  # Slice 371: the tests/<group>/ folder of each project
-$bothTests = @('ReadTheStupidText.Tests', 'Shared.Tests', 'DinoReader.Tests')  # every .NET test project (Slice 368: Shared.Tests holds the engine both apps ship)
+$testGroups = @{ 'ReadTheStupidText.Tests' = 'Rtst'; 'Shared.Tests' = 'Shared'; 'Shared.Windows.Tests' = 'Shared'; 'DinoReader.Tests' = 'Dino' }  # Slice 371: the tests/<group>/ folder of each project
+$bothTests = @('ReadTheStupidText.Tests', 'Shared.Tests', 'Shared.Windows.Tests', 'DinoReader.Tests')  # every .NET test project (Slice 368: Shared.Tests holds the engine both apps ship; Slice 615: Shared.Windows.Tests holds the Windows-only shared tests, run wherever Shared.Tests runs)
 # First match wins. A path reaches the test projects named here; builds come from the CI rules (Get-ShipRuns) plus Mobile.Shared below.
 $testRules = @(
     @{ Pattern = '^src/Shared/Sirous\.Reading\.(Mobile\.Shared|Application|Domain|Infrastructure|Documents)/'; Tests = $bothTests }  # Dino references Infrastructure and Documents too
@@ -112,6 +112,7 @@ $testRules = @(
     @{ Pattern = '^tests/(Rtst/ReadTheStupidText\.Tests/(TestFakes|TranslationFakes)\.cs|Shared/Shared\.Tests/MainThreadStub\.cs)$'; Tests = @('ReadTheStupidText.Tests', 'Shared.Tests') }
     @{ Pattern = '^tests/Rtst/ReadTheStupidText\.Tests/'; Tests = @('ReadTheStupidText.Tests') }
     @{ Pattern = '^tests/Shared/Shared\.Tests/'; Tests = @('Shared.Tests') }
+    @{ Pattern = '^tests/Shared/Shared\.Windows\.Tests/'; Tests = @('Shared.Windows.Tests') }
     @{ Pattern = '^tests/Dino/DinoReader\.Tests/'; Tests = @('DinoReader.Tests') }
     # Shared build inputs reach every project, so both test projects run (the same fail-safe as an unknown file).
     @{ Pattern = '^(Directory\.(Build|Packages)\.(props|targets)|global\.json|nuget\.config|[^/]+\.slnx)$'; Tests = $bothTests }
@@ -125,7 +126,8 @@ $buildCommands = [ordered]@{
 
 function Get-FastCheckTests([string[]]$Changed) {
     if ($Changed -contains $unknown) { return $bothTests }
-    $tests = foreach ($file in $Changed) { foreach ($rule in $testRules) { if ($file -match $rule.Pattern) { $rule.Tests; break } } }
+    $tests = @(foreach ($file in $Changed) { foreach ($rule in $testRules) { if ($file -match $rule.Pattern) { $rule.Tests; break } } })
+    if ($tests -contains 'Shared.Tests') { $tests += 'Shared.Windows.Tests' }  # Slice 615: the Windows-only shared tests run wherever Shared.Tests does
     return @($bothTests | Where-Object { $tests -contains $_ })
 }
 

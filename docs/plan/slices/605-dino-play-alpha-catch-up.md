@@ -1,7 +1,7 @@
 ### Slice 605 — Dino: closed testing (Play alpha) always catches up with internal testing
 **Product:** Dino
 
-*Planned.*
+*Built 2026-12-11, merged as PR #1865 (72c3810a3) with [skip ci] under the open batch release: not live until the next release; the live read of the Play internal and alpha tracks after the next internal upload is not yet verified.*
 
 **Touches:** `.github/scripts/play-upload.mjs`, `.github/scripts/play-upload.test.mjs`, `.github/scripts/play-alpha-catch-up.mjs` (new), `.github/scripts/play-alpha-catch-up.test.mjs` (new), `.github/workflows/play-alpha-catch-up.yml` (new)
 

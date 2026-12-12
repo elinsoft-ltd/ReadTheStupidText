@@ -1,6 +1,9 @@
 # Slice 609: one medium review for anything that is not code
 
 **Product:** Shared
+
+*Built 2026-12-11, merged as PR #1869 (433d70836).*
+
 **Touches:** `.claude/merge-gate.json`
 
 ## Why

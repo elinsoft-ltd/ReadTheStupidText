@@ -1,7 +1,7 @@
 ### Slice 607 — Dino: a cover skill for front and back covers (series design, or 5 ideas to pick from)
 **Product:** Dino
 
-*Built 2026-12-11, not merged; no real cover run done with the skill yet.*
+*Built 2026-12-11, merged as PR #1864 (3d48ee2c3); no real cover run done with the skill yet.*
 
 *Changed while building:* `.claude/skills/dino-cover/SKILL.md` has series mode (the Seagull design) and ideas mode (5 ideas, an owner page with Accept/Change per idea), and the back-cover rules moved in. The cover text is removed from `create-dino-story` (`SKILL.md`, `prompts.md`) and from `.claude/agents/dino-story-illustrator.md`; those now point to the new skill. `CLAUDE.md` has one line under *Where the rules live*.
 

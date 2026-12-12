@@ -1,0 +1,73 @@
+### Slice 619 — Dino: parents add up to 5 of their own music files to the background music list
+**Product:** Dino
+
+*Planned 2026-12-11 from the owner's brief (canvas "Dino Reader playlists", row "2026-12-11", screens 8 and 9), settled in RefineScope the same day; not started.*
+
+**Touches:** `src/Dino/DinoReader.App/MusicSettingsPage.cs`, `src/Dino/DinoReader.App/BackgroundMusic.cs`, `src/Dino/DinoReader.App/Reading/BackgroundMusic.cs`, `src/Dino/DinoReader.App/OwnMusicStore.cs` (new), `src/Dino/DinoReader.App/OwnMusicPicker.cs` (new), `src/Dino/DinoReader.App/Platforms/Android/MusicPlayer.android.cs`, `src/Dino/DinoReader.App/Platforms/iOS/MusicPlayer.ios.cs`, `src/Dino/DinoReader.App/Platforms/Windows/MusicPlayer.windows.cs`, `src/Dino/DinoReader.Core/MusicPlaylist.cs`, `src/Dino/DinoReader.Core/OwnMusic.cs` (new), `src/Dino/DinoReader.App/Resources/Strings/Features/Music*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.Music.cs`, `tests/Dino/DinoReader.Tests/**`
+
+**Starts after:** Slice 598 (playlists). It redraws the music list page this slice adds to: each row's play button, the track length, the preview player and the page's place under the Playlists tab are Slice 598 work items 8 and decisions 24-30.
+
+split-ok: one owner brief, three slices. Slice 618 (shelf ⋮ and tip) can be built today; this one starts after Slice 598; Slice 620 (onboarding Music step) starts after Slices 596 and 598. Each is over half a day and useful alone.
+
+## Why
+
+Owner: parents want their own music under the stories, next to or in place of Dino's tracks.
+
+## Code facts (read from origin/main 8a6e6ddea, 2026-12-11)
+
+- Dino's tracks come from the downloaded pack `dino-music` (`MusicPackStore.cs:19`); each is `MusicTrack(Id, Title, Author, File, Seconds, Sha256, Order)` (`src/Dino/DinoReader.Core/MusicPackManifest.cs:6`).
+- Saved in Preferences (`BackgroundMusic.cs:13-18`): `dino.music.on`, `dino.music.loudness`, `dino.music.mode`, `dino.music.order`, `dino.music.off-tracks`, `dino.music.repeat-track`. "Play the next one" wraps to the first ticked track; "Repeat the same" repeats one chosen track; one track always stays ticked (`src/Dino/DinoReader.Core/MusicPlaylist.cs:3-10`).
+- Loudness: the slider's middle (0.5) is Dino's level from the pack, 0.45 (`MusicLoudness.cs:10`, `BackgroundMusic.cs:309`). Nothing to change for "medium is 0.45".
+- Players: Android `MediaPlayer`, iOS `AVAudioPlayer`, Windows `Windows.Media.Playback.MediaPlayer`; the interface is `IMusicPlayer` (`BackgroundMusic.cs:63-77`).
+- The only file picker in the app is the backup restore (`BackupPage.xaml.cs:27`, `:323`).
+
+## What the platforms play (checked 2026-12-11)
+
+- Android decodes MP3, AAC in M4A/MP4 and 8/16-bit WAV on every version (developer.android.com/guide/topics/media/platform/supported-formats). Windows decodes MP3, AAC, WAV, FLAC and WMA (learn.microsoft.com/windows/apps/develop/media-authoring-processing/supported-codecs). For iOS only Apple's archived Core Audio format page loaded (MP3, AAC, ALAC, AIFF, WAV, CAF); the current page did not.
+- So MP3, M4A (AAC) and WAV are the formats found on all three lists. Ogg, Opus and WMA are not; FLAC is unconfirmed on iOS.
+- MAUI 11.0.10 `FilePicker.Default.PickAsync(PickOptions { FileTypes })` takes MIME types on Android, UTType ids on iOS and extensions on Windows; on Android the result may be a `content://` address, so the file is read only through `OpenReadAsync()` (learn.microsoft.com/dotnet/maui/platform-integration/storage/file-picker).
+- Copy-protected songs (Apple Music, Spotify, YouTube Music downloads): not confirmed from the vendors' pages; expected not to be pickable or playable.
+- Sizes: MP3 320 kbps is 2.4 MB a minute, AAC 256 kbps 1.9 MB, WAV 10.6 MB. 20 MB holds about 8 minutes of top-quality MP3 or 10 of M4A, and under 2 minutes of WAV.
+
+## Decisions
+
+1. Owner: "On the Background music list: an "Add your own music" button showing "N of 5". Parents can upload up to 5 audio files from the phone. At 5 the button is disabled: remove one to add another."
+2. Owner: "Uploaded tracks join the same list with a "Yours" tag, a play button, the track length, × to remove, and a drag handle. They mix with Dino's tracks in one order."
+3. Owner: "A "Which music: Dino's and mine / Only mine" choice. "Only mine" plays only the parent's tracks and hides Dino's. The list loops, and "Repeat the same" still works for one track."
+4. Formats and size (proposed by this session, owner: "ok with all", 2026-12-11): MP3, M4A (AAC) and WAV; at most 20 MB a file. A bigger file is refused with a line that says it is too big and to use MP3 or M4A.
+5. "Only mine" is greyed out until at least one own track exists, and own music works on Windows as well as Android and iOS (proposed by this session, owner: "ok with all", 2026-12-11).
+6. Decided by this session:
+   - A picked file is copied into the app's own data folder; the original is never touched and may be deleted afterwards. A file the player cannot open (wrong content, copy-protected) is refused with "Dino can't play this file" and nothing is kept.
+   - A row's name is the file's name without its ending; its length is read when it is added.
+   - New own tracks go to the top of the list, ticked.
+   - × asks once ("Remove this music?"), then deletes the copy. If it was playing it stops; if it was the track to repeat, the first ticked track takes over; removing the last own track switches "Only mine" back to "Dino's and mine".
+   - With "Only mine", ticks, order, the preview's "N of M" and "one track always stays ticked" count only the parent's tracks. It works without Dino's music pack on the phone.
+   - "Reset to Dino's list" puts Dino's tracks back in Dino's order and leaves own tracks in the list, at the top.
+   - Own tracks play at the same loudness setting as Dino's; no levelling between files.
+   - The app's backup file is unchanged: own music is not added to it.
+
+## Design
+
+The mock (screens 8 and 9) is **not in the repo**: `docs/design/dino-reader/2026-12-10-playlists/project/` ends at screen 7, and this session could not open the canvas (https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj answered "not found" to the artifact tools and 403 to a plain fetch, 2026-12-11). Work item 1 copies the mock in; where it differs from this text, the mock wins.
+
+## Work
+
+- [ ] 1. Copy screens 8 and 9 of the canvas row "2026-12-11" into `docs/design/dino-reader/` (`import-claude-design`) and correct this slice to the mock.
+- [ ] 2. Core rules, pure and tested (`OwnMusic.cs`, `MusicPlaylist.cs`): an own track (id with an `own:` prefix, name, file, seconds), the limit of 5, the allowed endings and the 20 MB cap as named constants, one order over both kinds, the "which music" choice as an enum, what plays next under each choice and mode, and every rule of decision 6.
+- [ ] 3. Smallest end-to-end thing: "Add your own music · N of 5" opens the system file picker (query context7 for MAUI `FilePicker` first: Android MIME types `audio/mpeg`, `audio/mp4`, `audio/x-m4a`, `audio/aac`, `audio/wav`, `audio/x-wav`; iOS `public.mp3`, `com.apple.m4a-audio`, `public.mpeg-4-audio`, `com.microsoft.waveform-audio`; Windows `.mp3`, `.m4a`, `.wav`), copies the file in through `OpenReadAsync()`, and the track shows in the list and plays under a story. Copying shows a loading line with Cancel when it takes over 500 ms.
+- [ ] 4. `OwnMusicStore`: the folder, the saved list (a Preferences key beside the `dino.music.*` ones), add, remove, and clean-up of a copy whose row is gone or a row whose copy is gone.
+- [ ] 5. Checks on add: size over 20 MB, a wrong ending, a file the player cannot open (each platform's player gets a "can it open, how long is it" call), the sixth file. Each has its own line of text.
+- [ ] 6. The row: "Yours" tag, play button and length as Dino's rows have them after Slice 598, ×, drag handle. The button is disabled at 5 with "remove one to add another".
+- [ ] 7. "Which music": the two-way choice, saved; "Only mine" hides Dino's rows and is greyed with no own track.
+- [ ] 8. Android task, iOS task and Windows task: the picker, the copy, playback of all three formats under the voice, and playback with the phone locked (Slice 598 work item 11's service and audio session).
+- [ ] 9. Strings in all 15 languages.
+
+## Verification
+
+- Unit tests: order and next-track under both choices and both modes; the limit; remove while repeating; the last own track removed; reset.
+- `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`.
+- Device checks (Android, iOS, Windows): add an MP3, an M4A and a WAV, each plays under a story and in the preview; a 25 MB file, a `.ogg` and a sixth file are each refused with their line; "Only mine" hides Dino's tracks and loops the parent's; "Repeat the same" on an own track; × on the playing track; restart the app, the list, order and choice are as left.
+
+#### Not yet verified
+
+_(none yet)_

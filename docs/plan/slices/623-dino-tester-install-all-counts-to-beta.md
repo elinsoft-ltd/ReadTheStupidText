@@ -1,0 +1,28 @@
+# Slice 623 — Dino: once an install makes a store test buy, all its counts go to the test dataset
+**Product:** Dino
+
+**Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/Purchases/PurchaseUsage.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/TestCheckAsk.cs`, `worker/events/batch.ts`, `worker/events.test.mjs`, `tests/Dino/DinoReader.Tests/**`, `.claude/skills/summary-of-the-day/SKILL.md`
+
+**Why:** on 2026-12-12 the owner asked: "do you have a way to separate my test buys from the real ones? both in our own analytics and from google play and apple? cause these mother fuckers apparently record my test purchase still as a purchase!" Slice 502 sends only the `bought` count of a test buy to `dino_usage_beta`; its item 4 notes that `shown` and `started` are counted before the buy and still reach `dino_usage`. A live read on 2026-12-12 (analytics-query, last 30 days) found exactly that:
+- Android 1.138.3, 2026-12-11: `sub_yearly.started.paid` (2), `sub_monthly.shown.paid` (4) and `sub_yearly.shown.paid` (4) in production, while the matching `sub_yearly.bought.paid` (2) sits in beta.
+- 2026-12-10, Android 1.138.3: `sub_yearly.started.paid` (1) in production, `bought` (1) in beta.
+- 2026-12-10, Android 1.138.2: `book.started` on book `0fa29ae0d09643a9a16a5e586e8c7119` (2) in production, `book.bought` on the same book (1) in beta.
+
+The funnel (shown, started, bought) is therefore inflated by the owner's own tests even though sales are not.
+
+**Decisions (this planning session, 2026-12-12):**
+- An install that gets a `Test` answer from a store test check (Slice 502: Android Worker check, iOS `Transaction.environment`) remembers it in a preference, `dino.usage.testerInstall`. From then on every usage batch from that install goes to the beta route (`/api/events/beta`), the same as a TestFlight build (Slice 251). It is never cleared by the app; a reinstall clears it.
+- The counts of the buy that revealed it (`shown`, `started` already queued but not yet sent) are moved to beta too: the queue is re-tagged before the next send. Counts already sent cannot be taken back (Analytics Engine is append-only).
+- iOS: a TestFlight build already sends everything to beta (Slice 251). A sandbox buy from an App Store build (Xcode or a sandbox account) sets the same flag.
+- Windows: no test marker exists (Slice 502), unchanged.
+- The rows already in production (listed under Why, plus Slice 502 item 6's Dec 1-3 rows) are written into `.claude/skills/summary-of-the-day/SKILL.md` as known owner test rows to leave out of answers; they age out of Analytics Engine about 90 days after they were written.
+- Store reports are outside this slice: Google's help says license-tester test orders are not in Play's subscription reporting (support.google.com/googleplay/android-developer/answer/7391949, read 2026-12-12). Apple's pages read on 2026-12-12 do not say whether sandbox buys or offer-code redemptions count in Sales and Trends; an offer code redeemed in the production App Store is a real (free) subscription to Apple and to our store-notification rows (`ios.subscribed.code`).
+
+**Work:**
+- [ ] 1. App: set `dino.usage.testerInstall` when a buy is marked `PurchaseMark.Test` (Android and iOS, in `BookPurchases`); `UsageCounter` sends every batch to the beta route while it is set, and re-tags queued counts once it is set. Unit tests: after a Test answer, the next batch goes to beta; a `None` or `Unverified` answer does not set it.
+- [ ] 2. Worker: nothing new if the beta route is reused; add a test that a batch on the beta route with purchase counts never writes `DINO_USAGE`.
+- [ ] 3. `summary-of-the-day` skill: list the known owner test rows to leave out (dates, version, detail, book id).
+
+**Verification:**
+- S21, Play license tester, production-track build: open the paywall, buy `sub_yearly`, then open the paywall again. `analytics-query` finds the second `shown` in `dino_usage_beta` and none in `dino_usage` after the buy.
+- iOS: a sandbox buy from a non-TestFlight build sets the flag (simulator StoreKit test, `xcode` environment).

@@ -1,4 +1,5 @@
 using DinoReader.Resources.Strings;
+using MainThreadSpans = DinoReader.Testing.MainThreadSpans; // Slice 601: Debug-only spans for the stall lines (a no-op in Release)
 
 namespace DinoReader;
 
@@ -16,8 +17,15 @@ public partial class StoryCover : ContentView
 
 	public StoryCover()
 	{
+		using var span = MainThreadSpans.Measure("StoryCover.Ctor"); // Slice 601: counts the tile views made, shown on a stall line
 		InitializeComponent();
 		CoverPicture.PropertyChanged += OnPictureChanged;
+#if DEBUG
+		BindingContextChanged += (_, _) =>
+		{
+			using var bound = MainThreadSpans.Measure("Tile.Bound"); // Slice 601: counts the tiles bound (a cell reused for another tile counts again); not attached in Release
+		};
+#endif
 		HandlerChanged += (_, _) =>
 		{
 			if (Handler is null)
@@ -43,6 +51,7 @@ public partial class StoryCover : ContentView
 
 	private void OnPictureChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
 	{
+		using var span = MainThreadSpans.Measure(nameof(OnPictureChanged));
 		if (e.PropertyName != Image.IsLoadingProperty.PropertyName)
 		{
 			return;
@@ -106,5 +115,9 @@ public partial class StoryCover : ContentView
 		set => SetValue(ShadowDepthProperty, value);
 	}
 
-	private void ApplyDepth(double depth) => CoverShadow.Offset = new Point(0, depth);
+	private void ApplyDepth(double depth)
+	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyDepth)); // Slice 601: Debug-only stall span
+		CoverShadow.Offset = new Point(0, depth);
+	}
 }

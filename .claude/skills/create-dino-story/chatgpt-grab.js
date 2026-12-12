@@ -3,7 +3,8 @@
 // so all input is DOM (`execCommand`, `element.click()`). The page needs about 35 s after load before its composer works: `await __chatgptReady()` waits for it.
 // Every call returns within about 40 s (Chrome cuts a call at about 45 s) with ONE line:
 //   `__chatgptHealth()` OK | LOADING | SIGNED OUT | LIMIT: <text>      `__chatgptReady(maxMs=38000)` READY | LOADING <s> (call again, up to 120 s in all)
-//   `__chatgptAttached()` <n pictures in the composer>                  `__chatgptDraw(prompt, pictures)` READY | chat=<url>, WAITING, TEXT: <200 chars>, REFUSED: ..., UNCONFIRMED: ..., MISSING: ...
+//   `__chatgptAttachStart()` OK (clears the upload record)  `__chatgptUploadStatus()` OK | UPLOAD FAILED <status> <path part>: <toast text> (Slice 612: a 400+ answer of a non-GET /backend-api/files call; __chatgptDraw answers REFUSED: UPLOAD FAILED ... too)
+//   `__chatgptAttached()` <n pictures in the composer, never an "Upload failed" tile>                `__chatgptDraw(prompt, pictures, 'same'?)` ('same' = a follow-up in a chat that already has messages, grabs only the picture after the newest message; Slice 610) READY | chat=<url>, WAITING, TEXT: <200 chars>, REFUSED: ..., UNCONFIRMED: ..., MISSING: ...
 //   `__chatgptAccount()` the account shown on the profile button        `__chatgptSwitchAccount(name)` ACCOUNT <name> | MISSING | FAILED (Slice 535; never sends; the page may reload: check again)
 //   `__chatgptAccounts()` ACCOUNTS <name> [<row key>] | ... (current marked *) | MISSING     `__chatgptSwitchNext(tried = row keys)` ACCOUNT <row name> [<row key>] | NONE LEFT: <names> | MISSING | FAILED (Slice 597: an account is its switcher row key, never a name)
 //   LIMIT: <text with the reset time> comes from health, draw and resume when ChatGPT says "out of images ... try again tomorrow at <time>".
@@ -56,10 +57,79 @@ const composer = () => document.querySelector(SELECTOR.composer);
 const enabled = el => !!el && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
 const composerReady = () => enabled(composer()) && !!document.querySelector(SELECTOR.fileInput);
 const userCount = () => all(document, SELECTOR.user).length;
+// A tile that says "Upload failed" holds no attached picture (Slice 612). The tile is the climb from the image through its ancestors that hold only this one
+// image, never the prompt box (so typed text never counts), and that add no button of another tile: once the first ancestor with a button (the tile's own
+// remove or Retry button) is reached, a parent that holds more buttons is a container of several tiles and ends the climb.
+const UPLOAD_FAILED_TEXT = /upload failed/i;
+const buttonCount = el => all(el, 'button').length;
+const tileEnds = (up, box, form, buttons) => !up || up === form || !up.querySelectorAll || !!(box && up.contains && up.contains(box)) || all(up, 'img').length > 1
+  || (buttons > 0 && buttonCount(up) > buttons);
+const failedTile = (img, form, box) => {
+  let tile = img;
+  let buttons = 0;
+  for (let up = img.parentElement; !tileEnds(up, box, form, buttons); up = up.parentElement) {
+    tile = up;
+    buttons = Math.max(buttons, buttonCount(up));
+  }
+  return UPLOAD_FAILED_TEXT.test(String(tile.innerText || tile.textContent || ''));
+};
 const composerImages = () => {
   const box = composer();
   const form = box && (box.closest ? box.closest('form') : null);
-  return form ? all(form, 'img') : [];
+  return form ? all(form, 'img').filter(img => !failedTile(img, form, box)) : [];
+};
+// Slice 612: the real HTTP answer of ChatGPT's own upload calls. A status of 400 or more on a NON-GET call of /backend-api/files (with or without a path
+// after it) is an upload failure (the owner saw 429 on .../claim_and_finish while the tile said "Upload failed"). A later success of the same call (same file
+// id and path part) removes that failure again. The page's fetch is wrapped once, at the earliest point (the extension runs this file at document_start);
+// its behaviour and result are untouched, and every line of recording sits in a try, so the wrapper never throws into the page.
+const FILES_PATH = /\/backend-api\/files(?:[/?#]|$)/;
+const TOAST_SELECTOR = '[role="alert"], [data-sonner-toast], [data-testid*="toast"]';
+const UPLOAD_WORD = /upload/i;
+const NO_MESSAGE = 'no message';
+let uploadFailures = [];
+const pathSegments = url => String(url).split(/[?#]/)[0].split('/').filter(Boolean);
+const lastPathPart = url => pathSegments(url).pop();
+const fileId = url => pathSegments(url).find(part => /^file[-_]/i.test(part)) || '';
+// Only an alert that talks about the upload: an unrelated banner is never the evidence.
+const toastText = () => {
+  for (const el of all(document, TOAST_SELECTOR)) { const text = normal(el.innerText); if (text && UPLOAD_WORD.test(text)) return text.slice(0, 200); }
+  return NO_MESSAGE;
+};
+const noteUpload = (call, status) => {
+  const key = `${fileId(call.url)}|${lastPathPart(call.url)}`;
+  uploadFailures = uploadFailures.filter(f => f.key !== key);
+  if (status >= 400) uploadFailures.push({ key, status, part: lastPathPart(call.url), toast: toastText(), at: Date.now() });
+};
+const requestCall = (input, init) => {
+  const url = String(input && typeof input === 'object' && 'url' in input ? input.url : input);
+  const method = String((init && init.method) || (input && typeof input === 'object' && input.method) || 'GET').toUpperCase();
+  return FILES_PATH.test(url) && method !== 'GET' && method !== 'HEAD' ? { url, method } : null;
+};
+const watchUpload = (result, input, init) => {
+  try {
+    const call = requestCall(input, init);
+    if (!call || !result || typeof result.then !== 'function') return;
+    result.then(response => { try { noteUpload(call, response && response.status); } catch (e) { } }, () => { });
+  } catch (e) { }
+};
+const wrapFetch = () => {
+  const original = window.fetch;
+  if (typeof original !== 'function' || original.chatgptWrapped) return;
+  const wrapped = function (input, init) {
+    const result = original.apply(this, arguments);
+    watchUpload(result, input, init);
+    return result;
+  };
+  wrapped.chatgptWrapped = true;
+  window.fetch = wrapped;
+};
+wrapFetch();
+// The newest recorded failure as one line; a toast that had not shown yet when the answer came is read again now.
+const uploadStatusLine = () => {
+  const failure = uploadFailures[uploadFailures.length - 1];
+  if (!failure) return 'OK';
+  if (failure.toast === NO_MESSAGE) failure.toast = toastText();
+  return `UPLOAD FAILED ${failure.status} ${failure.part}: ${failure.toast}`;
 };
 const attachedCount = () => composerImages().length;
 // The pictures the user attached, noted when the prompt is sent (and kept in sessionStorage, so a reloaded page still knows them): they may sit beside
@@ -101,24 +171,24 @@ const limitSentence = (text, at) => {
   const stop = text.slice(from).search(/[.!?](\s|$)/);
   return normal(text.slice(start, stop < 0 ? text.length : from + stop + 1));
 };
-const limitText = () => {
-  const turn = lastAssistant();
-  const sources = all(document, SELECTOR.notice).filter(el => !inSidebar(el)).map(el => normal(el.innerText));
-  if (turn) sources.push(normal(turn.innerText));
-  for (const text of sources) { const found = text.match(LIMIT_PATTERN); if (found) return limitSentence(text, found.index); }
+const limitIn = text => { const found = text.match(LIMIT_PATTERN); return found ? limitSentence(text, found.index) : ''; };
+// Slice 614: a limit is read only from ChatGPT's reply to our own prompt, never from a banner.
+const replyLimitText = turn => (turn ? limitIn(normal(turn.innerText)) : '');
+// A banner or dialog outside the sidebar that talks about a limit: informational only (health reports it as a NOTICE, nothing stops on it).
+const noticeLimitText = () => {
+  for (const el of all(document, SELECTOR.notice).filter(e => !inSidebar(e))) { const found = limitIn(normal(el.innerText)); if (found) return found; }
   return '';
 };
 
 const health = () => {
   if (document.querySelector(SELECTOR.login)) return 'SIGNED OUT';
-  const limit = limitText();
-  if (limit) return 'LIMIT: ' + limit;
-  return composerReady() ? 'OK' : 'LOADING';
+  const notice = noticeLimitText();
+  return (composerReady() ? 'OK' : 'LOADING') + (notice ? ' | NOTICE: ' + notice : '');
 };
 
 window.__chatgptHealth = () => health();
 
-// The account now shown on the profile button (Slice 535: Free accounts, one session for every Chrome tab).
+// The account now shown on the profile button (Slice 535: one session for every Chrome tab; an account may be Free or paid, Slice 612).
 // The page has two "Open profile menu" buttons (a hidden, empty one and the sidebar one that shows the name and plan): the shown one with text is the account.
 const shown = el => !!(el.offsetWidth || el.offsetHeight);
 const GENERIC_LABEL = /^open profile menu$/i;   // the button's own label, not an account name
@@ -157,6 +227,8 @@ const press = el => {
 };
 window.__chatgptAccount = () => accountName();
 window.__chatgptAttached = () => attachedCount();
+window.__chatgptAttachStart = () => { uploadFailures = []; return 'OK'; };
+window.__chatgptUploadStatus = () => uploadStatusLine();
 
 let readyStartedAt = 0;
 window.__chatgptReady = async (maxMs = CALL_BUDGET_MS) => {
@@ -199,17 +271,31 @@ const waitNewUserMessage = async before => {
   return false;
 };
 
-const refusal = (prompt, pictures) => {
-  if (userCount() > 0) return 'REFUSED: this chat already has a message, one prompt per chat';
+// Slice 610: the third argument of __chatgptDraw is SAME_CHAT for a follow-up prompt in a chat that already holds messages (one book, up to 4 pictures);
+// anything else is a new chat and keeps the one-prompt-per-chat refusal.
+const SAME_CHAT = 'same';
+const refusal = (prompt, pictures, mode) => {
+  if (mode === SAME_CHAT && userCount() === 0) return 'REFUSED: same chat has no message yet, open the chat that holds the first picture';
+  if (mode !== SAME_CHAT && userCount() > 0) return 'REFUSED: this chat already has a message, one prompt per chat';
   if (!composerReady()) return 'REFUSED: composer not ready';
+  // A late upload failure (after the tile count matched) is answered as itself, never as a count: the caller maps it to LIMIT attachments.
+  const uploadLine = uploadStatusLine();
+  if (pictures > 0 && uploadLine !== 'OK') return 'REFUSED: ' + uploadLine;
   const attached = attachedCount();
   if (attached < pictures) return `REFUSED: ${attached} picture(s) attached, expected ${pictures}`;
   return '';
 };
 
+// An existing chat loads its messages after the composer is ready: a same chat waits up to 10 s for the first one before it is refused.
+const waitChatMessages = async () => {
+  for (let waited = 0; waited < 10000 && userCount() === 0; waited += POLL_MS) await pause(POLL_MS);
+};
+
 let drawStartedAt = 0;
 let drawBefore = 0;       // pictures already in the newest answer when the prompt was sent
 let answersBefore = 0;    // answers on the page when the prompt was sent
+// The answer to the prompt just sent: none until the page holds a newer answer than at send time (a same chat still shows the previous picture's text).
+const newAnswer = () => (assistantTurns().length > answersBefore ? lastAssistant() : null);
 // Once the page holds a newer answer than at send time, the newest answer is the new one and starts from no pictures.
 const drawBaseline = () => (assistantTurns().length > answersBefore ? 0 : drawBefore);
 let answerSignature = '';
@@ -226,11 +312,12 @@ const waitForDrawing = async () => {
   while (Date.now() - callStart < CALL_BUDGET_MS) {
     const pictures = drawnPictures();
     const elapsed = Date.now() - drawStartedAt;
-    const turn = lastAssistant();
+    const turn = newAnswer();
     const words = turn ? normal(turn.innerText) : '';
     const streaming = !!document.querySelector(SELECTOR.stop);
     const unchangedMs = answerState(words, pictures, streaming);
-    const limit = limitText();
+    // Slice 614: a limit is read only from the reply turn to this send (never a banner, never without a reply); it counts even while the stop button still shows.
+    const limit = replyLimitText(turn);
     const baseline = drawBaseline();
     if (pictures.length > baseline && !streaming && unchangedMs >= SETTLE_MS) return `READY | chat=${chatUrl()}`;
     if (limit && pictures.length <= baseline) return 'LIMIT: ' + limit;
@@ -243,16 +330,18 @@ const waitForDrawing = async () => {
   return 'WAITING: still drawing (call __chatgptResume() again)';
 };
 
-window.__chatgptDraw = async (prompt, pictures) => {
-  const limit = health();
-  if (limit.startsWith('LIMIT')) return limit;
-  const refused = refusal(prompt, pictures);
+window.__chatgptDraw = async (prompt, pictures, mode) => {
+  // Slice 614: a banner on the page never stops a send; a limit is only ever read from the reply after the send.
+  if (mode === SAME_CHAT) await waitChatMessages();
+  const refused = refusal(prompt, pictures, mode);
   if (refused) return refused;
   if (!putPrompt(prompt)) return 'REFUSED: prompt differs';
   const button = await findSend();
   if (!button) return 'MISSING: send button';
   const before = userCount();
-  attachedSrcs = composerImages().map(img => img.src).filter(Boolean);
+  const attachedNow = composerImages().map(img => img.src).filter(Boolean);
+  // A same chat keeps the earlier messages' attached pictures on the list; the grab takes only pictures after the newest user message anyway (afterNewestUser).
+  attachedSrcs = mode === SAME_CHAT ? attachedSrcs.concat(attachedNow) : attachedNow;
   saveAttached(attachedSrcs);
   answersBefore = assistantTurns().length;
   drawBefore = drawnPictures().length;

@@ -387,6 +387,8 @@ jobs:
             exit "$rc"
           fi
           touch "$RUNNER_TEMP/flow-start"
+          # Maestro may also write takeScreenshot files into the working directory: drop stale copies once, before the first flow (never per flow: that would delete an earlier flow's shots); the keep step looks in both.
+          rm -f "$PWD"/ios-back-cover-en.png "$PWD"/ios-back-cover-fa.png "$PWD"/ios-back-cover-ja.png
           # Slice 561 item 2: every flow of the list (flows.txt, checked above) runs on this one build and simulator; a failed flow does not stop the next one. Each flow ends with a FLOW PASS or FLOW FAIL line.
           rc=0
           FLOW_TIMEOUT_S=900
@@ -419,7 +421,8 @@ jobs:
               OLD_DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>/dev/null || true)"
               [ -z "$OLD_DATA" ] || find "$OLD_DATA" -name backup-recordings.result -delete 2>/dev/null || true
             fi
-            maestro --device "$SIM_UDID" test "$FLOW_RUN" < /dev/null &
+            # Slice 592 item 3: each flow's takeScreenshot files land in its own folder under flow-shots, kept by the "Keep the flow screenshots" step.
+            maestro --device "$SIM_UDID" test --test-output-dir "$RUNNER_TEMP/flow-shots/$(basename "$flow_file" .yaml)" "$FLOW_RUN" < /dev/null &
             maestro_pid=$!
             # The watchdog polls once a second (no long sleep left behind when it is stopped) and kills the whole maestro tree, JVM included, so the next flow gets a free driver.
             (
@@ -470,6 +473,38 @@ jobs:
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           { echo "### Flows (one build, one simulator)"; echo '```'; cat "$RUNNER_TEMP/flow-results.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+      # Slice 592 item 3: keep what takeScreenshot took (the ios-back-cover-* rows of tools/emulator/screenshot-frames.json point at these files) in a draft release, no Actions artifacts.
+      # The draft is named ios-sim-shots-dino-<run id>-<attempt>; a run with no screenshot makes none.
+      - name: Keep the flow screenshots
+        if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          # Each asset gets a unique ASCII name (<flow>--<name>.png) in a staging folder: two flows can write the same file name, and a name clash in one upload would lose every shot.
+          stage="$RUNNER_TEMP/flow-shots-upload"
+          rm -rf "$stage"; mkdir -p "$stage"
+          shots=()
+          while IFS= read -r png; do
+            flow="$(basename "$(dirname "$png")")"
+            dest="$stage/$flow--$(basename "$png")"
+            cp "$png" "$dest" && shots+=("$dest")
+          done < <(find "$RUNNER_TEMP/flow-shots" -name '*.png' 2>/dev/null | sort)
+          # Maestro may write takeScreenshot files into the working directory instead of --test-output-dir: look there for the named ones too, unless a flow folder already holds that name.
+          for name in ios-back-cover-en ios-back-cover-fa ios-back-cover-ja; do
+            [ -f "$PWD/$name.png" ] || continue
+            [ -n "$(find "$RUNNER_TEMP/flow-shots" -name "$name.png" 2>/dev/null | head -n 1)" ] && continue
+            cp "$PWD/$name.png" "$stage/workdir--$name.png" && shots+=("$stage/workdir--$name.png")
+          done
+          if [ "${#shots[@]}" -eq 0 ]; then echo "no flow took a screenshot: nothing to keep."; exit 0; fi
+          TAG="ios-sim-shots-dino-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          # Best-effort: a GitHub API hiccup must not turn a green flow run red.
+          gh release create "$TAG" --draft --repo "$GITHUB_REPOSITORY" --title "iOS simulator flow screenshots, dino, run $GITHUB_RUN_ID" --notes "takeScreenshot files of dinoreader-ios-sim run $GITHUB_RUN_ID (Slice 592)." || { echo "::warning::could not create the draft release $TAG; the screenshots were not kept"; exit 0; }
+          gh release upload "$TAG" "${shots[@]}" --clobber --repo "$GITHUB_REPOSITORY" || { echo "::warning::could not upload the screenshots to $TAG; deleting the empty draft"; gh release delete "$TAG" --yes --repo "$GITHUB_REPOSITORY" || true; exit 0; }
+          echo "kept ${#shots[@]} screenshot(s) in draft release $TAG"
+          echo "### Flow screenshots kept" >> "$GITHUB_STEP_SUMMARY"
+          echo "Draft release \`$TAG\`: $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(", ")')" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Crash reports and app log
         id: collect
         if: always()
@@ -506,7 +541,7 @@ jobs:
 
       # Slice 400 item 3: the Debug per-page layout trace (LayoutPassTrace) writes `[Layout] slow page=<Page> passes=<n> ms=<ms>` lines to layout-trace.log in the app's data folder; copy it out of the container. Job log only, no artifact.
       - name: Layout trace lines
-        if: ${{ always() && contains(env.FLOW, 'layout-walk') }}
+        if: ${{ always() && (contains(env.FLOW, 'layout-walk') || contains(env.FLOW, 'subscription-flip')) }}
         run: |
           set -uo pipefail
           if [ -z "${SIM_UDID:-}" ] || [ -z "${BUNDLE_ID:-}" ]; then
@@ -522,6 +557,9 @@ jobs:
             exit 0
           fi
           echo "== $TRACE"
+          # Slice 601: the whole file's [Main], [Subscription] and HOOK lines (no head cut), each with its line number in the trace so their order against the [Layout] lines can be told.
+          echo "== [Main] / [Subscription] / HOOK lines of the whole trace (<line number in the trace>:<line>)"
+          grep -n -E '^(\[Main\]|\[Subscription\]|HOOK)' "$TRACE" || echo "(none)"
           if ! grep -q '\[Layout\] slow page=' "$TRACE"; then
             echo "layout-trace.log exists but holds no slow line: the trace ran and no page had a burst of 40 layout events or 500 ms."
             { echo "### Layout trace lines"; echo "The trace ran: no slow page."; } >> "$GITHUB_STEP_SUMMARY"
@@ -529,6 +567,52 @@ jobs:
           fi
           head -n 200 "$TRACE"
           { echo "### Layout trace lines"; echo '```'; head -n 50 "$TRACE"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # Slice 601: the subscription-flip flow's verdict, read from the same file: after the first `flip step=` line no `[Main] stall ms=<n>` (the main-thread stall meter, Testing/MainThreadStallTrace.cs) and no
+      # `[Subscription] shelf rebuild ms=<n>` may be 500 or more, and the shelf must have rebuilt at least once. The `[Layout] slow` lines count layout events and the age of a burst, not main-thread time, so they are information only.
+      # The lines are printed above, before and after the fix, so the first run shows the freeze and the second shows it gone.
+      - name: Subscription flip verdict
+        if: ${{ always() && contains(env.FLOW, 'subscription-flip') }}
+        run: |
+          set -uo pipefail
+          if [ -z "${SIM_UDID:-}" ] || [ -z "${BUNDLE_ID:-}" ]; then
+            echo "No simulator or app was set up: nothing to judge."
+            exit 0
+          fi
+          DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>&1)" || { echo "::error::no data container: $DATA"; exit 1; }
+          TRACE="$(find "$DATA" -name layout-trace.log -print -quit 2>/dev/null)"
+          if [ -z "$TRACE" ]; then
+            echo "::error::no layout-trace.log: the trace never ran, so the flip run proves nothing."
+            exit 1
+          fi
+          grep '^\[Subscription\]' "$TRACE" || echo "::warning::no [Subscription] line in the trace: the hooks or the shelf never logged."
+          # The trace file is truncated by each launch, so it holds the last launch only: it is the flip flow's own trace only when it has that flow's `flip step=` lines.
+          FLIPS="$(grep -c 'flip step=' "$TRACE" || true)"
+          if [ "${FLIPS:-0}" = "0" ]; then
+            echo "::error::no 'flip step=' line in the trace: it is not the flip flow's trace (a later flow in the batch started the app again). Run the flip flow alone or last."
+            exit 1
+          fi
+          # Only the lines after the flow's first `flip step=` line count: the launch and first-run layouts before it say nothing about the flip.
+          # The verdict is the main-thread stall meter (`[Main] stall ms=<n>`, one line per stall of 250 ms or more, written when it ends) and the rebuild time; the `[Layout] slow` lines count layout events and burst age, not main-thread time, so they are information only.
+          STALLS="$(awk '/flip step=/ { f = 1 } f && match($0, /\[Main\] stall ms=[0-9]+/) { v = substr($0, RSTART + 16, RLENGTH - 16) + 0; if (v >= 500) n++ } END { print n + 0 }' "$TRACE")"
+          WORST="$(awk '/flip step=/ { f = 1 } f && match($0, /\[Main\] (worst )?stall ms=[0-9]+/) { s = substr($0, RSTART, RLENGTH); sub(/.*ms=/, "", s); if (s + 0 > m) m = s + 0 } END { print m + 0 }' "$TRACE")"
+          LONG="$(awk '/flip step=/ { f = 1 } f && match($0, /shelf rebuild ms=[0-9]+/) { v = substr($0, RSTART + 17, RLENGTH - 17) + 0; if (v >= 500) n++ } END { print n + 0 }' "$TRACE")"
+          REBUILDS="$(awk '/flip step=/ { f = 1 } f && /shelf rebuild ms=/ { n++ } END { print n + 0 }' "$TRACE")"
+          REBUILD_TIMES="$(awk '/flip step=/ { f = 1 } f && match($0, /shelf rebuild ms=[0-9]+/) { printf "%s ", substr($0, RSTART + 17, RLENGTH - 17) } END { print "" }' "$TRACE")"
+          SLOW="$(awk '/flip step=/ { f = 1 } f && /\[Layout\] slow page=/ { n++ } END { print n + 0 }' "$TRACE")"
+          # Every stall line after the first flip step, whole: each names what filled it (`spans=<name>:<ms>x<calls>,... other=<ms>`, Testing/MainThreadSpans.cs).
+          echo "== [Main] stall and worst stall lines after the first flip step"
+          awk '/flip step=/ { f = 1 } f && /\[Main\] (worst )?stall / { print }' "$TRACE"
+          echo "worst main-thread stall: ${WORST:-0} ms; stalls of 500 ms or more: ${STALLS:-0}; rebuilds: ${REBUILDS:-0} (ms: ${REBUILD_TIMES}); rebuilds of 500 ms or more: ${LONG:-0}; slow layout lines (information only): ${SLOW:-0}"
+          { echo "### Subscription flip"; echo "- worst main-thread stall: ${WORST:-0} ms, stalls of 500 ms or more: ${STALLS:-0}"; echo "- rebuilds: ${REBUILDS:-0}, ms: ${REBUILD_TIMES}, of 500 ms or more: ${LONG:-0}"; echo "- slow layout lines (events and burst age, information only): ${SLOW:-0}"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${REBUILDS:-0}" = "0" ]; then
+            echo "::error::the flip flow produced no 'shelf rebuild ms=' line: the shelf never rebuilt, so nothing was timed."
+            exit 1
+          fi
+          if [ "${STALLS:-0}" != "0" ] || [ "${LONG:-0}" != "0" ]; then
+            echo "::error::the main thread stalled for 500 ms or more, or a shelf rebuild took 500 ms or more (see the lines above)."
+            exit 1
+          fi
 
       # Slice 561: the backup-recordings hook (ios-backup-restore-recordings.yaml) writes its outcome line to backup-recordings.result in the app's data folder; the flow cannot read it, so this step does and fails the job unless it says "ok bytes=".
       - name: Backup restore result
