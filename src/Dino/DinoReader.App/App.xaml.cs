@@ -76,6 +76,10 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		using var span = MainThreadSpans.Measure(nameof(CreateWindow)); // Slice 606 (item e): app start's main-thread part, with its first page built inside
 		var navigation = _navigation = BuildNavigation(RootPage());
 		var window = new Window(navigation);
+#if DEBUG
+		DinoReader.Testing.StartupMarks.Mark("CreateWindow.PageBuilt"); // Slice 631 item 1: the first page is built; its handler and first layout follow
+		DinoReader.Testing.StartupMarks.WatchFirstPage(window, navigation);
+#endif
 		Action<string> openLink = OpenSonosLink;
 		window.Created += (_, _) => SonosLinkRouter.Attach(openLink); // Slice 438: a link that started the app waits for the window
 		window.Destroying += (_, _) => SonosLinkRouter.Detach(openLink); // a link arriving while the window is gone waits for the next one
