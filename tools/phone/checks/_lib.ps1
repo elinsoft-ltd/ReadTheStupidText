@@ -72,9 +72,19 @@ $script:Catalogue = Get-CheckCatalogue $PSScriptRoot
 
 $script:VoiceListChecks = @('short-lines')   # checks whose script takes -Voices (Slice 236 item 1)
 
+# Slice 624 item 1: the reorder-frames options among run-checks' bound parameters (-BigShelfTiles, -MinBooks, -CleanShelf, -PerfArgs), as the check's own parameter names; none given, none returned.
+function Get-ReorderOptions($Bound) {
+    $options = @{}
+    foreach ($name in 'BigShelfTiles', 'MinBooks', 'PerfArgs') { if ($Bound.ContainsKey($name)) { $options[$name] = $Bound[$name] } }
+    if ($Bound.ContainsKey('CleanShelf') -and $Bound['CleanShelf']) { $options['CleanShelf'] = $true }
+    return $options
+}
+
 # Slice 225 item 10: the arguments run-checks passes to one check script. Only cold-start takes the run options (-Runs, -Preset, -Text from -FirstText, -DropCaches).
-function Get-CheckArguments([string]$Name, [string]$Phone, [string]$App, [int]$Runs, [string]$FirstRead, [string]$FirstText, [bool]$DropCaches, [string[]]$Voices = @()) {
+function Get-CheckArguments([string]$Name, [string]$Phone, [string]$App, [int]$Runs, [string]$FirstRead, [string]$FirstText, [bool]$DropCaches, [string[]]$Voices = @(), [hashtable]$ReorderOptions = @{}) {
     $splat = @{ Phone = $Phone; App = $App }
+    # Slice 624 item 1: -BigShelfTiles, -MinBooks, -CleanShelf and -PerfArgs reach reorder-frames only, and only when given (its own defaults stay otherwise).
+    if ($Name -ceq 'reorder-frames') { foreach ($key in $ReorderOptions.Keys) { $splat[$key] = $ReorderOptions[$key] } }
     # Slice 236 item 1: -Voices reaches only the checks that take a voice list (their script has a -Voices parameter).
     if ($Voices.Count -gt 0 -and $script:VoiceListChecks -ccontains $Name) { $splat.Voices = $Voices }
     if ($Name -ceq 'cold-start') {
