@@ -35,6 +35,9 @@ internal sealed class ReorderEntry(StoryTile tile, Grid view, int homeIndex)
 	/// <summary>The timer of the one wiggle start still waiting for its stagger; stopped by the next start, by StopWiggle and so by Close.</summary>
 	public IDispatcherTimer? WiggleDelay { get; set; }
 
+	/// <summary>Slice 624: the book is in the wiggling window (on screen or one row above or below), so it wiggles; a book outside it stands still until it scrolls in.</summary>
+	public bool InWiggleWindow { get; set; }
+
 	public string Id => Tile.Story.Id;
 }
 
@@ -74,17 +77,19 @@ internal static class ReorderLog
 }
 
 /// <summary>
-/// Slice 604: feeds <see cref="ReorderFrameMeter"/> from the platform's frame callback (Android Choreographer, iOS CADisplayLink) for the first <see cref="ReorderUsage.SlowWindowMs"/> of the mode;
-/// calls <c>finished</c> once with the meter when the window ends, or when <see cref="Stop"/> ends it early. Main thread only. Windows measures nothing.
+/// Slice 604: feeds <see cref="ReorderFrameMeter"/> from the platform's frame callback (Android Choreographer, iOS CADisplayLink) for the open phase (<see cref="ReorderUsage.SlowWindowMs"/>) and the steady phase (<see cref="ReorderUsage.SteadyWindowMs"/>) of the mode;
+/// calls <c>openOver</c> once with the meter when the open phase is over (the moment <c>reorder_slow</c> is judged), and <c>finished</c> once when the whole window ends, or when <see cref="Stop"/> ends it early. Main thread only. Windows measures nothing.
 /// </summary>
-internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> finished)
+internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> finished, Action<ReorderFrameMeter> openOver)
 {
 	private const double FallbackFrameMs = 1000.0 / 60;
 	private ReorderFrameMeter? _meter;
+	private bool _openReported;
 
 	public void Start()
 	{
 		Stop();
+		_openReported = false;
 		_meter = new ReorderFrameMeter(FallbackFrameMs); // the real interval is measured from the callbacks, never read from the screen's top refresh rate
 		_meter.Begin(NowMs()); // before the tiles are built, so a freeze in that work is the first gap
 		StartPlatform();
@@ -103,7 +108,19 @@ internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> 
 
 	private void OnFrame(double timestampMs)
 	{
-		if (_meter is { } meter && meter.Add(timestampMs))
+		if (_meter is not { } meter)
+		{
+			return;
+		}
+
+		bool over = meter.Add(timestampMs);
+		if (!_openReported && meter.OpenPhaseOver)
+		{
+			_openReported = true;
+			openOver(meter); // the open phase is judged here, so a user who leaves before the steady phase ends still reports
+		}
+
+		if (over)
 		{
 			_meter = null;
 			StopPlatform();
@@ -181,6 +198,7 @@ internal static class ShelfReorderTiles
 	public const double LiftScale = 1.10;
 	public const double LiftRise = 10;
 	public const uint SlideMs = 350;
+	public const uint WiggleFrameMs = 33; // Slice 624: a 1.6 degree turn needs no more than 30 steps a second; 16 ms made every wiggling tile set its rotation (and so re-draw its clipped cover) 60 times a second
 	public const string WiggleAnimation = "reorder-wiggle";
 	private const double CoverCorner = 16;
 	private const double OutlineStroke = 2;
@@ -202,7 +220,13 @@ internal static class ShelfReorderTiles
 			LineBreakMode = LineBreakMode.TailTruncation, HeightRequest = titleHeight, InputTransparent = true, AutomationId = "ReorderTileTitle",
 		};
 		var view = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)], RowSpacing = titleSpacing, AutomationId = "ReorderTile", FlowDirection = FlowDirection.LeftToRight };
-		view.Add(LiftShadow(), 0, 0); // first, so it draws behind the cover
+		ReorderPerfSwitches perf = ReorderPerfSwitches.Current; // Slice 624 item 1: all on in a Release build; the Debug hook reorder-perf switches a cost off to measure it
+		if (perf.Shadow)
+		{
+			view.Add(LiftShadow(), 0, 0); // first, so it draws behind the cover
+		}
+
+		cover.DropEffectsForMeasuring(dropShadow: !perf.Shadow, dropClip: !perf.Clip);
 		view.Add(cover, 0, 0);
 		view.Add(title, 0, 1);
 		if (outline)
@@ -251,7 +275,7 @@ internal static class ShelfReorderTiles
 	/// <summary>Starts the endless +-1.6 degree rotation, each cover 0.07 s after the one before; nothing under reduced motion. A lifted or dragged book wiggles too (Slice 382, the user's decision of 2026-11-14).</summary>
 	public static void StartWiggle(ReorderEntry entry, int order, IDispatcher dispatcher)
 	{
-		if (ReduceMotion.IsOn)
+		if (ReduceMotion.IsOn || !ReorderPerfSwitches.Current.Wiggle)
 		{
 			return;
 		}
@@ -267,7 +291,7 @@ internal static class ShelfReorderTiles
 			timer.Stop();
 			if (generation == entry.WiggleGeneration && view.IsVisible)
 			{
-				new Animation(t => view.Rotation = WiggleDegrees * Math.Sin(2 * Math.PI * t)).Commit(view, WiggleAnimation, 16, WigglePeriod, Easing.Linear, repeat: () => true);
+				new Animation(t => view.Rotation = WiggleDegrees * Math.Sin(2 * Math.PI * t)).Commit(view, WiggleAnimation, WiggleFrameMs, WigglePeriod, Easing.Linear, repeat: () => true);
 			}
 		};
 		entry.WiggleDelay = timer;
@@ -415,7 +439,7 @@ internal static class ReorderTouchPan
 					End(cancelled: true); // a drag that never got its Up or Cancel (a rebuild, a detached view) ends here, so the order is put back
 					_pointerId = ev.GetPointerId(0);
 					(_startX, _startY) = Raw(ev, 0);
-					_native.Parent?.RequestDisallowInterceptTouchEvent(true); // the scroll view must not take the touch from the cover before the threshold
+					HoldScroll();
 					break;
 				case Android.Views.MotionEventActions.Move:
 					Move(ev);
@@ -429,6 +453,9 @@ internal static class ReorderTouchPan
 					break;
 			}
 		}
+
+		// The scroll view (every ancestor, as ViewGroup passes the request up) must not take the touch from the cover: neither before the threshold nor once the drag runs.
+		private void HoldScroll() => _native.Parent?.RequestDisallowInterceptTouchEvent(true);
 
 		// The position of the tracked finger on the screen. API 29+ has GetRawX(index); below it RawX/RawY read pointer 0 only, so the other fingers are offset from it.
 		private static (float X, float Y) Raw(Android.Views.MotionEvent ev, int index) =>
@@ -444,6 +471,7 @@ internal static class ReorderTouchPan
 				return;
 			}
 
+			HoldScroll(); // Slice 624: defensive re-assert on every move, not a proven fix (the flag set on Down normally lasts until the next Down); whether a drag on a 26-book shelf survives the scroll view is still to be shown on a device
 			(float rawX, float rawY) = Raw(ev, index);
 			double dx = (rawX - _startX) / _density;
 			double dy = (rawY - _startY) / _density;

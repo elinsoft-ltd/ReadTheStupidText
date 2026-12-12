@@ -44,6 +44,10 @@ internal sealed class ShelfReorderView : Grid
 	private readonly ReorderFrameProbe _frames;
 	private bool _keyboardHolding; // Space lifted the focused cover and the arrows carry it
 	private (IReadOnlyList<StoryTile> Tiles, string? LiftedId)? _pending; // Slice 382: the covers wait here until the scroll has a width, so each picture loads at its real size
+	private sealed record TileBuild(IReadOnlyList<StoryTile> Tiles, string? LiftedId) { public int Next { get; set; } } // Slice 624: the covers still to be built, one per dispatch, so the open never freezes the main thread for the whole shelf
+	private TileBuild? _build;
+	private int _bookCount; // all the books of this open, built or not: the grid's height and the slot maths never depend on how many covers exist yet
+	private bool IsBuilding => _pending is not null || _build is not null;
 	private const int PanTickMs = 50;
 	private bool _pointerDrag; // the drag is a touch pan (Android, iOS): the lifted cover itself follows the finger; the system drag (Windows) draws its own picture
 	private double _panCoverX;
@@ -57,7 +61,7 @@ internal sealed class ShelfReorderView : Grid
 
 	public ShelfReorderView()
 	{
-		_frames = new ReorderFrameProbe(OnFramesMeasured);
+		_frames = new ReorderFrameProbe(OnFramesMeasured, OnOpenMeasured);
 		IsVisible = false;
 		BackgroundColor = DinoTokens.Get(DinoTokens.Sand);
 		AutomationId = "ReorderView";
@@ -74,6 +78,7 @@ internal sealed class ShelfReorderView : Grid
 		_surface.GestureRecognizers.Add(drop);
 		_scroll.Content = _surface;
 		_scroll.SizeChanged += OnScrollSizeChanged;
+		_scroll.Scrolled += (_, _) => ApplyWiggleWindow(); // Slice 624: a book scrolling into the window starts wiggling, one scrolling out stops
 		TraceSize("scroll", _scroll);
 		TraceSize("surface", _surface);
 		this.Add(_scroll, 0, 2);
@@ -89,8 +94,8 @@ internal sealed class ShelfReorderView : Grid
 	public event Action? Activity;
 
 	/// <summary>The book ids in the order shown now.</summary>
-	public IReadOnlyList<string> Order => _pending is { } pending
-		? [.. pending.Tiles.Select(t => t.Story.Id)] // the covers are not built yet (no width): nothing was moved, the order is the one the mode opened with, never an empty list
+	public IReadOnlyList<string> Order => (_pending?.Tiles ?? _build?.Tiles) is { } unbuilt
+		? [.. unbuilt.Select(t => t.Story.Id)] // the covers are not (all) built yet: nothing was moved, the order is the one the mode opened with, never a short list
 		: [.. _entries.OrderBy(e => e.Slot).Select(e => e.Id)];
 
 	private Grid Header()
@@ -138,6 +143,7 @@ internal sealed class ShelfReorderView : Grid
 		_geometry = shape.Grid; // the mock's grid for this platform (Slice 321)
 		ApplyHint(shape.Hint);
 		_titleHeight = titleHeight;
+		_bookCount = tiles.Count;
 		_closing = false;
 		_kbIndex = -1;
 		_keyboardHolding = false;
@@ -151,6 +157,7 @@ internal sealed class ShelfReorderView : Grid
 		_lit.IsVisible = false;
 		_surface.Children.Add(_lit);
 		TraceSize("lit", _lit);
+		DebugLog($"perf switches {ReorderPerfSwitches.Current.Describe()}"); // Slice 624 item 1: which costs the reorder-perf hook left on for this open
 		BuildOrWait(tiles, liftedId);
 		IsVisible = true;
 		Dispatcher.Dispatch(Relayout);
@@ -164,7 +171,7 @@ internal sealed class ShelfReorderView : Grid
 	{
 		if (_scroll.Width > 0)
 		{
-			AddEntries(tiles, liftedId);
+			StartBuild(tiles, liftedId);
 			return;
 		}
 
@@ -172,22 +179,113 @@ internal sealed class ShelfReorderView : Grid
 		DebugLog("covers wait for the scroll width");
 	}
 
-	private void AddEntries(IReadOnlyList<StoryTile> tiles, string? liftedId)
+	// Slice 624: the tiles are built once, at the real width, one per dispatch from the first book on (the top rows, which are on screen, come first), so a frame can be drawn between two covers; each cover's picture is set once, at its tile size.
+	private void StartBuild(IReadOnlyList<StoryTile> tiles, string? liftedId)
 	{
-		bool outline = Sirous.Reading.Mobile.Shared.Waiting.ReduceMotion.IsOn;
 		_decodedTileWidth = _grid.TileWidth;
-		for (int i = 0; i < tiles.Count; i++)
+		_build = new TileBuild(tiles, liftedId);
+		BuildNextTile(_build);
+	}
+
+	private void BuildNextTile(TileBuild build)
+	{
+		if (_build != build)
 		{
-			Grid view = ShelfReorderTiles.Build(tiles[i], _grid, _titleHeight, TitleSpacing, outline);
-			var entry = new ReorderEntry(tiles[i], view, i) { Lifted = tiles[i].Story.Id == liftedId };
-			_entries.Add(entry);
-			AttachGestures(entry);
-			_surface.Children.Add(view);
-			TraceSize($"tile{i}", view);
-			ShelfReorderTiles.ApplyLift(entry);
-			view.ZIndex = entry.Lifted ? 1 : 0;
-			ShelfReorderTiles.StartWiggle(entry, i, Dispatcher);
+			return; // the mode closed or opened again while this step waited
 		}
+
+		int i = build.Next++;
+		AddEntry(build.Tiles[i], i, build.LiftedId);
+		if (build.Next < build.Tiles.Count)
+		{
+			Dispatcher.Dispatch(() => BuildNextTile(build));
+			return;
+		}
+
+		_build = null;
+		ApplyWiggleWindow();
+		ReorderLog.Summary($"tiles built tiles={_entries.Count} width={_scroll.Width:0}");
+		DebugLog($"covers built at width {_scroll.Width:0}");
+	}
+
+	private void AddEntry(StoryTile tile, int index, string? liftedId)
+	{
+		Grid view = ShelfReorderTiles.Build(tile, _grid, _titleHeight, TitleSpacing, Sirous.Reading.Mobile.Shared.Waiting.ReduceMotion.IsOn);
+		var entry = new ReorderEntry(tile, view, index) { Lifted = tile.Story.Id == liftedId };
+		_entries.Add(entry);
+		AttachGestures(entry);
+		_surface.Children.Add(view);
+		TraceSize($"tile{index}", view);
+		ShelfReorderTiles.ApplyLift(entry);
+		view.ZIndex = entry.Lifted ? 1 : 0;
+		LayOutEntry(entry);
+		ApplyWiggleWindow(); // Slice 624: only the books on screen (and a row each side) wiggle; the rest start when they scroll in
+	}
+
+	// Sizes one tile and puts it at its spot (its layout bounds at the home spot, its translation to the slot).
+	private void LayOutEntry(ReorderEntry entry)
+	{
+		entry.View.WidthRequest = _grid.TileWidth;
+		entry.View.HeightRequest = _grid.TileHeight;
+		(double x, double y) = _grid.Origin(entry.HomeIndex);
+		AbsoluteLayout.SetLayoutBounds(entry.View, new Rect(x, y, _grid.TileWidth, _grid.TileHeight));
+		Place(entry, animate: false);
+	}
+
+	// Slice 624: starts the wiggle of a book that entered the window and stops that of one that left it; a book being dragged keeps its own. Cheap enough for every scroll event (one pass over the entries, work only on a change).
+	private void ApplyWiggleWindow()
+	{
+		if (_entries.Count == 0 || _grid.Columns < 1)
+		{
+			return;
+		}
+
+		(int first, int end) = ReorderWiggleWindow.Slots(_grid, _bookCount, _scroll.ScrollY, _scroll.Height);
+		int started = 0;
+		int stopped = 0;
+		foreach (ReorderEntry entry in _entries)
+		{
+			bool inWindow = (entry.Slot >= first && entry.Slot < end) || entry == _dragged || entry.Lifted; // a held (lifted) book keeps wiggling wherever it is (Slice 382)
+			int change = SetInWiggleWindow(entry, inWindow);
+			started += change > 0 ? 1 : 0;
+			stopped += change < 0 ? 1 : 0;
+		}
+
+		if (started + stopped > 0)
+		{
+			DebugLog($"wiggle window slots {first + 1}-{end} started={started} stopped={stopped}"); // the device check reads which path ran
+		}
+	}
+
+	// Moves one book into or out of the wiggle window: +1 when a wiggle was started, -1 when stopped, 0 for no change. A book in the window whose start was skipped (its view was not visible when the stagger timer fired) is started again on the next call.
+	private int SetInWiggleWindow(ReorderEntry entry, bool inWindow)
+	{
+		if (inWindow && entry.InWiggleWindow)
+		{
+			bool startPending = entry.WiggleDelay?.IsRunning ?? false;
+			if (ShelfReorderTiles.IsWiggling(entry) || startPending || Sirous.Reading.Mobile.Shared.Waiting.ReduceMotion.IsOn)
+			{
+				return 0;
+			}
+
+			ShelfReorderTiles.StartWiggle(entry, entry.Slot, Dispatcher);
+			return 0;
+		}
+
+		if (inWindow == entry.InWiggleWindow)
+		{
+			return 0;
+		}
+
+		entry.InWiggleWindow = inWindow;
+		if (inWindow)
+		{
+			ShelfReorderTiles.StartWiggle(entry, entry.Slot, Dispatcher);
+			return 1;
+		}
+
+		ShelfReorderTiles.StopWiggle(entry);
+		return -1;
 	}
 
 	private void AttachGestures(ReorderEntry entry)
@@ -220,6 +318,11 @@ internal sealed class ShelfReorderView : Grid
 	public bool HandleKey(DinoKeyAction action)
 	{
 		Activity?.Invoke();
+		if (IsBuilding && action is DinoKeyAction.ReorderToggle or DinoKeyAction.ReorderLeft or DinoKeyAction.ReorderRight or DinoKeyAction.ReorderUp or DinoKeyAction.ReorderDown)
+		{
+			return true; // Slice 624: the covers are still being built (a moment): a key has no book to act on yet
+		}
+
 		if (action == DinoKeyAction.ReorderToggle)
 		{
 			ToggleKeyboardLift();
@@ -351,6 +454,7 @@ internal sealed class ShelfReorderView : Grid
 
 		_entries.Clear();
 		_pending = null;
+		_build = null; // a build step still waiting finds it gone and stops
 		StopPanTimer();
 		_pointerDrag = false;
 		if (_lit is not null) // the first Open clears before it makes the lit spot (device run 2026-11-15: a null _lit threw and the reorder mode never opened)
@@ -373,14 +477,16 @@ internal sealed class ShelfReorderView : Grid
 		{
 			_pending = null;
 			_grid = FitGrid(_scroll.Width, _titleHeight);
-			AddEntries(pending.Tiles, pending.LiftedId);
-			ReorderLog.Summary($"tiles built late tiles={_entries.Count} width={_scroll.Width:0}");
-			DebugLog($"covers built at width {_scroll.Width:0}");
+			StartBuild(pending.Tiles, pending.LiftedId);
 		}
 
 		if (Math.Abs(_scroll.Width - _lastLayoutWidth) >= MinWidthChange)
 		{
 			Relayout();
+		}
+		else
+		{
+			ApplyWiggleWindow(); // a height-only change (the keyboard, a bar) shows more or fewer rows
 		}
 	}
 
@@ -401,18 +507,14 @@ internal sealed class ShelfReorderView : Grid
 		_lastLayoutWidth = _scroll.Width;
 		ReorderTrace.Step($"relayout scroll={_scroll.Width:0.##}x{_scroll.Height:0.##} surface={_surface.Width:0.##}x{_surface.Height:0.##}");
 		_grid = FitGrid(_scroll.Width, _titleHeight);
-		_surface.HeightRequest = _grid.ContentHeight(_entries.Count) + BottomRoom;
+		_surface.HeightRequest = _grid.ContentHeight(_bookCount) + BottomRoom;
 		double coverHeight = _grid.TileHeight - TitleSpacing - _titleHeight;
 		_lit.WidthRequest = _grid.TileWidth;
 		_lit.HeightRequest = coverHeight;
 		AbsoluteLayout.SetLayoutBounds(_lit, new Rect(_grid.Origin(0).X, _grid.Origin(0).Y, _grid.TileWidth, coverHeight));
 		foreach (ReorderEntry entry in _entries)
 		{
-			entry.View.WidthRequest = _grid.TileWidth;
-			entry.View.HeightRequest = _grid.TileHeight;
-			(double x, double y) = _grid.Origin(entry.HomeIndex);
-			AbsoluteLayout.SetLayoutBounds(entry.View, new Rect(x, y, _grid.TileWidth, _grid.TileHeight));
-			Place(entry, animate: false);
+			LayOutEntry(entry);
 		}
 
 		if (_dragged is not null || _kbIndex >= 0)
@@ -421,6 +523,7 @@ internal sealed class ShelfReorderView : Grid
 		}
 
 		ReloadPicturesIfResized();
+		ApplyWiggleWindow(); // the rows moved or the viewport changed
 	}
 
 	// Slice 382: a picture decodes to the size of the cover it is set on, so a rotation or a window resize that changes the tile width needs the pictures loaded again at the new size, after this layout pass.
@@ -477,12 +580,19 @@ internal sealed class ShelfReorderView : Grid
 	// A tap only lifts a book (and puts the one lifted before back); nothing opens.
 	private void Lift(ReorderEntry tapped)
 	{
+		if (IsBuilding)
+		{
+			return; // the covers are still being built: nothing is lifted or moved until all are there
+		}
+
 		_kbIndex = -1; // a pointer lift takes over from the keyboard, as StartDrag does
 		_keyboardHolding = false;
 		foreach (ReorderEntry entry in _entries)
 		{
 			SetLifted(entry, entry == tapped);
 		}
+
+		ApplyWiggleWindow(); // a book un-lifted off screen stops wiggling
 	}
 
 	private void SetLifted(ReorderEntry entry, bool lifted)
@@ -500,6 +610,12 @@ internal sealed class ShelfReorderView : Grid
 
 	private void StartDrag(ReorderEntry entry, DragStartingEventArgs e)
 	{
+		if (IsBuilding)
+		{
+			e.Cancel = true; // the covers are still being built: the order is not complete yet
+			return;
+		}
+
 		e.Data.Text = entry.Id;
 		_dragged = entry;
 		_drag.Begin(Order);
@@ -522,9 +638,9 @@ internal sealed class ShelfReorderView : Grid
 	private bool PanBegin(ReorderEntry entry, double touchX, double touchY)
 	{
 		Activity?.Invoke();
-		if (_dragged is not null || _closing)
+		if (_dragged is not null || _closing || IsBuilding)
 		{
-			return false;
+			return false; // while the covers are still being built the order is not complete: no drag
 		}
 
 		_dragged = entry;
@@ -537,6 +653,7 @@ internal sealed class ShelfReorderView : Grid
 			SetLifted(other, other == entry);
 		}
 
+		ApplyWiggleWindow(); // a book un-lifted off screen stops wiggling
 		(_panCoverX, _panCoverY) = _grid.Origin(entry.Slot);
 		(_panTouchX, _panTouchY) = (touchX, touchY);
 		_panScrollY = _scroll.ScrollY;
@@ -569,7 +686,7 @@ internal sealed class ShelfReorderView : Grid
 		entry.View.AbortAnimation("TranslateTo");
 		entry.View.TranslationX = fx - _panTouchX - homeX;
 		entry.View.TranslationY = fy - _panTouchY - homeY;
-		MoveTarget(_grid.SlotAt(fx, fy, _entries.Count));
+		MoveTarget(_grid.SlotAt(fx, fy, _bookCount));
 		if (edgeScroll)
 		{
 			ScrollNearEdge(fy - _scroll.ScrollY);
@@ -617,7 +734,7 @@ internal sealed class ShelfReorderView : Grid
 
 		if (e.GetPosition(_surface) is { } point)
 		{
-			MoveTarget(_grid.SlotAt(point.X, point.Y, _entries.Count));
+			MoveTarget(_grid.SlotAt(point.X, point.Y, _bookCount));
 		}
 
 		if (e.GetPosition(_scroll) is { } inView)
@@ -695,6 +812,8 @@ internal sealed class ShelfReorderView : Grid
 
 			Place(entry, animate: entry != _dragged);
 		}
+
+		ApplyWiggleWindow(); // a book that slid into or out of the visible rows
 	}
 
 	// Slice 298: the drop and drop-completed events only go to ShelfDragSession (Core, unit-tested, any event order); this applies what it decides.
@@ -733,10 +852,12 @@ internal sealed class ShelfReorderView : Grid
 		(double x, double y) = _grid.Origin(entry.Slot);
 		(double homeX, double homeY) = _grid.Origin(entry.HomeIndex);
 		_ = entry.View.TranslateToAsync(x - homeX, y - homeY, DropSettleMs, Easing.CubicOut);
-		if (!pointer && !ShelfReorderTiles.IsWiggling(entry))
+		if (!pointer && entry.InWiggleWindow && !ShelfReorderTiles.IsWiggling(entry))
 		{
 			ShelfReorderTiles.StartWiggle(entry, entry.Slot, Dispatcher); // the wiggle never stops during a drag (Slice 382): restarting a running one would jerk the dropped cover
 		}
+
+		ApplyWiggleWindow(); // the dropped book is no longer exempt from the window
 
 		DebugLog($"dropped at {entry.Slot + 1}");
 	}
@@ -746,7 +867,7 @@ internal sealed class ShelfReorderView : Grid
 	{
 		_usage.Open([.. tiles.Select(t => t.Story.Id)]);
 		UiUsage.ReorderEntered(tiles.Count);
-		ReorderLog.Summary($"open books={tiles.Count} tiles={_entries.Count} width={_scroll.Width:0}");
+		ReorderLog.Summary($"open books={tiles.Count} width={_scroll.Width:0}");
 	}
 
 	/// <summary>Ends the frame window early (the gallery left the screen: background or lock), so the time away never counts as dropped frames.</summary>
@@ -772,8 +893,13 @@ internal sealed class ShelfReorderView : Grid
 
 	private void OnFramesMeasured(ReorderFrameMeter meter, bool complete)
 	{
-		ReorderLog.Summary($"frames total={meter.Total} dropped={meter.Dropped} complete={complete} slow={meter.IsSlow}");
-		if (complete && meter.IsSlow)
+		ReorderLog.Summary($"frames open={meter.Dropped}/{meter.Total} stall={meter.OpenStallMs:0} steady={meter.SteadyDropped}/{meter.SteadyTotal} complete={complete} slow={meter.IsSlow}"); // dropped/total; stall in ms
+	}
+
+	// Slice 624: the open phase is judged when its 3 s have passed, not at the end of the steady phase, so a user who leaves early still reports.
+	private static void OnOpenMeasured(ReorderFrameMeter meter)
+	{
+		if (meter.IsSlow)
 		{
 			UiUsage.ReorderSlow();
 		}
@@ -783,7 +909,7 @@ internal sealed class ShelfReorderView : Grid
 	internal string DebugMove(int from, int to)
 	{
 		List<string> ids = [.. Order];
-		if (from < 1 || from > ids.Count || to < 1 || to > ids.Count)
+		if (from < 1 || from > ids.Count || to < 1 || to > ids.Count || (IsBuilding && from != to))
 		{
 			return string.Empty;
 		}
