@@ -242,3 +242,13 @@ Cover and pages 1, 2, 4, 14 from the g1-g4 redraw chats; pages 8-12 recovered fr
 | 6 | 3 | 6b34782efd098d01 | Plank floor to the bottom, empty pot with its lid off, potatoes in the open fridge. Tries 1-2 hid the pot's inside. |
 | 7 | 2 | 6965297be8919f81 | Freddy at the window, paw at the glass towards page 8's grill, other paw on his tummy. Try 1 pointed at the pot. |
 | 13 | 1 | a948cdf65c37a698 | Page 14's kitchen, no kettle, Freddy alone frowning over the potatoes. |
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-12)
+
+The earlier cover is superseded: the book got a new front cover with the title "FREDDY AND THE SLIPPER" in the picture and the author line ELHAM SHAFIEI GOL & ASHKAN SIROUS. Three ideas were drawn in ChatGPT:
+
+- Idea 1: late afternoon on a sunny lawn with one tall tree.
+- Idea 2: **(accepted)** a moonlit garden at night.
+- Idea 3: a cosy evening kitchen with a round table with a blue-and-white checked cloth and one wide window.
+
+**Accepted by the owner 2026-12-11: picked idea 2 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.
