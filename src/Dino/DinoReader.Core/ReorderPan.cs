@@ -24,4 +24,10 @@ public static class ReorderPan
     /// </summary>
     public static (double X, double Y) FingerOnSurface(double coverX, double coverY, double touchInCoverX, double touchInCoverY, double dx, double dy, double scrolledY) =>
         (coverX + touchInCoverX + dx, coverY + touchInCoverY + dy + scrolledY);
+
+    /// <summary>Slice 628: where a point on the grid surface is inside the scroll's visible part (the surface moves up by the scroll offset), for the edge-scroll bands.</summary>
+    public static double ViewportY(double surfaceY, double scrollY) => surfaceY - scrollY;
+
+    /// <summary>Slice 628: the point on the grid surface for a finger at <paramref name="viewportY"/> in the visible part of a grid scrolled by <paramref name="scrollY"/>; the inverse of <see cref="ViewportY"/>.</summary>
+    public static double SurfaceY(double viewportY, double scrollY) => viewportY + scrollY;
 }
