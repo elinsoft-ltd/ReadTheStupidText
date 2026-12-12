@@ -21,6 +21,8 @@ python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --free 
 python -I -W error -m unittest discover -s tools/dino/premade-audio
 ```
 
+**Spoken title, ending and now-story lines (Slice 485).** The dump also has a `spoken` list after `sentences`: `title` (`ShelfTitleChoice.TitleIn`, the name the app hashes), `ending` (`StoryEndingLine.Ending`) and `nowStory` (`StoryEndingLine.NowStory`), each `{kind, text, narrator}`. `generate.py` renders them as three more pieces in the narrator's voice, same encoding, same `--batch` route, and `Manifest.set` records them in the manifest's `spoken` section (still version 3, an extra key; never an entry, so `check-audio` compares the same entries as before). A dump without the list (an older one) renders as before; a manifest without the section is still complete for `check-audio`.
+
 The text is the displayed translation (`fa.json`), plain: the `fa.speak.json` "how to read" table is for the on-device voice only (user, 2026-11-03). Pieces with no
 letter or digit are left out. The animals' sounds are real recordings the app plays at its own slots (Slice 255), so the dump and the clips leave them out: nothing is spoken or generated for them.
 The highlight `sentence` is the one holding the segment's `SourceStart`, as in the app. Clips go to `content/dino/<book>/audio/<language>/<hash>-<voice>-<variant>.m4a` with `manifest.json` (see *Where the clips live*); `--out <root>` writes to `<root>/<book>/<language>/` instead (a scratch run).

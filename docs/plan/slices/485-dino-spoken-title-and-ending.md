@@ -15,7 +15,7 @@
 
 *Planned 2026-11-29 from parents' requests, settled with the owner in RefineScope; not started.*
 
-**Touches:** `tools/dino/premade-audio/` (title and ending clips), `content/dino/*/audio/**` (new clips per book and language), `content/dino/*/book.json` (version bump per book), `src/Dino/DinoReader.Core/StoryEndingLine.cs` (new, the ending sentence per language), `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.App/Reading/SpokenTitleAndEnding.cs` (new, Slice 552), `tests/Dino/DinoReader.Tests/TitleEndingPiecesTests.cs` (new), `tests/Dino/DinoReader.Tests/StoryEndingLineTests.cs` (new), `tools/dino/premade-audio/clip_manifest.py`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryTranslator.cs` (read only), `tools/dino/DinoReader.BookBuilder/` (`AudioPacks.cs`, `AudioCoverage.cs`, `ListenTrack*.cs`), `content/dino/*/audio-cast.json`, `src/Dino/DinoReader.Core/PremadeAudio.cs` (widened 2026-12-12: `Parse` accepts only manifest version 3, so the manifest bump needs it; found by the cloud run, which stopped on it), and the tests that read the manifest version, `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs`, `src/Dino/DinoReader.App/Reading/ReadingSession.Steps.cs` (playback hook, widened 2026-12-12) and `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (Compile link for the new App file).
+**Touches:** `tools/dino/premade-audio/` (title and ending clips), `content/dino/*/audio/**` (new clips per book and language), `content/dino/*/book.json` (version bump per book), `src/Dino/DinoReader.Core/StoryEndingLine.cs` (new, the ending sentence per language), `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.App/Reading/SpokenTitleAndEnding.cs` (new, Slice 552), `tests/Dino/DinoReader.Tests/TitleEndingPiecesTests.cs` (new), `tests/Dino/DinoReader.Tests/StoryEndingLineTests.cs` (new), `tools/dino/premade-audio/clip_manifest.py`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryTranslator.cs` (read only), `tools/dino/DinoReader.BookBuilder/` (`AudioPacks.cs`, `AudioCoverage.cs`, `ListenTrack*.cs`), `content/dino/*/audio-cast.json`, `src/Dino/DinoReader.Core/PremadeAudio.cs` (widened 2026-12-12: `Parse` accepts only manifest version 3, so the manifest bump needs it; found by the cloud run, which stopped on it), and the tests that read the manifest version, `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs`, `src/Dino/DinoReader.App/Reading/ReadingSession.Steps.cs` (playback hook, widened 2026-12-12) and `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (Compile link for the new App file), `src/Dino/DinoReader.App/Resources/Raw/testbooks/three-little-pigs.dino` (regenerated starter), `tests/Dino/DinoReader.Tests/AudioClipManifestTests.cs`, `tests/Dino/DinoReader.Tests/SentenceDumpTests.cs` and `tools/dino/DinoReader.BookBuilder/SentenceDump.cs` (widened 2026-12-12, PR #1930).
 
 **Starts after:** open PR #1477 (Farsi and Arabic speaker-first text; plan-not-needed: 491) merges: it changes `StoryVoicing.cs` and the Pigs fa/ar text, so Pigs' clips are rendered only after it.
 
@@ -38,6 +38,8 @@ Parents want the book's name read out when it starts and a closing line when it 
 - [ ] 2. The premade-audio pipeline renders two more clips per book per language in the narrator's voice: the title and the ending line, same encoding and manifest as page clips.
 - [ ] 2b. Added 2026-12-10 for Slice 598 (playlists; owner: "Every book after that: "…and that was the story of X." then "Now, the story of Y.""; putting the clip in this slice was suggested by the planning session so each book is rendered and updated once, and the owner did not object): a third clip per book per language, "Now, the story of {title}", written naturally in each language like item 1's line (Core, next to `StoryEndingLine`), rendered and shipped with the other two (16 books x 15 languages = 240 more clips). This slice only makes and ships the clip and lets the pack reader find it; Slice 598 plays it. Tests: the sentence per language, and the manifest section holds three clips.
 - [ ] 3. Render, run the existing clip checks, bump every book and ship through the normal book update and audio packs.
+- Rendering part built (PR #1930): `dump-sentences` emits the title, ending and now-story lines (`SentenceDump.cs`; the title through the app's own `ShelfTitleChoice.For` + `ShippedTitles.ForBook`). `generate.py` renders them through `--batch` and records them with `set_spoken`; `clip_manifest.py` `drop_stale`/`set_spoken` keep the `spoken` section clean (a dump with no spoken list drops nothing); a bad spoken line ends with `EXIT_ERRORS`. Tests: 3+ python tests and C# `SentenceDumpTests` (all 19 store books x 15 languages); `AudioClipManifestTests` counts spoken clips as known. Rendered and shipped in this PR: three-little-pigs only, all 15 languages (45 batch requests, about 25 min), `build-listen-all` done, `book.json` 25 to 26. Items 2, 2b and 3 stay unticked.
+- **Outstanding: 18 books to render** (about 25 min and 45 requests each, about 7.5 h in all; no quota block seen). One book at a time: `generate.py --batch`, then `build-listen-all <book>`, `check-audio`, a version bump and the `.dino` starter rebuild. A later session of this slice does them.
 - [x] 4. Playback: the title clip plays before the first page when a read starts from the first page; the ending clip plays after the last story page, before the back cover. Starting mid-book plays no title. A book or language without the clips yet reads as today.
 - [x] 5. Android, iOS and the Windows head the same (shared code).
 - [x] 6. Tests: piece order for a read from page 1 and from a middle page; a missing clip is skipped.
@@ -52,10 +54,30 @@ No screen change (canvas note `noscreen`): "485 spoken title and ending: sound o
 
 ## Review
 
-- `reviews/485-high.md` (high pass)
-- `reviews/485-medium.md` (medium pass)
+- `reviews/485-high2.md` (high pass, rendering part)
+- `reviews/485-medium2.md` (medium pass, rendering part)
+- `reviews/485-medium3.md` (check pass over the second fix round, 4 nits, no blocker)
 
 ## From review
+
+Rendering part (PR #1930):
+
+- review read: `reviews/485-high2.md` findings 5/5 "The spoken title, ending and now-story lines cannot be given a pronunciation fix"
+- High pass: #1 (spoken section cleanup), #3 (unknown kind validated before rendering) and #5 (test uses the app's own title path) fixed.
+- Skipped #2 (`reviews/485-high2.md`): "cannot be given a pronunciation fix" - spoken lines have no cast `lines[]` slot; a later nicety, only hash-keyed directions apply for now.
+- Skipped #4 (`reviews/485-high2.md`): "name the synthetic negative index" - the log shows index -1 for a spoken line; cosmetic.
+- review read: `reviews/485-medium2.md` findings 7/7 "A spoken entry does not record `delivery.say` although set() does"
+- Medium pass: #1, #2, #3 and #5/#6 fixed.
+- Skipped #4 (`reviews/485-medium2.md`): "can match them to a line entry with an empty source" - a negative-index line could bind a cast line with equal text; no real cast does.
+- Skipped #7 (`reviews/485-medium2.md`): "does not record `delivery.say` although set() does" - a nit; matching works through the stem.
+- review read: `reviews/485-medium3.md` findings 4/4 "spoken_lines accepts duplicate kinds"
+- Check pass over the second fix round (`reviews/485-medium3.md`): four nits, no correctness blocker; none fixed.
+- Skipped #1 (`reviews/485-medium3.md`): "spoken_lines accepts duplicate kinds" - the sentence dump never emits duplicate spoken kinds; a nit.
+- Skipped #2 (`reviews/485-medium3.md`): "non-list spoken and whitespace-only text escape EXIT_ERRORS" - only a hand-made dump can produce either; a nit.
+- Skipped #3 (`reviews/485-medium3.md`): "no runtime effect; fails a lint" - style only, a pre-existing line this slice did not write.
+- Skipped #4 (`reviews/485-medium3.md`): "set_spoken depends on drop_stale having run" - a design nit; the ordering is covered by a test.
+
+Code part (earlier passes; their files are gone):
 
 - review read: `reviews/485-high.md` findings 5/5 "A title or ending clip that fails while playing becomes a silent piece shown for a beat"
 - High pass: findings 1-5 all fixed.
@@ -73,7 +95,7 @@ No screen change (canvas note `noscreen`): "485 spoken title and ending: sound o
 
 - [session] Items 2 and 2b stay open (rendering): the renderer must hash exactly `StoryTranslator.ShelfTitle` for the title, `StoryEndingLine.Ending(language, title)` for the ending and the `StoryEndingLine` now-story sentence, then call `ClipManifest.set_spoken`. The code side is built: manifest still version 3 with a `spoken` section holding `title`, `ending`, `nowStory` (Decision 4), the C# reader, the Python loader and writer, and the pack zip. A later session of this slice runs it.
 - [session] Item 3 is not done: render 480 + 240 clips on this PC with `generate.py --batch`, run `build-listen-all <book>` per book, bump every book's version and ship. A later session of this slice runs it.
-- [phone] S21 and iPhone, once clips exist: the title plays over the cover page and the ending over the last page, with the highlight and page unmoved while they play (the session skips `MarkPiece` for them; only a device run shows how the cover and last page look meanwhile). Run after the clips are shipped.
+- [phone] S21 and iPhone, once clips exist: the title plays over the cover page and the ending over the last page, with the highlight and page unmoved while they play (the session skips `MarkPiece` for them; only a device run shows how the cover and last page look meanwhile). Run after the clips are shipped. The pigs clips are in PR #1930, but the app plays them only once `dino-store.yml` publishes the pack after the merge.
 - [session] Items 2/2b coverage check that a manifest holds all three clips, and the `ListenTrack` join of the spoken clips, were left out as scope.
 
 #### Follow-ups

@@ -45,7 +45,8 @@ class Manifest:
         self.readonly = readonly
         self.entries = {}
         self.spoken = {}
-        path = os.path.join(folder, MANIFEST_NAME)
+        self.wanted_stems = []  # the clip stems this run's dump wants, set by drop_stale
+        path =os.path.join(folder, MANIFEST_NAME)
         if os.path.isfile(path):
             self.load(path)
 
@@ -82,6 +83,9 @@ class Manifest:
             os.remove(os.path.join(self.folder, clip))
 
     def set(self, sentence, delivery, variant, clip):
+        if sentence.get("kind"):  # Slice 485: a title, ending or now-story line the dump lists after the sentences goes to the `spoken` section, never to the entries
+            self.set_spoken(sentence["kind"], sentence["text"], delivery, variant, clip)
+            return
         self.entries[sentence["index"]] = {
             "index": sentence["index"], "sentence": sentence.get("sentence"), "hash": text_hash(sentence["text"]), "voice": delivery.voice,
             "direction": delivery.direction, "variant": variant, "clip": clip, "text": sentence["text"]}
@@ -92,24 +96,39 @@ class Manifest:
         """Slice 485: the title, ending or now-story clip of the book. Not an entry: entries are keyed by sentence position, which check-audio compares one by one."""
         if kind not in SPOKEN_KINDS:
             raise ValueError(f"unknown spoken line {kind!r}, expected one of {SPOKEN_KINDS}")
+        old = self.spoken.get(kind, {}).get("clip", "")
         self.spoken[kind] = {"hash": text_hash(text), "voice": delivery.voice, "direction": delivery.direction, "variant": variant, "clip": clip, "text": text}
+        if old and old != clip and not self.readonly and not self.names_clip(old) and not any(old.startswith(stem) for stem in self.wanted_stems):
+            self.delete_clip(old)  # the replaced title or ending clip is orphaned unless an entry names the file or a sentence of this run still wants its stem
 
-    def drop_stale(self, current):
+    def names_clip(self, clip):
+        return any(e.get("clip") == clip for e in self.entries.values()) or any(e.get("clip") == clip for e in self.spoken.values())
+
+    def drop_stale(self, current, spoken_current=None):
         """Forgets every entry that does not match the current dump: `current` maps a sentence index to its (delivery, variant, clip stem). An entry whose text, voice or
-        variant changed (or whose index left the book) must never reach the packager under the new words, even when the run ends before reaching that sentence."""
+        variant changed (or whose index left the book) must never reach the packager under the new words, even when the run ends before reaching that sentence.
+        Slice 485: `spoken_current` does the same for the `spoken` section (kind to (delivery, variant, clip stem)); a kind the dump no longer lists is dropped too."""
         dropped_clips = []
         for index in list(self.entries):
             entry = self.entries[index]
             if index not in current or not self.matches(entry, current[index]):
                 dropped_clips.append(entry.get("clip", ""))
                 del self.entries[index]
+        # None means the dump carries no spoken list at all (an older dump): the spoken clips are left alone, never judged stale
+        wanted = {**current, **{-1 - n: v for n, v in enumerate((spoken_current or {}).values())}}
+        for kind in list(self.spoken) if spoken_current is not None else []:
+            entry = self.spoken[kind]
+            if kind not in spoken_current or not self.matches(entry, spoken_current[kind]):
+                dropped_clips.append(entry.get("clip", ""))
+                del self.spoken[kind]
+        self.wanted_stems = [stem + "." for _, _, stem in wanted.values()]
         if not self.readonly:
-            self.delete_unwanted(dropped_clips, current)
+            self.delete_unwanted(dropped_clips, wanted)
         return len(dropped_clips)
 
     def delete_unwanted(self, clips, current):
-        """Deletes a dropped entry's clip file unless a surviving entry names it or a current sentence's clip stem still wants it (identical text, or a line that moved index)."""
-        kept = {entry.get("clip", "") for entry in self.entries.values()}
+        """Deletes a dropped entry's clip file unless a surviving entry (or spoken line) names it or a current sentence's clip stem still wants it (identical text, or a line that moved index)."""
+        kept = {entry.get("clip", "") for entry in self.entries.values()} | {entry.get("clip", "") for entry in self.spoken.values()}
         stems = [stem + "." for _, _, stem in current.values()]
         for clip in set(clips):
             if clip not in kept and not any(clip.startswith(stem) for stem in stems):
