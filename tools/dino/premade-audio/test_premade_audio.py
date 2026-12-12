@@ -505,6 +505,53 @@ class ManifestTests(Base):
         manifest.drop_stale({0: (delivery, "v", "a")})
         self.assertTrue(os.path.isfile(os.path.join(folder, "b.wav")))
 
+    def spoken_manifest(self):
+        manifest, folder, delivery = self.stale_manifest()
+        manifest.set_spoken("title", "T", delivery, "v", "t.wav")
+        manifest.set_spoken("ending", "E", delivery, "v", "e.wav")
+        for name in ("t", "e"):
+            pathlib.Path(folder, f"{name}.wav").write_bytes(b"x")
+        return manifest, folder, delivery
+
+    def test_drop_stale_forgets_a_spoken_line_whose_text_changed_or_that_left_the_dump_and_deletes_its_clip(self):
+        manifest, folder, delivery = self.spoken_manifest()
+        current = {0: (delivery, "v", "a"), 1: (delivery, "v", "b")}
+        self.assertEqual(2, manifest.drop_stale(current, {"title": (delivery, "v", "t2")}))  # the title was retitled, the ending is gone
+        self.assertEqual({}, manifest.spoken)
+        self.assertEqual(["a.wav", "b.wav"], sorted(n for n in os.listdir(folder) if n.endswith(".wav")))
+
+    def test_drop_stale_keeps_a_spoken_line_that_still_matches(self):
+        manifest, folder, delivery = self.spoken_manifest()
+        current = {0: (delivery, "v", "a"), 1: (delivery, "v", "b")}
+        self.assertEqual(0, manifest.drop_stale(current, {"title": (delivery, "v", "t"), "ending": (delivery, "v", "e")}))
+        self.assertEqual({"title", "ending"}, set(manifest.spoken))
+        self.assertTrue(os.path.isfile(os.path.join(folder, "t.wav")))
+
+    def test_set_spoken_deletes_the_clip_it_replaces_unless_another_entry_names_it(self):
+        manifest, folder, delivery = self.spoken_manifest()
+        manifest.entries[0]["clip"] = "e.wav"  # an entry shares the ending's file
+        manifest.set_spoken("title", "T2", delivery, "v", "t2.wav")
+        manifest.set_spoken("ending", "E2", delivery, "v", "e2.wav")
+        self.assertFalse(os.path.isfile(os.path.join(folder, "t.wav")))
+        self.assertTrue(os.path.isfile(os.path.join(folder, "e.wav")))
+
+    def test_a_dump_with_no_spoken_list_leaves_the_spoken_entries_and_clips_alone(self):
+        manifest, folder, delivery = self.spoken_manifest()
+        current = {0: (delivery, "v", "a"), 1: (delivery, "v", "b")}
+        self.assertEqual(0, manifest.drop_stale(current, None))
+        self.assertEqual({"title", "ending"}, set(manifest.spoken))
+        self.assertTrue(os.path.isfile(os.path.join(folder, "t.wav")) and os.path.isfile(os.path.join(folder, "e.wav")))
+
+    def test_set_spoken_keeps_a_replaced_clip_a_sentence_of_this_run_still_wants(self):
+        manifest, folder, delivery = self.spoken_manifest()
+        manifest.drop_stale({0: (delivery, "v", "a"), 1: (delivery, "v", "b"), 2: (delivery, "v", "t")}, None)  # sentence 2 has the title's old text and delivery
+        manifest.set_spoken("title", "T2", delivery, "v", "t2.wav")
+        self.assertTrue(os.path.isfile(os.path.join(folder, "t.wav")))
+
+    def test_an_unknown_dump_line_is_refused_before_anything_is_rendered(self):
+        with self.assertRaises(ValueError):
+            generate.spoken_lines([{"kind": "intro", "text": "x"}])
+
     def test_delete_clip_skips_a_path_outside_the_clip_folder(self):
         manifest, folder, delivery = self.stale_manifest()
         outside = pathlib.Path(self.tmp, "outside.m4a")
@@ -534,6 +581,34 @@ class GeneratorTests(Base):
         self.assertEqual((3, 0, ""), (summary.rendered, summary.cached, summary.stopped))
         again = self.make().run(self.TEXTS)
         self.assertEqual((0, 3, 0), (again.rendered, again.cached, len(self.transport.requests)))
+
+    SPOKEN = [{"kind": "title", "text": "T"}, {"kind": "ending", "text": "And that was the story of T."}, {"kind": "nowStory", "text": "Now, the story of T."}]
+
+    def test_the_three_spoken_lines_render_in_the_narrator_voice_into_the_spoken_section_not_the_entries(self):
+        """Slice 485 items 2 and 2b: the dump's spoken lines go through the same render path and land in `spoken`, so check-audio's entries stay one per sentence."""
+        lines = self.TEXTS + generate.spoken_lines(self.SPOKEN)
+        generator = self.make()
+        summary = generator.run(lines)
+        self.assertEqual((6, 0), (summary.rendered, summary.cached))
+        self.assertEqual([0, 1, 2], sorted(generator.manifest.entries))
+        self.assertEqual(["title", "ending", "nowStory"], list(generator.manifest.spoken))
+        title = generator.manifest.spoken["title"]
+        self.assertEqual((text_hash("T"), "Hali"), (title["hash"], title["voice"]))  # the cast's narrator voice
+        self.assertEqual(text_hash("And that was the story of T."), generator.manifest.spoken["ending"]["hash"])
+        data = json.loads(pathlib.Path(generator.folder, "manifest.json").read_text(encoding="utf8"))
+        self.assertEqual((3, [0, 1, 2], ["title", "ending", "nowStory"]), (data["version"], [e["index"] for e in data["entries"]], list(data["spoken"])))
+        again = self.make().run(lines)
+        self.assertEqual((0, 6), (again.rendered, again.cached))
+
+    def test_a_dump_without_spoken_lines_renders_as_before_and_load_sentences_appends_them_after_the_sentences(self):
+        self.assertEqual([], generate.spoken_lines([]))
+        path = os.path.join(self.tmp, "s.json")
+        pathlib.Path(path).write_text(json.dumps({"book": "b", "language": "fa", "sentences": self.TEXTS, "spoken": self.SPOKEN}, ensure_ascii=False), encoding="utf8")
+        book, language, loaded = generate.load_sentences(path)
+        self.assertEqual(("b", "fa", [0, 1, 2, -1, -2, -3]), (book, language, [s["index"] for s in loaded]))
+        self.assertTrue(all(s["narrator"] for s in loaded[3:]))
+        pathlib.Path(path).write_text(json.dumps({"book": "b", "language": "fa", "sentences": self.TEXTS}), encoding="utf8")
+        self.assertEqual(3, len(generate.load_sentences(path)[2]))
 
     def test_an_edited_sentence_renders_alone(self):
         self.make().run(self.TEXTS)
@@ -804,6 +879,16 @@ class MainTests(Base):
         self.assertEqual(generate.EXIT_ERRORS, code)
         self.assertIn("git lfs pull", err.getvalue())
 
+    def test_a_bad_spoken_line_ends_with_the_error_code_and_a_message_not_a_traceback(self):
+        sentences, cast = self.files()
+        for bad in ({"kind": "intro", "text": "x"}, {"text": "x"}, {"kind": "title"}):
+            pathlib.Path(sentences).write_text(json.dumps({"book": "b", "language": "fa", "sentences": GeneratorTests.TEXTS, "spoken": [bad]}), encoding="utf8")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code = generate.main(["--sentences", sentences, "--cast", cast, "--out", self.tmp, "--format", "wav", "--dry-run"])
+            self.assertEqual(generate.EXIT_ERRORS, code)
+            self.assertIn("spoken line", err.getvalue())
+
     def test_a_speaker_without_a_voice_fails_before_any_request(self):
         sentences, cast = self.files()
         pathlib.Path(sentences).write_text(json.dumps({"book": "b", "language": "fa", "sentences": [sentence(0, "x", "Troll")]}), encoding="utf8")
@@ -1019,6 +1104,16 @@ class BatchTests(Base):
         self.assertEqual((3, 0, 0), (summary.rendered, summary.cached, summary.exit_code))
         self.assertEqual(entries, runner.generator.manifest.entries)
         self.assertEqual(files, sorted(os.listdir(runner.generator.folder)))
+
+    def test_the_spoken_lines_go_through_the_batch_route_into_the_spoken_section(self):
+        lines = self.TEXTS + generate.spoken_lines(GeneratorTests.SPOKEN)
+        runner = self.runner()
+        summary = runner.run(lines)
+        self.assertEqual((6, 0, 0), (summary.rendered, summary.cached, summary.exit_code))
+        self.assertEqual(6, len(self.batch_transport.posts[0]["batch"]["input_config"]["requests"]["requests"]))
+        manifest = runner.generator.manifest
+        self.assertEqual(([0, 1, 2], ["title", "ending", "nowStory"]), (sorted(manifest.entries), list(manifest.spoken)))
+        self.assertTrue(all(os.path.isfile(os.path.join(runner.generator.folder, v["clip"])) for v in manifest.spoken.values()))
 
     def test_say_and_direction_are_used_as_in_the_unary_path(self):
         cast = GeneratorTests.say_cast({2: "سِه"})

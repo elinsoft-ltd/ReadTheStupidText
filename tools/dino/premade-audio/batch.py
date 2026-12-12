@@ -261,7 +261,7 @@ class BatchRunner:
         generator, summary = self.generator, Summary()
         os.makedirs(generator.folder, exist_ok=True)
         keep = {s["index"] for s in sentences}
-        if generator.manifest.drop_stale({s["index"]: generator.identity(s) for s in sentences}):
+        if generator.manifest.drop_stale(*generator.current_identities(sentences)):
             generator.manifest.save(keep)
         groups = self.groups(sentences)
         try:
