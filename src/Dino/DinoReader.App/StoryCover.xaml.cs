@@ -43,6 +43,26 @@ public partial class StoryCover : ContentView
 		BindingContext = context;
 	}
 
+	/// <summary>Slice 624 item 1 (the Debug <c>reorder-perf</c> hook; both false in the app as shipped): takes the hard shadow and/or the rounded clip off this cover, so a device run can measure what they cost.</summary>
+	public void DropEffectsForMeasuring(bool dropShadow, bool dropClip)
+	{
+		if (!dropShadow && !dropClip)
+		{
+			return;
+		}
+
+		var border = (Border)((AspectRatioView)Content).Content!;
+		if (dropShadow)
+		{
+			border.Shadow = null!; // MAUI accepts a cleared shadow; the property is just not annotated nullable
+		}
+
+		if (dropClip)
+		{
+			border.StrokeShape = new Microsoft.Maui.Controls.Shapes.Rectangle(); // square corners: the platform clips to the shape, so no rounded clip
+		}
+	}
+
 	private void StopWaitTimer()
 	{
 		_waitTimer?.Stop();

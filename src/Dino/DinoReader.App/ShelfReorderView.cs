@@ -74,6 +74,7 @@ internal sealed class ShelfReorderView : Grid
 		_surface.GestureRecognizers.Add(drop);
 		_scroll.Content = _surface;
 		_scroll.SizeChanged += OnScrollSizeChanged;
+		_scroll.Scrolled += (_, _) => ApplyWiggleWindow(); // Slice 624: a book scrolling into the window starts wiggling, one scrolling out stops
 		TraceSize("scroll", _scroll);
 		TraceSize("surface", _surface);
 		this.Add(_scroll, 0, 2);
@@ -151,6 +152,7 @@ internal sealed class ShelfReorderView : Grid
 		_lit.IsVisible = false;
 		_surface.Children.Add(_lit);
 		TraceSize("lit", _lit);
+		DebugLog($"perf switches {ReorderPerfSwitches.Current.Describe()}"); // Slice 624 item 1: which costs the reorder-perf hook left on for this open
 		BuildOrWait(tiles, liftedId);
 		IsVisible = true;
 		Dispatcher.Dispatch(Relayout);
@@ -186,8 +188,65 @@ internal sealed class ShelfReorderView : Grid
 			TraceSize($"tile{i}", view);
 			ShelfReorderTiles.ApplyLift(entry);
 			view.ZIndex = entry.Lifted ? 1 : 0;
-			ShelfReorderTiles.StartWiggle(entry, i, Dispatcher);
 		}
+
+		ApplyWiggleWindow(); // Slice 624: only the books on screen (and a row each side) wiggle; the rest start when they scroll in
+	}
+
+	// Slice 624: starts the wiggle of a book that entered the window and stops that of one that left it; a book being dragged keeps its own. Cheap enough for every scroll event (one pass over the entries, work only on a change).
+	private void ApplyWiggleWindow()
+	{
+		if (_entries.Count == 0 || _grid.Columns < 1)
+		{
+			return;
+		}
+
+		(int first, int end) = ReorderWiggleWindow.Slots(_grid, _entries.Count, _scroll.ScrollY, _scroll.Height);
+		int started = 0;
+		int stopped = 0;
+		foreach (ReorderEntry entry in _entries)
+		{
+			bool inWindow = (entry.Slot >= first && entry.Slot < end) || entry == _dragged || entry.Lifted; // a held (lifted) book keeps wiggling wherever it is (Slice 382)
+			int change = SetInWiggleWindow(entry, inWindow);
+			started += change > 0 ? 1 : 0;
+			stopped += change < 0 ? 1 : 0;
+		}
+
+		if (started + stopped > 0)
+		{
+			DebugLog($"wiggle window slots {first + 1}-{end} started={started} stopped={stopped}"); // the device check reads which path ran
+		}
+	}
+
+	// Moves one book into or out of the wiggle window: +1 when a wiggle was started, -1 when stopped, 0 for no change. A book in the window whose start was skipped (its view was not visible when the stagger timer fired) is started again on the next call.
+	private int SetInWiggleWindow(ReorderEntry entry, bool inWindow)
+	{
+		if (inWindow && entry.InWiggleWindow)
+		{
+			bool startPending = entry.WiggleDelay?.IsRunning ?? false;
+			if (ShelfReorderTiles.IsWiggling(entry) || startPending || Sirous.Reading.Mobile.Shared.Waiting.ReduceMotion.IsOn)
+			{
+				return 0;
+			}
+
+			ShelfReorderTiles.StartWiggle(entry, entry.Slot, Dispatcher);
+			return 0;
+		}
+
+		if (inWindow == entry.InWiggleWindow)
+		{
+			return 0;
+		}
+
+		entry.InWiggleWindow = inWindow;
+		if (inWindow)
+		{
+			ShelfReorderTiles.StartWiggle(entry, entry.Slot, Dispatcher);
+			return 1;
+		}
+
+		ShelfReorderTiles.StopWiggle(entry);
+		return -1;
 	}
 
 	private void AttachGestures(ReorderEntry entry)
@@ -382,6 +441,10 @@ internal sealed class ShelfReorderView : Grid
 		{
 			Relayout();
 		}
+		else
+		{
+			ApplyWiggleWindow(); // a height-only change (the keyboard, a bar) shows more or fewer rows
+		}
 	}
 
 	// Sizes and places every tile from the scroll view's width; a rotation or the first show lands here, and nothing is animated.
@@ -421,6 +484,7 @@ internal sealed class ShelfReorderView : Grid
 		}
 
 		ReloadPicturesIfResized();
+		ApplyWiggleWindow(); // the rows moved or the viewport changed
 	}
 
 	// Slice 382: a picture decodes to the size of the cover it is set on, so a rotation or a window resize that changes the tile width needs the pictures loaded again at the new size, after this layout pass.
@@ -695,6 +759,8 @@ internal sealed class ShelfReorderView : Grid
 
 			Place(entry, animate: entry != _dragged);
 		}
+
+		ApplyWiggleWindow(); // a book that slid into or out of the visible rows
 	}
 
 	// Slice 298: the drop and drop-completed events only go to ShelfDragSession (Core, unit-tested, any event order); this applies what it decides.
@@ -733,10 +799,12 @@ internal sealed class ShelfReorderView : Grid
 		(double x, double y) = _grid.Origin(entry.Slot);
 		(double homeX, double homeY) = _grid.Origin(entry.HomeIndex);
 		_ = entry.View.TranslateToAsync(x - homeX, y - homeY, DropSettleMs, Easing.CubicOut);
-		if (!pointer && !ShelfReorderTiles.IsWiggling(entry))
+		if (!pointer && entry.InWiggleWindow && !ShelfReorderTiles.IsWiggling(entry))
 		{
 			ShelfReorderTiles.StartWiggle(entry, entry.Slot, Dispatcher); // the wiggle never stops during a drag (Slice 382): restarting a running one would jerk the dropped cover
 		}
+
+		ApplyWiggleWindow(); // the dropped book is no longer exempt from the window
 
 		DebugLog($"dropped at {entry.Slot + 1}");
 	}
