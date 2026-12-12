@@ -65,6 +65,48 @@ test('a Gemini page + sheets + template prompt passes', () => {
   assert.deepEqual(run(makeRoot()), []);
 });
 
+test('Slice 610: one refsheet-<page>.jpg attachment passes; extras, a missing, empty or cover sheet, and bad prompts still fail', () => {
+  const root = makeRoot();
+  const jpeg = text => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(text)]);
+  write(path.join(root, 'work', 'refsheet-5.jpg'), jpeg('a made reference sheet'));
+  const sheet = path.join(root, 'work', 'refsheet-5.jpg');
+  assert.deepEqual(run(root, { attach: sheet }), []);
+  assert.deepEqual(run(root, { attach: 'work/refsheet-5.jpg' }), []);
+  assert.match(run(root, { attach: `${sheet}, content/dino/demo/characters/sheet-a.jpg` }).join(), /only attachment/);
+  assert.match(run(root, { attach: 'work/refsheet-9.jpg' }).join(), /attach file not found/);
+  write(path.join(root, 'work', 'refsheet-6.jpg'), '');
+  assert.match(run(root, { attach: 'work/refsheet-6.jpg' }).join(), /is empty/);
+  // the cover's own bytes under a sheet name: the cover guard still runs
+  write(path.join(root, 'content', 'dino', 'demo', 'cover.jpg'), jpeg('the approved cover'));
+  write(path.join(root, 'work', 'refsheet-5.jpg'), jpeg('the approved cover'));
+  assert.match(run(root, { attach: sheet }).join(), /cover or back cover/);
+  write(path.join(root, 'work', 'refsheet-5.jpg'), jpeg('a made reference sheet'));
+  assert.match(run(root, { attach: sheet }, G9_PROMPT).join(), /medium words/);
+  assert.match(run(root, { attach: sheet }, 'Paint a page.\n').join(), /template's first sentence/);
+});
+
+test('Slice 610 review: a sheet that is not a JPEG, for another page, or outside the out and book folders fails', () => {
+  const root = makeRoot();
+  write(path.join(root, 'work', 'refsheet-5.jpg'), 'plain text, no JPEG header');
+  assert.match(run(root, { attach: 'work/refsheet-5.jpg' }).join(), /not a JPEG/);
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('sheet')]);
+  write(path.join(root, 'work', 'refsheet-12.jpg'), jpeg);
+  assert.match(run(root, { attach: 'work/refsheet-12.jpg' }).join(), /not this brief's sheet \(refsheet-5\.jpg\)/);
+  write(path.join(root, 'upload', 'refsheet-5.jpg'), jpeg);
+  assert.match(run(root, { attach: 'upload/refsheet-5.jpg' }).join(), /out folder or the book's folder/);
+});
+
+test('Slice 610 review: a back-cover sheet passes with no page line, and two loose character files with no sheet fail', () => {
+  const root = makeRoot();
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('back sheet')]);
+  write(path.join(root, 'work', 'refsheet-back-cover.jpg'), jpeg);
+  const noPage = { attach: 'work/refsheet-back-cover.jpg', owner: 'demo-back-cover', page: undefined };
+  const text = brief(root, noPage).replace(/^page: undefined\n/m, '');
+  assert.deepEqual(checkBrief(text, PROMPTS).fails, []);
+  const loose = run(root, { attach: 'content/dino/demo/characters/sheet-a.jpg, content/dino/demo/characters/place-cave.jpg' });
+  assert.match(loose.join(), /first attach .* is not a picture in/);
+});
+
 const CHAT_URL = 'https://chatgpt.com/c/abc-123';
 const FOLLOW_UP = 'Another page for the same book, as in the pictures above. The picture: portrait 3:4.\n';
 

@@ -117,17 +117,20 @@ director's brief to that illustrator, not as a list of style words. What went wr
 - **A copy of a copy** (Ali Baba cover, owner 2026-12-10: "it has rough painting"): an r4 cover prompt used medium
   words, and the next prompt attached that rough ChatGPT cover as "the cover painting to keep, keep its painting style".
   The accepted cover came out with heavy dark outlines and pencil hatching, unlike every Gemini page. The cover and the
-  back cover follow this template like any page: Image 1 is always an owner-accepted **Gemini** page, never a ChatGPT
+  back cover follow this template like any page: panel 1 is always an owner-accepted **Gemini** page, never a ChatGPT
   picture, and an earlier cover is never attached as a style or "keep" reference; describe its design (title banner,
   frame, who stands where) in words.
 
 **Before writing the prompt, check:**
 
-1. **References, as separate full-size images** (never one combined sheet), in this order:
-   Image 1, the style page: one accepted page of this book from `high-res/` in which this picture's main characters
+1. **References, put on ONE labelled sheet** (Slice 610: free accounts allow only a few file attachments a day, so a picture uses one):
+   build it with `pwsh .claude/skills/create-dino-story/reference-sheet.ps1 <out folder>/refsheet-<page>.jpg <files in the order below>`
+   (panel numbers 1, 2, 3 ... above each picture, at most 2048 px on the long side) and attach only that sheet (the out folder must exist; the brief's `attach` is the sheet, copied into the `upload folder`). A sheet of 5 panels gives
+   each about 650 px, enough for the sheets' faces; more than 4 characters still means the minor ones come from the line-up and the owner is told. Panels, in this order:
+   Panel 1, the style page: one accepted page of this book from `high-res/` in which this picture's main characters
    are large and clear. Then one image per character in the picture: its own sheet `characters/<name>.jpg`.
-   Last, the place sheet `characters/place-<name>.jpg` if the scene is at a known place. At most 6 images in all. With
-   more than 4 characters, the minor ones come from `characters/lineup.jpg` (full size), and **tell the owner first**
+   Last, the place sheet `characters/place-<name>.jpg` if the scene is at a known place. At most 6 panels in all. With
+   more than 4 characters, the minor ones come from `characters/lineup.jpg`, and **tell the owner first**
    that those characters cannot be held as closely.
 2. **Contradictions and impractical layout:** a rule that leaves a character's head smaller than about 1/12 of the
    picture height (for example "everyone in the bottom fifth") loses the face. Resolve it before writing (a bigger
@@ -141,10 +144,11 @@ director's brief to that illustrator, not as a list of style words. What went wr
 ```
 This is a new page for an existing children's picture book. Paint it the way the book's own illustrator would: it must sit next to the other pages with no visible change in the characters or in the finish.
 
-The attached images and what each one is for:
-- Image 1 is a finished page of this book. Match its finish: smooth, even colour with soft blended shading, clean thin outlines, almost no paper texture. Do not copy its scene.
-- Images 2 to <k> are the character sheets for <names, in order>. Copy each character's design from its sheet: face shape and features, eye shape and placement, head-to-body proportions, silhouette, clothing cut and details, colours and accessories. Do not restyle, simplify, beautify or exaggerate them. Take only their design from the sheets; take the finish from Image 1.
-- Image <k+1> is the setting, <place>. Use its <the details that matter>.
+The one attached image is a reference sheet: panels side by side, each with its number written above it. What each panel is for:
+- Panel 1 is a finished page of this book. Match its finish: smooth, even colour with soft blended shading, clean thin outlines, almost no paper texture. Do not copy its scene.
+- Panels 2 to <k> are the character sheets for <names, in order>. Copy each character's design from its sheet: face shape and features, eye shape and placement, head-to-body proportions, silhouette, clothing cut and details, colours and accessories. Do not restyle, simplify, beautify or exaggerate them. Take only their design from the sheets; take the finish from panel 1.
+- Panel <k+1> is the setting, <place>. Use its <the details that matter>.
+Do not draw the sheet itself, its numbers or its panel layout.
 Character fidelity and finish fidelity matter equally. Where my words and the images differ, the images win.
 
 Sizes: <relative sizes, e.g. Seagull is about as wide as Kathryn's hat>.
