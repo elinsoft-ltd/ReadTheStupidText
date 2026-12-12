@@ -3,6 +3,8 @@
 
 *Planned 2026-12-12 from Slice 604 item 5: the first device run showed the stall.*
 
+*Claimed 2026-12-12 (night run, branch `feat/s624`); items 1-5 below are being built.*
+
 **Touches:** `src/Dino/DinoReader.App/ShelfReorderView.cs`, `src/Dino/DinoReader.App/ShelfReorderTiles.cs`, `src/Dino/DinoReader.App/StoryCover.xaml(.cs)` (cover picture reload), `tools/phone/checks/reorder-frames.ps1`, `src/Dino/DinoReader.App/Testing/` (book count for the check), tests in `tests/Dino/DinoReader.Tests/`
 
 **Why.** Owner, 2026-12-10, on their Pixel (Android 17): "when I enable it the app goes into crazy mode as if it cannot produce the graphics and halts no wiggling happen. I cannot move the books around either." Owner, 2026-12-12: "I noticed that I have a problem only when I have more than 12 books in the shelf. do you ever test having many books on the shelf and then reordering them?" No test had ever used more than 12 books (the `full-shelf` hook stops at 12, every earlier run used 3).
