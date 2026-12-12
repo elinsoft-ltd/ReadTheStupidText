@@ -1,4 +1,4 @@
-# Dino Reader: App Review notes (App Store)
+# Dino: Kids Books & Stories, App Review notes (App Store)
 
 The "Notes" field of App Review Information on each iOS version (`appStoreReviewDetails`). Written to version 1.137.3 on 2026-12-12 through the API, after the 2026-12-08 Guideline 1.3 (Kids Category) rejection asked four questions. Copy it to every new version; change it when what the app sends changes (PRIVACY.md is the source).
 
