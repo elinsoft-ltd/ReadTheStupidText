@@ -1,6 +1,8 @@
 # Slice 625 — Dino: scripted touch-drag and iOS simulator checks for reorder mode on a long shelf
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-12 (origin/main 4da6ef538): keep open, not started. No tile-position hook exists (git grep finds none); `HoldScroll` is still the unproven defensive call (ShelfReorderTiles.cs:473-505); the Slice 628 `drag finger source=` debug line exists (ShelfReorderView.cs:644). Item 6 yaml part is partly done: `ios-shelf-reorder-pan.yaml` already describes the removed tap lift and `shelf-reorder.yaml` has no `tap lift` left; only the `# expect-log: [Reorder] drag finger source=` line is missing. No outside waits.*
+
 *Planned 2026-12-12 by the plan-cleanup index pass, split off Slice 624 (items 3-4 device checks).*
 
 **Touches:** `src/Dino/DinoReader.App/Testing/`, `src/Dino/DinoReader.App/ShelfReorderTiles.cs`, `tools/phone/checks/`, `tools/` (iOS simulator flows), `.maestro/dino/`

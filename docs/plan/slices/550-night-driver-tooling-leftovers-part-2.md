@@ -3,6 +3,8 @@
 
 *Planned 2026-12-09 by the plan cleanup (split out of Slice 538).*
 
+*Plan cleanup check 2026-12-12 (21:2x UTC): keep open, not started, can start now. Live: `git log origin/main --since=2026-12-12` in ClaudeSkills prints nothing (no commit today); `store-publish-guard.mjs` line 605 still matches `msstore publish` and has no help-flag handling (item 51 open). The text of items 49-85 is in `538-feedback-loop-2026-12-07-2319-leftovers.md`. No outside wait; the one box is the slice's own work.*
+
 *Plan cleanup check 2026-12-12 (08:3x UTC): keep open, not started. Live: ClaudeSkills origin/main since 2026-12-11 holds only Slice 576 (briefs, ledger rotation, check-pass gate) and Slice 107 / board-sync docs, none of them items 49-85; `store-publish-guard.mjs` line 605 still matches `msstore publish` and has no `--help` hit (item 51 open). The box below stays unticked. No outside wait in the slice.*
 
 *Plan cleanup check 2026-12-11 (20:40 UTC): keep open, not started. Live: `gh run list -R ashkansirous/ClaudeSkills` newest runs are still the two failures of 2026-12-08 02:25 (nothing newer), while PRs 697 and 698 merged on ClaudeSkills origin/main 2026-12-11 20:17-20:20, so no CI ran on them. `store-publish-guard.mjs` line 605 still matches `msstore publish` (item 51 open). `user-says` (billing, spending limit, payment) shows no owner answer on the GitHub billing step. The billing step stays an Outstanding work line, not a wait inside the work.*
