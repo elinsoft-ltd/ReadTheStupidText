@@ -15,6 +15,7 @@ Open slices only. Finished slices (573 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 623 | Dino: once an install makes a store test buy, all its counts (shown, started, everything) go to the test dataset | planned | | | [623](docs/plan/slices/623-dino-tester-install-all-counts-to-beta.md) |
 | 622 | Dino: pre-made voice that does not match the book text on old app versions, and text updates that stay "behind" | planned | | | [622](docs/plan/slices/622-dino-text-mismatch-old-versions-and-stuck-text-updates.md) |
 | 620 | Dino: onboarding gets a "Music" step between Listen and Your voice (story over music, on/off switch, loudness; steps become 6) | planned (starts after 596 and 598) | | | [620](docs/plan/slices/620-dino-onboarding-music-step.md) |
 | 619 | Dino: parents add up to 5 of their own music files (MP3, M4A, WAV, 20 MB each) to the background music list, with "Dino's and mine / Only mine" | planned (starts after 598) | | | [619](docs/plan/slices/619-dino-own-music.md) |
