@@ -36,17 +36,26 @@ name: Layout walk over the main pages (iOS diagnostics)
           text: Open
 - waitForAnimationToEnd:
     timeout: 5000
-- openLink: "dino-test://enter-grown-up?tab=books"
-- runFlow:
-    when:
-      visible: ".*Open in.*"
-    commands:
-      - tapOn:
-          text: Open
+# The enter-grown-up hook leaves an already-open corner on its current tab, so the Books tab is tapped for real and the flow waits for a tile (CornerTabBooks is visible on every tab and proves nothing).
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
       id: StoryTile
     timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+# open-book is refused while the shelf is unlocked (grown-up mode), so lock it by hand (the corner's lock button) and wait for the child's shelf.
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
 # A book's reading page, two turns, back to the shelf.
 - openLink: "dino-test://open-book?id=three-little-pigs"
 - runFlow:
