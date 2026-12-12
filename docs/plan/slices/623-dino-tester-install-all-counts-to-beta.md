@@ -1,7 +1,7 @@
 # Slice 623 — Dino: once an install makes a store test buy, all its counts go to the test dataset
 **Product:** Dino
 
-*Built 2026-12-12 on branch `feat/s623`, not merged; the S21 and iOS simulator checks are not yet run.*
+*Built 2026-12-12, merged as PR #1926 (8dd791fd) with `[skip ci]` (batched release: not live until the driver's batched release); the S21 and iOS simulator checks are not yet run.*
 
 **Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/Purchases/PurchaseUsage.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/TestCheckAsk.cs`, `worker/events/batch.ts`, `worker/events.test.mjs`, `tests/Dino/DinoReader.Tests/**`, `.claude/skills/summary-of-the-day/SKILL.md`
 

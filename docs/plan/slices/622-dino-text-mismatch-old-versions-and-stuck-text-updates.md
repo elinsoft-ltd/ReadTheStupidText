@@ -1,7 +1,7 @@
 ### Slice 622 — Dino: pre-made voice that does not match the book's text on old app versions, and text updates that stay "behind"
 **Product:** Dino
 
-*Planned 2026-12-12 (decided by the session that investigated the owner's question; investigation first). Built in part 2026-12-12, not merged, slice stays open: items 1 (log line only) and 2 are built; item 1's cause and fix, item 3 and item 4 are not done.*
+*Planned 2026-12-12 (decided by the session that investigated the owner's question; investigation first). Built in part 2026-12-12, merged as PR #1927 (6eb66de25), slice stays open: items 1 (log line only) and 2 are built; item 1's cause and fix, item 3 and item 4 are not done.*
 
 **Kind:** investigation
 
@@ -27,6 +27,8 @@ What the three sources showed (2026-12-12):
 - [x] 2. Add the on-device text version and the pack version to the `premade_audio` fallback event (Worker `worker/events/batch.ts` accepts and stores them; `worker/events.test.mjs` updated), so analytics can tell stale text from a stale pack.
 - [ ] 3. Compare every store book's current text with each language pack on the server (extend `check-audio` or a one-off run), including the 2 unconfirmed fa pieces of Gingerbread Man; any real mismatch gets its pack rebuilt.
 - [ ] 4. Re-query `premade_audio:text_mismatch` by app version after item 1 ships; if any appears on 1.137.3 or later, treat it as a new cause in this slice.
+
+**resume:** (2026-12-12) Item 2 is built and merged (#1927): the behind-book log line names each book, and `premade_audio` fallbacks carry `double9` (text version) and `double10` (pack version). Item 3 is not started and needs no release: extend `check-audio` (or a one-off run) to compare every store book's current text with each language pack on the server, including the 2 unconfirmed fa pieces of Gingerbread Man, and rebuild any pack that really differs. Items 1 and 4 need a Play build with the new log line, so they run after the next Dino release (S21 cold starts to name the 4 behind books; then re-query `premade_audio:text_mismatch` by version).
 
 ## Built
 
