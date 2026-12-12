@@ -14,8 +14,11 @@ public static class ReorderUsage
     public const string Moved = "moved";
     public const string Unchanged = "unchanged";
 
-    /// <summary>The first this many milliseconds of the mode are measured for dropped frames.</summary>
+    /// <summary>The first this many milliseconds of the mode are the open phase (the tiles are built, the pictures load): measured for dropped frames and for the longest freeze.</summary>
     public const double SlowWindowMs = 3000;
+
+    /// <summary>Slice 624: the steady frames, measured for this long after the open phase (the phase the 10% limit of the device check judges).</summary>
+    public const double SteadyWindowMs = 3000;
 
     public static IReadOnlyList<string> BookBuckets { get; } = [Books1To5, Books6To12, Books13To25, Books26Plus];
 
@@ -35,7 +38,7 @@ public static class ReorderUsage
 }
 
 /// <summary>
-/// Slice 604: counts the frames of the reorder mode's first <see cref="ReorderUsage.SlowWindowMs"/> from the platform's frame callback times (Android Choreographer, iOS CADisplayLink).
+/// Slice 604: counts the frames of the reorder mode (the open phase, the first <see cref="ReorderUsage.SlowWindowMs"/>, then the steady phase, <see cref="ReorderUsage.SteadyWindowMs"/> more) from the platform's frame callback times (Android Choreographer, iOS CADisplayLink).
 /// The frame interval is measured from the gaps (lower quartile), the constructor value only serves until <see cref="MinGapsToMeasure"/> gaps are seen; a gap of n intervals is one shown frame and n - 1 dropped ones;
 /// the interval is clamped to 60-120 Hz; a gap counts at most <see cref="MaxFramesPerGap"/> frames and one over <see cref="MaxGapMs"/> is not counted (the page stops the probe in the background). Pure: the platform feeds it times in milliseconds.
 /// </summary>
@@ -48,21 +51,30 @@ public sealed class ReorderFrameMeter(double expectedFrameMs)
     public const int MinGapsToMeasure = 4;
     private const double SlowShare = 0.25;
     private readonly double _fallbackFrameMs = expectedFrameMs > 0 ? expectedFrameMs : 1000.0 / 60;
-    private readonly List<double> _gaps = [];
+    private readonly List<(double EndMs, double Gap)> _gaps = [];
     private double _startMs;
     private double _lastMs;
     private bool _started;
 
-    public int Total => Count().Total;
+    /// <summary>The frames of the open phase (the first <see cref="ReorderUsage.SlowWindowMs"/>).</summary>
+    public int Total => Count(open: true).Total;
 
-    public int Dropped => Count().Dropped;
+    public int Dropped => Count(open: true).Dropped;
 
-    /// <summary>True once more than a quarter of the frames of the window were dropped.</summary>
+    /// <summary>Slice 624: the frames after the open phase, up to <see cref="ReorderUsage.SteadyWindowMs"/> more.</summary>
+    public int SteadyTotal => Count(open: false).Total;
+
+    public int SteadyDropped => Count(open: false).Dropped;
+
+    /// <summary>Slice 624: the longest gap, in milliseconds, between two frame callbacks in the open phase (the freeze while the tiles are built; it includes the work before the first callback when <see cref="Begin"/> ran first).</summary>
+    public double OpenStallMs => _gaps.Where(IsOpen).Select(g => g.Gap).DefaultIfEmpty(0).Max();
+
+    /// <summary>True once more than a quarter of the frames of the open phase were dropped.</summary>
     public bool IsSlow
     {
         get
         {
-            (int total, int dropped) = Count();
+            (int total, int dropped) = Count(open: true);
             return total > 0 && dropped > total * SlowShare;
         }
     }
@@ -89,19 +101,25 @@ public sealed class ReorderFrameMeter(double expectedFrameMs)
         double gap = timestampMs - _lastMs;
         if (gap > 0 && gap <= MaxGapMs)
         {
-            _gaps.Add(gap); // a gap of 0 or less (a stale first callback before Begin) is no gap; the next one is measured from this callback
+            _gaps.Add((timestampMs, gap)); // a gap of 0 or less (a stale first callback before Begin) is no gap; the next one is measured from this callback
         } // a gap over MaxGapMs is not counted: the page stops the probe when the app goes to the background, so only a stray one is left
 
         _lastMs = timestampMs;
-        return timestampMs - _startMs >= ReorderUsage.SlowWindowMs;
+        return timestampMs - _startMs >= ReorderUsage.SlowWindowMs + ReorderUsage.SteadyWindowMs;
     }
 
-    private (int Total, int Dropped) Count()
+    /// <summary>Slice 624: true once a callback at or after the end of the open phase was seen, so the open phase is complete and <c>reorder_slow</c> can be judged.</summary>
+    public bool OpenPhaseOver => _started && _lastMs - _startMs >= ReorderUsage.SlowWindowMs;
+
+    // A gap belongs to the phase it starts in: a freeze that begins in the open phase and ends after it is the open's.
+    private bool IsOpen((double EndMs, double Gap) gap) => gap.EndMs - gap.Gap - _startMs < ReorderUsage.SlowWindowMs;
+
+    private (int Total, int Dropped) Count(bool open)
     {
         double interval = FrameInterval();
         int total = 0;
         int dropped = 0;
-        foreach (double gap in _gaps)
+        foreach ((_, double gap) in _gaps.Where(g => IsOpen(g) == open))
         {
             int frames = Math.Clamp((int)Math.Round(gap / interval), 1, MaxFramesPerGap); // a 2 s freeze counts, at a capped weight
             total += frames;
@@ -119,7 +137,7 @@ public sealed class ReorderFrameMeter(double expectedFrameMs)
             return Math.Clamp(_fallbackFrameMs, MinFrameMs, MaxFrameMs);
         }
 
-        double[] sorted = [.. _gaps.Order()];
+        double[] sorted = [.. _gaps.Select(g => g.Gap).Order()];
         return Math.Clamp(sorted[(sorted.Length - 1) / 4], MinFrameMs, MaxFrameMs); // a steady 33 ms is two 60 Hz frames each, so slow; a 60 fps cap on a 120 Hz panel stays 0
     }
 }

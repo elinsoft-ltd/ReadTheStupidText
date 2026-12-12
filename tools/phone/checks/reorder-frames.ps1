@@ -7,7 +7,7 @@
   2. `shelf-reorder-move from=1 to=1` opens the reorder mode without changing the order and logs the order it opened with.
   3. `dumpsys gfxinfo <pkg> reset`, the mode stays open for -Seconds (10), then gfxinfo prints the frames drawn and the janky ones (the same framestats the system keeps per frame).
   4. One drag: `shelf-reorder-move from=<last> to=1` must log the order with the last book first and the others in their old order.
-  FAIL over -MaxJankPercent (10) janky frames by gfxinfo or by the app's own `[Reorder] frames total= dropped= complete=True` line (which must be there), or when the order does not hold. Also prints the app's `[Reorder]` summary lines (tag RTST), which show whether the tiles were built.
+  FAIL over -MaxJankPercent (10) janky frames by gfxinfo (reset after the open, so steady frames) or by the app's own `[Reorder] frames open=d/t stall=ms steady=d/t complete=True` line (which must be there; its steady part is judged), over -MaxOpenStallMs (500) for the open's longest main-thread freeze, or when the order does not hold. The open-phase figure is printed, never judged by the percent. Also prints the app's `[Reorder]` summary lines (tag RTST), which show whether the tiles were built.
   Slice 624 item 1 (measuring): -CleanShelf runs `pm clear` on the dev app first (a repeatable shelf); -PerfArgs 'wiggle=off shadow=off clip=off' sends the Debug `reorder-perf` hook before the mode opens (each word optional); -BigShelfTiles and -MinBooks set the shelf size (run-checks.ps1 -BigShelfTiles/-MinBooks/-CleanShelf/-PerfArgs forward them). It prints every `[Reorder] wiggle window` line, the main thread's worst stall with its spans (`main-stall` hook) and the render thread's gfxinfo split.
   Debug build only (the hooks): it never counts in production analytics. Dino only.
 #>
@@ -15,7 +15,9 @@ param(
     [Parameter(Mandatory)][string]$Phone,
     [Parameter(Mandatory)][ValidateSet('rtst', 'dino')][string]$App,
     [int]$Seconds = 10,
-    [double]$MaxJankPercent = 10,
+    [double]$MaxJankPercent = 10,    # judged on the steady frames (after the open), by gfxinfo and by the app's steady meter
+    [int]$MaxOpenStallMs = 500,      # Slice 624: the longest freeze of the main thread while the mode opens and builds its tiles
+
     [int]$ShelfSeconds = 240,
     [int]$BigShelfTiles = 24,
     [int]$MinBooks = 24,
@@ -48,13 +50,18 @@ function Test-OrderHeld([string[]]$Before, [string[]]$After) {
     return (($expected -join ',') -ceq ($After -join ','))
 }
 
-# "[Reorder] frames total=180 dropped=3 complete=True slow=False" from the app's own meter: $null when the line is missing or the window was cut short.
+function Get-DropPercent([int]$Dropped, [int]$Total) { if ($Total -gt 0) { [math]::Round(100.0 * $Dropped / $Total, 1) } else { 0.0 } }
+
+# "[Reorder] frames open=12/180 stall=410 steady=3/180 complete=True slow=False" (dropped/total; stall in ms) from the app's own meter: the open phase (first 3 s: tiles built, pictures loaded) and the steady frames after it. $null when the line is missing or the window was cut short.
 function Get-AppFrames([string[]]$Lines) {
     foreach ($line in $Lines) {
-        if ($line -match 'frames total=(\d+) dropped=(\d+) complete=True') {
-            $total = [int]$Matches[1]
-            $dropped = [int]$Matches[2]
-            return [pscustomobject]@{ Total = $total; Dropped = $dropped; Percent = $(if ($total -gt 0) { [math]::Round(100.0 * $dropped / $total, 1) } else { 0.0 }) }
+        if ($line -match 'frames open=(\d+)/(\d+) stall=(\d+) steady=(\d+)/(\d+) complete=True') {
+            $open = [pscustomobject]@{ Dropped = [int]$Matches[1]; Total = [int]$Matches[2] }
+            $steady = [pscustomobject]@{ Dropped = [int]$Matches[4]; Total = [int]$Matches[5] }
+            return [pscustomobject]@{
+                OpenDropped = $open.Dropped; OpenTotal = $open.Total; OpenPercent = (Get-DropPercent $open.Dropped $open.Total); StallMs = [int]$Matches[3]
+                SteadyDropped = $steady.Dropped; SteadyTotal = $steady.Total; SteadyPercent = (Get-DropPercent $steady.Dropped $steady.Total)
+            }
         }
     }
     return $null
@@ -111,6 +118,8 @@ if ($perfHookArgs.Count -gt 0) { Invoke-SetupHook $appPid 'reorder-perf' $perfHo
 Invoke-SetupHook $appPid 'main-stall' @{ label = 'before-reorder' } 'ok' $HookSeconds   # starts the main-thread stall count again, so the next call reads only the open and the 10 s
 $before = Get-HookOrder $appPid 'shelf-reorder-move' @{ from = '1'; to = '1' }   # opens the mode; same position, same order
 if ($before.Count -lt $MinBooks) { return (New-CheckResult $false "the shelf holds $($before.Count) books, the check needs $MinBooks (big-shelf tiles=$BigShelfTiles).") }
+# The tiles are built one per dispatch after the hook returns: reset gfxinfo only after the app logs the build done, so the window is the steady frames and not the open.
+if (-not (Wait-LogMatch $Phone $package $appPid '\[Reorder\] tiles built' $ShelfSeconds 0 'waiting for the reorder tiles to be built')) { Write-Host "   WARNING: no '[Reorder] tiles built' line within $ShelfSeconds s; gfxinfo is reset anyway" }
 Invoke-Adb $Phone @('shell', 'dumpsys', 'gfxinfo', $package, 'reset') | Out-Null
 Write-Host "   reorder mode open with $($before.Count) books; measuring $Seconds s"
 $end = (Get-Date).AddSeconds($Seconds)
@@ -133,9 +142,11 @@ Write-Host "   main thread: $stallText"
 Write-Host "   render thread (gfxinfo): $(if ($jank) { "$($jank.Total) frames, $($jank.Janky) janky ($($jank.Percent)%)" } else { 'no frames' })"
 if ($null -eq $jank) { return (New-CheckResult $false "gfxinfo reported no frames for $package while the mode was open (the app drew nothing). Summary: $($summary -join ' ; ')") }
 $appFrames = Get-AppFrames $summary
-$detail = "{0} books, {1} frames, {2} janky ({3}%); app meter {4}; drag order {5}{6}" -f $before.Count, $jank.Total, $jank.Janky, $jank.Percent, $(if ($appFrames) { "$($appFrames.Dropped) of $($appFrames.Total) dropped ($($appFrames.Percent)%)" } else { 'no [Reorder] frames line' }), $(if ($held) { 'held' } else { 'NOT held' }), $(if ($PerfArgs) { "; perf [$PerfArgs]" } else { '' })
-if (-not $appFrames) { return (New-CheckResult $false "$detail; the app printed no complete '[Reorder] frames' line (its 3-second meter did not finish)") }
+$appText = if ($appFrames) { "open {0} of {1} dropped ({2}%) with a {3} ms stall, steady {4} of {5} dropped ({6}%)" -f $appFrames.OpenDropped, $appFrames.OpenTotal, $appFrames.OpenPercent, $appFrames.StallMs, $appFrames.SteadyDropped, $appFrames.SteadyTotal, $appFrames.SteadyPercent } else { 'no [Reorder] frames line' }
+$detail = "{0} books, {1} steady frames by gfxinfo (reset after the open), {2} janky ({3}%); app meter {4}; drag order {5}{6}" -f $before.Count, $jank.Total, $jank.Janky, $jank.Percent, $appText, $(if ($held) { 'held' } else { 'NOT held' }), $(if ($PerfArgs) { "; perf [$PerfArgs]" } else { '' })
+if (-not $appFrames) { return (New-CheckResult $false "$detail; the app printed no complete '[Reorder] frames' line (its 6-second meter did not finish)") }
+if ($appFrames.StallMs -gt $MaxOpenStallMs) { return (New-CheckResult $false "$detail; the open froze the main thread for $($appFrames.StallMs) ms, over $MaxOpenStallMs ms") }
 if ($jank.Percent -gt $MaxJankPercent) { return (New-CheckResult $false "$detail; over $MaxJankPercent% janky frames") }
-if ($appFrames.Percent -gt $MaxJankPercent) { return (New-CheckResult $false "$detail; the app's own meter is over $MaxJankPercent% dropped frames") }
+if ($appFrames.SteadyPercent -gt $MaxJankPercent) { return (New-CheckResult $false "$detail; the app's own meter is over $MaxJankPercent% dropped steady frames") }
 if (-not $held) { return (New-CheckResult $false "$detail; the order after moving book $($before.Count) to the front was $($after -join ',')") }
 return (New-CheckResult $true $detail)

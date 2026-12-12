@@ -77,17 +77,19 @@ internal static class ReorderLog
 }
 
 /// <summary>
-/// Slice 604: feeds <see cref="ReorderFrameMeter"/> from the platform's frame callback (Android Choreographer, iOS CADisplayLink) for the first <see cref="ReorderUsage.SlowWindowMs"/> of the mode;
-/// calls <c>finished</c> once with the meter when the window ends, or when <see cref="Stop"/> ends it early. Main thread only. Windows measures nothing.
+/// Slice 604: feeds <see cref="ReorderFrameMeter"/> from the platform's frame callback (Android Choreographer, iOS CADisplayLink) for the open phase (<see cref="ReorderUsage.SlowWindowMs"/>) and the steady phase (<see cref="ReorderUsage.SteadyWindowMs"/>) of the mode;
+/// calls <c>openOver</c> once with the meter when the open phase is over (the moment <c>reorder_slow</c> is judged), and <c>finished</c> once when the whole window ends, or when <see cref="Stop"/> ends it early. Main thread only. Windows measures nothing.
 /// </summary>
-internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> finished)
+internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> finished, Action<ReorderFrameMeter> openOver)
 {
 	private const double FallbackFrameMs = 1000.0 / 60;
 	private ReorderFrameMeter? _meter;
+	private bool _openReported;
 
 	public void Start()
 	{
 		Stop();
+		_openReported = false;
 		_meter = new ReorderFrameMeter(FallbackFrameMs); // the real interval is measured from the callbacks, never read from the screen's top refresh rate
 		_meter.Begin(NowMs()); // before the tiles are built, so a freeze in that work is the first gap
 		StartPlatform();
@@ -106,7 +108,19 @@ internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> 
 
 	private void OnFrame(double timestampMs)
 	{
-		if (_meter is { } meter && meter.Add(timestampMs))
+		if (_meter is not { } meter)
+		{
+			return;
+		}
+
+		bool over = meter.Add(timestampMs);
+		if (!_openReported && meter.OpenPhaseOver)
+		{
+			_openReported = true;
+			openOver(meter); // the open phase is judged here, so a user who leaves before the steady phase ends still reports
+		}
+
+		if (over)
 		{
 			_meter = null;
 			StopPlatform();

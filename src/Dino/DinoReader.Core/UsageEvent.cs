@@ -58,7 +58,7 @@ public static class UsageEventName
     public const string Purchase = "purchase";
 
     // Slice 604: the shelf's reorder mode. All are about no book. reorder_entered: ReorderUsage.BookBucket, reorder_left: ReorderUsage.LeftDetail, reorder_moved and reorder_slow carry no detail
-    // (reorder_slow: the first 3 seconds of the mode dropped more than a quarter of their frames).
+    // (reorder_slow: the first 3 seconds of the mode, the open phase, dropped more than a quarter of their frames; sent once those 3 seconds have passed, even when the mode is left before the steady phase ends).
     public const string ReorderEntered = "reorder_entered";
     public const string ReorderMoved = "reorder_moved";
     public const string ReorderLeft = "reorder_left";
