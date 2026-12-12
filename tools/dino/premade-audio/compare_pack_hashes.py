@@ -30,9 +30,9 @@ def cause(shipped, entry_text):
     """Why a hash differs, judged from the text the pack was built from (None when the entry kept no text)."""
     if entry_text is None:
         return "pack entry has no text to compare"
-    if unicodedata.normalize("NFC", entry_text) == unicodedata.normalize("NFC", shipped):
+    if entry_text == shipped:
         return "pack hash is not the hash of its own text"
-    if unicodedata.normalize("NFD", entry_text) == unicodedata.normalize("NFD", shipped):
+    if unicodedata.normalize("NFC", entry_text) == unicodedata.normalize("NFC", shipped):
         return "unicode normalisation"
     if squash(entry_text) == squash(shipped):
         return "whitespace"
@@ -41,7 +41,10 @@ def cause(shipped, entry_text):
 
 def compare(sentences, manifest):
     """Returns the differing pieces as dicts {index, kind, cause, shipped, pack}; the hashes are full, `report` shortens them."""
-    entries = {e["index"]: e for e in manifest.get("entries", []) if e.get("clip")}
+    entries = {}
+    for e in manifest.get("entries", []):
+        if e.get("clip"):
+            entries.setdefault(e["index"], e)  # the app keeps the first entry of a duplicate index (PremadeAudio.ClipsOf: clips.TryAdd)
     shipped = {s["index"]: s["text"] for s in sentences if is_spoken(s["text"]) and not s.get("sound")}
     found = []
     for index in sorted(shipped):

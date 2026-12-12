@@ -46,9 +46,8 @@ public sealed class ClipMisses
     }
 
     /// <summary>
-    /// Slice 572: which pack positions missed and how, for the rolling log and the fallback row (positions only, never the text): <c>text_mismatch 3,7; no_clip 9; file_missing 2</c>, each list sorted and cut to
-    /// <see cref="MaxPositionsShown"/> with a trailing <c>+n</c>; empty when no position was noted. The language the pack is for rides on the row itself.
-    /// </summary>
+    /// Slice 572: which pack positions missed and how, for the rolling log line only (positions only, never the text; the analytics row does not carry it): <c>text_mismatch 3,7; no_clip 9; file_missing 2</c>, each list sorted and cut to
+    /// <see cref="MaxPositionsShown"/> with a trailing <c>+n</c>; empty when no position was noted.    /// </summary>
     public string Where()
     {
         var groups = new List<string>();

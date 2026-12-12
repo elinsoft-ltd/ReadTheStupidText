@@ -32,6 +32,12 @@ class ComparePackHashesTests(unittest.TestCase):
         self.assertEqual(["text_mismatch"], [d["kind"] for d in found])
         self.assertEqual("text edited after the pack was built", found[0]["cause"])
 
+    def test_a_duplicate_index_keeps_the_first_entry_like_the_app(self):
+        stale_first = {"entries": [entry(5, "Hello.", hash_of="Old."), entry(5, "Hello.")]}
+        self.assertEqual(["text_mismatch"], [d["kind"] for d in cmp.compare([sentence(5, "Hello.")], stale_first)])
+        right_first = {"entries": [entry(5, "Hello."), entry(5, "Hello.", hash_of="Old.")]}
+        self.assertEqual([], cmp.compare([sentence(5, "Hello.")], right_first))
+
     def test_a_missing_entry_is_named(self):
         found = cmp.compare([sentence(0, "A."), sentence(1, "B.")], {"entries": [entry(0, "A.")]})
         self.assertEqual([(1, "no_entry")], [(d["index"], d["kind"]) for d in found])
@@ -41,9 +47,13 @@ class ComparePackHashesTests(unittest.TestCase):
         self.assertEqual([(1, "extra_entry")], [(d["index"], d["kind"]) for d in found])
 
     def test_a_hash_that_is_not_its_own_texts_is_told_apart(self):
+        found = cmp.compare([sentence(0, "é.")], {"entries": [{"index": 0, "hash": "0" * 64, "clip": "c.m4a", "text": "é."}]})
+        self.assertEqual("pack hash is not the hash of its own text", found[0]["cause"])  # identical text: the entry's hash is simply wrong
+
+    def test_a_pack_text_in_another_unicode_form_is_told_apart(self):
         decomposed = unicodedata.normalize("NFD", "é.")
         found = cmp.compare([sentence(0, "é.")], {"entries": [{"index": 0, "hash": "0" * 64, "clip": "c.m4a", "text": decomposed}]})
-        self.assertEqual("pack hash is not the hash of its own text", found[0]["cause"])  # NFC of both is the same text: the entry's hash is simply wrong
+        self.assertEqual("unicode normalisation", found[0]["cause"])
 
     def test_whitespace_is_told_apart(self):
         found = cmp.compare([sentence(0, "A  B.")], {"entries": [entry(0, "A B.")]})
