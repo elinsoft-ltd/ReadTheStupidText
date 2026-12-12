@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using DinoReader.Core;
 
 namespace DinoReader.BookBuilder;
 
@@ -99,10 +100,15 @@ internal static class AudioPacks
     public static IReadOnlyList<string> PackFiles(string clipsFolder, string language)
     {
         using JsonDocument manifest = OpenManifest(clipsFolder, language);
-        List<string> clips = manifest.RootElement.GetProperty(EntriesKey).EnumerateArray().Select(e => ClipName(e, clipsFolder)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        IEnumerable<JsonElement> named = manifest.RootElement.GetProperty(EntriesKey).EnumerateArray().Concat(SpokenEntries(manifest.RootElement));
+        List<string> clips = named.Select(e => ClipName(e, clipsFolder)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         RejectClashingNames(clips, clipsFolder);
         return [ManifestFile, .. clips];
     }
+
+    /// <summary>Slice 485: the entries of the manifest's <c>spoken</c> section (title, ending, now-story), none when it has no such section (the manifest stays version 3, so shipped apps keep reading it); their clips go in the pack like any other.</summary>
+    private static IEnumerable<JsonElement> SpokenEntries(JsonElement root) =>
+        root.TryGetProperty(PremadeAudio.SpokenKey, out JsonElement section) && section.ValueKind == JsonValueKind.Object ? section.EnumerateObject().Select(p => p.Value).ToList() : [];
 
     /// <summary>Slice 281: the clip file name of each manifest entry by its <c>index</c>, under the same checks as <see cref="PackFiles"/> (manifest present, not an LFS pointer, version and language, plain existing clip names that are no LFS pointers).</summary>
     public static IReadOnlyDictionary<int, string> ClipsByIndex(string clipsFolder, string language)

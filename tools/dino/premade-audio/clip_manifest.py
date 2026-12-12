@@ -5,6 +5,8 @@ one entry per spoken sentence index (clip N is highlight N). `hash` is the SHA-2
 of the request built for a probe text with this voice and delivery (Adapter.settings_tag), so another model, voice, style or direction never reuses a clip.
 The clip file name is derived from hash + voice + variant, so a cache hit is "that file exists": an edited sentence has a new hash and renders one clip; an unchanged
 one (or the same words spoken again in the same voice and delivery) keeps its file. Entries of indexes past the end of the book are dropped on save.
+Slice 485: a book that has them also carries a "spoken" section, {"title", "ending", "nowStory"} each {hash, voice, direction, variant, clip, text}. The manifest stays version 3 with it (an extra key),
+so apps already shipped, which accept only version 3 and ignore unknown keys, keep reading a re-rendered pack. The section is not part of `entries`, so `check-audio`'s position-by-position comparison never sees it.
 """
 import hashlib
 import json
@@ -14,6 +16,8 @@ import sys
 import unicodedata
 
 MANIFEST_VERSION = 3
+SPOKEN_KEY = "spoken"
+SPOKEN_KINDS = ("title", "ending", "nowStory")  # the book's name, "And that was the story of ...", "Now, the story of ..."
 MANIFEST_NAME = "manifest.json"
 UNSAFE_FILE_CHARS = re.compile(r"[^A-Za-z0-9_.-]")
 HASH_CHARS_IN_NAME = 16
@@ -40,6 +44,7 @@ class Manifest:
         self.language = language
         self.readonly = readonly
         self.entries = {}
+        self.spoken = {}
         path = os.path.join(folder, MANIFEST_NAME)
         if os.path.isfile(path):
             self.load(path)
@@ -52,6 +57,10 @@ class Manifest:
             if data["version"] != MANIFEST_VERSION:
                 raise ValueError(f"version {data['version']}, expected {MANIFEST_VERSION}")
             loaded = {e["index"]: e for e in data["entries"] if e["clip"]}
+            section = data.get(SPOKEN_KEY, {})
+            if not isinstance(section, dict) or not all(isinstance(v, dict) for v in section.values()):
+                raise ValueError(f"the {SPOKEN_KEY!r} section is not an object of objects")
+            loaded_spoken = {k: v for k, v in section.items() if k in SPOKEN_KINDS and v.get("clip")}
         except (OSError, ValueError, KeyError, TypeError) as error:
             backup = path + ".bak"
             if self.readonly:
@@ -61,6 +70,7 @@ class Manifest:
             print(f"WARNING: {path} is unreadable or old ({type(error).__name__}: {error}); starting empty, the old file is kept as {backup}", file=sys.stderr)
             return
         self.entries = loaded
+        self.spoken = loaded_spoken
 
     def has_clip(self, clip):
         return os.path.isfile(os.path.join(self.folder, clip))
@@ -77,6 +87,12 @@ class Manifest:
             "direction": delivery.direction, "variant": variant, "clip": clip, "text": sentence["text"]}
         if delivery.say:
             self.entries[sentence["index"]]["say"] = delivery.say  # the text Gemini read instead of `text` (Slice 246 A6); the clip name is keyed by it
+
+    def set_spoken(self, kind, text, delivery, variant, clip):
+        """Slice 485: the title, ending or now-story clip of the book. Not an entry: entries are keyed by sentence position, which check-audio compares one by one."""
+        if kind not in SPOKEN_KINDS:
+            raise ValueError(f"unknown spoken line {kind!r}, expected one of {SPOKEN_KINDS}")
+        self.spoken[kind] = {"hash": text_hash(text), "voice": delivery.voice, "direction": delivery.direction, "variant": variant, "clip": clip, "text": text}
 
     def drop_stale(self, current):
         """Forgets every entry that does not match the current dump: `current` maps a sentence index to its (delivery, variant, clip stem). An entry whose text, voice or
@@ -109,6 +125,8 @@ class Manifest:
         os.makedirs(self.folder, exist_ok=True)
         entries = [self.entries[i] for i in sorted(self.entries) if i in keep_indexes]
         data = {"version": MANIFEST_VERSION, "book": self.book, "language": self.language, "entries": entries}
+        if self.spoken:
+            data[SPOKEN_KEY] = {k: self.spoken[k] for k in SPOKEN_KINDS if k in self.spoken}
         path = os.path.join(self.folder, MANIFEST_NAME)
         temp = path + ".tmp"
         with open(temp, "w", encoding="utf8") as f:

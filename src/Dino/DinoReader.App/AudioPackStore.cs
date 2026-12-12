@@ -220,9 +220,20 @@ public sealed record InstalledPack(string Folder, int Version, PremadeAudio Audi
 	/// <summary>Like <see cref="PathOf"/>, and when there is no clip says why: a hash that does not confirm the text (or no entry for the position) is <see cref="ClipMiss.TextMismatch"/>; an entry whose file is not on disk is <see cref="ClipMiss.FileMissing"/>.</summary>
 	public ClipLookup Find(int index, string text)
 	{
-		if (Audio.ClipAt(index, text) is not { } name)
+		return FindClip(Audio.ClipAt(index, text), Audio.Has(index));
+	}
+
+	/// <summary>Slice 485: the file of the title, ending or now-story clip when the pack's <c>spoken</c> section has it for <paramref name="text"/> and the file is on disk, else null (the line is skipped).</summary>
+	public string? SpokenPathOf(SpokenLine line, string text)
+	{
+		return FindClip(Audio.SpokenClipAt(line, text), Audio.HasSpoken(line)).Path;
+	}
+
+	private ClipLookup FindClip(string? name, bool hasEntry)
+	{
+		if (name is null)
 		{
-			return new ClipLookup(null, Audio.Has(index) ? ClipMiss.TextMismatch : ClipMiss.NoClip); // Slice 351: a position with no entry is a line the pack never had (entries can have holes, so not a Count test)
+			return new ClipLookup(null, hasEntry ? ClipMiss.TextMismatch : ClipMiss.NoClip); // Slice 351: a position with no entry is a line the pack never had (entries can have holes, so not a Count test)
 		}
 
 		string path = Path.Combine(Folder, name);
