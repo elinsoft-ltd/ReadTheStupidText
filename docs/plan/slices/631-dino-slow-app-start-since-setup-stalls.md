@@ -9,10 +9,18 @@
 
 **Work.**
 - [x] 1. Finer Debug-only spans: handler creation of the first page, Android activity creation, iOS scene connect, first layout. Start the meter before `CreateMauiApp` returns so the app object's build shows.
-- [ ] 2. Measure on a Release build (S21 and an iOS device or simulator), since Debug on a CI simulator inflates it.
-- [ ] 3. Fix what the spans name, or record that it is the platform's own cost, with the Release numbers.
+- [x] 2. Measure on a Release build (S21 and an iOS device or simulator), since Debug on a CI simulator inflates it. *(S21 done 2026-12-12; the iOS simulator or device part is not done, see Not yet verified.)*
+- [x] 3. Fix what the spans name, or record that it is the platform's own cost, with the Release numbers. *(Android: recorded, no code fix; iOS still open.)*
 
 **Verification.** `since=setup` before and after on both platforms.
+
+*Findings (items 2 and 3)* (S21 R3CR30FQT0V, Android, 2026-12-12; Debug arm64 build of this branch, cache key 320f3cbfc283, 3 cold starts by force-stop + `am start -W`; raw lines `D:/ReadTheStupidText-worktrees/reviews/631-items23-cold-debug.log`, script `D:/ReadTheStupidText-worktrees/reviews/631-coldstart.sh`):
+- Per mark `at=` ms (delta), runs 1/2/3: CreateMauiApp.Begin 579/426/437 (35/18/17); BuilderConfigured 817/627/633 (238/201/196); Built 857/665/674 (40/38/41); End 947/726/731 (90/61/57); Activity.OnCreate 1134/901/898 (187/175/167); CreateWindow.PageBuilt 1347/1113/1107 (213/212/209); FirstPage.HandlerCreated 1733/1485/1420 (386/372/313); Window.Created 2126/1861/1792 (393/376/372); OnPostCreate, Window.Activated, OnResume within 2132-2136 / 1868-1872 / 1799-1803 (deltas 1-7); FirstPage.FirstLayout 2351/2079/2048 (215/207/245).
+- `[Main] worst stall since=setup`: 1020 / 991 / 909 ms; spans `CreateWindow` 157/144/142, `GalleryPage.Build` 65/66/65, `SyncTabViews` 0, `other` 798/781/702. An earlier stall inside `CreateMauiApp`: 416 / 321 / 312 ms (`CreateMauiApp.Build` span only 37-39, `other` 274-377).
+- Debug `am start -W` TotalTime 2418 / 2114 / 2103 ms (WaitTime 2423 / 2117 / 2109).
+- Release (Play install 1.139.1, `uk.sirous.dinoreader`, not running before, `LaunchState: COLD`): `am start -W` TotalTime 1062 ms, WaitTime 1065 ms, ONE run (a store install is never force-stopped, so no second cold start). Release has no `[Start]` or `[Main]` lines (Debug only); `am start -W` is the only Release equivalent, and it ends at the first frame, so it brackets the whole `since=setup` window. A different version from the Debug build.
+- Reading: of the ~1 s setup stall our own spans name only `CreateWindow` (~145 ms) and `GalleryPage.Build` (~65 ms), about 20 percent; `other` (700-800 ms) is platform handler, view and first-layout work (HandlerCreated to Window.Created is ~375 ms with no span of ours inside it). Debug is about 2x Release to first frame (2.1-2.4 s against 1.06 s), so the Debug stall overstates what users see. No span names a safe fix in our code, so no app code changed: on Android the stall is recorded as the platform's own cost.
+- Not done: iOS (simulator or device) numbers, and more than one Release cold start.
 
 *Changed while building (item 1):*
 - New `src/Dino/DinoReader.App/Testing/StartupMarks.cs` writes `[Start] <name> at=<ms> delta=<ms>` lines through `LayoutPassTrace`, Debug only.
@@ -50,5 +58,5 @@
 
 #### Not yet verified
 - [phone] iOS compile of the new lifecycle hooks and marks: the local iOS compile (`net11.0-ios`) passed after the CA1416 fix; the CI iOS build rechecks it. A later session reads that run.
-- [phone] Items 2 and 3: a Debug build on the S21 and the iOS simulator CI run, reading the `[Start]` lines and the `[Main]` `since=setup` stall lines in `layout-trace.log`, then a fix or a recorded platform cost. A later session with the S21 runs it.
-- [session] Debug against Release: the marks and stall lines exist only in Debug, so a Release path for the stall numbers has to be found, else the findings record Debug against Release.
+- [phone] Items 2 and 3, iOS part: the iOS simulator CI run (or a device) reading the `[Start]` lines and the `[Main]` `since=setup` stall lines in `layout-trace.log`, and a Release number for iOS. The S21 part is done (see Findings). A later session reads the CI run.
+- [phone] A second and third Release cold start on the S21: only one was taken, because the Play install is never force-stopped.
