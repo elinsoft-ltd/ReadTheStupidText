@@ -419,6 +419,9 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 570 | Dino: free books and their audio come through Cloudflare's CDN with regional copies | built (live setup, backfill and cache timings read back 2026-12-11; the S21 download and the ETag compare are in unverified.md) | #1800, #1819, #1866 | | [570-dino-edge-cache-book-downloads.md](../slices/570-dino-edge-cache-book-downloads.md) |
 | 608 | Dino: one ChatGPT account in use at a time | built | #1869 | | [608-chatgpt-one-account-at-a-time.md](../slices/608-chatgpt-one-account-at-a-time.md) |
 | 612 | Dino: ChatGPT drawing reads the upload's real answer (HTTP 429) and waits at most 5 minutes | built | #1880 | | [612-chatgpt-upload-429.md](../slices/612-chatgpt-upload-429.md) |
+| 610 | Dino: send ChatGPT one reference sheet, not five pictures | built (items 1-3 built; item 4 script tested, the live comparison is in unverified.md) | #1921 | | [610-chatgpt-one-reference-sheet.md](../slices/610-chatgpt-one-reference-sheet.md) |
+| 454 | Dino subscription: Microsoft Store add-ons, 14 other App Store languages, script gaps | built: all items done (items 1 and 3 #1417; item 2 applied and submitted 2026-12-12, #1922); open checks in unverified.md | #1417, #1922 | | [454-dino-subscription-microsoft-addons-and-app-store-languages.md](../slices/454-dino-subscription-microsoft-addons-and-app-store-languages.md) |
+| 458 | Dino: count trial conversions, renewals, cancellations and refunds from the stores' server notifications | built: all items done 2026-12-12 (Play RTDN wired, test push 204); trial heuristics confirm on first real notifications (unverified.md) | #1449, #1551, #1610, #1724 | | [458-dino-store-server-notifications.md](../slices/458-dino-store-server-notifications.md) |
 
 ## Shared
 
