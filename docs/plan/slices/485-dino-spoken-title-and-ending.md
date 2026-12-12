@@ -80,6 +80,17 @@ Rendering part (PR #1930):
 - Skipped #3 (`reviews/485-medium3.md`): "no runtime effect; fails a lint" - style only, a pre-existing line this slice did not write.
 - Skipped #4 (`reviews/485-medium3.md`): "set_spoken depends on drop_stale having run" - a design nit; the ordering is covered by a test.
 
+Rendering batch 1, six books (PR #1940; content only, no code):
+
+- review read: `reviews/485-high3.md` findings 3/3 "3 nits. Reviewed worktree: D:\ReadTheStupidText-worktrees\s485-3"
+- review read: `reviews/485-medium4.md` findings 4/4 "No blocking findings. Reviewed worktree: D:\ReadTheStupidText-worktrees\s485-3"
+- High pass #1 and medium pass #1 fixed: the 15 superseded gingerbread-man listen tracks were deleted (the other books already had none).
+- Skipped #2 (`reviews/485-high3.md`): "content/dino/gingerbread-man/audio/ar/10f6a4aefc655dc2-Hali-gemini-tts-6f15c8ba.m4a, nit. Six unreferenced ar clips remain in the folder." - pre-existing orphans, not from this render; no runtime effect.
+- Skipped #3 (`reviews/485-high3.md`): "docs/plan/slices/485-dino-spoken-title-and-ending.md:44, nit. Pre-existing red AccentTests test is named with no owner." - the failure is recorded in this slice's notes and is outside this slice's work; a nit.
+- Skipped #2 (`reviews/485-medium4.md`): "content/dino/gingerbread-man/audio/ar/ (10f6a4aefc655dc2, 124320c99d6e86c8, 8d0aaeb3e70b1b9e, 9185f3c781a27c84, ad8ed6f4fe2f4e6c, f004059fc6b95665 *-Hali-gemini-tts-*.m4a), pre_existing: 6 orphan clips no manifest or spoken entry references." - pre-existing, same as above.
+- Skipped #3 (`reviews/485-medium4.md`): "docs/plan/slices/485-dino-spoken-title-and-ending.md:44, nit: the Outstanding line still says" - a docs nit; the line carries the note that 12 remain.
+- Skipped #4 (`reviews/485-medium4.md`): "docs/plan/slices/485-dino-spoken-title-and-ending.md:44, nit: the AccentTests farsi-delivery test failure on origin/main" - outside this slice's work; a nit.
+
 Code part (earlier passes; their files are gone):
 
 - review read: `reviews/485-high.md` findings 5/5 "A title or ending clip that fails while playing becomes a silent piece shown for a beat"
