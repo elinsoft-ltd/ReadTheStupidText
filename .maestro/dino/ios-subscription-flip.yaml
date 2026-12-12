@@ -25,8 +25,7 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
       cmd: test-store
       mode: ok
 - extendedWaitUntil:
-    visible:
-      id: FirstRunLanguage
+    visible: "Continue" # Slice 606: both 2026-12-12 sim runs (48984648876, 48986423045) failed the wait for the id FirstRunLanguage (an empty Grid, likely not exposed by iOS) with the first-run page up; the Continue button's visible text is what iOS flows already wait on and tap (untested on this page)
     timeout: 60000
 # The fake store is on with no sold test book: the four test books land free and the 16 copies of the big shelf carry their own sale.
 - openLink: "dino-test://fake-purchases?mode=on&price=$0.99&buy=ok"
