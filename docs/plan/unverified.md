@@ -80,6 +80,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 629: Dino: our own "Want to know when a new book is in?" page before the phone's notification prompt ([slice](slices/629-dino-notify-ask-page.md))
+- [owner] **You:** run /design-login once | open an interactive Claude Code session in D:\ReadTheStupidText and type /design-login, sign in; or copy the NotifyAsk screens (13a/13b) into docs/design/dino-reader/2026-12-10-playlists/
+
 ### Slice 614: Dino: ChatGPT drawing judges accounts only by what happens ([slice](slices/614-chatgpt-accounts-by-what-happens.md))
 - [session] A live run where one account is really blocked and the tool switches by itself.
 

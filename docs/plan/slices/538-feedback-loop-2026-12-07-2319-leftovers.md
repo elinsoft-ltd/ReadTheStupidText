@@ -170,3 +170,8 @@ Added by audit pass 2 (2026-12-08):
 - Skipped #2 (`reviews/s538-medium.md`): "TryAccept checks only scheme (own) or host (https), not host `sonos-link`" - non-blocking nit on the hard-coded host list; nothing affecting correctness.
 - Skipped #3 (`reviews/s538-medium.md`): "The launchApp-restart explanation is written twice (header and inside runFlow)." - non-blocking nit on comment wording.
 - Skipped #4 (`reviews/s538-medium.md`): "it works only because SonosLinkRouter queues the code in _pending until Attach." - non-blocking nit; the device run passed with the link sent during cold start.
+
+#### Open items to decide (from Slice 627 item 18, index pass 2026-12-12)
+
+- [ ] L1. High nit 6 above: `HOOK open-link ok` is logged right after `StartActivity` returns, before the link is delivered. Decide: fix (log after delivery) or skip with a reason.
+- [ ] L2. The `_pending` queue gap: the cold-start link works only because `SonosLinkRouter` queues the code in `_pending` until `Attach` (medium #4 above). Decide: fix (test or guard that queue) or skip with a reason.
