@@ -275,7 +275,7 @@ public sealed class UsageCounter
 	/// Slice 273: counts that a feature fell back (<paramref name="area"/> and <paramref name="reason"/> are <see cref="FallbackArea"/> and <see cref="FallbackReason"/> values) while reading <paramref name="story"/> in <paramref name="language"/>.
 	/// The first of each (area, reason, book, language) in this session is queued at once with count 1; if it happened again, <see cref="FlushAsync"/> queues one more row with the session total (<see cref="FallbackTally"/>).
 	/// </summary>
-	public void RecordFallback(Story story, string area, string reason, string? language = null, Action? counted = null)
+	public void RecordFallback(Story story, string area, string reason, string? language = null, Action? counted = null, int? textVersion = null, int? packVersion = null)
 	{
 		string? detail = FallbackUsage.Detail(area, reason);
 		if (detail is null)
@@ -297,7 +297,7 @@ public sealed class UsageCounter
 #endif
 		if (first)
 		{
-			Record(UsageEventName.Fallback, story, detail, language, times);
+			RecordCore(UsageEventName.Fallback, story, detail, language, times, textVersion: textVersion, packVersion: packVersion); // Slice 622: the versions ride on the first row only
 		}
 	}
 
@@ -387,11 +387,11 @@ public sealed class UsageCounter
 		}
 	}
 
-	private void RecordCore(string name, Story story, string detail, string? language, int? count = null, int? deviceCount = null, int? seconds = null) =>
+	private void RecordCore(string name, Story story, string detail, string? language, int? count = null, int? deviceCount = null, int? seconds = null, int? textVersion = null, int? packVersion = null) =>
 		_sender.Enqueue((sampleRate, now) =>
 		{
 			bool fromCatalogue = UsageEvent.ShelfId(story.SourceId) is { } id && StarterStories.IsCatalogueId(id);
-			return Stamp(UsageEvent.For(name, story, fromCatalogue, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now, detail, language) with { Count = count, DeviceCount = deviceCount, Seconds = seconds });
+			return Stamp(UsageEvent.For(name, story, fromCatalogue, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now, detail, language) with { Count = count, DeviceCount = deviceCount, Seconds = seconds, TextVersion = textVersion, PackVersion = packVersion });
 		});
 
 	// Slice 351: the screen language, or "none" when the preference cannot be read; that failure is reported (the tally lets only the first one queue a row, so the report cannot loop back through Stamp).

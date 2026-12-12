@@ -24,9 +24,15 @@ What the three sources showed (2026-12-12):
 ## Work
 
 - [ ] 1. Name the books in the "older text than the store, their packs wait" log line (`ShelfAudioPacks.cs` ~622), then on the S21 Play build find which 4 books they are and why their staged text does not apply across cold starts (two cold starts, check `StagedBookUpdates` and the 7-day `BookUpdater` throttle). Fix the cause so a behind book reaches the store's text within one cold start after the check. Android and iOS.
-- [ ] 2. Add the on-device text version and the pack version to the `premade_audio` fallback event (Worker `worker/events/batch.ts` accepts and stores them; `worker/events.test.mjs` updated), so analytics can tell stale text from a stale pack.
+- [x] 2. Add the on-device text version and the pack version to the `premade_audio` fallback event (Worker `worker/events/batch.ts` accepts and stores them; `worker/events.test.mjs` updated), so analytics can tell stale text from a stale pack.
 - [ ] 3. Compare every store book's current text with each language pack on the server (extend `check-audio` or a one-off run), including the 2 unconfirmed fa pieces of Gingerbread Man; any real mismatch gets its pack rebuilt.
 - [ ] 4. Re-query `premade_audio:text_mismatch` by app version after item 1 ships; if any appears on 1.137.3 or later, treat it as a new cause in this slice.
+
+## Not yet verified
+
+- Item 1: the log line now names each behind book (`<id8> v<installed>><store>`, `BookTextCurrency.NameBehind`, unit tested). No code cause of a book staying behind across cold starts could be shown by reading `BookUpdater.cs` / `StagedBookUpdates.cs`, so no fix was made; which 4 books are behind and why needs the S21 look (two cold starts).
+- Item 2: the app side (`UsageEvent.TextVersion` / `PackVersion`, sent on the first `premade_audio` fallback row of a read) is not compiled here (no MAUI workload in the cloud session); the Worker side and its tests pass. Live rows from a new build are not checked.
+- Items 3 and 4 not started (server comparison, live query).
 
 ## Out of scope
 

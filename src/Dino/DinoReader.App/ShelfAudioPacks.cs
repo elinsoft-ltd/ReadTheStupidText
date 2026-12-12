@@ -619,7 +619,7 @@ public sealed class ShelfAudioPacks
 			ISet<string> behind = await _textSync.SyncTextAsync(items, _ => Task.CompletedTask, cancel);
 			if (behind.Count > 0)
 			{
-				AudioPackLog.Write($"shelf audio: {behind.Count} book(s) have older text than the store, their packs wait");
+				AudioPackLog.Write($"shelf audio: {behind.Count} book(s) have older text than the store, their packs wait: {BookTextCurrency.NameBehind(behind, items.Select(i => new StoreBookVersion(i.Id, i.Version)), StarterStories.RecordedVersion)}");
 			}
 
 			return behind;
