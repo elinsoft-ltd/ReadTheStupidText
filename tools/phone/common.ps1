@@ -189,11 +189,41 @@ function Send-TimedHook([string]$Serial, [string]$Scheme, [string]$Command, [has
 
 # Slice 180: what keeps a run from waiting in silence. `svc power stayon true` only works while charging, so a phone on battery dozes and Android freezes the app.
 function Get-PowerState([string]$Serial) {
-    $battery = "$(Invoke-Adb $Serial @('shell', 'dumpsys battery'))"
+    $battery = (@(Invoke-Adb $Serial @('shell', 'dumpsys battery')) -join "`n")   # review 621-3 #1: keep the line breaks, Format-BatteryRead anchors on a line start
     $wake = "$(Invoke-Adb $Serial @('shell', 'dumpsys power | grep mWakefulness='))"
     $powered = $battery -match '(AC|USB|Wireless) powered: true'
     $state = if ($wake -match 'mWakefulness=(\w+)') { $Matches[1] } else { 'unknown' }
-    return [pscustomobject]@{ Powered = $powered; Wakefulness = $state }
+    return [pscustomobject]@{ Powered = $powered; Wakefulness = $state; BatteryRead = (Format-BatteryRead $battery) }
+}
+
+# Slice 621 item 13: what `dumpsys battery` said, in one line, so a "not charging" NO-GO names what it saw (the 2026-12-11 NO-GO on USB was never explained). Pure.
+function Format-BatteryRead([string]$BatteryText) {
+    $flags = foreach ($source in 'AC', 'USB', 'Wireless') { "$source=$(if ($BatteryText -match "$source powered: true") { 'yes' } elseif ($BatteryText -match "$source powered: false") { 'no' } else { '?' })" }
+    $status = if ($BatteryText -match '(?m)^\s*status:\s*(\d+)') { $Matches[1] } else { '?' }
+    return "powered $($flags -join ' '), status $status (2 charging, 3 discharging, 4 not charging, 5 full)"
+}
+
+# Slice 621 item 13: preflight is one go/no-go inside a caller's 2-minute wait, so it ends itself sooner (every adb call is capped by the deadline, Invoke-Adb) and says what it waited on.
+$script:PreflightBudgetSeconds = 90
+$script:SlowCheckSeconds = 3
+# Pure: the sooner of the preflight's own end and a deadline a parent run-checks passed down ($null for none).
+function Get-PreflightDeadline([datetime]$Start, $ParentDeadline, [int]$Seconds = 90) {
+    $own = $Start.AddSeconds($Seconds)
+    if ($ParentDeadline -and $ParentDeadline -lt $own) { return $ParentDeadline }
+    return $own
+}
+
+# Pure: the log line for a check that waited long, else ''.
+function Format-CheckWait([string]$Name, [double]$Seconds) {
+    if ($Seconds -lt $script:SlowCheckSeconds) { return '' }
+    return ("   waited {0:n1} s for '{1}' (adb calls inside it are capped at 30 s each and at the preflight's own end)" -f $Seconds, $Name)
+}
+
+# Slice 621 item 15: a stay-on record made by a hand-run -Fix is 'hand' and only -Restore writes it back, so a run that takes the lease first and then runs preflight -Fix must record it under the lease owner
+# (the lease release then restores it). $Held is the phone's lease, $Me the session's owner name. Pure.
+function Resolve-StayOnRecordOwner($Held, [string]$Me) {
+    if ($Held -and $Me -and "$($Held.Owner)" -ceq $Me) { return $Me }
+    return $script:StayOnHandOwner
 }
 
 # Bit of settings global stay_on_while_plugged_in that matches the charger in use (1 AC, 2 USB, 4 wireless); 0 when not charging.
@@ -1157,6 +1187,81 @@ function Save-StayOnForLease([string]$AdbSerial, [string]$PhoneKey, [string]$Own
     return (Save-StayOnOriginal $PhoneKey $value '' ([DateTime]::UtcNow) $Owner)
 }
 
+# ---- Slice 621 item 14: the dev build that was installed when the lease was taken. A build another session installs on the shared phone mid-run is a different build:
+# run-flows.ps1 refuses to measure on it. The record is <worktrees>\.phone\installed-<phone>.json { owner, savedUtc, builds: { <package>: "versionCode=N lastUpdateTime=T" } }, removed when the lease is released.
+function Get-InstalledBuildRecordPath([string]$PhoneKey, [string]$Dir = '') {
+    if (-not $Dir) { $Dir = Get-LeaseDir 'phone' }
+    return Join-Path $Dir ('installed-{0}.json' -f ($PhoneKey -replace '[^\w.-]', '_'))
+}
+
+# Pure: what `dumpsys package <pkg>` says about the installed build ("versionCode=N lastUpdateTime=T"); '' when the package is not installed.
+function Get-InstalledBuildIdentity([string]$PackageDump) {
+    $code = [regex]::Match("$PackageDump", 'versionCode=(\d+)')
+    $update = [regex]::Match("$PackageDump", 'lastUpdateTime=([^\r\n]+)')
+    if (-not $code.Success -and -not $update.Success) { return '' }
+    $codeText = if ($code.Success) { $code.Groups[1].Value } else { '?' }
+    $updateText = if ($update.Success) { ($update.Groups[1].Value.Trim() -replace '\s+', '_') } else { '?' }
+    return "versionCode=$codeText lastUpdateTime=$updateText"
+}
+
+# Pure: $null when the build is the one recorded (or nothing was recorded for it), else the refusal text.
+function Get-InstalledBuildRefusal([string]$Recorded, [string]$Current, [string]$Package) {
+    if (-not $Recorded -or $Recorded -ceq $Current) { return $null }
+    $now = if ($Current) { $Current } else { 'not installed' }
+    return "REFUSED: the installed $Package changed since the phone lease was taken (was $Recorded, now $now): another session, or an install of your own made by another route, put a different build on the phone, so a measurement would be of that build. Release the lease and take it again (lease.ps1 -Release, -Take) to record and measure the build on the phone now."
+}
+
+function Read-InstalledBuildRecord([string]$PhoneKey, [string]$Dir = '') {
+    $path = Get-InstalledBuildRecordPath $PhoneKey $Dir
+    if (-not (Test-Path $path)) { return $null }
+    try { return ([IO.File]::ReadAllText($path) | ConvertFrom-Json -ErrorAction Stop) } catch { return $null }
+}
+
+function Save-InstalledBuildRecord([string]$PhoneKey, [string]$Owner, [hashtable]$Builds, [string]$Dir = '', [DateTime]$NowUtc = [DateTime]::UtcNow) {
+    $path = Get-InstalledBuildRecordPath $PhoneKey $Dir
+    $null = New-Item -ItemType Directory -Force (Split-Path $path)
+    @{ owner = $Owner; savedUtc = $NowUtc.ToString('o'); builds = $Builds } | ConvertTo-Json | Set-Content $path
+}
+
+function Remove-InstalledBuildRecord([string]$PhoneKey, [string]$Dir = '') {
+    Remove-Item (Get-InstalledBuildRecordPath $PhoneKey $Dir) -Force -ErrorAction SilentlyContinue
+}
+
+# Review 621-3 #2: removes the record only when it is $Owner's own (or unreadable); another lease holder's record is never this caller's to delete.
+function Remove-OwnInstalledBuildRecord([string]$PhoneKey, [string]$Owner, [string]$Dir = '') {
+    $record = Read-InstalledBuildRecord $PhoneKey $Dir
+    if ($record -and "$($record.owner)" -cne $Owner) { return $false }
+    Remove-InstalledBuildRecord $PhoneKey $Dir
+    return $true
+}
+
+# The record's text for one package, '' when none.
+function Get-RecordedBuild($Record, [string]$Package) {
+    if (-not $Record -or -not $Record.builds) { return '' }
+    $property = $Record.builds.PSObject.Properties[$Package]
+    if ($property) { return "$($property.Value)" }
+    return ''
+}
+
+# Records the installed dev builds (every dev app) for $Owner; called right after a lease take. Returns the packages recorded as installed.
+function Save-InstalledBuildForLease([string]$AdbSerial, [string]$PhoneKey, [string]$Owner, [string]$Dir = '') {
+    $builds = @{}
+    foreach ($app in @($script:DevApps.Values)) {
+        $dump = (Invoke-Adb $AdbSerial @('shell', 'dumpsys', 'package', $app.Package)) -join "`n"
+        $builds[$app.Package] = Get-InstalledBuildIdentity $dump
+    }
+    Save-InstalledBuildRecord $PhoneKey $Owner $builds $Dir
+    return @($builds.Keys | Where-Object { $builds[$_] })
+}
+
+# The refusal text when the installed $Package is no longer the build recorded for this owner's lease, else $null (also when nothing is recorded).
+function Get-InstalledBuildChange([string]$AdbSerial, [string]$PhoneKey, [string]$Owner, [string]$Package, [string]$Dir = '') {
+    $record = Read-InstalledBuildRecord $PhoneKey $Dir
+    if (-not $record -or "$($record.owner)" -cne $Owner) { return $null }
+    $current = Get-InstalledBuildIdentity ((Invoke-Adb $AdbSerial @('shell', 'dumpsys', 'package', $Package)) -join "`n")
+    return (Get-InstalledBuildRefusal (Get-RecordedBuild $record $Package) $current $Package)
+}
+
 # The one way a lease holder lets the phone go (lease.ps1 -Release and every exit of a timed run): it puts the stay-on setting back, then releases.
 # Only the owner of a held lease does either; the restore never blocks the release (a dropped phone is said, not thrown). Returns $true when the lease was released.
 function Close-PhoneLease([string]$AdbSerial, [string]$PhoneKey, [string]$Owner) {
@@ -1167,5 +1272,6 @@ function Close-PhoneLease([string]$AdbSerial, [string]$PhoneKey, [string]$Owner)
         if ($restored -and $restored.Restored) { Write-Host "stay_on_while_plugged_in put back to $($restored.Value) (the screen is left to the phone's own timeout)." }
         elseif ($restored) { Write-Host "stay_on_while_plugged_in left as it is (it no longer holds the value this tooling set, or the record is not this lease's)." }
     } catch { Write-Host "WARNING: could not put the screen timeout back: $($_.Exception.Message)" }
+    Remove-InstalledBuildRecord $PhoneKey   # Slice 621 item 14: the next lease records the build it finds
     return (Remove-Lease $PhoneKey $Owner)
 }

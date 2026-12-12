@@ -332,12 +332,24 @@ function Restore-RotationSettings([string]$Phone, $Saved) {
     return $allRestored
 }
 
+# Slice 621 item 14: set by Invoke-LeasedRun (Key, Owner); $null outside a leased run, where nothing is compared. An unreadable phone is said and does not refuse (the flow itself then fails on its own).
+$script:BuildGuard = $null
+function Get-RunBuildChange([string]$Phone) {
+    if (-not $script:BuildGuard) { return $null }
+    try { return (Get-InstalledBuildChange $Phone $script:BuildGuard.Key $script:BuildGuard.Owner $script:Package) }
+    catch { Write-Host "   WARN: could not read the installed dev build: $($_.Exception.Message)"; return $null }
+}
+
 # Runs the planned flows on the leased phone; returns every outcome word. The phone must already be leased and ready.
 function Invoke-PlannedFlows([string]$Maestro, [string]$Phone, $Plan, $Rotation = [pscustomobject]@{ Saved = @{}; Readable = $true }) {
     $outcomes = New-Object System.Collections.Generic.List[string]
     foreach ($item in $Plan) {
         if (-not $item.Refusal -and -not $Rotation.Readable -and (Test-FlowChangesOrientation (Get-Content -Raw $item.File.FullName) $item.File.FullName)) {
             $item = [pscustomobject]@{ Name = $item.Name; File = $item.File; Refusal = 'the phone rotation settings could not be read, and this flow changes the orientation (nothing would be put back)' }
+        }
+        if (-not $item.Refusal) {   # Slice 621 item 14: never measure a build another session installed under this lease
+            $changed = Get-RunBuildChange $Phone
+            if ($changed) { $item = [pscustomobject]@{ Name = $item.Name; File = $item.File; Refusal = $changed } }
         }
         $result = if ($item.Refusal) { [pscustomobject]@{ Outcome = 'SKIP'; Line = (Format-FlowResultLine 'SKIP' $item.Name 0 $item.Refusal) } } else { Invoke-OneFlowCycled $Maestro $Phone $item }
         if (-not $item.Refusal -and -not (Restore-RotationSettings $Phone $Rotation.Saved)) { $script:RotationNotRestored = $true }   # after every outcome: the next flow starts from the phone's own rotation
@@ -362,6 +374,11 @@ function Enter-PhoneStage([string]$Phone) {
     if ($heldBy) { Write-Host "The phone is leased by $heldBy; waited $($script:LeaseWaitMinutes) min. Not touching it."; return $null }
     $saveFailed = $false   # review 2: when the setting cannot be recorded it is never changed (preflight -Fix and keep-awake would leave stay-on on the phone)
     if (-not $mine) { try { Save-StayOnForLease $Phone $key $owner | Out-Null } catch { $saveFailed = $true; Write-Host "NOT READY: could not record the screen timeout, so it is left unchanged: $($_.Exception.Message)" } }
+    # Slice 621 item 14: a lease the caller already holds has its record from lease.ps1 -Take; with none (or another owner's) the build on the phone now is recorded here.
+    $recorded = Read-InstalledBuildRecord $key
+    if (-not $mine -or -not $recorded -or "$($recorded.owner)" -cne $owner) {
+        try { Save-InstalledBuildForLease $Phone $key $owner | Out-Null } catch { Write-Host "   WARN: could not record the installed dev build: $($_.Exception.Message)" }
+    }
     return [pscustomobject]@{ Key = $key; Owner = $owner; Mine = $mine; PreviousOwner = $env:RTST_PHONE_OWNER; SaveFailed = $saveFailed }
 }
 
@@ -379,6 +396,7 @@ function Invoke-LeasedRun([string]$Maestro, [string]$Phone, $Plan, $Stage) {
     $problem = Get-DevAppProblem $Phone
     if ($problem) { Write-Host "NOT READY: $problem"; return $script:ExitNotReady }
     $script:Awake = $null
+    $script:BuildGuard = @{ Key = $Stage.Key; Owner = $Stage.Owner }
     $rotation = $null
     $finalRestoreDone = $false
     try {
@@ -394,6 +412,7 @@ function Invoke-LeasedRun([string]$Maestro, [string]$Phone, $Plan, $Stage) {
         return $code
     } finally {
         if (-not $finalRestoreDone -and $rotation -and -not (Restore-RotationSettings $Phone $rotation.Saved)) { Write-Host 'WARN rotation restore failed at the end of the run' }   # a run that threw
+        $script:BuildGuard = $null
         Stop-KeepAwake $script:Awake
     }
 }
@@ -407,6 +426,7 @@ function Start-PhoneRun($Plan) {
     if ((Get-DeviceKind $phone) -eq $script:KindEmulator) { Write-Host 'This runner is for the real phone; the emulator has tools/emulator/run-flows.ps1.'; return $script:ExitNoPhone }
     Initialize-MaestroState
     if ($Install -and -not (Invoke-InstallStep $phone)) { Write-Host 'INSTALL FAILED: see the lines above.'; return $script:ExitBroke }
+    if ($Install) { $key = Get-PhoneLeaseKey $phone; Remove-OwnInstalledBuildRecord $key (Get-RunChecksOwner $key) | Out-Null }   # Slice 621 item 14: this run's own install is not a foreign build (the lease step records the new one); another holder's record stays, so its guard still refuses
     return (Invoke-MarkedStage $maestro $phone $Plan)
 }
 
