@@ -1,6 +1,7 @@
 # Slice 621 — Feedback loop 2026-12-11-1425: night-driver and device-tooling leftovers
 *In progress (claimed 2026-12-12 17:00, part 2, night run 2026-12-12-0955).*
 *Part 3 claimed 2026-12-12 22:25 (night run 2026-12-12-2209): this repo's items 13, 14, 15, 18, 33 and 35 (tools/phone, tools/emulator, tools/CLAUDE.md, Slice 592 text).*
+*Part 4 claimed 2026-12-12 23:05 (night run 2026-12-12-2209): ClaudeSkills items 1, 2, 6, 10 and 27 (driver fetch retry, crashed-session record, brief templates, after-merge cwd, claim-prep line).*
 **Product:** Shared
 *In progress (claimed 2026-12-12, night run 2026-12-12-0955).*
 
