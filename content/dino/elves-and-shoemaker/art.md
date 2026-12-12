@@ -229,3 +229,13 @@ Full-size 1792x2400 originals, untouched Gemini files recovered from the user's 
 Full review 2026-11-17 (dino-story-reviewer): FAIL on page 13 only (the missing patch, fixed above); every other high-res file is the same picture as its app page, nothing swapped, no text, no extra limbs, back cover fits the book.
 
 Not redrawn, for the user (reviewer's 73% overlays, 2026-11-17): the cat is entirely in the bottom strip on pages 10, 12 and 14; mostly in it on pages 3 and 13; both elves and the cat on 9 and 11; the cat and Greta's feet on the cover; the cat and Hans's and Greta's feet on 15. Pages 4, 5, 7 and 8 pass (5's bottom is plain floorboards, still scene). Known and kept: page 2 has a knife-like blade at the left end of the bench; the window shape changes between pages (diamond panes on 4); on page 13 Nob is about the cat's height. Kept as they are because no page of this book was flagged in *Pages to fix*.
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-12)
+
+The earlier cover is superseded: the book got a new front cover with the title "THE ELVES AND THE SHOEMAKER" in the picture and the author line BROTHERS GRIMM. Three ideas were drawn in ChatGPT:
+
+- Idea 1: **(accepted)** night in the cosy moonlit workshop.
+- Idea 2: morning in the shop.
+- Idea 3: a close, warm scene on the workbench.
+
+**Accepted by the owner 2026-12-11: picked idea 1 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.
