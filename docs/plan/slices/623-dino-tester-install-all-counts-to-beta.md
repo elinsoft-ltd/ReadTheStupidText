@@ -19,9 +19,9 @@ The funnel (shown, started, bought) is therefore inflated by the owner's own tes
 - Store reports are outside this slice: Google's help says license-tester test orders are not in Play's subscription reporting (support.google.com/googleplay/android-developer/answer/7391949, read 2026-12-12). Apple's pages read on 2026-12-12 do not say whether sandbox buys or offer-code redemptions count in Sales and Trends; an offer code redeemed in the production App Store is a real (free) subscription to Apple and to our store-notification rows (`ios.subscribed.code`).
 
 **Work:**
-- [ ] 1. App: set `dino.usage.testerInstall` when a buy is marked `PurchaseMark.Test` (Android and iOS, in `BookPurchases`); `UsageCounter` sends every batch to the beta route while it is set, and re-tags queued counts once it is set. Unit tests: after a Test answer, the next batch goes to beta; a `None` or `Unverified` answer does not set it.
-- [ ] 2. Worker: nothing new if the beta route is reused; add a test that a batch on the beta route with purchase counts never writes `DINO_USAGE`.
-- [ ] 3. `summary-of-the-day` skill: list the known owner test rows to leave out (dates, version, detail, book id).
+- [x] 1. App: set `dino.usage.testerInstall` when a buy is marked `PurchaseMark.Test` (Android and iOS, in `BookPurchases`); `UsageCounter` sends every batch to the beta route while it is set, and re-tags queued counts once it is set. Unit tests: after a Test answer, the next batch goes to beta; a `None` or `Unverified` answer does not set it.
+- [x] 2. Worker: nothing new if the beta route is reused; add a test that a batch on the beta route with purchase counts never writes `DINO_USAGE`.
+- [x] 3. `summary-of-the-day` skill: list the known owner test rows to leave out (dates, version, detail, book id).
 
 **Verification:**
 - S21, Play license tester, production-track build: open the paywall, buy `sub_yearly`, then open the paywall again. `analytics-query` finds the second `shown` in `dino_usage_beta` and none in `dino_usage` after the buy.

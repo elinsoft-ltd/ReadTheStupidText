@@ -1190,3 +1190,28 @@ test("Slice 523: an id on a count that is not a purchase is ignored", async () =
   assert.equal(env.points.length, 2);
   assert.equal(env.STORE_DEDUP.keys.size, 0);
 });
+
+// ---- Slice 623: a tester install's whole batch goes to beta ----
+test("a production-route batch flagged tester writes every count to beta and none to production", async () => {
+  const env = betaRecorder();
+  const purchase = { ...shelfEvent, name: "purchase", detail: "book.shown" };
+  const response = await handleEvents(postTo("/api/events", { schemaVersion: 1, tester: true, events: [shelfEvent, purchase] }), env, on);
+  assert.equal(response.status, 204);
+  assert.equal(env.production.length, 0);
+  assert.equal(env.beta.length, 2);
+});
+
+test("a beta-route batch with purchase counts never writes DINO_USAGE", async () => {
+  const env = betaRecorder();
+  const purchase = { ...shelfEvent, name: "purchase", detail: "book.started" };
+  await handleEvents(postTo("/api/events/beta", { schemaVersion: 1, events: [purchase, { ...purchase, detail: "book.bought", test: true }] }), env, on);
+  assert.equal(env.production.length, 0);
+  assert.equal(env.beta.length, 2);
+});
+
+test("a batch without the tester flag still goes to production", async () => {
+  const env = betaRecorder();
+  await handleEvents(postTo("/api/events", { schemaVersion: 1, events: [shelfEvent] }), env, on);
+  assert.equal(env.production.length, 1);
+  assert.equal(env.beta.length, 0);
+});

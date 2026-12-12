@@ -44,6 +44,7 @@ public sealed class PurchaseUsage(UsageCounter usage) : IPurchaseUsage
 
     public bool Record(PurchaseCount count)
     {
+        NoteMark(count.Mark);
         bool? test = count.Mark == PurchaseMark.Test ? true : null;
         bool? unverified = count.Mark == PurchaseMark.Unverified ? true : null;
         if (count.BookId is { } bookId)
@@ -54,8 +55,19 @@ public sealed class PurchaseUsage(UsageCounter usage) : IPurchaseUsage
         return usage.RecordGeneral(UsageEventName.Purchase, UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id);
     }
 
-    public UsageReplace ReplaceMark(string id, PurchaseMark mark) =>
-        usage.ReplacePurchaseMark(id, mark == PurchaseMark.Test ? true : null, mark == PurchaseMark.Unverified ? true : null);
+    private static void NoteMark(PurchaseMark mark)
+    {
+        if (TesterInstall.Sets(mark))
+        {
+            UsageCounter.MarkTesterInstall(); // Slice 623
+        }
+    }
+
+    public UsageReplace ReplaceMark(string id, PurchaseMark mark)
+    {
+        NoteMark(mark);
+        return usage.ReplacePurchaseMark(id, mark == PurchaseMark.Test ? true : null, mark == PurchaseMark.Unverified ? true : null);
+    }
 
     public bool HasCodeBaseline => Preferences.Default.Get(CodeBaselineKey, false);
 
