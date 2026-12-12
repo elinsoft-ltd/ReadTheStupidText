@@ -81,7 +81,7 @@ onFlowComplete:
       id: GalleryStoreSub
     timeout: 60000
 - scrollUntilVisible:
-    element: "Get"
+    element: "Get .*Three Little Pigs.*"
     speed: 90
     timeout: 60000
 # Only now does the test store start refusing: the row is already on screen.
@@ -98,14 +98,14 @@ onFlowComplete:
           text: Open
 - runFlow:
     when:
-      notVisible: "Get"
+      notVisible: "Get .*Three Little Pigs.*"
     commands:
       - scrollUntilVisible:
-          element: "Get"
+          element: "Get .*Three Little Pigs.*"
           speed: 90
           timeout: 60000
 - tapOn:
-    text: "Get"
+    text: "Get .*Three Little Pigs.*"
     waitToSettleTimeoutMs: 300
 # The strip is drawn below the row: scroll to it first.
 - scrollUntilVisible:
@@ -131,21 +131,21 @@ onFlowComplete:
 # The list keeps its scroll offset, so Try again may sit above the viewport: look up first, then down.
 - runFlow:
     when:
-      notVisible: "Try again"
+      notVisible: "Get .*Three Little Pigs.*"
     commands:
       - scrollUntilVisible:
-          element: "Try again"
+          element: "Get .*Three Little Pigs.*"
           direction: UP
           centerElement: true
           timeout: 10000
           optional: true
 - scrollUntilVisible:
-    element: "Try again"
+    element: "Get .*Three Little Pigs.*"
     centerElement: true
     speed: 90
     timeout: 60000
 - tapOn:
-    text: "Try again"
+    text: "Get .*Three Little Pigs.*"
     waitToSettleTimeoutMs: 300
 - runFlow:
     when:
@@ -165,4 +165,5 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "This book isn.t in the Store any more\\."
     timeout: 30000
-- assertNotVisible: "Try again"
+# 404 has no pill at all (no Try again): the pill's iOS label is "Get <title>".
+- assertNotVisible: "Get .*Three Little Pigs.*"

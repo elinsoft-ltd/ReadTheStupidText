@@ -83,7 +83,7 @@ onFlowComplete:
     timeout: 60000
 # The sold book is the last row: scroll fast and long.
 - scrollUntilVisible:
-    element: "Get"
+    element: "Get .*Gingerbread.*"
     centerElement: true
     speed: 90
     timeout: 60000
@@ -101,15 +101,15 @@ onFlowComplete:
           text: Open
 - runFlow:
     when:
-      notVisible: "Get"
+      notVisible: "Get .*Gingerbread.*"
     commands:
       - scrollUntilVisible:
-          element: "Get"
+          element: "Get .*Gingerbread.*"
           centerElement: true
           speed: 90
           timeout: 60000
 - tapOn:
-    text: "Get"
+    text: "Get .*Gingerbread.*"
     waitToSettleTimeoutMs: 300
 # 429: the strip says so inside the card (drawn below the row: scroll to it).
 - scrollUntilVisible:
@@ -132,21 +132,21 @@ onFlowComplete:
 # The list keeps its scroll offset, so Try again may sit above the viewport: look up first, then down.
 - runFlow:
     when:
-      notVisible: "Try again"
+      notVisible: "Get .*Gingerbread.*"
     commands:
       - scrollUntilVisible:
-          element: "Try again"
+          element: "Get .*Gingerbread.*"
           direction: UP
           centerElement: true
           timeout: 10000
           optional: true
 - scrollUntilVisible:
-    element: "Try again"
+    element: "Get .*Gingerbread.*"
     centerElement: true
     speed: 90
     timeout: 60000
 - tapOn:
-    text: "Try again"
+    text: "Get .*Gingerbread.*"
     waitToSettleTimeoutMs: 300
 - scrollUntilVisible:
     element: "Something went wrong on the server.*"
@@ -167,21 +167,21 @@ onFlowComplete:
           text: Open
 - runFlow:
     when:
-      notVisible: "Try again"
+      notVisible: "Get .*Gingerbread.*"
     commands:
       - scrollUntilVisible:
-          element: "Try again"
+          element: "Get .*Gingerbread.*"
           direction: UP
           centerElement: true
           timeout: 10000
           optional: true
 - scrollUntilVisible:
-    element: "Try again"
+    element: "Get .*Gingerbread.*"
     centerElement: true
     speed: 90
     timeout: 60000
 - tapOn:
-    text: "Try again"
+    text: "Get .*Gingerbread.*"
     waitToSettleTimeoutMs: 300
 # The tap centred the card, so the strip is on screen right now: it must go while it is where it was drawn.
 - extendedWaitUntil:
