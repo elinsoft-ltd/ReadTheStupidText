@@ -16,7 +16,7 @@ For a picture that is **not** a book page or cover (those go through `create-din
 
 ## Flow
 
-1. **Combine references when there is more than one.** ChatGPT takes the attachments as separate files, so several are fine; when a brief needs one picture, combine them with whatever Slice 535 landed for this (`grep -rn "combine" .claude tools` first: there is no `combine-reference.ps1` on this branch, so do not invent one; attach the files separately instead).
+1. **Combine references when there is more than one (Slice 610).** Free accounts allow only a few file attachments a day, so several references go on ONE labelled sheet: `pwsh .claude/skills/create-dino-story/reference-sheet.ps1 <out folder>/refsheet-<page>.jpg <files in order>` (at most 6 panels, the out folder must exist), and the brief's `attach` is that one sheet, copied into the `upload folder` like any attach file.
 2. **Start `chatgpt-draw`** (Haiku, one picture per start, own tab) with a non-book brief:
 
    ```

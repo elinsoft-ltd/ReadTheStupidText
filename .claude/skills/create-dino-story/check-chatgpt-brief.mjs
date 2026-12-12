@@ -18,7 +18,8 @@ const ALLOWED_PHRASE_REGEX = /almost no paper texture/gi;
 const NON_BOOK ='non-book';
 const CHATGPT_MODEL = 'chatgpt';
 const SAVED_EVENT = 'saved';
-const COVER_PAGES = ['cover', 'back-cover'];
+const SHEET_NAME = /^refsheet-.+\.jpe?g$/i;
+const COVER_PAGES =['cover', 'back-cover'];
 
 const LFS_POINTER = /^version https:\/\/git-lfs[^\n]*\r?\n(?:[^\n]*\r?\n)*?oid sha256:([0-9a-f]{64})/;
 // The sha256 of a file's real bytes; for a Git LFS pointer (an unsmudged checkout) the oid it names, which is that same hash.
@@ -101,6 +102,30 @@ function checkForbiddenAttach(files, ctx) {
   return fails;
 }
 
+// Slice 610: the one attachment is a reference sheet made by reference-sheet.ps1 (refsheet-<page>.jpg, panels labelled 1, 2, 3 ...);
+// the pictures on it were chosen by the caller, so the page/characters checks do not apply, but nothing else may be attached with it.
+// The panels' sources are not in the brief, so the content cannot be re-checked; what a file can show is checked: the sheet sits in the
+// out folder or the book's folder, is named for this brief's page, starts with a JPEG header, and the cover / cand-* hash guards still run.
+const JPEG_HEADER = Buffer.from([0xff, 0xd8, 0xff]);
+const isInside = (dir, file) => { const rel = path.relative(dir, file); return !rel.startsWith('..') && !path.isAbsolute(rel); };
+
+function checkSheetFile(file, ctx) {
+  const name = path.basename(file);
+  const fails = [];
+  const folders = [ctx.outDir, ctx.bookDir].filter(Boolean);
+  if (!folders.some(d => isInside(d, file))) fails.push(`reference sheet ${name} must sit in the out folder or the book's folder, not ${path.dirname(file)}`);
+  if (ctx.page && name.toLowerCase() !== `refsheet-${ctx.page}.jpg`.toLowerCase()) fails.push(`reference sheet ${name} is not this brief's sheet (refsheet-${ctx.page}.jpg)`);
+  const bytes = fs.readFileSync(file);
+  if (bytes.length === 0) fails.push(`reference sheet ${name} is empty`);
+  else if (!bytes.subarray(0, 3).equals(JPEG_HEADER)) fails.push(`reference sheet ${name} is not a JPEG`);
+  return fails;
+}
+
+function checkSheetAttach(names, resolved, ctx) {
+  if (names.length !== 1) return [`a reference sheet is the only attachment (got ${names.length}: attach just ${names.find(n => SHEET_NAME.test(path.basename(n)))})`];
+  return fs.existsSync(resolved[0]) ? checkSheetFile(resolved[0], ctx) : [];
+}
+
 function checkLaterAttach(files, ctx) {
   return files.filter(f => !ctx.characters.has(sha(f)))
     .map(f => `attach ${path.basename(f)} is not a file under content/dino/${ctx.stem}/characters/`);
@@ -126,6 +151,9 @@ function checkPrompt(prompt, template, allowed = [], sameChat = false) {
   return fails;
 }
 
+// The page is what follows the stem in the owner ("ali-baba-back-cover" with stem "ali-baba" is "back-cover"); without a matching stem, the text after the last hyphen.
+const pageFromOwner = (owner, stem) => (stem && owner.startsWith(`${stem}-`) ? owner.slice(stem.length + 1) : owner.replace(/^.*-/, ''));
+
 function buildContext(fields, root, stem) {
   const book = path.join(root, 'content', 'dino', stem);
   const coverFiles = COVER_PAGES.flatMap(p => [path.join(book, `${p}.jpg`), path.join(book, 'high-res', `${p}.jpg`)]).filter(f => fs.existsSync(f));
@@ -133,6 +161,9 @@ function buildContext(fields, root, stem) {
   const cands = outDir ? listFiles(outDir).filter(f => /^cand-.*\.jpg$/i.test(path.basename(f))) : [];
   return {
     stem,
+    outDir,
+    bookDir: book,
+    page: fields.page || pageFromOwner(fields.owner || '', stem),
     highRes: hashIndex(listFiles(path.join(book, 'high-res'))),
     covers: hashIndex(coverFiles),
     cands: hashIndex(cands),
@@ -184,10 +215,15 @@ export function checkBrief(briefText, promptsText = fs.readFileSync(PROMPTS_MD, 
   const sameChat = isSameChat(fields);
   if (sameChat && !SAME_CHAT_URL.test(fields.chat)) fails.push('chat: same needs the chat address (chat: same https://chatgpt.com/c/<id>)');
   if (sameChat && names.length)fails.push('chat: same attaches nothing (the book chat already holds the references)');
-  if (!names.length && !sameChat) fails.push('no attach file: Image 1 must be an accepted Gemini page of this book');
-  else if (names.length && fs.existsSync(resolved[0])) fails.push(...checkFirstAttach(resolved[0], ctx));
+  // With no refsheet-*.jpg the brief is the older line-up form (allowed up to MAX_ATTACHMENTS): attach 1 must be an accepted Gemini page
+  // of this book and every later attach a file under characters/, so two loose files (line-up + place sheet) with no page first still fail.
+  const sheet = names.some(n => SHEET_NAME.test(path.basename(n)));
   const files = resolved.filter(f => fs.existsSync(f));
-  fails.push(...checkForbiddenAttach(files, ctx), ...checkLaterAttach(resolved.slice(1).filter(f => fs.existsSync(f)), ctx));
+  if (sheet) fails.push(...checkSheetAttach(names, resolved, ctx));
+  else if (!names.length && !sameChat) fails.push('no attach file: Image 1 must be an accepted Gemini page of this book');
+  else if (names.length && fs.existsSync(resolved[0])) fails.push(...checkFirstAttach(resolved[0], ctx));
+  fails.push(...checkForbiddenAttach(files, ctx));
+  if (!sheet) fails.push(...checkLaterAttach(resolved.slice(1).filter(f => fs.existsSync(f)), ctx));
   const promptFile = path.resolve(root, fields['prompt file'] || '');
   if (!fields['prompt file'] || !fs.existsSync(promptFile)) fails.push(`prompt file not found: ${fields['prompt file'] || '(none)'}`);
   else fails.push(...checkPrompt(fs.readFileSync(promptFile, 'utf8'), templateFirstSentence(promptsText), allowedPhrases(promptsText), sameChat));
