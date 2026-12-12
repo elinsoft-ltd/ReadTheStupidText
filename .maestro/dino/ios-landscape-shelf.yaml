@@ -1,0 +1,109 @@
+# Slice 561 item 4 (batch 7): iOS the kids' shelf, the grown-ups' corner and a book's sheet held sideways keep their state through a rotation (Slice 232 / Slice 325, unverified L867; L666/L669 stay fully open). Mirror: dino-landscape-shelf.yaml.
+# The shelf turns sideways (covers still drawn, grown-ups pill still there), the enter-grown-up hook (openLink on dino-test://) puts the app in the corner, a book's sheet opens, the simulator turns back upright with the sheet open, and the sheet closes onto the corner; every proof is an id or a cover title on screen.
+# LIMIT: THE ROTATION ITSELF IS NOT PROVEN: StoryTile, the cover title, GalleryLock and BookSheetReadNow are on screen in both orientations and no iOS-visible id exists only sideways, so a green run does not show the simulator turned; waitForAnimationToEnd after each turn only settles the layout so the next tap does not land mid-turn. The iOS job reads no log line, so "layout=rail", "railWidth=250", "[Landscape] book sheet card=True width=580" and "card=False" / "layout=grid" are not proven, so the rail width and the card width are not checked, and the insets under the home bar and the island (L666/L669) are not either (no id or log carries them). Record and Cast sideways (L870) are not covered: this flow does not open them. No shot is taken. No clearState on iOS.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up ok
+# expect-log: layout=rail
+# expect-log: railWidth=250
+# expect-log: [Landscape] book sheet card=True width=580
+# expect-log: [Landscape] book sheet card=False
+# expect-log: layout=grid
+appId: uk.sirous.dinoreader.dbg
+name: iOS shelf, corner and book sheet in landscape keep their state through a rotation
+# Runs after the flow pass or fail, so a failure never leaves the next flow sideways, in grown-up mode or with a book's sheet open (no lock hook exists: a tap on GalleryLock locks at once, as lock.yaml does; each step is guarded by what is on screen).
+onFlowComplete:
+  - setOrientation: PORTRAIT
+  - runFlow:
+      when:
+        visible:
+          id: BookSheetClose
+      commands:
+        - tapOn:
+            id: BookSheetClose
+            waitToSettleTimeoutMs: 300
+  - runFlow:
+      when:
+        visible:
+          id: LockChip
+      commands:
+        - tapOn:
+            id: GalleryLock
+            waitToSettleTimeoutMs: 300
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# Kids' shelf, held sideways: the covers are still there and the grown-ups pill stays on screen.
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+# A cover title, not only the tile node: the covers must really draw right after the rotation.
+- extendedWaitUntil:
+    visible: ".*Three Little Pigs.*"
+    timeout: 30000
+- assertVisible:
+    id: GalleryLock
+# Into the corner while still sideways.
+- openLink: "dino-test://enter-grown-up"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 60000
+- assertVisible:
+    id: GalleryStore
+- assertVisible:
+    id: StoryTile
+# A book's sheet opens, Read now first; the "..." must be on screen before the tap (the sideways layout may still be settling).
+- extendedWaitUntil:
+    visible:
+      id: TileMore
+    timeout: 20000
+- tapOn:
+    id: TileMore
+    index: 0
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: BookSheetReadNow
+    timeout: 20000
+- assertVisible:
+    id: BookSheetClose
+# Rotate upright with the sheet open: the same sheet is still open, grown-up mode is kept.
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: BookSheetReadNow
+    timeout: 30000
+- tapOn:
+    id: BookSheetClose
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 20000
+- extendedWaitUntil:
+    visible: ".*Three Little Pigs.*"
+    timeout: 20000

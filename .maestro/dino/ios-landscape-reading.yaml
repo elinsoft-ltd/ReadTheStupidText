@@ -1,0 +1,68 @@
+# Slice 561 item 4 (batch 7): iOS the reading screen turned sideways and back keeps its controls and goes back to its book (Slice 232, unverified L854). Mirror: dino-landscape-reading.yaml.
+# The open-book hook opens Three Little Pigs on page 2 (openLink on the dino-test:// URL), then setOrientation turns the simulator sideways and back; the proof is the ids on screen after each turn (ReadingTransport, ReadingSurface, ReadingBack, ReadingModes) and the way back to the shelf.
+# LIMIT: THE ROTATION ITSELF IS NOT PROVEN: every id asserted here is also on screen upright and no iOS-visible id exists only sideways, so a green run does not show the simulator turned (Maestro's setOrientation may be ignored); waitForAnimationToEnd after each turn only settles the layout before the next step. The iOS job reads no log line, so the "[Landscape] reading laid out landscape=True page=1" and "controls=upright" markers are not proven, and the page number kept through the turn is not asserted (no id carries it). The phone-only rail versus tablet title (ReadingTabletTitle) is not asserted either: the simulator is a phone, so the tablet layout is not covered. Line 854 stays open until a person reads the simulator log for those markers. The shot beside the mock frame is not taken. No clearState on iOS.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK open-book opened page=2
+# expect-log: [Landscape] reading laid out landscape=True page=1
+# expect-log: [Landscape] reading controls=upright layout=Upright
+appId: uk.sirous.dinoreader.dbg
+name: iOS reading screen keeps its controls through a rotation
+# Runs after the flow pass or fail, so a failure never leaves the next flow sideways.
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://open-book?id=three-little-pigs&page=2"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: ReadingTransport
+    timeout: 30000
+- assertVisible:
+    id: ReadingSurface
+- assertVisible:
+    id: ReadingBack
+- assertVisible:
+    id: ReadingModes
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: ReadingTransport
+    timeout: 30000
+- assertVisible:
+    id: ReadingSurface
+# The book is still open and Back still works after both turns.
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
