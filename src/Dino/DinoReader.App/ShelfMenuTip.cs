@@ -291,7 +291,10 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 		_hold?.Dispose();
 		(Parent as Grid)?.Children.Remove(this);
 		Log($"closed via={how}");
-		_closed();
+		if (markShown) // only a read close hands focus to the first book; an unread close (locked, moved) must not move focus onto the shelf
+		{
+			_closed();
+		}
 	}
 
 	/// <summary>Half the ring's width: the room the ringed button needs on every side.</summary>

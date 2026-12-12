@@ -68,11 +68,13 @@ Android emulator-5554 passed on the third run, after the placement fix. Cause of
 - [phone] Ring, pointer and card against the mock (the mock is not in the repo; item 1).
 - [phone] A real phone (S21): none of the above was run on one; only the emulator.
 - [phone] Android: the follow-tick changes made after the last device run (3-tick grace, unlock-only arm) were not re-run on a device.
+- [phone] Big font / Farsi: "Got it" stays on screen (the card is not clamped to the host height).
+- [windows] focus after an unread close (locked/moved) not run.
 - The new `shelf-tip mode=on` path has no flow yet (existing flows are unaffected: test builds keep the tip off by default).
 
 ## Review
 
-Findings files (outside the repo, in `D:\ReadTheStupidText-worktrees\reviews\`): `618-high.md` (9 findings: 5 fixed, 4 skipped), `618-medium.md` (5 findings: 5 fixed), `618-medium3.md` (5 findings: 2 fixed, 3 skipped).
+Findings files (outside the repo, in `D:\ReadTheStupidText-worktrees\reviews\`): `618-high.md` (9 findings: 5 fixed, 4 skipped), `618-medium.md` (5 findings: 5 fixed), `618-medium3.md` (5 findings: 2 fixed, 3 skipped), `618-check2.md` (6 findings: 2 fixed, 4 skipped).
 
 #### From review
 
@@ -89,3 +91,10 @@ Findings files (outside the repo, in `D:\ReadTheStupidText-worktrees\reviews\`):
 - Skipped #7 (`reviews/618-high.md`): "The pointer is an 18 dp square rotated 45 degrees centred on the button's x; the card's right edge is centerX + 22 with a corner radius of 20." - cosmetic nit; sizes are the builder's guesses until the mock (item 1) is copied in and the pointer is corrected to it.
 - Skipped #8 (`reviews/618-high.md`): "The card has a no-op tap recognizer and the "Got it" Button sits inside it." - unverified; to be checked on the three heads in the device pass (a double fire is harmless).
 - Skipped #9 (`reviews/618-high.md`): "The retry gives up after 12 tries (4.8 s) with only a `Debug.WriteLine`; on a slow device the shelf may build later and the one chance for that unlock is lost until the next unlock." - nit; the key stays unset so the tip comes back at the next unlock, and the shelf is built within seconds of an unlock.
+- review read: D:/ReadTheStupidText-worktrees/reviews/618-check2.md findings 6/6 "Tip lost if shelf has no StoryTile at the first 400 ms check"
+- Fixed after the check review (`reviews/618-check2.md`, 6/6): #3 `ShelfMenuTip.Close` returns focus to the first book only for a read close (not for locked/orphaned/moved); #4 `ViewPlace` (Windows) catches `InvalidOperationException` and `COMException` as well as `ArgumentException`.
+- Skipped #1 (`reviews/618-check2.md`): "Tip lost if shelf has no StoryTile at the first 400 ms check" - nit; the key stays unset so the tip comes back at the next unlock (not handed to the fixer).
+- Skipped #2 (`reviews/618-check2.md`): "ArmMenuTip starts a new DispatchDelayed chain per unlock without cancelling the old one" - nit; a lock and unlock within about 5 s is rare and the worst case is a halved retry budget (not handed to the fixer).
+- Skipped #5 (`reviews/618-check2.md`): "Not confirmed which events unlock raises" - unconfirmed by the reviewer, so no change without evidence (not handed to the fixer).
+- Skipped #6 (`reviews/618-check2.md`): "Card top is not clamped to host height; large fonts or fa/ar text with the first book low on screen can push Got it off screen" - nit; scrim tap and Back still close the tip, and a phone check is listed under Not yet verified.
+- The merge with origin/main (f3f768b2d) and the two check-review fixes passed the checks: `reviews/618-suite3.md` (Dino 6492 passed, Shared 1887 passed).
