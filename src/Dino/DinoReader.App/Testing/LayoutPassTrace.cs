@@ -41,6 +41,13 @@ internal static class LayoutPassTrace
 		page.MeasureInvalidated += (_, _) => Count(tally, name);
 	}
 
+	/// <summary>Slice 601: one more diagnostic line (the subscription flip's shelf and rebuild markers) to the hook log and to layout-trace.log, so the iOS run sees it next to the [Layout] slow lines.</summary>
+	internal static void Note(string line)
+	{
+		TestHookLog.Write(line);
+		WriteFile(line);
+	}
+
 	private static void Count(LayoutPassTally tally, string pageName)
 	{
 		if (tally.Record(Clock.ElapsedMilliseconds) is { } report)

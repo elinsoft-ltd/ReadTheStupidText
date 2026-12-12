@@ -77,11 +77,14 @@ internal static class OnboardingShelfHighlight
 internal static class OnboardingRoute
 {
 	/// <summary>The shelf holds the grown-up's books: counts the books step, starts the pre-made audio of every added story language (the books were not on the shelf when the languages were picked), then shows the listen step.</summary>
-	public static async Task AfterBooksAsync(IServiceProvider services)
+	public static Task AfterBooksAsync(IServiceProvider services)
 	{
 		StartShelfAudio(services);
+		_otherBookChoice = null; // a fresh run picks its book anew; listen and voice then share that one choice
 		OnboardingUsage.StepDone(services.GetRequiredService<UsageCounter>(), OnboardingStep.Books);
-		await ShowStepAsync(services, OnboardingStep.Listen);
+		// Slice 617: the listen step may fetch or build a translation to pick its page, so it is built behind the resume page's wait overlay (shown only after 500 ms).
+		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(new OnboardingResumePage(services, OnboardingStep.Listen));
+		return Task.CompletedTask;
 	}
 
 	// Every added language starts its book audio at once, on any network (Slice 360, Decision 3: no question).
@@ -210,14 +213,66 @@ internal static class OnboardingRoute
 	public static void Finish(IServiceProvider services)
 	{
 		OnboardingState.Clear();
+		_otherBookChoice = null;
 		OnboardingUsage.Finished(services.GetRequiredService<UsageCounter>());
 	}
 
 	private static async Task<(OnboardingDemoPage Demo, Story Story)?> DemoAsync(IServiceProvider services)
 	{
 		IReadOnlyList<Story> shelf = await services.GetRequiredService<IStoryLibrary>().ListAsync();
-		OnboardingDemoPage? demo = OnboardingDemo.Pick(shelf.Select(s => s.SourceId));
+		// Slice 617: a choice the listen step kept stays the choice, so a free book that lands on the shelf later never switches the voice step to another book.
+		OnboardingDemoPage? demo = _otherBookChoice is null ? OnboardingDemo.Pick(shelf.Select(s => s.SourceId)) : null;
 		Story? story = demo is null ? null : shelf.FirstOrDefault(s => string.Equals(s.SourceId, demo.StoreId, StringComparison.OrdinalIgnoreCase));
+		if (demo is null)
+		{
+			(demo, story) = await OtherBookDemoAsync(services, shelf); // Slice 617: none of the four free books is on the shelf, so the first ticked book supplies the page
+			OnboardingLog(demo is null ? "demo none" : $"demo other book page {demo.Page} speaker {demo.Character}");
+		}
+
 		return demo is null || story is null || story.Pages.Count <= demo.PageIndex ? null : (demo, story);
+	}
+
+	// The choice made by the listen step, kept so the voice step records the same book, page and character (the shelf or the first pick may change in between). Cleared when onboarding ends.
+	private static OnboardingDemoPage? _otherBookChoice;
+
+	// The grown-up's first ticked book (else the first book on the shelf with a store id) when it is not a demo book: its first page with speaking characters is the demo page.
+	// The page is chosen on the book as the voice step records it (the main language's words), and only when that step finds a line to record there; the work runs off the UI thread.
+	private static async Task<(OnboardingDemoPage? Demo, Story? Story)> OtherBookDemoAsync(IServiceProvider services, IReadOnlyList<Story> shelf)
+	{
+		OnboardingDemoPage? kept = _otherBookChoice;
+		Story? story = kept is not null
+			? shelf.FirstOrDefault(s => string.Equals(s.SourceId, kept.StoreId, StringComparison.OrdinalIgnoreCase))
+			: PickOtherBook(shelf);
+		if (story is null)
+		{
+			return (null, null);
+		}
+
+		OnboardingDemoPage? demo = kept ?? await Task.Run(() => RecordableDemoAsync(services, story));
+		_otherBookChoice = demo;
+		return (demo, story);
+	}
+
+	private static Story? PickOtherBook(IReadOnlyList<Story> shelf)
+	{
+		string? firstPick = FirstBooksGate.FirstPick;
+		return shelf.FirstOrDefault(s => s.SourceId is not null && string.Equals(s.SourceId, firstPick, StringComparison.OrdinalIgnoreCase))
+			?? shelf.FirstOrDefault(s => s.SourceId is not null);
+	}
+
+	private static async Task<OnboardingDemoPage?> RecordableDemoAsync(IServiceProvider services, Story story)
+	{
+		string language = StoryLanguages.Current().Main;
+		RecordBook source = RecordSplitBook.Of(story);
+		RecordBook book = await RecordBooks.InAsync(services, story, source, language, CancellationToken.None) ?? source;
+		OnboardingDemoPage? demo = FirstBooksDemo.PageFor(story.SourceId!, book);
+		if (demo is null)
+		{
+			return null;
+		}
+
+		RecordBook page = book with { Sentences = [.. book.Sentences.Where(s => s.Page == demo.PageIndex).Select(s => s with { Parts = null })] };
+		var choice = new RecordChoice(RecordMode.PerCharacter, new HashSet<string> { demo.Character });
+		return OnboardingDemo.LinesOf(RecordCard.Pieces(story, page, choice, language), demo).Count == 0 ? null : demo;
 	}
 }

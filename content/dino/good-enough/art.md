@@ -149,3 +149,13 @@ The user, 2026-11-14, after the full set was reported: "do it. finish the work".
 | 10 | high-res/10.jpg | 2468832 | 2026-11-13 evening set |
 | 11 | high-res/11.jpg | 2899707 | 2026-11-13 evening set |
 | back-cover | high-res/back-cover.jpg | 2395946 | 2026-11-13 |
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-12)
+
+The earlier cover is superseded: the book got a new front cover with the title "GOOD ENOUGH" in the picture and the author line ASHKAN SIROUS. Three ideas were drawn in ChatGPT:
+
+- Idea 1: a sunny day at the bright stadium.
+- Idea 2: the two friends sit side by side in the very front row by the low barrier, Carrot and Hazelnut large and smiling, looking happily at us, with the grass pitch and a few cat players in red and light-blue kits behind them and a row of cheering animal fans above.
+- Idea 3: **(accepted)** late afternoon golden light.
+
+**Accepted by the owner 2026-12-11: picked idea 3 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Starter book: restamped (`stamp`) and the starter `.dino` rebuilt.

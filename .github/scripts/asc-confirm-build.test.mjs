@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { findBuilds, waitForBuild } from './asc-confirm-build.mjs';
+import { findBuilds, waitForBuild, WAIT_SECONDS } from './asc-confirm-build.mjs';
+
+// Slice 592: Apple listed valid uploads 15-19 minutes after altool's UPLOAD SUCCEEDED; the wait must outlast that.
+test('the default wait outlasts the 19 minutes Apple took to list an upload', () => {
+    assert.ok(WAIT_SECONDS >= 1800, `WAIT_SECONDS is ${WAIT_SECONDS}`);
+});
 
 const build = (buildNumber = '7', processingState = 'PROCESSING') => ({ buildNumber, processingState });
 const noSleep = async () => { };

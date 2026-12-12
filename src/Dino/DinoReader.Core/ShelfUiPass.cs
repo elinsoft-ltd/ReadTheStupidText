@@ -78,10 +78,12 @@ public static class ShelfPageRules
 
     /// <summary>
     /// Slice 313: a book is swapped (deleted and imported again under a new id) only while the shelf really is the page in front with nothing open over it: no book opening, no sheet, no modal,
-    /// no other page pushed. <paramref name="topPageIsShelf"/> is true when no page is pushed, or the top one is the shelf.
+    /// no other page pushed. <paramref name="sheetVisible"/> is whether the book sheet is really on screen (never "a book was shown once": a dismissed sheet leaves its book behind).
+    /// <paramref name="topPageIsShelf"/> is true when no page is pushed, or the top one is the shelf. Slice 601: the one rule for "the shelf may be rebuilt or swapped now"; <paramref name="listVisible"/> is false while the Store or Settings tab hides the book list,
+    /// and <paramref name="sheetActionRunning"/> is true from the tap on a sheet row (the sheet may already be hidden) until its action ended.
     /// </summary>
-    public static bool FreeForSwap(bool busy, bool sheetOpen, bool bookInfoVisible, bool reorderVisible, int modalCount, bool topPageIsShelf) =>
-        !busy && !sheetOpen && !bookInfoVisible && !reorderVisible && modalCount == 0 && topPageIsShelf;
+    public static bool FreeForSwap(bool busy, bool sheetVisible, bool reorderVisible, int modalCount, bool topPageIsShelf, bool listVisible, bool sheetActionRunning) =>
+        !busy && !sheetVisible && !reorderVisible && modalCount == 0 && topPageIsShelf && listVisible && !sheetActionRunning;
 
     /// <summary>Slice 313: a text staged since the last apply is swapped in whenever the shelf shows and nothing is open over it.</summary>
     public static bool ShouldApplyPendingStaged(bool hasPending, bool freeForSwap) => hasPending && freeForSwap;

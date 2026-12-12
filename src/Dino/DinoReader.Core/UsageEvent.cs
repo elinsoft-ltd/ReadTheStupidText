@@ -56,6 +56,13 @@ public static class UsageEventName
 
     // Slice 455: a buy, restore or code outcome (detail: PurchaseDetail.Of, "<what>.<outcome>[.<offer>]"); a book's count names the book, every other one names none.
     public const string Purchase = "purchase";
+
+    // Slice 604: the shelf's reorder mode. All are about no book. reorder_entered: ReorderUsage.BookBucket, reorder_left: ReorderUsage.LeftDetail, reorder_moved and reorder_slow carry no detail
+    // (reorder_slow: the first 3 seconds of the mode dropped more than a quarter of their frames).
+    public const string ReorderEntered = "reorder_entered";
+    public const string ReorderMoved = "reorder_moved";
+    public const string ReorderLeft = "reorder_left";
+    public const string ReorderSlow = "reorder_slow";
 }
 
 /// <summary>

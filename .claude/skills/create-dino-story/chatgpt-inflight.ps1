@@ -4,11 +4,13 @@
 #   pwsh chatgpt-inflight.ps1 Mark <owner> -Tab <tabId> -Account <account>   first thing of a picture (before reading the account or attaching), again
 #                                                                            after reading the account, in every WAITING pass and before the grab
 #                                                                            (writes or refreshes .chatgpt-inflight-<owner>.json, so its age restarts)
+#   pwsh chatgpt-inflight.ps1 Mark <owner> -Switching                        account-switch path only: refreshes the switching marker WaitClear wrote (age restarts,
+#                                                                            stays `switching`), run before every switch step so it never goes stale mid-switch
 #   pwsh chatgpt-inflight.ps1 Clear <owner>                                  after the grab, on every path out (also on FAILED, REFUSED, LIMIT)
-#   pwsh chatgpt-inflight.ps1 WaitClear <owner> [-MaxWaitSeconds 540] [-Account <account>]   before an account switch, WITHOUT holding the lock
+#   pwsh chatgpt-inflight.ps1 WaitClear <owner> [-MaxWaitSeconds 270] [-Account <account>]   before an account switch, WITHOUT holding the lock
 #   pwsh chatgpt-inflight.ps1 Check <owner>                                  answers at once, no waiting (used again after taking the lock)
-# WaitClear waits until no OTHER owner has a marker younger than 10 minutes (older ones belong to a dead agent and are ignored), up to 9 minutes
-# (so one Bash call of 600 s holds it). Check is one look. Both ignore the caller's own marker.
+# WaitClear waits until no OTHER owner has a marker younger than 5 minutes (older ones belong to a dead agent and are ignored), up to 4.5 minutes
+# (so one Bash call of 300 s holds it; no wait in the ChatGPT path is longer than 5 minutes, owner, 2026-12-11, Slice 612). Check is one look. Both ignore the caller's own marker.
 # `CLEAR` (exit 0): the caller may take the lock and switch. WaitClear also writes the caller's own marker then, so others see the switch coming.
 # `BUSY (...)` (exit 3): the caller never switches; the caller (chatgpt-draw) answers BUSY, and the illustrator starts it again later for the same
 # picture. An unreadable marker folder is BUSY too (fail closed): CLEAR authorises a switch.
@@ -25,12 +27,13 @@ param(
   [Parameter(Mandatory = $true, Position = 1)][string]$Owner,
   [string]$Tab = '',
   [string]$Account = '',
-  [int]$MaxWaitSeconds = 540,
+  [int]$MaxWaitSeconds = 270,
   [int]$MarkWaitSeconds = 120,
   [int]$LockWaitSeconds = 5,
   [int]$LockStaleSeconds = 30,
-  [int]$FreshSeconds = 600,
-  [string]$Folder = ''
+  [int]$FreshSeconds = 300,
+  [string]$Folder = '',
+  [switch]$Switching
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Folder) { $Folder = Join-Path $env:USERPROFILE 'Downloads' }
@@ -134,7 +137,9 @@ function Wait-Clear {
 
 # A first Mark (no marker of the caller's yet) waits while another owner is switching; a refresh just writes.
 function Mark-Picture {
-  if (Test-Path -LiteralPath $markerFile) { Write-Marker; return }
+  # `Mark <owner> -Switching` (Slice 612 review #7) refreshes the caller's switching marker and keeps it a switching marker: the switch path runs it before every
+  # switch step, so the marker (fresh for 5 minutes) is never older than one step while the account changes.
+  if (Test-Path -LiteralPath $markerFile) { Write-Marker -Switching:$Switching; return }
   $started = Get-Date
   while ($true) {
     $busy = Invoke-Locked { $s = Get-Switching; if (-not $s) { Write-Marker }; $s }

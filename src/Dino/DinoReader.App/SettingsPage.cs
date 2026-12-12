@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Sirous.Reading.Application.Settings;
 using Sirous.Reading.Mobile.Shared.Crashes;
 using Sirous.Reading.Mobile.Shared.Waiting;
+using MainThreadSpans = DinoReader.Testing.MainThreadSpans; // Slice 601: Debug-only spans for the stall lines (a no-op in Release)
 using WaitStage = Sirous.Reading.Application.Reading.WaitStage;
 
 namespace DinoReader;
@@ -244,6 +245,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 	// Only the list is rebuilt: a hosted sub-page keeps its own state, and the list is built again when it shows (ShowListAgain).
 	private void OnPurchasesChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(() =>
 	{
+		using var span = MainThreadSpans.Measure("SettingsTab.OnPurchasesChanged");
 		if (_open is null)
 		{
 			Rebuild();
@@ -261,6 +263,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 	// Values change on the sub-pages, so the list is built again each time it shows.
 	private void Rebuild()
 	{
+		using var span = MainThreadSpans.Measure("SettingsTab.Rebuild");
 		_body.Children.Clear();
 		Grid[] reading = [LanguageRow(), StoryLanguagesRow(), SpeedRow(), AnimalRow()];
 		Grid[] device = DeviceRows();

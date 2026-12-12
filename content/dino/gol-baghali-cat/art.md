@@ -270,3 +270,13 @@ The owner asked for the text now and for Slice 494's code later ("if it is plann
 | Back cover | bc2 try 1, second coordinator crop after review 5 (2026-12-02) | 14 px off each side and 19 px off top and bottom of the high-res, rescaled to 1792x2400, app copy remade; backups in `D:/dino-work/gol-baghali-cat/previous/finish-bc2c/` | review 5 passed the scene but found the old paper frame's pencil line at x≈3-9 and x≈1783-1789; edges now sky, wall and courtyard colour |
 | 9 | r10 try1 (elinsoftuk, text-only) | PASS (installed as 9.jpg, finish r6; old files in `D:/dino-work/gol-baghali-cat/previous/finish-r5/`) | black patch viewer's left, orange right; tail striped orange/black with black tip; small shallow brown bowl level-full of tiny berries on doorstep beside door (beside her, not behind); 1 cat, 4 blue shoes, yellow bag, notes, jub, cobbles, paws above 73% line, no scarf, no text |
 | 9 | r11 try1 (elinsoftuk /u/2, text-only after 'can't edit images' with attachments) | PASS (installed as 9.jpg, finish r7; old files in `D:/dino-work/gol-baghali-cat/previous/finish-r6/`) | yellow-brick alley, arched doors with ring knockers, fanlight, leaning tree, shed, grocery far end, jub middle-left, cobbles; black patch viewer's left, orange right, striped tail black tip; 1 cat, 4 blue shoes, bag, notes, small blueberry bowl on doorstep behind her; paws above line70; no scarf, no text |
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-12)
+
+The earlier cover is superseded: the book got a new front cover with the title "GOLBAGHALI KITTEN" in the picture and the author line ASHKAN SIROUS. Three ideas were drawn in ChatGPT:
+
+- Idea 1: a narrow sunny Persian alley of warm yellow-brick walls with wooden doors, a green tree leaning over a wall and a shallow stone-lined stream along one side.
+- Idea 2: the home courtyard in the afternoon, a bright blue wooden front door with a round knocker, two pots of red geraniums, three low steps.
+- Idea 3: **(accepted)** golden late afternoon on the courtyard steps.
+
+**Accepted by the owner 2026-12-11: picked idea 3 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.

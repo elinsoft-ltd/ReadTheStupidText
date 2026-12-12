@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls.Shapes;
 using Sirous.Reading.Mobile.Shared.Waiting;
 
@@ -52,6 +53,123 @@ internal static class ReorderTrace
 		WindowTrace.Write(Prefix + step);
 #endif
 	}
+}
+
+/// <summary>
+/// Slice 604: the one line a store build prints for the reorder mode (logcat tag RTST, "[Reorder] ..."): counts and sizes only, never a title or id. Lets a log from any phone show whether the tiles were built.
+/// </summary>
+internal static class ReorderLog
+{
+	public static void Summary(string line)
+	{
+		try
+		{
+			IPlatformApplication.Current?.Services.GetService<Sirous.Reading.Application.Logging.ISystemLog>()?.Info($"[Reorder] {line}");
+		}
+		catch (Exception)
+		{
+			// no-fallback: a log line never changes what the mode does
+		}
+	}
+}
+
+/// <summary>
+/// Slice 604: feeds <see cref="ReorderFrameMeter"/> from the platform's frame callback (Android Choreographer, iOS CADisplayLink) for the first <see cref="ReorderUsage.SlowWindowMs"/> of the mode;
+/// calls <c>finished</c> once with the meter when the window ends, or when <see cref="Stop"/> ends it early. Main thread only. Windows measures nothing.
+/// </summary>
+internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> finished)
+{
+	private const double FallbackFrameMs = 1000.0 / 60;
+	private ReorderFrameMeter? _meter;
+
+	public void Start()
+	{
+		Stop();
+		_meter = new ReorderFrameMeter(FallbackFrameMs); // the real interval is measured from the callbacks, never read from the screen's top refresh rate
+		_meter.Begin(NowMs()); // before the tiles are built, so a freeze in that work is the first gap
+		StartPlatform();
+	}
+
+	/// <summary>Ends a window still running (the mode closed first); reports it as cut short.</summary>
+	public void Stop()
+	{
+		if (_meter is { } meter)
+		{
+			_meter = null;
+			StopPlatform();
+			finished(meter, false);
+		}
+	}
+
+	private void OnFrame(double timestampMs)
+	{
+		if (_meter is { } meter && meter.Add(timestampMs))
+		{
+			_meter = null;
+			StopPlatform();
+			finished(meter, true);
+		}
+	}
+
+#if ANDROID
+	private FrameCallback? _callback;
+
+	private static double NowMs() => Java.Lang.JavaSystem.NanoTime() / 1_000_000.0; // the Choreographer's frame time base
+
+	private void StartPlatform()
+	{
+		_callback = new FrameCallback(this);
+		Android.Views.Choreographer.Instance?.PostFrameCallback(_callback);
+	}
+
+	private void StopPlatform()
+	{
+		if (_callback is { } callback)
+		{
+			_callback = null;
+			Android.Views.Choreographer.Instance?.RemoveFrameCallback(callback); // not disposed: this can run inside the callback's own DoFrame; the small wrapper is collected
+		}
+	}
+
+	private sealed class FrameCallback(ReorderFrameProbe owner) : Java.Lang.Object, Android.Views.Choreographer.IFrameCallback
+	{
+		public void DoFrame(long frameTimeNanos)
+		{
+			owner.OnFrame(frameTimeNanos / 1_000_000.0);
+			if (owner._callback == this)
+			{
+				Android.Views.Choreographer.Instance?.PostFrameCallback(this);
+			}
+		}
+	}
+#elif IOS
+	private CoreAnimation.CADisplayLink? _link;
+
+	private static double NowMs() => CoreAnimation.CAAnimation.CurrentMediaTime() * 1000.0; // the CADisplayLink timestamp's time base
+
+	private void StartPlatform()
+	{
+		_link = CoreAnimation.CADisplayLink.Create(() => OnFrame(_link!.Timestamp * 1000.0)); // Create(System.Action) in the iOS pack; the link is read from the field
+		_link.AddToRunLoop(Foundation.NSRunLoop.Main, Foundation.NSRunLoopMode.Common);
+	}
+
+	private void StopPlatform()
+	{
+		_link?.Invalidate();
+		_link = null;
+	}
+#else
+	private static double NowMs() => Environment.TickCount64;
+
+	private void StartPlatform()
+	{
+		// Windows measures nothing: the meter never completes, so Stop reports an empty window, which is never slow
+	}
+
+	private void StopPlatform()
+	{
+	}
+#endif
 }
 
 /// <summary>The views and motion of the reorder mode's tiles (Slice 264, mock Batch 47 frames 173 and 174).</summary>

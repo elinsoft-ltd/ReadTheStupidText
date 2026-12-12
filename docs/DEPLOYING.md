@@ -63,7 +63,9 @@ Settings -> Builds):
 - Git repository: `ashkansirous/ReadTheStupidText`, production branch `main`.
 - Build command: empty. Deploy command: `npx wrangler deploy`. Root directory: `/`. The CRLF check on `site/`
   (`node worker/check-site-eol.mjs`) still runs on every `wrangler deploy`, Workers Builds included, because both
-  wrangler configs carry it as `build.command` (Slice 501).
+  wrangler configs carry it as `build.command` (Slice 501), followed by `node worker/apply-d1-schema.mjs` (Slice 518): that applies
+  `worker/schema/*.sql` to D1 before the deploy, only when the build variable `D1_SCHEMA_GATE=1` is set on a `main` build and the
+  Workers Builds token has D1 edit permission; unset the variable to bypass it. A failure blocks the deploy.
 - **Build watch paths** (include): `worker/**`, `site/**`, `wrangler.jsonc`,
   `package.json`, `package-lock.json`. A push that only touches `src/**` or the
   other docs does not trigger a build.

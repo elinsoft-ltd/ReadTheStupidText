@@ -33,8 +33,9 @@ const listFiles = dir => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: 
 export function parseBrief(text) {
   const fields = {};
   for (const line of text.split(/\r?\n/)) {
-    const m = /^([A-Za-z][A-Za-z ]*?):\s*(.*)$/.exec(line.trim());
-    if (m) fields[m[1].toLowerCase()] = m[2].trim();
+    // Slice 614: `avoid-account:` and `avoid  account:` are the same key as `avoid account:`.
+    const m = /^([A-Za-z][A-Za-z ]*?|avoid[_-]account):\s*(.*)$/i.exec(line.trim());
+    if (m) fields[m[1].toLowerCase().replace(/[\s_-]+/g, ' ')] = m[2].trim();
   }
   return fields;
 }
@@ -110,9 +111,15 @@ function allowedPhrases(promptsText) {
   return [...promptsText.matchAll(ALLOWED_PHRASE_REGEX)].map(m => m[0]);
 }
 
-function checkPrompt(prompt, template, allowed = []) {
+// Slice 610: `chat: same <url>` is a follow-up picture in the book's ChatGPT chat: no attachments are needed (the first message holds the references)
+// and the prompt asks for another page "as in the pictures above", so the first-sentence and Image 1 checks do not apply; the medium-word check does.
+// The address may sit inside a project or custom GPT: https://chatgpt.com/g/g-p-.../c/<id>.
+const SAME_CHAT_URL = /^same\s+https:\/\/chatgpt\.com\/(?:[^\s?#]+\/)?c\/\S+$/i;
+const isSameChat = fields => /^same\b/i.test(fields.chat || '');
+
+function checkPrompt(prompt, template, allowed = [], sameChat = false) {
   const fails = [];
-  if (!prompt.trimStart().startsWith(template)) fails.push(`prompt does not start with the template's first sentence: "${template}"`);
+  if (!sameChat && !prompt.trimStart().startsWith(template)) fails.push(`prompt does not start with the template's first sentence: "${template}"`);
   const scanned = allowed.reduce((text, phrase) => text.split(phrase).join(' '), prompt);
   const words = [...new Set([...scanned.matchAll(MEDIUM_REGEX)].map(m => m[0].toLowerCase()))];
   if (words.length) fails.push(`prompt contains medium words: ${words.join(', ')}`);
@@ -134,24 +141,56 @@ function buildContext(fields, root, stem) {
   };
 }
 
+// Slice 614: no account name comes in from outside. The tool reads its accounts and their blocks itself (chatgpt-accounts.mjs);
+// `avoid account` is never allowed, and `account:` only names the account a same chat was opened with (copied from that picture's SAVED line).
+function checkAccountLines(fields) {
+  const fails = [];
+  if ('avoid account' in fields) fails.push('avoid account: is not allowed (the tool judges accounts by what happens, never by a name it is given)');
+  if ('account' in fields && !isSameChat(fields)) fails.push('account: is only allowed with chat: same (the account of that chat\'s first SAVED line); never a caller-chosen account');
+  return fails;
+}
+
+// Slice 614: nothing is written into the primary checkout (its .git is a folder; a worktree's .git is a file). Walks up from the first folder that exists.
+export function isPrimaryCheckout(dir) {
+  let at = path.resolve(dir);
+  while (!fs.existsSync(at) && path.dirname(at) !== at) at = path.dirname(at);
+  for (; ; at = path.dirname(at)) {
+    const git = path.join(at, '.git');
+    if (fs.existsSync(git)) return fs.statSync(git).isDirectory();
+    if (path.dirname(at) === at) return false;
+  }
+}
+
+// Only a run that logs something (a `log folder` or a `stem`) has a log target; a non-book run with neither is not refused for its worktree.
+function checkLogTarget(fields, root) {
+  if (!fields['log folder'] && !fields.stem) return [];
+  // The logger runs from the brief's worktree, so a relative `log folder` resolves against it (the path picture-log.ps1 really writes to).
+  const target = fields['log folder'] ? path.resolve(root, fields['log folder']) : root;
+  return isPrimaryCheckout(target) ? [`picture-log rows would go into the primary checkout (${target}): use a worktree, or give a log folder: outside it (nothing is written to the primary)`] : [];
+}
+
 export function checkBrief(briefText, promptsText = fs.readFileSync(PROMPTS_MD, 'utf8')) {
   const fields = parseBrief(briefText);
-  if (fields.kind === NON_BOOK) return { skipped: true, fails: [] };
   const root = path.resolve(fields.worktree || process.cwd());
+  const early = [...checkAccountLines(fields), ...checkLogTarget(fields, root)];
+  if (fields.kind === NON_BOOK) return { skipped: !early.length, fails: early };
   const stem = fields.stem || (fields.owner || '').replace(/-[^-]+$/, '');
   const names = attachList(fields.attach);
-  const fails = [];
+  const fails = [...early];
   if (names.length > MAX_ATTACHMENTS) fails.push(`${names.length} attachments, at most ${MAX_ATTACHMENTS}`);
   const resolved = names.map(n => resolveAttach(n, fields, root));
   resolved.filter(f => !fs.existsSync(f)).forEach(f => fails.push(`attach file not found: ${f}`));
   const ctx = buildContext(fields, root, stem);
-  if (!names.length) fails.push('no attach file: Image 1 must be an accepted Gemini page of this book');
-  else if (fs.existsSync(resolved[0])) fails.push(...checkFirstAttach(resolved[0], ctx));
+  const sameChat = isSameChat(fields);
+  if (sameChat && !SAME_CHAT_URL.test(fields.chat)) fails.push('chat: same needs the chat address (chat: same https://chatgpt.com/c/<id>)');
+  if (sameChat && names.length)fails.push('chat: same attaches nothing (the book chat already holds the references)');
+  if (!names.length && !sameChat) fails.push('no attach file: Image 1 must be an accepted Gemini page of this book');
+  else if (names.length && fs.existsSync(resolved[0])) fails.push(...checkFirstAttach(resolved[0], ctx));
   const files = resolved.filter(f => fs.existsSync(f));
   fails.push(...checkForbiddenAttach(files, ctx), ...checkLaterAttach(resolved.slice(1).filter(f => fs.existsSync(f)), ctx));
   const promptFile = path.resolve(root, fields['prompt file'] || '');
   if (!fields['prompt file'] || !fs.existsSync(promptFile)) fails.push(`prompt file not found: ${fields['prompt file'] || '(none)'}`);
-  else fails.push(...checkPrompt(fs.readFileSync(promptFile, 'utf8'), templateFirstSentence(promptsText), allowedPhrases(promptsText)));
+  else fails.push(...checkPrompt(fs.readFileSync(promptFile, 'utf8'), templateFirstSentence(promptsText), allowedPhrases(promptsText), sameChat));
   return { skipped: false, fails };
 }
 

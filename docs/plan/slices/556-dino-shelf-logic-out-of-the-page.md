@@ -42,3 +42,6 @@ split-ok: see Slice 555 (three different sets of files, each useful alone and mo
 #### Not yet verified
 - The Android emulator and iOS simulator shelf flows (iOS is compile-only here, no Mac).
 - `lock.yaml` `LockChip` assertion is flaky (lines 104-105); suggest `extendedWaitUntil` with `notVisible`.
+
+## Follow-ups
+- Live check 2026-12-11 (S21, Debug faf66cc6f): `lock.yaml` passed 2 of 3 (run 1 failed at "Assert that id: LockChip is not visible"); `dino-redesign-store-settings` (Slice 555 store run) failed at "Assert that id: LockChip is visible". The LockChip wait is flaky both ways; the fix must cover both assertions, not only `notVisible`. Screens: `.tools/maestro-out/phone/debug-lock`, `debug-dino-redesign-store-settings`.

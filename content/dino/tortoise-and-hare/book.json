@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "0fa29ae0d09643a9a16a5e586e8c7119",
   "title": "The Tortoise and the Hare",
-  "version": 18,
+  "version": 19,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Aesop",
@@ -72,7 +72,7 @@
       ]
     }
   ],
-  "contentHash": "f1000e27cc5d5ff78e7046defd021102633c2f84c7677323f4af20162eab836a",
+  "contentHash": "c862eef9d777b998cf18a9dcd1d4bff2a4579bcdbb74b9013fecc97a50e31e0a",
   "creditsByLanguage": {
     "ar": "مُعاد سردها عن إيسوب · مجانية للمشاركة",
     "da": "Genfortalt efter Æsop · frit at dele",

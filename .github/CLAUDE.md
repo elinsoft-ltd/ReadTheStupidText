@@ -30,6 +30,15 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > hand-run route for an older tag, on the owner's ask. Why the in-review setting is not a guard: on 2026-12-05 Google accepted
 > `ERROR_IF_IN_REVIEW` commits while a review waited (Slice 521).
 >
+> **D1 schema before the Worker deploy, and a priority fix that releases early (Slice 518 item 11).** The Worker deploys through Workers Builds
+> (Cloudflare, not GitHub Actions), so the gate lives in the build, not in a workflow: `worker/apply-d1-schema.mjs` runs `wrangler d1 execute dino-stats --remote --file`
+> for each file in `worker/schema/` (idempotent; a new column on an old table still gets its `ALTER` by hand first) and exits 1 on any failure, which stops the deploy.
+> It applies only when `D1_SCHEMA_GATE=1` is a Workers Builds build variable and the branch is `main` (or `--force` from the desk), and says "NOT applied" otherwise.
+> It runs from `build.command` of both wrangler configs (`node worker/check-site-eol.mjs && node worker/apply-d1-schema.mjs`; kept equal by hand: `check-configs` does not read `build`), and does nothing until the owner gives the Workers Builds token D1 edit permission and sets `D1_SCHEMA_GATE=1`.
+> A priority fix does not wait for the 6-hourly batch: dispatch `release-dino.yml` (`workflow_dispatch` on `main`, no input needed) as soon as the PR merges; Play internal and
+> closed testing and TestFlight follow by themselves, and the moment the build is on those tracks the coordinator tells the owner in one line what it is and links the
+> console page for the store "go". Store review and production stay the owner's own ask (`store-publishing.md`); no workflow input sends them. The one job that does is `store-submit-dino` in `release-dino.yml`, which commits a Microsoft Store (Windows) submission on every Dino release that ships the `dinowin` build, but only when the repository variable `DINOREADER_STORE_APP_ID` is set; Google Play review and production and App Store review are never sent by a job.
+>
 > **Push `paths`:** (`release-rtst.yml` has none since Slice 507.) `release-rtst.yml` was everything except what only Dino reads (its app, Core, tests,
 > book builder, `GitVersion.dino.yml`, its workflows and scripts) and `content/dino/**`; `release-dino.yml`'s list is derived from
 > `ship-targets.mjs`'s `GROUPS` (core, every Dino group, `sharedroot`, `dinorelease`). A shared code path starts both, a Dino-only
@@ -95,7 +104,7 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > **Dino CI rule:** keep Dino-only paths out of the core paths in `ship-targets.mjs`, so a Dino-only change starts only
 > `release-dino.yml` and `dinoreader.yml`, never an RTST build. (Slice 59: docs/plan/slices/59-dialogue-parser-voice-caster.md)
 
-> **Test gating (Slice 368):** `tests.yml` runs a `shared` job and an `rtst` job; `release-shared.yml` calls it as `shared-test` (any
+> **Test gating (Slice 368):** `tests.yml` runs a `shared` job, a `shared-windows` job (Windows-only shared tests, Slice 615) and an `rtst` job; `release-shared.yml` calls it as `shared-test` (any
 > product build) and `rtst-test` (RTST builds). RTST builds and its release draft need both `success`; Dino builds and its
 > release draft need `shared-test` `success`. No `skipped` is accepted for a gate's test job. (Slice 368: docs/plan/slices/368-shared-tests-project.md)
 

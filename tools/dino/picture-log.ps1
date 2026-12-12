@@ -1,14 +1,16 @@
 # Slice 495: one JSON line for every picture try of a Dino book, in docs/books/<stem>/picture-log.jsonl (never inside content/dino/).
 #   pwsh tools/dino/picture-log.ps1 add -Stem <stem> -Page <p> -Event <e> [-Try <n>] [-Group r8] [-Account <email>] [-Model Hydrogen]
-#        [-Chat new|same] [-Attachments a.jpg,b.jpg] [-Prompt <text> | -PromptFile <file>] [-File <path>] [-Reason <text>] [-By illustrator]
+#        [-Chat new|same|https://chatgpt.com/c/<id>] [-Attachments a.jpg,b.jpg] [-Prompt <text> | -PromptFile <file>] [-File <path>] [-Reason <text>] [-By illustrator]
 #   pwsh tools/dino/picture-log.ps1 show -Stem <stem> [-Page <p>] [-Full]     prints a page's history (-Full adds the prompt)
 # Page: cover, back-cover, a page number, or a sheet name such as lineup. Without -Try, `saved` and `refused` start the page's next try
 # (highest try so far + 1) and every other event belongs to the page's current try (1 when there is none yet).
 # The line is appended under a machine-wide lock as UTF-8, LF, so two illustrators never interleave half lines. The book folder
 # is found from -Root, else $env:DINO_PICTURE_LOG_ROOT (test seam), else the checkout this script lives in (never the caller's folder).
-# Exit codes: 0 done; 1 refused (unknown event, bad stem or page) or the log could not be written.
+# Slice 614: `add` and `check` refuse (exit 1, "picture-log: REFUSED ...") a log path inside the primary checkout; -LogFolder <dir> logs to <dir>/picture-log.jsonl
+# instead (a run with no worktree of its own). `check` only prints `LOG OK <path>` or the refusal, so an agent can learn before it draws that its rows have a home.
+# Exit codes: 0 done; 1 refused (unknown event, bad stem or page, a log inside the primary checkout) or the log could not be written.
 param(
-  [Parameter(Mandatory = $true, Position = 0)][ValidateSet('add', 'show')][string]$Verb,
+  [Parameter(Mandatory = $true, Position = 0)][ValidateSet('add', 'show', 'check')][string]$Verb,
   [Parameter(Mandatory = $true)][string]$Stem,
   [string]$Page = '',
   [string]$Event = '',
@@ -16,7 +18,7 @@ param(
   [string]$Group = '',
   [string]$Account = '',
   [string]$Model = '',
-  [ValidateSet('', 'new', 'same')][string]$Chat = '',
+  [ValidatePattern('^(|new|same|https://chatgpt\.com/\S+)$')][string]$Chat = '',   # Slice 610: the real chat address of a ChatGPT picture is allowed too
   [string]$Attachments = '',   # file names joined by a comma (pwsh -File passes a comma list as one string)
   [string]$Prompt = '',
   [string]$PromptFile = '',   # the exact text sent, read as UTF-8 (use it for a multi-line prompt)
@@ -25,6 +27,7 @@ param(
   [string]$ReasonFile = '',   # Slice 496: the reason read as UTF-8 from this file (an owner's note is never put on a command line); wins over -Reason
   [ValidateSet('illustrator', 'reviewer', 'owner', 'coordinator')][string]$By = 'illustrator',
   [string]$Root = '',
+  [string]$LogFolder = '',   # Slice 614: a run with no worktree of its own logs to <LogFolder>/picture-log.jsonl (its work folder); the install PR copies the rows into the book's log
   [switch]$Full
 )
 $ErrorActionPreference = 'Stop'
@@ -47,7 +50,29 @@ function Resolve-Root {
   return (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 }
 
-function Get-LogPath { Join-Path (Join-Path (Join-Path (Resolve-Root) 'docs/books') $Stem) $logFileName }
+function Get-LogPath {
+  # Slice 614: a relative -LogFolder resolves against the PowerShell location (not the .NET process directory), and this one path serves the check and every write.
+  if ($LogFolder) { return Join-Path $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($LogFolder) $logFileName }
+  Join-Path (Join-Path (Join-Path (Resolve-Root) 'docs/books') $Stem) $logFileName
+}
+
+# Slice 614: nothing is written into the primary checkout (owner, 2026-12-11). The primary's .git is a folder; a worktree's .git is a file.
+# Walks up from the first folder that exists; a path under no repository is fine (a work folder, a test root).
+function Test-InPrimaryCheckout([string]$path) {
+  $at = [System.IO.Path]::GetFullPath($path)
+  while ($at -and -not (Test-Path -LiteralPath $at)) { $at = [System.IO.Path]::GetDirectoryName($at) }
+  while ($at) {
+    $git = Join-Path $at '.git'
+    if (Test-Path -LiteralPath $git) { return (Test-Path -LiteralPath $git -PathType Container) }
+    $at = [System.IO.Path]::GetDirectoryName($at)
+  }
+  return $false
+}
+
+function Assert-LogOutsidePrimary {
+  $path = Get-LogPath
+  if (Test-InPrimaryCheckout $path) { Stop-Log "REFUSED: $path is inside the primary checkout (nothing is written there); run from a worktree or pass -LogFolder <a work folder outside it>" }
+}
 
 function Read-LogLines([string]$path) {
   if (-not (Test-Path -LiteralPath $path)) { return @() }
@@ -199,6 +224,8 @@ $script:badLines = 0
 if ($Page -and $Page -notmatch $pagePattern) { Stop-Log "bad -Page '$Page'" }
 $Page = "$(Get-PageValue $Page)"   # "01" and "1" are one page: store and compare the same form
 if ($Verb -eq 'show') { Show-Page; exit 0 }
+Assert-LogOutsidePrimary
+if ($Verb -eq 'check') { Write-Host "LOG OK $(Get-LogPath)"; exit 0 }
 if ($validEvents -notcontains $Event) { Stop-Log "unknown -Event '$Event' (allowed: $($validEvents -join ', '))" }
 if (-not $Page) { Stop-Log "bad -Page ''" }
 try { Add-Line } catch { Stop-Log "could not write the log: $($_.Exception.Message)" }

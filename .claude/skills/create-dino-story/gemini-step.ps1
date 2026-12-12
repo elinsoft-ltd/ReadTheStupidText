@@ -26,6 +26,7 @@
 #       logs a `refused` try (Gemini said it can't edit images, a policy refusal, 1095, "something went wrong"); touches nothing else.
 # Picture log (Slice 495): save and refused also append one line to docs/books/<stem>/picture-log.jsonl through tools/dino/picture-log.ps1, when
 # -Stem and -Page are given: -Stem <stem> -Page <p> [-Group r8] [-Account <email>] [-Model Hydrogen|ChatGPT] [-Chat new|same]  (Slice 535: a ChatGPT picture is saved the same way: -Model ChatGPT -Account <the account name the ChatGPT profile button shows>; its .png download is converted to <page>.jpg at quality 92 by chatgpt-png-to-jpg.ps1, and the original .png is kept in <out folder>/chatgpt-png/)
+# (Slice 614: [-LogFolder <work folder>] logs to <work folder>/picture-log.jsonl for a run with no worktree of its own; a log path inside the primary checkout is refused, so the save still succeeds but prints `LOG WARNING: ... REFUSED ...`.)
 # [-Attachments a.jpg,b.jpg] [-PromptFile <file with the exact text sent> | -Prompt <text>] [-Reason <text>]. A logging error never stops a save:
 # it prints one "LOG WARNING" line and the step carries on (its SAVED line and exit code are unchanged).
 # Exit codes: 0 done; 1 a step failed (the line says which); 2 saved but the small copy failed (never download again).
@@ -38,7 +39,8 @@ param(
   [switch]$UserAskedRedo,   # save/collect only, Slice 447: pass only when the user named this page (an accepted page is refused without it)
   [string]$BackupFolder = '',   # save/collect only: where a replaced picture is copied, normally <working folder>/previous
   [string]$Stem = '', [string]$Page = '', [string]$Group = '', [string]$Account = '', [string]$Model = '',   # picture log (Slice 495), save/refused
-  [string]$Chat = '', [string]$Attachments = '', [string]$Prompt = '', [string]$PromptFile = '', [string]$Reason = ''
+  [string]$Chat = '', [string]$Attachments = '', [string]$Prompt = '', [string]$PromptFile = '', [string]$Reason = '',
+  [string]$LogFolder = ''   # Slice 614: log to <LogFolder>/picture-log.jsonl (a work folder) instead of docs/books/<stem>/; a log inside the primary checkout is refused by picture-log.ps1
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
@@ -90,7 +92,7 @@ function Write-PictureLog([string]$event, [string]$file = '', [string]$pageOverr
   try {
     $root = (Resolve-Path (Join-Path $here '..\..\..')).Path   # this checkout, never the caller's folder
     $fields = @{ Stem = $Stem; Page = $pageToLog; Event = $event; Group = $Group; Account = $Account; Model = $Model; Chat = $Chat
-      Attachments = $Attachments; Prompt = $Prompt; PromptFile = $PromptFile; File = $file; Reason = $Reason; By = 'illustrator'; Root = $root }
+      Attachments = $Attachments; Prompt = $Prompt; PromptFile = $PromptFile; File = $file; Reason = $Reason; By = 'illustrator'; Root = $root; LogFolder = $LogFolder }
     $global:LASTEXITCODE = 0
     $line = & (Join-Path $root 'tools\dino\picture-log.ps1') 'add' @fields 6>&1 2>&1
     if ($LASTEXITCODE -ne 0) { Write-Host "LOG WARNING: picture-log add exited $($LASTEXITCODE): $(($line | ForEach-Object { "$_" }) -join ' ')"; return $false }

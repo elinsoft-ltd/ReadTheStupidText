@@ -14,6 +14,22 @@ name: iOS back cover after the last page (English, Farsi, Japanese)
     visible:
       id: StoryTile
     timeout: 300000
+# Slice 592 item 3: start in English whatever an earlier flow of the batch left (skip-first-run lang=en does not switch the screens), so the flow runs in any order and the ios-back-cover-en shot is English.
+- openLink: "dino-test://set-language?lang=en"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
 - openLink: "dino-test://open-book?id=three-little-pigs&page=16"
 - extendedWaitUntil:
     visible: ".*Open in.*"
