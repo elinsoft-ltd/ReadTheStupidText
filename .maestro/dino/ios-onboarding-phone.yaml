@@ -1,0 +1,89 @@
+# Slice 561 item 4 (batch 9): iOS the first-run steps on an iPhone held upright (Slice 381 L528, Slice 297 L1131, Slice 300 L1134, Slice 320 L1110; the lines stay open, see LIMIT). Mirror: onboarding-phone.yaml, up to the voice intro.
+# Language page (Step 1 of 5), story languages (Step 2), the book picker (Step 3), the listen step (Step 4), then the voice intro (Step 5) with its "Skip this step" link. NO recording: the simulator has no microphone, so the flow stops on the voice intro; ios-onboarding-skip.yaml takes it from there.
+# FRESH INSTALL: the mirror starts with clearState, which iOS flows never use. This flow is the app's first run only when it runs FIRST in a batch on a fresh simulator, in place of (or before) ios-first-books-picker.yaml. Every page sits behind a `when` on its own step text, so when an earlier flow already moved the first run on, the pages already passed are skipped and the flow resumes at the saved step; it then still ends on the voice intro.
+# LIMIT: a green run does NOT prove the language page or the story-languages page were shown (they are skipped, not failed, when the first run was already past them); it does not prove the Android shot frames, the copies sitting on their targets, or any layout on a notch or Dynamic Island (no screenshot is read, so lines 528, 1131, 1134 and 1110 stay open); the log lines `[Redesign] onboarding page=...`, `[FirstBooks] ...` and `[Onboarding] listen ...` are dropped by the iOS job (expect-log lines are not run there), so the order of the steps is proven only by the ids and step texts below; the "App language · always on" text on step 2 is NOT asserted on iOS (run 49034780115: not visible there, a chip text the iOS tree does not expose). launchNo and the saved step also depend on the flows that ran before.
+# iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id. No clearState; the test store ticks The Three Little Pigs for the grown-up, so card 1 is the second pick.
+# expect-log: HOOK test-store ok ok
+# expect-log: [Redesign] onboarding page=language shape=stack
+# expect-log: [FirstBooks] done listed=4 ticked=2 onShelf=1
+# expect-log: [Onboarding] listen enter kind=Listen page=13
+appId: uk.sirous.dinoreader.dbg
+name: iOS first run steps, language to the voice intro (no recording)
+---
+- launchApp:
+    arguments:
+      cmd: test-store
+      mode: ok
+# Any first-run page, or the shelf when the first run is already over (then this wait fails after its full timeout, on purpose: this flow needs an unfinished first run; the cold start is the only long part).
+- extendedWaitUntil:
+    visible: ".*Step [1-5] of 5.*"
+    timeout: 300000
+# Step 1: the language page. The step text, the heading and the Continue button.
+- runFlow:
+    when:
+      visible: ".*Step 1 of 5.*"
+    commands:
+      - assertVisible: "Hello! Which language should Dino use?"
+      - tapOn:
+          text: "Continue"
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Step [2-5] of 5.*"
+    timeout: 60000
+# Step 2: the family's languages; the app language is always on, Continue is live with nothing else ticked.
+- runFlow:
+    when:
+      visible: ".*Step 2 of 5.*"
+    commands:
+      - assertVisible: "Which languages does your family read in?"
+      - tapOn:
+          id: OnboardingLanguagesContinue
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Step [3-5] of 5.*"
+    timeout: 60000
+# Step 3: the picker; Get these books is dead until two books are ticked (one is ticked at the start, so card 1 makes two).
+- runFlow:
+    when:
+      visible: ".*Step 3 of 5.*"
+    commands:
+      - assertVisible: "Get these books"
+      - assertVisible:
+          id: FirstBookCard-1
+      - tapOn:
+          id: FirstBookCard-1
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: FirstBooksContinue
+          waitToSettleTimeoutMs: 300
+# Step 4: Dino reads the demo page once; Continue wakes when the page ends (tapped until the voice intro shows).
+- extendedWaitUntil:
+    visible: ".*Step [4-5] of 5.*"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: ".*Step 4 of 5.*"
+    commands:
+      - assertNotVisible:
+          id: OnboardingBubble
+      - assertVisible: "Listen to Dino read"
+- repeat:
+    times: 45
+    while:
+      notVisible: ".*Step 5 of 5.*"
+    commands:
+      - tapOn:
+          id: OnboardingContinue
+          optional: true
+          waitToSettleTimeoutMs: 1500
+# Step 5: the voice intro. No Record tap: the simulator has no microphone.
+- extendedWaitUntil:
+    visible: ".*Step 5 of 5.*"
+    timeout: 15000
+- assertVisible: "Be the voice of a character"
+- assertVisible: ".*Step 5 of 5.*"
+- assertVisible: "Be the voice of a character"
+- assertVisible:
+    id: OnboardingSkipStep
+- assertNotVisible:
+    id: FirstBooksPicker

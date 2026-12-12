@@ -20,7 +20,7 @@ Why each class: the simulator has no microphone input, no real purchases (no App
 |---|---|---|
 | 480, 492 (Slice 405) | back cover in Farsi and Japanese | `back-cover-fa.yaml`, `back-cover-ar.yaml`, `back-cover.yaml` |
 | 890 (Slice 237), 594, 604 (Slice 359) | back cover page and its drawn picture | `back-cover.yaml`, `back-cover-picture.yaml` |
-| 528 (Slice 381) | notch / Dynamic Island: the first-run tour copies on their targets (Pro Max pattern) | `onboarding-phone.yaml`, `ios-shelf-fit.yaml` |
+| 528 (Slice 381) | notch / Dynamic Island: the first-run tour copies on their targets (Pro Max pattern) | `onboarding-phone.yaml`, `ios-shelf-fit.yaml`; iOS flow `ios-onboarding-phone.yaml` built (batch 9), PASS in run 49038822202 (263 s); no screenshot or log line is read, so the notch / Dynamic Island look is not proven and the line stays open |
 | 636 (Slice 349) | corner status bar and tabs | `dino-corner-status-bar-and-tabs.yaml` |
 | 666, 669 (Slice 325) | home bar and island insets, landscape flip, kids' shelf (an iPhone 8 is a simulator device; the real glass is not) | `dino-landscape-*.yaml`, `dino-redesign-*.yaml` |
 | 854, 867, 870 (Slice 232) | landscape reading screen, shelf, Record, Cast | `dino-landscape-*.yaml` |
@@ -36,7 +36,7 @@ Why each class: the simulator has no microphone input, no real purchases (no App
 | 625 (Slice 351), 212 (Slice 500) | usage context fields, fallback reasons and new events | `usage-context.yaml`, usage flows |
 | 580 (Slice 364), 1096 (Slice 357) | server-error messages, one refused Get | the `status*` store-mode flows |
 | 484 (Slice 396) | Store Restore link and its result message (the link, not a purchase) | `dino-redesign-store-settings.yaml`; iOS flow `ios-store-settings-restore.yaml` built (batch 5), not yet run (portrait part plus the Restore link; no purchase, no landscape half) |
-| 1131 (Slice 297), 1134 (Slice 300), 1110 (Slice 320) | wizard layout; shared code runs; new hooks tried | `onboarding-phone.yaml`, `first-run.yaml` |
+| 1131 (Slice 297), 1134 (Slice 300), 1110 (Slice 320) | wizard layout; shared code runs; new hooks tried | `onboarding-phone.yaml`, `first-run.yaml`; iOS flows `ios-onboarding-phone.yaml`, `ios-onboarding-skip.yaml`, `ios-skip-first-run-persists.yaml` built (batch 9), all three PASS in run 49038822202 (263 s, 123 s, 221 s); no recording on the simulator (page not ported), no log line read, so the lines stay open |
 | 1013, 1014 (Slice 379) | status-bar icon colour per page; NavigationPage / TabbedPage handlers | any shelf and reading flow, with a screenshot read |
 | 1062 (Slice 370) | upgrade over an older build (needs an older simulator build to install first) | none |
 | 662 (Slice 321) | reorder layer on phone and tablet (an iPad simulator) | `shelf-reorder.yaml` |
