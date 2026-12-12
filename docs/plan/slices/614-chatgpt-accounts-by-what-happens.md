@@ -1,6 +1,8 @@
 # Slice 614: ChatGPT drawing judges accounts only by what happens, never by names it is given
 
 **Product:** Dino
+
+*Built, merged as PR #1895.*
 **Kind:** tooling
 **Touches:** `.claude/agents/chatgpt-draw.md`, `.claude/agents/dino-story-illustrator.md`, `.claude/skills/create-dino-story/` (chatgpt-inflight.ps1, check-chatgpt-brief.mjs, a new account-state file and script, chatgpt-grab.js only if needed), `.claude/skills/chatgpt-picture/SKILL.md`, their tests under `tools/` or `tests/`.
 
