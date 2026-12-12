@@ -80,6 +80,22 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 618: Dino: a clearer ⋮ button on each book of the unlocked shelf, and a one-time tip that points at it ([slice](slices/618-dino-shelf-menu-button-and-first-unlock-tip.md))
+- [phone] iOS: no Mac here, the iOS branch of `ViewPlace.cs` was never compiled or run.
+- [phone] Windows VM: no check covers `shelf-tip`; the Windows tip, Enter/Escape and focus return to the first book were not run.
+- [phone] Farsi: the button stays top-right and the tip is not mirrored (not run).
+- [phone] Screen reader: the pop-up is announced and "Got it" has focus (not run).
+- [phone] Tablet rail width: ring and pointer on the button with the rail (not run).
+- [phone] Ring, pointer and card against the mock (the mock is not in the repo; item 1).
+- [phone] A real phone (S21): none of the above was run on one; only the emulator.
+- [phone] Android: the follow-tick changes made after the last device run (3-tick grace, unlock-only arm) were not re-run on a device.
+- [phone] Big font / Farsi: "Got it" stays on screen (the card is not clamped to the host height).
+- [phone] Windows: focus after an unread close (locked/moved) not run.
+- [phone] The new `shelf-tip mode=on` path has no flow yet (existing flows are unaffected: test builds keep the tip off by default).
+
+### Slice 610: Dino: send ChatGPT one reference sheet, not five pictures ([slice](slices/610-chatgpt-one-reference-sheet.md))
+- [chrome] One ChatGPT picture drawn with the single reference sheet, compared with a 5-attachment picture of the same book (item 4's live half). Needs a ChatGPT account with picture capacity, and the extension Reload (and ChatGPT tab reload) from item 3 first.
+
 ### Slice 617: Dino onboarding: a non-demo first book must not skip the listen and voice steps ([slice](slices/617-dino-onboarding-non-demo-first-book.md))
 - [session] Device check not yet run: in onboarding untick The Three Little Pigs and tick two books that are not Pigs, Lion and Mouse, Gingerbread Man or X Marks the Treasure; after Continue the listen step and then the voice step show (log marker `[Onboarding] route demo other book page`), and a pick that includes a free book shows that book's demo page first. No flow covers this case yet (`.maestro/dino/onboarding-two-languages.yaml` ticks Pigs). (live check 2026-12-11: unreachable: no scripted flow on origin/main, flow need added to Slice 617)
 
@@ -430,7 +446,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (native read):** the 14 non-English card lines, titles and descriptions in `lib/strings.mjs` were written by Claude, not a native speaker; read the first non-English video you open.
 
 ### Slice 454: Dino subscription: Microsoft Store add-ons, 14 other App Store languages, script gaps ([slice](slices/454-dino-subscription-microsoft-addons-and-app-store-languages.md))
-- [session] Live App Store apply, denied at night by auto mode (needs an interactive session): `node .github/scripts/store-products-local.mjs --apply --store apple --locales fr-FR`, read back, then all locales, then `--submit`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] The Windows app's subscription card reads the two add-ons. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [owner] **For the owner (native read):** native read of the machine-written subscription texts (already in unverified.md under Slice 384).
 
