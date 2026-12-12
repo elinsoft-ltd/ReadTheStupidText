@@ -16,6 +16,7 @@ Open slices only. Finished slices (587 rows) are in [slices-done](docs/plan/note
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
 | 625 | Dino: scripted touch-drag and iOS simulator checks for reorder mode on a long shelf | planned | | | [625](docs/plan/slices/625-dino-reorder-touch-drag-and-ios-simulator-checks.md) |
+| 628 | Dino: reorder mode moves a book with a plain drag (nothing pre-selected), and drops land where the finger is after scrolling | planned | | | [628](docs/plan/slices/628-dino-reorder-plain-drag-and-scrolled-drop.md) |
 | 622 | Dino: pre-made voice that does not match the book text on old app versions, and text updates that stay "behind" | planned (#1927 merged 2026-12-12, in dino-v1.139.1; items 1 (log line) and 2 done; item 3 left: compare every store book's text with each language pack; item 4 moved to a Watch line) | #1927 | | [622](docs/plan/slices/622-dino-text-mismatch-old-versions-and-stuck-text-updates.md) |
 | 620 | Dino: onboarding gets a "Music" step between Listen and Your voice (story over music, on/off switch, loudness; steps become 6) | planned (starts after 596 and 598; neither started, so nothing built here; checked 2026-12-12) | | | [620](docs/plan/slices/620-dino-onboarding-music-step.md) |
 | 619 | Dino: parents add up to 5 of their own music files (MP3, M4A, WAV, 20 MB each) to the background music list, with "Dino's and mine / Only mine" | planned (starts after 598; not started, no own-music code on main, checked 2026-12-12) | | | [619](docs/plan/slices/619-dino-own-music.md) |
