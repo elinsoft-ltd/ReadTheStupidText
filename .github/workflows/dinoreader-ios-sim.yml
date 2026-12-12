@@ -21,7 +21,7 @@ on:
       # Slice 561 item 2: a batch of flows on ONE build. A space, comma or newline separated list of .yaml files under .maestro/dino/; when set it replaces `flow`. Every flow runs even when an earlier one failed
       # (one macOS run answers the whole batch), each prints a `FLOW PASS <file>` or `FLOW FAIL <file>` line and a summary; the step itself exits 0 and a later step fails the job when any flow failed. Each flow is stopped after 900 s.
       flows:
-        description: 'Slice 561: several Maestro flows on one build (space, comma or newline separated .yaml files under .maestro/dino/); replaces flow'
+        description: 'Slice 561: several Maestro flows on one build (space, comma or newline separated). Each entry must be the full path .maestro/dino/<name>.yaml, never a bare name (a bare name fails the check in 41 s); replaces flow'
         required: false
         type: string
         default: ''
@@ -52,7 +52,7 @@ permissions:
 
 jobs:
   simulator:
-    timeout-minutes: 240   # Slice 444: a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
+    timeout-minutes: 300   # Slice 627 item 23: the step caps (build 45 + boot 10 + driver warm-up 20 + flow 200 = 275) must fit inside the job, so a step cap fires before the job's own limit; GitHub-hosted jobs allow up to 360. Slice 444:a Duo run is flow 1 (2400 s limit) + 6 flows (1200 s limit each) = 9600 s (160 min) at the very worst, plus build, boot, warm-up and the shelf; 90 cut it mid-set
     runs-on: xcode-27
     permissions:
       contents: write   # Slice 444: gh release create --draft, the Duo shots' home. The job has it for every run; the checkout does not keep the token (persist-credentials: false), only the "Run the flow" step gets GH_TOKEN, and only a Duo run uses it
@@ -89,6 +89,8 @@ jobs:
             n=$((n + 1))
           done
           test "$n" -gt 0 || { echo "::error::no flow given"; exit 1; }
+          # Slice 627 item 23: 12 flows x 900 s = 180 min must fit the "Run the flow" step's 200-minute cap.
+          test "$n" -le 12 || { echo "::error::at most 12 flows per run, got $n"; exit 1; }
           echo "flows ($n):"; cat "$RUNNER_TEMP/flows.txt"
 
       - name: Set up .NET 11
@@ -124,6 +126,7 @@ jobs:
       # A test-only Debug build must clear the live remote config minVersion gate: the csproj default 1.0 is below it,
       # so the app opened the "Dino needs an update" page (run 43639865693). Same property form as dinoreader-ios.yml.
       - name: Build the Debug simulator app
+        timeout-minutes: 45   # Slice 627 item 23
         run: >
           dotnet build "$PROJECT"
           -f net11.0-ios
@@ -268,6 +271,9 @@ jobs:
       # while the XCTest driver was first built and started on the cold runner.
       - name: Run the flow
         id: flow
+        # Slice 627 item 23: a hung step must fail at its own cap, not at the job's 240 minutes (run 48916517680 sat here ~2 hours although each flow has a 900 s limit).
+        # A normal run is at most 12 flows (the "Check the flow input" step refuses more) at 900 s each = 180 min, so the cap is 200 and a long batch is never cut before its PASS/FAIL summary; a Duo run is 160 min at the very worst (see the job's timeout note).
+        timeout-minutes: ${{ inputs.duo_store_shots && 170 || 200 }}
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
           GH_TOKEN: ${{ github.token }}   # Slice 444: only this step (the Duo branch's gh release calls)

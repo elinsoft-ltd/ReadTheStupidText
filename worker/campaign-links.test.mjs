@@ -112,6 +112,26 @@ test("an odd slug is redirected and counted as other", async () => {
   assert.equal(doc.campaign, "other");
 });
 
+test("an other hit keeps its slug, bounded and cleaned; a matching slug has no slug field (Slice 627 item 16)", async () => {
+  const odd = await counted({ path: "/dino/Chinese-Group-Post" });
+  assert.equal(odd.doc.campaign, "other");
+  assert.equal(odd.doc.slug, "chinese-group-post");
+  const dirty = await counted({ path: "/dino/a%40b.com%20x%2Fy" });
+  assert.equal(dirty.doc.slug, "a_b.com_x_y");
+  const groupA = await counted({ path: "/dino/%E7%BE%A4%E7%BB%84" });
+  const groupB = await counted({ path: "/dino/%E5%B9%BF%E5%91%8A" });
+  assert.notEqual(groupA.doc.slug, groupB.doc.slug);
+  assert.match(groupA.doc.slug, /^[a-z0-9._~-]+$/);
+  const wide = await counted({ path: `/dino/${"%E7%BE%A4".repeat(60)}` });
+  assert.ok(wide.doc.slug.length <= 64);
+  const long = await counted({ path: `/dino/${"x".repeat(200)}` });
+  assert.equal(long.doc.slug.length, 64);
+  const none = await counted({ path: "/dino" });
+  assert.equal(none.doc.slug, undefined);
+  const known = await counted({ path: `/dino/${SLUG}` });
+  assert.equal(known.doc.slug, undefined);
+});
+
 test("a test- campaign goes to campaigns_test and never to campaigns", async () => {
   const { response, posts } = await counted({ path: "/dino/test-check-en-2612" });
   assert.equal(response.status, 302);
