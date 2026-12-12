@@ -165,3 +165,48 @@ test('Slice 610: -Chat takes new, same and a real chatgpt.com chat address (also
   assert.deepEqual(rows(root).map(r => r.chat), chats);
   assert.notEqual(run(root, 'add', ['-Page', '7', '-Event', 'saved', '-Chat', 'https://example.com/c/x']).status, 0);
 });
+
+// Slice 614: nothing is written into the primary checkout (its .git is a folder; a worktree's .git is a file).
+test('a log root that is a primary checkout is refused, add and check, and nothing is written (Slice 614)', { skip }, () => {
+  const root = newRoot();
+  fs.mkdirSync(path.join(root, '.git'));
+  const added = add(root, '9', 'saved');
+  assert.equal(added.status, 1);
+  assert.match(added.stdout, /picture-log: REFUSED: .*inside the primary checkout/);
+  assert.equal(fs.existsSync(logPath(root)), false);
+  const checked = run(root, 'check', []);
+  assert.equal(checked.status, 1);
+  assert.match(checked.stdout, /REFUSED/);
+});
+
+test('a worktree root (.git is a file) and a root under no repository are allowed; check prints the path (Slice 614)', { skip }, () => {
+  const root = newRoot();
+  fs.writeFileSync(path.join(root, '.git'), 'gitdir: D:/elsewhere/.git/worktrees/x');
+  assert.equal(add(root, '9', 'saved').status, 0);
+  const checked = run(root, 'check', []);
+  assert.equal(checked.status, 0);
+  assert.match(checked.stdout, /^LOG OK .*picture-log\.jsonl/);
+});
+
+test('a relative -LogFolder is judged against the PowerShell location, not the process folder (review #4)', { skip }, () => {
+  const primary = newRoot();
+  fs.mkdirSync(path.join(primary, '.git'));
+  const command = `Set-Location -LiteralPath '${primary}'; & '${SCRIPT}' check -Stem demo -Root '${newRoot()}' -LogFolder 'tmp/work'`;
+  const result = spawnSync('pwsh', ['-NoProfile', '-Command', command], { encoding: 'utf8', cwd: os.tmpdir() });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout + result.stderr, /REFUSED/);
+});
+
+test('-LogFolder logs into the work folder, not docs/books; inside a primary checkout it is refused (Slice 614)', { skip }, () => {
+  const root = newRoot();
+  const work = path.join(newRoot(), 'work');
+  const result = run(root, 'add', ['-Page', 'cover', '-Event', 'saved', '-LogFolder', work]);
+  assert.equal(result.status, 0);
+  assert.equal(fs.existsSync(logPath(root)), false);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(work, 'picture-log.jsonl'), 'utf8').trim()).page, 'cover');
+  const primary = newRoot();
+  fs.mkdirSync(path.join(primary, '.git'));
+  const refused = run(root, 'add', ['-Page', 'cover', '-Event', 'saved', '-LogFolder', path.join(primary, 'tmp', 'work')]);
+  assert.equal(refused.status, 1);
+  assert.equal(fs.existsSync(path.join(primary, 'tmp', 'work', 'picture-log.jsonl')), false);
+});
