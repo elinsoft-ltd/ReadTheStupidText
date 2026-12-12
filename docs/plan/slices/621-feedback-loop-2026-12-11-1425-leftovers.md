@@ -1,5 +1,6 @@
 # Slice 621 — Feedback loop 2026-12-11-1425: night-driver and device-tooling leftovers
 **Product:** Shared
+*In progress (claimed 2026-12-12, night run 2026-12-12-0955).*
 
 *Plan-cleanup check 2026-12-12 (verdict: keep open, not started; no item is done). Read live: item 1 `Invoke-OriginFetch` is not on ClaudeSkills `origin/main` (6a30468), and the fix worktree `D:\ClaudeSkills-worktrees\raw-fetch-retry` still exists, so item 1 is open. Item 21 is confirmed: `.maestro/dino/subscription.yaml` line 2 still says "Written, not yet run". Item 45 is confirmed: the "Confirm App Store Connect received the build" step in `release-dino.yml` has no `timeout-minutes`. Item 5: `ledgerPath(cwd)` at `wave-gate.mjs:411` is unchanged. Item 46: `shell-write-guard.mjs:28` still lists printf as a known miss. Item 15: `Invoke-StayOnRestore` exists in `tools/phone/common.ps1:1121`, so the restore path is built and the miss is in a path that skips it. Item 32: the `s576-brief-gates` and `s576-part2` worktrees are still registered. All items are own work of this slice (leftover tooling); none waits on an outside event, except the next-night driver log in item 1's verify, which is a Watch line (see the index block). Every item is one change with a check; with 53 items the slice should be split by the index pass or built in several waves.*
 
