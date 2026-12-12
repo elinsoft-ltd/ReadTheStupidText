@@ -13,6 +13,8 @@ internal enum TestStoreMode
 	Slow,
 	Stall,
 	Offline,
+	/// <summary>Slice 538 item 21 (Slice 453 follow-up 4): every list call hangs (60 s, or until it is cancelled, e.g. the flow taps Cancel on the picker's list wait) and then serves the same list as Ok; a Try again after Cancel and the silent prefetch stall the same way until the mode is switched (<c>test-store mode=liststall</c>); downloads are not slowed.</summary>
+	ListStall,
 	/// <summary>Slice 271: the same list as Ok, but <c>UnknownTagStem</c> lists a tag name this build does not know next to a known one (a newer store's), so a flow sees the unknown one dropped with no badge and no error.</summary>
 	UnknownTag,
 	/// <summary>Slice 357: the list is served as in Ok, but every book download is refused with that HTTP status and no body (as the Worker does), so a flow sees the row's own text per status.</summary>
@@ -52,6 +54,7 @@ internal static class TestStore
 	private const int SlowChunkMilliseconds = 350;
 	// Stall: a chunk takes far longer than any flow waits, so a download is still in flight when the flow taps Cancel (a cancel ends the delay at once).
 	private const int StallChunkMilliseconds = 30000;
+	private const int ListStallMilliseconds = 60000; // Slice 538 item 21: the list call outlasts any flow's wait, so WaitCancel can be tapped on it
 	private const int CopyBufferBytes = 81920;
 
 	// Oldest first: the last one imported is the newest and so comes first on the shelf, as the former starters did.
@@ -142,11 +145,19 @@ internal static class TestStore
 	public static string AssetNameOf(string stem) => stem + AssetExtension;
 
 	/// <summary>The list the test store serves for the current mode.</summary>
-	public static async Task<StoreListing> ListAsync()
+	public static async Task<StoreListing> ListAsync(CancellationToken cancel = default)
 	{
 		if (Mode == TestStoreMode.Offline)
 		{
 			return new StoreListing(StoreLoadStatus.Offline, []);
+		}
+
+		if (Mode == TestStoreMode.ListStall)
+		{
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[TestStore] list stalled until cancelled"); // Slice 538 item 21: proves the stall branch ran
+#endif
+			await Task.Delay(ListStallMilliseconds, cancel); // a Cancel on the list wait ends the delay at once (OperationCanceledException, as a real cancelled list call)
 		}
 
 		var items = new List<StoreItem>();

@@ -549,6 +549,7 @@ public static class ReadingSpeedCard
 			MinimumTrackColor = DinoTokens.Get(DinoTokens.Brand),
 			MaximumTrackColor = DinoTokens.Get(DinoTokens.BrandTint),
 			ThumbColor = DinoTokens.Get(DinoTokens.Brand),
+			AutomationId = "ReadingSpeedSlider", // Slice 538 item 21: the slider-drag flow (settings-speed-slider-drag.yaml) swipes it
 		};
 		SemanticProperties.SetDescription(slider, Described(current));
 		var host = new ContentView { Content = slider };
@@ -613,6 +614,9 @@ public static class ReadingSpeedCard
 		PlaybackRate rate = ReadingSpeed.Clamp(slider.Value);
 		double before = ReadingSpeedPreference.Load().Value;
 		ReadingSpeedPreference.Save(rate);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ReadingSpeed] committed {rate.Value:0.##}"); // Slice 538 item 21: the drag-and-release flow's marker
+#endif
 		if (UiSettings.SpeedBucketChanged(before, rate.Value))
 		{
 			UiUsage.Setting(UiSettings.ReadingSpeed, UiSettings.SpeedBucketOf(rate.Value)); // Slice 352: a bucket, never the exact number, and only when the bucket changed
