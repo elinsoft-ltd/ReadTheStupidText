@@ -29,10 +29,11 @@
 - Decided by this plan: the target is reorder mode as smooth with 26 books as it is with 3: under 10% janky frames on the S21 release build, and a drag moves a book in the top and the bottom part of a scrolling shelf.
 - Decided by this plan: the fix is chosen from what item 1 measures, not from the guesses above.
 - Android and iOS get the same fix (same shared code).
+- Owner, 2026-12-12: "do we need to wiggle all books all the time? I mean only 12 max can be in the screen on my phone so wiggling anything that is not being shown is also useless". So only the books on screen wiggle (plus the row just above and below, so a book scrolling in is already moving); a book off screen stays still and starts wiggling when it scrolls in. This is built whatever item 1 shows; item 1 still decides the rest of the fix, because at 14 books only 2 are off screen and the run was already 94% janky.
 
 **Work.**
 - [ ] 1. Measure before fixing: 3-book debug control, and a release (AOT) build at 14 and 26 books on the S21; one run with the wiggle off; split frame time between main thread (layout, picture decode) and render thread (bitmap uploads). Record the numbers here.
-- [ ] 2. Fix what item 1 shows (for example: covers decoded once at tile size, no second reload, a cheaper wiggle per tile, no work for tiles off screen).
+- [ ] 2. Only books on screen (plus one row above and below) wiggle; others start when scrolled into view and stop when scrolled out (owner decision 2026-12-12). Then fix what else item 1 shows (for example: covers decoded once at tile size, no second reload, a cheaper wiggle per tile).
 - [ ] 3. Drag on a scrolling shelf: a book can be dragged from the top and from the bottom part of a 26-book shelf on Android and iOS; the scroll does not steal the drag.
 - [ ] 4. `reorder-frames` check uses 26 books (`big-shelf tiles=24`) and asserts the app's `[Reorder] frames` line; run it on the S21 release build (FAIL over 10% janky or when the order does not hold), and the iOS simulator equivalent.
 - [ ] 5. Reply to the owner with the build to try on the Pixel; the usage events from Slice 604 (`reorder_entered` 13_25/26_plus, `reorder_slow`) show whether it holds on their phone.
