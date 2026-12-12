@@ -57,7 +57,7 @@ public sealed class UsageCounter
 			StoreClient.BaseAddress, EnabledKey, QueueKey, LogName, UsageBatch.FlushAt, // Slice 352: batches of 40 (never past the Worker's 50), and a full batch is sent at once
 			() => (config.Current.Telemetry.Enabled, config.Current.Telemetry.SampleRate),
 			() => config.HasCopy,
-			events => UsageBatch.ToJson(events, DeviceProbe.Current), UsageBatch.ParseQueue, UsageBatch.QueueToJson,
+			events => TesterFlag.BatchJson(events, DeviceProbe.Current), UsageBatch.ParseQueue, UsageBatch.QueueToJson,
 			SendsBeta: true, // Slice 251: TestFlight batches go out posted to the Worker's separate beta route (dino_usage_beta)
 			Roll: _session.Roll, // Slice 250: sampling is decided once per session
 			IsNoise: IsUiRow)); // Slice 352: a full queue drops taps, screens and setting changes before any other row
@@ -69,6 +69,9 @@ public sealed class UsageCounter
 		WaitController.Finished -= RecordWait; // guarded: a second counter must not stay subscribed twice
 		WaitController.Finished += RecordWait;
 	}
+
+	/// <summary>Slice 623: true once a store test check said this install made a test buy; every batch then carries the tester flag and the Worker writes it to the beta dataset, queued counts included.</summary>
+	public static TesterInstallFlag TesterFlag { get; } = new(() => Preferences.Default.Get(TesterInstall.PreferenceKey, false), () => Preferences.Default.Set(TesterInstall.PreferenceKey, true));
 
 	private static bool IsUiRow(UsageEvent row) => row.Name is UsageEventName.Tap or UsageEventName.Screen or UsageEventName.SettingChanged;
 
