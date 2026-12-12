@@ -31,17 +31,18 @@
                 <Label Text="{Binding YourVoiceLabel}" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource Ink}" VerticalOptions="Center" LineBreakMode="NoWrap" />
             </HorizontalStackLayout>
         </Border>
-        <!-- Slice 325 (grown-up mock frames P1-P3, T1): the dot is 30 / 32 / 36 across, 4 / 5 / 6 in from the corner (the page's TileMore* resources); the tap area stays 48 dp. -->
+        <!-- Slice 618 decisions 1 and 5: a 34 dp white circle with a vertical three-dot glyph in Ink and a soft shadow, 8 dp in from the cover's top-right at every width class (it replaces the 30 / 32 / 36 sizes of Slice 325);
+             the tap area stays 48 dp. Never mirrored for Farsi and Arabic (decision 6): every screen is left to right (UiFlow.Screen). -->
         <Grid x:Name="MoreButton" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="48" HeightRequest="48" AutomationId="TileMore"
               SemanticProperties.Description="{Binding MoreHint}">
-            <Border WidthRequest="{DynamicResource TileMoreSize}" HeightRequest="{DynamicResource TileMoreSize}" HorizontalOptions="End" VerticalOptions="Start" Margin="{DynamicResource TileMoreInset}" BackgroundColor="White" StrokeThickness="0">
+            <Border WidthRequest="34" HeightRequest="34" HorizontalOptions="End" VerticalOptions="Start" Margin="0,8,8,0" BackgroundColor="White" StrokeThickness="0">
                 <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="{DynamicResource TileMoreRadius}" />
+                    <RoundRectangle CornerRadius="17" />
                 </Border.StrokeShape>
                 <Border.Shadow>
                     <Shadow Brush="#2b2540" Opacity="0.2" Offset="0,2" Radius="3" />
                 </Border.Shadow>
-                <local:IconView Kind="MoreDots" Color="{StaticResource Ink}" Size="18" Filled="True" />
+                <local:IconView Kind="MoreDotsVertical" Color="{StaticResource Ink}" Size="18" Filled="True" />
             </Border>
             <Grid.GestureRecognizers>
                 <TapGestureRecognizer Tapped="OnMoreTapped" />
