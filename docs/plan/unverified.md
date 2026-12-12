@@ -345,7 +345,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** create a new key for the Play service account and delete the old one (item 1) | open https://console.cloud.google.com/iam-admin/serviceaccounts/details/107194344088170991237/keys?project=read-the-stupid-text , Add key, Create new key, JSON, save it over `D:\secrets\readthestupidtext\readthestupidtext-play-service-account.json`, then delete the key whose id starts `f4e160` on the same page; then tell me, and I update the GitHub secrets `PLAY_SERVICE_ACCOUNT_JSON` and `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` and the secrets store (no `gcloud` here, so this one console step is the owner's). Tried by the session 2026-12-09: Chrome could not load `console.cloud.google.com`; granting the Claude in Chrome extension access to that host lets the session do the whole rotation.
 
 ### Slice 511: Dino: the Microsoft Store submit job hides the real error ([slice](slices/511-dino-microsoft-store-submit-hides-error.md))
-- [owner] Only if that log shows an in-progress UI-made submission: delete it or let certification finish in Partner Center (owner only, never a store write by an agent).
+- [owner] Only if that log shows an in-progress UI-made submission: delete it or let certification finish in [Dino in Partner Center](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/overview) (owner only, never a store write by an agent).
 - [session] **Check (Claude by the release run log; not the owner's):** The first release after merge: the failed publish step's annotation must name the Ingestion API reason (the `Select-String` patterns are untested against a real msstore failure log). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 506: Dino: Japanese and Chinese pre-made clips ([slice](slices/506-dino-ja-zh-clip-misses.md))
@@ -686,7 +686,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** The tall-cutout overlay was enabled for the Pixel-size run but not read back, so the 149 px status bar of the repro may not have been active. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** The flow was not shown failing on the old build (without the fix). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Farsi (RTL) placement: whether the layer mirrors `Margin.Left` under RTL. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [phone] **Device:** S21: `onboarding-tour-position` not run. (live check 2026-12-08: unreachable: the flow onboarding-tour-position was deleted by Slice 418 (commit a02001778); the check is obsolete)
 - [owner] **For the owner (TestFlight):** iOS notch / Dynamic Island: the copies on their targets (simulator workflow or TestFlight).
 - [phone] **Device:** Small screenshots of the Child's shelf and Grown-ups stops with the copy over the real control. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 

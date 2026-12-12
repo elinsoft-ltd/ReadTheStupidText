@@ -306,14 +306,26 @@ internal static class Books
 
     private static IReadOnlyList<BookFolder> Load()
     {
-        string[] folders = Directory.GetDirectories(ContentRoot());
-        string[] withoutBook = folders.Where(d => !File.Exists(Path.Combine(d, BookFolder.BookFile))).ToArray();
-        if (withoutBook.Length > 0)
-        {
-            throw new InvalidOperationException($"content/dino/{string.Join(", ", withoutBook.Select(Path.GetFileName))} has no {BookFolder.BookFile} (the name is case-sensitive on Linux).");
-        }
-
+        string[] folders = BookFolders(Directory.GetDirectories(ContentRoot()));
         return folders.Select(d => new BookFolder(Path.GetFileName(d), d, ReadInfo(d)))
             .OrderBy(b => b.Info.Kind).ThenBy(b => b.Info.Order).ToList();
     }
+
+    // Slice 538 item 31 (Slice 483: a README in content/dino/music made the builder treat the folder as a book): a folder with no book file under any spelling is not a book and is skipped;
+    // a folder that holds a .json file or a file starting with "book." but no exact book.json (Book.json, books.json, book.json.txt) still fails, so a misnamed book is never dropped silently.
+    internal static string[] BookFolders(string[] folders)
+    {
+        string[] books = folders.Where(d => File.Exists(Path.Combine(d, BookFolder.BookFile))).ToArray();
+        string[] misnamed = folders.Except(books).Where(LooksLikeMisnamedBook).ToArray();
+        if (misnamed.Length > 0)
+        {
+            throw new InvalidOperationException($"content/dino/{string.Join(", ", misnamed.Select(Path.GetFileName))} has no {BookFolder.BookFile} but holds a .json or book.* file (the name is exact and case-sensitive on Linux).");
+        }
+
+        return books;
+    }
+
+    private static bool LooksLikeMisnamedBook(string folder) =>
+        Directory.EnumerateFiles(folder).Select(f => Path.GetFileName(f)).Any(name =>
+            name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || name.StartsWith("book.", StringComparison.OrdinalIgnoreCase));
 }

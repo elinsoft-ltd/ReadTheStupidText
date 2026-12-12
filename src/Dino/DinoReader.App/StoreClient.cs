@@ -329,7 +329,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 #if DINO_TEST_BOOKS
 		if (Testing.TestStore.IsListing)
 		{
-			StoreListing fixture = await Testing.TestStore.ListAsync(); // Slice 261: the Debug test store (a scripted flow's fixture list), switched on by the test-store hook
+			StoreListing fixture = await Testing.TestStore.ListAsync(cancel); // Slice 261: the Debug test store (a scripted flow's fixture list), switched on by the test-store hook
 			if (fixture.Status == StoreLoadStatus.Offline)
 			{
 				onFailure(new HttpRequestException(System.Net.Http.HttpRequestError.ConnectionError, "test-store offline")); // Slice 460: the fixture's "offline" fails like a dropped connection, so the 1/3/7 s sequence and its one row run as on a real offline device
