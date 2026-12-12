@@ -3,7 +3,7 @@
 **Kind:** tooling
 **Claimed:** 2026-12-11 night run (branch `feat/s615`, draft PR)
 
-*Built 2026-12-11 (items 1-7), reviewed twice and fixed, not merged; the real cloud-session run and the PR's `tests.yml` run are not yet verified. Planned 2026-12-11 (owner, RefineScope 2026-12-11: "agree on all"). Sibling slice in ClaudeSkills: Slice 107 (cloud gate), a different repo.*
+*Built 2026-12-11 (items 1-7), reviewed twice and fixed, merged as PR #1893 (2026-12-11T21:27Z); the real cloud-session run and the PR's `tests.yml` run are not yet verified. Planned 2026-12-11 (owner, RefineScope 2026-12-11: "agree on all"). Sibling slice in ClaudeSkills: Slice 107 (cloud gate), a different repo.*
 
 *Slice 616 (RTST leaves the solution) starts after this slice and rewrites the same files; it is its own work, not an item here.*
 
