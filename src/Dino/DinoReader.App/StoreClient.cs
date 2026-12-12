@@ -576,7 +576,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// </summary>
 	private Task<PictureSize> FetchBookPackageRetryingLagAsync(StoreItem item, string part, SummedProgress summed, IProgress<bool>? waitingForStore, bool allowQuick, CancellationToken cancel) =>
 		PurchaseLagRetry.RunAsync(
-			() => FetchBookPackageWithSwitchAsync(item, PictureSizeFor(item), part, summed, allowQuick && item.HasQuick, cancel),
+			() => FetchBookPackageWithSwitchAsync(item, PictureSizeFor(item), part, summed, FirstBookQuickRun.MayGoQuick(allowQuick, item), cancel),
 			ex => waitingForStore is not null && IsPurchaseNotValid(ex), // opt-in: only a caller that shows the wait (with Cancel) retries; restore, updates and tests fail at once as on main. Every other refusal or failure goes to the caller at once; only a refusal that reaches the caller is reported (purchase_not_valid)
 			Task.Delay,
 			waiting => waitingForStore?.Report(waiting),
@@ -589,24 +589,15 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	/// </summary>
 	private async Task<PictureSize> FetchBookPackageWithSwitchAsync(StoreItem item, PictureSize size, string part, SummedProgress summed, bool mayGoQuick, CancellationToken cancel)
 	{
-		if (!mayGoQuick)
-		{
-			return await FetchBookPackageAsync(item, size, part, summed, null, cancel);
-		}
-
-		using var watch = new SlowLinkWatch(cancel, item.BytesFor(size)); // review #5: a slow fetch switches to quick. Slice 474 item 1: judged against the size of the package fetched (BytesFor), not item.Bytes: a caller that passes the listed item (FirstBookPrefetch) holds the STANDARD size there, which a high-res fetch passes at once ("every byte already here: keep"); a fall back to standard restarts the watch on the standard size
-		try
-		{
-			PictureSize fetched = await FetchBookPackageAsync(item, size, part, summed, watch, watch.Token);
-			HighResLog.Write($"{item.Id}: first-book download kept (judged {watch.Judgement})");
-			return fetched;
-		}
-		catch (OperationCanceledException) when (watch.Switched && !cancel.IsCancellationRequested)
-		{
-			// no-fallback: the slow-link rule dropped the standard download on purpose; the quick package is fetched below and the switch is counted by the first-books page
-			HighResLog.Write($"{item.Id}: first-book download too slow ({watch.Judgement}), switching to the quick package");
-			return await FetchQuickInsteadAsync(item, part, summed, cancel);
-		}
+		// Slice 626: the decisions live in FirstBookQuickRun (tested by StoreClientQuickSwitchWiringTests). review #5: a slow fetch switches to quick. Slice 474 item 1: judged against the size of the package fetched (BytesFor), not item.Bytes: a caller that passes the listed item (FirstBookPrefetch) holds the STANDARD size there, which a high-res fetch passes at once; a fall back to standard restarts the watch on the standard size
+		return await FirstBookQuickRun.RunAsync(item, size, mayGoQuick, cancel,
+			(watch, token) => FetchBookPackageAsync(item, size, part, summed, watch, token),
+			async watch =>
+			{
+				HighResLog.Write($"{item.Id}: first-book download too slow ({watch.Judgement}), switching to the quick package"); // the switch is counted by the first-books page
+				return await FetchQuickInsteadAsync(item, part, summed, cancel);
+			},
+			watch => HighResLog.Write($"{item.Id}: first-book download kept (judged {watch.Judgement})"));
 	}
 
 	private async Task<PictureSize> FetchQuickInsteadAsync(StoreItem item, string part, SummedProgress summed, CancellationToken cancel)
