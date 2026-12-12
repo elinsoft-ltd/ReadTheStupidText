@@ -68,5 +68,5 @@
 #### Not yet verified
 - [phone] S21 (Play license tester, production-track build): one test buy of `sub_yearly` shows `bought` with the test flag in `dino_usage_beta` and none in `dino_usage`.
 - [owner] TestFlight sandbox buy on an iPhone is flagged Test (iOS `Transaction.environment`; the Swift is not compiled here and CI must rebuild the xcframework).
-- [session] Item 6 is still open (retagged from `[owner]` by Slice 538 item 37: an `analytics-query` read plus a doc edit): the `analytics-query` note on the 3 Dec 1-3 rows is untouched.
+- Item 6 note (read 2026-12-12 by `analytics-query`, Slice 538 item 37): the three owner test buys are `sub_yearly.bought.paid` rows in `dino_usage` only (none in `dino_usage_beta`), Android, GB, sample weight 2 each: 2026-12-01 13:10 UTC (1.136.13), 2026-12-02 17:12 UTC (1.136.13), 2026-12-03 14:07 UTC (1.137.0). There is no purchase row on 3 Dec 01:00-03:59 UTC. Analytics Engine rows cannot be deleted (they age out about 2027-03), so answers exclude these three by this note until the flag ships. "Test buy" is the owner's statement; the rows alone do not show it.
 - Known behaviour, not a check: a process kill inside the up-to-32 s test check loses that buy count (Slice 523).

@@ -17,30 +17,31 @@ name: A Sonos link opens the Link screen and Connect answers on the screen
     visible:
       id: StoryTile
     timeout: 60000
-- openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
-- runFlow:
-    when:
-      platform: iOS
-      visible: ".*Open in.*"
-    commands:
-      - tapOn:
-          text: Open
-# Slice 528: a phone with the store build and the Debug build installed has two apps for dinoreader://, so Android asks "Open with" (two "Dino" icons) and the link never reached the app
-# (sweep devsweep-2141, screenshot at the failing step). The real link page names the package in its intent: URL, so a person never sees this chooser. The Debug build is the second icon
-# (the resolver lists uk.sirous.dinoreader, then uk.sirous.dinoreader.dbg); "Just once" keeps the choice from sticking for the next run. With one app installed no chooser shows and this is skipped.
-- extendedWaitUntil:
-    visible: "Open with"
-    optional: true
-    timeout: 5000
+# Slice 528: a phone with the store build and the Debug build installed has two apps for dinoreader://, so Android asked "Open with" (two "Dino" icons) and the link never reached the app.
+# Slice 538 item 23: on Android the link is delivered by the Debug hook `open-link`, which starts the VIEW intent for this app's own package, so no chooser can appear and no row is picked by index.
+# launchApp without clearState keeps the shelf set up above; the app restarts with the hook as its launch arguments. iOS keeps Maestro's openLink (its "Open in" prompt is tapped).
+# launchApp-restart: the hook reads its launch arguments only at app start, so the app must restart (the shelf data stays, no clearState).
+# The log line `HOOK open-link ok` is Android only, so it is not an `# expect-log:` header (this flow also runs on iOS); a failed hook shows as `HOOK open-link failed ...` and the title wait below times out.
 - runFlow:
     when:
       platform: Android
-      visible: "Open with"
     commands:
-      - tapOn:
-          text: "Dino"
-          index: 1
-      - tapOn: "Just once"
+      # launchApp-restart: the hook reads its launch arguments only at app start (the shelf data stays, no clearState).
+      - launchApp:
+          arguments:
+            cmd: open-link
+            url: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dinoreader://sonos-link?code=00000000000000000000000000000000"
+      - runFlow:
+          when:
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
 - extendedWaitUntil:
     visible:
       id: SonosLinkTitle
