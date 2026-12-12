@@ -57,6 +57,18 @@ public class UsageEventTests
     }
 
     [Fact]
+    public void A_fallback_count_carries_the_missed_position_as_a_number_and_a_plain_count_none()
+    {
+        UsageEvent fallback = UsageEvent.For(UsageEventName.Fallback, StoryWith(PackageId), true, 1, "1.140.0", AppPlatform.Android, Now, "premade_audio:text_mismatch", "ar") with { Count = 1, MissedPosition = 17 }; // Slice 572
+        UsageEvent plain = fallback with { MissedPosition = null };
+
+        using var sent = System.Text.Json.JsonDocument.Parse(UsageBatch.ToJson([fallback, plain]));
+        System.Text.Json.JsonElement[] events = sent.RootElement.GetProperty("events").EnumerateArray().ToArray();
+        Assert.Equal(17, events[0].GetProperty("missedPosition").GetInt32());
+        Assert.False(events[1].TryGetProperty("missedPosition", out _));
+    }
+
+    [Fact]
     public void The_batch_body_carries_the_device_object_when_given_and_nothing_about_a_model()
     {
         UsageEvent count = UsageEvent.For(UsageEventName.BookOpened, StoryWith(PackageId), true, 0.5, "1.42.0", AppPlatform.Android, Now);
