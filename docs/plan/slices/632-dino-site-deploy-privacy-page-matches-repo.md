@@ -1,7 +1,7 @@
 ### Slice 632 — Dino: site deploy: the live privacy page must match the repo
 **Product:** Dino
 
-*Planned 2026-12-12 (proposed by the plan-cleanup group 1 check; number given by the index pass). Not started.*
+*Planned 2026-12-12 (proposed by the plan-cleanup group 1 check; number given by the index pass). Claimed 2026-12-12 (night 2026-12-12-2209), in progress.*
 
 **Touches:** `site/**`, `.github/workflows/**`, `wrangler.jsonc`, `worker/CLAUDE.md`
 
