@@ -1121,4 +1121,33 @@ public sealed class AudioPackStoreTests : IDisposable
             return Task.CompletedTask;
         }
     }
+
+    // Slice 572: a missed piece names its pack position (never its text), once however often it is looked up.
+    [Fact]
+    public void ClipMissesNameTheMissedPositions()
+    {
+        var misses = new ClipMisses();
+        misses.Note(0, ClipMiss.TextMismatch, 7);
+        misses.Note(0, ClipMiss.TextMismatch, 7);
+        misses.Note(1, ClipMiss.TextMismatch, 3);
+        misses.Note(2, ClipMiss.NoClip, 9);
+        misses.Note(3, ClipMiss.FileMissing, 2);
+        misses.Note(4, ClipMiss.None, 5);
+        misses.Note(5, ClipMiss.NoClip, -1);
+
+        Assert.Equal("text_mismatch 3,7; no_clip 9; file_missing 2", misses.Where());
+        Assert.Equal(string.Empty, new ClipMisses().Where());
+    }
+
+    [Fact]
+    public void ClipMissesCutALongListOfPositions()
+    {
+        var misses = new ClipMisses();
+        for (int position = 0; position < ClipMisses.MaxPositionsShown + 3; position++)
+        {
+            misses.Note(position, ClipMiss.TextMismatch, position);
+        }
+
+        Assert.Equal("text_mismatch 0,1,2,3,4,5,6,7+3", misses.Where());
+    }
 }
