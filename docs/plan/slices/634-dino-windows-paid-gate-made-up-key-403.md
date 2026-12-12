@@ -1,7 +1,7 @@
 ### Slice 634 — Dino: Windows paid-gate: a made-up purchase key answers 403, not 503
 **Product:** Dino
 
-*Planned 2026-12-12 (proposed by the plan-cleanup group 11 check from Slice 603's probe; number given by the index pass). Not started.*
+*Planned 2026-12-12 (proposed by the plan-cleanup group 11 check from Slice 603's probe; number given by the index pass). Item 1 built 2026-12-12, not merged; items 2 and 3 wait for the deploy through the release pipeline.*
 
 **Touches:** `worker/entitlements/microsoft.ts`, `worker/` tests for it
 
@@ -9,9 +9,26 @@
 Slice 603 probe: `X-Purchase-Proof: windows::made-up-1` on a paid book download returns 503 on the live Worker. `wrangler tail` on 2026-12-12 showed the cause: `microsoft-store collections query status=401 code=Unauthorized innererror=AuthenticationTokenInvalid`, then `paid-gate answer=cannot-verify store=windows`. So the MS_STORE_* secrets and Azure token work (the query reached Microsoft); Microsoft answers 401 for an invalid Store ID key, and `worker/.../microsoft.ts` maps every non-200, non-400 to CannotVerify (503). A bad key therefore looks like an outage, and the client retries instead of refusing.
 
 ## Work
-- [ ] 1. In the Microsoft collections mapping, treat 401 with innererror `AuthenticationTokenInvalid` as "key invalid" (answer 403), keep other 401/5xx as CannotVerify (503). Add a unit test with the logged response.
+- [x] 1. In the Microsoft collections mapping, treat 401 with innererror `AuthenticationTokenInvalid` as "key invalid" (answer 403), keep other 401/5xx as CannotVerify (503). Add a unit test with the logged response.
 - [ ] 2. Re-run the probe: `curl -s -o /dev/null -w "%{http_code}" -H "X-Purchase-Proof: windows::made-up-1" <paid book download URL>` must print 403; confirm with `cd worker && npx wrangler tail --format pretty`.
 - [ ] 3. Tick the matching line in docs/plan/unverified.md.
 
 ## Open point
 401 AuthenticationTokenInvalid could also mean the Worker's own Azure token is rejected. Check the Worker's token step logs `token ... failed` is absent in the same tail, and that a real Windows purchase key (first paid subscription, Slice 574 watch) verifies 200.
+
+*Changed while building:* item 1 in `worker/entitlements/microsoft.ts` (`refusedAnswer`, `checkWithFreshTokenRetry`): a collections 401 with `AuthenticationTokenInvalid` evicts the cached Worker token, mints a fresh one and retries once (so a rejected Worker token is not mistaken for a bad key, the Open point); a second such 401 answers 403; any other 401 or 5xx answers 503; 400 answers 403. Tests in `worker/entitlements.test.mjs`; a line added to `worker/CLAUDE.md`.
+
+## Review
+- Findings files: `reviews/634-high.md`, `reviews/634-medium.md` (in `D:/ReadTheStupidText-worktrees/reviews`).
+- review read: reviews/634-high.md findings 4/4 "The cached access token is never evicted when the collections query answers 401"
+- review read: reviews/634-medium.md findings 4/4 "Each made-up key costs an extra Entra token mint and an extra collections call, uncached."
+
+*From review:* high pass: findings 1-4 fixed (token eviction and one fresh-token retry, tests through the 401 and 400 cases, `worker/CLAUDE.md` line).
+- Skipped #1 (`reviews/634-medium.md`): "A second 401 AuthenticationTokenInvalid maps to checked" - the slice's specified behaviour after a fresh-token retry (item 1: that 401 is "key invalid", 403); not owned.
+- Skipped #2 (`reviews/634-medium.md`): "extra Entra token mint and an extra collections call" - bounded to one retry per request, accepted.
+- Skipped #3 (`reviews/634-medium.md`): "The token eviction is unconditional." - nit, a race that is speculative; not built.
+- Skipped #4 (`reviews/634-medium.md`): "compares safeCode-redacted" - nit, speculative for the one logged code; not built.
+
+#### Not yet verified
+- Item 2 (live probe `X-Purchase-Proof: windows::made-up-1` must print 403, plus `wrangler tail`) and item 3 (tick in `docs/plan/unverified.md`) need the Worker deployed through the release pipeline; not run.
+- A real Windows purchase key still verifies 200 (first paid subscription, Slice 574 watch); not run.

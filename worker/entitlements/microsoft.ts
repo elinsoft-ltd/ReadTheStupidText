@@ -17,6 +17,10 @@ const PRODUCT_TYPE_DURABLE = "Durable";
 const STATUS_ACTIVE = "Active";
 const TOKEN_REUSE_MS = 40 * 60_000;
 const MAX_PAGE_SIZE = 100;
+const STATUS_BAD_REQUEST = 400;
+const STATUS_UNAUTHORIZED = 401;
+const INNER_TOKEN_INVALID = "AuthenticationTokenInvalid";
+const TOKEN_REJECTED = Symbol("token-rejected");
 
 const cachedTokens = new Map<string, { readonly value: string; readonly at: number; readonly clientId: string }>();
 
@@ -148,7 +152,7 @@ export function ownedFromItems(items: readonly CollectionItem[], now: number = D
   return active.map((item) => item.inAppOfferToken).filter((token): token is string => typeof token === "string" && token !== "");
 }
 
-async function query(proof: Proof, token: string, fetcher: Fetcher): Promise<CheckResult> {
+async function query(proof: Proof, token: string, fetcher: Fetcher): Promise<CheckResult | typeof TOKEN_REJECTED> {
   const reference = windowsReferenceOf(proof); // Slice 408: the collections query names the reference the key was made with
   const body = {
     maxPageSize: MAX_PAGE_SIZE,
@@ -164,11 +168,28 @@ async function query(proof: Proof, token: string, fetcher: Fetcher): Promise<Che
   return checked(ownedFromItems(items));
 }
 
-/** A 400 (a Store ID key the service cannot read) is not a purchase; any other non-200 cannot be verified. Both are logged with Microsoft's codes. */
-async function refusedAnswer(response: Response): Promise<CheckResult> {
+/**
+ * A 400 (a Store ID key the service cannot read) and a 401 AuthenticationTokenInvalid (Slice 634: what Microsoft answers for a made-up key) are not a purchase;
+ * any other non-200 cannot be verified. All are logged with Microsoft's codes.
+ */
+async function refusedAnswer(response: Response): Promise<CheckResult | typeof TOKEN_REJECTED> {
   const { code, inner } = await collectionsCodesOf(response);
   console.warn(`${LOG_PREFIX} collections query status=${response.status} code=${code} innererror=${inner}`);
-  return response.status === 400 ? checked([]) : CANNOT_VERIFY;
+  if (response.status === STATUS_UNAUTHORIZED && inner === INNER_TOKEN_INVALID) return TOKEN_REJECTED;
+  return response.status === STATUS_BAD_REQUEST ? checked([]) : CANNOT_VERIFY;
+}
+
+/** Slice 634: a 401 AuthenticationTokenInvalid is a made-up key or a stale Worker token; a fresh token tells them apart, so only a second 401 means an invalid key. */
+async function checkWithFreshTokenRetry(proof: Proof, app: MicrosoftApp, fetcher: Fetcher): Promise<CheckResult> {
+  const token = await accessToken(app, fetcher, QUERY_AUDIENCE);
+  if (token === null) return CANNOT_VERIFY;
+  const first = await query(proof, token, fetcher);
+  if (first !== TOKEN_REJECTED) return first;
+  cachedTokens.delete(`${QUERY_AUDIENCE}|${app.clientId}`);
+  const fresh = await accessToken(app, fetcher, QUERY_AUDIENCE);
+  if (fresh === null) return CANNOT_VERIFY;
+  const second = await query(proof, fresh, fetcher);
+  return second === TOKEN_REJECTED ? checked([]) : second;
 }
 
 /** The item count and each Active item's type, status and offer token (the product id we gave it, not a customer id). */
@@ -183,8 +204,7 @@ export const microsoftChecker: StoreChecker = {
     const app = appOf(env, windowsReferenceOf(proof));
     if (app === null) return CANNOT_VERIFY;
     try {
-      const token = await accessToken(app, fetcher, QUERY_AUDIENCE);
-      return token === null ? CANNOT_VERIFY : await query(proof, token, fetcher);
+      return await checkWithFreshTokenRetry(proof, app, fetcher);
     } catch (error) {
       console.warn(`${LOG_PREFIX} check threw ${errorNameOf(error)}`);
       return CANNOT_VERIFY; // network failure: we could not ask, which is never "owned"
