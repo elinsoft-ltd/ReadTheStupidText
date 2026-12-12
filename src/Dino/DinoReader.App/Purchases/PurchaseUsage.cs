@@ -18,6 +18,9 @@ public interface IPurchaseUsage
     /// <summary>Queues the count; true when it was queued (false when counting is off or the config has no copy yet).</summary>
     bool Record(PurchaseCount count);
 
+    /// <summary>Slice 623 (review finding 1): a Test answer marks the install as a tester install whether or not the buy was counted; None and Unverified do nothing.</summary>
+    void NoteMark(PurchaseMark mark);
+
     /// <summary>Slice 523: replaces the still-queued count with the same <see cref="PurchaseCount.Id"/> by <paramref name="count"/>'s mark, in place; false when none is queued.</summary>
     UsageReplace ReplaceMark(string id, PurchaseMark mark);
 
@@ -44,6 +47,7 @@ public sealed class PurchaseUsage(UsageCounter usage) : IPurchaseUsage
 
     public bool Record(PurchaseCount count)
     {
+        NoteMark(count.Mark);
         bool? test = count.Mark == PurchaseMark.Test ? true : null;
         bool? unverified = count.Mark == PurchaseMark.Unverified ? true : null;
         if (count.BookId is { } bookId)
@@ -54,8 +58,13 @@ public sealed class PurchaseUsage(UsageCounter usage) : IPurchaseUsage
         return usage.RecordGeneral(UsageEventName.Purchase, UsageEvent.NoLanguage, count.Detail, test: test, unverified: unverified, id: count.Id);
     }
 
-    public UsageReplace ReplaceMark(string id, PurchaseMark mark) =>
-        usage.ReplacePurchaseMark(id, mark == PurchaseMark.Test ? true : null, mark == PurchaseMark.Unverified ? true : null);
+    public void NoteMark(PurchaseMark mark) => UsageCounter.TesterFlag.Note(mark); // Slice 623
+
+    public UsageReplace ReplaceMark(string id, PurchaseMark mark)
+    {
+        NoteMark(mark);
+        return usage.ReplacePurchaseMark(id, mark == PurchaseMark.Test ? true : null, mark == PurchaseMark.Unverified ? true : null);
+    }
 
     public bool HasCodeBaseline => Preferences.Default.Get(CodeBaselineKey, false);
 

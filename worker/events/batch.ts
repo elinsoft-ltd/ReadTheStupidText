@@ -107,7 +107,9 @@ export function isEventsPath(pathname: string): boolean {
 }
 
 /** Turns one raw count into a data point; null when the count is invalid. */
-type PointMaker = (raw: unknown, context: BatchContext) => AnalyticsEngineDataPoint | null | Promise<AnalyticsEngineDataPoint | null>;
+/** Slice 623: `tester` is true when the batch says its install made a store test buy; every count in it then goes to the beta dataset. */
+export type TesterContext = BatchContext & { readonly tester: boolean };
+type PointMaker = (raw: unknown, context: TesterContext) => AnalyticsEngineDataPoint | null | Promise<AnalyticsEngineDataPoint | null>;
 
 // The connection's country as Cloudflare saw it (undefined in tests and local dev, where there is no `cf`); nothing else about the connection is read.
 export function requestCountry(request: Request): unknown {
@@ -130,7 +132,7 @@ export async function handleBatch(request: Request, dataset: AnalyticsEngineData
   if (body === "invalid" || !Array.isArray(events)) return reply(400, ErrorCode.BadRequest);
   if (events.length > MAX_EVENTS_PER_REQUEST) return reply(413, ErrorCode.TooMany);
   if (refuseBetaChannel && isRecord(body) && body["channel"] === BETA_CHANNEL) return reply(400, ErrorCode.BadRequest);
-  const context = { country: countryOf(requestCountry(request)), device: parseDevice(isRecord(body) ? body["device"] : undefined) };
+  const context = { country: countryOf(requestCountry(request)), device: parseDevice(isRecord(body) ? body["device"] : undefined), tester: isRecord(body) && body["tester"] === true };
   for (const raw of events) {
     if (isRobotCount(raw, context.device)) continue;
     const point = await makePoint(raw, context);
@@ -199,7 +201,7 @@ export async function handleEvents(request: Request, env: EventsEnv, telemetryEn
   const response = await handleBatch(request, beta ? env.DINO_USAGE_BETA : env.DINO_USAGE, telemetryEnabled, async (raw, context) => {
     const event = parseEvent(raw);
     if (event === null) return null;
-    const toBeta = beta || isTestPurchase(raw);
+    const toBeta = beta || context.tester || isTestPurchase(raw);
     const dedupKey = purchaseDedupKey(raw, toBeta);
     if (await seenBefore(env.STORE_DEDUP, dedupKey)) return null; // Slice 523: a resent purchase id is dropped
     if (!beta && toBeta) {
