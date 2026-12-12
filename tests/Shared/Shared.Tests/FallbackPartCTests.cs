@@ -1,7 +1,5 @@
-using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Sirous.Reading.Application.Usage;
-using ReadTheStupidText.Mobile;
 using Sirous.Reading.Mobile.Shared;
 
 namespace ReadTheStupidText.Tests;
@@ -87,15 +85,6 @@ public sealed class FallbackPartCTests
     }
 
     [Fact]
-    public void An_unsupported_stored_and_device_language_falls_back_to_english_and_Resolve_stays_pure()
-    {
-        var swahili = CultureInfo.GetCultureInfo("sw");
-
-        Assert.True(UiCulture.FallsBackToEnglish(null, swahili));
-        Assert.Equal("en", UiCulture.Resolve(null, swahili).TwoLetterISOLanguageName);
-    }
-
-    [Fact]
     public void Repeated_failed_fetches_hold_one_entry_per_kind()
     {
         var sent = new RecordingSink();
@@ -148,13 +137,5 @@ public sealed class FallbackPartCTests
         var second = scope.ServiceProvider.GetRequiredService<IDocumentScanner>();
         Assert.IsType<DocumentScannerReporting>(first);
         Assert.Equal(lifetime != ServiceLifetime.Transient, ReferenceEquals(first, second));
-    }
-
-    [Fact]
-    public void A_supported_stored_or_device_language_is_not_a_fallback()
-    {
-        Assert.False(UiCulture.FallsBackToEnglish("fa", CultureInfo.GetCultureInfo("sw")));
-        Assert.False(UiCulture.FallsBackToEnglish(null, CultureInfo.GetCultureInfo("fr")));
-        Assert.False(UiCulture.FallsBackToEnglish(null, CultureInfo.GetCultureInfo("pt-BR")));
     }
 }

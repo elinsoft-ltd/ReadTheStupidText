@@ -291,8 +291,8 @@ export function shipTargets({ changedFiles, bump, forceAll = false }) {
 
 /** Test files one project compiles from the other (see the two csproj files): editing one can break the other project. */
 const LINKED_TEST_FILES = [
-    'tests/Rtst/ReadTheStupidText.Tests/TestFakes.cs',
-    'tests/Rtst/ReadTheStupidText.Tests/TranslationFakes.cs',
+    'tests/Shared/Shared.Tests/TestFakes.cs',
+    'tests/Shared/Shared.Tests/TranslationFakes.cs',
     'tests/Shared/Shared.Tests/MainThreadStub.cs',
 ];
 

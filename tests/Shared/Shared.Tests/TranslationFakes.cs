@@ -3,7 +3,7 @@ using Sirous.Reading.Application.Translation;
 namespace ReadTheStupidText.Tests;
 
 // Slice 368: moved out of ReadTranslatorTests.cs (RTST-only) so FallbackSinkTests, now in Shared.Tests, can use them too.
-// The file is linked into both test projects.
+// Slice 616: the file now lives in Shared.Tests; ReadTheStupidText.Tests links it from here.
 internal sealed class FakeTranslator(string result) : ITranslator
 {
     private static readonly string[] Languages = ["en", "fa", "fr", "es", "pt", "zh", "ar", "ru", "ja"];

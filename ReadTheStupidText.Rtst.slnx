@@ -1,0 +1,31 @@
+<Solution>
+  <!--
+    Slice 616: RTST's own solution (the tray app, the tray library, the phone app and ReadTheStupidText.Tests, plus the shared projects they
+    reference). RTST is in maintenance mode (Slice 507), so ReadTheStupidText.slnx no longer holds these four and a Dino build or a Visual
+    Studio load of that file never builds them. Open this file, or build a project by path, when RTST itself is the work.
+    The app project (ReadTheStupidText.App) is x86/x64/ARM64 only, while the class libraries are AnyCPU. Declaring the solution platforms
+    explicitly (no "Any CPU") and mapping each AnyCPU library to the active solution platform keeps Visual Studio from asking the app
+    for an "Any CPU" config it doesn't have.
+  -->
+  <Configurations>
+    <Platform Name="x86" />
+    <Platform Name="x64" />
+    <Platform Name="ARM64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/Rtst/ReadTheStupidText.App/ReadTheStupidText.App.csproj">
+      <Platform Solution="Debug|x64" Project="x64" />
+      <Deploy Solution="Debug|x64" />
+    </Project>
+    <Project Path="src/Shared/Sirous.Reading.Application/Sirous.Reading.Application.csproj" />
+    <Project Path="src/Shared/Sirous.Reading.Documents/Sirous.Reading.Documents.csproj" />
+    <Project Path="src/Shared/Sirous.Reading.Domain/Sirous.Reading.Domain.csproj" />
+    <Project Path="src/Shared/Sirous.Reading.Infrastructure/Sirous.Reading.Infrastructure.csproj" />
+    <Project Path="src/Rtst/ReadTheStupidText.Windows.Tray/ReadTheStupidText.Windows.Tray.csproj" />
+    <Project Path="src/Rtst/ReadTheStupidText.Mobile/ReadTheStupidText.Mobile.csproj" />
+    <Project Path="src/Shared/Sirous.Reading.Mobile.Shared/Sirous.Reading.Mobile.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Rtst/ReadTheStupidText.Tests/ReadTheStupidText.Tests.csproj" />
+  </Folder>
+</Solution>
