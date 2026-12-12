@@ -30,6 +30,7 @@ internal static partial class DinoTestCommands
 		TestHookDispatcher.AppCommands = command => BigShelfCommand(command) ?? previous?.Invoke(command);
 		TestHookDispatcher.AppLaunchKeys = TestHookDispatcher.AppLaunchKeys.Concat([TilesKey, LabelKey]).Distinct().ToList();
 		MainThreadStallTrace.Start();
+		ChainReorderPerfHooks(); // Slice 624: the reorder-perf hook, chained here so MauiProgram.cs stays as it is
 	}
 
 	private static string? BigShelfCommand(TestHookCommand command)

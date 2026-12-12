@@ -171,13 +171,14 @@ public class ReorderUsageTests
     }
 
     [Fact]
-    public void The_window_ends_at_the_first_callback_three_seconds_after_the_first()
+    public void The_window_ends_at_the_first_callback_six_seconds_after_the_first()
     {
         var meter = new ReorderFrameMeter(1000);
         Assert.False(meter.Add(0));
         Assert.False(meter.Add(1000));
-        Assert.False(meter.Add(2000));
-        Assert.True(meter.Add(3000));
+        Assert.False(meter.Add(3000));
+        Assert.False(meter.Add(5000));
+        Assert.True(meter.Add(6000));
     }
 
     [Fact]
@@ -276,6 +277,86 @@ public class ReorderUsageTests
 
         Assert.Equal(10, meter.Total);
         Assert.False(meter.IsSlow);
+    }
+
+    // Slice 624: a 600 ms freeze at the open, then smooth frames, then a few dropped frames in the steady phase.
+    private static ReorderFrameMeter OpenFreezeThenSteady(int steadyDropEvery)
+    {
+        const double frame = 1000.0 / 60;
+        var meter = new ReorderFrameMeter(frame);
+        meter.Begin(0);
+        double t = 600;
+        meter.Add(t);
+        while (t < ReorderUsage.SlowWindowMs)
+        {
+            meter.Add(t += frame);
+        }
+
+        for (int i = 1; t < ReorderUsage.SlowWindowMs + ReorderUsage.SteadyWindowMs; i++)
+        {
+            t += steadyDropEvery > 0 && i % steadyDropEvery == 0 ? frame * 2 : frame;
+            meter.Add(t);
+        }
+
+        return meter;
+    }
+
+    [Fact]
+    public void The_open_freeze_is_the_open_stall_and_does_not_count_in_the_steady_frames()
+    {
+        ReorderFrameMeter meter = OpenFreezeThenSteady(steadyDropEvery: 0);
+
+        Assert.Equal(600, meter.OpenStallMs, 1);
+        Assert.True(meter.Dropped > 0);
+        Assert.Equal(0, meter.SteadyDropped);
+        Assert.InRange(meter.SteadyTotal, 170, 190);
+    }
+
+    [Fact]
+    public void Dropped_frames_after_the_open_phase_are_counted_as_steady_not_open()
+    {
+        ReorderFrameMeter meter = OpenFreezeThenSteady(steadyDropEvery: 10);
+
+        Assert.InRange(meter.SteadyDropped, 15, 20);
+        Assert.Equal(29, meter.Dropped); // the open phase holds only the 600 ms freeze (30 frames at most, one shown)
+    }
+
+    [Fact]
+    public void The_window_ends_after_the_open_and_the_steady_phase()
+    {
+        var meter = new ReorderFrameMeter(1000.0 / 60);
+        meter.Begin(0);
+
+        Assert.False(meter.Add(ReorderUsage.SlowWindowMs));
+        Assert.True(meter.Add(ReorderUsage.SlowWindowMs + ReorderUsage.SteadyWindowMs));
+    }
+
+    [Fact]
+    public void The_open_phase_is_over_once_a_frame_is_seen_after_its_three_seconds_and_before_the_steady_phase_ends()
+    {
+        var meter = new ReorderFrameMeter(1000.0 / 60);
+        meter.Begin(0);
+        meter.Add(1000);
+        Assert.False(meter.OpenPhaseOver);
+
+        Assert.False(meter.Add(ReorderUsage.SlowWindowMs + 100)); // the window is not over, but the open phase is: reorder_slow is judged now
+        Assert.True(meter.OpenPhaseOver);
+    }
+
+    [Fact]
+    public void A_freeze_that_starts_in_the_open_phase_and_ends_after_it_counts_as_open()
+    {
+        var meter = new ReorderFrameMeter(1000.0 / 60);
+        meter.Begin(0);
+        for (double t = 100; t <= 2700; t += 100)
+        {
+            meter.Add(t);
+        }
+
+        meter.Add(3400); // a 700 ms freeze from 2.7 s to 3.4 s
+
+        Assert.Equal(700, meter.OpenStallMs);
+        Assert.Equal(0, meter.SteadyTotal);
     }
 
     private static string RepoRoot()
