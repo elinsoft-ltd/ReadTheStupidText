@@ -29,3 +29,13 @@ public readonly record struct TestCheckAsk(bool? Test, bool Retry)
     /// <summary>Slice 523 (review finding 1): true when the answered mark must be queued as a new count with the same id: the answer is final (not Unverified) but the unverified row was no longer queued to replace (already flushed). The Worker dedupes by id and dataset, so the sale is not counted twice.</summary>
     public static bool NeedsRequeue(PurchaseMark mark, bool firstQueued, bool replaced) => mark != PurchaseMark.Unverified && firstQueued && !replaced;
 }
+
+/// <summary>Slice 623: the rule for the tester-install flag. Once a store test check answers Test, every later batch from the install goes to the beta dataset.</summary>
+public static class TesterInstall
+{
+    /// <summary>The preference that remembers it; never cleared by the app (a reinstall clears it).</summary>
+    public const string PreferenceKey = "dino.usage.testerInstall";
+
+    /// <summary>True when a buy marked <paramref name="mark"/> makes the install a tester install: only a Test answer does (None and Unverified never).</summary>
+    public static bool Sets(PurchaseMark mark) => mark == PurchaseMark.Test;
+}

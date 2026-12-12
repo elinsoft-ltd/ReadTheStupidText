@@ -94,3 +94,11 @@ Direct answer first (how many real users, how many new, anything urgent). Then:
    one plain sentence at the end.
 
 Corrections: if a number contradicts something said earlier in the conversation, say so plainly first.
+
+## Known owner test rows in `dino_usage` (leave out of every answer)
+
+These are the owner's own store test buys that reached production before Slice 623 sent a tester install's counts to beta. They age out of Analytics Engine about 90 days after they were written. Slice 502 item 6's Dec 1-3 rows are the same kind.
+
+- 2026-12-11, Android 1.138.3: `sub_yearly.started.paid` (2), `sub_monthly.shown.paid` (4), `sub_yearly.shown.paid` (4).
+- 2026-12-10, Android 1.138.3: `sub_yearly.started.paid` (1).
+- 2026-12-10, Android 1.138.2: `book.started` (2) on book `0fa29ae0d09643a9a16a5e586e8c7119`.
