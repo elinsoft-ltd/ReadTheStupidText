@@ -92,6 +92,20 @@ public sealed class AudioPackTests : IDisposable
     }
 
     [Fact]
+    public void PackFiles_IncludesTheSpokenSectionsClips_AndRejectsOneWhoseFileIsMissing()
+    {
+        (_, string clips, _) = Arrange(["a.m4a", "title.m4a", "ending.m4a"]);
+        string spoken = ""","spoken":{"title":{"hash":"h","clip":"title.m4a"},"ending":{"hash":"h","clip":"ending.m4a"}}""";
+        string manifest = Manifest(Language, ["a.m4a"]);
+        File.WriteAllText(Path.Combine(clips, "manifest.json"), manifest[..^1] + spoken + "}"); // still version 3: shipped apps read it
+
+        Assert.Equal(["manifest.json", "a.m4a", "ending.m4a", "title.m4a"], AudioPacks.PackFiles(clips, Language));
+
+        File.Delete(Path.Combine(clips, "ending.m4a"));
+        Assert.Contains("ending.m4a", Assert.Throws<InvalidOperationException>(() => AudioPacks.PackFiles(clips, Language)).Message);
+    }
+
+    [Fact]
     public void PackFiles_RejectsAClipNamedManifest_AndNamesThatDifferOnlyInCase()
     {
         (_, string clips, _) = Arrange(["manifest.json"]);

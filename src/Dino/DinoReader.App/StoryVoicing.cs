@@ -69,13 +69,13 @@ public sealed class StoryVoicing
 	/// <summary>Slice 273: whether a read plays any piece by its clip. A read of pieces that are only shown for a beat has no voice to count: its pieces each report the existing clip fallback instead (Slice 278 part B review).</summary>
 	public static bool SpeaksAnyPiece(IReadOnlyList<VoicedSegment> segments)
 	{
-		return segments.Any(s => PremadeClipMarker.PathOf(s) is not null);
+		return segments.Any(s => PremadeClipMarker.PathOf(s) is not null && !SpokenTitleAndEnding.IsSpokenLine(s)); // Slice 485: the title and ending lines are not pieces of the story
 	}
 
 	/// <summary>One line in the rolling log, and the <see cref="AudioPackUsage.ReadVoice"/> detail (<c>premade</c>, or <c>device:&lt;reason&gt;</c>) for the caller to count: whether every piece had a clip, and when a piece had none, why. The caller calls it once a read has actually started. The "device" pieces are the ones with no clip (Slice 278: no device voice reads them, they are shown for a beat).</summary>
 	public ReadVoiceUse ReportVoiceUsed(Story story, IReadOnlyList<VoicedSegment> segments, VoiceWhy why)
 	{
-		int clips = segments.Count(s => PremadeClipMarker.PathOf(s) is not null);
+		int clips = segments.Count(s => PremadeClipMarker.PathOf(s) is not null && !SpokenTitleAndEnding.IsSpokenLine(s));
 		int device = segments.Count(s => PremadeClipMarker.PathOf(s) is null && s.Transform is not AnimalClipMarker && PremadeAudio.IsSpoken(s.Text));
 		bool missRecorded = why.Misses is { TextMismatch: > 0 } or { FileMissing: > 0 };
 		DeviceVoiceReason reason = clips == 0 && missRecorded ? why.Misses!.Reason : why.Reason; // with no miss recorded the read's own reason stands
@@ -113,7 +113,7 @@ public sealed class StoryVoicing
 		}
 
 		PremadeSource? premade = await PremadeSourceAsync(story, prepared, fromPosition, wholePieces, outcome, reading, why, cancellationToken);
-		return await Task.Run(() => VoicedTranslated(story, prepared, outcome.Pieces, reading, premade), cancellationToken);
+		return await Task.Run(() => WithTitleAndEnding(VoicedTranslated(story, prepared, outcome.Pieces, reading, premade), premade, fromPosition), cancellationToken);
 	}
 
 	// The story read in its own language (the reading language is the story's, or translation was skipped): its pre-made audio for the story's language is used too (Slice 246 C2).
@@ -121,7 +121,7 @@ public sealed class StoryVoicing
 		Story story, Prepared prepared, int fromPosition, bool wholePieces, string reading, VoiceWhy why, CancellationToken cancellationToken)
 	{
 		PremadeSource? premade = await PremadeSourceAsync(story, prepared, fromPosition, wholePieces, null, reading, why, cancellationToken);
-		return await Task.Run(() => VoicedInOwnLanguage(story, prepared, premade), cancellationToken);
+		return await Task.Run(() => WithTitleAndEnding(VoicedInOwnLanguage(story, prepared, premade), premade, fromPosition), cancellationToken);
 	}
 
 	/// <summary>
@@ -129,8 +129,22 @@ public sealed class StoryVoicing
 	/// place in the whole book's order (<see cref="Positions"/>, mid-book reads: a speaker-first line read from its tag leaves the quote out, so counting is wrong for it); a piece with no place
 	/// falls back to its position among the pieces with a letter or digit, counted with <see cref="Offset"/>. Either is confirmed by the hash of the plain text; null when there is none.
 	/// </summary>
-	private sealed record PremadeSource(InstalledPack Pack, IReadOnlyList<SplitSegment> PlainPieces, int Offset, ClipMisses Misses, IReadOnlyList<int?>? Positions = null)
+	private sealed record PremadeSource(InstalledPack Pack, IReadOnlyList<SplitSegment> PlainPieces, int Offset, ClipMisses Misses, IReadOnlyList<int?>? Positions = null, string? Title = null)
 	{
+		// Slice 485: the book's name and the ending line, each only when the pack's spoken section has a clip for that exact text; null leaves the line out (the read is as it was before the clips).
+		public VoicedSegment? SpokenSegment(SpokenLine line)
+		{
+			if (Title is null)
+			{
+				return null;
+			}
+
+			string text = line == SpokenLine.Title ? Title : StoryEndingLine.Ending(Pack.Audio.Language, Title);
+			string? path = Pack.SpokenPathOf(line, text);
+			AudioPackLog.Write($"{Pack.Audio.Language} v{Pack.Version}: {line} clip {(path is null ? "missing, skipped" : Path.GetFileName(path))}");
+			return SpokenTitleAndEnding.SegmentOf(line, text, path);
+		}
+
 		public string? PathOf(int piece)
 		{
 			string text = PlainPieces[piece].Segment.Text;
@@ -190,7 +204,19 @@ public sealed class StoryVoicing
 		}
 
 		why.Misses = new ClipMisses(); // one tally per voicing of this read, so a second voicing never adds to the first
-		return new PremadeSource(pack, plain, offset, why.Misses, positions);
+		return new PremadeSource(pack, plain, offset, why.Misses, positions, _translator.ShelfTitle(story, translated ? _translator.SpokenLanguage(story, reading) : story.Language));
+	}
+
+	// Slice 485: the title clip opens a read that starts at page 1 and the ending clip closes every read; a read with no usable pack, or whose pack has no such clip, is returned as it is.
+	private static IReadOnlyList<VoicedSegment> WithTitleAndEnding(IReadOnlyList<VoicedSegment> voiced, PremadeSource? premade, int fromPosition)
+	{
+		if (premade is null)
+		{
+			return voiced;
+		}
+
+		VoicedSegment? title = fromPosition == 0 ? premade.SpokenSegment(SpokenLine.Title) : null;
+		return SpokenTitleAndEnding.Surround(voiced, fromPosition == 0, title, premade.SpokenSegment(SpokenLine.Ending));
 	}
 
 	private async Task<IReadOnlyList<SplitSegment>?> PlainPiecesAsync(Story story, Prepared prepared, string reading, bool translated, CancellationToken cancellationToken)

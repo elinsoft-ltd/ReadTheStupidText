@@ -87,7 +87,11 @@ public sealed partial class ReadingSession
 		AudioPackLog.Write($"premade clip plays (sentence {StorySentences.IndexAt(_sentences, segment.SourceStart)}) clip {Path.GetFileName(path)}");
 		NoteFirstSound("premade clip", read.ReadId);
 		CountVoiceOnFirstClip(read.ReadId);
-		RunOnMain(() => MarkPiece(read, segment));
+		if (!SpokenTitleAndEnding.IsSpokenLine(segment))
+		{
+			RunOnMain(() => MarkPiece(read, segment)); // Slice 485: the title is said over the cover page and the ending over the last page, so neither moves the highlight
+		}
+
 		RunOnMain(() => PieceAudio?.Invoke(true));
 		ClearPending();
 		return true;
@@ -117,6 +121,12 @@ public sealed partial class ReadingSession
 			return;
 		}
 
+		if (read.Steps[index].Premade is { } spoken && SpokenTitleAndEnding.IsSpokenLine(spoken))
+		{
+			SkipSpokenLine(read); // Slice 485: a title or ending that fails while playing is left out, never shown for a beat, never a story-piece fallback
+			return;
+		}
+
 		AudioPackLog.Write("premade clip failed while playing, the piece is shown for a beat");
 		ReportPieceFallback(read, index, Sirous.Reading.Application.Usage.FallbackReason.ClipUnplayable);
 		read.Steps[index] = PlaybackSteps.AsSilentPiece(read.Steps[index]);
@@ -131,6 +141,23 @@ public sealed partial class ReadingSession
 		}
 
 		RunStep(read);
+	}
+
+	// Slice 485: the title or ending clip failed mid-play: stop it and go on to the next step; paused, the next step is taken when the user resumes.
+	private void SkipSpokenLine(StepRead read)
+	{
+		AudioPackLog.Write("spoken title or ending clip failed while playing, skipped");
+		bool wasPaused = _recorded == RecordedPlay.Paused;
+		_player.Stop();
+		_recorded = RecordedPlay.None;
+		if (wasPaused)
+		{
+			_pendingAdvance = true;
+			RaiseStateChanged();
+			return;
+		}
+
+		AdvanceStep(read.ReadId);
 	}
 
 	// A clip that fails to play is deleted from the cache, so the next read copies a fresh one; the slot is skipped silently like a clip that ends.

@@ -5,6 +5,14 @@ using Sirous.Reading.Application.Reading;
 
 namespace DinoReader.Core;
 
+/// <summary>Slice 485: the three lines the narrator says around a book, each a clip of the manifest's <c>spoken</c> section.</summary>
+public enum SpokenLine
+{
+    Title,
+    Ending,
+    NowStory,
+}
+
 /// <summary>A pack's manifest.json is not a version-3 manifest of this app's format.</summary>
 public sealed class PremadeAudioException(string message) : Exception(message);
 
@@ -17,14 +25,34 @@ public sealed class PremadeAudio
 {
     public const int ManifestVersion = 3;
     public const string ManifestFile = "manifest.json";
+    public const string SpokenKey = "spoken";
+
+    private static readonly IReadOnlyDictionary<SpokenLine, (string Hash, string Clip)> NoSpoken = new Dictionary<SpokenLine, (string Hash, string Clip)>();
 
     private readonly Dictionary<int, (string Hash, string Clip)> _clipByIndex;
+    private readonly IReadOnlyDictionary<SpokenLine, (string Hash, string Clip)> _spokenByKind;
 
-    private PremadeAudio(string language, Dictionary<int, (string Hash, string Clip)> clipByIndex)
+    private PremadeAudio(string language, Dictionary<int, (string Hash, string Clip)> clipByIndex, IReadOnlyDictionary<SpokenLine, (string Hash, string Clip)>? spokenByKind = null)
     {
         Language = language;
         _clipByIndex = clipByIndex;
+        _spokenByKind = spokenByKind ?? NoSpoken;
     }
+
+    /// <summary>The key a spoken line has in the manifest's <see cref="SpokenKey"/> section.</summary>
+    public static string SpokenKeyOf(SpokenLine line) => line switch
+    {
+        SpokenLine.Title => "title",
+        SpokenLine.Ending => "ending",
+        _ => "nowStory",
+    };
+
+    /// <summary>True when the manifest has a clip entry for the spoken line (a version-3 manifest never does).</summary>
+    public bool HasSpoken(SpokenLine line) => _spokenByKind.ContainsKey(line);
+
+    /// <summary>The clip file name of the spoken line when the manifest has one and its hash confirms <paramref name="text"/>, else null (the line is skipped, the book reads as before).</summary>
+    public string? SpokenClipAt(SpokenLine line, string text) =>
+        _spokenByKind.TryGetValue(line, out (string Hash, string Clip) entry) && entry.Hash == HashOf(text) ? entry.Clip : null;
 
     /// <summary>The language code the manifest was made for.</summary>
     public string Language { get; }
@@ -36,7 +64,7 @@ public sealed class PremadeAudio
     public bool Has(int index) => _clipByIndex.ContainsKey(index);
 
     /// <summary>Every clip file name the manifest names, each once.</summary>
-    public IReadOnlyCollection<string> ClipNames => _clipByIndex.Values.Select(e => e.Clip).Distinct(StringComparer.Ordinal).ToList();
+    public IReadOnlyCollection<string> ClipNames => _clipByIndex.Values.Concat(_spokenByKind.Values).Select(e => e.Clip).Distinct(StringComparer.Ordinal).ToList();
 
     /// <summary>True for a piece the read speaks (and the generator renders): it holds a letter or digit. The one rule for the position a clip is keyed by; the app and <c>check-audio</c> both call it.</summary>
     public static bool IsSpoken(string text) => text.Any(char.IsLetterOrDigit);
@@ -101,7 +129,7 @@ public sealed class PremadeAudio
                 throw new PremadeAudioException("The manifest has no entries.");
             }
 
-            return new PremadeAudio(language, ClipsOf(entries));
+            return new PremadeAudio(language, ClipsOf(entries), SpokenOf(root));
         }
         catch (JsonException ex)
         {
@@ -131,6 +159,40 @@ public sealed class PremadeAudio
         }
 
         return clips;
+    }
+
+    // Slice 485: the title, ending and now-story clips, each {hash, clip}; a line with no usable entry is simply absent.
+    private static Dictionary<SpokenLine, (string Hash, string Clip)> SpokenOf(JsonElement root)
+    {
+        var spoken = new Dictionary<SpokenLine, (string Hash, string Clip)>();
+        if (!root.TryGetProperty(SpokenKey, out JsonElement section) || section.ValueKind != JsonValueKind.Object)
+        {
+            return spoken;
+        }
+
+        foreach (SpokenLine line in Enum.GetValues<SpokenLine>())
+        {
+            if (!section.TryGetProperty(SpokenKeyOf(line), out JsonElement entry))
+            {
+                continue;
+            }
+
+            string? hash = StringOf(entry, "hash")?.ToLowerInvariant();
+            string? clip = StringOf(entry, "clip");
+            if (string.IsNullOrEmpty(hash) || string.IsNullOrEmpty(clip))
+            {
+                continue;
+            }
+
+            if (!IsPlainFileName(clip))
+            {
+                throw new PremadeAudioException($"The manifest names a clip outside the pack: {clip}");
+            }
+
+            spoken[line] = (hash, clip);
+        }
+
+        return spoken;
     }
 
     /// <summary>True for a bare file name: no folder part, no parent step, no drive.</summary>

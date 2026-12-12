@@ -9,6 +9,7 @@ public sealed class AudioPackStoreTests : IDisposable
 {
     private const string Book = "0123456789abcdef0123456789abcdef";
     private const string Text = "یک متن";
+    private const string SpokenTitle = "Tiny Dino";
 
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "dino-audio-store-test-" + Guid.NewGuid().ToString("N"));
     private readonly List<string> _log = [];
@@ -27,15 +28,16 @@ public sealed class AudioPackStoreTests : IDisposable
 
     private AudioPackStore Store(IAudioPackFetcher fetcher) => new(Root, Cache, fetcher, _log.Add);
 
-    private static byte[] Zip(string language = "fa", IEnumerable<string>? clipsInManifest = null, IEnumerable<string>? clipsInZip = null, string entryPrefix = "")
+    private static byte[] Zip(string language = "fa", IEnumerable<string>? clipsInManifest = null, IEnumerable<string>? clipsInZip = null, string entryPrefix = "", string? spokenClip = null)
     {
         string[] manifestClips = (clipsInManifest ?? ["a.m4a"]).ToArray();
-        string[] zipClips = (clipsInZip ?? manifestClips).ToArray();
+        string[] zipClips = (clipsInZip ?? manifestClips.Concat(spokenClip is null ? [] : [spokenClip])).ToArray();
+        string spoken = spokenClip is null ? "" : $$$""","spoken":{"title":{"hash":"{{{PremadeAudio.HashOf(SpokenTitle)}}}","clip":"{{{spokenClip}}}"}}""";
         using var stream = new MemoryStream();
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
             string entries = string.Join(',', manifestClips.Select((c, i) => $$"""{"index":{{i}},"hash":"{{PremadeAudio.HashOf(Text + c)}}","clip":"{{c}}"}"""));
-            Write(zip, entryPrefix + "manifest.json", Encoding.UTF8.GetBytes($$"""{"version":3,"book":"b","language":"{{language}}","entries":[{{entries}}]}"""));
+            Write(zip, entryPrefix + "manifest.json", Encoding.UTF8.GetBytes($$"""{"version":3,"book":"b","language":"{{language}}","entries":[{{entries}}]{{spoken}} }"""));
             foreach (string clip in zipClips)
             {
                 Write(zip, entryPrefix + clip, [1, 2, 3]);
@@ -130,6 +132,23 @@ public sealed class AudioPackStoreTests : IDisposable
     }
 
     private string FaFolder => Path.Combine(Root, Book, "fa-v1");
+
+    [Fact]
+    public async Task Install_APackWhoseSpokenClipIsMissing_FailsVerification_AndAPresentOneIsFoundByItsText()
+    {
+        byte[] broken = Zip(spokenClip: "title.m4a", clipsInZip: ["a.m4a"]); // the manifest's spoken section names a clip the zip lacks
+        Assert.Equal(PackInstall.Failed, await Store(new FakeFetcher(broken)).InstallAsync(Book, "fa", Info(broken), null, CancellationToken.None));
+
+        byte[] whole = Zip(spokenClip: "title.m4a");
+        AudioPackStore store = Store(new FakeFetcher(whole));
+        Assert.Equal(PackInstall.Installed, await store.InstallAsync(Book, "fa", Info(whole), null, CancellationToken.None));
+        InstalledPack pack = store.Open(Book, "fa")!;
+        Assert.Equal(Path.Combine(FaFolder, "title.m4a"), pack.SpokenPathOf(SpokenLine.Title, SpokenTitle));
+        Assert.Null(pack.SpokenPathOf(SpokenLine.Title, "Another title"));
+        Assert.Null(pack.SpokenPathOf(SpokenLine.Ending, SpokenTitle));
+        File.Delete(Path.Combine(FaFolder, "title.m4a"));
+        Assert.Null(pack.SpokenPathOf(SpokenLine.Title, SpokenTitle)); // a file that went missing later: the line is skipped
+    }
 
     [Fact]
     public async Task Replace_KilledBetweenTheTwoRenames_TheNextStartRestoresTheInstalledPack()
