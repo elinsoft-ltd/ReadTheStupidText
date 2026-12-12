@@ -1100,6 +1100,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
+### Slice 616: RTST leaves the solution, the local check picker and the shared tests ([slice](slices/616-rtst-out-of-dino-checks.md))
+- [chrome] `tools-selftests.yml` and `tests.yml` run green on PR #1952 (they run only there; the PR merged with [skip ci], so read the PR's check runs, and the first later merge without the marker runs them on main).
+
 ### Slice 613: Cloud agent sessions get the .NET 11 SDK from a startup hook ([slice](slices/613-cloud-sessions-build-with-dotnet-sdk.md))
 - [cloud] The `SessionStart` hook itself firing at session start (not an owner step): the proof run switched to the branch after it started, so the hook from `.claude/settings.json` was not read. Check the first cloud session started after this merges: its start output must show the `ensure-dotnet` line. (live check 2026-12-11: unreachable: this headless run has no cloud session to start)
 

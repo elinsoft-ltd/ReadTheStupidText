@@ -86,7 +86,7 @@ Notes:
 ## Project structure
 
 ```
-ReadTheStupidText.slnx
+ReadTheStupidText.Rtst.slnx
 src/
   ReadTheStupidText.App/             WinUI 3 single-project MSIX app (UI, DI wiring)
   Sirous.Reading.Application/     Use cases / orchestration (net11.0)
@@ -120,7 +120,7 @@ dotnet build src/Rtst/ReadTheStupidText.App/ReadTheStupidText.App.csproj -p:Plat
 dotnet run --project src/Rtst/ReadTheStupidText.App/ReadTheStupidText.App.csproj -p:Platform=x64
 ```
 
-> Build the **app project**, not `ReadTheStupidText.slnx`. The class libraries are
+> Build the **app project**, not `ReadTheStupidText.Rtst.slnx`. The class libraries are
 > `AnyCPU` while the WinUI app is `x86;x64;ARM64`, so a solution-level
 > `-p:Platform=x64` is rejected as an invalid solution configuration. Building
 > the app project builds the whole dependency graph with correct per-project
