@@ -56,6 +56,7 @@ No screen change (canvas note `noscreen`): "485 spoken title and ending: sound o
 
 - `reviews/485-high2.md` (high pass, rendering part)
 - `reviews/485-medium2.md` (medium pass, rendering part)
+- `reviews/485-medium3.md` (check pass over the second fix round, 4 nits, no blocker)
 
 ## From review
 
@@ -69,6 +70,12 @@ Rendering part (PR #1930):
 - Medium pass: #1, #2, #3 and #5/#6 fixed.
 - Skipped #4 (`reviews/485-medium2.md`): "can match them to a line entry with an empty source" - a negative-index line could bind a cast line with equal text; no real cast does.
 - Skipped #7 (`reviews/485-medium2.md`): "does not record `delivery.say` although set() does" - a nit; matching works through the stem.
+- review read: `reviews/485-medium3.md` findings 4/4 "spoken_lines accepts duplicate kinds"
+- Check pass over the second fix round (`reviews/485-medium3.md`): four nits, no correctness blocker; none fixed.
+- Skipped #1 (`reviews/485-medium3.md`): "spoken_lines accepts duplicate kinds" - the sentence dump never emits duplicate spoken kinds; a nit.
+- Skipped #2 (`reviews/485-medium3.md`): "non-list spoken and whitespace-only text escape EXIT_ERRORS" - only a hand-made dump can produce either; a nit.
+- Skipped #3 (`reviews/485-medium3.md`): "no runtime effect; fails a lint" - style only, a pre-existing line this slice did not write.
+- Skipped #4 (`reviews/485-medium3.md`): "set_spoken depends on drop_stale having run" - a design nit; the ordering is covered by a test.
 
 Code part (earlier passes; their files are gone):
 
