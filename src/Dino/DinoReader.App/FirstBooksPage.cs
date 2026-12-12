@@ -572,7 +572,7 @@ public partial class FirstBooksPage : ContentPage, IDinoKeyTarget
 		LogState("landed");
 		if (_store.SwitchedToQuick(item.Id))
 		{
-			LogState("landed-quick"); // Slice 463 check pass 1 #2: the marker the slow-link flow reads, only after the quick package was the one that landed
+			LogState("landed-quick"); // Slice 463 check pass 1 #2: logged only after the quick package was the one that landed; first-book-slow-link.yaml does not expect it while the store lists no quick package (Slice 532)
 		}
 	}
 
