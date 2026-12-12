@@ -250,14 +250,24 @@ jobs:
       # The RuntimeIdentifier comes from -p:Platform inside the csproj: a global one would also
       # flow into Mobile.Shared and list its .pdb twice in the package (APPX1101). The Windows
       # MSIX is produced by `dotnet publish`; Release is self-contained (see the csproj).
+      # Slice 627 item 14: one retry. The ARM64 publish failed 5 times in one night with MSB4018 (GenerateDepsFile, a file lock);
+      # a second attempt after a short pause gives the lock time to clear. A real compile error fails twice and still fails the job.
       - name: Build and package MSIX (${{ matrix.platform }})
-        run: >
-          dotnet publish ${{ env.PROJECT }}
-          -f net11.0-windows10.0.19041.0
-          -c Release
-          -p:IncludeAndroid=false
-          -p:Platform=${{ matrix.platform }}
-          -p:AppxPackageSigningEnabled=false
+        shell: bash
+        run: |
+          publish() {
+            dotnet publish "$PROJECT" \
+              -f net11.0-windows10.0.19041.0 \
+              -c Release \
+              -p:IncludeAndroid=false \
+              -p:Platform=${{ matrix.platform }} \
+              -p:AppxPackageSigningEnabled=false
+          }
+          if ! publish; then
+            echo "::warning::dotnet publish failed once (MSB4018 GenerateDepsFile is a known file-lock flake); retrying once"
+            sleep 10
+            publish
+          fi
 
       # Saved only after a good publish and only on an exact miss (a hit would be refused anyway).
       - name: Save NuGet packages cache

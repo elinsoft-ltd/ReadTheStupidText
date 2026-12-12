@@ -160,6 +160,22 @@ export interface CampaignHit {
   readonly device: Device;
   /** True for a `test-` campaign: written to the test index. */
   readonly test: boolean;
+  /** The slug as requested, for the `slug` field of an `other` hit only (see `otherSlug`). */
+  readonly rawSlug?: string;
+}
+
+const OTHER_SLUG_UNSAFE = /[^a-z0-9._-]/;
+
+/** One character of an unplanned slug: safe ASCII stays, other ASCII becomes `_`, a non-ASCII character becomes `~<hex code point>~` so two different Chinese slugs stay different. */
+function slugChar(ch: string): string {
+  if (!OTHER_SLUG_UNSAFE.test(ch)) return ch;
+  const code = ch.codePointAt(0) ?? 0;
+  return code < 128 ? "_" : `~${code.toString(16)}~`;
+}
+
+/** Slice 627 item 16: the slug of an unplanned link, kept so its posts can be told apart. Only `a-z 0-9 . _ - ~` survive (other ASCII becomes `_`, a non-ASCII character `~hex~`), cut to MAX_SLUG_LENGTH; "" for no slug. */
+export function otherSlug(raw: string): string {
+  return Array.from(raw.slice(0, MAX_SLUG_LENGTH), slugChar).join("").slice(0, MAX_SLUG_LENGTH);
 }
 
 /** The Ninjalog document of a hit: closed-list fields only (no IP, no cookie, no user-agent string). */
@@ -172,6 +188,7 @@ export function campaignFields(hit: CampaignHit): Record<string, unknown> {
     lang: parsed.lang,
     month: parsed.month,
     n: parsed.n === "" ? undefined : parsed.n,
+    slug: parsed.campaign === OTHER_CAMPAIGN && hit.rawSlug !== undefined && hit.rawSlug !== "" ? otherSlug(hit.rawSlug) : undefined,
     target: hit.target,
     purpose: hit.purpose,
     medium: hit.medium,
@@ -211,7 +228,7 @@ export function handleCampaignLink(request: Request, url: URL, env: CampaignEnv,
   const location = redirectLocation(parsedPath.target, parsed, medium);
   const token = ninjalogToken(env);
   if (token !== null && countable(request, url)) {
-    const hit: CampaignHit = { target: parsedPath.target, purpose: target.purpose, parsed, medium, country: countryOf(request), device: deviceOf(request.headers.get("user-agent")), test };
+    const hit: CampaignHit = { target: parsedPath.target, purpose: target.purpose, parsed, medium, country: countryOf(request), device: deviceOf(request.headers.get("user-agent")), test, rawSlug: parsedPath.slug };
     defer(postDocumentToIndex(token, test ? CAMPAIGN_TEST_INDEX : CAMPAIGN_INDEX, campaignFields(hit), send));
   }
   return new Response(null, { status: CAMPAIGN_REDIRECT_STATUS, headers: { Location: location, "Cache-Control": "no-store" } });
