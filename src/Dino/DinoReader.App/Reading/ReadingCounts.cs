@@ -116,7 +116,7 @@ public partial class ReadingPage
 				string? shelfId = UsageEvent.ShelfId(book.SourceId); // Slice 622: the installed text and pack versions, so analytics can tell a stale text from a stale pack
 				int? textVersion = shelfId is null ? null : StarterStories.RecordedVersion(shelfId);
 				int? packVersion = shelfId is null ? null : _services.GetRequiredService<AudioPackStore>().InstalledVersion(shelfId, BundledTranslations.Key(language));
-				_usage.RecordFallback(book, FallbackArea.PremadeAudio, reason, language, textVersion: textVersion, packVersion: packVersion);
+				_usage.RecordFallback(book, FallbackArea.PremadeAudio, reason, language, textVersion: textVersion, packVersion: packVersion, missedPosition: use.MissedPosition); // Slice 572: which piece missed
 			}
 		}
 	}
