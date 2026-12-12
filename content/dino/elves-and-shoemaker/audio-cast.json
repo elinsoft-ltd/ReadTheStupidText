@@ -70,93 +70,93 @@
   ],
   "audioPacks": {
     "ar": {
-      "version": 5,
-      "hash": "d065636eea100b344218086c01a3cc84abed7f8b7b8e3f284af7af510abf13a2",
-      "bytes": 2634796,
-      "listenSeconds": 449
+      "version": 6,
+      "hash": "3192d5723073aa54dad0cc86d17aea46321f48d33ca5b4b6e192bc7d955caa91",
+      "bytes": 2715550,
+      "listenSeconds": 446
     },
     "da": {
-      "version": 1,
-      "hash": "9ccdcf1f9b952ca39dce18f533188d8f90e431b60da76afd425f96fd5049551d",
-      "bytes": 2035890,
+      "version": 2,
+      "hash": "ae9418cd0405ef933e97fff25eff850026e6d8945ecba203bac266ccc5f2a0b5",
+      "bytes": 2101475,
       "listenSeconds": 347
     },
     "de": {
-      "version": 1,
-      "hash": "3363f2240767a2030041d6f531572a38289196286e001169f00968f2ad70169d",
-      "bytes": 2174253,
+      "version": 2,
+      "hash": "f734f79e4f607a44aae6aa8ec69e81c6e8ec05cc98247fa4ddd7d8bd30d362ea",
+      "bytes": 2245865,
       "listenSeconds": 370
     },
     "en": {
-      "version": 1,
-      "hash": "83975cc9f91fa59a26bf11803363ec96bb44706df1b50a84e464bb4ed9923c15",
-      "bytes": 2120560,
+      "version": 2,
+      "hash": "da34f3e137eda38b6d88a5f2fb69175e46e246039e1c3a93b241ac3719cf47d4",
+      "bytes": 2195603,
       "listenSeconds": 362
     },
     "es": {
-      "version": 1,
-      "hash": "87e0d486ccd96f905d8d0c3e9edf3ad5222906b2002f8c51cb7f5544c4a5dcf9",
-      "bytes": 2336615,
+      "version": 2,
+      "hash": "a7473e37aa6a6a1b12263ca21e9c0b33bd4243a9e34feeaaa1c98dc28dc35fb1",
+      "bytes": 2417322,
       "listenSeconds": 397
     },
     "fa": {
-      "version": 5,
-      "hash": "2b928b59c774e666b9afc0ec6055e26862a646fa3a83e690187eadfce18d512d",
-      "bytes": 2335232,
-      "listenSeconds": 399
+      "version": 6,
+      "hash": "ca3cae51629d0b4ea2350e8be0cea6787f7b1385a91d76da29c456a140dc9fd5",
+      "bytes": 2421524,
+      "listenSeconds": 397
     },
     "fi": {
-      "version": 1,
-      "hash": "701d97c87d438f445f3993e3be2716d3afcca1bddf5cc63d41132e62dc8810f5",
-      "bytes": 2342906,
+      "version": 2,
+      "hash": "8d8e89f3743ce201f2ac58edd6f1dccdd68bc13c871bd704bf36d6c9610ff80d",
+      "bytes": 2409007,
       "listenSeconds": 396
     },
     "fr": {
-      "version": 1,
-      "hash": "dbd460a8fb9ea9c0b75800aa278fc79ba86656d96d604e33a706efb92e0bcc8a",
-      "bytes": 2243811,
+      "version": 2,
+      "hash": "a5429716c546487bae14f18026a9b622785740f70b76622fcc8ffd1f814ae255",
+      "bytes": 2322230,
       "listenSeconds": 381
     },
     "ja": {
-      "version": 1,
-      "hash": "30fcdec45b20696fe91a94751c5217fa1f4ade5eabad48d90e7b55e2660cf040",
-      "bytes": 2565926,
+      "version": 2,
+      "hash": "19161d6f320b3535ea11e82f6bfc6087e34315f789b88f54481f6bc83cd7f5d8",
+      "bytes": 2632571,
       "listenSeconds": 442
     },
     "nb": {
-      "version": 1,
-      "hash": "b8b26d2b755c1cbded72c8f3fa68af646786d6fe18bcb9a493add0280cd31e6b",
-      "bytes": 2156416,
+      "version": 2,
+      "hash": "393782dc2b4824e1ec20a8bb142d33677d1fbb4b99c8fccbb8dfeb7d6eaa659c",
+      "bytes": 2226459,
       "listenSeconds": 366
     },
     "nl": {
-      "version": 1,
-      "hash": "04a894d12c4a26cc14ecca33d03fa8da39dadc8f85fa6f5921a35ff7b6048c65",
-      "bytes": 2039010,
+      "version": 2,
+      "hash": "668df37dc6f8cbefadbf016e564f4dc6cbd31ec396578f8181500302adcf42d4",
+      "bytes": 2119551,
       "listenSeconds": 348
     },
     "pt": {
-      "version": 1,
-      "hash": "2d383afa785410ea59f1cef674ec5b818d2f055c1c9e2dc63f9100a04805c971",
-      "bytes": 2259433,
+      "version": 2,
+      "hash": "761d3708cfe7cb664c34b7d654af9ddb62a080f8a8be5e70dc43745ba9472719",
+      "bytes": 2331530,
       "listenSeconds": 383
     },
     "ru": {
-      "version": 1,
-      "hash": "c58443482b23ab961c92c0a4b16b795388f707894d5e683143467da848cfebf2",
-      "bytes": 2313399,
+      "version": 2,
+      "hash": "c66e50c0076fa845f440d7bc86e5e491cdedcd98b3b1ca4e076fe33ae6aa23a5",
+      "bytes": 2394072,
       "listenSeconds": 395
     },
     "sv": {
-      "version": 1,
-      "hash": "706af380254b2835d602409410a1c6ab25aac682b6326b63fa568eb7c67bf4ed",
-      "bytes": 2237938,
+      "version": 2,
+      "hash": "b1dab521daf67f8de6f7a564d49bc6b5b32a527b244152817cecb5d119d062e5",
+      "bytes": 2318605,
       "listenSeconds": 383
     },
     "zh": {
-      "version": 1,
-      "hash": "d8a8e361571e0661a7aa49bd556bea993fc8be8d775aea78e6000ad35c1ee899",
-      "bytes": 2139641,
+      "version": 2,
+      "hash": "e4ddb628c07485d9efb6a311a2b16cb09249c03e9ca2b392a4533690b90a68b2",
+      "bytes": 2210658,
       "listenSeconds": 367
     }
   }
