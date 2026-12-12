@@ -45,7 +45,7 @@ When the owner asks for a cover of a book that is not in a series with a recorde
 
 ## The prompt (ChatGPT, `prompts.md` *Draw with ChatGPT* template)
 
-Use the *Draw with ChatGPT* template with these cover changes: Image 1 is an accepted **Gemini** page of the book (never a ChatGPT picture, never an earlier cover), then one sheet per main character, then the place sheet; the picture line is the idea's scene plus a **title block** instead of the usual "no text":
+Use the *Draw with ChatGPT* template with these cover changes: panel 1 of the one reference sheet (`reference-sheet.ps1`, prompts.md check 1; Slice 610) is an accepted **Gemini** page of the book (never a ChatGPT picture, never an earlier cover), then one panel per main character, then the place sheet; attach only that sheet; the picture line is the idea's scene plus a **title block** instead of the usual "no text":
 
 ```
 The cover of the book: <Who is where, doing what, expression, from the idea or the series design. Main characters large, faces clear, nobody cut off; no bottom area is kept empty.> Lettering: the title "<TITLE>" <where, in which style and colour, e.g. gold serif capitals on a navy ribbon banner across the top>, and the author's name "<AUTHOR>" <where and style>. Spell both exactly, letter for letter; no other words, letters or numbers anywhere.
@@ -75,7 +75,7 @@ A ChatGPT cover gets its high-res copy from Real-ESRGAN x4plus, exactly as `crea
 
 One picture per book, **no words in it**, drawn **after** the front cover. The reader lays the credits over its middle. A **whole picture, never half a picture** (owner, 2026-12-02): a real place from the book fills it edge to edge with no empty sky, plain wash or faded half; the **middle third is calm background** (a house wall, a big tree trunk, a hillside, a tablecloth), never a character and never busy detail; the characters are small and sit in a corner or along one edge. The owner liked three moods (2026-11-13): **bedtime** (fits a story's end), **frame** (funny) and **picnic**; pick the one that fits the book.
 
-The prompt and its three mood samples moved here from `create-dino-story/prompts.md` (*Back cover prompt* below). Paste the line-up and the book's place sheet. It is drawn with `prompts.md` *Draw with ChatGPT* like any picture (Image 1 an accepted Gemini page, the line-up and place sheet as separate images; the back cover's "no text" ban stays).
+The prompt and its three mood samples moved here from `create-dino-story/prompts.md` (*Back cover prompt* below). Paste the line-up and the book's place sheet. It is drawn with `prompts.md` *Draw with ChatGPT* like any picture (panel 1 an accepted Gemini page, the line-up and place sheet as the next panels of the one reference sheet; the back cover's "no text" ban stays).
 
 **Check on the small copy:** no blank sky, wash or faded area covers more than about a quarter of the picture; no character in the middle third; each character whole and as drawn in the book (outfit, size, kind); props and places as the book has them (a chest the size and fullness of the book's, a troll whole, a duckling small and not a swan); four-legged animals stay on four legs; no words anywhere. The bottom-strip rule does not apply.
 
