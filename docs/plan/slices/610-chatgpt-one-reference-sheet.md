@@ -5,6 +5,8 @@
 > Plan-cleanup check 2026-12-11: keep open. Item 3 is built (commit 088683a7b on origin/main fde3c5e9d). Items 1, 2 and 4 are still unbuilt: `git ls-tree origin/main` finds no `reference-sheet.ps1`, and `.claude` has no "panel 1" wording (dino-cover SKILL.md line 48 still says "Image 1"). No outside waits; the attachment-limit reset (Dec 12) is not a wait inside the work, item 4 can use any account with capacity. User's words on attachments found 2026-12-10: ChatGPT said free accounts get 3 file uploads a day, which is why this slice exists.
 **Touches:** `.claude/agents/dino-story-illustrator.md`, `.claude/skills/create-dino-story/prompts.md`, `.claude/skills/dino-cover/SKILL.md`, a new `.claude/skills/create-dino-story/reference-sheet.ps1` and its test
 
+**Claim:** draft PR opened 2026-12-12 by run-all-waves night 2026-12-12-0031 (items 1, 2 and 4).
+
 ## Why
 
 2026-12-11: the Love from Seagull Island cover could not be drawn on either free ChatGPT account: both said "You've reached the limit for file attachments ... try again Dec 12". Each try sent 5 reference pictures (a style page, three character sheets, the line-up). The owner then drew a picture on one of these accounts with no attachment, so it still had picture capacity. Free accounts allow only a few attachments a day, so attachments run out long before pictures.
