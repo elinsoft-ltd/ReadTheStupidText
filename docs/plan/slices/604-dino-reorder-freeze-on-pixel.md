@@ -20,14 +20,16 @@
 
 **Decisions.**
 - Decided by this plan: no fix is written before a run shows the stall; the code reading above is a guess.
-- Open (asked 2026-12-10, not answered): which Pixel model, and how many books are on its shelf.
+- Open (asked 2026-12-10): which Pixel model. Book count answered by the owner, 2026-12-12: "I noticed that I have a problem only when I have more than 12 books in the shelf."
 
 **Work.**
 - [x] 1. Usage events for reorder mode, closed lists only: `reorder_entered` (detail: book-count bucket `1_5`, `6_12`, `13_25`, `26_plus`), `reorder_moved`, `reorder_left` (detail: `moved` or `unchanged`), and one `reorder_slow` when the first 3 seconds of reorder mode drop more than a quarter of their frames (measured with the platform's frame callback; Android and iOS both). Each needs its `UsageEventName`, `EVENT_RULES` rule, `UsageCounter` call, test, and a line in `site/dino/privacy.html` and `STORE.md`.
 - [x] 2. A `[Reorder]` summary line that store builds do print (one line on enter: tiles built, shelf width, book count; one on leave), so a logcat from any phone shows whether the tiles were built.
 - [ ] 3. `tools/phone` check `reorder-frames`: the dev build with 12 seeded books, reorder mode for 10 s, `dumpsys gfxinfo` framestats, one drag, the order check; FAIL over 10% janky frames or when the order does not hold. Run it on the S21 (written only: `tools/phone/checks/reorder-frames.ps1` exists and is listed in `tools/phone/test-run-checks.ps1`; not run, `preflight.md` said no phone on 2026-12-10/11: the pre-flight timed out).
 - [ ] 4. The same check on Android 17: a Pixel-class arm64 device from Firebase Test Lab (a debug build, which never counts in production analytics); does not wait for the owner's Pixel (plan-cleanup 2026-12-10). Record model, Android version, book count and the numbers here.
-- [ ] 5. When a run shows the stall, write the fix as its own slice from what the run shows.
+- [x] 5. When a run shows the stall, write the fix as its own slice from what the run shows. Done 2026-12-12: an S21 debug-build probe with 14, 18 and 26 books (`big-shelf`) showed 89-94% janky frames, p50 200-400 ms, and drags mostly not moving a book; the fix is Slice 624 (docs/plan/slices/624-dino-reorder-slow-with-many-books.md), which holds the numbers.
+
+**Device probe 2026-12-12 (not item 3 itself).** `reorder-frames.ps1` was not run (the 10-minute cap was reached); the probe used `big-shelf tiles=12/16/24`. App logs: the owner's Pixel was last seen on 1.138.5 at 2026-12-11 23:24 UTC, so no `reorder_*` event has come from it yet. Items 3 and 4 continue in Slice 624 (item 4: the check at 26 books; item 1: the release build).
 
 **Changed while building:**
 - Items 1 and 2: usage events `reorder_entered`, `reorder_moved`, `reorder_left`, `reorder_slow` with the `[Reorder]` summary lines printed by store builds; the frame meter and usage session are `ReorderFrameMeter` / `ReorderUsageSession` in `src/Dino/DinoReader.Core/ReorderUsage.cs`, the platform frame probe is `ReorderFrameProbe` in `ShelfReorderTiles.cs`: Android `Choreographer`, iOS `CADisplayLink`, Windows none.
