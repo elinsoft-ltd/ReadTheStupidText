@@ -22,7 +22,7 @@ import encode  # noqa: E402
 import pacing  # noqa: E402
 from adapter_base import HTTP_RATE_LIMITED, STATUS_OK, STATUS_SKIPPED, is_fatal  # noqa: E402
 from adapter_gemini import Gemini  # noqa: E402
-from clip_manifest import Manifest, clip_stem  # noqa: E402
+from clip_manifest import SPOKEN_KINDS, Manifest, clip_stem  # noqa: E402
 from run_common import (EXIT_AUTH, EXIT_ENCODE, EXIT_ERRORS, EXIT_LOCKED, EXIT_NO_FFMPEG, EXIT_NO_KEY, EXIT_OK, EXIT_RATE_LIMITED, FORMAT_WAV,  # noqa: E402,F401
                         MAX_CONSECUTIVE_SILENT, MAX_SILENT_PER_RUN, OUTCOME_SILENT, Summary)
 
@@ -65,13 +65,19 @@ class Generator:
         os.makedirs(self.folder, exist_ok=True)
         summary = Summary()
         keep = {s["index"] for s in sentences}
-        if self.manifest.drop_stale({s["index"]: self.identity(s) for s in sentences}):
+        if self.manifest.drop_stale(*self.current_identities(sentences)):
             self.manifest.save(keep)  # a run killed before its first clip must not leave the stale entries on disk
         for sentence in sentences:
             if not self.step(sentence, keep, summary):
                 break
         self.manifest.save(keep)
         return summary
+
+    def current_identities(self, sentences):
+        """(identity by sentence index, identity by spoken kind) for Manifest.drop_stale: the Slice 485 title and ending lines belong to the `spoken` section, not the entries."""
+        current = {s["index"]: self.identity(s) for s in sentences if not s.get("kind")}
+        spoken = {s["kind"]: self.identity(s) for s in sentences if s.get("kind")}
+        return current, spoken or None  # None: an older dump with no spoken list, whose spoken clips must stay
 
     def identity(self, sentence):
         """(delivery, variant, clip stem) of one sentence: everything that decides which clip file it uses."""
@@ -231,7 +237,20 @@ def load_sentences(path):
     with open(path, encoding="utf8") as f:
         data = json.load(f)
     # Slice 255: an animal sound is a bundled real recording in the app, never a rendered clip. The dump no longer lists them; an older dump still might.
-    return data["book"], data["language"], [s for s in data["sentences"] if not s.get("sound")]
+    sentences = [s for s in data["sentences"] if not s.get("sound")]
+    return data["book"], data["language"], sentences + spoken_lines(data.get("spoken") or [])
+
+
+def spoken_lines(lines):
+    """Slice 485: the dump's title, ending and now-story lines as pieces for the same render path (narrator voice, same encoding and batch route). They carry a `kind` and a negative
+    index (never a sentence position), so the manifest records them in its `spoken` section and `check-audio`'s entry-by-entry comparison never sees them. An older dump has none."""
+    broken = [line for line in lines if not isinstance(line, dict) or not isinstance(line.get("text"), str) or not line["text"]]
+    if broken:
+        raise ValueError(f"the dump lists a spoken line without text: {broken[0]!r}; nothing was rendered")
+    unknown = [line.get("kind") for line in lines if line.get("kind") not in SPOKEN_KINDS]
+    if unknown:
+        raise ValueError(f"the dump lists an unknown spoken line {unknown[0]!r}, expected one of {SPOKEN_KINDS}; nothing was rendered")  # before any clip is paid for
+    return [{"index": -(n + 1), "sentence": None, "text": line["text"], "source": "", "speaker": None, "narrator": True, "kind": line["kind"]} for n, line in enumerate(lines)]
 
 
 def parse_args(argv):
@@ -297,7 +316,11 @@ def batch_dry_run_line(args, generator, sentences, max_bytes=batch.MAX_CHUNK_BYT
 
 def main(argv=None):
     args = parse_args(argv)
-    book, language, sentences = load_sentences(args.sentences)
+    try:
+        book, language, sentences = load_sentences(args.sentences)
+    except ValueError as error:  # a malformed spoken line: stop before the first request, with the normal error code
+        print(f"ERROR: {args.sentences}: {error}", file=sys.stderr)
+        return EXIT_ERRORS
     cast = audio_cast.load(args.cast or os.path.join(REPO_ROOT, "content", "dino", book, CAST_NAME))
     cast.check(sentences, language)
     pointer = lfs_pointer_in(clips_folder(args.out, book, language))
