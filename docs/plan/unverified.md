@@ -80,6 +80,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 614: Dino: ChatGPT drawing judges accounts only by what happens ([slice](slices/614-chatgpt-accounts-by-what-happens.md))
+- [session] A live run where one account is really blocked and the tool switches by itself.
+
 ### Slice 624: Dino: reorder mode is too slow to use with more than 12 books on the shelf ([slice](slices/624-dino-reorder-slow-with-many-books.md))
 - [phone] Item 3: a real touch drag on the 26-book shelf from the top and from the bottom part, Android (S21) and iOS; no scripted touch drag flow exists and the tile positions need an app hook.
 - [phone] Item 4: `reorder-frames` on a release (AOT) build at 26 books; the S21 runs used the Debug + ReadyToRun build, the only one with the hooks, and a true 3-book control was not reached (the hook adds tiles, so 8 books is the smallest).
