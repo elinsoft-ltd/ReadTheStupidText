@@ -26,6 +26,17 @@ Owner, 2026-12-11: "I need a new cover for all the books I have in the store exc
 - [ ] 2. For each book in the order above: write 3 ideas, draw the 3 small pictures, and add the book to the preview page.
 - [ ] 3. For each idea the owner picks: draw it at full size, run the checks and make the high-res copy. Show it to the owner. On their yes, install it, merge it and confirm the `dino-store` run.
 
+## Picks
+
+Owner, 2026-12-11: "dont wait after every1 build them all, give me a button to choose for each story on the preview page". All 14 books are drawn back to back with no stop between books; the preview page has **Pick this one** and **Change** (with a note) per idea, saved in the page's database (`picks/<stem>`: idea, kind pick|change, note, at). Read the picks with `db_list` on collection `picks` and act on each new one.
+
+- three-little-pigs: idea 3 (pigs dancing at sunset, small wolf waving, straw-gold title). Owner, 2026-12-11: "idea 3 is good. approved. build the rest".
+- Owner, 2026-12-11: "picked them all." Picks from the page: billy-goats-gruff 3, elves-and-shoemaker 1, freddy-and-the-slipper 2, gingerbread-man 3, gol-baghali-cat 3, goldilocks 3, good-enough 3, lion-and-mouse 3, little-red-hen 2, red-riding-hood 2, tortoise-and-hare 1, town-mouse-country-mouse 1, ugly-duckling 2. jack-and-the-beanstalk: idea 2 (owner, 2026-12-12: "good. agree").
+
+## Done (2026-12-12)
+
+All 15 covers are installed and merged (PRs #1881, #1891, #1890, #1896, #1900, #1902, #1904, #1908, #1914). The `dino-store` upload succeeded for each merge, the last one (Jack) included. No ChatGPT limit was hit while drawing.
+
 ## resume: (night 2026-12-11, nothing drawn)
 
 - Item 2 did not start. The headless night session and its illustrator agent have no `Artifact` tool, so the preview page (and the owner's Pick/Change clicks) cannot be published or read from there. Run item 2 from a session that has Artifact (an interactive one), or build the page as local HTML first and publish it from such a session.
