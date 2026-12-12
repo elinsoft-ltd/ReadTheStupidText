@@ -12,3 +12,4 @@
 - [ ] 2. A scripted touch drag (adb `input swipe` with a hold) on `big-shelf tiles=24` from a top tile and a bottom tile on the S21; the book moves and the order holds. Keep or drop the defensive Android `HoldScroll` on every move on that evidence.
 - [ ] 3. The iOS simulator equivalent of the drag and of `reorder-frames` (Maestro or the repo's simulator flow).
 - [ ] 4. Run `reorder-frames` on the build the hooks allow and record the numbers.
+- [ ] 5. Product item (from Slice 627 item 28, Slice 624 skipped finding #2): in reorder mode a touch that starts on a cover and moves more vertically than horizontally before the long-press fires scrolls the shelf (today a touch on a cover never scrolls it, the Slice 382 design). Verify: on the S21 a swipe starting on a cover scrolls the shelf in reorder mode.
