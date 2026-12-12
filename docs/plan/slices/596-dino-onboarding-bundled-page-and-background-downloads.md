@@ -3,6 +3,8 @@
 
 *Planned 2026-12-10.*
 
+*Plan cleanup check 2026-12-12 evening (origin/main 4da6ef538): keep open, still not started. `git ls-tree` finds no `onboarding-sample`, `DownloadPlan` or `CoverProgress`; `ShowGetting` still at `FirstBooksPage.cs:478,509`; `shelf_arrived` is not in `src` or `worker`; no 596 or onboarding branch, no open onboarding PR. All 11 work items are own work, no outside wait inside the slice. The kill-criterion Watch stays in plan.md Outstanding work (line 150).*
+
 *Plan cleanup check 2026-12-12 (origin/main 13742c9da): keep open, still not started. `git ls-tree` finds no `onboarding-sample`, `DownloadPlan` or `CoverProgress`; `ShowGetting` still at `FirstBooksPage.cs:478,509` and `FirstBooksPage.Covers.cs:139`; no 596 or onboarding branch on origin; only the plan PR #1792 (merged) mentions it. All 11 work items open, all own work, no outside wait inside the slice. The `shelf_arrived` Watch line (plan.md line 158) cannot fire yet: the event does not exist on main; it stays a plan.md line. Slice 620 starts after 596 and 598.*
 
 *Plan cleanup check 2026-12-11 (origin/main fetched this run): keep open, still not started. No 596 branch on origin, no open onboarding PR (`git branch -r`, `gh pr list --state open --search onboarding`: none); `git ls-tree` finds no `onboarding-sample` file; `ShowGetting` still at `FirstBooksPage.cs:478,509` and `FirstBooksPage.Covers.cs:139`; `DownloadPlan` and `CoverProgress` do not exist. All 11 work items stay open and are own work; no outside wait inside the slice. The kill-criterion Watch line stays a plan.md Outstanding work line, not slice work.*

@@ -1,6 +1,8 @@
 ### Slice 485 — Dino: the narrator says the book's name at the start and "And that was the story of …" at the end
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-12 (21:24 run): keep open. Read live: `spoken` is in the de manifest (read through `git lfs smudge`, the manifests are LFS pointers so a plain `git grep` finds nothing) for 13 of 19 books (three-little-pigs plus the 12 of PRs #1940 and #1949); missing for love-from-seagull-island, red-riding-hood, tortoise-and-hare, town-mouse-country-mouse, ugly-duckling, x-marks-the-treasure. Own work left: items 2, 2b, 3 for those 6 books (about 25 min and 45 requests each). `dino-store.yml` run 49023694208: success (headSha ce762e8aa, publish-store success), so the shipped packs publish; no store dependency inside this slice. No waits, nothing to move out. The 08:33 note's `git grep -l '"spoken"'` test is unreliable for the same LFS reason.*
+
 *Plan-cleanup check 2026-12-12 (08:33 run): keep open. Built: item 1, 4-6 and the rendering code (PRs #1928, #1930; `git grep StoryEndingLine origin/main` finds Core and StoryVoicing). Rendered: only three-little-pigs (`git grep -l '"spoken"' origin/main -- content/dino` finds only three-little-pigs; the gingerbread-man hit is a `fa.marks.json`, unrelated). Own work left: items 2, 2b, 3 for the other 18 books. No outside waits; the phone check stays in Not yet verified (unverified.md).*
 
 *Plan-cleanup check 2026-12-11 (20:37 run): keep open, not started. `git grep -e StoryEndingLine -e SpokenTitleAndEnding -e TitleEndingPieces -e "Now, the story of" origin/main -- src tools tests` finds nothing (origin/main fde3c5e9d); PR #1477 MERGED 2026-11-29T20:19Z. Items 1-6 and 2b open, no waits, nothing to move out.*
