@@ -74,7 +74,7 @@ Android emulator-5554 passed on the third run, after the placement fix. Cause of
 
 ## Review
 
-Findings files (outside the repo, in `D:\ReadTheStupidText-worktrees\reviews\`): `618-high.md` (9 findings: 5 fixed, 4 skipped), `618-medium.md` (5 findings: 5 fixed), `618-medium3.md` (5 findings: 2 fixed, 3 skipped), `618-check2.md` (6 findings: 2 fixed, 4 skipped).
+Findings files (outside the repo, in `D:\ReadTheStupidText-worktrees\reviews\`): `618-high.md` (9 findings: 5 fixed, 4 skipped), `618-medium.md` (5 findings: 5 fixed), `618-medium3.md` (5 findings: 2 fixed, 3 skipped), `618-check2.md` (6 findings: 2 fixed, 4 skipped), `618-check3.md` (3 findings: 0 fixed, 3 skipped).
 
 #### From review
 
@@ -97,4 +97,12 @@ Findings files (outside the repo, in `D:\ReadTheStupidText-worktrees\reviews\`):
 - Skipped #2 (`reviews/618-check2.md`): "ArmMenuTip starts a new DispatchDelayed chain per unlock without cancelling the old one" - nit; a lock and unlock within about 5 s is rare and the worst case is a halved retry budget (not handed to the fixer).
 - Skipped #5 (`reviews/618-check2.md`): "Not confirmed which events unlock raises" - unconfirmed by the reviewer, so no change without evidence (not handed to the fixer).
 - Skipped #6 (`reviews/618-check2.md`): "Card top is not clamped to host height; large fonts or fa/ar text with the first book low on screen can push Got it off screen" - nit; scrim tap and Back still close the tip, and a phone check is listed under Not yet verified.
+- review read: D:/ReadTheStupidText-worktrees/reviews/618-check3.md findings 3/3 "Unread closes (locked, moved, orphaned) return focus nowhere."
+- Skipped #1 (`reviews/618-check3.md`): "Unread closes (locked, moved, orphaned) return focus nowhere." - the focus is not moved, which is the system default, and the first-unlock tip rarely closes unread; recorded as `[windows] focus after an unread close` under Not yet verified (already there).
+- Skipped #2 (`reviews/618-check3.md`): "markShown now also gates the closed callback, but the Open doc (line 328) says closed" - doc wording nit, no behaviour change.
+- Skipped #3 (`reviews/618-check3.md`): "The widened catch (InvalidOperationException, COMException) returns null with no log" - nit; the null return is handled as "moved", so the tip closes cleanly.
+
+Reviewed files:
+- `src/Dino/DinoReader.App/ShelfMenuTip.cs @ 509905e52`
+- `src/Dino/DinoReader.App/ViewPlace.cs @ 509905e52`
 - The merge with origin/main (f3f768b2d) and the two check-review fixes passed the checks: `reviews/618-suite3.md` (Dino 6492 passed, Shared 1887 passed).
