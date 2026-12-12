@@ -3,6 +3,8 @@
 
 *Planned 2026-12-12 from the owner's brief (canvas "Dino Reader playlists", screens 13a and 13b, https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj#artboard-NotifyAsk), settled in RefineScope the same day; not started.*
 
+resume: parked, outside (2026-12-12): item 1 is blocked because the design import of screens 13a/13b (DesignSync) needs `/design-login`, which the owner runs once in an interactive session; claim PR #1957 is closed and branch `feat/s629` keeps the resume note. Then import 13a/13b from the main thread and build items 2-8.
+
 **Touches:** `docs/design/dino-reader/2026-12-10-playlists/` (screens 13a/13b copied in), `src/Dino/DinoReader.App/Onboarding*.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (new), `src/Dino/DinoReader.App/NewBooks/**`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/ShelfMenuTip.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Platforms/Android/**`, `src/Dino/DinoReader.App/Platforms/iOS/**`, `src/Dino/DinoReader.App/Testing/**`, `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.Core/NewBooksPush.cs`, `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `worker/events.ts`, `tests/Dino/DinoReader.Tests/**`, `.maestro/dino/**`
 
 **Replaces:** the one-time Store offer of Slice 470 item P5 (`src/Dino/DinoReader.App/NewBooks/StorePage.PushOffer.cs`):
