@@ -80,6 +80,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 628: Dino: reorder mode moves a book with a plain drag (nothing pre-selected), and drops land where the finger is after scrolling ([slice](slices/628-dino-reorder-plain-drag-and-scrolled-drop.md))
+- [phone] The scrolled drop lands on the finger's row, the `[Reorder] drag finger source=` value, and the wiggle on every on-screen tile, on `big-shelf tiles=24` before and after scrolling; needs Slice 625's tile-position hook (Slice 625 item 6 runs it) plus `# expect-log: [Reorder] drag finger source=` in `.maestro/dino/shelf-reorder.yaml`.
+- [owner] The owner retries reorder mode on the Pixel.
+
 ### Slice 629: Dino: our own "Want to know when a new book is in?" page before the phone's notification prompt ([slice](slices/629-dino-notify-ask-page.md))
 - [owner] **You:** run /design-login once | open an interactive Claude Code session in D:\ReadTheStupidText and type /design-login, sign in; or copy the NotifyAsk screens (13a/13b) into docs/design/dino-reader/2026-12-10-playlists/
 
