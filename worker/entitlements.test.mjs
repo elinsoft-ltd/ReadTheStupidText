@@ -376,6 +376,38 @@ test("gate logs: one line per real store check, naming store and product, never 
   assert.deepEqual(await warnings(async () => { assert.equal(await limited(`ios:${PRODUCT}:STOREIDKEY5`, book, "k"), GateAnswer.RateLimited); }), []);
 });
 
+const msRefusal = (status, inner) => json({ code: "Unauthorized", message: "no", ...(inner === undefined ? {} : { innererror: { code: inner } }) }, status);
+
+async function askMicrosoft(collections) {
+  fresh();
+  let mints = 0;
+  let queries = 0;
+  const gate = recorded([
+    ["login.microsoftonline.com", () => json({ access_token: `ms-token-${++mints}` })],
+    ["collections", () => collections(++queries)],
+  ]);
+  let answer;
+  await warnings(async () => { answer = await microsoftChecker.check(parseProof("windows::made-up-1"), ENV, gate.fetcher); });
+  return { answer, mints, queries };
+}
+
+test("Microsoft: a 401 AuthenticationTokenInvalid is retried once with a fresh token; a second one is an invalid key (Slice 634)", async () => {
+  const stale = await askMicrosoft((n) => (n === 1 ? msRefusal(401, "AuthenticationTokenInvalid") : json({ items: [] })));
+  assert.deepEqual(stale, { answer: checked([]), mints: 2, queries: 2 });
+  const owned = await askMicrosoft((n) => (n === 1 ? msRefusal(401, "AuthenticationTokenInvalid") : json({ items: [{ productType: "Durable", status: "Active", inAppOfferToken: PRODUCT }] })));
+  assert.deepEqual(owned.answer, checked([PRODUCT]));
+  assert.equal(owned.mints, 2);
+  const invalid = await askMicrosoft(() => msRefusal(401, "AuthenticationTokenInvalid"));
+  assert.deepEqual(invalid, { answer: checked([]), mints: 2, queries: 2 });
+});
+
+test("Microsoft: a 401 with no or another innererror cannot be verified; a 400 is not owned", async () => {
+  for (const inner of [undefined, "SomethingElse"]) {
+    assert.deepEqual(await askMicrosoft(() => msRefusal(401, inner)), { answer: CANNOT_VERIFY, mints: 1, queries: 1 });
+  }
+  assert.deepEqual(await askMicrosoft(() => msRefusal(400)), { answer: checked([]), mints: 1, queries: 1 });
+});
+
 test("Microsoft logs: id-like codes and foreign offer tokens are redacted", async () => {
   fresh();
   const proof = parseProof("windows::STOREIDKEY");
