@@ -6,7 +6,7 @@ namespace DinoReader;
 
 /// <summary>
 /// The shelf's reorder mode (Slice 264, mock Batch 47 frames 173 to 176): a state of the gallery, drawn as a layer over it with its own ink bar (Cancel left, "Reorder", Done), a hint, and the books in a grid
-/// that wiggle. A tap lifts a book; dragging one (a plain touch drag on Android and iOS, no hold, Slice 382; a plain mouse drag on Windows) shows the spot it would land in, lit, while the
+/// that wiggle. Nothing is selected first (Slice 628): a plain drag of any book (a plain touch drag on Android and iOS, no hold, Slice 382; a plain mouse drag on Windows) shows the spot it would land in, lit, while the
 /// others slide to make room. It works on an in-memory order and owns nothing stored: Done hands the order to the page, which is the only thing that saves; Cancel and closing save nothing.
 /// Positions are computed by <see cref="ShelfOrderGrid"/> and the move by <see cref="ShelfOrder.MoveBefore"/>; the layout never mirrors.
 /// </summary>
@@ -43,8 +43,8 @@ internal sealed class ShelfReorderView : Grid
 	private readonly ReorderUsageSession _usage = new();
 	private readonly ReorderFrameProbe _frames;
 	private bool _keyboardHolding; // Space lifted the focused cover and the arrows carry it
-	private (IReadOnlyList<StoryTile> Tiles, string? LiftedId)? _pending; // Slice 382: the covers wait here until the scroll has a width, so each picture loads at its real size
-	private sealed record TileBuild(IReadOnlyList<StoryTile> Tiles, string? LiftedId) { public int Next { get; set; } } // Slice 624: the covers still to be built, one per dispatch, so the open never freezes the main thread for the whole shelf
+	private IReadOnlyList<StoryTile>? _pending; // Slice 382: the covers wait here until the scroll has a width, so each picture loads at its real size
+	private sealed record TileBuild(IReadOnlyList<StoryTile> Tiles) { public int Next { get; set; } } // Slice 624: the covers still to be built, one per dispatch, so the open never freezes the main thread for the whole shelf
 	private TileBuild? _build;
 	private int _bookCount; // all the books of this open, built or not: the grid's height and the slot maths never depend on how many covers exist yet
 	private bool IsBuilding => _pending is not null || _build is not null;
@@ -57,6 +57,7 @@ internal sealed class ShelfReorderView : Grid
 	private double _panScrollY;
 	private double _panDx;
 	private double _panDy;
+	private Func<ReorderFinger?>? _panFinger; // Slice 628: the platform's live finger position on the surface (null where the platform gives none)
 	private IDispatcherTimer? _panTimer;
 
 	public ShelfReorderView()
@@ -94,7 +95,7 @@ internal sealed class ShelfReorderView : Grid
 	public event Action? Activity;
 
 	/// <summary>The book ids in the order shown now.</summary>
-	public IReadOnlyList<string> Order => (_pending?.Tiles ?? _build?.Tiles) is { } unbuilt
+	public IReadOnlyList<string> Order => (_pending ?? _build?.Tiles) is { } unbuilt
 		? [.. unbuilt.Select(t => t.Story.Id)] // the covers are not (all) built yet: nothing was moved, the order is the one the mode opened with, never a short list
 		: [.. _entries.OrderBy(e => e.Slot).Select(e => e.Id)];
 
@@ -133,10 +134,10 @@ internal sealed class ShelfReorderView : Grid
 		return bar;
 	}
 
-	/// <summary>Shows the mode over the gallery with <paramref name="tiles"/> in their shelf order; <paramref name="liftedId"/> starts lifted (the sheet's Reorder row).</summary>
-	public void Open(IReadOnlyList<StoryTile> tiles, string? liftedId, WindowShapeSeam.ReorderLayerShape shape, double titleHeight)
+	/// <summary>Shows the mode over the gallery with <paramref name="tiles"/> in their shelf order. Slice 628: however the mode is entered, no book starts lifted; every tile is the same size and wiggles, and a plain drag moves any of them.</summary>
+	public void Open(IReadOnlyList<StoryTile> tiles, WindowShapeSeam.ReorderLayerShape shape, double titleHeight)
 	{
-		ReorderTrace.Step($"view open begin books={tiles.Count} lifted={liftedId is not null}");
+		ReorderTrace.Step($"view open begin books={tiles.Count}");
 		_frames.Start(); // before the tiles are built: a freeze while building them is the first frame gap
 		ClearEntries();
 		_lastLayoutWidth = 0; // a second open at the same width, or a first show at width 0, must still lay the tiles out
@@ -158,7 +159,7 @@ internal sealed class ShelfReorderView : Grid
 		_surface.Children.Add(_lit);
 		TraceSize("lit", _lit);
 		DebugLog($"perf switches {ReorderPerfSwitches.Current.Describe()}"); // Slice 624 item 1: which costs the reorder-perf hook left on for this open
-		BuildOrWait(tiles, liftedId);
+		BuildOrWait(tiles);
 		IsVisible = true;
 		Dispatcher.Dispatch(Relayout);
 		ReorderTrace.Step("view open end");
@@ -167,23 +168,23 @@ internal sealed class ShelfReorderView : Grid
 
 	// Slice 382, the blurred covers on the first open: the scroll is hidden until the first Open, so its width is 0 and the tiles were built 1 dp wide; the cover pictures decode to the size of
 	// the view they are first set on (the platform image loader downsamples to it) and were never decoded again when the grid was laid out at the real width. Build the tiles only once the scroll has a width.
-	private void BuildOrWait(IReadOnlyList<StoryTile> tiles, string? liftedId)
+	private void BuildOrWait(IReadOnlyList<StoryTile> tiles)
 	{
 		if (_scroll.Width > 0)
 		{
-			StartBuild(tiles, liftedId);
+			StartBuild(tiles);
 			return;
 		}
 
-		_pending = (tiles, liftedId);
+		_pending = tiles;
 		DebugLog("covers wait for the scroll width");
 	}
 
 	// Slice 624: the tiles are built once, at the real width, one per dispatch from the first book on (the top rows, which are on screen, come first), so a frame can be drawn between two covers; each cover's picture is set once, at its tile size.
-	private void StartBuild(IReadOnlyList<StoryTile> tiles, string? liftedId)
+	private void StartBuild(IReadOnlyList<StoryTile> tiles)
 	{
 		_decodedTileWidth = _grid.TileWidth;
-		_build = new TileBuild(tiles, liftedId);
+		_build = new TileBuild(tiles);
 		BuildNextTile(_build);
 	}
 
@@ -195,7 +196,7 @@ internal sealed class ShelfReorderView : Grid
 		}
 
 		int i = build.Next++;
-		AddEntry(build.Tiles[i], i, build.LiftedId);
+		AddEntry(build.Tiles[i], i);
 		if (build.Next < build.Tiles.Count)
 		{
 			Dispatcher.Dispatch(() => BuildNextTile(build));
@@ -208,16 +209,15 @@ internal sealed class ShelfReorderView : Grid
 		DebugLog($"covers built at width {_scroll.Width:0}");
 	}
 
-	private void AddEntry(StoryTile tile, int index, string? liftedId)
+	private void AddEntry(StoryTile tile, int index)
 	{
 		Grid view = ShelfReorderTiles.Build(tile, _grid, _titleHeight, TitleSpacing, Sirous.Reading.Mobile.Shared.Waiting.ReduceMotion.IsOn);
-		var entry = new ReorderEntry(tile, view, index) { Lifted = tile.Story.Id == liftedId };
+		var entry = new ReorderEntry(tile, view, index); // Slice 628: never lifted at the start
 		_entries.Add(entry);
 		AttachGestures(entry);
 		_surface.Children.Add(view);
 		TraceSize($"tile{index}", view);
 		ShelfReorderTiles.ApplyLift(entry);
-		view.ZIndex = entry.Lifted ? 1 : 0;
 		LayOutEntry(entry);
 		ApplyWiggleWindow(); // Slice 624: only the books on screen (and a row each side) wiggle; the rest start when they scroll in
 	}
@@ -290,16 +290,11 @@ internal sealed class ShelfReorderView : Grid
 
 	private void AttachGestures(ReorderEntry entry)
 	{
-		var tap = new TapGestureRecognizer();
-		tap.Tapped += (_, _) =>
-		{
-			UiUsage.Tap(UiControls.Reorder); // Slice 352: a tile lifted to move
-			DebugLog($"tap lift {entry.Id}"); // the shelf-reorder flow taps a cover and expects this: the touch pan must not eat the tap
-			Lift(entry);
-		};
-		entry.View.GestureRecognizers.Add(tap);
+		// Slice 628: no tap recognizer; a tap does nothing, there is no select step, a plain drag moves any book.
 #if ANDROID || IOS
-		ReorderTouchPan.Attach(entry.View, new ReorderPanCallbacks((x, y) => PanBegin(entry, x, y), PanMove, cancelled => PanEnd(entry, cancelled))); // Slice 382: a touch that moves drags at once, no hold
+		ReorderPanCallbacks? callbacks = null;
+		callbacks = new ReorderPanCallbacks((x, y) => PanBegin(entry, x, y, callbacks!), PanMove, cancelled => PanEnd(entry, cancelled));
+		ReorderTouchPan.Attach(entry.View, _surface, _scroll, callbacks); // Slice 382: a touch that moves drags at once, no hold; Slice 628: the finger is read on the surface itself
 #else
 		var drag = new DragGestureRecognizer { CanDrag = true };
 		drag.DragStarting += (_, e) => StartDrag(entry, e);
@@ -380,7 +375,7 @@ internal sealed class ShelfReorderView : Grid
 	{
 		if (_kbIndex < 0)
 		{
-			_kbIndex = _entries.FirstOrDefault(e => e.Lifted)?.Slot ?? 0; // start on the book already lifted (the sheet's Reorder row, a tap)
+			_kbIndex = 0; // no book starts lifted (Slice 628), so Space starts on the first book
 		}
 
 		if (AtSlot(_kbIndex) is not { } entry)
@@ -409,7 +404,7 @@ internal sealed class ShelfReorderView : Grid
 	private void MoveByKey(DinoKeyAction arrow)
 	{
 		int from = _kbIndex;
-		_kbIndex = from >= 0 ? from : _entries.FirstOrDefault(e => e.Lifted)?.Slot ?? 0; // the first key shows the ring on the book already lifted, as Space would start from
+		_kbIndex = from >= 0 ? from : 0; // the first key shows the ring on the first book, as Space would start from
 		int target = ShelfOrderKeys.Target(_kbIndex, _entries.Count, _geometry.Columns, arrow);
 		if (from >= 0 && target != _kbIndex && _keyboardHolding && AtSlot(_kbIndex) is { } held)
 		{
@@ -457,6 +452,7 @@ internal sealed class ShelfReorderView : Grid
 		_build = null; // a build step still waiting finds it gone and stops
 		StopPanTimer();
 		_pointerDrag = false;
+		_panFinger = null;
 		if (_lit is not null) // the first Open clears before it makes the lit spot (device run 2026-11-15: a null _lit threw and the reorder mode never opened)
 		{
 			_lit.IsVisible = false; // review #6: a drag torn down mid-flight leaves no lit spot behind
@@ -477,7 +473,7 @@ internal sealed class ShelfReorderView : Grid
 		{
 			_pending = null;
 			_grid = FitGrid(_scroll.Width, _titleHeight);
-			StartBuild(pending.Tiles, pending.LiftedId);
+			StartBuild(pending);
 		}
 
 		if (Math.Abs(_scroll.Width - _lastLayoutWidth) >= MinWidthChange)
@@ -577,24 +573,6 @@ internal sealed class ShelfReorderView : Grid
 		_lit.TranslationY = y - homeY;
 	}
 
-	// A tap only lifts a book (and puts the one lifted before back); nothing opens.
-	private void Lift(ReorderEntry tapped)
-	{
-		if (IsBuilding)
-		{
-			return; // the covers are still being built: nothing is lifted or moved until all are there
-		}
-
-		_kbIndex = -1; // a pointer lift takes over from the keyboard, as StartDrag does
-		_keyboardHolding = false;
-		foreach (ReorderEntry entry in _entries)
-		{
-			SetLifted(entry, entry == tapped);
-		}
-
-		ApplyWiggleWindow(); // a book un-lifted off screen stops wiggling
-	}
-
 	private void SetLifted(ReorderEntry entry, bool lifted)
 	{
 		if (entry.Lifted == lifted)
@@ -635,7 +613,7 @@ internal sealed class ShelfReorderView : Grid
 	}
 
 	// Slice 382, Android and iOS: the touch drag. The lifted cover itself follows the finger (scale 1.10, shadow, still wiggling); the lit spot and the sliding follow the finger's slot as with the system drag.
-	private bool PanBegin(ReorderEntry entry, double touchX, double touchY)
+	private bool PanBegin(ReorderEntry entry, double touchX, double touchY, ReorderPanCallbacks callbacks)
 	{
 		Activity?.Invoke();
 		if (_dragged is not null || _closing || IsBuilding)
@@ -645,6 +623,7 @@ internal sealed class ShelfReorderView : Grid
 
 		_dragged = entry;
 		_pointerDrag = true;
+		_panFinger = callbacks.Finger;
 		_drag.Begin(Order);
 		_kbIndex = -1;
 		_keyboardHolding = false;
@@ -662,6 +641,7 @@ internal sealed class ShelfReorderView : Grid
 		PlaceLit(entry.Slot, animate: false);
 		StartPanTimer();
 		DebugLog($"drag start {entry.Id} from {entry.Slot + 1} touch");
+		DebugLog($"drag finger source={(_panFinger?.Invoke() is { } f ? $"native surface={f.SurfaceY:0} view={f.ViewportY:0}" : "offset")} scrollY={_scroll.ScrollY:0} cover={_panCoverY:0}"); // Slice 628: the device check compares the finger's surface row with the cover's
 		DebugLog($"drag wiggle {entry.Id} running={ShelfReorderTiles.IsWiggling(entry)} reduceMotion={Sirous.Reading.Mobile.Shared.Waiting.ReduceMotion.IsOn} scale={entry.View.Scale:0.00}");
 		PanUpdate(edgeScroll: false);
 		return true;
@@ -681,7 +661,7 @@ internal sealed class ShelfReorderView : Grid
 			return;
 		}
 
-		(double fx, double fy) = ReorderPan.FingerOnSurface(_panCoverX, _panCoverY, _panTouchX, _panTouchY, _panDx, _panDy, _scroll.ScrollY - _panScrollY);
+		(double fx, double fy, double viewportY) = CurrentFinger();
 		(double homeX, double homeY) = _grid.Origin(entry.HomeIndex);
 		entry.View.AbortAnimation("TranslateTo");
 		entry.View.TranslationX = fx - _panTouchX - homeX;
@@ -689,8 +669,21 @@ internal sealed class ShelfReorderView : Grid
 		MoveTarget(_grid.SlotAt(fx, fy, _bookCount));
 		if (edgeScroll)
 		{
-			ScrollNearEdge(fy - _scroll.ScrollY);
+			ScrollNearEdge(viewportY);
 		}
+	}
+
+	// Slice 628: where the finger is on the grid surface and in the scroll's visible part, read from the platform's own touch position against the surface and scroll views (the scroll offset is
+	// then never needed); only a platform that gave no live position falls back to the offset maths of the first touch plus the scroll since.
+	private (double X, double Y, double ViewportY) CurrentFinger()
+	{
+		if (_panFinger?.Invoke() is { } live)
+		{
+			return (live.SurfaceX, live.SurfaceY, live.ViewportY);
+		}
+
+		(double x, double y) = ReorderPan.FingerOnSurface(_panCoverX, _panCoverY, _panTouchX, _panTouchY, _panDx, _panDy, _scroll.ScrollY - _panScrollY);
+		return (x, y, ReorderPan.ViewportY(y, _scroll.ScrollY));
 	}
 
 	// Ended by the finger lifting (a drop) or by the system taking the touch (a cancel: the old order comes back). Nothing when no touch drag is running (a tap, or a pan that never began).
@@ -702,6 +695,11 @@ internal sealed class ShelfReorderView : Grid
 		}
 
 		StopPanTimer();
+		if (!cancelled)
+		{
+			PanUpdate(edgeScroll: false); // the slot under the finger now, not the one from the last move or timer tick (the shelf may have scrolled since)
+		}
+
 		long now = Environment.TickCount64;
 		ApplyDragOutcome(cancelled ? _drag.Completed(Order, now) : _drag.Drop(now));
 		DebugLog($"drag end {(cancelled ? "cancelled" : "drop")}");
@@ -840,6 +838,7 @@ internal sealed class ShelfReorderView : Grid
 
 		bool pointer = _pointerDrag;
 		_pointerDrag = false;
+		_panFinger = null;
 		_dragged = null;
 		_lit.IsVisible = false;
 		entry.View.Opacity = 1;
