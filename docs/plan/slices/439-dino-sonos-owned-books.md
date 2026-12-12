@@ -91,6 +91,7 @@ On origin/main (2026-11-24): a store proof is the header `X-Purchase-Proof: <sto
       again at play time.
 - [ ] C3 (code, texts and the render and upload script `tools/dino/sonos-subscribe/subscribe_clips.py` built; the clips are not rendered or uploaded, see Not yet verified). The spoken "subscribe in the Dino app" message in all 15 languages (rendered once with the apps' narrator
       voices, served from R2).
+      Claimed by night 2026-12-12-2209 (draft PR); built locally because the render needs GEMINI_API_KEY and wrangler.
 - [x] C4. The Dino app re-sends the proof when the subscription renews or changes, Android and iOS.
 - [x] C5. Tests: active subscription plays; lapsed, none and a single-book proof give the subscribe message.
 - [x] C6. Privacy text: the per-home row holds a subscription proof key.
