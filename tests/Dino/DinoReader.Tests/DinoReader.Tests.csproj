@@ -46,6 +46,8 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\LayoutPassTally.cs" Link="Linked\LayoutPassTally.cs" />
     <!-- Slice 452: the sound-pill hook's state and percent parsing, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\SoundPillHookPlan.cs" Link="Linked\SoundPillHookPlan.cs" />
+    <!-- Slice 538 item 23: the open-link hook's accepted links, plain .NET. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\OpenLinkPlan.cs" Link="Linked\OpenLinkPlan.cs" />
     <!-- Slice 504 item 7b: the lock-countdown hook's mode parsing and the chip's held-back words, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\CountdownHidePlan.cs" Link="Linked\CountdownHidePlan.cs" />
     <EmbeddedResource Include="..\..\..\src\Dino\DinoReader.App\Resources\Strings\AppResources.resx" Link="Linked\AppResources.resx" LogicalName="DinoReader.Resources.Strings.AppResources.resources" />
