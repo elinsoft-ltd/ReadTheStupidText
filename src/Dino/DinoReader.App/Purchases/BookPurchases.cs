@@ -245,6 +245,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     {
         try
         {
+            _usage?.NoteMark(mark); // Slice 623: the answer marks the install even when the buy was never queued (counting off, sampled out)
             if (mark == PurchaseMark.Unverified || _usage is null)
             {
                 return;
