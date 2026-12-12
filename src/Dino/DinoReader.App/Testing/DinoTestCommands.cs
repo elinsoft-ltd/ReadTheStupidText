@@ -235,6 +235,11 @@ internal static partial class DinoTestCommands
 			return SoundPillHook(command);
 		}
 
+		if (command.Name == OpenLinkName)
+		{
+			return OpenLinkHook(command);
+		}
+
 		if (command.Name == FoldStateName)
 		{
 			return FoldStateHook(command);
