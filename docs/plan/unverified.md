@@ -80,6 +80,20 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 624: Dino: reorder mode is too slow to use with more than 12 books on the shelf ([slice](slices/624-dino-reorder-slow-with-many-books.md))
+- [phone] Item 3: a real touch drag on the 26-book shelf from the top and from the bottom part, Android (S21) and iOS; no scripted touch drag flow exists and the tile positions need an app hook.
+- [phone] Item 4: `reorder-frames` on a release (AOT) build at 26 books; the S21 runs used the Debug + ReadyToRun build, the only one with the hooks, and a true 3-book control was not reached (the hook adds tiles, so 8 books is the smallest).
+- [phone] Item 4: the iOS simulator equivalent of `reorder-frames` (no simulator harness for the reorder mode exists in `tools/`).
+- [owner] **You:** try reorder mode on your Pixel | install the newest Dino build on the Pixel (Android 17) from Play internal testing (Dino: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/tracks/internal-testing), open a shelf with more than 12 books, long-press a book to enter reorder mode and drag one to a new place; say whether it is smooth. The Slice 604 usage events (`reorder_entered` 13_25 / 26_plus, `reorder_slow`) also show whether it holds (item 5; the build to try is named when the owner is answered).
+
+### Slice 623: Dino: once an install makes a store test buy, all its counts go to the test dataset ([slice](slices/623-dino-tester-install-all-counts-to-beta.md))
+- [phone] S21 Play license-tester check (first Verification line of the slice) not run on a device; the merge carried `[skip ci]`, so the change is not live until the batched release.
+- [owner] iOS simulator StoreKit sandbox check (second Verification line of the slice) not run.
+
+### Slice 622: Dino: pre-made voice that does not match the book text on old app versions, and text updates that stay "behind" ([slice](slices/622-dino-text-mismatch-old-versions-and-stuck-text-updates.md))
+- [phone] Item 1: the log line now names each behind book (`<id8> v<installed>><store>`, `BookTextCurrency.NameBehind`, unit tested). Which 4 books are behind and why (two S21 cold starts on a Play build with this change) is not known; no code fix was made.
+- [chrome] Item 2: the app side compiled in local Android and Windows builds; live `premade_audio` fallback rows from a new build carrying `double9` / `double10` are not checked.
+
 ### Slice 618: Dino: a clearer ⋮ button on each book of the unlocked shelf, and a one-time tip that points at it ([slice](slices/618-dino-shelf-menu-button-and-first-unlock-tip.md))
 - [phone] iOS: no Mac here, the iOS branch of `ViewPlace.cs` was never compiled or run.
 - [phone] Windows VM: no check covers `shelf-tip`; the Windows tip, Enter/Escape and focus return to the first book were not run.
