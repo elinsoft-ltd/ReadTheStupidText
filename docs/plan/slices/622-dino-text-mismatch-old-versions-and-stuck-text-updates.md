@@ -1,7 +1,7 @@
 ### Slice 622 — Dino: pre-made voice that does not match the book's text on old app versions, and text updates that stay "behind"
 **Product:** Dino
 
-*Planned 2026-12-12 (decided by the session that investigated the owner's question; investigation first).*
+*Planned 2026-12-12 (decided by the session that investigated the owner's question; investigation first). Built in part 2026-12-12, not merged, slice stays open: items 1 (log line only) and 2 are built; item 1's cause and fix, item 3 and item 4 are not done.*
 
 **Kind:** investigation
 
@@ -28,11 +28,49 @@ What the three sources showed (2026-12-12):
 - [ ] 3. Compare every store book's current text with each language pack on the server (extend `check-audio` or a one-off run), including the 2 unconfirmed fa pieces of Gingerbread Man; any real mismatch gets its pack rebuilt.
 - [ ] 4. Re-query `premade_audio:text_mismatch` by app version after item 1 ships; if any appears on 1.137.3 or later, treat it as a new cause in this slice.
 
+## Built
+
+*Changed while building:*
+
+- Item 1 (part): the "older text than the store, their packs wait" log line in `ShelfAudioPacks.cs` now names each behind book as `<id8> v<installed>><store>` through `BookTextCurrency.NameBehind` (`BookTextCurrency.cs`, unit tested in `BookTextCurrencyTests.cs`). Item 1 stays unticked: no cause of a book staying behind across cold starts was found by reading `BookUpdater.cs` / `StagedBookUpdates.cs`, so no fix was made. It needs the S21 look at the 4 named books after this ships in a Play build.
+- Item 2: the first `premade_audio` fallback row of a read now carries `TextVersion` and `PackVersion` (`UsageEvent.cs`, `UsageCounter.cs`, `ReadingCounts.cs`). The Worker (`worker/events/dino.ts`, `worker/events/batch.ts`) stores them as `double9` (text version) and `double10` (pack version), -1 for a value the build did not send; other rows keep their length. The app side compiled in local Android and Windows builds. Live rows from a new build are not checked.
+- Items 3 and 4 not started; left unticked.
+
+*Tests (run 2026-12-12, `feat/s622` at `31ce170`, from `D:\ReadTheStupidText-worktrees\reviews\622-suite.md`):* Shared.Tests passed 1887; DinoReader.Tests passed 6523; worker `node --test *.test.mjs` 912 of 912 pass; `control-chars.mjs` and `line-endings.mjs` exit 0. The suite file lists no numbered findings.
+
+## Review
+
+*From review:* both passes gave nits only, no blockers. No finding was skipped as wrong; none was fixed in this slice's build, each is open below.
+
+- review read: `D:\ReadTheStupidText-worktrees\reviews\622-high.md` findings 7/7 "The new `textVersion` and `packVersion` go to Analytics Engine only"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\622-medium.md` findings 4/4 "`versionDoubles` makes the doubles array 8 or 10 long"
+
+Open nits, high pass (`reviews/622-high.md`):
+
+1. `worker/ninjalog.ts:67`: the Ninjalog document does not carry `textVersion` / `packVersion`, so Ninjalog logs cannot separate a stale text from a stale pack. Not fixed.
+2. `ReadingCounts.cs:118`: `AudioPackStore.InstalledVersion` runs on the reading path and can wait on `_swapLock` during a background pack swap. Not fixed.
+3. `ReadingCounts.cs:117`: `StarterStories.RecordedVersion` is a Preferences value that is deliberately lowered by 1 to force a refetch, so `double9` can read store-1 when the disk text matches. Not fixed; read `double9` with this in mind.
+4. `worker/events/batch.ts:52`: the trailing comment repeats "double7 listen range, double8 plan state (Slice 500)". No runtime effect. Not fixed.
+5. `worker/events/dino.ts:290`: bare `"fallback"` and `PREMADE_AUDIO_DETAIL_PREFIX` duplicate the `premade_audio` area and the detail separator (magic strings). Not fixed.
+6. `worker/CLAUDE.md:21`: the `double9` / `double10` line (first `premade_audio` fallback row only; session-total repeat rows hold -1) is for the index pass to lift.
+7. Item 2 was ticked while the app side was uncompiled: it now says the app side compiled in local Android and Windows builds, live rows unchecked.
+
+Open nits, medium pass (`reviews/622-medium.md`):
+
+1. `worker/events/batch.ts:52`: same garbled comment as high #4.
+2. `worker/events/batch.ts:222`: `versionDoubles` stores -1 for the one version not sent; queries must treat -1 as "none".
+3. `ReadingCounts.cs:116`: versions are looked up on every fallback but used only on the first row per (area, reason, book, language) per session. Not fixed.
+4. `UsageCounter.cs:300`: the session-total row carries no versions, and a mid-session text update is not reflected. Not fixed.
+
+#### For CLAUDE.md
+
+- `worker/CLAUDE.md` (lift in the index pass): `dino_usage` `double9` = text version and `double10` = pack version, only on the first `premade_audio` fallback row of a session; every other row has 8 doubles, and -1 means "not sent" (Slice 622: docs/plan/slices/622-dino-text-mismatch-old-versions-and-stuck-text-updates.md).
+
 ## Not yet verified
 
-- Item 1: the log line now names each behind book (`<id8> v<installed>><store>`, `BookTextCurrency.NameBehind`, unit tested). No code cause of a book staying behind across cold starts could be shown by reading `BookUpdater.cs` / `StagedBookUpdates.cs`, so no fix was made; which 4 books are behind and why needs the S21 look (two cold starts).
-- Item 2: the app side (`UsageEvent.TextVersion` / `PackVersion`, sent on the first `premade_audio` fallback row of a read) is not compiled here (no MAUI workload in the cloud session); the Worker side and its tests pass. Live rows from a new build are not checked.
-- Items 3 and 4 not started (server comparison, live query).
+- [phone] Item 1: the log line now names each behind book (`<id8> v<installed>><store>`, `BookTextCurrency.NameBehind`, unit tested). Which 4 books are behind and why (two S21 cold starts on a Play build with this change) is not known; no code fix was made.
+- [chrome] Item 2: the app side compiled in local Android and Windows builds; live `premade_audio` fallback rows from a new build carrying `double9` / `double10` are not checked.
+- Items 3 and 4 not started (server comparison, live query by app version).
 
 ## Out of scope
 
