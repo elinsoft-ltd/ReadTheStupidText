@@ -1524,8 +1524,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 	}
 
-	private void OpenReorder(string? liftedId)
-	{
+	private void OpenReorder()
+	{ // Slice 628: every entry route (the sheet's row, a long press, the menu) opens the same mode: no book starts lifted
 		List<StoryTile> tiles = [.. _items.OfType<StoryTile>()];
 		if (!_mode.IsGrownUp || _reorder.IsVisible || tiles.Count == 0)
 		{
@@ -1537,9 +1537,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		BookInfo.Hide();
 		ReorderTrace.Step("page sheet hidden");
 		_suppressTapUntil = Environment.TickCount64 + TapSuppressMilliseconds;
-		_reorder.Open(tiles, liftedId, _reorderGeometry, (double)Resources[TileTitleHeightKey]);
+		_reorder.Open(tiles, _reorderGeometry, (double)Resources[TileTitleHeightKey]);
 		ReorderTrace.Step("page open end");
-		ReorderLog($"opened with {tiles.Count} books, lifted={liftedId ?? "none"}");
+		ReorderLog($"opened with {tiles.Count} books, lifted=none");
 	}
 
 	// The sheet closed with Hide, not Dismiss, so a switch saved in it is refreshed here before the layer takes its snapshot of the shelf.
@@ -1554,14 +1554,14 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			await RefreshShelfAsync();
 		}
 
-		OpenReorder(_sheetStory?.Id);
+		OpenReorder();
 	}), hideSheet: true);
 
 	private void OnHoldRequested(object? sender, HoldRequestedEventArgs e)
 	{
-		if (TileOf(sender) is { } tile && _mode.IsGrownUp && !BookInfo.IsVisible)
+		if (TileOf(sender) is not null && _mode.IsGrownUp && !BookInfo.IsVisible)
 		{
-			OpenReorder(tile.Story.Id);
+			OpenReorder();
 			e.Opened = _reorder.IsVisible;
 		}
 	}
@@ -1678,7 +1678,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	/// <summary>Debug-only hook for the shelf-reorder flow: opens the mode if it is closed, then moves the book at 1-based position <paramref name="from"/> before the one at <paramref name="to"/>, as a drop does.</summary>
 	internal string DebugReorderMove(int from, int to)
 	{
-		OpenReorder(null);
+		OpenReorder();
 		return _reorder.IsVisible ? _reorder.DebugMove(from, to) : string.Empty;
 	}
 #endif

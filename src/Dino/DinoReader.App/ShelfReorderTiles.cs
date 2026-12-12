@@ -26,7 +26,7 @@ internal sealed class ReorderEntry(StoryTile tile, Grid view, int homeIndex)
 	/// <summary>The grid spot the book is in now (its place in the working order).</summary>
 	public int Slot { get; set; } = homeIndex;
 
-	/// <summary>Lifted by a tap, or by the sheet's Reorder row: bigger, with a shadow, still, title hidden.</summary>
+	/// <summary>Lifted only while it is being carried (a drag, or the keyboard's Space; never at the start, Slice 628): bigger, with a shadow, still, title hidden.</summary>
 	public bool Lifted { get; set; }
 
 	/// <summary>Bumped by every StartWiggle and StopWiggle: a delayed start whose number is no longer current has been cancelled.</summary>
@@ -350,7 +350,14 @@ internal static class ShelfReorderTiles
 }
 
 /// <summary>What a touch drag on a cover tells the reorder view (Slice 382). Positions are in dp. Began: where inside the cover the finger is, answers whether the drag was accepted (false: the touch is left alone); Moved: how far the finger has moved since Began; Ended: true when the system cancelled it.</summary>
-internal sealed record ReorderPanCallbacks(Func<double, double, bool> Began, Action<double, double> Moved, Action<bool> Ended);
+internal sealed record ReorderPanCallbacks(Func<double, double, bool> Began, Action<double, double> Moved, Action<bool> Ended)
+{
+	/// <summary>Slice 628: set by the platform pan; the finger's position read now against the surface and the scroll's visible part, so the slot never depends on the scroll offset the view reports. Null when the platform has none.</summary>
+	public Func<ReorderFinger?>? Finger { get; set; }
+}
+
+/// <summary>Slice 628: the finger on the grid surface (dp from its top-left) and its distance from the top of the scroll's visible part.</summary>
+internal readonly record struct ReorderFinger(double SurfaceX, double SurfaceY, double ViewportY);
 
 #if ANDROID || IOS
 /// <summary>
@@ -360,28 +367,28 @@ internal sealed record ReorderPanCallbacks(Func<double, double, bool> Began, Act
 /// </summary>
 internal static class ReorderTouchPan
 {
-	public static void Attach(View view, ReorderPanCallbacks callbacks)
+	public static void Attach(View view, View surface, View scroll, ReorderPanCallbacks callbacks)
 	{
 		IDisposable? attached = null; // the pan on the current native view; HandlerChanged fires on every connect and disconnect, so one is removed before the next is added
 		view.HandlerChanged += (_, _) =>
 		{
 			attached?.Dispose();
-			attached = Connect(view, callbacks);
+			attached = Connect(view, surface, scroll, callbacks);
 		};
 	}
 
-	private static IDisposable? Connect(View view, ReorderPanCallbacks callbacks)
+	private static IDisposable? Connect(View view, View surface, View scroll, ReorderPanCallbacks callbacks)
 	{
 #if ANDROID
 		if (view.Handler?.PlatformView is Android.Views.View native)
 		{
 			native.Clickable = true; // the view takes the touch-down itself, so the moves come to it whatever the other listeners answer
-			return new AndroidPan(native, callbacks);
+			return new AndroidPan(native, surface, scroll, callbacks);
 		}
 #else
 		if (view.Handler?.PlatformView is UIKit.UIView native)
 		{
-			return new IosPan(native, callbacks);
+			return new IosPan(native, surface, scroll, callbacks);
 		}
 #endif
 		return null;
@@ -399,14 +406,37 @@ internal static class ReorderTouchPan
 		private bool _dragging;
 		private readonly double _thresholdDp;
 		private int _pointerId = NoPointer;
+		private readonly View _surface;
+		private readonly View _scroll;
+		private float _rawX; // the tracked finger on the screen, in px, as of the last event
+		private float _rawY;
 
-		public AndroidPan(Android.Views.View native, ReorderPanCallbacks callbacks)
+		public AndroidPan(Android.Views.View native, View surface, View scroll, ReorderPanCallbacks callbacks)
 		{
 			_native = native;
+			_surface = surface;
+			_scroll = scroll;
 			_callbacks = callbacks;
 			_density = native.Context?.Resources?.DisplayMetrics?.Density ?? 1;
 			_thresholdDp = ReorderPan.ThresholdFor(TouchSlopDp(native.Context, _density));
+			callbacks.Finger = Finger;
 			native.Touch += OnTouch;
+		}
+
+		// Slice 628: the finger's screen position against where the surface and the scroll's visible part are on the screen right now. The surface's screen position already carries the scroll,
+		// so a book scrolled to the top of the visible part is hit where it is shown, whatever offset the scroll view reports.
+		private ReorderFinger? Finger()
+		{
+			if (_surface.Handler?.PlatformView is not Android.Views.View surface || _scroll.Handler?.PlatformView is not Android.Views.View scroll)
+			{
+				return null;
+			}
+
+			int[] onSurface = new int[2];
+			int[] onScroll = new int[2];
+			surface.GetLocationOnScreen(onSurface);
+			scroll.GetLocationOnScreen(onScroll);
+			return new ReorderFinger((_rawX - onSurface[0]) / _density, (_rawY - onSurface[1]) / _density, (_rawY - onScroll[1]) / _density);
 		}
 
 		// Review check #1/medium #2: the drag starts only past the platform's touch slop. MAUI's tap recognizer on Android is a GestureDetector (TapAndPanGestureDetector), which stops reporting a single tap once the finger leaves the slop, so a touch that stays under it is still a tap; a drag's own Up is swallowed (Handled), so no synthetic Cancel is needed.
@@ -419,7 +449,7 @@ internal static class ReorderTouchPan
 			End(cancelled: true); // the view went away mid-drag: the view puts the old order back
 		}
 
-		// Handled only while a drag runs: a touch that has not moved yet must still reach MAUI's tap recognizer (a tap lifts a cover), as LongPressBehavior.Android does.
+		// Handled only while a drag runs: a touch that has not moved yet must still reach MAUI's other recognizers and the scroll (a plain touch lifts nothing, Slice 628), as LongPressBehavior.Android does.
 		private void OnTouch(object? sender, Android.Views.View.TouchEventArgs e)
 		{
 			bool wasDragging = _dragging;
@@ -439,6 +469,7 @@ internal static class ReorderTouchPan
 					End(cancelled: true); // a drag that never got its Up or Cancel (a rebuild, a detached view) ends here, so the order is put back
 					_pointerId = ev.GetPointerId(0);
 					(_startX, _startY) = Raw(ev, 0);
+					(_rawX, _rawY) = (_startX, _startY);
 					HoldScroll();
 					break;
 				case Android.Views.MotionEventActions.Move:
@@ -473,6 +504,7 @@ internal static class ReorderTouchPan
 
 			HoldScroll(); // Slice 624: defensive re-assert on every move, not a proven fix (the flag set on Down normally lasts until the next Down); whether a drag on a 26-book shelf survives the scroll view is still to be shown on a device
 			(float rawX, float rawY) = Raw(ev, index);
+			(_rawX, _rawY) = (rawX, rawY);
 			double dx = (rawX - _startX) / _density;
 			double dy = (rawY - _startY) / _density;
 			if (!_dragging)
@@ -512,16 +544,35 @@ internal static class ReorderTouchPan
 		private bool _began;
 		private UIKit.UIScrollView? _disabledScroll; // the scroll view this pan switched off at Began: the same one is switched back, never looked up again through Superview (null after a detach)
 
-		public IosPan(UIKit.UIView native, ReorderPanCallbacks callbacks)
+		private readonly View _surface;
+		private readonly View _scroll;
+
+		public IosPan(UIKit.UIView native, View surface, View scroll, ReorderPanCallbacks callbacks)
 		{
 			_native = native;
+			_surface = surface;
+			_scroll = scroll;
 			_callbacks = callbacks;
+			callbacks.Finger = Finger;
 			_pan = new UIKit.UIPanGestureRecognizer(OnPan)
 			{
 				MaximumNumberOfTouches = 1,
 				ShouldBeRequiredToFailBy = (_, other) => other.View is UIKit.UIScrollView,
 			};
 			native.AddGestureRecognizer(_pan);
+		}
+
+		// Slice 628: the pan's touch in the surface's own coordinates (which already carry the scroll) and in the scroll's visible part (its location in the content less the content offset).
+		private ReorderFinger? Finger()
+		{
+			if (_surface.Handler?.PlatformView is not UIKit.UIView surface || _scroll.Handler?.PlatformView is not UIKit.UIScrollView scroll)
+			{
+				return null;
+			}
+
+			CoreGraphics.CGPoint onSurface = _pan.LocationInView(surface);
+			CoreGraphics.CGPoint onScroll = _pan.LocationInView(scroll);
+			return new ReorderFinger(onSurface.X, onSurface.Y, onScroll.Y - scroll.ContentOffset.Y);
 		}
 
 		public void Dispose()
