@@ -1,6 +1,8 @@
 ### Slice 538 — Feedback loop 2026-12-07-2319: tooling leftovers
 **Product:** Shared
 
+**Claimed again 2026-12-12 (draft PR, feat/s538-2):** the rest of this repo's own work: item 23 (decision taken: an Android-only Debug hook `open-link` that starts the VIEW intent for the app's own package, so the 528 flow no longer picks a chooser row; iOS keeps `openLink`) and item 37's `analytics-query` read. Everything else still unticked is ClaudeSkills work or moved (Slices 550, 575, 576, 617).
+
 **Claimed 2026-12-12 (draft PR, feat/s538):** repo-side items 21-24, 31, 37, 38, 87, 89 are being worked in this slice.
 
 *Built 2026-12-12 (repo side), not merged; two items open.* Done as ticked: items 21, 22 (repo side), 24, 31, 38, 87, 89. Item 37 is half done (retagged `[session]`; the `analytics-query` read of the 3 Dec 1-3 test-buy rows is still to do). Item 23 is not built.
@@ -21,7 +23,8 @@
 
 **Plan-cleanup check 2026-12-08 (verdict: keep open):** read against `origin/main` of both repos. Item 27 is done (535 has its file and a Dino row, claim #1655 merged 2026-12-08, 536 starts after it). Items 1, 5, 14, 24, 28, 39 are still not built (ClaudeSkills `origin/main` 279c4e6: `parallel_check.py` ORPHAN covers only abandoned feedback-loop worktrees, no `--ignore-cr-at-eol` in `skills/`, `clean-stale.mjs` exists but is the older ledger/temp tool, no check-pass stage in `wave-gate.mjs`, `FirstBooksPage.cs:548` comment unchanged). Item 10: `claimBranchRegex` is still in `wave-step.mjs` (3 hits). Item 9: ledger is 298,869 bytes. Items 26/44/45: `s509` and `s530-2` no longer exist; `s530-3` and `s532-2` still do; `s519`, `s414`, `s483-pick`, `s435-3` still listed; `s461`/`s482` locked as noted. Item 36 waits on PR #1665 (still open): moved to a Watch line in the index block. Item 38: `458-*.md:27` still reads unanswered and no user answer was found, so it stays. The rest is unchanged ClaudeSkills work, not re-checked.
 
-**Touches:** ClaudeSkills `skills/parallel-check/parallel_check.py`, `skills/run-all-waves/next-slice.mjs`, `skills/run-all-waves/run-all-waves.ps1`, `skills/run-wave/wave-step.mjs`, `skills/run-wave/all-waves-supervise.md` and their tests. Nothing in this repo's `src/`.
+**Touches:** ClaudeSkills `skills/parallel-check/parallel_check.py`, `skills/run-all-waves/next-slice.mjs`, `skills/run-all-waves/run-all-waves.ps1`, `skills/run-wave/wave-step.mjs`, `skills/run-wave/all-waves-supervise.md` and their tests. Item 23 (2026-12-12): `src/Dino/DinoReader.App/Testing/DinoTestCommands.OpenLink.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs`, `src/Dino/DinoReader.App/Testing/CLAUDE.md`, `.maestro/dino/sonos-link-screen.yaml`, `tests/Dino/DinoReader.Tests/`.
+**Migrations:** none.
 
 Why here and not a ClaudeSkills PR: GitHub Actions on the `ashkansirous` account refuses to start any ClaudeSkills job (run 47970621375, read 2026-12-08: "recent account payments have failed or your spending limit needs to be increased"), so a ClaudeSkills fix cannot pass its checks tonight. ClaudeSkills PR #666 (Slice 520) already edits `parallel_check.py` and `wave-step.mjs`: build these items on top of #666 once it merges, never as a second branch over the same lines.
 
