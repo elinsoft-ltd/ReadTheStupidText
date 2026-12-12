@@ -1,5 +1,6 @@
 # Slice 627 — Feedback loop 2026-12-12-0031: night tooling and product leftovers
 **Product:** Shared
+**Claim:** 2026-12-12 slice session
 
 *Planned 2026-12-12 by the feedback loop of night 2026-12-12-0031 (note: `docs/plan/notes/2026-12-12-0031-feedback-loop.md`). Entry numbers are digest lines of that loop's pass 1. Slice 621 is past 50 items, so this night's leftovers get their own slice (Slice 94 rule).*
 
