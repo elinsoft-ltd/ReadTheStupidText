@@ -1,7 +1,7 @@
 ### Slice 618 — Dino: a clearer ⋮ button on each book of the unlocked shelf, and a one-time tip that points at it
 **Product:** Dino
 
-*Built 2026-12-11 (items 2-6; item 1, the mock import, is open), not merged. Checked on the Android emulator only (emulator-5554, passed on the third run); iOS, Windows and a real phone not run.*
+*Built 2026-12-11 (items 2-6; item 1, the mock import, is open), merged as PR #1905 (c52cda499). Checked on the Android emulator only (emulator-5554, passed on the third run); iOS, Windows and a real phone not run.*
 
 *Changed while building:* Touches widened after review (listed above): `ViewPlace.cs`, `Testing/ShelfTipHook.cs`, `DinoTestCommands.cs`, `Platforms/Windows/FullShelfRequest.cs`, `Features/ShelfMenuTip*.resx` and `AppResources.ShelfMenuTip.cs`. Test builds keep the tip off unless a flow runs `shelf-tip mode=on`. After the last device run the follow tick was changed (3-tick grace before the tip closes as "moved"; the tip arms only on a real unlock).
 
@@ -34,6 +34,8 @@ Owner: the menu button on a book is hard to see, and grown-ups do not find what 
 The mock (screens 11 and 12) is **not in the repo**: `docs/design/dino-reader/2026-12-10-playlists/project/` ends at screen 7, and this session could not open the canvas (https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj answered "not found" to the artifact tools and 403 to a plain fetch, 2026-12-11). The values above are the owner's words. Work item 1 copies the mock in; where it differs from this text, the mock wins.
 
 ## Work
+
+resume: item 1 only. The artifact tools answered not found and a plain fetch 403 on 2026-12-11; try import-claude-design (DesignSync) from the slice session's main thread; then correct ring/pointer/card sizes and rerun the Android check.
 
 - [ ] 1. Copy screens 11 and 12 of the canvas row "2026-12-11" into `docs/design/dino-reader/` (`import-claude-design`) and correct this slice to the mock: sizes, colours, the amber ring, the pop-up's shape and place. _Not done: the canvas was unreachable and not in the repo, so items 2-6 were built from the owner's words in Decisions 1-6; ring (44, stroke 3), pointer and card sizes are the builder's, to be checked against the mock._
 - [x] 2. The button, smallest end-to-end thing: 34 white circle, 8 in from the cover's top-right, vertical three dots in Ink, soft shadow, on Android, iOS and Windows. If `IconKind.MoreDots` draws the dots side by side, add the upright glyph in `IconView.cs`.
