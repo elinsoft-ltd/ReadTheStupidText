@@ -22,6 +22,16 @@ public static class BookTextCurrency
     }
 
     /// <summary>
+    /// Slice 622: the books still behind, named for the log line "older text than the store": each as the first 8 characters of its id with the installed and the store version (<c>bee62232 v5>v21</c>, <c>?</c> when none was recorded), in id order. Ids and numbers only.
+    /// </summary>
+    public static string NameBehind(IEnumerable<string> behindIds, IEnumerable<StoreBookVersion> store, Func<string, int?> recordedVersion)
+    {
+        var storeById = store.GroupBy(s => s.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Max(s => s.Version), StringComparer.OrdinalIgnoreCase);
+        return string.Join(", ", behindIds.OrderBy(id => id, StringComparer.OrdinalIgnoreCase).Select(id =>
+            $"{(id.Length > 8 ? id[..8] : id)} v{recordedVersion(id)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?"}>v{(storeById.TryGetValue(id, out int v) ? v.ToString(System.Globalization.CultureInfo.InvariantCulture) : "?")}"));
+    }
+
+    /// <summary>
     /// Slice 317 item 6 (313 check 3 #2): the weekly check must not fetch again, and report a failure again, for a book already given up for this store version (the listing pass already skips it).
     /// An update decision for a book given up for the version in <paramref name="storeVersionOf"/> becomes a skip as not in the store; every other decision is unchanged.
     /// </summary>

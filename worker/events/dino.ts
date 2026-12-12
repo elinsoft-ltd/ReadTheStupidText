@@ -65,6 +65,8 @@ const bookUpdateDetail = (value: unknown): boolean => {
   return parts.length === 3 && oneOf(BOOK_UPDATE_RESULTS, parts[0]) && matches(BOOK_UPDATE_VERSION, parts[1]) && matches(BOOK_UPDATE_VERSION, parts[2]);
 };
 
+const PREMADE_AUDIO_DETAIL_PREFIX = "premade_audio:";
+
 // A fallback count's detail is "<area>:<reason>", like "premade_audio:partial" (Slice 273): both halves come from closed lists.
 const fallbackDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
@@ -200,6 +202,10 @@ export interface UsageEvent {
   readonly count: number;
   /** Slice 273: how many pieces a read gave to the device voice (read_voice), or -1 when none was sent. */
   readonly deviceCount: number;
+  /** Slice 622: the book text version on the phone (`premade_audio` fallbacks only), or -1. Stored as double9. */
+  readonly textVersion: number;
+  /** Slice 622: the audio pack version on the phone for the reading language (`premade_audio` fallbacks only), or -1. Stored as double10. */
+  readonly packVersion: number;
   /** Slice 288: whole seconds of audio played (read_paused, read_stopped), or -1 when none was sent or it was out of range. */
   readonly seconds: number;
   /** Slice 351: the app's screen language (one of the 15), or "none". */
@@ -219,7 +225,7 @@ export interface UsageEvent {
 }
 
 /** The optional fields of a count, all "none" (a caller that has none of them, like a speaker row, spreads this and sets only what it has). Typed on UsageEvent, so a new field there fails to compile wherever a row is built. */
-export const NO_EXTRA_FIELDS: Pick<UsageEvent, "detail" | "session" | "seq" | "count" | "deviceCount" | "seconds" | "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "sinceLaunch" | "screen"> = {
+export const NO_EXTRA_FIELDS: Pick<UsageEvent, "detail" | "session" | "seq" | "count" | "deviceCount" | "textVersion" | "packVersion" | "seconds" | "uiLang" | "installAge" | "launchNo" | "listenNo" | "planState" | "sinceLaunch" | "screen"> = {
   screen: NO_SCREEN,
   listenNo: NO_CONTEXT_FIELD,
   planState: NO_CONTEXT_FIELD,
@@ -232,6 +238,8 @@ export const NO_EXTRA_FIELDS: Pick<UsageEvent, "detail" | "session" | "seq" | "c
   seq: NO_SEQ,
   count: NO_COUNT,
   deviceCount: NO_COUNT,
+  textVersion: NO_COUNT,
+  packVersion: NO_COUNT,
   seconds: NO_COUNT,
 };
 
@@ -279,7 +287,8 @@ export function parseEvent(raw: unknown): UsageEvent | null {
   if (!valid) return null;
   const session = matches(SESSION_PATTERN, raw["session"]) ? raw["session"] : NO_SESSION;
   const seq = session !== NO_SESSION && isSeq(raw["seq"]) ? raw["seq"] : NO_SEQ;
-  return { name, book, language, source, hasRecording, version, platform, day, sampleRate, detail, session, seq, count: rule.counts ? countOrNone(raw["count"]) : NO_COUNT, deviceCount: rule.counts && rule.deviceCount !== false && (rule.deviceCountDetail === undefined || rule.deviceCountDetail === detail) ? countOrNone(raw["deviceCount"]) : NO_COUNT, seconds: rule.seconds ? secondsOrNone(raw["seconds"]) : NO_COUNT, ...contextOf(raw) };
+  const premadeAudioDetail = name === "fallback" && detail.startsWith(PREMADE_AUDIO_DETAIL_PREFIX); // Slice 622
+  return { name, book, language, source, hasRecording, version, platform, day, sampleRate, detail, session, seq, count: rule.counts ? countOrNone(raw["count"]) : NO_COUNT, deviceCount: rule.counts && rule.deviceCount !== false && (rule.deviceCountDetail === undefined || rule.deviceCountDetail === detail) ? countOrNone(raw["deviceCount"]) : NO_COUNT, textVersion: premadeAudioDetail ? countOrNone(raw["textVersion"]) : NO_COUNT, packVersion: premadeAudioDetail ? countOrNone(raw["packVersion"]) : NO_COUNT, seconds: rule.seconds ? secondsOrNone(raw["seconds"]) : NO_COUNT, ...contextOf(raw) };
 }
 
 /** Slice 458: true when the Worker's own `store` count is well formed: a closed detail, the source that detail demands (a book kind names a shelf book, a subscription kind a plan or none) and a book that matches its source. */
