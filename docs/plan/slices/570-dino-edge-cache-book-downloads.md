@@ -101,6 +101,6 @@ The live Cloudflare changes (bucket, custom domain, Tiered Cache, cache rule, th
 
 - [owner] Item 1 live run: `node tools/dino/free-cdn/setup.mjs` (dry run, also check the cache-rule shape and the R2 list/delete routes that were not seen live), then `--apply` on the owner's go, then write the read-back here.
 - [owner] Item 3 backfill: after item 1, copy the free books' current and one-behind files (the upload scripts, on the owner's go); write the count here.
-- [chrome] Item 7 timings, after the deploy through the pipeline and item 1: before/after for three-little-pigs `download` and `audio/en`, second answer `cf-cache-status: HIT`; also compare the ETag of a CDN answer with the R2 path's.
-- [chrome] The Verification curl checks after the deploy: `files.elinsoft.co.uk/<free key>` HIT on the second call, a paid book's key 404.
+- [chrome] Item 7 timings, after the deploy through the pipeline and item 1: before/after for three-little-pigs `download` and `audio/en`, second answer `cf-cache-status: HIT`; also compare the ETag of a CDN answer with the R2 path's. Passed 2026-12-12 (curl, UK): `files.elinsoft.co.uk/.../966400017c494fb5b045786f53852c9e/story-v26.dino` HIT twice (0.20 s, 0.19 s, Age 29284), app route `download?v=26` 0.33 s with the same ETag `0fa4d0f779e06937bb3ea704616f7433`; no "before" exists (the CDN route was live first).
+- [chrome] The Verification curl checks after the deploy: `files.elinsoft.co.uk/<free key>` HIT on the second call, a paid book's key 404. Passed 2026-12-12: free key HIT, paid Ali Baba `story-v1.dino` 404.
 - [phone] The S21 download of a free book and a paid book (with proof) through the app routes, after the deploy.

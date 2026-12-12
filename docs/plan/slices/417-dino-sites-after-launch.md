@@ -81,3 +81,7 @@ in the separate repo ashkansirous/sirous.uk: src/data/products.ts, src/assets/pr
 ## Not yet verified
 
 - [chrome] Both live pages after deploy: store buttons open the right store pages, no tester link left.
+
+## Follow-ups
+
+- Live check 2026-12-12 (curl): the Dino page (`dino.elinsoft.co.uk/` and `/books`) passes: App Store, Microsoft Store and Play buttons answer 200 with the Dino titles, no tester link. The Read The Stupid Text page (`readthestupidtext.sirous.uk/`) still links the TestFlight join page `https://testflight.apple.com/join/NSeUK2h8` and the TestFlight app (`apps.apple.com/app/testflight/id899247664`), against "no testing anywhere on either page". Still to do: remove the TestFlight step from `site/index.html` (or record the owner's choice to keep it while RTST iOS has no App Store release).
