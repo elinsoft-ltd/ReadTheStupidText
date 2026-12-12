@@ -1,6 +1,8 @@
 # Slice 623 — Dino: once an install makes a store test buy, all its counts go to the test dataset
 **Product:** Dino
 
+*Built 2026-12-12 on branch `feat/s623`, not merged; the S21 and iOS simulator checks are not yet run.*
+
 **Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/Purchases/PurchaseUsage.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/TestCheckAsk.cs`, `worker/events/batch.ts`, `worker/events.test.mjs`, `tests/Dino/DinoReader.Tests/**`, `.claude/skills/summary-of-the-day/SKILL.md`
 
 **Why:** on 2026-12-12 the owner asked: "do you have a way to separate my test buys from the real ones? both in our own analytics and from google play and apple? cause these mother fuckers apparently record my test purchase still as a purchase!" Slice 502 sends only the `bought` count of a test buy to `dino_usage_beta`; its item 4 notes that `shown` and `started` are counted before the buy and still reach `dino_usage`. A live read on 2026-12-12 (analytics-query, last 30 days) found exactly that:
@@ -26,3 +28,31 @@ The funnel (shown, started, bought) is therefore inflated by the owner's own tes
 **Verification:**
 - S21, Play license tester, production-track build: open the paywall, buy `sub_yearly`, then open the paywall again. `analytics-query` finds the second `shown` in `dino_usage_beta` and none in `dino_usage` after the buy.
 - iOS: a sandbox buy from a non-TestFlight build sets the flag (simulator StoreKit test, `xcode` environment).
+
+**Not yet verified:**
+- [phone] S21 Play license-tester check (first Verification line above) not run on a device.
+- [owner] iOS simulator StoreKit sandbox check (second Verification line above) not run.
+
+**Built as:** the build does not re-tag queued counts; the Worker reads a batch-level `tester` flag (set from the `dino.usage.testerInstall` preference) and writes the whole batch to beta, queued counts included. A Test answer sets the flag from `BookPurchases` even when the buy was never queued. Work item 1 and Decisions lines 14-15 above describe the earlier design (client switches route, queue re-tagged); this paragraph is what was built.
+
+**Changed while building:**
+- Cloud-built. Core: `TesterInstallFlag` (in `TestCheckAsk.cs`) and `UsageBatch.ToJson(..., tester)`; `UsageCounter` adds `"tester":true` to a batch while the flag is set; Worker `worker/events/batch.ts` routes a flagged batch to `DINO_USAGE_BETA` on either route.
+- `BookPurchases.ReplaceMarkOrReport` calls `NoteMark` before the `queued` check, so a Test answer marks the install even when the buy was never queued (review 1 fix, with a new test).
+
+**Checks run:** Dino.Tests 6522 pass, Shared.Tests 1887 pass, worker events tests 113 pass, Android build ok.
+
+## Review
+- `reviews/623-high.md` (1 important, 4 nits)
+- `reviews/623-medium.md` (5 nits)
+
+#### From review
+review read: `reviews/623-high.md` findings 5/5 "A Test answer from the Android store check does not mark the install when the buy was never queued"
+review read: `reviews/623-medium.md` findings 5/5 "NoteMark ignores its injected `usage`; flag is global static."
+- Applied high #1 (not-queued Test answer did not set the flag), #2 (test for it), #5 (slice wording and Not yet verified lines).
+- Skipped #3 (`reviews/623-high.md`): "Two JSDoc blocks are stacked: the original "Turns one raw count into a data point" comment is orphaned from `PointMaker` by the new Slice 623 comment and `TesterContext`." - doc-only nit, not applied in this round.
+- Skipped #4 (`reviews/623-high.md`): "`tester` is read from the client body unauthenticated, so any caller can post `tester: true` and have a whole batch written to beta instead of production." - accepted limitation: the beta route already accepts anything, so this widens no trust.
+- Skipped #1 (`reviews/623-medium.md`): "NoteMark ignores its injected `usage`; flag is global static." - reconstructed: nit, left as built; the brief gave no reason.
+- Skipped #2 (`reviews/623-medium.md`): "NoteMark runs up to three times per Test buy (Record, ReplaceMark, ReplaceMarkOrReport)" - reconstructed: nit, left as built (the repeat is harmless, the flag only goes true); the new not-queued test from high #1 covers the path.
+- Skipped #3 (`reviews/623-medium.md`): "No test for tester:true with DINO_USAGE_BETA unbound" - reconstructed: nit, no test added in this round; the brief gave no reason.
+- Skipped #4 (`reviews/623-medium.md`): "lists no rows" - reconstructed: nit on the `summary-of-the-day` skill text, not changed in this round; the brief gave no reason.
+- Skipped #5 (`reviews/623-medium.md`): "Ticked item 1 still describes the unbuilt design" - reconstructed: the "Built as" paragraph records the real design and says so; item 1 and Decisions text left as planned.
