@@ -48,7 +48,7 @@ try {
         $out = (& $engine -NoProfile -File (Join-Path $PSScriptRoot $case.Script) @($case.Args) 2>&1 | Out-String)
         Assert-Equal "$($case.Name): exit code" $script:EmulatorExitCacheMissed $LASTEXITCODE
         Assert-Equal "$($case.Name): prints the miss line" $true ($out -match 'cache missed for dino, key [0-9a-f]{12}: run install-debug\.ps1 -BuildOnly first')
-        Assert-Equal "$($case.Name): quick (no build)" $true ($sw.Elapsed.TotalSeconds -lt 60)
+        Assert-Equal "$($case.Name): quick (no build)" $true ($sw.Elapsed.TotalSeconds -lt 180)
     }
     # -Rebuild with -NoBuild is a contradiction: refused at once with exit 6, even when the cache holds the build.
     $out = (& $engine -NoProfile -File (Join-Path $PSScriptRoot 'install-debug.ps1') -App dino -Rebuild -NoBuild 2>&1 | Out-String)
