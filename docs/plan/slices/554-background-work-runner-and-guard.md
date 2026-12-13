@@ -58,3 +58,4 @@ The pages are converted by the slices that already open them (552, 555, 556, 557
 #### Outstanding work / follow-ups
 
 - A dedicated `FallbackArea` reason for background failures: `BackgroundWork.Run` takes a reason argument and the converted calls reuse existing reasons today; a `background_failed` reason needs the Worker's `FALLBACK_REASONS` and its comparing tests.
+- [ ] Live check 2026-12-13: `crash-report-reaches-stub` still fails on the emulator (557d1ef18): the crash watch (`Find-AppCrashLines`, `tools/emulator/speed.ps1`) ends the run at the deliberate `crash-test kind=managed` crash. The harness needs an allowance for it.
