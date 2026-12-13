@@ -3,7 +3,7 @@
 **Product:** Shared
 **Touches:** `.github/workflows/tools-selftests.yml`, `.github/workflows/` (doc-budget step), `.github/scripts/store-products.mjs`, `.github/scripts/ship-targets.mjs`, `src/Dino/DinoReader.App/DinoReader.App.csproj`
 
-*Planned 2026-12-12 (proposed by the plan-cleanup group 5 check; number given by the index pass). Not started.*
+*In progress (claimed).*
 
 ## Why
 Five small, independent leftovers sat in plan.md's Outstanding work (moved to notes for size). Each is checked open on origin/main 4da6ef538 (2026-12-12).
