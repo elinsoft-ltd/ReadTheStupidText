@@ -41,5 +41,5 @@
 #### Not yet verified
 
 - ~~[session] Item 1: a `release-dino.yml` run whose confirm step passes with the 1800 s wait~~ (settled 2026-12-12: runs 48869094023 and 48949513860 success).
-- [chrome] Item 2: a `dinoreader-ios-sim.yml` run on `main` after the merge, conclusion success, "Check the pack clips played" step green.
+- ~~[chrome] Item 2: a `dinoreader-ios-sim.yml` run on `main` after the merge, conclusion success, "Check the pack clips played" step green.~~ (live check 2026-12-13, passed: run 49075889951 on `main`, sha 335d8c049, conclusion success, steps "Run the flow" and "Check the pack clips played" success. That run's flow was `ios-store-server-errors.yaml`, so it holds no back-cover shots; item 3 needs a run of `ios-back-cover.yaml`.)
 - [chrome] Item 3: the draft release `ios-sim-shots-dino-<run id>-<attempt>` of that same run holds `screenshots--ios-back-cover-en.png`, `screenshots--ios-back-cover-fa.png` and `screenshots--ios-back-cover-ja.png` (the real asset names: the staging step prefixes each file with its parent folder, and Maestro writes under `<test-output-dir>/screenshots/`, so the prefix is `screenshots--`, never the flow name; the working-directory fallback names them `workdir--ios-back-cover-<lang>.png`. Read from the drafts of runs 48975203048 and 48980839326, which hold `screenshots--step-NNN-assertCondition-<text>.png`).

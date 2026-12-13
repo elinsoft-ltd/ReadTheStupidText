@@ -47,6 +47,7 @@
 
 **Not yet verified.**
 - Item 3: the `reorder-frames` run on the S21 (no phone that night: the pre-flight timed out). [phone]
+  - Live check 2026-12-13: unreachable in the first batch: the S21 was reachable, but the check needs the Debug build with hooks and `run-checks.ps1 -NoBuild` exited 8 "cache missed for dino debug, key 40cc89595cc6".
 - Item 4: the same check on Android 17 / a Pixel-class arm64 device from Firebase Test Lab. [cloud]
 - The frame probe on a real device: the Android (`Choreographer`) and iOS (`CADisplayLink`) branches of `ReorderFrameProbe` compile only; nobody has seen a `reorder_slow` or the `[Reorder]` lines from a real phone. [phone]
 - Item 5 is open until a run shows the stall.
