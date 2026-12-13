@@ -171,6 +171,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		SideTitle.Text = story.Title;
 		_sentences = RecordSplitBook.SentencesOf(story); // the same cut the Record screen makes, so a clip's sentence numbers match
 		_session.Open(story, _sentences);
+		ApplyPlaylistOpening(); // Slice 598
 		_theme = CurrentTheme();
 		_mode = story.Mode;
 		_shownPages = story.Pages;
@@ -178,6 +179,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_storyHasPictures = story.HasPictures;
 		Modes.IsVisible = _storyHasPictures; // a book without pictures has only the text view
 		ApplyTheme();
+		ApplyPlaylistScreen(); // Slice 598 item 10: after the theme, which the lock row's colours read
 		_ = OpenWithLanguagesAsync();
 		if (_sentences.Count > 0)
 		{
@@ -485,7 +487,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		}
 
 		// While the page is leaving (LeaveBookAsync holds the guard) every key does nothing: no new read may start on the page being popped.
-		if (_busy.IsBusy)
+		// Slice 598 item 10: a locked playlist screen answers no key either (Esc included).
+		if (_busy.IsBusy || PlaylistLocked)
 		{
 			return true;
 		}
@@ -640,7 +643,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	// Slice 552: the layout shapes, header, transport and chip placement are in Reading/ReadingScreenLayout.cs.
 
 	// Back closes the language list first; only then does it leave the book. In the onboarding's listen step it does nothing (Slice 362: the step has no way back, as on Windows and iOS).
-	protected override bool OnBackButtonPressed() => StoryLanguageMenu.DismissOpen(Root) || _onboarding is not null || base.OnBackButtonPressed();
+	// Slice 598 item 10: a locked playlist screen holds the Android back button too.
+	protected override bool OnBackButtonPressed() => StoryLanguageMenu.DismissOpen(Root) || _onboarding is not null || PlaylistLocked || base.OnBackButtonPressed();
 
 	protected override void OnAppearing()
 	{
@@ -648,6 +652,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_appeared.TrySetResult();
 		_visible = true;
 		_onStack = true;
+		SubscribeLock(); // Slice 598: a playlist page hears the lock again after the gate (or another page) was over it
+		RefreshPlaylistLock();
 		_missingOnPlayReported.Clear(); // once per book and language per visit, so a page kept alive between visits counts each one
 		_beatCover.Appeared();
 		ApplyScreenAwake(); // (re)subscribes to the window; a new subscription reads its real state once
@@ -706,6 +712,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private void LeavePage()
 	{
 		_onStack = false;
+		ReleasePlaylistScreen(); // Slice 598
 		_moments.Raise(ReadingMoment.PageLeft); // Slice 484: the background music stops with the page
 		EndOwnedWait();
 		ApplyScreenAwake();
@@ -758,6 +765,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		TitleLabel.TextColor = _theme.Ink;
 		SideTitle.TextColor = _theme.Ink;
 		BackIcon.Color = _theme.BackIcon;
+		RefreshPlaylistLock(); // Slice 598: the playlist lock row and line follow the theme (nothing on a shelf book)
 		ApplyBackChip();
 		WanderPill.BackgroundColor = _theme.PillFill;
 		PillLabel.TextColor = _theme.PillText;
@@ -868,6 +876,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		ApplyWait();
 		ShowAudioStatus();
 		FollowReadWithMusic(); // Slice 484
+		MoveOnWhenPlaylistBookEnds(); // Slice 598
 	}
 
 	// Slice 552: the lock-screen card is in Reading/ReadAloudService.cs, the sound-pack status and repair in Reading/SoundPackStatus.cs.
@@ -928,10 +937,12 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		WanderPill.IsVisible = wandering;
 		PillLabel.Text = ReadingText.ReadingPage(_book is null ? _follower.ReadingPage + 1 : FoldLayout.PageNumberShown(_follower.ReadingPage, _mode, Surface.PageCount - (_hasBackCover ? 1 : 0))); // Slice 542 item 2: a spread of the text-only open book is two pages
 		RefreshOpenBook();
+		RefreshReadAloudDetails(); // Slice 598 item 11: the lock screen's position in the book follows the page
 	}
 
 	private void OnModeChanged(object? sender, ReadingMode mode)
 	{
+		PlaylistTap();
 		_mode = mode;
 		(double size, double topInset) = TextStyleOf(LayoutFor(Width, Height, mode), mode);
 		Surface.SetMode(SurfaceModeOf(mode), size, topInset);
@@ -982,6 +993,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private async void OnPlayTapped(object? sender, EventArgs e)
 	{
 		UiUsage.Tap(_session.State == SessionState.Playing ? UiControls.Pause : UiControls.Play); // Slice 352: what the press asks for, from the state it found
+		PlaylistTap();
 		CancelIntroRead();
 		switch (_session.State)
 		{
@@ -1041,12 +1053,26 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private async void OnPreviousTapped(object? sender, EventArgs e)
 	{
 		UiUsage.Tap(UiControls.PreviousPage); // Slice 352
+		PlaylistTap();
+		if (PlaylistMode is not null)
+		{
+			JumpInPlaylist(-1); // Slice 598 item 10: in a playlist the skip buttons move between stories
+			return;
+		}
+
 		await SkipAsync(-1);
 	}
 
 	private async void OnNextTapped(object? sender, EventArgs e)
 	{
 		UiUsage.Tap(UiControls.NextPage); // Slice 352
+		PlaylistTap();
+		if (PlaylistMode is not null)
+		{
+			JumpInPlaylist(1);
+			return;
+		}
+
 		await SkipAsync(1);
 	}
 
@@ -1093,9 +1119,15 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private async void OnBackTapped(object? sender, TappedEventArgs e)
 	{
 		UiUsage.Tap(UiControls.Back); // Slice 352
+		PlaylistTap();
 		await LeaveBookAsync();
 	}
 
-	private async void OnReadFailed(object? sender, EventArgs e) =>
-		await DisplayAlertAsync(ReadingText.CouldntRead, ReadingText.ReadFailed, ReadingText.Ok);
+	private async void OnReadFailed(object? sender, EventArgs e)
+	{
+		if (!SkipFailedPlaylistBook())
+		{
+			await DisplayAlertAsync(ReadingText.CouldntRead, ReadingText.ReadFailed, ReadingText.Ok);
+		}
+	}
 }

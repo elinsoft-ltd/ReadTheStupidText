@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>قوائم التشغيل</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>يختار الكبار القصص، ويقرؤها دينو واحدة بعد الأخرى.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>قائمة موسيقى الخلفية</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>إظهار على شاشة قفل الهاتف</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>إيقاف: يعمل التشغيل دون إظهار شيء على شاشة القفل</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>افتراضية</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>كل الكتب على الرف</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>كل كتاب، بترتيب الرف</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} كتب</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>كتاب واحد</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>تم تخطي {0}</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>الموسيقى تعمل</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>الموسيقى متوقفة</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>نحو {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} د</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} س {1} د</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>لا شيء للتشغيل الآن</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>تشغيل {0}</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>قائمة تشغيل جديدة</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>تعديل قائمة التشغيل</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>الاسم</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>موسيقى الخلفية</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>تشغّل قائمة موسيقاك تحت هذه القصص</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>تُقرأ بهذا الترتيب</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>سيتم تشغيل {0} من {1}</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>لم يعد على رفّك · تم تخطيه</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>إضافة كتب من الرف</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>كل كتب الرف موجودة بالفعل في هذه القائمة</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>حفظ قائمة التشغيل</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>حذف قائمة التشغيل</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>حذف «{0}»؟</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>إزالة {0}</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>نقل {0}</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>رجوع</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>العودة إلى قوائم التشغيل</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>القصة السابقة</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>القصة التالية</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · القصة {1} من {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>مفتوح · يُقفل بعد {0} ث</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>تتبع هذه القائمة رفّك تلقائيًا. يمكن تغيير موسيقاها فقط.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>تعذّر حفظ القائمة. حاول مرة أخرى بعد قليل.</value></data>
+</root>

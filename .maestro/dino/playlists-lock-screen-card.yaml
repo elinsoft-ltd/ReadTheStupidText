@@ -1,0 +1,97 @@
+# Slice 598 item 14 (item 11, mocks LockScreen and LockScreenHidden): the "Show on the phone's lock screen" switch decides what a playing playlist shows on the lock screen. Off: no media session and a silent, secret, lowest-importance
+# notification (the service writes "hidden card"); on: a media session and the media card (the service writes "media session on" and "media card"). The first half plays with the switch off, the second with it on again.
+# Android's own view of it (adb shell dumpsys media_session and dumpsys notification) is read by the device-test agent after each half: no "uk.sirous.dinoreader" session while off, one with previous/pause/next while on.
+# Offline store, so every piece is a silent beat. The app's own Debug lines are the proof here; Maestro cannot run dumpsys.
+# To see it fail against the old behaviour: before this slice there is no switch (PlaylistsLockScreenSwitch) and no "lock-screen mode" line.
+# expect-log: HOOK skip-first-run ok
+# expect-log: [ReadAloud] lock-screen mode Hidden
+# expect-log: [ReadAloud] service hidden card
+# expect-log: [ReadAloud] lock-screen mode Card
+# expect-log: [ReadAloud] service media session on
+# expect-log: [ReadAloud] service media card
+appId: uk.sirous.dinoreader.dbg
+name: The lock-screen switch hides or shows the media card for a playing playlist (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, saved playlists, the switch's own value); fine here: the switch starts on (its default) and the flow seeds its own playlist.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: offline
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: playlist-seed
+      id: three-little-pigs,gingerbread-man
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: playlists
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GalleryPlaylists
+    waitToSettleTimeoutMs: 300
+# Half one: the switch off, then Play.
+- tapOn:
+    id: PlaylistsLockScreenSwitch
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PlaylistPlayseeded
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 60000
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 60000
+# Half two: restart (no clearState, the switch keeps its off value and the playlist stays), turn the switch on and play again.
+- launchApp:
+    # launchApp-restart: the reading page is locked in playlist mode, so a restart is the way back to the shelf; the saved playlist and the switch survive it.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: playlists
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GalleryPlaylists
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PlaylistsLockScreenSwitch
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PlaylistPlayseeded
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 60000
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 60000

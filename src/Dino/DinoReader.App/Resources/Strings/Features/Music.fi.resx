@@ -5,9 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Music_Title" xml:space="preserve"><value>Taustamusiikki</value></data>
-  <data name="Music_Group" xml:space="preserve"><value>Kuuntelu</value></data>
-  <data name="Music_SwitchTitle" xml:space="preserve"><value>Musiikkia kirjan aikana</value></data>
-  <data name="Music_SwitchSub" xml:space="preserve"><value>Hiljaista musiikkia äänen alla. Se alkaa kirjan mukana.</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>Yksi lista kaikille soittolistoille. Jokainen soittolista kytkee sen päälle tai pois.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>Hiljainen</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>Keskitaso</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>Kova</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>Esikuuntelu · {0}/{1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>Tauota {0}</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>Edellinen kappale</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>Seuraava kappale</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>10 sekuntia taakse</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>10 sekuntia eteen</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>Käytä {0}</value></data>
   <data name="Music_LoudnessTitle" xml:space="preserve"><value>Äänenvoimakkuus</value></data>
   <data name="Music_LoudnessHelper" xml:space="preserve"><value>Dinon taso on keskimerkki. Ääni pysyy aina päällimmäisenä.</value></data>
   <data name="Music_ModeTitle" xml:space="preserve"><value>Kun kappale loppuu</value></data>

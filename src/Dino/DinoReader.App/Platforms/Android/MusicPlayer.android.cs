@@ -56,6 +56,11 @@ internal sealed partial class MusicPlayer
 
 	private partial void PlatformSetVolume(double volume) => _player?.SetVolume((float)volume, (float)volume);
 
+	// Slice 598: the preview bar's position and seek (MediaPlayer.CurrentPosition and SeekTo, both in milliseconds).
+	private partial TimeSpan PlatformPosition() => TimeSpan.FromMilliseconds(_player?.CurrentPosition ?? 0);
+
+	private partial void PlatformSeek(TimeSpan to) => _player?.SeekTo((int)to.TotalMilliseconds);
+
 	private partial void PlatformStop()
 	{
 		MediaPlayer? player = _player;

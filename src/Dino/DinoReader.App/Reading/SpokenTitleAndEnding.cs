@@ -33,12 +33,12 @@ public static class SpokenTitleAndEnding
 	/// <summary>The segment that plays <paramref name="clipPath"/> as the title or ending line; null when the pack has no clip for it (the line is skipped).</summary>
 	public static VoicedSegment? SegmentOf(SpokenLine line, string text, string? clipPath)
 	{
-		if (clipPath is null || line == SpokenLine.NowStory)
+		if (clipPath is null)
 		{
-			return null; // the now-story line is Slice 598's: this slice only makes the clip findable
+			return null;
 		}
 
-		int at = line == SpokenLine.Title ? BeforeStory : AfterStory;
+		int at = line == SpokenLine.Ending ? AfterStory : BeforeStory; // Slice 598: "Now, the story of ..." opens a later playlist book in the name's place
 		return new VoicedSegment(text, NoVoiceId, at, at, at, new PremadeClipMarker(new LineTag(line), clipPath));
 	}
 

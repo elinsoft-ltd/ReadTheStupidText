@@ -12,8 +12,8 @@
     <!-- Reading screen (mock screens 3, 4, 5 and 12): back and the text / picture
          switch on the top bar, the story title on its own row, the page card and the
          transport row. Colours are applied from ReadingTheme (daytime or bedtime). -->
-    <Grid x:Name="Root" RowDefinitions="Auto,*,Auto,Auto,Auto">
-        <Grid x:Name="Header" ZIndex="2" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="2"
+    <Grid x:Name="Root" RowDefinitions="Auto,*,Auto,Auto,Auto,Auto">
+        <Grid x:Name="Header" ZIndex="2" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2"
               Padding="8,8,12,4">
             <Border x:Name="BackButton" AutomationId="ReadingBack" WidthRequest="44" HeightRequest="44" BackgroundColor="Transparent" StrokeThickness="0"
                     SemanticProperties.Description="{x:Static res:AppResources.Common_Back}">
@@ -26,7 +26,9 @@
             <HorizontalStackLayout x:Name="HeaderControls" Grid.Column="2" Spacing="8" VerticalOptions="Center">
                 <local:ModeSwitch x:Name="Modes" AutomationId="ReadingModes" VerticalOptions="Center" ModeChanged="OnModeChanged" />
             </HorizontalStackLayout>
-            <Label x:Name="TitleLabel" Grid.Row="1" Grid.ColumnSpan="3" Padding="8,0" FontSize="20" FontAttributes="Bold"
+            <!-- Slice 598 (mocks Playing, Locked): "{playlist} · story n of m" over the title; shown only in playlist mode (ApplyPlaylistScreen). -->
+            <Label x:Name="PlaylistLine" AutomationId="ReadingPlaylistLine" Grid.Row="1" Grid.ColumnSpan="3" Padding="8,0" FontSize="13" IsVisible="False" />
+            <Label x:Name="TitleLabel" Grid.Row="2" Grid.ColumnSpan="3" Padding="8,0" FontSize="20" FontAttributes="Bold"
                    LineHeight="1.25" />
         </Grid>
 
@@ -69,5 +71,7 @@
         <local:PagerDots x:Name="Dots" AutomationId="ReadingDots" Grid.Row="3" IsVisible="False" />
         <local:TransportRow x:Name="Transport" ZIndex="2" AutomationId="ReadingTransport" Grid.Row="4" VerticalOptions="End" PreviousTapped="OnPreviousTapped" PlayTapped="OnPlayTapped"
                             NextTapped="OnNextTapped" />
+        <!-- Slice 598 item 10 (mocks Playing, Locked): the lock button under the transport, shown only in playlist mode; built in code (PlaylistScreen). -->
+        <ContentView x:Name="PlaylistLockHost" Grid.Row="5" IsVisible="False" HorizontalOptions="Center" Margin="0,4,0,12" />
     </Grid>
 </ContentPage>

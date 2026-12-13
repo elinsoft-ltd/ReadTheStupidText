@@ -61,6 +61,7 @@ public sealed class ShelfRebuildPass(PendingUiWork pending, Func<bool> pageAlive
 public enum ContentHeaderTitle
 {
     Books,
+    Playlists,
     Store,
     Settings,
 }
@@ -71,6 +72,7 @@ public static class ShelfPageRules
     /// <summary>The open tab's name is the header's title.</summary>
     public static ContentHeaderTitle HeaderTitleOf(CornerTab tab) => tab switch
     {
+        CornerTab.Playlists => ContentHeaderTitle.Playlists,
         CornerTab.Store => ContentHeaderTitle.Store,
         CornerTab.Settings => ContentHeaderTitle.Settings,
         _ => ContentHeaderTitle.Books,

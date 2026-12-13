@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>プレイリスト</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>おとなが物語を選びます。ダイノが順番に読んでくれます。</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>BGMリスト</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>スマートフォンのロック画面に表示</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>オフ：ロック画面には何も表示せず再生します</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>標準</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>本棚のすべての本</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>本棚の順番ですべての本</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0}冊</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1冊</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0}冊スキップ</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>BGMあり</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>BGMなし</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>約{0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0}分</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0}時間{1}分</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>今は再生できるものがありません</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>{0}を再生</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>新しいプレイリスト</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>プレイリストを編集</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>名前</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>BGM</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>これらの物語の下でBGMリストを流します</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>この順番で読みます</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{1}冊中{0}冊を再生します</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>今は本棚にありません · スキップ</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>本棚から本を追加</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>本棚のすべての本がすでにこのリストにあります</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>プレイリストを保存</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>プレイリストを削除</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>「{0}」を削除しますか？</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>{0}を外す</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>{0}を移動</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>戻る</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>プレイリストにもどる</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>前のおはなし</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>次のおはなし</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · おはなし {1}/{2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>ロック解除中 · {0}秒でロック</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>キャンセル</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>このリストは本棚に自動でそろいます。変えられるのはBGMだけです。</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>リストを保存できませんでした。少し待ってからもう一度お試しください。</value></data>
+</root>

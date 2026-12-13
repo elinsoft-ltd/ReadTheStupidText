@@ -5,9 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Music_Title" xml:space="preserve"><value>موسيقى الخلفية</value></data>
-  <data name="Music_Group" xml:space="preserve"><value>الاستماع</value></data>
-  <data name="Music_SwitchTitle" xml:space="preserve"><value>موسيقى أثناء تشغيل الكتاب</value></data>
-  <data name="Music_SwitchSub" xml:space="preserve"><value>موسيقى هادئة تحت الصوت. تبدأ مع الكتاب.</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>قائمة واحدة لكل قوائم التشغيل. تقرر كل قائمة تشغيل تشغيلها أو إيقافها.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>هادئ</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>متوسط</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>عالٍ</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>معاينة · {0} من {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>إيقاف {0} مؤقتًا</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>المقطوعة السابقة</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>المقطوعة التالية</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>رجوع 10 ثوانٍ</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>تقدم 10 ثوانٍ</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>استخدام {0}</value></data>
   <data name="Music_LoudnessTitle" xml:space="preserve"><value>مستوى الصوت</value></data>
   <data name="Music_LoudnessHelper" xml:space="preserve"><value>مستوى داينو هو العلامة الوسطى. يبقى الصوت دائمًا في المقدمة.</value></data>
   <data name="Music_ModeTitle" xml:space="preserve"><value>عند انتهاء المقطوعة</value></data>

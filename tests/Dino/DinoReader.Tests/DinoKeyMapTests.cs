@@ -41,9 +41,10 @@ public class DinoKeyMapTests
         Assert.Equal(DinoKeyAction.LeaveCorner, Down(DinoKey.Escape, DinoScreen.Corner));
         Assert.Equal(DinoKeyAction.LeaveCorner, Down(DinoKey.Escape, DinoScreen.Corner, textField: true));
         Assert.Equal(DinoKeyAction.CornerBooks, DinoKeyMap.ResolveShortcut(DinoKey.Digit1, DinoScreen.Corner));
-        Assert.Equal(DinoKeyAction.CornerStore, DinoKeyMap.ResolveShortcut(DinoKey.Digit2, DinoScreen.Corner));
-        Assert.Equal(DinoKeyAction.CornerSettings, DinoKeyMap.ResolveShortcut(DinoKey.Digit3, DinoScreen.Corner));
-        Assert.Equal(DinoKeyAction.None, DinoKeyMap.ResolveShortcut(DinoKey.Digit4, DinoScreen.Corner));
+        Assert.Equal(DinoKeyAction.CornerPlaylists, DinoKeyMap.ResolveShortcut(DinoKey.Digit2, DinoScreen.Corner));
+        Assert.Equal(DinoKeyAction.CornerStore, DinoKeyMap.ResolveShortcut(DinoKey.Digit3, DinoScreen.Corner));
+        Assert.Equal(DinoKeyAction.CornerSettings, DinoKeyMap.ResolveShortcut(DinoKey.Digit4, DinoScreen.Corner));
+        Assert.Equal(DinoKeyAction.None, DinoKeyMap.ResolveShortcut(DinoKey.Digit5, DinoScreen.Corner));
         Assert.Equal(DinoKeyAction.None, DinoKeyMap.ResolveShortcut(DinoKey.Digit1, DinoScreen.Shelf));
         Assert.Equal(DinoKeyAction.None, DinoKeyMap.ResolveShortcut(DinoKey.Digit1, DinoScreen.Gate));
         Assert.Equal(DinoKeyAction.None, Down(DinoKey.Digit1, DinoScreen.Corner));

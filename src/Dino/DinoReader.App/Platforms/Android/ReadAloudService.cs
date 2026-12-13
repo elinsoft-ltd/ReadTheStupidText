@@ -1,10 +1,12 @@
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.Graphics;
 using Android.Graphics.Drawables;
 using Android.Media;
 using Android.Media.Session;
 using Android.OS;
+using DinoReader.Core.Playlists;
 using DinoReader.Resources.Strings;
 
 namespace DinoReader;
@@ -22,6 +24,9 @@ public sealed class ReadAloudService : Service
 	internal const int NotificationId = 4770;
 	internal const string PauseAction = "uk.sirous.dinoreader.readaloud.PAUSE";
 	internal const string PlayAction = "uk.sirous.dinoreader.readaloud.PLAY";
+	internal const string PreviousAction = "uk.sirous.dinoreader.readaloud.PREVIOUS"; // Slice 598 item 11: the playlist card's previous story
+	internal const string NextAction = "uk.sirous.dinoreader.readaloud.NEXT";
+	internal const string HiddenChannelId = "read_aloud_hidden"; // Slice 598 item 11: the lowest-importance channel of a playlist read whose lock-screen card is off (a channel's importance cannot change once made)
 	internal const string TitleExtra = "title";
 
 	/// <summary>The one state holder (Slice 477 redesign): whether a service is requested, in the foreground, which card it shows, and which page may speak. Static because a service instance can be destroyed and a new one created while the page keeps asking.</summary>
@@ -60,9 +65,9 @@ public sealed class ReadAloudService : Service
 	{
 		Current = this; // a start delivered to an instance whose OnCreate already ran (a quick Off then start) must still be reachable
 		string? action = intent?.Action;
-		if (action == PauseAction || action == PlayAction)
+		if (action is PauseAction or PlayAction or PreviousAction or NextAction)
 		{
-			HandleControl(action == PlayAction, startId);
+			HandleControl(action, startId);
 		}
 		else
 		{
@@ -73,7 +78,7 @@ public sealed class ReadAloudService : Service
 	}
 
 	/// <summary>A notification Pause or Play. A fresh service (process recreated, stale notification) has no page to drive it: it stops itself quietly (it was started by an ordinary start, with no foreground promise).</summary>
-	private void HandleControl(bool play, int startId)
+	private void HandleControl(string action, int startId)
 	{
 		if (!State.ControlApplies())
 		{
@@ -92,14 +97,35 @@ public sealed class ReadAloudService : Service
 			return;
 		}
 
-		if (play)
+		switch (action)
 		{
-			Execute(State.PlayPressed()); // inside the notification action's callback, where the system still allows a foreground start (Android 12+)
-			ReadAloudHost.RaisePlayOnMain();
+			case PlayAction:
+				Execute(State.PlayPressed()); // inside the notification action's callback, where the system still allows a foreground start (Android 12+)
+				ReadAloudHost.RaisePlayOnMain();
+				break;
+			case PreviousAction:
+				ReadAloudHost.RaisePreviousOnMain();
+				break;
+			case NextAction:
+				ReadAloudHost.RaiseNextOnMain();
+				break;
+			default:
+				ReadAloudHost.RaisePauseOnMain();
+				break;
 		}
-		else
+	}
+
+	/// <summary>Slice 598 item 11: draws the card that shows again with the current <see cref="ReadAloudHost.Details"/> (the switch flipped, the page turned, a new story). The playing card goes through the foreground path, the paused one through a plain notify; nothing shows, nothing is drawn.</summary>
+	internal void Redisplay()
+	{
+		switch (State.Shown)
 		{
-			ReadAloudHost.RaisePauseOnMain();
+			case ReadAloudCard.Playing or ReadAloudCard.Loading:
+				ShowPlaying();
+				break;
+			case ReadAloudCard.Paused:
+				ShowPaused();
+				break;
 		}
 	}
 
@@ -119,7 +145,7 @@ public sealed class ReadAloudService : Service
 	{
 		try
 		{
-			Notification minimal = new Notification.Builder(this, ChannelId).SetSmallIcon(global::Android.Resource.Drawable.IcMediaPlay)!.SetContentTitle(title)!.Build()!;
+			Notification minimal = new Notification.Builder(this, ChannelFor(ReadAloudHost.Details.Mode)).SetSmallIcon(global::Android.Resource.Drawable.IcMediaPlay)!.SetContentTitle(title)!.Build()!;
 			StartForegroundNow(minimal);
 			return true;
 		}
@@ -292,8 +318,15 @@ public sealed class ReadAloudService : Service
 		}
 	}
 
+	/// <summary>Slice 598 item 11: a media session exists only while the card shows its media parts; a playlist read with the lock-screen switch off has none (mock LockScreenHidden), so nothing media-like reaches the lock screen.</summary>
 	private void EnsureSession()
 	{
+		if (!LockScreenCardRules.HasMediaCard(ReadAloudHost.Details.Mode))
+		{
+			DropSession();
+			return;
+		}
+
 		if (_session is not null)
 		{
 			return;
@@ -302,26 +335,29 @@ public sealed class ReadAloudService : Service
 		_session = new MediaSession(this, SessionTag);
 		_session.SetCallback(new RemoteCallback());
 		_session.Active = true;
+		Trace("media session on");
 	}
+
+	private void DropSession()
+	{
+		if (_session is null)
+		{
+			return;
+		}
+
+		Trace("media session off");
+
+		_session.Active = false;
+		_session.Release();
+		_session = null;
+	}
+
+	private static string ChannelFor(LockScreenMode mode) => LockScreenCardRules.HasMediaCard(mode) ? ChannelId : HiddenChannelId;
 
 	private Notification BuildNotification(ReadAloudCard card, string title)
 	{
-		UpdateSession(card, title);
-		bool holds = ReadAloudRules.HoldsForeground(card);
-		var builder = new Notification.Builder(this, ChannelId)
-			.SetSmallIcon(global::Android.Resource.Drawable.IcMediaPlay)!
-			.SetContentTitle(title)!
-			.SetOngoing(holds)!
-			.SetOnlyAlertOnce(true)!
-			.SetVisibility(NotificationVisibility.Public)!;
-		var style = new Notification.MediaStyle().SetMediaSession(_session!.SessionToken)!;
-		if (card != ReadAloudCard.Loading)
-		{
-			builder.AddAction(BuildControlAction(ReadAloudRules.OffersPause(card)));
-			style.SetShowActionsInCompactView(0); // while loading there is no action: Pause would do nothing yet
-		}
-
-		builder.SetStyle(style);
+		ReadAloudDetails details = ReadAloudHost.Details;
+		Notification.Builder builder = LockScreenCardRules.HasMediaCard(details.Mode) ? BuildMediaCard(card, title, details) : BuildHiddenCard(card, title);
 		if (PackageManager?.GetLaunchIntentForPackage(PackageName!) is { } launch)
 		{
 			builder.SetContentIntent(PendingIntent.GetActivity(this, 0, launch, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent));
@@ -330,20 +366,103 @@ public sealed class ReadAloudService : Service
 		return builder.Build()!;
 	}
 
-	private Notification.Action BuildControlAction(bool pause)
+	// Mock LockScreenHidden (7b): lowest importance, silent, secret on the lock screen, no actions, no style, no session.
+	private Notification.Builder BuildHiddenCard(ReadAloudCard card, string title)
 	{
-		string verb = pause ? AppResources.Reading_Pause : AppResources.Reading_Play;
-		var intent = new Intent(this, typeof(ReadAloudService)).SetAction(pause ? PauseAction : PlayAction);
-		PendingIntent? control = PendingIntent.GetService(this, pause ? 1 : 2, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
-		var icon = Icon.CreateWithResource(this, pause ? global::Android.Resource.Drawable.IcMediaPause : global::Android.Resource.Drawable.IcMediaPlay);
-		return new Notification.Action.Builder(icon!, verb, control!).Build()!;
+		Trace("hidden card");
+		return new Notification.Builder(this, HiddenChannelId)
+			.SetSmallIcon(global::Android.Resource.Drawable.IcMediaPlay)!
+			.SetContentTitle(title)!
+			.SetOngoing(ReadAloudRules.HoldsForeground(card))!
+			.SetOnlyAlertOnce(true)!
+			.SetVisibility(NotificationVisibility.Secret)!;
 	}
 
-	private void UpdateSession(ReadAloudCard card, string title)
+	// Mock LockScreen (7a) and the Slice 477 shelf-book card: a MediaStyle notification on the session. A playlist adds previous and next around Pause or Play, the cover and the playlist line.
+	private Notification.Builder BuildMediaCard(ReadAloudCard card, string title, ReadAloudDetails details)
 	{
-		var metadata = new MediaMetadata.Builder().PutString(MediaMetadata.MetadataKeyTitle, title)!.Build()!;
+		UpdateSession(card, title, details);
+		Trace("media card");
+		var builder = new Notification.Builder(this, ChannelId)
+			.SetSmallIcon(global::Android.Resource.Drawable.IcMediaPlay)!
+			.SetContentTitle(title)!
+			.SetOngoing(ReadAloudRules.HoldsForeground(card))!
+			.SetOnlyAlertOnce(true)!
+			.SetVisibility(NotificationVisibility.Public)!;
+		if (!string.IsNullOrEmpty(details.Line))
+		{
+			builder.SetContentText(details.Line);
+		}
+
+		if (CoverBitmap(details.CoverFile) is { } cover)
+		{
+			builder.SetLargeIcon(cover);
+		}
+
+		var style = new Notification.MediaStyle().SetMediaSession(_session!.SessionToken)!;
+		style.SetShowActionsInCompactView(AddActions(builder, card, details));
+		return builder.SetStyle(style)!;
+	}
+
+	/// <summary>Adds the card's buttons and returns the indices to show when the card is small: previous, Pause or Play and next for a playlist; Pause or Play alone for a shelf book; none while loading (Pause would do nothing yet).</summary>
+	private int[] AddActions(Notification.Builder builder, ReadAloudCard card, ReadAloudDetails details)
+	{
+		var shown = new List<int>();
+		int index = 0;
+		if (LockScreenCardRules.ShowsQueueControls(details.Mode) && details.HasPrevious)
+		{
+			builder.AddAction(BuildAction(PreviousAction, 3, global::Android.Resource.Drawable.IcMediaPrevious, AppResources.Playlists_PreviousStory));
+			shown.Add(index++);
+		}
+
+		if (card != ReadAloudCard.Loading)
+		{
+			bool pause = ReadAloudRules.OffersPause(card);
+			builder.AddAction(BuildAction(pause ? PauseAction : PlayAction, pause ? 1 : 2, pause ? global::Android.Resource.Drawable.IcMediaPause : global::Android.Resource.Drawable.IcMediaPlay, pause ? AppResources.Reading_Pause : AppResources.Reading_Play));
+			shown.Add(index++);
+		}
+
+		if (LockScreenCardRules.ShowsQueueControls(details.Mode) && details.HasNext)
+		{
+			builder.AddAction(BuildAction(NextAction, 4, global::Android.Resource.Drawable.IcMediaNext, AppResources.Playlists_NextStory));
+			shown.Add(index);
+		}
+
+		return [.. shown];
+	}
+
+	private Notification.Action BuildAction(string action, int requestCode, int iconResource, string verb)
+	{
+		var intent = new Intent(this, typeof(ReadAloudService)).SetAction(action);
+		PendingIntent? control = PendingIntent.GetService(this, requestCode, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
+		return new Notification.Action.Builder(Icon.CreateWithResource(this, iconResource)!, verb, control!).Build()!;
+	}
+
+	private void UpdateSession(ReadAloudCard card, string title, ReadAloudDetails details)
+	{
+		MediaMetadata.Builder metadata = new MediaMetadata.Builder().PutString(MediaMetadata.MetadataKeyTitle, title)!;
+		if (!string.IsNullOrEmpty(details.Line))
+		{
+			metadata.PutString(MediaMetadata.MetadataKeyArtist, details.Line);
+		}
+
+		if (details.DurationMs > 0)
+		{
+			metadata.PutLong(MediaMetadata.MetadataKeyDuration, details.DurationMs);
+		}
+
+		if (CoverBitmap(details.CoverFile) is { } cover)
+		{
+			metadata.PutBitmap(MediaMetadata.MetadataKeyAlbumArt, cover);
+		}
+
 		MediaSession session = _session!;
-		session.SetMetadata(metadata);
+		session.SetMetadata(metadata.Build()!);
+		session.SetPlaybackState(BuildPlaybackState(card, details));
+	}
+
+	private static PlaybackState BuildPlaybackState(ReadAloudCard card, ReadAloudDetails details)
+	{
 		PlaybackStateCode code = card switch
 		{
 			ReadAloudCard.Playing => PlaybackStateCode.Playing,
@@ -351,11 +470,50 @@ public sealed class ReadAloudService : Service
 			_ => PlaybackStateCode.Paused,
 		};
 		long actions = card == ReadAloudCard.Loading ? 0L : PlaybackState.ActionPlay | PlaybackState.ActionPause | PlaybackState.ActionPlayPause;
-		var state = new PlaybackState.Builder()
-			.SetActions(actions)!
-			.SetState(code, PlaybackState.PlaybackPositionUnknown, 1f)!
-			.Build()!;
-		session.SetPlaybackState(state);
+		if (LockScreenCardRules.ShowsQueueControls(details.Mode))
+		{
+			actions |= (details.HasPrevious ? PlaybackState.ActionSkipToPrevious : 0L) | (details.HasNext ? PlaybackState.ActionSkipToNext : 0L);
+		}
+
+		long position = LockScreenCardRules.ShowsQueueControls(details.Mode) ? details.PositionMs : PlaybackState.PlaybackPositionUnknown;
+		const float NoClock = 0f; // the read has no clock: the bar shows the page reached and never runs by itself
+		return new PlaybackState.Builder().SetActions(actions)!.SetState(code, position, NoClock)!.Build()!;
+	}
+
+	private static string? _coverPath;
+	private static Bitmap? _cover;
+
+	private const int CoverMaxSide = 512;
+
+	/// <summary>The cover shrunk to fit the lock screen's card, kept for the book that shows it (a page turn redraws the card and must not decode the picture again). Null for no cover or one that cannot be read.</summary>
+	private static Bitmap? CoverBitmap(string? file)
+	{
+		if (string.IsNullOrEmpty(file))
+		{
+			return null;
+		}
+
+		if (file == _coverPath)
+		{
+			return _cover;
+		}
+
+		try
+		{
+			var bounds = new BitmapFactory.Options { InJustDecodeBounds = true };
+			BitmapFactory.DecodeFile(file, bounds);
+			var options = new BitmapFactory.Options { InSampleSize = Math.Max(1, Math.Max(bounds.OutWidth, bounds.OutHeight) / CoverMaxSide) };
+			_cover = BitmapFactory.DecodeFile(file, options);
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: an unreadable cover only means a card without a picture; logged
+			_cover = null;
+			Trace($"cover failed {ex.GetType().Name}");
+		}
+
+		_coverPath = file;
+		return _cover;
 	}
 
 	private void Release()
@@ -435,6 +593,14 @@ public sealed class ReadAloudService : Service
 		{
 			manager.CreateNotificationChannel(new NotificationChannel(ChannelId, AppResources.App_Name, NotificationImportance.Low));
 		}
+
+		if (manager.GetNotificationChannel(HiddenChannelId) is null)
+		{
+			var hidden = new NotificationChannel(HiddenChannelId, AppResources.App_Name, NotificationImportance.Min);
+			hidden.SetSound(null, null); // silent, and no lock-screen content (the notification itself is also secret)
+			hidden.LockscreenVisibility = NotificationVisibility.Secret;
+			manager.CreateNotificationChannel(hidden);
+		}
 	}
 
 	private static void Trace(string what)
@@ -453,5 +619,9 @@ public sealed class ReadAloudService : Service
 		}
 
 		public override void OnPause() => ReadAloudHost.RaisePauseOnMain();
+
+		public override void OnSkipToPrevious() => ReadAloudHost.RaisePreviousOnMain();
+
+		public override void OnSkipToNext() => ReadAloudHost.RaiseNextOnMain();
 	}
 }

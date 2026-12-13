@@ -204,7 +204,7 @@ public partial class ReadingPage
 		bool floating = FloatingHeader;
 		bool compact = false;
 		bool noTitle = FloatingHeader;
-		Grid.SetRow(TitleLabel, compact ? 0 : 1);
+		Grid.SetRow(TitleLabel, compact ? 0 : 2);
 		Grid.SetColumn(TitleLabel, compact ? 1 : 0);
 		Grid.SetColumnSpan(TitleLabel, compact ? 1 : 3);
 		TitleLabel.IsVisible = !noTitle;
@@ -213,8 +213,11 @@ public partial class ReadingPage
 		TitleLabel.LineBreakMode = compact ? LineBreakMode.TailTruncation : LineBreakMode.WordWrap;
 		TitleLabel.VerticalOptions = compact ? LayoutOptions.Center : LayoutOptions.Fill;
 		// The title shares row 0 when compact (and is gone when floating), so the second row and the gap before it must not take any height.
-		Header.RowDefinitions[1].Height = compact || noTitle ? new GridLength(0) : GridLength.Auto;
+		bool lineShown = PlaylistMode is not null; // Slice 598: the playlist line takes row 1 over the title and stays in the picture-only view (mock Between)
+		Header.RowDefinitions[1].Height = lineShown ? GridLength.Auto : new GridLength(0);
+		Header.RowDefinitions[2].Height = compact || noTitle ? new GridLength(0) : GridLength.Auto;
 		Header.RowSpacing = compact || noTitle ? 0 : FullHeaderRowSpacing;
+		PlaylistLine.IsVisible = lineShown;
 		Header.HorizontalOptions = floating ? LayoutOptions.Start : LayoutOptions.Fill;
 		Header.VerticalOptions = floating ? LayoutOptions.Start : LayoutOptions.Fill;
 		Header.Margin = HeaderMargin();

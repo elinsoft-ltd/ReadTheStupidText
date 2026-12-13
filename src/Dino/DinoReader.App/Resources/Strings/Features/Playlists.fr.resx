@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>Listes de lecture</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>Les adultes choisissent les histoires. Dino les lit l'une après l'autre.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>Liste de musique de fond</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>Afficher sur l'écran verrouillé du téléphone</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>Désactivé : la lecture continue sans rien afficher sur l'écran verrouillé</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>Par défaut</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>Tous les livres de l'étagère</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>Chaque livre, dans l'ordre de l'étagère</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} livres</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 livre</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0} ignoré(s)</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>musique activée</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>musique désactivée</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>environ {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>Rien à lire pour le moment</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>Lire {0}</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>Nouvelle liste de lecture</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>Modifier la liste de lecture</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>Nom</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>Musique de fond</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>Joue votre liste de musique sous ces histoires</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>Lus dans cet ordre</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{0} sur {1} seront lus</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>Plus sur votre étagère · ignoré</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>Ajouter des livres de l'étagère</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>Tous les livres de l'étagère sont déjà dans cette liste</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>Enregistrer la liste</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>Supprimer la liste</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>Supprimer « {0} » ?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>Retirer {0}</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>Déplacer {0}</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>Retour</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>Retour aux listes de lecture</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>Histoire précédente</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>Histoire suivante</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · histoire {1} sur {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Déverrouillé · se verrouille dans {0} s</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Cette liste suit votre étagère toute seule. Seule sa musique peut être changée.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>La liste n'a pas pu être enregistrée. Réessayez dans un instant.</value></data>
+</root>

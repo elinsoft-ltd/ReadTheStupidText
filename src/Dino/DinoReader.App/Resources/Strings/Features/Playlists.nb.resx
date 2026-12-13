@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>Spillelister</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>Voksne velger historiene. Dino leser dem opp én etter én.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>Liste med bakgrunnsmusikk</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>Vis på telefonens låseskjerm</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>Av: spiller uten å vise noe på låseskjermen</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>Standard</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>Alle bøker på hylla</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>Hver bok, i rekkefølgen på hylla</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} bøker</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 bok</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0} hoppet over</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>musikk på</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>musikk av</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>omtrent {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} t {1} min</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>Ingenting å spille akkurat nå</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>Spill {0}</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>Ny spilleliste</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>Rediger spilleliste</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>Navn</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>Bakgrunnsmusikk</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>Spiller musikklisten din under disse historiene</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>Leses i denne rekkefølgen</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{0} av {1} blir spilt</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>Ikke lenger på hylla di · hoppet over</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>Legg til bøker fra hylla</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>Alle bøkene på hylla er allerede i denne listen</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>Lagre spilleliste</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>Slett spilleliste</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>Slette «{0}»?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>Fjern {0}</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>Flytt {0}</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>Tilbake</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>Tilbake til spillelister</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>Forrige historie</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>Neste historie</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · historie {1} av {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Åpen · låser om {0} s</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>Avbryt</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Denne listen følger hylla di av seg selv. Bare musikken kan endres.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>Listen kunne ikke lagres. Prøv igjen om litt.</value></data>
+</root>

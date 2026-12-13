@@ -5,9 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Music_Title" xml:space="preserve"><value>Música de fundo</value></data>
-  <data name="Music_Group" xml:space="preserve"><value>Escuta</value></data>
-  <data name="Music_SwitchTitle" xml:space="preserve"><value>Música enquanto um livro toca</value></data>
-  <data name="Music_SwitchSub" xml:space="preserve"><value>Música suave por baixo da voz. Começa com o livro.</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>Uma lista para todas as playlists. Cada playlist liga-a ou desliga-a.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>Baixo</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>Médio</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>Alto</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>Pré-visualização · {0} de {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>Pausar {0}</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>Faixa anterior</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>Faixa seguinte</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>Recuar 10 segundos</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>Avançar 10 segundos</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>Usar {0}</value></data>
   <data name="Music_LoudnessTitle" xml:space="preserve"><value>Volume</value></data>
   <data name="Music_LoudnessHelper" xml:space="preserve"><value>O nível do Dino é a marca do meio. A voz fica sempre por cima.</value></data>
   <data name="Music_ModeTitle" xml:space="preserve"><value>Quando uma faixa termina</value></data>
