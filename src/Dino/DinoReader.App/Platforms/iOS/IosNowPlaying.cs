@@ -1,3 +1,4 @@
+using DinoReader.Core.Playlists;
 using Foundation;
 using MediaPlayer;
 using Sirous.Reading.Application;
@@ -36,12 +37,45 @@ internal sealed class IosNowPlaying : IReadAloudPlatform
 			return;
 		}
 
-		HoldSession();
+		HoldSession(); // the audio session stays held in every mode: it keeps the read alive, it is not the lock-screen card
 		HookCommands();
-		MPNowPlayingInfoCenter.DefaultCenter.NowPlaying = BuildInfo(card, title, coverFile);
+		_card = card;
+		_title = title;
+		Redraw();
+	}
+
+	/// <summary>Slice 598 item 11: the details changed (the switch flipped, the page turned): draw the card again for the card last shown.</summary>
+	public void Refresh()
+	{
+		if (_sessionHeld)
+		{
+			Redraw();
+		}
+	}
+
+	private ReadAloudCard _card;
+	private string _title = string.Empty;
+
+	// Mock LockScreen (on) shows Now Playing with the playlist line, the position and the previous, play or pause and next commands; LockScreenHidden (off) has no Now Playing info and no remote commands at all.
+	private void Redraw()
+	{
+		ReadAloudDetails details = ReadAloudHost.Details;
+		bool media = LockScreenCardRules.HasMediaCard(details.Mode);
+		MPNowPlayingInfoCenter.DefaultCenter.NowPlaying = media ? BuildInfo(_card, _title, details) : null!;
+		ApplyCommands(details, media);
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ReadAloud] ios now-playing {card}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ReadAloud] ios now-playing {_card} mode {details.Mode}");
 #endif
+	}
+
+	private void ApplyCommands(ReadAloudDetails details, bool media)
+	{
+		MPRemoteCommandCenter commands = MPRemoteCommandCenter.Shared;
+		bool queue = media && LockScreenCardRules.ShowsQueueControls(details.Mode);
+		commands.PlayCommand.Enabled = media;
+		commands.PauseCommand.Enabled = media;
+		commands.PreviousTrackCommand.Enabled = queue && details.HasPrevious;
+		commands.NextTrackCommand.Enabled = queue && details.HasNext;
 	}
 
 	private long _version;
@@ -82,14 +116,21 @@ internal sealed class IosNowPlaying : IReadAloudPlatform
 		IosAudioSession.Activate(this);
 	}
 
-	private static MPNowPlayingInfo BuildInfo(ReadAloudCard card, string title, string? coverFile)
+	private static MPNowPlayingInfo BuildInfo(ReadAloudCard card, string title, ReadAloudDetails details)
 	{
 		var info = new MPNowPlayingInfo
 		{
 			Title = title,
-			PlaybackRate = ReadAloudRules.HoldsForeground(card) ? 1.0 : 0.0,
+			PlaybackRate = LockScreenCardRules.NowPlayingRate(details.Mode, ReadAloudRules.HoldsForeground(card)),
 		};
-		MPMediaItemArtwork? artwork = LoadArtwork(coverFile);
+		if (LockScreenCardRules.ShowsQueueControls(details.Mode))
+		{
+			info.Artist = details.Line; // "{playlist} · story n of m"
+			info.PlaybackDuration = details.DurationMs / 1000.0;
+			info.ElapsedPlaybackTime = details.PositionMs / 1000.0;
+		}
+
+		MPMediaItemArtwork? artwork = LoadArtwork(details.CoverFile);
 		if (artwork is not null)
 		{
 			info.Artwork = artwork;
@@ -119,10 +160,10 @@ internal sealed class IosNowPlaying : IReadAloudPlatform
 
 		_commandsHooked = true;
 		MPRemoteCommandCenter commands = MPRemoteCommandCenter.Shared;
-		commands.PlayCommand.Enabled = true;
-		commands.PauseCommand.Enabled = true;
 		commands.PlayCommand.AddTarget(_ => Raise(ReadAloudHost.RaisePlayOnMain));
 		commands.PauseCommand.AddTarget(_ => Raise(ReadAloudHost.RaisePauseOnMain));
+		commands.PreviousTrackCommand.AddTarget(_ => Raise(ReadAloudHost.RaisePreviousOnMain));
+		commands.NextTrackCommand.AddTarget(_ => Raise(ReadAloudHost.RaiseNextOnMain));
 	}
 
 	private static MPRemoteCommandHandlerStatus Raise(Action raise)

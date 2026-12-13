@@ -179,6 +179,7 @@ public class LockClockTests
     [InlineData(UiScreens.CornerStore, true)]
     [InlineData(UiScreens.CornerSettings, true)]
     [InlineData(UiScreens.Backup, true)]
+    [InlineData(UiScreens.CornerPlaylists, true)]
     [InlineData(UiScreens.Shelf, false)]
     [InlineData(UiScreens.Reading, false)]
     public void Any_press_toggle_drag_or_key_on_a_grown_up_screen_counts(string screen, bool expected) =>

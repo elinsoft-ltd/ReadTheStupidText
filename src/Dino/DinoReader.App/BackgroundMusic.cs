@@ -1,4 +1,6 @@
 using DinoReader.Core;
+using DinoReader.Core.Playlists;
+using Microsoft.Maui.Dispatching;
 using Sirous.Reading.Application;
 using Sirous.Reading.Application.Usage;
 
@@ -6,11 +8,11 @@ namespace DinoReader;
 
 /// <summary>
 /// Slice 484: the grown-up's music settings, kept under Dino's own keys (<c>dino.music.*</c>). Nothing stored means music on, the slider at Dino's level (its middle mark), Play the next one,
-/// the owner's order with every track ticked. A stored value of another type counts as missing.
+/// the owner's order with every track ticked. A stored value of another type counts as missing. Slice 598: the old on/off switch is gone (each playlist has its own); its saved value is ignored and deleted.
 /// </summary>
 public static class MusicSettings
 {
-	public const string OnKey = "dino.music.on";
+	private const string RetiredOnKey = "dino.music.on";
 	public const string LoudnessKey = "dino.music.loudness";
 	public const string ModeKey = "dino.music.mode";
 	public const string OrderKey = "dino.music.order";
@@ -20,10 +22,13 @@ public static class MusicSettings
 	private const string ModeNext = "next";
 	private const string ModeRepeat = "repeat";
 
-	public static bool On
+	/// <summary>Deletes the saved value of Slice 484's on/off switch, which nothing reads any more.</summary>
+	public static void ForgetRetiredSwitch()
 	{
-		get => Read(OnKey, true);
-		set => Preferences.Default.Set(OnKey, value);
+		if (Preferences.Default.ContainsKey(RetiredOnKey))
+		{
+			Preferences.Default.Remove(RetiredOnKey);
+		}
 	}
 
 	/// <summary>The slider position, 0 to 1; <see cref="MusicLoudness.Middle"/> (Dino's level) until a parent moves it.</summary>
@@ -73,6 +78,12 @@ public interface IMusicPlayer
 	/// <summary>Changes the volume (0 to 1) of what is playing now and of the next play.</summary>
 	void SetVolume(double volume);
 
+	/// <summary>Slice 598: how far the file has played; zero when nothing is loaded (also after the file ended, since the native player is released then).</summary>
+	TimeSpan Position { get; }
+
+	/// <summary>Slice 598: moves the playing (or paused) file to <paramref name="to"/>; nothing when no file is loaded.</summary>
+	void SeekTo(TimeSpan to);
+
 	/// <summary>Calls <paramref name="began"/> when a recording takes the audio session and <paramref name="ended"/> when it gives it back (iOS only; elsewhere null). Dispose the result to stop watching.</summary>
 	IDisposable? WatchRecording(Action began, Action ended);
 }
@@ -107,6 +118,10 @@ internal sealed partial class MusicPlayer : IMusicPlayer
 		PlatformSetVolume(_volume);
 	}
 
+	public TimeSpan Position => PlatformPosition();
+
+	public void SeekTo(TimeSpan to) => _handOff.RunUnlessFinishing(() => PlatformSeek(to));
+
 	public IDisposable? WatchRecording(Action began, Action ended) => PlatformWatchRecording(began, ended);
 
 	/// <summary>Runs <paramref name="action"/> on a later turn of the platform's loop, never inside the native call that raised it.</summary>
@@ -122,19 +137,30 @@ internal sealed partial class MusicPlayer : IMusicPlayer
 
 	private partial void PlatformSetVolume(double volume);
 
+	private partial TimeSpan PlatformPosition();
+
+	private partial void PlatformSeek(TimeSpan to);
+
 	private partial IDisposable? PlatformWatchRecording(Action began, Action ended);
 }
 
 /// <summary>
-/// Slice 484: the app's one background music. A singleton, so a page change or a new book never recreates the player. A book's start plays the music (when it is on and the pack is there),
-/// the book's pause and resume pause and resume it, leaving the book stops it. A music error never reaches the book: a track that cannot be played stops the music and is logged.
+/// Slice 484, moved onto playlists by Slice 598: the app's one background music. A singleton, so a page change or a new book never recreates the player. A playlist's start plays the music
+/// (when that playlist's music switch is on and the pack is there), pause and resume pause and resume it, leaving the reading page stops it, and the end of the playlist fades it out.
+/// A book opened from the shelf never starts it. A music error never reaches the book: a track that cannot be played stops the music and is logged.
 /// The reading hooks are in <c>Reading/BackgroundMusic.cs</c>; the pack download is <see cref="MusicPackStore"/>.
 /// </summary>
 public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 {
+	private static readonly TimeSpan FadeStep = TimeSpan.FromMilliseconds(500);
+
 	private MusicPlaylist? _playlist;
 	private string? _current;
-	private bool _started; // a book is being read and the music was started for it
+	private string? _playlistId; // the playlist the music runs for
+	private IDispatcherTimer? _fadeTimer;
+	private double _fadeElapsed; // seconds of fade heard so far
+	private double _gain = 1; // 1 normally, falling to 0 over the end-of-playlist fade
+	private bool _started; // a playlist is being read and the music was started for it
 	private bool _paused;
 	private bool _fetchAsked; // the pack was asked for during this visit to the reading page
 	private string? _waitingPath; // a track due while paused or held: started by the resume, so it never sounds before the pause
@@ -144,21 +170,35 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 	/// <summary>True from a book's start until it is left or the music is stopped.</summary>
 	public bool IsActive => _started;
 
+	/// <summary>Slice 598 item 14: how far the music file has played (the playlist log line reads it at a book change, so a flow sees the position keep rising).</summary>
+	public TimeSpan Position => player.Position;
+
 	/// <summary>The track playing (or paused) now; null when none.</summary>
 	public string? CurrentTrack => _current;
 
-	/// <summary>Starts the music for a book that just began playing: nothing when the music is off; with no pack yet the book reads without it and the pack is fetched, so the next book start has it.</summary>
-	public void StartWithBook() => Safe("start", StartWithBookCore);
+	/// <summary>
+	/// Slice 598: starts the music for a playlist that just began playing (its music switch is on). It runs on its own from here: it is not stopped, faded or restarted at a book's end, and
+	/// asking again for the playlist already running only resumes it. With no pack yet the playlist reads without music and the pack is fetched, so the next start has it.
+	/// </summary>
+	public void StartForPlaylist(string playlistId) => Safe("start", () => StartForPlaylistCore(playlistId));
 
-	private void StartWithBookCore()
+	private void StartForPlaylistCore(string playlistId)
 	{
-		StopPlayback();
-		if (!MusicSettings.On)
+		MusicSettings.ForgetRetiredSwitch();
+		if (_started && _playlistId == playlistId)
 		{
-			Trace("start: music is off");
+			Trace($"start {playlistId}: already running");
+			if (_fadeTimer is not null)
+			{
+				EndFade(); // the same playlist plays again during its end fade: the fade stops and the volume comes back
+				Safe("volume", () => player.SetVolume(VolumeFor(MusicSettings.Loudness)));
+			}
+
+			Resume();
 			return;
 		}
 
+		StopPlayback();
 		if (pack.Installed is not { } installed)
 		{
 			FetchPackOnce();
@@ -167,9 +207,74 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 
 		_started = true;
 		_paused = false;
+		_playlistId = playlistId;
 		_playlist = MusicSettings.Playlist(installed.Manifest);
 		_recordingWatch ??= player.WatchRecording(OnRecordingBegan, OnRecordingEnded);
+		Trace($"start for playlist {playlistId}");
 		PlayTrack(_playlist.First());
+	}
+
+	/// <summary>
+	/// Slice 598 decision 17: the playlist's last book ended, so the music fades to silence over <see cref="PlaylistMusicFade.FadeSeconds"/> and then stops. The fade clock runs only while the music
+	/// is neither paused nor held by a recording. Does nothing when no music runs or a fade is already under way.
+	/// </summary>
+	public void BeginFade()
+	{
+		if (!_started || _fadeTimer is not null)
+		{
+			return;
+		}
+
+		var dispatcher = Microsoft.Maui.Controls.Application.Current?.Dispatcher;
+		if (dispatcher is null)
+		{
+			Trace("fade: no dispatcher, music stops at once");
+			Stop();
+			return;
+		}
+
+		_fadeElapsed = 0;
+		_fadeTimer = dispatcher.CreateTimer();
+		_fadeTimer.Interval = FadeStep;
+		_fadeTimer.Tick += OnFadeTick;
+		_fadeTimer.Start();
+		Trace($"fade begins over {PlaylistMusicFade.FadeSeconds:0} s");
+	}
+
+	private void OnFadeTick(object? sender, EventArgs e)
+	{
+		if (!_started)
+		{
+			EndFade();
+			return;
+		}
+
+		if (_paused || _recordingHold)
+		{
+			return;
+		}
+
+		_fadeElapsed += FadeStep.TotalSeconds;
+		_gain = PlaylistMusicFade.Gain(_fadeElapsed);
+		Safe("volume", () => player.SetVolume(VolumeFor(MusicSettings.Loudness)));
+		if (PlaylistMusicFade.IsDone(_fadeElapsed))
+		{
+			Trace("fade done, music stops");
+			Stop();
+		}
+	}
+
+	private void EndFade()
+	{
+		if (_fadeTimer is { } timer)
+		{
+			timer.Stop();
+			timer.Tick -= OnFadeTick;
+			_fadeTimer = null;
+		}
+
+		_gain = 1;
+		_fadeElapsed = 0;
 	}
 
 	/// <summary>The book was paused.</summary>
@@ -241,10 +346,12 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 			Trace("stop");
 		}
 
+		EndFade();
 		_started = false;
 		_paused = false;
 		_recordingHold = false;
 		_current = null;
+		_playlistId = null;
 		_playlist = null;
 		_waitingPath = null;
 		Safe("stop", player.Stop);
@@ -290,15 +397,9 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 		Trace($"loudness {position:0.00} volume {volume:0.00}");
 	}
 
-	/// <summary>The music page changed a setting while a book is playing (the tests and a flow can do it): the loudness is applied at once, music turned off stops, a changed playlist is read at the next track.</summary>
+	/// <summary>The music page changed a setting while a playlist is playing (the tests and a flow can do it): the loudness is applied at once, a changed list is read at the next track.</summary>
 	public void SettingsChanged()
 	{
-		if (!MusicSettings.On)
-		{
-			Stop();
-			return;
-		}
-
 		SetLoudness(MusicSettings.Loudness);
 		if (_started && pack.Installed is { } installed)
 		{
@@ -306,7 +407,7 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 		}
 	}
 
-	private double VolumeFor(double position) => MusicLoudness.VolumeFor(position, pack.Installed?.Manifest.DefaultLoudness ?? MusicLoudness.Middle);
+	private double VolumeFor(double position) => MusicLoudness.VolumeFor(position, pack.Installed?.Manifest.DefaultLoudness ?? MusicLoudness.Middle) * _gain;
 
 	private void PlayTrack(string? id)
 	{

@@ -5,9 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Music_Title" xml:space="preserve"><value>موسیقی پس‌زمینه</value></data>
-  <data name="Music_Group" xml:space="preserve"><value>گوش دادن</value></data>
-  <data name="Music_SwitchTitle" xml:space="preserve"><value>موسیقی هنگام پخش کتاب</value></data>
-  <data name="Music_SwitchSub" xml:space="preserve"><value>موسیقی آرام زیر صدا. همراه کتاب شروع می‌شود.</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>یک فهرست برای همهٔ فهرست‌های پخش. هر فهرست پخش آن را روشن یا خاموش می‌کند.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>آرام</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>متوسط</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>بلند</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>پیش‌نمایش · {0} از {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>توقف {0}</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>آهنگ قبلی</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>آهنگ بعدی</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>۱۰ ثانیه عقب</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>۱۰ ثانیه جلو</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>استفاده از {0}</value></data>
   <data name="Music_LoudnessTitle" xml:space="preserve"><value>بلندی صدا</value></data>
   <data name="Music_LoudnessHelper" xml:space="preserve"><value>سطح داینو نشانهٔ وسط است. صدای کتاب همیشه بالاتر می‌ماند.</value></data>
   <data name="Music_ModeTitle" xml:space="preserve"><value>وقتی یک قطعه تمام می‌شود</value></data>

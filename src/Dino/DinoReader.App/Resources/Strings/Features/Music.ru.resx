@@ -5,9 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Music_Title" xml:space="preserve"><value>Фоновая музыка</value></data>
-  <data name="Music_Group" xml:space="preserve"><value>Прослушивание</value></data>
-  <data name="Music_SwitchTitle" xml:space="preserve"><value>Музыка, пока играет книга</value></data>
-  <data name="Music_SwitchSub" xml:space="preserve"><value>Тихая музыка под голосом. Она начинается вместе с книгой.</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>Один список для всех плейлистов. Каждый плейлист включает или выключает его.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>Тихо</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>Средне</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>Громко</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>Прослушивание · {0} из {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>Пауза: {0}</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>Предыдущий трек</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>Следующий трек</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>Назад на 10 секунд</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>Вперёд на 10 секунд</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>Использовать {0}</value></data>
   <data name="Music_LoudnessTitle" xml:space="preserve"><value>Громкость</value></data>
   <data name="Music_LoudnessHelper" xml:space="preserve"><value>Уровень Дино — средняя отметка. Голос всегда звучит громче.</value></data>
   <data name="Music_ModeTitle" xml:space="preserve"><value>Когда трек заканчивается</value></data>

@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using DinoReader.Core;
+using DinoReader.Core.Playlists;
+using DinoReader.Playlists;
 using DinoReader.Resources.Strings;
 using Microsoft.Extensions.DependencyInjection;
 using Sirous.Reading.Application;
@@ -60,7 +62,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private readonly LockOverlay _lockOverlay = new(); // the dark hint and the dark "Locked again" message
 	private ChromeShape _chrome = CornerLayout.ChromeOf(393, 852, false); // the chrome the last layout pass built
 	private StorePage? _store; // Slice 325 part B: the Store tab's view, made the first time the tab shows and kept, so a download and the filters survive a switch to another tab
-	private SettingsTab? _settingsTab; // the Settings tab's view, kept the same way
+	private PlaylistsTab? _playlists; // Slice 598: the Playlists tab's view, kept the same way
+	private SettingsTab? _settingsTab;// the Settings tab's view, kept the same way
 	private ICornerTabView? _shownTab; // the tab view last told it is on screen (SyncTabViews)
 	private bool _appeared; // the gallery is the page on screen (OnAppearing to OnDisappearing)
 
@@ -1301,6 +1304,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		CornerTab tab = ShownTab;
 		string title = ShelfPageRules.HeaderTitleOf(tab) switch
 		{
+			ContentHeaderTitle.Playlists => AppResources.Playlists_Title,
 			ContentHeaderTitle.Store => AppResources.Store_Title,
 			ContentHeaderTitle.Settings => AppResources.Settings_Title,
 			_ => AppResources.Corner_TabBooks,
@@ -1450,7 +1454,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return HandleReorderKey(action); // Slice 264: Esc cancels the reorder mode, Enter is Done (Space lifts and drops a book)
 		}
 
-		if (action is DinoKeyAction.AskToClose or DinoKeyAction.LeaveCorner or DinoKeyAction.CornerBooks or DinoKeyAction.CornerStore or DinoKeyAction.CornerSettings or DinoKeyAction.OpenRow)
+		if (action is DinoKeyAction.AskToClose or DinoKeyAction.LeaveCorner or DinoKeyAction.CornerBooks or DinoKeyAction.CornerPlaylists or DinoKeyAction.CornerStore or DinoKeyAction.CornerSettings or DinoKeyAction.OpenRow)
 		{
 			return HandleCornerKey(action);
 		}
@@ -1493,6 +1497,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 				return OnBackButtonPressed();
 			case DinoKeyAction.CornerBooks:
 				OnTabRequested(CornerTab.Books);
+				return true;
+			case DinoKeyAction.CornerPlaylists:
+				OnTabRequested(CornerTab.Playlists); // locked: a tap's hint and pulse
 				return true;
 			case DinoKeyAction.CornerStore:
 				OnTabRequested(CornerTab.Store); // locked: a tap's hint and pulse
@@ -2498,12 +2505,55 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		SyncTabViews();
 	}
 
+	private PlaylistsTab NewPlaylistsTab()
+	{
+		var tab = _services.GetRequiredService<PlaylistsTab>();
+		tab.Attach(() => _lastShelfStories);
+		tab.Attach(this);
+		tab.SubPageChanged += RequestTab;
+		tab.MusicListRequested += () => BackgroundWork.Run(FallbackArea.Ui, OpenMusicListAsync, FallbackReason.TapFailed);
+		tab.PlayRequested += playlist => BackgroundWork.Run(FallbackArea.Ui, () => PlayPlaylistAsync(playlist), FallbackReason.TapFailed);
+		return tab;
+	}
+
+	// Slice 598 item 4: Play on a card builds the queue (skipped books left out) and opens its first book on the reading page in playlist mode. A lapsed book never opens (ReadAsync's rule); nothing playable starts nothing.
+	private async Task PlayPlaylistAsync(Playlist playlist)
+	{
+		BookSales sales = _services.GetRequiredService<BookSales>();
+		List<ShelfEntry> shelf = [.. _lastShelfStories.Select(story => new ShelfEntry(story.Id, sales.IsLapsed(story)))];
+		var reading = new PlaylistReading(playlist, PlaylistRules.PlayableIds(playlist, shelf));
+		string? first = reading.Queue.Start();
+		Story? story = first is null ? null : _lastShelfStories.FirstOrDefault(s => s.Id == first);
+		PlaylistLog.Write($"play '{playlist.Id}' playable={reading.Count} first={first ?? "none"}");
+		if (story is null)
+		{
+			return; // nothing playable: the card line already says so
+		}
+
+		await RunGrownUpAsync(() => _actions.ReadAsync(Navigation, story, ReadOrigins.Corner, page => page.PlaylistMode = reading));
+	}
+
+	// Slice 598 item 8: the music list opens on the Playlists tab itself (the "Background music list" button is there), never on Settings.
+	private Task OpenMusicListAsync()
+	{
+		return RunGrownUpAsync(() =>
+		{
+			_playlists?.ShowMusic(_services.GetRequiredService<MusicSettingsPage>());
+			return Task.CompletedTask;
+		});
+	}
+
 	// The tab views are made the first time their tab shows and kept for the gallery's life: a download that runs on the Store tab and the filters survive a switch.
 	private ICornerTabView TabViewOf(CornerTab tab)
 	{
 		if (tab == CornerTab.Store)
 		{
 			return _store ??= _services.GetRequiredService<StorePage>();
+		}
+
+		if (tab == CornerTab.Playlists)
+		{
+			return _playlists ??= NewPlaylistsTab();
 		}
 
 		if (_settingsTab is null)
@@ -2541,7 +2591,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		CornerSizes sizes = CornerLayout.SizesOf(_chrome, _windowSize.Width, FoldState.Screen);
-		bool subPage = _mode.Tab == CornerTab.Settings && _settingsTab is { SubPageOpen: true };
+		bool subPage = (_mode.Tab == CornerTab.Settings && _settingsTab is { SubPageOpen: true }) || (_mode.Tab == CornerTab.Playlists && _playlists is { SubPageOpen: true });
 		double top = subPage && _chrome.IsRail ? sizes.Content.Top : 0;
 		Thickness margin = new(sizes.Content.Left, top, sizes.Content.Right, 0);
 		if (TabHost.Margin != margin)
@@ -2550,6 +2600,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 
 		_store?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth), _windowSize.Width);
+		_playlists?.ApplyShape(SettingsLayout.ContentWidth(_windowSize.Width, _chrome.RailWidth));
+		_playlists?.ApplyWindow(_windowSize.Width, _windowSize.Height);
 		_settingsTab?.ApplyShape(_windowSize.Width, _windowSize.Height);
 		bool headerVisible = _chrome.IsRail && !subPage;
 		if (ContentHeader.IsVisible != headerVisible)
@@ -2626,6 +2678,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		if (_mode.IsGrownUp && _mode.Tab == CornerTab.Settings && _settingsTab is { SubPageOpen: true } settings)
 		{
 			BackgroundWork.Run(FallbackArea.Ui, () => settings.GoBackAsync(), FallbackReason.TapFailed);
+			return true;
+		}
+
+		if (_mode.IsGrownUp && _mode.Tab == CornerTab.Playlists && _playlists is { } playlists && (playlists.SubPageOpen || playlists.EditorOpen))
+		{
+			BackgroundWork.Run(FallbackArea.Ui, () => playlists.GoBackAsync(), FallbackReason.TapFailed);
 			return true;
 		}
 

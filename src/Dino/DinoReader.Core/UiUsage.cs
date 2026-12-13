@@ -17,6 +17,7 @@ public static class UiScreens
     public const string CornerBooks = "corner_books";
     public const string CornerStore = "corner_store";
     public const string CornerSettings = "corner_settings";
+    public const string CornerPlaylists = "corner_playlists";
     public const string Gate = "gate";
     public const string StoryLanguages = "story_languages";
     public const string Language = "language";
@@ -39,7 +40,7 @@ public static class UiScreens
     /// <summary>Every screen, in the order the Worker lists them.</summary>
     public static readonly IReadOnlyList<string> All =
     [
-        Intro1, Intro2, Intro3, Intro4, FirstRun, FirstBooks, Shelf, Reading, CornerBooks, CornerStore, CornerSettings, Gate, StoryLanguages, Language, ReadingSpeed, AnimalSounds, Music,
+        Intro1, Intro2, Intro3, Intro4, FirstRun, FirstBooks, Shelf, Reading, CornerBooks, CornerStore, CornerSettings, CornerPlaylists, Gate, StoryLanguages, Language, ReadingSpeed, AnimalSounds, Music,
         RecordIntro, Record, Backup, UsageCounts, About, ReportProblem, Update, CloseQuestion, DropLanguage,
     ];
 
@@ -109,6 +110,7 @@ public static class UiControls
     public const string TabBooks = "tab_books";
     public const string TabStore = "tab_store";
     public const string TabSettings = "tab_settings";
+    public const string TabPlaylists = "tab_playlists";
     public const string SettingsRow = "settings_row";
     public const string Toggle = "toggle";
     public const string Reorder = "reorder";
@@ -120,7 +122,7 @@ public static class UiControls
     public static readonly IReadOnlyList<string> All =
     [
         Play, Pause, Stop, NextPage, PreviousPage, Sentence, Back, Close, Done, Cancel, Confirm, Next, Skip, SkipAll, TryIt, Continue, Retry, Save, Restore, Send, CopyCode, Update, Download, Delete,
-        Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories,
+        Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, TabPlaylists, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories,
     ];
 }
 

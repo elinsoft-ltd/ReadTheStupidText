@@ -57,6 +57,17 @@ internal sealed partial class MusicPlayer
 		}
 	}
 
+	// Slice 598: the preview bar's position and seek (MediaPlayer.PlaybackSession.Position, read and set).
+	private partial TimeSpan PlatformPosition() => _player?.PlaybackSession.Position ?? TimeSpan.Zero;
+
+	private partial void PlatformSeek(TimeSpan to)
+	{
+		if (_player is { } player)
+		{
+			player.PlaybackSession.Position = to;
+		}
+	}
+
 	private partial void PlatformStop()
 	{
 		MediaPlayer? player = _player;

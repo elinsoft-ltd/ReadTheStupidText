@@ -36,6 +36,7 @@ internal static partial class DinoTestCommands
 	private const string TabKey = "tab";
 	private const string TabBooks = "books";
 	private const string TabStore = "store";
+	private const string TabPlaylists = "playlists";
 	private const string ReorderFromKey = "from";
 	private const string ReorderToKey = "to";
 	private const string SetLanguageName = "set-language";
@@ -71,7 +72,7 @@ internal static partial class DinoTestCommands
 	{
 		TestHookDispatcher.AppCommands = Run;
 		TestHookDispatcher.PastFirstRunSkip = () => (Microsoft.Maui.Controls.Application.Current as DinoApp)?.ClearPendingOnboarding() ?? true; // Slice 376 item 2
-		TestHookDispatcher.AppLaunchKeys = [IdKey, PageKey, PlayKey, ForceKey, ModeKey, ReorderFromKey, ReorderToKey, ClipsKey, DirKey, ByKey, DurationKey, PaidKey, OwnedKey, PriceKey, BuyKey, OfflineKey, .. SoundPillHookPlan.LaunchKeys];
+		TestHookDispatcher.AppLaunchKeys = [IdKey, PageKey, PlayKey, ForceKey, ModeKey, ReorderFromKey, ReorderToKey, ClipsKey, DirKey, ByKey, DurationKey, PaidKey, OwnedKey, PriceKey, BuyKey, OfflineKey, TabKey, SecondsKey, .. SoundPillHookPlan.LaunchKeys];
 	}
 
 	private static string? Run(TestHookCommand command)
@@ -562,7 +563,7 @@ internal static partial class DinoTestCommands
 			if (root.RootPage is GalleryPage gallery)
 			{
 				// Slice 635 item 17: Books too, because a corner that was already unlocked keeps whichever tab it showed.
-				await MainThread.InvokeOnMainThreadAsync(() => gallery.DebugSelectTabAsync(tab == TabStore ? CornerTab.Store : tab == TabBooks ? CornerTab.Books : CornerTab.Settings));
+				await MainThread.InvokeOnMainThreadAsync(() => gallery.DebugSelectTabAsync(tab == TabStore ? CornerTab.Store : tab == TabBooks ? CornerTab.Books : tab == TabPlaylists ? CornerTab.Playlists : CornerTab.Settings));
 			}
 
 			Log($"{name} entered");

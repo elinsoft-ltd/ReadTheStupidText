@@ -70,6 +70,17 @@ internal sealed partial class MusicPlayer
 		}
 	}
 
+	// Slice 598: the preview bar's position and seek (AVAudioPlayer.CurrentTime, seconds, read and set).
+	private partial TimeSpan PlatformPosition() => _player is { } player ? TimeSpan.FromSeconds(player.CurrentTime) : TimeSpan.Zero;
+
+	private partial void PlatformSeek(TimeSpan to)
+	{
+		if (_player is { } player)
+		{
+			player.CurrentTime = to.TotalSeconds;
+		}
+	}
+
 	private partial void PlatformStop()
 	{
 		AVAudioPlayer? player = _player;

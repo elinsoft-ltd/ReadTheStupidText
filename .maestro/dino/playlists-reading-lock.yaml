@@ -1,0 +1,66 @@
+# Slice 598 item 14 (mocks Playing and Locked): a playlist's reading screen locks by itself 30 seconds after the grown-up's gate, and while it is locked only the lock answers: Back does nothing and the page stays.
+# Offline store, so every piece is a silent beat and the read goes on while the flow waits for the lock. The lock row's own text reads "Locked" once the gate time has run out.
+# To see it fail against the old behaviour: before this slice there is no ReadingPlaylistLock and a tap on Back leaves the page.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK playlist-seed ok seeded books=three-little-pigs,gingerbread-man
+# expect-log: [Playlist] play
+# expect-log: [Playlist] book 1 of 2 opens with
+appId: uk.sirous.dinoreader.dbg
+name: A playlist's reading screen locks after 30 seconds and only the lock answers (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, saved playlists); fine here: skip-first-run puts the starter books back and the flow seeds its own playlist.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: offline
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: playlist-seed
+      id: three-little-pigs,gingerbread-man
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: playlists
+      seconds: "30"
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GalleryPlaylists
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PlaylistPlayseeded
+- extendedWaitUntil:
+    visible:
+      id: ReadingPlaylistLock
+    timeout: 60000
+# The gate's 30 seconds run out while the book reads: the lock row says "Locked".
+- extendedWaitUntil:
+    visible:
+      text: Locked
+    timeout: 60000
+# Locked: the Back button is hidden (opacity 0, not tappable), and the Android back gesture does nothing; the reading page is still there.
+- assertNotVisible:
+    id: ReadingBack
+- back
+- assertVisible:
+    id: ReadingSurface
+- assertVisible:
+    id: ReadingPlaylistLock

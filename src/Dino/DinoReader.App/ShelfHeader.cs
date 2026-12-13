@@ -311,7 +311,12 @@ internal sealed class ShelfHeader : Grid
 	private bool SetTitleTexts()
 	{
 		bool books = _isRail || _tab == CornerTab.Books;
-		string tabName = _tab == CornerTab.Store ? AppResources.Store_Title : AppResources.Settings_Title;
+		string tabName = _tab switch
+		{
+			CornerTab.Store => AppResources.Store_Title,
+			CornerTab.Playlists => AppResources.Playlists_Title,
+			_ => AppResources.Settings_Title,
+		};
 		bool changed = SetText(_titleFull, books ? AppResources.Gallery_Title : tabName);
 		changed |= SetText(_titleShort, books ? AppResources.Gallery_ShelfTitleShort : tabName);
 		return changed;

@@ -12,13 +12,13 @@ namespace DinoReader;
 /// </summary>
 internal sealed class CornerTabs : Grid
 {
-	private const int TabCount = 3;
-	private const int LockIndex = 3;
-	private static readonly CornerTab[] Tabs = [CornerTab.Books, CornerTab.Store, CornerTab.Settings];
-	private static readonly string[] TabControls = [UiControls.TabBooks, UiControls.TabStore, UiControls.TabSettings];
-	private static readonly string[] Ids = ["CornerTabBooks", "GalleryStore", "GallerySettings", "GalleryLock"];
-	private static readonly IconKind[] Icons = [IconKind.TabBooks, IconKind.TabStore, IconKind.TabSettings];
-	private static readonly string[] Hints = ["Ctrl+1", "Ctrl+2", "Ctrl+3"];
+	private const int TabCount = 4;
+	private const int LockIndex = 4;
+	private static readonly CornerTab[] Tabs = [CornerTab.Books, CornerTab.Playlists, CornerTab.Store, CornerTab.Settings];
+	private static readonly string[] TabControls = [UiControls.TabBooks, UiControls.TabPlaylists, UiControls.TabStore, UiControls.TabSettings];
+	private static readonly string[] Ids = ["CornerTabBooks", "GalleryPlaylists", "GalleryStore", "GallerySettings", "GalleryLock"];
+	private static readonly IconKind[] Icons = [IconKind.TabBooks, IconKind.TabPlaylists, IconKind.TabStore, IconKind.TabSettings];
+	private static readonly string[] Hints = ["Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4"];
 	private static readonly Color SelectedInk = Color.FromArgb("#3f3bc4");
 	private static readonly Color RailInk = Color.FromArgb("#3a3450");
 	private static readonly Color RailHint = Color.FromArgb("#6f6884");
@@ -190,6 +190,7 @@ internal sealed class CornerTabs : Grid
 	private static string NameOf(CornerTab tab) => tab switch
 	{
 		CornerTab.Books => AppResources.Corner_TabBooks,
+		CornerTab.Playlists => AppResources.Playlists_Title,
 		CornerTab.Store => AppResources.Store_Title,
 		_ => AppResources.Settings_Title,
 	};
@@ -225,7 +226,7 @@ internal sealed class CornerTabs : Grid
 		{
 			ColumnSpacing = 0,
 			Padding = new Thickness(_sizes.TabBar.Left, 0, _sizes.TabBar.Right, 0),
-			ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
+			ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)],
 		};
 		this.Add(items, 0, 1);
 		for (int i = 0; i <= LockIndex; i++)
@@ -239,7 +240,7 @@ internal sealed class CornerTabs : Grid
 	private void RebuildRail()
 	{
 		RowSpacing = _sizes.RailGap;
-		RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
+		RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
 		for (int i = 0; i < TabCount; i++)
 		{
 			DetachRoot(i);
@@ -252,7 +253,7 @@ internal sealed class CornerTabs : Grid
 		var foot = new VerticalStackLayout { Spacing = 4, Children = { new BoxView { Color = RailLine, HeightRequest = 1, Margin = new Thickness(0, 0, 0, 4) }, _roots[LockIndex] }, VerticalOptions = LayoutOptions.End };
 		_tip = new Label { FontSize = RailTipSize, TextColor = DinoTokens.Get(DinoTokens.Body), Padding = new Thickness(14, 0), IsVisible = false, AutomationId = "LockTip" };
 		foot.Children.Add(_tip);
-		this.Add(foot, 0, 4);
+		this.Add(foot, 0, 5);
 	}
 
 	private void DetachRoot(int i)
