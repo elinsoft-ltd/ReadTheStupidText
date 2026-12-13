@@ -62,7 +62,8 @@ name: Playlists tab, Background music list opens its page, playlist, repeat and 
 - assertVisible: Track to repeat
 - tapOn:
     id: MusicModeNext
-- assertVisible: Playlist
+# The track pick is gone and the playlist's list is back (the page has no "Playlist" title any more, Slice 598 item 8).
+- assertNotVisible: Track to repeat
 # The preview player: a track plays and the bar's button turns to pause; a second press stops it.
 - assertVisible:
     id: MusicPreviewSlider
