@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>Wiedergabelisten</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>Erwachsene wählen die Geschichten aus. Dino liest sie nacheinander vor.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>Liste der Hintergrundmusik</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>Auf dem Sperrbildschirm anzeigen</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>Aus: spielt, ohne dass etwas auf dem Sperrbildschirm steht</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>Standard</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>Alle Bücher im Regal</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>Jedes Buch, in der Reihenfolge des Regals</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} Bücher</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 Buch</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0} übersprungen</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>Musik an</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>Musik aus</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>etwa {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} Min.</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} Std. {1} Min.</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>Gerade nichts zum Abspielen</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>{0} abspielen</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>Neue Wiedergabeliste</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>Wiedergabeliste bearbeiten</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>Name</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>Hintergrundmusik</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>Spielt deine Musikliste unter diesen Geschichten</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>In dieser Reihenfolge lesen</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{0} von {1} werden gespielt</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>Nicht mehr in deinem Regal · übersprungen</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>Bücher aus dem Regal hinzufügen</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>Jedes Buch im Regal ist schon in dieser Wiedergabeliste</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>Wiedergabeliste speichern</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>Wiedergabeliste löschen</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>„{0}“ löschen?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>{0} entfernen</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>{0} verschieben</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>Zurück</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>Zurück zu den Wiedergabelisten</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>Vorherige Geschichte</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>Nächste Geschichte</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · Geschichte {1} von {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Entsperrt · sperrt in {0} s</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Diese Liste folgt deinem Regal von selbst. Nur ihre Musik lässt sich ändern.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>Die Wiedergabeliste konnte nicht gespeichert werden. Versuche es gleich noch einmal.</value></data>
+</root>

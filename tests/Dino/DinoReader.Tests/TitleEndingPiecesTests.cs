@@ -63,10 +63,12 @@ public class TitleEndingPiecesTests
     }
 
     [Fact]
-    public void SegmentOf_WithNoClipPath_IsNull_AndTheNowStoryLineIsNotPlayedHere()
+    public void SegmentOf_WithNoClipPath_IsNull_AndTheNowStoryLineOpensALaterPlaylistBook()
     {
         Assert.Null(SpokenTitleAndEnding.SegmentOf(SpokenLine.Title, TitleText, null));
-        Assert.Null(SpokenTitleAndEnding.SegmentOf(SpokenLine.NowStory, NowStoryText, "/p/now.m4a"));
+        var now = SpokenTitleAndEnding.SegmentOf(SpokenLine.NowStory, NowStoryText, "/p/now.m4a");
+        Assert.NotNull(now);
+        Assert.Equal(NowStoryText, now!.Value.Text);
     }
 
     [Fact]
@@ -141,7 +143,7 @@ public class TitleEndingPiecesTests
     {
         string voicing = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "StoryVoicing.cs"));
 
-        Assert.Contains("fromPosition == 0 ? premade.SpokenSegment(SpokenLine.Title) : null", voicing);
+        Assert.Contains("fromPosition == 0 ? premade.SpokenSegment(opening) : null", voicing);
         Assert.Contains("SpokenTitleAndEnding.Surround(voiced, fromPosition == 0, title, premade.SpokenSegment(SpokenLine.Ending))", voicing);
         Assert.Equal(2, voicing.Split("&& !SpokenTitleAndEnding.IsSpokenLine(s)").Length - 1); // SpeaksAnyPiece and ReportVoiceUsed
     }

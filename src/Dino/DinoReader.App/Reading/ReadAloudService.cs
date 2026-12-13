@@ -1,4 +1,7 @@
 using DinoReader.Core;
+using DinoReader.Core.Playlists;
+using DinoReader.Playlists;
+using DinoReader.Resources.Strings;
 using Sirous.Reading.Application;
 using Sirous.Reading.Application.Reading;
 using Sirous.Reading.Mobile.Shared;
@@ -15,20 +18,56 @@ public partial class ReadingPage
 	// Slice 477: while a book plays the platform runs its media service (Android foreground service + MediaSession, iOS Now Playing), so a long lock on battery does not freeze the read; the lock screen's Pause and Play drive the session.
 	private void HookReadAloud()
 	{
-		ReadAloudHost.PauseRequested -= OnRemotePause;
-		ReadAloudHost.PlayRequested -= OnRemotePlay;
+		UnsubscribeRemote();
 		ReadAloudHost.PauseRequested += OnRemotePause;
 		ReadAloudHost.PlayRequested += OnRemotePlay;
+		ReadAloudHost.PreviousRequested += OnRemotePrevious;
+		ReadAloudHost.NextRequested += OnRemoteNext;
+		ReadAloudHost.SettingChanged += RefreshReadAloudDetails;
 		_readAloudGeneration = ReadAloudHost.NextGeneration(); // this visit now owns the card: an older page's late Off is dropped
 		ApplyReadAloud();
 	}
 
 	private void UnhookReadAloud()
 	{
-		ReadAloudHost.PauseRequested -= OnRemotePause;
-		ReadAloudHost.PlayRequested -= OnRemotePlay;
+		UnsubscribeRemote();
 		ApplyReadAloud(); // the page is off the stack: an immediate Off (dropped if a newer page already owns the card)
 	}
+
+	private void UnsubscribeRemote()
+	{
+		ReadAloudHost.PauseRequested -= OnRemotePause;
+		ReadAloudHost.PlayRequested -= OnRemotePlay;
+		ReadAloudHost.PreviousRequested -= OnRemotePrevious;
+		ReadAloudHost.NextRequested -= OnRemoteNext;
+		ReadAloudHost.SettingChanged -= RefreshReadAloudDetails;
+	}
+
+	/// <summary>Slice 598 item 11: what the lock screen shows beyond the title. A shelf book keeps the old card; a playlist shows the card (previous, play or pause, next, cover, line, position) or, with the switch off, nothing a person can tap.</summary>
+	private ReadAloudDetails BuildReadAloudDetails(string? cover)
+	{
+		if (PlaylistMode is not { } playlist)
+		{
+			return ReadAloudDetails.ShelfBook with { CoverFile = cover };
+		}
+
+		LockScreenMode mode = LockScreenCardRules.ModeFor(inPlaylist: true, Preferences.Default.Get(PlaylistsTab.LockScreenCardKey, true));
+		string line = AppResources.Format(AppResources.Playlists_StoryOf, playlist.Playlist.Name, playlist.Position, playlist.Count);
+		return new ReadAloudDetails(mode, line, playlist.Queue.HasPrevious, playlist.Queue.HasNext, LockScreenCardRules.PositionMs(Surface.CurrentPage, Surface.PageCount), LockScreenCardRules.DurationMs(Surface.PageCount), cover);
+	}
+
+	/// <summary>The page turned or the switch flipped while a card shows: the lock screen redraws at once, no new card.</summary>
+	private void RefreshReadAloudDetails()
+	{
+		if (!_onStack || _readAloudGeneration == 0 || _story is null)
+		{
+			return;
+		}
+
+		ReadAloudHost.Refresh(BuildReadAloudDetails(ReadAloudCoverFile()), _readAloudGeneration);
+	}
+
+	private string? ReadAloudCoverFile() => _story?.CoverImageFile is { } file && _story is { } book ? _library.TryResolveFile(book.Id, file) : null;
 
 	/// <summary>Sends the card (Playing, Paused or Off) with this visit's generation; the service's state holder keeps what is shown and ignores a repeat. An Off the page sees while still live (an idle between two reads) is not immediate: the service waits a grace before stopping.</summary>
 	private void ApplyReadAloud()
@@ -36,8 +75,8 @@ public partial class ReadingPage
 		SessionState state = _session.State;
 		bool live = _onStack && _onboarding is null && _story is not null;
 		ReadAloudCard card = live ? ReadAloudRules.CardFor(state == SessionState.Loading, state == SessionState.Playing, state == SessionState.Paused) : ReadAloudCard.Off;
-		string? cover = _story?.CoverImageFile is { } file && _story is { } book ? _library.TryResolveFile(book.Id, file) : null;
-		ReadAloudHost.Show(card, _story?.Title ?? string.Empty, cover, _readAloudGeneration, immediate: !_onStack); // only leaving the page is a real stop; an overlay or a story switch gets the grace
+		ReadAloudDetails details = BuildReadAloudDetails(ReadAloudCoverFile());
+		ReadAloudHost.Show(card, _story?.Title ?? string.Empty, details, _readAloudGeneration, immediate: !_onStack); // only leaving the page is a real stop; an overlay or a story switch gets the grace
 #if DEBUG
 		if (card != _readAloudCard)
 		{
@@ -60,6 +99,24 @@ public partial class ReadingPage
 		{
 			ApplyReadAloud(); // a stale Pause: put the service back in line with the session
 		}
+	}
+
+	// Slice 598 item 11: the lock screen's previous and next story, the same jump as the on-screen skip buttons. At either end nothing moves.
+	private void OnRemotePrevious() => JumpFromLockScreen(-1);
+
+	private void OnRemoteNext() => JumpFromLockScreen(1);
+
+	private void JumpFromLockScreen(int step)
+	{
+		if (PlaylistMode is null)
+		{
+			return;
+		}
+
+		JumpInPlaylist(step);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ReadAloud] lock-screen {(step < 0 ? "previous" : "next")} story");
+#endif
 	}
 
 	private void OnRemotePlay()

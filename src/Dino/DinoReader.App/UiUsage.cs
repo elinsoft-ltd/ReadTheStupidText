@@ -104,6 +104,7 @@ internal static class UiScreen
 	{
 		CornerTab.Store => UiScreens.CornerStore,
 		CornerTab.Settings => UiScreens.CornerSettings,
+		CornerTab.Playlists => UiScreens.CornerPlaylists,
 		_ => UiScreens.CornerBooks,
 	};
 }

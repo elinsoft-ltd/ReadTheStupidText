@@ -5,9 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Music_Title" xml:space="preserve"><value>Musique de fond</value></data>
-  <data name="Music_Group" xml:space="preserve"><value>Écoute</value></data>
-  <data name="Music_SwitchTitle" xml:space="preserve"><value>Musique pendant la lecture d'un livre</value></data>
-  <data name="Music_SwitchSub" xml:space="preserve"><value>Une musique douce sous la voix. Elle démarre avec le livre.</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>Une seule liste pour toutes les listes de lecture. Chaque liste de lecture l'active ou la coupe.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>Faible</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>Moyen</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>Fort</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>Aperçu · {0} sur {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>Mettre {0} en pause</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>Piste précédente</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>Piste suivante</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>Reculer de 10 secondes</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>Avancer de 10 secondes</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>Utiliser {0}</value></data>
   <data name="Music_LoudnessTitle" xml:space="preserve"><value>Volume</value></data>
   <data name="Music_LoudnessHelper" xml:space="preserve"><value>Le niveau de Dino est le repère du milieu. La voix reste toujours au-dessus.</value></data>
   <data name="Music_ModeTitle" xml:space="preserve"><value>Quand un morceau se termine</value></data>

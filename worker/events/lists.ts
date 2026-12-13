@@ -124,13 +124,13 @@ export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "languag
 // UiUsageTests fails when they drift. The screen a count was made on is also stored on every row as blob20 ("none" for an old build or a count made before any page).
 // A `tap` or `screen` count's detail is "<screen>:<control or action>"; `setting_changed` is "<setting>:<value>"; app_backgrounded / app_resumed carry the screen alone.
 export const SCREENS = [
-  "intro_1", "intro_2", "intro_3", "intro_4", "first_run", "first_books", "shelf", "reading", "corner_books", "corner_store", "corner_settings", "gate", "story_languages", "language", "reading_speed", "animal_sounds", "music",
+  "intro_1", "intro_2", "intro_3", "intro_4", "first_run", "first_books", "shelf", "reading", "corner_books", "corner_store", "corner_settings", "corner_playlists", "gate", "story_languages", "language", "reading_speed", "animal_sounds", "music",
   "record_intro", "record", "backup", "usage_counts", "about", "report_problem", "update", "close_question", "drop_language",
 ] as const;
 export const SCREEN_ACTIONS = ["shown", "next", "back", "skip", "close", "quick_upgraded"] as const;
 export const CONTROLS = [
   "play", "pause", "stop", "next_page", "previous_page", "sentence", "back", "close", "done", "cancel", "confirm", "next", "skip", "skip_all", "try_it", "continue", "retry", "save", "restore", "send", "copy_code", "update", "download", "delete",
-  "filter", "language", "voice", "speed", "mode", "book", "book_more", "read_now", "record", "open_corner", "tab_books", "tab_store", "tab_settings", "settings_row", "toggle", "reorder", "pick", "dismiss", "gate_key", "see_stories",
+  "filter", "language", "voice", "speed", "mode", "book", "book_more", "read_now", "record", "open_corner", "tab_books", "tab_store", "tab_settings", "tab_playlists", "settings_row", "toggle", "reorder", "pick", "dismiss", "gate_key", "see_stories",
 ] as const;
 export const SETTINGS = ["usage_counts", "animal_sounds", "reading_speed", "reading_mode", "app_language"] as const;
 export const SETTING_SWITCH = ["on", "off"] as const;

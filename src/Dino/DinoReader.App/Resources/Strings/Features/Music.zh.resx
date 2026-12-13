@@ -5,9 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Music_Title" xml:space="preserve"><value>背景音乐</value></data>
-  <data name="Music_Group" xml:space="preserve"><value>聆听</value></data>
-  <data name="Music_SwitchTitle" xml:space="preserve"><value>读书时的音乐</value></data>
-  <data name="Music_SwitchSub" xml:space="preserve"><value>轻柔的音乐衬在声音下面，随书一起开始。</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>所有播放列表共用一个列表，每个播放列表自行开关。</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>小声</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>适中</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>大声</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>试听 · 第 {0} 首，共 {1} 首</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>暂停{0}</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>上一首</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>下一首</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>后退 10 秒</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>快进 10 秒</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>使用{0}</value></data>
   <data name="Music_LoudnessTitle" xml:space="preserve"><value>音量</value></data>
   <data name="Music_LoudnessHelper" xml:space="preserve"><value>迪诺的音量是中间刻度。人声始终在最上面。</value></data>
   <data name="Music_ModeTitle" xml:space="preserve"><value>一首结束后</value></data>

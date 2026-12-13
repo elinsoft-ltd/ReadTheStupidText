@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>Soittolistat</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>Aikuiset valitsevat tarinat. Dino lukee ne yksi kerrallaan.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>Taustamusiikkilista</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>Näytä puhelimen lukitusnäytöllä</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>Pois: soi näyttämättä mitään lukitusnäytöllä</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>Oletus</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>Kaikki hyllyn kirjat</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>Jokainen kirja hyllyn järjestyksessä</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} kirjaa</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 kirja</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0} ohitetaan</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>musiikki päällä</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>musiikki pois</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>noin {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>Ei mitään soitettavaa nyt</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>Soita {0}</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>Uusi soittolista</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>Muokkaa soittolistaa</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>Nimi</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>Taustamusiikki</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>Soittaa musiikkilistasi näiden tarinoiden alla</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>Luetaan tässä järjestyksessä</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{0} / {1} soitetaan</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>Ei enää hyllylläsi · ohitetaan</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>Lisää kirjoja hyllystä</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>Kaikki hyllyn kirjat ovat jo tässä listassa</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>Tallenna soittolista</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>Poista soittolista</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>Poistetaanko "{0}"?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>Poista {0}</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>Siirrä {0}</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>Takaisin</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>Takaisin soittolistoihin</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>Edellinen tarina</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>Seuraava tarina</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · tarina {1}/{2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Avattu · lukittuu {0} s kuluttua</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>Peruuta</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Tämä lista seuraa hyllyäsi itsestään. Vain sen musiikkia voi muuttaa.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>Listaa ei voitu tallentaa. Yritä hetken kuluttua uudelleen.</value></data>
+</root>

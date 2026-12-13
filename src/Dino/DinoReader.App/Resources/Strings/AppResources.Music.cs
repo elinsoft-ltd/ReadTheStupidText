@@ -8,9 +8,17 @@ public static partial class AppResources
 	private static readonly ResourceManager MusicSet = FeatureSet("Music");
 
 	public static string Music_Title => GetFrom(MusicSet);
-	public static string Music_Group => GetFrom(MusicSet);
-	public static string Music_SwitchTitle => GetFrom(MusicSet);
-	public static string Music_SwitchSub => GetFrom(MusicSet);
+	public static string Music_Subtitle => GetFrom(MusicSet);
+	public static string Music_Quiet => GetFrom(MusicSet);
+	public static string Music_Medium => GetFrom(MusicSet);
+	public static string Music_Loud => GetFrom(MusicSet);
+	public static string Music_PreviewPlace => GetFrom(MusicSet);
+	public static string Music_PauseTrack => GetFrom(MusicSet);
+	public static string Music_PreviousTrack => GetFrom(MusicSet);
+	public static string Music_NextTrack => GetFrom(MusicSet);
+	public static string Music_Back10 => GetFrom(MusicSet);
+	public static string Music_Ahead10 => GetFrom(MusicSet);
+	public static string Music_UseTrack => GetFrom(MusicSet);
 	public static string Music_LoudnessTitle => GetFrom(MusicSet);
 	public static string Music_LoudnessHelper => GetFrom(MusicSet);
 	public static string Music_ModeTitle => GetFrom(MusicSet);

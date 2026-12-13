@@ -64,6 +64,9 @@ public sealed class StoryVoicing
 
 		/// <summary>Slice 273: how this read's pieces found their clips; null while no usable pack was opened for it (no clip was looked for).</summary>
 		public ClipMisses? Misses { get; set; }
+
+		/// <summary>Slice 598 (decisions 8 and 14): the line that opens a read from page 1: the book's name, or "Now, the story of ..." for a later book of a playlist.</summary>
+		public SpokenLine OpeningLine { get; set; } = SpokenLine.Title;
 	}
 
 	/// <summary>Slice 273: whether a read plays any piece by its clip. A read of pieces that are only shown for a beat has no voice to count: its pieces each report the existing clip fallback instead (Slice 278 part B review).</summary>
@@ -115,7 +118,7 @@ public sealed class StoryVoicing
 		}
 
 		PremadeSource? premade = await PremadeSourceAsync(story, prepared, fromPosition, wholePieces, outcome, reading, why, cancellationToken);
-		return await Task.Run(() => WithTitleAndEnding(VoicedTranslated(story, prepared, outcome.Pieces, reading, premade), premade, fromPosition), cancellationToken);
+		return await Task.Run(() => WithTitleAndEnding(VoicedTranslated(story, prepared, outcome.Pieces, reading, premade), premade, fromPosition, why.OpeningLine), cancellationToken);
 	}
 
 	// The story read in its own language (the reading language is the story's, or translation was skipped): its pre-made audio for the story's language is used too (Slice 246 C2).
@@ -123,7 +126,7 @@ public sealed class StoryVoicing
 		Story story, Prepared prepared, int fromPosition, bool wholePieces, string reading, VoiceWhy why, CancellationToken cancellationToken)
 	{
 		PremadeSource? premade = await PremadeSourceAsync(story, prepared, fromPosition, wholePieces, null, reading, why, cancellationToken);
-		return await Task.Run(() => WithTitleAndEnding(VoicedInOwnLanguage(story, prepared, premade), premade, fromPosition), cancellationToken);
+		return await Task.Run(() => WithTitleAndEnding(VoicedInOwnLanguage(story, prepared, premade), premade, fromPosition, why.OpeningLine), cancellationToken);
 	}
 
 	/// <summary>
@@ -141,7 +144,12 @@ public sealed class StoryVoicing
 				return null;
 			}
 
-			string text = line == SpokenLine.Title ? Title : StoryEndingLine.Ending(Pack.Audio.Language, Title);
+			string text = line switch
+			{
+				SpokenLine.Title => Title,
+				SpokenLine.NowStory => StoryEndingLine.NowStory(Pack.Audio.Language, Title),
+				_ => StoryEndingLine.Ending(Pack.Audio.Language, Title),
+			};
 			string? path = Pack.SpokenPathOf(line, text);
 			AudioPackLog.Write($"{Pack.Audio.Language} v{Pack.Version}: {line} clip {(path is null ? "missing, skipped" : Path.GetFileName(path))}");
 			return SpokenTitleAndEnding.SegmentOf(line, text, path);
@@ -210,14 +218,14 @@ public sealed class StoryVoicing
 	}
 
 	// Slice 485: the title clip opens a read that starts at page 1 and the ending clip closes every read; a read with no usable pack, or whose pack has no such clip, is returned as it is.
-	private static IReadOnlyList<VoicedSegment> WithTitleAndEnding(IReadOnlyList<VoicedSegment> voiced, PremadeSource? premade, int fromPosition)
+	private static IReadOnlyList<VoicedSegment> WithTitleAndEnding(IReadOnlyList<VoicedSegment> voiced, PremadeSource? premade, int fromPosition, SpokenLine opening)
 	{
 		if (premade is null)
 		{
 			return voiced;
 		}
 
-		VoicedSegment? title = fromPosition == 0 ? premade.SpokenSegment(SpokenLine.Title) : null;
+		VoicedSegment? title = fromPosition == 0 ? premade.SpokenSegment(opening) : null;
 		return SpokenTitleAndEnding.Surround(voiced, fromPosition == 0, title, premade.SpokenSegment(SpokenLine.Ending));
 	}
 

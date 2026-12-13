@@ -87,6 +87,7 @@ public enum DinoKeyAction
 	/// <summary>Esc on the corner (any tab): the same way back as the coral button (Slice 325 part A).</summary>
 	LeaveCorner,
 	CornerBooks,
+	CornerPlaylists,
 	CornerStore,
 	CornerSettings,
 
@@ -191,8 +192,9 @@ public static class DinoKeyMap
 		? key switch
 		{
 			DinoKey.Digit1 => DinoKeyAction.CornerBooks,
-			DinoKey.Digit2 => DinoKeyAction.CornerStore,
-			DinoKey.Digit3 => DinoKeyAction.CornerSettings,
+			DinoKey.Digit2 => DinoKeyAction.CornerPlaylists,
+			DinoKey.Digit3 => DinoKeyAction.CornerStore,
+			DinoKey.Digit4 => DinoKeyAction.CornerSettings,
 			_ => DinoKeyAction.None,
 		}
 		: DinoKeyAction.None;

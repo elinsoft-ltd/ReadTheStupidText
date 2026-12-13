@@ -41,6 +41,9 @@ internal sealed class AndroidReadAloud : IReadAloudPlatform
 		}
 	}
 
+	/// <summary>Slice 598 item 11: the details changed (the switch flipped, the page turned): the running service redraws the card it shows; none running means nothing shows.</summary>
+	public void Refresh() => ReadAloudService.Current?.Redisplay();
+
 	/// <returns>False when the holder thought a service ran but none does (the holder is reset then).</returns>
 	private static bool ExecuteOnService(ReadAloudStep step)
 	{

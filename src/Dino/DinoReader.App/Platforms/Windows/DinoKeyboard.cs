@@ -120,7 +120,14 @@ internal sealed class DinoKeyboard
 			return false;
 		}
 
-		if (DinoKeyTargets.TopPage(_window) is not GalleryPage gallery || !gallery.TryToggleLockFromKeyboard())
+		// Slice 598 item 10: the reading screen of a playlist has the same lock button, so Ctrl+L answers there too.
+		bool handled = DinoKeyTargets.TopPage(_window) switch
+		{
+			GalleryPage gallery => gallery.TryToggleLockFromKeyboard(),
+			ReadingPage reading => reading.TryToggleLockFromKeyboard(),
+			_ => false,
+		};
+		if (!handled)
 		{
 			return false;
 		}

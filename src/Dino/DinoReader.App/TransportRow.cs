@@ -133,6 +133,17 @@ public sealed class TransportRow : StackLayout
 
 	public event EventHandler? NextTapped;
 
+	/// <summary>Slice 598 item 10: in a playlist the two skip buttons move between stories, so they say so ("Previous story", "Next story"); null restores the sentence words.</summary>
+	public void SetSkipWords(string? previous, string? next)
+	{
+		string previousWords = previous ?? ReadingText.PreviousSentence;
+		string nextWords = next ?? ReadingText.NextSentence;
+		SemanticProperties.SetDescription(_previous, previousWords);
+		SemanticProperties.SetDescription(_next, nextWords);
+		DesktopTips.Set(_previous, previousWords, DinoKey.Left);
+		DesktopTips.Set(_next, nextWords, DinoKey.Right);
+	}
+
 	public void Apply(SessionState state, ReadingTheme theme, bool onBackCover = false)
 	{
 		_previous.BackgroundColor = theme.SkipFill;

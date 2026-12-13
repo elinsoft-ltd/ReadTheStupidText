@@ -1,0 +1,72 @@
+# Slice 598 item 14: the Playlists tab keeps a grown-up's playlist: it is listed, a book can be removed from it in the editor, and Save keeps the change.
+# `playlist-seed id=a,b` (Debug hook, DinoTestCommands.Playlists.cs) makes the playlist without tapping the maker; the editor's remove button then takes a book out and `playlist-state` reads what was stored.
+# Offline store, so nothing is fetched. A lapsed book's "{n} skipped" count and the drag-to-reorder are covered by unit tests (PlaylistRulesTests, PlaylistScreenRulesTests), not here: the starter books are all readable and a drag is not reliable in Maestro.
+# To see it fail against the old behaviour: before this slice there is no Playlists tab (GalleryPlaylists) and no "[Playlist]" line, so the flow stops at the tab tap.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK playlist-seed ok seeded books=three-little-pigs,gingerbread-man
+# expect-log: [Playlist] editor opened for
+# expect-log: [Playlist] saved
+# expect-log: HOOK playlist-state ok lists=1 all-books-music=on seeded=three-little-pigs
+appId: uk.sirous.dinoreader.dbg
+name: A playlist is listed, a book is removed from it and the change is kept (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, saved playlists); fine here: skip-first-run puts the starter books back and the flow makes its own playlist.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: offline
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: playlist-seed
+      id: three-little-pigs,gingerbread-man
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GalleryPlaylists
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: Seeded list
+    timeout: 15000
+- tapOn:
+    id: PlaylistCard1
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: PlaylistEditSave
+    timeout: 15000
+- tapOn:
+    id: PlaylistEditRemovegingerbread-man
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PlaylistEditSave
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: Seeded list
+    timeout: 15000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: playlist-state

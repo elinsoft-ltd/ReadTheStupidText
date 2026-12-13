@@ -1,10 +1,13 @@
-# Slice 484 item 10: the Background music row in Settings opens its page; the pack is fetched, the playlist shows, a track can be unticked, "Repeat the same" shows radio rows and the switch dims the controls.
+# Slice 598 item 7 (rewrites Slice 484 item 10): the music list is opened from the "Background music list" button on the Playlists tab, not from Settings; the pack is fetched, the playlist shows, a track can be unticked,
+# "Repeat the same" shows radio rows, and the preview player plays a track, pauses it and stops when the page is left. There is no on/off switch any more.
 # Needs the network (the music pack, about 28 MB, comes from the packs-12 release): the flow waits up to 3 minutes for the first track row.
-# To see it fail against the old behaviour: on a build from before this slice there is no SettingsMusicRow and the first tap fails.
+# To see it fail against the old behaviour: on a build from before this slice there is no PlaylistsMusicList button and the first tap fails; the old MusicSwitch is gone.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up ok
+# expect-log: [MusicPreview] play
+# expect-log: [MusicPreview] stop
 appId: uk.sirous.dinoreader.dbg
-name: Settings, Background music row opens its page, playlist, repeat and the switch (Dino)
+name: Playlists tab, Background music list opens its page, playlist, repeat and the preview player (Dino)
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, downloaded packs incl. the music pack); fine here: the flow starts from a fresh install on the starter shelf and downloads the music pack itself.
@@ -25,41 +28,58 @@ name: Settings, Background music row opens its page, playlist, repeat and the sw
       id: LockChip
     timeout: 30000
 - tapOn:
-    id: GallerySettings
+    id: GalleryPlaylists
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
-      id: SettingsTitle
+      id: PlaylistsMusicList
     timeout: 10000
-- scrollUntilVisible:
-    element:
-      id: SettingsMusicRow
 - tapOn:
-    id: SettingsMusicRow
+    id: PlaylistsMusicList
 - extendedWaitUntil:
     visible:
-      id: MusicSwitch
+      id: MusicLoudness
     timeout: 10000
 - assertVisible: Background music
+- assertVisible: One list for every playlist. Each playlist turns it on or off.
 # The pack downloads in the background; the first track row is the proof it arrived.
 - extendedWaitUntil:
     visible:
-      text: Playlist
+      text: When a track ends
     timeout: 180000
+# Reset sits under the list, below the fold of the scrolling page.
+- scrollUntilVisible:
+    element:
+      id: MusicReset
 - assertVisible: Reset to Dino's list
+- scrollUntilVisible:
+    element:
+      id: MusicModeRepeat
+    direction: UP
 # "Repeat the same" swaps the playlist for a pick of one track; "Play the next one" brings the playlist back.
-- assertVisible: When a track ends
 - tapOn:
     id: MusicModeRepeat
 - assertVisible: Track to repeat
 - tapOn:
     id: MusicModeNext
 - assertVisible: Playlist
-# Off: the controls take no touch and the Settings row says Off.
+# The preview player: a track plays and the bar's button turns to pause; a second press stops it.
+- assertVisible:
+    id: MusicPreviewSlider
 - tapOn:
-    id: MusicSwitch
+    id: MusicPreviewPlay
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 15000
 - tapOn:
-    id: MusicModeRepeat
-- assertNotVisible: Track to repeat
+    id: MusicPreviewNext
 - tapOn:
-    id: MusicSwitch
+    id: MusicPreviewPlay
+# Back to the playlists: the preview stops with the page.
+- tapOn:
+    id: MusicPreviewPlay
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: PlaylistsMusicList
+    timeout: 10000

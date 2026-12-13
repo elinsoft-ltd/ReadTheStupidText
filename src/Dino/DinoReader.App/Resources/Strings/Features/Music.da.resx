@@ -5,9 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Music_Title" xml:space="preserve"><value>Baggrundsmusik</value></data>
-  <data name="Music_Group" xml:space="preserve"><value>Lytning</value></data>
-  <data name="Music_SwitchTitle" xml:space="preserve"><value>Musik mens en bog afspilles</value></data>
-  <data name="Music_SwitchSub" xml:space="preserve"><value>Blød musik under stemmen. Den starter sammen med bogen.</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>Én liste til alle afspilningslister. Hver afspilningsliste slår den til eller fra.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>Stille</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>Middel</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>Høj</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>Forhåndsvisning · {0} af {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>Sæt {0} på pause</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>Forrige nummer</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>Næste nummer</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>10 sekunder tilbage</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>10 sekunder frem</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>Brug {0}</value></data>
   <data name="Music_LoudnessTitle" xml:space="preserve"><value>Lydstyrke</value></data>
   <data name="Music_LoudnessHelper" xml:space="preserve"><value>Dinos niveau er midtermærket. Stemmen er altid øverst.</value></data>
   <data name="Music_ModeTitle" xml:space="preserve"><value>Når et nummer slutter</value></data>

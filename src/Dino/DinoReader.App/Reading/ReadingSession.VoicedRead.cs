@@ -34,7 +34,7 @@ public sealed partial class ReadingSession
 	{
 		string reading = _reading; // this read keeps the language it started in, whatever the screen switches to meanwhile
 		bool untranslated = false;
-		var why = new StoryVoicing.VoiceWhy();
+		var why = new StoryVoicing.VoiceWhy { OpeningLine = OpeningLine };
 		IReadOnlyList<VoicedSegment> segments = await _voicing.VoiceAsync(story, reading, fromPosition, cancellation, () => untranslated = true, why);
 		_startTrace?.Voiced(id, segments.Count, untranslated);
 		if (id != _pendingReadId)
