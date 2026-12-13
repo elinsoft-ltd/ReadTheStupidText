@@ -3,7 +3,9 @@
 
 *Planned 2026-12-12 from the owner's brief (canvas "Dino Reader playlists", screens 13a and 13b, https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj#artboard-NotifyAsk), settled in RefineScope the same day; not started.*
 
-resume: parked, outside (2026-12-12): item 1 is blocked because the design import of screens 13a/13b (DesignSync) needs `/design-login`, which the owner runs once in an interactive session; claim PR #1957 is closed and branch `feat/s629` keeps the resume note. Then import 13a/13b from the main thread and build items 2-8.
+resume: not parked (re-labelled 2026-12-13, see check below): item 1 needs the owner's one-time `/design-login` (an owner login step, listed in Outstanding work, not a wait inside this slice); claim PR #1957 is closed and branch `feat/s629` keeps the resume note. Then import 13a/13b from the main thread and build items 2-8.
+
+*Plan-cleanup check 2026-12-13 (verdict: keep open, nothing built): live reads on origin/main 94e4837d3: `OnboardingNotifyPage` is not in `src` (only this slice file mentions it); `NewBooks/StorePage.PushOffer.cs` still exists; no 13a/13b/notify screen under `docs/design/dino-reader/2026-12-10-playlists/` (0 matches); PR #1957 CLOSED; user-says for "design-login", "13a" finds no owner report. Own work left: items 1-8, all open.*
 
 *Plan-cleanup check 2026-12-12 (verdict: keep open, nothing built, not an outside wait): live reads on origin/main 4da6ef538: `OnboardingNotifyPage` does not exist; `StorePage.PushOffer.cs` still there; screens 13a/13b are not in `docs/design/dino-reader/2026-12-10-playlists/project/` (only `canvas.json`, 1847 bytes, and 8 other screens); PR #1957 is CLOSED (2026-12-12T19:44Z); branch `feat/s629` exists (ea62c1e4). The "parked: outside" label is wrong under rule 4: `/design-login` is an owner login step, not a wait on an event, so it moved to Outstanding work (index block) and item 1 stays the first own-work item for the next builder. The owner's 2026-12-12T14:17 message (user-says) is about the question answers already in Decisions; no one has reported running `/design-login`.*
 
