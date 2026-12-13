@@ -1,7 +1,7 @@
 ### Slice 631 — Dino: the slow app start (`since=setup` stalls), Android and iOS
 **Product:** Dino
 
-*Item 1 built 2026-12-12, not merged; items 2 and 3 not started (they need Debug builds read on the S21 and an iOS device or simulator). Planned 2026-12-12 (split out of Slice 606 item e by the plan-cleanup check; number given by the index pass).*
+*Built, merged as PR #1968 (eba69e0) and #1974 (698ce26); the iOS numbers and two more S21 Release cold starts are open in `docs/plan/unverified.md`. Planned 2026-12-12 (split out of Slice 606 item e by the plan-cleanup check; number given by the index pass).*
 
 **Why.** The stall meter's first window, `since=setup`, holds 802 to 844 ms on the S21 and 1467 to 3153 ms on the iOS simulator (Slice 606 part 2 runs 48975203048, 48984648876, 48989165724, 48995373224; Debug builds). `CreateWindow` is only 103 to 153 ms of it; the rest is platform window, handler and first-layout work that no span of ours names. Split out of Slice 606 item e.
 
