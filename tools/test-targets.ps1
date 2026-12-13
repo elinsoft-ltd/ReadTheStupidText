@@ -150,9 +150,18 @@ function Get-FastCheckBuilds([string[]]$Changed) {
 $flowSelfTestPattern = '^(\.maestro/|tools/emulator/(screenshot-frames\.json|contact-sheet\.ps1|test-contact-sheet\.ps1|lint-flows\.ps1|test-lint-flows\.ps1|common\.ps1)$|tools/emulator/fixtures/)'
 $flowSelfTestCommands = @('pwsh -NoProfile -Command ./tools/emulator/lint-flows.ps1', 'pwsh -NoProfile -Command ./tools/emulator/test-lint-flows.ps1', 'pwsh -NoProfile -Command ./tools/emulator/test-contact-sheet.ps1')
 
+# Slice 635 item 65: the same paths as the `paths:` filter of .github/workflows/public-name.yml (what tools/dino/check-public-name.mjs scans); keep the two lists equal.
+$publicNamePattern = '^(PRIVACY\.md$|site/|alexa/skill-package/|content/dino/[^/]+/book\.json$|worker/[^/]+\.ts$|worker/(events|sonos)/|docs/plan/slices/|src/Dino/DinoReader\.App/(DinoReader\.App\.csproj|Platforms/Windows/Package\.appxmanifest|Resources/Strings/AppResources\.resx)$|tools/dino/([^/]+\.mjs|public-name\.json)$|tools/dino/(picture-lessons|store-notifications)/|\.github/scripts/store-products[^/]*\.mjs$|docs/store-listings/dino/[^/]+\.md$|docs/analytics/ninjalog-[^/]*\.template\.json$|docs/analytics/ninjalog-dashboards/|\.github/workflows/public-name\.yml$)'
+$publicNameCommand = 'node tools/dino/check-public-name.mjs'
+
+# Flow commands and the public-name command are decided separately: a change can need both, and an unreadable change (`*`) needs everything.
 function Get-FastCheckSelfTests([string[]]$Changed) {
-    if ($Changed -contains $unknown -or @($Changed | Where-Object { $_ -match $flowSelfTestPattern }).Count -gt 0) { return $flowSelfTestCommands }
-    return @()
+    $isUnknown = $Changed -contains $unknown
+    $commands = @()
+    if ($isUnknown -or @($Changed | Where-Object { $_ -match $flowSelfTestPattern }).Count -gt 0) { $commands += $flowSelfTestCommands }
+    # PR #1919 failed `public-name` in CI on "Dino Reader" in a store-listing note; run the same Node check locally for the files it scans.
+    if ($isUnknown -or @($Changed | Where-Object { $_ -match $publicNamePattern }).Count -gt 0) { $commands += $publicNameCommand }
+    return $commands
 }
 
 function Write-FastChecks([string[]]$Changed) {

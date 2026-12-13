@@ -65,8 +65,19 @@ Assert-Lines 'Slice 376 item 4: a manifest edit names them' @('tools/emulator/sc
 Assert-Lines 'Slice 376 item 8: a lint fixture names them' @('tools/emulator/fixtures/lint/shot-listed.yaml') $selfTests
 Assert-Lines 'Slice 376 item 8: the lint self-test names them' @('tools/emulator/test-lint-flows.ps1') $selfTests
 Assert-Lines 'Slice 376 item 8: common.ps1 (dot-sourced by the lint) names them' @('tools/emulator/common.ps1') $selfTests
+$publicName = 'node tools/dino/check-public-name.mjs'
+Assert-Lines 'Slice 635 item 65: a store-listing note names the public-name check, no build' @('docs/store-listings/dino/app-review-notes.md') @($publicName)
+Assert-Lines 'Slice 635 item 65: a site page names the public-name check, no build' @('site/index.html') @($publicName)
+Assert-Lines 'Slice 635 item 65: PRIVACY.md names the public-name check' @('PRIVACY.md') @($publicName)
+Assert-Lines 'Slice 635 item 65: the Alexa skill package names the public-name check' @('alexa/skill-package/skill.json') @($publicName)
+Assert-Lines 'Slice 635 item 65: a slice file names the public-name check' @('docs/plan/slices/635-feedback-loop-2026-12-12-0955-leftovers.md') @($publicName)
+Assert-Lines 'Slice 635 item 65: a book.json names the public-name check' @('content/dino/some-book/book.json') @($dinoTests, $publicName)
+Assert-Lines 'Slice 635 item 65: a Worker source file names the public-name check' @('worker/sonos.ts') @($publicName)
+Assert-Lines 'Slice 635 item 65: the check itself names the public-name check' @('tools/dino/check-public-name.mjs') @($publicName)
+Assert-Lines 'Slice 635 item 65: a flow file and a store-listing note name both the flow checks and the public-name check' @('.maestro/dino/back-cover.yaml', 'docs/store-listings/dino/app-review-notes.md') ($selfTests + @($publicName))
+Assert-Lines 'Slice 635 item 65: a non-Dino store-listing file names no public-name check' @('docs/store-listings/other/notes.txt') @()
 Assert-Lines 'a shared build input names every Dino build and every test project' @('Directory.Build.props') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests)
-Assert-Lines 'an unreadable change names every Dino check' @('*') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests, $lintFlows, $lintSelfTest, $contactSheet)
+Assert-Lines 'an unreadable change names every Dino check' @('*') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests, $lintFlows, $lintSelfTest, $contactSheet, $publicName)
 
 $infra = Get-CheckLines @('src/Shared/Sirous.Reading.Infrastructure/A.cs')
 if ($infra -notcontains $dinoTests) { $failed++; Write-Host "FAIL: Infrastructure (used by Dino's Windows head) is missing [$dinoTests]; got: $($infra -join ' | ')" }
