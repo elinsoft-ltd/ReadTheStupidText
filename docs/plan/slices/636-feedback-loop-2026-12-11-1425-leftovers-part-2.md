@@ -57,4 +57,8 @@ Checks: the touched tests are green. `run-all-waves` part11 and part13 failed on
 
 - Item 53(a): the expect-log marker step in `dinoreader-ios-sim.yml` has never run (no Mac here); the first iOS simulator run shows whether `log show` finds the markers. Item 34: the CI icon check reads `assetutil --info` JSON in a tolerant shape; the first IPA run confirms the keys. The workflow fails the release only on exit 10 (an old icon found; review #2: a crash exits 1 and fewer than 3 renditions exits 3, both warnings); any other code (assetutil or JSON unreadable, no AppIcon rendition in the JSON, fewer than 3 distinct renditions, or no old-icon digests recorded in `tools/dino/icon/old-ipa-icon-digests.txt`, which is empty until someone runs `assetutil --info` on a pre-Slice-498 IPA) is a `::warning::` and never blocks a signed release. Until those digests are recorded the check cannot prove the IPA's icon is new.
 
+- [ ] Live check 2026-12-13, item 34: release run 49129919883 ended the icon check with exit 3 (could not decide): the AppIcon rendition lines show size `?x?`, so the JSON key guess is partly wrong, and no old digests are recorded.
+- [ ] Live check 2026-12-13: `pull-app-records.test.ps1` is run by no workflow.
+- Item 53(a) passed: run 49075889951 printed `LOG MARKER FOUND` lines.
+
 Done when every item is ticked with its check. Item 53(e) joins Slice 621 item 22, which stays in Slice 621.
