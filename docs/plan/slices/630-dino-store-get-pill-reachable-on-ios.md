@@ -1,7 +1,7 @@
 ### Slice 630 — Dino: the Store Get pill is reachable on iOS, and the two store refusal flows come back
 **Product:** Dino
 
-*Built 2026-12-13, not merged. Each iOS flow passes alone on a fresh simulator; running both in one batch does not hold yet, and the Android flows are unchecked (see Not yet verified and Outstanding work).*
+*Built 2026-12-13, merged as PR #1987 and #1990 (70feedd2e); both iOS store flows pass (#1990). Earlier note: each iOS flow passes alone on a fresh simulator; running both in one batch does not hold yet, and the Android flows are unchecked (see Not yet verified and Outstanding work).*
 
 *Changed while building:*
 - `StorePage.xaml`: the Get, Buy and Try again pills carry `AutomationId` `StoreRowGet`, `StoreRowBuy`, `StoreRowTryAgain` and `AutomationProperties.IsInAccessibleTree`.
