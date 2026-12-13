@@ -26,7 +26,7 @@ import {
 } from './store-products.mjs';
 
 import {
-    APPLE_LISTING_KINDS, SUBSCRIPTION_MANUAL_STEPS, appleAddListings, appleVersionIsDraft, appleEnsureSubscriptionScreenshot, appleReviewSubmissionBodies, appleScreenshotCommitBody, appleSubmitQueuedVersions, appleSubscriptionExtras,
+    APPLE_LISTING_KINDS, SUBSCRIPTION_MANUAL_STEPS, appleAddListings, appleListingPlanLines, appleVersionIsDraft, appleEnsureSubscriptionScreenshot, appleReviewSubmissionBodies, appleScreenshotCommitBody, appleSubmitQueuedVersions, appleSubscriptionExtras,
     appleSubscriptionScreenshotReserveBody, appleVersionBody, appleVersionListingBody, parseSubscriptionListings, readSubscriptionListings, withinLimit,
 } from './store-products.mjs';
 
@@ -1648,7 +1648,7 @@ test('Slice 454 review #1: a draft version a failed run left is finished and que
     assert.deepEqual(session.versionItems.map((item) => item.id), ['vd']);
     const complete = fakeAsc({
         'GET /v1/subscriptions/s1/subscriptionLocalizations': okJson({ data: [] }),
-        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vd', attributes: { state: 'DRAFT' } }] }),
+        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vd', attributes: { state: 'READY_FOR_REVIEW' } }] }),
         'GET /v1/subscriptionVersions/vd/localizations': okJson({ data: FEW_LISTINGS.map((listing) => ({ attributes: { locale: listing.locale } })) }),
     });
     const queued = { log: () => {} };
@@ -1750,7 +1750,8 @@ test('Slice 454: the queued versions go to review in one submission; a refusal b
     const unsent = { ...session, notes: [], submit: false };
     await appleSubmitQueuedVersions(drafts, '99', unsent);
     assert.equal(drafts.calls.length, 0, 'without --submit nothing goes to review');
-    assert.match(unsent.notes[0], /drafts, not submitted.*--submit/);
+    assert.match(unsent.notes[0], /drafts, not submitted.*--apply --submit/);
+    assert.ok(appleListingPlanLines([{ locale: 'fr-FR' }]).some((line) => line.includes('with --apply --submit')), 'the dry-run text names --apply with --submit');
     const bodies = appleReviewSubmissionBodies('99', 'rs1', session.versionItems);
     assert.deepEqual([bodies.open.data.attributes.platform, bodies.items[1].data.relationships.subscriptionGroupVersion.data.id, bodies.submit.data.attributes.submitted], ['IOS', 'g1', true]);
     const refused = fakeAsc({ 'GET /v1/apps/99/reviewSubmissions': okJson({ data: [] }), 'POST /v1/reviewSubmissions': { status: 409, ok: false, json: { errors: [{ detail: 'already open' }] } } });
@@ -1760,20 +1761,49 @@ test('Slice 454: the queued versions go to review in one submission; a refusal b
     await appleSubmitQueuedVersions(refused, '99', { versionItems: [] });
 });
 
-test('Slice 454 review #2: any version state outside the known final ones is a draft', () => {
-    for (const state of ['PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW', 'DRAFT', 'SOMETHING_NEW', undefined]) assert.equal(appleVersionIsDraft(state), true, String(state));
-    for (const state of ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'ACCEPTED', 'APPROVED', 'REJECTED', 'DEVELOPER_REJECTED', 'REPLACED_WITH_NEW_VERSION']) assert.equal(appleVersionIsDraft(state), false, state);
+test('Slice 633 item 3: only the two open-draft states are a draft (an allow-list); a state Apple adds later is never reused', () => {
+    for (const state of ['PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW']) assert.equal(appleVersionIsDraft(state), true, state);
+    for (const state of ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'ACCEPTED', 'APPROVED', 'REJECTED', 'DEVELOPER_REJECTED', 'REPLACED_WITH_NEW_VERSION', 'DRAFT', 'SOMETHING_NEW', undefined]) assert.equal(appleVersionIsDraft(state), false, String(state));
+});
+
+test('Slice 633 review #1: a version in an unknown state stops the run, its locales are neither counted as held nor duplicated', async () => {
+    const asc = fakeAsc({
+        'GET /v1/subscriptions/s1/subscriptionLocalizations': okJson({ data: [{ attributes: { locale: 'en-US' } }] }),
+        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vu', attributes: { state: 'SOMETHING_NEW' } }] }),
+        'GET /v1/subscriptionVersions/vu/localizations': okJson({ data: [{ attributes: { locale: 'fr-FR' } }] }),
+    });
+    await assert.rejects(() => appleAddListings(asc, APPLE_LISTING_KINDS.subscription, 's1', FEW_LISTINGS, { log: () => {} }), /unknown state SOMETHING_NEW/);
+    assert.equal(asc.calls.filter((call) => call.startsWith('POST')).length, 0);
+});
+
+test('Slice 633 item 3: a rerun that reuses a draft says the state it found', async () => {
+    const asc = fakeAsc({
+        'GET /v1/subscriptions/s1/subscriptionLocalizations': okJson({ data: FEW_LISTINGS.map((listing) => ({ attributes: { locale: listing.locale } })) }),
+        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vr', attributes: { state: 'READY_FOR_REVIEW' } }] }),
+        'GET /v1/subscriptionVersions/vr/localizations': okJson({ data: [] }),
+    });
+    const lines = [];
+    assert.equal(await appleAddListings(asc, APPLE_LISTING_KINDS.subscription, 's1', FEW_LISTINGS, { log: (line) => lines.push(line) }), true);
+    assert.ok(lines.some((line) => /queueing the draft version \(state READY_FOR_REVIEW, left by an earlier run\) vr/.test(line)), lines.join('\n'));
+});
+
+test('Slice 633 item 3: --submit needs --apply, and --check-prices never runs with --locales or --submit', () => {
+    assert.throws(() => parseArgs(['--store', 'apple', '--submit']), /--submit needs --apply/);
+    assert.throws(() => parseArgs(['--check-prices', '--locales', 'fr-FR']), /--check-prices cannot be combined with --locales/);
+    assert.throws(() => parseArgs(['--apply', '--store', 'apple', '--submit', '--check-prices']), /--check-prices cannot be combined with --submit/);
+    assert.throws(() => parseArgs(['--check-prices', '--locales', 'fr-FR', '--store', 'microsoft']), /--check-prices cannot be combined with --locales/); // named before the Apple-only conflict
+    assert.equal(parseArgs(['--check-prices']).checkPrices, true);
 });
 
 test('Slice 454 review #2: the version state seen is printed', async () => {
     const asc = fakeAsc({
         'GET /v1/subscriptions/s1/subscriptionLocalizations': okJson({ data: FEW_LISTINGS.map((listing) => ({ attributes: { locale: listing.locale } })) }),
-        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vx', attributes: { state: 'NEW_SPELLING' } }] }),
+        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vx', attributes: { state: 'PREPARE_FOR_SUBMISSION' } }] }),
         'GET /v1/subscriptionVersions/vx/localizations': okJson({ data: [] }),
     });
     const lines = [];
     assert.equal(await appleAddListings(asc, APPLE_LISTING_KINDS.subscription, 's1', FEW_LISTINGS, { log: (line) => lines.push(line) }), true);
-    assert.match(lines[0], /vx state NEW_SPELLING/);
+    assert.match(lines[0], /vx state PREPARE_FOR_SUBMISSION/);
 });
 
 test('Slice 454 review #3, #4: --locales and --submit are refused where they cannot act or clash', () => {

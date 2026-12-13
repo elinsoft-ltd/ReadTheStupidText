@@ -129,7 +129,7 @@ export const GROUPS = {
     unittests: { include: ['tests/Rtst/ReadTheStupidText.Tests/'] },
     sharedtests: { include: ['tests/Shared/Shared.Tests/', 'tests/Shared/Shared.Windows.Tests/'] },
     // The pin checker SherpaVersionPinTests runs, and the pin sites outside every other group (Slice 368): they select the shared suite only.
-    sherpapins: { include: ['.github/scripts/check-sherpa-pins.mjs', '.github/workflows/packs.yml', 'tools/dino/sound-words-test/requirements.txt'] },
+    sherpapins: { include: ['.github/scripts/check-sherpa-pins.mjs', 'src/Shared/AndroidSherpaPackaging.props', '.github/workflows/packs.yml', 'tools/dino/sound-words-test/requirements.txt'] },
     // Infrastructure is in `windows` too (RTST's suite builds on it); on its own it is shared code (Dino Reader on Windows reads with it).
     infrastructure: { include: ['src/Shared/Sirous.Reading.Infrastructure/'] },
     // Slice 432: PDF and Word reading. RTST on every platform reads with it; Dino's phone apps do not reference it (only Dino Windows, through Infrastructure, so `dinowin` lists it too).
@@ -161,7 +161,6 @@ export const GROUPS = {
             'src/Dino/DinoReader.App/',
             'src/Dino/DinoReader.Core/',
             `${SHARED}Platforms/Android/`,
-            'src/Shared/AndroidSherpaPackaging.props',
             'src/Shared/AndroidRelease.props',
             'src/Shared/AndroidProguard.cfg',
             '.github/scripts/stage-android-package.sh',
@@ -170,7 +169,7 @@ export const GROUPS = {
         ],
     },
     // Dino Reader on iOS (Slice 67): its app and Core, the iOS platform code it shares with RTST,
-    // the iOS native packaging props and the iOS signing/upload scripts. Like dinoapp it ships only
+    // and the iOS signing/upload scripts. Like dinoapp it ships only
     // with its own signing secrets.
     dinoios: {
         include: [
@@ -178,7 +177,6 @@ export const GROUPS = {
             'src/Dino/DinoReader.App/',
             'src/Dino/DinoReader.Core/',
             `${SHARED}Platforms/iOS/`,
-            `${SHARED}IosSherpaPackaging.props`,
             '.github/scripts/ios-signing.sh',
             '.github/scripts/testflight-upload.sh',
             '.github/scripts/check-ios-bundle.sh',

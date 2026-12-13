@@ -33,7 +33,6 @@ on:
       - 'src/Shared/Sirous.Reading.Mobile.Shared/**'
       - '!src/Shared/Sirous.Reading.Mobile.Shared/Platforms/**'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/**'
-      - 'src/Shared/AndroidSherpaPackaging.props'
       - 'src/Shared/AndroidRelease.props'
       - 'src/Shared/AndroidProguard.cfg'
       - '.github/scripts/stage-android-package.sh'
