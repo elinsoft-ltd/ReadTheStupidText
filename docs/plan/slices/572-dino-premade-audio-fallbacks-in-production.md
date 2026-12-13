@@ -13,7 +13,9 @@
 
 *Plan-cleanup check 2026-12-12 (21:24 run): verdict keep open. `git log origin/main --since=2026-12-12` on `AudioPackStore.cs`, `ClipMisses.cs` and `StoryVoicing.cs` is empty; `git grep "Slice 572" origin/main -- src tools tests` is empty; no pack-hash compare script under `tools/dino/` (only `BookBuilder` pack builders). Items 1-4 still unbuilt own work. Newest tag `dino-v1.139.3` carries no 572 fix; the item 5 Watch line stays in Outstanding work.*
 
-*Built in part 2026-12-12 on branch feat/s572 (not merged): the log line, the offline compare script, the live compare (item 1), the item 2 and 3 findings and item 4's analytics row are built or done and ticked below; item 5 is not this slice's work (Watch line).*
+*Built, merged as PR #1969 (a1be87e) and #1972 (79a3892): the log line, the offline compare script, the live compare (item 1), the item 2 and 3 findings and item 4's analytics row are built or done and ticked below; item 5 is not this slice's work (Watch line).*
+
+*Changed while building (index pass, 2026-12-13):* the merged PR's Touches line lacked `AudioPackUsage.cs`, `UsageEvent.cs`, `worker/CLAUDE.md`, `worker/events.test.mjs` and two test files (`ClipMissesTests.cs`, `UsageEventTests.cs`); the Touches line below now lists them. Finding: version 99.0.0 test rows sit in production `dino_usage`; needs its own slice (none written yet).
 
 **Touches:** `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.Core/ClipMisses.cs`, `tools/dino/**` (pack build), the affected books' audio packs, `tests/Dino/DinoReader.Tests/*AudioPack*Tests.cs`, `src/Dino/DinoReader.Core/FallbackUsage.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/Reading/ReadingCounts.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/AudioPackUsage.cs`, `worker/events/*.ts`, `worker/events.test.mjs`, `tests/Dino/DinoReader.Tests/ClipMissesTests.cs`, `tests/Dino/DinoReader.Tests/UsageEventTests.cs` (widened 2026-12-12 for item 4's analytics row, part 2)
 
