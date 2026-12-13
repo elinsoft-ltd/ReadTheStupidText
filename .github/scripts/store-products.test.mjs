@@ -1781,6 +1781,8 @@ test('Slice 454 review #3, #4: --locales and --submit are refused where they can
     assert.throws(() => parseArgs(['--locales', ',']), /at least one locale/);
     assert.throws(() => parseArgs(['--locales', 'fr-FR', '--book', 'x']), /--locales only applies.*not to --book/);
     assert.throws(() => parseArgs(['--locales', 'fr-FR', '--store', 'google']), /--locales only applies to the Apple store/);
+    assert.throws(() => parseArgs(['--locales', 'fr-FR', '--store', 'apple', '--store', 'google']), /--locales only applies to the Apple store/); // Slice 635 review #1
+    assert.deepEqual(parseArgs(['--locales', 'fr-FR']).stores, ['apple']); // no --store: Apple only, never all three
     assert.throws(() => parseArgs(['--submit', '--store', 'microsoft']), /--submit only applies to the Apple store/);
     assert.throws(() => parseArgs(['--submit', '--book', 'x']), /--submit only applies/);
     assert.equal(parseArgs(['--apply', '--store', 'apple', '--submit']).submit, true);
@@ -1815,11 +1817,11 @@ test('Slice 454: --locales narrows the listings and a dry run lists the language
     const root = mkdtempSync(join(tmpdir(), 'dry-454-'));
     try {
         const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot };
-        const result = spawnSync(process.execPath, [SCRIPT, '--content', root, '--store', 'apple', '--store', 'microsoft', '--locales', 'fr-FR'], { env, encoding: 'utf8' });
+        const result = spawnSync(process.execPath, [SCRIPT, '--content', root, '--locales', 'fr-FR'], { env, encoding: 'utf8' });
         assert.equal(result.status, 0, result.stderr);
         assert.match(result.stdout, /would add 1 listings \(fr-FR\) to the group and to each subscription/);
         assert.match(result.stdout, /would add the subscription review screenshot/);
-        assert.match(result.stdout, /would NOT create uk\.sirous\.dinoreader\.sub\.monthly/);
+        assert.doesNotMatch(result.stdout, /Play Console|Partner Center/); // Slice 635 review #1: Apple only
     } finally {
         rmSync(root, { recursive: true, force: true });
     }

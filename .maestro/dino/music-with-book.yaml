@@ -39,7 +39,7 @@ name: Reading a book starts the background music, leaving it stops it (Dino)
     visible:
       text: Playlist
     timeout: 180000
-# The open-book hook refuses while the corner is unlocked ("failed grown-up"): restart the app (no clearState, so the music pack stays) to come back to the child shelf.
+# Restart the app (no clearState, so the music pack stays) to come back to the child shelf.
 - launchApp:
     # launchApp-restart: the corner stays unlocked in the running app; a restart (no clearState) is the way back to the child shelf with the music pack kept.
     arguments:
