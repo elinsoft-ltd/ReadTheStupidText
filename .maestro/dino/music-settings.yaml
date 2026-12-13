@@ -23,6 +23,7 @@ name: Playlists tab, Background music list opens its page, playlist, repeat and 
     stopApp: false
     arguments:
       cmd: enter-grown-up
+      tab: playlists
 - extendedWaitUntil:
     visible:
       id: LockChip

@@ -20,7 +20,10 @@ public sealed class PlaylistStore
 	/// <summary>Raised after a change was saved (the Playlists tab and the reading screen redraw from it).</summary>
 	public event Action? Changed;
 
-	public async Task<PlaylistState> LoadAsync()
+	public async Task<PlaylistState> LoadAsync() => await TryLoadAsync().ConfigureAwait(false) ?? PlaylistState.Empty;
+
+	/// <summary>As <see cref="LoadAsync"/>, but null when the file could not be read: for a caller that would save what it was given (the editor).</summary>
+	public async Task<PlaylistState?> TryLoadAsync()
 	{
 		await _gate.WaitAsync().ConfigureAwait(false);
 		try
@@ -29,8 +32,8 @@ public sealed class PlaylistStore
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 		{
-			// no-fallback: the file could not be read just now; it shows as no playlists for this call only, nothing is cached, and UpdateAsync refuses to save until a read works
-			return PlaylistState.Empty;
+			// no-fallback: the file could not be read just now; nothing is cached, and UpdateAsync refuses to save until a read works
+			return null;
 		}
 		finally
 		{

@@ -168,11 +168,11 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 	/// <summary>Opens the editor for <paramref name="playlist"/>, or for a new playlist when null (mock Edit, screen 2).</summary>
 	private async Task OpenEditorAsync(Playlist? playlist)
 	{
-		PlaylistState state = await _store.LoadAsync();
+		PlaylistState? state = await _store.TryLoadAsync();
 		IReadOnlyList<Story> stories = _shelf();
-		if (!_appeared)
+		if (!_appeared || state is null)
 		{
-			return; // the tab went away while the file loaded
+			return; // the tab went away while the file loaded, or the file could not be read: an editor opened on a guess would save over it
 		}
 
 		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, _sales.IsLapsed(story)))];

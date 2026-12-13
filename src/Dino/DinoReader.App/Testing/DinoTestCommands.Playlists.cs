@@ -13,7 +13,7 @@ namespace DinoReader.Testing;
 /// <summary>
 /// Slice 598 item 14 (Debug only): <c>playlist-seed [count=2] [id=a,b]</c> saves one playlist ("Seeded list", id <c>seeded</c>) holding the named books (<c>id</c>, comma separated) or else the first <c>count</c> books of the shelf, in shelf order, so a flow plays two short books in a row without tapping
 /// through the maker. A lapsed book is made by <c>fake-subscription state=expired</c> before it; the books themselves come from <c>import-test-book</c>. Outcome: <c>HOOK playlist-seed ok seeded books=a,b</c> or <c>failed ...</c>.
-/// <c>playlist-state</c> writes <c>HOOK playlist-state ok lists=n all-books-music=on|off seeded=a,b</c> so a flow reads what was saved (order and removals).
+/// <c>playlist-state</c> writes <c>HOOK playlist-state ok lists=n all-books-music=on|off books=n seeded=a,b</c> so a flow reads what was saved (order and removals).
 /// </summary>
 internal static partial class DinoTestCommands
 {
@@ -76,10 +76,11 @@ internal static partial class DinoTestCommands
 		{
 			PlaylistState state = await IPlatformApplication.Current!.Services.GetRequiredService<PlaylistStore>().LoadAsync();
 			Playlist? seeded = state.Playlists.FirstOrDefault(p => p.Id == SeededPlaylistId);
-			// Story ids are hashes: each is shown as its package id (the slug a flow names) when the shelf has the book.
+			// Story ids and a store book's package id are both hashes: each book is shown as its title slug, which a flow can name, when the shelf has it.
 			IReadOnlyList<Story> shelf = await IPlatformApplication.Current!.Services.GetRequiredService<IStoryLibrary>().ListAsync();
-			string[] names = [.. (seeded?.BookIds ?? []).Select(id => shelf.FirstOrDefault(story => story.Id == id)?.SourceId ?? id)];
-			Log($"{PlaylistStateName} ok lists={state.Playlists.Count} all-books-music={(state.AllBooksMusicOn ? "on" : "off")} {SeededPlaylistId}={string.Join(',', names)}");
+			string[] names = [.. (seeded?.BookIds ?? []).Select(id => shelf.FirstOrDefault(story => story.Id == id) is { } book ? BookMatch.Slug(book.Title) : id)];
+			// books= tells a removal apart: a marker is matched as a substring, so the names alone would also match a longer list.
+			Log($"{PlaylistStateName} ok lists={state.Playlists.Count} all-books-music={(state.AllBooksMusicOn ? "on" : "off")} books={names.Length} {SeededPlaylistId}={string.Join(',', names)}");
 		}
 		catch (Exception ex)
 		{
