@@ -5,6 +5,8 @@
 
 *Watch:* the Worker is not live with item 1 until the driver's batched release or the next merge without the `[skip ci]` marker; then run item 2's live probe (must print 403) and tick item 3.
 
+*Watch, 2026-12-13 ~07:15 UTC housekeeping 4:* live probe `X-Purchase-Proof: windows::made-up-1` on a paid download still answers 503 (twice); the batched release (dino-store, public-name, release-dino all success) called the Workers Builds deploy hook at 04:46:52Z but Cloudflare shows no deployment newer than it, so the Worker fix is not live yet.
+
 **Touches:** `worker/entitlements/microsoft.ts`, `worker/` tests for it
 
 ## Why

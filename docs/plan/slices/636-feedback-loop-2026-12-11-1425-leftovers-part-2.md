@@ -1,7 +1,7 @@
 # Slice 636 — Feedback loop 2026-12-11-1425 leftovers, part 2 (items split out of Slice 621)
 **Product:** Shared
 
-*Built 2026-12-13, not merged; iOS expect-log step and icon check not yet run on a Mac (see Not yet verified). The ClaudeSkills changes ship as a separate PR from `D:\ClaudeSkills-worktrees\s636` (branch `feat/s636`); this PR holds the RTST side.*
+*Built 2026-12-13, merged as PR #1985 (eb0d87589); iOS expect-log step and icon check not yet run on a Mac (see Not yet verified). The ClaudeSkills changes ship as a separate PR from `D:\ClaudeSkills-worktrees\s636` (branch `feat/s636`); this PR holds the RTST side.*
 
 *Changed while building:* item 41's "review-file names not accepted" claim was dropped (not reproducible, see *From review*); item 42 was split into 20 part files after the first 6-way split missed the 3-minute check (see item 42); the icon check's exit 10 is the only code that fails a release (see *Not yet verified*).
 
