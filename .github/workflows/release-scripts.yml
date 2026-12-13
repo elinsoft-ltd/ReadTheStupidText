@@ -41,12 +41,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 1
+          fetch-depth: 0 # Slice 636 item 37: check-no-new-artifacts.mjs diffs origin/main...HEAD, which needs the history (a shallow clone exits 2)
 
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
           node-version: 26
+
+      # Slice 636 item 37: a PR that adds `uses: actions/upload-artifact` to a workflow fails here (.github/CLAUDE.md: zero Actions artifacts).
+      - name: Refuse a new actions/upload-artifact
+        if: github.event_name == 'pull_request'
+        run: node .github/scripts/check-no-new-artifacts.mjs --base "origin/${{ github.base_ref }}"
 
       - name: Test the release scripts
         run: node --test .github/scripts/*.test.mjs
