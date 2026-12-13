@@ -437,6 +437,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 471 | Dino: a push notification when new books are out, with opt-out | merged into 470 | — | — | [471-dino-new-books-push.md](../slices/471-dino-new-books-push.md) |
 | 435 | Dino: YouTube channel, the four free books read aloud in 15 languages | built (done: items 1-5 and 7-10 built, #1423, #1429, #1534, #1664, #1673, #1674, #1708, #1722; item 6: 20 of 60 videos up unlisted, the other 40 moved to a Watch line in plan.md, they wait only on YouTube's upload limit) | #1423, #1429, #1534, #1664, #1673, #1674, #1708, #1722 | | [435-dino-youtube-read-aloud-channel.md](../slices/435-dino-youtube-read-aloud-channel.md) |
 | 400 | Dino: the crashes first reported 2026-11-14/15 (stream close on Android, iOS scene-update watchdog) and the unexplained unclean exits | built: stream-close fix (#1240), layout-trace tooling (#1815), layout-walk flow fixed and passing (#1943, run 48980839326, no page over 0.7 s); the iOS 0x8BADF00D page fix is a Watch line in plan.md, not slice work | #1240, #1815, #1943 | | [400-dino-crashes-2026-11-14.md](../slices/400-dino-crashes-2026-11-14.md) |
+| 632 | Dino: site deploy: the live privacy page must match the repo | built 2026-12-13 (this repo needed no change; the fix is elinsoft-ltd/elinsoft-site PR #16; read live 2026-12-13 ~00:20Z "aged 1 to 9" on all three hosts) | #1977, #1980 | | [632-dino-site-deploy-privacy-page-matches-repo.md](../slices/632-dino-site-deploy-privacy-page-matches-repo.md) |
 
 ## Shared
 

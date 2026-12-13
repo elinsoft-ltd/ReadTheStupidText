@@ -1,7 +1,7 @@
 ### Slice 632 — Dino: site deploy: the live privacy page must match the repo
 **Product:** Dino
 
-*Planned 2026-12-12 (proposed by the plan-cleanup group 1 check; number given by the index pass). Claimed 2026-12-12 (night 2026-12-12-2209). Built 2026-12-13: this repo needed no change; items 2-4 were built in `elinsoft-ltd/elinsoft-site` and read live 2026-12-13 ~00:20Z.*
+*Planned 2026-12-12 (proposed by the plan-cleanup group 1 check; number given by the index pass). Claimed 2026-12-12 (night 2026-12-12-2209). Built 2026-12-13: this repo needed no change; items 2-4 were built in `elinsoft-ltd/elinsoft-site` and read live 2026-12-13 ~00:20Z. Merged as PRs #1977 and #1980. The outside wait (the other repo's fix) is closed: built 2026-12-13, no owner step left.*
 
 **Touches:** `site/**`, `.github/workflows/**`, `wrangler.jsonc`, `worker/CLAUDE.md`
 
