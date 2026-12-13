@@ -14,7 +14,7 @@ import {
 } from './store-products.mjs';
 
 import {
-    checkMicrosoftPrices, completeMicrosoftBook, createMicrosoftBook, itemsForStore, microsoftCatalogUrl, microsoftCommitVerdict, microsoftLivePrice, microsoftPriceProblem, microsoftRateLimitSeconds, microsoftSubmissionBody,
+    checkMicrosoftPrices, completeMicrosoftBook, createMicrosoftBook, itemsForStore, booksForRun, microsoftCatalogUrl, microsoftCommitVerdict, microsoftLivePrice, microsoftPriceProblem, microsoftRateLimitSeconds, microsoftSubmissionBody,
     microsoftKnownIds, existingIdsOf, withKnownIds, microsoftAddOnMap, microsoftSubmissionKind, MsSubmissionKind, RateLimitedError, resultOf, retryingMicrosoft, selectBooks, memoisedOnce, isEntryScript,
 } from './store-products.mjs';
 
@@ -637,6 +637,14 @@ test('Slice 411: --book keeps one paid book and drops the subscriptions in every
         assert.deepEqual(itemsForStore(store, books, { book: 'goldilocks' }), books);
         assert.ok(itemsForStore(store, books, { book: null }).length > books.length);
     }
+    for (const store of ALL_STORES) {
+        const subscriptions = itemsForStore(store, books, { book: null, locales: ['fr-FR'] });
+        assert.ok(subscriptions.every((item) => !books.includes(item)), 'a --locales run holds no book (Slice 635 item 9)');
+        assert.deepEqual(subscriptions, itemsForStore(store, [], { book: null }));
+    }
+    assert.deepEqual(booksForRun(books, { book: null, locales: ['fr-FR'] }), []);
+    assert.deepEqual(booksForRun(books, { book: 'goldilocks', locales: null }).map((book) => book.stem), ['goldilocks']);
+    assert.equal(booksForRun(books, { book: null, locales: null }).length, books.length);
     assert.deepEqual(resultOf('created'), { outcome: 'created', message: '' });
     assert.deepEqual(resultOf({ outcome: 'exists', message: 'id' }), { outcome: 'exists', message: 'id' });
 });
@@ -1046,6 +1054,9 @@ test('Slice 346 medium #7: every Apple territory page is read, and a list that n
     assert.deepEqual(await appleTerritoryIds(asc), ['USA', 'GBR']);
     const endless = fakeAsc({ 'GET /v1/territories': okJson({ data: [{ id: 'USA' }], links: { next: 'https://api.appstoreconnect.apple.com/v1/territories?cursor=9' } }) });
     await assert.rejects(() => appleTerritoryIds(endless), /more pages than expected/);
+    const session = {};
+    assert.deepEqual(await appleTerritoryIds(asc, session), ['USA', 'GBR']);
+    assert.deepEqual(await appleTerritoryIds({ get: () => assert.fail('the cached list is reused (Slice 635 item 39)') }, session), ['USA', 'GBR']);
 });
 
 test('Slice 346 medium #8: a malformed book.json is named in the error', () => {

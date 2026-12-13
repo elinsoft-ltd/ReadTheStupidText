@@ -256,7 +256,13 @@ export function selectBooks(books, stem) {
 
 /** Pure: the products one store's run handles: the books, then the subscriptions only when no single book was asked for (Decision 4). */
 export function itemsForStore(store, books, options) {
+    if (options.locales) return subscriptionItemsFor(store); // Slice 635 item 9: a --locales run touches only the subscription listings, never a book
     return options.book === null ? [...books, ...subscriptionItemsFor(store)] : books;
+}
+
+/** Pure: the books a run handles: none for a --locales run (Slice 635 item 9), else the paid books (one with --book). */
+export function booksForRun(allBooks, options) {
+    return options.locales ? [] : selectBooks(allBooks, options.book);
 }
 
 /** Pure: `text` itself when it fits `max`, else cut at the last whole word that fits (a single long word is cut hard); never ends in punctuation or a space, and adds none. */
@@ -448,7 +454,8 @@ export async function applePricePointId(asc, iapId) {
 }
 
 /** Every Apple territory id, page by page (review #7: one page would leave the rest never sold). Exported for the test. */
-export async function appleTerritoryIds(asc) {
+export async function appleTerritoryIds(asc, session = null) {
+    if (session?.territoryIds) return session.territoryIds; // Slice 635 item 39: one territory listing per run, not one per product
     const ids = [];
     let path = `/v1/territories?limit=${APPLE_TERRITORY_LIMIT}`;
     for (let page = 0; path !== null && page < APPLE_TERRITORY_MAX_PAGES; page++) {
@@ -457,6 +464,7 @@ export async function appleTerritoryIds(asc) {
         path = applePagePath(json.links?.next);
     }
     if (path !== null) throw new Error('list territories: more pages than expected, so the list would be incomplete');
+    if (session) session.territoryIds = ids;
     return ids;
 }
 
@@ -1467,7 +1475,7 @@ export async function createAppleSubscription(asc, item, appId, session = {}) {
         did = true;
     }
     if (await missing(`/v1/subscriptions/${id}/subscriptionAvailability`, 'the availability')) {
-        must(await asc.post('/v1/subscriptionAvailabilities', appleSubscriptionAvailabilityBody(id, await appleTerritoryIds(asc))), 'set availability');
+        must(await asc.post('/v1/subscriptionAvailabilities', appleSubscriptionAvailabilityBody(id, await appleTerritoryIds(asc, session))), 'set availability');
         did = true;
     }
     if (await appleSubscriptionPricesAndTrial(asc, item, id, fresh, session)) did = true;
@@ -2010,7 +2018,7 @@ export function isEntryScript(moduleUrl, argvPath = process.argv[1]) {
 
 async function main() {
     const options = parseArgs(process.argv.slice(2));
-    const books = selectBooks(paidBooksFrom(readContentEntries(options.contentRoot)), options.book);
+    const books = booksForRun(paidBooksFrom(readContentEntries(options.contentRoot)), options);
     if (options.checkPrices) return runPriceCheck(books);
     if (!options.apply) {
         console.log(`DRY RUN (nothing is created; add --apply to create): ${books.length} paid book(s)`);
