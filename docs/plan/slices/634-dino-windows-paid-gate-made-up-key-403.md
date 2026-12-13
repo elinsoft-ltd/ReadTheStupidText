@@ -1,6 +1,8 @@
 ### Slice 634 — Dino: Windows paid-gate: a made-up purchase key answers 403, not 503
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-13 11:43 UTC: verdict close. Own work (items 1-3) is done: PR #1967 merged, and the live probe `X-Purchase-Proof: windows::made-up-1` on paid book 67695905c10a46bd81aa498beab9609e answered 403 twice just now. The earlier "still 503" Watch lines are superseded by the 08:59Z deploy. The "real Windows purchase key verifies 200" check is Slice 574's watch, not this slice's work (moved out, stays in unverified.md).*
+
 *Planned 2026-12-12 (proposed by the plan-cleanup group 11 check from Slice 603's probe; number given by the index pass). Item 1 built 2026-12-12 and merged as PR #1967 (44bd7f3, with [skip ci]); items 2 and 3 done 2026-12-13 after the Worker deploy: slice built.*
 
 *Watch:* the Worker is not live with item 1 until the driver's batched release or the next merge without the `[skip ci]` marker; then run item 2's live probe (must print 403) and tick item 3.
