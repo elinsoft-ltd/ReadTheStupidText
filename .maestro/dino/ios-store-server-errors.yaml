@@ -1,7 +1,7 @@
 # Slice 561 item 4 (batch 8): iOS a refused Get in the Store tab says why, under the book's row (Slice 357 L1096 / Slice 364 L580; stays open until a person reads the log). Mirror: store-server-errors.yaml.
 # The pretend store makes one test book (gingerbread-man) owned but not on the shelf, so its Store row offers Get; the Debug test store then refuses the download with 429 (the strip says "Too many tries"), then 503 ("Something went wrong on the server"), then answers ok again and Try again puts the book on the shelf and the strip goes. Every hook goes as openLink.
-# ORDER: independent of run order. This flow sells gingerbread-man and ends with it on the shelf; ios-store-payment-required sells three-little-pigs (no clearState on iOS), so neither flow finds the other's book on the shelf. Only a rerun of this flow after it finished would find the book already there. The price is passed as a bare number (a dollar sign does not survive the URL). The iOS job drops the expect-log lines, so "[StoreError] row kind=TooManyRequests" and "kind=ServerError" are unread: the proof is the strip text on screen, in English only. The 402 and 404 half is ios-store-payment-required.yaml.
-# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# ORDER: inside the flow the pretend store (fake-purchases, paid and owned) goes on in the first launch's arguments and the first-run page is awaited BEFORE skip-first-run (openLink): skip-first-run puts the starter books on the shelf and takes an owned book with them, so run the other way round the sold book says "On the shelf" and no Get pill exists (Slice 630 device run 49065798730). Mirror: store-server-errors.yaml. Independent of run order between flows. This flow sells gingerbread-man and ends with it on the shelf; ios-store-payment-required sells three-little-pigs (no clearState on iOS), so neither flow finds the other's book on the shelf. Only a rerun of this flow after it finished would find the book already there. The price is passed as a bare number (a dollar sign does not survive the URL). The iOS job drops the expect-log lines, so "[StoreError] row kind=TooManyRequests" and "kind=ServerError" are unread: the proof is the strip text on screen, in English only. The 402 and 404 half is ios-store-payment-required.yaml.
+# iOS only: the first launch passes the fake-purchases arguments (no clearState: it must be the app's first run, so the first-run page shows), every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
 # expect-log: HOOK test-store ok status429
 # expect-log: HOOK fake-purchases ok on paid=1 owned=1
 # expect-log: HOOK skip-first-run ok
@@ -37,12 +37,16 @@ onFlowComplete:
 ---
 - launchApp:
     # No clearState: the simulator is a fresh install and the app keeps its data.
+    # One test book is sold and owned: the pretend store goes on in the FIRST launch (launch arguments are read once), before skip-first-run, so the book stays off the shelf and its Store row offers Get.
     arguments:
-      cmd: skip-first-run
-      lang: en
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man"
+      owned: "gingerbread-man"
+      price: "0.99"
+      buy: ok
 - extendedWaitUntil:
-    visible:
-      id: StoryTile
+    visible: "Continue" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
     timeout: 300000
 - openLink: "dino-test://test-store?mode=ok"
 - extendedWaitUntil:
@@ -55,8 +59,8 @@ onFlowComplete:
     commands:
       - tapOn:
           text: Open
-# One test book is sold and owned but not on the shelf, so its Store row offers Get.
-- openLink: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&owned=gingerbread-man&price=0.99&buy=ok"
+# Only now is the first run skipped: with the sold book owned already it is left off the shelf.
+- openLink: "dino-test://skip-first-run?lang=en"
 - extendedWaitUntil:
     visible: ".*Open in.*"
     timeout: 20000
@@ -67,6 +71,10 @@ onFlowComplete:
     commands:
       - tapOn:
           text: Open
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
 - openLink: "dino-test://enter-grown-up?tab=store"
 - extendedWaitUntil:
     visible: ".*Open in.*"
