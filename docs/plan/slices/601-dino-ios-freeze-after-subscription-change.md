@@ -102,10 +102,17 @@ resume: (2026-12-11) PR #1846 merges as the partial it states: the iOS target is
 - The phone lease does not restore `stay_on_while_plugged_in`.
 - The Store tab keeps its scroll position when "See plans in the Store" is tapped.
 - `.maestro/dino/subscription.yaml` still carries the stale header "Written, not yet run".
-- The five nits of `reviews/s601-check3.md`.
+- The five nits of `reviews/s601-check3.md` are written out under *From review* below (Slice 636 item 36).
 - The remote branch `fix/s601-before` (comparison build, no PR) awaits the owner's word to delete.
 
 #### From review
+
+- review read: `reviews/s601-check3.md` (no findings, five out-of-scope nits; each one is listed below with its reason, Slice 636 item 36):
+- Skipped nit 1 (`reviews/s601-check3.md`): "GalleryPage.xaml.cs ~2086: CheckLockedShelf owes without a waiter, so a rebuild owed during a buy can wait until the next minute tick." - a wait of at most one minute, no state lost; the same reason as skipped #3 of check2 below (OnAppearing and the minute tick rebuild).
+- Skipped nit 2 (`reviews/s601-check3.md`): "ShelfUiPass.cs:86: a staged book-text update arriving while the Store tab is on top is not re-checked when Books returns." - the update stays staged, nothing is dropped, and the next shelf refresh applies it; no crash, data loss or wrong purchase state.
+- Skipped nit 3 (`reviews/s601-check3.md`): "GalleryPage.xaml.cs ~520: non-lock refresh work of the old RefreshShelfAsync on Changed is gone (unconfirmed any state depends on it)." - the reviewer itself found no state that depends on it; the S21 `subscription` flow passed without it.
+- Skipped nit 4 (`reviews/s601-check3.md`): "GalleryPage.xaml.cs ~797: redundant BookInfo.Hide() / comment wording." - style only, no behaviour change.
+- Skipped nit 5 (`reviews/s601-check3.md`): "dinoreader-ios-sim.yml ~536: verdict step fails misleadingly when the flip flow is not last in a flows= batch." - the flip flow is run as the last flow of its batch by every brief; a CI-only message, no product effect.
 
 - review read: `reviews/s601-check4.md` findings 8/8 "a repeated book id throws before the Reset path is reached". Findings 1 and 2 (important) and 4, 5, 6 were fixed; 3, 7, 8 skipped below.
 - Skipped #3 (`reviews/s601-check4.md`): "a kept book that moved still clears and refills the whole list" - a reorder clears and refills as it did before this slice, so it is not part of the freeze path measured here.

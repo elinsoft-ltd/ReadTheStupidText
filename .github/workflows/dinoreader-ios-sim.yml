@@ -408,7 +408,7 @@ jobs:
           while IFS= read -r flow_file; do
             [ -n "$flow_file" ] || continue
             FLOW_RUN="$RUNNER_TEMP/flow.yaml"
-            # Drop the expect-log markers: nothing on iOS reads them (Console output may not reach the unified log), so the job judges by the flow result and the crash reports.
+            # Drop the expect-log markers from the copy Maestro runs (it never reads them); the "Check the expect-log markers" step reads them from the original flows and the app log (Slice 636 item 53a).
             sed -e "s/^appId: .*/appId: $BUNDLE_ID/" -e "/^# expect-log:/d" "$flow_file" > "$FLOW_RUN"
             if ! grep -q "^appId: $BUNDLE_ID\$" "$FLOW_RUN"; then
               echo "::error::the appId line of $flow_file was not swapped for $BUNDLE_ID"
@@ -676,6 +676,38 @@ jobs:
             echo "::error::Expected clip markers missing from the app log (premade clip lines: ${CLIPS:-0}; fetch-audio-pack ok lines: ${FETCH:-0}): the pack was not fetched or the clip never played."
             exit 1
           fi
+
+      # Slice 636 item 53a: the `# expect-log:` lines are stripped from the flow copy that Maestro runs (it never reads them), so read the app's unified log once
+      # (the same `log show` read as the clip check above) and look for each marker of the listed flows. Console output may not reach the unified log on iOS, so a
+      # marker not found is a warning with the count in the summary, never a failure: the first run shows whether the markers are visible at all.
+      - name: Check the expect-log markers
+        if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' }}
+        run: |
+          set -uo pipefail
+          if [ -z "${SIM_UDID:-}" ] || [ -z "${PROCESS_NAME:-}" ] || [ ! -f "$RUNNER_TEMP/flows.txt" ]; then
+            echo "No simulator, app or flow list: no marker check."
+            exit 0
+          fi
+          flow_files=()
+          while IFS= read -r flow_file; do
+            [ -n "$flow_file" ] && flow_files+=("$flow_file")
+          done < "$RUNNER_TEMP/flows.txt"
+          if [ "${#flow_files[@]}" -eq 0 ] || ! grep -q '^# expect-log:' "${flow_files[@]}"; then
+            echo "no flow of the list has an '# expect-log:' marker: no marker check."
+            exit 0
+          fi
+          LOG="$(xcrun simctl spawn "$SIM_UDID" log show --last 60m --style compact --predicate "process == \"$PROCESS_NAME\"" 2>&1 || true)"
+          echo "app log lines read: $(wc -l <<<"$LOG" | tr -d ' ')"
+          found=0; missing=0
+          while IFS= read -r marker; do
+            [ -n "$marker" ] || continue
+            if grep -qF -- "$marker" <<<"$LOG"; then
+              found=$((found + 1)); echo "LOG MARKER FOUND: $marker"
+            else
+              missing=$((missing + 1)); echo "::warning::LOG MARKER MISSING (not proof it never ran: Console output may not reach the unified log): $marker"
+            fi
+          done < <(sed -n 's/^# expect-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)
+          { echo "### expect-log markers"; echo "- found: $found"; echo "- missing: $missing"; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail when the flow failed or the app crashed
         if: always()

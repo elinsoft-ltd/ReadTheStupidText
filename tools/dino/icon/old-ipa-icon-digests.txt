@@ -1,0 +1,5 @@
+# Slice 636 item 34: SHA1Digest of every AppIcon rendition in the compiled Assets.car of an IPA that held the OLD Book hug icon, one 40-hex digest per line
+# (text after the digest is a note). .github/scripts/check-ios-icon.mjs fails the iOS build when a built rendition has one of these digests.
+# Empty on purpose until recorded: with no digest here the check exits 3 (could not decide) and the workflow only warns. To record them:
+#   1. build or download an IPA made before Slice 498 (a release before the icon change), unzip it;
+#   2. run `xcrun assetutil --info Payload/<App>.app/Assets.car` on a Mac and copy the SHA1Digest of each entry named AppIcon.

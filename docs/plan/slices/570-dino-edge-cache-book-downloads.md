@@ -44,7 +44,7 @@ Read 2026-12-09/10:
   - a CDN failure falls back to R2;
   - an unlisted version is still a 404 before any fetch.
 - [x] 6. `worker/CLAUDE.md`: the public bucket holds only free files. Every upload path copies to it and every paid switch or delisting deletes from it.
-- [x] 7. Before and after, from here: time the three-little-pigs `download` and `audio/en` (both free) twice each. The second answer from `files.elinsoft.co.uk` must show `cf-cache-status: HIT`. Write the numbers here. **Read 2026-12-11 (curl from this PC, UK):** app route `download?v=23` (3.9 MB) 0.58 s and 0.56 s, `audio/en` (1.5 MB) 0.32 s and 0.55 s; `files.elinsoft.co.uk/.../story-v23.dino` GET three times: `cf-cache-status: HIT`, `Age: 98175` (cached since the day before), 0.30, 0.13, 0.17 s. No "before" timing exists (the CDN route was already live when this was read), so the gain is not measured; the HIT and age show the cache works.
+- [x] 7. After timing and cache HIT only (no "before" timing exists; Slice 636 item 53g): time the three-little-pigs `download` and `audio/en` (both free) twice each. The second answer from `files.elinsoft.co.uk` must show `cf-cache-status: HIT`. Write the numbers here. **Read 2026-12-11 (curl from this PC, UK):** app route `download?v=23` (3.9 MB) 0.58 s and 0.56 s, `audio/en` (1.5 MB) 0.32 s and 0.55 s; `files.elinsoft.co.uk/.../story-v23.dino` GET three times: `cf-cache-status: HIT`, `Age: 98175` (cached since the day before), 0.30, 0.13, 0.17 s. No "before" timing exists (the CDN route was already live when this was read), so the gain is not measured; the HIT and age show the cache works.
 
 The apps do not change (their URLs stay the same), so there is no Android or iOS task. Both platforms, and Windows, use the same Worker routes.
 

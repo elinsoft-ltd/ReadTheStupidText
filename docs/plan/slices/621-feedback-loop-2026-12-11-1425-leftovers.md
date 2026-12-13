@@ -45,7 +45,7 @@ Product follow-ups found in Slice 601's "Follow-up work this slice does not hold
 - [ ] 19. On the iOS simulator, the second sold book's Get pill never goes away after a purchase (`Assert that "Get( .*)?" is not visible... FAILED`). Reproduce it on the simulator flow, then fix it. Verify: `subscription.yaml` passes that step.
 - [ ] 20. The Store tab keeps its old scroll position when "See plans in the Store" is tapped. Scroll to the plans. Verify: a flow step.
 - [x] 21. (done: header sentence removed) `.maestro/dino/subscription.yaml` still has the stale "Written, not yet run" header. Remove it.
-- [ ] 22. Slice 605 review skips that are behaviour bugs, not nits: the Play alpha PUT drops `userFraction` and any other alpha release (a staged alpha rollout ends); a halted or draft alpha with a higher code counts as up to date; a JSON.parse error can echo part of the secret. Fix each in `play-alpha-catch-up` with a test.
+- [ ] 22. Slice 605 review skips that are behaviour bugs, not nits: the Play alpha PUT drops `userFraction` and any other alpha release (a staged alpha rollout ends); a halted or draft alpha with a higher code counts as up to date; a JSON.parse error can echo part of the secret. Also (Slice 636 item 53e): Slice 605 skip #6 (an in-review alpha ends green with only a warning) and review-2 #2 (a 409 edit conflict is swallowed). Fix each in `play-alpha-catch-up` with a test.
 - [ ] 23. Slice 615's ARM64 build failed once with MSB4018 on `Sirous.Reading.Infrastructure.deps.json` (passed on rerun; the second target framework may make the race likelier). Read the next 3 ARM64 `build` runs and fix it if it repeats.
 
 From pass 1 range B (ClaudeSkills unless named):
