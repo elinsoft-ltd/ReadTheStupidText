@@ -80,6 +80,29 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+*In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
+
+### Slice 604: Dino: reorder mode stalls on the owner's Pixel ([slice](slices/604-dino-reorder-freeze-on-pixel.md))
+- [phone] Item 3: the `reorder-frames` run on the S21 (the pre-flight timed out that night).
+- [cloud] Item 4: the same check on Android 17 / a Pixel-class arm64 device from Firebase Test Lab.
+- [phone] The frame probe on a real device: the Android (`Choreographer`) and iOS (`CADisplayLink`) branches of `ReorderFrameProbe` compile only; nobody has seen a `reorder_slow` or the `[Reorder]` lines from a real phone.
+
+### Slice 601: Dino: the app freezes after a subscription change on iOS ([slice](slices/601-dino-ios-freeze-after-subscription-change.md))
+- [owner] A real purchase and a real cancel on the owner's iPhone (iOS 16.7.16) with the TestFlight build that holds this change; the simulator cannot buy.
+- [owner] iOS 16 itself: the runner has no iOS 16 simulator, so only the owner's iPhone covers it.
+
+### Slice 606: Dino: the remaining iOS main-thread stalls after a subscription change ([slice](slices/606-dino-ios-remaining-main-thread-stalls.md))
+- [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
+
+### Slice 561: Dino: the iOS checks that need no real iPhone run on the simulator ([slice](slices/561-dino-ios-checks-on-the-simulator.md))
+- [cloud] Not yet proven on the simulator: the drag drop slot (`swipe` moves nothing on iOS 27.2), the 1x default (the assert also matches the option label), the Farsi half of the line reader, and the pictures and looks the passed-lines paragraph names.
+- [cloud] Batch 4 line 814 (Slice 248): the log marker `[Reading] left the page, read stopped` was not seen in run 48464596446.
+- [owner] Batch 4 lines 676/677 (Slice 323): the Vazirmatn font look is a person's read.
+
+### Slice 592: Dino: iOS release checks left from 2026-12-09 ([slice](slices/592-dino-ios-release-checks.md))
+- [cloud] Item 2: a `dinoreader-ios-sim.yml` run on `main` after the merge, conclusion success, "Check the pack clips played" step green.
+- [cloud] Item 3: the draft release `ios-sim-shots-dino-<run id>-<attempt>` of that run holds `screenshots--ios-back-cover-en.png`, `-fa.png` and `-ja.png` (a dispatched CI run, so `[cloud]`, Slice 636 item 43).
+
 ### Slice 485: Dino: the narrator says the book's name at the start and the ending line ([slice](slices/485-dino-spoken-title-and-ending.md))
 - [phone] S21 and iPhone: the title plays over the cover page and the ending over the last page, with the highlight and page unmoved while they play (the session skips `MarkPiece` for them). Can run only after dino-store.yml publishes the packs; the merges of 2026-12-12/13 carry [skip ci], so it has not run yet.
 - [session] Items 2/2b coverage check that a manifest holds all three clips, and the `ListenTrack` join of the spoken clips, were left out as scope.

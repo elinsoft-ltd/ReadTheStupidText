@@ -282,7 +282,7 @@ approve_url_scheme() {
   return 0
 }
 
-# A copy of one flow whose appId is the bundle id; nothing on iOS reads the expect-log markers.
+# A copy of one flow whose appId is the bundle id; the markers are dropped from the copy (a store-shot run proves no log line; dinoreader-ios-sim.yml reads them for the test flows, Slice 636 item 53a).
 prepare_flow() {
   local source="$1" bundle_id="$2" target="$3"
   sed -e "s/^appId: .*/appId: $bundle_id/" -e "/^# expect-log:/d" "$source" > "$target"
