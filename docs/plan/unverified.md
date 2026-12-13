@@ -82,6 +82,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 636: Feedback loop 2026-12-11-1425 tooling, second half ([slice](slices/636-feedback-loop-2026-12-11-1425-leftovers-part-2.md))
+- [cloud] Item 53(a): the expect-log marker step in `dinoreader-ios-sim.yml` has never run on a Mac; the first iOS simulator run shows whether `log show` finds the markers.
+- [cloud] Item 34: the CI icon check `check-ios-icon.mjs` reads `assetutil --info` JSON keys that were guessed, and `tools/dino/icon/old-ipa-icon-digests.txt` is empty; the first IPA run confirms the keys.
+- [cloud] `pull-app-records.test.ps1` is run by no workflow.
+
 ### Slice 630: Dino: the store Get pill is reachable on iOS ([slice](slices/630-dino-store-get-pill-reachable-on-ios.md))
 - [phone] The Android flows `store-server-errors` and `store-payment-required` still pass with the pill's `AutomationId`: both fail at `scrollUntilVisible "Get .*<title>.*"` on unchanged main too (Slice 578), so re-run once that failure is fixed.
 
