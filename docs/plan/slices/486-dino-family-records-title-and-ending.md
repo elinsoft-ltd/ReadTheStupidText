@@ -1,6 +1,8 @@
 ### Slice 486 — Dino: families record the title and the ending line too
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-13 (14:48 run, origin/main fetched): keep open, not started. Slice 485 is built (#1976 MERGED 2026-12-13T03:42Z; slices-done row "built"), so Starts-after is met. `git grep` for the record title/ending symbols in src, tests and .maestro finds nothing; RecordPage.cs last touched by 557/481/403, none by this slice. All 5 items open, own work, no outside waits; nothing moved out.*
+
 *Plan-cleanup check 2026-12-13 (11:41 run, origin/main fetched): keep open, not started. `git grep` for RecordTitle/RecordEnding/TitleStep/EndingStep/FamilyTitle/FamilyEnding in src, tests and .maestro finds only BookSheet record-pill labels; RecordPage.cs and StoryVoicing.cs last touched by 481/557/485/572, none by this slice. plan.md row says "planned (not started; 481 and 485 built)", which is correct. All 5 items open, own work, no outside waits; nothing moved out.*
 
 *Plan-cleanup check 2026-12-12 (21:24 run, origin/main 4da6ef538): keep open, not started. `git grep` for family title/ending record steps in src, tests and .maestro finds nothing (only BookSheet record-pill labels); `StoryVoicing.cs` lines 72 and 142 still play the narrator's title/ending (Slice 485 pieces exist). All 5 items open, own work, no outside waits; nothing moved out.*

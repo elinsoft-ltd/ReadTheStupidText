@@ -3,6 +3,7 @@
 **Product:** Shared
 
 *Plan-cleanup check 2026-12-13: items 1, 2, 3, 5, 6 are on main (PR #1982 merged 2026-12-13T03:23Z; `doc-budget.yml` and the `test-shrink-state.ps1` step are on origin/main). Item 4's decision is on main (PR #1986 merged), but the csproj comment is still the old one ("The Windows head keeps Infrastructure (logging)", `Sirous.Reading.Mobile.Shared.csproj` line 32): the one-line comment fix is the only own work left. Item 7 is an outside gap, not this slice's work: moved to Outstanding work (index block). Verdict: keep open, item 4 only.*
+*Re-check 2026-12-13 (later): `gh run list --workflow doc-budget.yml` shows a success (run 49123052881, 14:42Z) and `tools-selftests.yml` succeeded on PRs (run 49120496210), so the "Not yet verified" CI first-run line is settled. Item 4 still open: csproj line 32 on origin/main still reads "The Windows head keeps Infrastructure (logging)". Verdict unchanged: keep open, item 4 only.*
 **Touches:** `.github/workflows/tools-selftests.yml`, `.github/workflows/tests.yml`, `.github/workflows/release-dino.yml`, `.github/workflows/dinoreader.yml`, `.github/workflows/dinoreader-android.yml`, `.github/workflows/dinoreader-ios.yml`, `.github/workflows/doc-budget.yml`, `.github/scripts/store-products.mjs`, `.github/scripts/store-products.test.mjs`, `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`
 
 *Built 2026-12-13 (items 1, 2, 3, 5, 6; item 4 not built, item 7 an owner/outside item), not merged. CI-only scripts: no device run.*
