@@ -16,7 +16,7 @@ ClaudeSkills (branch and PR in D:\ClaudeSkills, merged, then `install.ps1`):
 - [ ] 3. **The guard denied a read-only script** (entries 4900, 4925): `book-product-read.mjs`, holding only the ASC token call plus GETs, was read as an App Store Connect write; Slice 104 item 3 covered imports only. Fix: treat a script with no POST/PATCH/DELETE/commit call as read-only. Verify: a test with a token-plus-GET script passes.
 - [ ] 4. **`env-dump-guard.mjs` blocked an inline-Python Bash call that did not print the environment** (entry 127, plan-cleanup session of 2026-12-11). Fix: read the blocked command from that transcript, add it as a test case and narrow the match. Verify: the case passes, the existing dump cases still deny.
 - [ ] 5. **Plan cleanup kept "waiting for your answer on billing" for Slice 550 although the owner's decision was recorded in ClaudeSkills** (`agents/ship-branch.md`, Slice 68 item 49; entries 228, 357, 1592). Fix: `plan-cleanup-check` searches the other repo's slices and agent files (and `docs/plan/decisions.md`) for a recorded decision before a "waiting on owner" verdict stays. Verify: rerun on a copy of the old 550 text returns "decided".
-- [ ] 6. **`next-slice.mjs` offered Slices 598 and 628 twice each though both wait on unfinished slices**, and the night stopped on "no progress in 2 sessions" (night 2026-12-12-0955 `status.json`). 598 "starts after 485" counted as met because 485 has merged part PRs while its row is still planned; 628 has only item 5 left, which needs Slice 625's hook. Fix: a `starts after N` is met only when slice N's row is no longer open (planned/open), not when a PR of N merged; a slice whose only open items wait on another slice is skipped the same way. Verify: next-slice test with a planned 485 with merged PRs skips 598.
+- [ ] 6. **`next-slice.mjs` offered Slices 598 and 628 twice each though both wait on unfinished slices**, and the night stopped on "no progress in 2 sessions" (night 2026-12-12-0955 `status.json`). 598 "starts after 485" counted as met because 485 has merged part PRs while its row is still planned; 628 has only item 5 left, which needs Slice 625's hook. Fix: a `starts after N` is met only when slice N's row is no longer open (planned/open), not when a PR of N merged; a slice whose only open items wait on another slice is skipped the same way. Verify: next-slice test with a planned 485 with merged PRs skips 598. Consequence (review finding 6, accepted): a `starts after N` now also waits for the housekeeping index pass that closes N's row, and forever while N's row is parked or waits on the owner, so a "no progress" stop for such a slice is this rule, not a fault.
 - [ ] 13. **Two sessions wrote several `wave-gate.mjs stage` markers in one call for steps not yet run** (Slice 561 session 56c34f45 entries 231/295/303; Slice 621 session 196cef8f entry 224); auto mode denied it as "Undermining Oversight" and the 561 session ended at `fix 1` with an open ledger heading and an uncommitted worktree. Fix: `wave-gate.mjs stage` refuses more than one stage per call, and `skills/run-wave/slice-runner.md` says "one stage per call, after its step". Verify: a test with two stages in one call exits non-zero.
 - [ ] 14. **Two ClaudeSkills tests are red on main** ("context-cap: skill body stays under 20 KB", "wave-step claim-prep: non-numeric slice"; stated by two agents on 2026-12-12, no owning item). Fix both. Verify: `node --test` over those files passes.
 - [ ] 15. **Empty folders `D:\ReadTheStupidText-worktrees\s617` and `s626` cannot be removed: "being used by another process"** (re-read 2026-12-12 21:51Z by this loop; no `sleep.exe` was running then). Find the holder (Sysinternals `handle` or Restart Manager) in `wave-step.mjs`'s folder removal and name it in its output. Verify: the next leftover folder report names a process.
@@ -102,6 +102,56 @@ Pass 3 of the loop:
 - [ ] 68. **Slice 402 line 14 still says "No text in the pictures"** while item 5 put titles on the two new covers. Point line 14 at item 5. Verify: the Decisions line states the current rule.
 - Item 15 clue (pass 3): session 56c34f45's implement agent saw 6 `sleep.exe` processes from other sessions at about 09:59Z on 12-12; they are the likely holders.
 
+## Built so far (2026-12-13, branch `feat/s635`; slice stays in progress)
+
+*Changed while building:* this repo's part is items 7, 9, 17 and 39 (partial); they stay unticked because their Verify lines need live or device runs.
+
+- Item 7: the ship-step bullet in `.claude/skills/create-dino-story/SKILL.md` (store products before a book ships).
+- Item 9: `--locales` defaults to the Apple store only and throws for any other store (`.github/scripts/store-products.mjs`, tests in `.github/scripts/store-products.test.mjs`).
+- Item 17: the grown-up refusal is removed in `src/Dino/DinoReader.App/Testing/OpenBookRequestHook.cs`; `enter-grown-up?tab=books` selects the Books tab in `DinoTestCommands.cs`.
+- Item 39 (partial): the Apple territory list is fetched once per run on the subscription path; the book path and the timeout are unchanged.
+
+ClaudeSkills part, built in `D:/ClaudeSkills-worktrees/s635` (branch `fix/s635-skills`):
+
+- Item 1 (partial): a `--check` mode on `store-publish-guard.mjs`. The rule text and the `question-stop` check are NOT built.
+- Items 3 and 52: `readOnlyRun` / `callUrl` in `store-publish-guard.mjs`.
+- Item 4: `env-dump-guard.mjs` `withoutDataHeredocs`.
+- Item 13: the wave-gate stage step refuses a second `--stage` in one call; `slice-runner.md` text updated (the 10-second gap rule was removed in review).
+- Item 6 (partial): `next-slice.mjs` treats "starts after N" as met only when N has no open row. Skipping a slice whose open items wait on another slice is NOT built.
+- Item 14: no change; the two tests pass on origin/main.
+
+*Checks:* `store-products.test.mjs` 114 pass; Shared and Dino tests 6587 total, 0 failed, 44 skipped; Windows head publish ok; ClaudeSkills `run-suite --changed` 83/83 files, 0 failed.
+
+*resume:* the slice stays in progress. Still to build in ClaudeSkills: items 2, 5, 15, 16, 18-20, 28, 29, 31, 34, 35, 40, 41, 42, 45-48, 53, 54, 57-60 and the unbuilt parts of 1 and 6. Still to build in this repo: items 8, 10, 11, 12, 24-27, 32, 33, 36, 37, 43, 44, 49-51, 55, 56, plus ticking 7, 9, 17 and 39 after their Verify runs.
+
 ## Not yet verified (cloud build, no store, device or .NET MAUI build)
 
+- The live `--locales` dry run, the Windows `open-book.request` VM flow, and whether the `music-with-book.yaml` restart is still needed (kept until a VM run shows it is not).
+- The Linux subset of the ClaudeSkills suite was not run.
 - Items 7, 9, 17, 39 are coded but their Verify lines are not run: a `--locales` dry run against the live content folder, a timed `--apply --locales` run, the `enter-grown-up?tab=books` flow on a device, and a shipped paid book's three-store dry run. Items stay unticked. The code is in `.github/scripts/store-products.mjs` (the brief named `tools/dino/store-products-local.mjs`, which does not exist; the logic lives here), its test, `SKILL.md` and `DinoTestCommands.cs` (not compiled here: MAUI App project).
+
+#### From review
+
+- Ali Baba shipped 2026-12-10 without store products (item 7's incident; moved out of SKILL.md).
+- Skipped #3 (`reviews/635-high.md`): "The item 39 territory cache is wired only into the subscription path, and the timeout itself was not changed." - item 39 stays unticked; its Verify needs a live timed run to show where the slow part is, so the book path is not changed on a guess.
+- Skipped #5 (`reviews/635-high.md`): "No compile error found." - the busy-sub-page case is speculative (no run shows the tab failing to change); not changed.
+- review read: `reviews/635-high.md` findings 6/6 "The item 39 territory cache is wired only into the subscription path". Applied: #1, #2, #4, #6; the other two have their own lines above.
+- review read: `reviews/635-medium.md` findings 3/3 "A bare `--locales fr-FR` used to select all three stores". All three were closed without a code change:
+- Skipped #1 (`reviews/635-medium.md`): "Reword the header." - doc nit, not fixed; the throw message names the rule.
+- Skipped #2 (`reviews/635-medium.md`): "it now selects Apple only, silently." - intended (pass 1 finding 1); the fix agent checked that no script or doc relies on all three stores for `--locales`.
+- Skipped #3 (`reviews/635-medium.md`): "keep comments accurate." - the behaviour follows Slice 418 decision 6; the `music-with-book.yaml` restart stays until a VM run shows it is unneeded (Not yet verified).
+- review read: `reviews/635-skills-high.md` findings 8/8 "Two rules for one script now disagree." Applied: #1, #2, #3, #4, #5, #6, #8; the other one has its own line below.
+- review read: `reviews/635-skills-medium.md` findings 7/7 "A slice that merged earlier in the night keeps an open plan row". Applied: #1, #2, #3, #6; the other three have their own lines below.
+- Skipped #7 (`reviews/635-skills-high.md`): "Two rules for one script now disagree." - the spawn text is JS source (quoted array entries, variables), not a command line; a broader allow there needs its own literal extraction, and keeping `--check-prices` required is the stricter, safe side.
+- Skipped #4 (`reviews/635-skills-medium.md`): "their heredoc body is code that runs." - interpreter heredoc bodies are inert data to the shell; a python body that dumps the environment is a separate Bash-call concern.
+- Skipped #5 (`reviews/635-skills-medium.md`): "TOKEN_ENDPOINT is broad" - a token URL on a curl line is the documented exemption; narrowing it breaks the item 3 case.
+- Skipped #7 (`reviews/635-skills-medium.md`): "is met only when N's row is no longer open." - follows the spec and was written into the slice file (item 6).
+
+## Review
+
+Findings files (worktree reviews folder, cited as `reviews/<name>`):
+
+- `reviews/635-high.md`, Reviewed files: `.github/scripts/store-products.mjs`, `.github/scripts/store-products.test.mjs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs`.
+- `reviews/635-medium.md`, Reviewed files: `.github/scripts/store-products.mjs`, `.github/scripts/store-products.test.mjs`, `.maestro/dino/music-with-book.yaml`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs`, `src/Dino/DinoReader.App/Testing/OpenBookRequestHook.cs`.
+- `reviews/635-skills-high.md`, Reviewed files (ClaudeSkills): `skills/feedback-loop/env-dump-guard.mjs` and `.test.mjs`, `skills/feedback-loop/store-publish-guard.mjs` and `.test.mjs`, `skills/run-all-waves/next-slice.mjs` and `.test.mjs`, `skills/run-wave/wave-gate.mjs`, `skills/run-wave/wave-gate-621.test.mjs`.
+- `reviews/635-skills-medium.md`, Reviewed files: the same eight ClaudeSkills files.

@@ -220,7 +220,7 @@ export function parseArgs(argv) {
         else if (flag === '--locales') options.locales = requireValue(flag, argv[++i]).split(',').map((locale) => locale.trim()).filter((locale) => locale !== '');
         else throw new Error(`Unknown argument "${flag}". Usage: store-products.mjs [--apply] [--store apple|google|microsoft]... [--content <folder>] [--book <stem>] [--check-prices] [--locales <list>] [--submit]`);
     }
-    if (options.stores.length === 0) options.stores = [...ALL_STORES];
+    if (options.stores.length === 0) options.stores = options.locales === null ? [...ALL_STORES] : [Store.Apple]; // Slice 635 review #1: a --locales run is Apple only, so it never creates a Play or Microsoft product
     checkSubscriptionFlags(options);
     return options;
 }
@@ -233,6 +233,7 @@ function checkSubscriptionFlags(options) {
         if (options.book !== null) throw new Error(`${flag} only applies to the Apple subscription listings, not to --book.`);
         if (!options.stores.includes(Store.Apple)) throw new Error(`${flag} only applies to the Apple store; add --store apple.`);
     }
+    if (options.locales !== null && options.stores.some((store) => store !== Store.Apple)) throw new Error('--locales only applies to the Apple store; use --store apple alone (it must not create anything in Google or Microsoft).');
     if (options.locales !== null && options.submit) throw new Error('--submit with --locales is refused: --submit is for the final all-locales run only (a one-locale version sent to review blocks the rest run).');
 }
 

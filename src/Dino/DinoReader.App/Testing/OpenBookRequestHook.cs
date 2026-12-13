@@ -26,11 +26,6 @@ internal static class OpenBookRequestHook
 			return "failed no gallery";
 		}
 
-		if (services.GetRequiredService<GrownUpMode>().IsGrownUp)
-		{
-			return "failed grown-up";
-		}
-
 		Story? story = await WaitForAsync(async () => BookMatch.Find(await services.GetRequiredService<IStoryLibrary>().ListAsync(), id));
 		if (story is null)
 		{
