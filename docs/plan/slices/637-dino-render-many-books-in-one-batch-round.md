@@ -1,7 +1,7 @@
 ### Slice 637 — Dino: render many books' spoken clips in one Gemini batch round
 **Product:** Dino
 
-*Planned 2026-12-13 from the owner's complaint; not started.*
+*In progress (claimed).*
 
 **Touches:** `tools/dino/premade-audio/generate.py`, `tools/dino/premade-audio/batch.py`, `tools/dino/premade-audio/run_common.py`, a new `tools/dino/premade-audio/render_all.py` (the command), `tools/dino/premade-audio/test_premade_audio.py`, `tools/dino/premade-audio/README.md`, `.claude/skills/create-dino-story/SKILL.md`, `tools/dino/DinoReader.BookBuilder` (only if a dump-all verb is needed)
 
