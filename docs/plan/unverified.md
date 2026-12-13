@@ -80,6 +80,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 631: Dino: the slow app start (`since=setup` stalls), Android and iOS ([slice](slices/631-dino-slow-app-start-since-setup-stalls.md))
+- [phone] iOS compile of the new lifecycle hooks and marks: the local iOS compile (`net11.0-ios`) passed after the CA1416 fix; the CI iOS build rechecks it. A later session reads that run.
+- [phone] Items 2 and 3, iOS part: the iOS simulator CI run (or a device) reading the `[Start]` lines and the `[Main]` `since=setup` stall lines in `layout-trace.log`, and a Release number for iOS. The S21 part is done (see the slice's Findings). A later session reads the CI run.
+- [phone] A second and third Release cold start on the S21: only one was taken, because the Play install is never force-stopped.
+
+### Slice 572: Dino: store books fall back from pre-made audio in production ([slice](slices/572-dino-premade-audio-fallbacks-in-production.md))
+- [session] Item 1: en `61bb25b8` (paid; the pack answers 402 without an entitlement) was not compared; the other seven named packs were.
+- [phone] Item 4: `missedPosition` on a real fallback row (a build with this change, a mismatching read, then `double11` read back with `analytics-query` on a `premade_audio` fallback row) is only covered by unit and Worker tests, not by a device or live row; the `StoryVoicing.ReportVoiceUsed` -> `ReadingCounts` wiring has no test of its own. The Worker change goes live by the normal deploy pipeline; the app part with the next release.
+
 ### Slice 628: Dino: reorder mode moves a book with a plain drag (nothing pre-selected), and drops land where the finger is after scrolling ([slice](slices/628-dino-reorder-plain-drag-and-scrolled-drop.md))
 - [phone] The scrolled drop lands on the finger's row, the `[Reorder] drag finger source=` value, and the wiggle on every on-screen tile, on `big-shelf tiles=24` before and after scrolling; needs Slice 625's tile-position hook (Slice 625 item 6 runs it) plus `# expect-log: [Reorder] drag finger source=` in `.maestro/dino/shelf-reorder.yaml`.
 - [owner] The owner retries reorder mode on the Pixel.
@@ -447,11 +456,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Windows VM run: `OpenContext` is now reached from a `Task.Run` pool thread (`WaitForWindowAsync` -> `ContextWithRetryAsync`) and touches `Application.Current.Windows`, `Handler.PlatformView`, `InitializeWithWindow` and writes `_context` unlocked; a wrong-thread COMException would be caught as Failure=null, end the poll early and report `store_failed` with no recovery (`src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs:149`; `reviews/s460/pr-1428-check5.md` #3, unconfirmed, not run on a device). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 439: Dino: a linked Sonos home with an active Dino subscription plays the paid books ([slice](slices/439-dino-sonos-owned-books.md))
-- [session] C3 clips (a render run with the narrator voices, then an upload to R2 `dinoreader/sonos/subscribe-<lang>.m4a`; nothing was rendered or uploaded; C3 stays open on this wait): the 15 texts are `SUBSCRIBE_MESSAGES` in `worker/sonos-labels.ts`; steps in `docs/DEPLOYING.md`, *The subscription proof column and the spoken message*. The render script is outside Slice 439's Touches and is not written (planned row: C3 in Slice 439). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [owner] **For the owner (Sonos):** Device and Sonos sandbox: that Sonos sends the `Authorization: Bearer <token>` from `getMediaURI`'s `httpHeaders` to the media route and plays the story (the S21 with a test subscription; a refreshed token is picked up by the next `getMediaURI`, a track already queued with the old token gets 401), that the message clip plays for a lapsed home, and that a renewal on the S21 reaches the Worker (Debug log `[SonosLink] proof renew Renewed`).
 - [cloud] iOS: the shared `BookPurchases` code compiled for Windows and Android only; an iOS compile and a TestFlight run are owed (no Mac here). (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
 - [owner] **For the owner (native read):** the 15 subscribe texts (`SUBSCRIBE_MESSAGES` in `worker/sonos-labels.ts`).
-- [session] Sonos clips upload: no owner step. The auto-mode allow line "Dino Sonos clips upload" exists (ClaudeSkills `home/settings.json`, 2026-12-05) and the script's upload is that `wrangler r2 object put`; a session renders, uploads and reads back https://dinoreader.app/sonos/subscribe/en.m4a (Slice 439 C3).
 
 ### Slice 435: Dino: YouTube channel with the four free books as read-aloud videos in 15 languages ([slice](slices/435-dino-youtube-read-aloud-channel.md))
 - (Removed 2026-11-28: the YouTube phone-verification step was a guess, never checked; see Slice 435.)
