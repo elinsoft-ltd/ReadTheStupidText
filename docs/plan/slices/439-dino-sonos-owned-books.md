@@ -38,7 +38,7 @@
 `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`
 (the Link screen's busy and Try again strings; widened by the wave 2026-11-27 coordinator after the check passes, no other open PR), this file.
 
-*Built in part 2026-11-27, merged as PR #1421 (150e676b). Left: the C3 render and upload, and the live checks.*
+*Built, merged as PR #1421 (150e676b) and #1975 (7bb9139): C3 clips rendered and uploaded 2026-12-12, read back 200 on dinoreader.sirous.uk. The owner, session and cloud checks are open in `docs/plan/unverified.md`.*
 
 ## Why
 
