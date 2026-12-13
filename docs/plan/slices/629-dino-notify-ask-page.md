@@ -3,7 +3,7 @@
 
 *Planned 2026-12-12 from the owner's brief (canvas "Dino Reader playlists", screens 13a and 13b, https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj#artboard-NotifyAsk), settled in RefineScope the same day; not started.*
 
-resume: not parked (re-labelled 2026-12-13, see check below): item 1 needs the owner's one-time `/design-login` (an owner login step, listed in Outstanding work, not a wait inside this slice); claim PR #1957 is closed and branch `feat/s629` keeps the resume note. Then import 13a/13b from the main thread and build items 2-8.
+resume: not started; nothing waits on the owner. Screens 13a and 13b are in the repo since commit d90d20611 (2026-12-13 14:50: `docs/design/dino-reader/2026-12-10-playlists/project/NotifyAsk.dc.html` and `NotifyAskUnlock.dc.html`). The earlier `/design-login` ask was wrong: the canvas is a claude.ai artifact, which DesignSync and that login cannot read (ClaudeSkills Slice 115). Claim PR #1957 is closed and branch `feat/s629` keeps the resume note. The builder reads the two files (item 1), then builds items 2-8.
 
 *Plan-cleanup check 2026-12-13 14:48 (verdict: keep open, nothing built; supersedes the resume line above on the import route): origin/main 7679a3e71: `OnboardingNotifyPage` absent from `src`; `StorePage.PushOffer.cs` still there; 0 notify screens under `docs/design/dino-reader/2026-12-10-playlists/` (only 8 screens and `canvas.json`); PR #1957 CLOSED. Per plan.md line 108 (feedback loop, 14:35) the owner did run `/design-login`, but DesignSync cannot import the canvas (a claude.ai artifact), so item 1 is imported by an interactive main-thread session via the Claude Docs connector, or from images the owner exports; that is the builder's step, not a wait. user-says for "design-login", "13a", "notify ask": 0 messages. Own work left: items 1-8, all open.*
 
@@ -64,7 +64,7 @@ Owner: today the phone's notification prompt is the first thing a family sees ab
 
 ## Work
 
-- [ ] 1. Copy screens 13a and 13b of the canvas into `docs/design/dino-reader/2026-12-10-playlists/` (import from the main thread: subagents cannot reach the canvas) and read their sizes, colours and words before building; the mock wins over this file on layout and words.
+- [ ] 1. Screens 13a and 13b of the canvas are copied (commit d90d20611, 2026-12-13: `docs/design/dino-reader/2026-12-10-playlists/project/NotifyAsk.dc.html`, `NotifyAskUnlock.dc.html`); read their sizes, colours and words before building; the mock wins over this file on layout and words.
 - [ ] 2. The page, end to end on Android: `OnboardingNotifyPage` with title, text, example notification card (Dino logo, "New book: <title> is in the Store.", the cover of the newest Store book; a fixed sample book if the catalog is not loaded), "Yes, tell me" and "Not now". Yes runs `TurnOnAsync` behind the wait overlay; Not now runs `TurnOffAsync` (saves `No`, no phone prompt). Strings in the NewBooksPush resx files, all 15 languages.
 - [ ] 3. Onboarding 13a: add the step after Your voice in `OnboardingSteps`/`OnboardingRoute` with the progress bar, saved step value for resume, step counter from the real list (decision 5); the `intro_step` usage event names the new step (`UsageEvent.cs`, `OnboardingDemo.cs`, `worker/events.ts`).
 - [ ] 4. First unlock 13b: on the locked-to-unlocked change in `GalleryPage`, when push is available and `OfferDue(Choice)`, show the page without the progress bar; arm the ⋮ tip only after it closes (decision 7). Closed by locking or background with no button pressed: not saved (decision 8).
