@@ -100,7 +100,7 @@ const CASES = [
     ['Mobile.Shared iOS platform', [`${S}/Platforms/iOS/AvSpeechReader.cs`], { ios: true, dinoios: true }],
     ['Mobile.Shared Windows platform', [`${S}/Platforms/Windows/WindowsPlatformServices.cs`], { dinowin: true }],
     ['Mobile.Shared unknown platform folder', [`${S}/Platforms/Tizen/x.cs`], {}],
-    ['Android sherpa packaging props', ['src/Shared/AndroidSherpaPackaging.props'], { android: true, dinoapp: true }],
+    ['Android sherpa packaging props', ['src/Shared/AndroidSherpaPackaging.props'], { android: true }], // Slice 633 item 5: Dino links no engine on Android since Slice 305
     ['Android release props', ['src/Shared/AndroidRelease.props'], { android: true, dinoapp: true }],
     ['Android proguard keep rules', ['src/Shared/AndroidProguard.cfg'], { android: true, dinoapp: true }],
     ['RTST Mobile Android platform does not rebuild Dino Reader', [`${M}/Platforms/Android/MainActivity.cs`], { android: true }],

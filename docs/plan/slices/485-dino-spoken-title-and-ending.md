@@ -1,6 +1,10 @@
 ### Slice 485 — Dino: the narrator says the book's name at the start and "And that was the story of …" at the end
 **Product:** Dino
 
+*Built 2026-12-13: all work items ticked, 18 of 18 books rendered (PRs #1928, #1930, #1940, #1949, #1976). Phone check not yet run: the packs reach phones only after dino-store.yml publishes them.*
+
+*Resume note 2026-12-12 (claim, part 5): Claim only; resumes items 2, 2b and 3 for love-from-seagull-island, red-riding-hood, tortoise-and-hare, town-mouse-country-mouse, ugly-duckling, x-marks-the-treasure.*
+
 *Plan-cleanup check 2026-12-12 (21:24 run): keep open. Read live: `spoken` is in the de manifest (read through `git lfs smudge`, the manifests are LFS pointers so a plain `git grep` finds nothing) for 13 of 19 books (three-little-pigs plus the 12 of PRs #1940 and #1949); missing for love-from-seagull-island, red-riding-hood, tortoise-and-hare, town-mouse-country-mouse, ugly-duckling, x-marks-the-treasure. Own work left: items 2, 2b, 3 for those 6 books (about 25 min and 45 requests each). `dino-store.yml` run 49023694208: success (headSha ce762e8aa, publish-store success), so the shipped packs publish; no store dependency inside this slice. No waits, nothing to move out. The 08:33 note's `git grep -l '"spoken"'` test is unreliable for the same LFS reason.*
 
 *Plan-cleanup check 2026-12-12 (08:33 run): keep open. Built: item 1, 4-6 and the rendering code (PRs #1928, #1930; `git grep StoryEndingLine origin/main` finds Core and StoryVoicing). Rendered: only three-little-pigs (`git grep -l '"spoken"' origin/main -- content/dino` finds only three-little-pigs; the gingerbread-man hit is a `fa.marks.json`, unrelated). Own work left: items 2, 2b, 3 for the other 18 books. No outside waits; the phone check stays in Not yet verified (unverified.md).*
@@ -39,13 +43,13 @@ Parents want the book's name read out when it starts and a closing line when it 
 ## Work
 
 - [x] 1. The ending line per language: "And that was the story of {title}" written naturally in each of Dino's languages, with the per-language title (`StoryTranslator.ShelfTitle`). Farsi goes through the usual pronunciation table. The same sentence is the line families read in Slice 486's ending step (RC3 shows "And that was the story of The Three Little Pigs.").
-- [ ] 2. The premade-audio pipeline renders two more clips per book per language in the narrator's voice: the title and the ending line, same encoding and manifest as page clips.
-- [ ] 2b. Added 2026-12-10 for Slice 598 (playlists; owner: "Every book after that: "…and that was the story of X." then "Now, the story of Y.""; putting the clip in this slice was suggested by the planning session so each book is rendered and updated once, and the owner did not object): a third clip per book per language, "Now, the story of {title}", written naturally in each language like item 1's line (Core, next to `StoryEndingLine`), rendered and shipped with the other two (16 books x 15 languages = 240 more clips). This slice only makes and ships the clip and lets the pack reader find it; Slice 598 plays it. Tests: the sentence per language, and the manifest section holds three clips.
-- [ ] 3. Render, run the existing clip checks, bump every book and ship through the normal book update and audio packs.
+- [x] 2. The premade-audio pipeline renders two more clips per book per language in the narrator's voice: the title and the ending line, same encoding and manifest as page clips.
+- [x] 2b. Added 2026-12-10 for Slice 598 (playlists; owner: "Every book after that: "…and that was the story of X." then "Now, the story of Y.""; putting the clip in this slice was suggested by the planning session so each book is rendered and updated once, and the owner did not object): a third clip per book per language, "Now, the story of {title}", written naturally in each language like item 1's line (Core, next to `StoryEndingLine`), rendered and shipped with the other two (16 books x 15 languages = 240 more clips). This slice only makes and ships the clip and lets the pack reader find it; Slice 598 plays it. Tests: the sentence per language, and the manifest section holds three clips.
+- [x] 3. Render, run the existing clip checks, bump every book and ship through the normal book update and audio packs.
 - Rendering part built (PR #1930): `dump-sentences` emits the title, ending and now-story lines (`SentenceDump.cs`; the title through the app's own `ShelfTitleChoice.For` + `ShippedTitles.ForBook`). `generate.py` renders them through `--batch` and records them with `set_spoken`; `clip_manifest.py` `drop_stale`/`set_spoken` keep the `spoken` section clean (a dump with no spoken list drops nothing); a bad spoken line ends with `EXIT_ERRORS`. Tests: 3+ python tests and C# `SentenceDumpTests` (all 19 store books x 15 languages); `AudioClipManifestTests` counts spoken clips as known. Rendered and shipped in this PR: three-little-pigs only, all 15 languages (45 batch requests, about 25 min), `build-listen-all` done, `book.json` 25 to 26. Items 2, 2b and 3 stay unticked.
 - Rendered in PR #1940 (all 15 languages, `build-listen-all`, `check-audio`, `book.json` +1): ali-baba, billy-goats-gruff, elves-and-shoemaker, freddy-and-the-slipper, gingerbread-man (`testbooks/gingerbread-man.dino` rebuilt with `build`, `check` green), gol-baghali-cat: 6 of 18 done, 12 remain. Pre-existing failure, not fixed here: `AccentTests.test_every_casts_farsi_delivery_is_byte_identical_to_the_one_recorded_before_the_accent_moved` fails on origin/main because `tools/dino/premade-audio/testdata/farsi-delivery-styles.json` has no ali-baba entry.
 - Rendered in PR #1949 (all 15 languages, `build-listen-all`, `check-audio`, `book.json` +1): goldilocks, good-enough (`testbooks/good-enough.dino` rebuilt with `build`, `check` green), happy-birthday-seagull, jack-and-the-beanstalk, lion-and-mouse, little-red-hen: 12 of 18 done, 6 remain (love-from-seagull-island, red-riding-hood, tortoise-and-hare, town-mouse-country-mouse, ugly-duckling, x-marks-the-treasure). No quota block seen.
-- **Outstanding (written before the six above; 12 remain): 18 books to render** (about 25 min and 45 requests each, about 7.5 h in all; no quota block seen). One book at a time: `generate.py --batch`, then `build-listen-all <book>`, `check-audio`, a version bump and the `.dino` starter rebuild. A later session of this slice does them.
+- Rendered in PR #1976 (all 15 languages, `build-listen-all`, `check-audio`, `book.json` +1): love-from-seagull-island, red-riding-hood, tortoise-and-hare (`testbooks/tortoise-and-hare.dino` rebuilt with `build tortoise-and-hare`, `check` green: "All 19 books are current"), town-mouse-country-mouse, ugly-duckling, x-marks-the-treasure: 18 of 18 done, 0 remain. No quota block seen. Python tests in `tools/dino/premade-audio`: 158 pass (AccentTests too).
 - [x] 4. Playback: the title clip plays before the first page when a read starts from the first page; the ending clip plays after the last story page, before the back cover. Starting mid-book plays no title. A book or language without the clips yet reads as today.
 - [x] 5. Android, iOS and the Windows head the same (shared code).
 - [x] 6. Tests: piece order for a read from page 1 and from a middle page; a missing clip is skipped.
@@ -63,6 +67,7 @@ No screen change (canvas note `noscreen`): "485 spoken title and ending: sound o
 - `reviews/485-high2.md` (high pass, rendering part)
 - `reviews/485-medium2.md` (medium pass, rendering part)
 - `reviews/485-medium3.md` (check pass over the second fix round, 4 nits, no blocker)
+- `reviews/485-medium5.md` (medium pass, last six books, content only, no blocking findings; content-only change so no high pass)
 
 ## From review
 
@@ -94,6 +99,13 @@ Rendering batch 1, six books (PR #1940; content only, no code):
 - Skipped #3 (`reviews/485-medium4.md`): "docs/plan/slices/485-dino-spoken-title-and-ending.md:44, nit: the Outstanding line still says" - a docs nit; the line carries the note that 12 remain.
 - Skipped #4 (`reviews/485-medium4.md`): "docs/plan/slices/485-dino-spoken-title-and-ending.md:44, nit: the AccentTests farsi-delivery test failure on origin/main" - outside this slice's work; a nit.
 
+Rendering batch 3, the last six books (PR #1976; content only, so a medium pass and no high pass):
+
+- review read: `reviews/485-medium5.md` findings 3/3 "No blocking findings. Reviewed worktree: D:\ReadTheStupidText-worktrees\s485-5"
+- Skipped #1 (`reviews/485-medium5.md`): "are referenced by no manifest" - the seven ugly-duckling ar clips are pre-existing orphans; no runtime effect.
+- Skipped #2 (`reviews/485-medium5.md`): "audioPacks.<lang>.bytes differs from the on-disk size" - unconfirmed nit; the finding itself does not know what `bytes` measures.
+- Skipped #3 (`reviews/485-medium5.md`): "independent counters; no functional failure" - by design, Decision 4: the manifest `version` stays 3 and the pack version is its own counter.
+
 Code part (earlier passes; their files are gone):
 
 - review read: `reviews/485-high.md` findings 5/5 "A title or ending clip that fails while playing becomes a silent piece shown for a beat"
@@ -110,8 +122,6 @@ Code part (earlier passes; their files are gone):
 
 #### Not yet verified
 
-- [session] Items 2 and 2b stay open (rendering): the renderer must hash exactly `StoryTranslator.ShelfTitle` for the title, `StoryEndingLine.Ending(language, title)` for the ending and the `StoryEndingLine` now-story sentence, then call `ClipManifest.set_spoken`. The code side is built: manifest still version 3 with a `spoken` section holding `title`, `ending`, `nowStory` (Decision 4), the C# reader, the Python loader and writer, and the pack zip. A later session of this slice runs it.
-- [session] Item 3 is not done: render 480 + 240 clips on this PC with `generate.py --batch`, run `build-listen-all <book>` per book, bump every book's version and ship. A later session of this slice runs it.
 - [phone] S21 and iPhone, once clips exist: the title plays over the cover page and the ending over the last page, with the highlight and page unmoved while they play (the session skips `MarkPiece` for them; only a device run shows how the cover and last page look meanwhile). Run after the clips are shipped. The pigs clips are in PR #1930, but the app plays them only once `dino-store.yml` publishes the pack after the merge.
 - [session] Items 2/2b coverage check that a manifest holds all three clips, and the `ListenTrack` join of the spoken clips, were left out as scope.
 
