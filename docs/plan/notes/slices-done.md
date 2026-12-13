@@ -447,6 +447,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 627 | Feedback loop 2026-12-12-0031: night tooling and product leftovers (Worker deploy, claim/merge-gate/guard gaps, ARM64 flake, AccentTests, campaign slugs, reorder scroll) | built, merged #1954, #1959, #1989, #1993, #2004 (d04ccf4) and ClaudeSkills #709, #712 (fa69035); not yet verified on real runs | #1954, #1959, #1989, #1993, #2004 | | [627](../slices/627-feedback-loop-2026-12-12-0031-leftovers.md) |
 | 379 | Every library, SDK and toolchain to the latest stable (.NET 11, NuGet, Node LTS, npm, Python, Java), Dependabot for NuGet and npm | built, not yet verified | #1175, #1176 | — | [379-everything-to-latest-stable.md](../slices/379-everything-to-latest-stable.md) |
 | 519 | "Needs you" shows only what the owner can do, grouped: triage the 155 `[owner] **You:**` lines | built (items 1-4; unverified.md owner block grouped, parked rule agent-progress-board #307/#309/#308, live board count 4 read 2026-12-08) | #1581, #1703 | | [519-owner-cards-triage.md](../slices/519-owner-cards-triage.md) |
 | 193 | German store listings for both apps | built | #1128 | — | [193-german-store-listings.md](../slices/193-german-store-listings.md) |
