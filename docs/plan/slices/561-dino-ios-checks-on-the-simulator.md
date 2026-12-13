@@ -45,6 +45,8 @@
 - Run https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/49038822202 (2026-12-12, batch 9 final, commit 0a39034a7, 26 min wall): `ios-onboarding-phone` PASS (263 s), `ios-onboarding-skip` PASS (123 s), `ios-skip-first-run-persists` PASS (221 s). No line is credited as passed (see *Built (batch 9)*).
 - Logs: `D:/ReadTheStupidText-worktrees/reviews/s561-run48284201711.log` and `s561-run-48273614601.log`.
 
+**Batch 10 (claimed 2026-12-13 night, branch feat/s561-8):** port 2 to 3 of the remaining section B rows of the triage note that have an Android mirror (870 landscape Record and Cast, 662 reorder layer, 217/880/689/704/742 layout flows); result and limits are written here when the run is done.
+
 **Batch 9 (claimed 2026-12-12 night, branch feat/s561-7):** port the first-run rows of section B (lines 528, 1131/1134/1110) from `onboarding-phone.yaml` / `first-run.yaml`; result and limits are written here when the run is done.
 
 **resume (after batch 9, branch feat/s561-7, draft PR #1970):** batch 9 is done: `ios-onboarding-phone` (263 s), `ios-onboarding-skip` (123 s) and `ios-skip-first-run-persists` (221 s) all PASS in run 49038822202; both review passes are done (high `s561-high-15`, medium `s561-medium-16`). Item 4 stays open (the remaining rows of section B of the triage note are not built); item 5 waits. Batch 8 state follows.
