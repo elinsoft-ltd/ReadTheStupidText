@@ -193,8 +193,13 @@ function Save-Clip {
     # Captures $Seconds of the same area at $FootageFps frames per second as footage-<clip>-<nnnn>.png; $Actions maps a second (as a number) to the scriptblock to run at that moment.
     # Frames the capture was too slow for repeat the previous one, so the clip keeps its real length. Returns "<clip> <frames> frames (<n> repeated for speed)" (the CLIP line, once);
     # never throws for choppiness: a choppy clip's message goes to $script:ChoppyClips and the check fails after every clip is recorded (Assert-ClipSmooth names the limit).
+    # Slice 480 (third failed run: shelf 12/30, page 7/30): a 1920 x 1080 grab can take longer than 1/$FootageFps, so the clip's capture rate is lowered to what the grab can do (measured on 3 probe grabs
+    # before the clip starts) instead of repeating frames; the rate goes to footage-<clip>.fps.txt next to the frames and the host encodes the clip at that rate, so frame count and length stay the real ones.
     param([string] $Clip, [double] $Seconds, [hashtable] $Actions = @{})
-    $total = [int]($Seconds * $FootageFps)
+    $clipFps = Measure-ClipFps -MaxFps $FootageFps -GrabSeconds (Measure-GrabSeconds 3)
+    if ($clipFps -lt $FootageFps) { Write-Host "CLIP $Clip capture lowered to $clipFps fps (a grab takes longer than $([math]::Round(1000 / $FootageFps)) ms)" }
+    Set-Content -Path (Join-Path $ResultsDir "footage-$Clip.fps.txt") -Value $clipFps -Encoding ascii
+    $total = [int]($Seconds * $clipFps)
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     $due = @($Actions.Keys | Sort-Object)
     $last = $null
@@ -202,15 +207,37 @@ function Save-Clip {
     for ($i = 1; $i -le $total; $i++) {
         while ($due.Count -gt 0 -and $watch.Elapsed.TotalSeconds -ge $due[0]) { & $Actions[$due[0]]; $due = @($due | Select-Object -Skip 1) }
         $path = Join-Path $ResultsDir ('footage-{0}-{1:0000}.png' -f $Clip, $i)
-        if ($last -and $watch.Elapsed.TotalSeconds -gt $i / $FootageFps) { Copy-Item $last $path; $slow++ }
+        if ($last -and $watch.Elapsed.TotalSeconds -gt $i / $clipFps) { Copy-Item $last $path; $slow++ }
         else {
-            while ($watch.Elapsed.TotalSeconds -lt ($i - 1) / $FootageFps) { Start-Sleep -Milliseconds 5 }   # fixed-wait: pacing the frame clock, 5 ms
+            while ($watch.Elapsed.TotalSeconds -lt ($i - 1) / $clipFps) { Start-Sleep -Milliseconds 5 }   # fixed-wait: pacing the frame clock, 5 ms
             Save-ClientScreenshot -Window (Get-DinoWindow) -Path $path -Width $TargetWidth -Height $TargetHeight | Out-Null
             $last = $path
         }
     }
     try { return Assert-ClipSmooth -Clip $Clip -Total $total -Repeated $slow -MaxFraction $MaxRepeatedFrameFraction }
     catch { $script:ChoppyClips += $_.Exception.Message; return "CLIP $Clip $total frames ($slow repeated for speed) CHOPPY" }
+}
+
+function Measure-GrabSeconds {
+    # Slice 480: the mean time of $Count real grabs of the clip's area (frames thrown away), after one warm-up grab that is not timed, so Save-Clip knows what the capture can do before the clip starts.
+    param([int] $Count)
+    $probe = Join-Path $ResultsDir 'probe-grab.tmp.png'
+    Save-ClientScreenshot -Window (Get-DinoWindow) -Path $probe -Width $TargetWidth -Height $TargetHeight | Out-Null   # warm-up grab, excluded from the measurement
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    for ($n = 0; $n -lt $Count; $n++) { Save-ClientScreenshot -Window (Get-DinoWindow) -Path $probe -Width $TargetWidth -Height $TargetHeight | Out-Null }
+    $elapsed = $watch.Elapsed.TotalSeconds
+    Remove-Item $probe -Force -ErrorAction SilentlyContinue
+    return $elapsed / $Count
+}
+
+function Measure-ClipFps {
+    # Slice 480: pure. The grab time always gets a 25% margin: $MaxFps when a grab plus margin fits in 1/$MaxFps, else the whole frames per second it fits in; throws when that is under $MinFps (a very slow host would record a slideshow).
+    param([int] $MaxFps, [double] $GrabSeconds, [int] $MinFps = 5)
+    $withMargin = $GrabSeconds * 1.25
+    if ($withMargin -le 1 / $MaxFps) { return $MaxFps }
+    $fps = [int][math]::Floor(1 / $withMargin)
+    if ($fps -lt $MinFps) { throw "FAIL the host is too slow to record: a grab takes $([math]::Round($GrabSeconds * 1000)) ms, so the clip would run at $fps fps (under the $MinFps fps minimum); record it again on a quiet machine (Slice 480 recording lock)" }
+    return $fps
 }
 
 function Assert-ClipSmooth {
