@@ -132,7 +132,7 @@ function Stop-Activity([string]$Path) {
 function Enter-QuietMachine([int]$WaitMinutes = 60) {
     $deadline = (Get-Date).AddMinutes($WaitMinutes)   # one deadline for the mutex wait and the wait for busy jobs together
     $mutex = New-Object System.Threading.Mutex($false, $script:QuietMutexName)
-    $left = [TimeSpan]::FromTicks([math]::Max(0, ($deadline - (Get-Date)).Ticks))
+    $left = [TimeSpan]::FromTicks([math]::Max([long]0, ($deadline - (Get-Date)).Ticks))
     try { $got = $mutex.WaitOne($left) } catch [System.Threading.AbandonedMutexException] { $got = $true }
     if (-not $got) { throw "Another quiet-machine run (a recording or a timing run) held the machine for over $WaitMinutes minutes." }
     try {
