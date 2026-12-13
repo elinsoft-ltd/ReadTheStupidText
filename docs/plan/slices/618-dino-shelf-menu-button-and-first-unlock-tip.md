@@ -43,7 +43,7 @@ The mock (screens 11 and 12) is **not in the repo**: `docs/design/dino-reader/20
 
 ## Work
 
-resume: item 1 only. The artifact tools answered not found and a plain fetch 403 on 2026-12-11; try import-claude-design (DesignSync) from the slice session's main thread; then correct ring/pointer/card sizes and rerun the Android check.
+resume: item 1 only. Screens 11 and 12 are in the repo since commit d90d20611 (2026-12-13 14:50: `docs/design/dino-reader/2026-12-10-playlists/project/ShelfDots.dc.html` and `ShelfTip.dc.html`); never DesignSync or `/design-login` for this canvas (a claude.ai artifact; ClaudeSkills Slice 115). Correct ring/pointer/card sizes to those files and rerun the Android check.
 
 - [ ] 1. Copy screens 11 and 12 of the canvas row "2026-12-11" into `docs/design/dino-reader/` (`import-claude-design`) and correct this slice to the mock: sizes, colours, the amber ring, the pop-up's shape and place. _Not done: the canvas was unreachable and not in the repo, so items 2-6 were built from the owner's words in Decisions 1-6; ring (44, stroke 3), pointer and card sizes are the builder's, to be checked against the mock._
 - [x] 2. The button, smallest end-to-end thing: 34 white circle, 8 in from the cover's top-right, vertical three dots in Ink, soft shadow, on Android, iOS and Windows. If `IconKind.MoreDots` draws the dots side by side, add the upright glyph in `IconView.cs`.
