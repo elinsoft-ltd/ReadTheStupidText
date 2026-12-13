@@ -36,6 +36,7 @@ DEFAULT_MAX_JOBS = 100  # the vendor's concurrent batch job limit (ai.google.dev
 ALL = "all"
 UNIT_SEPARATOR = "/"
 EXIT_STEP_FAILED = 10  # a book step (build-listen-all, check-audio, stamp, build, check) failed
+EXIT_UNKNOWN_BOOK = 11  # a --books stem has no cast file
 
 
 def unit_name(book, language):
@@ -103,7 +104,7 @@ class Client:
         return self.runner.submit(entries, display_name)
 
     def fetch(self, name):
-        return self.runner.fetch(name)
+        return batch.BatchRunner.fetch(self.runner, name)  # the class method: RenderAll points runner.fetch back at this client, so self.runner.fetch would loop
 
     def find(self, display_name):
         return self.runner.find_by_display_name(display_name)
@@ -129,7 +130,7 @@ def build_units(books, languages, out, dump, ffmpeg, adapter_factory, log, clock
 
 def read_state(path):
     """{"jobs": [{name, unit, keys}], "intent": dict or None, "silent": {unit: [stem]}, "failures": {unit: {stem: n}}}. Only a missing file is empty; a bad one stops the run."""
-    empty = {"jobs": [], "intent": None, "silent": {}, "failures": {}}
+    empty = {"jobs": [], "intent": None, "silent": {}, "failures": {}, "changed": [], "stamped": []}
     if not os.path.exists(path):
         return empty
     try:
@@ -144,7 +145,8 @@ def read_state(path):
             if not isinstance(intent.get("unit"), str):
                 raise ValueError("the intent has no unit")
         return {"jobs": jobs, "intent": intent, "silent": {u: list(v) for u, v in (data.get("silent") or {}).items()},
-                "failures": {u: {str(k): int(n) for k, n in v.items()} for u, v in (data.get("failures") or {}).items()}}
+                "failures": {u: {str(k): int(n) for k, n in v.items()} for u, v in (data.get("failures") or {}).items()},
+                "changed": [str(name) for name in (data.get("changed") or [])], "stamped": [str(name) for name in (data.get("stamped") or [])]}
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         raise batch.BatchStopped(f"{path} exists but cannot be read ({type(error).__name__}: {error}); it may hold batches already paid for, so nothing is submitted. Fix or move the file, then rerun",
                                  batch.EXIT_BATCH_FAILED) from error
@@ -181,21 +183,35 @@ class RenderAll:
         self.pending = []  # [{name, unit, keys}] submitted, not finished
         self.queue = []  # [(unit, [(key, body)])] planned jobs not yet submitted
         self.intent = None
+        self.foreign = []  # pending jobs of book-languages outside this run's --books/--langs: kept in the state, never polled here
+        self.foreign_silent, self.foreign_failures = {}, {}
+        self.changed = set()  # names of units whose clips changed and whose book steps have not run yet; kept in the state across runs
+        self.stamped = set()  # books whose stamp (version + 1) already ran but whose later book steps have not all passed: a rerun must not stamp them again
+        self.state_read = False  # until the state file was read, nothing may be written to or removed from it
         for unit in units:  # the unit runners poll and save through the shared client
             unit.runner.fetch = client.fetch
 
     # ---- state -----------------------------------------------------------------------------------------------------------------------
 
     def save_state(self):
+        if not self.state_read:
+            return
         silent = {name: sorted(set(unit.runner.silent)) for name, unit in self.units.items() if unit.runner.silent}
+        silent.update(self.foreign_silent)
         failures = {name: dict(sorted(unit.runner.failures.items())) for name, unit in self.units.items() if unit.runner.failures}
-        if not (self.pending or self.intent or silent or failures):
+        failures.update(self.foreign_failures)
+        jobs = self.pending + self.foreign
+        if not (jobs or self.intent or silent or failures or self.changed or self.stamped):
             if os.path.isfile(self.state_path):
                 os.remove(self.state_path)
             return
-        data = {"jobs": self.pending}
+        data = {"jobs": jobs}
         if self.intent:
             data["intent"] = self.intent
+        if self.changed:
+            data["changed"] = sorted(self.changed)
+        if self.stamped:
+            data["stamped"] = sorted(self.stamped)
         if silent:
             data["silent"] = silent
         if failures:
@@ -211,14 +227,29 @@ class RenderAll:
     def prepare(self):
         """Per unit: drop stale manifest entries, settle the clips that exist, then take the misses not already in a pending job. Fills self.pending, self.queue and unit.chunks."""
         state = read_state(self.state_path)
+        self.state_read = True
         self.pending, self.intent = state["jobs"], state["intent"]
         self.resolve_intent()
+        self.keep_foreign(state)
+        self.changed = set(state["changed"])
+        self.stamped = set(state["stamped"])
         covered = {}
         for job in self.pending:
             covered.setdefault(job["unit"], set()).update(job["keys"])
         for name, unit in self.units.items():
             self.prepare_unit(unit, state, covered.get(name, set()))
+            if unit.changed:
+                self.changed.add(name)
         self.save_state()
+
+    def keep_foreign(self, state):
+        """Jobs and held-back stems of book-languages this run does not cover stay in the state untouched (they are paid for); a later run that covers them polls them."""
+        self.foreign = [job for job in self.pending if job["unit"] not in self.units]
+        self.pending = [job for job in self.pending if job["unit"] in self.units]
+        self.foreign_silent = {name: stems for name, stems in state["silent"].items() if name not in self.units}
+        self.foreign_failures = {name: counts for name, counts in state["failures"].items() if name not in self.units}
+        if self.foreign:
+            self.log(f"{len(self.foreign)} pending job(s) of other book-languages are left alone in {self.state_path}; rerun with them in --books/--langs to collect them")
 
     def prepare_unit(self, unit, state, covered):
         generator, runner = unit.generator, unit.runner
@@ -234,7 +265,7 @@ class RenderAll:
         unit.held += sorted(stem for stem in runner.exhausted(runner.failures) if stem in wanted and stem not in covered)
         unit.summary.held.update(unit.held)
         unit.chunks = batch.chunk_entries(runner.entries_for(unit.fresh, unit.groups), runner.chunk_requests, runner.max_bytes)
-        unit.changed = bool(unit.chunks) or any(job["unit"] == unit.name for job in self.pending)
+        unit.changed = bool(unit.chunks) or unit.summary.rendered > 0 or any(job["unit"] == unit.name for job in self.pending) or unit.name in self.changed
 
     def prepare_readonly(self):
         """The plan without a write: the misses as the cache sees them (no encode, no manifest or state change), minus what a pending job or an open intent already covers."""
@@ -247,6 +278,17 @@ class RenderAll:
             unit.misses = sorted(stem for stem in unit.groups if not generator.has_clip(stem) and not generator.has_wav(stem))
             unit.fresh = runner.fresh_stems(unit.misses, covered.get(name, set()), state["silent"].get(name, []), state["failures"].get(name, {}))
             unit.chunks = batch.chunk_entries(runner.entries_for(unit.fresh, unit.groups), runner.chunk_requests, runner.max_bytes)
+
+    def book_steps_done(self, books):
+        """The book steps ran for these books: their units are no longer owed a stamp and build."""
+        self.changed = {name for name in self.changed if name not in self.units or self.units[name].book not in books}
+        self.stamped -= set(books)
+        self.save_state()
+
+    def mark_stamped(self, book):
+        """The stamp of this book ran: kept in the state so a rerun after a later failed step does not bump the version again."""
+        self.stamped.add(book)
+        self.save_state()
 
     def resolve_intent(self):
         """A submit started before a kill whose answer was lost: find it by display name before anything is sent again."""
@@ -288,8 +330,8 @@ class RenderAll:
         self.submit_wave()
         while self.pending or self.queue:
             for job in list(self.pending):
-                unit = self.units.get(job["unit"])
-                if unit is None or unit.runner.poll_one(job, unit.groups, unit.keep, unit.summary):
+                unit = self.units[job["unit"]]
+                if unit.runner.poll_one(job, unit.groups, unit.keep, unit.summary):
                     self.pending.remove(job)
                     self.save_state()
             self.submit_wave()
@@ -301,7 +343,7 @@ class RenderAll:
             self.sleep(self.poll_seconds)
 
     def submit_wave(self):
-        while self.queue and len(self.pending) < self.max_jobs:
+        while self.queue and len(self.pending) < self.max_jobs:  # foreign jobs are never polled here, so they do not count toward this run's cap
             unit, chunk = self.queue.pop(0)
             self.submit_one(unit, chunk)
 
@@ -336,20 +378,23 @@ def builder_command(*arguments):
     return ["dotnet", "run", "--no-build", "--project", BUILDER_PROJECT, "--", *arguments]
 
 
-def book_steps(changed, run_command):
-    """The steps after the wait, once for all changed books: build-listen-all, check-audio, stamp (version + 1), build, check. Returns [] or the failures."""
+def book_steps(changed, run_command, stamped=(), on_stamped=lambda book: None):
+    """The steps after the wait, once for all changed books: build-listen-all, check-audio, stamp (version + 1), build, check. A book in `stamped` is not stamped again;
+    on_stamped(book) is called as soon as a stamp succeeds. Returns [] or the failures."""
     if not changed:
         return []
-    steps = [(f"build-listen-all {book}", builder_command("build-listen-all", book)) for book in changed]
-    steps.append(("check-audio", builder_command("check-audio", *changed)))
-    steps += [(f"stamp {book}", builder_command("stamp", book)) for book in changed]
-    steps += [(f"build {book}", builder_command("build", book)) for book in changed]
-    steps.append(("check", builder_command("check")))
+    steps = [(f"build-listen-all {book}", builder_command("build-listen-all", book), None) for book in changed]
+    steps.append(("check-audio", builder_command("check-audio", *changed), None))
+    steps += [(f"stamp {book}", builder_command("stamp", book), book) for book in changed if book not in stamped]
+    steps += [(f"build {book}", builder_command("build", book), None) for book in changed]
+    steps.append(("check", builder_command("check"), None))
     failures = []
-    for label, command in steps:
+    for label, command, stamp_of in steps:
         if run_command(command) != 0:
             failures.append(label)
             break  # a later step would read the earlier one's output
+        if stamp_of:
+            on_stamped(stamp_of)
     return failures
 
 
@@ -357,14 +402,16 @@ def run_command(command):
     return subprocess.run(command, cwd=REPO_ROOT, check=False).returncode
 
 
-def changed_books(units, done_ok):
-    """Books whose clips changed in this run and whose every book-language is complete (a book with a gap is not stamped)."""
+def changed_books(units, done_ok, languages_of=None):
+    """Books whose clips changed in this run and whose every book-language (all of the book's languages, not only this run's --langs) is in this run and complete; a book with a gap is not stamped."""
+    languages_of = languages_of or all_languages
     books = sorted({unit.book for unit in units if unit.changed})
-    return [book for book in books if all(done_ok(unit) for unit in units if unit.book == book)]
+    return [book for book in books if {unit.language for unit in units if unit.book == book} >= set(languages_of(book)) and all(done_ok(unit) for unit in units if unit.book == book)]
 
 
 def unit_complete(unit):
-    return not generate.missing_clips(unit.generator, unit.sentences, unit.summary) and not unit.summary.errors
+    """Complete means every clip exists: a stem held back (silent, or failed twice) is a gap here, though missing_clips with the run's summary skips it."""
+    return not generate.missing_clips(unit.generator, unit.sentences, Summary()) and not unit.summary.errors
 
 
 # ---- command line -------------------------------------------------------------------------------------------------------------------
@@ -387,28 +434,68 @@ def parse_args(argv):
 def main(argv=None, dump=dump_with_builder, client_factory=Client, command_runner=run_command):
     args = parse_args(argv)
     books = choose(args.books, all_books)
-    languages = (lambda book: choose(args.langs, lambda: all_languages(book)))
     ffmpeg = encode.find_ffmpeg() if args.format == generate.FORMAT_M4A else None
-    if not args.dry_run and args.format == generate.FORMAT_M4A and not ffmpeg:
-        print("ffmpeg was not found on PATH (set $FFMPEG to its path); rerun with --format wav to keep raw WAV clips", file=sys.stderr)
-        return EXIT_NO_FFMPEG
+    early = early_error(args, books, ffmpeg)
+    if early is not None:
+        return early
     if dump is dump_with_builder:
         build_builder()
-    units = build_units(books, languages, args.out, dump, ffmpeg, Gemini, print, fmt=args.format, chunk=args.batch_chunk, poll_seconds=args.poll_seconds, wait_minutes=args.wait_minutes,
-                        readonly=args.dry_run)
+    units = build_units(books, (lambda book: choose(args.langs, lambda: all_languages(book))), args.out, dump, ffmpeg, Gemini, print, fmt=args.format, chunk=args.batch_chunk,
+                        poll_seconds=args.poll_seconds, wait_minutes=args.wait_minutes, readonly=args.dry_run)
+    if not units:
+        print("nothing to render: no book-language matches --books/--langs")
+        return EXIT_OK
     if not args.dry_run and units[0].generator.adapter.missing():
         print("skipped: no key (" + ", ".join(units[0].generator.adapter.missing()) + ")", file=sys.stderr)
         return EXIT_NO_KEY
-    state_path = os.path.join(args.out or generate.DEFAULT_OUT, STATE_NAME)
-    runner = RenderAll(units, client_factory(units[0].runner), state_path, args.max_jobs, args.poll_seconds, args.wait_minutes)
+    runner = RenderAll(units, client_factory(units[0].runner), os.path.join(args.out or generate.DEFAULT_OUT, STATE_NAME), args.max_jobs, args.poll_seconds, args.wait_minutes)
     if args.dry_run:
         return dry_run(runner, units, args)
+    leftovers = unit_batch_states(units)
+    if leftovers:
+        print("stopped: generate.py --batch left pending batches that this run would submit again (paid twice): " + ", ".join(leftovers)
+              + ". Finish them with generate.py --batch for that book, or move the file, then rerun", file=sys.stderr)
+        return batch.EXIT_BATCH_FAILED
+    return locked_round(runner, units, args, command_runner)
+
+
+def early_error(args, books, ffmpeg):
+    """The checks that need no build and no network: an exit code, or None when the run may go on."""
+    unknown = [book for book in books if book not in all_books()]
+    if unknown:
+        print(f"unknown book(s): {', '.join(unknown)}; a book needs {generate.CAST_NAME} in its content/dino folder (known: {', '.join(all_books())})", file=sys.stderr)
+        return EXIT_UNKNOWN_BOOK
+    if not args.dry_run and args.format == generate.FORMAT_M4A and not ffmpeg:
+        print("ffmpeg was not found on PATH (set $FFMPEG to its path); rerun with --format wav to keep raw WAV clips", file=sys.stderr)
+        return EXIT_NO_FFMPEG
+    return None
+
+
+def locked_round(runner, units, args, command_runner):
     try:
         with pacing.RunLock(args.out or generate.DEFAULT_OUT):
             return run_round(runner, units, args, command_runner)
     except pacing.RunLocked as error:
         print(str(error), file=sys.stderr)
         return EXIT_LOCKED
+
+
+def unit_batch_states(units):
+    """The per-book batch-state.json files (written by generate.py --batch) that still hold a batch, an open submit or are unreadable; this run does not read them."""
+    found = []
+    for unit in units:
+        path = os.path.join(unit.generator.folder, batch.STATE_NAME)
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf8") as f:
+                data = json.load(f)
+            busy = bool(data.get("batches") or data.get("intent"))
+        except (OSError, ValueError, AttributeError):
+            busy = True
+        if busy:
+            found.append(path)
+    return found
 
 
 def dry_run(runner, units, args):
@@ -428,11 +515,15 @@ def run_round(runner, units, args, command_runner):
         print(f"{unit.name}: {unit.summary.line(len(unit.sentences))}")
     if code or args.no_book_steps:
         return code
+    if args.out:
+        print("--out is a scratch folder: the book steps (build-listen-all, check-audio, stamp, build, check) read content/dino and are skipped")
+        return EXIT_OK
     changed = changed_books(units, unit_complete)
-    failed = book_steps(changed, command_runner)
+    failed = book_steps(changed, command_runner, runner.stamped, runner.mark_stamped)
     if failed:
         print(f"book step failed: {failed[0]}", file=sys.stderr)
         return EXIT_STEP_FAILED
+    runner.book_steps_done(changed)
     print(f"{len(changed)} book(s) updated: {', '.join(changed) or 'none'}; one branch, one PR")
     return EXIT_OK
 
