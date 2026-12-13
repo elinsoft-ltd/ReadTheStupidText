@@ -54,4 +54,4 @@ review read: reviews/s478-check.md findings 2/2 "only HTTP 400 with the reason c
 
 #### Not yet verified
 
-- [owner] A real CI release run against Play with a submission in review shows the skip notice and leaves the review in place; CI-only, reads live on the next release after a submission.
+- ~~[owner] A real CI release run against Play with a submission in review shows the skip notice and leaves the review in place; CI-only, reads live on the next release after a submission.~~ (live check 2026-12-13, passed: release-dino run 49099178986, job `play-test-dino`: "alpha: commit refused: CHANGES_ALREADY_IN_REVIEW, deleting the edit", then the warnings "Play test-track upload skipped: a submission is in review (not updated: alpha)" and the catch-up notice; internal got 1139005, the alpha edit was deleted uncommitted, so the review stays in place.)

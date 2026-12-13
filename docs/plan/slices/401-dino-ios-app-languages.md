@@ -26,7 +26,7 @@ Likely side effect (not checked on a device): without the list, iOS may also tre
 
 ## Not yet verified
 
-- The App Store line (needs the next version reviewed and released).
+- ~~The App Store line (needs the next version reviewed and released).~~ (live check 2026-12-13, passed: `https://apps.apple.com/gb/app/id6825053435` reads "Languages: English and 14 more", 15 in all.)
 - The German microphone prompt on a real iPhone.
 
 ## Built (2026-11-16)
