@@ -250,7 +250,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] The owner's Farsi and English native read of the store text.
 
 ### Slice 535: Dino pictures: draw with ChatGPT, then a high-res copy ([slice](slices/535-dino-chatgpt-draw-gemini-upscale.md))
-- [session] `tools/dino/book-preview/build-preview.test.mjs` "Slice 496 #3" fails on origin/main too (pre-existing, not caused by this slice). (live check 2026-12-12: failed, follow-up in Slice 535)
+- [session] `tools/dino/book-preview/build-preview.test.mjs` "Slice 496 #3" fails on origin/main too (pre-existing, not caused by this slice). (live check 2026-12-13: failed, follow-up in Slice 535)
 - [session] `prepare-story-pictures.ps1 -HighRes` on a real ChatGPT png converted by `chatgpt-png-to-jpg.ps1`, and the halo glance on a small copy, not run (the Real-ESRGAN run itself passed: the Slice 611 high-res covers are 1792x2400). (live check 2026-12-13: unreachable: no new book page has been drawn to run it on)
 - [chrome] One live picture end to end (`chatgpt-draw` on a test stem outside `content/`, answers SAVED, check passes, picture log line `model ChatGPT`) was not run for the merged #1691 (the Chrome extension was not connected for the selector check). (live check 2026-12-13: unreachable: this headless session has no Chrome tools, and chatgpt.com is not an allowed domain)
 - [chrome] A live account switch (to the other account and back, both names read from the page, no picture spent) was not run for #1691. (live check 2026-12-13: unreachable: this headless session has no Chrome tools, and chatgpt.com is not an allowed domain)
@@ -442,7 +442,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] One Accept and one Reject clicked by a test run, read, acted on and cleared, and a real publish of the page with the Artifact tool, including that the open page picks up a republished `data.json` within 30 s and that a click lands in the `db` store. Run by the coordinator on the next book drawn. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 495: Dino: one log line for every picture try ([slice](slices/495-dino-picture-try-log.md))
-- [session] A live illustrator run writes real log lines (`saved`, `check-pass`/`check-fail`, `installed`); the next book's illustrator run proves it, and the coordinator checks the book's `picture-log.jsonl`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 492: Dino: a new book's sale product reaches Apple and Microsoft again ([slice](slices/492-dino-book-sale-product-apple-screenshot-and-microsoft-addons.md))
 - [session] That a fresh create's answer carries the Store id in `id` (no new add-on was created since the change). The next book's step 7b run reads it. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
