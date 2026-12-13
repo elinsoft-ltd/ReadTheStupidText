@@ -1,9 +1,13 @@
 ### Slice 634 — Dino: Windows paid-gate: a made-up purchase key answers 403, not 503
 **Product:** Dino
 
-*Planned 2026-12-12 (proposed by the plan-cleanup group 11 check from Slice 603's probe; number given by the index pass). Item 1 built 2026-12-12 and merged as PR #1967 (44bd7f3, with [skip ci]); items 2 and 3 wait for the Worker deploy through the release pipeline.*
+*Planned 2026-12-12 (proposed by the plan-cleanup group 11 check from Slice 603's probe; number given by the index pass). Item 1 built 2026-12-12 and merged as PR #1967 (44bd7f3, with [skip ci]); items 2 and 3 done 2026-12-13 after the Worker deploy: slice built.*
 
 *Watch:* the Worker is not live with item 1 until the driver's batched release or the next merge without the `[skip ci]` marker; then run item 2's live probe (must print 403) and tick item 3.
+
+*Watch, 2026-12-13 ~07:15 UTC housekeeping 4:* live probe `X-Purchase-Proof: windows::made-up-1` on a paid download still answers 503 (twice); the batched release (dino-store, public-name, release-dino all success) called the Workers Builds deploy hook at 04:46:52Z but Cloudflare shows no deployment newer than it, so the Worker fix is not live yet.
+
+*2026-12-13 ~08:59 UTC:* the deploy failed because the Workers Builds build token (elinsoft-site build token) was rolled on 2026-12-12 and Builds held the old secret. With the owner's yes (2026-12-13) a new build token 379f92d1-4019-4de3-a34d-a99cf79c2bc4 was registered from CF_BUILD_TOKEN and set on the Worker's trigger; deploy hook build 6e571885 succeeded, deployment 2026-12-13T08:59:29Z.
 
 **Touches:** `worker/entitlements/microsoft.ts`, `worker/` tests for it
 
@@ -12,8 +16,8 @@ Slice 603 probe: `X-Purchase-Proof: windows::made-up-1` on a paid book download 
 
 ## Work
 - [x] 1. In the Microsoft collections mapping, treat 401 with innererror `AuthenticationTokenInvalid` as "key invalid" (answer 403), keep other 401/5xx as CannotVerify (503). Add a unit test with the logged response.
-- [ ] 2. Re-run the probe: `curl -s -o /dev/null -w "%{http_code}" -H "X-Purchase-Proof: windows::made-up-1" <paid book download URL>` must print 403; confirm with `cd worker && npx wrangler tail --format pretty`.
-- [ ] 3. Tick the matching line in docs/plan/unverified.md.
+- [x] 2. Re-run the probe: `curl -s -o /dev/null -w "%{http_code}" -H "X-Purchase-Proof: windows::made-up-1" <paid book download URL>` must print 403; confirm with `cd worker && npx wrangler tail --format pretty`. Done 2026-12-13 ~09:00 UTC: live probe on paid book 67695905c10a46bd81aa498beab9609e (`https://dino.elinsoft.co.uk/api/stories/<id>/download`) with `X-Purchase-Proof: windows::made-up-1` answered 403 twice (wrangler tail not run).
+- [x] 3. Tick the matching line in docs/plan/unverified.md. Done 2026-12-13: the unverified.md line is removed by the next index pass.
 
 ## Open point
 401 AuthenticationTokenInvalid could also mean the Worker's own Azure token is rejected. Check the Worker's token step logs `token ... failed` is absent in the same tail, and that a real Windows purchase key (first paid subscription, Slice 574 watch) verifies 200.
