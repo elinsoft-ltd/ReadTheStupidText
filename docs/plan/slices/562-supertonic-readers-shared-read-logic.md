@@ -40,3 +40,4 @@ split-ok: its own change on the list the owner accepted on 2026-12-09 ("all"); i
 - The Supertonic neural read flows (read, pause, skip forward and back, change voice mid-read, lock screen) on the S21 were not reached: the S21 book run used premade clips only and wrote no Supertonic log lines, and Dino has no check that forces the neural path.
 - The iOS edits (`IosSupertonicSpeechReader*.cs`) were never compiled: there is no Mac, so the first compile is the iOS CI job; the iOS simulator read flows have not run.
 - The Windows VM read flows were not run (the Windows reader compiles only through `Shared.Tests`).
+- [ ] Live check 2026-12-13: a flow that forces the Supertonic neural path (read, pause, skip, voice change) does not exist; the S21 check needs it.
