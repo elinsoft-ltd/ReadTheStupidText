@@ -57,7 +57,7 @@ public sealed class UsageCounter
 			StoreClient.BaseAddress, EnabledKey, QueueKey, LogName, UsageBatch.FlushAt, // Slice 352: batches of 40 (never past the Worker's 50), and a full batch is sent at once
 			() => (config.Current.Telemetry.Enabled, config.Current.Telemetry.SampleRate),
 			() => config.HasCopy,
-			events => UsageBatch.ToJson(events, DeviceProbe.Current), UsageBatch.ParseQueue, UsageBatch.QueueToJson,
+			events => TesterFlag.BatchJson(events, DeviceProbe.Current), UsageBatch.ParseQueue, UsageBatch.QueueToJson,
 			SendsBeta: true, // Slice 251: TestFlight batches go out posted to the Worker's separate beta route (dino_usage_beta)
 			Roll: _session.Roll, // Slice 250: sampling is decided once per session
 			IsNoise: IsUiRow)); // Slice 352: a full queue drops taps, screens and setting changes before any other row
@@ -69,6 +69,9 @@ public sealed class UsageCounter
 		WaitController.Finished -= RecordWait; // guarded: a second counter must not stay subscribed twice
 		WaitController.Finished += RecordWait;
 	}
+
+	/// <summary>Slice 623: true once a store test check said this install made a test buy; every batch then carries the tester flag and the Worker writes it to the beta dataset, queued counts included.</summary>
+	public static TesterInstallFlag TesterFlag { get; } = new(() => Preferences.Default.Get(TesterInstall.PreferenceKey, false), () => Preferences.Default.Set(TesterInstall.PreferenceKey, true));
 
 	private static bool IsUiRow(UsageEvent row) => row.Name is UsageEventName.Tap or UsageEventName.Screen or UsageEventName.SettingChanged;
 
@@ -272,7 +275,7 @@ public sealed class UsageCounter
 	/// Slice 273: counts that a feature fell back (<paramref name="area"/> and <paramref name="reason"/> are <see cref="FallbackArea"/> and <see cref="FallbackReason"/> values) while reading <paramref name="story"/> in <paramref name="language"/>.
 	/// The first of each (area, reason, book, language) in this session is queued at once with count 1; if it happened again, <see cref="FlushAsync"/> queues one more row with the session total (<see cref="FallbackTally"/>).
 	/// </summary>
-	public void RecordFallback(Story story, string area, string reason, string? language = null, Action? counted = null)
+	public void RecordFallback(Story story, string area, string reason, string? language = null, Action? counted = null, int? textVersion = null, int? packVersion = null, int? missedPosition = null)
 	{
 		string? detail = FallbackUsage.Detail(area, reason);
 		if (detail is null)
@@ -294,7 +297,7 @@ public sealed class UsageCounter
 #endif
 		if (first)
 		{
-			Record(UsageEventName.Fallback, story, detail, language, times);
+			RecordCore(UsageEventName.Fallback, story, detail, language, times, textVersion: textVersion, packVersion: packVersion, missedPosition: missedPosition); // Slice 622: the versions ride on the first row only; Slice 572: so does the first missed position
 		}
 	}
 
@@ -384,11 +387,11 @@ public sealed class UsageCounter
 		}
 	}
 
-	private void RecordCore(string name, Story story, string detail, string? language, int? count = null, int? deviceCount = null, int? seconds = null) =>
+	private void RecordCore(string name, Story story, string detail, string? language, int? count = null, int? deviceCount = null, int? seconds = null, int? textVersion = null, int? packVersion = null, int? missedPosition = null) =>
 		_sender.Enqueue((sampleRate, now) =>
 		{
 			bool fromCatalogue = UsageEvent.ShelfId(story.SourceId) is { } id && StarterStories.IsCatalogueId(id);
-			return Stamp(UsageEvent.For(name, story, fromCatalogue, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now, detail, language) with { Count = count, DeviceCount = deviceCount, Seconds = seconds });
+			return Stamp(UsageEvent.For(name, story, fromCatalogue, sampleRate, AppConfigClient.InstalledVersion, AppConfigClient.ThisPlatform, now, detail, language) with { Count = count, DeviceCount = deviceCount, Seconds = seconds, TextVersion = textVersion, PackVersion = packVersion, MissedPosition = missedPosition });
 		});
 
 	// Slice 351: the screen language, or "none" when the preference cannot be read; that failure is reported (the tally lets only the first one queue a row, so the report cannot loop back through Stamp).

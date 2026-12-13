@@ -209,3 +209,13 @@ Page 2 redrawn a third time at the coordinator's request (mice and hedgehog in t
 - The plain green strip is gone: meadow grass, daisies and buttercups run to the bottom edge, matching the meadow of pages 1 and 3. Nothing from another page was added.
 - The hedgehog's feet and the bottom of the door touch the 73% line exactly as in the accepted picture; no character goes further into the strip.
 - `high-res/2.jpg` (1792x2400, 806370 B) and `pictures/2.jpg` (896x1200) are the same picture as the download (mean pixel difference 2.4 and 8.2, in line with pages 1 and 3 at 2.6-2.7 and 8.5-10.6 from the same pack step).
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-12)
+
+The earlier cover is superseded: the book got a new front cover with the title "THE TOWN MOUSE AND THE COUNTRY MOUSE" in the picture and the author line AESOP. Three ideas were drawn in ChatGPT:
+
+- Idea 1: **(accepted)** a sunny afternoon on a wooden stile where the green field meets the country lane.
+- Idea 2: a golden afternoon in the wildflower field under the big old oak.
+- Idea 3: a bright street scene at the foot of a tall narrow town house with a big blue front door at the top of three stone steps.
+
+**Accepted by the owner 2026-12-11: picked idea 1 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.

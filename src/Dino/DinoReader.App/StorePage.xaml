@@ -103,7 +103,7 @@
                     </VerticalStackLayout>
 
                     <!-- Get: the brand pill, 40 high, words only (mock S1d). -->
-                    <Border Grid.Column="2" IsVisible="{Binding IsGet}" HeightRequest="40" Padding="16,0" BackgroundColor="{StaticResource Brand}"
+                    <Border Grid.Column="2" AutomationId="StoreRowGet" AutomationProperties.IsInAccessibleTree="True" IsVisible="{Binding IsGet}" HeightRequest="40" Padding="16,0" BackgroundColor="{StaticResource Brand}"
                             StrokeThickness="0" VerticalOptions="Center" SemanticProperties.Description="{Binding GetHint}">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="20" />
@@ -115,7 +115,7 @@
                     </Border>
 
                     <!-- Buy (mock S1b): the store's own price with a small cart glyph; it stays under a 402 strip. -->
-                    <Border Grid.Column="2" IsVisible="{Binding IsBuy}" HeightRequest="40" Padding="16,0" BackgroundColor="{StaticResource Brand}"
+                    <Border Grid.Column="2" AutomationId="StoreRowBuy" AutomationProperties.IsInAccessibleTree="True" IsVisible="{Binding IsBuy}" HeightRequest="40" Padding="16,0" BackgroundColor="{StaticResource Brand}"
                             StrokeThickness="0" VerticalOptions="Center" SemanticProperties.Description="{Binding GetHint}">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="20" />
@@ -131,7 +131,7 @@
                     </Border>
 
                     <!-- Try again (mock S2): the tinted button at the end of a failed row; a book the store no longer has gets none. -->
-                    <Border Grid.Column="2" IsVisible="{Binding IsTryAgain}" HeightRequest="40" Padding="14,0" BackgroundColor="{StaticResource BrandTint}"
+                    <Border Grid.Column="2" AutomationId="StoreRowTryAgain" AutomationProperties.IsInAccessibleTree="True" IsVisible="{Binding IsTryAgain}" HeightRequest="40" Padding="14,0" BackgroundColor="{StaticResource BrandTint}"
                             StrokeThickness="0" VerticalOptions="Center" SemanticProperties.Description="{Binding GetHint}">
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="20" />

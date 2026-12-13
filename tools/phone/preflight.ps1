@@ -22,11 +22,13 @@ $ErrorActionPreference = 'Stop'; . (Join-Path $PSScriptRoot '..\rtst-maintenance
 if ($App -eq 'both' -and $env:RTST_ALLOW_TESTS -ne '1') { $App = 'dino' }   # Slice 510: RTST skipped
 . (Join-Path $PSScriptRoot 'common.ps1')
 
+Set-CheckDeadline (Get-PreflightDeadline (Get-Date) (Get-ActiveDeadline) $script:PreflightBudgetSeconds)   # Slice 621 item 13: every adb call below is capped by it (Invoke-Adb)
 $script:StayOnAll = 7  # bit mask of settings global stay_on_while_plugged_in: 1 AC, 2 USB, 4 wireless
 $script:LowSpaceKb = 2GB / 1KB
 $script:NoSpaceKb = 512MB / 1KB   # under this a pack download cannot work at all: FAIL (the runner stops on it)
 $script:Reasons = New-Object 'System.Collections.Generic.List[string]'
 $script:ForeignLease = $false
+$script:Unread = New-Object 'System.Collections.Generic.List[string]'   # checks never started because the budget ran out: unknown, not failed
 
 function Write-Check([string]$Name, [string]$Status, [string]$Detail) {
     Write-Host ("  [{0}] {1}: {2}" -f $Status, $Name, $Detail)
@@ -34,15 +36,20 @@ function Write-Check([string]$Name, [string]$Status, [string]$Detail) {
 }
 
 # One check; an exception (adb timeout, unreadable output) becomes a FAIL instead of ending the script without its GO/NO-GO line.
+# Slice 621 item 13: past the preflight's own end (90 s, so a caller waiting 2 minutes always gets the verdict line) a check is not started, and a slow one says how long it waited.
 function Invoke-Check([string]$Name, [scriptblock]$CheckBody) {
+    if (Test-PastDeadline (Get-ActiveDeadline) (Get-Date)) { Write-Host "  [UNREAD] ${Name}: not run, the preflight's own time ran out ($($script:PreflightBudgetSeconds) s) waiting on the checks above"; $script:Unread.Add($Name); return }   # review: never a FAIL (run-checks would list it as a false NO-GO reason); the verdict still cannot be GO
+    $started = Get-Date
     try { & $CheckBody } catch { Write-Check $Name 'FAIL' "check failed: $($_.Exception.Message)" }
+    $waited = Format-CheckWait $Name ((Get-Date) - $started).TotalSeconds
+    if ($waited) { Write-Host $waited }
 }
 
 function Test-Charging([string]$Phone) {
     if ((Get-DeviceKind $Phone) -eq $script:KindEmulator) { Write-Check 'charging' 'N/A' 'an emulator has no charger to depend on'; return }
     $power = Get-PowerState $Phone
     if ($power.Powered) { Write-Check 'charging' 'OK' "on charger, $($power.Wakefulness)" }
-    else { Write-Check 'charging' 'FAIL' "ON BATTERY ($($power.Wakefulness)): plug the phone in" }
+    else { Write-Check 'charging' 'FAIL' "ON BATTERY ($($power.Wakefulness)): plug the phone in. dumpsys battery said: $($power.BatteryRead)" }
 }
 
 function Test-ScreenLock([string]$Phone) {
@@ -54,6 +61,11 @@ function Test-ScreenLock([string]$Phone) {
         'Secure' { Write-Check 'screen lock' 'FAIL' 'a PIN, pattern or password is set: ask the user to set Screen lock to None or Swipe' }
         default { Write-Check 'screen lock' 'FAIL' 'could not read the lock state positively (no isKeyguardSecure=false in dumpsys window): ask the user to confirm Screen lock is None or Swipe' }
     }
+}
+
+# Slice 621 item 15: a session that holds the lease records under its lease owner, so its lease release writes the value back ('hand' is restored only by -Restore and was never put back after a run).
+function Get-FixRecordOwner([string]$Phone) {
+    return (Resolve-StayOnRecordOwner (Read-Lease (Get-PhoneLeaseKey $Phone)) (Get-RunChecksOwner (Get-PhoneLeaseKey $Phone)))   # RTST_DEVICE_OWNER, else RTST_PHONE_OWNER, like lease-common.ps1 and run-checks.ps1
 }
 
 function Test-StayAwake([string]$Phone) {
@@ -71,7 +83,7 @@ function Test-StayAwake([string]$Phone) {
     if (Test-StayOnCovers $value $bit) { Write-Check 'stay awake' 'OK' "stay_on_while_plugged_in = $value (covers this charger, bit $bit)"; return }
     if (-not $Fix) { Write-Check 'stay awake' 'FAIL' "stay_on_while_plugged_in = '$value' does not cover this charger (bit $bit): the screen can sleep. Run preflight.ps1 -Fix to set it to $($script:StayOnAll)"; return }
     # Slice 236 item 6: the old value goes into the night folder (<worktrees>\.phone\stayon-<phone>.json) before it is changed; a record that already exists (a lease take wrote it) is kept. preflight.ps1 -Restore writes it back.
-    $recorded = Save-StayOnOriginal (Get-PhoneLeaseKey $Phone) $value '' ([DateTime]::UtcNow) $script:StayOnHandOwner
+    $recorded = Save-StayOnOriginal (Get-PhoneLeaseKey $Phone) $value '' ([DateTime]::UtcNow) (Get-FixRecordOwner $Phone)
     Write-Host "   $(if ($recorded) { "recorded $($script:StayOnSetting) = '$value' for -Restore (it never expires; only -Restore puts it back)" } else { 'a stay-on record already exists (kept); -Restore writes it back' })"
     Invoke-Adb $Phone @('shell', 'settings', 'put', 'global', 'stay_on_while_plugged_in', $script:StayOnAll) | Out-Null
     Write-Check 'stay awake' 'OK' "was '$value', set stay_on_while_plugged_in to $($script:StayOnAll) (-Fix; it stays on, turn it off in Developer options if unwanted)"
@@ -103,7 +115,7 @@ function Test-DevApps([string]$Phone) {
         $found = Invoke-Check "$key dev app" { Test-DevApp $Phone $key $missing }
         if ($found -eq $true) { $installed++ }
     }
-    if ($installed -eq 0 -and $App -eq 'both') { Write-Check 'dev apps' 'FAIL' 'neither dev app is installed' }
+    if ($installed -eq 0 -and $App -eq 'both' -and -not ($script:Unread | Where-Object { $_ -like '* dev app' })) { Write-Check 'dev apps' 'FAIL' 'neither dev app is installed' }
 }
 
 # Slice 225 item 1: a leftover dataSync timeout, compat flag or dev-app network block from a check that died. Read-only without -Fix (a WARN); with -Fix restore-device-state.ps1's step clears it.
@@ -163,6 +175,7 @@ if ($script:ForeignLease) {
     if ($script:Reasons.Count -gt 0) { Write-Host "PREFLIGHT NO-GO: $($script:Reasons -join '; ')" }
     Write-Host 'PREFLIGHT WARN: the phone is leased by another session (or its lease file is unreadable or corrupt); do not start a run on it'; exit 3
 }
+if ($script:Unread.Count -gt 0) { $script:Reasons.Add("preflight timed out before reading: $($script:Unread -join ', ') (not failed, unknown; the phone is slow to answer adb)") }
 if ($script:Reasons.Count -gt 0) { Write-Host "PREFLIGHT NO-GO: $($script:Reasons -join '; ')"; exit 1 }
 Write-Host 'PREFLIGHT GO'
 exit 0

@@ -9,8 +9,7 @@ name: iOS first run asks for two books from the store
       cmd: test-store
       mode: slow
 - extendedWaitUntil:
-    visible:
-      id: FirstRunLanguage
+    visible: "Continue" # Slice 606: the id FirstRunLanguage (an empty Grid) failed on the iOS simulator in ios-subscription-flip.yaml; the Continue text is exposed
     timeout: 300000
 - tapOn:
     text: "Continue"

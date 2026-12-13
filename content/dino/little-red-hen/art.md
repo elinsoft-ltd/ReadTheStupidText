@@ -201,3 +201,13 @@ Full-size 1792x2400 originals, untouched Gemini files, in `high-res/` as flat JP
 For the user: the cover's Hen has her feet below the 73% line, as in the accepted cover. Recovered pages' line70 notes: page 12 (picnic blanket edge) is at the line, and page 15 (shovels) is on the line; all other pages pass.
 
 Full review 2026-11-17 (dino-story-reviewer): **PASS** (page 14 spades checked on full-size crops). Notes for the user (accepted pictures, kept): the back-cover loaf is long while the book's loaf is round, and the friends sit in the bottom strip; the farmhouse and the kitchen window change from page to page (none is single-pane); page 14's spades are long-handled while page 15's are small.
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-11)
+
+The earlier cover is superseded: the book got a new front cover with the title "THE LITTLE RED HEN" in the picture and no author line (`author` is `Traditional`). Three ideas were drawn in ChatGPT:
+
+- Idea 1: a spring morning in the farmyard: Hen holding up grains of wheat, Dog, Cat and Duck behind her.
+- Idea 2: **(accepted)** the golden wheat field in late summer: Hen proudly holding a fresh loaf, with Dog, Cat and Duck around her.
+- Idea 3: a picnic on the grass under the apple tree: the four animals around a checked cloth with the loaf.
+
+**Accepted by the owner 2026-12-11: picked idea 2 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.

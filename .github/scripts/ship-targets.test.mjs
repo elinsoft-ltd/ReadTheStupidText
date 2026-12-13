@@ -30,6 +30,9 @@ const CASES = [
     ['iOS signing script', ['.github/scripts/ios-signing.sh'], { ios: true, dinoios: true }],
     ['TestFlight upload script', ['.github/scripts/testflight-upload.sh'], { ios: true, dinoios: true }],
     ['iOS bundle check script', ['.github/scripts/check-ios-bundle.sh'], { dinoios: true }],
+    ['iOS icon check script (Slice 636)', ['.github/scripts/check-ios-icon.mjs'], { dinoios: true }],
+    ['old icon hashes (Slice 636)', ['tools/dino/icon/old-icon-hashes.txt'], { dinoreader: true, dinoios: true }],
+    ['old IPA icon digests (Slice 636)', ['tools/dino/icon/old-ipa-icon-digests.txt'], { dinoreader: true, dinoios: true }],
     ['Android stage script', ['.github/scripts/stage-android-package.sh'], { android: true, dinoapp: true }],
     ['Android natives check script', ['.github/scripts/check-android-natives.sh'], { android: true, dinoapp: true }],
     ['shared Mobile code', [`${M}/ReaderPage.xaml.cs`], { android: true, ios: true }],
@@ -40,6 +43,7 @@ const CASES = [
     ['Documents (Slice 432): RTST everywhere and Dino Windows, not the Dino phone apps', ['src/Shared/Sirous.Reading.Documents/X.cs'], { windows: true, android: true, ios: true, dinowin: true }],
     ['unit tests build and ship nothing', ['tests/Rtst/ReadTheStupidText.Tests/X.cs'], {}],
     ['shared unit tests build and ship nothing', ['tests/Shared/Shared.Tests/X.cs'], {}],
+    ['shared Windows unit tests build and ship nothing (Slice 615)', ['tests/Shared/Shared.Windows.Tests/X.cs'], {}],
     // Slice 316 item 8: no build or test job goes through the solution file (each builds its own csproj), so editing it, e.g. a Dino-only line, ships nothing.
     ['solution file builds and ships nothing', ['ReadTheStupidText.slnx'], {}],
     ['global.json', ['global.json'], ALL3],
@@ -96,7 +100,7 @@ const CASES = [
     ['Mobile.Shared iOS platform', [`${S}/Platforms/iOS/AvSpeechReader.cs`], { ios: true, dinoios: true }],
     ['Mobile.Shared Windows platform', [`${S}/Platforms/Windows/WindowsPlatformServices.cs`], { dinowin: true }],
     ['Mobile.Shared unknown platform folder', [`${S}/Platforms/Tizen/x.cs`], {}],
-    ['Android sherpa packaging props', ['src/Shared/AndroidSherpaPackaging.props'], { android: true, dinoapp: true }],
+    ['Android sherpa packaging props', ['src/Shared/AndroidSherpaPackaging.props'], { android: true }], // Slice 633 item 5: Dino links no engine on Android since Slice 305
     ['Android release props', ['src/Shared/AndroidRelease.props'], { android: true, dinoapp: true }],
     ['Android proguard keep rules', ['src/Shared/AndroidProguard.cfg'], { android: true, dinoapp: true }],
     ['RTST Mobile Android platform does not rebuild Dino Reader', [`${M}/Platforms/Android/MainActivity.cs`], { android: true }],
@@ -141,11 +145,12 @@ const SUITE_CASES = [
     ['packs.yml (holds a sherpa-onnx pin) selects the shared suite only', ['.github/workflows/packs.yml'], { shared: true, rtst: false }],
     ['the sound-words requirements (a sherpa-onnx pin) select the shared suite only', ['tools/dino/sound-words-test/requirements.txt'], { shared: true, rtst: false }],
     ['Dino app code selects the shared suite only (the guards scan it)', ['src/Dino/DinoReader.App/X.cs'], { shared: true, rtst: false }],
-    ['TestFakes.cs (linked into both test projects) selects both', ['tests/Rtst/ReadTheStupidText.Tests/TestFakes.cs'], { shared: true, rtst: true }],
-    ['TranslationFakes.cs (linked) selects both', ['tests/Rtst/ReadTheStupidText.Tests/TranslationFakes.cs'], { shared: true, rtst: true }],
+    ['TestFakes.cs (linked into both test projects) selects both', ['tests/Shared/Shared.Tests/TestFakes.cs'], { shared: true, rtst: true }],
+    ['TranslationFakes.cs (linked) selects both', ['tests/Shared/Shared.Tests/TranslationFakes.cs'], { shared: true, rtst: true }],
     ['MainThreadStub.cs (linked) selects both', ['tests/Shared/Shared.Tests/MainThreadStub.cs'], { shared: true, rtst: true }],
     ['a change to RTST tests only selects only the RTST suite', ['tests/Rtst/ReadTheStupidText.Tests/X.cs'], { shared: false, rtst: true }],
     ['a change to the shared tests only selects only the shared suite', ['tests/Shared/Shared.Tests/X.cs'], { shared: true, rtst: false }],
+    ['a change to the shared Windows tests only selects only the shared suite (Slice 615)', ['tests/Shared/Shared.Windows.Tests/X.cs'], { shared: true, rtst: false }],
     ['Dino Reader tests alone select neither .NET suite here (dinoreader.yml owns them)', ['tests/Dino/DinoReader.Tests/ParserTests.cs'], { shared: false, rtst: false }],
     ['Markdown selects nothing', ['src/Shared/Sirous.Reading.Application/CLAUDE.md'], { shared: false, rtst: false }],
     ['an unknown range selects both', null, { shared: true, rtst: true }],
@@ -744,6 +749,13 @@ test('Slice 599: only release-dino.yml play-test-dino runs play-upload.mjs; no w
     assert.deepEqual(TEST_TRACKS, ['internal', 'alpha']);
     const script = readFileSync(fileURLToPath(new URL('./play-upload.mjs', import.meta.url)), 'utf8').replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(script, /production|beta/i, 'play-upload.mjs must not name production, beta or Public beta');
+    const catchUpScript = readFileSync(fileURLToPath(new URL('./play-alpha-catch-up.mjs', import.meta.url)), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(catchUpScript, /production|beta/i, 'play-alpha-catch-up.mjs must not name production, beta or Public beta');
+    const catchUp = readFileSync(`${WORKFLOWS_DIR}play-alpha-catch-up.yml`, 'utf8');
+    const catchUpOn = catchUp.split(/^on:\r?\n/m)[1].split(/^\S/m)[0];
+    assert.deepEqual([...catchUpOn.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]), ['schedule', 'workflow_dispatch']);
+    assert.match(catchUp, /- name: Refuse any ref but main\r?\n\s+env:\r?\n\s+REF: \$\{\{ github\.ref \}\}\r?\n\s+run: \|[\s\S]*?if \[ "\$REF" != "refs\/heads\/main" \]; then [^\n]*exit 1; fi/);
+    assert.match(catchUp, /timeout-minutes: \d+/);
     const play = readFileSync(`${WORKFLOWS_DIR}play-submit.yml`, 'utf8');
     const refusal =play.split(/- name: Refuse any ref but main\r?\n/)[1].split(/\r?\n\s*- name: /)[0];
     assert.match(refusal, /REF: \$\{\{ github\.ref \}\}/);

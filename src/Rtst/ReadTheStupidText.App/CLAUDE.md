@@ -28,8 +28,8 @@ Building the **app project** is the quickest way to build the whole graph.
 Run and check the tray app in the Hyper-V VM (*Desktop acceptance* below), not with `dotnet run` on the host:
 the WinApp package makes `dotnet run` register the dev package on the host and launch it there.
 
-The solution (`ReadTheStupidText.slnx`) also builds directly — e.g.
-`dotnet build ReadTheStupidText.slnx -p:Platform=x64` — and opens in Visual
+The solution (`ReadTheStupidText.Rtst.slnx`) also builds directly — e.g.
+`dotnet build ReadTheStupidText.Rtst.slnx -p:Platform=x64` — and opens in Visual
 Studio. The class libraries are `AnyCPU` and the app is `x86;x64;ARM64`; the
 `.slnx` bridges the gap with explicit `<Configurations>` (platforms only, no
 `Any CPU`) and a per-app `<Platform Solution="Debug|x64" Project="x64" />`

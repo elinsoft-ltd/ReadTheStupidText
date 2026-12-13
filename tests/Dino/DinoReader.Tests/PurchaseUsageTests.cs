@@ -147,6 +147,40 @@ public class PurchaseUsageTests
     }
 
     [Fact]
+    public void The_tester_flag_is_in_the_batch_only_when_set()
+    {
+        UsageEvent plain = UsageEvent.ForNoBook(UsageEventName.Purchase, UsageEvent.NoLanguage, "sub_yearly.shown.paid", 1, "1.0.0", AppPlatform.Android, DateTimeOffset.UnixEpoch);
+
+        Assert.DoesNotContain("\"tester\"", UsageBatch.ToJson([plain]));
+        Assert.Contains("\"tester\":true", UsageBatch.ToJson([plain], null, tester: true));
+    }
+
+    [Theory]
+    [InlineData(PurchaseMark.Test, true)]
+    [InlineData(PurchaseMark.None, false)]
+    [InlineData(PurchaseMark.Unverified, false)]
+    public void The_flag_is_set_by_a_test_answer_only_and_the_batch_carries_it(PurchaseMark mark, bool expected)
+    {
+        bool stored = false;
+        TesterInstallFlag flag = new(() => stored, () => stored = true);
+        UsageEvent plain = UsageEvent.ForNoBook(UsageEventName.Purchase, UsageEvent.NoLanguage, "sub_yearly.shown.paid", 1, "1.0.0", AppPlatform.Android, DateTimeOffset.UnixEpoch);
+
+        flag.Note(mark);
+
+        Assert.Equal(expected, flag.IsSet);
+        Assert.Equal(expected, flag.BatchJson([plain], null).Contains("\"tester\":true"));
+    }
+
+    [Theory]
+    [InlineData(PurchaseMark.Test, true)]
+    [InlineData(PurchaseMark.None, false)]
+    [InlineData(PurchaseMark.Unverified, false)]
+    public void Only_a_test_answer_makes_a_tester_install(PurchaseMark mark, bool expected)
+    {
+        Assert.Equal(expected, TesterInstall.Sets(mark));
+    }
+
+    [Fact]
     public void A_test_or_unverified_flag_is_sent_in_the_batch_and_left_out_when_not_set()
     {
         UsageEvent plain = UsageEvent.ForNoBook(UsageEventName.Purchase, UsageEvent.NoLanguage, "sub_yearly.bought.paid", 1, "1.0.0", AppPlatform.Android, DateTimeOffset.UnixEpoch);

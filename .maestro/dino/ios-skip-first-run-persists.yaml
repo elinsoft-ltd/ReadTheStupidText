@@ -1,0 +1,51 @@
+# Slice 561 item 4 (batch 9): iOS once the first run is skipped it does not come back after two cold relaunches (Slice 376 item 2; lines 1131/1134/1110 stay open, see LIMIT). Mirror: skip-first-run-persists.yaml.
+# The first launch passes skip-first-run (it clears the pending onboarding step and puts the four test books on the shelf); a second hook goes as openLink (launch arguments are read once, per launch), then the app is stopped and started twice more with the data kept.
+# LIMIT: no clearState on iOS, so the flow never SEES the language page first (the mirror waits for FirstRunLanguage after a wipe): it proves only that after skip-first-run and cold relaunches the shelf shows and the first-run ids FirstRunLanguage and OnboardingLanguages do not. A run whose first run was finished earlier in the batch proves the same, no more. The `HOOK skip-first-run past-first-run pending=none` line is dropped by the iOS job.
+# iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id. Run it after the flows that need an unfinished first run (ios-onboarding-phone, ios-onboarding-skip).
+# expect-log: HOOK skip-first-run past-first-run pending=none
+appId: uk.sirous.dinoreader.dbg
+name: iOS skip first run persists across relaunches
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 300000
+- openLink: "dino-test://skip-first-run?lang=en"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 60000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 60000
+- assertNotVisible:
+    id: FirstRunLanguage
+- assertNotVisible:
+    id: OnboardingLanguages
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 60000
+- assertNotVisible:
+    id: FirstRunLanguage
+- assertNotVisible:
+    id: OnboardingLanguages

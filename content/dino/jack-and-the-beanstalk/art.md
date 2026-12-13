@@ -235,3 +235,13 @@ Full-size 1792x2400 originals, untouched Gemini files, in `high-res/` as flat JP
 Not redrawn, for the user: pages 2 (donkey and cart), 7 (Mother's hem and foot, about 78%) and 13 (Mother and the beanstalk) cross the 73% line, and pages 10-12 and the cover touch it. They stay as they are because the user said on 2026-11-10 that the rest of the book is fine.
 
 Full review 2026-11-16 (dino-story-reviewer): **PASS**. Non-blocking notes for the user: the cottage differs across accepted pages (white plaster with a 4-pane window and picket fence on 3-4; half-timbered with a rail fence on 1 and 5; page 4 matches page 3); the bottom 10% is plain white on 2, 8, 10, 11 and one flat colour on 1, 5, 6, 14 (real scene only on 3, 4, 7, 13, 15); on page 4 the cow looks up with its eyes only.
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-12)
+
+The earlier cover is superseded: the book got a new front cover with the title "JACK AND THE BEANSTALK" in the picture and no author line (`author` is `Traditional`). Three ideas were drawn in ChatGPT:
+
+- Idea 1: sunny morning in the cloud land.
+- Idea 2: **(accepted)** high on the huge beanstalk in the morning sun, big heart-shaped leaves like steps.
+- Idea 3: a warm close scene on the cloud road in front of the pale stone castle with its round tower and big round wooden door.
+
+**Accepted by the owner 2026-12-12 (in chat): idea 2.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.

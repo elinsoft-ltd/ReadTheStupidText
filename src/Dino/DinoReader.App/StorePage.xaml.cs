@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -10,6 +9,7 @@ using Sirous.Reading.Application.Net;
 using Sirous.Reading.Application.Usage;
 using WaitStage = Sirous.Reading.Application.Reading.WaitStage;
 using Sirous.Reading.Mobile.Shared.Waiting;
+using MainThreadSpans = DinoReader.Testing.MainThreadSpans; // Slice 601: Debug-only spans for the stall lines (a no-op in Release)
 
 namespace DinoReader;
 
@@ -57,6 +57,11 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 		get => _justArrived;
 		set
 		{
+			if (_justArrived == value)
+			{
+				return; // Slice 606 part 2: every filter pass sets every row; a same value must not rebind each card's edge
+			}
+
 			_justArrived = value;
 			Raise(nameof(EdgeBrush), nameof(EdgeThickness));
 		}
@@ -262,6 +267,7 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 	/// <summary>Shows what <see cref="BookAccess"/> decided for this row. A download that is running or has just failed is never overwritten.</summary>
 	public void Apply(StoreCardPlan plan, bool included = false)
 	{
+		using var span = MainThreadSpans.Measure("StoreRow.Apply");
 		if (_state == StoreRowState.Downloading || (_state == StoreRowState.Failed && plan.Action != StoreAction.OnShelf))
 		{
 			return;
@@ -392,7 +398,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private const string BodyColorKey = "Body";
 
 	private readonly BusyGuard _busy = new();
-	private readonly ObservableCollection<StoreRow> _rows = [];
+	private IReadOnlyList<StoreRow> _rows = []; // replaced whole by ApplyFilter (one list change for the platform)
 	private readonly List<StoreRow> _allRows = [];
 	private StoreAgeBand _band = StoreAgeBand.All; // Slice 394: the REQUESTED band and author; what is shown is _state, from StoreFilter.Resolve
 	private string? _author;
@@ -410,8 +416,24 @@ public partial class StorePage : ContentView, ICornerTabView
 	private bool _loading;
 	private bool _loadCancelled; // Slice 593: the last load ended cancelled; set when it ends, cleared when the next one starts
 
+#if DEBUG
+	// Slice 606: the page's own measure and arrange passes (the whole Store tree is inside them), only wrapped for the stall lines' spans; the 782 ms at a lapse had its time here, in no span.
+	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
+	{
+		using var span = MainThreadSpans.Measure("StorePage.Measure");
+		return base.MeasureOverride(widthConstraint, heightConstraint);
+	}
+
+	protected override Size ArrangeOverride(Rect bounds)
+	{
+		using var span = MainThreadSpans.Measure("StorePage.Arrange");
+		return base.ArrangeOverride(bounds);
+	}
+#endif
+
 	public StorePage(StoreClient client, GrownUpMode mode, UsageCounter usage, ExternalActivityGuard external)
 	{
+		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
 		_external = external;
 		_client = client;
@@ -446,6 +468,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	// Check8 #7: a change that comes while the tab is hidden (also after a failed first load) is only remembered; the next Appearing replans, so no row keeps a stale Buy pill for an owned book.
 	private void OnPurchasesChanged(object? sender, EventArgs e)
 	{
+		using var span = MainThreadSpans.Measure("StorePage.OnPurchasesChanged");
 		if (!_onScreen)
 		{
 			_purchasesChangedWhileHidden = true;
@@ -463,6 +486,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		try
 		{
 			HashSet<string> onShelf = await _client.InstalledIdsAsync();
+			using var span = MainThreadSpans.Measure(nameof(ReplanRowsAsync)); // the main-thread part, after the await
 			foreach (StoreRow row in _allRows.ToList())
 			{
 				row.Apply(_client.Sales.PlanFor(row.Item, onShelf.Contains(row.Item.Id)), _client.Sales.IsIncluded(row.Item));
@@ -536,6 +560,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	private bool _yearlyShownCounted;
 	private bool _cardWide;
 	private double _plansColumn = DinoReader.Core.SubscriptionCard.PlansColumnWidth;
+	private (bool Split, double Column)? _cardLayoutKey; // the card layout last applied (null: none yet)
 	private bool _cardShowsPlans;
 	private bool _planShowsTrial = true;
 
@@ -593,6 +618,13 @@ public partial class StorePage : ContentView, ICornerTabView
 	private void ApplyCardLayout()
 	{
 		bool split = _cardWide && _cardShowsPlans;
+		double column = split ? _plansColumn : 0;
+		if (_cardLayoutKey == (split, column))
+		{
+			return; // Slice 606 part 2: the card is the list's header, so any set below can lay the header and the list out again; the same split changes nothing
+		}
+
+		_cardLayoutKey = (split, column);
 		SubscriptionGrid.ColumnDefinitions[1].Width = split ? _plansColumn : 0;
 		SubscriptionGrid.ColumnSpacing = split ? CardColumnGap : 0; // spacing only where a column or row shows: the hidden parts add no blank space (review fix 6)
 		SubscriptionPlans.Margin = split ? new Thickness(0) : new Thickness(0, CardRowGap, 0, 0);
@@ -977,20 +1009,19 @@ public partial class StorePage : ContentView, ICornerTabView
 	// Slice 112: filtering is on the phone, over the rows already fetched (so it works on the cached list offline); rows keep their download state.
 	private void ApplyFilter()
 	{
+		using var span = MainThreadSpans.Measure(nameof(ApplyFilter));
 		// Slice 470: the "Just arrived" books sit in the header group, so the list below holds the others only.
 		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows.Where(r => !InJustArrived(r)).ToList(), r => r.Item, _state.Band, _state.Author);
 		if (!shown.SequenceEqual(_rows))
 		{
-			_rows.Clear(); // only when the resolved list changed, so coming back to the Store keeps its scroll
-			foreach (StoreRow row in shown)
-			{
-				_rows.Add(row);
-			}
+			_rows = shown.ToList(); // only when the resolved list changed, so coming back to the Store keeps its scroll
+			StoryList.ItemsSource = _rows; // Slice 606 part 2: one reload; Clear plus an Add per row was a platform update per row (iOS laid the list out again for each)
 		}
 
 		// A filter that matches nothing says so, rather than leaving a blank list.
 		NoMatchLabel.IsVisible = _allRows.Count > JustArrivedRows().Count && _rows.Count == 0;
 		ApplyJustArrived();
+		MainThreadSpans.AfterLayout(nameof(ApplyFilter)); // Debug: the platform layout that follows (the 738 ms at a lapse was in no span)
 	}
 
 	// The four chips are built once; a tap only recolours them, so the tapped chip is never torn down inside its own handler.

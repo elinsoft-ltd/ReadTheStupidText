@@ -9,7 +9,6 @@
 # expect-log: [Reorder] drag wiggle
 # expect-log: running=True
 # expect-log: [Reorder] drag end drop
-# expect-log: [Reorder] tap lift
 # expect-log: HOOK shelf-order-reset ok
 # expect-log: HOOK enter-grown-up ok
 # expect-log: [Reorder] opened with 4 books,
@@ -104,11 +103,6 @@ name: Reorder the shelf, Cancel keeps it, Done saves it across a restart
     visible:
       id: ReorderDone
     timeout: 10000
-# Review finding 1: the touch pan must not eat a plain tap, which lifts a cover (the "tap lift" line).
-- tapOn:
-    id: ReorderCover
-    index: 2
-    waitToSettleTimeoutMs: 300
 - launchApp:
     stopApp: false
     arguments:

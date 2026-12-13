@@ -30,6 +30,15 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > hand-run route for an older tag, on the owner's ask. Why the in-review setting is not a guard: on 2026-12-05 Google accepted
 > `ERROR_IF_IN_REVIEW` commits while a review waited (Slice 521).
 >
+> **D1 schema before the Worker deploy, and a priority fix that releases early (Slice 518 item 11).** The Worker deploys through Workers Builds
+> (Cloudflare, not GitHub Actions), so the gate lives in the build, not in a workflow: `worker/apply-d1-schema.mjs` runs `wrangler d1 execute dino-stats --remote --file`
+> for each file in `worker/schema/` (idempotent; a new column on an old table still gets its `ALTER` by hand first) and exits 1 on any failure, which stops the deploy.
+> It applies only when `D1_SCHEMA_GATE=1` is a Workers Builds build variable and the branch is `main` (or `--force` from the desk), and says "NOT applied" otherwise.
+> It runs from `build.command` of both wrangler configs (`node worker/check-site-eol.mjs && node worker/apply-d1-schema.mjs`; kept equal by hand: `check-configs` does not read `build`), and does nothing until the owner gives the Workers Builds token D1 edit permission and sets `D1_SCHEMA_GATE=1`.
+> A priority fix does not wait for the 6-hourly batch: dispatch `release-dino.yml` (`workflow_dispatch` on `main`, no input needed) as soon as the PR merges; Play internal and
+> closed testing and TestFlight follow by themselves, and the moment the build is on those tracks the coordinator tells the owner in one line what it is and links the
+> console page for the store "go". Store review and production stay the owner's own ask (`store-publishing.md`); no workflow input sends them. The one job that does is `store-submit-dino` in `release-dino.yml`, which commits a Microsoft Store (Windows) submission on every Dino release that ships the `dinowin` build, but only when the repository variable `DINOREADER_STORE_APP_ID` is set; Google Play review and production and App Store review are never sent by a job.
+>
 > **Push `paths`:** (`release-rtst.yml` has none since Slice 507.) `release-rtst.yml` was everything except what only Dino reads (its app, Core, tests,
 > book builder, `GitVersion.dino.yml`, its workflows and scripts) and `content/dino/**`; `release-dino.yml`'s list is derived from
 > `ship-targets.mjs`'s `GROUPS` (core, every Dino group, `sharedroot`, `dinorelease`). A shared code path starts both, a Dino-only
@@ -95,7 +104,7 @@ Loaded when you edit workflows or scripts. Complements the root `CLAUDE.md`.
 > **Dino CI rule:** keep Dino-only paths out of the core paths in `ship-targets.mjs`, so a Dino-only change starts only
 > `release-dino.yml` and `dinoreader.yml`, never an RTST build. (Slice 59: docs/plan/slices/59-dialogue-parser-voice-caster.md)
 
-> **Test gating (Slice 368):** `tests.yml` runs a `shared` job and an `rtst` job; `release-shared.yml` calls it as `shared-test` (any
+> **Test gating (Slice 368):** `tests.yml` runs a `shared` job, a `shared-windows` job (Windows-only shared tests, Slice 615) and an `rtst` job; `release-shared.yml` calls it as `shared-test` (any
 > product build) and `rtst-test` (RTST builds). RTST builds and its release draft need both `success`; Dino builds and its
 > release draft need `shared-test` `success`. No `skipped` is accepted for a gate's test job. (Slice 368: docs/plan/slices/368-shared-tests-project.md)
 
@@ -175,6 +184,8 @@ reports all six as its `ios_signed` output (Dino product), and without them it o
 carry-forward patterns are per app (`^ReadTheStupidText-...ipa$`, `^DinoReader-...ipa$`). (Decisions 72-82, `docs/plan/slices/58-67`)
 
 **iOS simulator flow (Slice 244).** `dinoreader-ios-sim.yml` (`workflow_dispatch` only, `xcode-27` image, 90 min, no artifacts) builds the Debug `iossimulator-arm64` Dino app, boots a simulator and runs `.maestro/dino/ios-read-back-reread-background.yaml` through Maestro; `.github/scripts/ios-sim-boot.sh`, `ios-sim-install-maestro.sh` and `ios-sim-collect.sh` (macOS bash 3.2) are reusable (Slice 291), and the job fails on a failed flow or an `.ips` for the app, printed with the app's log into the job log and summary. The `flows` input (Slice 561) takes a space, comma or newline separated list of `.maestro/dino/*.yaml` files and runs them all on the one build and simulator (a failed flow does not stop the next; each prints `FLOW PASS|FAIL <file>`), so a batch of checks is one macOS run; it replaces `flow`. (Slice 244: docs/plan/slices/244-dino-ios-crashes-2026-11-01.md; Slice 561: docs/plan/slices/561-dino-ios-checks-on-the-simulator.md)
+
+**`workflow_dispatch` takes at most 10 inputs** (GitHub rejects an 11th; Slice 483's 11-input `packs.yml` failed): fold a new knob into an existing input or drop one first. Non-book folders under `content/dino` (no `book.json`) are skipped by BookBuilder `Books.BookFolders`; a `Book.json` wrong-case file still fails (Slice 538 item 31).
 
 **Crash symbols are Release assets (Slice 243).** The signed iOS build (`ios.yml`, `dinoreader-ios.yml`) zips every `*.dSYM` its Release publish made (`<Name>-<version>-<UUID>.dSYM.zip`, UUID from `dwarfdump --uuid`) with `tools/crashes/collect-symbols.mjs ios-dsyms --ipa <the staged .ipa>` (only dSYMs whose UUID is an image in that .ipa are kept) and uploads them to the product's draft release before the .ipa, so an .ipa never sits there without its symbols; the step fails when the app's own `.app.dSYM` is missing or does not match the .ipa's executable (`NoDSymUtil`/`NoSymbolStrip` stay at their defaults, never set). The signed Android build (`android.yml`, `dinoreader-android.yml`) uploads the prebuilt sherpa-onnx/onnxruntime arm64 `.so` files as shipped (`<App>-<version>-android-arm64-<build id or file hash>-<file>.so`), read from the restored NuGet package of the version in `SherpaOnnxVersion.props` (read, not pinned); there is no Android keep-symbols property. None of these names match a carry-forward pattern, so they stay with their own release. Release assets only, never Actions artifacts. Reading them: `tools/crashes/symbolicate.mjs`. (Slice 243: docs/plan/slices/243-crash-report-gaps.md)
 

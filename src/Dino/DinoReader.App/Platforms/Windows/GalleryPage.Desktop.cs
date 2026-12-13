@@ -389,6 +389,9 @@ public partial class GalleryPage
 		Dispatcher.DispatchDelayed(FocusReturnDelay, () => FocusBook(opened.Id));
 	}
 
+	// Slice 618: the first-unlock tip closed; the keyboard goes back to the first book it pointed at.
+	partial void FocusFirstBookAfterTip(string storyId) => Dispatcher.DispatchDelayed(FocusReturnDelay, () => FocusBook(storyId));
+
 	private void FocusBook(string id)
 	{
 		int index = _items.ToList().FindIndex(item => item is StoryTile tile && tile.Story.Id == id);

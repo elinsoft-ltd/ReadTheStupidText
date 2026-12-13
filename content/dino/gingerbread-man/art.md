@@ -259,3 +259,13 @@ Full-size 1792x2400 originals, untouched Gemini files, in `high-res/` as flat JP
 For the user (pictures that cross or touch the 73% line, all as in the accepted app pictures, kept because the user accepted them): page 13 Grandpa's left shoe sole by about 4 px; page 14 the Fox's body and tail cross; page 12 hooves and boots cross the line; page 9 hooves and feet cross slightly; pages 7, 8, 10 and 11 touch it (gingerbread's feet, fox paws, bottoms at the line). Cover and pages 1-4 and 6 are clear with a plain bottom strip (sand, tint, floor, path or green); page 5 now has grass and daisies at the bottom.
 
 Full review 2026-11-17 (dino-story-reviewer): **PASS**. Notes for the user (accepted pictures, kept): the 73% line is crossed more than noted above (page 7 the boy's feet by about 3%; 10 and 11 the Fox's tail; 9 hooves and feet to about 79%; 14 the sleeping Fox and rug; 8 the Fox's paw touches); pages 1 and 2 end in plain white paper and 9-11 in a flat wash; on page 12 the willow and the buttercup rock are both across the water, unlike 9-11; the back cover crops the grown-ups and seats the Fox and the boy in the bottom strip (approved in Slice 359); page 5's high-res copy has a daisy-meadow bottom where the app copy has a flat green strip.
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-11)
+
+The earlier cover is superseded: the book got a new front cover with the title "THE GINGERBREAD MAN" in the picture and no author line (`author` is `Traditional`). Three ideas were drawn in ChatGPT (account elinsoft-2):
+
+- Idea 1: a sunny lane; white icing-style title.
+- Idea 2: the Fox's river at sunset; arched teal title.
+- **Idea 3 (accepted):** a cosy kitchen; raspberry-red title on a cream ribbon.
+
+**Accepted by the owner 2026-12-11: picked idea 3 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (4344x5792, then `prepare-story-pictures.ps1 -HighRes`). Ideas 1 and 2 are dropped. Starter book: restamped (version 21, quick cover too) and the starter `.dino` rebuilt.

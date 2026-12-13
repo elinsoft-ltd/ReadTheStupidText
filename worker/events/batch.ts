@@ -6,7 +6,7 @@ import { NO_CONTEXT, countryOf, isRobotCount, parseDevice } from "./device.ts";
 import type { BatchContext } from "./device.ts";
 import { parseEvent } from "./dino.ts";
 import type { UsageEvent } from "./dino.ts";
-import { EVENTS_PATH, LISTEN_NUMBERS, MAX_EVENTS_PER_REQUEST, PLAN_STATES, PURCHASE_EVENT, PURCHASE_ID_KEY, PURCHASE_ID_PATTERN, TEST_KEY, UNVERIFIED_KEY, isRecord } from "./lists.ts";
+import { EVENTS_PATH, LISTEN_NUMBERS, MAX_EVENTS_PER_REQUEST, NO_COUNT, PLAN_STATES, PURCHASE_EVENT, PURCHASE_ID_KEY, PURCHASE_ID_PATTERN, TEST_KEY, UNVERIFIED_KEY, isRecord } from "./lists.ts";
 import { alreadySeen, markSeen } from "../store-notifications/dedup.ts";
 import type { DedupStore } from "../store-notifications/dedup.ts";
 
@@ -49,7 +49,7 @@ export function toDataPoint(event: UsageEvent, context: BatchContext = NO_CONTEX
       event.uiLang, event.installAge, event.launchNo, // blob17-blob19 (Slice 351)
       event.screen, // blob20 (Slice 352): the screen the count was made on
     ],
-    doubles: [1 / event.sampleRate, event.seq, event.count, event.deviceCount, event.seconds, event.sinceLaunch, codeOf(LISTEN_NUMBERS, event.listenNo), codeOf(PLAN_STATES, event.planState)], // double7 listen range, double8 plan state (Slice 500)
+    doubles: [1 / event.sampleRate, event.seq, event.count, event.deviceCount, event.seconds, event.sinceLaunch, codeOf(LISTEN_NUMBERS, event.listenNo), codeOf(PLAN_STATES, event.planState), ...versionDoubles(event)], // double7 listen range, double8 plan state (Slice 500); double9 text version and double10 pack version only on a premade_audio fallback that carries them (Slice 622) double7 listen range, double8 plan state (Slice 500)
   };
 }
 
@@ -107,7 +107,9 @@ export function isEventsPath(pathname: string): boolean {
 }
 
 /** Turns one raw count into a data point; null when the count is invalid. */
-type PointMaker = (raw: unknown, context: BatchContext) => AnalyticsEngineDataPoint | null | Promise<AnalyticsEngineDataPoint | null>;
+/** Slice 623: `tester` is true when the batch says its install made a store test buy; every count in it then goes to the beta dataset. */
+export type TesterContext = BatchContext & { readonly tester: boolean };
+type PointMaker = (raw: unknown, context: TesterContext) => AnalyticsEngineDataPoint | null | Promise<AnalyticsEngineDataPoint | null>;
 
 // The connection's country as Cloudflare saw it (undefined in tests and local dev, where there is no `cf`); nothing else about the connection is read.
 export function requestCountry(request: Request): unknown {
@@ -130,7 +132,7 @@ export async function handleBatch(request: Request, dataset: AnalyticsEngineData
   if (body === "invalid" || !Array.isArray(events)) return reply(400, ErrorCode.BadRequest);
   if (events.length > MAX_EVENTS_PER_REQUEST) return reply(413, ErrorCode.TooMany);
   if (refuseBetaChannel && isRecord(body) && body["channel"] === BETA_CHANNEL) return reply(400, ErrorCode.BadRequest);
-  const context = { country: countryOf(requestCountry(request)), device: parseDevice(isRecord(body) ? body["device"] : undefined) };
+  const context = { country: countryOf(requestCountry(request)), device: parseDevice(isRecord(body) ? body["device"] : undefined), tester: isRecord(body) && body["tester"] === true };
   for (const raw of events) {
     if (isRobotCount(raw, context.device)) continue;
     const point = await makePoint(raw, context);
@@ -199,7 +201,7 @@ export async function handleEvents(request: Request, env: EventsEnv, telemetryEn
   const response = await handleBatch(request, beta ? env.DINO_USAGE_BETA : env.DINO_USAGE, telemetryEnabled, async (raw, context) => {
     const event = parseEvent(raw);
     if (event === null) return null;
-    const toBeta = beta || isTestPurchase(raw);
+    const toBeta = beta || context.tester || isTestPurchase(raw);
     const dedupKey = purchaseDedupKey(raw, toBeta);
     if (await seenBefore(env.STORE_DEDUP, dedupKey)) return null; // Slice 523: a resent purchase id is dropped
     if (!beta && toBeta) {
@@ -213,4 +215,9 @@ export async function handleEvents(request: Request, env: EventsEnv, telemetryEn
   }, !beta);
   if (response.status === NO_CONTENT && written.length > 0) runTee(tee, written);
   return response;
+}
+
+/** Slice 622: double9 (text version) and double10 (pack version) of a premade_audio fallback, -1 for one the build did not send; Slice 572: double11 is the first missed pack position (-1 for none). No doubles at all for every other row, so their rows keep their length. */
+function versionDoubles(event: UsageEvent): number[] {
+  return event.textVersion === NO_COUNT && event.packVersion === NO_COUNT && event.missedPosition === NO_COUNT ? [] : [event.textVersion, event.packVersion, event.missedPosition];
 }

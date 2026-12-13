@@ -35,6 +35,9 @@
          which lives in VoicePackInstaller.cs (also linked in Shared.Tests; two assemblies, no reference between them), and that file
          refers to MAUI's MainThread, so the test stand-in is linked from there too. -->
     <Compile Include="..\..\Shared\Shared.Tests\MainThreadStub.cs" Link="Mobile\MainThreadStub.cs" />
+    <!-- Slice 616: SilentLog, TestSettings, FakeTranslator and FakeDetector are owned by Shared.Tests; this project links them from there. -->
+    <Compile Include="..\..\Shared\Shared.Tests\TestFakes.cs" Link="TestFakes.cs" />
+    <Compile Include="..\..\Shared\Shared.Tests\TranslationFakes.cs" Link="TranslationFakes.cs" />
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\VoicePackInstaller.cs" Link="Mobile\VoicePackInstaller.cs" />
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\VoiceCancelHold.cs" Link="Mobile\VoiceCancelHold.cs" />
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\IPlatformServices.cs" Link="Mobile\IPlatformServices.cs" />
@@ -47,7 +50,7 @@
 
   <ItemGroup>
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>

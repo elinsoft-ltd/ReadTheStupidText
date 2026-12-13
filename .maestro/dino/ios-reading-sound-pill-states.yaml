@@ -1,0 +1,133 @@
+# Slice 561 item 4 (batch 10): iOS the reading page's sound pill shows each state when a hook holds it: Wi-Fi, Preparing, no sound, Getting with a count in Farsi, then gone (Slice 290 / Slice 452, unverified L880). Mirror: reading-sound-pill-states.yaml.
+# Gingerbread Man opens (open-book hook, openLink), then the sound-pill hook holds one state at a time; the proof is the pill's own text on screen, matched as text (not by the ReadingAudioStatus id, which the Slice 290 note says showed in no Android dump, and which is not proven on iOS).
+# LIMIT: THE LOOK IS NOT PROVEN: no screenshot is taken (none would be laid out against frames 197-199), so the tint, ring, icon and weight stay a person's read; the Farsi pill WRAPPING (the row L880 names) is not checked, only that the Farsi-count line shows. The iOS job reads no log line, so the "[Reading] sound-pill held kind=" markers are not proven; the pill going away is asserted by its Getting text no longer being on screen. No clearState on iOS.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK open-book opened
+# expect-log: HOOK sound-pill ok wifi
+# expect-log: [Reading] sound-pill held kind=WaitingForInternet
+# expect-log: HOOK sound-pill ok preparing
+# expect-log: [Reading] sound-pill held kind=Preparing
+# expect-log: HOOK sound-pill ok nosound
+# expect-log: [Reading] sound-pill held kind=NoSound
+# expect-log: HOOK sound-pill ok getting
+# expect-log: [Reading] sound-pill held kind=Getting
+# expect-log: HOOK sound-pill ok off
+# expect-log: [Reading] sound-pill released
+appId: uk.sirous.dinoreader.dbg
+name: iOS the sound pill shows Wi-Fi, Preparing, no sound and Getting with a count, then goes
+# Release the held pill even when the flow fails.
+onFlowComplete:
+  - openLink: "dino-test://sound-pill?state=off"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://open-book?id=gingerbread-man"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+# wifi
+- openLink: "dino-test://sound-pill?state=wifi"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: "Waiting for the internet.*"
+    timeout: 20000
+# preparing
+- openLink: "dino-test://sound-pill?state=preparing"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: "Getting ready.*"
+    timeout: 20000
+# nosound
+- openLink: "dino-test://sound-pill?state=nosound"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: "This part has no sound.*"
+    timeout: 20000
+# getting
+- openLink: "dino-test://sound-pill?state=getting&percent=40&lang=fa"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: ".*Getting .* sound for this book.*40%.*"
+    timeout: 20000
+# Off: the hold is released and the pill goes away.
+- openLink: "dino-test://sound-pill?state=off"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    notVisible: ".*Getting .* sound for this book.*"
+    timeout: 20000

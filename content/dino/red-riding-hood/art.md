@@ -257,3 +257,13 @@ Full-size 1792x2400 originals (untouched Gemini files), kept in the working fold
 For the user: page 9 has the puppy's and Wolf's paws on the 73% line (feet about 75-77%), exactly as in the picture you accepted. On page 4 the Wolf has both paws in his lap rather than one on his tummy. The recovered pages have a plain ground strip at the bottom (checked by line70; all characters are above the line).
 
 Full review 2026-11-17 (dino-story-reviewer): **PASS** (page 4 now shares page 5's forest with the berries; page 9 a faithful copy). Corrections and notes for the user (accepted pictures, kept): the line above understates the 73% line: pages 1, 2, 3, 11 and 12 cross it (worst page 3, the girl's boots and Button at about 82-83%), Button's paw touches it on the cover, and on page 9 Button's body below the head and the Wolf's lower legs are in the bottom strip; page 7 ("back at the fallen log") has a different log and bushes from 4-6, while page 6 ("further along the path") shares their background; page 6 has a faint pencil scribble by the Woodcutter's left boot; pages 4 and 5 now differ only in the Wolf's pose and the girl's face; the back cover is a picnic with cake, a scene the book doesn't have.
+
+### New front cover (dino-cover skill, Slice 611, 2026-12-11)
+
+The earlier cover is superseded: the book got a new front cover with the title "LITTLE RED RIDING HOOD" in the picture and no author line (`author` is `Traditional`). Three ideas were drawn in ChatGPT:
+
+- Idea 1: the autumn woodland path, Red Riding Hood skipping with the Wolf and Button.
+- Idea 2: **(accepted)** outside Grandma's stone cottage under the golden oak: Grandma, Red Riding Hood, the Wolf and Button in a happy group.
+- Idea 3: the two sitting on a mossy log in the autumn wood.
+
+**Accepted by the owner 2026-12-11: picked idea 2 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.
