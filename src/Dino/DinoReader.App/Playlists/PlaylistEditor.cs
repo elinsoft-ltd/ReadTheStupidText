@@ -128,7 +128,7 @@ internal sealed class PlaylistEditor : ContentView
 		grid.Add(new Label { Text = number.ToString(System.Globalization.CultureInfo.CurrentCulture), FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Muted), VerticalOptions = LayoutOptions.Center }, 0);
 		grid.Add(CoverTile(story), 1);
 		grid.Add(TitleAndSub(title, skipped ? AppResources.Playlists_NotOnShelf : null), 2);
-		grid.Add(RemoveButton(row.BookId, title), 3);
+		grid.Add(RemoveButton(row.BookId, title, number), 3);
 		grid.Add(Handle(row.BookId, title), 4);
 		return RowFrame(grid, skipped);
 	}
@@ -151,9 +151,10 @@ internal sealed class PlaylistEditor : ContentView
 		return new Border { Content = inner, WidthRequest = CoverWidth, HeightRequest = CoverHeight, StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 } };
 	}
 
-	private View RemoveButton(string bookId, string title)
+	// The id carries the row number, not the book id: a story id is a hash, so a flow could not name it.
+	private View RemoveButton(string bookId, string title, int number)
 	{
-		var remove = new Button { Text = "×", FontSize = 22, BackgroundColor = Colors.Transparent, TextColor = DinoTokens.Get(DinoTokens.Muted), Padding = 0, WidthRequest = HandleSize, HeightRequest = HandleSize, AutomationId = "PlaylistEditRemove" + bookId };
+		var remove = new Button { Text = "×", FontSize = 22, BackgroundColor = Colors.Transparent, TextColor = DinoTokens.Get(DinoTokens.Muted), Padding = 0, WidthRequest = HandleSize, HeightRequest = HandleSize, AutomationId = "PlaylistEditRemove" + number };
 		SemanticProperties.SetDescription(remove, AppResources.Format(AppResources.Playlists_RemoveBook, title));
 		return UiUsage.Press(remove, UiControls.Delete, () =>
 		{

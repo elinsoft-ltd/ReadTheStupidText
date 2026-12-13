@@ -76,7 +76,10 @@ internal static partial class DinoTestCommands
 		{
 			PlaylistState state = await IPlatformApplication.Current!.Services.GetRequiredService<PlaylistStore>().LoadAsync();
 			Playlist? seeded = state.Playlists.FirstOrDefault(p => p.Id == SeededPlaylistId);
-			Log($"{PlaylistStateName} ok lists={state.Playlists.Count} all-books-music={(state.AllBooksMusicOn ? "on" : "off")} {SeededPlaylistId}={string.Join(',', seeded?.BookIds ?? [])}");
+			// Story ids are hashes: each is shown as its package id (the slug a flow names) when the shelf has the book.
+			IReadOnlyList<Story> shelf = await IPlatformApplication.Current!.Services.GetRequiredService<IStoryLibrary>().ListAsync();
+			string[] names = [.. (seeded?.BookIds ?? []).Select(id => shelf.FirstOrDefault(story => story.Id == id)?.SourceId ?? id)];
+			Log($"{PlaylistStateName} ok lists={state.Playlists.Count} all-books-music={(state.AllBooksMusicOn ? "on" : "off")} {SeededPlaylistId}={string.Join(',', names)}");
 		}
 		catch (Exception ex)
 		{

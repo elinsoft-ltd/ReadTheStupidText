@@ -91,9 +91,21 @@ public partial class ReadingPage
 			{
 				_playlistMoving = false;
 				// Books skipped on the way may have made this the last one, and no session event follows: decide the music (the fade) again, now that the page is not moving on.
-				MainThread.BeginInvokeOnMainThread(FollowReadWithMusic);
+				MainThread.BeginInvokeOnMainThread(StopOrFollowMusicAfterMove);
 			}
 		}
+	}
+
+	// The page left while the move ran: the music stop that came then was ignored (the page was moving on), so it stops now; otherwise the fade is decided again.
+	private void StopOrFollowMusicAfterMove()
+	{
+		if (_onStack)
+		{
+			FollowReadWithMusic();
+			return;
+		}
+
+		_services.GetRequiredService<BackgroundMusic>().Stop();
 	}
 
 	// Moves in the direction pressed; a book that cannot open (it lapsed meanwhile) is skipped and the move goes on the same way. When nothing is left, the queue goes back to the book on screen.
@@ -113,8 +125,20 @@ public partial class ReadingPage
 					return false; // the end of the playlist (or the page already left): this book stays
 				}
 
-				if (next is not null && await actions.ReadAsync(Navigation, next, ReadOrigin, page => page.PlaylistMode = playlist))
+				ReadingPage? pushed = null;
+				if (next is not null && await actions.ReadAsync(Navigation, next, ReadOrigin, page => { page.PlaylistMode = playlist; pushed = page; }))
 				{
+					if (!_onStack || !Navigation.NavigationStack.Contains(this))
+					{
+						// The page was left while the next book was being opened: that book is not wanted, and this page is no longer there to replace.
+						if (pushed is not null && Navigation.NavigationStack.Contains(pushed))
+						{
+							Navigation.RemovePage(pushed);
+						}
+
+						return false;
+					}
+
 					opened = true;
 					Navigation.RemovePage(this);
 					LeavePageIfOffStack(); // the removed page stops its read and its music now, not when the app next looks

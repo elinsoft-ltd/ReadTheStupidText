@@ -57,7 +57,7 @@ name: A playlist is listed, a book is removed from it and the change is kept (Di
       id: PlaylistEditSave
     timeout: 15000
 - tapOn:
-    id: PlaylistEditRemovegingerbread-man
+    id: PlaylistEditRemove2
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: PlaylistEditSave
