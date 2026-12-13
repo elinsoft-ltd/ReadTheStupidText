@@ -88,7 +88,7 @@
 
 #### Not yet verified
 
-- [cloud] The `flow-lint` job starts on the first src-only PR after PR #1443 merges and the full self-test set is skipped (the job gating has no self-test).
+- ~~[cloud] The `flow-lint` job starts on the first src-only PR after PR #1443 merges and the full self-test set is skipped (the job gating has no self-test).~~ (live check 2026-12-13, passed: `tools-selftests.yml` run 49037078590 on PR #1968 (`feat/s631`, paths `src/Dino` and `docs/plan` only): `flow-lint` success, `selftests` skipped.)
 - [cloud] Item 3b: `test-lint-flows.ps1` with the order fixtures and `lint-flows.ps1` on the real flows have run only on this PC (pwsh 7.7.0 and Windows PowerShell 5.1); the first CI run of `tools-selftests.yml` or the `flow-lint` job after the 3b merge should pass the same way.
 - [cloud] Item 3b2: `test-lint-flows.ps1` and `lint-flows.ps1` on the real flows have run only on this PC (pwsh 7.7.0 and Windows PowerShell 5.1); the first CI run of `tools-selftests.yml` / `flow-lint` after the 3b2 merge should pass the same way.
 - Skipped #7 (`reviews/pr-1443-high.md`): "The builder reported no context7 lookup for the workflow `paths` change (context7 quota reached)." - a record note, not code; the `paths` glob syntax was checked against docs.github.com (valid) in the findings file.
