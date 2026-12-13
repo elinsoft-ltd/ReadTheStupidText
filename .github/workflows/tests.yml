@@ -53,7 +53,6 @@ on:
       - 'src/Dino/DinoReader.App/**'
       - 'src/Dino/DinoReader.Core/**'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/**'
-      - 'src/Shared/Sirous.Reading.Mobile.Shared/IosSherpaPackaging.props'
       - '.github/scripts/check-ios-bundle.sh'
       - '.github/scripts/check-ios-icon.mjs'
       - 'tools/dino/icon/old-icon-hashes.txt'
