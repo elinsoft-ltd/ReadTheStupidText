@@ -40,6 +40,7 @@ name: The lock-screen switch hides or shows the media card for a playing playlis
     stopApp: false
     arguments:
       cmd: enter-grown-up
+      tab: playlists
 - extendedWaitUntil:
     visible:
       id: LockChip
@@ -74,6 +75,7 @@ name: The lock-screen switch hides or shows the media card for a playing playlis
     stopApp: false
     arguments:
       cmd: enter-grown-up
+      tab: playlists
 - extendedWaitUntil:
     visible:
       id: LockChip

@@ -23,6 +23,7 @@ name: A shelf book never starts the music; playing a playlist does and leaving i
     stopApp: false
     arguments:
       cmd: enter-grown-up
+      tab: playlists
 - extendedWaitUntil:
     visible:
       id: LockChip
@@ -72,6 +73,7 @@ name: A shelf book never starts the music; playing a playlist does and leaving i
     stopApp: false
     arguments:
       cmd: enter-grown-up
+      tab: playlists
 - extendedWaitUntil:
     visible:
       id: LockChip

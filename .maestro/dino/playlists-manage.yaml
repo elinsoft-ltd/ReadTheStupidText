@@ -6,7 +6,7 @@
 # expect-log: HOOK playlist-seed ok seeded books=three-little-pigs,gingerbread-man
 # expect-log: [Playlist] editor opened for
 # expect-log: [Playlist] saved
-# expect-log: HOOK playlist-state ok lists=1 all-books-music=on seeded=three-little-pigs
+# expect-log: HOOK playlist-state ok lists=1 all-books-music=on books=1 seeded=the-three-little-pigs
 appId: uk.sirous.dinoreader.dbg
 name: A playlist is listed, a book is removed from it and the change is kept (Dino)
 ---
@@ -38,6 +38,8 @@ name: A playlist is listed, a book is removed from it and the change is kept (Di
     stopApp: false
     arguments:
       cmd: enter-grown-up
+      # The hook switches to this tab about 2 s after it answers; naming it keeps that late switch from undoing the tap below.
+      tab: playlists
 - extendedWaitUntil:
     visible:
       id: LockChip

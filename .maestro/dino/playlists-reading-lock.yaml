@@ -36,6 +36,7 @@ name: A playlist's reading screen locks after 30 seconds and only the lock answe
     stopApp: false
     arguments:
       cmd: enter-grown-up
+      tab: playlists
       seconds: "30"
 - extendedWaitUntil:
     visible:

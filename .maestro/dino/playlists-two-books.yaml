@@ -28,6 +28,7 @@ name: A playlist plays two short books in a row and the music keeps its place (D
     stopApp: false
     arguments:
       cmd: enter-grown-up
+      tab: playlists
 - extendedWaitUntil:
     visible:
       id: LockChip
@@ -59,6 +60,7 @@ name: A playlist plays two short books in a row and the music keeps its place (D
     stopApp: false
     arguments:
       cmd: enter-grown-up
+      tab: playlists
 - extendedWaitUntil:
     visible:
       id: LockChip
