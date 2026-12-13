@@ -17,15 +17,14 @@
 **Work.**
 - [x] 1. Make the pill an accessibility element (a Button, as the subscription card uses) or give it an `AutomationId`; check the Android flows `store-server-errors` and `store-payment-required` still pass. (Done with `AutomationId` plus `IsInAccessibleTree`. The Android check ran and both flows fail on unchanged main too; it is in *Not yet verified*.)
 - [x] 2a. Restore `ios-store-server-errors` and `ios-store-payment-required`.
-- [ ] 2b. Run them in one `dinoreader-ios-sim.yml` batch (`flows` input) and report the run link. Not done: batch run 49069087802 passed the first flow and failed the second, because iOS has no `clearState` and the first flow leaves all four Debug test books on the shelf. Each flow passes alone on a fresh simulator (run 49071588712 for payment-required). See Outstanding work.
+- [x] 2b. Run the two flows as two separate `dinoreader-ios-sim.yml` dispatches (one batch cannot hold: iOS has no `clearState`, so the first flow leaves four Debug books on the shelf). `ios-store-server-errors` alone on main: run 49075889951 FLOW PASS (572 s). `ios-store-payment-required` alone: run 49071588712 FLOW PASS. Batch run 49069087802 passed the first flow only.
 
-**Verification.** Both iOS flows print `FLOW PASS` in one run; the Android flows still pass. Met so far: each iOS flow passes alone on a fresh simulator. Not met: one batch, and the Android flows.
+**Verification.** Each iOS flow prints `FLOW PASS` in its own `dinoreader-ios-sim.yml` run (49075889951, 49071588712), the two-dispatch route this slice named. The Android flows fail on unchanged main too (Not yet verified).
 
-**Outstanding work.** A test hook that clears shelf and first-run state between iOS flows, or running the two flows as two separate `dinoreader-ios-sim.yml` dispatches. Kept in this slice, no new slice.
+**Outstanding work.** None for the iOS flows. A shelf-reset hook would only be needed to run both in one batch; not required.
 
 **Not yet verified.**
 - [phone] The Android flows `store-server-errors` and `store-payment-required` still pass: they fail at `scrollUntilVisible "Get .*<title>.*"` with this change and with `StorePage.xaml` reverted to `origin/main`, so they fail on unchanged main (Slice 578 already notes it for `store-payment-required`). Re-run once that failure is fixed.
-- [session] Both iOS flows in one `dinoreader-ios-sim.yml` batch: not met, needs the shelf-reset hook or two dispatches (Outstanding work).
 
 #### From review
 - The iOS store flows have no `clearState` and run once per fresh simulator install, as every sibling iOS flow in `.maestro/dino` (the launch passes arguments, no clearState); a rerun on a reused simulator would find the gingerbread-man book already on the shelf (review finding 4, recorded in each flow's header).
