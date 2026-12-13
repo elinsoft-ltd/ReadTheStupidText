@@ -13,11 +13,44 @@ function Test-RecordingRun([string[]]$Checks) {
     return $false
 }
 
+# Slice 480 (third failed run): jobs that are not registered as activities still load the host (another session's MSBuild, an Android emulator's qemu, a busy node). A recording also waits for those to go quiet.
+$script:ForeignNames = @('MSBuild', 'qemu-system-x86_64', 'qemu-system-aarch64', 'node')
+$script:ForeignBusyCpuSeconds = 0.5   # a candidate counts only when it used more CPU than this over the sample (an idle node server or a resting emulator does not block a recording)
+$script:ForeignSampleSeconds = 2
+# Returns the names of unregistered candidate processes busy right now; replaced by tests through $script:ForeignProcessProbe.
+function Get-BusyForeignProcess {
+    if ($script:ForeignProcessProbe) { return @(& $script:ForeignProcessProbe) }
+    $before = @{}
+    foreach ($p in @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $script:ForeignNames -contains $_.ProcessName -and $_.Id -ne $PID })) { try { $before[$p.Id] = [pscustomobject]@{ Name = $p.ProcessName; Cpu = $p.TotalProcessorTime.TotalSeconds } } catch { $null = $_ } }   # no-fallback: a process that exited or denies its times is not a candidate
+    if ($before.Count -eq 0) { return @() }
+    Start-Sleep -Seconds $script:ForeignSampleSeconds
+    $busy = @()
+    foreach ($id in $before.Keys) {
+        $now = Get-Process -Id $id -ErrorAction SilentlyContinue
+        try { if ($now -and ($now.TotalProcessorTime.TotalSeconds - $before[$id].Cpu) -gt $script:ForeignBusyCpuSeconds) { $busy += $before[$id].Name } } catch { $null = $_ }   # no-fallback: a process that exited after the sleep is not busy
+    }
+    return @($busy | Sort-Object -Unique)
+}
+
+# Waits (until $Deadline) for the foreign jobs to be gone; throws naming them at the deadline.
+function Wait-ForeignLoadGone([datetime]$Deadline, [int]$PauseSeconds = 15) {
+    while ($true) {
+        $busy = @(Get-BusyForeignProcess)
+        if ($busy.Count -eq 0) { return }
+        if ((Get-Date) -gt $Deadline) { throw "Not recording: $($busy -join ', ') (not registered with the activity lock) were still busy at the deadline; a recording on a loaded host comes out choppy. Stop them or record later." }
+        Write-Host "RECORDING LOCK: waiting for $($busy -join ', ') to go quiet (not registered with the activity lock)..."
+        Start-Sleep -Seconds $PauseSeconds
+    }
+}
+
 # Takes the lock and waits for the machine to go quiet. Take it BEFORE this job's own Start-Activity: a job registered in this process is not waited for, but a second
 # recording that waits on the lock while holding an activity would be waited on by the first, and neither would start.
 function Enter-RecordingLock([int]$WaitMinutes = 60) {   # $WaitMinutes is one deadline for the lock and for the busy jobs together
     Write-Host 'RECORDING LOCK: waiting for a quiet machine (no builds, emulator flows or VM runs); new ones wait until this recording ends.'
+    $deadline = (Get-Date).AddMinutes($WaitMinutes)
     $lock = Enter-QuietMachine $WaitMinutes
+    try { Wait-ForeignLoadGone $deadline }
+    catch { Exit-RecordingLock $lock; throw }
     Write-Host 'RECORDING LOCK: held, the machine is quiet.'
     return $lock
 }

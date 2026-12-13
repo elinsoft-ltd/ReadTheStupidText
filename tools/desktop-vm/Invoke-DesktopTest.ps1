@@ -176,6 +176,15 @@ $script:FootageFramePattern = '^footage-([a-z]+)-\d{4}\.png$'
 $script:FootageFps = 10   # the check's frame rate (dino-store-shots.ps1 $FootageFps)
 $script:FootageOutputFps = 30
 
+function Get-ClipCaptureFps {
+    # Slice 480: the rate a clip was really captured at (the check writes footage-<clip>.fps.txt when a grab was too slow for $script:FootageFps); no file or a bad value = $script:FootageFps.
+    param($Session, [string] $FramesFolder, [string] $Clip)
+    $text = Invoke-Command -Session $Session -ArgumentList (Join-Path $FramesFolder "footage-$Clip.fps.txt") -ScriptBlock { param($p) if (Test-Path $p) { (Get-Content $p -Raw).Trim() } }
+    $fps = 0
+    if ($text -and [int]::TryParse($text, [ref]$fps) -and $fps -ge 1 -and $fps -le $script:FootageFps) { return $fps }
+    return $script:FootageFps
+}
+
 function Copy-FootageClipToMp4 {
     # Slice 434: copies one clip's frames to a scratch folder, encodes <clip>.mp4 (H.264, 1920 x 1080, yuv420p, 30 fps from the 10 fps frames) with the host's ffmpeg and deletes the frames, so the host
     # never holds more than one clip of PNGs. Throws when ffmpeg is missing or fails (the frames are then left in the scratch folder for a look).
@@ -186,7 +195,8 @@ function Copy-FootageClipToMp4 {
     New-Item -ItemType Directory -Force -Path $scratch | Out-Null
     foreach ($f in $Frames) { Copy-Item -FromSession $Session -Path $f -Destination $scratch -Force }
     $out = Join-Path $HostDir "$Clip.mp4"
-    & $ffmpeg.Source -y -loglevel error -framerate $script:FootageFps -i (Join-Path $scratch "footage-$Clip-%04d.png") -vf "fps=$script:FootageOutputFps,format=yuv420p" -c:v libx264 -crf 18 $out
+    $clipFps = Get-ClipCaptureFps -Session $Session -FramesFolder (Split-Path $Frames[0]) -Clip $Clip
+    & $ffmpeg.Source -y -loglevel error -framerate $clipFps -i (Join-Path $scratch "footage-$Clip-%04d.png") -vf "fps=$script:FootageOutputFps,format=yuv420p" -c:v libx264 -crf 18 $out
     if ($LASTEXITCODE -ne 0) { throw "CopyOut: ffmpeg failed for the $Clip clip (exit $LASTEXITCODE); frames kept in $scratch" }
     Remove-Item $scratch -Recurse -Force
     Write-Host "Encoded $($Frames.Count) frames of $Clip to $out"
