@@ -1020,3 +1020,26 @@ test('Slice 543 item 4: a thumbnail error on one language is recorded, the next 
   assert.equal(saved.en.done, undefined);
   assert.equal(saved.de.done, true);
 });
+
+test('Slice 480 trailer mode: needs a title, uploads unlisted and made for kids, never twice', async () => {
+  const { parseArgs, trailerBody, uploadTrailer } = await import('./upload.mjs');
+  assert.throws(() => parseArgs(['--trailer', 'x.mp4']), /--title/);
+  const options = parseArgs(['--trailer', 'x.mp4', '--title', 'Dino Reader trailer']);
+  assert.equal(options.privacy, 'unlisted');
+  const body = trailerBody(options);
+  assert.equal(body.status.privacyStatus, 'unlisted');
+  assert.equal(body.status.selfDeclaredMadeForKids, true);
+  assert.equal(body.snippet.title, 'Dino Reader trailer');
+  const dir = mkdtempSync(join(tmpdir(), 'yt-trailer-'));
+  const video = join(dir, 'trailer.mp4');
+  writeFileSync(video, 'not really a video');
+  const sent = [];
+  const logs = [];
+  const io = { log: (line) => logs.push(line), uploadVideo: async (auth, file, sentBody) => { sent.push(sentBody); return 'vid1'; }, readBack: async () => ({ privacy: 'unlisted' }) };
+  assert.equal(await uploadTrailer('t', { ...options, trailer: video }, io), 'vid1');
+  assert.equal(sent.length, 1);
+  assert.equal(await uploadTrailer('t', { ...options, trailer: video }, io), 'vid1');
+  assert.equal(sent.length, 1, 'the same file is not uploaded again');
+  assert.ok(logs.some((line) => line.startsWith('SKIP trailer')));
+  await assert.rejects(() => uploadTrailer('t', { ...options, trailer: join(dir, 'missing.mp4') }, io), /no file/);
+});

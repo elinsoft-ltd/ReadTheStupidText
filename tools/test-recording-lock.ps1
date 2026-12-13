@@ -22,6 +22,7 @@ function Assert-Equal([string]$Name, $Expected, $Actual) {
 $script:QuietMutexName = 'Local\RTST_RecordingLockSelfTest_' + [guid]::NewGuid().ToString('N')   # Local: no other process of a real run can see it
 $script:ActivityDir = Join-Path ([IO.Path]::GetTempPath()) ('rtst-recording-test-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Force $script:ActivityDir
+$script:ForeignProcessProbe = { @() }   # the host's own busy node or MSBuild must not decide these tests; the foreign-load wait is tested below with a stub probe
 
 # Runs Start-Activity for a build in a second process (the mutex is per process there) that shares the test's mutex name and activity folder; returns its exit code and text.
 function Invoke-ChildBuildStart([int]$WaitMinutes) {
@@ -63,7 +64,7 @@ Assert-Equal 'the lock can be taken again after a refused wait released it' $tru
 Exit-RecordingLock $free
 
 # A second recording queued behind a first one names a recording or timing run (not only a timing run), and gives up at its one deadline.
-$holderBody = ". '$(Join-Path $PSScriptRoot 'recording-lock.ps1')'; `$script:QuietMutexName = '$($script:QuietMutexName)'; `$script:ActivityDir = '$($script:ActivityDir)'; `$l = Enter-RecordingLock 1; Write-Host 'HELD'; Start-Sleep -Seconds 120"
+$holderBody = ". '$(Join-Path $PSScriptRoot 'recording-lock.ps1')'; `$script:QuietMutexName = '$($script:QuietMutexName)'; `$script:ActivityDir = '$($script:ActivityDir)'; `$script:ForeignProcessProbe = { @() }; `$l = Enter-RecordingLock 1; Write-Host 'HELD'; Start-Sleep -Seconds 120"
 $holder = Start-Process -FilePath $engine -ArgumentList '-NoProfile', '-Command', $holderBody -PassThru -WindowStyle Hidden
 try {
     $probe = [System.Threading.Mutex]::new($false, $script:QuietMutexName)   # polls until the holder has the lock
@@ -93,6 +94,27 @@ try { Exit-RecordingLock $notOwned 3>$null } catch { $exitError = $_.Exception.M
 Assert-Equal 'Exit-RecordingLock swallows a release failure' $null $exitError
 $notOwned.Dispose()
 
+# Unregistered MSBuild, qemu or busy node processes: the recording waits for them (bounded), then goes; at the deadline it gives up naming them and frees the lock.
+$script:ProbeCalls = 0
+$script:ForeignProcessProbe = { $script:ProbeCalls++; if ($script:ProbeCalls -lt 3) { @('MSBuild') } else { @() } }
+Wait-ForeignLoadGone ((Get-Date).AddMinutes(1)) 0
+Assert-Equal 'the wait polls until the foreign process is gone' 3 $script:ProbeCalls
+$script:ForeignProcessProbe = { @('qemu-system-x86_64', 'node') }
+$foreign = $null
+try { Wait-ForeignLoadGone ((Get-Date).AddSeconds(-1)) 0 } catch { $foreign = $_.Exception.Message }
+Assert-Equal 'a foreign process still busy at the deadline fails the wait' $true ("$foreign" -match 'qemu-system-x86_64, node')
+$lockedOut = $null
+try { $l3 = Enter-RecordingLock 0; Exit-RecordingLock $l3 } catch { $lockedOut = $_.Exception.Message }
+Assert-Equal 'Enter-RecordingLock gives up on a foreign process, naming it' $true ("$lockedOut" -match 'still busy at the deadline')
+$script:ForeignProcessProbe = { @() }
+$again = Enter-RecordingLock 1
+Assert-Equal 'the lock was freed when the foreign wait gave up' $true ($null -ne $again)
+Exit-RecordingLock $again
+$script:ForeignProcessProbe = $null
+$realProbe = $null
+try { $null = @(Get-BusyForeignProcess) } catch { $realProbe = $_.Exception.Message }
+Assert-Equal 'the real probe runs without error' $null $realProbe
+
 # Which runs take the lock.
 Assert-Equal 'dino-store-shots records' $true (Test-RecordingRun @('dino-onboarding-skip', 'dino-store-shots'))
 Assert-Equal 'other checks do not' $false (Test-RecordingRun @('dino-onboarding-skip', 'dino-record'))
@@ -116,6 +138,18 @@ $ast = [System.Management.Automation.Language.Parser]::ParseFile($checkPath, [re
 $fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Assert-ClipSmooth' }, $true)
 Assert-Equal 'Assert-ClipSmooth exists in the check' $true ($null -ne $fn)
 Invoke-Expression $fn.Extent.Text
+$fpsFn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Measure-ClipFps' }, $true)
+Assert-Equal 'Measure-ClipFps exists in the check' $true ($null -ne $fpsFn)
+Invoke-Expression $fpsFn.Extent.Text
+Assert-Equal 'a fast grab keeps 10 fps' 10 (Measure-ClipFps -MaxFps 10 -GrabSeconds 0.05)
+Assert-Equal 'a grab of 80 ms (100 ms with the 25% margin) keeps 10 fps' 10 (Measure-ClipFps -MaxFps 10 -GrabSeconds 0.08)
+Assert-Equal 'a grab of exactly 100 ms lowers to 8 fps (no full rate without the margin)' 8 (Measure-ClipFps -MaxFps 10 -GrabSeconds 0.1)
+Assert-Equal 'a 150 ms grab lowers to 5 fps' 5 (Measure-ClipFps -MaxFps 10 -GrabSeconds 0.15)
+$slowHost = ''
+try { Measure-ClipFps -MaxFps 10 -GrabSeconds 1 | Out-Null } catch { $slowHost = $_.Exception.Message }
+Assert-Equal 'a 1 s grab fails the clip instead of recording a slideshow' $true ($slowHost -match 'too slow to record' -and $slowHost -match 'under the 5 fps minimum')
+$runnerSource = Get-Content (Join-Path $PSScriptRoot 'desktop-vm\Invoke-DesktopTest.ps1') -Raw
+Assert-Equal 'the host encodes a clip at its captured rate' $true ($runnerSource -match '-framerate \$clipFps')
 function Test-Throws([scriptblock]$Block) { try { & $Block | Out-Null; return $null } catch { return $_.Exception.Message } }
 Assert-Equal '0 repeated frames pass' $null (Test-Throws { Assert-ClipSmooth -Clip 'shelf' -Total 30 -Repeated 0 -MaxFraction 0.02 })
 Assert-Equal '1 of 60 (1.7%) passes' $null (Test-Throws { Assert-ClipSmooth -Clip 'page' -Total 60 -Repeated 1 -MaxFraction 0.02 })

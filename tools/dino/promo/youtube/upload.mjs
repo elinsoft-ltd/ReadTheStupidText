@@ -1,7 +1,8 @@
 // Slice 435 item 4 (code only until the owner's grant): uploads rendered videos to the channel.
 //
 //   node upload.mjs --out <render folder> --book <stem> --lang <code,...> [--privacy unlisted|public] [--ai-disclosure] [--yes]
-//   node upload.mjs --authorize          the owner's one-time sign-in (the channel's Google account); saves the refresh token
+//   node upload.mjs --trailer <video path> --title <text> [--description <text>] [--privacy unlisted] [--yes]   one trailer file (Slice 480 item 5): unlisted, made for kids, never uploaded twice
+//   node upload.mjs --authorize        the owner's one-time sign-in (the channel's Google account); saves the refresh token
 //
 // DRY RUN BY DEFAULT: without --yes it reads nothing from the secrets store, opens no connection and only prints what it would send.
 // Unlisted by default; `--privacy public` is refused until the owner has said yes on the first video (--owner-approved).
@@ -22,10 +23,10 @@ const SKIPPED_PLAYLIST = 'skipped';
 export const UPLOADED_FILE ='uploaded.json'; // <out>/<book>/uploaded.json: language -> { hash (of video.mp4), id, thumbnail, playlist, done }; the git-ignored out folder
 
 export function parseArgs(argv) {
-  const options = { privacy: PRIVACY.unlisted, aiDisclosure: false, yes: false, ownerApproved: false, authorize: false, lang: 'all', book: null, out: null };
+  const options = { privacy: PRIVACY.unlisted, aiDisclosure: false, yes: false, ownerApproved: false, authorize: false, lang: 'all', book: null, out: null, trailer: null, title: null, description: '' };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (['--out', '--book', '--lang', '--privacy'].includes(arg)) {
+    if (['--out', '--book', '--lang', '--privacy', '--trailer', '--title', '--description'].includes(arg)) {
       options[arg.slice(2)] = valueOf(argv, i, arg);
       i += 1;
     } else if (arg === '--ai-disclosure') options.aiDisclosure = true;
@@ -35,6 +36,7 @@ export function parseArgs(argv) {
     else throw new Error(`Unknown argument ${arg}`);
   }
   languagesOf(options.lang);
+  if (options.trailer && !options.title) throw new Error('--trailer needs --title');
   if (!Object.values(PRIVACY).includes(options.privacy)) throw new Error(`--privacy must be one of ${Object.values(PRIVACY).join(', ')}`);
   if (options.privacy === PRIVACY.public && !options.ownerApproved) throw new Error('Public uploads wait for the owner\'s yes on the first (unlisted) video: pass --owner-approved only after it is recorded in the slice file.');
   return options;
@@ -330,10 +332,48 @@ export function exitCodeFor(left, failed) {
   return failed.length ? EXIT_QUOTA_STOP_AFTER_FAILURE : EXIT_QUOTA_STOP;
 }
 
+const TRAILER_RECORD_SUFFIX = '.uploaded.json'; // <trailer video path>.uploaded.json: { hash, id, privacy, done }; next to the trailer, so a rerun of the same file never makes a second upload
+
+/** Pure: the videos.insert body of a trailer (Slice 480 item 5): the given title and description, always made for kids, unlisted unless told otherwise. */
+export function trailerBody(options) {
+  return insertBody({ title: options.title, description: options.description, tags: ['Dino Reader', 'trailer', 'kids'], defaultLanguage: 'en', defaultAudioLanguage: 'en' }, { privacy: options.privacy, containsSyntheticMedia: options.aiDisclosure });
+}
+
+/** Uploads one trailer file through the same resumable loop as the books; returns the video id. A done record of the same bytes is a skip (no second upload). */
+export async function uploadTrailer(auth, options, io = {}) {
+  const log = io.log ?? console.log;
+  const upload = io.uploadVideo ?? uploadVideo;
+  const read = io.readBack ?? readBack;
+  const video = resolve(options.trailer);
+  if (!existsSync(video)) throw new Error(`--trailer: no file at ${video}`);
+  const recordFile = video + TRAILER_RECORD_SUFFIX;
+  const hash = await videoHash(video);
+  const record = existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, 'utf8')) : {};
+  if (record.done && record.hash === hash) { log(`SKIP trailer: this exact video is already up (${record.id})`); return record.id; }
+  const entry = { hash, id: record.hash === hash ? record.id : undefined, privacy: options.privacy };
+  if (!entry.id) { entry.id = await upload(auth, video, trailerBody(options)); writeFileSync(recordFile, JSON.stringify(entry, null, 2)); }
+  const back = await read(auth, entry.id);
+  log(`UPLOADED trailer ${entry.id} ${JSON.stringify(back)}`);
+  if (back.privacy !== options.privacy) throw new Error(`trailer ${entry.id}: asked for ${options.privacy}, YouTube shows ${back.privacy}`);
+  entry.done = true;
+  writeFileSync(recordFile, JSON.stringify(entry, null, 2));
+  return entry.id;
+}
+
+async function uploadTrailerMain(options) {
+  if (!options.yes) {
+    console.log(`DRY RUN trailer: would upload ${resolve(options.trailer)} as ${options.privacy}, made for kids\n${JSON.stringify(trailerBody(options))}\nDry run only: nothing was sent. Add --yes to upload.`);
+    return 0;
+  }
+  await uploadTrailer(accessToken(), options);
+  return 0;
+}
+
 /** Returns the process exit code: 0 done, 2 when a quota stop left languages undone, 3 when that quota stop also followed a failed update. */
 export async function main(argv) {
   const options = parseArgs(argv);
   if (options.authorize) { await authorize(); return 0; }
+  if (options.trailer) return uploadTrailerMain(options);
   if (!options.out || !options.book) throw new Error('--out and --book are required');
   const items = plan(options);
   if (!options.yes) { printDryRun(items, options); return 0; }
