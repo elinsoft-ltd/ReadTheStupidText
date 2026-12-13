@@ -220,7 +220,7 @@ export function parseArgs(argv) {
         else if (flag === '--locales') options.locales = requireValue(flag, argv[++i]).split(',').map((locale) => locale.trim()).filter((locale) => locale !== '');
         else throw new Error(`Unknown argument "${flag}". Usage: store-products.mjs [--apply] [--store apple|google|microsoft]... [--content <folder>] [--book <stem>] [--check-prices] [--locales <list>] [--submit]`);
     }
-    if (options.stores.length === 0) options.stores = [...ALL_STORES];
+    if (options.stores.length === 0) options.stores = options.locales === null ? [...ALL_STORES] : [Store.Apple]; // Slice 635 review #1: a --locales run is Apple only, so it never creates a Play or Microsoft product
     checkSubscriptionFlags(options);
     return options;
 }
@@ -233,6 +233,7 @@ function checkSubscriptionFlags(options) {
         if (options.book !== null) throw new Error(`${flag} only applies to the Apple subscription listings, not to --book.`);
         if (!options.stores.includes(Store.Apple)) throw new Error(`${flag} only applies to the Apple store; add --store apple.`);
     }
+    if (options.locales !== null && options.stores.some((store) => store !== Store.Apple)) throw new Error('--locales only applies to the Apple store; use --store apple alone (it must not create anything in Google or Microsoft).');
     if (options.locales !== null && options.submit) throw new Error('--submit with --locales is refused: --submit is for the final all-locales run only (a one-locale version sent to review blocks the rest run).');
 }
 
@@ -256,7 +257,13 @@ export function selectBooks(books, stem) {
 
 /** Pure: the products one store's run handles: the books, then the subscriptions only when no single book was asked for (Decision 4). */
 export function itemsForStore(store, books, options) {
+    if (options.locales) return subscriptionItemsFor(store); // Slice 635 item 9: a --locales run touches only the subscription listings, never a book
     return options.book === null ? [...books, ...subscriptionItemsFor(store)] : books;
+}
+
+/** Pure: the books a run handles: none for a --locales run (Slice 635 item 9), else the paid books (one with --book). */
+export function booksForRun(allBooks, options) {
+    return options.locales ? [] : selectBooks(allBooks, options.book);
 }
 
 /** Pure: `text` itself when it fits `max`, else cut at the last whole word that fits (a single long word is cut hard); never ends in punctuation or a space, and adds none. */
@@ -448,7 +455,8 @@ export async function applePricePointId(asc, iapId) {
 }
 
 /** Every Apple territory id, page by page (review #7: one page would leave the rest never sold). Exported for the test. */
-export async function appleTerritoryIds(asc) {
+export async function appleTerritoryIds(asc, session = null) {
+    if (session?.territoryIds) return session.territoryIds; // Slice 635 item 39: one territory listing per run, not one per product
     const ids = [];
     let path = `/v1/territories?limit=${APPLE_TERRITORY_LIMIT}`;
     for (let page = 0; path !== null && page < APPLE_TERRITORY_MAX_PAGES; page++) {
@@ -457,6 +465,7 @@ export async function appleTerritoryIds(asc) {
         path = applePagePath(json.links?.next);
     }
     if (path !== null) throw new Error('list territories: more pages than expected, so the list would be incomplete');
+    if (session) session.territoryIds = ids;
     return ids;
 }
 
@@ -1467,7 +1476,7 @@ export async function createAppleSubscription(asc, item, appId, session = {}) {
         did = true;
     }
     if (await missing(`/v1/subscriptions/${id}/subscriptionAvailability`, 'the availability')) {
-        must(await asc.post('/v1/subscriptionAvailabilities', appleSubscriptionAvailabilityBody(id, await appleTerritoryIds(asc))), 'set availability');
+        must(await asc.post('/v1/subscriptionAvailabilities', appleSubscriptionAvailabilityBody(id, await appleTerritoryIds(asc, session))), 'set availability');
         did = true;
     }
     if (await appleSubscriptionPricesAndTrial(asc, item, id, fresh, session)) did = true;
@@ -2010,7 +2019,7 @@ export function isEntryScript(moduleUrl, argvPath = process.argv[1]) {
 
 async function main() {
     const options = parseArgs(process.argv.slice(2));
-    const books = selectBooks(paidBooksFrom(readContentEntries(options.contentRoot)), options.book);
+    const books = booksForRun(paidBooksFrom(readContentEntries(options.contentRoot)), options);
     if (options.checkPrices) return runPriceCheck(books);
     if (!options.apply) {
         console.log(`DRY RUN (nothing is created; add --apply to create): ${books.length} paid book(s)`);
