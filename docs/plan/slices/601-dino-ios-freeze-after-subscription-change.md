@@ -107,7 +107,7 @@ resume: (2026-12-11) PR #1846 merges as the partial it states: the iOS target is
 
 #### From review
 
-- review read: `reviews/s601-check3.md` (no findings, five out-of-scope nits; each skipped with its reason, Slice 636 item 36):
+- review read: `reviews/s601-check3.md` (no findings, five out-of-scope nits; each one is listed below with its reason, Slice 636 item 36):
 - Skipped nit 1 (`reviews/s601-check3.md`): "GalleryPage.xaml.cs ~2086: CheckLockedShelf owes without a waiter, so a rebuild owed during a buy can wait until the next minute tick." - a wait of at most one minute, no state lost; the same reason as skipped #3 of check2 below (OnAppearing and the minute tick rebuild).
 - Skipped nit 2 (`reviews/s601-check3.md`): "ShelfUiPass.cs:86: a staged book-text update arriving while the Store tab is on top is not re-checked when Books returns." - the update stays staged, nothing is dropped, and the next shelf refresh applies it; no crash, data loss or wrong purchase state.
 - Skipped nit 3 (`reviews/s601-check3.md`): "GalleryPage.xaml.cs ~520: non-lock refresh work of the old RefreshShelfAsync on Changed is gone (unconfirmed any state depends on it)." - the reviewer itself found no state that depends on it; the S21 `subscription` flow passed without it.
