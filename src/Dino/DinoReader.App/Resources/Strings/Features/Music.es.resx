@@ -5,9 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Music_Title" xml:space="preserve"><value>Música de fondo</value></data>
-  <data name="Music_Group" xml:space="preserve"><value>Escucha</value></data>
-  <data name="Music_SwitchTitle" xml:space="preserve"><value>Música mientras suena un libro</value></data>
-  <data name="Music_SwitchSub" xml:space="preserve"><value>Música suave bajo la voz. Empieza con el libro.</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>Una lista para todas las listas de reproducción. Cada una la activa o la desactiva.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>Bajo</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>Medio</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>Alto</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>Vista previa · {0} de {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>Pausar {0}</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>Pista anterior</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>Pista siguiente</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>Retroceder 10 segundos</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>Avanzar 10 segundos</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>Usar {0}</value></data>
   <data name="Music_LoudnessTitle" xml:space="preserve"><value>Volumen</value></data>
   <data name="Music_LoudnessHelper" xml:space="preserve"><value>El nivel de Dino es la marca central. La voz siempre se oye por encima.</value></data>
   <data name="Music_ModeTitle" xml:space="preserve"><value>Cuando acaba una pista</value></data>

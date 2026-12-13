@@ -15,6 +15,8 @@ public static class MusicRegistration
 		services.AddSingleton(_ => new MusicPackStore(Path.Combine(FileSystem.AppDataDirectory, MusicFolder), FileSystem.CacheDirectory, new MusicPackFetcher(CatalogHttp), ReadCatalogAsync, AudioPackLog.Write));
 		services.AddSingleton<IMusicPlayer, MusicPlayer>();
 		services.AddSingleton<BackgroundMusic>();
+		// Slice 598: the music page's preview has its own native player, so it never touches the playlist music's player.
+		services.AddTransient(sp => new MusicPreview(new MusicPlayer(), sp.GetRequiredService<MusicPackStore>(), sp.GetRequiredService<BackgroundMusic>()));
 		return services;
 	}
 

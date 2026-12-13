@@ -1,9 +1,10 @@
 namespace DinoReader.Core;
 
-/// <summary>The three tabs of the grown-ups' corner (Slice 325 part A). Never persisted.</summary>
+/// <summary>The four tabs of the grown-ups' corner (Slice 325 part A; Slice 598 adds Playlists after Books). Never persisted.</summary>
 public enum CornerTab
 {
     Books,
+    Playlists,
     Store,
     Settings,
 }

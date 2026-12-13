@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>فهرست‌های پخش</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>بزرگ‌ترها قصه‌ها را انتخاب می‌کنند. دینو آن‌ها را یکی پس از دیگری می‌خواند.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>فهرست موسیقی پس‌زمینه</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>نمایش در صفحهٔ قفل گوشی</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>خاموش: پخش می‌شود بدون اینکه چیزی روی صفحهٔ قفل دیده شود</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>پیش‌فرض</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>همهٔ کتاب‌های قفسه</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>هر کتاب، به ترتیب قفسه</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} کتاب</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>۱ کتاب</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0} ردشده</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>موسیقی روشن</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>موسیقی خاموش</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>حدود {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} دقیقه</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} ساعت و {1} دقیقه</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>الان چیزی برای پخش نیست</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>پخش {0}</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>فهرست پخش تازه</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>ویرایش فهرست پخش</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>نام</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>موسیقی پس‌زمینه</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>فهرست موسیقی شما را زیر این قصه‌ها پخش می‌کند</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>به این ترتیب خوانده می‌شوند</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{0} از {1} پخش می‌شود</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>دیگر در قفسهٔ شما نیست · ردشده</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>افزودن کتاب از قفسه</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>همهٔ کتاب‌های قفسه از قبل در این فهرست هستند</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>ذخیرهٔ فهرست پخش</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>حذف فهرست پخش</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>«{0}» حذف شود؟</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>برداشتن {0}</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>جابه‌جایی {0}</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>بازگشت</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>بازگشت به فهرست‌های پخش</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>داستان قبلی</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>داستان بعدی</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · داستان {1} از {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>باز · قفل می‌شود تا {0} ثانیه دیگر</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>انصراف</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>این فهرست خودش قفسهٔ شما را دنبال می‌کند. فقط موسیقی‌اش را می‌شود عوض کرد.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>فهرست ذخیره نشد. کمی بعد دوباره امتحان کنید.</value></data>
+</root>

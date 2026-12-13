@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>Afspeellijsten</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>Volwassenen kiezen de verhalen. Dino leest ze na elkaar voor.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>Lijst met achtergrondmuziek</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>Tonen op het vergrendelscherm van de telefoon</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>Uit: speelt af zonder iets op het vergrendelscherm</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>Standaard</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>Alle boeken op de plank</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>Elk boek, in de volgorde van de plank</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} boeken</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 boek</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0} overgeslagen</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>muziek aan</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>muziek uit</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>ongeveer {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} u {1} min</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>Nu niets om af te spelen</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>{0} afspelen</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>Nieuwe afspeellijst</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>Afspeellijst bewerken</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>Naam</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>Achtergrondmuziek</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>Speelt je muzieklijst onder deze verhalen</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>In deze volgorde gelezen</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{0} van {1} worden afgespeeld</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>Niet meer op je plank · overgeslagen</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>Boeken van de plank toevoegen</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>Elk boek op de plank staat al in deze lijst</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>Afspeellijst opslaan</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>Afspeellijst verwijderen</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>"{0}" verwijderen?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>{0} verwijderen</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>{0} verplaatsen</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>Terug</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>Terug naar afspeellijsten</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>Vorig verhaal</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>Volgend verhaal</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · verhaal {1} van {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Ontgrendeld · vergrendelt over {0} s</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>Annuleren</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Deze lijst volgt je plank vanzelf. Alleen de muziek kan worden aangepast.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>De lijst kon niet worden opgeslagen. Probeer het zo meteen opnieuw.</value></data>
+</root>

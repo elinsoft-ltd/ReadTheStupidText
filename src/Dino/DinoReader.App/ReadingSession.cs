@@ -110,6 +110,9 @@ public sealed partial class ReadingSession
 	/// Moving the mark or swiping to another page (<see cref="ClearFinished"/>) means Play starts there instead.</summary>
 	public bool Finished { get; private set; }
 
+	/// <summary>Slice 598: the line that opens a read from page 1: the book's name, or "Now, the story of ..." when a playlist moved on to this book. Set by the reading page before it plays.</summary>
+	public SpokenLine OpeningLine { get; set; } = SpokenLine.Title;
+
 	public void ClearFinished() => Finished = false;
 
 	public event EventHandler<int>? SentenceChanged;

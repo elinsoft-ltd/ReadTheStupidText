@@ -5,9 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Music_Title" xml:space="preserve"><value>Bakgrundsmusik</value></data>
-  <data name="Music_Group" xml:space="preserve"><value>Lyssning</value></data>
-  <data name="Music_SwitchTitle" xml:space="preserve"><value>Musik medan en bok spelas</value></data>
-  <data name="Music_SwitchSub" xml:space="preserve"><value>Mjuk musik under rösten. Den startar med boken.</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>En lista för alla spellistor. Varje spellista slår på eller av den.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>Låg</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>Medel</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>Hög</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>Förhandslyssning · {0} av {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>Pausa {0}</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>Föregående spår</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>Nästa spår</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>10 sekunder bakåt</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>10 sekunder framåt</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>Använd {0}</value></data>
   <data name="Music_LoudnessTitle" xml:space="preserve"><value>Volym</value></data>
   <data name="Music_LoudnessHelper" xml:space="preserve"><value>Dinos nivå är mittmärket. Rösten ligger alltid överst.</value></data>
   <data name="Music_ModeTitle" xml:space="preserve"><value>När ett spår tar slut</value></data>

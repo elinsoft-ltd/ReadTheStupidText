@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>Playlists</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>Grown-ups pick the stories. Dino reads them one after another.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>Background music list</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>Show on the phone's lock screen</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>Off: plays with nothing on the lock screen</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>Default</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>All books on the shelf</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>Every book, in shelf order</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} books</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 book</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0} skipped</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>music on</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>music off</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>about {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>Nothing to play now</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>Play {0}</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>New playlist</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>Edit playlist</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>Name</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>Background music</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>Plays your music list under these stories</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>Read in this order</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{0} of {1} will play</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>Not on your shelf now · skipped</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>Add books from the shelf</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>Every book on the shelf is already in this playlist</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>Save playlist</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>Delete playlist</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>Delete "{0}"?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>Move {0}</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>Back to playlists</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>Previous story</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>Next story</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · story {1} of {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Unlocked · locks in {0} s</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>This playlist follows your shelf by itself. Only its music can be changed.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>The playlist could not be saved. Try again in a moment.</value></data>
+</root>

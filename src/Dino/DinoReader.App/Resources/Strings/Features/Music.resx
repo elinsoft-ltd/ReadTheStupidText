@@ -5,9 +5,17 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Music_Title" xml:space="preserve"><value>Background music</value></data>
-  <data name="Music_Group" xml:space="preserve"><value>Listening</value></data>
-  <data name="Music_SwitchTitle" xml:space="preserve"><value>Music while a book plays</value></data>
-  <data name="Music_SwitchSub" xml:space="preserve"><value>Soft music under the voice. It starts with the book.</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>One list for every playlist. Each playlist turns it on or off.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>Quiet</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>Loud</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>Preview · {0} of {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>Pause {0}</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>Previous track</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>Next track</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>Back 10 seconds</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>Ahead 10 seconds</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>Use {0}</value></data>
   <data name="Music_LoudnessTitle" xml:space="preserve"><value>Loudness</value></data>
   <data name="Music_LoudnessHelper" xml:space="preserve"><value>Dino's level is the middle mark. The voice always stays on top.</value></data>
   <data name="Music_ModeTitle" xml:space="preserve"><value>When a track ends</value></data>

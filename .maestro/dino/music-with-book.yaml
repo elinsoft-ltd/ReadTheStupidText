@@ -1,13 +1,13 @@
-# Slice 484 item 10: with the music on, reading a book starts the music; leaving the book stops it.
-# The music pack is fetched first through the Settings page (the music only starts once the pack is on the phone), so the flow needs the network.
+# Slice 598 item 7 (rewrites Slice 484 item 10): a book opened from the shelf never starts the music; a playlist whose music switch is on does, and leaving the reading page stops it.
+# The music pack is fetched first through the music list page (the music only starts once the pack is on the phone), so the flow needs the network.
 # The proof is the Debug log lines the music writes ("[Music] ..."): run-flows.ps1 checks every expect-log line after the flow.
-# To see it fail against the old behaviour: on a build from before this slice there is no music row and no "[Music]" line.
+# To see it fail against the old behaviour: on a build from before this slice a book from the shelf starts the music ("[Music] play" before the playlist is played).
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK open-book opened page=1
-# expect-log: [Music] play
+# expect-log: [Music] start for playlist all-books
 # expect-log: [Music] stop
 appId: uk.sirous.dinoreader.dbg
-name: Reading a book starts the background music, leaving it stops it (Dino)
+name: A shelf book never starts the music; playing a playlist does and leaving it stops it (Dino)
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, downloaded packs incl. the music pack); fine here: the flow starts from a fresh install on the starter shelf and fetches the music pack itself.
@@ -28,16 +28,13 @@ name: Reading a book starts the background music, leaving it stops it (Dino)
       id: LockChip
     timeout: 30000
 - tapOn:
-    id: GallerySettings
+    id: GalleryPlaylists
     waitToSettleTimeoutMs: 300
-- scrollUntilVisible:
-    element:
-      id: SettingsMusicRow
 - tapOn:
-    id: SettingsMusicRow
+    id: PlaylistsMusicList
 - extendedWaitUntil:
     visible:
-      text: Playlist
+      text: When a track ends
     timeout: 180000
 # Restart the app (no clearState, so the music pack stays) to come back to the child shelf.
 - launchApp:
@@ -49,6 +46,7 @@ name: Reading a book starts the background music, leaving it stops it (Dino)
     visible:
       id: StoryTile
     timeout: 60000
+# A book from the shelf: it reads, and no music line is written ("[Music] play" is never expected before the playlist below).
 - launchApp:
     stopApp: false
     arguments:
@@ -59,7 +57,34 @@ name: Reading a book starts the background music, leaving it stops it (Dino)
     visible:
       id: ReadingSurface
     timeout: 60000
-# The read is Playing while the control describes itself as Pause; the music starts with it.
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 90000
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 15000
+# The built-in playlist "All books on the shelf" has its music on: Play starts the read and the music with it.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GalleryPlaylists
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PlaylistPlayall-books
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 60000
 - extendedWaitUntil:
     visible: Pause
     timeout: 90000

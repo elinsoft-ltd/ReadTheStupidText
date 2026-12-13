@@ -41,6 +41,7 @@ public enum IconKind
 	TabBooks,
 	TabStore,
 	TabSettings,
+	TabPlaylists,
 	CloudOff,
 }
 
@@ -81,7 +82,7 @@ public sealed class IconView : ContentView
 	private const string AddBookPlus = "M18 15.9v4.2M15.9 18h4.2";
 
 	// Slice 189: the grown-ups button (a book with a plus at its lower right) and the cover's "⋯" dots are drawn on the exact 24-unit grid of the mock, not stretched to their own bounds.
-	private static readonly HashSet<IconKind> ExactGridKinds = [IconKind.BookPlus, IconKind.MoreDots, IconKind.MoreDotsVertical, IconKind.Speech, IconKind.Page, IconKind.ReadAloud, IconKind.SkipNext, IconKind.Phone, IconKind.Wifi, IconKind.SoundOff, IconKind.TabBooks, IconKind.TabStore, IconKind.TabSettings, IconKind.CloudOff];
+	private static readonly HashSet<IconKind> ExactGridKinds = [IconKind.BookPlus, IconKind.MoreDots, IconKind.MoreDotsVertical, IconKind.Speech, IconKind.Page, IconKind.ReadAloud, IconKind.SkipNext, IconKind.Phone, IconKind.Wifi, IconKind.SoundOff, IconKind.TabBooks, IconKind.TabStore, IconKind.TabSettings, IconKind.TabPlaylists, IconKind.CloudOff];
 
 	// The Wi-Fi icon's dot: a filled circle of r 1 at (12, 19.5), unstroked, as the mock draws it.
 	private const string WifiDot = "M11 19.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0z";
@@ -118,6 +119,7 @@ public sealed class IconView : ContentView
 		// Slice 325 part A: the corner's tab icons, copied from the 2026-11-08 grown-up mock (frames P1, L1; rect and circle rewritten as arcs).
 		[IconKind.TabBooks] = "M5 4.5h4v15H5z M10.5 4.5h4v15h-4z M16 5.5l3.5-.8 3 14.3-3.5.8z",
 		[IconKind.TabStore] = "M4 9.5L5.5 4h13L20 9.5 M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0 M5.5 11.5V20h13v-8.5 M10 20v-5h4v5",
+		[IconKind.TabPlaylists] = "M4 6h11M4 12h11M4 18h7 M18 14v6l3-2 M15.5 19a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0",
 		[IconKind.TabSettings] = "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1",
 		// Slice 398 (mock SB7): the offline notice's crossed-out cloud.
 		[IconKind.CloudOff] = "M3 3l18 18 M8.5 6.3A6 6 0 0 1 17.6 10H18a4 4 0 0 1 2.3 7.3 M16.5 19H7a5 5 0 0 1-1.6-9.7",

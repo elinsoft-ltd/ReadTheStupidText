@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>Плейлисты</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>Взрослые выбирают истории. Дино читает их одну за другой.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>Список фоновой музыки</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>Показывать на экране блокировки телефона</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>Выкл.: играет, ничего не показывая на экране блокировки</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>Основной</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>Все книги на полке</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>Каждая книга, в порядке полки</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>Книг: {0}</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 книга</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>пропускается: {0}</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>музыка включена</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>музыка выключена</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>около {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} мин</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} ч {1} мин</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>Сейчас нечего играть</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>Играть: {0}</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>Новый плейлист</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>Изменить плейлист</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>Название</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>Фоновая музыка</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>Играет ваш список музыки под этими историями</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>Читаются в таком порядке</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>Будет играть {0} из {1}</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>Больше нет на вашей полке · пропускается</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>Добавить книги с полки</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>Все книги с полки уже в этом плейлисте</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>Сохранить плейлист</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>Удалить плейлист</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>Удалить «{0}»?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>Убрать: {0}</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>Переместить: {0}</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>Назад</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>Назад к плейлистам</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>Предыдущая история</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>Следующая история</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · история {1} из {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Открыто · закроется через {0} с</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Этот плейлист сам следует за вашей полкой. Можно изменить только его музыку.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>Не удалось сохранить плейлист. Попробуйте ещё раз чуть позже.</value></data>
+</root>

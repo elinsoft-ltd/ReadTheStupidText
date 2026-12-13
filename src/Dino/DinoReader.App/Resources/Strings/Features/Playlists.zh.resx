@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>播放列表</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>由大人挑选故事，恐龙一个接一个地读给孩子听。</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>背景音乐列表</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>在手机锁屏上显示</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>关闭：播放时锁屏上不显示任何内容</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>默认</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>书架上的所有书</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>每本书，按书架顺序</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} 本书</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 本书</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>跳过 {0} 本</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>音乐已开</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>音乐已关</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>约 {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} 分钟</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} 小时 {1} 分钟</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>现在没有可播放的内容</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>播放 {0}</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>新建播放列表</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>编辑播放列表</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>名称</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>背景音乐</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>在这些故事下面播放你的音乐列表</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>按此顺序朗读</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{1} 本中有 {0} 本会播放</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>已不在你的书架上 · 已跳过</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>从书架添加书</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>书架上的每本书都已在这个列表里</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>保存播放列表</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>删除播放列表</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>删除“{0}”？</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>移除 {0}</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>移动 {0}</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>返回</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>返回播放列表</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>上一个故事</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>下一个故事</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · 第 {1} 个故事，共 {2} 个</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>已解锁 · {0} 秒后锁定</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>这个列表会自动跟随你的书架，只能更改它的音乐。</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>无法保存列表。请稍后再试。</value></data>
+</root>
