@@ -132,7 +132,7 @@ Part B results (built 2026-11-15, SDK 11.0.100 installed into the worktree's ign
 - **Device:** Dino's per-page iOS status-bar icon colour (`StatusBarPageViewController`, Slice 325 A4) on the handler-based NavigationPage: check on an iOS simulator or device that the icons still follow each page.
 - **Device:** iOS NavigationPage/TabbedPage handlers (Dino), Windows CollectionView2 (opted out for Dino, so unchanged).
 - **CI after merge:** Node 26 in the release scripts (first release run).
-- **CI after merge:** Dependabot nuget/npm PRs, including versions held in `.props` files, after the first weekly cycle.
+- ~~**CI after merge:** Dependabot nuget/npm PRs, including versions held in `.props` files, after the first weekly cycle.~~ (live check 2026-12-13, passed: Dependabot PR #1956 "Bump the nuget-minor-patch group with 4 updates", merged 2026-12-12 19:04 UTC, bumped `MauiVersion` 11.0.10 -> 11.0.20 in `Directory.Build.props`.)
 - **Device:** ARM64 MSIX.
 - **Device:** Windows tray read in the Hyper-V VM.
 - **CI after merge:** TestFlight build of each app.

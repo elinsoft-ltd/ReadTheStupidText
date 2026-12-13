@@ -31,6 +31,7 @@ None for this pass.
 #### Follow-ups
 
 - The 2026-11-27 live check (no Windows target in `store-size-check.ps1`) is resolved by item 1 above.
+- Live check 2026-12-13 (curl of `https://apps.microsoft.com/detail/9N9VHRLCZXN5?gl=GB&hl=en-gb`), failed: the page's product data holds 4 screenshots (`imagePositionInfo` Desktop/0...) and `"trailers":[]`, not 8 screenshots and the trailer. Still to do: read submission 1152921505702529774's state and the live listing through the Partner Center API (read-only) to tell whether it never certified, was replaced by a later submission without the set, or the en-GB market shows another language's set; then push the 8 shots and trailer again only on the owner's ask.
 
 #### From review
 

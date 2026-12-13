@@ -12,7 +12,7 @@ Why: Slice 476 fixed the position lookup for a read that starts mid-book (Cause 
 
 **Work:**
 - [x] 1. Cause B (Freddy), built by the second route (keep the line break in `StoryTranslation.SplitSpoken`; no re-line, no re-upload): make `SentenceDump.cs` cut pieces the way the app does, or keep the line break in `StoryTranslation.SplitSpoken`; re-line Freddy's fa manifest (`content/dino/freddy-and-the-slipper/audio/fa/`), re-upload. Done when a probe over the real fa manifest finds no start position of Freddy with a piece without a clip (50 before).
-- [ ] 2. After release, the Slice 476 query (`dino_usage`, `blob1='fallback'`, `blob9='premade_audio:text_mismatch'`, `blob3='fa'`, `docs/analytics/dino-voice-queries.md`) shows no new fa row for Freddy (a Watch line, not a wait inside this slice).
+- [x] 2. (passed 2026-12-13, see Not yet verified) After release, the Slice 476 query (`dino_usage`, `blob1='fallback'`, `blob9='premade_audio:text_mismatch'`, `blob3='fa'`, `docs/analytics/dino-voice-queries.md`) shows no new fa row for Freddy (a Watch line, not a wait inside this slice).
 
 *Changed while building:*
 - Design option 2: `StoryTranslation.SplitSpoken`, `Sentences` and `CutLong` carry the raw gap between two sentences and keep it when it holds a line break (a blank line, CRLF or a space before the break included); any other gap stays one space. `SentenceDump.cs` is unchanged, it already hashes the raw table text. Freddy's manifest hashes already match, so no re-line and no re-upload.
@@ -39,7 +39,7 @@ Why: Slice 476 fixed the position lookup for a read that starts mid-book (Cause 
 
 #### Not yet verified
 - [phone] a Freddy fa read of the "مرغ و نخوده" line plays from the pack with read_voice premade.
-- [cloud] Watch item 2: after release, no new fa `text_mismatch` row for Freddy.
+- [x] ~~Watch item 2: after release, no new fa `text_mismatch` row for Freddy.~~ (live check 2026-12-13, passed: `dino_usage` has 0 rows of `premade_audio:text_mismatch`, `blob3='fa'`, book af402c99… (Freddy) from versions >= 1.137.3 (first tag with PR #1552) over the last 14 days.)
 - Live check 2026-12-07 (after wave 4): not run, no scripted phone flow reads this text and asserts `read_voice` `premade`. Needed: a Dino phone flow that opens Freddy in Farsi at the "مرغ و نخوده" line, starts the read and greps the usage line; it goes through its own reviewed slice (this docs run ships no code).
 
 Back link: [Slice 476](476-dino-farsi-pack-text-mismatch.md), item 4 and its Diagnosis.

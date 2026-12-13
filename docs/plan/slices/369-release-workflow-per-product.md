@@ -97,7 +97,7 @@ Line 136, replace "`release.yml` runs on every push to `main` and calls a reusab
 
 #### Not yet verified
 
-- First Dino-only merge runs only `release-dino.yml` and cuts only a `dino-v` tag.
+- ~~First Dino-only merge runs only `release-dino.yml` and cuts only a `dino-v` tag.~~ (live check 2026-12-13, passed: the push-triggered release-dino run 48904142110 on merge 8824c85cb (PR #1908, Dino-only paths `content/dino`, `docs/books`, `src/Dino`) succeeded; `release-rtst.yml` has no run; the merge's first tag is `dino-v1.138.11` (plus `dino-store-v1.138.11`), no `rtst-v` tag.)
 - First RTST-only merge runs only `release-rtst.yml` and cuts only an `rtst-v` tag.
 - One batched `workflow_dispatch` releases each product whose files changed.
 - No version goes backwards (new tags compared with the last `rtst-v` and `dino-v`).

@@ -59,4 +59,4 @@
 #### Not yet verified
 - [phone] iOS compile of the new lifecycle hooks and marks: the local iOS compile (`net11.0-ios`) passed after the CA1416 fix; the CI iOS build rechecks it. A later session reads that run.
 - [phone] Items 2 and 3, iOS part: the iOS simulator CI run (or a device) reading the `[Start]` lines and the `[Main]` `since=setup` stall lines in `layout-trace.log`, and a Release number for iOS. The S21 part is done (see Findings). A later session reads the CI run.
-- [phone] A second and third Release cold start on the S21: only one was taken, because the Play install is never force-stopped.
+- [x] (live check 2026-12-13, passed) A second and third Release cold start on the S21: Play 1.139.1 (versionCode 1139001), HOME then `am kill` (no pid left; a Play install is never force-stopped), `am start -W` LaunchState COLD, TotalTime 1060, 976 and 1034 ms (the earlier one was 1062 ms).
