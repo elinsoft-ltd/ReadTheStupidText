@@ -1,0 +1,45 @@
+name: doc-budget
+
+# Slice 633 item 2: plan.md and the root CLAUDE.md stay inside the docs size budget (bytes, the same numbers as ClaudeSkills `skills/archive-docs/doc-budget.mjs`:
+# plan.md 50,000, CLAUDE.md 20,000). An over-budget PR runs `archive-docs` before it merges. Pull requests only, no artifacts.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'plan.md'
+      - 'CLAUDE.md'
+      - '.github/workflows/doc-budget.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: doc-budget-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Check plan.md and CLAUDE.md against the size budget
+        run: |
+          status=0
+          for entry in plan.md:50000 CLAUDE.md:20000; do
+            file="${entry%%:*}"
+            budget="${entry##*:}"
+            bytes="$(wc -c < "$file")"
+            if [ "$bytes" -gt "$budget" ]; then
+              echo "::error file=$file::$file is $bytes bytes, budget $budget: run archive-docs"
+              status=1
+            else
+              echo "$file: $bytes bytes (budget $budget): ok"
+            fi
+          done
+          exit "$status"
