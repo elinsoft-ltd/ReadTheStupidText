@@ -27,6 +27,11 @@ public sealed class PlaylistStore
 		{
 			return _state ??= await ReadAsync().ConfigureAwait(false);
 		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			// no-fallback: the file could not be read just now; it shows as no playlists for this call only, nothing is cached, and UpdateAsync refuses to save until a read works
+			return PlaylistState.Empty;
+		}
 		finally
 		{
 			_gate.Release();
@@ -55,27 +60,19 @@ public sealed class PlaylistStore
 
 	private async Task<PlaylistState> ReadAsync()
 	{
-		try
+		// An IO error is not caught here: the caller caches nothing, so the real file is never written over from an empty guess (the lock may pass).
+		if (!File.Exists(_path))
 		{
-			if (!File.Exists(_path))
-			{
-				return PlaylistState.Empty;
-			}
-
-			PlaylistRead read = PlaylistFile.Read(await File.ReadAllTextAsync(_path).ConfigureAwait(false));
-			if (read.Damaged)
-			{
-				KeepDamagedCopy();
-			}
-
-			return read.State;
-		}
-		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-		{
-			// no-fallback: an unreadable file reads as no playlists; the built-in one still plays and the next save writes a fresh file
-			KeepDamagedCopy();
 			return PlaylistState.Empty;
 		}
+
+		PlaylistRead read = PlaylistFile.Read(await File.ReadAllTextAsync(_path).ConfigureAwait(false));
+		if (read.Damaged)
+		{
+			KeepDamagedCopy();
+		}
+
+		return read.State;
 	}
 
 	// The next save writes over the file, so what could not be read is copied to playlists.json.bad first (the first copy is kept; a later damaged read does not replace it).
