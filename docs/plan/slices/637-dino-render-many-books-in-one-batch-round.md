@@ -1,7 +1,9 @@
 ### Slice 637 — Dino: render many books' spoken clips in one Gemini batch round
 **Product:** Dino
 
-*Built 2026-12-13 (cloud run `cse_012UYzYUKMe2fscAzTPPCJzL`, commit 9e1f99f; review fixes applied locally), not yet verified on a real run; not merged.*
+*Built 2026-12-13 (cloud run `cse_012UYzYUKMe2fscAzTPPCJzL`, commit 9e1f99f; review fixes applied locally), not yet verified on a real run; not merged.* (Replaced 2026-12-13 plan-cleanup: PRs #1997 and #1998 are MERGED; `render_all.py` is on `origin/main` with the book steps (build-listen-all, check-audio, stamp, build, check) coded but only fake-runner tested.)
+
+*Plan-cleanup 2026-12-13: keep open. Own work left: item 4 (real proof) and item 6 (real small run), both blocked on one missing piece, a small-run hook: `git grep` of `render_all.py` on `origin/main` finds no option that adds one sentence or caps requests per book-language, so a real run would be all 22869 requests. Build that hook first, then do items 6 and 4 in one real run. The readonly-manifest warning nit (below) is a small item, not a reason to hold the slice.*
 
 *Changed while building:* the submit phase sends inline jobs of at most 15 MB only (no Files API route); `--max-jobs` is the cap, the account's enqueued-token cap is not read.
 
