@@ -1136,6 +1136,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
+### Slice 627: Feedback loop 2026-12-12-0031: night tooling and product leftovers ([slice](slices/627-feedback-loop-2026-12-12-0031-leftovers.md))
+- [chrome] 3 green ARM64 runs in a row on main after the MSB4018 retry (item 14b).
+- [chrome] A hung iOS simulator flow fails at the step cap (item 23b; `dinoreader-ios-sim.yml`).
+- [session] Next night's live-checks log ships its one PR after minute 45 (items 10).
+- [session] A killed live-checks session's status entry carries `noPrReason` (item 11).
+- [session] The install check fails on a settings file missing a hook (item 21; tested in the ClaudeSkills suite, not seen on a real failed install).
+- [session] The next release with a Worker change prints the Worker deploy hook build line from `batch-release.mjs watch` (item 1; tested with injected reads in the ClaudeSkills suite, not against the live Workers Builds API).
+- [chrome] After the Worker deploys, a request to an unknown slug shows with its `slug` in the `campaigns` Ninjalog index (item 16).
 
 ### Slice 613: Cloud agent sessions get the .NET 11 SDK from a startup hook ([slice](slices/613-cloud-sessions-build-with-dotnet-sdk.md))
 - [cloud] The `SessionStart` hook itself firing at session start (not an owner step): the proof run switched to the branch after it started, so the hook from `.claude/settings.json` was not read. Check the first cloud session started after this merges: its start output must show the `ensure-dotnet` line. (live check 2026-12-11: unreachable: this headless run has no cloud session to start)
