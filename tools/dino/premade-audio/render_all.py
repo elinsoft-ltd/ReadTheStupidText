@@ -229,10 +229,11 @@ class RenderAll:
         state = read_state(self.state_path)
         self.state_read = True
         self.pending, self.intent = state["jobs"], state["intent"]
+        self.changed = set(state["changed"])  # taken before resolve_intent: its network failure still saves the state, and must not wipe what is owed
+        self.stamped = set(state["stamped"])
+        self.foreign_silent, self.foreign_failures = dict(state["silent"]), dict(state["failures"])  # all of it until keep_foreign narrows it to the other book-languages
         self.resolve_intent()
         self.keep_foreign(state)
-        self.changed = set(state["changed"])
-        self.stamped = set(state["stamped"])
         covered = {}
         for job in self.pending:
             covered.setdefault(job["unit"], set()).update(job["keys"])
@@ -513,19 +514,19 @@ def run_round(runner, units, args, command_runner):
     code = runner.run()
     for unit in units:
         print(f"{unit.name}: {unit.summary.line(len(unit.sentences))}")
-    if code or args.no_book_steps:
+    if args.no_book_steps or (code and code != EXIT_ERRORS):
         return code
     if args.out:
         print("--out is a scratch folder: the book steps (build-listen-all, check-audio, stamp, build, check) read content/dino and are skipped")
-        return EXIT_OK
-    changed = changed_books(units, unit_complete)
+        return code or EXIT_OK
+    changed = changed_books(units, unit_complete)  # a unit error (code EXIT_ERRORS) still lets the complete books through; a book with a gap is not in this list
     failed = book_steps(changed, command_runner, runner.stamped, runner.mark_stamped)
     if failed:
         print(f"book step failed: {failed[0]}", file=sys.stderr)
         return EXIT_STEP_FAILED
     runner.book_steps_done(changed)
     print(f"{len(changed)} book(s) updated: {', '.join(changed) or 'none'}; one branch, one PR")
-    return EXIT_OK
+    return code or EXIT_OK
 
 
 if __name__ == "__main__":
