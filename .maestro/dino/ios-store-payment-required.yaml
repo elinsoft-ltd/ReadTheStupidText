@@ -48,6 +48,8 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "Continue" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
     timeout: 300000
+    # Optional: in a batch, an earlier flow on the same simulator has finished the first run already, so the shelf page shows instead.
+    optional: true
 - openLink: "dino-test://test-store?mode=ok"
 - extendedWaitUntil:
     visible: ".*Open in.*"
@@ -59,18 +61,22 @@ onFlowComplete:
     commands:
       - tapOn:
           text: Open
-# Only now is the first run skipped: with the sold book owned already it is left off the shelf.
-- openLink: "dino-test://skip-first-run?lang=en"
-- extendedWaitUntil:
-    visible: ".*Open in.*"
-    timeout: 20000
-    optional: true
+# Only now is the first run skipped (only when it is still showing): with the sold book owned already it is left off the shelf.
 - runFlow:
     when:
-      visible: ".*Open in.*"
+      visible: "Continue"
     commands:
-      - tapOn:
-          text: Open
+      - openLink: "dino-test://skip-first-run?lang=en"
+      - extendedWaitUntil:
+          visible: ".*Open in.*"
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
 - extendedWaitUntil:
     visible:
       id: StoryTile
