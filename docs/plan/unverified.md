@@ -102,9 +102,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] Batch 4 line 814 (Slice 248): the log marker `[Reading] left the page, read stopped` was not seen in run 48464596446.
 - [owner] Batch 4 lines 676/677 (Slice 323): the Vazirmatn font look is a person's read.
 
-### Slice 592: Dino: iOS release checks left from 2026-12-09 ([slice](slices/592-dino-ios-release-checks.md))
-- [cloud] Item 3: the draft release `ios-sim-shots-dino-<run id>-<attempt>` of that run holds `screenshots--ios-back-cover-en.png`, `-fa.png` and `-ja.png` (a dispatched CI run, so `[cloud]`, Slice 636 item 43). (live check 2026-12-13: unreachable: run 49101136167 (ios-back-cover.yaml on main) attempt 1 failed at "Install the app" with a simulator error (IXErrorDomain code 19, "Failed to acquire termination assertion"), not the app; attempt 2 was still in "Run the flow" at 11:33 UTC when the run's time ran out; read release `ios-sim-shots-dino-49101136167-2`)
-
 ### Slice 485: Dino: the narrator says the book's name at the start and the ending line ([slice](slices/485-dino-spoken-title-and-ending.md))
 - [phone] S21 and iPhone: the title plays over the cover page and the ending over the last page, with the highlight and page unmoved while they play (the session skips `MarkPiece` for them). Can run only after dino-store.yml publishes the packs; the merges of 2026-12-12/13 carry [skip ci], so it has not run yet.
 - [session] Items 2/2b coverage check that a manifest holds all three clips, and the `ListenTrack` join of the spoken clips, were left out as scope.
