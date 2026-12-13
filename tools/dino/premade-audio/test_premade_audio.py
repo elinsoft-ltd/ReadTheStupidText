@@ -1849,6 +1849,36 @@ class RenderAllTests(Base):
         self.assertIn(["a"], [command[-1:] for command in commands if "stamp" in command])  # a was stamped and built; b (a failed key) was not
         self.assertEqual([], [command for command in commands if command[-1:] == ["b"]])
 
+    def run_stopped_round(self, client, **options):
+        units = self.units(["a", "b"], ["fa"])
+        runner = self.round(units, client, **options)
+        commands = []
+        args = argparse.Namespace(out=None, no_book_steps=False)
+        with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]), contextlib.redirect_stdout(io.StringIO()):
+            code = render_all.run_round(runner, units, args, lambda command: commands.append(command) or 0)
+        return code, commands
+
+    def test_a_batch_failure_that_exits_1_skips_the_book_steps(self):  # check 2 finding 1: exit 1 is shared with a unit error
+        client = FakeRoundClient()
+        real_submit = client.submit
+
+        def submit(entries, display_name):
+            if client.submits == 1:
+                raise http_error(500)
+            return real_submit(entries, display_name)
+        client.submit = submit
+        code, commands = self.run_stopped_round(client, max_jobs=1)
+        self.assertEqual(batch.EXIT_BATCH_FAILED, code)
+        self.assertEqual(render_all.EXIT_ERRORS, code)  # the collision this test is about
+        self.assertEqual(1, client.submits)  # a was submitted and finished; b's submit failed
+        self.assertEqual([], commands)
+
+    def test_a_pending_batch_exit_8_skips_the_book_steps(self):  # check 2 nit 2
+        client = FakeRoundClient(ready=lambda number: 1 if number == 0 else 10 ** 9)
+        code, commands = self.run_stopped_round(client, wait_minutes=1.0)
+        self.assertEqual(batch.EXIT_BATCH_PENDING, code)
+        self.assertEqual([], commands)
+
     def test_an_unknown_book_stem_is_a_plain_error_not_a_traceback(self):  # medium 6
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
