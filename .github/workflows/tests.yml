@@ -53,7 +53,6 @@ on:
       - 'src/Dino/DinoReader.App/**'
       - 'src/Dino/DinoReader.Core/**'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/**'
-      - 'src/Shared/Sirous.Reading.Mobile.Shared/IosSherpaPackaging.props'
       - '.github/scripts/check-ios-bundle.sh'
       - '.github/workflows/dinoreader-android.yml'
       - '.github/workflows/dinoreader-ios.yml'
