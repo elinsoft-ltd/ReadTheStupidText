@@ -72,6 +72,55 @@
    "w": 390,
    "h": 844,
    "title": "7b \u00b7 Phone locked, nothing shown (setting off)"
+  },
+  "OwnMusic.dc.html": {
+   "x": 0,
+   "y": 2448,
+   "w": 390,
+   "h": 1160,
+   "title": "8 \u00b7 Music list: your own music mixed in"
+  },
+  "OnlyMine.dc.html": {
+   "x": 470,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "9 \u00b7 Music list: only your music"
+  },
+  "OnboardMusic.dc.html": {
+   "x": 940,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "10 \u00b7 Onboarding step: background music"
+  },
+  "ShelfDots.dc.html": {
+   "x": 1410,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "11 \u00b7 Unlocked shelf: \u22ee on stories"
+  },
+  "ShelfTip.dc.html": {
+   "x": 1880,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "12 \u00b7 First unlock: story menu tip"
+  },
+  "NotifyAsk.dc.html": {
+   "x": 0,
+   "y": 3988,
+   "w": 390,
+   "h": 844,
+   "title": "13a \u00b7 Onboarding last step: notifications"
+  },
+  "NotifyAskUnlock.dc.html": {
+   "x": 470,
+   "y": 3988,
+   "w": 390,
+   "h": 844,
+   "title": "13b \u00b7 Old-app users: first unlock"
   }
  },
  "order": [
@@ -82,7 +131,14 @@
   "Between.dc.html",
   "Locked.dc.html",
   "LockScreen.dc.html",
-  "LockScreenHidden.dc.html"
+  "LockScreenHidden.dc.html",
+  "OwnMusic.dc.html",
+  "OnlyMine.dc.html",
+  "OnboardMusic.dc.html",
+  "ShelfDots.dc.html",
+  "ShelfTip.dc.html",
+  "NotifyAsk.dc.html",
+  "NotifyAskUnlock.dc.html"
  ],
  "notes": {
   "t1": {
@@ -98,6 +154,20 @@
    "text": "Playing a playlist",
    "kind": "title1",
    "maxW": 2270
+  },
+  "t3": {
+   "x": 0,
+   "y": 2188,
+   "text": "2026-12-11: own music, onboarding music, story menu",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "t4": {
+   "x": 0,
+   "y": 3728,
+   "text": "2026-12-12: new-book notifications",
+   "kind": "title1",
+   "maxW": 1330
   }
  },
  "designSystems": []
