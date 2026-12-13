@@ -1,7 +1,7 @@
 # Slice 636 — Feedback loop 2026-12-11-1425 leftovers, part 2 (items split out of Slice 621)
 **Product:** Shared
 
-*Planned 2026-12-13 (Slice 635 item 76: Slice 621 held 29 open items, past the ~15-item split rule of Slice 94; these 15 moved here with their item numbers unchanged, so every reference to "621 item N" still finds its text). Not started.*
+*In progress (claimed).*
 
 **Touches:** ClaudeSkills `skills/run-wave/brief-templates.md`, `skills/run-wave/wave-gate.mjs`, `skills/run-wave/merge-gate.mjs`, `skills/run-wave/wave-step.mjs`, `skills/run-wave/check-review-skips.mjs`, `skills/run-all-waves/run-all-waves.test.mjs`, `skills/run-all-waves/live-checks.mjs`, `skills/feedback-loop/shell-write-guard.mjs`, `skills/feedback-loop/secrets-read-guard.mjs`, `skills/guide-step-by-step/SKILL.md`, `agents/implement-slice.md`, `agents/fix-review-findings.md`, `agents/ci-status.md`, `agents/ship-branch.md`; this repo `tools/crashes/`, `tools/CLAUDE.md`, `.github/workflows/dinoreader-ios-sim.yml`, `.github/scripts/ios-sim-store-shots.sh`, `docs/plan/slices/518-*.md`, `docs/plan/slices/570-*.md`, `docs/plan/slices/601-*.md`, `docs/plan/unverified.md`. No app code.
 
