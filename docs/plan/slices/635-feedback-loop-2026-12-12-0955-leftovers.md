@@ -5,6 +5,8 @@
 
 *In progress (claimed).*
 
+*Plan-cleanup check 2026-12-13 (unattended): verdict keep open. Read live: PRs #1981 and #1983 MERGED (2026-12-13T01:37Z, 02:03Z); ClaudeSkills PR 706 (`fix/s635-skills`) MERGED, and `store-publish-guard.mjs` (`--check` text), `env-dump-guard.mjs` `withoutDataHeredocs` are on ClaudeSkills `origin/main`, so the "Built so far" ClaudeSkills items 1 (partial), 3, 4, 13, 52 are merged, not branch-only. `next-slice.mjs` has no `Needs owner` line yet (item 70 open). Slice 636 file exists on main (item 76 done). The resume line in "Built so far" is still the open list; items 2 (waits on the owner's answer: counted as an owner decision, not slice work), 10 (waits on the release that ships Slice 470) and the Verify halves of 7, 9, 17, 39 and 25 are moved to the index block as Watch lines. The slice is a 58-item leftover bag, far past the 15-item rule (Slice 94); the next builder should split the ClaudeSkills items into their own slice.*
+
 **Touches:** ClaudeSkills `skills/feedback-loop/store-publish-guard.mjs`, `skills/feedback-loop/env-dump-guard.mjs`, `skills/plan-cleanup-check/SKILL.md`, `skills/run-all-waves/next-slice.mjs`; this repo `tools/dino/store-products-local.mjs`, `.claude/skills/create-dino-story/SKILL.md`, `docs/plan/unverified.md`, `docs/store-listings/dino/app-review-notes.md`
 
 ## Work items
