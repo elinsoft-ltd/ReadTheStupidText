@@ -82,6 +82,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 630: Dino: the store Get pill is reachable on iOS ([slice](slices/630-dino-store-get-pill-reachable-on-ios.md))
+- [phone] The Android flows `store-server-errors` and `store-payment-required` still pass with the pill's `AutomationId`: both fail at `scrollUntilVisible "Get .*<title>.*"` on unchanged main too (Slice 578), so re-run once that failure is fixed.
+
 ### Slice 604: Dino: reorder mode stalls on the owner's Pixel ([slice](slices/604-dino-reorder-freeze-on-pixel.md))
 - [phone] Item 3: the `reorder-frames` run on the S21 (the pre-flight timed out that night).
 - [cloud] Item 4: the same check on Android 17 / a Pixel-class arm64 device from Firebase Test Lab.
