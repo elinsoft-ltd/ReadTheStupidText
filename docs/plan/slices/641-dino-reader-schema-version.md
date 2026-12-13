@@ -1,0 +1,73 @@
+### Slice 641 — Dino: a reader schema version, book files that say which readers they support, and no book update the app cannot read
+**Product:** Dino
+
+*Planned 2026-12-13 (owner's request and answers, same day).*
+
+**Touches:** `src/Dino/DinoReader.Core/**`, `src/Dino/DinoReader.App/BookUpdater.cs`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `tools/dino/DinoReader.BookBuilder/**`, `tools/dino/reader-schema/` (new), `worker/**`, `.github/scripts/check-reader-schema.mjs` (new), `.github/scripts/check-reader-schema.test.mjs` (new), `.github/workflows/tests.yml`, `.github/workflows/pr-gate.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/dino-store.yml`, `.claude/skills/reader-schema-bump/SKILL.md` (new), `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`
+
+## Why
+
+Owner, 2026-12-13, on an iPhone 15 Pro: Jack and the Beanstalk and one more book "failed in the middle of the book saying there is no sound even though the english version worked well", and still failed in Farsi after the book update arrived.
+
+The owner's earlier rule, Slice 313: "a shelf book's text and its sound always match".
+
+Cause, confirmed 2026-12-13 from three sources:
+
+- **Logs** (Ninjalog `dino_usage`, session `861851731f42e9ef86230568c90be186`, 2026-12-13 15:00-17:10 UTC, iOS, version 1.136.5): `fallback premade_audio:text_mismatch` in Farsi, 4 rows with count 52 on Jack and the Beanstalk (`e2fb7f5de4ab4c4eb8bd2bb97c91accc`) and 2 rows with count 11 on book `6f592017f08446eeae7adafa22318660` after its sound pack downloaded again; English on Jack: `read_voice premade` count 204, no fallback.
+- **Code** (`origin/main` 6ec9f2005): since dino-v1.136.13 (commit 25a6e0423) a Farsi or Arabic speech tag with an action is two clips joined by `SpeakerFirst.ActionMarker` " ⟂ " (`src/Dino/DinoReader.Core/SpeakerFirst.cs`). A clip is found by position and by the SHA-256 of its text (`PremadeAudio.ClipAt`). The text package and the per-language sound packs download with no compatibility check; the only gates are the `.dino` `schemaVersion` and the manifest `version` 3, and neither changed.
+- **Rerun** (reader code of each tag against today's Jack files from `origin/main`, through `InstalledPack.Find`): reader dino-v1.136.5 finds 14 of 110 Farsi clips (96 `TextMismatch`, pages 3 to 15: 5 lines hold the marker, 91 are position drift after the first one) and 110 of 110 English clips; reader dino-v1.139.6 finds 115 of 115 Farsi clips. The rerun used Core classes, not the MAUI app. No device run reached a page (S21: scripted taps blocked by accidental-touch protection; emulator: the arm64 release APK crashes in `libcoreclr.so`, the debug build reports 1.0 and stops at "Dino needs an update").
+
+So the owner's guess is right for the per-speaker change (Farsi and Arabic only) and wrong for the spoken beginning (Slice 485, a separate manifest section old readers ignore). "The same text should read the same" does not hold: each piece must match its own clip by exact text and position.
+
+## Decisions
+
+Owner, 2026-12-13 (the request):
+
+- "We should add a schema version to the reader code. Whenever, I make a change in the way we read the books, you should automatically increase the schema version."
+- "We need a skill in the repo and a rule or a hook to check it is always the case."
+- "on any book file we generate, we should say which schemas it supports. It just needs to check 2 version before." Example given: at version 15 the file says "Schema-version:15" and "Compatibility-Schema-Versions:[13,14]", or "[14]" if it only supports 14. "We dont care about more than 2 versions before."
+- "It should be per language, cause 1 book might work with 1 schema on English, but not on Farsi."
+- "In the client, we should not update the books if they do not support the schema the app is on."
+
+Owner, 2026-12-13 (answers to the scope questions):
+
+- Compatibility is decided by a real test: the book builder runs each language through frozen copies of the two previous readers, and lists a version only if every line finds its sound clip. "1,2 ok."
+- When an update does not support the app's schema in any language the phone has sound for, the phone skips the whole book update and keeps the old book working. "1,2 ok."
+- No server fallback for apps that have no check: "we dont need to. I will force update all the old ones after apple approved the new version ... I will increase teh min version".
+
+Decided by the planning session (not the owner):
+
+- The number starts at 1 and stands for the reader on `main` when this slice is built.
+- The field names in the files are the owner's, written literally: `Schema-version` and `Compatibility-Schema-Versions`. They do not reuse the existing `.dino` `schemaVersion` (the package format gate), which stays as it is.
+- A book or sound pack with no such fields counts as `Schema-version` 1 with an empty compatibility list, so today's live books keep updating on the first app that has the check and nothing must be republished for it.
+- A frozen reader is the git commit of the last reader of each schema version, recorded in `tools/dino/reader-schema/versions.json` (version, commit). The builder builds `DinoReader.Core` at that commit into a cache folder and runs the probe in its own process. No reader source is copied into the repo.
+- The check is a CI script and a guard test, not a Claude Code hook: it must also hold for a change made by hand.
+- Starter books inside the app always match the app and are not gated.
+
+## Work items
+
+- [ ] 1. **The number and the smallest end-to-end gate.** A `ReaderSchema.Version` constant (1) in `src/Dino/DinoReader.Core`. `StoreBuilder` writes `Schema-version` and `Compatibility-Schema-Versions` per language into the book's store metadata that the app reads before it downloads (`meta.json`), into `book.json` and into each sound pack manifest. `BookUpdater` reads them and stages an update only when, for every language the phone has a sound pack for, the app's number equals `Schema-version` or is in the compatibility list; otherwise it keeps the installed book and packs and reports one `book_update` event with detail `skipped_schema:<app>:<book>`. Android, iOS and the Windows head share this code; no platform-only path.
+- [ ] 2. **Sound packs follow the same rule.** A pack for a language whose fields do not support the app's number is not downloaded or swapped in on its own (`ShelfAudioPacks`, `AudioPackStore`), so text and sound never part (the Slice 313 rule).
+- [ ] 3. **The compatibility probe in the book builder.** A `check-schema` command that, for one book and language, splits today's text with a given reader build and asks for every piece's clip (the same call the app makes, `InstalledPack.Find`), returning the misses. `build` and `build-audio` run it against the frozen readers of the two previous versions from `tools/dino/reader-schema/versions.json` and write the compatibility list from the result. A language with any miss on a version is not listed for it.
+- [ ] 4. **The guard.** `.github/scripts/check-reader-schema.mjs` (with its test) fails a pull request when a file in the reader set changed against `origin/main` and `ReaderSchema.Version` did not go up, or went up without a new row in `versions.json`. The reader set is a named list in the script: the Core files that split text into pieces, key clips and read the package and manifest (at least `SpeakerFirst.cs`, `WrittenLines.cs`, `StoryTranslation.cs`, `PremadeAudio.cs`, `ClipMisses.cs`, `StoryPackageReader.cs`, plus what the implementer finds on the same path). A line `reader-schema-ok: <reason>` in the commit message passes a change that cannot alter reading (a comment, a rename). Wire it into `tests.yml` and `pr-gate.yml`, and its test into `tools-selftests.yml`. A guard test in `Shared.Tests` checks that every reader-set file exists, so a moved file cannot leave the list silently.
+- [ ] 5. **The skill.** `.claude/skills/reader-schema-bump/SKILL.md`: when to bump (any change to how a book is read), the steps (raise the constant, add the `versions.json` row with the commit of the reader being left, drop rows older than two versions back, rebuild the compatibility lists of the store books with `check-schema`, bump each changed book's version), and what the guard prints.
+- [ ] 6. **The store publish refuses a silent break.** `dino-store.yml` `publish-store` runs `check-schema` for every book and language it uploads and fails when a written compatibility list does not match the probe's result.
+- [ ] 7. **Tests.** Builder: a fixture book where one language gains a marker line gets an empty list for the older reader and keeps the full list in the untouched language. App: an update whose Farsi fields do not support the app is skipped while Farsi sound is on the phone, is taken when only English sound is there, and a file with no fields is read as version 1. Guard script: changed reader file with and without a bump, the `reader-schema-ok` line, a missing `versions.json` row.
+
+## Verification
+
+- `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` and `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` green; `node --test .github/scripts/check-reader-schema.test.mjs` green.
+- `check-schema` run on Jack and the Beanstalk, Farsi and English, with the reader of tag `dino-v1.136.5` as the old reader, reproduces today's numbers (Farsi 14 of 110 found, English 110 of 110), which shows the probe sees the real break.
+- Device, Android and iOS (iOS on the simulator job `dinoreader-ios-sim.yml`): a scripted flow with a test store book whose Farsi fields exclude the app's number. The shelf keeps the old book, Farsi still plays to the last page, and the log shows `skipped_schema`. The same book with supporting fields updates.
+- After the merge, the next store publish run's log shows `check-schema` passing for every book and language.
+
+## Not in this slice
+
+- Books for apps released before the check exists: the owner raises the minimum app version after the new version is approved on both stores (Watch line in `plan.md`, *Outstanding work*).
+- One text file per language. The whole book is skipped instead (owner's answer 2).
+- Slice 622 item 3 (compare every live store book's text with each language pack on the server) stays in Slice 622.
+
+## Lines to lift in the index pass
+
+- Root `CLAUDE.md`, *Where the rules live*: `.claude/skills/reader-schema-bump/SKILL.md` — any change to how a Dino book is read raises `ReaderSchema.Version`; `check-reader-schema.mjs` fails the pull request otherwise (Slice 641).
+- `src/Dino/DinoReader.Core/CLAUDE.md` and `tools/CLAUDE.md`: the two field names, "no fields means version 1", and that the builder, never a person, writes the compatibility list.
