@@ -90,6 +90,8 @@ public partial class ReadingPage
 			if (!replaced)
 			{
 				_playlistMoving = false;
+				// Books skipped on the way may have made this the last one, and no session event follows: decide the music (the fade) again, now that the page is not moving on.
+				MainThread.BeginInvokeOnMainThread(FollowReadWithMusic);
 			}
 		}
 	}
@@ -99,24 +101,35 @@ public partial class ReadingPage
 	{
 		string? stay = playlist.Queue.Current;
 		var actions = _services.GetRequiredService<StoryActions>();
-		while (true)
+		bool opened = false;
+		try
 		{
-			string? id = forward ? playlist.Queue.Next() : playlist.Queue.Previous();
-			Story? next = id is null ? null : await _library.GetAsync(id);
-			if (id is null || !_onStack)
+			while (true)
 			{
-				RestoreQueue(playlist, stay); // the end of the playlist (or the page already left): this book stays
-				return false;
-			}
+				string? id = forward ? playlist.Queue.Next() : playlist.Queue.Previous();
+				Story? next = id is null ? null : await _library.GetAsync(id);
+				if (id is null || !_onStack)
+				{
+					return false; // the end of the playlist (or the page already left): this book stays
+				}
 
-			if (next is not null && await actions.ReadAsync(Navigation, next, ReadOrigin, page => page.PlaylistMode = playlist))
+				if (next is not null && await actions.ReadAsync(Navigation, next, ReadOrigin, page => page.PlaylistMode = playlist))
+				{
+					opened = true;
+					Navigation.RemovePage(this);
+					LeavePageIfOffStack(); // the removed page stops its read and its music now, not when the app next looks
+					return true;
+				}
+
+				playlist.Queue.Skip(id);
+			}
+		}
+		finally
+		{
+			if (!opened)
 			{
-				Navigation.RemovePage(this);
-				LeavePageIfOffStack(); // the removed page stops its read and its music now, not when the app next looks
-				return true;
+				RestoreQueue(playlist, stay); // this page stays (nothing left, or a throw), so the queue goes back to its book
 			}
-
-			playlist.Queue.Skip(id);
 		}
 	}
 

@@ -9,6 +9,7 @@ namespace DinoReader.Playlists;
 public sealed class PlaylistStore
 {
 	private const string TempSuffix = ".tmp";
+	private const string BadSuffix = ".bad";
 
 	private readonly string _path;
 	private readonly SemaphoreSlim _gate = new(1, 1);
@@ -56,12 +57,37 @@ public sealed class PlaylistStore
 	{
 		try
 		{
-			return File.Exists(_path) ? PlaylistFile.Parse(await File.ReadAllTextAsync(_path).ConfigureAwait(false)) : PlaylistState.Empty;
+			if (!File.Exists(_path))
+			{
+				return PlaylistState.Empty;
+			}
+
+			PlaylistRead read = PlaylistFile.Read(await File.ReadAllTextAsync(_path).ConfigureAwait(false));
+			if (read.Damaged)
+			{
+				KeepDamagedCopy();
+			}
+
+			return read.State;
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 		{
 			// no-fallback: an unreadable file reads as no playlists; the built-in one still plays and the next save writes a fresh file
+			KeepDamagedCopy();
 			return PlaylistState.Empty;
+		}
+	}
+
+	// The next save writes over the file, so what could not be read is copied to playlists.json.bad first (the first copy is kept; a later damaged read does not replace it).
+	private void KeepDamagedCopy()
+	{
+		try
+		{
+			File.Copy(_path, _path + BadSuffix, overwrite: false);
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			// no-fallback: the copy is a best effort; the file is still read as far as it can be
 		}
 	}
 

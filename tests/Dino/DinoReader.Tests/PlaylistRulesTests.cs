@@ -156,6 +156,30 @@ public class PlaylistRulesTests
     }
 
     [Fact]
+    public void One_wrong_typed_entry_drops_only_itself_and_marks_the_file_damaged()
+    {
+        const string Json = """{"AllBooksMusicOn":false,"Playlists":[{"Id":"p1","Name":"Bad","Books":[1]},{"Id":"p2","Name":"Good","Books":["a"]},{"Id":"p3","Name":"Icon","Icon":"x"},{"Id":"p4","Name":"Also good"},7]}""";
+
+        PlaylistRead read = PlaylistFile.Read(Json);
+
+        Assert.Equal(["p2", "p4"], read.State.Playlists.Select(p => p.Id));
+        Assert.False(read.State.AllBooksMusicOn);
+        Assert.True(read.Damaged);
+    }
+
+    [Theory]
+    [InlineData("not json", true)]
+    [InlineData("[1,2]", true)]
+    [InlineData("{\"Playlists\":5}", true)]
+    [InlineData("{\"AllBooksMusicOn\":\"yes\"}", true)]
+    [InlineData("", false)]
+    [InlineData("{\"Playlists\":[{\"Id\":\"p1\",\"Name\":\"Fine\"}]}", false)]
+    public void Damaged_is_set_only_when_something_could_not_be_read(string text, bool damaged)
+    {
+        Assert.Equal(damaged, PlaylistFile.Read(text).Damaged);
+    }
+
+    [Fact]
     public void Built_in_playlist_is_first_in_the_state()
     {
         var state = new PlaylistState([Mine("a")], true);
