@@ -1,7 +1,7 @@
 ### Slice 598 — Dino: playlists for grown-ups (books read one after another, shared background music, a reading screen that locks itself, a lock-screen setting)
 **Product:** Dino
 
-*Plan-cleanup check 2026-12-13 (origin/main 94e4837d3): keep open, in progress. Draft PR #1991 (feat/s598) is OPEN, last updated 2026-12-13T10:02Z; its slice file ticks items 1-14 as built, but those ticks are not on main until it merges. The start condition is met: Slice 484 merged (#1821) and Slice 485 merged (#1976, MERGED 2026-12-13T03:42Z). Left: the device flows playlists-two-books and playlists-reading-lock still fail on the S21 (plan.md row), then checks and ship. The two device checks under Not yet verified stay in unverified.md and do not hold the slice. No outside waits inside the slice.*
+*Built 2026-12-13, all 14 items, merged as PR #1991 (f8098440); the Windows VM check, the iPhone checks and the no-screen-lock phone check are not yet verified (see below).*
 
 *Plan-cleanup check 2026-12-12 evening (origin/main 4da6ef538): keep open, planned, not started. Start condition read live: plan.md row 485 is "planned" (#1928, #1930, #1940, #1949 rendered 12 of 18 books; left: love-from-seagull-island, red-riding-hood, tortoise-and-hare, town-mouse-country-mouse, ugly-duckling, x-marks-the-treasure). `git ls-tree` finds no Playlists code (only `MusicPlaylist.cs` from 484 and its test). All 14 work items stay open and are this slice's own work; no outside waits inside it; device checks stay in unverified.md.*
 
@@ -10,8 +10,6 @@
 *Plan-cleanup check 2026-12-11 (origin/main fde3c5e9d): keep open, planned, not started. Slice 485 is still "planned" in plan.md and no name/ending clip code exists on main (`git grep` finds none), so the start condition is not met yet. Slice 484's `BackgroundMusic.cs`, `Reading/BackgroundMusic.cs` and `MusicPlaylist.cs` are on main (484 built, #1821); no `Playlists` code is. All 14 work items stay open and are this slice's own work; no outside waits inside it. Slice 487 and 488 rows are in slices-done as "replaced by Slice 598" (decision 23). `user-says` for "488,onboarding" and "playlist,replaces" shows no owner objection to replacing 488 (latest message 2026-12-10).*
 
 *Plan-cleanup check 2026-12-10 (origin/main 43f46991f): keep open, planned, not started. Start condition read live: Slice 484 is merged (`gh pr view 1821`: MERGED 2026-12-10T12:47:06Z) but Slice 485 is still "planned, not started" in plan.md, so this slice starts after 485. No `Playlists` or `BackgroundMusic` code exists on main (`git ls-tree`: only the design files under docs/design and this slice file). All 14 work items are open and are this slice's own work; no outside waits inside it. The two device checks under Not yet verified stay in unverified.md and do not hold the slice.*
-
-*Built 2026-12-13, all 14 items; the Windows VM check, the iPhone checks and the no-screen-lock phone check are not yet verified (see below).*
 
 *Built and checked:* Shared.Tests 1885 pass; DinoReader.Tests 6618 pass, 44 skipped (merged with origin/main ae026d1d2); Release Windows build ok. S21: playlists-manage, playlists-reading-lock, music-settings and music-with-book PASS on the final code (reviews/s598-device11). playlists-two-books and playlists-lock-screen-card PASS (reviews/s598-device10) before the last fix and were not rerun: that fix left their success path unchanged.
 
@@ -184,5 +182,6 @@ New strings (all languages): the ones quoted in the table, plus "New playlist" a
 - [ ] [owner] iPhone: `IosNowPlaying.cs` and `MusicPlayer.ios.cs` are not compiled or run (no Mac); every iPhone line of Verification is open.
 - [ ] Android phone with no screen lock, setting off: what the lock screen shows for a `VISIBILITY_SECRET` notification (not documented by Google).
 - [ ] iPhone, setting off: that the lock screen shows no player at all with no Now Playing info and no remote commands (not documented by Apple). If something still shows, it goes back to the owner with a screenshot.
+- [ ] [session] The failure paths fixed after check pass 3 (`PlaylistReading` music stop when leaving during a failed move and the page re-check after `ReadAsync`; `PlaylistStore` IO-error handling, including the editor not opening on a failed read) have no test and were not run on a device.
 
 #### Follow-ups
