@@ -101,3 +101,7 @@ Pass 3 of the loop:
 - [ ] 80. **(ClaudeSkills) The feedback loop's own report chain failed first try three times** (`control-chars.mjs`, `note-claims.mjs`, `push-branch.mjs` called with wrong arguments; a `[skip ci]` commit; no `## Test plan`). Put the exact argument forms into `report-step.md`'s `&&` chain. Also add `D:/ReadTheStupidText-worktrees/fl-0955` (left after `git worktree remove` said "Permission denied") to item 35's folder list. Verify: the chain in `report-step.md` runs as written.
 - [ ] 68. **Slice 402 line 14 still says "No text in the pictures"** while item 5 put titles on the two new covers. Point line 14 at item 5. Verify: the Decisions line states the current rule.
 - Item 15 clue (pass 3): session 56c34f45's implement agent saw 6 `sleep.exe` processes from other sessions at about 09:59Z on 12-12; they are the likely holders.
+
+## Not yet verified (cloud build, no store, device or .NET MAUI build)
+
+- Items 7, 9, 17, 39 are coded but their Verify lines are not run: a `--locales` dry run against the live content folder, a timed `--apply --locales` run, the `enter-grown-up?tab=books` flow on a device, and a shipped paid book's three-store dry run. Items stay unticked. The code is in `.github/scripts/store-products.mjs` (the brief named `tools/dino/store-products-local.mjs`, which does not exist; the logic lives here), its test, `SKILL.md` and `DinoTestCommands.cs` (not compiled here: MAUI App project).
