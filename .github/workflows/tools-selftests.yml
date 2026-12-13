@@ -172,6 +172,10 @@ jobs:
       - name: Desktop check dry-run self-test (${{ matrix.shell }})
         run: ./tools/desktop-vm/test-check-dryrun.ps1
 
+      # Slice 633 item 1 (from Slice 493): the disk-shrink state machine of New-TestVm.ps1; needs no VM or Hyper-V.
+      - name: Desktop VM shrink state self-test (${{ matrix.shell }})
+        run: ./tools/desktop-vm/test-shrink-state.ps1
+
       - name: Detached background start self-test (${{ matrix.shell }})
         run: ./tools/test-detached-process.ps1
 

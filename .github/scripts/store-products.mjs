@@ -13,7 +13,7 @@
  *   --store <name>     only this store; repeat the flag for several (default: all three)
  *   --content <folder> the books' content folder (default content/dino)
  *   --locales <list>   only these App Store locales (comma separated, e.g. fr-FR) of the subscription and group listings (Slice 454: the live apply runs one locale first, reads it back, then the rest; an empty list, --book, a run without the Apple store or --submit together with it is an error)
- *   --submit           with --apply, Apple only, never with --locales or --book: also send the new listing versions to App Review, in the final all-locales run only (without it they stay drafts and the run says so; a rerun reuses the draft; an open review submission holding anything else is left alone with a NOT DONE note)
+ *   --submit           (needs --apply) with --apply, Apple only, never with --locales or --book: also send the new listing versions to App Review, in the final all-locales run only (without it they stay drafts and the run says so; a rerun reuses the draft; an open review submission holding anything else is left alone with a NOT DONE note)
  *
  * Env for --apply (a store whose variables are missing fails that store only, naming the variable):
  *   Apple:     ASC_API_KEY_P8_BASE64, ASC_API_KEY_ID, ASC_API_ISSUER_ID (the App Store Connect API key; D:/secrets/lets-call-mom holds the key, the same three the iOS review workflow uses)
@@ -228,6 +228,9 @@ export function parseArgs(argv) {
 /** Pure: --locales and --submit only act on the Apple subscription listings, so a run they cannot reach, an empty list, or both together is an error, never silently ignored (review #3, #4). */
 function checkSubscriptionFlags(options) {
     if (options.locales !== null && options.locales.length === 0) throw new Error('--locales needs at least one locale (e.g. fr-FR).');
+    for (const [flag, given] of [['--locales', options.locales !== null], ['--submit', options.submit]]) { // Slice 633 item 3: a price check reads Microsoft prices and writes nothing, so it never runs together with a listing or review run; checked first so the right conflict is named
+        if (options.checkPrices && given) throw new Error(`--check-prices cannot be combined with ${flag}: a price check only reads Microsoft prices.`);
+    }
     for (const [flag, given] of [['--locales', options.locales !== null], ['--submit', options.submit]]) {
         if (!given) continue;
         if (options.book !== null) throw new Error(`${flag} only applies to the Apple subscription listings, not to --book.`);
@@ -235,6 +238,7 @@ function checkSubscriptionFlags(options) {
     }
     if (options.locales !== null && options.stores.some((store) => store !== Store.Apple)) throw new Error('--locales only applies to the Apple store; use --store apple alone (it must not create anything in Google or Microsoft).');
     if (options.locales !== null && options.submit) throw new Error('--submit with --locales is refused: --submit is for the final all-locales run only (a one-locale version sent to review blocks the rest run).');
+    if (options.submit && !options.apply) throw new Error('--submit needs --apply: without it the run is a dry run and sends nothing to review.');
 }
 
 function requireValue(flag, value) {
@@ -1725,7 +1729,7 @@ export function appleListingPlanLines(listings) {
     return [
         `  would add ${listings.length} listings (${codes}) to the group and to each subscription, each missing one only, in a new version`,
         '  would add the subscription review screenshot (tools/dino/iap-review-screenshot.png) unless it has one',
-        '  would leave the new versions as drafts; with --submit they go to review (reviewSubmissions, reusing an open one)',
+        '  would leave the new versions as drafts; with --apply --submit they go to review (reviewSubmissions, reusing an open one)',
     ];
 }
 
@@ -1770,34 +1774,40 @@ export function appleVersionListingBody(kind, listing, versionId) {
     return { data: { type: kind.listingType, attributes: kind.attributesOf(listing), relationships: { version: { data: { type: kind.versionType, id: versionId } } } } };
 }
 
-/** The version states that are never an open draft (context7 /websites/developer_apple_appstoreconnectapi, "Working with subscription versions", 2026-11-27); any other state, including one not named there, counts as a draft (review #2). */
-const APPLE_NON_DRAFT_VERSION_STATES = new Set(['WAITING_FOR_REVIEW', 'IN_REVIEW', 'ACCEPTED', 'APPROVED', 'REJECTED', 'DEVELOPER_REJECTED', 'REPLACED_WITH_NEW_VERSION']);
+/** The version states that are an open draft (context7 /websites/developer_apple_appstoreconnectapi, "Working with subscription versions", 2026-11-27): open for editing, or put in a review submission that a failed run never submitted.
+ *  An allow-list (Slice 633 item 3): a state not named here is never reused, so a new Apple spelling cannot send listings into a version that is already in review. */
+const APPLE_DRAFT_VERSION_STATES = new Set(['PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW']);
 
 /** Pure: true when a version in this state is an open draft. */
 export function appleVersionIsDraft(state) {
-    return !APPLE_NON_DRAFT_VERSION_STATES.has(String(state ?? ''));
+    return APPLE_DRAFT_VERSION_STATES.has(String(state ?? ''));
 }
+
+/** The version states whose listings are really held (in or past review, never reusable as a draft). A state in neither set stops the run (Slice 633 review #1): counting its locales as held while not reusing it would skip them and create a second version. */
+const APPLE_HELD_VERSION_STATES = new Set(['WAITING_FOR_REVIEW', 'IN_REVIEW', 'ACCEPTED', 'APPROVED', 'REJECTED', 'DEVELOPER_REJECTED', 'REPLACED_WITH_NEW_VERSION']);
 
 /** The locales a subscription or group already holds (the current listings plus those of every version) and its newest draft version, if any. A 404 on a version list is an error: the parent exists, so a wrong route must not read as "no versions" (review #5). */
 async function appleHeldLocales(asc, kind, parentId, log = console.log) {
     const held = new Set((await appleListAll(asc, kind.listingsOf(parentId), `read the ${kind.label} listings`)).map((entry) => entry?.attributes?.locale));
     let draftId = null;
+    let draftState = null;
     for (const version of await appleListAll(asc, kind.versionsOf(parentId), `read the ${kind.label} versions`)) {
-        for (const entry of await appleListAll(asc, kind.versionListingsOf(version.id), `read the ${kind.label} version listings`)) held.add(entry?.attributes?.locale);
         const state = version?.attributes?.state;
         log(`  ${kind.label} ${parentId}: version ${version.id} state ${state ?? '(none)'}`); // the first live run records the real spelling
-        if (appleVersionIsDraft(state)) draftId = version.id;
+        if (!appleVersionIsDraft(state) && !APPLE_HELD_VERSION_STATES.has(String(state ?? ''))) throw new Error(`${kind.label} ${parentId}: version ${version.id} is in the unknown state ${state ?? '(none)'}; add it to the draft or held states in store-products.mjs before a rerun, so its locales are neither skipped nor duplicated`); // Slice 633 review #1
+        for (const entry of await appleListAll(asc, kind.versionListingsOf(version.id), `read the ${kind.label} version listings`)) held.add(entry?.attributes?.locale);
+        if (appleVersionIsDraft(state)) { draftId = version.id; draftState = state; }
     }
-    return { held, draftId };
+    return { held, draftId, draftState };
 }
 
 /** Adds the listings the subscription or group lacks to its draft version (the one a failed run left, else a new one) and queues that version for review in `session.versionItems`. True when it added or queued anything (review #1: a half-filled draft is finished and queued on the rerun). */
 export async function appleAddListings(asc, kind, parentId, listings, session) {
-    const { held, draftId } = await appleHeldLocales(asc, kind, parentId, session.log ?? console.log);
+    const { held, draftId, draftState } = await appleHeldLocales(asc, kind, parentId, session.log ?? console.log);
     const missing = listings.filter((listing) => !held.has(listing.locale));
     if (missing.length === 0 && draftId === null) return false;
     const versionId = draftId ?? must(await asc.post(kind.versionRoute, appleVersionBody(kind, parentId)), `create a ${kind.label} version`).data.id;
-    (session.log ?? console.log)(`  ${kind.label} ${parentId}: ${missing.length > 0 ? `adding ${missing.map((listing) => listing.locale).join(', ')} in` : 'queueing'} ${draftId === null ? 'version' : 'the draft version'} ${versionId}`);
+    (session.log ?? console.log)(`  ${kind.label} ${parentId}: ${missing.length > 0 ? `adding ${missing.map((listing) => listing.locale).join(', ')} in` : 'queueing'} ${draftId === null ? 'version' : `the draft version (state ${draftState}, left by an earlier run)`} ${versionId}`); // Slice 633 item 3: a rerun after a failed submit says which state it found
     for (const listing of missing) must(await asc.post(kind.listingRoute, appleVersionListingBody(kind, listing, versionId)), `add the ${listing.locale} ${kind.label} listing`);
     (session.versionItems ??= []).push({ relationship: kind.itemRelationship, type: kind.versionType, id: versionId });
     return true;
@@ -1883,7 +1893,7 @@ export async function appleSubmitQueuedVersions(asc, appId, session) {
     const items = session.versionItems ?? [];
     if (items.length === 0) return;
     if (session.submit !== true) {
-        (session.notes ??= []).push('the new listing versions are drafts, not submitted: read them back, then rerun with --submit');
+        (session.notes ??= []).push('the new listing versions are drafts, not submitted: read them back, then rerun with --apply --submit');
         return;
     }
     const log = session.log ?? console.log;
