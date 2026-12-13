@@ -187,6 +187,7 @@ class RenderAll:
         self.foreign_silent, self.foreign_failures = {}, {}
         self.changed = set()  # names of units whose clips changed and whose book steps have not run yet; kept in the state across runs
         self.stamped = set()  # books whose stamp (version + 1) already ran but whose later book steps have not all passed: a rerun must not stamp them again
+        self.stopped = False  # the round ended on a BatchStopped (submit failure, pending, refused ...), not by finishing: the book steps must not run
         self.state_read = False  # until the state file was read, nothing may be written to or removed from it
         for unit in units:  # the unit runners poll and save through the shared client
             unit.runner.fetch = client.fetch
@@ -319,6 +320,7 @@ class RenderAll:
             code = EXIT_OK
         except batch.BatchStopped as stop:
             self.log(f"stopped: {stop}")
+            self.stopped = True
             code = stop.exit_code
         for unit in self.units.values():
             unit.generator.manifest.save(unit.keep)
@@ -514,12 +516,12 @@ def run_round(runner, units, args, command_runner):
     code = runner.run()
     for unit in units:
         print(f"{unit.name}: {unit.summary.line(len(unit.sentences))}")
-    if args.no_book_steps or (code and code != EXIT_ERRORS):
+    if args.no_book_steps or runner.stopped:  # a batch stop shares exit code 1 with a unit error, so the flag, not the code, tells them apart
         return code
     if args.out:
         print("--out is a scratch folder: the book steps (build-listen-all, check-audio, stamp, build, check) read content/dino and are skipped")
         return code or EXIT_OK
-    changed = changed_books(units, unit_complete)  # a unit error (code EXIT_ERRORS) still lets the complete books through; a book with a gap is not in this list
+    changed = changed_books(units, unit_complete)  # a unit error (the round finished, runner.stopped is False) still lets the complete books through; a book with a gap is not in this list
     failed = book_steps(changed, command_runner, runner.stamped, runner.mark_stamped)
     if failed:
         print(f"book step failed: {failed[0]}", file=sys.stderr)
