@@ -72,7 +72,7 @@
 
 **Verification:**
 - Worker tests are green.
-- Apple's test notification and Play's test notification each land as one `store` row in `dino_usage_beta`, read back with `analytics-query`.
+- Apple's and Play's test notifications reach the Worker (accepted, answered 204) but land no `store` row: `decideApple` and `decideGoogle` ignore tests by design (item 4, read with `analytics-query` 2026-12-12; Play's `POST /api/store/google` answered 204 at 2026-12-12T00:06:16Z). No real Play notification has been seen yet; the first real one (a subscription event or a voided purchase) is the proof for Google.
 - After release, *Watch* (plan.md *Outstanding work*): the next real trial start shows up as `ios.trial_started.trial` or `android.trial_started.trial` in `dino_usage`, and Apple's SUBSCRIPTION_EVENT report agrees for that day.
 
 **Changed while building:**

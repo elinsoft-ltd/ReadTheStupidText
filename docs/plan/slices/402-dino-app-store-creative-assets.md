@@ -11,7 +11,7 @@ App Store Connect now has two optional "creative asset" slots (App Store Connect
 
 ## Decisions
 
-- **No text in the pictures**, not even the app name: no Dino picture carries printed words (user, 2026-11-10), and a text-free picture serves all 15 listing languages with one file. The App Store shows the app name and icon beside it.
+- **No text in the pictures**, not even the app name: no Dino picture carries printed words (user, 2026-11-10), and a text-free picture serves all 15 listing languages with one file. The App Store shows the app name and icon beside it. **Exception (item 5, owner, 2026-12-12):** the new header and search pictures are made from the titled book covers, so the book titles on those covers appear in them; every other picture stays text-free.
 - **Made from the existing book art** (`content/dino/<stem>/cover.jpg` and `pictures/*.jpg`, 896 × 1200), composed by a script; no new drawing.
 - Two dedicated files, not one universal: header 21:9 at 3840 × 1646, search results 3:2 at 3840 × 2560 (Apple's specs, no alpha channel; the 21:9 header turned out to accept PNG only, see item 3).
 - Keep faces and key art away from the edges and the bottom-left (where the store overlays the icon and name).
