@@ -1807,6 +1807,48 @@ class RenderAllTests(Base):
         self.assertEqual(2, commands.count("build"))
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "out", render_all.STATE_NAME)))  # all steps passed: the debt and the stamp marker are gone
 
+    def test_a_failed_intent_lookup_keeps_the_owed_state(self):  # check 1
+        units = self.units(["a"], ["fa"])
+        client = FakeRoundClient()
+
+        def find(display_name):
+            raise OSError("timed out")
+        client.find = find
+        runner = self.round(units, client)
+        state = {"jobs": [], "intent": {"display_name": "rtst-a-fa-1-x", "unit": "a/fa", "keys": ["k"]}, "changed": ["b/fa"], "stamped": ["b"],
+                 "silent": {"b/fa": ["s1"]}, "failures": {"b/fa": {"s2": 1}}}
+        os.makedirs(os.path.dirname(runner.state_path), exist_ok=True)
+        pathlib.Path(runner.state_path).write_text(json.dumps(state), encoding="utf8")
+        self.assertEqual(batch.EXIT_BATCH_FAILED, runner.run())
+        saved = json.loads(pathlib.Path(runner.state_path).read_text(encoding="utf8"))
+        self.assertEqual(["b/fa"], saved["changed"])
+        self.assertEqual(["b"], saved["stamped"])
+        self.assertEqual({"b/fa": ["s1"]}, saved["silent"])
+        self.assertEqual({"b/fa": {"s2": 1}}, saved["failures"])
+        self.assertEqual(state["intent"], saved["intent"])  # the lookup is tried again next run
+
+    def test_a_unit_error_does_not_skip_the_book_steps_of_complete_books(self):  # check 5
+        units = self.units(["a", "b"], ["fa"])
+        client = FakeRoundClient()
+        real_fetch = client.fetch
+
+        def fetch(name):
+            job = real_fetch(name)
+            if client.jobs[name][0] == 1 and "response" in job:
+                job["response"]["inlinedResponses"]["inlinedResponses"][0] = batch_result(client.jobs[name][1][0], error="boom")
+            return job
+        client.fetch = fetch
+        runner = self.round(units, client)
+        for unit in units:
+            unit.runner.fetch = fetch
+        commands = []
+        args = argparse.Namespace(out=None, no_book_steps=False)
+        with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]), contextlib.redirect_stdout(io.StringIO()):
+            code = render_all.run_round(runner, units, args, lambda command: commands.append(command) or 0)
+        self.assertEqual(render_all.EXIT_ERRORS, code)  # the error is still reported
+        self.assertIn(["a"], [command[-1:] for command in commands if "stamp" in command])  # a was stamped and built; b (a failed key) was not
+        self.assertEqual([], [command for command in commands if command[-1:] == ["b"]])
+
     def test_an_unknown_book_stem_is_a_plain_error_not_a_traceback(self):  # medium 6
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
