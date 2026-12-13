@@ -41,3 +41,8 @@
 - Skipped #3 (`reviews/628-high.md`): "The owner's "scrolled shelf moves the wrong books / blue placeholder at the bottom" report is not shown to be fixed by this change." - not claimed fixed (Work item 5 of this slice is the check that settles it): the S21 check (item 5) must confirm it on `big-shelf tiles=24`, keeping the `drag finger source=` log as evidence.
 - Skipped #5 (`reviews/628-high.md`): "`ReorderPan.SurfaceY` is referenced only by the new test, never by production code." - `SurfaceY` is a tested pure helper; an error in the native finger conversion can only be caught on the device (item 5).
 - Fixed #1: both Maestro shelf-reorder flows no longer tap a cover or expect `tap lift`.
+
+#### Outstanding work / follow-ups
+
+- [ ] Live check 2026-12-13: no iOS flow drives a scrolled drop.
+- [ ] Live check 2026-12-13: a second S21 `shelf-reorder` run failed at `assert BookSheetReorder visible` after a passing one; cause not looked into.
