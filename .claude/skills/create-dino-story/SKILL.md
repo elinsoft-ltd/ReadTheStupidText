@@ -439,7 +439,8 @@ done, until the book is in the live store **and** its product exists in every st
 
 - Confirm the book is live: `https://dinoreader.sirous.uk/api/stories` lists its id with `access` and `productId`. A book
   with `access: "free"` needs no product; stop here.
-- For a paid book, run one command: `node .github/scripts/store-products-local.mjs --apply --book <stem>` (Slice 411). It loads the
+- For a paid book, the products are part of the ship step, never an optional follow-up. Not shipped until this exits 0 with `created`, `completed` or `exists` for all three stores (a `failed` or `rate limited` line or a non-zero exit means products are missing: rerun, or report the store).
+- Run `node .github/scripts/store-products-local.mjs --apply --book <stem>` (Slice 411). The run asks each store first, so it is also the check: a rerun is safe, and a dry run (no `--apply`) only prints the plan, it does not read the stores. It loads the
   keys from `D:/secrets` itself without printing them, and creates the book's product in Play (one-time product, activated),
   App Store Connect (non-consumable, listing, price) and Partner Center (add-on with price `Tier1012` = USD 0.99, en-us listing,
   committed). `--book` never touches the subscription products. Existing products are left alone, a half-made one is completed.

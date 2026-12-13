@@ -14,7 +14,7 @@ import {
 } from './store-products.mjs';
 
 import {
-    checkMicrosoftPrices, completeMicrosoftBook, createMicrosoftBook, itemsForStore, microsoftCatalogUrl, microsoftCommitVerdict, microsoftLivePrice, microsoftPriceProblem, microsoftRateLimitSeconds, microsoftSubmissionBody,
+    checkMicrosoftPrices, completeMicrosoftBook, createMicrosoftBook, itemsForStore, booksForRun, microsoftCatalogUrl, microsoftCommitVerdict, microsoftLivePrice, microsoftPriceProblem, microsoftRateLimitSeconds, microsoftSubmissionBody,
     microsoftKnownIds, existingIdsOf, withKnownIds, microsoftAddOnMap, microsoftSubmissionKind, MsSubmissionKind, RateLimitedError, resultOf, retryingMicrosoft, selectBooks, memoisedOnce, isEntryScript,
 } from './store-products.mjs';
 
@@ -637,6 +637,14 @@ test('Slice 411: --book keeps one paid book and drops the subscriptions in every
         assert.deepEqual(itemsForStore(store, books, { book: 'goldilocks' }), books);
         assert.ok(itemsForStore(store, books, { book: null }).length > books.length);
     }
+    for (const store of ALL_STORES) {
+        const subscriptions = itemsForStore(store, books, { book: null, locales: ['fr-FR'] });
+        assert.ok(subscriptions.every((item) => !books.includes(item)), 'a --locales run holds no book (Slice 635 item 9)');
+        assert.deepEqual(subscriptions, itemsForStore(store, [], { book: null }));
+    }
+    assert.deepEqual(booksForRun(books, { book: null, locales: ['fr-FR'] }), []);
+    assert.deepEqual(booksForRun(books, { book: 'goldilocks', locales: null }).map((book) => book.stem), ['goldilocks']);
+    assert.equal(booksForRun(books, { book: null, locales: null }).length, books.length);
     assert.deepEqual(resultOf('created'), { outcome: 'created', message: '' });
     assert.deepEqual(resultOf({ outcome: 'exists', message: 'id' }), { outcome: 'exists', message: 'id' });
 });
@@ -1046,6 +1054,9 @@ test('Slice 346 medium #7: every Apple territory page is read, and a list that n
     assert.deepEqual(await appleTerritoryIds(asc), ['USA', 'GBR']);
     const endless = fakeAsc({ 'GET /v1/territories': okJson({ data: [{ id: 'USA' }], links: { next: 'https://api.appstoreconnect.apple.com/v1/territories?cursor=9' } }) });
     await assert.rejects(() => appleTerritoryIds(endless), /more pages than expected/);
+    const session = {};
+    assert.deepEqual(await appleTerritoryIds(asc, session), ['USA', 'GBR']);
+    assert.deepEqual(await appleTerritoryIds({ get: () => assert.fail('the cached list is reused (Slice 635 item 39)') }, session), ['USA', 'GBR']);
 });
 
 test('Slice 346 medium #8: a malformed book.json is named in the error', () => {
@@ -1770,6 +1781,8 @@ test('Slice 454 review #3, #4: --locales and --submit are refused where they can
     assert.throws(() => parseArgs(['--locales', ',']), /at least one locale/);
     assert.throws(() => parseArgs(['--locales', 'fr-FR', '--book', 'x']), /--locales only applies.*not to --book/);
     assert.throws(() => parseArgs(['--locales', 'fr-FR', '--store', 'google']), /--locales only applies to the Apple store/);
+    assert.throws(() => parseArgs(['--locales', 'fr-FR', '--store', 'apple', '--store', 'google']), /--locales only applies to the Apple store/); // Slice 635 review #1
+    assert.deepEqual(parseArgs(['--locales', 'fr-FR']).stores, ['apple']); // no --store: Apple only, never all three
     assert.throws(() => parseArgs(['--submit', '--store', 'microsoft']), /--submit only applies to the Apple store/);
     assert.throws(() => parseArgs(['--submit', '--book', 'x']), /--submit only applies/);
     assert.equal(parseArgs(['--apply', '--store', 'apple', '--submit']).submit, true);
@@ -1804,11 +1817,11 @@ test('Slice 454: --locales narrows the listings and a dry run lists the language
     const root = mkdtempSync(join(tmpdir(), 'dry-454-'));
     try {
         const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot };
-        const result = spawnSync(process.execPath, [SCRIPT, '--content', root, '--store', 'apple', '--store', 'microsoft', '--locales', 'fr-FR'], { env, encoding: 'utf8' });
+        const result = spawnSync(process.execPath, [SCRIPT, '--content', root, '--locales', 'fr-FR'], { env, encoding: 'utf8' });
         assert.equal(result.status, 0, result.stderr);
         assert.match(result.stdout, /would add 1 listings \(fr-FR\) to the group and to each subscription/);
         assert.match(result.stdout, /would add the subscription review screenshot/);
-        assert.match(result.stdout, /would NOT create uk\.sirous\.dinoreader\.sub\.monthly/);
+        assert.doesNotMatch(result.stdout, /Play Console|Partner Center/); // Slice 635 review #1: Apple only
     } finally {
         rmSync(root, { recursive: true, force: true });
     }

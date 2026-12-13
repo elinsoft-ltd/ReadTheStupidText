@@ -559,9 +559,10 @@ internal static partial class DinoTestCommands
 				return;
 			}
 
-			if (root.RootPage is GalleryPage gallery && tab != TabBooks)
+			if (root.RootPage is GalleryPage gallery)
 			{
-				await MainThread.InvokeOnMainThreadAsync(() => gallery.DebugSelectTabAsync(tab == TabStore ? CornerTab.Store : CornerTab.Settings));
+				// Slice 635 item 17: Books too, because a corner that was already unlocked keeps whichever tab it showed.
+				await MainThread.InvokeOnMainThreadAsync(() => gallery.DebugSelectTabAsync(tab == TabStore ? CornerTab.Store : tab == TabBooks ? CornerTab.Books : CornerTab.Settings));
 			}
 
 			Log($"{name} entered");
@@ -679,11 +680,11 @@ internal static partial class DinoTestCommands
 			return;
 		}
 
-		string? refusal = Refusal(root, services.GetRequiredService<GrownUpMode>());
-		Story? story = refusal is null ? await FindWhenImportedAsync(services.GetRequiredService<IStoryLibrary>(), id) : null;
-		if (refusal is not null || story is null)
+		// Slice 635 item 17: no grown-up refusal, since Slice 418 decision 6 a tap on a book in grown-up mode still reads it.
+		Story? story = await FindWhenImportedAsync(services.GetRequiredService<IStoryLibrary>(), id);
+		if (story is null)
 		{
-			Log($"{Name} failed {refusal ?? "no book " + id}");
+			Log($"{Name} failed no book {id}");
 			return;
 		}
 
@@ -710,17 +711,6 @@ internal static partial class DinoTestCommands
 	{
 		await services.GetRequiredService<StoryActions>().ReadAsync(root.Navigation, story, beforeLoad: page => page.SuppressAutoPlay = suppressAutoPlay);
 		return root.Navigation.NavigationStack.LastOrDefault() as ReadingPage;
-	}
-
-	// The states in which a child cannot open a book from the gallery: grown-up mode (a tap edits).
-	private static string? Refusal(NavigationPage root, GrownUpMode mode)
-	{
-		if (mode.IsGrownUp)
-		{
-			return "grown-up";
-		}
-
-		return null;
 	}
 
 	// Slice 177: the reading screen on top of the stack is reused only when it is a ReadingPage loaded for this same book (a second read in the same
