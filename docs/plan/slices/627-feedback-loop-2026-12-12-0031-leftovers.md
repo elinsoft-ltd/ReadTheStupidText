@@ -140,4 +140,4 @@ worker/campaign-links.ts 435a0793d8452217e6897b01cb6c3d85a35b4ad4
 - [session] A killed live-checks session's status entry carries `noPrReason` (item 11).
 - [session] The install check fails on a settings file missing a hook (item 21; tested in the ClaudeSkills suite, not seen on a real failed install).
 - [session] The next release with a Worker change prints the Worker deploy hook build line from `batch-release.mjs watch` (item 1; tested with injected reads in the ClaudeSkills suite, not against the live Workers Builds API).
-- [chrome] After the Worker deploys, a request to an unknown slug shows with its `slug` in the `campaigns` Ninjalog index (item 16).
+- ~~[chrome] After the Worker deploys, a request to an unknown slug shows with its `slug` in the `campaigns` Ninjalog index (item 16).~~ Done 2026-12-13: Worker deployed 2026-12-13T14:46:23Z; a browser-style GET to `go.elinsoft.co.uk/dino/plancheck-g10-2612` answered 302 and `index=campaigns` held one document with slug `plancheck-g10-2612`, campaign `other` (2026-12-13T14:58:24Z); that one test row stays in the production index and is left out of counts.

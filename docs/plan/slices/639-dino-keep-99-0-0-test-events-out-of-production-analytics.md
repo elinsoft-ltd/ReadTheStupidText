@@ -3,6 +3,8 @@
 
 *Planned 2026-12-13 (plan-cleanup, from the Slice 572 finding); not started.*
 
+*Plan-cleanup check 2026-12-13: keep open. Worker ingest (`worker/events/dino.ts`, `batch.ts`) has no 99.0.0 filter (`git grep "99\.0\.0" origin/main -- worker` finds nothing), so items 1, 2 and 4 are open. Item 3 is partly done: `.claude/skills/summary-of-the-day/SKILL.md` line 27 already runs all queries with `version!=99.0.0 version!=1.0`; the analytics-query reader was not checked (global skill).*
+
 **Why:** Slice 572 found rows with app version `99.0.0` in production `dino_usage`. 99.0.0 is the version the emulator and phone Debug builds are stamped with (`$script:EmulatorDinoDisplayVersion` in `tools/emulator/build-cache.ps1`, Slice 433/448) and the iOS simulator workflow (Slice 244). Test builds reach production analytics, against the rule that analytics count only real production users.
 
 **Work:**
