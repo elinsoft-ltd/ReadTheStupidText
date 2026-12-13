@@ -1,7 +1,9 @@
 ### Slice 634 — Dino: Windows paid-gate: a made-up purchase key answers 403, not 503
 **Product:** Dino
 
-*Planned 2026-12-12 (proposed by the plan-cleanup group 11 check from Slice 603's probe; number given by the index pass). Item 1 built 2026-12-12, not merged; items 2 and 3 wait for the deploy through the release pipeline.*
+*Planned 2026-12-12 (proposed by the plan-cleanup group 11 check from Slice 603's probe; number given by the index pass). Item 1 built 2026-12-12 and merged as PR #1967 (44bd7f3, with [skip ci]); items 2 and 3 wait for the Worker deploy through the release pipeline.*
+
+*Watch:* the Worker is not live with item 1 until the driver's batched release or the next merge without the `[skip ci]` marker; then run item 2's live probe (must print 403) and tick item 3.
 
 **Touches:** `worker/entitlements/microsoft.ts`, `worker/` tests for it
 
