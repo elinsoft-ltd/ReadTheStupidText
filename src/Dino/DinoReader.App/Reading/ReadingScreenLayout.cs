@@ -213,7 +213,7 @@ public partial class ReadingPage
 		TitleLabel.LineBreakMode = compact ? LineBreakMode.TailTruncation : LineBreakMode.WordWrap;
 		TitleLabel.VerticalOptions = compact ? LayoutOptions.Center : LayoutOptions.Fill;
 		// The title shares row 0 when compact (and is gone when floating), so the second row and the gap before it must not take any height.
-		bool lineShown = PlaylistMode is not null && !noTitle; // Slice 598: the playlist line takes row 1 over the title, only where the title shows
+		bool lineShown = PlaylistMode is not null; // Slice 598: the playlist line takes row 1 over the title and stays in the picture-only view (mock Between)
 		Header.RowDefinitions[1].Height = lineShown ? GridLength.Auto : new GridLength(0);
 		Header.RowDefinitions[2].Height = compact || noTitle ? new GridLength(0) : GridLength.Auto;
 		Header.RowSpacing = compact || noTitle ? 0 : FullHeaderRowSpacing;

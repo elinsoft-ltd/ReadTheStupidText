@@ -55,10 +55,10 @@ name: A playlist's reading screen locks after 30 seconds and only the lock answe
     visible:
       text: Locked
     timeout: 60000
-# Locked: Back does nothing, the reading page is still there.
-- tapOn:
+# Locked: the Back button is hidden (opacity 0, not tappable), and the Android back gesture does nothing; the reading page is still there.
+- assertNotVisible:
     id: ReadingBack
-    waitToSettleTimeoutMs: 300
+- back
 - assertVisible:
     id: ReadingSurface
 - assertVisible:
