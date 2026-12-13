@@ -43,6 +43,8 @@ public partial class ReadingPage
 		PlaylistLine.Text = AppResources.Format(AppResources.Playlists_StoryOf, playlist.Playlist.Name, playlist.Position, playlist.Count);
 		SemanticProperties.SetDescription(BackButton, AppResources.Playlists_BackToPlaylists);
 		Transport.SetSkipWords(AppResources.Playlists_PreviousStory, AppResources.Playlists_NextStory);
+		// The header is only laid out again when the layout kind changes, and an upright phone never changes from its start: the line (hidden in the XAML) is shown here, not left to that pass.
+		ApplyHeaderLayout();
 		BuildPlaylistLock();
 		PlaylistLockHost.IsVisible = true;
 		SubscribeLock();

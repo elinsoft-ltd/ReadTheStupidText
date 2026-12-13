@@ -48,40 +48,110 @@ public static class PlaylistFile
         },
         Options);
 
-    public static PlaylistState Parse(string? json)
+    public static PlaylistState Parse(string? json) => Read(json).State;
+
+    /// <summary>
+    /// The state plus whether the text lost anything: <c>Damaged</c> is true when the text does not parse, is not a playlists file, or an entry was unreadable or invalid.
+    /// The caller keeps a copy of a damaged file before it saves over it. Each entry is read on its own, so one wrong-typed entry drops only itself.
+    /// </summary>
+    public static PlaylistRead Read(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))
         {
-            return PlaylistState.Empty;
+            return new PlaylistRead(PlaylistState.Empty, Damaged: false);
         }
 
-        Dto? dto;
         try
         {
-            dto = JsonSerializer.Deserialize<Dto>(json, Options);
+            using JsonDocument document = JsonDocument.Parse(json);
+            return document.RootElement.ValueKind == JsonValueKind.Object ? ReadRoot(document.RootElement) : new PlaylistRead(PlaylistState.Empty, Damaged: true);
         }
         catch (JsonException)
         {
-            // no-fallback: a pure parser with no sink; the caller treats unreadable text as no playlists, and the built-in playlist still works
-            return PlaylistState.Empty;
+            // no-fallback: a pure parser with no sink; the caller treats unreadable text as no playlists (keeping a copy), and the built-in playlist still works
+            return new PlaylistRead(PlaylistState.Empty, Damaged: true);
         }
+    }
 
-        if (dto is null)
+    private static PlaylistRead ReadRoot(JsonElement root)
+    {
+        bool damaged = false;
+        bool musicOn = true;
+        if (TryGetProperty(root, nameof(Dto.AllBooksMusicOn), out JsonElement switchElement))
         {
-            return PlaylistState.Empty;
+            if (switchElement.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                musicOn = switchElement.GetBoolean();
+            }
+            else
+            {
+                damaged = true;
+            }
         }
 
         var seen = new HashSet<string> { Playlist.AllBooksId };
         List<Playlist> playlists = [];
-        foreach (Entry? entry in dto.Playlists ?? [])
+        if (TryGetProperty(root, nameof(Dto.Playlists), out JsonElement list) && list.ValueKind == JsonValueKind.Array)
         {
-            if (entry is not null && !string.IsNullOrWhiteSpace(entry.Id) && PlaylistRules.IsNameValid(entry.Name) && seen.Add(entry.Id))
+            foreach (JsonElement element in list.EnumerateArray())
             {
-                List<string> books = [.. (entry.Books ?? []).Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).Distinct()];
-                playlists.Add(new Playlist(entry.Id, PlaylistRules.CleanName(entry.Name), entry.MusicOn, books, ((entry.Icon % Playlist.IconCount) + Playlist.IconCount) % Playlist.IconCount));
+                Playlist? playlist = ReadEntry(element, seen);
+                if (playlist is null)
+                {
+                    damaged = true;
+                }
+                else
+                {
+                    playlists.Add(playlist);
+                }
+            }
+        }
+        else if (list.ValueKind != JsonValueKind.Undefined)
+        {
+            damaged = true;
+        }
+
+        return new PlaylistRead(new PlaylistState(playlists, musicOn), damaged);
+    }
+
+    private static Playlist? ReadEntry(JsonElement element, HashSet<string> seen)
+    {
+        Entry? entry;
+        try
+        {
+            entry = element.Deserialize<Entry>(Options);
+        }
+        catch (JsonException)
+        {
+            // no-fallback: a pure parser with no sink; this one wrong-typed entry is dropped, the others stay, and the caller keeps a copy of the file
+            return null;
+        }
+
+        if (entry is null || string.IsNullOrWhiteSpace(entry.Id) || !PlaylistRules.IsNameValid(entry.Name) || !seen.Add(entry.Id))
+        {
+            return null;
+        }
+
+        List<string> books = [.. (entry.Books ?? []).Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).Distinct()];
+        return new Playlist(entry.Id, PlaylistRules.CleanName(entry.Name), entry.MusicOn, books, ((entry.Icon % Playlist.IconCount) + Playlist.IconCount) % Playlist.IconCount);
+    }
+
+    // Property names match the way the Dto does: ignoring case.
+    private static bool TryGetProperty(JsonElement root, string name, out JsonElement value)
+    {
+        foreach (JsonProperty property in root.EnumerateObject())
+        {
+            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                value = property.Value;
+                return true;
             }
         }
 
-        return new PlaylistState(playlists, dto.AllBooksMusicOn);
+        value = default;
+        return false;
     }
 }
+
+/// <summary>What <see cref="PlaylistFile.Read"/> found: the playlists, and whether the text lost anything on the way.</summary>
+public sealed record PlaylistRead(PlaylistState State, bool Damaged);

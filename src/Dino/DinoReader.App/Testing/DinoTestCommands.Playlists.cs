@@ -59,7 +59,9 @@ internal static partial class DinoTestCommands
 			string[] ids = named.Length > 0 ? [.. named.Select(name => BookMatch.Find(shelf, name)?.Id ?? name)] : [.. shelf.Take(count).Select(story => story.Id)];
 			var playlist = new Playlist(SeededPlaylistId, SeededPlaylistName, MusicOn: true, ids, IconIndex: 0);
 			await services.GetRequiredService<PlaylistStore>().UpdateAsync(state => state with { Playlists = [.. state.Playlists.Where(p => p.Id != SeededPlaylistId), playlist] });
-			Log($"{PlaylistSeedName} ok {SeededPlaylistId} books={string.Join(',', ids)}");
+			// books= repeats the names the flow asked for (a flow's expect-log can only know those; a resolved story id differs from the slug), ids= the story ids saved.
+			string requested = named.Length > 0 ? string.Join(',', named) : string.Join(',', ids);
+			Log($"{PlaylistSeedName} ok {SeededPlaylistId} books={requested} ids={string.Join(',', ids)}");
 		}
 		catch (Exception ex)
 		{
