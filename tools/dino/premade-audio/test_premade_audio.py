@@ -2,6 +2,7 @@
 
     python -I -W error -m unittest discover -s tools/dino/premade-audio
 """
+import argparse
 import base64
 import contextlib
 import io
@@ -1587,7 +1588,7 @@ class RenderAllTests(Base):
         self.assertLessEqual(client.max_alive, 100)
         self.assertEqual(100, client.max_alive)  # the first wave filled the limit, the rest went in as jobs finished
         self.assertTrue(all(render_all.unit_complete(unit) for unit in units))
-        self.assertFalse(os.path.exists(runner.state_path))  # nothing pending: the state file is gone
+        self.assertEqual([], json.loads(pathlib.Path(runner.state_path).read_text(encoding="utf8"))["jobs"])  # nothing pending; only the book steps still owed are kept
 
     def test_every_job_name_says_its_book_and_language(self):
         units = self.units(["pigs"], ["fa", "de"])
@@ -1660,7 +1661,7 @@ class RenderAllTests(Base):
         for unit in units:
             unit.runner.fetch = fetch
         self.assertEqual(1, runner.run())
-        self.assertEqual(["b"], render_all.changed_books(units, render_all.unit_complete))
+        self.assertEqual(["b"], render_all.changed_books(units, render_all.unit_complete, lambda book: ["fa"]))
 
     def test_a_refused_submit_stops_with_exit_4(self):
         units = self.units(["a"], ["fa"])
@@ -1694,3 +1695,121 @@ class RenderAllTests(Base):
         failed = render_all.book_steps(["a"], lambda command: commands.append(command) or (1 if "check-audio" in command else 0))
         self.assertEqual(["check-audio"], failed)
         self.assertEqual(2, len(commands))
+
+    # ---- review round 1 (items 1-8) ----------------------------------------------------------------------------------------------------
+
+    def test_the_real_client_fetch_does_not_loop_through_the_runner_it_replaced(self):  # item 1
+        units = self.units(["a"], ["fa"])
+        runner = units[0].runner
+        seen = []
+        runner.call = lambda method, url, body=None: seen.append((method, url)) or {"name": "batches/x"}
+        self.round(units, render_all.Client(runner))  # points runner.fetch at the client
+        self.assertEqual({"name": "batches/x"}, runner.fetch("batches/x"))
+        self.assertEqual(1, len(seen))
+
+    def test_an_unreadable_state_file_is_kept_and_nothing_is_submitted(self):  # item 2
+        units = self.units(["a"], ["fa"])
+        client = FakeRoundClient()
+        runner = self.round(units, client)
+        os.makedirs(os.path.dirname(runner.state_path), exist_ok=True)
+        pathlib.Path(runner.state_path).write_text("{ not json: 40 paid jobs", encoding="utf8")
+        self.assertEqual(batch.EXIT_BATCH_FAILED, runner.run())
+        self.assertEqual("{ not json: 40 paid jobs", pathlib.Path(runner.state_path).read_text(encoding="utf8"))
+        self.assertEqual(0, client.submits)
+
+    def test_pending_jobs_of_books_outside_this_run_stay_in_the_state(self):  # item 3
+        client = FakeRoundClient(ready=lambda number: 10 ** 6)
+        first = self.round(self.units(["a", "b"], ["fa"]), client, wait_minutes=1.0)
+        self.assertEqual(batch.EXIT_BATCH_PENDING, first.run())
+        client.ready = lambda number: 0
+        narrow = self.round(self.units(["a"], ["fa"]), client)
+        self.assertEqual(0, narrow.run())
+        kept = json.loads(pathlib.Path(narrow.state_path).read_text(encoding="utf8"))["jobs"]
+        self.assertEqual(["b/fa"], [job["unit"] for job in kept])  # b's job was not polled or dropped
+        wide_units = self.units(["a", "b"], ["fa"])
+        self.assertEqual(0, self.round(wide_units, client).run())
+        self.assertEqual(2, client.submits)  # the later full run polled b's job; nothing was paid for twice
+        self.assertTrue(all(render_all.unit_complete(unit) for unit in wide_units))
+
+    def test_a_book_finished_in_an_earlier_run_still_gets_its_book_steps(self):  # item 4
+        client = FakeRoundClient(ready=lambda number: 0 if number == 0 else 10 ** 6)  # a's job finishes, b's does not
+        first = self.round(self.units(["a", "b"], ["fa"]), client, wait_minutes=1.0)
+        self.assertEqual(batch.EXIT_BATCH_PENDING, first.run())
+        client.ready = lambda number: 0
+        second_units = self.units(["a", "b"], ["fa"])
+        second = self.round(second_units, client)
+        self.assertEqual(0, second.run())
+        self.assertEqual(["a", "b"], render_all.changed_books(second_units, render_all.unit_complete, lambda book: ["fa"]))
+        second.book_steps_done(["a", "b"])
+        self.assertFalse(os.path.exists(second.state_path))  # the debt is paid once the steps ran
+
+    def test_a_book_with_held_back_clips_is_not_complete(self):  # item 5
+        unit = self.units(["a"], ["fa"])[0]
+        unit.summary.held.update(unit.groups)
+        self.assertFalse(render_all.unit_complete(unit))
+        self.assertEqual([], render_all.changed_books([unit], render_all.unit_complete, lambda book: ["fa"]))
+
+    def test_no_matching_book_language_is_a_clear_no_op(self):  # item 6
+        self.assertEqual(0, render_all.main(["--books", "", "--format", "wav"], dump=lambda *args: None))
+
+    def test_a_pending_per_book_batch_state_is_found_before_anything_is_submitted(self):  # item 7
+        units = self.units(["a", "b"], ["fa"])
+        os.makedirs(units[0].generator.folder)
+        path = os.path.join(units[0].generator.folder, batch.STATE_NAME)
+        pathlib.Path(path).write_text('{"batches": [{"name": "batches/old", "keys": ["k"]}]}', encoding="utf8")
+        self.assertEqual([path], render_all.unit_batch_states(units))
+        pathlib.Path(path).write_text('{"batches": []}', encoding="utf8")
+        self.assertEqual([], render_all.unit_batch_states(units))
+
+    def test_a_scratch_out_run_skips_the_book_steps(self):  # item 8
+        units = self.units(["a"], ["fa"])
+        runner = self.round(units, FakeRoundClient())
+        commands = []
+        args = argparse.Namespace(out="scratch", no_book_steps=False)
+        self.assertEqual(0, render_all.run_round(runner, units, args, lambda command: commands.append(command) or 0))
+        self.assertEqual([], commands)
+        other = self.units(["b"], ["fa"])
+        args.out = None
+        with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]):
+            render_all.run_round(self.round(other, FakeRoundClient()), other, args, lambda command: commands.append(command) or 0)
+        self.assertTrue(commands)
+
+    # ---- review round 2 (medium findings 1, 2, 3, 5, 6) --------------------------------------------------------------------------------
+
+    def test_foreign_pending_jobs_do_not_fill_the_job_cap(self):  # medium 1
+        units = self.units(["a"], ["fa"])
+        client = FakeRoundClient()
+        runner = self.round(units, client, max_jobs=1)
+        os.makedirs(os.path.dirname(runner.state_path), exist_ok=True)
+        pathlib.Path(runner.state_path).write_text(json.dumps({"jobs": [{"name": "batches/z", "unit": "z/fa", "keys": ["k"]}]}), encoding="utf8")
+        self.assertEqual(0, runner.run())  # before the fix: nothing submitted, waited to the deadline, exit 8
+        self.assertEqual(1, client.submits)
+        self.assertEqual(["z/fa"], [job["unit"] for job in json.loads(pathlib.Path(runner.state_path).read_text(encoding="utf8"))["jobs"]])
+
+    def test_a_book_is_not_stamped_while_another_of_its_languages_is_not_in_the_run(self):  # medium 2
+        units = self.units(["a"], ["fa"])
+        self.assertEqual(0, self.round(units, FakeRoundClient()).run())
+        self.assertEqual([], render_all.changed_books(units, render_all.unit_complete, lambda book: ["fa", "de"]))
+        self.assertEqual(["a"], render_all.changed_books(units, render_all.unit_complete, lambda book: ["fa"]))
+
+    def test_a_rerun_after_a_failed_build_does_not_stamp_the_book_twice(self):  # medium 3
+        commands = []
+
+        def run_round_with(failing):
+            units = self.units(["a"], ["fa"])
+            runner = self.round(units, FakeRoundClient())
+            args = argparse.Namespace(out=None, no_book_steps=False)
+            with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]):
+                return render_all.run_round(runner, units, args, lambda command: commands.append(command[command.index("--") + 1]) or (1 if command[command.index("--") + 1] == failing else 0))
+        self.assertEqual(render_all.EXIT_STEP_FAILED, run_round_with("build"))
+        self.assertEqual(0, run_round_with(None))
+        self.assertEqual(1, commands.count("stamp"))  # one change, one version bump
+        self.assertEqual(2, commands.count("build"))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "out", render_all.STATE_NAME)))  # all steps passed: the debt and the stamp marker are gone
+
+    def test_an_unknown_book_stem_is_a_plain_error_not_a_traceback(self):  # medium 6
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = render_all.main(["--books", "dino-typo-xyz", "--format", "wav"], dump=lambda *args: None)
+        self.assertEqual(render_all.EXIT_UNKNOWN_BOOK, code)
+        self.assertIn("dino-typo-xyz", err.getvalue())

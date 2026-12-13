@@ -1,7 +1,11 @@
 ### Slice 637 — Dino: render many books' spoken clips in one Gemini batch round
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2026-12-13 (cloud run `cse_012UYzYUKMe2fscAzTPPCJzL`, commit 9e1f99f; review fixes applied locally), not yet verified on a real run; not merged.*
+
+*Changed while building:* the submit phase sends inline jobs of at most 15 MB only (no Files API route); `--max-jobs` is the cap, the account's enqueued-token cap is not read.
+
+*Checks:* 180 premade-audio python tests green; dotnet `DinoReader.Tests` audio/premade filter green (309 total, 0 failed).
 
 **Touches:** `tools/dino/premade-audio/generate.py`, `tools/dino/premade-audio/batch.py`, `tools/dino/premade-audio/run_common.py`, a new `tools/dino/premade-audio/render_all.py` (the command), `tools/dino/premade-audio/test_premade_audio.py`, `tools/dino/premade-audio/README.md`, `.claude/skills/create-dino-story/SKILL.md`, `tools/dino/DinoReader.BookBuilder` (only if a dump-all verb is needed)
 
@@ -25,8 +29,15 @@ Gemini Batch API limits (context7, `ai.google.dev/gemini-api/docs/rate-limits` a
 ## Open point
 The enqueued-token cap for the paid TTS model is not in the docs read; item 2 reads it from the account before choosing how many jobs to hold at once. If the cap is small, the plan is still submit-all-then-poll-all, only in waves.
 
+## Review
+*From review:*
+- review read: D:/ReadTheStupidText-worktrees/reviews/637-high.md findings 8/8 "real run recurses forever on first poll" (5 important and 3 nits, all fixed).
+- review read: D:/ReadTheStupidText-worktrees/reviews/637-medium.md findings 6/6 "Held-clip completeness check only covers the units in this run." (3 important and nits 5 and 6 fixed).
+- Skipped #4 (`reviews/637-medium.md`): "`unit.changed` is set at plan time, not when a clip is written." - skipped: the flag is set at plan time and persisted in the state, so moving it to clip-write time is a larger change, and it is not a correctness or loading-state issue.
+
 ## Not yet verified
-- Item 1: `render_all.py --dry-run` over the real 19 books was not run (it needs `dotnet` dumps for every book-language); the unit test `test_the_plan_has_one_submit_phase_and_one_wait_phase_and_writes_nothing` covers the plan text on fake units.
-- Item 4: the book steps (`build-listen-all`, `check-audio`, `stamp`, `build`, `check`) are built and unit-tested with a fake command runner only; no real run changed 3 books and ended on "All 19 books are current".
-- Item 2: the Files API input route and the account's enqueued-token cap are not built or read.
-- Item 6: the real Gemini run was not done (never run from the cloud).
+- Item 1: `render_all.py --dry-run` over the real 19 books returned "285 book-language(s), 0 requests" because this checkout holds Git LFS pointer files (130 bytes) for every clip and manifest (`.gitattributes` `content/dino/*/audio/** filter=lfs`), so every clip counts as cached. It needs `git lfs pull`, or a run against an empty `--out` folder, to show a real plan. The unit test `test_the_plan_has_one_submit_phase_and_one_wait_phase_and_writes_nothing` covers the plan text on fake units.
+- Item 4: the book steps (`build-listen-all`, `check-audio`, `stamp`, `build`, `check`) are tested with a fake command runner only; no real run changed 3 books and ended on "All 19 books are current".
+- Item 2: the Files API input route and the account's enqueued-token cap are not built or read (`--max-jobs` is the knob).
+- Item 6: the real Gemini run is not done.
+- Small: the readonly-manifest warning prints once per book-language (about 285 lines) and could collapse to one line.
