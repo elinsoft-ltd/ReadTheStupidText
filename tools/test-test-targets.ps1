@@ -49,7 +49,7 @@ Assert-Lines 'Slice 616: the RTST solution file prints nothing to run' @('ReadTh
 Assert-Lines 'Slice 616: an RTST file next to a Dino file leaves only the Dino checks' @('src/Rtst/ReadTheStupidText.Mobile/A.cs', 'src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests)
 Assert-Lines 'Slice 616: TestFakes.cs (a Shared.Tests file the parked RTST tests link) runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/TestFakes.cs') @($sharedTests, $sharedWinTests)
 Assert-Lines 'Slice 616: MainThreadStub.cs runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/MainThreadStub.cs') @($sharedTests, $sharedWinTests)
-Assert-Lines 'the Android sherpa packaging props run the shared tests (SherpaVersionPinTests reads them) and the Dino Android build' @('src/Shared/AndroidSherpaPackaging.props') @($dinoAndroid, $sharedTests, $sharedWinTests)
+Assert-Lines 'the Android sherpa packaging props run the shared tests (SherpaVersionPinTests reads them) with no Dino build (Slice 633 item 5: Dino links no engine on Android since Slice 305)' @('src/Shared/AndroidSherpaPackaging.props') @($sharedTests, $sharedWinTests)
 Assert-Lines 'a Shared.Tests file runs the shared tests with no build' @('tests/Shared/Shared.Tests/A.cs') @($sharedTests, $sharedWinTests)
 Assert-Lines 'Slice 615: a Shared.Windows.Tests file runs only the Windows-only shared tests, with no build' @('tests/Shared/Shared.Windows.Tests/A.cs') @($sharedWinTests)
 Assert-Lines 'a Dino test file runs the Dino tests with no build' @('tests/Dino/DinoReader.Tests/A.cs') @($dinoTests)
