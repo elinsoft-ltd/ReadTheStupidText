@@ -24,6 +24,7 @@ import clip_manifest
 import encode
 import generate
 import pacing
+import render_all
 import run_common
 from adapter_base import HttpError
 from adapter_gemini import Gemini, wav_bytes
@@ -1520,3 +1521,176 @@ class BatchTests(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakeRoundClient:
+    """The three vendor calls of render_all.Client. A job reports SUCCEEDED once `rounds` (bumped by the test's sleep) reaches ready(job number); the rest report RUNNING."""
+
+    def __init__(self, ready=lambda number: 1):
+        self.ready = ready
+        self.rounds = 0
+        self.jobs = {}
+        self.names = {}
+        self.finished = set()
+        self.max_alive = 0
+        self.submits = 0
+
+    def submit(self, entries, display_name):
+        name = f"batches/job{self.submits}"
+        self.jobs[name] = (self.submits, [key for key, _ in entries])
+        self.names[display_name] = name
+        self.submits += 1
+        self.max_alive = max(self.max_alive, len(self.jobs) - len(self.finished))
+        return name
+
+    def fetch(self, name):
+        number, keys = self.jobs[name]
+        if self.rounds < self.ready(number):
+            return {"name": name, "metadata": {"state": "BATCH_STATE_RUNNING"}}
+        self.finished.add(name)
+        results = [batch_result(key) for key in keys]
+        return {"name": name, "metadata": {"state": "BATCH_STATE_SUCCEEDED"}, "response": {"inlinedResponses": {"inlinedResponses": results}}}
+
+    def find(self, display_name):
+        return self.names.get(display_name, "")
+
+
+class RenderAllTests(Base):
+    def units(self, books, languages, pieces=3):
+        units = []
+        cast = checked(audio_cast.AudioCast(dict(CAST_DATA, lines=[])), [])
+        for book in books:
+            for language in languages:
+                folder = os.path.join(self.tmp, "out", book, language)
+                texts = [sentence(i, f"{book} {language} piece {i}") for i in range(pieces)]
+                pacer = pacing.Pacer(pacing.UsageLog(os.path.join(self.tmp, "usage.json"), clock=self.clock), 0, 0, 0, clock=self.clock, sleep=self.clock.sleep)
+                generator = generate.Generator(Gemini(environ=KEY, transport=FakeTransport()), cast, folder, pacer, book, language, generate.FORMAT_WAV, None, log=lambda *_: None)
+                runner = batch.BatchRunner(generator, os.path.join(folder, batch.STATE_NAME), 200, 0, 20.0, 60.0, clock=self.clock, sleep=self.clock.sleep)
+                units.append(render_all.Unit(book, language, texts, generator, runner))
+        return units
+
+    def round(self, units, client, max_jobs=100, wait_minutes=60.0):
+        def sleep(seconds):
+            client.rounds += 1
+            self.clock.sleep(seconds)
+            self.after_round()
+        self.after_round = lambda: None
+        return render_all.RenderAll(units, client, os.path.join(self.tmp, "out", render_all.STATE_NAME), max_jobs, 20.0, wait_minutes, clock=self.clock, sleep=sleep, log=lambda *_: None)
+
+    def test_19_books_in_15_languages_go_in_one_pass_under_the_job_limit(self):
+        books, languages = [f"book{n}" for n in range(19)], [f"l{n}" for n in range(15)]
+        units = self.units(books, languages)
+        client = FakeRoundClient()
+        runner = self.round(units, client)
+        self.assertEqual(0, runner.run())
+        self.assertEqual(19 * 15, client.submits)  # one job per book-language
+        self.assertLessEqual(client.max_alive, 100)
+        self.assertEqual(100, client.max_alive)  # the first wave filled the limit, the rest went in as jobs finished
+        self.assertTrue(all(render_all.unit_complete(unit) for unit in units))
+        self.assertFalse(os.path.exists(runner.state_path))  # nothing pending: the state file is gone
+
+    def test_every_job_name_says_its_book_and_language(self):
+        units = self.units(["pigs"], ["fa", "de"])
+        client = FakeRoundClient()
+        self.round(units, client).run()
+        self.assertEqual(2, len(client.names))
+        self.assertTrue(all(name.startswith(("rtst-pigs-fa-1-", "rtst-pigs-de-1-")) for name in client.names))
+
+    def test_a_rerun_after_a_kill_polls_and_submits_nothing_new(self):
+        client = FakeRoundClient(ready=lambda number: 10 ** 6)  # never finishes: the wait runs out
+        first = self.round(self.units(["a", "b"], ["fa", "de"]), client, wait_minutes=1.0)
+        self.assertEqual(batch.EXIT_BATCH_PENDING, first.run())
+        self.assertEqual(4, client.submits)
+        self.assertTrue(os.path.exists(first.state_path))
+        client.ready = lambda number: 0
+        second_units = self.units(["a", "b"], ["fa", "de"])
+        self.assertEqual(0, self.round(second_units, client).run())
+        self.assertEqual(4, client.submits)  # polled, not submitted again
+        self.assertTrue(all(render_all.unit_complete(unit) for unit in second_units))
+
+    def test_a_lost_submit_answer_is_found_by_its_display_name(self):
+        units = self.units(["a"], ["fa"])
+        client = FakeRoundClient(ready=lambda number: 10 ** 6)
+        runner = self.round(units, client, wait_minutes=1.0)
+        runner.prepare()
+        unit = units[0]
+        display_name = unit.runner.display_name(1)
+        keys = [key for key, _ in unit.chunks[0]]
+        client.names[display_name] = client.submit(unit.chunks[0], display_name)  # created on the server, answer lost
+        with open(runner.state_path, "w", encoding="utf8") as f:
+            json.dump({"jobs": [], "intent": {"display_name": display_name, "unit": unit.name, "keys": keys}}, f)
+        before = client.submits
+        client.ready = lambda number: 0
+        again = self.round(self.units(["a"], ["fa"]), client)
+        self.assertEqual(0, again.run())
+        self.assertEqual(before, client.submits)
+
+    def test_each_book_language_is_written_when_its_own_job_finishes(self):
+        units = self.units(["a", "b", "c"], ["fa"])
+        order = {0: 3, 1: 1, 2: 2}  # job 0 (book a) finishes last, job 1 (b) first, job 2 (c) second
+        client = FakeRoundClient(ready=lambda number: order[number])
+        runner = self.round(units, client)
+        written = []
+        runner.after_round = None
+
+        def snapshot():
+            written.append([unit.book for unit in units if os.path.isfile(os.path.join(unit.generator.folder, "manifest.json"))])
+        original = runner.sleep
+
+        def sleep(seconds):
+            original(seconds)
+            snapshot()
+        runner.sleep = sleep
+        self.assertEqual(0, runner.run())
+        self.assertEqual([[], ["b"], ["b", "c"]], written[:3])  # b is on disk before a's job has even finished
+        self.assertTrue(all(render_all.unit_complete(unit) for unit in units))
+
+    def test_a_failed_key_stays_a_miss_and_the_book_is_not_stamped(self):
+        units = self.units(["a", "b"], ["fa"])
+        client = FakeRoundClient()
+        real_fetch = client.fetch
+
+        def fetch(name):
+            job = real_fetch(name)
+            if client.jobs[name][0] == 0 and "response" in job:
+                job["response"]["inlinedResponses"]["inlinedResponses"][0] = batch_result(client.jobs[name][1][0], error="boom")
+            return job
+        client.fetch = fetch
+        runner = self.round(units, client)
+        for unit in units:
+            unit.runner.fetch = fetch
+        self.assertEqual(1, runner.run())
+        self.assertEqual(["b"], render_all.changed_books(units, render_all.unit_complete))
+
+    def test_a_refused_submit_stops_with_exit_4(self):
+        units = self.units(["a"], ["fa"])
+        client = FakeRoundClient()
+
+        def refuse(entries, display_name):
+            raise http_error(403)
+        client.submit = refuse
+        self.assertEqual(batch.EXIT_BATCH_AUTH, self.round(units, client).run())
+
+    def test_the_plan_has_one_submit_phase_and_one_wait_phase_and_writes_nothing(self):
+        units = self.units([f"book{n}" for n in range(19)], ["fa", "de", "en"])
+        runner = self.round(units, FakeRoundClient())
+        runner.prepare_readonly()
+        lines = render_all.plan_text(units, 100)
+        self.assertEqual(1, sum(line.startswith("phase 1") for line in lines))
+        self.assertEqual(1, sum(line.startswith("phase 2") for line in lines))
+        self.assertIn("171 requests in 57 job(s), biggest job 3 requests", lines[-3])
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "out")))  # nothing was written
+
+    def test_book_steps_run_once_for_the_changed_books(self):
+        commands = []
+        self.assertEqual([], render_all.book_steps(["a", "b", "c"], lambda command: commands.append(command) or 0))
+        verbs = [command[command.index("--") + 1] for command in commands]
+        self.assertEqual(["build-listen-all"] * 3 + ["check-audio"] + ["stamp"] * 3 + ["build"] * 3 + ["check"], verbs)
+        self.assertEqual(["a", "b", "c"], commands[3][-3:])
+        self.assertEqual([], render_all.book_steps([], lambda command: 1))
+
+    def test_a_failing_book_step_stops_the_rest(self):
+        commands = []
+        failed = render_all.book_steps(["a"], lambda command: commands.append(command) or (1 if "check-audio" in command else 0))
+        self.assertEqual(["check-audio"], failed)
+        self.assertEqual(2, len(commands))
