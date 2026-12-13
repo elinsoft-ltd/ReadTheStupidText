@@ -1,0 +1,104 @@
+# Slice 561 item 4 (batch 10): iOS the shelf starts locked, a faded tab shows the hint, the lock opens the grown-ups' gate card and Cancel leaves it locked; unlocked, a tap on the lock locks at once (Slice 418 / Slice 363, unverified L742 partly). Mirror: lock.yaml (its L1 to L3 and the tap-lock half).
+# The unlock hook (openLink on dino-test://unlock) stands in for a passed gate: the 3 s hold and the sum are not driven.
+# LIMIT: THE HOLD RING'S TOUCH AREA ON THE SHORT CARD (the row L742 names) IS NOT COVERED: nothing here presses the ring, and no screenshot is taken, so the card's look and size stay a person's read. The 3-second auto-lock half of lock.yaml is not ported: each openLink waits for the "Open in Dino?" dialog and the tap on Open, which can take longer than a 3 s timer, so the chip could be gone before it is asserted. The iOS job reads no log line, so the "[Lock] ..." markers are not proven. No clearState on iOS.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK unlock entered
+# expect-log: [Lock] hint
+# expect-log: [Lock] locked
+# expect-log: [Lock] unlocked
+# expect-log: [Lock] message reason=ByHand
+appId: uk.sirous.dinoreader.dbg
+name: iOS lock, hint, gate card with Cancel and tap lock
+# Leave the shelf locked and the gate card closed even when the flow fails (a tap on the lock while unlocked locks at once; Cancel closes the card).
+onFlowComplete:
+  - runFlow:
+      when:
+        visible:
+          id: GateCardBack
+      commands:
+        - tapOn:
+            id: GateCardBack
+            waitToSettleTimeoutMs: 300
+  - runFlow:
+      when:
+        visible:
+          id: LockChip
+      commands:
+        - tapOn:
+            id: GalleryLock
+            waitToSettleTimeoutMs: 300
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# L1: locked by default. The lock is on screen; no chip, no "..." on the covers.
+- assertVisible:
+    id: GalleryLock
+- assertNotVisible:
+    id: LockChip
+- assertNotVisible:
+    id: TileMore
+# L2: Store answers a tap with the dark hint, and nothing opens.
+- tapOn:
+    id: GalleryStore
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockHint
+    timeout: 10000
+- assertVisible:
+    id: StoryTile
+# L3: the lock opens the gate card; Cancel closes it and the shelf stays locked.
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Press and hold for 3 seconds.*"
+    timeout: 15000
+- assertVisible: Cancel
+- tapOn: Cancel
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 15000
+- assertNotVisible:
+    id: LockChip
+- assertNotVisible:
+    id: TileMore
+# Unlocked by hook: the chip and the "..." show.
+- openLink: "dino-test://unlock?seconds=600"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- assertVisible:
+    id: TileMore
+# A tap on the lock locks at once, with no question: the chip and the "..." go.
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockToast
+    timeout: 10000
+- assertNotVisible:
+    id: LockChip
+- assertNotVisible:
+    id: TileMore
