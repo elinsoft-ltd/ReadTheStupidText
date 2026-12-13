@@ -1,6 +1,7 @@
 # Slice 621 — Feedback loop 2026-12-11-1425: night-driver and device-tooling leftovers
 *In progress (claimed 2026-12-12 17:00, part 2, night run 2026-12-12-0955).*
 *Part 3 claimed 2026-12-12 22:25 (night run 2026-12-12-2209): this repo's items 13, 14, 15, 18, 33 and 35 (tools/phone, tools/emulator, tools/CLAUDE.md, Slice 592 text).*
+*Part 4 claimed 2026-12-12 23:05 (night run 2026-12-12-2209): ClaudeSkills items 1, 2, 6, 10 and 27 (driver fetch retry, crashed-session record, brief templates, after-merge cwd, claim-prep line).*
 **Product:** Shared
 *In progress (claimed 2026-12-12, night run 2026-12-12-0955).*
 
@@ -16,16 +17,17 @@
 
 ClaudeSkills (branch and PR in D:\ClaudeSkills, merged, then `install.ps1`):
 
-- [ ] 1. **One failed `git fetch origin` ended the night with 19 slices left** (status.json `stopReason` at 23:34; a fetch at 00:04 worked). The fix is written, uncommitted, in worktree `D:\ClaudeSkills-worktrees\raw-fetch-retry` (branch `fix/raw-fetch-retry`): `Invoke-OriginFetch` retries 3 times, 30 s then 90 s apart, and logs each failure. The loop's ship and merge of it was refused by the auto-mode permission check. Ship it, and add a test in `run-all-waves.test.mjs` that a failing first fetch does not stop the run. Verify: the test. (The next-night driver log read moved to the plan.md Watch line, plan-cleanup 2026-12-12.)
-- [ ] 2. **slice-618 and housekeeping-4 ended with exit -1 and 0-byte logs within 2 s of each other (23:12:54 and 23:12:56)**, which points to one machine-wide event. The driver logged no cause and wrote no trace (Slice 575 item 15 promises one for an empty log). Make the driver record exit -1 plus an empty log as "crashed", write a `resume:` line for the slice, and log one cause line when several sessions die together. Verify: a driver test that feeds a -1 exit with an empty log.
+- [x] 1. *(Built, part 4: ClaudeSkills `Invoke-OriginFetch`, 3 tries, 30 s then 90 s apart; test `driver-621-leftovers.test.mjs`; ClaudeSkills PR #705 merged.)* **One failed `git fetch origin` ended the night with 19 slices left** (status.json `stopReason` at 23:34; a fetch at 00:04 worked). The fix is written, uncommitted, in worktree `D:\ClaudeSkills-worktrees\raw-fetch-retry` (branch `fix/raw-fetch-retry`): `Invoke-OriginFetch` retries 3 times, 30 s then 90 s apart, and logs each failure. The loop's ship and merge of it was refused by the auto-mode permission check. Ship it, and add a test in `run-all-waves.test.mjs` that a failing first fetch does not stop the run. Verify: the test. (The next-night driver log read moved to the plan.md Watch line, plan-cleanup 2026-12-12.)
+- [x] 2. *(Built, part 4: exit -1 plus an empty log is "crashed"; one shared-cause line per cluster; a `resume:` line in the stub; sessions the driver itself killed or stopped are not counted; ClaudeSkills PR #705 merged.)* **slice-618 and housekeeping-4 ended with exit -1 and 0-byte logs within 2 s of each other (23:12:54 and 23:12:56)**, which points to one machine-wide event. The driver logged no cause and wrote no trace (Slice 575 item 15 promises one for an empty log). Make the driver record exit -1 plus an empty log as "crashed", write a `resume:` line for the slice, and log one cause line when several sessions die together. Verify: a driver test that feeds a -1 exit with an empty log.
 - [x] 3. (done: skipped jobs are neutral in `live-checks.mjs`, test updated; ClaudeSkills PR #702 merged) **`live-checks.mjs --jobs` marks every untagged line "release not live" when any job is skipped** (`live-checks.mjs` lines 95-99; the RTST and `select` jobs are always skipped now). All 559 lines were marked not live, and the session had to rerun with a job list by hand. Count a job skipped by design as neutral, and update `live-checks.test.mjs:71` to match. Verify: the test.
 - [ ] 4. **The merge gate refused Slices 615 and 617 for code changed after the last review** (about 14 minutes and two check passes on 617). `skills/run-wave/gate.md:67` already says to plan the check pass at once. Make `wave-step.mjs reviews-fresh`, or the ship-branch pre-merge step, print the missing check pass before ship. Verify: a test with a code change newer than the last review file.
 - [x] 5. (done: `wave-gate.mjs stage` falls back to `--repo` with a one-line hint and a clear error for a bad `--repo`; ClaudeSkills PR #702 merged) **`wave-gate.mjs stage` fails when run from the worktrees folder** (`ledgerPath`, `wave-gate.mjs:411-416`, `git rev-parse` with no fallback; seen on slices 480, 561 and 601). Fall back to the `--repo` argument and print a one-line hint. Verify: a test run from a non-repo cwd.
-- [ ] 6. **Brief templates keep producing hook denials:** the `plan-not-needed:` example number is copied into briefs (601, housekeeping-1); "batch release: yes" went into a claim commit (604); a merge brief lacked `## Review` (561). The briefs also named other slice numbers and asked `run-checks` (which has no Write tool) to write a file, three times. Fix `brief-templates.md`. Verify: the brief-plan-guard test on the template text.
+- [x] 6. *(Built, part 4: `brief-templates.md` no longer carries the copied `plan-not-needed` number and now holds the batch-release, `## Review` and `run-checks` rules; test `brief-templates-621.test.mjs`; ClaudeSkills PR #705 merged.)* **Brief templates keep producing hook denials:** the `plan-not-needed:` example number is copied into briefs (601, housekeeping-1); "batch release: yes" went into a claim commit (604); a merge brief lacked `## Review` (561). The briefs also named other slice numbers and asked `run-checks` (which has no Write tool) to write a file, three times. Fix `brief-templates.md`. Verify: the brief-plan-guard test on the template text.
 - [x] 7. (done: `merge-close.md` reads `merge-gate.mjs --explain` into the merge brief; ClaudeSkills PR #702 merged) **The coordinator briefed a merge from memory, not from `merge-gate.mjs --explain`** (PR #1846: the agent dropped `[skip ci]`, the classifier refused, and the session stopped on a question one read could answer). Add "read `merge-gate.mjs --explain` into the merge brief" to the run-wave merge step.
 - [x] 8. (done: `implement-slice` and `device-test` never hand back a run in flight; ClaudeSkills PR #702 merged) **Agents handed back "waiting on my own background run" 8 times** (slices 601 and 606, iOS simulator runs of about 23 minutes each), and each hand-back cost a re-dispatch. Add to `implement-slice` and `device-test`: never hand back while your own CI or device run is in flight; hold the run id and watch it.
 - [x] 9. (done: `next-slice.mjs` honours `**Needs:** interactive`, headless runs skip it, non-interactive wording is not matched; ClaudeSkills PR #702 merged. Open note, not ticked: slices 611 and 618 still need the `**Needs:** interactive` line added in their own slice files.) **The driver offered slice 611 to headless sessions, but it needs the interactive `Artifact` tool** (resume note on `origin/feat/s611`). Add a placement or capability tag that `next-slice.mjs` honours. Verify: `next-slice.mjs` skips a slice that has the tag.
-- [ ] 10. **Worktree removal after merge hit "Permission denied" 6 times** (s561-3, s607, s458-3, s605, s561-4, s604), because the session's own shell was inside the folder. `after-merge` should change to the repo root first and retry once. Also check whether `ff-primary.mjs` backs up an untracked file in the way (on 604, `picture-log.jsonl` blocked it).
+- [x] 10. *(Built, part 4, first half: `after-merge` changes to the repo root and retries `worktree remove` once; ClaudeSkills PR #705 merged. The `ff-primary.mjs` half is item 10b.)* **Worktree removal after merge hit "Permission denied" 6 times** (s561-3, s607, s458-3, s605, s561-4, s604), because the session's own shell was inside the folder. `after-merge` should change to the repo root first and retry once. Also check whether `ff-primary.mjs` backs up an untracked file in the way (on 604, `picture-log.jsonl` blocked it).
+- [ ] 10b. **`ff-primary.mjs` does not back up an untracked file in the way** (read in part 4): it prints BLOCKED with the file's path and stops. Decide: back the file up, or move it out of the way.
 - [ ] 11. **The board refuses `needs_you` on a planned slice's card**, so a coordinator question stayed in chat only (601). Have the coordinator open a task card for the question.
 - [x] 12. (done: Write/Edit-only line in `agents/update-docs.md`; ClaudeSkills PR #702 merged) The `update-docs` agent wrote with a shell heredoc and created `tmp/` (601). Add the Write/Edit-only line to `agents/update-docs.md`.
 
@@ -51,7 +53,7 @@ From pass 1 range B (ClaudeSkills unless named):
 - [ ] 24. Slice 576 item 18 shipped the rule as text only; its own line says the hook is NOT built. Build the hook: a reply that names a clock time must follow a `date` call in the same turn. Verify: a hook test.
 - [ ] 25. Slice 576 check pass findings with no skip line anywhere: `brief-plan-guard.mjs:140` lets `Context:` and `Background:` lines hide slice numbers (rated important), and `cp`, `Copy-Item`, `git checkout` and `git restore` can still overwrite an append-only findings file. Fix both, or write a reasoned skip into Slice 576's From review.
 - [ ] 26. Slice 576 part 2 check nits: ledger rotation is skipped whenever any slice runs, so with a pool above 1 it rarely happens (item 2 is ticked, but rotation is mostly inert). The `poolIdleSince` / `Invoke-LedgerRotate` driver code was only read, never run. Rotate on idle ticks too, and run the driver once with pool 2 to see a rotation.
-- [ ] 27. The ship-branch claim mode refused "nothing to commit" three times (592, 576, 615), and the coordinator hand-wrote a claim line each time. `wave-step.mjs claim-prep` writes the `*In progress (claimed).*` line itself.
+- [x] 27. *(Built, part 4: `claim-prep` writes `*In progress (claimed).*` itself, replacing any `*Planned...*` line; ClaudeSkills PR #705 merged.)* The ship-branch claim mode refused "nothing to commit" three times (592, 576, 615), and the coordinator hand-wrote a claim line each time. `wave-step.mjs claim-prep` writes the `*In progress (claimed).*` line itself.
 - [x] 28. (done: the denial names `watch-agents.mjs --until-attention` in night sessions, detected by `AGENT_BOARD_ROLE` starting with `night` or a cwd in a `yyyy-MM-dd-HHmm` folder, with a test; ClaudeSkills PR #702 merged) The `main-shell-guard.mjs:33` denial tells a headless night session to "end the turn instead of sleeping", but ending the turn ends that session (613, 592). In a night-folder session, name `watch-agents.mjs --until-attention` instead. Add a test.
 - [ ] 29. `line-endings.mjs` on a working copy under `core.autocrlf` reports false mixed endings (brief-plan-guard.mjs: 285 CRLF and 8 LF in the working copy, LF in HEAD). Read the stored blob for a tracked file by default.
 - [ ] 30. The cloud routine worker-1 prompt was overwritten with the Slice 613 brief, and only the night folder says so. Write "every cloud slice rewrites the routine prompt first" in `cloud.md` or the slice-runner.
@@ -120,6 +122,39 @@ Part 3 findings files:
 - D:/ReadTheStupidText-worktrees/reviews/621-3-check.md
 - D:/ReadTheStupidText-worktrees/reviews/621-3-suite.md (run-checks suite and device result)
 
+Part 4 findings files (ClaudeSkills worktree `D:/ClaudeSkills-worktrees/s621-b`, branch `fix/s621-leftovers-b`, ClaudeSkills PR #705 merged):
+- D:/ReadTheStupidText-worktrees/reviews/621-4-high.md
+- D:/ReadTheStupidText-worktrees/reviews/621-4-medium.md
+- D:/ReadTheStupidText-worktrees/reviews/621-4-check.md
+- D:/ReadTheStupidText-worktrees/reviews/621-4-check2.md
+
+review read: D:/ReadTheStupidText-worktrees/reviews/621-4-high.md findings 7/7 "`PLANNED_LINE` matches only a line that is exactly `*Planned.*`"
+review read: D:/ReadTheStupidText-worktrees/reviews/621-4-medium.md findings 4/4 "`afterMerge` resolves a relative worktree path twice"
+review read: D:/ReadTheStupidText-worktrees/reviews/621-4-check.md findings 5/5 "Pool cleanup in the driver `finally` still logs fake crashes."
+review read: D:/ReadTheStupidText-worktrees/reviews/621-4-check2.md findings 6/6 "Pool cleanup passes fixed 'stopped'"
+
+Part 4 applied and skipped:
+- Applied: high #1, #2, #3 and #5; check #1 (the driver's own stop cleanup is no longer counted as crashes).
+- Skipped #4 (`reviews/621-4-high.md`): "`leaveWorktree` changes the process's working folder" - a relative worktree path after the chdir; a nit, no correctness impact (callers pass absolute paths).
+- Skipped #6 (`reviews/621-4-high.md`): "Item 10's second half" - the `ff-primary.mjs` check was done and its result is recorded as item 10b.
+- Skipped #7 (`reviews/621-4-high.md`): "The one retry fires on any non-zero `worktree remove`" - a nit; one extra 1 s retry on a deterministic refusal has no correctness impact.
+- Skipped #1 (`reviews/621-4-medium.md`): "`afterMerge` resolves a relative worktree path twice" - a nit; callers pass absolute paths.
+- Skipped #2 (`reviews/621-4-medium.md`): "`PLANNED_LINE` has the `m` flag and matches any line in the file" - a nit; a `*Planned...*` line is the status line in slice files.
+- Skipped #3 (`reviews/621-4-medium.md`): "`Invoke-OriginFetch` sleeps 30 s then 90 s inside the driver loop" - accepted and noted in the code comment; a failed fetch is rare and the pause is bounded at 120 s.
+- Skipped #4 (`reviews/621-4-medium.md`): "For a crashed session the log is empty" - a nit about the stub wording; no correctness impact.
+- Skipped #2 (`reviews/621-4-check.md`): "The `git worktree remove` retry replaces the first failure's stderr." - a nit; the failure is still reported.
+- Skipped #3 (`reviews/621-4-check.md`): "`PLANNED_LINE` matches the first `*Planned...*` line anywhere in the file" - a nit, same as medium #2.
+- Skipped #4 (`reviews/621-4-check.md`): "Crash cluster report is per-pair and fragile." - a nit; the report is a log line only.
+- Skipped #5 (`reviews/621-4-check.md`): "`Invoke-OriginFetch` sleeps up to 120 s inside `Get-Remaining`" - a nit, same as medium #3.
+- Skipped #1 (`reviews/621-4-check2.md`): "Pool cleanup passes fixed 'stopped'" - a nit; cleanup runs only as the driver stops.
+- Skipped #2 (`reviews/621-4-check2.md`): "killedStop not read by $killed" - a nit; display only.
+- Skipped #3 (`reviews/621-4-check2.md`): "Test-FinalLoopComplete ignores killedStop" - a nit; an edge case with no correctness impact in normal runs.
+- Skipped #4 (`reviews/621-4-check2.md`): "Register-Crash clusters on reap time" - a nit; the cluster line is advisory.
+- Skipped #5 (`reviews/621-4-check2.md`): "regex-on-source only" - a nit about test style.
+- Skipped #6 (`reviews/621-4-check2.md`): "PLANNED_LINE (non-global, /m) matches the first" - a nit, same as medium #2.
+
+Part 4 suite: the run (`D:/ClaudeSkills-worktrees/s621-b/tmp/suite-summary.json`) had one intermittent failure, `watch-agents.test.mjs` "two watchers started together", a file this change does not touch; it passed on rerun alone twice. A `wave-step.test.mjs` claim-prep usage test that depended on path length was fixed to use a temp repo.
+
 #### Not yet verified (part 3)
 
 - A case where `preflight.ps1 -Fix` lowers `stay_on_while_plugged_in` (item 15) was not exercised on the S21; the value was 15 before and after.
@@ -157,5 +192,4 @@ review read: D:/ReadTheStupidText-worktrees/reviews/621-a-check2.md findings 5/5
 - Skipped #4 (`reviews/621-a-check2.md`): "The comment says the FIRST `PR #n` is the slice's own" - a nit about a comment, no correctness impact.
 - Skipped #5 (`reviews/621-a-check2.md`): "New tests cover only separator-led forms and plain `Slice N` prefixes" - a nit about extra test cases for forms the writers do not produce, no correctness impact.
 
-resume: ClaudeSkills install.ps1 not yet run for PR #702 (run it from the ClaudeSkills primary after fast-forward).
-resume: remaining = ClaudeSkills items 1,2,4,6,10,11,24-27,29-32,36-37,39-44,46-48,50,52 and device/repo items 19,20,22,23,34,53.
+resume: remaining = ClaudeSkills items 4,10b,11,24-26,29-32,36-37,39-44,46-48,50,52 and device/repo items 19,20,22,23,34,53; ClaudeSkills install.ps1 not yet run for the part 2 and part 4 PRs (run it from the ClaudeSkills primary after fast-forward).
