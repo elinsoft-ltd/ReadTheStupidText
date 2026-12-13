@@ -331,7 +331,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] QR decode check, Playwright render of the flyer PDF (page box A5/A4) and a `test-` link scan in campaigns_test (qrcode, Playwright and a QR decoder are not installed) (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] channel facts for Facebook, Instagram and TikTok are UNVERIFIED in channels.md (official pages unreachable) (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] first nursery pack and Persian pack not generated (needs qrcode, Playwright and a QR decoder installed with a recorded decision) (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [session] the QR test in `campaign-link.test.mjs` was skipped (`qrcode` not installed): run `npm ci` in `tools/dino/promo/youtube`, then the test file; the CLI `qr`/`link` happy path is also untested (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
+- [session] the CLI `qr`/`link` happy path of the campaign link tool is untested (the QR test itself passed: 12 of 12, none skipped, with `qrcode` installed). (live check 2026-12-13: unreachable: `link` writes a live campaign link, not run unattended)
 - [owner] native fa/en read of the Persian ad copy once a pack exists (extra step after `farsi-review`)
 
 ### Slice 524: Dino: flow `farsi-speaker-first-join` fails on the S21 ([slice](slices/524-dino-flow-farsi-speaker-first-join-fails.md))
