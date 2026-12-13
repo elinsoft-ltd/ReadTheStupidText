@@ -3,7 +3,7 @@
 
 *Claimed 2026-12-13 by night 2026-12-12-2209 (branch `feat/s635`, draft claim PR; work follows).*
 
-*Planned 2026-12-12 by the feedback loop of night 2026-12-12-0955 (note: `docs/plan/notes/2026-12-12-0955-feedback-loop.md`). Entry numbers are entries of the sessions the loop read (digest pass 1). Slice 627 is past 15 items, so this night's leftovers get their own slice (Slice 94 rule).*
+*In progress (claimed).*
 
 **Touches:** ClaudeSkills `skills/feedback-loop/store-publish-guard.mjs`, `skills/feedback-loop/env-dump-guard.mjs`, `skills/plan-cleanup-check/SKILL.md`, `skills/run-all-waves/next-slice.mjs`; this repo `tools/dino/store-products-local.mjs`, `.claude/skills/create-dino-story/SKILL.md`, `docs/plan/unverified.md`, `docs/store-listings/dino/app-review-notes.md`
 
