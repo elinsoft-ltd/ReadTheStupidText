@@ -5,6 +5,8 @@
 
 *Plan-cleanup 2026-12-13: keep open. Own work left: item 4 (real proof) and item 6 (real small run), both blocked on one missing piece, a small-run hook: `git grep` of `render_all.py` on `origin/main` finds no option that adds one sentence or caps requests per book-language, so a real run would be all 22869 requests. Build that hook first, then do items 6 and 4 in one real run. The readonly-manifest warning nit (below) is a small item, not a reason to hold the slice.*
 
+*Plan-cleanup 2026-12-13 14:48 (re-check): keep open, all own work. Read from `origin/main`: `render_all.py` still has only `--books --langs --out --dry-run --max-jobs --batch-chunk --poll-seconds --wait-minutes --format --no-book-steps`, so no small-run hook, no Files API route and no enqueued-token read exist; no outside wait is in this slice. Remaining: items 4, 6, 7, 8 (items 6 and 4 follow item 8's hook, then one real run).*
+
 *Changed while building:* the submit phase sends inline jobs of at most 15 MB only (no Files API route); `--max-jobs` is the cap, the account's enqueued-token cap is not read.
 
 *Checks:* 180 premade-audio python tests green; dotnet `DinoReader.Tests` audio/premade filter green (309 total, 0 failed).

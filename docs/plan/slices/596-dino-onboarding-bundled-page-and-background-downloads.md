@@ -3,6 +3,8 @@
 
 *Planned 2026-12-10.*
 
+*Plan cleanup check 2026-12-13, second pass (origin/main 7679a3e71): keep open, unchanged; still no `DownloadPlan`, `CoverProgress`, `shelf_arrived` or `onboarding-sample`, `ShowGetting` still present, no open onboarding PR.*
+
 *Plan cleanup check 2026-12-13 (origin/main 94e4837d3): keep open, still not started. `git grep` finds no `DownloadPlan`, `CoverProgress` or `shelf_arrived` in `src`/`worker`; no `onboarding-sample` file; `ShowGetting` still at `FirstBooksPage.cs:478,509` and `FirstBooksPage.Covers.cs:139`; no open onboarding PR and no 596 branch. All 11 work items open, own work, no outside wait inside the slice. The kill-criterion Watch stays in plan.md Outstanding work and cannot fire yet.*
 
 *Plan cleanup check 2026-12-12 evening (origin/main 4da6ef538): keep open, still not started. `git ls-tree` finds no `onboarding-sample`, `DownloadPlan` or `CoverProgress`; `ShowGetting` still at `FirstBooksPage.cs:478,509`; `shelf_arrived` is not in `src` or `worker`; no 596 or onboarding branch, no open onboarding PR. All 11 work items are own work, no outside wait inside the slice. The kill-criterion Watch stays in plan.md Outstanding work (line 150).*

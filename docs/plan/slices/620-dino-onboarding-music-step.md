@@ -9,6 +9,8 @@
 
 *Plan-cleanup check 2026-12-13 (origin/main): verdict keep open, not started. plan.md row 596 still "not started; no branch or PR"; row 598 "in progress (draft PR #1991, state OPEN)", so neither start condition is met. `git ls-tree` finds no `OnboardingMusicPage`, `onboarding-sample` or `Playlists/` on main; no screen 10 file under `docs/design/dino-reader/` (work item 1 open). No outside waits.*
 
+*Plan-cleanup check 2026-12-13 (1448, origin/main): verdict keep open, not started; unchanged. Row 596 "planned (not started; no branch or PR)"; row 598 "in progress (draft PR #1991)", `gh pr view 1991` state OPEN, not merged. No `OnboardingMusic*`, `onboarding-sample` or `Playlists/` on main; screen 10 mock still absent (only `LockScreen*.dc.html` under `2026-12-10-playlists/project/`). No outside waits.*
+
 **Touches:** `src/Dino/DinoReader.App/Onboarding*.cs`, `src/Dino/DinoReader.App/OnboardingMusicPage.cs` (new), `src/Dino/DinoReader.App/BackgroundMusic.cs`, `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new, Slice 596), `src/Dino/DinoReader.App/Playlists/` (new, Slice 598), `src/Dino/DinoReader.Core/Playlists/` (new, Slice 598), `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `worker/events.ts`, `tools/dino/music/**`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `tests/Dino/DinoReader.Tests/**`
 
 **Starts after:** Slice 596 (the Three Little Pigs page and its three sentences shipped inside the app; this step shows the same page) and Slice 598 (playlists: "music on/off becomes the default for playlists" has nothing to save into before it).

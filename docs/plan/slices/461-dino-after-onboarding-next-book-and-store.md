@@ -11,6 +11,8 @@
 
 *Plan-cleanup check 2026-12-09: keep open, items 1-5 still unbuilt on origin/main (git grep of src/Dino for onboarding_done, highlight-first, free-first finds only an unrelated VoiceCaster line; last commits on StorePage/GalleryPage/OnboardingSteps.Route are Slices 403, 504, 517). Draft PR #1649 (feat/s461) is still OPEN, not merged. Nothing waits on an outside event; the post-release Ninjalog share stays the Watch line in plan.md Outstanding work (not yet due: nothing shipped).*
 
+*Post-release read 2026-12-13 (plan-cleanup, `dino_usage` via the SQL API, production dataset only, version >= 1.138.0, `blob18='first'`): the baseline's `onboarding_done` is not an event name in the data; `intro_ended` (detail `finished`) is the end of the intro. Of 20 first-launch sessions with `intro_ended` since 2026-12-09 16:00Z only 4 ran 1.138.0 or newer (the rest are 1.136.x, which has no highlight). Those 4 (sessions 6c5ee791, 61ff4d06, 6b8f4f42, cfd20eb0; iOS 1.138.1, Android 1.139.5 and 1.138.3, Windows 1.138.0): 4 of 4 opened a book within 120 s of `intro_ended` (2 to 6 s later, origin `shelf`); 3 of the 4 did it by tapping `shelf:play` (the highlight Play), 1 by `shelf:book`. 1 of 4 reached `corner_store` (cfd20eb0, downloaded 8 books, did not leave); 0 of 4 left right after it. Baseline: 15 of 21 and 5 of 9. The sample is too small to call a change; re-read when at least 15 first-launch sessions on >= 1.138.0 exist. No fix needed from this read.*
+
 *Planned 2026-11-27 from the 2026-11-26 usage analysis (Ninjalog `ashkan-sirous/dino-book-reader`, index `dino_usage`, 19-26 Nov).*
 
 **Starts after:** [Slice 453](453-dino-first-books-cancelled-load-copy.md) (both edit `AppResources*.resx`).
