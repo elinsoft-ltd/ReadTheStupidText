@@ -29,3 +29,23 @@ Moved verbatim for size; plan.md keeps a shortened line linking here.
 ## Slice 570
 
 - **Watch (Slice 570, dino-store.yml publish-store):** four earlier runs failed (48517936234 no bucket `dino-free-files`; 48592063085, 48619922481, 48647484213 purge token without zone access). Both causes fixed (bucket 2026-12-10T10:43Z, token in 925b2dc16). Latest runs green, newest 49023694208 (workflow_dispatch, 2026-12-12T20:40Z, success; also 49012023880, 48994769066), but its log has no 'public files' line and 0 'could not be deleted' hits, so the purge path (`deletePaidPublicFiles`, `.github/scripts/publish-store-books.mjs`, error text at line 1086) did not run: still unproven. Check: after a run that deletes public files, `gh run view <id> --log | grep -i "public files"` shows no "could not be deleted or purged". Detail: [2026-12-10-plan-cleanup-detail.md](docs/plan/notes/2026-12-10-plan-cleanup-detail.md#slice-570-dino-storeyml-publish-store-four-failed-runs); ([slice](docs/plan/slices/570-dino-edge-cache-book-downloads.md))
+
+## Details dropped by the plan.md trim of 2026-12-12, restored from git history (Slice 635 item 24, 2026-12-13)
+
+Copied from `plan.md` as it stood at `b964eb8e6~1` (before the plan cleanup trim of 2026-12-12; `git show b964eb8e6~1:plan.md`). The shortened lines in `plan.md` keep the verdicts; the facts below were lost.
+
+### Worker not deployed: timestamps and check-run sha (Slice 627 item 1)
+
+- `npx wrangler deployments list` newest deployment: 2026-12-12T00:41:24Z (version 27dd8222), read 2026-12-12 about 08:40Z; re-read by the 2026-12-12-0031 feedback loop: still nothing after 00:41:24Z.
+- The check run "Workers Builds: readthestupidtext" on commit 95015251b (`gh api repos/elinsoft-ltd/ReadTheStupidText/commits/95015251b/check-runs`) was `skipped` at 07:52:48Z, after the 06:56Z hook call and the hook call of that run, so the hook did not produce a deploying build.
+- Batched release 2026-12-12T16:00Z (base 7c9f2c0): dino-store 48994769066, public-name 48994771621, release-dino 48994774230, all success. The Workers Builds check on the later merge a156feb24 (#1952) was also `skipped` at 17:29:50Z (read 2026-12-12), so the Worker was still undeployed.
+- Pending Worker changes then: worker/events/batch.ts, worker/events/dino.ts, wrangler.jsonc, wrangler.workers-dev.jsonc. (Later: the check on main 4da6ef538 is `failure`, read about 21:30Z; owned by Slice 627 item 1.)
+
+### Slice 575 item 12 (plan-cleanup concurrency hook): the grep detail
+
+- Check: `git -C D:/ClaudeSkills show origin/main:home/settings.json | grep -i plan-cleanup` shows no cap hook. Read 2026-12-12: its one plan-cleanup match is line 291, `"plan-cleanup-check": "name-only"`, a skill-name setting, not a cap hook; there is none in `skills/` either, only prose (the cap is prose at `skills/plan-cleanup/SKILL.md` step 3; 7 ran on 2026-12-09), a command-hygiene message and tests. Slice 575 is closed, so no tick is needed; done when the hook exists and a test covers it. ([slice](docs/plan/slices/575-pick-and-leftover-worktree-tooling.md))
+
+### Slice 574 item 3 (Windows subscription counts): the Partner Center detail
+
+- Code is on main and in dino-v1.138.2+. Read 2026-12-10: no `store` row existed in dino_usage yet, and Partner Center showed `TotalCount: 0`.
+- After the first paid Windows subscription: query dino_usage name=store platform windows, compare with `node tools/dino/partner-center-read.mjs`, and write the result and the row delay in docs/plan/slices/574-dino-windows-subscription-counts-partner-center.md. Detail: [2026-12-10-plan-cleanup-detail.md](docs/plan/notes/2026-12-10-plan-cleanup-detail.md#slice-574-item-3).
