@@ -80,6 +80,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 485: Dino: the narrator says the book's name at the start and the ending line ([slice](slices/485-dino-spoken-title-and-ending.md))
+- [phone] S21 and iPhone: the title plays over the cover page and the ending over the last page, with the highlight and page unmoved while they play (the session skips `MarkPiece` for them). Can run only after dino-store.yml publishes the packs; the merges of 2026-12-12/13 carry [skip ci], so it has not run yet.
+- [session] Items 2/2b coverage check that a manifest holds all three clips, and the `ListenTrack` join of the spoken clips, were left out as scope.
+
 ### Slice 631: Dino: the slow app start (`since=setup` stalls), Android and iOS ([slice](slices/631-dino-slow-app-start-since-setup-stalls.md))
 - [phone] iOS compile of the new lifecycle hooks and marks: the local iOS compile (`net11.0-ios`) passed after the CA1416 fix; the CI iOS build rechecks it. A later session reads that run.
 - [phone] Items 2 and 3, iOS part: the iOS simulator CI run (or a device) reading the `[Start]` lines and the `[Main]` `since=setup` stall lines in `layout-trace.log`, and a Release number for iOS. The S21 part is done (see the slice's Findings). A later session reads the CI run.
