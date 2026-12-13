@@ -12,3 +12,10 @@
 - [ ] 2. Restore `ios-store-server-errors` and `ios-store-payment-required` and run them in one `dinoreader-ios-sim.yml` batch (`flows` input); report the run link.
 
 **Verification.** Both iOS flows print `FLOW PASS` in one run; the Android flows still pass.
+
+**Not yet verified.**
+- The Android flows `store-server-errors` and `store-payment-required` after the pill got `IsInAccessibleTree` and an `AutomationId` (review finding 2): pending, run on the emulator after the push.
+- Both iOS flows in one `dinoreader-ios-sim.yml` batch: pending.
+
+#### From review
+- The iOS store flows have no `clearState` and run once per fresh simulator install, as every sibling iOS flow in `.maestro/dino` (the launch passes arguments, no clearState); a rerun on a reused simulator would find the gingerbread-man book already on the shelf (review finding 4, recorded in each flow's header).
