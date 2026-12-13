@@ -9,6 +9,8 @@
 
 *Plan-cleanup check 2026-12-13 (run 1141):* verdict keep open, own work left is item 3 only. Read: newest tag `dino-v1.139.5` (`git tag -l 'dino-v*'`), #1927 is in it; `origin/main` has no server-wide text-versus-pack comparison for item 3 (`git log origin/main -- .github/scripts/check-audio-record.mjs` shows only Slice 546/409 commits, nothing for 622). A starting point exists: `check-audio --live` (`tools/dino/DinoReader.BookBuilder/LiveAudioCheck.cs`) downloads each live pack and compares its manifest with the repo book's sentences, read only; item 3 is to run or extend it for every store book and language, including the 2 fa pieces of Gingerbread Man. Items 1 and 4 stay moved out (item 4 is the Watch line under Verification).
 
+*Plan-cleanup check 2026-12-13 (run 1448):* verdict keep open, unchanged from run 1141. Read: newest tag `dino-v1.139.5`; `git log origin/main --grep=622` shows only the plan, claim and #1927 commits, so item 3 (server-wide text-versus-pack comparison) is still not started; `LiveAudioCheck.cs` has no 622 change. `user-says` for "622" and "text does not match" finds only the 2026-12-12 question already quoted under Why. Items 1 and 4 stay moved out (item 4 is the Watch line).
+
 **Kind:** investigation
 
 **Touches:** `src/Dino/DinoReader.App/BookUpdater.cs`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs`, `src/Dino/DinoReader.Core/ClipMisses.cs`, `src/Dino/DinoReader.Core/AudioPackUsage.cs`, `src/Dino/DinoReader.Core/PremadeAudio.cs`, `worker/events/batch.ts`, `worker/events.test.mjs`, `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`

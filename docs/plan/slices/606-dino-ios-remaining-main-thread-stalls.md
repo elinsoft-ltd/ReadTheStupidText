@@ -3,6 +3,8 @@
 
 *In progress (parts 1 and 2 merged, #1892 and #1944; left: a, b and item 3 on iOS; e moved out; see the resume note).*
 
+*Plan-cleanup check 2026-12-13 (14:48): keep open, unchanged. `git log origin/main --since 2026-12-13 11:00` on GalleryPage.xaml.cs, ShelfTileSync.cs, StorePage.xaml.cs and ios-subscription-flip.yaml prints nothing; no open PR for 606 (`gh pr list`); newest `dinoreader-ios-sim.yml` run is 49101136167 (success, other flow), so a, b, item 3 on iOS and item 6 stand as in the resume note. Slice 631 (item e) is built (PR #1968, #1974). No outside waits.*
+
 *Plan-cleanup check 2026-12-13 (11:41): keep open, unchanged. Item e now owns Slice 631 (`docs/plan/slices/631-dino-slow-app-start-since-setup-stalls.md` on origin/main). No commit on origin/main since 2026-12-12 21:00 touches GalleryPage.xaml.cs, ShelfTileSync.cs or the flip flow (`git log`); no open PR for 606; the newest `dinoreader-ios-sim` runs (49101136167, 49075889951) are other flows (`ios-back-cover.yaml`), so the flip verdict is still last seen failing in run 48995373224. Left: a and b, item 3 on iOS, item 6. No outside waits.*
 
 *Plan-cleanup check 2026-12-12 (21:24): keep open. Checked: PR #1892 and #1944 MERGED (`gh pr list`); commit 11a24068d (part 2b) is on origin/main (`git branch -r --contains`); run 48995373224 conclusion failure (`gh run view`), so the 2b resume note holds. Own work still open: a and b (iOS simulator verdict fails with stalls of 811, 1488 ms), item 3 on iOS (`events=4 updated=0`, first rebuild 802 ms, `RangeRemoveIsSafe` still false), item 6. Item e moved out to a proposed new slice (Dino app start, `since=setup`; no other slice on origin/main owns it). No outside waits. Owner TestFlight check stays in Not yet verified.*
