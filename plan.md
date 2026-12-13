@@ -67,6 +67,7 @@ Open slices only. Finished slices (597 rows) are in [slices-done](docs/plan/note
 - [Feedback loop, run 2026-12-09-0923](docs/plan/notes/2026-12-09-feedback-loop.md): items to Slices 575, 576; new 592-594.
 - [Feedback loop, night 2026-12-09-0923](docs/plan/notes/2026-12-09-0923-feedback-loop.md): ClaudeSkills #685; leftovers in Slice 595; pass 2 not run.
 - [Feedback loop, night 2026-12-10-0255](docs/plan/notes/2026-12-10-0255-feedback-loop.md): ClaudeSkills Slice 106; Slice 595 items 17-25.
+- [Feedback loop, night 2026-12-12-2209](docs/plan/notes/2026-12-12-2209-feedback-loop.md): ClaudeSkills Slice 110 (#710); Slice 637 item 7; Slice 636 unverified lines; pass 2 not run.
 - [Feedback loop, night 2026-12-11-1425](docs/plan/notes/2026-12-11-1425-feedback-loop.md): new Slice 621; Slice 458 un-parked; rows 615-617 fixed; Slice 618 resume line.
 - [Feedback loop, night 2026-12-12-0955](docs/plan/notes/2026-12-12-0955-feedback-loop.md): new Slice 635 (80 items, three passes, not converged); Worker still undeployed (Slice 627 item 1, build f2808070 failed); no parked rows.
 - [Feedback loop, night 2026-12-12-0031](docs/plan/notes/2026-12-12-0031-feedback-loop.md): new Slice 627 (28 items); findings guard re-installed; Worker still undeployed (Slice 627 item 1); no parked rows.
@@ -118,7 +119,6 @@ Open slices only. Finished slices (597 rows) are in [slices-done](docs/plan/note
 - Slice 291 (RTST, slice closed 2026-12-08, parked by Slice 507; read 2026-12-12: Store page still has "no telemetry", grep count 5): Microsoft Store page 9NGT1BN1H92V still shows "ship inside the app" and "no telemetry" (`curl -sL "https://apps.microsoft.com/detail/9NGT1BN1H92V?hl=en-US&gl=US" | grep -c "no telemetry"`); RTST App Store 1.76.1 has no screenshots, de-DE privacy URL missing, App Privacy not readable by API. Only if the owner un-parks RTST and asks for a store push that turn: [RTST App Store](https://appstoreconnect.apple.com/apps/6825052929); [RTST Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9NGT1BN1H92V/overview) ([slice](docs/plan/slices/291-store-listings-and-screenshots.md)).
 - Small item (moved to Slice 635 items 7 and 8): the unpriced Windows book is Ali Baba (stem `ali-baba`, id 8b223ff191e94e13b4940d45f21ed7ad, shipped 2026-12-10 without store products); its Microsoft add-on 9N9HXK8CWTRD needs a `--check-prices` read and the store product created through `store-products-local.mjs --apply --book ali-baba`, only on the owner's ask that turn (store write).
 - **Owner/ad-builder (Slice 627 item 16b):** set the posted rows in `docs/marketing/campaigns.md` for the posts the owner made; nothing in the file shows which, so the next ad-builder run asks the owner's recorded posts, never invented.
-- Slice 637 nit (small): render_all.py prints the readonly-manifest warning once per book-language (about 285 lines); collapse to one line.
 
 **Watch (checked by plan-cleanup):**
 
