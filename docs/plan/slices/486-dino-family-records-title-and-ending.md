@@ -1,6 +1,14 @@
 ### Slice 486 — Dino: families record the title and the ending line too
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-13 (11:41 run, origin/main fetched): keep open, not started. `git grep` for RecordTitle/RecordEnding/TitleStep/EndingStep/FamilyTitle/FamilyEnding in src, tests and .maestro finds only BookSheet record-pill labels; RecordPage.cs and StoryVoicing.cs last touched by 481/557/485/572, none by this slice. plan.md row says "planned (not started; 481 and 485 built)", which is correct. All 5 items open, own work, no outside waits; nothing moved out.*
+
+*Plan-cleanup check 2026-12-12 (21:24 run, origin/main 4da6ef538): keep open, not started. `git grep` for family title/ending record steps in src, tests and .maestro finds nothing (only BookSheet record-pill labels); `StoryVoicing.cs` lines 72 and 142 still play the narrator's title/ending (Slice 485 pieces exist). All 5 items open, own work, no outside waits; nothing moved out.*
+
+*Plan-cleanup check 2026-12-12 (08:33 run, plan.md at 13742c9da): keep open, not started. Slice 485 row on origin/main is still "planned" but now has #1928 and #1930 merged (item 1 and rendering built: `StoryVoicing.cs` line 142 plays the narrator's title/ending via `SpokenLine.Title` and `StoryEndingLine.Ending`); 18 books still to render. No family title/ending record step in src (git grep). All 5 items open, own work, no outside waits; nothing moved out. Starts-after (481 built, 485 pieces exist) is a start condition only.*
+
+*Plan-cleanup check 2026-12-11 (20:37 run): keep open, not started. origin/main: Slice 485 row still "planned (not started)", no title/ending clip code in src (git grep finds only BookSheet record-pill labels), RecordStepRules present. All 5 items open, own work, no outside waits; nothing moved out.*
+
 *Plan-cleanup check 2026-12-10 (22:39 run): keep open, not started. origin/main 43f46991f: Slice 485 row still "planned, not started"; git grep for title/ending clip code in src and tests finds only unrelated BookSheet record-pill labels. All 5 items open, own work, no outside waits; nothing moved out.*
 
 *Plan-cleanup check 2026-12-09 (22:12 run): keep open, not started. Re-read: Slice 485 row still "planned, not started", no title/ending clip code in src (git grep on origin/main), RecordStepRules built (481, later refactored by 557). All 5 items open, own work, no outside waits; nothing moved out.*
@@ -15,7 +23,7 @@
 
 **Touches:** `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/RecordViews.cs`, `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.Core/` (recording piece ids for title and ending), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/RecordStepRulesTests.cs`, `tests/Dino/DinoReader.Tests/RecordTitleEndingTests.cs` (new), `.maestro/dino/record-title-and-ending.yaml` (new).
 
-**Starts after:** Slice 481 (same record page) and Slice 485 (the title and ending pieces exist).
+**Starts after:** Slice 481 (same record page) and Slice 485 (met: 485 built, #1976; the title and ending pieces exist).
 
 ## Why
 

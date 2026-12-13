@@ -249,6 +249,14 @@ public sealed class BookTextCurrencyTests
         Assert.False(BookTextGiveUp.IsGivenUp(note, 6));
     }
 
+    [Fact]
+    public void NameBehind_names_each_book_with_installed_and_store_version_in_id_order()
+    {
+        var store = new[] { new StoreBookVersion("bbbbbbbb22222222", 21), new StoreBookVersion("aaaaaaaa11111111", 4) };
+        string line = BookTextCurrency.NameBehind(new[] { "bbbbbbbb22222222", "aaaaaaaa11111111", "cccccccc" }, store, id => id.StartsWith('b') ? 5 : null);
+        Assert.Equal("aaaaaaaa v?>v4, bbbbbbbb v5>v21, cccccccc v?>v?", line);
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

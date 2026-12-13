@@ -46,6 +46,8 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\LayoutPassTally.cs" Link="Linked\LayoutPassTally.cs" />
     <!-- Slice 452: the sound-pill hook's state and percent parsing, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\SoundPillHookPlan.cs" Link="Linked\SoundPillHookPlan.cs" />
+    <!-- Slice 538 item 23: the open-link hook's accepted links, plain .NET. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\OpenLinkPlan.cs" Link="Linked\OpenLinkPlan.cs" />
     <!-- Slice 504 item 7b: the lock-countdown hook's mode parsing and the chip's held-back words, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\CountdownHidePlan.cs" Link="Linked\CountdownHidePlan.cs" />
     <EmbeddedResource Include="..\..\..\src\Dino\DinoReader.App\Resources\Strings\AppResources.resx" Link="Linked\AppResources.resx" LogicalName="DinoReader.Resources.Strings.AppResources.resources" />
@@ -98,6 +100,8 @@
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Usage\UsageQueueTrim.cs" Link="Linked\UsageQueueTrim.cs" />
     <!-- The pure queue edits behind UsageQueueSender.Replace and Enqueue (Slice 523): one save, rolled back when it throws. -->
     <Compile Include="..\..\..\src\Shared\Sirous.Reading.Mobile.Shared\Usage\UsageQueueEdit.cs" Link="Linked\UsageQueueEdit.cs" />
+    <!-- The title and ending lines as pieces of a read (Slice 485): the order, the missing-clip skip and the marker the session recognises. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Reading\SpokenTitleAndEnding.cs" Link="Linked\SpokenTitleAndEnding.cs" />
   </ItemGroup>
 
   <ItemGroup>

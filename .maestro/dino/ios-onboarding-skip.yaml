@@ -1,0 +1,78 @@
+# Slice 561 item 4 (batch 9): iOS "Skip this step" on the voice intro ends the first run on the locked shelf (Slice 418 decision 2; lines 1131/1134/1110 stay open, see LIMIT). Mirror: onboarding-skip.yaml, without the recording page (the simulator has no microphone, so the "record one line, then skip" half is not ported).
+# NEEDS AN UNFINISHED FIRST RUN: it runs AFTER ios-first-books-picker.yaml or ios-onboarding-phone.yaml in the same batch (they leave the first run mid-way and the app resumes at the saved step); it never starts a fresh install itself (no clearState on iOS). Started on a finished first run it fails at the first "Step [1-5] of 5" wait, after its full 300 s timeout (the cold start is the only long part), on purpose. Walks on with Continue until the voice intro is up, taps Skip this step and expects the locked shelf.
+# LIMIT: a green run proves only that the voice intro shows the Skip link, that tapping it lands on a shelf with the grown-up lock (GalleryLock) and no unlock chip or cover menu, and no "That's you" card. It does NOT prove the recording try is deleted (the `[Onboarding] route voice done tried=False` marker is dropped by the iOS job), nor the recording-page link, nor that the saved step is cleared: ios-skip-first-run-persists.yaml covers a later launch.
+# iOS only; dinoreader-ios-sim.yml swaps the appId for the bundle id. The test store ticks The Three Little Pigs for the grown-up.
+# expect-log: HOOK test-store ok ok
+# expect-log: [Onboarding] route voice done tried=False
+appId: uk.sirous.dinoreader.dbg
+name: iOS first run, Skip this step on the voice intro ends on the locked shelf
+---
+- launchApp:
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: ".*Step [1-5] of 5.*"
+    timeout: 300000
+# Walk the pages still ahead (a resumed first run can sit on any of them); Continue is tapped by text on the first two, by id after.
+- runFlow:
+    when:
+      visible: ".*Step 1 of 5.*"
+    commands:
+      - tapOn:
+          text: "Continue"
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Step [2-5] of 5.*"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: ".*Step 2 of 5.*"
+    commands:
+      - tapOn:
+          id: OnboardingLanguagesContinue
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Step [3-5] of 5.*"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: ".*Step 3 of 5.*"
+    commands:
+      - tapOn:
+          id: FirstBookCard-1
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: FirstBooksContinue
+          waitToSettleTimeoutMs: 300
+- repeat:
+    times: 45
+    while:
+      notVisible: ".*Step 5 of 5.*"
+    commands:
+      - tapOn:
+          id: OnboardingContinue
+          optional: true
+          waitToSettleTimeoutMs: 1500
+- extendedWaitUntil:
+    visible: ".*Step 5 of 5.*"
+    timeout: 15000
+- assertVisible: ".*You can skip this."
+- assertVisible:
+    id: OnboardingSkipStep
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+# Straight on the locked shelf, no card, no "That's you". GalleryTitle first (the iOS flows wait on it, not StoryTile).
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 60000
+- assertNotVisible:
+    id: OnboardingHearYourself
+- assertVisible:
+    id: GalleryLock
+- assertNotVisible:
+    id: LockChip
+- assertNotVisible:
+    id: TileMore

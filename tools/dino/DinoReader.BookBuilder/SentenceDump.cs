@@ -8,8 +8,11 @@ namespace DinoReader.BookBuilder;
 /// <summary>One piece the app reads aloud: its position, the highlighted sentence it sits in, the text as spoken, who says it (Slice 246 A2). <c>Sound</c> is never set by the dump now (Slice 255).</summary>
 internal sealed record SpokenSentence(int Index, int Sentence, string Text, string Source, string? Speaker, bool Narrator, bool Sound = false);
 
-/// <summary>The sentences of one book in one reading language.</summary>
-internal sealed record SentenceListing(string Book, string Language, IReadOnlyList<SpokenSentence> Sentences);
+/// <summary>One of the lines the narrator says around the book (Slice 485): <c>Kind</c> is the manifest's <c>spoken</c> key (title, ending, nowStory), <c>Text</c> the sentence as the app hashes it.</summary>
+internal sealed record SpokenBookLine(string Kind, string Text, bool Narrator = true);
+
+/// <summary>The sentences of one book in one reading language, and the three spoken lines (title, ending, now-story) the narrator says around it.</summary>
+internal sealed record SentenceListing(string Book, string Language, IReadOnlyList<SpokenSentence> Sentences, IReadOnlyList<SpokenBookLine>? Spoken = null);
 
 /// <summary>
 /// <c>dump-sentences &lt;stem&gt; --lang &lt;code&gt; [--out &lt;file&gt;]</c> (Slice 246 A2): prints every piece the app reads aloud for a store book in a language, from the same code the app
@@ -94,7 +97,21 @@ internal static class SentenceDump
             }
         }
 
-        return new SentenceListing(book, key, sentences);
+        return new SentenceListing(book, key, sentences, SpokenLines(story, book, key));
+    }
+
+    // Slice 485: the exact texts the app hashes at playback (StoryVoicing.PremadeSource): the shelf title in the reading language (ShelfTitleChoice.TitleIn, as StoryTranslator.ShelfTitle
+    // picks it for a language the book can be read in), and StoryEndingLine's ending and now-story sentences around it. The renderer records them with ClipManifest.set_spoken.
+    internal static IReadOnlyList<SpokenBookLine> SpokenLines(Story story, string book, string language)
+    {
+        // The app's own call (StoryTranslator.ShelfTitle) on the installed copy, which has a SourceId the builder's story lacks; the dump is made for the language the book is read in, so picked == main.
+        string title = ShelfTitleChoice.For(story with { SourceId = story.SourceId ?? book }, language, language, ShippedTitles.ForBook);
+        return
+        [
+            new SpokenBookLine(PremadeAudio.SpokenKeyOf(SpokenLine.Title), title),
+            new SpokenBookLine(PremadeAudio.SpokenKeyOf(SpokenLine.Ending), StoryEndingLine.Ending(language, title)),
+            new SpokenBookLine(PremadeAudio.SpokenKeyOf(SpokenLine.NowStory), StoryEndingLine.NowStory(language, title)),
+        ];
     }
 
     // The pieces as the app speaks them: the displayed translation of each, joined speaker first in Persian and Arabic by the same code the app runs as it translates (SpeakerFirst.Join, Slice 280).

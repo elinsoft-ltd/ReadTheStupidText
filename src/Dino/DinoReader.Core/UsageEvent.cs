@@ -56,6 +56,13 @@ public static class UsageEventName
 
     // Slice 455: a buy, restore or code outcome (detail: PurchaseDetail.Of, "<what>.<outcome>[.<offer>]"); a book's count names the book, every other one names none.
     public const string Purchase = "purchase";
+
+    // Slice 604: the shelf's reorder mode. All are about no book. reorder_entered: ReorderUsage.BookBucket, reorder_left: ReorderUsage.LeftDetail, reorder_moved and reorder_slow carry no detail
+    // (reorder_slow: the first 3 seconds of the mode, the open phase, dropped more than a quarter of their frames; sent once those 3 seconds have passed, even when the mode is left before the steady phase ends).
+    public const string ReorderEntered = "reorder_entered";
+    public const string ReorderMoved = "reorder_moved";
+    public const string ReorderLeft = "reorder_left";
+    public const string ReorderSlow = "reorder_slow";
 }
 
 /// <summary>
@@ -335,8 +342,10 @@ public static class IntroSteps
 /// <see cref="Seconds"/> (Slice 288) is the whole seconds of audio played since the previous paused or stopped row of the reading, on <c>read_paused</c> and <c>read_stopped</c> (always, 0 allowed; never on <c>book_listened</c>); left out of the JSON when null.
 /// <see cref="Test"/> and <see cref="Unverified"/> (Slice 502) are set only on a <c>purchase</c> count: Test when the store says the buy was a test one (a Play license tester, an Apple sandbox buy), Unverified when the store check gave no answer. The Worker writes such a count to <c>dino_usage_beta</c>, never <c>dino_usage</c>; left out of the JSON when null.
 /// <see cref="Id"/> (Slice 523) is a stable random id (32 hex digits) on a <c>purchase</c> count only, so the queued count can be replaced in place by the check's answer and the Worker ignores an id it has already seen; tied to no install or person; left out of the JSON when null.
+/// <see cref="TextVersion"/> and <see cref="PackVersion"/> (Slice 622) are on a <c>premade_audio</c> fallback only: the book text version installed on the phone and the audio pack version installed for the reading language (null when unknown), so a stale text can be told from a stale pack; the Worker keeps them as <c>double9</c> and <c>double10</c>.
+/// <see cref="MissedPosition"/> (Slice 572) is on a <c>premade_audio</c> fallback only: the lowest pack position (the manifest's index; a number, never text) that missed for the row's reason, so a mismatch names its piece; the Worker keeps it as <c>double11</c>.
 /// </summary>
-public sealed record UsageEvent(string Name, string Book, string Language, string Source, bool HasRecording, string Version, string Platform, string Day, double SampleRate, string Detail = "", string? Session = null, int? Seq = null, int? Count = null, int? DeviceCount = null, int? Seconds = null, string? UiLang = null, string? InstallAge = null, string? LaunchNo = null, int? SinceLaunch = null, string? Screen = null, string? ListenNo = null, string? PlanState = null, bool? Test = null, bool? Unverified = null, string? Id = null)
+public sealed record UsageEvent(string Name, string Book, string Language, string Source, bool HasRecording, string Version, string Platform, string Day, double SampleRate, string Detail = "", string? Session = null, int? Seq = null, int? Count = null, int? DeviceCount = null, int? Seconds = null, string? UiLang = null, string? InstallAge = null, string? LaunchNo = null, int? SinceLaunch = null, string? Screen = null, string? ListenNo = null, string? PlanState = null, bool? Test = null, bool? Unverified = null, string? Id = null, int? TextVersion = null, int? PackVersion = null, int? MissedPosition = null)
 {
     private const int PackageIdLength = 32;
     private const string DayFormat = "yyyy-MM-dd";
@@ -549,8 +558,8 @@ public static class UsageBatch
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    /// <summary>The JSON body for <paramref name="events"/> (at most <see cref="MaxEvents"/>; send longer lists in slices) with the optional <paramref name="device"/> object (Slice 166), left out when null.</summary>
-    public static string ToJson(IReadOnlyList<UsageEvent> events, DeviceContext? device = null) => JsonSerializer.Serialize(new { schemaVersion = SchemaVersion, device, events }, Options);
+    /// <summary>The JSON body for <paramref name="events"/> (at most <see cref="MaxEvents"/>; send longer lists in slices) with the optional <paramref name="device"/> object (Slice 166), left out when null. Slice 623: <paramref name="tester"/> marks an install that made a store test buy; the Worker then writes the whole batch to the beta dataset (left out when false).</summary>
+    public static string ToJson(IReadOnlyList<UsageEvent> events, DeviceContext? device = null, bool tester = false) => JsonSerializer.Serialize(new { schemaVersion = SchemaVersion, device, tester = tester ? true : (bool?)null, events }, Options);
 
     /// <summary>The events in a stored queue, or none when <paramref name="json"/> is missing or damaged.</summary>
     public static List<UsageEvent> ParseQueue(string? json)

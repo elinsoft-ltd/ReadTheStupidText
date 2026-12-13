@@ -25,6 +25,41 @@ public sealed class SentenceDumpTests
         Assert.Equal(StoryPieces.Of(story).Count(p => BundledTranslations.Lookup(story, Farsi, p.Segment.Text) is { } t && t.Any(char.IsLetterOrDigit)), listing.Sentences.Count(s => !s.Sound));
     }
 
+    [Theory]
+    [InlineData("en")]
+    [InlineData("fa")]
+    [InlineData("fr")]
+    public void TheSpokenLines_AreTheTitleEndingAndNowStory_AsTheAppHashesThem(string language)
+    {
+        Story story = StoreBuilder.Build(Books.SpecOf(PigsStem));
+        SentenceListing listing = SentenceDump.Build(PigsStem, story, language);
+        // As the app names it: the installed copy has a SourceId, and StoryTranslator.ShelfTitle picks the title with ShelfTitleChoice.For and ShippedTitles.ForBook.
+        Story installed = story with { SourceId = PigsStem };
+        string title = ShelfTitleChoice.For(installed, language, language, ShippedTitles.ForBook);
+
+        Assert.NotNull(listing.Spoken);
+        Assert.Equal(["title", "ending", "nowStory"], listing.Spoken.Select(l => l.Kind));
+        Assert.Equal([title, StoryEndingLine.Ending(language, title), StoryEndingLine.NowStory(language, title)], listing.Spoken.Select(l => l.Text));
+        Assert.All(listing.Spoken, l => Assert.True(l.Narrator));
+        Assert.Equal(language == "en", title == story.Title); // another language names the book in its own words
+    }
+
+    [Fact]
+    public void TheSpokenTitle_IsTheOneTheAppPicks_ForEveryStoreBookInEveryLanguage()
+    {
+        string[] languages = ["en", "ar", "da", "de", "es", "fa", "fi", "fr", "ja", "nb", "nl", "pt", "ru", "sv", "zh"];
+        foreach (BookFolder book in Books.All.Where(b => b.Text is not null))
+        {
+            Story story = StoreBuilder.Build(book.ToSpec());
+            Story installed = story with { SourceId = book.Info.Id }; // the app's copy carries the package id, not the folder name
+            foreach (string language in languages)
+            {
+                string expected = ShelfTitleChoice.For(installed, language, language, ShippedTitles.ForBook);
+                Assert.True(expected == SentenceDump.SpokenLines(story, book.Stem, BundledTranslations.Key(language))[0].Text, $"{book.Stem} in {language}");
+            }
+        }
+    }
+
     [Fact]
     public void TheAnimalSounds_AreNotListed_TheAppPlaysARecordingForThem()
     {

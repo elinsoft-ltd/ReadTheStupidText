@@ -14,6 +14,8 @@ public partial class StorePage
 	private const double HeaderStackSpacing = 0;
 
 	private IReadOnlyList<string> _justArrivedIds = [];
+	private List<StoreRow>? _shownJustArrived; // the group last given to the header's list (null: none yet)
+	private string? _shownJustArrivedLanguage; // the app language the header's list was last built in
 	private bool _lockWatched;
 
 	// The one header of the book list: the group, the subscription card, "All books".
@@ -78,7 +80,14 @@ public partial class StorePage
 		JustArrivedTag.Text = AppResources.NewBooks_Tag;
 		JustArrivedTitle.Text = AppResources.Store_JustArrived;
 		AllBooksHeader.Text = AppResources.Store_AllBooks;
-		BindableLayout.SetItemsSource(JustArrivedList, show ? group : null);
+		string language = LanguageChoice.Current(); // a row's Title and Credits read the language without a change notice, so a new language needs new item views
+		if (_shownJustArrivedLanguage != language || !(_shownJustArrived ?? []).SequenceEqual(group))
+		{
+			_shownJustArrived = group;
+			_shownJustArrivedLanguage = language;
+			BindableLayout.SetItemsSource(JustArrivedList, show ? group : null); // Slice 606 part 2: a new list rebuilds every item view in the header (and so the list's header), so only when the group's rows changed
+		}
+
 		JustArrivedGroup.IsVisible = show;
 		AllBooksHeader.IsVisible = show && _rows.Count > 0;
 #if DEBUG

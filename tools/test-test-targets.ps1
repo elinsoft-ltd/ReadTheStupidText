@@ -19,27 +19,41 @@ function Assert-Lines([string]$Name, [string[]]$Files, [string[]]$Expected) {
     }
 }
 
-$rtstAndroid = 'dotnet build src/Rtst/ReadTheStupidText.Mobile/ReadTheStupidText.Mobile.csproj -f net11.0-android'
 $dinoAndroid = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-android'
-$rtstWindows = 'dotnet build src/Rtst/ReadTheStupidText.App/ReadTheStupidText.App.csproj -p:Platform=x64'
 $dinoWindows = 'dotnet build src/Dino/DinoReader.App/DinoReader.App.csproj -f net11.0-windows10.0.19041.0 -p:IncludeAndroid=false -p:Platform=x64'
-$rtstTests = 'dotnet test tests/Rtst/ReadTheStupidText.Tests/ReadTheStupidText.Tests.csproj'
 $dinoTests = 'dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj'
 $sharedTests = 'dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj'
+$sharedWinTests = 'dotnet test tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj'
 
-# Mobile.Shared always names both Android apps and both test projects, even for iOS-only code (which CI maps to iOS alone).
+# Slice 616: no check line, for any change, ever names RTST (a build under src/Rtst/ or the ReadTheStupidText.Tests project).
+function Assert-NoRtst([string]$Name, [string[]]$Files) {
+    $rtstLines = @(Get-CheckLines $Files | Where-Object { $_ -match 'Rtst|ReadTheStupidText' })
+    if ($rtstLines.Count -gt 0) { $script:failed++; Write-Host "FAIL: $Name names RTST: $($rtstLines -join ' | ')" }
+}
+
+# Mobile.Shared always names the Dino Android app and the shared and Dino test projects, even for iOS-only code (which CI maps to iOS alone).
 $shared = Get-CheckLines @('src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/X.cs')
-foreach ($line in $rtstAndroid, $dinoAndroid, $rtstTests, $dinoTests) {
+foreach ($line in $dinoAndroid, $sharedTests, $sharedWinTests, $dinoTests) {
     if ($shared -notcontains $line) { $failed++; Write-Host "FAIL: Mobile.Shared iOS file is missing [$line]; got: $($shared -join ' | ')" }
 }
-Assert-Lines 'Dino.Core reaches the Dino and shared tests (the repo-wide guards scan it) and the Dino builds only' @('src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $sharedTests, $dinoTests)
-Assert-Lines 'Windows tray code reaches the RTST and shared tests (the guards scan src/) and the RTST Windows build only' @('src/Rtst/ReadTheStupidText.Windows.Tray/A.cs') @($rtstWindows, $rtstTests, $sharedTests)
-Assert-Lines 'a file linked into both test projects runs both, with no build' @('tests/Rtst/ReadTheStupidText.Tests/TestFakes.cs') @($rtstTests, $sharedTests)
-Assert-Lines 'MainThreadStub.cs (linked into the RTST tests) runs both, with no build' @('tests/Shared/Shared.Tests/MainThreadStub.cs') @($rtstTests, $sharedTests)
-Assert-Lines 'the Android sherpa packaging props run the RTST and shared tests (SherpaVersionPinTests reads them)' @('src/Shared/AndroidSherpaPackaging.props') @($rtstAndroid, $dinoAndroid, $rtstTests, $sharedTests)
-Assert-Lines 'a Shared.Tests file runs the shared tests with no build' @('tests/Shared/Shared.Tests/A.cs') @($sharedTests)
+Assert-NoRtst 'a Mobile.Shared file' @('src/Shared/Sirous.Reading.Mobile.Shared/PackDownloadHost.cs')
+Assert-NoRtst 'a Domain file' @('src/Shared/Sirous.Reading.Domain/A.cs')
+Assert-NoRtst 'a DinoReader.Core file' @('src/Dino/DinoReader.Core/A.cs')
+Assert-NoRtst 'a shared build input' @('Directory.Build.props')
+Assert-NoRtst 'the shared fake files' @('tests/Shared/Shared.Tests/TestFakes.cs', 'tests/Shared/Shared.Tests/TranslationFakes.cs')
+Assert-NoRtst 'an unreadable change' @('*')
+Assert-Lines 'Dino.Core reaches the Dino and shared tests (the repo-wide guards scan it) and the Dino builds only' @('src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests)
+Assert-Lines 'Slice 616: an RTST tray file prints nothing to run (RTST is parked)' @('src/Rtst/ReadTheStupidText.Windows.Tray/A.cs') @()
+Assert-Lines 'Slice 616: an RTST App file prints nothing to run' @('src/Rtst/ReadTheStupidText.App/A.xaml.cs') @()
+Assert-Lines 'Slice 616: the RTST solution file prints nothing to run' @('ReadTheStupidText.Rtst.slnx') @()
+Assert-Lines 'Slice 616: an RTST file next to a Dino file leaves only the Dino checks' @('src/Rtst/ReadTheStupidText.Mobile/A.cs', 'src/Dino/DinoReader.Core/A.cs') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests)
+Assert-Lines 'Slice 616: TestFakes.cs (a Shared.Tests file the parked RTST tests link) runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/TestFakes.cs') @($sharedTests, $sharedWinTests)
+Assert-Lines 'Slice 616: MainThreadStub.cs runs only the shared tests, with no build' @('tests/Shared/Shared.Tests/MainThreadStub.cs') @($sharedTests, $sharedWinTests)
+Assert-Lines 'the Android sherpa packaging props run the shared tests (SherpaVersionPinTests reads them) with no Dino build (Slice 633 item 5: Dino links no engine on Android since Slice 305)' @('src/Shared/AndroidSherpaPackaging.props') @($sharedTests, $sharedWinTests)
+Assert-Lines 'a Shared.Tests file runs the shared tests with no build' @('tests/Shared/Shared.Tests/A.cs') @($sharedTests, $sharedWinTests)
+Assert-Lines 'Slice 615: a Shared.Windows.Tests file runs only the Windows-only shared tests, with no build' @('tests/Shared/Shared.Windows.Tests/A.cs') @($sharedWinTests)
 Assert-Lines 'a Dino test file runs the Dino tests with no build' @('tests/Dino/DinoReader.Tests/A.cs') @($dinoTests)
-Assert-Lines 'an RTST test file runs the RTST tests with no build' @('tests/Rtst/ReadTheStupidText.Tests/A.cs') @($rtstTests)
+Assert-Lines 'Slice 616: an RTST test file prints nothing to run (RTST is parked)' @('tests/Rtst/ReadTheStupidText.Tests/A.cs') @()
 Assert-Lines 'test tooling alone names no build or test line' @('tools/lease-common.ps1') @()
 $lintFlows = 'pwsh -NoProfile -Command ./tools/emulator/lint-flows.ps1'
 $lintSelfTest = 'pwsh -NoProfile -Command ./tools/emulator/test-lint-flows.ps1'
@@ -51,14 +65,25 @@ Assert-Lines 'Slice 376 item 4: a manifest edit names them' @('tools/emulator/sc
 Assert-Lines 'Slice 376 item 8: a lint fixture names them' @('tools/emulator/fixtures/lint/shot-listed.yaml') $selfTests
 Assert-Lines 'Slice 376 item 8: the lint self-test names them' @('tools/emulator/test-lint-flows.ps1') $selfTests
 Assert-Lines 'Slice 376 item 8: common.ps1 (dot-sourced by the lint) names them' @('tools/emulator/common.ps1') $selfTests
-Assert-Lines 'a shared build input names every build and both test projects' @('Directory.Build.props') @($rtstAndroid, $dinoAndroid, $rtstWindows, $dinoWindows, $rtstTests, $sharedTests, $dinoTests)
-Assert-Lines 'an unreadable change names everything' @('*') @($rtstAndroid, $dinoAndroid, $rtstWindows, $dinoWindows, $rtstTests, $sharedTests, $dinoTests, $lintFlows, $lintSelfTest, $contactSheet)
+$publicName = 'node tools/dino/check-public-name.mjs'
+Assert-Lines 'Slice 635 item 65: a store-listing note names the public-name check, no build' @('docs/store-listings/dino/app-review-notes.md') @($publicName)
+Assert-Lines 'Slice 635 item 65: a site page names the public-name check, no build' @('site/index.html') @($publicName)
+Assert-Lines 'Slice 635 item 65: PRIVACY.md names the public-name check' @('PRIVACY.md') @($publicName)
+Assert-Lines 'Slice 635 item 65: the Alexa skill package names the public-name check' @('alexa/skill-package/skill.json') @($publicName)
+Assert-Lines 'Slice 635 item 65: a slice file names the public-name check' @('docs/plan/slices/635-feedback-loop-2026-12-12-0955-leftovers.md') @($publicName)
+Assert-Lines 'Slice 635 item 65: a book.json names the public-name check' @('content/dino/some-book/book.json') @($dinoTests, $publicName)
+Assert-Lines 'Slice 635 item 65: a Worker source file names the public-name check' @('worker/sonos.ts') @($publicName)
+Assert-Lines 'Slice 635 item 65: the check itself names the public-name check' @('tools/dino/check-public-name.mjs') @($publicName)
+Assert-Lines 'Slice 635 item 65: a flow file and a store-listing note name both the flow checks and the public-name check' @('.maestro/dino/back-cover.yaml', 'docs/store-listings/dino/app-review-notes.md') ($selfTests + @($publicName))
+Assert-Lines 'Slice 635 item 65: a non-Dino store-listing file names no public-name check' @('docs/store-listings/other/notes.txt') @()
+Assert-Lines 'a shared build input names every Dino build and every test project' @('Directory.Build.props') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests)
+Assert-Lines 'an unreadable change names every Dino check' @('*') @($dinoAndroid, $dinoWindows, $sharedTests, $sharedWinTests, $dinoTests, $lintFlows, $lintSelfTest, $contactSheet, $publicName)
 
 $infra = Get-CheckLines @('src/Shared/Sirous.Reading.Infrastructure/A.cs')
 if ($infra -notcontains $dinoTests) { $failed++; Write-Host "FAIL: Infrastructure (used by Dino's Windows head) is missing [$dinoTests]; got: $($infra -join ' | ')" }
 
 $domain = Get-CheckLines @('src/Shared/Sirous.Reading.Domain/A.cs')
-foreach ($line in $rtstTests, $sharedTests, $dinoTests) {
+foreach ($line in $sharedTests, $sharedWinTests, $dinoTests) {
     if ($domain -notcontains $line) { $failed++; Write-Host "FAIL: Domain is missing [$line]; got: $($domain -join ' | ')" }
 }
 

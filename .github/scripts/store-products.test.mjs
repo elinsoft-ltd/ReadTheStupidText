@@ -14,7 +14,7 @@ import {
 } from './store-products.mjs';
 
 import {
-    checkMicrosoftPrices, completeMicrosoftBook, createMicrosoftBook, itemsForStore, microsoftCatalogUrl, microsoftCommitVerdict, microsoftLivePrice, microsoftPriceProblem, microsoftRateLimitSeconds, microsoftSubmissionBody,
+    checkMicrosoftPrices, completeMicrosoftBook, createMicrosoftBook, itemsForStore, booksForRun, microsoftCatalogUrl, microsoftCommitVerdict, microsoftLivePrice, microsoftPriceProblem, microsoftRateLimitSeconds, microsoftSubmissionBody,
     microsoftKnownIds, existingIdsOf, withKnownIds, microsoftAddOnMap, microsoftSubmissionKind, MsSubmissionKind, RateLimitedError, resultOf, retryingMicrosoft, selectBooks, memoisedOnce, isEntryScript,
 } from './store-products.mjs';
 
@@ -26,7 +26,7 @@ import {
 } from './store-products.mjs';
 
 import {
-    APPLE_LISTING_KINDS, SUBSCRIPTION_MANUAL_STEPS, appleAddListings, appleVersionIsDraft, appleEnsureSubscriptionScreenshot, appleReviewSubmissionBodies, appleScreenshotCommitBody, appleSubmitQueuedVersions, appleSubscriptionExtras,
+    APPLE_LISTING_KINDS, SUBSCRIPTION_MANUAL_STEPS, appleAddListings, appleListingPlanLines, appleVersionIsDraft, appleEnsureSubscriptionScreenshot, appleReviewSubmissionBodies, appleScreenshotCommitBody, appleSubmitQueuedVersions, appleSubscriptionExtras,
     appleSubscriptionScreenshotReserveBody, appleVersionBody, appleVersionListingBody, parseSubscriptionListings, readSubscriptionListings, withinLimit,
 } from './store-products.mjs';
 
@@ -637,6 +637,14 @@ test('Slice 411: --book keeps one paid book and drops the subscriptions in every
         assert.deepEqual(itemsForStore(store, books, { book: 'goldilocks' }), books);
         assert.ok(itemsForStore(store, books, { book: null }).length > books.length);
     }
+    for (const store of ALL_STORES) {
+        const subscriptions = itemsForStore(store, books, { book: null, locales: ['fr-FR'] });
+        assert.ok(subscriptions.every((item) => !books.includes(item)), 'a --locales run holds no book (Slice 635 item 9)');
+        assert.deepEqual(subscriptions, itemsForStore(store, [], { book: null }));
+    }
+    assert.deepEqual(booksForRun(books, { book: null, locales: ['fr-FR'] }), []);
+    assert.deepEqual(booksForRun(books, { book: 'goldilocks', locales: null }).map((book) => book.stem), ['goldilocks']);
+    assert.equal(booksForRun(books, { book: null, locales: null }).length, books.length);
     assert.deepEqual(resultOf('created'), { outcome: 'created', message: '' });
     assert.deepEqual(resultOf({ outcome: 'exists', message: 'id' }), { outcome: 'exists', message: 'id' });
 });
@@ -1046,6 +1054,9 @@ test('Slice 346 medium #7: every Apple territory page is read, and a list that n
     assert.deepEqual(await appleTerritoryIds(asc), ['USA', 'GBR']);
     const endless = fakeAsc({ 'GET /v1/territories': okJson({ data: [{ id: 'USA' }], links: { next: 'https://api.appstoreconnect.apple.com/v1/territories?cursor=9' } }) });
     await assert.rejects(() => appleTerritoryIds(endless), /more pages than expected/);
+    const session = {};
+    assert.deepEqual(await appleTerritoryIds(asc, session), ['USA', 'GBR']);
+    assert.deepEqual(await appleTerritoryIds({ get: () => assert.fail('the cached list is reused (Slice 635 item 39)') }, session), ['USA', 'GBR']);
 });
 
 test('Slice 346 medium #8: a malformed book.json is named in the error', () => {
@@ -1637,7 +1648,7 @@ test('Slice 454 review #1: a draft version a failed run left is finished and que
     assert.deepEqual(session.versionItems.map((item) => item.id), ['vd']);
     const complete = fakeAsc({
         'GET /v1/subscriptions/s1/subscriptionLocalizations': okJson({ data: [] }),
-        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vd', attributes: { state: 'DRAFT' } }] }),
+        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vd', attributes: { state: 'READY_FOR_REVIEW' } }] }),
         'GET /v1/subscriptionVersions/vd/localizations': okJson({ data: FEW_LISTINGS.map((listing) => ({ attributes: { locale: listing.locale } })) }),
     });
     const queued = { log: () => {} };
@@ -1739,7 +1750,8 @@ test('Slice 454: the queued versions go to review in one submission; a refusal b
     const unsent = { ...session, notes: [], submit: false };
     await appleSubmitQueuedVersions(drafts, '99', unsent);
     assert.equal(drafts.calls.length, 0, 'without --submit nothing goes to review');
-    assert.match(unsent.notes[0], /drafts, not submitted.*--submit/);
+    assert.match(unsent.notes[0], /drafts, not submitted.*--apply --submit/);
+    assert.ok(appleListingPlanLines([{ locale: 'fr-FR' }]).some((line) => line.includes('with --apply --submit')), 'the dry-run text names --apply with --submit');
     const bodies = appleReviewSubmissionBodies('99', 'rs1', session.versionItems);
     assert.deepEqual([bodies.open.data.attributes.platform, bodies.items[1].data.relationships.subscriptionGroupVersion.data.id, bodies.submit.data.attributes.submitted], ['IOS', 'g1', true]);
     const refused = fakeAsc({ 'GET /v1/apps/99/reviewSubmissions': okJson({ data: [] }), 'POST /v1/reviewSubmissions': { status: 409, ok: false, json: { errors: [{ detail: 'already open' }] } } });
@@ -1749,20 +1761,49 @@ test('Slice 454: the queued versions go to review in one submission; a refusal b
     await appleSubmitQueuedVersions(refused, '99', { versionItems: [] });
 });
 
-test('Slice 454 review #2: any version state outside the known final ones is a draft', () => {
-    for (const state of ['PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW', 'DRAFT', 'SOMETHING_NEW', undefined]) assert.equal(appleVersionIsDraft(state), true, String(state));
-    for (const state of ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'ACCEPTED', 'APPROVED', 'REJECTED', 'DEVELOPER_REJECTED', 'REPLACED_WITH_NEW_VERSION']) assert.equal(appleVersionIsDraft(state), false, state);
+test('Slice 633 item 3: only the two open-draft states are a draft (an allow-list); a state Apple adds later is never reused', () => {
+    for (const state of ['PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW']) assert.equal(appleVersionIsDraft(state), true, state);
+    for (const state of ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'ACCEPTED', 'APPROVED', 'REJECTED', 'DEVELOPER_REJECTED', 'REPLACED_WITH_NEW_VERSION', 'DRAFT', 'SOMETHING_NEW', undefined]) assert.equal(appleVersionIsDraft(state), false, String(state));
+});
+
+test('Slice 633 review #1: a version in an unknown state stops the run, its locales are neither counted as held nor duplicated', async () => {
+    const asc = fakeAsc({
+        'GET /v1/subscriptions/s1/subscriptionLocalizations': okJson({ data: [{ attributes: { locale: 'en-US' } }] }),
+        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vu', attributes: { state: 'SOMETHING_NEW' } }] }),
+        'GET /v1/subscriptionVersions/vu/localizations': okJson({ data: [{ attributes: { locale: 'fr-FR' } }] }),
+    });
+    await assert.rejects(() => appleAddListings(asc, APPLE_LISTING_KINDS.subscription, 's1', FEW_LISTINGS, { log: () => {} }), /unknown state SOMETHING_NEW/);
+    assert.equal(asc.calls.filter((call) => call.startsWith('POST')).length, 0);
+});
+
+test('Slice 633 item 3: a rerun that reuses a draft says the state it found', async () => {
+    const asc = fakeAsc({
+        'GET /v1/subscriptions/s1/subscriptionLocalizations': okJson({ data: FEW_LISTINGS.map((listing) => ({ attributes: { locale: listing.locale } })) }),
+        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vr', attributes: { state: 'READY_FOR_REVIEW' } }] }),
+        'GET /v1/subscriptionVersions/vr/localizations': okJson({ data: [] }),
+    });
+    const lines = [];
+    assert.equal(await appleAddListings(asc, APPLE_LISTING_KINDS.subscription, 's1', FEW_LISTINGS, { log: (line) => lines.push(line) }), true);
+    assert.ok(lines.some((line) => /queueing the draft version \(state READY_FOR_REVIEW, left by an earlier run\) vr/.test(line)), lines.join('\n'));
+});
+
+test('Slice 633 item 3: --submit needs --apply, and --check-prices never runs with --locales or --submit', () => {
+    assert.throws(() => parseArgs(['--store', 'apple', '--submit']), /--submit needs --apply/);
+    assert.throws(() => parseArgs(['--check-prices', '--locales', 'fr-FR']), /--check-prices cannot be combined with --locales/);
+    assert.throws(() => parseArgs(['--apply', '--store', 'apple', '--submit', '--check-prices']), /--check-prices cannot be combined with --submit/);
+    assert.throws(() => parseArgs(['--check-prices', '--locales', 'fr-FR', '--store', 'microsoft']), /--check-prices cannot be combined with --locales/); // named before the Apple-only conflict
+    assert.equal(parseArgs(['--check-prices']).checkPrices, true);
 });
 
 test('Slice 454 review #2: the version state seen is printed', async () => {
     const asc = fakeAsc({
         'GET /v1/subscriptions/s1/subscriptionLocalizations': okJson({ data: FEW_LISTINGS.map((listing) => ({ attributes: { locale: listing.locale } })) }),
-        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vx', attributes: { state: 'NEW_SPELLING' } }] }),
+        'GET /v1/subscriptions/s1/versions': okJson({ data: [{ id: 'vx', attributes: { state: 'PREPARE_FOR_SUBMISSION' } }] }),
         'GET /v1/subscriptionVersions/vx/localizations': okJson({ data: [] }),
     });
     const lines = [];
     assert.equal(await appleAddListings(asc, APPLE_LISTING_KINDS.subscription, 's1', FEW_LISTINGS, { log: (line) => lines.push(line) }), true);
-    assert.match(lines[0], /vx state NEW_SPELLING/);
+    assert.match(lines[0], /vx state PREPARE_FOR_SUBMISSION/);
 });
 
 test('Slice 454 review #3, #4: --locales and --submit are refused where they cannot act or clash', () => {
@@ -1770,6 +1811,8 @@ test('Slice 454 review #3, #4: --locales and --submit are refused where they can
     assert.throws(() => parseArgs(['--locales', ',']), /at least one locale/);
     assert.throws(() => parseArgs(['--locales', 'fr-FR', '--book', 'x']), /--locales only applies.*not to --book/);
     assert.throws(() => parseArgs(['--locales', 'fr-FR', '--store', 'google']), /--locales only applies to the Apple store/);
+    assert.throws(() => parseArgs(['--locales', 'fr-FR', '--store', 'apple', '--store', 'google']), /--locales only applies to the Apple store/); // Slice 635 review #1
+    assert.deepEqual(parseArgs(['--locales', 'fr-FR']).stores, ['apple']); // no --store: Apple only, never all three
     assert.throws(() => parseArgs(['--submit', '--store', 'microsoft']), /--submit only applies to the Apple store/);
     assert.throws(() => parseArgs(['--submit', '--book', 'x']), /--submit only applies/);
     assert.equal(parseArgs(['--apply', '--store', 'apple', '--submit']).submit, true);
@@ -1804,11 +1847,11 @@ test('Slice 454: --locales narrows the listings and a dry run lists the language
     const root = mkdtempSync(join(tmpdir(), 'dry-454-'));
     try {
         const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot };
-        const result = spawnSync(process.execPath, [SCRIPT, '--content', root, '--store', 'apple', '--store', 'microsoft', '--locales', 'fr-FR'], { env, encoding: 'utf8' });
+        const result = spawnSync(process.execPath, [SCRIPT, '--content', root, '--locales', 'fr-FR'], { env, encoding: 'utf8' });
         assert.equal(result.status, 0, result.stderr);
         assert.match(result.stdout, /would add 1 listings \(fr-FR\) to the group and to each subscription/);
         assert.match(result.stdout, /would add the subscription review screenshot/);
-        assert.match(result.stdout, /would NOT create uk\.sirous\.dinoreader\.sub\.monthly/);
+        assert.doesNotMatch(result.stdout, /Play Console|Partner Center/); // Slice 635 review #1: Apple only
     } finally {
         rmSync(root, { recursive: true, force: true });
     }

@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls.Shapes;
 using Sirous.Reading.Mobile.Shared.Waiting;
 
@@ -25,7 +26,7 @@ internal sealed class ReorderEntry(StoryTile tile, Grid view, int homeIndex)
 	/// <summary>The grid spot the book is in now (its place in the working order).</summary>
 	public int Slot { get; set; } = homeIndex;
 
-	/// <summary>Lifted by a tap, or by the sheet's Reorder row: bigger, with a shadow, still, title hidden.</summary>
+	/// <summary>Lifted only while it is being carried (a drag, or the keyboard's Space; never at the start, Slice 628): bigger, with a shadow, still, title hidden.</summary>
 	public bool Lifted { get; set; }
 
 	/// <summary>Bumped by every StartWiggle and StopWiggle: a delayed start whose number is no longer current has been cancelled.</summary>
@@ -33,6 +34,9 @@ internal sealed class ReorderEntry(StoryTile tile, Grid view, int homeIndex)
 
 	/// <summary>The timer of the one wiggle start still waiting for its stagger; stopped by the next start, by StopWiggle and so by Close.</summary>
 	public IDispatcherTimer? WiggleDelay { get; set; }
+
+	/// <summary>Slice 624: the book is in the wiggling window (on screen or one row above or below), so it wiggles; a book outside it stands still until it scrolls in.</summary>
+	public bool InWiggleWindow { get; set; }
 
 	public string Id => Tile.Story.Id;
 }
@@ -54,6 +58,137 @@ internal static class ReorderTrace
 	}
 }
 
+/// <summary>
+/// Slice 604: the one line a store build prints for the reorder mode (logcat tag RTST, "[Reorder] ..."): counts and sizes only, never a title or id. Lets a log from any phone show whether the tiles were built.
+/// </summary>
+internal static class ReorderLog
+{
+	public static void Summary(string line)
+	{
+		try
+		{
+			IPlatformApplication.Current?.Services.GetService<Sirous.Reading.Application.Logging.ISystemLog>()?.Info($"[Reorder] {line}");
+		}
+		catch (Exception)
+		{
+			// no-fallback: a log line never changes what the mode does
+		}
+	}
+}
+
+/// <summary>
+/// Slice 604: feeds <see cref="ReorderFrameMeter"/> from the platform's frame callback (Android Choreographer, iOS CADisplayLink) for the open phase (<see cref="ReorderUsage.SlowWindowMs"/>) and the steady phase (<see cref="ReorderUsage.SteadyWindowMs"/>) of the mode;
+/// calls <c>openOver</c> once with the meter when the open phase is over (the moment <c>reorder_slow</c> is judged), and <c>finished</c> once when the whole window ends, or when <see cref="Stop"/> ends it early. Main thread only. Windows measures nothing.
+/// </summary>
+internal sealed partial class ReorderFrameProbe(Action<ReorderFrameMeter, bool> finished, Action<ReorderFrameMeter> openOver)
+{
+	private const double FallbackFrameMs = 1000.0 / 60;
+	private ReorderFrameMeter? _meter;
+	private bool _openReported;
+
+	public void Start()
+	{
+		Stop();
+		_openReported = false;
+		_meter = new ReorderFrameMeter(FallbackFrameMs); // the real interval is measured from the callbacks, never read from the screen's top refresh rate
+		_meter.Begin(NowMs()); // before the tiles are built, so a freeze in that work is the first gap
+		StartPlatform();
+	}
+
+	/// <summary>Ends a window still running (the mode closed first); reports it as cut short.</summary>
+	public void Stop()
+	{
+		if (_meter is { } meter)
+		{
+			_meter = null;
+			StopPlatform();
+			finished(meter, false);
+		}
+	}
+
+	private void OnFrame(double timestampMs)
+	{
+		if (_meter is not { } meter)
+		{
+			return;
+		}
+
+		bool over = meter.Add(timestampMs);
+		if (!_openReported && meter.OpenPhaseOver)
+		{
+			_openReported = true;
+			openOver(meter); // the open phase is judged here, so a user who leaves before the steady phase ends still reports
+		}
+
+		if (over)
+		{
+			_meter = null;
+			StopPlatform();
+			finished(meter, true);
+		}
+	}
+
+#if ANDROID
+	private FrameCallback? _callback;
+
+	private static double NowMs() => Java.Lang.JavaSystem.NanoTime() / 1_000_000.0; // the Choreographer's frame time base
+
+	private void StartPlatform()
+	{
+		_callback = new FrameCallback(this);
+		Android.Views.Choreographer.Instance?.PostFrameCallback(_callback);
+	}
+
+	private void StopPlatform()
+	{
+		if (_callback is { } callback)
+		{
+			_callback = null;
+			Android.Views.Choreographer.Instance?.RemoveFrameCallback(callback); // not disposed: this can run inside the callback's own DoFrame; the small wrapper is collected
+		}
+	}
+
+	private sealed class FrameCallback(ReorderFrameProbe owner) : Java.Lang.Object, Android.Views.Choreographer.IFrameCallback
+	{
+		public void DoFrame(long frameTimeNanos)
+		{
+			owner.OnFrame(frameTimeNanos / 1_000_000.0);
+			if (owner._callback == this)
+			{
+				Android.Views.Choreographer.Instance?.PostFrameCallback(this);
+			}
+		}
+	}
+#elif IOS
+	private CoreAnimation.CADisplayLink? _link;
+
+	private static double NowMs() => CoreAnimation.CAAnimation.CurrentMediaTime() * 1000.0; // the CADisplayLink timestamp's time base
+
+	private void StartPlatform()
+	{
+		_link = CoreAnimation.CADisplayLink.Create(() => OnFrame(_link!.Timestamp * 1000.0)); // Create(System.Action) in the iOS pack; the link is read from the field
+		_link.AddToRunLoop(Foundation.NSRunLoop.Main, Foundation.NSRunLoopMode.Common);
+	}
+
+	private void StopPlatform()
+	{
+		_link?.Invalidate();
+		_link = null;
+	}
+#else
+	private static double NowMs() => Environment.TickCount64;
+
+	private void StartPlatform()
+	{
+		// Windows measures nothing: the meter never completes, so Stop reports an empty window, which is never slow
+	}
+
+	private void StopPlatform()
+	{
+	}
+#endif
+}
+
 /// <summary>The views and motion of the reorder mode's tiles (Slice 264, mock Batch 47 frames 173 and 174).</summary>
 internal static class ShelfReorderTiles
 {
@@ -63,6 +198,7 @@ internal static class ShelfReorderTiles
 	public const double LiftScale = 1.10;
 	public const double LiftRise = 10;
 	public const uint SlideMs = 350;
+	public const uint WiggleFrameMs = 33; // Slice 624: a 1.6 degree turn needs no more than 30 steps a second; 16 ms made every wiggling tile set its rotation (and so re-draw its clipped cover) 60 times a second
 	public const string WiggleAnimation = "reorder-wiggle";
 	private const double CoverCorner = 16;
 	private const double OutlineStroke = 2;
@@ -84,7 +220,13 @@ internal static class ShelfReorderTiles
 			LineBreakMode = LineBreakMode.TailTruncation, HeightRequest = titleHeight, InputTransparent = true, AutomationId = "ReorderTileTitle",
 		};
 		var view = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)], RowSpacing = titleSpacing, AutomationId = "ReorderTile", FlowDirection = FlowDirection.LeftToRight };
-		view.Add(LiftShadow(), 0, 0); // first, so it draws behind the cover
+		ReorderPerfSwitches perf = ReorderPerfSwitches.Current; // Slice 624 item 1: all on in a Release build; the Debug hook reorder-perf switches a cost off to measure it
+		if (perf.Shadow)
+		{
+			view.Add(LiftShadow(), 0, 0); // first, so it draws behind the cover
+		}
+
+		cover.DropEffectsForMeasuring(dropShadow: !perf.Shadow, dropClip: !perf.Clip);
 		view.Add(cover, 0, 0);
 		view.Add(title, 0, 1);
 		if (outline)
@@ -133,7 +275,7 @@ internal static class ShelfReorderTiles
 	/// <summary>Starts the endless +-1.6 degree rotation, each cover 0.07 s after the one before; nothing under reduced motion. A lifted or dragged book wiggles too (Slice 382, the user's decision of 2026-11-14).</summary>
 	public static void StartWiggle(ReorderEntry entry, int order, IDispatcher dispatcher)
 	{
-		if (ReduceMotion.IsOn)
+		if (ReduceMotion.IsOn || !ReorderPerfSwitches.Current.Wiggle)
 		{
 			return;
 		}
@@ -149,7 +291,7 @@ internal static class ShelfReorderTiles
 			timer.Stop();
 			if (generation == entry.WiggleGeneration && view.IsVisible)
 			{
-				new Animation(t => view.Rotation = WiggleDegrees * Math.Sin(2 * Math.PI * t)).Commit(view, WiggleAnimation, 16, WigglePeriod, Easing.Linear, repeat: () => true);
+				new Animation(t => view.Rotation = WiggleDegrees * Math.Sin(2 * Math.PI * t)).Commit(view, WiggleAnimation, WiggleFrameMs, WigglePeriod, Easing.Linear, repeat: () => true);
 			}
 		};
 		entry.WiggleDelay = timer;
@@ -208,7 +350,14 @@ internal static class ShelfReorderTiles
 }
 
 /// <summary>What a touch drag on a cover tells the reorder view (Slice 382). Positions are in dp. Began: where inside the cover the finger is, answers whether the drag was accepted (false: the touch is left alone); Moved: how far the finger has moved since Began; Ended: true when the system cancelled it.</summary>
-internal sealed record ReorderPanCallbacks(Func<double, double, bool> Began, Action<double, double> Moved, Action<bool> Ended);
+internal sealed record ReorderPanCallbacks(Func<double, double, bool> Began, Action<double, double> Moved, Action<bool> Ended)
+{
+	/// <summary>Slice 628: set by the platform pan; the finger's position read now against the surface and the scroll's visible part, so the slot never depends on the scroll offset the view reports. Null when the platform has none.</summary>
+	public Func<ReorderFinger?>? Finger { get; set; }
+}
+
+/// <summary>Slice 628: the finger on the grid surface (dp from its top-left) and its distance from the top of the scroll's visible part.</summary>
+internal readonly record struct ReorderFinger(double SurfaceX, double SurfaceY, double ViewportY);
 
 #if ANDROID || IOS
 /// <summary>
@@ -218,28 +367,28 @@ internal sealed record ReorderPanCallbacks(Func<double, double, bool> Began, Act
 /// </summary>
 internal static class ReorderTouchPan
 {
-	public static void Attach(View view, ReorderPanCallbacks callbacks)
+	public static void Attach(View view, View surface, View scroll, ReorderPanCallbacks callbacks)
 	{
 		IDisposable? attached = null; // the pan on the current native view; HandlerChanged fires on every connect and disconnect, so one is removed before the next is added
 		view.HandlerChanged += (_, _) =>
 		{
 			attached?.Dispose();
-			attached = Connect(view, callbacks);
+			attached = Connect(view, surface, scroll, callbacks);
 		};
 	}
 
-	private static IDisposable? Connect(View view, ReorderPanCallbacks callbacks)
+	private static IDisposable? Connect(View view, View surface, View scroll, ReorderPanCallbacks callbacks)
 	{
 #if ANDROID
 		if (view.Handler?.PlatformView is Android.Views.View native)
 		{
 			native.Clickable = true; // the view takes the touch-down itself, so the moves come to it whatever the other listeners answer
-			return new AndroidPan(native, callbacks);
+			return new AndroidPan(native, surface, scroll, callbacks);
 		}
 #else
 		if (view.Handler?.PlatformView is UIKit.UIView native)
 		{
-			return new IosPan(native, callbacks);
+			return new IosPan(native, surface, scroll, callbacks);
 		}
 #endif
 		return null;
@@ -257,14 +406,37 @@ internal static class ReorderTouchPan
 		private bool _dragging;
 		private readonly double _thresholdDp;
 		private int _pointerId = NoPointer;
+		private readonly View _surface;
+		private readonly View _scroll;
+		private float _rawX; // the tracked finger on the screen, in px, as of the last event
+		private float _rawY;
 
-		public AndroidPan(Android.Views.View native, ReorderPanCallbacks callbacks)
+		public AndroidPan(Android.Views.View native, View surface, View scroll, ReorderPanCallbacks callbacks)
 		{
 			_native = native;
+			_surface = surface;
+			_scroll = scroll;
 			_callbacks = callbacks;
 			_density = native.Context?.Resources?.DisplayMetrics?.Density ?? 1;
 			_thresholdDp = ReorderPan.ThresholdFor(TouchSlopDp(native.Context, _density));
+			callbacks.Finger = Finger;
 			native.Touch += OnTouch;
+		}
+
+		// Slice 628: the finger's screen position against where the surface and the scroll's visible part are on the screen right now. The surface's screen position already carries the scroll,
+		// so a book scrolled to the top of the visible part is hit where it is shown, whatever offset the scroll view reports.
+		private ReorderFinger? Finger()
+		{
+			if (_surface.Handler?.PlatformView is not Android.Views.View surface || _scroll.Handler?.PlatformView is not Android.Views.View scroll)
+			{
+				return null;
+			}
+
+			int[] onSurface = new int[2];
+			int[] onScroll = new int[2];
+			surface.GetLocationOnScreen(onSurface);
+			scroll.GetLocationOnScreen(onScroll);
+			return new ReorderFinger((_rawX - onSurface[0]) / _density, (_rawY - onSurface[1]) / _density, (_rawY - onScroll[1]) / _density);
 		}
 
 		// Review check #1/medium #2: the drag starts only past the platform's touch slop. MAUI's tap recognizer on Android is a GestureDetector (TapAndPanGestureDetector), which stops reporting a single tap once the finger leaves the slop, so a touch that stays under it is still a tap; a drag's own Up is swallowed (Handled), so no synthetic Cancel is needed.
@@ -277,7 +449,7 @@ internal static class ReorderTouchPan
 			End(cancelled: true); // the view went away mid-drag: the view puts the old order back
 		}
 
-		// Handled only while a drag runs: a touch that has not moved yet must still reach MAUI's tap recognizer (a tap lifts a cover), as LongPressBehavior.Android does.
+		// Handled only while a drag runs: a touch that has not moved yet must still reach MAUI's other recognizers and the scroll (a plain touch lifts nothing, Slice 628), as LongPressBehavior.Android does.
 		private void OnTouch(object? sender, Android.Views.View.TouchEventArgs e)
 		{
 			bool wasDragging = _dragging;
@@ -297,7 +469,8 @@ internal static class ReorderTouchPan
 					End(cancelled: true); // a drag that never got its Up or Cancel (a rebuild, a detached view) ends here, so the order is put back
 					_pointerId = ev.GetPointerId(0);
 					(_startX, _startY) = Raw(ev, 0);
-					_native.Parent?.RequestDisallowInterceptTouchEvent(true); // the scroll view must not take the touch from the cover before the threshold
+					(_rawX, _rawY) = (_startX, _startY);
+					HoldScroll();
 					break;
 				case Android.Views.MotionEventActions.Move:
 					Move(ev);
@@ -311,6 +484,9 @@ internal static class ReorderTouchPan
 					break;
 			}
 		}
+
+		// The scroll view (every ancestor, as ViewGroup passes the request up) must not take the touch from the cover: neither before the threshold nor once the drag runs.
+		private void HoldScroll() => _native.Parent?.RequestDisallowInterceptTouchEvent(true);
 
 		// The position of the tracked finger on the screen. API 29+ has GetRawX(index); below it RawX/RawY read pointer 0 only, so the other fingers are offset from it.
 		private static (float X, float Y) Raw(Android.Views.MotionEvent ev, int index) =>
@@ -326,7 +502,9 @@ internal static class ReorderTouchPan
 				return;
 			}
 
+			HoldScroll(); // Slice 624: defensive re-assert on every move, not a proven fix (the flag set on Down normally lasts until the next Down); whether a drag on a 26-book shelf survives the scroll view is still to be shown on a device
 			(float rawX, float rawY) = Raw(ev, index);
+			(_rawX, _rawY) = (rawX, rawY);
 			double dx = (rawX - _startX) / _density;
 			double dy = (rawY - _startY) / _density;
 			if (!_dragging)
@@ -366,16 +544,35 @@ internal static class ReorderTouchPan
 		private bool _began;
 		private UIKit.UIScrollView? _disabledScroll; // the scroll view this pan switched off at Began: the same one is switched back, never looked up again through Superview (null after a detach)
 
-		public IosPan(UIKit.UIView native, ReorderPanCallbacks callbacks)
+		private readonly View _surface;
+		private readonly View _scroll;
+
+		public IosPan(UIKit.UIView native, View surface, View scroll, ReorderPanCallbacks callbacks)
 		{
 			_native = native;
+			_surface = surface;
+			_scroll = scroll;
 			_callbacks = callbacks;
+			callbacks.Finger = Finger;
 			_pan = new UIKit.UIPanGestureRecognizer(OnPan)
 			{
 				MaximumNumberOfTouches = 1,
 				ShouldBeRequiredToFailBy = (_, other) => other.View is UIKit.UIScrollView,
 			};
 			native.AddGestureRecognizer(_pan);
+		}
+
+		// Slice 628: the pan's touch in the surface's own coordinates (which already carry the scroll) and in the scroll's visible part (its location in the content less the content offset).
+		private ReorderFinger? Finger()
+		{
+			if (_surface.Handler?.PlatformView is not UIKit.UIView surface || _scroll.Handler?.PlatformView is not UIKit.UIScrollView scroll)
+			{
+				return null;
+			}
+
+			CoreGraphics.CGPoint onSurface = _pan.LocationInView(surface);
+			CoreGraphics.CGPoint onScroll = _pan.LocationInView(scroll);
+			return new ReorderFinger(onSurface.X, onSurface.Y, onScroll.Y - scroll.ContentOffset.Y);
 		}
 
 		public void Dispose()

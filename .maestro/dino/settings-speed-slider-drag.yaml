@@ -1,0 +1,49 @@
+# Slice 538 item 21 (Slice 274 live check): drag and release the Reading speed slider; the thumb commits once when the drag ends, and the page stays alive (the Slice 274 change moved the
+# slider's Unloaded handler onto a wrapper). The gate is stood in for by the enter-grown-up hook. The Language page half of that line is not scripted here: its row has no AutomationId.
+# Against a build whose drag never commits (or crashes the page) the `[ReadingSpeed] committed` line is absent or the page text vanishes.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up ok
+# expect-log: [ReadingSpeed] committed
+appId: uk.sirous.dinoreader.dbg
+name: Dragging the Reading speed slider commits and the page stays
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow needs only the starter shelf and the Settings list, no own book or voice pack.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GallerySettings
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: SettingsTitle
+    timeout: 10000
+- tapOn:
+    id: SettingsReadingSpeedRow
+- extendedWaitUntil:
+    visible:
+      id: ReadingSpeedSlider
+    timeout: 10000
+# Drag the thumb from the middle to the left end and release.
+- swipe:
+    from:
+      id: ReadingSpeedSlider
+    direction: LEFT
+    duration: 600
+- assertVisible: "Slower is easier for little ones"
+- assertVisible:
+    id: ReadingSpeedSlider

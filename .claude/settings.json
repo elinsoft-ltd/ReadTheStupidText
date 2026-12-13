@@ -25,6 +25,11 @@
             "type": "command",
             "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || [ ! -f /opt/agent-board/scripts/usage-tick.mjs ] || node /opt/agent-board/scripts/usage-tick.mjs",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" != \"true\" ] || bash \"$CLAUDE_PROJECT_DIR/tools/cloud/ensure-dotnet.sh\"",
+            "timeout": 600
           }
         ],
         "matcher": "startup|resume"

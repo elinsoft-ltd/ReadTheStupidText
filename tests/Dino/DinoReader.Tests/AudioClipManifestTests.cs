@@ -36,7 +36,8 @@ public sealed class AudioClipManifestTests
         }
 
         using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(path));
-        return manifest.RootElement.GetProperty("entries").EnumerateArray().Select(e => e.GetProperty("clip").GetString()!).Distinct(StringComparer.Ordinal).ToArray();
+        IEnumerable<JsonElement> spoken = manifest.RootElement.TryGetProperty("spoken", out JsonElement section) ? section.EnumerateObject().Select(p => p.Value) : []; // Slice 485: the title, ending and now-story clips
+        return manifest.RootElement.GetProperty("entries").EnumerateArray().Concat(spoken).Select(e => e.GetProperty("clip").GetString()!).Distinct(StringComparer.Ordinal).ToArray();
     }
 
     private static IEnumerable<string> Orphans(string folder, string[] named) =>

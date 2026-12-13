@@ -3,7 +3,8 @@
 //   crashes/<app>/<yyyy-mm-dd>/<random id>.json   (bucket readthestupidtext-downloads)
 // and print them grouped by exception type and top frame, with the counts and the newest log tail of each group.
 //
-//   node tools/crashes/pull-crashes.mjs [--app dino|rtst|both] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--top 15] [--tail 12] [--out DIR] [--kind managed,native] [--channel store,testflight]
+//   node tools/crashes/pull-crashes.mjs [--app dino|rtst|both] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--top 15] [--tail 12] [--out DIR] [--kind managed,native] [--channel store,testflight] [--symbolicate false]
+//   (Slice 601: a hang or native report also prints the heaviest path of its call-stack tree, symbolicated through symbolicate.mjs; `--symbolicate false` prints the raw path only)
 //   node tools/crashes/pull-crashes.mjs --code K7QX-2MRD [--app dino|rtst|both] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
 //
 // --code (Slice 249): one "Report a problem" report by the code the person quotes (dash and case ignored). It looks up crashes/<app>/<day>/report-<CODE>.json by prefix, newest day first
@@ -21,6 +22,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+
+import { symbolicateText } from "./symbolicate.mjs";
 
 const BUCKET = "readthestupidtext-downloads";
 const PREFIX = "crashes/";
@@ -209,6 +212,47 @@ function jsonLeafBinary(json) {
   return /"binaryName"\s*:\s*"([^"]+)"/.exec(json)?.[1] ?? "(unknown binary)";
 }
 
+// Slice 601: the path a freeze stood on. The app keeps the heaviest branch first, so the walk follows the child with the most samples at each level (the first one on a tie) down the attributed
+// thread; a JSON cut short by an older app's cap has no path. Returns the frames root first, each { uuid, offset, samples }, or null when the stack is not a call-stack tree.
+export function heaviestPath(stack) {
+  let stacks;
+  try {
+    stacks = JSON.parse(String(stack ?? "")).callStacks;
+  } catch {
+    return null; // not JSON, or cut short: no path
+  }
+  if (!Array.isArray(stacks) || stacks.length === 0) return null;
+  const path = [];
+  let level = (stacks.find((s) => s.threadAttributed) ?? stacks[0]).callStackRootFrames;
+  while (Array.isArray(level) && level.length > 0) {
+    const frame = level.reduce((best, next) => ((next.sampleCount ?? 0) > (best.sampleCount ?? 0) ? next : best));
+    path.push({ uuid: frame.binaryUUID, offset: frame.offsetIntoBinaryTextSegment, samples: frame.sampleCount ?? 0, name: frame.binaryName });
+    level = frame.subFrames;
+  }
+  return path.length > 0 ? path : null;
+}
+
+// The report with its stack replaced by the heaviest path as one chain, so symbolicate.mjs reads the frames in path order.
+export function pathOnlyReport(report, path) {
+  const tree = path.reduceRight((child, frame) => {
+    const node = { binaryUUID: frame.uuid, offsetIntoBinaryTextSegment: frame.offset, sampleCount: frame.samples };
+    if (frame.name) node.binaryName = frame.name;
+    if (child) node.subFrames = [child];
+    return node;
+  }, undefined);
+  return { ...report, stack: JSON.stringify({ callStacks: [{ threadAttributed: true, callStackRootFrames: [tree] }] }) };
+}
+
+// The path as lines: the deepest PATH_LINES frames (where the thread was stuck), then the symbolicated frames of our own images when a symbolicator answered.
+const PATH_LINES = 12;
+
+export function formatHeaviestPath(path, symbolicated) {
+  const tail = path.slice(-PATH_LINES).map((f) => `     ${f.samples} samples  ${f.uuid}+${f.offset}`);
+  const head = path.length > tail.length ? [`     (${path.length - tail.length} frames above, from the root)`] : [];
+  const resolved = symbolicated ? symbolicated.split("\n").map((l) => `     ${l}`) : [];
+  return [...head, ...tail, ...(resolved.length > 0 ? ["   symbolicated (our images):", ...resolved] : [])].join("\n");
+}
+
 // The first "at ..." line of a managed stack with its argument list and any file/line suffix removed; for a native report the stable frame from nativeFrame.
 export function topFrame(report) {
   const stack = String(report.stack ?? "").trim();
@@ -317,7 +361,22 @@ async function printOneReport(session, args, apps, today) {
   console.log(formatUserReport(found.report));
 }
 
-function printGroups(app, allReports, top, tailLines) {
+// Slice 601: a hang or native report of an iOS app prints the heaviest path of its call-stack tree, symbolicated when the dSYM can be had (a failure prints the raw path and says why).
+async function heaviestPathLines(report, symbolicate) {
+  const path = report.kind === "hang" || report.kind === "native" ? heaviestPath(report.stack) : null;
+  if (!path) return undefined;
+  let resolved;
+  if (symbolicate) {
+    try {
+      resolved = await symbolicateText(JSON.stringify(pathOnlyReport(report, path)));
+    } catch (error) {
+      resolved = `(not symbolicated: ${error.message})`;
+    }
+  }
+  return `   heaviest path (${path.length} frames, newest report):\n${formatHeaviestPath(path, resolved)}`;
+}
+
+async function printGroups(app, allReports, top, tailLines, symbolicate) {
   const { crashes: reports, userReports } = splitUserReports(allReports);
   console.log(`\n=== ${app}: ${reports.length} report(s) ===`);
   if (userReports.length > 0) console.log(`(plus ${userReports.length} user report(s), listed after the crashes)`);
@@ -327,6 +386,8 @@ function printGroups(app, allReports, top, tailLines) {
     if (group.newest.message) console.log(`   message: ${String(group.newest.message).slice(0, 300)}`);
     const tail = String(group.newest.logTail ?? "").split("\n").slice(-tailLines);
     if (tail.length > 0 && tail[0] !== "") console.log(`   log tail (newest report):\n${tail.map((l) => `     ${l}`).join("\n")}`);
+    const pathText = await heaviestPathLines(group.newest, symbolicate);
+    if (pathText) console.log(pathText);
   }
   if (userReports.length > 0) {
     console.log(`\n--- ${app}: user reports (read one with --code <code>) ---`);
@@ -361,7 +422,7 @@ async function main() {
         writeFileSync(join(out, safeFileName(key)), JSON.stringify(report, null, 2));
       }
     }
-    printGroups(app, reports, args.top, args.tail);
+    await printGroups(app, reports, args.top, args.tail, args.symbolicate !== "false");
   }
   console.log(`\nReports ${from}..${to} saved in ${out}`);
   if (session.notFetched > 0) {

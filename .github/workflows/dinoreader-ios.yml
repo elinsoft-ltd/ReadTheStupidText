@@ -35,10 +35,12 @@ on:
       - 'src/Shared/Sirous.Reading.Mobile.Shared/**'
       - '!src/Shared/Sirous.Reading.Mobile.Shared/Platforms/**'
       - 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/**'
-      - 'src/Shared/Sirous.Reading.Mobile.Shared/IosSherpaPackaging.props'
       - '.github/scripts/ios-signing.sh'
       - '.github/scripts/testflight-upload.sh'
       - '.github/scripts/check-ios-bundle.sh'
+      - '.github/scripts/check-ios-icon.mjs'
+      - 'tools/dino/icon/old-icon-hashes.txt'
+      - 'tools/dino/icon/old-ipa-icon-digests.txt'
       - '.github/workflows/dinoreader-ios.yml'
       - '!**/*.md'
   workflow_dispatch:
@@ -197,8 +199,20 @@ jobs:
           cp "$found" "dist/DinoReader-${VERSION}.ipa"
           unzip -l "dist/DinoReader-${VERSION}.ipa" | grep -E 'Frameworks/|[.]dylib|[.]a$' || echo "No Frameworks/ or dylib entries in the .ipa."
           rm -rf ipa-check && unzip -q "dist/DinoReader-${VERSION}.ipa" -d ipa-check
-          bash .github/scripts/check-ios-bundle.sh "$(find ipa-check/Payload -maxdepth 1 -name '*.app' | head -n 1)"
-          rm -rf ipa-check
+          IPA_APP="$(find ipa-check/Payload -maxdepth 1 -name '*.app' | head -n 1)"
+          bash .github/scripts/check-ios-bundle.sh "$IPA_APP"
+          # Slice 636 item 34: the built IPA's AppIcon (light, dark, tinted) must not be the old icon.
+          # Only exit 10 (an old icon found) fails the release; anything else (a crash, exit 1, 2 or 3, a low rendition count: the JSON
+          # keys were guessed and no old digests are recorded yet) is a warning, so it cannot block a signed release.
+          if xcrun assetutil --info "$IPA_APP/Assets.car" > ipa-check-assets.json; then
+            icon_rc=0
+            node .github/scripts/check-ios-icon.mjs src/Dino/DinoReader.App/Platforms/iOS/Resources/Assets.xcassets/AppIcon.appiconset tools/dino/icon/old-icon-hashes.txt ipa-check-assets.json tools/dino/icon/old-ipa-icon-digests.txt || icon_rc=$?
+            if [ "$icon_rc" -eq 10 ]; then exit 1; fi
+            if [ "$icon_rc" -ne 0 ]; then echo "::warning::iOS icon check could not decide (exit $icon_rc); not blocking the release."; fi
+          else
+            echo "::warning::xcrun assetutil failed; the iOS icon check was skipped."
+          fi
+          rm -rf ipa-check ipa-check-assets.json
 
       # Slice 243 item 1: keep the debug symbols of this exact build, so a crash log of it can be turned into method, file and line
       # (tools/crashes/symbolicate.mjs finds them by image UUID). The Release publish makes the dSYMs (NoDSymUtil / NoSymbolStrip are

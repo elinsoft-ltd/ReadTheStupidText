@@ -81,3 +81,4 @@ Slice 534 (`docs/plan/notes/2026-12-07-chatgpt-vs-gemini.md`): ChatGPT got 4 pic
 
 **Follow-ups.**
 - [ ] (live check 2026-12-10, origin/main 4e898485b) `node --test tools/dino/book-preview/build-preview.test.mjs` still fails: 18 tests, 17 pass, 1 fail. Failing test: "Slice 496 #3: $-patterns in the story, a reason or the title stay literal; every title marker is filled", `TypeError: Cannot read properties of null (reading '1')` at `build-preview.test.mjs:139:63` (a regex match returns null). Fix the test or the builder so the file is green.
+- [ ] (live check 2026-12-12, origin/main ce762e8aa) still failing: the same test "Slice 496 #3" fails (✖), the other Slice 496 tests pass.

@@ -1,5 +1,7 @@
 using Sirous.Reading.Application.Logging;
+#if WINDOWS
 using Windows.Storage;
+#endif
 
 namespace Sirous.Reading.Infrastructure.Logging;
 
@@ -19,10 +21,12 @@ public sealed class LogPaths : ILogFolder
     private const string InputLogPrefix = "input-";
     private const string LogExtension = ".log";
 
+#if WINDOWS
     public LogPaths()
         : this(System.IO.Path.Combine(ApplicationData.Current.TemporaryFolder.Path, LogsSubfolder))
     {
     }
+#endif
 
     /// <summary>Uses the given folder (created if missing); tests use it, as the packaged ApplicationData is not there.</summary>
     internal LogPaths(string folder)

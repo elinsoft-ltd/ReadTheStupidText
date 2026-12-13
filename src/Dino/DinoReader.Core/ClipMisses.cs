@@ -22,6 +22,7 @@ public sealed class ClipMisses
     private readonly HashSet<int> _textMismatch = [];
     private readonly HashSet<int> _fileMissing = [];
     private readonly HashSet<int> _noClip = [];
+    private readonly SortedDictionary<int, ClipMiss> _positions = [];
 
     /// <summary>Pieces whose clip did not fit the text, with the ones that had no entry at all (<see cref="NoClip"/>).</summary>
     public int TextMismatch => _textMismatch.Count;
@@ -30,6 +31,70 @@ public sealed class ClipMisses
     public int NoClip => _noClip.Count;
 
     public int FileMissing => _fileMissing.Count;
+
+    /// <summary>
+    /// Slice 572: <paramref name="position"/> is the piece's place in the pack (the manifest's index; negative when the read found no place for it). The first miss of a position stands, so looking the same piece up again
+    /// never changes what <see cref="Where"/> says.
+    /// </summary>
+    public void Note(int piece, ClipMiss miss, int position)
+    {
+        Note(piece, miss);
+        if (miss is not ClipMiss.None && position >= 0)
+        {
+            lock (_positions)
+            {
+                _positions.TryAdd(position, miss);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Slice 572: which pack positions missed and how, for the rolling log line (positions only, never the text; the analytics row carries only the lowest one for its reason, see <see cref="FirstPositionFor"/>): <c>text_mismatch 3,7; no_clip 9; file_missing 2</c>, each list sorted and cut to
+    /// <see cref="MaxPositionsShown"/> with a trailing <c>+n</c>; empty when no position was noted.
+    /// </summary>
+    public string Where()
+    {
+        var groups = new List<string>();
+        foreach ((ClipMiss miss, string name) in new[] { (ClipMiss.TextMismatch, "text_mismatch"), (ClipMiss.NoClip, "no_clip"), (ClipMiss.FileMissing, "file_missing") })
+        {
+            List<int> positions = PositionsSnapshot().Where(p => p.Value == miss).Select(p => p.Key).ToList();
+            if (positions.Count > 0)
+            {
+                string more = positions.Count > MaxPositionsShown ? $"+{positions.Count - MaxPositionsShown}" : string.Empty;
+                groups.Add($"{name} {string.Join(',', positions.Take(MaxPositionsShown))}{more}");
+            }
+        }
+
+        return string.Join("; ", groups);
+    }
+
+    /// <summary>
+    /// Slice 572: the lowest pack position that missed for the fallback <paramref name="reason"/> (a <see cref="FallbackReason"/> value), for the analytics fallback row (a number only, never the text): <c>text_mismatch</c> takes a hash miss or a no-entry piece,
+    /// <c>no_clip</c> a no-entry piece, <c>file_missing</c> and <c>clip_missing</c> (a partial read's missing files) a missing file; null for any other reason or when no position was noted.
+    /// </summary>
+    public int? FirstPositionFor(string reason)
+    {
+        Func<ClipMiss, bool>? wanted = reason switch
+        {
+            FallbackReason.TextMismatch => miss => miss is ClipMiss.TextMismatch or ClipMiss.NoClip, // a no-entry piece counts as a mismatch in the read's reason
+            FallbackReason.NoClip => miss => miss == ClipMiss.NoClip,
+            FallbackReason.FileMissing or FallbackReason.ClipMissing => miss => miss == ClipMiss.FileMissing, // a partial read's clip_missing is its missing files
+            _ => null,
+        };
+        return wanted is null ? null : PositionsSnapshot().Where(p => wanted(p.Value)).Select(p => (int?)p.Key).FirstOrDefault();
+    }
+
+    /// <summary>A copy of the noted positions taken under the lock <see cref="Note(int, ClipMiss, int)"/> writes under, so a read on another thread never enumerates the dictionary while it changes.</summary>
+    private KeyValuePair<int, ClipMiss>[] PositionsSnapshot()
+    {
+        lock (_positions)
+        {
+            return _positions.ToArray();
+        }
+    }
+
+    /// <summary>How many positions of one kind <see cref="Where"/> lists before it counts the rest.</summary>
+    public const int MaxPositionsShown = 8;
 
     public void Note(int piece, ClipMiss miss)
     {

@@ -9,6 +9,9 @@ internal readonly record struct LayoutPassReport(int Count, long DurationMillise
 /// A burst is events less than <see cref="QuietGapMilliseconds"/> apart. <see cref="Record"/> returns a report the moment a burst first reaches
 /// <see cref="ReportAfterMilliseconds"/> of duration or <see cref="CountThreshold"/> events, and again each time its count doubles, so a main thread
 /// stuck in a layout loop (the iOS 0x8BADF00D watchdog kill) still leaves a line before the kill. The caller passes the clock, so this stays testable.
+/// The <c>ms=</c> field of the log line is the time from the burst's first event to the event that triggered the report, a wall-clock span that includes gaps of up to
+/// <see cref="QuietGapMilliseconds"/> between events. It is NOT the time the main thread was blocked or frozen (Slice 621 item 17: it was once read as freeze time).
+/// <c>passes=</c> is the number of layout events in the burst so far, not native layout passes.
 /// </summary>
 internal sealed class LayoutPassTally
 {

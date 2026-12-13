@@ -618,6 +618,7 @@ $expected = [ordered]@{
     'paused-notification-network' = @{ Apps = 'rtst'; Estimate = 200; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paused-notification-repost'  = @{ Apps = 'rtst'; Estimate = 300; PerRun = $null; Pack = $true; Variant = 'debug' }
     'read-aloud-card'             = @{ Apps = 'dino'; Estimate = 360; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 477
+    'reorder-frames'              = @{ Apps = 'dino'; Estimate = 300; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 604
     'short-lines'                 = @{ Apps = 'dino'; Estimate = 0; PerRun = $null; Pack = $false; Variant = 'debug' }   # retired (Slice 320 item 4): never planned, so no budget or pack pre-flight
     'tap-by-text'                 = @{ Apps = 'dino'; Estimate = 90; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 548
     'translate'                   = @{ Apps = 'rtst'; Estimate = 150; PerRun = $null; Pack = $true; Variant = 'debug' }
@@ -688,6 +689,20 @@ Assert-Equal 'no -Voices: short-lines keeps its own default' $false ((Get-CheckA
 Assert-Equal 'a check without a voice list gets none' $false ((Get-CheckArguments 'highlight' 'ph' 'rtst' 3 'passage' '' $false @('bm_daniel')).ContainsKey('Voices'))
 Assert-Equal 'the voice-list checks all declare a -Voices parameter (a retired, Blocked check is only a header)' 0 @($script:VoiceListChecks | Where-Object { $text = Get-Content (Join-Path $PSScriptRoot "checks\$_.ps1") -Raw; ($text -notmatch '\[string\[\]\]\$Voices') -and ($text -notmatch '(?m)^# check:.*\bBlocked=') }).Count
 Assert-Equal 'the runner passes the voice list on' $true ($runnerText -match '\$DropCaches\.IsPresent \$script:VoiceList')
+
+# ---- Slice 624 item 1: -BigShelfTiles, -MinBooks, -CleanShelf and -PerfArgs reach reorder-frames and nothing else
+$reorderBound = @{ BigShelfTiles = 14; MinBooks = 14; CleanShelf = ([switch]$true); PerfArgs = 'wiggle=off'; Budget = 20 }
+$reorderOptions = Get-ReorderOptions $reorderBound
+Assert-Equal 'only the four reorder options are picked' 'BigShelfTiles,CleanShelf,MinBooks,PerfArgs' (($reorderOptions.Keys | Sort-Object) -join ',')
+$reorderArgs = Get-CheckArguments 'reorder-frames' 'ph' 'dino' 3 'passage' '' $false @() $reorderOptions
+Assert-Equal 'reorder-frames gets the tiles' 14 $reorderArgs.BigShelfTiles
+Assert-Equal 'reorder-frames gets the clean-shelf switch' $true $reorderArgs.CleanShelf
+Assert-Equal 'reorder-frames gets the perf args' 'wiggle=off' $reorderArgs.PerfArgs
+Assert-Equal 'another check gets none of them' $false ((Get-CheckArguments 'highlight' 'ph' 'dino' 3 'passage' '' $false @() $reorderOptions).ContainsKey('PerfArgs'))
+Assert-Equal 'nothing given, nothing passed (the check keeps its defaults)' 2 (Get-CheckArguments 'reorder-frames' 'ph' 'dino' 3 'passage' '' $false @() (Get-ReorderOptions @{ Budget = 20 })).Count
+Assert-Equal 'an unset -CleanShelf is not passed' $false (Get-ReorderOptions @{ CleanShelf = ([switch]$false) }).ContainsKey('CleanShelf')
+Assert-Equal 'the runner passes the reorder options on' $true ($runnerText -match '\$script:VoiceList \$script:ReorderOptions')
+Assert-Equal 'the check declares every forwarded option' 0 @('BigShelfTiles', 'MinBooks', 'CleanShelf', 'PerfArgs' | Where-Object { (Get-Content (Join-Path $PSScriptRoot 'checks\reorder-frames.ps1') -Raw) -notmatch ('\$' + $_ + '\b') }).Count
 
 # ---- Slice 236 item 2: a run pinned to debug installs debug and starts no build of the other variant, even with both cached
 $bothCached = @{ debug = [pscustomobject]@{ State = 'ok'; Failure = $null }; aot = [pscustomobject]@{ State = 'ok'; Failure = $null } }

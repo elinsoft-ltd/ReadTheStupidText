@@ -2,6 +2,7 @@
 
     python -I -W error -m unittest discover -s tools/dino/premade-audio
 """
+import argparse
 import base64
 import contextlib
 import io
@@ -24,6 +25,7 @@ import clip_manifest
 import encode
 import generate
 import pacing
+import render_all
 import run_common
 from adapter_base import HttpError
 from adapter_gemini import Gemini, wav_bytes
@@ -415,6 +417,45 @@ class ManifestTests(Base):
         self.assertEqual(text_hash("a"), data["entries"][0]["hash"])
         self.assertEqual({0}, set(Manifest(folder, "book", "fa").entries))
 
+    def test_a_spoken_section_that_is_not_an_object_of_objects_takes_the_unreadable_manifest_path(self):
+        for bad in ('null', '[]', '{"title": "x"}'):
+            folder = os.path.join(self.tmp, "m")
+            os.makedirs(folder, exist_ok=True)
+            path = os.path.join(folder, "manifest.json")
+            pathlib.Path(path).write_text('{"version": 3, "book": "b", "language": "fa", "entries": [], "spoken": %s}' % bad, encoding="utf8")
+            manifest = Manifest(folder, "book", "fa")
+            self.assertEqual({}, manifest.spoken)
+            self.assertTrue(os.path.isfile(path + ".bak"))
+            os.remove(path + ".bak")
+
+    def test_the_spoken_section_holds_three_clips_stays_a_version_three_manifest_and_leaves_the_entries_alone(self):
+        folder = os.path.join(self.tmp, "m")
+        manifest = Manifest(folder, "book", "fa")
+        delivery = audio_cast.Delivery("Hali", "s", "")
+        manifest.set(sentence(0, "a"), delivery, "v", "a.wav")
+        for kind, text in [("title", "T"), ("ending", "And that was the story of T."), ("nowStory", "Now, the story of T.")]:
+            manifest.set_spoken(kind, text, delivery, "v", f"{kind}.wav")
+        manifest.save({0})
+        data = json.loads(pathlib.Path(folder, "manifest.json").read_text(encoding="utf8"))
+        self.assertEqual(3, data["version"])  # shipped apps accept only version 3 and ignore the extra key
+        self.assertEqual(["title", "ending", "nowStory"], list(data["spoken"]))
+        self.assertEqual(text_hash("T"), data["spoken"]["title"]["hash"])
+        self.assertEqual([0], [e["index"] for e in data["entries"]])  # check-audio reads entries only: the section never shifts a position
+        reloaded = Manifest(folder, "book", "fa")
+        self.assertEqual({"title", "ending", "nowStory"}, set(reloaded.spoken))
+        self.assertEqual({0}, set(reloaded.entries))
+
+    def test_a_manifest_without_the_spoken_section_stays_version_three_and_an_unknown_line_is_refused(self):
+        folder = os.path.join(self.tmp, "m")
+        manifest = Manifest(folder, "book", "fa")
+        manifest.set(sentence(0, "a"), audio_cast.Delivery("Hali", "s", ""), "v", "a.wav")
+        manifest.save({0})
+        data = json.loads(pathlib.Path(folder, "manifest.json").read_text(encoding="utf8"))
+        self.assertEqual(3, data["version"])
+        self.assertNotIn("spoken", data)
+        with self.assertRaises(ValueError):
+            manifest.set_spoken("intro", "x", audio_cast.Delivery("Hali", "s", ""), "v", "x.wav")
+
     def test_a_dry_run_never_renames_an_unreadable_manifest(self):
         folder = os.path.join(self.tmp, "m")
         os.makedirs(folder)
@@ -466,6 +507,53 @@ class ManifestTests(Base):
         manifest.drop_stale({0: (delivery, "v", "a")})
         self.assertTrue(os.path.isfile(os.path.join(folder, "b.wav")))
 
+    def spoken_manifest(self):
+        manifest, folder, delivery = self.stale_manifest()
+        manifest.set_spoken("title", "T", delivery, "v", "t.wav")
+        manifest.set_spoken("ending", "E", delivery, "v", "e.wav")
+        for name in ("t", "e"):
+            pathlib.Path(folder, f"{name}.wav").write_bytes(b"x")
+        return manifest, folder, delivery
+
+    def test_drop_stale_forgets_a_spoken_line_whose_text_changed_or_that_left_the_dump_and_deletes_its_clip(self):
+        manifest, folder, delivery = self.spoken_manifest()
+        current = {0: (delivery, "v", "a"), 1: (delivery, "v", "b")}
+        self.assertEqual(2, manifest.drop_stale(current, {"title": (delivery, "v", "t2")}))  # the title was retitled, the ending is gone
+        self.assertEqual({}, manifest.spoken)
+        self.assertEqual(["a.wav", "b.wav"], sorted(n for n in os.listdir(folder) if n.endswith(".wav")))
+
+    def test_drop_stale_keeps_a_spoken_line_that_still_matches(self):
+        manifest, folder, delivery = self.spoken_manifest()
+        current = {0: (delivery, "v", "a"), 1: (delivery, "v", "b")}
+        self.assertEqual(0, manifest.drop_stale(current, {"title": (delivery, "v", "t"), "ending": (delivery, "v", "e")}))
+        self.assertEqual({"title", "ending"}, set(manifest.spoken))
+        self.assertTrue(os.path.isfile(os.path.join(folder, "t.wav")))
+
+    def test_set_spoken_deletes_the_clip_it_replaces_unless_another_entry_names_it(self):
+        manifest, folder, delivery = self.spoken_manifest()
+        manifest.entries[0]["clip"] = "e.wav"  # an entry shares the ending's file
+        manifest.set_spoken("title", "T2", delivery, "v", "t2.wav")
+        manifest.set_spoken("ending", "E2", delivery, "v", "e2.wav")
+        self.assertFalse(os.path.isfile(os.path.join(folder, "t.wav")))
+        self.assertTrue(os.path.isfile(os.path.join(folder, "e.wav")))
+
+    def test_a_dump_with_no_spoken_list_leaves_the_spoken_entries_and_clips_alone(self):
+        manifest, folder, delivery = self.spoken_manifest()
+        current = {0: (delivery, "v", "a"), 1: (delivery, "v", "b")}
+        self.assertEqual(0, manifest.drop_stale(current, None))
+        self.assertEqual({"title", "ending"}, set(manifest.spoken))
+        self.assertTrue(os.path.isfile(os.path.join(folder, "t.wav")) and os.path.isfile(os.path.join(folder, "e.wav")))
+
+    def test_set_spoken_keeps_a_replaced_clip_a_sentence_of_this_run_still_wants(self):
+        manifest, folder, delivery = self.spoken_manifest()
+        manifest.drop_stale({0: (delivery, "v", "a"), 1: (delivery, "v", "b"), 2: (delivery, "v", "t")}, None)  # sentence 2 has the title's old text and delivery
+        manifest.set_spoken("title", "T2", delivery, "v", "t2.wav")
+        self.assertTrue(os.path.isfile(os.path.join(folder, "t.wav")))
+
+    def test_an_unknown_dump_line_is_refused_before_anything_is_rendered(self):
+        with self.assertRaises(ValueError):
+            generate.spoken_lines([{"kind": "intro", "text": "x"}])
+
     def test_delete_clip_skips_a_path_outside_the_clip_folder(self):
         manifest, folder, delivery = self.stale_manifest()
         outside = pathlib.Path(self.tmp, "outside.m4a")
@@ -495,6 +583,34 @@ class GeneratorTests(Base):
         self.assertEqual((3, 0, ""), (summary.rendered, summary.cached, summary.stopped))
         again = self.make().run(self.TEXTS)
         self.assertEqual((0, 3, 0), (again.rendered, again.cached, len(self.transport.requests)))
+
+    SPOKEN = [{"kind": "title", "text": "T"}, {"kind": "ending", "text": "And that was the story of T."}, {"kind": "nowStory", "text": "Now, the story of T."}]
+
+    def test_the_three_spoken_lines_render_in_the_narrator_voice_into_the_spoken_section_not_the_entries(self):
+        """Slice 485 items 2 and 2b: the dump's spoken lines go through the same render path and land in `spoken`, so check-audio's entries stay one per sentence."""
+        lines = self.TEXTS + generate.spoken_lines(self.SPOKEN)
+        generator = self.make()
+        summary = generator.run(lines)
+        self.assertEqual((6, 0), (summary.rendered, summary.cached))
+        self.assertEqual([0, 1, 2], sorted(generator.manifest.entries))
+        self.assertEqual(["title", "ending", "nowStory"], list(generator.manifest.spoken))
+        title = generator.manifest.spoken["title"]
+        self.assertEqual((text_hash("T"), "Hali"), (title["hash"], title["voice"]))  # the cast's narrator voice
+        self.assertEqual(text_hash("And that was the story of T."), generator.manifest.spoken["ending"]["hash"])
+        data = json.loads(pathlib.Path(generator.folder, "manifest.json").read_text(encoding="utf8"))
+        self.assertEqual((3, [0, 1, 2], ["title", "ending", "nowStory"]), (data["version"], [e["index"] for e in data["entries"]], list(data["spoken"])))
+        again = self.make().run(lines)
+        self.assertEqual((0, 6), (again.rendered, again.cached))
+
+    def test_a_dump_without_spoken_lines_renders_as_before_and_load_sentences_appends_them_after_the_sentences(self):
+        self.assertEqual([], generate.spoken_lines([]))
+        path = os.path.join(self.tmp, "s.json")
+        pathlib.Path(path).write_text(json.dumps({"book": "b", "language": "fa", "sentences": self.TEXTS, "spoken": self.SPOKEN}, ensure_ascii=False), encoding="utf8")
+        book, language, loaded = generate.load_sentences(path)
+        self.assertEqual(("b", "fa", [0, 1, 2, -1, -2, -3]), (book, language, [s["index"] for s in loaded]))
+        self.assertTrue(all(s["narrator"] for s in loaded[3:]))
+        pathlib.Path(path).write_text(json.dumps({"book": "b", "language": "fa", "sentences": self.TEXTS}), encoding="utf8")
+        self.assertEqual(3, len(generate.load_sentences(path)[2]))
 
     def test_an_edited_sentence_renders_alone(self):
         self.make().run(self.TEXTS)
@@ -765,6 +881,16 @@ class MainTests(Base):
         self.assertEqual(generate.EXIT_ERRORS, code)
         self.assertIn("git lfs pull", err.getvalue())
 
+    def test_a_bad_spoken_line_ends_with_the_error_code_and_a_message_not_a_traceback(self):
+        sentences, cast = self.files()
+        for bad in ({"kind": "intro", "text": "x"}, {"text": "x"}, {"kind": "title"}):
+            pathlib.Path(sentences).write_text(json.dumps({"book": "b", "language": "fa", "sentences": GeneratorTests.TEXTS, "spoken": [bad]}), encoding="utf8")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code = generate.main(["--sentences", sentences, "--cast", cast, "--out", self.tmp, "--format", "wav", "--dry-run"])
+            self.assertEqual(generate.EXIT_ERRORS, code)
+            self.assertIn("spoken line", err.getvalue())
+
     def test_a_speaker_without_a_voice_fails_before_any_request(self):
         sentences, cast = self.files()
         pathlib.Path(sentences).write_text(json.dumps({"book": "b", "language": "fa", "sentences": [sentence(0, "x", "Troll")]}), encoding="utf8")
@@ -980,6 +1106,16 @@ class BatchTests(Base):
         self.assertEqual((3, 0, 0), (summary.rendered, summary.cached, summary.exit_code))
         self.assertEqual(entries, runner.generator.manifest.entries)
         self.assertEqual(files, sorted(os.listdir(runner.generator.folder)))
+
+    def test_the_spoken_lines_go_through_the_batch_route_into_the_spoken_section(self):
+        lines = self.TEXTS + generate.spoken_lines(GeneratorTests.SPOKEN)
+        runner = self.runner()
+        summary = runner.run(lines)
+        self.assertEqual((6, 0, 0), (summary.rendered, summary.cached, summary.exit_code))
+        self.assertEqual(6, len(self.batch_transport.posts[0]["batch"]["input_config"]["requests"]["requests"]))
+        manifest = runner.generator.manifest
+        self.assertEqual(([0, 1, 2], ["title", "ending", "nowStory"]), (sorted(manifest.entries), list(manifest.spoken)))
+        self.assertTrue(all(os.path.isfile(os.path.join(runner.generator.folder, v["clip"])) for v in manifest.spoken.values()))
 
     def test_say_and_direction_are_used_as_in_the_unary_path(self):
         cast = GeneratorTests.say_cast({2: "سِه"})
@@ -1386,3 +1522,366 @@ class BatchTests(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakeRoundClient:
+    """The three vendor calls of render_all.Client. A job reports SUCCEEDED once `rounds` (bumped by the test's sleep) reaches ready(job number); the rest report RUNNING."""
+
+    def __init__(self, ready=lambda number: 1):
+        self.ready = ready
+        self.rounds = 0
+        self.jobs = {}
+        self.names = {}
+        self.finished = set()
+        self.max_alive = 0
+        self.submits = 0
+
+    def submit(self, entries, display_name):
+        name = f"batches/job{self.submits}"
+        self.jobs[name] = (self.submits, [key for key, _ in entries])
+        self.names[display_name] = name
+        self.submits += 1
+        self.max_alive = max(self.max_alive, len(self.jobs) - len(self.finished))
+        return name
+
+    def fetch(self, name):
+        number, keys = self.jobs[name]
+        if self.rounds < self.ready(number):
+            return {"name": name, "metadata": {"state": "BATCH_STATE_RUNNING"}}
+        self.finished.add(name)
+        results = [batch_result(key) for key in keys]
+        return {"name": name, "metadata": {"state": "BATCH_STATE_SUCCEEDED"}, "response": {"inlinedResponses": {"inlinedResponses": results}}}
+
+    def find(self, display_name):
+        return self.names.get(display_name, "")
+
+
+class RenderAllTests(Base):
+    def units(self, books, languages, pieces=3):
+        units = []
+        cast = checked(audio_cast.AudioCast(dict(CAST_DATA, lines=[])), [])
+        for book in books:
+            for language in languages:
+                folder = os.path.join(self.tmp, "out", book, language)
+                texts = [sentence(i, f"{book} {language} piece {i}") for i in range(pieces)]
+                pacer = pacing.Pacer(pacing.UsageLog(os.path.join(self.tmp, "usage.json"), clock=self.clock), 0, 0, 0, clock=self.clock, sleep=self.clock.sleep)
+                generator = generate.Generator(Gemini(environ=KEY, transport=FakeTransport()), cast, folder, pacer, book, language, generate.FORMAT_WAV, None, log=lambda *_: None)
+                runner = batch.BatchRunner(generator, os.path.join(folder, batch.STATE_NAME), 200, 0, 20.0, 60.0, clock=self.clock, sleep=self.clock.sleep)
+                units.append(render_all.Unit(book, language, texts, generator, runner))
+        return units
+
+    def round(self, units, client, max_jobs=100, wait_minutes=60.0):
+        def sleep(seconds):
+            client.rounds += 1
+            self.clock.sleep(seconds)
+            self.after_round()
+        self.after_round = lambda: None
+        return render_all.RenderAll(units, client, os.path.join(self.tmp, "out", render_all.STATE_NAME), max_jobs, 20.0, wait_minutes, clock=self.clock, sleep=sleep, log=lambda *_: None)
+
+    def test_19_books_in_15_languages_go_in_one_pass_under_the_job_limit(self):
+        books, languages = [f"book{n}" for n in range(19)], [f"l{n}" for n in range(15)]
+        units = self.units(books, languages)
+        client = FakeRoundClient()
+        runner = self.round(units, client)
+        self.assertEqual(0, runner.run())
+        self.assertEqual(19 * 15, client.submits)  # one job per book-language
+        self.assertLessEqual(client.max_alive, 100)
+        self.assertEqual(100, client.max_alive)  # the first wave filled the limit, the rest went in as jobs finished
+        self.assertTrue(all(render_all.unit_complete(unit) for unit in units))
+        self.assertEqual([], json.loads(pathlib.Path(runner.state_path).read_text(encoding="utf8"))["jobs"])  # nothing pending; only the book steps still owed are kept
+
+    def test_every_job_name_says_its_book_and_language(self):
+        units = self.units(["pigs"], ["fa", "de"])
+        client = FakeRoundClient()
+        self.round(units, client).run()
+        self.assertEqual(2, len(client.names))
+        self.assertTrue(all(name.startswith(("rtst-pigs-fa-1-", "rtst-pigs-de-1-")) for name in client.names))
+
+    def test_a_rerun_after_a_kill_polls_and_submits_nothing_new(self):
+        client = FakeRoundClient(ready=lambda number: 10 ** 6)  # never finishes: the wait runs out
+        first = self.round(self.units(["a", "b"], ["fa", "de"]), client, wait_minutes=1.0)
+        self.assertEqual(batch.EXIT_BATCH_PENDING, first.run())
+        self.assertEqual(4, client.submits)
+        self.assertTrue(os.path.exists(first.state_path))
+        client.ready = lambda number: 0
+        second_units = self.units(["a", "b"], ["fa", "de"])
+        self.assertEqual(0, self.round(second_units, client).run())
+        self.assertEqual(4, client.submits)  # polled, not submitted again
+        self.assertTrue(all(render_all.unit_complete(unit) for unit in second_units))
+
+    def test_a_lost_submit_answer_is_found_by_its_display_name(self):
+        units = self.units(["a"], ["fa"])
+        client = FakeRoundClient(ready=lambda number: 10 ** 6)
+        runner = self.round(units, client, wait_minutes=1.0)
+        runner.prepare()
+        unit = units[0]
+        display_name = unit.runner.display_name(1)
+        keys = [key for key, _ in unit.chunks[0]]
+        client.names[display_name] = client.submit(unit.chunks[0], display_name)  # created on the server, answer lost
+        with open(runner.state_path, "w", encoding="utf8") as f:
+            json.dump({"jobs": [], "intent": {"display_name": display_name, "unit": unit.name, "keys": keys}}, f)
+        before = client.submits
+        client.ready = lambda number: 0
+        again = self.round(self.units(["a"], ["fa"]), client)
+        self.assertEqual(0, again.run())
+        self.assertEqual(before, client.submits)
+
+    def test_each_book_language_is_written_when_its_own_job_finishes(self):
+        units = self.units(["a", "b", "c"], ["fa"])
+        order = {0: 3, 1: 1, 2: 2}  # job 0 (book a) finishes last, job 1 (b) first, job 2 (c) second
+        client = FakeRoundClient(ready=lambda number: order[number])
+        runner = self.round(units, client)
+        written = []
+        runner.after_round = None
+
+        def snapshot():
+            written.append([unit.book for unit in units if os.path.isfile(os.path.join(unit.generator.folder, "manifest.json"))])
+        original = runner.sleep
+
+        def sleep(seconds):
+            original(seconds)
+            snapshot()
+        runner.sleep = sleep
+        self.assertEqual(0, runner.run())
+        self.assertEqual([[], ["b"], ["b", "c"]], written[:3])  # b is on disk before a's job has even finished
+        self.assertTrue(all(render_all.unit_complete(unit) for unit in units))
+
+    def test_a_failed_key_stays_a_miss_and_the_book_is_not_stamped(self):
+        units = self.units(["a", "b"], ["fa"])
+        client = FakeRoundClient()
+        real_fetch = client.fetch
+
+        def fetch(name):
+            job = real_fetch(name)
+            if client.jobs[name][0] == 0 and "response" in job:
+                job["response"]["inlinedResponses"]["inlinedResponses"][0] = batch_result(client.jobs[name][1][0], error="boom")
+            return job
+        client.fetch = fetch
+        runner = self.round(units, client)
+        for unit in units:
+            unit.runner.fetch = fetch
+        self.assertEqual(1, runner.run())
+        self.assertEqual(["b"], render_all.changed_books(units, render_all.unit_complete, lambda book: ["fa"]))
+
+    def test_a_refused_submit_stops_with_exit_4(self):
+        units = self.units(["a"], ["fa"])
+        client = FakeRoundClient()
+
+        def refuse(entries, display_name):
+            raise http_error(403)
+        client.submit = refuse
+        self.assertEqual(batch.EXIT_BATCH_AUTH, self.round(units, client).run())
+
+    def test_the_plan_has_one_submit_phase_and_one_wait_phase_and_writes_nothing(self):
+        units = self.units([f"book{n}" for n in range(19)], ["fa", "de", "en"])
+        runner = self.round(units, FakeRoundClient())
+        runner.prepare_readonly()
+        lines = render_all.plan_text(units, 100)
+        self.assertEqual(1, sum(line.startswith("phase 1") for line in lines))
+        self.assertEqual(1, sum(line.startswith("phase 2") for line in lines))
+        self.assertIn("171 requests in 57 job(s), biggest job 3 requests", lines[-3])
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "out")))  # nothing was written
+
+    def test_book_steps_run_once_for_the_changed_books(self):
+        commands = []
+        self.assertEqual([], render_all.book_steps(["a", "b", "c"], lambda command: commands.append(command) or 0))
+        verbs = [command[command.index("--") + 1] for command in commands]
+        self.assertEqual(["build-listen-all"] * 3 + ["check-audio"] + ["stamp"] * 3 + ["build"] * 3 + ["check"], verbs)
+        self.assertEqual(["a", "b", "c"], commands[3][-3:])
+        self.assertEqual([], render_all.book_steps([], lambda command: 1))
+
+    def test_a_failing_book_step_stops_the_rest(self):
+        commands = []
+        failed = render_all.book_steps(["a"], lambda command: commands.append(command) or (1 if "check-audio" in command else 0))
+        self.assertEqual(["check-audio"], failed)
+        self.assertEqual(2, len(commands))
+
+    # ---- review round 1 (items 1-8) ----------------------------------------------------------------------------------------------------
+
+    def test_the_real_client_fetch_does_not_loop_through_the_runner_it_replaced(self):  # item 1
+        units = self.units(["a"], ["fa"])
+        runner = units[0].runner
+        seen = []
+        runner.call = lambda method, url, body=None: seen.append((method, url)) or {"name": "batches/x"}
+        self.round(units, render_all.Client(runner))  # points runner.fetch at the client
+        self.assertEqual({"name": "batches/x"}, runner.fetch("batches/x"))
+        self.assertEqual(1, len(seen))
+
+    def test_an_unreadable_state_file_is_kept_and_nothing_is_submitted(self):  # item 2
+        units = self.units(["a"], ["fa"])
+        client = FakeRoundClient()
+        runner = self.round(units, client)
+        os.makedirs(os.path.dirname(runner.state_path), exist_ok=True)
+        pathlib.Path(runner.state_path).write_text("{ not json: 40 paid jobs", encoding="utf8")
+        self.assertEqual(batch.EXIT_BATCH_FAILED, runner.run())
+        self.assertEqual("{ not json: 40 paid jobs", pathlib.Path(runner.state_path).read_text(encoding="utf8"))
+        self.assertEqual(0, client.submits)
+
+    def test_pending_jobs_of_books_outside_this_run_stay_in_the_state(self):  # item 3
+        client = FakeRoundClient(ready=lambda number: 10 ** 6)
+        first = self.round(self.units(["a", "b"], ["fa"]), client, wait_minutes=1.0)
+        self.assertEqual(batch.EXIT_BATCH_PENDING, first.run())
+        client.ready = lambda number: 0
+        narrow = self.round(self.units(["a"], ["fa"]), client)
+        self.assertEqual(0, narrow.run())
+        kept = json.loads(pathlib.Path(narrow.state_path).read_text(encoding="utf8"))["jobs"]
+        self.assertEqual(["b/fa"], [job["unit"] for job in kept])  # b's job was not polled or dropped
+        wide_units = self.units(["a", "b"], ["fa"])
+        self.assertEqual(0, self.round(wide_units, client).run())
+        self.assertEqual(2, client.submits)  # the later full run polled b's job; nothing was paid for twice
+        self.assertTrue(all(render_all.unit_complete(unit) for unit in wide_units))
+
+    def test_a_book_finished_in_an_earlier_run_still_gets_its_book_steps(self):  # item 4
+        client = FakeRoundClient(ready=lambda number: 0 if number == 0 else 10 ** 6)  # a's job finishes, b's does not
+        first = self.round(self.units(["a", "b"], ["fa"]), client, wait_minutes=1.0)
+        self.assertEqual(batch.EXIT_BATCH_PENDING, first.run())
+        client.ready = lambda number: 0
+        second_units = self.units(["a", "b"], ["fa"])
+        second = self.round(second_units, client)
+        self.assertEqual(0, second.run())
+        self.assertEqual(["a", "b"], render_all.changed_books(second_units, render_all.unit_complete, lambda book: ["fa"]))
+        second.book_steps_done(["a", "b"])
+        self.assertFalse(os.path.exists(second.state_path))  # the debt is paid once the steps ran
+
+    def test_a_book_with_held_back_clips_is_not_complete(self):  # item 5
+        unit = self.units(["a"], ["fa"])[0]
+        unit.summary.held.update(unit.groups)
+        self.assertFalse(render_all.unit_complete(unit))
+        self.assertEqual([], render_all.changed_books([unit], render_all.unit_complete, lambda book: ["fa"]))
+
+    def test_no_matching_book_language_is_a_clear_no_op(self):  # item 6
+        self.assertEqual(0, render_all.main(["--books", "", "--format", "wav"], dump=lambda *args: None))
+
+    def test_a_pending_per_book_batch_state_is_found_before_anything_is_submitted(self):  # item 7
+        units = self.units(["a", "b"], ["fa"])
+        os.makedirs(units[0].generator.folder)
+        path = os.path.join(units[0].generator.folder, batch.STATE_NAME)
+        pathlib.Path(path).write_text('{"batches": [{"name": "batches/old", "keys": ["k"]}]}', encoding="utf8")
+        self.assertEqual([path], render_all.unit_batch_states(units))
+        pathlib.Path(path).write_text('{"batches": []}', encoding="utf8")
+        self.assertEqual([], render_all.unit_batch_states(units))
+
+    def test_a_scratch_out_run_skips_the_book_steps(self):  # item 8
+        units = self.units(["a"], ["fa"])
+        runner = self.round(units, FakeRoundClient())
+        commands = []
+        args = argparse.Namespace(out="scratch", no_book_steps=False)
+        self.assertEqual(0, render_all.run_round(runner, units, args, lambda command: commands.append(command) or 0))
+        self.assertEqual([], commands)
+        other = self.units(["b"], ["fa"])
+        args.out = None
+        with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]):
+            render_all.run_round(self.round(other, FakeRoundClient()), other, args, lambda command: commands.append(command) or 0)
+        self.assertTrue(commands)
+
+    # ---- review round 2 (medium findings 1, 2, 3, 5, 6) --------------------------------------------------------------------------------
+
+    def test_foreign_pending_jobs_do_not_fill_the_job_cap(self):  # medium 1
+        units = self.units(["a"], ["fa"])
+        client = FakeRoundClient()
+        runner = self.round(units, client, max_jobs=1)
+        os.makedirs(os.path.dirname(runner.state_path), exist_ok=True)
+        pathlib.Path(runner.state_path).write_text(json.dumps({"jobs": [{"name": "batches/z", "unit": "z/fa", "keys": ["k"]}]}), encoding="utf8")
+        self.assertEqual(0, runner.run())  # before the fix: nothing submitted, waited to the deadline, exit 8
+        self.assertEqual(1, client.submits)
+        self.assertEqual(["z/fa"], [job["unit"] for job in json.loads(pathlib.Path(runner.state_path).read_text(encoding="utf8"))["jobs"]])
+
+    def test_a_book_is_not_stamped_while_another_of_its_languages_is_not_in_the_run(self):  # medium 2
+        units = self.units(["a"], ["fa"])
+        self.assertEqual(0, self.round(units, FakeRoundClient()).run())
+        self.assertEqual([], render_all.changed_books(units, render_all.unit_complete, lambda book: ["fa", "de"]))
+        self.assertEqual(["a"], render_all.changed_books(units, render_all.unit_complete, lambda book: ["fa"]))
+
+    def test_a_rerun_after_a_failed_build_does_not_stamp_the_book_twice(self):  # medium 3
+        commands = []
+
+        def run_round_with(failing):
+            units = self.units(["a"], ["fa"])
+            runner = self.round(units, FakeRoundClient())
+            args = argparse.Namespace(out=None, no_book_steps=False)
+            with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]):
+                return render_all.run_round(runner, units, args, lambda command: commands.append(command[command.index("--") + 1]) or (1 if command[command.index("--") + 1] == failing else 0))
+        self.assertEqual(render_all.EXIT_STEP_FAILED, run_round_with("build"))
+        self.assertEqual(0, run_round_with(None))
+        self.assertEqual(1, commands.count("stamp"))  # one change, one version bump
+        self.assertEqual(2, commands.count("build"))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "out", render_all.STATE_NAME)))  # all steps passed: the debt and the stamp marker are gone
+
+    def test_a_failed_intent_lookup_keeps_the_owed_state(self):  # check 1
+        units = self.units(["a"], ["fa"])
+        client = FakeRoundClient()
+
+        def find(display_name):
+            raise OSError("timed out")
+        client.find = find
+        runner = self.round(units, client)
+        state = {"jobs": [], "intent": {"display_name": "rtst-a-fa-1-x", "unit": "a/fa", "keys": ["k"]}, "changed": ["b/fa"], "stamped": ["b"],
+                 "silent": {"b/fa": ["s1"]}, "failures": {"b/fa": {"s2": 1}}}
+        os.makedirs(os.path.dirname(runner.state_path), exist_ok=True)
+        pathlib.Path(runner.state_path).write_text(json.dumps(state), encoding="utf8")
+        self.assertEqual(batch.EXIT_BATCH_FAILED, runner.run())
+        saved = json.loads(pathlib.Path(runner.state_path).read_text(encoding="utf8"))
+        self.assertEqual(["b/fa"], saved["changed"])
+        self.assertEqual(["b"], saved["stamped"])
+        self.assertEqual({"b/fa": ["s1"]}, saved["silent"])
+        self.assertEqual({"b/fa": {"s2": 1}}, saved["failures"])
+        self.assertEqual(state["intent"], saved["intent"])  # the lookup is tried again next run
+
+    def test_a_unit_error_does_not_skip_the_book_steps_of_complete_books(self):  # check 5
+        units = self.units(["a", "b"], ["fa"])
+        client = FakeRoundClient()
+        real_fetch = client.fetch
+
+        def fetch(name):
+            job = real_fetch(name)
+            if client.jobs[name][0] == 1 and "response" in job:
+                job["response"]["inlinedResponses"]["inlinedResponses"][0] = batch_result(client.jobs[name][1][0], error="boom")
+            return job
+        client.fetch = fetch
+        runner = self.round(units, client)
+        for unit in units:
+            unit.runner.fetch = fetch
+        commands = []
+        args = argparse.Namespace(out=None, no_book_steps=False)
+        with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]), contextlib.redirect_stdout(io.StringIO()):
+            code = render_all.run_round(runner, units, args, lambda command: commands.append(command) or 0)
+        self.assertEqual(render_all.EXIT_ERRORS, code)  # the error is still reported
+        self.assertIn(["a"], [command[-1:] for command in commands if "stamp" in command])  # a was stamped and built; b (a failed key) was not
+        self.assertEqual([], [command for command in commands if command[-1:] == ["b"]])
+
+    def run_stopped_round(self, client, **options):
+        units = self.units(["a", "b"], ["fa"])
+        runner = self.round(units, client, **options)
+        commands = []
+        args = argparse.Namespace(out=None, no_book_steps=False)
+        with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]), contextlib.redirect_stdout(io.StringIO()):
+            code = render_all.run_round(runner, units, args, lambda command: commands.append(command) or 0)
+        return code, commands
+
+    def test_a_batch_failure_that_exits_1_skips_the_book_steps(self):  # check 2 finding 1: exit 1 is shared with a unit error
+        client = FakeRoundClient()
+        real_submit = client.submit
+
+        def submit(entries, display_name):
+            if client.submits == 1:
+                raise http_error(500)
+            return real_submit(entries, display_name)
+        client.submit = submit
+        code, commands = self.run_stopped_round(client, max_jobs=1)
+        self.assertEqual(batch.EXIT_BATCH_FAILED, code)
+        self.assertEqual(render_all.EXIT_ERRORS, code)  # the collision this test is about
+        self.assertEqual(1, client.submits)  # a was submitted and finished; b's submit failed
+        self.assertEqual([], commands)
+
+    def test_a_pending_batch_exit_8_skips_the_book_steps(self):  # check 2 nit 2
+        client = FakeRoundClient(ready=lambda number: 1 if number == 0 else 10 ** 9)
+        code, commands = self.run_stopped_round(client, wait_minutes=1.0)
+        self.assertEqual(batch.EXIT_BATCH_PENDING, code)
+        self.assertEqual([], commands)
+
+    def test_an_unknown_book_stem_is_a_plain_error_not_a_traceback(self):  # medium 6
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = render_all.main(["--books", "dino-typo-xyz", "--format", "wav"], dump=lambda *args: None)
+        self.assertEqual(render_all.EXIT_UNKNOWN_BOOK, code)
+        self.assertIn("dino-typo-xyz", err.getvalue())

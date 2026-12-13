@@ -5,7 +5,7 @@ using Sirous.Reading.Domain.Sanitizing;
 
 namespace ReadTheStupidText.Tests;
 
-/// <summary>Shared test doubles for the settings store and system log.</summary>
+/// <summary>Shared test doubles for the settings store and system log. Slice 616: owned by Shared.Tests; ReadTheStupidText.Tests links this file.</summary>
 internal sealed class SilentLog : ISystemLog
 {
     public void Info(string message, int? activityId = null) { }

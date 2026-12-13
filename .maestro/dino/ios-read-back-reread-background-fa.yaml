@@ -1,0 +1,147 @@
+# Slice 561 item 4 (batch 7): iOS the three-time Back / read again / change page / background and return run on Farsi Three Little Pigs (Slice 244, unverified L844; the lifecycle handlers of Slice 322 L652 and Slice 352 L620 are exercised by the background and return). Mirror: ios-read-back-reread-background.yaml (English).
+# Same loop as the English flow, with the screens and the book in Farsi and the small fixture pack of the Farsi audio installed first (install-audio-pack, through the real pack store, no network), so the read can have a clip (not proven, see LIMIT) and Play turns to Pause as in ios-premade-audio-plays.yaml. test-store mode=offline keeps the shelf from fetching the live pack.
+# LIMIT: the pack install is NOT proven finished before the first read (no id or log shows it; the wait after install-audio-pack is only a settle pause, and the "Pause" waits are optional so a slow install or the device voice cannot fail the flow), so a slow runner may read every iteration with the device voice and the Farsi clip path of L844 is not credited. The iOS job reads no log line, so "[Reading] left the page, read stopped" and the Window.Stopped / Resumed / DidEnterBackground flush markers are not proven; the proof is only that the app is still running and answers after every iteration (a dead app fails the waits). The iPhone 8 device pattern of L844 is not covered (the simulator is the smallest iPhone). Lines 844, 652 and 620 stay open until a person reads the simulator log. No clearState on iOS: English is restored in onFlowComplete.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: HOOK test-store ok offline
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK install-audio-pack ok
+# expect-log: HOOK open-book opened page=1
+# expect-log: [Reading] left the page, read stopped
+appId: uk.sirous.dinoreader.dbg
+name: iOS Read, Back, read again, change page, background and return, three times (Farsi)
+# Put the screens back in English even when the flow fails; set-language rebuilds the root, so wait for the shelf.
+onFlowComplete:
+  - openLink: "dino-test://set-language?lang=en"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+  - extendedWaitUntil:
+      visible:
+        id: GalleryTitle
+      timeout: 30000
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: test-store
+      mode: offline
+- openLink: "dino-test://skip-first-run?lang=fa"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://install-audio-pack?id=three-little-pigs&lang=fa"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The install runs in the background (a few small files): give it a moment before the first read looks the pack up.
+# No id or log shows the install finished, so this is only a pause (as in ios-premade-audio-plays.yaml); the Pause waits below are optional for that reason.
+- extendedWaitUntil:
+    visible:
+      id: PackInstallNeverShown
+    timeout: 6000
+    optional: true
+- repeat:
+    times: 3
+    commands:
+      # Open and read; the Play control describes itself as Pause (or توقف) while the read is Playing.
+      - openLink: "dino-test://open-book?id=three-little-pigs&play=1"
+      - extendedWaitUntil:
+          visible: ".*Open in.*"
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+      - extendedWaitUntil:
+          visible:
+            id: ReadingSurface
+          timeout: 60000
+      - extendedWaitUntil:
+          visible: "Pause|توقف"
+          timeout: 30000
+          optional: true
+      # Back mid-sentence.
+      - tapOn:
+          id: ReadingBack
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: GalleryTitle
+          timeout: 30000
+      # Read again, then change page while the read goes on.
+      - openLink: "dino-test://open-book?id=three-little-pigs&play=1"
+      - extendedWaitUntil:
+          visible: ".*Open in.*"
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+      - extendedWaitUntil:
+          visible:
+            id: ReadingSurface
+          timeout: 60000
+      - extendedWaitUntil:
+          visible: "Pause|توقف"
+          timeout: 30000
+          optional: true
+      - swipe:
+          direction: LEFT
+      - assertVisible:
+          id: ReadingSurface
+      # Background the app while it reads, then bring it back (the state hook is the way back to the foreground).
+      - pressKey: home
+      - openLink: "dino-test://state"
+      - extendedWaitUntil:
+          visible: ".*Open in.*"
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+      # A dead app fails these waits: the app must still be running after every iteration.
+      - extendedWaitUntil:
+          visible:
+            id: ReadingSurface
+          timeout: 60000
+      - tapOn:
+          id: ReadingBack
+          waitToSettleTimeoutMs: 300
+      - extendedWaitUntil:
+          visible:
+            id: GalleryTitle
+          timeout: 30000

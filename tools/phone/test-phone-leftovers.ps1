@@ -674,6 +674,100 @@ Assert-Equal 'slice 308: no function is defined in both common.ps1 and checks/_l
 # ---- Slice 308: the lease note names the lease the run holds
 Assert-Equal 'slice 308: emulator lease note' '   emulator lease: 25 min (a timed run needs 25 min: its budget plus the margin)' (Format-LeaseLengthNote 'a timed run' 25 25 0 'emulator')
 
+# ---- Slice 621 item 13: the preflight ends itself in time and says what it saw
+$t0 = [DateTime]::new(2026, 12, 12, 10, 0, 0)
+Assert-Equal 'item 13: no parent deadline: the preflight ends 90 s after its start' $t0.AddSeconds(90) (Get-PreflightDeadline $t0 $null 90)
+Assert-Equal 'item 13: a sooner parent deadline wins' $t0.AddSeconds(40) (Get-PreflightDeadline $t0 $t0.AddSeconds(40) 90)
+Assert-Equal 'item 13: a later parent deadline never extends it' $t0.AddSeconds(90) (Get-PreflightDeadline $t0 $t0.AddSeconds(600) 90)
+Assert-Equal 'item 13: an adb call 70 s in gets only the 20 s left, not its 30 s' 20 (Limit-SecondsToDeadline 30 (Get-PreflightDeadline $t0 $null 90) $t0.AddSeconds(70))
+Assert-Equal 'item 13: a fast check logs no wait line' '' (Format-CheckWait 'charging' 0.4)
+Assert-Equal 'item 13: a slow check names what it waited on' $true ((Format-CheckWait 'screen lock' 31.2) -like "*waited 31.2 s for 'screen lock'*")
+Assert-Equal 'item 13: the battery read names every charger flag and the status' 'powered AC=no USB=no Wireless=no, status 3 (2 charging, 3 discharging, 4 not charging, 5 full)' (Format-BatteryRead "AC powered: false`n  USB powered: false`n  Wireless powered: false`n  status: 3")
+Assert-Equal 'item 13: an unreadable battery dump says ?' 'powered AC=? USB=? Wireless=?, status ? (2 charging, 3 discharging, 4 not charging, 5 full)' (Format-BatteryRead '')
+$preflightSource = Get-Content (Join-Path $PSScriptRoot 'preflight.ps1') -Raw
+Assert-Equal 'item 13: preflight sets its own deadline before any adb call' $true ($preflightSource -match '(?s)Set-CheckDeadline \(Get-PreflightDeadline.*?Find-Phone')
+Assert-Equal 'item 13: a check is not started past the deadline' $true ($preflightSource -match '(?s)function Invoke-Check.*?Test-PastDeadline \(Get-ActiveDeadline\)')
+Assert-Equal 'item 13: the charging FAIL quotes dumpsys battery' $true ($preflightSource -match 'BatteryRead')
+
+# ---- Slice 621 item 15: a preflight -Fix inside a lease records under the lease owner, so the lease release writes stay-on back
+$leaseHeld = [pscustomobject]@{ Owner = 'night-1' }
+Assert-Equal 'item 15: this session holds the lease: the record is the lease owner''s' 'night-1' (Resolve-StayOnRecordOwner $leaseHeld 'night-1')
+Assert-Equal 'item 15: another session holds it: the record is hand' 'hand' (Resolve-StayOnRecordOwner $leaseHeld 'night-2')
+Assert-Equal 'item 15: no lease: hand' 'hand' (Resolve-StayOnRecordOwner $null 'night-1')
+Assert-Equal 'item 15: no owner name: hand' 'hand' (Resolve-StayOnRecordOwner $leaseHeld '')
+Assert-Equal 'item 15: preflight -Fix records under Get-FixRecordOwner, never a fixed hand' $true ($preflightSource -match 'Save-StayOnOriginal \(Get-PhoneLeaseKey \$Phone\) \$value [^\r\n]*\(Get-FixRecordOwner \$Phone\)')
+Assert-Equal 'review: Get-FixRecordOwner reads the owner like run-checks (RTST_DEVICE_OWNER first)' $true ($preflightSource -match '(?s)function Get-FixRecordOwner.*?Get-RunChecksOwner')
+$savedDeviceOwner = $env:RTST_DEVICE_OWNER; $savedPhoneOwner = $env:RTST_PHONE_OWNER
+try { $env:RTST_DEVICE_OWNER = 'agent-x'; $env:RTST_PHONE_OWNER = ''; Assert-Equal 'review: RTST_DEVICE_OWNER alone names the lease owner' 'agent-x' (Resolve-StayOnRecordOwner ([pscustomobject]@{ Owner = 'agent-x' }) (Get-RunChecksOwner 'K')) }
+finally { $env:RTST_DEVICE_OWNER = $savedDeviceOwner; $env:RTST_PHONE_OWNER = $savedPhoneOwner }
+Assert-Equal 'review: an unread check is UNREAD, never a FAIL reason' $true ($preflightSource -match '(?s)function Invoke-Check.*?\[UNREAD\].*?Unread\.Add' -and $preflightSource -notmatch "Write-Check \`$Name 'FAIL' ""not run")
+Assert-Equal 'review: unread checks still end NO-GO, never GO' $true ($preflightSource -match '(?s)Unread\.Count -gt 0\).*?Reasons\.Add')
+$fixDir = Join-Path ([IO.Path]::GetTempPath()) ('rtst-fix-test-' + [guid]::NewGuid().ToString('N'))
+try {
+    Reset-Fake
+    function Invoke-Adb([string]$Serial, [string[]]$Arguments, [int]$TimeoutSeconds = 0) {
+        $line = $Arguments -join ' '
+        $script:AdbCalls.Add($line)
+        $global:LASTEXITCODE = 0
+        if ($line -like '*settings get global stay_on_while_plugged_in*') { return @($script:FakeStayOn) }
+        if ($line -like '*settings put global stay_on_while_plugged_in*') { $script:FakeStayOn = $Arguments[-1]; return @() }
+        return @()
+    }
+    # the sequence: lease take (record under the owner, value 0), preflight -Fix sets 7 and keeps that record, the release writes 0 back
+    Save-StayOnOriginal 'KEYFIX' '0' $fixDir ([DateTime]::UtcNow) (Resolve-StayOnRecordOwner $leaseHeld 'night-1') | Out-Null
+    $script:FakeStayOn = '7'
+    $closed = Invoke-StayOnRestore 'ph' 'KEYFIX' 'night-1' $fixDir
+    Assert-Equal 'item 15: the lease owner''s release puts stay-on back after a preflight -Fix' '0' $script:FakeStayOn
+    Assert-Equal 'item 15: restored flag' $true $closed.Restored
+    # the old behaviour: a hand record is left alone by the lease owner's release
+    Save-StayOnOriginal 'KEYFIX2' '0' $fixDir ([DateTime]::UtcNow) 'hand' | Out-Null
+    $script:FakeStayOn = '7'
+    $left = Invoke-StayOnRestore 'ph' 'KEYFIX2' 'night-1' $fixDir
+    Assert-Equal 'item 15: a hand record is never put back by a lease release (why the preflight uses the lease owner)' 'LeaveAlone' $left.Action
+} finally { Remove-Item $fixDir -Recurse -Force -ErrorAction SilentlyContinue }
+
+# ---- Slice 621 item 14: the installed dev build is recorded at the lease take and a change is refused
+$buildDir = Join-Path ([IO.Path]::GetTempPath()) ('rtst-build-test-' + [guid]::NewGuid().ToString('N'))
+try {
+    $dumpA = "    versionCode=41 minSdk=26 targetSdk=35`n    lastUpdateTime=2026-12-11 22:30:31"
+    $dumpB = "    versionCode=41 minSdk=26 targetSdk=35`n    lastUpdateTime=2026-12-11 23:10:05"
+    Assert-Equal 'item 14: identity reads versionCode and lastUpdateTime' 'versionCode=41 lastUpdateTime=2026-12-11_22:30:31' (Get-InstalledBuildIdentity $dumpA)
+    Assert-Equal 'item 14: not installed has no identity' '' (Get-InstalledBuildIdentity 'Unable to find package')
+    Assert-Equal 'item 14: same build: no refusal' $null (Get-InstalledBuildRefusal 'versionCode=41 lastUpdateTime=a' 'versionCode=41 lastUpdateTime=a' 'pkg')
+    Assert-Equal 'item 14: nothing recorded: no refusal' $null (Get-InstalledBuildRefusal '' 'versionCode=41 lastUpdateTime=a' 'pkg')
+    Assert-Equal 'item 14: a newer install is refused' $true ((Get-InstalledBuildRefusal 'versionCode=41 lastUpdateTime=a' 'versionCode=41 lastUpdateTime=b' 'pkg') -like 'REFUSED: the installed pkg changed*')
+    Assert-Equal 'item 14: an uninstall is refused' $true ((Get-InstalledBuildRefusal 'versionCode=41 lastUpdateTime=a' '' 'pkg') -like '*now not installed*')
+    $script:FakeDump = $dumpA
+    function Invoke-Adb([string]$Serial, [string[]]$Arguments, [int]$TimeoutSeconds = 0) { $global:LASTEXITCODE = 0; if ($Arguments -contains $script:DevApps.rtst.Package) { return @($script:FakeDump -split "`n") }; return @() }
+    $recordedPackages = @(Save-InstalledBuildForLease 'ph' 'KEYB' 'night-1' $buildDir)
+    Assert-Equal 'item 14: the installed rtst dev app is recorded, the missing dino one is not' $script:DevApps.rtst.Package ($recordedPackages -join ',')
+    Assert-Equal 'item 14: unchanged build: no refusal' $null (Get-InstalledBuildChange 'ph' 'KEYB' 'night-1' $script:DevApps.rtst.Package $buildDir)
+    $script:FakeDump = $dumpB
+    $changed = Get-InstalledBuildChange 'ph' 'KEYB' 'night-1' $script:DevApps.rtst.Package $buildDir
+    Assert-Equal 'item 14: a foreign install under the lease is refused' $true ([bool]$changed -and $changed -like '*lastUpdateTime=2026-12-11_22:30:31*now versionCode=41 lastUpdateTime=2026-12-11_23:10:05*')
+    Assert-Equal 'item 14: another owner''s record is not this run''s to compare' $null (Get-InstalledBuildChange 'ph' 'KEYB' 'night-2' $script:DevApps.rtst.Package $buildDir)
+    Remove-InstalledBuildRecord 'KEYB' $buildDir
+    Assert-Equal 'item 14: no record (released lease): no refusal' $null (Get-InstalledBuildChange 'ph' 'KEYB' 'night-1' $script:DevApps.rtst.Package $buildDir)
+    $flowsSource = Get-Content (Join-Path $PSScriptRoot 'run-flows.ps1') -Raw
+    Assert-Equal 'item 14: run-flows checks the build before every flow' $true ($flowsSource -match '(?s)function Invoke-PlannedFlows.*?Get-RunBuildChange')
+    Assert-Equal 'item 14: lease.ps1 -Take records the build' $true ((Get-Content (Join-Path $PSScriptRoot 'lease.ps1') -Raw) -match 'Save-InstalledBuildForLease')
+    # review 621-3 #2: -Install deletes only its own owner's record, never another lease holder's
+    Save-InstalledBuildRecord 'KEYC' 'night-1' @{ pkg = 'versionCode=41 lastUpdateTime=a' } $buildDir
+    Assert-Equal 'review 621-3 #2: another owner''s record is kept' $false (Remove-OwnInstalledBuildRecord 'KEYC' 'night-2' $buildDir)
+    Assert-Equal 'review 621-3 #2: the holder''s record is still there' $true ([bool](Read-InstalledBuildRecord 'KEYC' $buildDir))
+    Assert-Equal 'review 621-3 #2: the owner''s own record is removed' $true (Remove-OwnInstalledBuildRecord 'KEYC' 'night-1' $buildDir)
+    Assert-Equal 'review 621-3 #2: and it is gone' $null (Read-InstalledBuildRecord 'KEYC' $buildDir)
+    Assert-Equal 'review 621-3 #2: run-flows -Install uses the owner-checked removal' $true ($flowsSource -match 'Remove-OwnInstalledBuildRecord \$key \(Get-RunChecksOwner \$key\)')
+    # review 621-3 #1: Invoke-Adb returns an array of lines; the status must survive Get-PowerState
+    function Invoke-Adb([string]$Serial, [string[]]$Arguments, [int]$TimeoutSeconds = 0) {
+        $global:LASTEXITCODE = 0
+        if ($Arguments -contains 'dumpsys battery') { return @('Current Battery Service state:', '  AC powered: false', '  USB powered: true', '  Wireless powered: false', '  status: 4') }
+        return @('mWakefulness=Awake')
+    }
+    $power = Get-PowerState 'ph'
+    Assert-Equal 'review 621-3 #1: the real path (array of lines) keeps the battery status' $true ($power.BatteryRead -like 'powered AC=no USB=yes Wireless=no, status 4 *')
+} finally { Remove-Item $buildDir -Recurse -Force -ErrorAction SilentlyContinue }
+
 if ($failed) { Write-Host "$failed phone-leftovers checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }
 Write-Host "All phone-leftovers checks pass (PowerShell $($PSVersionTable.PSVersion))."
 exit 0

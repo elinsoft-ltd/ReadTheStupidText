@@ -37,6 +37,7 @@ change) is still a normal `plan.md` slice.
 - `.github/CLAUDE.md` — CI quota rules, release workflows, versioning, licence detail, signing, iOS, packs, APK downloads.
 - `worker/CLAUDE.md` — the Cloudflare Worker, `site/`, usage counts, the Dino story store.
 - `.claude/skills/create-dino-story/SKILL.md` — making or illustrating a Dino book: repo agents `dino-story-writer` (Opus), `dino-story-illustrator` (Sonnet, **at most two running at once**, JS-only input, one `gemini-lock`) and `dino-story-reviewer` (Opus, after each; its pass is required to ship).
+- `.claude/skills/dino-cover/SKILL.md` — a Dino book's front cover (title and author on it) and back cover: the Captain Kathryn and Seagull series reuses the Happy Birthday Seagull design, any other book gets 5 ideas for the owner to pick first (Slice 607: docs/plan/slices/607-dino-cover-skill.md).
 - `.claude/skills/offer-codes-fetch/SKILL.md`, `offer-codes-create` — free subscription codes via repo agent `offer-codes` (Haiku); codes live only in `D:\secrets\dinoreader\offer-codes\`.
 - `.claude/skills/farsi-review-book/SKILL.md` — Farsi pronunciation review via repo agent `farsi-review` (Sonnet).
 - `.claude/skills/ad-builder/SKILL.md` — Dino ads: flyers, social posts and short videos for one audience, each with a tracked short link (`go.elinsoft.co.uk`); the owner posts or prints, the skill never posts; ChatGPT draws the flyer and `place-qr.mjs` puts the real QR in (Slice 509: docs/plan/slices/509-ad-builder-skill.md).
@@ -58,7 +59,7 @@ All work is on Dino Reader. The RTST code stays in the repo as it is.
 ## Stack & conventions
 
 - **.NET 11** (SDK 11.0.100, MAUI 11; Slice 379), **C#**, **WinUI 3 / Windows App SDK 2.x** (the exact version is the `Microsoft.WindowsAppSDK` reference in `src/Rtst/ReadTheStupidText.App/ReadTheStupidText.App.csproj`).
-- Solution file is `ReadTheStupidText.slnx` (the XML `slnx` format — not `.sln`).
+- Solution files are in the XML `slnx` format, not `.sln`: `ReadTheStupidText.slnx` holds the shared and Dino projects only; `ReadTheStupidText.Rtst.slnx` holds RTST (app, tray, phone app, `ReadTheStupidText.Tests`). (Slice 616: docs/plan/slices/616-rtst-out-of-dino-checks.md)
 - Always confirm Windows App SDK / WinUI / `H.NotifyIcon` APIs and versions via
   **context7** before writing code against them — versions move fast.
 - **sherpa-onnx and onnxruntime are one version on Android, iOS and Windows**, written only in
@@ -85,7 +86,7 @@ DinoReader.Core → Application, Domain
 
 **.NET 11 SDK on this PC:** installed system-wide since 2026-11-18 (11.0.100 in `C:\Program Files\dotnet`, with the MAUI workloads), so a plain `dotnet` resolves `global.json`'s 11.0.100. Never set `DOTNET_ROOT` to a worktree copy or install another copy into a slice worktree. (Slice 406 item 1.)
 
-Build and run commands: RTST tray in `src/Rtst/ReadTheStupidText.App/CLAUDE.md`, RTST Android/iOS in `src/Rtst/ReadTheStupidText.Mobile/CLAUDE.md`, Dino Reader in `src/Dino/DinoReader.App/CLAUDE.md`. The solution is `ReadTheStupidText.slnx`. The Cloudflare Worker, `site/` and usage counts: read `worker/CLAUDE.md` first.
+Build and run commands: RTST tray in `src/Rtst/ReadTheStupidText.App/CLAUDE.md`, RTST Android/iOS in `src/Rtst/ReadTheStupidText.Mobile/CLAUDE.md`, Dino Reader in `src/Dino/DinoReader.App/CLAUDE.md`. The Dino and shared solution is `ReadTheStupidText.slnx`; RTST's is `ReadTheStupidText.Rtst.slnx`. The Cloudflare Worker, `site/` and usage counts: read `worker/CLAUDE.md` first.
 
 ## Tests
 

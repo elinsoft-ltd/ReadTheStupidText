@@ -25,62 +25,15 @@ body, facing forward: <Name 1> (<short look>), <Name 2> (<short look>), ... <Rel
 is about twice the height of the pigs">. Each character appears exactly once. <SIZE>
 ```
 
-## Cover
+## Cover and back cover (moved to the `dino-cover` skill, Slice 607)
 
-```
-Make the book cover. <STYLE> Portrait 3:4. The characters, with their outfits: <Name 1: look, what
-they wear and do NOT wear>, <Name 2: ...>. Exactly <k> characters. <Scene: the main characters together, the story's key
-place>. <Villain, if any, shown silly not scary>. <FULL BLEED> <SIZE>
-```
-
-The bottom-strip rule (prompt 32%, check 27%) never applies to a front or back cover: no words lie over them, so characters may
-stand anywhere, feet in the bottom strip included (owner, 2026-12-10: "the 30% does not apply to the back and front covers").
+The front cover (title and author on it, series design or 5 ideas) and the back cover (prompt, moods, checks) are written in
+`.claude/skills/dino-cover/SKILL.md`. The bottom-strip rule (prompt 32%, check 27%) never applies to a front or back cover.
+Only the shared pieces stay here:
 
 `<FULL BLEED>` = `One continuous full-bleed picture from edge to edge, the same scene running to the bottom edge: no border, frame,
 vignette, white margin, blank paper, seam or separate band.` (`gemini-lessons.md` `{#full-bleed}`: seams, bands, postcard insets and
 vignettes on 8 books; this wording passed on elves pages 1 and 3, freddy pages 8, 9 and 12, ugly-duckling pages 2, 4, 5, 6 and 12.)
-
-## Back cover (Slice 359; full scene, owner 2026-12-02)
-
-One picture per book, no words in it; the reader lays the credits over its middle. Paste the line-up and the
-book's place sheet. **The back cover is a whole picture, never half a picture** (owner, 2026-12-02, Golbaghali
-Kitten: "the image should not be half! it should have a proper background"): a real place from the book fills it
-edge to edge (a house, a wall, a door, a tree, a window, a room), with no empty sky, plain wash or faded half.
-The credits need a calm middle, not an empty one: the middle third is quiet background (a house wall, a big tree
-trunk, a hillside, a tablecloth), never a character and never busy detail. The characters are small and sit in a
-corner or along one edge. The user liked three moods (2026-11-13): **bedtime** (fits a story's end), **frame**
-(funny) and **picnic**; pick the one that fits the book, always as a full scene.
-
-```
-The pasted pictures are the cast and a place from a children's picture book: keep them exactly as shown.
-<Name 1: look, what they wear and do NOT wear>, <Name 2: ...>. Draw a new picture-book illustration for the
-back cover of the book. <STYLE> Portrait 3:4. Exactly <k> characters, each appearing once, no other animals or
-people, normal numbers of arms, hands, legs and paws. Nobody is hurt; no teeth showing. No text, letters,
-numbers, words, signs or writing anywhere. IMPORTANT LAYOUT: a full, finished scene that fills the whole picture
-from edge to edge, with real background everywhere (no empty sky, no plain wash, no faded or blank area). The
-middle third of the picture is calm, simple background such as a plain house wall or a big tree, with no
-character and no small busy detail, because text will be laid over it. The characters are small and only in a
-corner or along one edge, as described. <FULL BLEED> <SCENE> <SIZE>
-```
-
-`<SCENE>`, one of (swap in the book's characters, place and props):
-
-- **Bedtime:** Scene: the evening after, an epilogue in the book's home place. The house (wall, door, window, a
-  small tree or vine) fills the picture, the paving or grass runs to the bottom edge, and a soft dusk sky with a
-  few small stars and a pale crescent moon shows only above the roof, never more than the top quarter. The
-  characters are asleep, curled up small in the bottom-left or bottom-right corner, wholly inside the bottom
-  fifth.
-- **Frame:** Scene: a gentle daytime frame, an epilogue in the book's main outdoor place. Two trees stand at the
-  left and right edges with a prop from the story hanging between their branches across the top; a meadow,
-  riverbank or garden fills the space between them down to the bottom edge, its middle a calm stretch of grass
-  or water. The characters peek in from the left and right edges, half behind the trees.
-- **Picnic:** Scene: a warm afternoon, an epilogue after the story. A garden, hillside or courtyard from the book
-  fills the picture, a tree or a wall behind; at the very bottom edge the characters sit small on a checked
-  picnic blanket sharing a treat, wholly inside the bottom fifth.
-
-Four-legged animals stay on four legs (a "walking away" sample had the Lion upright on two legs). The bottom-strip
-rule (prompt 32%, check 27%) does not apply to a back cover. **Check on the small copy:** no blank sky, wash or
-faded area covers more than about a quarter of the picture, and no character is in the middle third.
 
 ## Page
 
@@ -131,7 +84,7 @@ trousers, no bobble">; <Name 2: ...>; <Name 3: ...>. Same style every time: <STY
 one picture in this chat.
 ```
 
-Then send the Cover or Page template as the next message. One picture per new chat; a small patch of a bad result may continue that chat while it stays at or under 3 picture requests (the user's rule, Slice 350 decisions); if the bad picture would steer the patch, start a new chat instead. As in SKILL.md.
+Then send the Page template as the next message (a cover or back cover: `dino-cover` skill). One picture per new chat; a small patch of a bad result may continue that chat while it stays at or under 3 picture requests (the user's rule, Slice 350 decisions); if the bad picture would steer the patch, start a new chat instead. As in SKILL.md.
 
 ## Fix (after a failed check)
 
@@ -164,17 +117,20 @@ director's brief to that illustrator, not as a list of style words. What went wr
 - **A copy of a copy** (Ali Baba cover, owner 2026-12-10: "it has rough painting"): an r4 cover prompt used medium
   words, and the next prompt attached that rough ChatGPT cover as "the cover painting to keep, keep its painting style".
   The accepted cover came out with heavy dark outlines and pencil hatching, unlike every Gemini page. The cover and the
-  back cover follow this template like any page: Image 1 is always an owner-accepted **Gemini** page, never a ChatGPT
+  back cover follow this template like any page: panel 1 is always an owner-accepted **Gemini** page, never a ChatGPT
   picture, and an earlier cover is never attached as a style or "keep" reference; describe its design (title banner,
   frame, who stands where) in words.
 
 **Before writing the prompt, check:**
 
-1. **References, as separate full-size images** (never one combined sheet), in this order:
-   Image 1, the style page: one accepted page of this book from `high-res/` in which this picture's main characters
+1. **References, put on ONE labelled sheet** (Slice 610: free accounts allow only a few file attachments a day, so a picture uses one):
+   build it with `pwsh .claude/skills/create-dino-story/reference-sheet.ps1 <out folder>/refsheet-<page>.jpg <files in the order below>`
+   (panel numbers 1, 2, 3 ... above each picture, at most 2048 px on the long side) and attach only that sheet (the out folder must exist; the brief's `attach` is the sheet, copied into the `upload folder`). A sheet of 5 panels gives
+   each about 650 px, enough for the sheets' faces; more than 4 characters still means the minor ones come from the line-up and the owner is told. Panels, in this order:
+   Panel 1, the style page: one accepted page of this book from `high-res/` in which this picture's main characters
    are large and clear. Then one image per character in the picture: its own sheet `characters/<name>.jpg`.
-   Last, the place sheet `characters/place-<name>.jpg` if the scene is at a known place. At most 6 images in all. With
-   more than 4 characters, the minor ones come from `characters/lineup.jpg` (full size), and **tell the owner first**
+   Last, the place sheet `characters/place-<name>.jpg` if the scene is at a known place. At most 6 panels in all. With
+   more than 4 characters, the minor ones come from `characters/lineup.jpg`, and **tell the owner first**
    that those characters cannot be held as closely.
 2. **Contradictions and impractical layout:** a rule that leaves a character's head smaller than about 1/12 of the
    picture height (for example "everyone in the bottom fifth") loses the face. Resolve it before writing (a bigger
@@ -183,18 +139,21 @@ director's brief to that illustrator, not as a list of style words. What went wr
    lighting.
 4. **No repeats:** each instruction once.
 
+**One chat per book, up to 4 pictures (Slice 610; owner, 2026-12-11).** The prompt below goes in the first message of the book's chat, with the attachments. The next pictures of the same book (up to 4 in the chat, same account) are sent in that chat with `chat: same <url>` in the `chatgpt-draw` brief and no attachments: the opening and the "attached images" block are replaced by "Another page for the same book, as in the pictures above (same characters, same finish as the first picture and the attached references). Match them exactly." and the rest (Sizes, The picture, Keep out) is written as below, each instruction once. A new chat (with the attachments again) starts after the 4th picture, for another book, or when the account changes. Gemini keeps one prompt per chat.
+
 ```
 This is a new page for an existing children's picture book. Paint it the way the book's own illustrator would: it must sit next to the other pages with no visible change in the characters or in the finish.
 
-The attached images and what each one is for:
-- Image 1 is a finished page of this book. Match its finish: smooth, even colour with soft blended shading, clean thin outlines, almost no paper texture. Do not copy its scene.
-- Images 2 to <k> are the character sheets for <names, in order>. Copy each character's design from its sheet: face shape and features, eye shape and placement, head-to-body proportions, silhouette, clothing cut and details, colours and accessories. Do not restyle, simplify, beautify or exaggerate them. Take only their design from the sheets; take the finish from Image 1.
-- Image <k+1> is the setting, <place>. Use its <the details that matter>.
+The one attached image is a reference sheet: panels side by side, each with its number written above it. What each panel is for:
+- Panel 1 is a finished page of this book. Match its finish: smooth, even colour with soft blended shading, clean thin outlines, almost no paper texture. Do not copy its scene.
+- Panels 2 to <k> are the character sheets for <names, in order>. Copy each character's design from its sheet: face shape and features, eye shape and placement, head-to-body proportions, silhouette, clothing cut and details, colours and accessories. Do not restyle, simplify, beautify or exaggerate them. Take only their design from the sheets; take the finish from panel 1.
+- Panel <k+1> is the setting, <place>. Use its <the details that matter>.
+Do not draw the sheet itself, its numbers or its panel layout.
 Character fidelity and finish fidelity matter equally. Where my words and the images differ, the images win.
 
 Sizes: <relative sizes, e.g. Seagull is about as wide as Kathryn's hat>.
 
-The picture: portrait 3:4, full-bleed to every edge. <Who is where, doing what, with which expression, from the picture plan. The text-area rule: pages, every character whole above the 68% line and the bottom 32% only scene; front cover, none (characters may stand anywhere); back cover, the open middle only.>
+The picture: portrait 3:4, full-bleed to every edge. <Who is where, doing what, with which expression, from the picture plan. The text-area rule: pages, every character whole above the 68% line and the bottom 32% only scene; covers are not drawn from this template's picture line: use the `dino-cover` skill's title-block line and back-cover rules.>
 
 Keep out: other people or animals; text or writing of any kind; borders or frames; anyone hurt; teeth showing<; page-specific bans>.
 ```

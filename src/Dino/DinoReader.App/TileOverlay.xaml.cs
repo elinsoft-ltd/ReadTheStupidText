@@ -61,6 +61,20 @@ public partial class TileOverlay : ContentView
 		Live.Add(new WeakReference<TileOverlay>(this));
 	}
 
+	/// <summary>The dots button of the cover on screen for <paramref name="storyId"/> (Slice 618), or null while that cover is not laid out and visible.</summary>
+	internal static View? MoreButtonOf(string storyId)
+	{
+		foreach (WeakReference<TileOverlay> reference in Live)
+		{
+			if (reference.TryGetTarget(out TileOverlay? overlay) && overlay is { IsVisible: true, Width: > 0, BindingContext: StoryTile tile } && tile.Story.Id == storyId)
+			{
+				return overlay.MoreButton;
+			}
+		}
+
+		return null;
+	}
+
 	private void Unregister() => Live.RemoveAll(reference => !reference.TryGetTarget(out TileOverlay? overlay) || ReferenceEquals(overlay, this));
 
 	/// <summary>The gallery's list started to scroll: every waiting hold is over.</summary>
