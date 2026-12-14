@@ -1,7 +1,7 @@
 ### Slice 619 — Dino: parents add up to 5 of their own music files to the background music list
 **Product:** Dino
 
-*Built 2026-12-14, not merged; iOS not compiled, part of the device checks still open (see Not yet verified).*
+*Built 2026-12-14, merged as PR #2023 (64999a5e9; [skip ci], not yet released); iOS not compiled, part of the device checks still open (see Not yet verified).*
 
 *Plan-cleanup check 2026-12-12 (origin/main 13742c9da): verdict keep open, not started. No own-music code on main (`git grep -i "OwnMusic|own:" origin/main -- src` finds nothing); no 598 playlist code (plan row: not started). The mock for screens 8 and 9 is still not in `docs/design/dino-reader/2026-12-10-playlists/project/`. All work items are own work; none is an outside wait. "Starts after: Slice 598" is a start condition. user-says found no later words on this slice.*
 

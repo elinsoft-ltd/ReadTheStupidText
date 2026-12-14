@@ -3,7 +3,7 @@
 
 *Planned 2026-12-09. Priority 3 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner. iOS only by nature: it moves iOS checks that the Android side already runs by script.*
 
-*In progress: batch 11 ran on 2026-12-14; items 4 and 5 are open (see the Status line below).*
+*In progress: batch 11 ran on 2026-12-14 and PR #2018 merged 2026-12-14T09:28Z (the owner merged it; the `[owner] merge PR #2018` line is removed from unverified.md); items 4 and 5 are open (see the Status line below).*
 
 *Plan-cleanup check 2026-12-09 (verdict: keep open): items 1 to 3 are done (six flows exist on origin/main and ran green in run 48320106732). Item 4 is the only own work left: the other rows of triage section B have no iOS flow (`git ls-tree origin/main .maestro/dino/`). Item 5 waits on item 4 for the owner list; passed lines 878 (Slice 230) and 788 (Slice 261) are for the index pass to remove from `unverified.md`. No outside wait found. The `plan.md` row said "planned" while this file says in progress: corrected in the index block.*
 
