@@ -15,6 +15,7 @@ Open slices only. Finished slices (598 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 642 | Dino iOS: every TestFlight build since the Firebase config crashes at launch | planned (not started; owner report 2026-12-14; cause found: bundled GoogleService-Info.plist lacks GOOGLE_APP_ID) | | | [642](docs/plan/slices/642-dino-ios-launch-crash-firebase-plist.md) |
 | 639 | Dino: keep 99.0.0 test-build events out of production analytics | planned (not started; found by Slice 572; summary-of-the-day already excludes 99.0.0, Worker ingest does not) | | | [639](docs/plan/slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md) |
 | 638 | Dino: Store Get behind the grown-up gate: scripted flow | planned (not started; from Slice 627 item 17); checked 2026-12-13, no hook or flow on main yet | | | [638](docs/plan/slices/638-dino-store-get-behind-grown-up-gate-flow.md) |
 | 637 | Dino: render many books' spoken clips in one Gemini batch round | planned (items 1, 2, 3 and 5 built and merged, PRs #1997 and #1998; left: item 8 (small-run hook, Files API route, token-cap read), then item 6 (real small run over 3+ books) and item 4 (real book-update pass, proved in that run), plus item 7 (one readonly warning)) | #1997, #1998 | | [637](docs/plan/slices/637-dino-render-many-books-in-one-batch-round.md) |
