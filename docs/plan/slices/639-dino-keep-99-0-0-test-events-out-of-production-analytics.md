@@ -1,7 +1,7 @@
 ### Slice 639 — Dino: keep 99.0.0 test-build events out of production analytics
 **Product:** Dino
 
-*Items 1-3 merged (PRs #2020 and #2022, 2026-12-14); item 4 is open (the Worker went live 2026-12-14 12:30Z with the batched release, so it can run now). The Ninjalog dashboards are uploaded.*
+*All four items are done: items 1-3 merged (PRs #2020 and #2022, 2026-12-14) and item 4 checked 2026-12-14 (limit noted under item 4). The Ninjalog dashboards are uploaded.*
 
 *Plan-cleanup check 2026-12-13: keep open. Worker ingest (`worker/events/dino.ts`, `batch.ts`) has no 99.0.0 filter (`git grep "99\.0\.0" origin/main -- worker` finds nothing), so items 1, 2 and 4 are open. Item 3 is partly done: `.claude/skills/summary-of-the-day/SKILL.md` line 27 already runs all queries with `version!=99.0.0 version!=1.0`; the analytics-query reader was not checked (global skill).*
 
@@ -11,7 +11,10 @@
 - [x] 1. Read `dino_usage` (analytics-query) for `blob` app version `99.0.0`: count, platforms, dates, events.
 - [x] 2. Stop them at the source: the Worker ingest (`worker/events/dino.ts`, `worker/events/batch.ts`) drops events from a debug/test build, or the Debug builds send nothing (`production-only-analytics`). Test: a 99.0.0 event is not stored.
 - [x] 3. Make every reader of `dino_usage` (summary-of-the-day, analytics-query) exclude version 99.0.0 until old rows age out.
-- [ ] 4. Verify live after the deploy: a stamped emulator build opens the app and no new 99.0.0 row appears. (The Worker went live 2026-12-14 12:30Z: the batched release dispatched 12:28Z succeeded, Worker deploy hook build 708c645c outcome success, and a Worker deployment dated 2026-12-14T12:30:25Z exists, matched by time only.)
+- [x] 4. Verify live after the deploy: a stamped emulator build opens the app and no new 99.0.0 row appears. (The Worker went live 2026-12-14 12:30Z: the batched release dispatched 12:28Z succeeded, Worker deploy hook build 708c645c outcome success, and a Worker deployment dated 2026-12-14T12:30:25Z exists, matched by time only.)
+  - 2026-12-14 20:38-20:40Z: a stamped 99.0.0 Debug build (cached build, same source as `origin/main`) ran the scripted flow `usage-screens-read-background` on the S21 phone (no cached emulator build existed). Logcat: "Dino Reader usage batch of N not sent: DebugBuild" (N = 2, 16, 1); no POST.
+  - Analytics query on `dino_usage`: 0 rows with version 99.0.0 since 2026-12-14 12:30Z. The last one is 2026-12-12 07:18Z (sonos), the last android one 2026-12-08. Other versions' rows are arriving (370 weighted since 12:30Z).
+  - Limit of the check: the Debug app sends nothing by itself (`UsageEligibility.cs`, `IsDebug`), so this run does not exercise the Worker's filter live. The filter is covered by the Worker tests (923 pass, 2026-12-14). No 99.0.0 event was posted to production by hand.
 
 **Item 1 result** (read 2026-12-14, read-only Analytics Engine, 90 days): 72 weighted events with version 99.0.0 (android 71, sonos 1), first 2026-12-08, last 2026-12-12; top events `tap` 21, `screen` 17, `fallback` 7.
 
@@ -51,9 +54,6 @@ Index pass: both rules go in `worker/CLAUDE.md`, as changes to the lines named.
 - Line 55: the Worker's `isUnstampedVersion` (`worker/events/dino.ts`) also drops the test-build version 99.0.0; the client rule (`UsageEligibility.cs`) does not, so the two are equal apart from that. (Slice 639: docs/plan/slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md)
 - Line 61: the stats rollup's oldest-days backfill also takes days whose `rollup_days` row lacks the `#639` mark (`worker/stats-rollup.ts`). (Slice 639: docs/plan/slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md)
 - Analytics section: every query of `dino_usage` (the `analytics-query` agent too) adds `blob6 <> '99.0.0'` (Ninjalog: `version!=99.0.0`), because Analytics Engine cannot delete the test rows written before the Worker dropped them. (Slice 639: docs/plan/slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md)
-
-#### Not yet verified
-- [phone] After the deploy (item 4): open a stamped emulator build and confirm no new 99.0.0 row appears in `dino_usage`.
 
 #### Ninjalog dashboards (2026-12-14)
 - The 5 dashboards were uploaded after the merge and read back.
