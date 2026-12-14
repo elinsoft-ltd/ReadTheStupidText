@@ -1,0 +1,106 @@
+# Slice 561 item 4 (batch 11): home bar and island insets on the iOS kids' shelf and grown-ups' corner, upright and sideways both ways (Slice 325, unverified L851; triage rows 666/669). Mirrors: dino-landscape-shelf.yaml, dino-redesign-corner.yaml.
+# Run it on an island-and-home-bar simulator (workflow input device_patterns "Pro Max"); on the smallest iPhone of the image the same shots only show the no-island case. The first-run half of the insets (L848) is in ios-onboarding-phone.yaml's shots.
+# A person or a session reads the shots ios-insets-* (draft release ios-sim-shots-dino-<run>-<attempt>): nothing under the island or the home bar, no cream or sand gap at an edge, the rail and the bottom tabs whole.
+# LIMIT: a green run does NOT prove any inset: the asserts are ids that are on screen whether or not a control sits under the island or the home bar, so lines 848 and 851 stay open until the shots are read. It does not prove the simulator turned either (only the shots show that). No iPhone 8 (the runner's iOS has no runtime for it). Real-hand touch near the home bar is not covered. No clearState on iOS; portrait and the locked shelf are restored in onFlowComplete. Built, not yet run.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up ok
+# expect-log: [Redesign] corner tab=books chrome=rail
+# expect-log: [Redesign] corner tab=books chrome=bar
+appId: uk.sirous.dinoreader.dbg
+name: iOS shelf and corner insets, upright and sideways
+# Runs after the flow pass or fail, so a failure never leaves the next flow sideways or in grown-up mode (a tap on GalleryLock locks at once).
+onFlowComplete:
+  - setOrientation: PORTRAIT
+  - runFlow:
+      when:
+        visible:
+          id: LockChip
+      commands:
+        - tapOn:
+            id: GalleryLock
+            waitToSettleTimeoutMs: 300
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# Start in English whatever an earlier flow of the batch left.
+- openLink: "dino-test://set-language?lang=en"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
+# Kids' shelf: upright, then sideways to each side (the island is on the left once and on the right once).
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-insets-shelf-portrait
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- takeScreenshot: ios-insets-shelf-landscape
+- setOrientation: LANDSCAPE_RIGHT
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: GalleryLock
+- takeScreenshot: ios-insets-shelf-landscape-flipped
+# The corner, entered while sideways (the rail), flipped, then upright (the tabs along the bottom, above the home bar).
+- openLink: "dino-test://enter-grown-up"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-insets-corner-landscape-flipped
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- takeScreenshot: ios-insets-corner-landscape
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: CornerTabBooks
+    timeout: 30000
+- assertVisible:
+    id: GalleryStore
+- assertVisible:
+    id: GallerySettings
+- takeScreenshot: ios-insets-corner-portrait

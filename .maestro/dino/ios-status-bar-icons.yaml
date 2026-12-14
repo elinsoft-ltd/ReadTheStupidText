@@ -1,0 +1,99 @@
+# Slice 561 item 4 (batch 11): the iOS status-bar icon colour follows each page (Slice 325 A4 / Slice 379, unverified L1210; triage rows 1013/1014). Mirror: dino-corner-status-bar-and-tabs.yaml, plus the night reading page.
+# The simulator is put in dark mode, so the system alone would give light icons everywhere. Dino's shelf and corner are light pages (cream, sand) and must keep DARK icons; the reading page follows the phone's dark mode (#1E1B2E) and must show LIGHT icons; back on the shelf the icons are dark again.
+# A person or a session reads the icons on the shots ios-status-* (draft release ios-sim-shots-dino-<run>-<attempt>).
+# LIMIT: a green run does NOT prove the icon colour: no assert can see the status bar, so line 1210 stays open until the shots are read. It does not prove the reading page went dark either (read it on ios-status-reading-night: a cream page there means iOS did not see the dark mode, which is its own finding). The [StatusBar] log lines below are only warnings in dinoreader-ios-sim.yml, and only say what the app chose, not what iOS drew. The Settings tab, the first-run pages and the gate are not covered. No clearState on iOS; light mode is restored in onFlowComplete. Built, not yet run.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id.
+# expect-log: HOOK skip-first-run ok
+# expect-log: [StatusBar] page=GalleryPage bg=#FFF6E6 flag=False darkIcons=True
+# expect-log: [StatusBar] page=ReadingPage bg=#1E1B2E flag=False darkIcons=False
+appId: uk.sirous.dinoreader.dbg
+name: iOS status-bar icons follow each page (dark mode on)
+# Runs after the flow pass or fail, so the next flow of the batch is never left in dark mode.
+onFlowComplete:
+  - setDarkMode: disabled
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# Start in English whatever an earlier flow of the batch left.
+- openLink: "dino-test://set-language?lang=en"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
+# Dark mode before the book is opened: iOS has no theme-change event in the app, the reading page reads the mode when it is built.
+- setDarkMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-status-shelf
+- openLink: "dino-test://open-book?id=three-little-pigs&page=2"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-status-reading-night
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-status-shelf-after
+# The grown-ups' corner is a light page too: the Books tab (cream) and the Store tab (sand).
+- openLink: "dino-test://enter-grown-up"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-status-corner-books
+- tapOn:
+    id: GalleryStore
+    waitToSettleTimeoutMs: 300
+- assertVisible:
+    id: CornerTabBooks
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ios-status-corner-store
