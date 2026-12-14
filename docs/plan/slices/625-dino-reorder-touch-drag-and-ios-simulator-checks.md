@@ -7,7 +7,7 @@
 
 *Plan-cleanup check 2026-12-13 14:48 (origin/main 7679a3e71): keep open, not started; unchanged. `git grep` finds no tile-position hook, `HoldScroll` still in ShelfReorderTiles.cs (3 hits), `shelf-reorder.yaml` still has no `drag finger source=` expect-log. No outside waits.*
 
-*In progress (2026-12-14): items 1, 2, 4 and 6 done on the S21 (Debug build); item 3 built, its iOS simulator run has not passed yet; item 5 waits on the user.*
+*In progress (2026-12-14): items 1, 2, 4 and 6 done on the S21 (Debug build); item 3 built, its iOS simulator run has not passed yet; item 5 waits on the user. PR #2034 merged 2026-12-14; items 3 and 5 stay open. The Slice 628 `[phone]` line in `docs/plan/unverified.md` (scrolled drop on the finger's row, `drag finger source=`, wiggle) was removed because item 6 ran on the S21 with those logs checked.*
 
 **Touches:** `src/Dino/DinoReader.App/Testing/`, `src/Dino/DinoReader.App/ShelfReorderTiles.cs`, `src/Dino/DinoReader.App/ShelfReorderView.cs`, `tools/phone/checks/`, `tools/` (iOS simulator flows), `.maestro/dino/`, `.github/workflows/dinoreader-ios-sim.yml`
 
