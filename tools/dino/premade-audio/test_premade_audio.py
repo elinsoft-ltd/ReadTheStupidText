@@ -5,10 +5,12 @@
 import argparse
 import base64
 import contextlib
+import http.client
 import io
 import json
 import os
 import pathlib
+import re
 import shutil
 import struct
 import subprocess
@@ -1535,6 +1537,21 @@ class FakeRoundClient:
         self.finished = set()
         self.max_alive = 0
         self.submits = 0
+        self.files = {}  # file route: uploaded name -> entries
+        self.from_file = {}  # job name -> True when it was created from an uploaded file
+
+    def upload(self, entries, display_name):
+        name = f"files/in{len(self.files)}"
+        self.files[name] = entries
+        return name
+
+    def submit_file(self, file_name, display_name):
+        name = self.submit(self.files[file_name], display_name)
+        self.from_file[name] = True
+        return name
+
+    def download(self, file_name):
+        return [{"key": key, "response": batch_result(key)["response"]} for key in self.jobs[file_name.removeprefix("files/out-")][1]]
 
     def submit(self, entries, display_name):
         name = f"batches/job{self.submits}"
@@ -1549,6 +1566,8 @@ class FakeRoundClient:
         if self.rounds < self.ready(number):
             return {"name": name, "metadata": {"state": "BATCH_STATE_RUNNING"}}
         self.finished.add(name)
+        if self.from_file.get(name):
+            return {"name": name, "metadata": {"state": "BATCH_STATE_SUCCEEDED"}, "response": {"responsesFile": f"files/out-{name}"}}
         results = [batch_result(key) for key in keys]
         return {"name": name, "metadata": {"state": "BATCH_STATE_SUCCEEDED"}, "response": {"inlinedResponses": {"inlinedResponses": results}}}
 
@@ -1556,7 +1575,145 @@ class FakeRoundClient:
         return self.names.get(display_name, "")
 
 
+class MainVersionTests(unittest.TestCase):
+    """The one git read, against a real repository."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.repo = folder.name
+        book = pathlib.Path(self.repo, render_all.BOOK_GIT_FOLDER, "a", render_all.BOOK_FILE)
+        book.parent.mkdir(parents=True)
+        book.write_bytes(b'{\r\n  "version": 7\r\n}\r\n')
+        patcher = unittest.mock.patch.object(render_all, "REPO_ROOT", self.repo)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.git("init", "-q")
+        self.git("add", ".")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "--no-verify", "-m", "book")
+
+    def git(self, *arguments):
+        subprocess.run(["git", *arguments], cwd=self.repo, check=True, capture_output=True)
+
+    def test_the_version_comes_from_origin_main_not_the_working_file(self):
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        pathlib.Path(self.repo, render_all.BOOK_GIT_FOLDER, "a", render_all.BOOK_FILE).write_text('{\n  "version": 9\n}\n', encoding="utf8")
+        self.assertEqual(7, render_all.main_version("a"))
+        self.assertIsNone(render_all.main_version("new-book"))
+
+    def test_a_missing_origin_main_raises_with_gits_message(self):
+        with self.assertRaisesRegex(ValueError, "git ls-tree origin/main .*fatal"):
+            render_all.main_version("a")
+
+
 class RenderAllTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.fake_books("a", "b", "three-little-pigs")
+
+    def fake_books(self, *stems, version=3):
+        """Scratch book.json files: the version raise must never touch the repo's books."""
+        root = os.path.join(self.tmp, "books")
+        for stem in stems:
+            os.makedirs(os.path.join(root, stem), exist_ok=True)
+            text = f'{{\r\n  "kind": "Store",\r\n  "version": {version},\r\n  "schema": {{\r\n    "version": 9\r\n  }}\r\n}}\r\n'
+            pathlib.Path(root, stem, render_all.BOOK_FILE).write_bytes(text.encode("utf8"))
+        self.released = {stem: version for stem in stems}  # stands in for each book.json in origin/main
+        for name, value in (("BOOK_ROOT", root), ("main_version", lambda book: self.released.get(book))):
+            patcher = unittest.mock.patch.object(render_all, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def book_json(self, book):
+        return pathlib.Path(self.tmp, "books", book, render_all.BOOK_FILE).read_bytes()
+
+    def set_version(self, book, version):
+        """What a stamp, a git checkout or a merge of main does to the working book.json."""
+        path = pathlib.Path(self.tmp, "books", book, render_all.BOOK_FILE)
+        path.write_bytes(re.sub(rb'(?m)^  "version": \d+', b'  "version": %d' % version, path.read_bytes()))
+
+    def steps_run(self, book_commands=lambda verb, book: 0):
+        """One whole run over the store-or-starter book `a`; returns (exit code, stdout)."""
+        units = self.units(["a"], ["fa"])
+        runner = self.round(units, FakeRoundClient())
+        args = argparse.Namespace(out=None, no_book_steps=False, test_sentence=None)
+        out = io.StringIO()
+        with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]), contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = render_all.run_round(runner, units, args, lambda command: book_commands(command[command.index("--") + 1], command[-1]))
+        return code, out.getvalue()
+
+    def test_a_changed_book_ends_one_version_higher_before_it_is_built(self):  # item 4: stamp leaves it (store book, or only audio changed)
+        seen = []
+        before = self.book_json("a")
+        code, out = self.steps_run(lambda verb, book: seen.append((verb, render_all.book_version("a"))) or 0)
+        self.assertEqual(0, code)
+        self.assertEqual(before.replace(b'"version": 3', b'"version": 4'), self.book_json("a"))  # only that number: line endings and the nested one stay
+        self.assertEqual([("build", 4), ("check", 4)], seen[-2:])
+        self.assertIn("1 book(s) updated: a v4", out)
+        self.assertEqual(3, render_all.book_version("b"))  # not changed, not raised
+
+    def test_a_version_stamp_already_raised_is_not_raised_again(self):  # item 4
+        def commands(verb, book):
+            if verb == "stamp":
+                self.set_version(book, 4)  # what stamp does to a starter whose content changed too
+            return 0
+        self.assertEqual(0, self.steps_run(commands)[0])
+        self.assertEqual(4, render_all.book_version("a"))
+
+    def test_a_rerun_after_a_failed_step_does_not_raise_the_version_again(self):  # item 4
+        for failing in ("check-audio", "stamp", "build"):
+            with self.subTest(failing=failing):
+                self.fake_books("a")
+                self.assertEqual(render_all.EXIT_STEP_FAILED, self.steps_run(lambda verb, book: int(verb == failing))[0])
+                self.assertEqual(4 if failing == "build" else 3, render_all.book_version("a"))
+                self.assertEqual(0, self.steps_run()[0])
+                self.assertEqual(4, render_all.book_version("a"))
+                shutil.rmtree(os.path.join(self.tmp, "out"))
+
+    def test_a_rerun_after_book_json_was_restored_still_raises_the_version(self):  # bump finding 1
+        self.assertEqual(render_all.EXIT_STEP_FAILED, self.steps_run(lambda verb, book: int(verb == "check"))[0])
+        self.set_version("a", 3)  # git checkout content/dino/a/book.json
+        self.assertEqual(0, self.steps_run()[0])
+        self.assertEqual(4, render_all.book_version("a"))
+
+    def test_leftover_state_from_a_finished_by_hand_run_does_not_skip_the_raise(self):  # bump finding 2
+        state = pathlib.Path(self.tmp, "out", render_all.STATE_NAME)
+        state.parent.mkdir(parents=True, exist_ok=True)
+        state.write_text(json.dumps({"jobs": [], "stamped": ["a"], "versions": {"a": 3}}), encoding="utf8")
+        self.set_version("a", 4)
+        self.released["a"] = 4  # merged by hand
+        verbs = []
+        self.assertEqual(0, self.steps_run(lambda verb, book: verbs.append(verb) or 0)[0])
+        self.assertIn("stamp", verbs)
+        self.assertEqual(5, render_all.book_version("a"))
+
+    def test_a_newer_main_merged_between_runs_is_raised_above(self):  # bump finding 2
+        self.assertEqual(render_all.EXIT_STEP_FAILED, self.steps_run(lambda verb, book: int(verb == "check-audio"))[0])
+        self.set_version("a", 5)
+        self.released["a"] = 5
+        self.assertEqual(0, self.steps_run()[0])
+        self.assertEqual(6, render_all.book_version("a"))
+
+    def test_a_book_main_does_not_have_keeps_its_version(self):
+        del self.released["a"]
+        self.assertEqual(0, self.steps_run()[0])
+        self.assertEqual(3, render_all.book_version("a"))
+
+    def test_a_failed_git_read_fails_the_step_with_its_message(self):
+        def broken(book):
+            raise ValueError("fatal: bad revision")
+        verbs = []
+        with unittest.mock.patch.object(render_all, "main_version", broken):
+            failed = render_all.book_steps(["a"], lambda command: verbs.append(command) or 0, render_all.raise_version)
+        self.assertEqual(["version of a (fatal: bad revision)"], failed)
+        self.assertFalse(any("build" in command for command in verbs))  # nothing is built at the old version
+
+    def test_a_book_json_without_a_version_fails_the_step(self):
+        pathlib.Path(self.tmp, "books", "a", render_all.BOOK_FILE).write_text("{}", encoding="utf8")
+        failed = render_all.book_steps(["a"], lambda command: 0, render_all.raise_version)
+        self.assertEqual(1, len(failed))
+        self.assertIn("version of a", failed[0])
+
     def units(self, books, languages, pieces=3):
         units = []
         cast = checked(audio_cast.AudioCast(dict(CAST_DATA, lines=[])), [])
@@ -1589,6 +1746,31 @@ class RenderAllTests(Base):
         self.assertEqual(100, client.max_alive)  # the first wave filled the limit, the rest went in as jobs finished
         self.assertTrue(all(render_all.unit_complete(unit) for unit in units))
         self.assertEqual([], json.loads(pathlib.Path(runner.state_path).read_text(encoding="utf8"))["jobs"])  # nothing pending; only the book steps still owed are kept
+
+    def test_each_book_language_keeps_its_own_cast_binding_so_a_rerun_deletes_nothing(self):
+        pieces = [("x", None), ("y", "Wolf"), ("z", None)]
+        orders = {"de": [0, 1, 2], "fa": [1, 0, 2], "zh": [0, 2, 1]}  # each dump orders its pieces differently; fa (the accent) is not last
+        content, out = os.path.join(self.tmp, "content"), os.path.join(self.tmp, "out")
+        os.makedirs(os.path.join(content, "toy"))
+        pathlib.Path(content, "toy", generate.CAST_NAME).write_text(json.dumps(CAST_DATA), encoding="utf8")
+
+        def dump(book, language, path):
+            sentences = [sentence(i, *pieces[piece]) for i, piece in enumerate(orders[language])]
+            pathlib.Path(path).write_text(json.dumps({"book": book, "language": language, "sentences": sentences}), encoding="utf8")
+
+        def build():
+            return render_all.build_units(["toy"], lambda book: list(orders), out, dump, None, lambda: Gemini(environ=KEY, transport=FakeTransport()), lambda *_: None,
+                                          clock=self.clock, sleep=self.clock.sleep, fmt=generate.FORMAT_WAV)
+
+        client = FakeRoundClient()
+        with unittest.mock.patch.object(generate, "CONTENT_ROOT", content), unittest.mock.patch.dict(audio_cast.ACCENTS, REAL_ACCENTS):
+            first = build()
+            self.assertEqual(0, self.round(first, client).run())
+            self.assertEqual([True] * 3, [render_all.unit_complete(unit) for unit in first])
+            again = build()
+            self.round(again, client).prepare()
+            self.assertEqual([[]] * 3, [unit.chunks for unit in again])
+            self.assertEqual([True] * 3, [render_all.unit_complete(unit) for unit in again])
 
     def test_every_job_name_says_its_book_and_language(self):
         units = self.units(["pigs"], ["fa", "de"])
@@ -1765,7 +1947,7 @@ class RenderAllTests(Base):
         units = self.units(["a"], ["fa"])
         runner = self.round(units, FakeRoundClient())
         commands = []
-        args = argparse.Namespace(out="scratch", no_book_steps=False)
+        args = argparse.Namespace(out="scratch", no_book_steps=False, test_sentence=None)
         self.assertEqual(0, render_all.run_round(runner, units, args, lambda command: commands.append(command) or 0))
         self.assertEqual([], commands)
         other = self.units(["b"], ["fa"])
@@ -1792,20 +1974,20 @@ class RenderAllTests(Base):
         self.assertEqual([], render_all.changed_books(units, render_all.unit_complete, lambda book: ["fa", "de"]))
         self.assertEqual(["a"], render_all.changed_books(units, render_all.unit_complete, lambda book: ["fa"]))
 
-    def test_a_rerun_after_a_failed_build_does_not_stamp_the_book_twice(self):  # medium 3
+    def test_a_rerun_after_a_failed_build_does_not_raise_the_version_twice(self):  # medium 3
         commands = []
 
         def run_round_with(failing):
             units = self.units(["a"], ["fa"])
             runner = self.round(units, FakeRoundClient())
-            args = argparse.Namespace(out=None, no_book_steps=False)
+            args = argparse.Namespace(out=None, no_book_steps=False, test_sentence=None)
             with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]):
                 return render_all.run_round(runner, units, args, lambda command: commands.append(command[command.index("--") + 1]) or (1 if command[command.index("--") + 1] == failing else 0))
         self.assertEqual(render_all.EXIT_STEP_FAILED, run_round_with("build"))
         self.assertEqual(0, run_round_with(None))
-        self.assertEqual(1, commands.count("stamp"))  # one change, one version bump
+        self.assertEqual(4, render_all.book_version("a"))  # one change, one version bump (stamp itself leaves a book whose stored hash matches)
         self.assertEqual(2, commands.count("build"))
-        self.assertFalse(os.path.exists(os.path.join(self.tmp, "out", render_all.STATE_NAME)))  # all steps passed: the debt and the stamp marker are gone
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "out", render_all.STATE_NAME)))  # all steps passed: the debt is gone
 
     def test_a_failed_intent_lookup_keeps_the_owed_state(self):  # check 1
         units = self.units(["a"], ["fa"])
@@ -1815,14 +1997,13 @@ class RenderAllTests(Base):
             raise OSError("timed out")
         client.find = find
         runner = self.round(units, client)
-        state = {"jobs": [], "intent": {"display_name": "rtst-a-fa-1-x", "unit": "a/fa", "keys": ["k"]}, "changed": ["b/fa"], "stamped": ["b"],
+        state = {"jobs": [], "intent": {"display_name": "rtst-a-fa-1-x", "unit": "a/fa", "keys": ["k"]}, "changed": ["b/fa"],
                  "silent": {"b/fa": ["s1"]}, "failures": {"b/fa": {"s2": 1}}}
         os.makedirs(os.path.dirname(runner.state_path), exist_ok=True)
         pathlib.Path(runner.state_path).write_text(json.dumps(state), encoding="utf8")
         self.assertEqual(batch.EXIT_BATCH_FAILED, runner.run())
         saved = json.loads(pathlib.Path(runner.state_path).read_text(encoding="utf8"))
         self.assertEqual(["b/fa"], saved["changed"])
-        self.assertEqual(["b"], saved["stamped"])
         self.assertEqual({"b/fa": ["s1"]}, saved["silent"])
         self.assertEqual({"b/fa": {"s2": 1}}, saved["failures"])
         self.assertEqual(state["intent"], saved["intent"])  # the lookup is tried again next run
@@ -1842,7 +2023,7 @@ class RenderAllTests(Base):
         for unit in units:
             unit.runner.fetch = fetch
         commands = []
-        args = argparse.Namespace(out=None, no_book_steps=False)
+        args = argparse.Namespace(out=None, no_book_steps=False, test_sentence=None)
         with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]), contextlib.redirect_stdout(io.StringIO()):
             code = render_all.run_round(runner, units, args, lambda command: commands.append(command) or 0)
         self.assertEqual(render_all.EXIT_ERRORS, code)  # the error is still reported
@@ -1853,7 +2034,7 @@ class RenderAllTests(Base):
         units = self.units(["a", "b"], ["fa"])
         runner = self.round(units, client, **options)
         commands = []
-        args = argparse.Namespace(out=None, no_book_steps=False)
+        args = argparse.Namespace(out=None, no_book_steps=False, test_sentence=None)
         with unittest.mock.patch.object(render_all, "all_languages", lambda book: ["fa"]), contextlib.redirect_stdout(io.StringIO()):
             code = render_all.run_round(runner, units, args, lambda command: commands.append(command) or 0)
         return code, commands
@@ -1885,3 +2066,198 @@ class RenderAllTests(Base):
             code = render_all.main(["--books", "dino-typo-xyz", "--format", "wav"], dump=lambda *args: None)
         self.assertEqual(render_all.EXIT_UNKNOWN_BOOK, code)
         self.assertIn("dino-typo-xyz", err.getvalue())
+
+
+def client_jobs_from_files(client):
+    return sum(client.from_file.values())
+
+
+class FakeFilesApi:
+    """The Files API route: the upload's first step, the upload, the job, its status and the results file."""
+
+    def __init__(self, download_errors=()):
+        self.download_errors = list(download_errors)
+        self.starts, self.uploaded, self.created, self.downloads = [], b"", [], 0
+
+    def header(self, request, name):
+        self.starts.append((request, name))
+        return "https://upload.example/session"
+
+    def __call__(self, request):
+        if request.url == "https://upload.example/session":
+            self.upload_headers, self.uploaded = request.headers, request.body
+            return json.dumps({"file": {"name": "files/in1"}}).encode(), "application/json"
+        if request.method == "POST":
+            self.created.append(json.loads(request.body))
+            return b'{"name": "batches/f1"}', "application/json"
+        if request.url.startswith(batch.DOWNLOAD_BASE):
+            self.downloads += 1
+            self.download_url = request.url
+            if self.download_errors:
+                raise self.download_errors.pop(0)
+            return self.results(), "application/jsonl"
+        return json.dumps({"name": "batches/f1", "metadata": {"state": "BATCH_STATE_SUCCEEDED"}, "response": {"responsesFile": "files/out1"}}).encode(), "application/json"
+
+    def results(self):
+        keys = [json.loads(line)["key"] for line in self.uploaded.decode("utf8").splitlines()]
+        return "".join(json.dumps({"key": key, "response": batch_result(key)["response"]}) + "\n" for key in keys).encode()
+
+
+class RenderAllLargeTotalTests(RenderAllTests.__base__):
+    """Slice 637 items 7 and 8: the file route, the enqueued-token cap and the small-run hook."""
+
+    units, round = RenderAllTests.units, RenderAllTests.round
+    fake_books, book_json = RenderAllTests.fake_books, RenderAllTests.book_json
+
+    def setUp(self):
+        super().setUp()
+        self.fake_books("a", "b", "three-little-pigs")
+
+    def real_client(self, api):
+        units = self.units(["a"], ["fa"])
+        runner = units[0].runner
+        runner.header_transport = api.header
+        runner.generator.adapter.transport = api
+        client = render_all.Client(runner)
+        client.rounds = 0  # counted by the test's sleep, as on the fake client
+        render = self.round(units, client)
+        render.file_input = True
+        return units, render
+
+    def test_the_file_route_uploads_jsonl_creates_the_job_from_it_and_reads_the_results_file(self):
+        api = FakeFilesApi()
+        units, render = self.real_client(api)
+        self.assertEqual(0, render.run())
+        start, header = api.starts[0]
+        self.assertEqual((batch.UPLOAD_URL, batch.UPLOAD_URL_HEADER), (start.url, header))
+        self.assertEqual(("resumable", "start", str(len(api.uploaded)), "application/jsonl"), tuple(start.headers[name] for name in
+                         ("X-Goog-Upload-Protocol", "X-Goog-Upload-Command", "X-Goog-Upload-Header-Content-Length", "X-Goog-Upload-Header-Content-Type")))
+        self.assertEqual(("0", "upload, finalize"), (api.upload_headers["X-Goog-Upload-Offset"], api.upload_headers["X-Goog-Upload-Command"]))
+        lines = [json.loads(line) for line in api.uploaded.decode("utf8").splitlines()]
+        self.assertEqual(3, len(lines))
+        self.assertEqual({"key", "request"}, set(lines[0]))
+        self.assertEqual({"file_name": "files/in1"}, api.created[0]["batch"]["input_config"])
+        self.assertEqual(f"{batch.DOWNLOAD_BASE}/files/out1:download?alt=media", api.download_url)
+        self.assertTrue(render_all.unit_complete(units[0]))
+
+    def test_a_failed_results_download_is_tried_again_and_nothing_is_lost(self):
+        api = FakeFilesApi(download_errors=[OSError("reset"), http_error(500)])
+        units, render = self.real_client(api)
+        self.assertEqual(0, render.run())
+        self.assertEqual(3, api.downloads)
+        self.assertEqual(1, len(api.created))
+        self.assertTrue(render_all.unit_complete(units[0]))
+
+    def test_a_results_file_that_is_gone_leaves_misses_and_an_error(self):
+        units, render = self.real_client(FakeFilesApi(download_errors=[http_error(404)]))
+        self.assertEqual(render_all.EXIT_ERRORS, render.run())
+        self.assertFalse(render_all.unit_complete(units[0]))
+        self.assertIn("gone", units[0].summary.errors[0])
+
+    def test_a_total_over_the_inline_limit_goes_through_files_and_a_small_one_inline(self):
+        small = FakeRoundClient()
+        self.assertEqual(0, self.round(self.units(["a"], ["fa"]), small).run())
+        self.assertEqual({}, small.files)
+        large = FakeRoundClient()
+        units = [render_all.Unit(u.book, u.language, [sentence(0, u.book * 6_000_000)], u.generator, u.runner) for u in self.units(["b", "c", "d"], ["fa"])]  # 18 MB in all
+        runner = self.round(units, large)
+        runner.prepare_readonly()
+        self.assertIn("as uploaded JSONL files", render_all.plan_text(units, 100)[-2])
+        self.assertEqual(0, runner.run())
+        self.assertEqual((3, 3), (len(large.files), client_jobs_from_files(large)))
+        self.assertTrue(all(render_all.unit_complete(unit) for unit in units))
+
+    def test_a_refused_upload_stops_before_any_job_or_intent(self):
+        client = FakeRoundClient()
+
+        def upload(entries, display_name):
+            raise http_error(400)
+        client.upload = upload
+        units = self.units(["a"], ["fa"])
+        runner = self.round(units, client)
+        runner.file_input = True
+        self.assertEqual(batch.EXIT_BATCH_REFUSED, runner.run())
+        self.assertEqual(0, client.submits)
+        state = json.loads(pathlib.Path(runner.state_path).read_text(encoding="utf8"))  # only the book steps owed are kept: nothing to look for on the next run
+        self.assertEqual(([], False), (state["jobs"], "intent" in state))
+
+    def test_the_file_route_says_what_it_waits_for_before_each_upload_and_download(self):
+        api = FakeFilesApi()
+        units, render = self.real_client(api)
+        runner, events = units[0].runner, []
+        render.log = runner.log = events.append
+        runner.header_transport = lambda request, name: events.append("<upload>") or api.header(request, name)
+
+        def transport(request):
+            if request.url.startswith(batch.DOWNLOAD_BASE):
+                events.append("<download>")
+            return api(request)
+        runner.generator.adapter.transport = transport
+        self.assertEqual(0, render.run())
+        self.assertRegex(events[events.index("<upload>") - 1], r"^uploading 3 requests \(\d+\.\d MB\) for a/fa")
+        self.assertEqual("downloading the results of batches/f1 (3 clips)", events[events.index("<download>") - 1])
+
+    def test_a_cut_off_upload_answer_stops_cleanly_with_nothing_submitted(self):
+        client = FakeRoundClient()
+
+        def upload(entries, display_name):
+            raise http.client.IncompleteRead(b"")
+        client.upload = upload
+        runner = self.round(self.units(["a"], ["fa"]), client)
+        runner.file_input = True
+        self.assertEqual(batch.EXIT_BATCH_FAILED, runner.run())
+        self.assertEqual(0, client.submits)
+
+    def test_the_token_cap_splits_jobs_and_holds_them_back(self):
+        units = self.units(["a", "b"], ["fa"])
+        client = FakeRoundClient()
+        runner = self.round(units, client)
+        runner.max_tokens = 1  # every request is over it, so each gets its own job and they run one at a time
+        self.assertEqual(0, runner.run())
+        self.assertEqual((6, 1), (client.submits, client.max_alive))
+        entries = units[0].runner.entries_for(list(units[0].groups), units[0].groups)
+        one = batch.entry_tokens(entries[0])
+        self.assertEqual([1, 1, 1], [len(c) for c in batch.chunk_entries(entries, 200, max_tokens=one)])
+        self.assertEqual([3], [len(c) for c in batch.chunk_entries(entries, 200)])
+        self.assertEqual(2, render_all.first_wave([entries, entries, entries], 100, 2 * batch.chunk_tokens(entries)))
+
+    def test_pending_jobs_keep_their_tokens_across_a_rerun(self):
+        client = FakeRoundClient(ready=lambda number: 10 ** 6)
+        first = self.round(self.units(["a"], ["fa"]), client, wait_minutes=1.0)
+        self.assertEqual(batch.EXIT_BATCH_PENDING, first.run())
+        jobs = json.loads(pathlib.Path(first.state_path).read_text(encoding="utf8"))["jobs"]
+        self.assertGreater(jobs[0]["tokens"], 0)
+
+    def run_test_sentence(self, client, commands, extra=()):
+        def dump(*args):
+            raise AssertionError("a test-sentence run dumps nothing")
+        argv = ["--books", "three-little-pigs", "--langs", "en,fa", "--test-sentence", "A small test sentence.", "--format", "wav", *extra]
+        with unittest.mock.patch.dict(os.environ, KEY), unittest.mock.patch.object(generate, "DEFAULT_OUT", os.path.join(self.tmp, "out")), contextlib.redirect_stdout(io.StringIO()):
+            return render_all.main(argv, dump=dump, client_factory=lambda runner: client, command_runner=lambda command: commands.append(command) or 0)
+
+    def test_a_test_sentence_run_sends_one_request_per_book_language_and_runs_the_book_steps(self):
+        client, commands = FakeRoundClient(ready=lambda number: 0), []  # main() sleeps in real time, so every job is finished at the first poll
+        self.assertEqual(0, self.run_test_sentence(client, commands, ["--file-input"]))
+        self.assertEqual((2, 2), (client.submits, len(client.files)))
+        self.assertEqual([1, 1], [len(entries) for entries in client.files.values()])
+        self.assertTrue(os.path.isfile(os.path.join(self.tmp, "out", render_all.TEST_FOLDER, "three-little-pigs", "en", "manifest.json")))
+        verbs = [command[command.index("--") + 1] for command in commands]
+        self.assertEqual(["build-listen-all", "check-audio", "stamp", "build", "check"], verbs)
+        self.assertEqual(4, render_all.book_version("three-little-pigs"))
+
+    def test_a_blank_test_sentence_is_refused(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            render_all.parse_args(["--test-sentence", "  "])
+
+    def test_a_dry_run_prints_one_warning_for_many_unreadable_manifests(self):
+        out = os.path.join(self.tmp, "out")
+        for language in ("en", "fa"):
+            folder = os.path.join(out, render_all.TEST_FOLDER, "three-little-pigs", language)
+            os.makedirs(folder)
+            pathlib.Path(folder, "manifest.json").write_text("version https://git-lfs.github.com/spec/v1", encoding="utf8")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            render_all.build_units(["three-little-pigs"], lambda book: ["en", "fa"], out, None, None, lambda: Gemini(environ=KEY, transport=FakeTransport()), lambda *_: None,
+                                   fmt=generate.FORMAT_WAV, readonly=True, test_sentence="x")
+        self.assertEqual(1, err.getvalue().count("WARNING:"), err.getvalue())
+        self.assertIn("and 1 more like it", err.getvalue())

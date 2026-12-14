@@ -5,13 +5,21 @@
 For every chosen book and language it dumps the sentences (BookBuilder `dump-sentences`), finds the misses with the existing cache check and prints one plan. Then ONE submit phase puts every
 book-language's misses into Batch API jobs (at most --max-jobs alive at once; the rest go in as jobs finish), and ONE wait phase polls all jobs together: as each job ends its clips are written,
 encoded and recorded in its book-language's manifest, without waiting for the other books. The submitted jobs are kept in one run-level state file (render-all-state.json) before polling, so a rerun
-polls them and submits nothing twice. After the wait, the book steps run once for the books that changed: build-listen-all, check-audio, stamp (version + 1), build, check.
+polls them and submits nothing twice. After the wait, the book steps run once for the books that changed: build-listen-all, check-audio, stamp, build, check. Between stamp and build each such book.json
+version is raised to at least 1 above its version in origin/main (store books and starters alike; `stamp` alone skips store books and ignores audio; a book already above main keeps its version).
+
+A job's requests go inline; when all of them together pass 15 MB (or with --file-input) each job is sent as an uploaded JSONL file through the Files API instead. --max-enqueued-tokens limits the estimated tokens of
+the jobs alive at once. --test-sentence renders one given sentence per book-language instead of the books' misses (a cheap real run of the whole round), into its own scratch folder.
 
 Failure rules are BatchRunner's: a failed or silent key stays a miss, 400/401/403 stops with exit 4, 404/410 drops the job, --wait-minutes ends with exit 8 and the state kept.
 """
 import argparse
+import contextlib
+import http.client
+import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -31,7 +39,15 @@ from run_common import EXIT_AUTH, EXIT_ERRORS, EXIT_LOCKED, EXIT_NO_FFMPEG, EXIT
 
 REPO_ROOT = generate.REPO_ROOT
 BUILDER_PROJECT = os.path.join(REPO_ROOT, "tools", "dino", "DinoReader.BookBuilder")
+BOOK_ROOT = generate.CONTENT_ROOT  # where the book.json files whose version is raised live (the tests point it at a scratch folder)
+BOOK_FILE = "book.json"
+BOOK_GIT_FOLDER = os.path.relpath(generate.CONTENT_ROOT, REPO_ROOT).replace(os.sep, "/")
+BASELINE_REF = "origin/main"  # what a changed book's version must end above
+VERSION_LINE = re.compile(r'^(  "version": )(\d+)', re.MULTILINE)  # the book's own version: two spaces deep, unlike anything nested
 STATE_NAME = "render-all-state.json"
+TEST_STATE_NAME = "render-all-test-state.json"
+TEST_FOLDER = "test-sentence"  # <out>/test-sentence/<book>/<language>/: a test run never touches a book's real clips or manifest
+WARNING_PREFIX = "WARNING:"
 DEFAULT_MAX_JOBS = 100  # the vendor's concurrent batch job limit (ai.google.dev rate-limits, read 2026-12-13)
 ALL = "all"
 UNIT_SEPARATOR = "/"
@@ -95,7 +111,7 @@ class Unit:
 
 
 class Client:
-    """The three vendor calls the round needs; the tests pass a fake with the same three methods."""
+    """The vendor calls the round needs (submit, fetch, find and the file route's upload, submit_file, download); the tests pass a fake with the same methods."""
 
     def __init__(self, runner):
         self.runner = runner
@@ -109,28 +125,110 @@ class Client:
     def find(self, display_name):
         return self.runner.find_by_display_name(display_name)
 
+    def upload(self, entries, display_name):
+        return self.runner.upload(entries, display_name)
+
+    def submit_file(self, file_name, display_name):
+        return self.runner.submit_file(file_name, display_name)
+
+    def download(self, file_name):
+        return batch.BatchRunner.download(self.runner, file_name)  # the class method, as in fetch
+
+
+def test_piece(text):
+    """The one narrator piece of a --test-sentence run."""
+    return {"index": 0, "sentence": 0, "text": text, "source": "", "speaker": None, "narrator": True}
+
+
+def unit_sentences(cast, book, language, scratch, dump, test_sentence):
+    if test_sentence:
+        cast.lines = []  # the book's per-line directions name real pieces, which this run does not have
+        sentences = [test_piece(test_sentence)]
+    else:
+        path = os.path.join(scratch, f"{book}-{language}.json")
+        dump(book, language, path)
+        _, _, sentences = generate.load_sentences(path)
+    cast.check(sentences, language)
+    return sentences
+
+
+def print_warnings(captured):
+    """A dry run reads every book-language's manifest, so one bad thing (a fresh checkout's LFS stubs) would repeat per unit: the first warning and a count."""
+    lines = captured.splitlines()
+    warnings = [line for line in lines if line.startswith(WARNING_PREFIX)]
+    for line in lines:
+        if line not in warnings:
+            print(line, file=sys.stderr)
+    if warnings:
+        print(warnings[0] + (f" (and {len(warnings) - 1} more like it)" if len(warnings) > 1 else ""), file=sys.stderr)
+
 
 def build_units(books, languages, out, dump, ffmpeg, adapter_factory, log, clock=time.monotonic, sleep=time.sleep, fmt=generate.FORMAT_M4A, chunk=batch.DEFAULT_CHUNK_REQUESTS,
-                max_bytes=batch.MAX_CHUNK_BYTES, poll_seconds=batch.DEFAULT_POLL_SECONDS, wait_minutes=batch.DEFAULT_WAIT_MINUTES, readonly=False):
-    units = []
+                max_bytes=batch.MAX_CHUNK_BYTES, poll_seconds=batch.DEFAULT_POLL_SECONDS, wait_minutes=batch.DEFAULT_WAIT_MINUTES, readonly=False, test_sentence=None):
+    units, captured = [], io.StringIO()
+    clips_out = os.path.join(out or generate.DEFAULT_OUT, TEST_FOLDER) if test_sentence else out
     with tempfile.TemporaryDirectory() as scratch:
         for book in books:
-            cast = audio_cast.load(os.path.join(generate.CONTENT_ROOT, book, generate.CAST_NAME))
             for language in languages(book):
-                path = os.path.join(scratch, f"{book}-{language}.json")
-                dump(book, language, path)
-                _, _, sentences = generate.load_sentences(path)
-                cast.check(sentences, language)
+                cast = audio_cast.load(os.path.join(generate.CONTENT_ROOT, book, generate.CAST_NAME))  # one per book-language: check() binds it to that language's dump and accent
+                sentences = unit_sentences(cast, book, language, scratch, dump, test_sentence)
                 pacer = pacing.Pacer(pacing.UsageLog(pacing.usage_path(out or generate.DEFAULT_OUT)), 0, 0, 0)
-                generator = generate.Generator(adapter_factory(), cast, generate.clips_folder(out, book, language), pacer, book, language, fmt, ffmpeg, log=log, readonly=readonly)
+                with contextlib.redirect_stderr(captured) if readonly else contextlib.nullcontext():
+                    generator = generate.Generator(adapter_factory(), cast, generate.clips_folder(clips_out, book, language), pacer, book, language, fmt, ffmpeg, log=log, readonly=readonly)
                 runner = batch.BatchRunner(generator, os.path.join(generator.folder, batch.STATE_NAME), chunk, 0, poll_seconds, wait_minutes, clock=clock, sleep=sleep, max_bytes=max_bytes)
                 units.append(Unit(book, language, sentences, generator, runner))
+    print_warnings(captured.getvalue())
     return units
+
+
+def read_book_file(book):
+    """(path, text, version match) of a book's book.json; the text keeps its line endings so writing it back changes only the number."""
+    path = os.path.join(BOOK_ROOT, book, BOOK_FILE)
+    with open(path, encoding="utf8", newline="") as f:
+        text = f.read()
+    match = VERSION_LINE.search(text)
+    if not match:
+        raise ValueError(f"{path} has no version line")
+    return path, text, match
+
+
+def book_version(book):
+    return int(read_book_file(book)[2].group(2))
+
+
+def git_output(*arguments):
+    done = subprocess.run(["git", *arguments], cwd=REPO_ROOT, capture_output=True, encoding="utf8", check=False)
+    if done.returncode != 0:
+        raise ValueError(f"git {' '.join(arguments)} failed: {done.stderr.strip()}")
+    return done.stdout
+
+
+def main_version(book):
+    """The book.json version in origin/main, or None for a book main does not have. A failed git read raises."""
+    path = f"{BOOK_GIT_FOLDER}/{book}/{BOOK_FILE}"
+    if not git_output("ls-tree", BASELINE_REF, "--", path).strip():
+        return None
+    match = VERSION_LINE.search(git_output("show", f"{BASELINE_REF}:{path}"))
+    if not match:
+        raise ValueError(f"{BASELINE_REF}:{path} has no version line")
+    return int(match.group(2))
+
+
+def raise_version(book):
+    """version = max(current, origin/main's + 1), so a changed book ends above main however often this runs; a book not in main keeps its version."""
+    path, text, match = read_book_file(book)
+    released = main_version(book)
+    if released is None or int(match.group(2)) > released:
+        return
+    temp = path + ".tmp"
+    with open(temp, "w", encoding="utf8", newline="") as f:
+        f.write(text[:match.start(2)] + str(released + 1) + text[match.end(2):])
+    os.replace(temp, path)
 
 
 def read_state(path):
     """{"jobs": [{name, unit, keys}], "intent": dict or None, "silent": {unit: [stem]}, "failures": {unit: {stem: n}}}. Only a missing file is empty; a bad one stops the run."""
-    empty = {"jobs": [], "intent": None, "silent": {}, "failures": {}, "changed": [], "stamped": []}
+    empty = {"jobs": [], "intent": None, "silent": {}, "failures": {}, "changed": []}
     if not os.path.exists(path):
         return empty
     try:
@@ -146,7 +244,7 @@ def read_state(path):
                 raise ValueError("the intent has no unit")
         return {"jobs": jobs, "intent": intent, "silent": {u: list(v) for u, v in (data.get("silent") or {}).items()},
                 "failures": {u: {str(k): int(n) for k, n in v.items()} for u, v in (data.get("failures") or {}).items()},
-                "changed": [str(name) for name in (data.get("changed") or [])], "stamped": [str(name) for name in (data.get("stamped") or [])]}
+                "changed": [str(name) for name in (data.get("changed") or [])]}
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         raise batch.BatchStopped(f"{path} exists but cannot be read ({type(error).__name__}: {error}); it may hold batches already paid for, so nothing is submitted. Fix or move the file, then rerun",
                                  batch.EXIT_BATCH_FAILED) from error
@@ -156,14 +254,37 @@ def plan_line(unit):
     return f"{unit.name}: {len(unit.sentences)} pieces, {len(unit.fresh)} need a batch request"
 
 
-def plan_text(units, max_jobs):
+def uses_file_input(chunks, forced):
+    """The file route: asked for, or all the requests together pass what one inline body should carry."""
+    return forced or sum(batch.entry_bytes(entry) for chunk in chunks for entry in chunk) > batch.MAX_CHUNK_BYTES
+
+
+def token_room(alive_tokens, chunk, max_tokens):
+    """Whether one more job fits under the enqueued-token cap; with nothing alive a job always goes, or an over-cap one would wait for ever."""
+    return not max_tokens or not alive_tokens or alive_tokens + batch.chunk_tokens(chunk) <= max_tokens
+
+
+def first_wave(chunks, max_jobs, max_tokens):
+    count, tokens = 0, 0
+    for chunk in chunks[:max_jobs]:
+        if not token_room(tokens, chunk, max_tokens):
+            break
+        count += 1
+        tokens += batch.chunk_tokens(chunk)
+    return count
+
+
+def plan_text(units, max_jobs, max_tokens=0, forced_file=False):
     """The one plan: misses per book-language, the number of jobs and the biggest job, and the phases (one submit, one wait)."""
-    sizes = [len(chunk) for unit in units for chunk in unit.chunks]
-    waves = -(-len(sizes) // max_jobs) if sizes else 0
+    chunks = [chunk for unit in units for chunk in unit.chunks]
+    sizes = [len(chunk) for chunk in chunks]
     lines = [plan_line(unit) for unit in units if unit.fresh]
     lines.append(f"{len(units)} book-language(s), {sum(len(u.fresh) for u in units)} requests in {len(sizes)} job(s), biggest job {max(sizes, default=0)} requests")
     if sizes:
-        lines.append(f"phase 1: submit {min(len(sizes), max_jobs)} job(s) now" + (f", the other {len(sizes) - max_jobs} as jobs finish ({waves} waves of at most {max_jobs})" if waves > 1 else ""))
+        now = first_wave(chunks, max_jobs, max_tokens)
+        later = f", the other {len(sizes) - now} as jobs finish (at most {max_jobs} jobs" + (f" and about {max_tokens} tokens" if max_tokens else "") + " alive)" if now < len(sizes) else ""
+        route = " as uploaded JSONL files" if uses_file_input(chunks, forced_file) else " inline"
+        lines.append(f"phase 1: submit {now} job(s) now{route}{later}")
         lines.append("phase 2: wait, polling every job together; each book-language is written when its own jobs finish")
     else:
         lines.append("nothing to submit or wait for")
@@ -172,7 +293,9 @@ def plan_text(units, max_jobs):
 
 class RenderAll:
     def __init__(self, units, client, state_path, max_jobs=DEFAULT_MAX_JOBS, poll_seconds=batch.DEFAULT_POLL_SECONDS, wait_minutes=batch.DEFAULT_WAIT_MINUTES,
-                 clock=time.monotonic, sleep=time.sleep, log=print):
+                 clock=time.monotonic, sleep=time.sleep, log=print, max_tokens=0, file_input=False):
+        self.max_tokens = max(0, max_tokens)  # 0: no enqueued-token cap
+        self.file_input = file_input  # forced by --file-input; run() also turns it on for a large total
         self.units = {unit.name: unit for unit in units}
         self.client = client
         self.state_path = state_path
@@ -186,11 +309,15 @@ class RenderAll:
         self.foreign = []  # pending jobs of book-languages outside this run's --books/--langs: kept in the state, never polled here
         self.foreign_silent, self.foreign_failures = {}, {}
         self.changed = set()  # names of units whose clips changed and whose book steps have not run yet; kept in the state across runs
-        self.stamped = set()  # books whose stamp (version + 1) already ran but whose later book steps have not all passed: a rerun must not stamp them again
         self.stopped = False  # the round ended on a BatchStopped (submit failure, pending, refused ...), not by finishing: the book steps must not run
         self.state_read = False  # until the state file was read, nothing may be written to or removed from it
         for unit in units:  # the unit runners poll and save through the shared client
             unit.runner.fetch = client.fetch
+            unit.runner.download = client.download
+
+    def chunks_of(self, unit):
+        runner = unit.runner
+        return batch.chunk_entries(runner.entries_for(unit.fresh, unit.groups), runner.chunk_requests, runner.max_bytes, self.max_tokens)
 
     # ---- state -----------------------------------------------------------------------------------------------------------------------
 
@@ -202,7 +329,7 @@ class RenderAll:
         failures = {name: dict(sorted(unit.runner.failures.items())) for name, unit in self.units.items() if unit.runner.failures}
         failures.update(self.foreign_failures)
         jobs = self.pending + self.foreign
-        if not (jobs or self.intent or silent or failures or self.changed or self.stamped):
+        if not (jobs or self.intent or silent or failures or self.changed):
             if os.path.isfile(self.state_path):
                 os.remove(self.state_path)
             return
@@ -211,8 +338,6 @@ class RenderAll:
             data["intent"] = self.intent
         if self.changed:
             data["changed"] = sorted(self.changed)
-        if self.stamped:
-            data["stamped"] = sorted(self.stamped)
         if silent:
             data["silent"] = silent
         if failures:
@@ -231,7 +356,6 @@ class RenderAll:
         self.state_read = True
         self.pending, self.intent = state["jobs"], state["intent"]
         self.changed = set(state["changed"])  # taken before resolve_intent: its network failure still saves the state, and must not wipe what is owed
-        self.stamped = set(state["stamped"])
         self.foreign_silent, self.foreign_failures = dict(state["silent"]), dict(state["failures"])  # all of it until keep_foreign narrows it to the other book-languages
         self.resolve_intent()
         self.keep_foreign(state)
@@ -266,8 +390,8 @@ class RenderAll:
         unit.held = [stem for stem in unit.misses if stem in runner.silent and stem not in covered]
         unit.held += sorted(stem for stem in runner.exhausted(runner.failures) if stem in wanted and stem not in covered)
         unit.summary.held.update(unit.held)
-        unit.chunks = batch.chunk_entries(runner.entries_for(unit.fresh, unit.groups), runner.chunk_requests, runner.max_bytes)
-        unit.changed = bool(unit.chunks) or unit.summary.rendered > 0 or any(job["unit"] == unit.name for job in self.pending) or unit.name in self.changed
+        unit.chunks = self.chunks_of(unit)
+        unit.changed =bool(unit.chunks) or unit.summary.rendered > 0 or any(job["unit"] == unit.name for job in self.pending) or unit.name in self.changed
 
     def prepare_readonly(self):
         """The plan without a write: the misses as the cache sees them (no encode, no manifest or state change), minus what a pending job or an open intent already covers."""
@@ -279,17 +403,11 @@ class RenderAll:
             generator, runner = unit.generator, unit.runner
             unit.misses = sorted(stem for stem in unit.groups if not generator.has_clip(stem) and not generator.has_wav(stem))
             unit.fresh = runner.fresh_stems(unit.misses, covered.get(name, set()), state["silent"].get(name, []), state["failures"].get(name, {}))
-            unit.chunks = batch.chunk_entries(runner.entries_for(unit.fresh, unit.groups), runner.chunk_requests, runner.max_bytes)
+            unit.chunks = self.chunks_of(unit)
 
     def book_steps_done(self, books):
         """The book steps ran for these books: their units are no longer owed a stamp and build."""
         self.changed = {name for name in self.changed if name not in self.units or self.units[name].book not in books}
-        self.stamped -= set(books)
-        self.save_state()
-
-    def mark_stamped(self, book):
-        """The stamp of this book ran: kept in the state so a rerun after a later failed step does not bump the version again."""
-        self.stamped.add(book)
         self.save_state()
 
     def resolve_intent(self):
@@ -304,7 +422,7 @@ class RenderAll:
                                          f"{batch.RESUME_HINT}", batch.EXIT_BATCH_FAILED) from error
             if name:
                 self.log(f"the earlier submit {wanted} was created as {name}; polling it")
-                self.pending.append({"name": name, "unit": intent["unit"], "keys": list(intent["keys"])})
+                self.pending.append({"name": name, "unit": intent["unit"], "keys": list(intent["keys"]), "tokens": intent.get("tokens", 0)})
             else:
                 self.log(f"the earlier submit {wanted} is not in the account's batches; submitting its clips again")
         self.intent = None
@@ -316,6 +434,7 @@ class RenderAll:
         try:
             self.prepare()
             self.queue = [(unit, chunk) for unit in self.units.values() for chunk in unit.chunks]
+            self.file_input = uses_file_input([chunk for _, chunk in self.queue], self.file_input)
             self.round()
             code = EXIT_OK
         except batch.BatchStopped as stop:
@@ -346,17 +465,35 @@ class RenderAll:
             self.sleep(self.poll_seconds)
 
     def submit_wave(self):
-        while self.queue and len(self.pending) < self.max_jobs:  # foreign jobs are never polled here, so they do not count toward this run's cap
+        while self.queue and len(self.pending) < self.max_jobs:  # foreign jobs are never polled here, so they do not count toward this run's caps
+            if not token_room(sum(job.get("tokens", 0) for job in self.pending), self.queue[0][1], self.max_tokens):
+                return
             unit, chunk = self.queue.pop(0)
             self.submit_one(unit, chunk)
+
+    def upload(self, chunk, display_name):
+        """The file route's first half. No job exists until submit_file, so a failure here has nothing to look for on the next run."""
+        try:
+            return self.client.upload(chunk, display_name)
+        except (HttpError, OSError, ValueError, KeyError, http.client.HTTPException) as error:
+            code = batch.EXIT_BATCH_FAILED
+            if isinstance(error, HttpError) and error.code in batch.HTTP_CODES_NO_RETRY:
+                code = batch.EXIT_BATCH_REFUSED if error.code == batch.HTTP_BAD_REQUEST else batch.EXIT_BATCH_AUTH
+            raise batch.BatchStopped(f"uploading the requests of {display_name} failed ({type(error).__name__}: {error}); nothing was submitted for them", code) from error
 
     def submit_one(self, unit, chunk):
         display_name = unit.runner.display_name(unit.submitted + 1)
         keys = [key for key, _ in chunk]
-        self.intent = {"display_name": display_name, "unit": unit.name, "keys": keys}  # written before the POST: a lost answer is found again by this name
+        tokens = batch.chunk_tokens(chunk)
+        file_name = None
+        if self.file_input:
+            megabytes = sum(batch.entry_bytes(entry) for entry in chunk) / (1024 * 1024)
+            self.log(f"uploading {len(chunk)} requests ({megabytes:.1f} MB) for {unit.name}")
+            file_name = self.upload(chunk, display_name)
+        self.intent = {"display_name": display_name, "unit": unit.name, "keys": keys, "tokens": tokens}  # written before the POST: a lost answer is found again by this name
         self.save_state()
         try:
-            name = self.client.submit(chunk, display_name)
+            name = self.client.submit_file(file_name, display_name) if file_name else self.client.submit(chunk, display_name)
         except HttpError as error:
             refused = error.code in batch.HTTP_CODES_NO_RETRY
             self.intent = None if refused else self.intent
@@ -370,7 +507,7 @@ class RenderAll:
                                      f"so the next run looks for it in the account's batches before submitting again", batch.EXIT_BATCH_FAILED) from error
         self.intent = None
         unit.submitted += 1
-        self.pending.append({"name": name, "unit": unit.name, "keys": keys})
+        self.pending.append({"name": name, "unit": unit.name, "keys": keys, "tokens": tokens})
         self.save_state()
         self.log(f"submitted {name} ({unit.name}): {len(chunk)} requests")
 
@@ -381,24 +518,34 @@ def builder_command(*arguments):
     return ["dotnet", "run", "--no-build", "--project", BUILDER_PROJECT, "--", *arguments]
 
 
-def book_steps(changed, run_command, stamped=(), on_stamped=lambda book: None):
-    """The steps after the wait, once for all changed books: build-listen-all, check-audio, stamp (version + 1), build, check. A book in `stamped` is not stamped again;
-    on_stamped(book) is called as soon as a stamp succeeds. Returns [] or the failures."""
+def book_steps(changed, run_command, raise_book=lambda book: None):
+    """The steps after the wait, once for all changed books: build-listen-all, check-audio, stamp, build, check. Between stamp and build, raise_book(book) is called for every
+    changed book (the run raises its version there, before build reads it). Stamp needs no marker for a rerun: it leaves a book whose stored hash still matches. Returns [] or the failure."""
     if not changed:
         return []
-    steps = [(f"build-listen-all {book}", builder_command("build-listen-all", book), None) for book in changed]
-    steps.append(("check-audio", builder_command("check-audio", *changed), None))
-    steps += [(f"stamp {book}", builder_command("stamp", book), book) for book in changed if book not in stamped]
-    steps += [(f"build {book}", builder_command("build", book), None) for book in changed]
-    steps.append(("check", builder_command("check"), None))
-    failures = []
-    for label, command, stamp_of in steps:
+    before = [(f"build-listen-all {book}", builder_command("build-listen-all", book)) for book in changed]
+    before.append(("check-audio", builder_command("check-audio", *changed)))
+    before += [(f"stamp {book}", builder_command("stamp", book)) for book in changed]
+    after = [(f"build {book}", builder_command("build", book)) for book in changed]
+    after.append(("check", builder_command("check")))
+    return run_steps(before, run_command) or raise_books(changed, raise_book) or run_steps(after, run_command)
+
+
+def run_steps(steps, run_command):
+    """[] or the first failed step's label; a later step would read the earlier one's output."""
+    for label, command in steps:
         if run_command(command) != 0:
-            failures.append(label)
-            break  # a later step would read the earlier one's output
-        if stamp_of:
-            on_stamped(stamp_of)
-    return failures
+            return [label]
+    return []
+
+
+def raise_books(books, raise_book):
+    for book in books:
+        try:
+            raise_book(book)
+        except (OSError, ValueError) as error:
+            return [f"version of {book} ({error})"]
+    return []
 
 
 def run_command(command):
@@ -431,7 +578,13 @@ def parse_args(argv):
     p.add_argument("--wait-minutes", type=float, default=batch.DEFAULT_WAIT_MINUTES, help=f"most minutes to wait (default {batch.DEFAULT_WAIT_MINUTES:g}); then exit {batch.EXIT_BATCH_PENDING}, state kept")
     p.add_argument("--format", choices=(generate.FORMAT_M4A, generate.FORMAT_WAV), default=generate.FORMAT_M4A)
     p.add_argument("--no-book-steps", action="store_true", help="stop after the clips: no build-listen-all, check-audio, stamp, build, check")
-    return p.parse_args(argv)
+    p.add_argument("--max-enqueued-tokens", type=int, default=0, metavar="N", help="most estimated input tokens in the jobs alive at once (default 0: no limit; no documented value for this model and no API reports it)")
+    p.add_argument("--file-input", action="store_true", help=f"send every job as an uploaded JSONL file (automatic when all requests together pass {batch.MAX_CHUNK_BYTES // (1024 * 1024)} MB)")
+    p.add_argument("--test-sentence", metavar="TEXT", help=f"render only this one sentence per book-language, into <out>/{TEST_FOLDER}/ (a cheap real run; the book steps still run for the chosen books)")
+    args = p.parse_args(argv)
+    if args.test_sentence is not None and not args.test_sentence.strip():
+        p.error("--test-sentence needs a sentence")
+    return args
 
 
 def main(argv=None, dump=dump_with_builder, client_factory=Client, command_runner=run_command):
@@ -441,17 +594,18 @@ def main(argv=None, dump=dump_with_builder, client_factory=Client, command_runne
     early = early_error(args, books, ffmpeg)
     if early is not None:
         return early
-    if dump is dump_with_builder:
+    if dump is dump_with_builder and not (args.test_sentence and (args.dry_run or args.no_book_steps)):  # a test run dumps nothing; only its book steps need the builder
         build_builder()
     units = build_units(books, (lambda book: choose(args.langs, lambda: all_languages(book))), args.out, dump, ffmpeg, Gemini, print, fmt=args.format, chunk=args.batch_chunk,
-                        poll_seconds=args.poll_seconds, wait_minutes=args.wait_minutes, readonly=args.dry_run)
+                        poll_seconds=args.poll_seconds, wait_minutes=args.wait_minutes, readonly=args.dry_run, test_sentence=args.test_sentence)
     if not units:
         print("nothing to render: no book-language matches --books/--langs")
         return EXIT_OK
     if not args.dry_run and units[0].generator.adapter.missing():
         print("skipped: no key (" + ", ".join(units[0].generator.adapter.missing()) + ")", file=sys.stderr)
         return EXIT_NO_KEY
-    runner = RenderAll(units, client_factory(units[0].runner), os.path.join(args.out or generate.DEFAULT_OUT, STATE_NAME), args.max_jobs, args.poll_seconds, args.wait_minutes)
+    state_path = os.path.join(args.out or generate.DEFAULT_OUT, TEST_STATE_NAME if args.test_sentence else STATE_NAME)
+    runner = RenderAll(units, client_factory(units[0].runner), state_path, args.max_jobs, args.poll_seconds, args.wait_minutes, max_tokens=args.max_enqueued_tokens, file_input=args.file_input)
     if args.dry_run:
         return dry_run(runner, units, args)
     leftovers = unit_batch_states(units)
@@ -508,7 +662,7 @@ def dry_run(runner, units, args):
     except batch.BatchStopped as stop:
         print(f"stopped: {stop}")
         return stop.exit_code
-    print("\n".join(plan_text(units, args.max_jobs)))
+    print("\n".join(plan_text(units, args.max_jobs, args.max_enqueued_tokens, args.file_input)))
     return EXIT_OK
 
 
@@ -521,13 +675,15 @@ def run_round(runner, units, args, command_runner):
     if args.out:
         print("--out is a scratch folder: the book steps (build-listen-all, check-audio, stamp, build, check) read content/dino and are skipped")
         return code or EXIT_OK
-    changed = changed_books(units, unit_complete)  # a unit error (the round finished, runner.stopped is False) still lets the complete books through; a book with a gap is not in this list
-    failed = book_steps(changed, command_runner, runner.stamped, runner.mark_stamped)
+    languages_of = (lambda book: []) if args.test_sentence else None  # a test run has one sentence per chosen language, so the chosen books are stepped whatever --langs left out
+    changed = changed_books(units, unit_complete, languages_of)  # a unit error (the round finished, runner.stopped is False) still lets the complete books through; a book with a gap is not in this list
+    failed = book_steps(changed, command_runner, raise_version)
     if failed:
         print(f"book step failed: {failed[0]}", file=sys.stderr)
         return EXIT_STEP_FAILED
+    updated = ", ".join(f"{book} v{book_version(book)}" for book in changed)
     runner.book_steps_done(changed)
-    print(f"{len(changed)} book(s) updated: {', '.join(changed) or 'none'}; one branch, one PR")
+    print(f"{len(changed)} book(s) updated: {updated or 'none'}; one branch, one PR")
     return code or EXIT_OK
 
 
