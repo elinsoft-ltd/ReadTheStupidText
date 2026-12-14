@@ -181,6 +181,7 @@ export const GROUPS = {
             '.github/scripts/testflight-upload.sh',
             '.github/scripts/check-ios-bundle.sh',
             '.github/scripts/check-ios-icon.mjs', // Slice 636 item 34
+            '.github/scripts/check-ios-firebase-plist.mjs', // Slice 642
             'tools/dino/icon/old-icon-hashes.txt',
             'tools/dino/icon/old-ipa-icon-digests.txt',
             '.github/workflows/dinoreader-ios.yml',

@@ -55,6 +55,7 @@ on:
       - 'src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Windows/**'
       - '.github/scripts/check-ios-bundle.sh'
       - '.github/scripts/check-ios-icon.mjs'
+      - '.github/scripts/check-ios-firebase-plist.mjs'
       - 'tools/dino/icon/old-icon-hashes.txt'
       - 'tools/dino/icon/old-ipa-icon-digests.txt'
       - '.github/workflows/dinoreader-android.yml'

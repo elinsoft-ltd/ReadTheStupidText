@@ -1,6 +1,8 @@
 # Slice 642 — Dino iOS: every TestFlight build since the Firebase config crashes at launch
 **Product:** Dino
 
+*Built 2026-12-14 (items 2, 3, 4; item 1 file edit done), not merged. Owed: the CI proof of item 1 and the owner's install (item 5).*
+
 Planned 2026-12-14 from the owner's report: "I installed dino on my ios on 1.139.6 via test flight. it does not even open. it crashes."
 
 **Touches:** `src/Dino/DinoReader.App/Platforms/iOS/GoogleService-Info.plist`, `src/Dino/DinoReader.App/Platforms/iOS/NewBooksPushPlatform.ios.cs`, `tests/Dino/DinoReader.Tests/` (new test file), `.github/workflows/dinoreader-ios.yml`, `docs/plan/slices/642-dino-ios-launch-crash-firebase-plist.md`
@@ -16,11 +18,41 @@ Planned 2026-12-14 from the owner's report: "I installed dino on my ios on 1.139
 
 ## Work
 
-- [ ] 1. Rewrite `Platforms/iOS/GoogleService-Info.plist` with self-closing booleans (`<false/>`, `<true/>`), values unchanged. Build the Release iOS IPA in CI and read its bundled plist: all 12 keys, `GOOGLE_APP_ID` present. If the keys are still cut, find the real cause in the build log before anything else.
-- [ ] 2. CI gate in `dinoreader-ios.yml`, after the IPA is built and before any TestFlight upload: unzip the IPA, read `Payload/*.app/GoogleService-Info.plist` (`plutil -p` on the macOS runner) and fail the job when `GOOGLE_APP_ID`, `GCM_SENDER_ID`, `API_KEY`, `PROJECT_ID` or `BUNDLE_ID` is missing or `BUNDLE_ID` is not `uk.sirous.dinoreader`.
-- [ ] 3. Fast test in `DinoReader.Tests`: the repo plist parses, holds the five keys above, and uses no `<true></true>` / `<false></false>` form.
-- [ ] 4. A bad Firebase config never stops the app: the Firebase configure call in `NewBooksPushPlatform.ios.cs` catches the `ObjCException` (Objective-C exception marshalling, check the .NET for iOS docs through context7), reports a fallback (`FallbackArea.`), and push is then not available; the app opens as without Firebase. Android: confirm the same holds for a bad `google-services.json` (read the code; a fix only if it can crash).
+- [ ] 1. Rewrite `Platforms/iOS/GoogleService-Info.plist` with self-closing booleans (`<false/>`, `<true/>`), values unchanged. Build the Release iOS IPA in CI and read its bundled plist: all 12 keys, `GOOGLE_APP_ID` present. If the keys are still cut, find the real cause in the build log before anything else. *File edit done (self-closing booleans). CI proof of the bundled plist is still owed on the first signed release run: record its `plutil -p` output here. The yes/no form as root cause is likely, not proven.*
+- [x] 2. CI gate in `dinoreader-ios.yml`, after the IPA is built and before any TestFlight upload: unzip the IPA, read `Payload/*.app/GoogleService-Info.plist` (`plutil -p` on the macOS runner) and fail the job when `GOOGLE_APP_ID`, `GCM_SENDER_ID`, `API_KEY`, `PROJECT_ID` or `BUNDLE_ID` is missing or `BUNDLE_ID` is not `uk.sirous.dinoreader`.
+- [x] 3. Fast test in `DinoReader.Tests`: the repo plist parses, holds the five keys above, and uses no `<true></true>` / `<false></false>` form.
+- [x] 4. A bad Firebase config never stops the app: the Firebase configure call in `NewBooksPushPlatform.ios.cs` catches the `ObjCException` (Objective-C exception marshalling, check the .NET for iOS docs through context7), reports a fallback (`FallbackArea.`), and push is then not available; the app opens as without Firebase. Android: confirm the same holds for a bad `google-services.json` (read the code; a fix only if it can crash).
 - [ ] 5. Ship as a normal Dino version; the owner installs it from TestFlight on the iPhone 8. Pull the phone's crash reports again (`pull-iphone.ps1`): no new `DinoReader.App-*.ips` after the launch, and `dino_usage_beta` shows an iOS `app_opened` for the new version.
+
+## Built (2026-12-14)
+
+- `.github/scripts/check-ios-firebase-plist.mjs` (+ `check-ios-firebase-plist.test.mjs`), run in `dinoreader-ios.yml` step "Stage the .ipa" before the IPA is attached or uploaded. It fails on a missing `GOOGLE_APP_ID`, `GCM_SENDER_ID`, `API_KEY` or `PROJECT_ID`, or a `BUNDLE_ID` other than `uk.sirous.dinoreader`. It fails on the shipped 1.139.5 and 1.139.6 IPAs (`GOOGLE_APP_ID` missing, 7 keys). Added to `ship-targets.mjs` (`dinoios`) and the path lists of `dinoreader.yml`, `release-dino.yml` and `tests.yml`.
+- `tests/Dino/DinoReader.Tests/IosFirebasePlistTests.cs` (item 3).
+- `NewBooksPushPlatform.ios.cs`: `Configure` in `TryConfigure`'s catch sets `_configFailed`; push is then unavailable and the app opens. `ReportConfigFailureOnce` reports the new `FallbackReason.PushConfigFailed` (`"push_config_failed"`, also in `worker/events/lists.ts`) once, after the MAUI services exist (the first `Install()` runs before `base.FinishedLaunching`, where the services are still missing).
+- Android unchanged: no `FirebaseApp` is configured at launch there, so push stays off (judged from code, not run).
+- Item 1: the plist file is rewritten with self-closing booleans. The yes/no form as the root cause is likely, not proven. The first signed release run must show the bundled plist with all 12 keys: paste its `plutil -p` output here.
+
+*Changed while building:* the first review found the fallback report was lost (services not built yet) and `ship-targets.test.mjs` failing; both were fixed (report deferred to `RefreshAtStartAsync`, a dedicated `PushConfigFailed` reason instead of `ConfigDefault`, the script added to the ship-target lists).
+
+## Review
+
+review read: reviews/s642-high.md findings 3/3 "FallbackReason.ConfigDefault means"
+review read: reviews/s642-high-2.md findings 6/6 "TurnOnAsync has no Available check"
+review read: reviews/s642-check1.md findings 3/3 "`_configFailureReported = true` is set before"
+
+*From review:* high pass 1: #1 (important, report lost) applied, #2 (dedicated reason) applied, #3 (ship-targets lists) applied. High pass 2: #1 (important, ship-targets test red) applied, #2 (important, report lost) applied, #3 applied, #6 (proof of the bundled plist) is recorded as owed under item 1. The medium check pass found 0 important findings. Small findings not fixed:
+
+- Skipped #4 (`reviews/s642-high-2.md`): "TurnOnAsync has no Available check" - judged small by the coordinator and not fixed: no caller reaches it while push is off (reconstructed).
+- Skipped #5 (`reviews/s642-high-2.md`): "matched by unzip with `*` also matching" - the Dino app ships a single bundle, so the gate reads one plist; left for a future extension target (fixer's hand-back via the coordinator's brief).
+- Skipped #2 (`reviews/s642-check1.md`): "passes `--wildcards`, which bsdtar" - the tar fallback is only used without `unzip`; the macOS runner uses `unzip -p`, so no impact there.
+- Skipped #1 (`reviews/s642-check1.md`): "`_configFailureReported = true` is set before" - a missed count is unlikely (the second `Install()` runs after the services exist) and is not retried.
+
+#### Not yet verified
+
+- The iOS file `NewBooksPushPlatform.ios.cs` was compiled only in CI, not locally.
+- A Debug run with `GOOGLE_APP_ID` removed from the config (app opens, fallback logged) has not been done.
+- Item 1: the bundled plist of the first signed release IPA (`plutil -p`, all 12 keys) is not yet seen.
+- Item 5: the owner installs the new TestFlight build on the iPhone 8; then re-pull the phone's crash reports (`pull-iphone.ps1`) and check `dino_usage_beta` for an iOS `app_opened` of the new version.
 
 ## Verification
 

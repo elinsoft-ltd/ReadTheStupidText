@@ -1077,6 +1077,7 @@ test("Slice 463: the quick first-book wait stage and the failed quick upgrade fa
   assert.equal(parseEvent({ ...wait, detail: "getting_quick_file" }), null);
   assert.equal(parseEvent({ ...noBook, name: "fallback", detail: "store:quick_upgrade_failed" })?.detail, "store:quick_upgrade_failed");
   assert.equal(parseEvent({ ...noBook, name: "fallback", detail: "store:quick_upgrade_failed:x" })?.detail, undefined);
+  assert.equal(parseEvent({ ...noBook, name: "fallback", detail: "config:push_config_failed" })?.detail, "config:push_config_failed"); // Slice 642
 });
 
 test("Slice 460: the store failure causes are accepted, the old store reasons stay accepted, and a cause with a sub-field or free text is not", () => {

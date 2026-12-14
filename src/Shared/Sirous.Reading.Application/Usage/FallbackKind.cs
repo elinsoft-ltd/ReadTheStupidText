@@ -369,6 +369,9 @@ public static class FallbackReason
     /// <summary>Slice 463 (area "store"): the background download that replaces a quick first book with the standard package failed (offline, killed, or the package did not verify); the book stays quick and the next start tries again.</summary>
     public const string QuickUpgradeFailed = "quick_upgrade_failed";
 
+    /// <summary>Slice 642 (area "config", iOS): Firebase could not be configured from GoogleService-Info.plist; the app runs without push.</summary>
+    public const string PushConfigFailed = "push_config_failed";
+
     public static IReadOnlyList<string> All { get; } =
     [
         NoPack, PackFailed, TextMismatch, ClipMissing, Partial,
@@ -384,7 +387,7 @@ public static class FallbackReason
         FileMissing, NoClip, AnimalClipCopyFailed, AnimalClipPlayFailed,
         BackCoverMissing, WaitingWifi, PackMissingOnPlay, PricesMissing, BillingError, DownloadRefused, PurchaseNotValid, OnboardingTryNotDeleted,
         StoreTimeout, StoreNoNetwork, StoreDns, StoreTls, StoreHttp5xx, StoreHttp4xx, StoreNotAssociated, StoreNoWindow, StoreSettleTimeout,
-        QuickUpgradeFailed,
+        QuickUpgradeFailed, PushConfigFailed,
         StoryIdMismatch, StoryEmpty, StoryInvalid, StoryNewerVersion, StoryNoPages, StoryMissingFields, StoryListingCleanupFailed,
         ShelfRebuildTimeout, ShelfRebuildCancelled, ShelfRebuildIo, ShelfRebuildLayout, ShelfRebuildLibrary, ShelfRebuildOther,
         OwnBooksCleanupFailed, OwnBookDeleteFailed, BackupBookUnapplied,
