@@ -51,8 +51,10 @@ review read: `reviews/623-medium.md` findings 5/5 "NoteMark ignores its injected
 - Applied high #1 (not-queued Test answer did not set the flag), #2 (test for it), #5 (slice wording and Not yet verified lines).
 - Skipped #3 (`reviews/623-high.md`): "Two JSDoc blocks are stacked: the original "Turns one raw count into a data point" comment is orphaned from `PointMaker` by the new Slice 623 comment and `TesterContext`." - doc-only nit, not applied in this round.
 - Skipped #4 (`reviews/623-high.md`): "`tester` is read from the client body unauthenticated, so any caller can post `tester: true` and have a whole batch written to beta instead of production." - accepted limitation: the beta route already accepts anything, so this widens no trust.
-- Skipped #1 (`reviews/623-medium.md`): "NoteMark ignores its injected `usage`; flag is global static." - reconstructed: nit, left as built; the brief gave no reason.
-- Skipped #2 (`reviews/623-medium.md`): "NoteMark runs up to three times per Test buy (Record, ReplaceMark, ReplaceMarkOrReport)" - reconstructed: nit, left as built (the repeat is harmless, the flag only goes true); the new not-queued test from high #1 covers the path.
-- Skipped #3 (`reviews/623-medium.md`): "No test for tester:true with DINO_USAGE_BETA unbound" - reconstructed: nit, no test added in this round; the brief gave no reason.
-- Skipped #4 (`reviews/623-medium.md`): "lists no rows" - reconstructed: nit on the `summary-of-the-day` skill text, not changed in this round; the brief gave no reason.
-- Skipped #5 (`reviews/623-medium.md`): "Ticked item 1 still describes the unbuilt design" - reconstructed: the "Built as" paragraph records the real design and says so; item 1 and Decisions text left as planned.
+*Reasons for #1-#5 checked against the code on 2026-12-14 (Slice 635); the reasons of the original round were not recorded.*
+
+- Skipped #1 (`reviews/623-medium.md`): "NoteMark ignores its injected `usage`; flag is global static." - nit: the app builds its `PurchaseUsage` over the one real counter (`BookPurchases.cs` line 16), so no second counter in the app can set the flag by accident.
+- Skipped #2 (`reviews/623-medium.md`): "NoteMark runs up to three times per Test buy (Record, ReplaceMark, ReplaceMarkOrReport)" - the repeat is harmless: the flag only goes to true.
+- Skipped #3 (`reviews/623-medium.md`): "No test for tester:true with DINO_USAGE_BETA unbound" - small, not promoted: the behaviour is right (`worker/events/batch.ts` line 208 drops the count when the binding is missing); only a test is missing.
+- Skipped #4 (`reviews/623-medium.md`): "lists no rows" - the Dec 1-3 rows belong to Slice 502 item 6, still unticked, which lists them for `analytics-query`.
+- Skipped #5 (`reviews/623-medium.md`): "Ticked item 1 still describes the unbuilt design" - the "Built as" paragraph records the real design and says so; item 1 and the Decisions text are left as planned.
