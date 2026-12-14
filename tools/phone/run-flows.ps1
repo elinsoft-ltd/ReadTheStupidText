@@ -2,7 +2,8 @@
 .SYNOPSIS
   Runs Maestro flows from .maestro/<app> on the real phone, inside a fixed time budget (Slice 448).
 .DESCRIPTION
-  run-flows.ps1 -App dino -Flow store-restore,paid-books,subscription,store-payment-required [-Budget 10] [-Install] [-Serial s] [-Force] [-DryRun]
+  run-flows.ps1 -App dino -Flow store-restore,paid-books,subscription,store-payment-required [-Budget 10] [-Repeat 3] [-Install] [-Serial s] [-Force] [-DryRun]
+  A name given twice in -Flow runs once; -Repeat N runs the named flows N times in order (inside the one budget), each pass with its own logs in pass-<n>\.
   A run writes the same run marker as run-checks.ps1 (same phone key and owner): a second run with that owner while the first is alive exits 4; -Force takes the marker over.
   The phone twin of tools/emulator/run-flows.ps1 for the flows the emulator cannot judge (a real phone, USB first, else wireless adb; never ask for it). A flow is named, never a whole folder.
   Order: lint the flows (tools/emulator/lint-flows.ps1) -> find Maestro (MAESTRO_HOME, else <worktrees>\.tools\maestro) -> pick a JDK for this process (Set-ProcessJavaHome, Slice 389)
@@ -25,6 +26,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('rtst', 'dino')][string]$App,
     [Parameter(Mandatory)][string[]]$Flow,
     [ValidateRange(1, 120)][int]$Budget = 10,
+    [ValidateRange(1, 20)][int]$Repeat = 1,   # Slice 640 item 73: the named flows run this many times, in order, inside the one budget
     [switch]$Install,
     [switch]$DryRun,
     [string]$Serial,
@@ -124,7 +126,15 @@ function New-FlowPlan {
         if (-not $refusal) { $refusal = Get-FlowRefusal (Get-Content -Raw $file.FullName) $App $file.FullName }
         $plan += [pscustomobject]@{ Name = $file.BaseName; File = $file; Refusal = $refusal }
     }
-    return $plan
+    return (Expand-RepeatedPlan $plan $Repeat)
+}
+
+# Slice 640 item 73: the plan $Times over; each entry carries its pass number so its logs are kept apart. A repeated name in -Flow still counts once. Pure.
+function Expand-RepeatedPlan($Plan, [int]$Times) {
+    if ($Times -le 1) { return $Plan }
+    foreach ($pass in 1..$Times) {
+        foreach ($item in $Plan) { [pscustomobject]@{ Name = "$($item.Name) ($pass/$Times)"; File = $item.File; Refusal = $item.Refusal; Pass = $pass } }
+    }
 }
 
 function Write-DryRun($Plan) {
@@ -139,7 +149,7 @@ function Write-DryRun($Plan) {
 function Invoke-FlowLint($Plan) {
     $engine = (Get-Process -Id $PID).Path
     $ErrorActionPreference = 'Continue'   # the child's exit code is the answer; a stderr line must not end this script
-    $flows = @($Plan | Where-Object { -not $_.Refusal } | ForEach-Object { $_.File.FullName })
+    $flows = @($Plan | Where-Object { -not $_.Refusal } | ForEach-Object { $_.File.FullName } | Select-Object -Unique)
     if ($flows.Count -eq 0) { return $true }
     # Slice 406 item 3c: one call for every flow of the run, with -CheckSource, so the `# expect-log:` source check runs on the phone path and the source is read once (not once per flow).
     $lines = @(& $engine -NoProfile -File (Join-Path $PSScriptRoot '..\emulator\lint-flows.ps1') -Path ($flows -join ';') -CheckSource 2>&1 | ForEach-Object { "$_" })
@@ -343,7 +353,9 @@ function Get-RunBuildChange([string]$Phone) {
 # Runs the planned flows on the leased phone; returns every outcome word. The phone must already be leased and ready.
 function Invoke-PlannedFlows([string]$Maestro, [string]$Phone, $Plan, $Rotation = [pscustomobject]@{ Saved = @{}; Readable = $true }) {
     $outcomes = New-Object System.Collections.Generic.List[string]
+    $outBase = $script:MaestroOut
     foreach ($item in $Plan) {
+        if ($item.Pass) { $script:MaestroOut = Join-Path $outBase "pass-$($item.Pass)"; $null = New-Item -ItemType Directory -Force $script:MaestroOut }   # item 73: each pass keeps its own logs
         if (-not $item.Refusal -and -not $Rotation.Readable -and (Test-FlowChangesOrientation (Get-Content -Raw $item.File.FullName) $item.File.FullName)) {
             $item = [pscustomobject]@{ Name = $item.Name; File = $item.File; Refusal = 'the phone rotation settings could not be read, and this flow changes the orientation (nothing would be put back)' }
         }

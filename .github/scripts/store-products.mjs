@@ -254,8 +254,10 @@ function storeNamed(name) {
 /** Pure: with `--book <stem>` only that paid book (an unknown or free stem is an error, so a typo never creates nothing quietly); without it all of `books`. */
 export function selectBooks(books, stem) {
     if (stem === null) return books;
-    const chosen = books.filter((book) => book.stem === stem);
-    if (chosen.length === 0) throw new Error(`--book ${stem}: no paid book with that folder name in the content folder (a free book needs no product)`);
+    // `ali_baba` names the folder `ali-baba` too (Slice 640 item 66); an exact folder name wins.
+    const exact = books.filter((book) => book.stem === stem);
+    const chosen = exact.length > 0 ? exact : books.filter((book) => book.stem === stem.replaceAll('_', '-'));
+    if (chosen.length === 0) throw new Error(`--book ${stem}: no paid book with that folder name in the content folder (a free book needs no product). Paid books: ${books.map((book) => book.stem).join(', ')}`);
     return chosen;
 }
 
