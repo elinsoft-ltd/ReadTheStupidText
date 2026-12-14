@@ -1158,6 +1158,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 5's Verify (plan cleanup rerun on the old Slice 550 text) has no recorded run.
 - [session] Item 46's Verify (a night where helper steps show on the board card) needs a night run.
 - [session] Item 80's Verify (the `report-step.md` chain runs as written) has no recorded run.
+- [owner] **You:** fix GitHub billing so ClaudeSkills checks start | open https://github.com/settings/billing ; the next session then merges PR #727 https://github.com/ashkansirous/ClaudeSkills/pull/727
+- [owner] **You:** clear the statusLine drift | run `! powershell -NoProfile -Command "D:/ClaudeSkills/install.ps1"`
+- [owner] **You:** remove the old raw-fetch-retry worktree | run `! git -C D:/ClaudeSkills worktree remove D:/ClaudeSkills-worktrees/raw-fetch-retry`
 
 ### Slice 627: Feedback loop 2026-12-12-0031: night tooling and product leftovers ([slice](slices/627-feedback-loop-2026-12-12-0031-leftovers.md))
 - [chrome] A hung iOS simulator flow fails at the step cap (item 23b; `dinoreader-ios-sim.yml`). (live check 2026-12-13: unreachable: no flow hung in the runs read)
