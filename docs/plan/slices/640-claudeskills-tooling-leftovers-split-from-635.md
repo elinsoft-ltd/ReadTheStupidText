@@ -3,7 +3,9 @@
 
 *In progress 2026-12-14: items 1, 4 and 5 done, items 2 and 3 open (listed under each); ClaudeSkills PR #725 (c2665f0) and repo PR #2019 (097284e1b) merged, ClaudeSkills PR #727 (item 28) not merged.*
 
-resume: merge ClaudeSkills PR #727 (https://github.com/ashkansirous/ClaudeSkills/pull/727) once its checks can start.
+Note (2026-12-14-1531 feedback loop): moved from `parked` back to `planned` so the next night retries items 2 and 3. Park reason was: "outside: owner runs install.ps1 (statusLine drift, item 19) and the leftover worktree D:/ClaudeSkills-worktrees/raw-fetch-retry removal (item 18)".
+
+resume: ClaudeSkills #728 (Slice 117, merge without Actions checks) merges first (https://github.com/ashkansirous/ClaudeSkills/pull/728); then #726, #727 and #724 merge on the local gate. Checks there never start (workflows off by the owner's choice), so do not wait for them.
 
 Split out of Slice 635 (a 58-item bag, past the 15-item rule of Slice 94). All work is in D:\ClaudeSkills (branch, PR, merge, then `install.ps1`). The item text and Verify lines are in Slice 635 under the same numbers; the slice file of 635 wins on wording. No outside waits.
 
