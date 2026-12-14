@@ -195,7 +195,7 @@ public sealed class BookTextCurrencyTests
     public void The_book_update_event_name_is_the_one_the_worker_accepts()
     {
         Assert.Equal("book_update", DinoReader.Core.UsageEventName.BookUpdate);
-        Assert.Equal(["staged", "updated", "skipped_edited", "failed"], BookUpdateResult.All);
+        Assert.Equal(["staged", "updated", "skipped_edited", "failed", "skipped_schema"], BookUpdateResult.All);
     }
 
     [Fact]

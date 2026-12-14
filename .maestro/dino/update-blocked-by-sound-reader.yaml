@@ -1,0 +1,353 @@
+# Slice 641 (Verification, "Device, Android and iOS"): a newer book whose Farsi sound fields exclude the app's reader number is not taken; the same book with supporting fields updates.
+# Debug hooks only, no network store: test-store mode=ok, then store-pack-schema (lists an fa pack for Three Little Pigs with the given Schema-version and Compatibility-Schema-Versions)
+# and seed-old-book (the copy on the shelf becomes one version behind and the audio run checks it).
+# The Farsi sound on the phone is the fixture pack (install-audio-pack, v9999, above the listed v1, so nothing is downloaded for it).
+# Whether the newer copy was taken is read from the log only: an update keeps the stored title and serves the same pages, so nothing on the shelf changes.
+# Part 1: schema=2 with no compatible reader: "book_update skipped_schema:1:2", and the old book is read in Farsi to its last page with its clips.
+# Part 2: schema=2 compatible=1: the newer copy is staged and swapped in ("book_update updated").
+# To see it fail against the old behaviour (no gate): part 1 takes the update, so no skipped_schema line is written.
+# Same flow on Android and iOS: the first launch passes launch arguments, every later hook goes as launch arguments (stopApp: false) on Android and as openLink on the dino-test:// URL on iOS
+# (dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, then looks for them in the app log).
+# clearState on Android only (iOS flows never use it; the CI simulator is fresh): wipes the app's data (settings, own books, downloaded packs); fine here: the flow imports and installs what it needs.
+# At the end the test store goes offline: no later listing run in this app process can take the update and write part 2's "book_update updated" for it.
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK install-audio-pack ok
+# expect-log: HOOK store-pack-schema ok three-little-pigs fa schema=2 compatible=
+# expect-log: HOOK seed-old-book ok
+# expect-log: [BookUpdate] book_update skipped_schema:1:2
+# expect-log: HOOK open-book opened page=1
+# expect-log: [AudioPack] premade clip plays
+# expect-log: [Reading] book finished: read all
+# expect-log: HOOK store-pack-schema ok three-little-pigs fa schema=2 compatible=1
+# expect-log: [BookUpdate] book_update staged
+# expect-log: [BookUpdate] book_update updated
+appId: uk.sirous.dinoreader.dbg
+name: An update whose Farsi sound needs a newer reader is not taken, a supporting one is
+# Runs after the flow pass or fail: test store offline (first, see the header), no fixture pack, English screens.
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: test-store
+              mode: offline
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: remove-audio-pack
+              id: three-little-pigs
+              lang: fa
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: set-language
+              lang: en
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - openLink: "dino-test://test-store?mode=offline"
+        - runFlow:
+            when:
+              platform: iOS
+              visible: ".*Open in.*"
+            commands:
+              - tapOn:
+                  text: Open
+        - openLink: "dino-test://remove-audio-pack?id=three-little-pigs&lang=fa"
+        - runFlow:
+            when:
+              platform: iOS
+              visible: ".*Open in.*"
+            commands:
+              - tapOn:
+                  text: Open
+        - openLink: "dino-test://set-language?lang=en"
+        - runFlow:
+            when:
+              platform: iOS
+              visible: ".*Open in.*"
+            commands:
+              - tapOn:
+                  text: Open
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          # clearState: wipes the app's data (settings, own books, downloaded packs); fine here: the flow imports and installs what it needs.
+          clearState: true
+          arguments:
+            cmd: test-store
+            mode: ok
+      - extendedWaitUntil:
+          visible:
+            id: FirstRunLanguage
+          timeout: 25000
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: skip-first-run
+            lang: en
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # launchApp-restart: iOS reads launch arguments only at a start, and this is the flow's first launch on iOS (the launch above is Android only).
+      - launchApp:
+          arguments:
+            cmd: test-store
+            mode: ok
+      - openLink: "dino-test://skip-first-run?lang=en"
+      # iOS asks "Open in <app>?" for a custom-scheme link: Open is tapped only while that prompt's own text is on screen.
+      - runFlow:
+          when:
+            platform: iOS
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# The book is put on the shelf when an earlier run left it out (a book already there is fine), and a fixture pack a killed run left is taken out.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: import-test-book
+            id: three-little-pigs
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dino-test://import-test-book?id=three-little-pigs"
+      - runFlow:
+          when:
+            platform: iOS
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+- extendedWaitUntil:
+    visible: ".*Three Little Pigs.*"
+    timeout: 60000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: remove-audio-pack
+            id: three-little-pigs
+            lang: fa
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: set-language
+            lang: fa
+            voice: "0"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dino-test://remove-audio-pack?id=three-little-pigs&lang=fa"
+      - runFlow:
+          when:
+            platform: iOS
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+      - openLink: "dino-test://set-language?lang=fa&voice=0"
+      - runFlow:
+          when:
+            platform: iOS
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: install-audio-pack
+            id: three-little-pigs
+            lang: fa
+            version: "9999"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dino-test://install-audio-pack?id=three-little-pigs&lang=fa&version=9999"
+      - runFlow:
+          when:
+            platform: iOS
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+# The install runs in the background (a few small files): give it a moment before the update check looks the pack up.
+- extendedWaitUntil:
+    visible:
+      id: PackInstallNeverShown
+    timeout: 6000
+    optional: true
+# Part 1: the listed Farsi sound needs reader 2 and names no older one.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: store-pack-schema
+            id: three-little-pigs
+            lang: fa
+            schema: "2"
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: seed-old-book
+            id: three-little-pigs
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dino-test://store-pack-schema?id=three-little-pigs&lang=fa&schema=2"
+      - runFlow:
+          when:
+            platform: iOS
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+      - openLink: "dino-test://seed-old-book?id=three-little-pigs"
+      - runFlow:
+          when:
+            platform: iOS
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+# The audio run lists the test store and would stage and swap a newer copy within seconds (part 2 shows it does): give it that time before the old book is read.
+- extendedWaitUntil:
+    visible:
+      id: BookUpdateNeverShown
+    timeout: 20000
+    optional: true
+- assertVisible:
+    id: StoryTile
+# Farsi still plays the old book to its last page (speed 2 is held for this app run only, never saved).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: open-book
+            id: three-little-pigs
+            page: "1"
+            play: "1"
+            speed: "2"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dino-test://open-book?id=three-little-pigs&page=1&play=1&speed=2"
+      - runFlow:
+          when:
+            platform: iOS
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Pause|توقف"
+    timeout: 90000
+# The sound pill (ReadingAudioStatus) shows only while the current piece has no clip: waiting for it to go proves a pre-made clip plays.
+- extendedWaitUntil:
+    visible:
+      id: ReadingAudioStatus
+    timeout: 3000
+    optional: true
+- extendedWaitUntil:
+    notVisible:
+      id: ReadingAudioStatus
+    timeout: 120000
+# The Pause control goes when the read ends at the last page ("read all N of N pages", checked in the log).
+- extendedWaitUntil:
+    notVisible: "Pause|توقف"
+    timeout: 360000
+- tapOn:
+    id: ReadingBack
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+# Part 2: the same book, and the listed sound now names reader 1 as one that reads it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: store-pack-schema
+            id: three-little-pigs
+            lang: fa
+            schema: "2"
+            compatible: "1"
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: seed-old-book
+            id: three-little-pigs
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dino-test://store-pack-schema?id=three-little-pigs&lang=fa&schema=2&compatible=1"
+      - runFlow:
+          when:
+            platform: iOS
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+      - openLink: "dino-test://seed-old-book?id=three-little-pigs"
+      - runFlow:
+          when:
+            platform: iOS
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+# The newer copy is staged and swapped in in the background and nothing on screen changes: give it time (the "book_update updated" line is checked after the flow).
+- extendedWaitUntil:
+    visible:
+      id: BookUpdateNeverShown
+    timeout: 30000
+    optional: true

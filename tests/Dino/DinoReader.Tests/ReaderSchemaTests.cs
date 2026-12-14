@@ -1,0 +1,231 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using DinoReader.BookBuilder;
+using DinoReader.Core;
+
+namespace DinoReader.Tests;
+
+/// <summary>Slice 641: the reader schema number, what a book or sound pack says about it, the builder's lists and the app's gate.</summary>
+public sealed class ReaderSchemaTests : IDisposable
+{
+    private const string Id = "0123456789abcdef0123456789abcdef";
+    private const string Marked = "one ⟂ two";
+
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "dino-reader-schema-test-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
+
+    private static BookSchema Read(string json)
+    {
+        using JsonDocument document = JsonDocument.Parse(json);
+        return BookSchema.Read(document.RootElement);
+    }
+
+    private static StoreItem Listed(string audio)
+    {
+        string listing = """{"stories":[{"id":""" + $"\"{Id}\"" + ""","title":"Bear","language":"en","schemaVersion":1,"version":2,"downloadUrl":"/d","audio":{""" + audio + "}}]}";
+        return Assert.Single(StoreCatalog.Parse(listing));
+    }
+
+    private static string Pack(string language, string fields = "") => $$"""  "{{language}}":{"version":1,"bytes":5,"url":"/u"{{fields}}}""";
+
+    private static string Fields(int version, string older = "") => $$""","Schema-version":{{version}},"Compatibility-Schema-Versions":[{{older}}]""";
+
+    [Fact]
+    public void AFileWithNoFields_IsReadAsVersionOne_WithNoOlderReader()
+    {
+        BookSchema schema = Read("""{"version":3}""");
+
+        Assert.Equal(BookSchema.Original, schema);
+        Assert.True(schema.IsOriginal);
+        Assert.True(schema.Supports(1));
+        Assert.False(schema.Supports(2));
+    }
+
+    [Fact]
+    public void TheFields_AreRead_AndAnUnreadableEntryOfTheListIsLeftOut()
+    {
+        BookSchema schema = Read("""{"Schema-version":3,"Compatibility-Schema-Versions":[2,"1",0,1.5,2]}""");
+
+        Assert.Equal(new BookSchema(3, [2]), schema);
+        Assert.True(schema.Supports(3));
+        Assert.True(schema.Supports(2));
+        Assert.False(schema.Supports(1));
+    }
+
+    [Fact]
+    public void Listing_APackForANewerReader_IsNotOffered_ButStaysListed()
+    {
+        StoreItem item = Listed(Pack("fa", Fields(ReaderSchema.Version + 1)) + "," + Pack("en", Fields(ReaderSchema.Version + 1, $"{ReaderSchema.Version}")));
+
+        Assert.Null(item.AudioIn("fa"));
+        Assert.NotNull(item.ListedAudioIn("fa"));
+        Assert.NotNull(item.AudioIn("en"));
+    }
+
+    [Fact]
+    public void Gate_AnUpdateIsSkippedWhileFarsiSoundIsOnThePhone_AndTakenWithEnglishSoundOnly()
+    {
+        StoreItem item = Listed(Pack("fa", Fields(2)) + "," + Pack("en", Fields(2, "1")));
+
+        Assert.Equal(new BookSchema(2, []), ReaderGate.Blocking(item, ["fa"], app: 1));
+        Assert.Equal(new BookSchema(2, []), ReaderGate.Blocking(item, ["en", "fa"], app: 1));
+        Assert.Null(ReaderGate.Blocking(item, ["en"], app: 1));
+        Assert.Null(ReaderGate.Blocking(item, [], app: 1));
+    }
+
+    [Fact]
+    public void Gate_AListingWithNoFields_IsVersionOne()
+    {
+        StoreItem item = Listed(Pack("fa"));
+
+        Assert.Null(ReaderGate.Blocking(item, ["fa"], app: 1));
+        Assert.Equal(BookSchema.Original, ReaderGate.Blocking(item, ["fa"], app: 2));
+    }
+
+    [Fact]
+    public void StagedPackage_IsJudgedAgainByTheListedReaders_WhenItIsApplied()
+    {
+        Directory.CreateDirectory(_root);
+        string package = Path.Combine(_root, "v2.dino");
+        StoreItem item = Listed(Pack("fa", Fields(1)) + "," + Pack("en", Fields(2, "1")));
+
+        StagedReaders.Write(package, item.Audio);
+
+        Assert.Null(StagedReaders.Blocking(package, ["fa", "en"], app: 1));
+        Assert.Equal(new BookSchema(1, []), StagedReaders.Blocking(package, ["fa"], app: 2));
+        Assert.Null(StagedReaders.Blocking(package, ["en"], app: 2));
+        Assert.Null(StagedReaders.Blocking(package, [], app: 2));
+    }
+
+    [Fact]
+    public void StagedPackage_WithNoReadersFile_IsVersionOne()
+    {
+        Directory.CreateDirectory(_root);
+        string package = Path.Combine(_root, "v2.dino");
+
+        Assert.Null(StagedReaders.Blocking(package, ["fa"], app: 1));
+        Assert.Equal(BookSchema.Original, StagedReaders.Blocking(package, ["fa"], app: 2));
+
+        StagedReaders.Write(package, Listed(Pack("fa", Fields(2))).Audio);
+        StagedReaders.Delete(package);
+
+        Assert.Null(StagedReaders.Blocking(package, ["fa"], app: 1));
+    }
+
+    [Fact]
+    public async Task PackStore_NeverInstallsAPackForANewerReader()
+    {
+        var store = new AudioPackStore(Path.Combine(_root, "packs"), Path.Combine(_root, "cache"), new NoFetcher(), _ => { });
+
+        PackInstall result = await store.InstallAsync(Id, "fa", new AudioPackInfo(1, 10, "u") { Schema = new BookSchema(ReaderSchema.Version + 1, []) }, null, CancellationToken.None);
+
+        Assert.Equal(PackInstall.NotFound, result);
+        Assert.Empty(store.InstalledLanguages(Id));
+    }
+
+    [Fact]
+    public void PackStore_NamesTheLanguagesItHasAPackFor()
+    {
+        foreach (string folder in new[] { "fa-v1", "fa-v2", "en-v1", "de-v1.tmp" })
+        {
+            string path = Path.Combine(_root, "packs", Id, folder);
+            Directory.CreateDirectory(path);
+            File.WriteAllText(Path.Combine(path, PremadeAudio.ManifestFile), "{}");
+        }
+
+        var store = new AudioPackStore(Path.Combine(_root, "packs"), Path.Combine(_root, "cache"), new NoFetcher(), _ => { });
+
+        Assert.Equal(["en", "fa"], store.InstalledLanguages(Id));
+    }
+
+    // The older reader does not know the marker: it reads "one ⟂ two" as one piece and finds no clip for it, while the untouched language is found whole.
+    [Fact]
+    public void Builder_OneLanguageWithAMarkerLine_ListsNoOlderReader_AndTheOtherKeepsTheList()
+    {
+        var older = new ReaderBuild(1, "abc");
+        BookSchema fa = SchemaForOlderPieces(older, clips: ["one", "two"], oldPieces: [Marked]);
+        BookSchema en = SchemaForOlderPieces(older, clips: ["one", "two"], oldPieces: ["one", "two"]);
+
+        Assert.Equal(new BookSchema(2, []), fa);
+        Assert.Equal(new BookSchema(2, [1]), en);
+    }
+
+    private static BookSchema SchemaForOlderPieces(ReaderBuild older, string[] clips, string[] oldPieces)
+    {
+        PremadeAudio audio = PremadeAudio.Parse(Manifest(clips));
+        string listing = JsonSerializer.Serialize(new { sentences = oldPieces.Select((text, index) => new { index, text }) });
+        return ReaderCompatibility.SchemaFor([older], _ => FrozenReader.Count(FrozenReader.Pieces(listing), audio.ClipAt), current: 2);
+    }
+
+    private static string Manifest(string[] texts) =>
+        JsonSerializer.Serialize(new { version = 3, book = "tiny", language = "fa", entries = texts.Select((text, index) => new { index, hash = PremadeAudio.HashOf(text), clip = $"{index}.m4a" }) });
+
+    [Fact]
+    public void Builder_OnlyTheTwoVersionsBeforeTheCurrentOneAreProbed()
+    {
+        ReaderBuild[] readers = [new(3, "c"), new(1, "a"), new(2, "b"), new(4, "d")];
+
+        Assert.Equal([2, 3], ReaderCompatibility.Previous(readers, current: 4).Select(r => r.Version));
+        Assert.Empty(ReaderCompatibility.Previous(readers, current: 1));
+    }
+
+    [Fact]
+    public void Pack_SaysItsReaders_InTheZipAndTheMeta_AndOtherFieldsMakeANewVersion()
+    {
+        (BookFolder book, string clips, string store) = Arrange();
+
+        AudioPackRecord first = AudioPacks.Build(book, "fa", clips, store);
+        AudioPackRecord raised = AudioPacks.Build(book, "fa", clips, store, new BookSchema(2, [1]));
+        AudioPackRecord again = AudioPacks.Build(book, "fa", clips, store, new BookSchema(2, [1]));
+
+        Assert.Equal((1, 2, 2), (first.Version, raised.Version, again.Version));
+        Assert.Equal(raised.Bytes, again.Bytes);
+        using ZipArchive zip = ZipFile.OpenRead(Path.Combine(store, Id, "audio-fa-v2.zip"));
+        using var reader = new StreamReader(zip.GetEntry(AudioPacks.ManifestFile)!.Open(), Encoding.UTF8);
+        string manifest = reader.ReadToEnd();
+        Assert.Equal(new BookSchema(2, [1]), Read(manifest));
+        Assert.NotNull(PremadeAudio.Parse(manifest).ClipAt(0, "one"));
+        Assert.Contains("\"Schema-version\":2,\"Compatibility-Schema-Versions\":[1]", JsonSerializer.Serialize(AudioPacks.MetaOf(book)));
+    }
+
+    [Fact]
+    public void Book_GetsTheFieldsOfEveryLanguageWithAPack()
+    {
+        (BookFolder book, string clips, string store) = Arrange();
+        BookFolder real = Books.All[0]; // a real book.json passes the reader's checks; the fixture's own info has no back cover
+        File.Copy(Path.Combine(real.Dir, BookFolder.BookFile), Path.Combine(book.Dir, BookFolder.BookFile));
+        File.WriteAllText(Path.Combine(book.Dir, BookFolder.StoryFile), "one");
+        AudioPacks.Build(book, "fa", clips, store);
+
+        ReaderCompatibility.WriteBookFields(book);
+
+        Assert.Equal(new BookSchema(ReaderSchema.Version, []), Books.ReadInfo(book.Dir).Schema!["fa"]);
+    }
+
+    private (BookFolder Book, string Clips, string Store) Arrange()
+    {
+        string bookDir = Path.Combine(_root, "book");
+        string clips = Path.Combine(_root, "clips");
+        Directory.CreateDirectory(bookDir);
+        Directory.CreateDirectory(clips);
+        File.WriteAllText(Path.Combine(bookDir, AudioPacks.CastFile), """{"version":1,"narrator":{"voice":"Hali","style":"warm"},"characters":{}}""");
+        File.WriteAllText(Path.Combine(clips, "0.m4a"), "clip");
+        File.WriteAllText(Path.Combine(clips, AudioPacks.ManifestFile), Manifest(["one"]));
+        var info = new BookInfo(BookKind.Store, Id, "Tiny", 1, 3, 6, "Me", "Mine", 0, "2026-10-27", 0, null, null, null, null, null);
+        return (new BookFolder("tiny", bookDir, info), clips, Path.Combine(_root, "store"));
+    }
+
+    private sealed class NoFetcher : IAudioPackFetcher
+    {
+        public Task FetchAsync(string url, string toPath, IProgress<long> bytesSoFar, CancellationToken cancel) =>
+            throw new InvalidOperationException("A refused pack is never fetched.");
+    }
+}

@@ -46,6 +46,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Slice 641: check-schema builds the older readers from their commits (tools/dino/reader-schema/versions.json)
 
       - name: Set up .NET 11
         uses: actions/setup-dotnet@v6
@@ -172,6 +174,11 @@ jobs:
 
       - name: Fetch the high-res pictures
         run: git lfs pull --include "content/dino/*/high-res/**" --exclude ""
+
+      # Slice 641: the schema fields written for every book language must be exactly what the frozen older readers find; a mismatch stops the job before anything is uploaded.
+      # It reads the audio manifests pulled above; a clip left as its LFS pointer file counts as present.
+      - name: Check the reader schema fields of every book
+        run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema
 
       # Exit 0 = all built, 2 = some invalid book skipped (the others built), anything else = a broken build: nothing is uploaded then.
       - name: Build the store books

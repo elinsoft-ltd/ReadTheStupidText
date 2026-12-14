@@ -28,13 +28,17 @@
           "version": 2,
           "bytes": 2500000,
           "listenSeconds": 240,
-          "url": "/api/stories/7d0e5a4e000040008000000000000a02/audio/fa?v=2",
+          "Schema-version": 1,
+          "Compatibility-Schema-Versions": [],
+          "url":"/api/stories/7d0e5a4e000040008000000000000a02/audio/fa?v=2",
           "listenUrl": "/api/stories/7d0e5a4e000040008000000000000a02/listen/fa?v=2"
         },
         "de": {
           "version": 1,
           "bytes": 2100000,
-          "url": "/api/stories/7d0e5a4e000040008000000000000a02/audio/de?v=1"
+          "Schema-version": 1,
+          "Compatibility-Schema-Versions": [],
+          "url":"/api/stories/7d0e5a4e000040008000000000000a02/audio/de?v=1"
         }
       },
       "tags": [

@@ -432,6 +432,28 @@ public sealed partial class AudioPackStore
 		}
 	}
 
+	/// <summary>The languages the phone has an installed sound pack for, of one book (Slice 641).</summary>
+	public IReadOnlyList<string> InstalledLanguages(string bookId)
+	{
+		RecoverInterruptedSwaps();
+		lock (_swapLock) // as InstalledVersion: never between the two renames of a swap
+		{
+			string bookFolder = BookFolder(bookId);
+			if (!IsSafe(bookId, "xx") || !Directory.Exists(bookFolder))
+			{
+				return [];
+			}
+
+			return Directory.EnumerateDirectories(bookFolder)
+				.Select(dir => (Dir: dir, Match: VersionFolder.Match(Path.GetFileName(dir))))
+				.Where(found => found.Match.Success && File.Exists(Path.Combine(found.Dir, PremadeAudio.ManifestFile)))
+				.Select(found => found.Match.Groups[1].Value)
+				.Distinct(StringComparer.Ordinal)
+				.Order(StringComparer.Ordinal)
+				.ToList();
+		}
+	}
+
 	private int? ListInstalledVersion(string bookId, string language)
 	{
 		string bookFolder = BookFolder(bookId);
@@ -661,6 +683,13 @@ public sealed partial class AudioPackStore
 		{
 			_log($"pack {bookId}/{language}: not a name this store keeps, skipped");
 			return PackInstall.Failed;
+		}
+
+		if (!pack.Schema.Supports())
+		{
+			// Slice 641: the planners never offer such a pack (StoreItem.AudioIn); this stops any caller that holds one from another listing
+			_log($"pack {bookId}/{language} v{pack.Version}: built for reader {pack.Schema.SchemaVersion}, this app is {ReaderSchema.Version}, not installed");
+			return PackInstall.NotFound;
 		}
 
 		CancellationToken waitToken = gateCancel ?? cancel; // Slice 474 item 7 (F14): a caller whose install runs on None (the zip is already local) still stops at the gate
