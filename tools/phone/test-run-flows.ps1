@@ -208,6 +208,11 @@ Assert-Equal 'dry run says nothing touched' $true ([bool]($lines -match 'DRY RUN
 $missingLines = @(& $engine -NoProfile -File (Join-Path $PSScriptRoot 'run-flows.ps1') -App dino -Flow 'no-such-flow' -DryRun 2>&1 | ForEach-Object { "$_" })
 Assert-Equal 'unknown flow is a SKIP line' $true ([bool]($missingLines -match 'SKIP no-such-flow: no flow'))
 
+# --- Slice 640 item 73: a repeated name runs once; -Repeat 3 plans three iterations
+$repeatLines = @(& $engine -NoProfile -File (Join-Path $PSScriptRoot 'run-flows.ps1') -App dino -Flow 'subscription,subscription' -Repeat 3 -DryRun 2>&1 | ForEach-Object { "$_" })
+Assert-Equal 'repeat dry run exit' 0 $LASTEXITCODE
+Assert-Equal 'repeat plans three iterations' 'subscription (1/3)|subscription (2/3)|subscription (3/3)' (@($repeatLines | Where-Object { $_ -match '^\s+RUN\s+(.+?): maestro' } | ForEach-Object { [regex]::Match($_, '^\s+RUN\s+(.+?): maestro').Groups[1].Value }) -join '|')
+
 # --- review 3: -App rtst takes the RTST flows (they declare the package without .dbg)
 $savedAllowTests = $env:RTST_ALLOW_TESTS; $env:RTST_ALLOW_TESTS = '1'   # Slice 510: a dry run never reaches a device, so the RTST maintenance guard is lifted for it only
 try {
