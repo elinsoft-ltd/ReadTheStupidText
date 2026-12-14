@@ -31,10 +31,14 @@
 - Skipped #5 (`reviews/639-high.md`): "The client rule no longer equals the Worker's, though `worker/CLAUDE.md:55` says to keep them equal." - the client file is outside this slice's Touches; the Worker drops what a 99.0.0 build sends (the Sonos confirm route included, fixed as #3), so nothing is recorded.
 - Skipped #3 (`reviews/639-medium.md`): "A retention step that fails during the one-time re-roll is not retried for old days, so their `retention_stats` rows keep the test counts." - needs a transient retention query failure during one of the few one-time re-roll runs; the counts left behind are a handful of test rows.
 - Skipped #5 (`reviews/639-medium.md`): "The new test checks the space after `99.0.0`, not that every `dino_usage` widget has the filter." - all current widgets carry the filter; the test is there to guard the query parse error.
+- Skipped #1 (`reviews/639-check.md`): "The doc still names the date 2026-12-15; the code now decides by the `#639` mark." - wording only, in a query note; the code is right.
+- Skipped #2 (`reviews/639-check.md`): "No test fails if `markDay` (the kept-day path) stops writing the mark (by reading; not mutation-run)." - test gap only; all three writers bind the mark today.
+- Skipped #3 (`reviews/639-check.md`): "The header and the `MAX_OLD_DAYS_PER_RUN` comment still say old days are those with no `rollup_days` row." - comment wording only; the `worker/CLAUDE.md` line is in the lift block below.
 
 ## Review
 - `D:\ReadTheStupidText-worktrees\reviews\639-high.md`
 - `D:\ReadTheStupidText-worktrees\reviews\639-medium.md`
+- `D:\ReadTheStupidText-worktrees\reviews\639-check.md`
 
 #### For CLAUDE.md
 Index pass: both rules go in `worker/CLAUDE.md`, as changes to the lines named.
