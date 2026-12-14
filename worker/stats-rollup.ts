@@ -4,8 +4,8 @@
 // has one row per day whose rollup was written. Each run replaces today and yesterday (UTC) always, plus at most MAX_OLD_DAYS_PER_RUN of
 // the oldest days in [today-89, today-2] that have no `rollup_days` row; a day older than today-89 is never read or touched. A day is one
 // D1 batch of exactly 3 statements (delete its rows, ONE multi-row insert of all its rows, mark the day), so data and mark land together or
-// not at all. One AE query per metric covers exactly the run's days (an IN list; 4 fetches a run; a failed or malformed answer skips the
-// whole run, nothing written); a day whose total of a metric (test builds included) is lower than D1's is "kept" (marked in rollup_days, rows untouched except a stale Sonos day's `sonos` rows, which are replaced); a D1
+// not at all. One AE query per metric covers exactly the run's days (an IN list; 4 fetches a run, the downloads one also carrying the
+// three play counts of Slice 643; a failed or malformed answer skips the whole run, nothing written); a day whose total of a metric (test builds included) is lower than D1's is "kept" (marked in rollup_days, rows untouched except a stale Sonos day's `sonos` rows, which are replaced); a D1
 // batch error skips that day. The run fails unless today's day was written or kept. Counting every D1 statement as a subrequest:
 // 4 AE + 1 done-days read + 1 totals read + 1 stale-Sonos-days read + 12 days x 3 + 1 meta write = 44 at most, then 3 for the retention totals (Slice 500, below) = 47, under 50.
 // Without the STATS binding, the token or the account id it logs and returns: nothing throws.
@@ -20,6 +20,22 @@ export const Metric = {
 } as const;
 export type MetricName = (typeof Metric)[keyof typeof Metric];
 export const METRICS: readonly MetricName[] = [Metric.Downloads, Metric.Listens, Metric.Seconds, Metric.SecondsEstimated];
+
+/** Slice 643: the three per-book counts the phone sends once each (first finish, first replay, first start in 30 days). Stored in daily_stats beside the dashboard's metrics, which /api/stats shows without them. */
+export const PlayMetric = {
+  FirstFinish: "first_finish",
+  Replayed: "replayed",
+  StartedMonth: "started_month",
+} as const;
+export type PlayMetricName = (typeof PlayMetric)[keyof typeof PlayMetric];
+export type StatMetricName = MetricName | PlayMetricName;
+
+const PLAY_METRIC_BY_EVENT: ReadonlyMap<unknown, PlayMetricName> = new Map([
+  ["book_first_finish", PlayMetric.FirstFinish],
+  ["book_replayed", PlayMetric.Replayed],
+  ["book_started_month", PlayMetric.StartedMonth],
+]);
+const PLAY_EVENT_LIST = [...PLAY_METRIC_BY_EVENT.keys()].map((name) => `'${name}'`).join(", ");
 
 export const Platform = {
   Android: "android",
@@ -56,7 +72,7 @@ export interface StatRow {
   readonly day: string;
   readonly book: string;
   readonly platform: string;
-  readonly metric: MetricName;
+  readonly metric: StatMetricName;
   readonly value: number;
 }
 
@@ -79,7 +95,8 @@ export function statsPlatform(platform: unknown, formFactor: unknown): string | 
 const NOT_SONOS_ESTIMATE = "NOT (blob7 = 'sonos' AND blob9 = 'estimated')";
 
 const WHERE_BY_METRIC: Readonly<Record<MetricName, string>> = {
-  [Metric.Downloads]: "blob1 = 'store_download'",
+  // Slice 643: the play counts are weighted the same way and share this query, so they cost no extra subrequest; `blob1 AS name` tells the lines apart.
+  [Metric.Downloads]: `(blob1 = 'store_download' OR blob1 IN (${PLAY_EVENT_LIST}))`,
   [Metric.Listens]: `(blob1 = 'book_listened' AND ${NOT_SONOS_ESTIMATE})`,
   [Metric.Seconds]: "((blob1 IN ('read_paused', 'read_stopped') AND double5 >= 0) OR (blob1 = 'book_listened' AND blob9 = 'reported' AND double5 >= 0))",
   [Metric.SecondsEstimated]: `(blob1 = 'book_listened' AND blob9 = 'estimated' AND double5 >= 0 AND ${NOT_SONOS_ESTIMATE})`,
@@ -102,17 +119,18 @@ const ROLLUP_RULE_MARK = "#639";
 /** The Analytics Engine SQL for one metric over exactly the given UTC days (an IN list, never a min-max span). */
 export function metricSql(metric: MetricName, days: readonly string[]): string {
   const dayList = days.map((day) => `'${day}'`).join(", ");
+  const byEvent = metric === Metric.Downloads;
   return [
-    `SELECT ${DAY_EXPRESSION} AS day, blob2 AS book, blob7 AS platform, blob12 AS form, blob6 AS version, ${VALUE_BY_METRIC[metric]} AS value`,
+    `SELECT ${DAY_EXPRESSION} AS day, blob2 AS book, blob7 AS platform, blob12 AS form, blob6 AS version, ${byEvent ? "blob1 AS name, " : ""}${VALUE_BY_METRIC[metric]} AS value`,
     "FROM dino_usage",
     `WHERE ${WHERE_BY_METRIC[metric]} AND ${DAY_EXPRESSION} IN (${dayList})`,
-    "GROUP BY day, book, platform, form, version",
+    `GROUP BY day, book, platform, form, version${byEvent ? ", name" : ""}`,
     "FORMAT JSON",
   ].join("\n");
 }
 
 /** Folds query rows into stat rows: unknown platforms are dropped, iPhone rows from several form factors are summed. */
-export function toStatRows(metric: MetricName, data: readonly Record<string, unknown>[]): StatRow[] {
+export function toStatRows(metric: StatMetricName, data: readonly Record<string, unknown>[]): StatRow[] {
   const merged = new Map<string, StatRow>();
   for (const line of data) {
     const platform = statsPlatform(line["platform"], line["form"]);
@@ -148,6 +166,18 @@ function isTestBuildLine(line: Record<string, unknown>): boolean {
   return line["version"] === TEST_BUILD_VERSION;
 }
 
+/** A query's rows: a play count's line (Slice 643, told by its event name) becomes its own metric, any other line is the query's `metric`. */
+function rowsByMetric(metric: MetricName, data: readonly Record<string, unknown>[]): StatRow[] {
+  const lines = new Map<StatMetricName, Record<string, unknown>[]>();
+  for (const line of data) {
+    const own = PLAY_METRIC_BY_EVENT.get(line["name"]) ?? metric;
+    const group = lines.get(own) ?? [];
+    group.push(line);
+    lines.set(own, group);
+  }
+  return [...lines].flatMap(([own, group]) => toStatRows(own, group));
+}
+
 /** One metric's rows over exactly the given UTC days (one fetch); a non-200 or an answer without a `data` array throws (the run is then skipped). */
 async function queryMetric(env: StatsEnv, fetchFn: typeof fetch, metric: MetricName, days: readonly string[]): Promise<DayRows> {
   const response = await fetchFn(`${AE_SQL_URL}/${env.ANALYTICS_ACCOUNT_ID}/analytics_engine/sql`, {
@@ -159,7 +189,7 @@ async function queryMetric(env: StatsEnv, fetchFn: typeof fetch, metric: MetricN
   const body = (await response.json()) as { data?: unknown } | null;
   if (body === null || typeof body !== "object" || !Array.isArray(body.data)) throw new Error(`Analytics Engine answer for ${metric} has no data array`);
   const data = body.data as Record<string, unknown>[];
-  return { real: toStatRows(metric, data.filter((line) => !isTestBuildLine(line))), testBuild: toStatRows(metric, data.filter(isTestBuildLine)) };
+  return { real: rowsByMetric(metric, data.filter((line) => !isTestBuildLine(line))), testBuild: rowsByMetric(metric, data.filter(isTestBuildLine)) };
 }
 
 /** The run's rows grouped by day: one AE fetch per metric (four in all) covering every target day. */

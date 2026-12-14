@@ -48,8 +48,14 @@ public sealed class UsageCounter
 
 	private readonly ConfigFallbackHold _configHold; // Slice 273 part C: the default config has telemetry off, so config and first-launch ui_language fallbacks wait for the first real one
 
+	private readonly AppConfigClient _config;
+
+	/// <summary>Slice 643: false while no real config is held, when the default has telemetry off and a count recorded now is dropped, so a one-time note must not be used up.</summary>
+	public bool ConfigKnown => _config.HasCopy;
+
 	public UsageCounter(AppConfigClient config)
 	{
+		_config = config;
 		_listenTimer = new System.Threading.Timer(_ => OnListenTimer(), null, Timeout.Infinite, Timeout.Infinite);
 		_configHold = new ConfigFallbackHold(() => config.HasCopy, (area, reason, language) => RecordGeneralFallback(area, reason, language));
 		config.Fetched += (_, _) => _configHold.Release(); // every successful fetch, not only a changed config

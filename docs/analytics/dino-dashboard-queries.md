@@ -21,6 +21,11 @@ FORMAT JSON
 | `listens` | `blob1 = 'book_listened'` | `SUM(_sample_interval * double1)` |
 | `seconds` | `(blob1 IN ('read_paused', 'read_stopped') AND double5 >= 0) OR (blob1 = 'book_listened' AND blob9 = 'reported' AND double5 >= 0)` | `SUM(_sample_interval * double1 * double5)` |
 | `seconds_estimated` | `blob1 = 'book_listened' AND blob9 = 'estimated' AND double5 >= 0` | `SUM(_sample_interval * double1 * double5)` |
+| `first_finish` | `blob1 = 'book_first_finish'` | `SUM(_sample_interval * double1)` |
+| `replayed` | `blob1 = 'book_replayed'` | `SUM(_sample_interval * double1)` |
+| `started_month` | `blob1 = 'book_started_month'` | `SUM(_sample_interval * double1)` |
+
+The last three (Slice 643) are one-time counts a phone sends from its own note per store book: its first finish of the book, its first start after that, and a start when it counted none for that book in the last 30 days, so each total is close to a number of phones. They take no query of their own: the `downloads` query also takes their rows and selects `blob1 AS name` (grouped by it too), and the rollup files each row under its metric. `/api/stats` leaves them out.
 
 No double counting in `seconds`: the app's `read_paused` and `read_stopped` rows each carry only the whole seconds heard since the previous paused/stopped row of the reading (`src/Dino/DinoReader.App/ListenTally.cs:113-116`, `TakeSeconds`, which advances `_reportedMilliseconds`; contract in `docs/plan/slices/288-dino-listens-and-listening-time.md:33-34`), not a running total, and the app's `book_listened` carries no seconds (only Sonos's `reported`/`estimated` rows do), so the sum over pause and stop rows is the played time.
 
