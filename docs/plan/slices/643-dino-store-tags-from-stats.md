@@ -1,9 +1,9 @@
 ### Slice 643 — Dino store tags worked out each day from real use
 **Product:** Dino
 
-*Planned.*
+*In progress: part B built 2026-12-14 (B1-B4); parts A and C open.*
 
-**Touches:** `worker/stories.ts`, `worker/index.ts`, `worker/events/dino.ts`, `worker/stats-rollup.ts`, `worker/store-tags.ts` (new), `worker/store-tags.test.mjs` (new), `worker/schema/stats.sql`, `worker/stories.test.mjs`, `worker/stories-catalogue.test.mjs`, `worker/stories-contract.test.mjs`, `worker/events.test.mjs`, `worker/CLAUDE.md`, `src/Dino/DinoReader.Core/StoreTag.cs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/FirstBooks.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/BookPlayNotes.cs` (new), `src/Dino/DinoReader.App/StoreTagBadge.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/FirstBooksPage.Card.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/Reading/ReadingCounts.cs`, `src/Dino/DinoReader.App/Testing/TestStore.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `src/Dino/DinoReader.App/CLAUDE.md`, `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `tools/dino/DinoReader.BookBuilder/Books.cs`, `site/dino/privacy.html`, `docs/analytics/dino-dashboard-queries.md`, `tests/Dino/DinoReader.Tests/StoreTagTests.cs`, `tests/Dino/DinoReader.Tests/StoreContractTests.cs`, `tests/Dino/DinoReader.Tests/StoreEveryFieldFixtureTests.cs`, `tests/Dino/DinoReader.Tests/FirstBooksTests.cs`, `tests/Dino/DinoReader.Tests/BookPlayNotesTests.cs` (new)
+**Touches:** `worker/stories.ts`, `worker/index.ts`, `worker/events/dino.ts`, `worker/stats-rollup.ts`, `worker/store-tags.ts` (new), `worker/store-tags.test.mjs` (new), `worker/schema/stats.sql`, `worker/stories.test.mjs`, `worker/stories-catalogue.test.mjs`, `worker/stories-contract.test.mjs`, `worker/events.test.mjs`, `worker/CLAUDE.md`, `src/Dino/DinoReader.Core/StoreTag.cs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/FirstBooks.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/BookPlayNotes.cs` (new), `src/Dino/DinoReader.App/StoreTagBadge.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/FirstBooksPage.Card.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/Reading/ReadingCounts.cs`, `src/Dino/DinoReader.App/Testing/TestStore.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `src/Dino/DinoReader.App/CLAUDE.md`, `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `tools/dino/DinoReader.BookBuilder/Books.cs`, `site/dino/privacy.html`, `docs/analytics/dino-dashboard-queries.md`, `tests/Dino/DinoReader.Tests/StoreTagTests.cs`, `tests/Dino/DinoReader.Tests/StoreContractTests.cs`, `tests/Dino/DinoReader.Tests/StoreEveryFieldFixtureTests.cs`, `tests/Dino/DinoReader.Tests/FirstBooksTests.cs`, `tests/Dino/DinoReader.Tests/BookPlayNotesTests.cs` (new), `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `STORE.md`
 
 **Replaces:** the hand-set `tags` array in each book's `book.json` / R2 `meta.json` (read by `worker/stories.ts` `parseTags`, enum `StoreTag` = Hot, Popular, Recommended, New). Default today: whatever the book file says, forever. Covered by: the daily computed tag (one per book at most). Hot and Recommended: dropped on purpose (owner, 2026-12-14). Sorting "tagged books first" (`worker/stories.ts` `compareEntries` and `StoreCatalog.cs`, which must match): kept, using the computed tag. Any other reader of tags (`FirstBooks.cs`, `sonos-shelves.ts`, the book builder): checked and moved to the computed tag or to no tag.
 
@@ -40,13 +40,16 @@ The store's badges ("New", "Hot", "Popular", "Recommended") are typed by hand in
 
 **B. The phone's three one-time counts**
 
-**Touches, part B:** `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/BookPlayNotes.cs` (new), `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/Reading/ReadingCounts.cs`, `tests/Dino/DinoReader.Tests/BookPlayNotesTests.cs` (new), `worker/events/dino.ts`, `worker/events.test.mjs`, `worker/stats-rollup.ts`, `worker/schema/stats.sql`, `site/dino/privacy.html`, `docs/analytics/dino-dashboard-queries.md`, `worker/CLAUDE.md`
+**Touches, part B:** `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/BookPlayNotes.cs` (new), `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/Reading/ReadingCounts.cs`, `tests/Dino/DinoReader.Tests/BookPlayNotesTests.cs` (new), `worker/events/dino.ts`, `worker/events.test.mjs`, `worker/stats-rollup.ts`, `worker/schema/stats.sql`, `site/dino/privacy.html`, `docs/analytics/dino-dashboard-queries.md`, `worker/CLAUDE.md`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `STORE.md`
 **Waits for:** none
 
-- [ ] **B1.** `BookPlayNotes` (pure, in Core): per store book it keeps "first finish sent", "replay sent" and "last monthly start sent" (date), saved on the phone with the app's existing local settings store, and decides which of the three counts to send on a start and on a finish (Decision 2). Own books (`own`) get no notes. Tests cover: first finish once, replay only after a finish and only once, monthly start again after 30 days and not before, notes survive an app restart.
-- [ ] **B2.** `ReadingSession` sends them next to the existing `read_started` / `book_finished` counts through the existing usage queue (test builds and debug stay out as today). Android and iOS: the same shared code; checked on both in Verification.
-- [ ] **B3.** Worker: the three names join the allowed Dino event list in `worker/events/dino.ts`; the hourly rollup (`worker/stats-rollup.ts`) adds three per-book daily metrics to D1 `daily_stats` (`first_finish`, `replayed`, `started_month`, weighted like the others, test builds excluded). `docs/analytics/dino-dashboard-queries.md` and `worker/CLAUDE.md` list them.
-- [ ] **B4.** `site/dino/privacy.html`: one sentence in the list of counts: whether this was the first time this phone finished a book, the first time it played a finished book again, and the first time this month it started a book; the phone remembers this only on the phone, and no ID is sent.
+- [x] **B1.** `BookPlayNotes` (pure, in Core): per store book it keeps "first finish sent", "replay sent" and "last monthly start sent" (date), saved on the phone with the app's existing local settings store, and decides which of the three counts to send on a start and on a finish (Decision 2). Own books (`own`) get no notes. Tests cover: first finish once, replay only after a finish and only once, monthly start again after 30 days and not before, notes survive an app restart.
+- [x] **B2.** `ReadingSession` sends them next to the existing `read_started` / `book_finished` counts through the existing usage queue (test builds and debug stay out as today). Android and iOS: the same shared code; checked on both in Verification.
+  Device evidence (Android): PASS on the S21, Debug build, one `book_first_finish`, one `book_replayed` and one `book_started_month` queued over two full plays; nothing sent to production (DebugBuild gate). iOS is not checked (see Not yet verified).
+- [x] **B3.** Worker: the three names join the allowed Dino event list in `worker/events/dino.ts`; the hourly rollup (`worker/stats-rollup.ts`) adds three per-book daily metrics to D1 `daily_stats` (`first_finish`, `replayed`, `started_month`, weighted like the others, test builds excluded). `docs/analytics/dino-dashboard-queries.md` and `worker/CLAUDE.md` list them.
+- [x] **B4.** `site/dino/privacy.html`: one sentence in the list of counts: whether this was the first time this phone finished a book, the first time it played a finished book again, and the first time this month it started a book; the phone remembers this only on the phone, and no ID is sent.
+
+Any start after a finish counts as replayed, a single tapped sentence included (Decision 2; review finding 2 skipped)
 
 **C. Kids' favourite and Popular, every day**
 
@@ -63,3 +66,36 @@ The store's badges ("New", "Hot", "Popular", "Recommended") are typed by hand in
 - Live, after C ships: the `store_tags` table in D1 `dino-stats` has today's rows (read through the Cloudflare API).
 - Device, Android (S21) and iOS: the store page shows the New badge only on those books, and the Kids' favourite label renders in English and Farsi (screenshot of a test store item with that tag via `TestStore`).
 - Device, Android: start and finish a store book twice on a Release build; the usage queue holds one `book_first_finish`, one `book_replayed`, one `book_started_month`.
+
+#### Changed while building (part B)
+
+- The counts are sent from `src/Dino/DinoReader.App/Reading/ReadingCounts.cs`, not from `ReadingSession.cs` as B2 words it.
+- The privacy page says "for the first time in 30 days", where B4 words it "the first time this month".
+- No note is written and no count sent before a remote config is held (`UsageCounter.ConfigKnown`).
+
+#### From review
+
+- review read: `reviews/s643b-high.md` findings 5/5 "A count dropped before the first config fetch is noted as sent and lost for good."
+- review read: `reviews/s643b-medium.md` findings 5/5 "A one-time play note is used up when its count is dropped because counting is off."
+- High pass: findings 1, 3, 4 and 5 fixed; finding 2 skipped:
+- Skipped #2 (`reviews/s643b-high.md`): "Hearing one tapped line right after finishing counts as replaying the book." - any start after a finish counts as replayed, a single tapped sentence included (Decision 2)
+- Medium pass: no important findings; all 5 small ones listed, not fixed:
+- Skipped #1 (`reviews/s643b-medium.md`): "A one-time play note is used up when its count is dropped because counting is off." - small, and the gate sends only important findings to a fix
+- Skipped #2 (`reviews/s643b-medium.md`): "read every metric, the new play rows included" - small, and the gate sends only important findings to a fix; `worker/stats.ts` is outside this part's diff
+- Skipped #3 (`reviews/s643b-medium.md`): "outside the try in `BookPlayNotes`, on the read-start path" - small, and the gate sends only important findings to a fix
+- Skipped #4 (`reviews/s643b-medium.md`): "keeps the effective date of 10 December 2026" - small, and the gate sends only important findings to a fix
+- Skipped #5 (`reviews/s643b-medium.md`): "After a rollback of the Worker, days that already hold play rows stop refreshing downloads and listens." - small, and the gate sends only important findings to a fix
+
+#### Not yet verified
+
+- [session] Part B: the queue check on a Release build was not run (the device pass was a Debug build). A Release build has no test hooks and its counts would be real, so do not run it on a test device; after release, read `dino_usage` for the three names.
+- [cloud] Part B: the three counts are not checked on iOS (no iOS device here; an iOS simulator run in CI has not been tried).
+- [session] Part B: the no-config state (no note, no count) is not checked on a device; there is no scripted way to reach it.
+
+## Review
+
+Findings files (in `D:/ReadTheStupidText-worktrees/reviews/`):
+
+- `reviews/s643b-high.md`
+- `reviews/s643b-medium.md`
+- `reviews/s643b-suite.md`

@@ -77,6 +77,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_session.StateChanged += OnSessionStateChanged;
 		_session.PieceAudio += OnPieceAudio;
 		_wait = BuildWait();
+		_playNotes = NewPlayNotes(usage);
 		WireCounts();
 		WireMusic(); // Slice 484
 		_session.Failed += OnReadFailed;
