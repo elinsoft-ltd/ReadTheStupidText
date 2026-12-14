@@ -1,0 +1,326 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-14T10:00:00Z"
+ },
+ "title": "Dino Reader store ideas",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 1690,
+   "title": "1 · Store home",
+   "is_interactive": true
+  },
+  "Book.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 1370,
+   "title": "2 · Book page",
+   "is_interactive": true
+  },
+  "Preview.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3 · Free preview",
+   "is_interactive": true
+  },
+  "PreviewEnd.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4 · End of preview",
+   "is_interactive": true
+  },
+  "Plans.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5 · Dino Plus (from the book page or preview end)",
+   "is_interactive": true
+  },
+  "AllBooksNone.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1a · All books (no filter)",
+   "is_interactive": true
+  },
+  "AllBooks.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1b · All books, from Kids’ favourites › See all",
+   "is_interactive": true
+  },
+  "AllBooksFilter.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1c · Add filter",
+   "is_interactive": true
+  },
+  "WinMain.dc.html": {
+   "x": 0,
+   "y": 2070,
+   "w": 1280,
+   "h": 1720,
+   "title": "Win · Store home (full scroll)",
+   "is_interactive": true
+  },
+  "WinAllBooks.dc.html": {
+   "x": 1360,
+   "y": 2070,
+   "w": 1280,
+   "h": 800,
+   "title": "Win · All books, filters always shown on the right",
+   "is_interactive": true
+  },
+  "WinAllBooksNone.dc.html": {
+   "x": 2720,
+   "y": 2070,
+   "w": 1280,
+   "h": 800,
+   "title": "Win · All books, no filter",
+   "is_interactive": true
+  },
+  "WinBook.dc.html": {
+   "x": 4080,
+   "y": 2070,
+   "w": 1280,
+   "h": 1500,
+   "title": "Win · Book page (full scroll)",
+   "is_interactive": true
+  },
+  "WinPreview.dc.html": {
+   "x": 5440,
+   "y": 2070,
+   "w": 1280,
+   "h": 800,
+   "title": "Win · Free preview",
+   "is_interactive": true
+  },
+  "WinPreviewEnd.dc.html": {
+   "x": 6800,
+   "y": 2070,
+   "w": 1280,
+   "h": 800,
+   "title": "Win · End of preview",
+   "is_interactive": true
+  },
+  "WinPlans.dc.html": {
+   "x": 8160,
+   "y": 2070,
+   "w": 1280,
+   "h": 800,
+   "title": "Win · Dino Plus",
+   "is_interactive": true
+  },
+  "PadMain.dc.html": {
+   "x": 0,
+   "y": 4170,
+   "w": 834,
+   "h": 1700,
+   "title": "iPad · Store home (full scroll)",
+   "is_interactive": true
+  },
+  "PadAllBooks.dc.html": {
+   "x": 914,
+   "y": 4170,
+   "w": 834,
+   "h": 1194,
+   "title": "iPad · All books via Kids favourites › See all",
+   "is_interactive": true
+  },
+  "PadAllBooksNone.dc.html": {
+   "x": 1828,
+   "y": 4170,
+   "w": 834,
+   "h": 1194,
+   "title": "iPad · All books, no filter",
+   "is_interactive": true
+  },
+  "PadAllBooksFilter.dc.html": {
+   "x": 2742,
+   "y": 4170,
+   "w": 834,
+   "h": 1194,
+   "title": "iPad · Add filter",
+   "is_interactive": true
+  },
+  "PadBook.dc.html": {
+   "x": 3656,
+   "y": 4170,
+   "w": 834,
+   "h": 1560,
+   "title": "iPad · Book page (full scroll)",
+   "is_interactive": true
+  },
+  "PadPreview.dc.html": {
+   "x": 4570,
+   "y": 4170,
+   "w": 834,
+   "h": 1194,
+   "title": "iPad · Free preview",
+   "is_interactive": true
+  },
+  "PadPreviewEnd.dc.html": {
+   "x": 5484,
+   "y": 4170,
+   "w": 834,
+   "h": 1194,
+   "title": "iPad · End of preview",
+   "is_interactive": true
+  },
+  "PadPlans.dc.html": {
+   "x": 6398,
+   "y": 4170,
+   "w": 834,
+   "h": 1194,
+   "title": "iPad · Dino Plus",
+   "is_interactive": true
+  },
+  "DuoMain.dc.html": {
+   "x": 0,
+   "y": 6250,
+   "w": 867,
+   "h": 613,
+   "title": "Duo · Store home (left) + book page (right)",
+   "is_interactive": true
+  },
+  "DuoAllBooks.dc.html": {
+   "x": 947,
+   "y": 6250,
+   "w": 867,
+   "h": 613,
+   "title": "Duo · All books (left) + filters (right)",
+   "is_interactive": true
+  },
+  "DuoPreview.dc.html": {
+   "x": 1894,
+   "y": 6250,
+   "w": 867,
+   "h": 613,
+   "title": "Duo · Free preview (picture left, words right)",
+   "is_interactive": true
+  },
+  "DuoPreviewEnd.dc.html": {
+   "x": 2841,
+   "y": 6250,
+   "w": 867,
+   "h": 613,
+   "title": "Duo · End of preview",
+   "is_interactive": true
+  },
+  "DuoPlans.dc.html": {
+   "x": 3788,
+   "y": 6250,
+   "w": 867,
+   "h": 613,
+   "title": "Duo · Dino Plus",
+   "is_interactive": true
+  },
+  "MemberMain.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 1690,
+   "title": "6 · Member: store home (badge + Included)",
+   "is_interactive": true
+  },
+  "MemberSheet.dc.html": {
+   "x": 4230,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6a · Member: tap the Dino Plus badge",
+   "is_interactive": true
+  },
+  "MemberBook.dc.html": {
+   "x": 4700,
+   "y": 0,
+   "w": 390,
+   "h": 1370,
+   "title": "6b · Member: book page",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Book.dc.html",
+  "Preview.dc.html",
+  "PreviewEnd.dc.html",
+  "Plans.dc.html",
+  "AllBooksNone.dc.html",
+  "AllBooks.dc.html",
+  "AllBooksFilter.dc.html",
+  "WinMain.dc.html",
+  "WinAllBooks.dc.html",
+  "WinAllBooksNone.dc.html",
+  "WinBook.dc.html",
+  "WinPreview.dc.html",
+  "WinPreviewEnd.dc.html",
+  "WinPlans.dc.html",
+  "PadMain.dc.html",
+  "PadAllBooks.dc.html",
+  "PadAllBooksNone.dc.html",
+  "PadAllBooksFilter.dc.html",
+  "PadBook.dc.html",
+  "PadPreview.dc.html",
+  "PadPreviewEnd.dc.html",
+  "PadPlans.dc.html",
+  "DuoMain.dc.html",
+  "DuoAllBooks.dc.html",
+  "DuoPreview.dc.html",
+  "DuoPreviewEnd.dc.html",
+  "DuoPlans.dc.html",
+  "MemberMain.dc.html",
+  "MemberSheet.dc.html",
+  "MemberBook.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "A better store",
+   "kind": "title1",
+   "maxW": 5090
+  },
+  "t_Win": {
+   "x": 0,
+   "y": 1810,
+   "text": "Windows",
+   "kind": "title1",
+   "maxW": 9440
+  },
+  "t_Pad": {
+   "x": 0,
+   "y": 3910,
+   "text": "iPad",
+   "kind": "title1",
+   "maxW": 7232
+  },
+  "t_Duo": {
+   "x": 0,
+   "y": 5990,
+   "text": "iPhone Duo (unfolded)",
+   "kind": "title1",
+   "maxW": 4655
+  }
+ },
+ "designSystems": []
+}
