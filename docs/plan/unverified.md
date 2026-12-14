@@ -82,6 +82,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 642: Dino iOS: every TestFlight build since the Firebase config crashes at launch ([slice](slices/642-dino-ios-launch-crash-firebase-plist.md))
+- [owner] **You:** install Dino 1.139.7 from TestFlight on the iPhone 8 | open TestFlight on the iPhone 8, tap Dino Reader, Update, open the app once; then an agent pulls the crash reports and checks dino_usage_beta.
+- [session] The iOS file `NewBooksPushPlatform.ios.cs` was compiled only in CI, not locally.
+- [phone] A Debug run with `GOOGLE_APP_ID` removed from the config (app opens, fallback logged) has not been done.
+
+### Slice 638: Dino: Store Get behind the grown-up gate: scripted flow ([slice](slices/638-dino-store-get-behind-grown-up-gate-flow.md))
+- [session] The iOS Debug build with the `gate-solve` hook was neither compiled nor run.
+
+### Slice 637: Dino: render many books' spoken clips in one Gemini batch round ([slice](slices/637-dino-render-many-books-in-one-batch-round.md))
+- [owner] **You:** create one cloud routine so night runs can use cloud slices | open https://claude.ai/code/routines , New routine, Default environment, save it (the account has none; RemoteTrigger create returned HTTP 400 without an environment id). I haven't seen that screen.
+- [session] The automatic file route for a total over 15 MB has not run against the real API (the route itself has, with `--file-input`).
+
 ### Slice 639: Dino: keep 99.0.0 test-build events out of production analytics ([slice](slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md))
 - [phone] After the deploy (item 4): merges carry the skip-ci marker, so the Worker is not live until a Workers Builds run of `main`; then open a stamped emulator build and confirm no new 99.0.0 row appears in `dino_usage`.
 
