@@ -11,11 +11,16 @@ namespace DinoReader;
 public partial class ReadingPage
 {
 	private readonly ReadingMoments _moments = new(); // Slice 552: what happens at a moment of the reading is subscribed to, not called from the page's handlers
+	// Slice 643: the phone's note per store book behind the three one-time play counts, kept in the app's local settings.
+	private readonly BookPlayNotes _playNotes; // set by the page's constructor (NewPlayNotes), which needs the counter
 	private bool _finishCounted;
 	private bool _openCounted;
 	private Action<bool>? _audibleHandler; // Slice 288: the same lifetime, for the listening-time tally
 	private Action<Story, ReadVoiceUse, string>? _voiceUsedHandler; // Slice 267: the same lifetime, for the voice-used count
 	private Action<ReadingEventKind, ReadStopReason?>? _playbackHandler; // Slice 250: subscribed while the page is on the stack, bound to the book shown then
+
+	private static BookPlayNotes NewPlayNotes(UsageCounter usage) =>
+		new(key => Preferences.Default.Get<string?>(key, null), (key, value) => Preferences.Default.Set(key, value), () => usage.ConfigKnown);
 
 	// Called once by the constructor: the counts that listen to a moment.
 	private void WireCounts()
@@ -59,8 +64,32 @@ public partial class ReadingPage
 		if (_story is { } story)
 		{
 			RecordBookCount(UsageEventName.BookFinished, story);
+			CountFirstFinish(story);
 		}
 	}
+
+	// Slice 643: the three one-time counts of a store book (Decision 2). A demo read is skipped before the note is asked, so it uses none of them up.
+	private void CountFirstFinish(Story story)
+	{
+		if (DemoReadCounting.Counts(UsageEventName.BookFirstFinish, _demoRead) && _playNotes.Finish(StoreBookId(story), Today()) is { } name)
+		{
+			RecordBookCount(name, story);
+		}
+	}
+
+	private void CountPlayStart(Story story)
+	{
+		foreach (string name in _playNotes.Start(StoreBookId(story), Today()))
+		{
+			RecordBookCount(name, story);
+		}
+	}
+
+	// The same rule the counter uses for "a store book": anything else is the grown-up's own and keeps no note.
+	private static string? StoreBookId(Story story) =>
+		UsageEvent.ShelfId(story.SourceId) is { } id && StarterStories.IsCatalogueId(id) ? id : null;
+
+	private static DateOnly Today() => DateOnly.FromDateTime(DateTime.UtcNow);
 
 	// Slice 250: each playback verb the session raises is one count about this book; a stop's detail is its closed reason.
 	private void SubscribePlayback()
@@ -128,6 +157,10 @@ public partial class ReadingPage
 		{
 			int? pagesWhileLocked = kind == ReadingEventKind.Stopped ? _session.PagesWhileLocked : null; // Slice 477: the pages this read moved to with the phone locked
 			_usage.Record(name, story, reason is { } why ? ReadPlaybackNames.DetailOf(why) : name == UsageEventName.ReadStarted ? ReadOrigin : string.Empty, ReadIn(story), pagesWhileLocked); // Slice 352: a start says where the read began
+			if (kind == ReadingEventKind.Started)
+			{
+				CountPlayStart(story);
+			}
 		}
 	}
 

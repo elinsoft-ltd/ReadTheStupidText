@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { FALLBACK_AREAS, FALLBACK_REASONS, LISTEN_NUMBERS, PLAN_STATES, isUnstampedVersion, MAX_EVENTS_PER_REQUEST, handleEvents, handleRtstEvents, isEventsPath, parseEvent, parseRtstEvent, toDataPoint, toRtstDataPoint } from "./events.ts";
+import { runRollup } from "./stats-rollup.ts";
 
 const BOOK = "0123456789abcdef0123456789abcdef";
 const shelfEvent = {
@@ -1256,4 +1257,46 @@ test("Slice 572: a premade_audio fallback keeps missedPosition as double11 (a wh
   ];
   await handleEvents(post({ events }), env, on);
   assert.deepEqual(env.points.map((p) => p.doubles.slice(8, 11)), [[21, 5, 17], [-1, -1, 0], [21, 5, -1], [21, 5, -1], [], []]);
+});
+
+const PLAY_COUNTS = ["book_first_finish", "book_replayed", "book_started_month"];
+
+test("Slice 643: the three play counts are accepted for a store book only, with no detail", async () => {
+  const env = recorder();
+  const events = PLAY_COUNTS.flatMap((name) => [
+    { ...shelfEvent, name },
+    { ...ownEvent, name },
+    { ...shelfEvent, name, detail: "x" },
+  ]);
+  await handleEvents(post({ events }), env, on);
+  assert.deepEqual(env.points.map((p) => p.blobs[0]), PLAY_COUNTS);
+});
+
+test("Slice 643: the rollup files each play count under its own metric from the downloads query, test builds excluded", async () => {
+  const line = (name, value, version = "1.130.0") => ({ day: "2026-12-14", book: BOOK, platform: "android", form: "phone", version, name, value });
+  const downloads = [line("store_download", 7), line("book_first_finish", 3), line("book_replayed", 2), line("book_started_month", 5), line("book_replayed", 40, "99.0.0")];
+  const inserted = [];
+  const statement = (sql) => ({
+    sql,
+    args: [],
+    bind(...args) { this.args = args; return this; },
+    async all() { return { results: [] }; },
+    async run() { return {}; },
+  });
+  const db = {
+    prepare: statement,
+    async batch(statements) {
+      for (const s of statements) if (s.sql.startsWith("INSERT INTO daily_stats")) inserted.push(...JSON.parse(s.args[0]));
+    },
+  };
+  const bodies = [];
+  const fetchFn = async (_url, init) => {
+    bodies.push(init.body);
+    return new Response(JSON.stringify({ data: init.body.includes("store_download") ? downloads : [] }), { status: 200 });
+  };
+  await runRollup({ STATS: db, CF_ANALYTICS_READ_TOKEN: "t", ANALYTICS_ACCOUNT_ID: "a" }, Date.UTC(2026, 11, 14, 14), fetchFn);
+  assert.deepEqual(inserted.map((r) => [r.metric, r.value]), [["downloads", 7], ["first_finish", 3], ["replayed", 2], ["started_month", 5]]);
+  const playQuery = bodies.filter((sql) => sql.includes("book_first_finish"));
+  assert.equal(playQuery.length, 1, "the play counts cost no query of their own");
+  for (const name of PLAY_COUNTS) assert.ok(playQuery[0].includes(`'${name}'`), name);
 });

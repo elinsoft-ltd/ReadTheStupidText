@@ -3,8 +3,8 @@
 -- Safe to run twice.
 
 -- One row per UTC day x book x platform x metric. `book` is a store id (32 hex digits) or `own`;
--- `platform` is android, iphone, ipad, windows, sonos or alexa; `metric` is downloads, listens, seconds or
--- seconds_estimated. `value` is the sampling-weighted sum (SUM(double1)), so it can have a fraction.
+-- `platform` is android, iphone, ipad, windows, sonos or alexa; `metric` is downloads, listens, seconds,
+-- seconds_estimated, or (Slice 643, not shown by /api/stats) first_finish, replayed or started_month. `value` is the sampling-weighted sum (SUM(double1)), so it can have a fraction.
 CREATE TABLE IF NOT EXISTS daily_stats (
   day      TEXT NOT NULL,
   book     TEXT NOT NULL,
