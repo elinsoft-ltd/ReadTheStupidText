@@ -1,7 +1,7 @@
 ### Slice 641 — Dino: a reader schema version, book files that say which readers they support, and no book update the app cannot read
 **Product:** Dino
 
-*Planned 2026-12-13 (owner's request and answers, same day).*
+*In progress (claimed).*
 
 **Touches:** `src/Dino/DinoReader.Core/**`, `src/Dino/DinoReader.App/BookUpdater.cs`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `tools/dino/DinoReader.BookBuilder/**`, `tools/dino/reader-schema/` (new), `worker/**`, `.github/scripts/check-reader-schema.mjs` (new), `.github/scripts/check-reader-schema.test.mjs` (new), `.github/workflows/tests.yml`, `.github/workflows/pr-gate.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/dino-store.yml`, `.claude/skills/reader-schema-bump/SKILL.md` (new), `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`
 
