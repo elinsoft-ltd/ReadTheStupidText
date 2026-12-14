@@ -7,7 +7,8 @@ name: Pass the grown-up gate (helper)
     id: GalleryLock
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible: "Press and hold for 3 seconds.*"
+    # English, or Japanese for rate-reminder-card-ja.yaml.
+    visible: "Press and hold for 3 seconds.*|3秒間長押ししてください.*"
     timeout: 15000
 # The ring is a GraphicsView with no text of its own: Maestro's longPressOn ends at 3000 ms, just short of the 3 s hold, so a swipe of equal start and end held 3600 ms presses the ring (centre of the sheet, about 74% down on the S21).
 - swipe:
