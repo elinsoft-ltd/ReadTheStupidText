@@ -1917,7 +1917,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// Slice 384: the greyed book's two actions on the parents' shelf. Subscribe again opens the Store tab where the plans are; Buy this book opens the store's own sheet for the book (the wait overlay shows past 500 ms).
-	private void OnLapsedSubscribeClicked(object? sender, EventArgs e) => _mode.SelectTab(CornerTab.Store); // no-tap-count: the closed UiControls list (shared with the Worker's CONTROLS) has no subscription control yet and the tab switch is counted as the Store screen
+	private void OnLapsedSubscribeClicked(object? sender, EventArgs e)
+	{
+		// no-tap-count: the closed UiControls list (shared with the Worker's CONTROLS) has no subscription control yet and the tab switch is counted as the Store screen
+		StorePage.RequestPlans(); // Slice 621: before the tab switch, so the Store's Appearing finds it
+		_mode.SelectTab(CornerTab.Store);
+	}
 
 	private Border _queueBanner = null!;
 	private Label _queueLine = null!;
@@ -2241,7 +2246,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ShelfLockRules.LockedKey(_lastShelfStories.Where(story => sales.IsLapsed(story)).Select(story => (story.Id, LockedBookPrice(sales, story))));
 
 	// The banner's "See plans in the Store" is the same Store tab as Subscribe again.
-	private void OnBannerPlansClicked(object? sender, EventArgs e) => _mode.SelectTab(CornerTab.Store); // no-tap-count: as OnLapsedSubscribeClicked
+	private void OnBannerPlansClicked(object? sender, EventArgs e) => OnLapsedSubscribeClicked(sender, e); // no-tap-count: as OnLapsedSubscribeClicked
 
 	// The banner's "Restore purchases" leaves one request for the Store tab and shows that tab, as Settings' Restore row does: the Store owns the wait text and the result message.
 	private void OnBannerRestoreClicked(object? sender, EventArgs e)

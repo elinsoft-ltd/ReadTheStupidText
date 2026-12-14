@@ -36,6 +36,7 @@
 # Slice 465: a phone held upright draws 2 columns since Slice 418 (ShelfTitleRules.Columns); the marker is written once, when the layout is first built (grownUp=False then), so neither 3 nor grownUp=True is ever logged on a phone.
 # expect-log: [Subscription] shelf columns=2
 # expect-log: [Subscription] banners locked=1 offline=none
+# expect-log: [Subscription] store scrolled to plans ok=True
 # expect-log: HOOK fake-offline ok on
 # expect-log: [Subscription] banners locked=0 offline=shown
 # expect-log: HOOK fake-offline ok off
@@ -174,11 +175,13 @@ onFlowComplete:
 - assertVisible: "Included"
 # The other sold book is now one to Get (the subscription opens it); downloading it records that the subscription alone opened it.
 # The subscription card heads the list, so the fourth row (its Get pill) lies below the fold: scroll to it first. The pill's text is "Get" and its accessible name "Get <title>" (StorePage.xaml:107-111, StorePage.xaml.cs:110,337), so 'Get( .*)?' matches it as either.
+# Slice 621 item 19: iOS reports the full frame of a row the list clips, so without centring the pill counts as visible while it lies under the list's edge, and the tap lands on what is below the list.
 - scrollUntilVisible:
     element:
       text: 'Get( .*)?'
     direction: DOWN
     timeout: 30000
+    centerElement: true
 - tapOn:
     text: 'Get( .*)?'
     waitToSettleTimeoutMs: 300
@@ -242,12 +245,11 @@ onFlowComplete:
 - assertVisible: '.*Locked: the subscription ended.*'
 # "See plans in the Store" opens the Store tab (Slice 397's card for a lapsed subscription), then back to the Books tab.
 - tapOn: "See plans in the Store"
-# The Store list is still scrolled down to the Get pill from earlier, so the card at the top is off screen: scroll up to it.
-- scrollUntilVisible:
-    element:
+# Slice 621 item 20: the Store list was left scrolled down to the Get pill from earlier; "See plans" brings the plans back by itself, so the flow never scrolls here (against the old behaviour the card stays off screen).
+- extendedWaitUntil:
+    visible:
       id: StoreSubscriptionCard
-    direction: UP
-    timeout: 30000
+    timeout: 20000
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300

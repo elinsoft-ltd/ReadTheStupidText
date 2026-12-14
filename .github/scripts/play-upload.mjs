@@ -140,11 +140,20 @@ export function writeSkipWarning(skipped, summaryPath = process.env.GITHUB_STEP_
     if (summaryPath) appendFileSync(summaryPath, `${lines.join('\n')}\n`);
 }
 
+// JSON.parse's own message quotes part of its input, which here is the secret: never pass it on.
+export function parseAccount(raw) {
+    if (!raw) throw new Error('PLAY_SERVICE_ACCOUNT_JSON is empty');
+    try {
+        return JSON.parse(raw);
+    } catch {
+        throw new Error('PLAY_SERVICE_ACCOUNT_JSON is not valid JSON (value not shown)');
+    }
+}
+
 async function main() {
     const [packageName, spec] = process.argv.slice(2);
     if (!packageName || !spec) throw new Error('usage: play-upload.mjs <packageName> <aab>');
-    const account = JSON.parse(process.env.PLAY_SERVICE_ACCOUNT_JSON ?? '');
-    const token = await getToken(account);
+    const token = await getToken(parseAccount(process.env.PLAY_SERVICE_ACCOUNT_JSON));
     const aab = readFileSync(findAab(spec));
     const result = await uploadTestTracks({ packageName, aab, token, log: (m) => console.log(`play-upload: ${m}`) });
     if (result.committed.length) console.log(`play-upload: committed versionCode ${result.versionCode} to ${result.committed.join(' and ')}`);
