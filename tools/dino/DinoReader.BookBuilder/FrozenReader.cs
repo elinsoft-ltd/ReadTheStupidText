@@ -1,0 +1,162 @@
+using System.Diagnostics;
+using System.IO.Compression;
+using System.Reflection;
+using System.Runtime.Loader;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace DinoReader.BookBuilder;
+
+/// <summary>
+/// Slice 641: the reader as it was at a commit. Its sources come out of git into <c>artifacts/reader-schema/&lt;commit&gt;/</c> (no reader source is copied into the repo) and are built there once;
+/// today's book is then split by that build's own <c>dump-sentences</c> in its own process, and each piece is looked up with that build's <c>PremadeAudio.ClipAt</c>, the call the app makes.
+/// </summary>
+internal static class FrozenReader
+{
+    private const string SourceFolder = "source";
+    private const string BinFolder = ".reader-bin"; // inside the sources, so the old builder's repository search stops at the frozen tree, not at today's
+    private const string BuilderProject = "tools/dino/DinoReader.BookBuilder";
+    private const string BuilderAssembly = "DinoReader.BookBuilder.dll";
+
+    private static readonly string[] SourcePaths =
+    [
+        "ReadTheStupidText.slnx",
+        "Directory.Build.props",
+        "global.json",
+        BuilderProject,
+        "src/Dino/DinoReader.Core",
+        "src/Shared/Sirous.Reading.Application",
+        "src/Shared/Sirous.Reading.Domain",
+        "src/Dino/DinoReader.App/ShippedTitles.cs",
+    ];
+
+    private static readonly string[] NotCopied = [AudioPacks.ClipsFolderName, "high-res", "characters"];
+
+    /// <summary>What the reader of <paramref name="commit"/> (a sha or a tag) finds of today's <paramref name="stem"/> in <paramref name="language"/> against the clips folder's manifest.</summary>
+    public static ProbeResult Probe(string commit, string stem, string language, string clipsFolder)
+    {
+        string manifest = Path.Combine(clipsFolder, AudioPacks.ManifestFile);
+        if (!File.Exists(manifest) || AudioPacks.IsLfsPointer(manifest))
+        {
+            throw new InvalidOperationException($"{manifest} is not pulled: run git lfs pull --include \"content/dino/{stem}/audio/**\" --exclude \"\" first.");
+        }
+
+        string source = Build(commit);
+        string bin = Path.Combine(source, BinFolder);
+        CopyBook(Path.Combine(Books.ContentRoot(), stem), Path.Combine(source, Books.ContentFolder, stem), bin);
+        string listing = Path.Combine(source, $"sentences-{stem}-{language}.json");
+        Run("dotnet", source, Path.Combine(bin, BuilderAssembly), "dump-sentences", stem, "--lang", language, "--out", listing);
+        return Match(bin, File.ReadAllText(listing), File.ReadAllText(manifest), clipsFolder);
+    }
+
+    // Builds the frozen builder once per commit and returns its source folder. A half-built folder is started again.
+    private static string Build(string commit)
+    {
+        string root = Books.RepoRoot();
+        string sha = Run("git", root, "rev-parse", "--verify", commit + "^{commit}").Trim();
+        string cache = Path.Combine(root, "artifacts", "reader-schema", sha);
+        string source = Path.Combine(cache, SourceFolder);
+        string built = Path.Combine(cache, "built");
+        if (File.Exists(built))
+        {
+            return source;
+        }
+
+        if (Directory.Exists(cache))
+        {
+            Directory.Delete(cache, recursive: true);
+        }
+
+        Directory.CreateDirectory(source);
+        string zip = Path.Combine(cache, "source.zip");
+        Run("git", root, ["archive", "--format=zip", "-o", zip, sha, .. SourcePaths]);
+        ZipFile.ExtractToDirectory(zip, source);
+        Console.WriteLine($"building the frozen reader {commit} ({sha[..9]})");
+        Run("dotnet", source, "build", BuilderProject, "-c", "Release", "--disable-build-servers", "-o", Path.Combine(source, BinFolder));
+        File.WriteAllText(built, sha);
+        return source;
+    }
+
+    // Today's text, pictures and translations for the old builder; its book.json reader refuses a key it does not know, so those are left out.
+    private static void CopyBook(string from, string to, string bin)
+    {
+        if (Directory.Exists(to))
+        {
+            Directory.Delete(to, recursive: true);
+        }
+
+        CopyFolder(from, to);
+        string bookFile = Path.Combine(to, BookFolder.BookFile);
+        JsonObject book = JsonNode.Parse(File.ReadAllText(bookFile))!.AsObject();
+        HashSet<string> known = BookKeys(bin);
+        foreach (string key in book.Select(p => p.Key).Where(k => !known.Contains(k)).ToList())
+        {
+            book.Remove(key);
+        }
+
+        File.WriteAllText(bookFile, book.ToJsonString(Books.JsonOptions));
+    }
+
+    private static void CopyFolder(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (string file in Directory.GetFiles(from))
+        {
+            File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+        }
+
+        foreach (string folder in Directory.GetDirectories(from).Where(f => !NotCopied.Contains(Path.GetFileName(f))))
+        {
+            CopyFolder(folder, Path.Combine(to, Path.GetFileName(folder)));
+        }
+    }
+
+    private static HashSet<string> BookKeys(string bin) => InFrozen(bin, BuilderAssembly, "DinoReader.BookBuilder.BookInfo", info =>
+        info.GetProperties().Select(p => JsonNamingPolicy.CamelCase.ConvertName(p.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase));
+
+    private static ProbeResult Match(string bin, string listing, string manifest, string clipsFolder) => InFrozen(bin, "DinoReader.Core.dll", "DinoReader.Core.PremadeAudio", audio =>
+    {
+        object parsed = audio.GetMethod("Parse", [typeof(string)])!.Invoke(null, [manifest])!;
+        MethodInfo clipAt = audio.GetMethod("ClipAt", [typeof(int), typeof(string)])!;
+        return Count(Pieces(listing), (index, text) => clipAt.Invoke(parsed, [index, text]) is string clip && File.Exists(Path.Combine(clipsFolder, clip)) ? clip : null);
+    });
+
+    /// <summary>The pieces of a <c>dump-sentences</c> listing: the position and the spoken text of each.</summary>
+    internal static IReadOnlyList<(int Index, string Text)> Pieces(string listing)
+    {
+        using JsonDocument document = JsonDocument.Parse(listing);
+        return [.. document.RootElement.GetProperty("sentences").EnumerateArray().Select(s => (s.GetProperty("index").GetInt32(), s.GetProperty("text").GetString()!))];
+    }
+
+    internal static ProbeResult Count(IReadOnlyList<(int Index, string Text)> pieces, Func<int, string, string?> clipAt) =>
+        new(pieces.Count, [.. pieces.Where(p => clipAt(p.Index, p.Text) is null).Select(p => p.Index)]);
+
+    // The frozen assemblies have today's names, so they are loaded apart from today's.
+    private static T InFrozen<T>(string bin, string assembly, string type, Func<Type, T> use)
+    {
+        var context = new AssemblyLoadContext("frozen-reader", isCollectible: true);
+        try
+        {
+            return use(context.LoadFromAssemblyPath(Path.Combine(bin, assembly)).GetType(type, throwOnError: true)!);
+        }
+        finally
+        {
+            context.Unload();
+        }
+    }
+
+    private static string Run(string program, string folder, params string[] arguments)
+    {
+        var start = new ProcessStartInfo(program) { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        foreach (string argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using Process process = Process.Start(start) ?? throw new InvalidOperationException($"{program} did not start.");
+        Task<string> errors = process.StandardError.ReadToEndAsync();
+        string output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return process.ExitCode == 0 ? output : throw new InvalidOperationException($"{program} {string.Join(' ', arguments)} failed:\n{output}{errors.GetAwaiter().GetResult()}");
+    }
+}

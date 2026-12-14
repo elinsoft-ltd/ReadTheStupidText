@@ -9,6 +9,7 @@ const string LangFlag = "--lang";
 const string ClipsFlag = "--clips";
 const string VerdictFlag = "--verdict";
 const string StageFlag = "--stage";
+const string ReaderFlag = "--reader";
 const string Usage = """
     usage: DinoReader.BookBuilder <command> [<stem>...]
       build [<stem>...] [--out <folder>] [--live <file>]   write artifacts/store/<id>/ for each book and rewrite committed starters whose content changed;
@@ -35,6 +36,8 @@ const string Usage = """
       check-audio [<stem>...] [--live] [--verdict <file>]   fail unless every book has a complete audio pack in every language the app offers (Slice 272, 277): a pack exists, every sentence the app reads has its clip, no clip
                                            is for text that is gone, every clip file is there and not empty; needs the manifests pulled from Git LFS. --live checks what the live store serves instead (downloads
                                            its packs; read only). --verdict writes a JSON verdict per book (stem, id, complete, gaps) for the publish job, which uploads only complete books
+      check-schema [<stem>...] [--lang <code>] [--reader <commit|tag>]   (Slice 641) fail when a book language's written compatibility list is not what the frozen readers of the two previous schema versions
+                                           (tools/dino/reader-schema/versions.json) find; --reader instead says how many clips that one reader finds (needs the manifests pulled from Git LFS)
     """;
 
 string[] arguments = args;
@@ -46,8 +49,9 @@ string? language = Option(LangFlag);
 string? clipsPath = Option(ClipsFlag);
 string? verdictPath = Option(VerdictFlag);
 string? stageName = Option(StageFlag);
+string? reader = Option(ReaderFlag);
 bool liveCheck = command == "check-audio" && Array.IndexOf(arguments, LiveFlag) >= 0; // for check-audio --live is a switch, not a file
-List<string> stems = arguments.Skip(1).Where(a => !a.StartsWith("--") && a != outPath && (liveCheck || a != livePath) && a != language && a != clipsPath && a != verdictPath && a != stageName).ToList();
+List<string> stems = arguments.Skip(1).Where(a => !a.StartsWith("--") && a != outPath && (liveCheck || a != livePath) && a != language && a != clipsPath && a != verdictPath && a != stageName && a != reader).ToList();
 
 try
 {
@@ -79,6 +83,8 @@ try
             return SpeakerFirstLines.Run(stems);
         case "check-speaker-first":
             return SpeakerFirstLines.CheckRun(stems);
+        case "check-schema":
+            return CheckSchema.Run(stems, language, reader);
         case "check-audio":
             return AudioAlignment.Run(stems, liveCheck, verdictPath);
         case "build-audio":

@@ -67,7 +67,13 @@ public static class BookUpdateResult
     /// <summary>The download, the baseline or the swap failed; the next check tries again.</summary>
     public const string Failed = "failed";
 
-    public static readonly IReadOnlyList<string> All = [Staged, Updated, SkippedEdited, Failed];
+    /// <summary>
+    /// Slice 641: the newer book has sound the phone holds that this reader cannot read, so the installed book and packs stay.
+    /// The count's two numbers are the app's reader schema and the book's (<c>skipped_schema:1:2</c>), not versions.
+    /// </summary>
+    public const string SkippedSchema = "skipped_schema";
+
+    public static readonly IReadOnlyList<string> All = [Staged, Updated, SkippedEdited, Failed, SkippedSchema];
 }
 
 /// <summary>The detail of the <c>book_update</c> count (Slice 313): <c>&lt;result&gt;:&lt;from version&gt;:&lt;to version&gt;</c>, like <c>updated:5:6</c>. Versions only, never text or a title.</summary>

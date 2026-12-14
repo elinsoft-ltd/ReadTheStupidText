@@ -83,7 +83,7 @@ internal static class ListenTrackFiles
 
     /// <summary>True when the record lists the track, the track file is there and the clips on disk still hash to the record, so rebuilding would only rewrite the same track.</summary>
     internal static bool IsUpToDate(AudioPackRecord? record, string clipsFolder, string language) =>
-        record is not null && HashOrNull(clipsFolder, language) == record.Hash && !Problems(record, language, clipsFolder).Any();
+        record is not null && HashOrNull(clipsFolder, language) is { } hash && AudioPacks.Matches(record, hash) && !Problems(record, language, clipsFolder).Any();
 
     /// <summary>build-audio for one language; a failure is named and counted by the caller instead of ending the whole command.</summary>
     internal static bool TryBuildPack(string stem, string language, IReadOnlyDictionary<string, AudioPackRecord> before)
@@ -114,7 +114,7 @@ internal static class ListenTrackFiles
     public static void RequireCurrentRecord(AudioPackRecord record, string clipsFolder, string language)
     {
         string hash = AudioPacks.ContentHash(clipsFolder, AudioPacks.PackFiles(clipsFolder, language));
-        if (hash != record.Hash)
+        if (!AudioPacks.Matches(record, hash))
         {
             throw new InvalidOperationException($"The clips in {clipsFolder} changed since the pack record (version {record.Version}) was written; run build-audio for this language first.");
         }
@@ -152,7 +152,7 @@ internal static class ListenTrackFiles
             yield return $"the listening track audio/{language}/{name} is empty: run build-listen on the PC and commit it";
         }
 
-        if (HashOrNull(folder, language) is { } hash && hash != record.Hash)
+        if (HashOrNull(folder, language) is { } hash && !AudioPacks.Matches(record, hash))
         {
             yield return $"the clips changed since the pack record (version {record.Version}) and its listening track were made: run build-audio, then build-listen";
         }

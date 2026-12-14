@@ -1,4 +1,5 @@
 using DinoReader.BookBuilder;
+using DinoReader.Core;
 
 namespace DinoReader.Tests;
 
@@ -73,6 +74,18 @@ public sealed class ListenTrackFilesTests : IDisposable
         File.WriteAllBytes(Path.Combine(_folder, "a.m4a"), [1, 2, 3, 4]);
 
         Assert.Contains(ListenTrackFiles.Problems(record, Language, _folder), p => p.Contains("clips changed"));
+    }
+
+    [Fact]
+    public void ARecordPackedAtANewerSchemaStillMatchesItsClips()
+    {
+        AudioPackRecord plain = PackedRecord();
+        AudioPackRecord record = plain with { Hash = plain.Hash + "+2-1", Schema = new BookSchema(2, [1]) };
+        WriteTrack(2);
+
+        Assert.Empty(ListenTrackFiles.Problems(record, Language, _folder));
+        Assert.True(ListenTrackFiles.IsUpToDate(record, _folder, Language));
+        ListenTrackFiles.RequireCurrentRecord(record, _folder, Language);
     }
 
     [Fact]

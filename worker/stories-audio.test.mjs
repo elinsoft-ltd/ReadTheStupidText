@@ -35,6 +35,16 @@ test("an audio pack file name carries its language and version", () => {
   for (const bad of ["audio-fa-v0.zip", "audio-FA-v1.zip", "audio-fa-v1.dino", "audio--v1.zip", "story-v1.dino", "audio-fa-v01.zip"]) assert.equal(audioPackOf(bad), null, bad);
 });
 
+test("a pack's reader-schema fields are passed on, and nothing is added to a pack without them (Slice 641)", () => {
+  const fields = (version, older) => ({ version: 1, "Schema-version": version, "Compatibility-Schema-Versions": older });
+  const parsed = parseAudio({ fa: fields(3, [2, 1]), de: fields(2, [1, "2", 0, 1.5]), en: fields("3", [2]), nb: { version: 1 } });
+  assert.deepEqual(parsed.fa, { version: 1, bytes: null, "Schema-version": 3, "Compatibility-Schema-Versions": [2, 1] });
+  assert.deepEqual(parsed.de, { version: 1, bytes: null, "Schema-version": 2, "Compatibility-Schema-Versions": [1] });
+  assert.deepEqual(parsed.en, { version: 1, bytes: null }, "a version that is not a number is no fields, which the app reads as version 1");
+  assert.deepEqual(parsed.nb, { version: 1, bytes: null });
+  assert.equal(parseAudio({ fa: fields(1, Array.from({ length: 20 }, (_, i) => i + 1)) }).fa["Compatibility-Schema-Versions"].length, 10);
+});
+
 test("the audio map keeps good codes and versions and drops the rest", () => {
   assert.deepEqual(parseAudio({ fa: { version: 2, bytes: 10 }, FA: { version: 5 }, " nb ": { version: 1 }, de: { version: 1 }, xx: { version: 0 }, "": { version: 1 }, no: "x" }), { fa: { version: 2, bytes: 10 }, de: { version: 1, bytes: null } });
   assert.equal(parseAudio({ fa: { version: -1 } }), null);

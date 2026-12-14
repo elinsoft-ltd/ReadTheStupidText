@@ -37,7 +37,7 @@ internal sealed record BookInfo(
     string[]? Characters, AuthoredCharacter[]? Cast, Dictionary<string, AnimalKind>? Animals, string[]? NotAnimals, string? ContentHash, bool? TextInPictures = null,
     Dictionary<string, string>? CreditsByLanguage = null, string? StoryBy = null, bool? Retold = null, string? Illustration = null,
     Dictionary<string, Dictionary<string, string>>? NamesByLanguage = null, string[]? Tags = null, string? Access = null, string? ProductId = null,
-    Dictionary<string, string>? ThanksByLanguage = null)
+    Dictionary<string, string>? ThanksByLanguage = null, Dictionary<string, BookSchema>? Schema = null)
 {
     /// <summary>Slice 346: the closed set <c>access</c> may hold. A book with no <c>access</c> is paid; only <c>free</c> is free.</summary>
     public static readonly string[] AccessValues = ["free", "paid"];

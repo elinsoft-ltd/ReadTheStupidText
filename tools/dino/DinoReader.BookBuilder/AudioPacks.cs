@@ -9,8 +9,9 @@ using DinoReader.Core;
 namespace DinoReader.BookBuilder;
 
 /// <summary>What the book remembers about one published audio pack: its version, the hash of its content and its size. Lives in the book's <c>audio-cast.json</c> under <c>audioPacks</c>.</summary>
-/// <remarks>Slice 281: <paramref name="ListenSeconds"/> is the length of the book's listening track (<c>listen-&lt;lang&gt;-v&lt;n&gt;.m4a</c>, <see cref="ListenTrack"/>) of this pack version; null until it was built.</remarks>
-internal sealed record AudioPackRecord(int Version, string Hash, long Bytes, int? ListenSeconds = null);
+/// <remarks>Slice 281: <paramref name="ListenSeconds"/> is the length of the book's listening track (<c>listen-&lt;lang&gt;-v&lt;n&gt;.m4a</c>, <see cref="ListenTrack"/>) of this pack version; null until it was built.
+/// Slice 641: <paramref name="Schema"/> is what the pack's manifest says about its readers; null for a pack built before the fields existed (its manifest has none).</remarks>
+internal sealed record AudioPackRecord(int Version, string Hash, long Bytes, int? ListenSeconds = null, BookSchema? Schema = null);
 
 /// <summary>
 /// Slice 246 B2: the per-language audio pack of a store book or a starter (Slice 258). One zip per book language, <c>audio-&lt;lang&gt;-v&lt;n&gt;.zip</c>, holding the generator's <c>manifest.json</c> (version 3) and the
@@ -84,7 +85,7 @@ internal static class AudioPacks
             : new SortedDictionary<string, object>(records.ToDictionary(r => r.Key, r => MetaEntryOf(r.Value)), StringComparer.Ordinal);
     }
 
-    // Slice 281: listenSeconds is listed only once the track was built (key order version, bytes, listenSeconds, so an unchanged book's meta.json text does not change).
+    // Slice 281: listenSeconds is listed only once the track was built. Slice 641: the two schema fields follow, always (a record with none is version 1 with no older reader).
     private static object MetaEntryOf(AudioPackRecord record)
     {
         var entry = new Dictionary<string, object> { ["version"] = record.Version, ["bytes"] = record.Bytes };
@@ -93,6 +94,9 @@ internal static class AudioPacks
             entry["listenSeconds"] = seconds;
         }
 
+        BookSchema schema = record.Schema ?? BookSchema.Original;
+        entry[ReaderSchema.VersionField] = schema.SchemaVersion;
+        entry[ReaderSchema.CompatibilityField] = schema.CompatibleVersions;
         return entry;
     }
 
@@ -195,8 +199,8 @@ internal static class AudioPacks
         return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
     }
 
-    /// <summary>Writes the zip: stored entries (clips are already compressed) with a fixed time, so equal content is equal bytes.</summary>
-    public static void WriteZip(string zipPath, string clipsFolder, IReadOnlyList<string> files)
+    /// <summary>Writes the zip: stored entries (clips are already compressed) with a fixed time, so equal content is equal bytes. With <paramref name="schema"/> the manifest in the zip says its readers (Slice 641).</summary>
+    public static void WriteZip(string zipPath, string clipsFolder, IReadOnlyList<string> files, BookSchema? schema = null)
     {
         using FileStream output = File.Create(zipPath);
         using var zip = new ZipArchive(output, ZipArchiveMode.Create);
@@ -205,14 +209,36 @@ internal static class AudioPacks
             ZipArchiveEntry entry = zip.CreateEntry(name, CompressionLevel.NoCompression);
             entry.LastWriteTime = ZipTime;
             using Stream target = entry.Open();
+            if (name == ManifestFile && schema is not null)
+            {
+                target.Write(ManifestWithSchema(File.ReadAllBytes(Path.Combine(clipsFolder, name)), schema));
+                continue;
+            }
+
             using FileStream source = File.OpenRead(Path.Combine(clipsFolder, name));
             source.CopyTo(target);
         }
     }
 
-    /// <summary>Builds one pack into <paramref name="storeFolder"/><c>/&lt;id&gt;/</c> and records it in the book's <c>audio-cast.json</c>. Returns the record, whose version is the pack's.</summary>
-    public static AudioPackRecord Build(BookFolder book, string language, string clipsFolder, string storeFolder)
+    // The two fields go first in the manifest's object, the rest of its bytes untouched (CheckManifest proved it is a non-empty object, so the comma after them is right).
+    private static byte[] ManifestWithSchema(byte[] manifest, BookSchema schema)
     {
+        string fields = JsonSerializer.Serialize(schema)[1..^1] + ",";
+        int open = Array.IndexOf(manifest, (byte)'{') + 1;
+        return [.. manifest.AsSpan(0, open), .. Encoding.UTF8.GetBytes(fields), .. manifest.AsSpan(open)];
+    }
+
+    // Slice 641: a pack with other schema fields is another pack (another manifest in the zip), so it gets the next version. Version 1 with no older reader adds nothing: today's packs keep theirs.
+    private static string PackHash(string contentHash, BookSchema schema) =>
+        schema.IsOriginal ? contentHash : $"{contentHash}+{schema.SchemaVersion}-{string.Join('.', schema.CompatibleVersions)}";
+
+    /// <summary>True when clips that hash to <paramref name="contentHash"/> are the ones <paramref name="record"/> was packed from: a record's hash also names its schema (Slice 641).</summary>
+    internal static bool Matches(AudioPackRecord record, string contentHash) => record.Hash == PackHash(contentHash, record.Schema ?? BookSchema.Original);
+
+    /// <summary>Builds one pack into <paramref name="storeFolder"/><c>/&lt;id&gt;/</c> and records it in the book's <c>audio-cast.json</c>. Returns the record, whose version is the pack's.</summary>
+    public static AudioPackRecord Build(BookFolder book, string language, string clipsFolder, string storeFolder, BookSchema? schema = null)
+    {
+        schema ??= new BookSchema(ReaderSchema.Version, []);
         if (!DinoReader.Core.UiLanguage.Supported.Contains(language, StringComparer.Ordinal))
         {
             throw new InvalidOperationException($"'{language}' is not one of the app's book languages ({string.Join(", ", DinoReader.Core.UiLanguage.Supported)}); use the lower-case code, e.g. fa.");
@@ -224,15 +250,16 @@ internal static class AudioPacks
         }
 
         IReadOnlyList<string> files = PackFiles(clipsFolder, language);
-        string hash = ContentHash(clipsFolder, files);
-        IReadOnlyDictionary<string, AudioPackRecord> records = RecordsIn(book.Dir);
-        int version = Decide(records.GetValueOrDefault(language), hash);
+        string hash = PackHash(ContentHash(clipsFolder, files), schema);
+        AudioPackRecord? recorded = RecordsIn(book.Dir).GetValueOrDefault(language);
+        int version = Decide(recorded, hash);
+        bool same = recorded?.Version == version;
+        BookSchema? written = same ? recorded!.Schema : schema; // a rebuild of a published pack gives the published bytes (the app checks the listed size)
         string folder = Path.Combine(storeFolder, book.Info.Id);
         Directory.CreateDirectory(folder);
         string zipPath = Path.Combine(folder, PackFileName(language, version));
-        WriteZip(zipPath, clipsFolder, files);
-        AudioPackRecord? recorded = records.GetValueOrDefault(language);
-        var record = new AudioPackRecord(version, hash, new FileInfo(zipPath).Length, recorded?.Version == version ? recorded.ListenSeconds : null);
+        WriteZip(zipPath, clipsFolder, files, written);
+        var record = new AudioPackRecord(version, hash, new FileInfo(zipPath).Length, same ? recorded!.ListenSeconds : null, written);
         SaveRecord(book.Dir, language, record);
         return record;
     }
@@ -246,6 +273,11 @@ internal static class AudioPacks
         if (record.ListenSeconds is { } seconds)
         {
             entry["listenSeconds"] = seconds;
+        }
+
+        if (record.Schema is { } schema)
+        {
+            entry["schema"] = schema;
         }
 
         packs[language] = JsonSerializer.SerializeToNode(entry);

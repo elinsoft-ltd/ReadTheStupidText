@@ -98,6 +98,10 @@ jobs:
         id: pick
         run: node .github/scripts/ship-targets.mjs --local --tests --base origin/main
 
+      # Slice 641: a change to how a book is read must raise ReaderSchema.Version (.claude/skills/reader-schema-bump/SKILL.md).
+      - name: Check the reader schema version
+        run: node .github/scripts/check-reader-schema.mjs --base origin/main
+
   # The shared engine's tests (Domain, Application, Documents, Infrastructure's engines, Mobile.Shared's pure logic):
   # both products ship this code, so release-shared.yml gates the RTST and the Dino Reader builds on it.
   # Slice 615: plain net11.0 on Linux (Infrastructure's net11.0 target leaves out the Windows-API files); the Windows-only part is `shared-windows`.

@@ -143,7 +143,7 @@ public sealed class AudioPackTests : IDisposable
         AudioPackRecord record = AudioPacks.Build(book, Language, clips, store);
 
         string json = JsonSerializer.Serialize(AudioPacks.MetaOf(book));
-        Assert.Equal("{\"fa\":{\"version\":1,\"bytes\":" + record.Bytes + "}}", json);
+        Assert.Equal("{\"fa\":{\"version\":1,\"bytes\":" + record.Bytes + ",\"Schema-version\":1,\"Compatibility-Schema-Versions\":[]}}", json);
     }
 
     [Fact]
