@@ -83,7 +83,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
 ### Slice 642: Dino iOS: every TestFlight build since the Firebase config crashes at launch ([slice](slices/642-dino-ios-launch-crash-firebase-plist.md))
-- [owner] **You:** install Dino 1.139.7 from TestFlight on the iPhone 8 | open TestFlight on the iPhone 8, tap Dino Reader, Update, open the app once; then an agent pulls the crash reports and checks dino_usage_beta.
+- [x] [owner] **You:** install Dino 1.139.7 from TestFlight on the iPhone 8 | done 2026-12-14, owner: "yes, it worked" (the phone has 1.139.8, build 20261214.123239, read with ideviceinstaller).
 - [session] The iOS file `NewBooksPushPlatform.ios.cs` was compiled only in CI, not locally.
 - [phone] A Debug run with `GOOGLE_APP_ID` removed from the config (app opens, fallback logged) has not been done.
 
