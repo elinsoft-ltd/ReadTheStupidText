@@ -1,7 +1,7 @@
 ### Slice 561 — Dino: the iOS checks that need no real iPhone run on the simulator
 **Product:** Dino
 
-*Planned 2026-12-09. Priority 3 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner. iOS only by nature: it moves iOS checks that the Android side already runs by script.*
+*In progress (claimed).*
 
 *Plan-cleanup check 2026-12-09 (verdict: keep open): items 1 to 3 are done (six flows exist on origin/main and ran green in run 48320106732). Item 4 is the only own work left: the other rows of triage section B have no iOS flow (`git ls-tree origin/main .maestro/dino/`). Item 5 waits on item 4 for the owner list; passed lines 878 (Slice 230) and 788 (Slice 261) are for the index pass to remove from `unverified.md`. No outside wait found. The `plan.md` row said "planned" while this file says in progress: corrected in the index block.*
 
