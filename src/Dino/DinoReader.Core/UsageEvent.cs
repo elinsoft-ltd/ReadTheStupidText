@@ -8,6 +8,11 @@ namespace DinoReader.Core;
 /// <summary>The few things Dino counts (Slice 133, Decision 140). The Worker accepts exactly these names.</summary>
 public static class UsageEventName
 {
+    /// <summary>Slice 643: the three one-time counts of a store book, decided by <see cref="BookPlayNotes"/>: the phone's first finish of it, its first start after that, and its first start in 30 days.</summary>
+    public const string BookFirstFinish = "book_first_finish";
+    public const string BookReplayed = "book_replayed";
+    public const string BookStartedMonth = "book_started_month";
+
     public const string BookOpened = "book_opened";
     public const string BookFinished = "book_finished";
     public const string StoreDownload = "store_download";
@@ -144,6 +149,7 @@ public static class DemoReadCounting
     [
         UsageEventName.BookOpened, UsageEventName.BookFinished, UsageEventName.BookLeft,
         UsageEventName.ReadStarted, UsageEventName.ReadPaused, UsageEventName.ReadResumed, UsageEventName.ReadStopped, UsageEventName.ReadVoice, UsageEventName.BookListened,
+        UsageEventName.BookFirstFinish, UsageEventName.BookReplayed, UsageEventName.BookStartedMonth, // Slice 643: a demo read writes no play note either
     ];
 
     /// <summary>Whether the count <paramref name="eventName"/> may be recorded for a read that is (<paramref name="demoRead"/>) or is not a demo.</summary>

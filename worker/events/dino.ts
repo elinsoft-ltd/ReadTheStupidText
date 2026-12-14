@@ -116,6 +116,10 @@ const settingDetail = (value: unknown): boolean => {
 const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   book_opened: { sources: BOOK_SOURCES, detail: originDetail },
   book_finished: { sources: BOOK_SOURCES, detail: emptyDetail },
+  // Slice 643: the three one-time counts of a store book (the phone decides from its own note; own books have none).
+  book_first_finish: { sources: [SHELF_SOURCE], detail: emptyDetail },
+  book_replayed: { sources: [SHELF_SOURCE], detail: emptyDetail },
+  book_started_month: { sources: [SHELF_SOURCE], detail: emptyDetail },
   store_download: { sources: [SHELF_SOURCE], detail: detailIn(STORE_FILTERS) },
   own_book_added: { sources: [OWN_BOOK], detail: ownBookDetail },
   recording_made: { sources: BOOK_SOURCES, detail: detailIn(PAGE_BUCKETS) },
