@@ -44,6 +44,28 @@ internal sealed partial class MusicPlayer
 		}
 	}
 
+	// Slice 619: a player of its own, never started, so what is playing is untouched. Prepare throws for a file the phone cannot open; Duration is in milliseconds, -1 when unknown.
+	internal static partial Task<int?> SecondsOfAsync(string path) => Task.Run(() =>
+	{
+		var player = new MediaPlayer();
+		try
+		{
+			player.SetDataSource(path);
+			player.Prepare();
+			return WholeSeconds(player.Duration / 1000.0);
+		}
+		catch (Exception)
+		{
+			// no-fallback: the grown-up is told Dino cannot play the file
+			return null;
+		}
+		finally
+		{
+			player.Release();
+			player.Dispose();
+		}
+	});
+
 	private partial void PlatformPause()
 	{
 		if (_player is { IsPlaying: true } player)

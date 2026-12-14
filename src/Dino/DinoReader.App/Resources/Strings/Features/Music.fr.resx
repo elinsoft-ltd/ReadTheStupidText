@@ -31,4 +31,19 @@
   <data name="Music_PickTrack" xml:space="preserve"><value>Répéter {0}</value></data>
   <data name="Music_Getting" xml:space="preserve"><value>Téléchargement de la musique…</value></data>
   <data name="Music_GetFailed" xml:space="preserve"><value>La musique n'a pas pu être téléchargée. Nouvel essai au prochain livre.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>Quelle musique</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>Celle de Dino et la mienne</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>La mienne seulement</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>Ajouter votre musique</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} sur {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>Jusqu'à {0} fichiers audio de votre téléphone. Retirez-en un pour en ajouter un autre.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>À vous</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>Retirer {0}</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>Retirer cette musique ?</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>Retirer</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>Ce fichier est trop volumineux (plus de {0} Mo). Utilisez un fichier MP3 ou M4A.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>Choisissez un fichier MP3, M4A ou WAV.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dino ne peut pas lire ce fichier.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>Vous avez déjà {0} fichiers à vous. Retirez-en un pour en ajouter un autre.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>Ajout de votre musique…</value></data>
 </root>

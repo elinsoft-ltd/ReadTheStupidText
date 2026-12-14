@@ -31,4 +31,19 @@
   <data name="Music_PickTrack" xml:space="preserve"><value>{0} herhalen</value></data>
   <data name="Music_Getting" xml:space="preserve"><value>Muziek ophalen…</value></data>
   <data name="Music_GetFailed" xml:space="preserve"><value>De muziek kon niet worden gedownload. Bij het volgende boek wordt het opnieuw geprobeerd.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>Welke muziek</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>Die van Dino en de mijne</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>Alleen de mijne</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>Voeg je eigen muziek toe</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} van {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>Tot {0} audiobestanden van je telefoon. Verwijder er een om een andere toe te voegen.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>Van jou</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>{0} verwijderen</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>Deze muziek verwijderen?</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>Verwijderen</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>Dit bestand is te groot (meer dan {0} MB). Gebruik een MP3- of M4A-bestand.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>Kies een MP3-, M4A- of WAV-bestand.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dino kan dit bestand niet afspelen.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>Je hebt al {0} eigen bestanden. Verwijder er een om een andere toe te voegen.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>Je muziek wordt toegevoegd…</value></data>
 </root>
