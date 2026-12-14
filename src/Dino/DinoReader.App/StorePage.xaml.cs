@@ -1222,11 +1222,26 @@ public partial class StorePage : ContentView, ICornerTabView
 		{
 			await AlertAsync(AppResources.Store_BuyFailed);
 		}
+		else if (outcome == BuyOutcome.NotForSale)
+		{
+			await AlertAsync(AppResources.Store_NotForSaleNow);
+		}
+		else if (outcome == BuyOutcome.StoreUnreachable)
+		{
+			if (await AskTryAgainAsync())
+			{
+				await BuyAsync(row);
+			}
+		}
 		else if (outcome == BuyOutcome.Bought && row.State == StoreRowState.Get)
 		{
 			await GetAsync(row);
 		}
 	}
+
+	// Slice 647a: the store could not be asked for the book's product: say so and offer the same Buy again.
+	private async Task<bool> AskTryAgainAsync() =>
+		Window?.Page is { } page && await LockHolds.WhileAsync("alert", () => page.DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_Unreachable, AppResources.Store_TryAgain, AppResources.Common_Cancel));
 
 	private Task AlertAsync(string message) =>
 		Window?.Page is { } page ? LockHolds.WhileAsync("alert", () => page.DisplayAlertAsync(AppResources.Store_Title, message, AppResources.Common_Ok)) : Task.CompletedTask;

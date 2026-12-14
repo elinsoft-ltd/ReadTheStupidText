@@ -10,6 +10,12 @@ public enum BuyOutcome
     Cancelled,
     Pending,
     Failed,
+
+    /// <summary>Slice 647a: the store could not be asked for the book's own product, so no purchase sheet opened; the page says so and offers Try again.</summary>
+    StoreUnreachable,
+
+    /// <summary>Slice 647a: the store answered and does not have the book's product; the page says the book cannot be bought right now, with no Try again.</summary>
+    NotForSale,
 }
 
 /// <summary>
@@ -40,7 +46,8 @@ public sealed record PurchaseSnapshot(
     bool Incomplete = false,
     bool? TrialAvailable = null,
     StoreCause? Failure = null,
-    int? StoreCode = null)
+    int? StoreCode = null,
+    bool Retryable = false)
 {
     public static PurchaseSnapshot Empty { get; } = new(
         new Dictionary<string, string>(), new HashSet<string>(), new HashSet<string>(), new Dictionary<string, string>(), false);

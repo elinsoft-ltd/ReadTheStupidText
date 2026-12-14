@@ -108,6 +108,31 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     /// <summary>True when the store answered less than a minute ago, so a background listing need not ask again (a store page open always does).</summary>
     public bool IsFresh => _readAt != 0 && Stopwatch.GetElapsedTime(Interlocked.Read(ref _readAt)) < FreshFor;
 
+    // Slice 647a: the products the last good read asked for.
+    private volatile string[] _readProducts = [];
+
+    /// <summary>Slice 647a: true when <see cref="IsFresh"/> and that read asked for every product these items need, so a server list with nothing new (read at start from the saved listing) is not asked again.</summary>
+    public bool IsFreshFor(IEnumerable<StoreItem> items) => IsFresh && BookAccess.PriceProductsOf(items).All(_readProducts.Contains);
+
+    private PriceReadRetry? _retry;
+
+    // Slice 647a: the one retry schedule (2, 5, 15 s, then the network or the app coming back); created by the first read.
+    private PriceReadRetry Retry => LazyInitializer.EnsureInitialized(ref _retry, () => new PriceReadRetry(ReadForRetryAsync, PurchaseTrace.Line));
+
+    /// <summary>Slice 647a: the app came to the front or the network came back: reads prices at once when the last read failed in a way worth asking again, else does nothing.</summary>
+    public void RetryPrices() => _retry?.Trigger();
+
+    private Task ReadForRetryAsync()
+    {
+        StoreItem[]? listed;
+        lock (_listedLock)
+        {
+            listed = _lastListed;
+        }
+
+        return ReadAsync(listed ?? [], restore: false, interactive: false, CancellationToken.None, subscriptionOnly: listed is null);
+    }
+
     /// <summary>Asks the store again for the products of the listing. Never throws; a failure keeps the last snapshot and reports one store fallback.</summary>
     public Task<PurchaseSnapshot> RefreshAsync(IEnumerable<StoreItem> items, CancellationToken cancel, bool interactive = false) => ReadAsync(items, restore: false, interactive, cancel);
 
@@ -144,7 +169,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         BuyOutcome outcome;
         try
         {
-            outcome = await PlatformBuyAsync(productId, withTrial, cancel);
+            outcome = BuyTimeAsk.Verdict(await PlatformBuyAsync(productId, withTrial, cancel), HasInternet);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -155,6 +180,12 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
 
         Debug.WriteLine($"Dino Reader purchase of {productId} ended: {outcome}");
+        if (outcome == BuyOutcome.NotForSale)
+        {
+            PurchaseTrace.Line($"price problem {FallbackReason.PricesMissing}: at buy unpriced={productId}"); // Slice 647a: the group price showed, the book's own product is not in the store
+            fallbacks.Report(FallbackArea.Store, FallbackReason.PricesMissing);
+        }
+
         await CountAndReadAfterBuyAsync(productId, listed, outcome, askedOffer, cancel);
         return outcome;
     }
@@ -377,6 +408,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         if (Interlocked.Exchange(ref _listening, 1) == 0)
         {
             PurchaseUpdates.StoreChanged += OnStoreChanged;
+            Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
             if (PurchaseUpdates.TakeMissed())
             {
                 MarkStale(); // an update came before anyone listened: the read that follows must not be skipped as fresh
@@ -391,6 +423,17 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         if (Interlocked.Exchange(ref _listening, 0) == 1)
         {
             PurchaseUpdates.StoreChanged -= OnStoreChanged;
+            Connectivity.Current.ConnectivityChanged -= OnConnectivityChanged;
+        }
+
+        _retry?.Dispose();
+    }
+
+    private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)
+    {
+        if (e.NetworkAccess == NetworkAccess.Internet)
+        {
+            RetryPrices();
         }
     }
 
@@ -439,7 +482,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
 
         ListenForStoreUpdates();
-        string[] products = [.. listed.Where(i => i.Sale == BookSale.Paid).SelectMany(i => i.Products).Distinct()];
+        string[] products = BookAccess.PriceProductsOf(listed); // Slice 647a: one product per price group, plus the subscription's
         if (!interactive && !restore)
         {
             await PrepareQuietlyAsync(cancel); // Slice 460: the launch read's wait for the window sits outside the gate, so a Restore press is not queued behind it
@@ -453,6 +496,12 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             ReportReadProblems(listed, read, hasInternet);
             bool subscriptionChanged = KeepSubscription(read, hasInternet);
             bool snapshotChanged = !subscriptionOnly && Keep(read, hasInternet); // nothing listed: the read says nothing about books, so Owned and Prices stand
+            if (!subscriptionOnly && read.Reachable)
+            {
+                _readProducts = products;
+            }
+
+            Retry.Note(read.Retryable); // Slice 647a
             RecordCodeRedemptions(read); // Slice 455
             RecordBought(listed); // before Changed: the shelf the event rebuilds must see the book as bought, not as opened by the subscription
             if (subscriptionChanged || snapshotChanged)
@@ -467,6 +516,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         {
             PurchaseTrace.Line($"could not read the store's purchases: {ex.GetType().Name} at {FirstFrame(ex)}"); // the Release log too: a throw here once hid a crash in the price query (Slice 358)
             fallbacks.Report(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult))); // Slice 460: a Store that says "not associated" (0x803F6107) has its own reason; anything else is "other" (store_failed)
+            Retry.Note(StoreCauses.OfStoreHResult(ex.HResult) is not StoreCause.NotAssociated); // Slice 647a
             if (NoteRead(HasInternet(), pricesFailed: true))
             {
                 RaiseChanged();
@@ -784,6 +834,9 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases)
             StartQuietRefresh();
         }
     }
+
+    /// <summary>Slice 647a: the network is back or the list arrived while the switch is unknown: fetches it now, past the back-off of an offline failure. A known switch is left alone.</summary>
+    public Task RefreshUnknownConfigAsync() => ConfigKnown ? Task.CompletedTask : config.RefreshNowAsync();
 
     /// <summary>The grown-ups Store tab opened: one quiet background read, at most once per 10 minutes.</summary>
     public void RefreshConfigOnStoreTab()

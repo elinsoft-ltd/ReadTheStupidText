@@ -237,9 +237,19 @@ public static class BookAccess
     /// <summary>The one definition of "has a price" (Slice 358): a blank or whitespace-only price is no price.</summary>
     public static bool HasPrice(string? price) => !string.IsNullOrWhiteSpace(price);
 
-    /// <summary>The price the card shows for a book: the first non-blank price among its products (its own or a bundle's), or null.</summary>
+    /// <summary>The price the card shows for a book: its price group's (Slice 647a), else the first non-blank price among its products (its own or a bundle's), or null.</summary>
     public static string? PriceOf(StoreItem item, IReadOnlyDictionary<string, string> prices) =>
-        item.Products.Where(product => !SubscriptionProducts.Is(product)).Select(product => prices.GetValueOrDefault(product)).FirstOrDefault(HasPrice); // never a subscription's price (Slice 384)
+        item.Products.Where(product => !SubscriptionProducts.Is(product)).Prepend(item.PriceProductId ?? string.Empty).Select(product => prices.GetValueOrDefault(product)).FirstOrDefault(HasPrice); // never a subscription's price (Slice 384)
+
+    /// <summary>
+    /// Slice 647a: the products a price read asks the store about: for each paid book the one product of its price group (with the subscription plans that unlock it), whatever the number of books;
+    /// a listing with no price group (an older Worker or saved listing) asks every product of the book, as before. Ownership is read separately and does not depend on this list.
+    /// </summary>
+    public static string[] PriceProductsOf(IEnumerable<StoreItem> items) =>
+        [.. items.Where(item => item.Sale == BookSale.Paid).SelectMany(AskedFor).Distinct()];
+
+    private static IEnumerable<string> AskedFor(StoreItem item) =>
+        item.PriceProductId is { } group ? item.Products.Where(SubscriptionProducts.Is).Prepend(group) : item.Products;
 
     /// <summary>Whether a book already on the shelf may be updated from the store: not sold, or owned. A kept old copy gets no updates (and no request that would be refused).</summary>
     public static bool MayUpdate(bool paidBooksOn, StoreItem item, IReadOnlySet<string> owned) =>
