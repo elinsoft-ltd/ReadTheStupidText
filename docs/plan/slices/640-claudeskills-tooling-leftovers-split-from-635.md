@@ -1,7 +1,7 @@
 ### Slice 640 — ClaudeSkills tooling leftovers split from Slice 635
 **Product:** Shared
 
-*Planned 2026-12-13 (plan-cleanup, split out of Slice 635); not started.*
+*In progress (claimed).*
 
 Split out of Slice 635 (a 58-item bag, past the 15-item rule of Slice 94). All work is in D:\ClaudeSkills (branch, PR, merge, then `install.ps1`). The item text and Verify lines are in Slice 635 under the same numbers; the slice file of 635 wins on wording. No outside waits.
 
