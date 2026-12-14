@@ -106,9 +106,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** create one cloud routine so night runs can use cloud slices | open https://claude.ai/code/routines , New routine, Default environment, save it (the account has none; RemoteTrigger create returned HTTP 400 without an environment id). I haven't seen that screen.
 - [session] The automatic file route for a total over 15 MB has not run against the real API (the route itself has, with `--file-input`).
 
-### Slice 639: Dino: keep 99.0.0 test-build events out of production analytics ([slice](slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md))
-- [phone] Item 4 (the Worker went live 2026-12-14 12:30Z): open a stamped emulator build and confirm no new 99.0.0 row appears in `dino_usage`.
-
 ### Slice 619: Dino: parents add up to 5 of their own music files to the background music list ([slice](slices/619-dino-own-music.md))
 - [owner] iOS was not compiled (no Mac): `MusicPlayer.ios.cs` (opening and measuring an own file) and the iOS picker types were checked by reading only.
 - [phone] × on an own row removes it without picking the row: repeat under "Repeat the same" (the driver tapped rows hidden under the preview bar). (live check 2026-12-14: unreachable: no committed flow; a throw-away S21 flow saw × ask "Remove this music?" and remove the row, but stopped at `assertVisible "Track to repeat"` before the pick was read)
@@ -162,7 +159,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Item 4: `missedPosition` on a real fallback row (a build with this change, a mismatching read, then `double11` read back with `analytics-query` on a `premade_audio` fallback row) is only covered by unit and Worker tests, not by a device or live row; the `StoryVoicing.ReportVoiceUsed` -> `ReadingCounts` wiring has no test of its own. The Worker change goes live by the normal deploy pipeline; the app part with the next release.
 
 ### Slice 628: Dino: reorder mode moves a book with a plain drag (nothing pre-selected), and drops land where the finger is after scrolling ([slice](slices/628-dino-reorder-plain-drag-and-scrolled-drop.md))
-- [phone] The scrolled drop lands on the finger's row, the `[Reorder] drag finger source=` value, and the wiggle on every on-screen tile, on `big-shelf tiles=24` before and after scrolling; needs Slice 625's tile-position hook (Slice 625 item 6 runs it) plus `# expect-log: [Reorder] drag finger source=` in `.maestro/dino/shelf-reorder.yaml`.
 - [owner] The owner retries reorder mode on the Pixel.
 - [session] The iOS pan path of the plain drag and the scrolled drop runs on the iOS simulator (the `ios-sim` CI job or a Mac); it was only compile-checked on 2026-12-12 (no Mac). (Slice 635 item 22) (live check 2026-12-13: unreachable: `ios-shelf-reorder-pan` passed in run 49133144310, but no flow drives a scrolled drop on iOS, follow-up in Slice 628)
 

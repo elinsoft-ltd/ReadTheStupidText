@@ -1,7 +1,7 @@
 ### Slice 639 — Dino: keep 99.0.0 test-build events out of production analytics
 **Product:** Dino
 
-*All four items are done: items 1-3 merged (PRs #2020 and #2022, 2026-12-14) and item 4 checked 2026-12-14 (limit noted under item 4). The Ninjalog dashboards are uploaded.*
+*All four items are done: merged as PR #2049 (2026-12-14; earlier #2020 and #2022) and item 4 checked 2026-12-14 (limit noted under item 4). The Ninjalog dashboards are uploaded. The item 4 `[phone]` line was removed from `docs/plan/unverified.md` because item 4 was checked (PR #2049): `dino_usage` has 0 rows with version 99.0.0 since the Worker went live 2026-12-14 12:30Z.*
 
 *Plan-cleanup check 2026-12-13: keep open. Worker ingest (`worker/events/dino.ts`, `batch.ts`) has no 99.0.0 filter (`git grep "99\.0\.0" origin/main -- worker` finds nothing), so items 1, 2 and 4 are open. Item 3 is partly done: `.claude/skills/summary-of-the-day/SKILL.md` line 27 already runs all queries with `version!=99.0.0 version!=1.0`; the analytics-query reader was not checked (global skill).*
 
