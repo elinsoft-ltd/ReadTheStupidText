@@ -32,6 +32,7 @@ internal static partial class DinoTestCommands
 		MainThreadStallTrace.Start();
 		ChainPlaylistHooks(); // Slice 598: the playlist-seed and playlist-state hooks
 		ChainReorderPerfHooks(); // Slice 624: the reorder-perf hook, chained here so MauiProgram.cs stays as it is
+		ChainReorderTileHooks(); // Slice 625: the reorder-tiles and reorder-drag hooks
 	}
 
 	private static string? BigShelfCommand(TestHookCommand command)

@@ -1,0 +1,175 @@
+# Slice 625 item 3: the iOS simulator twin of tools/phone/checks/reorder-drag.ps1 and reorder-frames.ps1: the reorder mode on a big shelf (24 copies of the test books on top of the four), the frames meter, then a drag of a top book and of a bottom book.
+# Maestro's swipe moves nothing on iOS 27.2 (Testing/CLAUDE.md, Slice 433), so the drags go through the Debug hook `reorder-drag`, which runs the tile's own drag callbacks. It does not prove the iOS pan gesture or the native finger position (the drag's line says source=offset); that is a real iPhone's job.
+# What fails this flow: the mode does not open, or after the top drag and Done the newest book ("Big shelf ready", slot 1 before) is still first. The bottom drag is not asserted here: dinoreader-ios-sim.yml fails its "Reorder log lines" step unless the hook log holds two `HOOK reorder-drag ok` lines with different orders (a run by hand reads the log). The tile positions and the `[Reorder] frames open=` numbers are log lines only: the unified log does not carry app output on iOS, they are in the app's data folder (Library/test-hook.log, which holds the HOOK, drag and frames lines; dinoreader-ios-sim.yml prints them in its "Reorder log lines" step).
+# iOS only (hooks go as openLink on the dino-test:// URL; launch arguments are read once, per launch). dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
+# expect-log: HOOK big-shelf ok 24
+# expect-log: HOOK shelf-reorder-move moved
+# expect-log: [Reorder] frames open=
+# expect-log: HOOK reorder-tiles ok
+# expect-log: [Reorder] drag start
+# expect-log: [Reorder] drag finger source=
+# expect-log: [Reorder] drag end drop
+# expect-log: HOOK reorder-drag ok
+appId: uk.sirous.dinoreader.dbg
+name: iOS reorder mode on a big shelf, frames and drags from the top and the bottom
+---
+- launchApp:
+    # No clearState: the CI simulator install is fresh.
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible: "Continue" # the first-run page, as in ios-subscription-flip.yaml
+    timeout: 60000
+- openLink: "dino-test://fake-purchases?mode=on&price=$0.99&buy=ok"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- openLink: "dino-test://skip-first-run?lang=en"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# A sold copy downloaded while a subscription runs is recorded as opened by it.
+- openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- openLink: "dino-test://big-shelf?tiles=24"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The last copy carries a title of its own and the newest import shows first: when it is on the shelf, all 24 are.
+- scrollUntilVisible:
+    element: "Big shelf ready"
+    direction: UP
+    timeout: 240000
+# The reorder mode opens in grown-up mode only; unlocked for 600 s so the lock timer cannot close it.
+- openLink: "dino-test://unlock?seconds=600"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- copyTextFrom:
+    id: TileMore
+    index: 0
+- assertTrue: ${maestro.copiedText.toLowerCase().includes('big shelf ready')}
+# Opens the reorder mode (a move onto its own place keeps the order).
+- openLink: "dino-test://shelf-reorder-move?from=1&to=1"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReorderDone
+    timeout: 30000
+# The frames meter runs for 6 s after the open. A fixed wait: the covers wiggle all the time, so waitForAnimationToEnd could end at once or only at its timeout.
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the frames meter"
+    timeout: 9000
+    optional: true
+- openLink: "dino-test://reorder-tiles"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The top drag: the first book three slots on.
+- openLink: "dino-test://reorder-drag?from=1&to=4"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the top drag to end"
+    timeout: 5000
+    optional: true
+- tapOn:
+    id: ReorderDone
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+# The top drag held: the newest book is no longer first. LockChip is visible under the closing mode already, and the shelf redraws about 3 s after Done, so a fixed wait comes first.
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the shelf to redraw"
+    timeout: 8000
+    optional: true
+- copyTextFrom:
+    id: TileMore
+    index: 0
+- assertTrue: ${!maestro.copiedText.toLowerCase().includes('big shelf ready')}
+# The bottom drag: the hook scrolls the book into view first.
+- openLink: "dino-test://shelf-reorder-move?from=1&to=1"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReorderDone
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the tiles to be built"
+    timeout: 9000
+    optional: true
+- openLink: "dino-test://reorder-drag?from=-1&to=-4"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the bottom drag to end"
+    timeout: 5000
+    optional: true
+- openLink: "dino-test://reorder-tiles"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- takeScreenshot: ios-reorder-big-shelf-bottom
+- tapOn:
+    id: ReorderDone
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
