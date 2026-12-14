@@ -63,6 +63,7 @@ review read: D:/ClaudeSkills-worktrees/reviews/640-skills-tests-medium.md findin
 
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/640-high.md`): "but store-products only acts on the Dino app." - a small finding; this slice fixes important findings only, and the hint still prints for both apps.
 - Skipped #6 (`D:/ReadTheStupidText-worktrees/reviews/640-high.md`): "A missing Apple key gives a crypto or 401 error" - a small finding; this slice fixes important findings only, and `clientFromSecrets` is unchanged.
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/640-medium.md`): "Installed store-publish guards let this App Store submission run until ClaudeSkills s640 is installed." - no code change, it was a merge-order condition and it is met: ClaudeSkills PR #725 is merged and the installed guard's `scanCommand` returns "an App Store review submission, in asc-resubmit.mjs" for `resubmit --app dino --apply` (run 2026-12-14).
 - Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/640-medium.md`): "A failed DELETE gives an error with no locale and no old image id." - a small finding, left open under the important-findings-only rule; a rerun is the way out.
 - Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/640-medium.md`): "even when earlier localisations in the run were already replaced." - a small finding about message wording, left open under the important-findings-only rule.
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/640-medium.md`): "is deleted and never restored." - a small finding, left open under the important-findings-only rule; the case was not checked against Apple.
@@ -84,4 +85,5 @@ review read: D:/ClaudeSkills-worktrees/reviews/640-skills-tests-medium.md findin
 - D:/ClaudeSkills-worktrees/reviews/640-skills-high.md
 - D:/ClaudeSkills-worktrees/reviews/640-skills-medium.md
 - D:/ClaudeSkills-worktrees/reviews/640-skills-tests-medium.md
-- D:/ReadTheStupidText-worktrees/reviews/640-suite.md
+
+Checks (not a review): `D:/ReadTheStupidText-worktrees/reviews/640-suite.md`.
