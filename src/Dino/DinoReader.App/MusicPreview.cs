@@ -24,8 +24,8 @@ public sealed class MusicPreview(IMusicPlayer player, MusicPackStore pack, Backg
 
 	public bool IsPlaying => _playing;
 
-	/// <summary>The track's length in seconds, read from the pack's music.json; 0 with no track.</summary>
-	public double LengthSeconds => _track is { } id && pack.Installed?.Track(id) is { } track ? track.Seconds : 0;
+	/// <summary>The track's length in seconds (Slice 619: an own track's as read when it was added, else from the pack's music.json); 0 with no track.</summary>
+	public double LengthSeconds => _track is { } id ? SecondsOf(id) : 0;
 
 	/// <summary>How far the track has played; a track that ended shows its full length until it is played again.</summary>
 	public double PositionSeconds => _loaded ? Math.Min(player.Position.TotalSeconds, LengthSeconds) : _track is not null && !_atStart ? LengthSeconds : 0;
@@ -69,11 +69,6 @@ public sealed class MusicPreview(IMusicPlayer player, MusicPackStore pack, Backg
 	/// <summary>Previous (-1) or next (+1) ticked track; keeps playing or paused as it was, and plays when it was stopped.</summary>
 	public void Step(int direction)
 	{
-		if (pack.Installed is null)
-		{
-			return;
-		}
-
 		MusicPlaylist playlist = Playlist();
 		if (MusicPreviewRules.Step(playlist.Order, playlist.IsOn, _track, direction) is { } id)
 		{
@@ -122,13 +117,23 @@ public sealed class MusicPreview(IMusicPlayer player, MusicPackStore pack, Backg
 		SetPlaying(false);
 	}
 
-	private void StartFirstTicked()
+	/// <summary>Slice 619: forgets the track in the bar when the list no longer shows it (removed, or hidden by "Only mine").</summary>
+	public void DropUnlessListed(IReadOnlyList<string> listed)
 	{
-		if (pack.Installed is null)
+		if (_track is null || listed.Contains(_track))
 		{
 			return;
 		}
 
+		Trace($"drop {_track}, not in the list");
+		Stop();
+		_track = null;
+		_atStart = true;
+		Changed?.Invoke();
+	}
+
+	private void StartFirstTicked()
+	{
 		MusicPlaylist playlist = Playlist();
 		if (MusicPreviewRules.Step(playlist.Order, playlist.IsOn, null, 1) is { } id)
 		{
@@ -138,7 +143,7 @@ public sealed class MusicPreview(IMusicPlayer player, MusicPackStore pack, Backg
 
 	private void Start(string id, double fromSeconds)
 	{
-		if (pack.Installed?.PathOf(id) is not { } path || !File.Exists(path))
+		if (MusicSettings.PathOf(pack, id) is not { } path || !File.Exists(path))
 		{
 			Trace($"no file for {id}");
 			return;
@@ -176,7 +181,9 @@ public sealed class MusicPreview(IMusicPlayer player, MusicPackStore pack, Backg
 		SetPlaying(false);
 	}
 
-	private MusicPlaylist Playlist() => MusicSettings.Playlist(pack.Installed!.Manifest);
+	private MusicPlaylist Playlist() => MusicSettings.Playlist(pack.Installed?.Manifest);
+
+	private int SecondsOf(string id) => (OwnMusic.IsOwn(id) ? MusicSettings.Own.Track(id)?.Seconds : pack.Installed?.Track(id)?.Seconds) ?? 0;
 
 	private double VolumeFor(double position) => MusicLoudness.VolumeFor(position, pack.Installed?.Manifest.DefaultLoudness ?? MusicLoudness.Middle);
 

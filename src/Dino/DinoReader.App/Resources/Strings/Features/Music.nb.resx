@@ -31,4 +31,19 @@
   <data name="Music_PickTrack" xml:space="preserve"><value>Gjenta {0}</value></data>
   <data name="Music_Getting" xml:space="preserve"><value>Henter musikken…</value></data>
   <data name="Music_GetFailed" xml:space="preserve"><value>Musikken kunne ikke lastes ned. Det prøves igjen ved neste bok.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>Hvilken musikk</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>Dinos og min</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>Bare min</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>Legg til din egen musikk</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} av {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>Opptil {0} lydfiler fra telefonen din. Fjern en for å legge til en ny.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>Din</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>Fjern {0}</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>Fjerne denne musikken?</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>Fjern</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>Filen er for stor (over {0} MB). Bruk en MP3- eller M4A-fil.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>Velg en MP3-, M4A- eller WAV-fil.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dino kan ikke spille av denne filen.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>Du har allerede {0} egne filer. Fjern en for å legge til en ny.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>Legger til musikken din…</value></data>
 </root>

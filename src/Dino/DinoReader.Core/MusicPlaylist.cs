@@ -14,51 +14,60 @@ public enum MusicMode
 /// Slice 484: the parents' playlist rules for the background music, pure (no player, no storage). The order starts as the owner's order from the music pack; a parent can reorder it,
 /// leave tracks out (at least one stays ticked), choose the one track to repeat, and switch between the two modes. Switching the mode touches neither the order nor the ticks, so switching
 /// back brings the playlist back as it was. Every list a caller passes in is reconciled with the pack's tracks first: a track the pack no longer has is dropped, a new one is added at the end.
+/// Slice 619: the parent's own tracks share the list and the order (a new one goes to the top). With "Only mine" every rule here sees only those; Dino's keep their places for later.
 /// </summary>
 public sealed class MusicPlaylist
 {
 	private const char Separator = ',';
 
 	private readonly IReadOnlyList<string> _defaultOrder;
-	private readonly List<string> _order;
+	private readonly HashSet<string> _own;
+	private readonly List<string> _all;
 	private readonly HashSet<string> _off;
+	private readonly MusicChoice _choice;
 	private string _repeatTrack;
 
-	public MusicPlaylist(IReadOnlyList<string> defaultOrder, IEnumerable<string>? savedOrder = null, IEnumerable<string>? offTracks = null, string? repeatTrack = null, MusicMode mode = MusicMode.PlayNext)
+	/// <param name="defaultOrder">Dino's tracks in the owner's order; empty when the music pack is not on the phone.</param>
+	/// <param name="ownTracks">The parent's own track ids, newest first.</param>
+	public MusicPlaylist(IReadOnlyList<string> defaultOrder, IEnumerable<string>? savedOrder = null, IEnumerable<string>? offTracks = null, string? repeatTrack = null, MusicMode mode = MusicMode.PlayNext, IReadOnlyList<string>? ownTracks = null, MusicChoice choice = MusicChoice.DinoAndMine)
 	{
 		_defaultOrder = defaultOrder;
-		_order = Reconcile(defaultOrder, savedOrder);
-		_off = [.. (offTracks ?? []).Where(_order.Contains)];
-		if (_order.Count > 0 && _off.Count >= _order.Count)
-		{
-			_off.Clear(); // a saved state with every track left out is never kept: at least one stays ticked
-		}
-
-		_repeatTrack = repeatTrack is not null && _order.Contains(repeatTrack) ? repeatTrack : _order.FirstOrDefault() ?? string.Empty;
+		_own = [.. ownTracks ?? []];
+		_choice = choice;
+		_all = Reconcile(defaultOrder, savedOrder, ownTracks ?? []);
+		_off = [.. (offTracks ?? []).Where(_all.Contains)];
+		KeepOneTicked();
+		_repeatTrack = repeatTrack is not null && _all.Contains(repeatTrack) ? repeatTrack : Order.FirstOrDefault(IsOn) ?? string.Empty;
 		Mode = mode;
 	}
 
 	/// <summary>Whether a track ending plays the next one or the same one again.</summary>
 	public MusicMode Mode { get; private set; }
 
-	/// <summary>The track ids in the parents' order (every track, ticked or not).</summary>
-	public IReadOnlyList<string> Order => _order;
+	/// <summary>The track ids as shown, in the parents' order (ticked or not): every track, or only the parent's own with "Only mine".</summary>
+	public IReadOnlyList<string> Order => [.. _all.Where(IsShown)];
 
-	/// <summary>The ids of the tracks left out of the playlist.</summary>
+	/// <summary>The order to save: the shown tracks and the hidden ones in their places.</summary>
+	public IReadOnlyList<string> SavedOrder => _all;
+
+	/// <summary>The ids of the tracks left out of the playlist, hidden ones included.</summary>
 	public IReadOnlyCollection<string> OffTracks => _off;
 
-	/// <summary>The one track "Repeat the same" plays (empty only when the pack has no tracks).</summary>
-	public string RepeatTrack => _repeatTrack;
+	/// <summary>The one track "Repeat the same" plays (empty only when there are no tracks). A chosen track that is hidden or gone gives way to the first ticked one.</summary>
+	public string RepeatTrack => IsShown(_repeatTrack) ? _repeatTrack : Order.FirstOrDefault(IsOn) ?? string.Empty;
 
-	/// <summary>How many tracks are ticked.</summary>
-	public int OnCount => _order.Count - _off.Count;
+	/// <summary>The chosen track to save: kept while "Only mine" hides it.</summary>
+	public string SavedRepeatTrack => _repeatTrack;
 
-	public bool IsOn(string id) => _order.Contains(id) && !_off.Contains(id);
+	/// <summary>How many of the shown tracks are ticked.</summary>
+	public int OnCount => Order.Count(IsOn);
 
-	/// <summary>Ticks or unticks a track. Refused (false) when it would leave no track ticked, or the id is not in the pack.</summary>
+	public bool IsOn(string id) => IsShown(id) && !_off.Contains(id);
+
+	/// <summary>Ticks or unticks a track. Refused (false) when it would leave no shown track ticked, or the id is not in the list.</summary>
 	public bool TrySetOn(string id, bool on)
 	{
-		if (!_order.Contains(id))
+		if (!IsShown(id))
 		{
 			return false;
 		}
@@ -86,21 +95,22 @@ public sealed class MusicPlaylist
 	/// <summary>Moves the track at <paramref name="from"/> so it ends at <paramref name="to"/> (both indexes in <see cref="Order"/>); out-of-range indexes change nothing.</summary>
 	public bool Move(int from, int to)
 	{
-		if (from < 0 || from >= _order.Count || to < 0 || to >= _order.Count || from == to)
+		IReadOnlyList<string> shown = Order;
+		if (from < 0 || from >= shown.Count || to < 0 || to >= shown.Count || from == to)
 		{
 			return false;
 		}
 
-		string id = _order[from];
-		_order.RemoveAt(from);
-		_order.Insert(to, id);
+		int target = _all.IndexOf(shown[to]);
+		_all.Remove(shown[from]);
+		_all.Insert(target, shown[from]);
 		return true;
 	}
 
-	/// <summary>Chooses the track "Repeat the same" plays; false when the id is not in the pack.</summary>
+	/// <summary>Chooses the track "Repeat the same" plays; false when the id is not in the list.</summary>
 	public bool TrySetRepeatTrack(string id)
 	{
-		if (!_order.Contains(id))
+		if (!IsShown(id))
 		{
 			return false;
 		}
@@ -112,29 +122,35 @@ public sealed class MusicPlaylist
 	/// <summary>Switches the mode; the order, the ticks and the repeat track stay as they are.</summary>
 	public void SetMode(MusicMode mode) => Mode = mode;
 
-	/// <summary>"Reset to Dino's list": the owner's order with every track ticked. The mode and the repeat track are not part of the list and stay.</summary>
+	/// <summary>"Reset to Dino's list": the parent's own tracks stay at the top, then Dino's in the owner's order, every track ticked. The mode and the repeat track are not part of the list and stay.</summary>
 	public void Reset()
 	{
-		_order.Clear();
-		_order.AddRange(Reconcile(_defaultOrder, null));
+		List<string> own = [.. _all.Where(_own.Contains)];
+		_all.Clear();
+		_all.AddRange(own);
+		_all.AddRange(_defaultOrder.Distinct());
 		_off.Clear();
 	}
 
-	/// <summary>The track a book starts with: the first ticked track (Play the next one) or the chosen track (Repeat the same). Null when the pack has no tracks.</summary>
-	public string? First() => Mode == MusicMode.RepeatSame ? NullIfEmpty(_repeatTrack) : _order.FirstOrDefault(IsOn);
+	/// <summary>The track a book starts with: the first ticked track (Play the next one) or the chosen track (Repeat the same). Null when there are no tracks.</summary>
+	public string? First() => Mode == MusicMode.RepeatSame ? NullIfEmpty(RepeatTrack) : Order.FirstOrDefault(IsOn);
+
+	/// <summary>The track the preview bar names: the previewed one while the list still shows it, else the first ticked one; null when there are no tracks.</summary>
+	public string? PreviewTrack(string? previewed) => previewed is not null && IsShown(previewed) ? previewed : Order.FirstOrDefault(IsOn);
 
 	/// <summary>The track after <paramref name="endedId"/> ended: the same one with Repeat the same; else the next ticked track in the order, skipping the ones left out and wrapping to the first. An id not in the list starts from the beginning.</summary>
 	public string? NextAfter(string? endedId)
 	{
 		if (Mode == MusicMode.RepeatSame)
 		{
-			return NullIfEmpty(_repeatTrack);
+			return NullIfEmpty(RepeatTrack);
 		}
 
-		int at = endedId is null ? -1 : _order.IndexOf(endedId);
-		for (int step = 1; step <= _order.Count; step++)
+		List<string> shown = [.. Order];
+		int at = endedId is null ? -1 : shown.IndexOf(endedId);
+		for (int step = 1; step <= shown.Count; step++)
 		{
-			string candidate = _order[(at + step + _order.Count) % _order.Count];
+			string candidate = shown[(at + step + shown.Count) % shown.Count];
 			if (IsOn(candidate))
 			{
 				return candidate;
@@ -150,18 +166,34 @@ public sealed class MusicPlaylist
 	/// <summary>The ids in a saved value; empty for no value.</summary>
 	public static IReadOnlyList<string> Decode(string? saved) => string.IsNullOrEmpty(saved) ? [] : saved.Split(Separator, StringSplitOptions.RemoveEmptyEntries);
 
-	private static List<string> Reconcile(IReadOnlyList<string> defaultOrder, IEnumerable<string>? saved)
+	private bool IsShown(string id) =>
+		_all.Contains(id) && (_own.Contains(id) || (_choice == MusicChoice.DinoAndMine && _defaultOrder.Contains(id)));
+
+	// a saved state with every track left out is never kept: at least one shown track stays ticked
+	private void KeepOneTicked()
+	{
+		IReadOnlyList<string> shown = Order;
+		if (shown.Count > 0 && shown.All(_off.Contains))
+		{
+			_off.ExceptWith(shown);
+		}
+	}
+
+	// own tracks the parent never ordered go to the top, new pack tracks to the end. Without the pack, Dino's saved ids are kept (hidden), so its order survives
+	private static List<string> Reconcile(IReadOnlyList<string> defaultOrder, IEnumerable<string>? saved, IReadOnlyList<string> own)
 	{
 		List<string> order = [];
 		foreach (string id in saved ?? [])
 		{
-			if (defaultOrder.Contains(id) && !order.Contains(id))
+			bool known = own.Contains(id) || (OwnMusic.IsOwn(id) ? false : defaultOrder.Count == 0 || defaultOrder.Contains(id));
+			if (known && !order.Contains(id))
 			{
 				order.Add(id);
 			}
 		}
 
-		order.AddRange(defaultOrder.Where(id => !order.Contains(id)));
+		order.InsertRange(0, [.. own.Where(id => !order.Contains(id)).Distinct()]);
+		order.AddRange(defaultOrder.Where(id => !order.Contains(id)).Distinct());
 		return order;
 	}
 
