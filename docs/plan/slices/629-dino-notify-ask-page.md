@@ -1,7 +1,7 @@
 ### Slice 629 — Dino: our own "Want to know when a new book is in?" page before the phone's notification prompt
 **Product:** Dino
 
-*Built 2026-12-14, on PR #2031; some checks not yet verified (see below).*
+*Built 2026-12-14, merged as PR #2031 (c9c5b0fea); not live yet (merged after the 12:28Z batched release, ships with the next one); some checks not yet verified (see below).*
 
 **Touches:** `docs/design/dino-reader/2026-12-10-playlists/` (screens 13a/13b copied in), `src/Dino/DinoReader.App/Onboarding*.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (new), `src/Dino/DinoReader.App/NewBooks/**`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/ShelfMenuTip.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Platforms/Android/**`, `src/Dino/DinoReader.App/Platforms/iOS/**`, `src/Dino/DinoReader.App/Testing/**`, `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.Core/NewBooksPush.cs`, `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `worker/events.ts`, `tests/Dino/DinoReader.Tests/**`, `.maestro/dino/**`
 

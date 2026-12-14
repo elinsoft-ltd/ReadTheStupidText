@@ -1,7 +1,7 @@
 # Slice 642 — Dino iOS: every TestFlight build since the Firebase config crashes at launch
 **Product:** Dino
 
-*Built 2026-12-14, merged as PR #2026 (4d2c47e18); items 1-5 done (item 5 confirmed by the owner 2026-12-14: "yes, it worked").*
+*Built 2026-12-14, merged as PRs #2026 (4d2c47e18), #2028 and #2035; the ticked [owner] "install Dino 1.139.7" line was removed from unverified.md in the index pass; items 1-5 done (item 5 confirmed by the owner 2026-12-14: "yes, it worked").*
 
 Planned 2026-12-14 from the owner's report: "I installed dino on my ios on 1.139.6 via test flight. it does not even open. it crashes."
 
