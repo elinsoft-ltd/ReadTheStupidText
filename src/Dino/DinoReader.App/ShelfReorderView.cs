@@ -14,7 +14,7 @@ internal sealed class ShelfReorderView : Grid
 {
 	private const double HeaderHeight = 44;
 	private const double TitleSpacing = WindowShapeSeam.ReorderTitleSpacing; // the row gap in Core is computed against this spacing
-	private const double EdgeBand = 72;
+	internal const double EdgeBand = 72; // the Debug hook reorder-drag refuses a drop inside it
 	private const double EdgeStep = 36;
 	private const double BottomRoom = 24;
 	private const double MinWidthChange = 1;
@@ -581,7 +581,7 @@ internal sealed class ShelfReorderView : Grid
 		}
 
 		entry.Lifted = lifted;
-		entry.View.ZIndex = lifted ? 1 : 0;
+		ShelfReorderTiles.Raise(entry.View, lifted);
 		ShelfReorderTiles.ApplyLift(entry);
 		Place(entry, animate: true); // a lifted book keeps wiggling (Slice 382)
 	}

@@ -4,7 +4,7 @@
 .DESCRIPTION
   run-checks.ps1 -App rtst|dino -Checks cold-start,highlight [-Budget 10] [-Runs 3] [-Reinstall] [-NoBuild] [-FirstRead 1w|1s|2s|passage | -FirstText '<text>'] [-DropCaches] [-Serial s]
   run-checks.ps1 -App dino -Checks short-lines -Voices bm_daniel,bf_emma   (Slice 236 item 1: the voice list reaches checks that take one; short-lines prints the guard's NaN takes)
-  run-checks.ps1 -App dino -Checks reorder-frames [-BigShelfTiles 24] [-MinBooks 24] [-CleanShelf] [-PerfArgs 'wiggle=off shadow=off clip=off']   (Slice 624 item 1: reach reorder-frames only; -CleanShelf = pm clear the dev app first; -PerfArgs = the Debug reorder-perf hook before the mode opens)
+  run-checks.ps1 -App dino -Checks reorder-frames [-BigShelfTiles 24] [-MinBooks 24] [-CleanShelf] [-PerfArgs 'wiggle=off shadow=off clip=off']   (Slice 624 item 1: reach reorder-frames; reorder-drag takes -BigShelfTiles and -CleanShelf, Slice 625; -CleanShelf = pm clear the dev app first; -PerfArgs = the Debug reorder-perf hook before the mode opens)
   run-checks.ps1 -App rtst -Checks highlight -Variant debug|aot             (Slice 236 item 2: pins a RUN to one build: that variant only is installed, never swapped, and no background build of the other is started; a check that needs the other variant FAILs and says so)
   Before each check the runner re-reads the read-only pre-flight facts (charger, stay_on_while_plugged_in, wakefulness), names any change, sets stay-awake to 7 again and wakes the screen, and stops (exit 5) when the phone left the charger (Slice 236 item 9); the install step prints versionCode, lastUpdateTime and the build key against the cached build's.
   run-checks.ps1 -Build -App rtst|dino [-Variant debug|aot]      (default debug) builds (or finds) the APK for the current inputs in the build cache, then exits.
@@ -52,9 +52,9 @@ param(
     [string]$FirstText,                                                           # cold-start only (RTST): free text for the first read instead of a -FirstRead preset
     [switch]$DropCaches,                                                          # cold-start only: drop the phone's file cache each run (root only)
     [string]$Serial,
-    [int]$BigShelfTiles,                                                          # reorder-frames only (Slice 624 item 1): the big-shelf hook's tiles (the check's default 24)
+    [int]$BigShelfTiles,                                                          # reorder-frames (Slice 624 item 1) and reorder-drag: the big-shelf hook's tiles (the checks' default 24)
     [int]$MinBooks,                                                               # reorder-frames only: the fewest books the shelf must hold (the check's default 24)
-    [switch]$CleanShelf,                                                          # reorder-frames only: pm clear the dev app first, so the book count is repeatable
+    [switch]$CleanShelf,                                                          # reorder-frames and reorder-drag: pm clear the dev app first, so the book count is repeatable
     [string]$PerfArgs                                                             # reorder-frames only: the Debug reorder-perf hook's arguments, e.g. 'wiggle=off shadow=off clip=off'
 )
 $script:PinVariant = if ($PSBoundParameters.ContainsKey('Variant') -and -not $Build -and -not $Prepare) { $Variant } else { $null }   # Slice 236 item 2: read before Use-Variant overwrites $Variant
@@ -83,7 +83,7 @@ $script:CacheAbi = if ($script:OnEmulator) { 'x64' } else { 'arm64' }
 $script:Platform = Get-CachePlatform $Variant $script:CacheAbi
 # An emulator is never timed, so it gets no AOT build (slow, stall-prone, meaningless there): a run on one is pinned to debug (the start of the run says so).
 if (-not $script:KindPlan.Aot -and -not $Build -and -not $Prepare) { $script:PinVariant = $script:VariantDebug }
-$script:ReorderOptions = Get-ReorderOptions $PSBoundParameters   # Slice 624 item 1: only what the caller gave goes to reorder-frames
+$script:ReorderOptions = Get-ReorderOptions $PSBoundParameters   # Slice 624 item 1: only what the caller gave goes to reorder-frames and reorder-drag
 $script:VoiceList = @($Voices | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # one comma list works in any shell
 $script:WaitedSeconds = 0          # time spent only waiting for a build: not part of the budget
 $script:InstalledVariant = $null  # the variant this run has put on the phone (at most one swap: debug -> aot)

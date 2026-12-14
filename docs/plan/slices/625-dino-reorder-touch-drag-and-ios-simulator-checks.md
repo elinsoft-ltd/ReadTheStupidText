@@ -7,16 +7,58 @@
 
 *Plan-cleanup check 2026-12-13 14:48 (origin/main 7679a3e71): keep open, not started; unchanged. `git grep` finds no tile-position hook, `HoldScroll` still in ShelfReorderTiles.cs (3 hits), `shelf-reorder.yaml` still has no `drag finger source=` expect-log. No outside waits.*
 
-*In progress (claimed).*
+*In progress (2026-12-14): items 1, 2, 4 and 6 done on the S21 (Debug build); item 3 built, not yet run on an iOS simulator; item 5 waits on the user; not merged.*
 
-**Touches:** `src/Dino/DinoReader.App/Testing/`, `src/Dino/DinoReader.App/ShelfReorderTiles.cs`, `tools/phone/checks/`, `tools/` (iOS simulator flows), `.maestro/dino/`
+**Touches:** `src/Dino/DinoReader.App/Testing/`, `src/Dino/DinoReader.App/ShelfReorderTiles.cs`, `src/Dino/DinoReader.App/ShelfReorderView.cs`, `tools/phone/checks/`, `tools/` (iOS simulator flows), `.maestro/dino/`, `.github/workflows/dinoreader-ios-sim.yml`
 
 **Why.** Slice 624 fixed the stall in reorder mode with many books (S21: janky frames 86-100% down to 2-5%) but could not show two things: a real touch drag on a 26-book scrolling shelf from its top and bottom part (Android and iOS), and the `reorder-frames` check on iOS. No scripted touch-drag flow exists, `uiautomator dump` fails while the mode animates, and `tools/` has no iOS simulator harness for the reorder mode.
 
 **Work.**
-- [ ] 1. A Debug test hook that reports each reorder tile's on-screen position.
-- [ ] 2. A scripted touch drag (adb `input swipe` with a hold) on `big-shelf tiles=24` from a top tile and a bottom tile on the S21; the book moves and the order holds. Keep or drop the defensive Android `HoldScroll` on every move on that evidence.
+- [x] 1. A Debug test hook that reports each reorder tile's on-screen position.
+- [x] 2. A scripted touch drag (adb `input swipe` with a hold) on `big-shelf tiles=24` from a top tile and a bottom tile on the S21; the book moves and the order holds. Keep or drop the defensive Android `HoldScroll` on every move on that evidence.
+  - Decided 2026-12-14 (S21, Debug build, 28 books, `run-checks reorder-drag` PASS): `PER-MOVE HOLD: not needed (both drags held with it off)`. The call on every move and its Debug switch (`reorder-hold`) are removed; the hold on touch-down stays.
+  - Stuck drag found by the same check (every book but the last one: the drag started, then no moves and no drop): lifting a cover set its `ZIndex`, which MAUI applies on Android by removing the native view and adding it again, cancelling the finger's touch. Lifted covers are now drawn on top without that (`ShelfReorderTiles.Raise`: `TranslationZ` on Android, `Layer.ZPosition` on iOS; not yet run on iOS).
 - [ ] 3. The iOS simulator equivalent of the drag and of `reorder-frames` (Maestro or the repo's simulator flow).
-- [ ] 4. Run `reorder-frames` on the build the hooks allow and record the numbers.
+- [x] 4. Run `reorder-frames` on the build the hooks allow and record the numbers.
+  - 2026-12-14, S21, Debug build: PASS, 28 books. gfxinfo: 1180 steady frames, 53 janky (4.49%). App meter: open 43 of 360 frames dropped (11.9%) with a 58 ms stall; steady 2 of 360 (0.6%). Drag order held. Run before the stuck-drag fix of item 2 (`D:\ReadTheStupidText-worktrees\reviews\625-device-frames.log`).
 - [ ] 5. Product item (from Slice 627 item 28, Slice 624 skipped finding #2): in reorder mode a touch that starts on a cover and moves more vertically than horizontally before the long-press fires scrolls the shelf (today a touch on a cover never scrolls it, the Slice 382 design). Verify: on the S21 a swipe starting on a cover scrolls the shelf in reorder mode.
-- [ ] 6. (from Slice 628 item 5, housekeeping 5 2026-12-12) Device check on the S21 release build: a scripted drag on `big-shelf tiles=24` before and after scrolling, using this slice's tile-position hook (item 1), checking the drop lands on the finger's row, the `[Reorder] drag finger source=` debug line, and the wiggle on every on-screen tile. The flows already dropped the tap lift (Slice 628's housekeeping move; `shelf-reorder.yaml` and `ios-shelf-reorder-pan.yaml` on main hold no `tap lift`), so what is left is the hook plus one line: use the item 1 tile-position hook in the scripted drag, and add `# expect-log: [Reorder] drag finger source=` to `shelf-reorder.yaml` (its header lists `drag start`, `drag wiggle` and `drag end drop` but not this line). (Item rewritten by Slice 635 item 69, 2026-12-13.)
+- [owner] **You:** say whether a vertical swipe on a book in reorder mode scrolls the shelf | Item 5 clashes with your Slice 628 decision (a plain press-and-drag moves any book). Proposed: a sideways drag moves the book at once, a vertical swipe before the half-second hold scrolls, after a hold any direction drags. Reply "yes, build it" or "no, keep drag".
+- [x] 6. (from Slice 628 item 5, housekeeping 5 2026-12-12) Device check on the S21 release build: a scripted drag on `big-shelf tiles=24` before and after scrolling, using this slice's tile-position hook (item 1), checking the drop lands on the finger's row, the `[Reorder] drag finger source=` debug line, and the wiggle on every on-screen tile. The flows already dropped the tap lift (Slice 628's housekeeping move; `shelf-reorder.yaml` and `ios-shelf-reorder-pan.yaml` on main hold no `tap lift`), so what is left is the hook plus one line: use the item 1 tile-position hook in the scripted drag, and add `# expect-log: [Reorder] drag finger source=` to `shelf-reorder.yaml` (its header lists `drag start`, `drag wiggle` and `drag end drop` but not this line). (Item rewritten by Slice 635 item 69, 2026-12-13.) The tile-position hook (item 1) is Debug-only, so the scripted drag runs on a Debug build of the same source, not a release build.
+  - 2026-12-14, S21, Debug build, after the stuck-drag fix: `reorder-drag` PASS, 28 books, scrolled 4479 px, the top and bottom drags held before and after scrolling (`D:\ReadTheStupidText-worktrees\reviews\625-fix-run.log`). The check passes a drag only when the order has the book at the target's place (the row the finger ended on), the app logged `drag finger source=native` and `drag end drop`, and every tile whose centre is in view wiggles. It skips the wiggle when the app logs `reduceMotion=True`; the same phone's earlier logs that day show `reduceMotion=False`.
+  - `shelf-reorder.yaml` has the new expect-log line; the flow passed 1 of 1 on the phone, before the stuck-drag fix.
+
+#### Built
+
+- Item 1: `src/Dino/DinoReader.App/Testing/DinoTestCommands.ReorderTiles.cs` (Debug only). `reorder-tiles` logs each tile's rectangle and wiggle state; `reorder-drag from= to=` runs a tile's pan callbacks where no tool can touch (the iOS simulator; its log says `source=offset`).
+- Phone checks: `tools/phone/checks/reorder-drag.ps1` (new), with the helpers it shares with `reorder-frames.ps1` moved to `tools/phone/checks/_reorder.ps1`. `run-checks` passes `-BigShelfTiles` and `-CleanShelf` to `reorder-drag` too.
+- iOS: `.maestro/dino/ios-reorder-big-shelf.yaml` (new) and a "Reorder log lines" step in `.github/workflows/dinoreader-ios-sim.yml`, which copies the app's `test-hook.log` and fails the big-shelf flow without two `reorder-drag ok` orders. A Debug iOS build also writes the `[Reorder]` summary lines to that log.
+- `.maestro/dino/shelf-reorder.yaml`: `# expect-log: [Reorder] drag finger source=`.
+
+*Changed while building:* the defensive Android `HoldScroll` on every move was removed, and a stuck drag the new check found was fixed (both under item 2).
+
+#### From review
+
+- review read: `D:/ReadTheStupidText-worktrees/reviews/625-high.md` findings 7/7 "The iOS flow stays green when the bottom drag fails." (1-6 fixed, 7 skipped)
+- review read: `D:/ReadTheStupidText-worktrees/reviews/625-medium.md` findings 3/3 "The check can report PASS although the app crashed" (all 3 fixed)
+- review read: `D:/ReadTheStupidText-worktrees/reviews/625-check.md` findings 1/1 "between Began and Ended leaves the drag live" (small, listed, not fixed)
+- Skipped #1 (`reviews/625-check.md`): "between Began and Ended leaves the drag live" - listed here and not fixed: it is a small finding, and only important findings are fixed.
+- Skipped #7 (`reviews/625-high.md`): "`DriveDragAsync` is about 60 lines, against the project rule "Every method does one thing; 3-30 lines."" - style rule only, no failure at run time (the caller's decision).
+
+## Review
+
+- `D:\ReadTheStupidText-worktrees\reviews\625-high.md` (2 important, 5 small)
+- `D:\ReadTheStupidText-worktrees\reviews\625-medium.md` (0 important, 3 small)
+- `D:\ReadTheStupidText-worktrees\reviews\625-check.md` (0 important, 1 small: a throw in the debug `reorder-drag` hook leaves the drag live; listed, not fixed)
+
+#### For CLAUDE.md
+
+- (`src/Dino/DinoReader.App/CLAUDE.md`) Never set `ZIndex` on a view while a finger is on it: MAUI applies it on Android by removing the native view and adding it again, which cancels the touch. Raise it as `ShelfReorderTiles.Raise` does (`TranslationZ` on Android, `Layer.ZPosition` on iOS). (Slice 625: docs/plan/slices/625-dino-reorder-touch-drag-and-ios-simulator-checks.md)
+
+#### Not yet verified
+
+- [session] Item 3: the iOS simulator run (`dinoreader-ios-sim.yml`, flow `ios-reorder-big-shelf`), to run on the branch before merge; it is also the first iOS run of `Layer.ZPosition`.
+- [owner] A finger drag in reorder mode on a real iPhone: the simulator uses the hook (`source=offset`), not a touch.
+
+#### Rerun after the stuck-drag fix
+
+S21, Debug build of the fixed source, 2026-12-14: `reorder-frames` PASS (28 books, 1237 frames by gfxinfo, 19 janky (1.54%); app meter open 42/360 dropped (11.7%) with an 83 ms stall, steady 8/360 (2.2%); drag order held). Flow `shelf-reorder` PASS 1/1 (`drag finger source=native`, wiggle `running=True`, `drag end drop`). Logs: `reviews/625-rerun-*`.
