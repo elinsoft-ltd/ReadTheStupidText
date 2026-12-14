@@ -11,8 +11,8 @@ export const DEFAULT_ACCOUNT_ID = "985d711340bd2cf7bf5d71f04a7e84c9";
 
 const SESSION_PATTERN = /^[0-9a-f]{32}$/;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-// Rows from test builds already stored (Slice 167 / 179): unstamped versions, and Android or iOS on Intel (emulators and simulators).
-const REAL_USERS = "blob6 NOT IN ('1.0','1.0.0','1.0.0.0','0.0.0','0.0.0.0') AND NOT (blob7 IN ('android','ios') AND blob13 IN ('x64','x86'))";
+// Rows from test builds already stored (Slice 167 / 179 / 639): unstamped versions, the 99.0.0 test stamp, and Android or iOS on Intel (emulators and simulators).
+const REAL_USERS = "blob6 NOT IN ('1.0','1.0.0','1.0.0.0','0.0.0','0.0.0.0','99.0.0') AND NOT (blob7 IN ('android','ios') AND blob13 IN ('x64','x86'))";
 const WEIGHT = "SUM(_sample_interval * double1)";
 const MIN_LISTEN_SECONDS = 30;
 

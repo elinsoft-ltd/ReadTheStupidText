@@ -3,14 +3,15 @@
 The hourly rollup (`worker/stats-rollup.ts`, `metricSql`) runs one Analytics Engine query per metric over exactly the run's UTC days (an `IN` list) and writes the rows into D1 `daily_stats(day, book, platform, metric, value)`. Dataset `dino_usage` only (production; `dino_usage_beta` is never read). Every value is `SUM(_sample_interval * double1 [* double5])`: `_sample_interval` is Analytics Engine's own downsampling (Cloudflare's docs count with `SUM(_sample_interval)`; `tools/dino/dino-usage-report.ps1` and `rtst-usage-report.ps1` combine it with the app's `double1` the same way), `double1` is the app's own sampling weight. Both are needed: AE may downsample a busy day, and the app samples too. Each run replaces today and yesterday (UTC), plus at most 10 of the oldest days in [today-89, today-2] that have no `rollup_days` row (a first backfill takes a few hourly runs; nothing older than today-89 is read or touched). Each day is replaced, not upserted: one D1 batch deletes the day's rows, inserts the fresh ones and marks the day in `rollup_days`, so a key AE stops returning goes too and data and mark land together. A day whose AE query fails, answers non-200 or malformed, or whose total of any metric is lower than D1's (AE only appends inside its retention) is logged and skipped, so it is retried next run. Columns as in `worker/CLAUDE.md`: `blob1` name, `blob2` book (32-hex store id or `own`), `blob7` platform, `blob9` detail, `blob12` form factor, `double5` played seconds (-1 for none).
 
 The platform key: `blob7` `ios` becomes `ipad` when `blob12` is `tablet`, else `iphone` (phone, other, empty); `android`, `windows`, `sonos` and `alexa` pass through. Rows are timed by `timestamp` (the batch's send time), in UTC.
+Test builds (Slice 639): each line carries its `version`. Lines of `99.0.0` are never written to D1, but they count towards the lower-total check above, so a total stored before the slice is rewritten; a day last rolled up before 2026-12-15 is rolled up once more.
 
 Shape, with `<metric filter>` and `<value>` from the table below (replace the dates):
 
 ```sql
-SELECT formatDateTime(timestamp, '%Y-%m-%d') AS day, blob2 AS book, blob7 AS platform, blob12 AS form, <value> AS value
+SELECT formatDateTime(timestamp, '%Y-%m-%d') AS day, blob2 AS book, blob7 AS platform, blob12 AS form, blob6 AS version, <value> AS value
 FROM dino_usage
 WHERE <metric filter> AND timestamp >= toDateTime('2026-11-07 00:00:00') AND timestamp < toDateTime('2026-11-09 00:00:00')
-GROUP BY day, book, platform, form
+GROUP BY day, book, platform, form, version
 FORMAT JSON
 ```
 

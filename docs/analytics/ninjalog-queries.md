@@ -13,7 +13,7 @@ Engine rules learned on 2026-11-19 (the query language is a Splunk subset, refer
 - There is no `last()` for text fields: the last event of a session is the row whose `seq` equals the session's `max(seq)`.
 - An error shows as one red line under the query box (for example ``unknown command `x` ``).
 
-Test rows are not sent (the Worker forwards only what it wrote to `dino_usage`), but `dino_usage` holds Play testing-track builds too; the last query lists versions so they can be kept apart.
+Test rows are not sent (the Worker forwards only what it wrote to `dino_usage`), but `dino_usage` holds Play testing-track builds too; the last query lists versions so they can be kept apart. **Every query of `index=dino_usage` also takes `version!=99.0.0`** (Slice 639): that is the version emulator, phone and iOS simulator test builds are stamped with, and rows they wrote before the Worker dropped them are still there.
 
 ## Session timeline
 

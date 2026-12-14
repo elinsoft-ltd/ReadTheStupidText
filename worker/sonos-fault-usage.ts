@@ -4,7 +4,7 @@
 // and the connection's country like every row. Same switch as every count (`telemetry.enabled`), never throws, and with `defer` it never delays the answer.
 // Production only: the dataset binding is absent in the workers.dev config and in tests, which write nothing. Kept free of enums and parameter properties for node's type stripping.
 
-import { NO_CONTEXT, NO_EXTRA_FIELDS, countryOf, matches, requestCountry, runTee, toDataPoint, VERSION_PATTERN } from "./events.ts";
+import { NO_CONTEXT, NO_EXTRA_FIELDS, countryOf, isUnstampedVersion, matches, requestCountry, runTee, toDataPoint, VERSION_PATTERN } from "./events.ts";
 import type { UsageEvent } from "./events.ts";
 import type { SpeakerUsage } from "./speaker-usage.ts";
 import { SonosAction } from "./sonos-soap.ts";
@@ -70,7 +70,9 @@ function count(usage: SpeakerUsage | undefined, event: UsageEvent, request: Requ
   return work;
 }
 
+/** A step confirmed by a test or dev build (a well-formed version that `isUnstampedVersion` refuses, Slice 639) is not counted at all; one with no usable version still is. */
 export function recordLinkStep(usage: SpeakerUsage | undefined, step: LinkStepName, request: Request, version: string | null = null, now: Date = new Date()): Promise<boolean> {
+  if (matches(VERSION_PATTERN, version) && isUnstampedVersion(version)) return Promise.resolve(false);
   return count(usage, linkStepEvent(step, version, now), request);
 }
 
