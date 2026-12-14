@@ -35,7 +35,8 @@ Queries to run (all with `version!=99.0.0 version!=1.0`):
 
 **Analytics Engine** (the `analytics-query` agent, Haiku; it reads the token from the secrets store):
 ask in one brief for the day's `dino_usage` rows per session (country, platform, version, plan state
-`double8` decoded by `PLAN_STATES` in `worker/events/lists.ts`) and **every `app_crashes` row** with its
+`double8` decoded by `PLAN_STATES` in `worker/events/lists.ts`), leaving out test builds in every
+`dino_usage` query (`blob6 <> '99.0.0'`, Slice 639), and **every `app_crashes` row** with its
 time, kind, version, platform, country and any session or detail. `app_crashes` is only in AE.
 
 ## 2. Cross-check before writing a word

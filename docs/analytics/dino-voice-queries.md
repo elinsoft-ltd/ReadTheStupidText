@@ -1,6 +1,6 @@
 # Dino: which voice read a book, and how a pack download went (Slice 267)
 
-Dataset `dino_usage` (production; the TestFlight twin is `dino_usage_beta`, never mixed). Columns as in `worker/CLAUDE.md`: `blob1` name, `blob2` book (the 32-hex package id, or `own`), `blob3` language, `blob9` detail, `blob16` session, `double1` sampling weight (count with `SUM(double1)`), `double2` seq.
+Dataset `dino_usage` (production; the TestFlight twin is `dino_usage_beta`, never mixed). Columns as in `worker/CLAUDE.md`: `blob1` name, `blob2` book (the 32-hex package id, or `own`), `blob3` language, `blob9` detail, `blob16` session, `double1` sampling weight (count with `SUM(double1)`), `double2` seq. **Every query takes `AND blob6 <> '99.0.0'`** (test builds, Slice 639).
 
 Names and details (the Worker accepts exactly these; `worker/events.ts`, `AudioPackUsage` in `src/Dino/DinoReader.Core/AudioPackUsage.cs`):
 

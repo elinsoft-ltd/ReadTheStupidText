@@ -49,7 +49,7 @@ $Weighted = 'SUM(_sample_interval * double1)'
 # Analytics Engine cannot delete rows, so the report filters them. Builds from Slice 167 on send no test counts at all.
 # The filter applies only to rows before the Worker began dropping Android/iOS x64 and x86 events (worker/events.ts, Slice 179); the Worker drops them all after that, so no such row can arrive later.
 $WorkerDropsIntelPhonesFrom = '2026-10-29 00:00:00'
-$Window = "timestamp > NOW() - INTERVAL '$Days' DAY AND blob6 NOT IN ('1.0','1.0.0','1.0.0.0','0.0.0','0.0.0.0') AND NOT (blob7 IN ('android','ios') AND blob13 IN ('x64','x86') AND timestamp < toDateTime('$WorkerDropsIntelPhonesFrom'))"
+$Window = "timestamp > NOW() - INTERVAL '$Days' DAY AND blob6 NOT IN ('1.0','1.0.0','1.0.0.0','0.0.0','0.0.0.0','99.0.0') AND NOT (blob7 IN ('android','ios') AND blob13 IN ('x64','x86') AND timestamp < toDateTime('$WorkerDropsIntelPhonesFrom'))"
 $Enough = "HAVING SUM(_sample_interval) >= $MinEvents"
 
 # Each question: a title and the SQL that answers it. Counts are estimates of the true totals (sampling-weighted).

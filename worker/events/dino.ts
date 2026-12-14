@@ -173,11 +173,14 @@ const UNSTAMPED_VERSIONS: readonly string[] = ["1.0", "1.0.0", "1.0.0.0"];
 // Slice 219: any version whose major part is 0 (including 0.0.0 and 0.0.0.0) is a pre-1.0 dev build, never a store release.
 const PRE_RELEASE_MAJOR = 0;
 
-/** True for a build never stamped by CI or a pre-1.0 dev build, and for anything that is not a well-formed version (Slice 223); the Worker drops such a count or report. */
+/** Slice 639: the version the emulator, phone and iOS simulator test builds are stamped with, to clear the remote config's minVersion (Slice 433). Never a store release; `dino_usage` readers leave its old rows out. */
+export const TEST_BUILD_VERSION = "99.0.0";
+
+/** True for a build never stamped by CI, a pre-1.0 dev build or a test build (Slice 639), and for anything that is not a well-formed version (Slice 223); the Worker drops such a count or report. */
 export function isUnstampedVersion(version: unknown): boolean {
   if (!matches(VERSION_PATTERN, version)) return true;
   const majorPart = version.split(".")[0] ?? "";
-  return UNSTAMPED_VERSIONS.includes(version) || Number.parseInt(majorPart, 10) === PRE_RELEASE_MAJOR;
+  return version === TEST_BUILD_VERSION || UNSTAMPED_VERSIONS.includes(version) || Number.parseInt(majorPart, 10) === PRE_RELEASE_MAJOR;
 }
 const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 

@@ -230,6 +230,21 @@ test("isUnstampedVersion decides alone on the shared case table, malformed input
   for (const version of [undefined, null, 1.5, {}]) assert.equal(isUnstampedVersion(version), true, String(version));
 });
 
+test("a 99.0.0 count from a test build is not stored or forwarded, on either route (Slice 639)", async () => {
+  const testBuild = { ...shelfEvent, version: "99.0.0" };
+  const real = { ...shelfEvent, version: "99.0.1" };
+  for (const path of ["/api/events", "/api/events/beta"]) {
+    const env = betaRecorder();
+    const forwarded = [];
+    const response = await handleEvents(postTo(path, { events: [testBuild, { ...testBuild, tester: true }, real] }), env, on, (written) => forwarded.push(...written));
+    assert.equal(response.status, 204, path);
+    const stored = [...env.production, ...env.beta];
+    assert.deepEqual(stored.map((p) => p.blobs[5]), ["99.0.1"], path);
+    assert.deepEqual(forwarded.map((w) => w.event.version), path === "/api/events" ? ["99.0.1"] : [], path);
+  }
+  assert.equal(parseRtstEvent({ ...readStarted, version: "99.0.0" }), null);
+});
+
 test("every phone event name drops a 0.x or malformed version on the shared envelope (Slice 223)", () => {
   const timing = rtst("timing", { stage: "first_audio", outcome: "done", durationBucket: "0.5-1" });
   const waitShown = rtst("wait_shown", { waitStage: "stalled", durationBucket: "2-5" });

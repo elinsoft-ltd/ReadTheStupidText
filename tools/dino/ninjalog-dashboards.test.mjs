@@ -80,6 +80,13 @@ test("Slice 546: the top-campaigns table says its rolling 30 days and leaves cam
   assert.match(top.query, /^index=campaigns campaign!=other \|/);
 });
 
+test("Slice 639: the 99.0.0 filter is followed by a space in every built query, so Ninjalog parses it", () => {
+  for (const variant of VARIANTS) {
+    const text = readFileSync(new URL(`../../docs/analytics/${variant.template}`, import.meta.url), "utf8");
+    for (const w of buildDashboard(text, variant).widgets) assert.doesNotMatch(w.query, /99\.0\.0(?!\s|$)/, `${variant.slug} ${w.id}`);
+  }
+});
+
 test("the committed dashboards match the template", () => {
   const script = fileURLToPath(new URL("./ninjalog-dashboards.mjs", import.meta.url));
   execFileSync(process.execPath, [script, "--check"], { stdio: "pipe" });

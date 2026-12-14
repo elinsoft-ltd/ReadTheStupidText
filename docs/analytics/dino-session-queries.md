@@ -2,6 +2,8 @@
 
 Dataset `dino_usage` (production; the TestFlight twin is `dino_usage_beta`, never mixed). Columns as in `worker/CLAUDE.md`: `blob1` name, `blob2` book, `blob3` language, `blob4` source, `blob6` version, `blob7` platform, `blob9` detail, `blob10-blob15` country and device buckets, `blob16` session, `double1` sampling weight (count with `SUM(double1)`), `double2` seq.
 
+**Every `dino_usage` query takes `AND blob6 <> '99.0.0'`** (Slice 639): test builds are stamped 99.0.0, and rows they wrote before the Worker dropped them are still there.
+
 New in Slice 351, on every count from the first build that ships it (older builds store `none` / -1; filter `blob18 <> 'none'` for rows that have them):
 
 - `blob17` `uiLang`: the language of the app's screens (one of the 15 app languages; `blob3` is the language the book was read in, which can differ).
