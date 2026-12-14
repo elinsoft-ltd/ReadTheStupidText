@@ -82,6 +82,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 639: Dino: keep 99.0.0 test-build events out of production analytics ([slice](slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md))
+- [phone] After the deploy (item 4): merges carry the skip-ci marker, so the Worker is not live until a Workers Builds run of `main`; then open a stamped emulator build and confirm no new 99.0.0 row appears in `dino_usage`.
+
+### Slice 619: Dino: parents add up to 5 of their own music files to the background music list ([slice](slices/619-dino-own-music.md))
+- [owner] iOS was not compiled (no Mac): `MusicPlayer.ios.cs` (opening and measuring an own file) and the iOS picker types were checked by reading only.
+- [phone] × on an own row removes it without picking the row: repeat under "Repeat the same" (the driver tapped rows hidden under the preview bar).
+- [phone] The screen after removing the last own track.
+- [phone] Preview of the M4A; a fifth file and the disabled Add button; × on the playing track; drag reorder; playback under a story and with the phone locked; a Drive file, and Cancel while it is fetched; the loading line.
+- [session] Windows VM: no check in `tools/desktop-vm/checks` reaches the music page.
+- [owner] iPhone: every device check above (no Mac).
+
 ### Slice 641: Dino: a reader schema version, book files that say which readers they support, and no book update the app cannot read ([slice](slices/641-dino-reader-schema-version.md))
 - [session] The Worker changes (`worker/events.ts`, `worker/stories.ts`) are not live: the merge carried [skip ci] and Workers Builds skips such merges, so they go live only with a Workers Builds run of main that succeeds.
 - [phone] The real phone (S21) was not run.
@@ -114,7 +125,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
 
 ### Slice 561: Dino: the iOS checks that need no real iPhone run on the simulator ([slice](slices/561-dino-ios-checks-on-the-simulator.md))
-- [owner] **You:** merge PR #2018 | open https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2018 and press "Merge pull request"
 - [cloud] Not yet proven on the simulator: the drag drop slot (`swipe` moves nothing on iOS 27.2), the 1x default (the assert also matches the option label), the Farsi half of the line reader, and the pictures and looks the passed-lines paragraph names.
 - [cloud] Batch 4 line 814 (Slice 248): the log marker `[Reading] left the page, read stopped` was not seen in run 48464596446. (live check 2026-12-13: unreachable: run 49133144310 lost the simulator before `ios-leave-book-stops-read` ran)
 - [owner] Batch 4 lines 676/677 (Slice 323): the Vazirmatn font look is a person's read.
@@ -1137,6 +1147,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 640: ClaudeSkills tooling leftovers split from Slice 635 ([slice](slices/640-claudeskills-tooling-leftovers-split-from-635.md))
+- [session] No CI run of ClaudeSkills `tests` or `tests-windows` since they were re-enabled.
+- [session] The full ClaudeSkills suite was not rerun after the two test-only timing and date fixes (both files pass alone).
+- [session] The Linux-only tests were not run.
+- [session] Item 74's Verify (the suite runs under budget twice in a row) was not run.
+- [owner] `asc-resubmit.mjs` has never been run against App Store Connect (no store write without the owner's ask), so item 64's "no 409/404 retry" is open until the next resubmit.
+- [session] `tools/desktop-vm/checks/dino-reorder.ps1` passed in the VM with two books only; the one-book case was not exercised.
+- [session] Item 5's Verify (plan cleanup rerun on the old Slice 550 text) has no recorded run.
+- [session] Item 46's Verify (a night where helper steps show on the board card) needs a night run.
+- [session] Item 80's Verify (the `report-step.md` chain runs as written) has no recorded run.
 
 ### Slice 627: Feedback loop 2026-12-12-0031: night tooling and product leftovers ([slice](slices/627-feedback-loop-2026-12-12-0031-leftovers.md))
 - [chrome] A hung iOS simulator flow fails at the step cap (item 23b; `dinoreader-ios-sim.yml`). (live check 2026-12-13: unreachable: no flow hung in the runs read)
