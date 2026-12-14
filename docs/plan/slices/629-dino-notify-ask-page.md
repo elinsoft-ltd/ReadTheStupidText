@@ -1,7 +1,7 @@
 ### Slice 629 — Dino: our own "Want to know when a new book is in?" page before the phone's notification prompt
 **Product:** Dino
 
-*Planned 2026-12-12 from the owner's brief (canvas "Dino Reader playlists", screens 13a and 13b, https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj#artboard-NotifyAsk), settled in RefineScope the same day; not started.*
+*In progress (claimed).*
 
 resume: not started; nothing waits on the owner. Screens 13a and 13b are in the repo since commit d90d20611 (2026-12-13 14:50: `docs/design/dino-reader/2026-12-10-playlists/project/NotifyAsk.dc.html` and `NotifyAskUnlock.dc.html`). The earlier `/design-login` ask was wrong: the canvas is a claude.ai artifact, which DesignSync and that login cannot read (ClaudeSkills Slice 115). Claim PR #1957 is closed and branch `feat/s629` keeps the resume note. The builder reads the two files (item 1), then builds items 2-8.
 
