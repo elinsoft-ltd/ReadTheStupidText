@@ -10,7 +10,8 @@ public sealed record StoreItem(
     IReadOnlyList<StoreTag>? Tags = null, long? Bytes = null,
     BookSale Sale = BookSale.Free, string? ProductId = null, IReadOnlyList<string>? UnlockedBy = null,
     string? HdDownloadUrl = null, long? HdBytes = null, string? QuickDownloadUrl = null, long? QuickBytes = null,
-    long? ListedBytes = null, DateTimeOffset? AddedAt = null)
+    long? ListedBytes = null, DateTimeOffset? AddedAt = null,
+    string? PriceGroup = null, string? PriceProductId = null)
 {
     /// <summary>Slice 463: whether the store offers this version of the book as the small quick package too (448x600 pictures; the audio is the standard pack); an older Worker lists none.</summary>
     public bool HasQuick => !string.IsNullOrWhiteSpace(QuickDownloadUrl);
@@ -128,7 +129,8 @@ public static class StoreCatalog
                 ageMin, ageMax, AuthorOf(dto.Author), TitlesOf(dto.Titles), TextMapOf(dto.CreditsByLanguage, MaxCreditsLength), AudioOf(dto.Audio),
                 StoreTags.FromJson(dto.Tags), BytesOf(dto.Bytes), dto.Access == PaidAccess ? BookSale.Paid : BookSale.Free, ProductIdOf(dto.ProductId), ProductIdsOf(dto.UnlockedBy),
                 string.IsNullOrWhiteSpace(dto.HdDownloadUrl) ? null : dto.HdDownloadUrl.Trim(), BytesOf(dto.HdBytes),
-                string.IsNullOrWhiteSpace(dto.QuickDownloadUrl) ? null : dto.QuickDownloadUrl.Trim(), BytesOf(dto.QuickBytes), AddedAt: AddedAtOf(dto.AddedAt))
+                string.IsNullOrWhiteSpace(dto.QuickDownloadUrl) ? null : dto.QuickDownloadUrl.Trim(), BytesOf(dto.QuickBytes), AddedAt: AddedAtOf(dto.AddedAt),
+                PriceGroup: ProductIdOf(dto.PriceGroup), PriceProductId: ProductIdOf(dto.PriceProductId))
             : null;
     }
 
@@ -281,6 +283,10 @@ public static class StoreCatalog
         public string? ProductId { get; set; }
 
         public JsonElement? UnlockedBy { get; set; }
+
+        public string? PriceGroup { get; set; }
+
+        public string? PriceProductId { get; set; }
 
         public string? Id { get; set; }
 

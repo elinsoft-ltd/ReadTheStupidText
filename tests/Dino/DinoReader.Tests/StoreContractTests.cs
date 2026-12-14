@@ -77,6 +77,7 @@ public sealed class StoreContractTests
         Assert.Equal(5, item.Minutes);
         Assert.Equal("Retold for Dino Reader.", item.Credits);
         Assert.Equal((1, 8), (item.AgeMin, item.AgeMax));
+        Assert.Equal(("standard", "uk.sirous.dinoreader.book.goldilocks"), (item.PriceGroup, item.PriceProductId));
         Assert.Equal("Traditional", item.Author);
         Assert.Equal("Goldlöckchen", item.Titles!["de"]);
         Assert.Equal("Neu erzählt für Dino.", item.CreditsByLanguage!["de"]);

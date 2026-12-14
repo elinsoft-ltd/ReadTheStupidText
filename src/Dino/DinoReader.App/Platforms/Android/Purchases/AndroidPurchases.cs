@@ -17,7 +17,8 @@ public sealed class AndroidPurchases : IBookPurchases
     private static readonly TimeSpan SetupTimeout = TimeSpan.FromSeconds(15);
 
     private readonly PurchasesUpdates _updates = new();
-    private readonly Dictionary<string, ProductDetails> _details = [];
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ProductDetails> _details = new(); // Slice 647a: a background read and Buy both write it
+    private readonly SharedAttempt<(BillingClient? Client, int? Refused)> _connecting = new();
     // Slice 397 review: one immutable map per read, swapped in whole, so a purchase that starts during a refresh reads either the old map or the new one, never a half-cleared one.
     // OfferTokens: the app's plan product (monthly or yearly) to the Play offer token to buy (the trial offer when Play lists it, else the base plan). BaseTokens: the base plan's token, bought when the card does not promise a trial (an Ended card).
     // TrialPlans: the plans for which Play listed the trial offer (it lists it only for an account that may still use it).
@@ -33,7 +34,8 @@ public sealed class AndroidPurchases : IBookPurchases
         (BillingClient? client, int? refused) = await ConnectAsync(); // the refusal code travels with this read, never in a field another read could overwrite (Slice 460)
         if (client is null)
         {
-            return refused is { } code ? PurchaseSnapshot.Empty with { PricesFailed = true, StoreCode = StoreCodes.OfPlay(code) } : PurchaseSnapshot.Empty; // unreachable (the last snapshot stays), but a Play refusal is a billing_error with its code
+            bool retry = PriceReadRetry.RetriesPlay(StoreCodes.OfPlay(refused)); // Slice 647a: a setup timeout (no code) and Play's transient errors are asked again, BILLING_UNAVAILABLE never
+            return refused is { } code ? PurchaseSnapshot.Empty with { PricesFailed = true, StoreCode = StoreCodes.OfPlay(code), Retryable = retry } : PurchaseSnapshot.Empty with { Retryable = retry }; // unreachable (the last snapshot stays), but a Play refusal is a billing_error with its code
         }
 
         string[] bookProducts = [.. productIds.Where(id => !SubscriptionProducts.Is(id))];
@@ -51,8 +53,9 @@ public sealed class AndroidPurchases : IBookPurchases
             PurchaseTrace.Line($"subscription trial available={(trialAvailable?.ToString() ?? "unknown")}"); // Slice 397: which card branch the next read shows (offer with the trial, or the plain price)
         }
 
-        (HashSet<string> owned, HashSet<string> pending, Dictionary<string, string> proofs, bool ok, SubscriptionStatus? subscription, Dictionary<string, DateTimeOffset> purchasedAt) = await QueryOwnedAsync(client);
-        return new PurchaseSnapshot(prices, owned, pending, proofs, ok, pricesFailed, Subscription: subscription, PurchasedAt: purchasedAt, TrialAvailable: trialAvailable, StoreCode: pricesFailed ? storeCode : null);
+        (HashSet<string> owned, HashSet<string> pending, Dictionary<string, string> proofs, int? ownedFailure, SubscriptionStatus? subscription, Dictionary<string, DateTimeOffset> purchasedAt) = await QueryOwnedAsync(client);
+        bool retryRead = PriceReadRetry.RetriesPlayRead(pricesFailed ? storeCode ?? StoreCodes.None : null, ownedFailure); // Slice 647a: a failed ownership query throws the prices away too, so it is asked again
+        return new PurchaseSnapshot(prices, owned, pending, proofs, ownedFailure is null, pricesFailed, Subscription: subscription, PurchasedAt: purchasedAt, TrialAvailable: trialAvailable, StoreCode: pricesFailed ? storeCode : null, Retryable: retryRead);
     }
 
     // Play has no separate restore: what the account owns is read again.
@@ -68,22 +71,28 @@ public sealed class AndroidPurchases : IBookPurchases
     {
         LastBuyNote = BuyNote.None; // first: an early Failed below must not leave the previous buy's note (an already-owned one) to be read
         (BillingClient? client, _) = await ConnectAsync();
+        bool isPlan = SubscriptionProducts.Is(productId);
+        if (client is null && !isPlan)
+        {
+            PurchaseTrace.Line("buy: the store could not be asked"); // Slice 647a
+            return BuyOutcome.StoreUnreachable;
+        }
+
         if (client is null || Platform.CurrentActivity is not { } activity)
         {
             return BuyOutcome.Failed;
         }
 
-        bool isPlan = SubscriptionProducts.Is(productId);
         string detailsId = isPlan ? SubscriptionProducts.Subscription : productId; // both plans are base plans of Play's one subscription
-        if (!_details.ContainsKey(detailsId) || (isPlan && !_plans.OfferTokens.ContainsKey(productId)))
-        {
-            await QueryPricesAsync(client, [detailsId], isPlan ? BillingClient.ProductType.Subs : BillingClient.ProductType.Inapp);
-        }
+        ProductAsk asked = await BuyTimeAsk.AskAsync(
+            () => _details.ContainsKey(detailsId) && (!isPlan || _plans.OfferTokens.ContainsKey(productId)),
+            async () => !(await QueryPricesAsync(client, [detailsId], isPlan ? BillingClient.ProductType.Subs : BillingClient.ProductType.Inapp)).Failed);
 
         PlanTokens plans = _plans; // one read: a refresh that swaps the map meanwhile cannot change what this purchase sees
         if (!_details.TryGetValue(detailsId, out ProductDetails? details) || (isPlan && !plans.OfferTokens.ContainsKey(productId)))
         {
-            return BuyOutcome.Failed;
+            PurchaseTrace.Line($"buy: the product ask gave no product plan={isPlan}"); // Slice 647a: a book's own product is asked at Buy time
+            return isPlan ? BuyOutcome.Failed : asked == ProductAsk.NotSold ? BuyOutcome.NotForSale : BuyOutcome.StoreUnreachable;
         }
 
         Task<PurchasesUpdates.Result> result = _updates.NextAsync();
@@ -117,7 +126,9 @@ public sealed class AndroidPurchases : IBookPurchases
     public async Task<bool> ManageSubscriptionAsync() => await Launcher.Default.OpenAsync(new Uri(ManageAddress));
 
     // The client when ready; else null, with the response code Play refused setup with (null for a timeout or a throw).
-    private async Task<(BillingClient? Client, int? Refused)> ConnectAsync()
+    private Task<(BillingClient? Client, int? Refused)> ConnectAsync() => _connecting.JoinOrStart(ConnectNowAsync); // Slice 647a: a Buy and a background read share one connect
+
+    private async Task<(BillingClient? Client, int? Refused)> ConnectNowAsync()
     {
         if (_client is { IsReady: true })
         {
@@ -302,17 +313,18 @@ public sealed class AndroidPurchases : IBookPurchases
         return answer;
     }
 
-    private static async Task<(HashSet<string> Owned, HashSet<string> Pending, Dictionary<string, string> Proofs, bool Ok, SubscriptionStatus? Subscription, Dictionary<string, DateTimeOffset> PurchasedAt)> QueryOwnedAsync(BillingClient client)
+    // Failure is the in-app query's wire code (StoreCodes.OfPlay) when it did not answer OK, else null.
+    private static async Task<(HashSet<string> Owned, HashSet<string> Pending, Dictionary<string, string> Proofs, int? Failure, SubscriptionStatus? Subscription, Dictionary<string, DateTimeOffset> PurchasedAt)> QueryOwnedAsync(BillingClient client)
     {
         var owned = new HashSet<string>();
         var pending = new HashSet<string>();
         var proofs = new Dictionary<string, string>();
         var times = new Dictionary<string, DateTimeOffset>();
         QueryPurchasesParams query = QueryPurchasesParams.NewBuilder().SetProductType(BillingClient.ProductType.Inapp).Build();
-        IList<Purchase>? purchases = await OwnedPurchasesAsync(client, query);
+        (IList<Purchase>? purchases, int code) = await OwnedPurchasesAsync(client, query);
         Collect(client, purchases, owned, pending, proofs, times);
         SubscriptionStatus? subscription = await QueryOwnedSubscriptionsAsync(client, owned, pending, proofs, times);
-        return (owned, pending, proofs, purchases is not null, subscription, times);
+        return (owned, pending, proofs, purchases is null ? code : null, subscription, times);
     }
 
     // Slice 384: Play lists a subscription purchase while it is active, in its trial, in grace or cancelled but not yet ended, and no longer once it has ended. The on-device purchase carries no end date, so the answer has none; BookPurchases then asks the Worker
@@ -320,7 +332,7 @@ public sealed class AndroidPurchases : IBookPurchases
     private static async Task<SubscriptionStatus?> QueryOwnedSubscriptionsAsync(BillingClient client, HashSet<string> owned, HashSet<string> pending, Dictionary<string, string> proofs, Dictionary<string, DateTimeOffset> times)
     {
         QueryPurchasesParams query = QueryPurchasesParams.NewBuilder().SetProductType(BillingClient.ProductType.Subs).Build();
-        IList<Purchase>? purchases = await OwnedPurchasesAsync(client, query);
+        (IList<Purchase>? purchases, _) = await OwnedPurchasesAsync(client, query);
         if (purchases is null)
         {
             PurchaseTrace.Line("subscription purchases: the query did not answer");
@@ -371,10 +383,10 @@ public sealed class AndroidPurchases : IBookPurchases
     }
 
     // Null when Play could not answer (so the snapshot says the store was not reachable).
-    private static async Task<IList<Purchase>?> OwnedPurchasesAsync(BillingClient client, QueryPurchasesParams query)
+    private static async Task<(IList<Purchase>? Purchases, int Code)> OwnedPurchasesAsync(BillingClient client, QueryPurchasesParams query)
     {
         var answer = await client.QueryPurchasesAsync(query);
-        return answer.Result.ResponseCode == BillingResponseCode.Ok ? answer.Purchases : null;
+        return (answer.Result.ResponseCode == BillingResponseCode.Ok ? answer.Purchases : null, StoreCodes.OfPlay((int)answer.Result.ResponseCode));
     }
 
     private sealed class DetailsListener(TaskCompletionSource<DetailsAnswer?> done) : Java.Lang.Object, IProductDetailsResponseListener

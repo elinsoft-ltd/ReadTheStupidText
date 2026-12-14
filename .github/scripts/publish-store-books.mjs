@@ -391,10 +391,11 @@ export const BOOK_PRODUCT_PREFIX = 'uk.sirous.dinoreader.book.';
 export function accessOf(info, stem, { storeSafe = false } = {}) {
     const own = typeof info?.productId === 'string' && info.productId.trim() !== '' ? info.productId.trim() : null;
     const productId = own ?? `${BOOK_PRODUCT_PREFIX}${storeSafe ? stem.replaceAll('-', '_') : stem}`;
-    return { access: info?.access === 'free' ? 'free' : 'paid', productId };
+    const priceGroup = typeof info?.priceGroup === 'string' ? info.priceGroup.trim() : '';
+    return { access: info?.access === 'free' ? 'free' : 'paid', productId, ...(priceGroup === '' ? {} : { priceGroup }) };
 }
 
-/** Pure (Slice 346): meta.json text carrying `access` and `productId`. Returns the text itself when it already has exactly those values, or when it is unreadable. */
+/** Pure (Slice 346): meta.json text carrying `access`, `productId` and a book's own `priceGroup` (Slice 647a). Returns the text itself when it already has exactly those values, or when it is unreadable. */
 export function withAccess(metaText, fields) {
     let meta;
     try {
@@ -402,8 +403,8 @@ export function withAccess(metaText, fields) {
     } catch {
         return metaText;
     }
-    if (meta.access === fields.access && meta.productId === fields.productId) return metaText;
-    return `${JSON.stringify({ ...meta, access: fields.access, productId: fields.productId }, null, 2)}\n`;
+    if (meta.access === fields.access && meta.productId === fields.productId && meta.priceGroup === fields.priceGroup) return metaText;
+    return `${JSON.stringify({ ...meta, access: fields.access, productId: fields.productId, priceGroup: fields.priceGroup }, null, 2)}\n`;
 }
 
 /** Pure (Slice 346, check8 #10): throws when two paid books map to one product id (stems a-b and a_b both give a_b), as store-products.mjs refuses: one purchase would unlock both. */

@@ -4,6 +4,7 @@ using DinoReader.Core;
 using Sirous.Reading.Application.Net;
 using Sirous.Reading.Application.Reading;
 using Sirous.Reading.Application.Usage;
+using BackgroundWork = Sirous.Reading.Application.BackgroundWork;
 
 namespace DinoReader;
 
@@ -218,7 +219,13 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	// store page listens to. The store page itself does its own full read behind its loading view.
 	private async Task ReadPurchasesAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
 	{
-		if (!SwitchKnownOn || sales.Purchases.IsFresh)
+		if (!SwitchKnownOn)
+		{
+			AskSwitchAgain(); // Slice 647a: a list arrived, so an unknown switch can be fetched now
+			return;
+		}
+
+		if (sales.Purchases.IsFreshFor(items))
 		{
 			return;
 		}
@@ -229,6 +236,56 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	}
 
 	private volatile Task? _purchaseRead;
+
+	/// <summary>Slice 647a: at app start the store is asked for prices with the ids of the saved listing, without waiting for the server's list. Nothing saved (the first launch) reads nothing: the list's arrival does.</summary>
+	public Task StartPriceReadAsync()
+	{
+		ListenForSwitch();
+		return SwitchWait.StartAsync();
+	}
+
+	private PriceStartWait? _switchWait;
+
+	private PriceStartWait SwitchWait => LazyInitializer.EnsureInitialized(ref _switchWait, () => new PriceStartWait(() => sales.ConfigKnown, sales.RefreshUnknownConfigAsync, ReadStartPricesAsync));
+
+	private int _listeningForSwitch;
+
+	// The client lives as long as the app, so it never unsubscribes.
+	private void ListenForSwitch()
+	{
+		if (Interlocked.Exchange(ref _listeningForSwitch, 1) == 1)
+		{
+			return;
+		}
+
+		Connectivity.Current.ConnectivityChanged += (_, e) =>
+		{
+			if (e.NetworkAccess == NetworkAccess.Internet)
+			{
+				AskSwitchAgain();
+			}
+		};
+		sales.ConfigChanged += (_, _) => _ = BackgroundWork.Run(FallbackArea.Store, SwitchWait.SwitchArrivedAsync, FallbackReason.StoreFailed);
+	}
+
+	private void AskSwitchAgain() => _ = BackgroundWork.Run(FallbackArea.Store, SwitchWait.AskAgainAsync, FallbackReason.StoreFailed);
+
+	private async Task ReadStartPricesAsync()
+	{
+		StoreItem[] saved = _listed.IsEmpty
+			? await Task.Run(() => LazyInitializer.EnsureInitialized(ref _saved, LoadSavedListing).Values.ToArray())
+			: _listed.Values.ToArray(); // the switch came after the list: its books are asked, a first launch has nothing saved at start
+		Task? read = PriceStart.Read(saved, SwitchKnownOn, items => sales.Purchases.RefreshAsync(items, CancellationToken.None));
+		PurchaseTrace.Line(read is null ? "price read at start: nothing saved or switched off" : $"price read at start: {saved.Length} saved books");
+		if (read is not null)
+		{
+			_purchaseRead = read;
+			await read;
+		}
+	}
+
+	/// <summary>Slice 647a: the app came to the front; a price read that failed in a way worth asking again runs now.</summary>
+	public void RetryPrices() => sales.Purchases.RetryPrices();
 
 	// Check8 #5/#6, check2 #8: the settle wait, the purchase read and the refusal body all use the one gate (BookSales.SwitchKnownOn); off or unknown behaves exactly as before the switch work.
 	private bool SwitchKnownOn => sales.SwitchKnownOn;

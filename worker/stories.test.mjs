@@ -80,6 +80,17 @@ test("bytes that are not a positive whole number are dropped", () => {
   for (const bad of [0, -5, 1.5, "9", null, true]) assert.equal(toListItem(storyEntry({ bytes: bad }), "").bytes, null);
 });
 
+// Slice 647a: the list says which price group a paid book is in and which one product is asked for it.
+test("a paid book carries its price group and the group's one product; a free book carries neither", () => {
+  const listed = (over) => toListItem(storyEntry({ access: "paid", productId: "uk.sirous.dinoreader.book.lion", priceGroup: null, ...over }), "");
+  const price = ({ priceGroup, priceProductId }) => ({ priceGroup, priceProductId });
+  assert.deepEqual(price(listed({})), { priceGroup: "standard", priceProductId: "uk.sirous.dinoreader.book.goldilocks" });
+  assert.deepEqual(price(listed({ priceGroup: "luxury" })), { priceGroup: "luxury", priceProductId: "uk.sirous.dinoreader.book.lion" });
+  assert.deepEqual(price(listed({ priceGroup: "constructor" })), { priceGroup: "constructor", priceProductId: "uk.sirous.dinoreader.book.lion" });
+  assert.deepEqual(price(listed({ access: "free" })), { priceGroup: null, priceProductId: null });
+  assert.deepEqual(price(listed({ productId: null })), { priceGroup: null, priceProductId: null });
+});
+
 // Slice 357: an error answer is its status alone; only a 400 speaks.
 const PAID_ID = "7d0e5a4e000040008000000000000001";
 const PAID_PRODUCT = "uk.sirous.dinoreader.book.goldilocks";

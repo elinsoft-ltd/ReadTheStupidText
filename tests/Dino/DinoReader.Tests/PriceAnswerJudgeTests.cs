@@ -26,7 +26,7 @@ public class PriceAnswerJudgeTests
         Assert.Equal(2, prices.Count);
         Assert.Equal(["c"], invalid);
         Assert.False(PriceAnswerJudge.IsFailedQuery(verdict));
-        Assert.False(PriceAnswerJudge.ShouldRetry(verdict, timedOut: false));
+        Assert.False(PriceAnswerJudge.ShouldRetry(verdict));
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class PriceAnswerJudgeTests
         Assert.Equal(PriceVerdict.NonePriced, verdict);
         Assert.Empty(prices);
         Assert.Equal(3, invalid.Count);
-        Assert.True(PriceAnswerJudge.ShouldRetry(verdict, timedOut: false));
+        Assert.True(PriceAnswerJudge.ShouldRetry(verdict));
         Assert.False(PriceAnswerJudge.IsFailedQuery(verdict)); // still zero after the retry: prices_missing, as before
     }
 
@@ -59,7 +59,7 @@ public class PriceAnswerJudgeTests
         Assert.Equal(PriceVerdict.NoneKnown, verdict);
         Assert.Empty(prices);
         Assert.True(PriceAnswerJudge.IsFailedQuery(verdict));
-        Assert.True(PriceAnswerJudge.ShouldRetry(verdict, timedOut: false));
+        Assert.True(PriceAnswerJudge.ShouldRetry(verdict));
     }
 
     [Fact]
@@ -70,18 +70,18 @@ public class PriceAnswerJudgeTests
             (PriceVerdict verdict, _, _) = PriceAnswerJudge.Judge(answer, 3);
 
             Assert.Equal(PriceVerdict.Failed, verdict);
-            Assert.True(PriceAnswerJudge.ShouldRetry(verdict, timedOut: false));
+            Assert.True(PriceAnswerJudge.ShouldRetry(verdict));
         }
     }
 
     [Fact]
-    public void A_timeout_is_failed_and_not_retried()
+    public void A_timeout_is_failed_and_retried()
     {
         (PriceVerdict verdict, _, _) = PriceAnswerJudge.Judge(null, 3);
 
         Assert.Equal(PriceVerdict.Failed, verdict);
         Assert.True(PriceAnswerJudge.IsFailedQuery(verdict));
-        Assert.False(PriceAnswerJudge.ShouldRetry(verdict, timedOut: true));
+        Assert.True(PriceAnswerJudge.ShouldRetry(verdict));
     }
 
     [Fact]

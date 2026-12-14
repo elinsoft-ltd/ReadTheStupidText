@@ -27,9 +27,6 @@ public enum PriceVerdict
 /// </summary>
 public static class PriceAnswerJudge
 {
-    /// <summary>How long to wait before asking once more after an empty or failed answer.</summary>
-    public static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
-
     public static (PriceVerdict Verdict, Dictionary<string, string> Prices, IReadOnlyList<string> Invalid) Judge(string? answer, int asked)
     {
         if (answer is null)
@@ -59,8 +56,8 @@ public static class PriceAnswerJudge
         return invalid > 0 || priced < asked ? PriceVerdict.SomeUnknown : PriceVerdict.AllKnown;
     }
 
-    /// <summary>An answer worth one more try: the store may simply not have been reached yet (zero priced products, or no usable answer). A timeout is not retried (it already waited the whole time); a permanent error answer is retried too (one extra 2 s before billing_error, accepted). A partial answer is not retried.</summary>
-    public static bool ShouldRetry(PriceVerdict verdict, bool timedOut) => !timedOut && verdict is PriceVerdict.NoneKnown or PriceVerdict.NonePriced or PriceVerdict.Failed;
+    /// <summary>An answer worth asking again on the shared schedule (Slice 647a, <c>PriceReadRetry</c>): the store may simply not have been reached yet (zero priced products, or no usable answer, a timeout included). A partial answer is not retried.</summary>
+    public static bool ShouldRetry(PriceVerdict verdict) => verdict is PriceVerdict.NoneKnown or PriceVerdict.NonePriced or PriceVerdict.Failed;
 
     /// <summary>Whether the read counts as a failed price query (billing_error, red strip, last prices kept).</summary>
     public static bool IsFailedQuery(PriceVerdict verdict) => verdict is PriceVerdict.NoneKnown or PriceVerdict.Failed;

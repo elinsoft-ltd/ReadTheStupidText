@@ -54,6 +54,8 @@
         "uk.sirous.dinoreader.sub.monthly",
         "uk.sirous.dinoreader.sub.yearly"
       ],
+      "priceGroup": "standard",
+      "priceProductId": "uk.sirous.dinoreader.book.goldilocks",
       "coverUrl": "/api/stories/7d0e5a4e000040008000000000000a02/cover?v=3",
       "downloadUrl": "/api/stories/7d0e5a4e000040008000000000000a02/download?v=3",
       "hdDownloadUrl": "/api/stories/7d0e5a4e000040008000000000000a02/download?v=3&size=hd",
@@ -88,6 +90,8 @@
       "productId": "uk.sirous.dinoreader.book.lion-and-mouse",
       "printProductId": null,
       "unlockedBy": [],
+      "priceGroup": null,
+      "priceProductId": null,
       "coverUrl": "/api/stories/7d0e5a4e000040008000000000000a01/cover?v=2",
       "downloadUrl": "/api/stories/7d0e5a4e000040008000000000000a01/download?v=2"
     }
