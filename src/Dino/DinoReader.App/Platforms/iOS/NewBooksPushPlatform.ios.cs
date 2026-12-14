@@ -2,6 +2,7 @@ using Foundation;
 using UIKit;
 using UserNotifications;
 using Firebase.CloudMessaging;
+using Sirous.Reading.Application.Usage;
 
 namespace DinoReader;
 
@@ -12,23 +13,62 @@ internal static partial class NewBooksPushPlatform
 {
 	private const string ConfigResource = "GoogleService-Info";
 	private static bool _installed;
+	private static bool _configFailed;
+	private static bool _configFailureReported;
 	private static readonly PushCenterDelegate CenterDelegate = new();
 
 	public static partial void Install()
 	{
+		ReportConfigFailureOnce();
 		if (_installed || !HasConfig())
 		{
 			return;
 		}
 
 		_installed = true;
-		Firebase.Core.App.Configure();
+		if (!TryConfigure())
+		{
+			return;
+		}
+
 		UNUserNotificationCenter.Current.Delegate = CenterDelegate;
+	}
+
+	// Slice 642: a bad GoogleService-Info.plist (no GOOGLE_APP_ID) makes Firebase throw an Objective-C exception; .NET for iOS marshals it into an ObjCException (on by default), and unhandled in FinishedLaunching it aborted the app at launch.
+	// Caught here, the app opens as a build without Firebase: _configFailed makes Available() false (no offer, no switch) and every Messaging call after it is skipped.
+	private static bool TryConfigure()
+	{
+		try
+		{
+			Firebase.Core.App.Configure();
+			return true;
+		}
+		catch (Exception)
+		{
+			// no-fallback: the count is sent by ReportConfigFailureOnce once MAUI's services exist (none do yet in FinishedLaunching)
+			_configFailed = true;
+#if DEBUG
+			System.Diagnostics.Debug.WriteLine("NewBooksPush: Firebase configure failed, push unavailable");
+#endif
+			return false;
+		}
+	}
+
+	// Slice 642: the configure runs in FinishedLaunching, before MAUI's services exist, so a report there would count nothing. Install runs again from RefreshAtStartAsync once they do; the first call that finds services reports, once per launch.
+	private static void ReportConfigFailureOnce()
+	{
+		if (!_configFailed || _configFailureReported || Microsoft.Maui.IPlatformApplication.Current is null)
+		{
+			return;
+		}
+
+		_configFailureReported = true;
+		DinoFallbacks.Report(FallbackArea.Config, FallbackReason.PushConfigFailed);
 	}
 
 	public static partial bool Available() => HasConfig();
 
-	private static bool HasConfig() => NSBundle.MainBundle.PathForResource(ConfigResource, "plist") is not null;
+	private static bool HasConfig() => !_configFailed && NSBundle.MainBundle.PathForResource(ConfigResource, "plist") is not null;
 
 	public static partial async Task<bool> PhoneAllowsAsync()
 	{

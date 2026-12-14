@@ -39,6 +39,7 @@ on:
       - '.github/scripts/testflight-upload.sh'
       - '.github/scripts/check-ios-bundle.sh'
       - '.github/scripts/check-ios-icon.mjs'
+      - '.github/scripts/check-ios-firebase-plist.mjs'
       - 'tools/dino/icon/old-icon-hashes.txt'
       - 'tools/dino/icon/old-ipa-icon-digests.txt'
       - '.github/workflows/dinoreader-ios.yml'
@@ -201,6 +202,9 @@ jobs:
           rm -rf ipa-check && unzip -q "dist/DinoReader-${VERSION}.ipa" -d ipa-check
           IPA_APP="$(find ipa-check/Payload -maxdepth 1 -name '*.app' | head -n 1)"
           bash .github/scripts/check-ios-bundle.sh "$IPA_APP"
+          # Slice 642: the Firebase plist inside the built .ipa must hold GOOGLE_APP_ID and the other keys, with BUNDLE_ID uk.sirous.dinoreader (1.138.x-1.139.6 shipped a cut plist and aborted at launch). Fails before any upload.
+          echo "Bundled GoogleService-Info.plist:"; plutil -p "$IPA_APP/GoogleService-Info.plist" || true
+          node .github/scripts/check-ios-firebase-plist.mjs "dist/DinoReader-${VERSION}.ipa"
           # Slice 636 item 34: the built IPA's AppIcon (light, dark, tinted) must not be the old icon.
           # Only exit 10 (an old icon found) fails the release; anything else (a crash, exit 1, 2 or 3, a low rendition count: the JSON
           # keys were guessed and no old digests are recorded yet) is a warning, so it cannot block a signed release.
