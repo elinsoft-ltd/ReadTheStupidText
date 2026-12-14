@@ -29,6 +29,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\common.ps1')
 . (Join-Path $PSScriptRoot '_lib.ps1')
 . (Join-Path $PSScriptRoot '_device.ps1')
+. (Join-Path $PSScriptRoot '_reorder.ps1')   # Start-ReorderShelf, Invoke-SetupHook, Get-HookOrder (shared with reorder-drag)
 
 $package = Get-DevPackage $App
 if ($App -ne 'dino') { return (New-CheckResult $false 'the reorder mode check is for Dino Reader only.') }
@@ -67,21 +68,6 @@ function Get-AppFrames([string[]]$Lines) {
     return $null
 }
 
-# One hook that answers `HOOK <name> <word>` with a word from $Words; returns the answer line or throws.
-function Invoke-SetupHook([string]$AppPid, [string]$Command, [hashtable]$HookArgs, [string]$Words, [int]$Seconds) {
-    $sent = Send-DevHook $Phone $App $Command $HookArgs
-    $answer = Wait-LogMatch $Phone $package $AppPid "HOOK $Command ($Words|failed|fault)" $Seconds $sent "waiting for $Command"
-    if (-not $answer -or $answer.Line -match "HOOK $Command (failed|fault)") { throw "$Command did not work: $(if ($answer) { ($answer.Line -split 'RTST-TEST ')[-1].Trim() } else { "no answer in $Seconds s" })" }
-}
-
-function Get-HookOrder([string]$AppPid, [string]$Command, [hashtable]$HookArgs) {
-    $sent = Send-DevHook $Phone $App $Command $HookArgs
-    $answer = Wait-LogMatch $Phone $package $AppPid "HOOK $Command (moved|failed|fault)" $HookSeconds $sent "waiting for $Command"
-    if (-not $answer) { throw "No 'HOOK $Command' answer within $HookSeconds s." }
-    if ($answer.Line -notmatch "HOOK $Command moved (\S+)") { throw "$Command did not move: $(($answer.Line -split 'RTST-TEST ')[-1].Trim())" }
-    return @($Matches[1] -split ',')
-}
-
 # "wiggle=off shadow=off" (spaces or commas) -> @{ wiggle = 'off'; shadow = 'off' }; a word without `=` throws, so a typo never measures the wrong thing.
 function ConvertTo-HookArgs([string]$Text) {
     $result = @{}
@@ -94,29 +80,11 @@ function ConvertTo-HookArgs([string]$Text) {
 }
 
 $perfHookArgs = ConvertTo-HookArgs $PerfArgs
-if ($CleanShelf) {
-    Write-Host "   -CleanShelf: pm clear $package (the shelf, the settings and any installed packs of the dev app are wiped)"
-    Invoke-Adb $Phone @('shell', 'am', 'force-stop', $package) | Out-Null
-    $cleared = (Invoke-Adb $Phone @('shell', 'pm', 'clear', $package)) -join ' '
-    if ($global:LASTEXITCODE -ne 0 -or $cleared -notmatch 'Success') { throw "pm clear $package failed: $cleared" }
-}
-$appPid = Start-DevAppWithHook $Phone $package
-if (-not (Wait-LogMatch $Phone $package $appPid 'HOOK skip-first-run ok' 60 0 'waiting for the app to skip first run')) { throw 'The skip-first-run hook did not report ok within 60 s.' }
-Set-DevNoUsageMarker $Phone $package
-# The big shelf (Slice 601 hook) needs the Debug test store, the pretend store and an active pretend subscription: a sold copy downloaded while it runs is recorded as opened by it.
-Invoke-SetupHook $appPid 'test-store' @{ mode = 'ok' } 'ok' $HookSeconds
-Invoke-SetupHook $appPid 'fake-purchases' @{ mode = 'on' } 'ok' $HookSeconds
-Invoke-SetupHook $appPid 'fake-subscription' @{ state = 'active' } 'ok' $HookSeconds
-Invoke-SetupHook $appPid 'big-shelf' @{ tiles = "$BigShelfTiles" } 'ok \d+' $ShelfSeconds   # answers `started` at once, then `ok <tiles> sold=<n>` (or `failed ...`) when the last copy has landed
-
-# The reorder mode opens only in grown-up mode: unlock for the default 600 s, so the lock timer cannot close the mode during the measurement.
-$sent = Send-DevHook $Phone $App 'unlock' @{ seconds = '600' }
-$unlock = Wait-LogMatch $Phone $package $appPid 'HOOK unlock (entered|failed|fault)' $HookSeconds $sent 'waiting for grown-up mode'
-if (-not $unlock -or $unlock.Line -notmatch 'HOOK unlock entered') { throw "Grown-up mode was not entered: $(if ($unlock) { ($unlock.Line -split 'RTST-TEST ')[-1].Trim() } else { "no answer in $HookSeconds s" })" }
+$appPid = Start-ReorderShelf $BigShelfTiles $ShelfSeconds $HookSeconds -Clean:$CleanShelf
 
 if ($perfHookArgs.Count -gt 0) { Invoke-SetupHook $appPid 'reorder-perf' $perfHookArgs 'ok' $HookSeconds; Write-Host "   reorder-perf $PerfArgs sent before the mode opens" }
 Invoke-SetupHook $appPid 'main-stall' @{ label = 'before-reorder' } 'ok' $HookSeconds   # starts the main-thread stall count again, so the next call reads only the open and the 10 s
-$before = Get-HookOrder $appPid 'shelf-reorder-move' @{ from = '1'; to = '1' }   # opens the mode; same position, same order
+$before = Get-HookOrder $appPid 'shelf-reorder-move' @{ from = '1'; to = '1' } $HookSeconds   # opens the mode; same position, same order
 if ($before.Count -lt $MinBooks) { return (New-CheckResult $false "the shelf holds $($before.Count) books, the check needs $MinBooks (big-shelf tiles=$BigShelfTiles).") }
 # The tiles are built one per dispatch after the hook returns: reset gfxinfo only after the app logs the build done, so the window is the steady frames and not the open.
 if (-not (Wait-LogMatch $Phone $package $appPid '\[Reorder\] tiles built' $ShelfSeconds 0 'waiting for the reorder tiles to be built')) { Write-Host "   WARNING: no '[Reorder] tiles built' line within $ShelfSeconds s; gfxinfo is reset anyway" }
@@ -130,7 +98,7 @@ $jank = Get-GfxJank @(Invoke-Adb $Phone @('shell', 'dumpsys', 'gfxinfo', $packag
 $stallSent = Send-DevHook $Phone $App 'main-stall' @{ label = 'reorder-open-and-measure' }
 $stall = Wait-LogMatch $Phone $package $appPid 'HOOK main-stall ok' $HookSeconds $stallSent 'waiting for main-stall'
 $stallText = if ($stall) { ($stall.Line -split 'RTST-TEST ')[-1].Trim() } else { 'HOOK main-stall: no answer' }
-$after = Get-HookOrder $appPid 'shelf-reorder-move' @{ from = "$($before.Count)"; to = '1' }
+$after = Get-HookOrder $appPid 'shelf-reorder-move' @{ from = "$($before.Count)"; to = '1' } $HookSeconds
 $held = Test-OrderHeld $before $after
 $reorderLines = @(Get-PidLog $Phone $appPid | Where-Object { $_ -match '\[Reorder\] ' } | ForEach-Object { ($_ -split ':\s', 2)[-1].Trim() })
 $summary = @($reorderLines | Where-Object { $_ -match '\[Reorder\] (open|tiles|frames|close|perf switches)' })

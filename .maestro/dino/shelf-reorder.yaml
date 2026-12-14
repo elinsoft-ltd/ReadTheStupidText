@@ -6,6 +6,7 @@
 # expect-log: HOOK skip-first-run ok
 # expect-log: [Cover] shown
 # expect-log: [Reorder] drag start
+# expect-log: [Reorder] drag finger source=
 # expect-log: [Reorder] drag wiggle
 # expect-log: running=True
 # expect-log: [Reorder] drag end drop
