@@ -1,6 +1,6 @@
 # Dino: how long children stay, how often they listen, what trial users do (Slice 500)
 
-Dataset `dino_usage` (production; the TestFlight twin is `dino_usage_beta`, never mixed). Read-only token `CF_ANALYTICS_READ_TOKEN`, through the `analytics-query` agent. Raw rows live about three months; the long-term totals are in the D1 table `retention_stats` (see the end).
+Dataset `dino_usage` (production; the TestFlight twin is `dino_usage_beta`, never mixed). Read-only token `CF_ANALYTICS_READ_TOKEN`, through the `analytics-query` agent. Raw rows live about three months; the long-term totals are in the D1 table `retention_stats` (see the end). **Every query takes `AND blob6 <> '99.0.0'`** (test builds, Slice 639).
 
 Columns added or changed by Slice 500 (from the first build that ships it; older builds store `none` and `double7`/`double8` = 0):
 

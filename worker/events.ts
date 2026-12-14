@@ -17,7 +17,7 @@ export {
 export type { EventsEnv, TelemetryCheck, WrittenCount, WrittenTee } from "./events/batch.ts";
 export { NO_CONTEXT, coreBound, countryOf, isRobotCount, parseDevice, ramBound } from "./events/device.ts";
 export type { BatchContext, DeviceContext } from "./events/device.ts";
-export { LANGUAGE_PATTERN, NO_EXTRA_FIELDS, VERSION_PATTERN, isStoreCount, isUnstampedVersion, parseEvent } from "./events/dino.ts";
+export { LANGUAGE_PATTERN, NO_EXTRA_FIELDS, TEST_BUILD_VERSION, VERSION_PATTERN, isStoreCount, isUnstampedVersion, parseEvent } from "./events/dino.ts";
 export type { UsageEvent } from "./events/dino.ts";
 export {
   CONTROLS, EVENTS_PATH, EVENTS_SCHEMA_VERSION, FALLBACK_AREAS, FALLBACK_REASONS, INSTALL_AGES, LAUNCH_NUMBERS, LISTEN_NUMBERS, MAX_EVENTS_PER_REQUEST, MAX_SECONDS, MAX_SINCE_LAUNCH,

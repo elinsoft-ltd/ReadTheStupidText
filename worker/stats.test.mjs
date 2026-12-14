@@ -8,6 +8,8 @@ import { assetPageFor, canonicalRedirect, isHiddenDinoPath, resolveSite } from "
 
 const BOOK = "0123456789abcdef0123456789abcdef";
 const url = (query) => new Request(`https://dinoreader.sirous.uk/api/stats?${query}`);
+const MARKED = "x#639"; // a `rolled_at` written under the current rollup rule: the day is done
+const EARLIER_RUN = "2026-11-20T00:00:00.000Z#639";
 
 /** A fake D1 that keeps the daily_stats, rollup_days and meta tables in maps and records every call. */
 function fakeDb(seed = [], failDay = null) {
@@ -34,7 +36,8 @@ function fakeDb(seed = [], failDay = null) {
     async all() {
       ops.count += 1;
       const staleSonos = (day) => [...stats.values()].some((r) => r.day === day && r.platform === "sonos" && r.metric === "seconds_estimated");
-      if (sql.includes("FROM rollup_days")) return { results: [...rollupDays.keys()].filter((d) => d >= this.args[0] && d <= this.args[1] && !(sql.includes("NOT IN") && staleSonos(d))).map((day) => ({ day })) };
+      const mark = /rolled_at LIKE '%([^']+)'/.exec(sql)?.[1] ?? "";
+      if (sql.includes("FROM rollup_days")) return { results: [...rollupDays.keys()].filter((d) => d >= this.args[0] && d <= this.args[1] && rollupDays.get(d).endsWith(mark) &&!(sql.includes("NOT IN") && staleSonos(d))).map((day) => ({ day })) };
       if (sql.includes("SELECT DISTINCT day")) return { results: [...new Set([...stats.values()].filter((r) => r.day >= this.args[0] && r.day <= this.args[1] && staleSonos(r.day)).map((r) => r.day))].map((day) => ({ day })) };
       const totals = new Map();
       for (const r of stats.values()) {
@@ -122,7 +125,8 @@ function fakeAe(byDay = {}, failing = null) {
     if (failing !== null) return failing();
     const days = Object.keys(byDay).filter((d) => askedDays.includes(d));
     const wanted = init.body.includes("store_download") ? "downloads" : init.body.includes("blob9 = 'reported'") ? "seconds" : init.body.includes("'book_listened' AND NOT") ? "listens" : "other";
-    const data = days.flatMap((d) => byDay[d]).filter((r) => (r.metric ?? "downloads") === wanted);
+    const filtered = init.body.includes("blob6 <> '99.0.0'"); // a query that filters test builds out never sees their lines
+    const data = days.flatMap((d) => byDay[d]).filter((r) => (r.metric ?? "downloads") === wanted && !(filtered && r.version === "99.0.0"));
     return new Response(JSON.stringify({ data }), { status: 200 });
   };
   fetchFn.asked = asked;
@@ -155,6 +159,8 @@ test("each metric has its own SQL on the production dataset", () => {
     assert.match(metricSql(metric, ["2026-11-07"]), /NOT \(blob7 = 'sonos' AND blob9 = 'estimated'\)/);
     assert.doesNotMatch(metricSql(metric, ["2026-11-07"]), /toDateTime/);
   }
+  // Slice 639: test builds are not filtered in SQL; each line carries its version, so the lower-total guard can still count them.
+  for (const metric of Object.values(Metric)) assert.match(metricSql(metric, ["2026-11-07"]), /blob6 AS version[\s\S]*GROUP BY day, book, platform, form, version\b/, metric);
   assert.match(downloads, /IN \('2026-11-07', '2026-11-09'\)/, "exactly the run's days, so 2026-11-08 is not read");
   assert.doesNotMatch(downloads, /timestamp >=/);
 });
@@ -189,7 +195,7 @@ function daysOfWindow(today) {
 
 test("re-running a day gives the same rows, and today and yesterday are read every run", async () => {
   const db = fakeDb();
-  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, "x");
+  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, MARKED);
   const env = envOf(db);
   const ae = fakeAe({ "2026-11-11": [row("2026-11-11")] });
   const first = await runRollup(env, NOW, ae);
@@ -221,7 +227,7 @@ test("a full catch-up run stays under 50 subrequests even when every D1 statemen
 test("a day with many rows is still one insert statement with one bound parameter", async () => {
   const many = Array.from({ length: 300 }, (_, i) => ({ day: "2026-11-11", book: i.toString(16).padStart(32, "0"), platform: "android", form: "phone", value: 1 }));
   const db = fakeDb();
-  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, "x");
+  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, MARKED);
   await runRollup(envOf(db), NOW, fakeAe({ "2026-11-11": many }));
   const todayBatch = db.calls.find((c) => c.some((sql) => sql.includes("json_each")));
   assert.equal(todayBatch.length, 3);
@@ -230,7 +236,7 @@ test("a day with many rows is still one insert statement with one bound paramete
 
 test("each AE query names exactly the run's days, never a span between them", async () => {
   const db = fakeDb();
-  db.rollupDays.set("2026-08-14", "x");
+  db.rollupDays.set("2026-08-14", MARKED);
   const ae = fakeAe();
   await runRollup(envOf(db), NOW, ae);
   assert.equal(ae.lists.length, 5);
@@ -264,7 +270,7 @@ test("a first backfill takes 10 old days a run, oldest first, then only today an
 test("no day older than today-89 is ever read or touched", async () => {
   const ancient = { day: "2026-08-01", book: BOOK, platform: "android", metric: "downloads", value: 40 };
   const db = fakeDb([ancient]);
-  db.rollupDays.set("2026-08-01", "x");
+  db.rollupDays.set("2026-08-01", MARKED);
   const ae = fakeAe();
   for (let i = 0; i < 5; i += 1) await runRollup(envOf(db), NOW, ae);
   assert.equal(ae.asked.some((d) => d < "2026-08-14"), false);
@@ -279,7 +285,7 @@ test("a failed or malformed AE answer skips the whole run, writes nothing and is
     assert.equal(skippedDb.meta.size, 0);
   }
   const db = fakeDb();
-  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, "x");
+  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, MARKED);
   db.rollupDays.delete("2026-11-05");
   const failing = fakeAe({}, () => new Response("{}", { status: 403 }));
   const result = await runRollup(envOf(db), NOW, failing);
@@ -313,10 +319,30 @@ test("a lower total from AE keeps D1's rows, logs it, marks the day and takes no
   assert.equal(db.stats.has(`2026-11-11|${BOOK}|android|downloads`), true);
 });
 
+test("Slice 639: a stored total that is higher only because of test builds is rewritten with the real counts", async () => {
+  const db = fakeDb([androidRow("2026-11-11", 9)]);
+  const result = await runRollup(envOf(db), NOW, fakeAe({ "2026-11-11": [row("2026-11-11", 5), { ...row("2026-11-11", 4), version: "99.0.0" }] }));
+  assert.equal(result.written.includes("2026-11-11"), true);
+  assert.equal(db.stats.get(`2026-11-11|${BOOK}|android|downloads`).value, 5);
+});
+
+test("Slice 639: a day marked done without the rule mark is rolled up once more, however late it was rolled", async () => {
+  const db = fakeDb([androidRow("2026-11-05", 9)]);
+  for (let day = addDays("2027-01-10", -89); day <= addDays("2027-01-10", -2); day = addDays(day, 1)) db.rollupDays.set(day, MARKED);
+  db.rollupDays.set("2026-11-05", "2027-01-08T00:00:00.000Z"); // rolled by the old Worker, days after this change was written (a late deploy)
+  const later = Date.UTC(2027, 0, 10, 14);
+  const answer = { "2026-11-05": [row("2026-11-05", 5), { ...row("2026-11-05", 4), version: "99.0.0" }] };
+  const result = await runRollup(envOf(db), later, fakeAe(answer));
+  assert.equal(result.written.includes("2026-11-05"), true);
+  assert.equal(db.stats.get(`2026-11-05|${BOOK}|android|downloads`).value, 5);
+  const again = await runRollup(envOf(db), later, fakeAe(answer));
+  assert.equal(again.written.includes("2026-11-05"), false, "once only");
+});
+
 test("Slice 436 A5: stored Sonos test hours higher than the filtered AE answer are replaced, and a done old day holding them is rolled up again", async () => {
   const sonosTest = (metric, value) => ({ day: "2026-11-05", book: BOOK, platform: "sonos", metric, value });
   const db = fakeDb([sonosTest("listens", 3), sonosTest("seconds_estimated", 15_840), { day: "2026-11-05", book: BOOK, platform: "android", metric: "downloads", value: 2 }]);
-  for (let day = addDays("2026-11-11", -89); day <= addDays("2026-11-11", -2); day = addDays(day, 1)) db.rollupDays.set(day, "2026-11-20T00:00:00.000Z"); // every old day marked done by earlier runs
+  for (let day = addDays("2026-11-11", -89); day <= addDays("2026-11-11", -2); day = addDays(day, 1)) db.rollupDays.set(day, EARLIER_RUN); // every old day marked done by earlier runs
   const result = await runRollup(envOf(db), NOW, fakeAe({ "2026-11-05": [row("2026-11-05", 2)] }));
   assert.equal(result.status, "done");
   assert.equal(result.written.includes("2026-11-05"), true, "the day is read again, not skipped as done");
@@ -331,7 +357,7 @@ test("Slice 436 A5: stored Sonos test hours higher than the filtered AE answer a
 const sonosRow = (day, metric, value) => ({ day, book: BOOK, platform: "sonos", metric, value });
 const androidRow = (day, value) => ({ day, book: BOOK, platform: "android", metric: "downloads", value });
 const markOldDaysDone = (db) => {
-  for (let day = addDays("2026-11-11", -89); day <= addDays("2026-11-11", -2); day = addDays(day, 1)) db.rollupDays.set(day, "2026-11-20T00:00:00.000Z");
+  for (let day = addDays("2026-11-11", -89); day <= addDays("2026-11-11", -2); day = addDays(day, 1)) db.rollupDays.set(day, EARLIER_RUN);
 };
 
 test("Slice 436 A5 (design 2026-11-27): a stale day's sonos rows are replaced as a whole from AE (old listens and seconds_estimated gone, a reported row written) in one 3-statement batch", async () => {
@@ -365,7 +391,7 @@ test("Slice 436 A5 (design 2026-11-27): another platform's lower total on a stal
   assert.equal(db.stats.get(`2026-11-05|${BOOK}|android|downloads`).value, 9);
   assert.equal(db.stats.has(`2026-11-05|${BOOK}|sonos|seconds_estimated`), false);
   assert.equal(db.stats.has(`2026-11-05|${BOOK}|sonos|listens`), false, "the listens row of the old estimate goes too");
-  assert.equal(db.rollupDays.get("2026-11-05") !== "2026-11-20T00:00:00.000Z", true, "the day is re-marked");
+  assert.equal(db.rollupDays.get("2026-11-05") !== EARLIER_RUN, true, "the day is re-marked");
   const again = await runRollup(envOf(db), NOW, ae);
   assert.equal([...again.written, ...again.kept].includes("2026-11-05"), false, "the day is not retried");
 });
@@ -605,6 +631,7 @@ test("the retention SQL reads the two events on the production dataset over exac
   assert.ok(sql.includes("blob1 IN ('app_opened', 'book_listened')"));
   assert.ok(sql.includes("IN ('2026-11-10', '2026-11-11')"));
   assert.ok(sql.includes("blob7 NOT IN ('sonos', 'alexa')"));
+  assert.ok(sql.includes("blob6 <> '99.0.0'"), "test builds are left out (Slice 639)");
   assert.ok(sql.includes("GROUP BY day, event, install_age, launch_no, listen_code, plan_code, ui_lang, language"));
 });
 
@@ -625,7 +652,7 @@ test("retention lines map the double7 and double8 codes back to names, 0 is none
 
 test("a run writes the retention rows of the written days and replaces them on a re-run", async () => {
   const db = fakeDb();
-  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, "x");
+  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, MARKED);
   const ae = retentionAe([retentionLine({ day: "2026-11-11" }), retentionLine({ day: "2026-11-10", value: 4 })]);
   const first = await runRollup(envOf(db), NOW, ae);
   assert.equal(first.status, "done");
@@ -637,7 +664,7 @@ test("a run writes the retention rows of the written days and replaces them on a
 
 test("a day the daily rollup kept (lower AE total) keeps its stored retention rows; only written days are replaced (check finding 1)", async () => {
   const db = fakeDb([{ day: "2026-11-10", book: BOOK, platform: "android", metric: "downloads", value: 9 }]);
-  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, "x");
+  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, MARKED);
   db.rollupDays.delete("2026-11-10");
   const full = { day: "2026-11-10", event: "app_opened", installAge: "m1_3", launchNo: "6_20", listenNo: "3_5", planState: "paid", uiLang: "en", language: "en", value: 50 };
   db.retention.set("2026-11-10|app_opened|m1_3|6_20|3_5|paid|en|en", full);
@@ -650,7 +677,7 @@ test("a day the daily rollup kept (lower AE total) keeps its stored retention ro
 
 test("a big retention answer is inserted in chunks of at most RETENTION_INSERT_CHUNK rows, every row saved (review finding 2)", async () => {
   const db = fakeDb();
-  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, "x");
+  for (const d of daysOfWindow("2026-11-11")) db.rollupDays.set(d, MARKED);
   const total = 510;
   const lines = Array.from({ length: total }, (_, i) => retentionLine({ ui_lang: "l" + i }));
   const first = await runRollup(envOf(db), NOW, retentionAe(lines));
