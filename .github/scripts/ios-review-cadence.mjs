@@ -193,7 +193,7 @@ function pause(milliseconds) {
 }
 
 /** GETs are safe to repeat, so a transient failure is retried a few times; writes never are. */
-async function getOrThrow(asc, path) {
+export async function getOrThrow(asc, path) {
     for (let attempt = 1; ; attempt++) {
         try {
             return await getOnce(asc, path);
@@ -204,7 +204,7 @@ async function getOrThrow(asc, path) {
     }
 }
 
-async function writeOrThrow(asc, method, path, body) {
+export async function writeOrThrow(asc, method, path, body) {
     const response = await asc[method.toLowerCase()](path, body);
     if (!response.ok) throw failure(method, path, response);
     return response.json;
@@ -525,7 +525,7 @@ async function ensureDraftSubmission(asc, app, submissions) {
 }
 
 /** Every row of a list endpoint, following Apple's `links.next` (a full URL) page by page. A list that is still not finished after MAX_PAGES throws: a cut list would leave out what is submitted. */
-async function listAllPages(asc, firstPath) {
+export async function listAllPages(asc, firstPath) {
     const rows = [];
     let path = firstPath;
     for (let page = 0; path; page++) {

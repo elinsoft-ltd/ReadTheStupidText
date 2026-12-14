@@ -632,7 +632,10 @@ test('Slice 411: --book keeps one paid book and drops the subscriptions in every
     const books = paidBooksFrom(entries);
     assert.deepEqual(selectBooks(books, 'goldilocks').map((book) => book.stem), ['goldilocks']);
     assert.equal(selectBooks(books, null).length, books.length);
-    assert.throws(() => selectBooks(books, 'lion_and_mouse'), /no paid book/);
+    assert.throws(() => selectBooks(books, 'lion_and_mouse'), /no paid book.*Paid books: .*goldilocks/);
+    // Slice 640 item 66: both spellings name the same book.
+    const dashed = [{ stem: 'ali-baba' }, ...books];
+    for (const spelling of ['ali-baba', 'ali_baba']) assert.deepEqual(selectBooks(dashed, spelling).map((book) => book.stem), ['ali-baba']);
     for (const store of ALL_STORES) {
         assert.deepEqual(itemsForStore(store, books, { book: 'goldilocks' }), books);
         assert.ok(itemsForStore(store, books, { book: null }).length > books.length);
