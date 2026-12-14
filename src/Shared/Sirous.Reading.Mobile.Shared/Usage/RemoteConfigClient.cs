@@ -134,6 +134,36 @@ public sealed class RemoteConfigClient<TConfig>(RemoteConfigOptions<TConfig> opt
         }
     }
 
+    /// <summary>
+    /// The server is known to be reachable again, so the back-off after a failure does not apply (Slice 647a): a fetch still running, which may have started offline,
+    /// is waited for, and if no config is held after it one more is made now. A held config is left alone; no fallback is reported.
+    /// </summary>
+    public async Task RefreshNowAsync()
+    {
+        Task? running;
+        lock (_gate)
+        {
+            running = _inFlight;
+        }
+
+        if (running is not null)
+        {
+            await running;
+        }
+
+        if (HasCopy)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            _notBefore = default;
+        }
+
+        await RefreshAsync(CancellationToken.None, reportFallback: false);
+    }
+
     private async Task FetchAndApplyAsync(CancellationToken cancel, bool reportFallback)
     {
         try

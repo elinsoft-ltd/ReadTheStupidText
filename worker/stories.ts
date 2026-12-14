@@ -161,6 +161,8 @@ export interface StoryMeta {
   /** Slice 346: free or paid, and the store product id of a paid book (null when it has none). */
   readonly access: BookAccess;
   readonly productId: string | null;
+  /** Slice 647a: the book's price group from its `book.json`; null when it names none (a paid book is then in the standard group). */
+  readonly priceGroup: string | null;
 }
 
 /** One audio pack of a book language: `audio-<lang>-v<version>.zip`; `bytes` (null when unknown) lets the app show a size. */
@@ -403,7 +405,20 @@ export function parseMeta(parsed: unknown): StoryMeta | null {
     quickBytes: positiveIntegerOrNull(raw["quickBytes"]),
     access: parseAccess(raw["access"]),
     productId: parseProductId(raw["productId"]),
+    priceGroup: boundedText(raw["priceGroup"], MAX_TITLE_LENGTH),
   };
+}
+
+/** Slice 647a: the one product the app asks each store for to price a whole group. Every book of a group costs the same; a new price group is a new row here. */
+const PRICE_GROUP_PRODUCTS: Readonly<Record<string, string>> = { standard: "uk.sirous.dinoreader.book.goldilocks" };
+const DEFAULT_PRICE_GROUP = "standard";
+
+/** Slice 647a: a paid book's price group and the product asked for it; a group this table does not know is priced by the book's own product. Both null for a book that is not sold. */
+function priceOf(meta: StoryMeta): { priceGroup: string | null; priceProductId: string | null } {
+  if (meta.access !== "paid" || meta.productId === null) return { priceGroup: null, priceProductId: null };
+  const priceGroup = meta.priceGroup ?? DEFAULT_PRICE_GROUP;
+  const known = Object.hasOwn(PRICE_GROUP_PRODUCTS, priceGroup) ? PRICE_GROUP_PRODUCTS[priceGroup] : undefined;
+  return { priceGroup, priceProductId: known ?? meta.productId };
 }
 
 const ISO_8601_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
@@ -474,6 +489,9 @@ export interface ListItem {
   /** Slice 408: the book's print product (the print app's own product, never in `unlockedBy`); null for a free book or one with no reading product. */
   readonly printProductId: string | null;
   readonly unlockedBy: readonly string[];
+  /** Slice 647a: the paid book's price group and the one product the app asks the store for to price that group; null for a free book. Old apps ignore them. */
+  readonly priceGroup: string | null;
+  readonly priceProductId: string | null;
   readonly coverUrl: string | null;
   readonly downloadUrl: string;
   /** Slice 375 B: the high-res package's link and size; the keys are absent unless meta lists `hdBytes` and the folder holds `story-v<version>.hd.dino`. Old apps ignore them. */
@@ -545,6 +563,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     productId: entry.meta.productId,
     printProductId: entry.meta.access === "paid" ? printProductOf(entry.meta.productId) : null,
     unlockedBy: entry.meta.access === "paid" ? productsUnlocking(entry.id, entry.meta.productId) : [],
+    ...priceOf(entry.meta),
     coverUrl: entry.hasCover ? `${base}${COVER_SEGMENT}${versioned}` : null,
     downloadUrl: `${base}${DOWNLOAD_SEGMENT}${versioned}`,
     ...hdItem(entry, base),
