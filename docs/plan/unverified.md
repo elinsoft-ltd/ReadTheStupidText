@@ -82,8 +82,20 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 629: Dino: our own "Want to know when a new book is in?" page before the phone's notification prompt ([slice](slices/629-dino-notify-ask-page.md))
+- [phone] Release build with push: the system permission dialog after "Yes, tell me". (Not live yet: merged after the 12:28Z batched release, ships with the next one.)
+- [phone] Release build with push: the topic subscribe.
+- [phone] Release build with push: "Open phone settings".
+- [phone] Release build with push: the blocked/denied path.
+- [phone] Release build with push: "Not now" holds across real restarts and unlocks.
+- [phone] Release build with push: the "Step 6 of 6" counter.
+- [phone] Release build with push: lock during the ask, then unlock.
+- [phone] Release build with push: Back after "Yes".
+- [phone] Emulator: Android 12 or older.
+- [owner] iOS: the page and the settings button (compiled, never run).
+- [phone] Right-to-left: the position of "now" and its 18pt text.
+
 ### Slice 642: Dino iOS: every TestFlight build since the Firebase config crashes at launch ([slice](slices/642-dino-ios-launch-crash-firebase-plist.md))
-- [x] [owner] **You:** install Dino 1.139.7 from TestFlight on the iPhone 8 | done 2026-12-14, owner: "yes, it worked" (the phone has 1.139.8, build 20261214.123239, read with ideviceinstaller).
 - [session] The iOS file `NewBooksPushPlatform.ios.cs` was compiled only in CI, not locally.
 - [phone] A Debug run with `GOOGLE_APP_ID` removed from the config (app opens, fallback logged) has not been done.
 
@@ -95,7 +107,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The automatic file route for a total over 15 MB has not run against the real API (the route itself has, with `--file-input`).
 
 ### Slice 639: Dino: keep 99.0.0 test-build events out of production analytics ([slice](slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md))
-- [phone] After the deploy (item 4): merges carry the skip-ci marker, so the Worker is not live until a Workers Builds run of `main`; then open a stamped emulator build and confirm no new 99.0.0 row appears in `dino_usage`.
+- [phone] Item 4 (the Worker went live 2026-12-14 12:30Z): open a stamped emulator build and confirm no new 99.0.0 row appears in `dino_usage`.
 
 ### Slice 619: Dino: parents add up to 5 of their own music files to the background music list ([slice](slices/619-dino-own-music.md))
 - [owner] iOS was not compiled (no Mac): `MusicPlayer.ios.cs` (opening and measuring an own file) and the iOS picker types were checked by reading only.
@@ -106,7 +118,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] iPhone: every device check above (no Mac).
 
 ### Slice 641: Dino: a reader schema version, book files that say which readers they support, and no book update the app cannot read ([slice](slices/641-dino-reader-schema-version.md))
-- [session] The Worker changes (`worker/events.ts`, `worker/stories.ts`) are not live: the merge carried [skip ci] and Workers Builds skips such merges, so they go live only with a Workers Builds run of main that succeeds.
+- [session] The Worker changes (`worker/events.ts`, `worker/stories.ts`) went live 2026-12-14 12:30Z with the batched release (Worker deploy hook build 708c645c succeeded; matched by time only); no live check of them is recorded.
 - [phone] The real phone (S21) was not run.
 - [session] After the merge, the next store publish run's log shows `check-schema` passing for every book and language.
 - [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
@@ -1171,7 +1183,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 5's Verify (plan cleanup rerun on the old Slice 550 text) has no recorded run.
 - [session] Item 46's Verify (a night where helper steps show on the board card) needs a night run.
 - [session] Item 80's Verify (the `report-step.md` chain runs as written) has no recorded run.
-- [owner] **You:** fix GitHub billing so ClaudeSkills checks start | open https://github.com/settings/billing ; the next session then merges PR #727 https://github.com/ashkansirous/ClaudeSkills/pull/727
 - [owner] **You:** clear the statusLine drift | run `! powershell -NoProfile -Command "D:/ClaudeSkills/install.ps1"`
 - [owner] **You:** remove the old raw-fetch-retry worktree | run `! git -C D:/ClaudeSkills worktree remove D:/ClaudeSkills-worktrees/raw-fetch-retry`
 
