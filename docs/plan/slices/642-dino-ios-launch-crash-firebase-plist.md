@@ -1,7 +1,7 @@
 # Slice 642 — Dino iOS: every TestFlight build since the Firebase config crashes at launch
 **Product:** Dino
 
-*Built 2026-12-14, merged as PR #2026 (4d2c47e18); items 1-4 done. Owed: item 5 only (the owner's install of `dino-v1.139.7`).*
+*Built 2026-12-14, merged as PR #2026 (4d2c47e18); items 1-5 done (item 5 confirmed by the owner 2026-12-14: "yes, it worked").*
 
 Planned 2026-12-14 from the owner's report: "I installed dino on my ios on 1.139.6 via test flight. it does not even open. it crashes."
 
@@ -24,7 +24,7 @@ Planned 2026-12-14 from the owner's report: "I installed dino on my ios on 1.139
 - [x] 2. CI gate in `dinoreader-ios.yml`, after the IPA is built and before any TestFlight upload: unzip the IPA, read `Payload/*.app/GoogleService-Info.plist` (`plutil -p` on the macOS runner) and fail the job when `GOOGLE_APP_ID`, `GCM_SENDER_ID`, `API_KEY`, `PROJECT_ID` or `BUNDLE_ID` is missing or `BUNDLE_ID` is not `uk.sirous.dinoreader`.
 - [x] 3. Fast test in `DinoReader.Tests`: the repo plist parses, holds the five keys above, and uses no `<true></true>` / `<false></false>` form.
 - [x] 4. A bad Firebase config never stops the app: the Firebase configure call in `NewBooksPushPlatform.ios.cs` catches the `ObjCException` (Objective-C exception marshalling, check the .NET for iOS docs through context7), reports a fallback (`FallbackArea.`), and push is then not available; the app opens as without Firebase. Android: confirm the same holds for a bad `google-services.json` (read the code; a fix only if it can crash).
-- [ ] 5. Ship as a normal Dino version; the owner installs it from TestFlight on the iPhone 8. Pull the phone's crash reports again (`pull-iphone.ps1`): no new `DinoReader.App-*.ips` after the launch, and `dino_usage_beta` shows an iOS `app_opened` for the new version.
+- [x] 5. (done 2026-12-14: the owner installed 1.139.8, build 20261214.123239, on the iPhone 8 and said "yes, it worked"; the signed 1.139.7 build's plist held all 12 keys, `plutil -p` in the build-dinoios log of run 49262104911) Ship as a normal Dino version; the owner installs it from TestFlight on the iPhone 8. Pull the phone's crash reports again (`pull-iphone.ps1`): no new `DinoReader.App-*.ips` after the launch, and `dino_usage_beta` shows an iOS `app_opened` for the new version.
 
 ## Built (2026-12-14)
 
