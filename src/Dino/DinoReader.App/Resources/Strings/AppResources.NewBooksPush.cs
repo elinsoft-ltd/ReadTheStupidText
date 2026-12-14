@@ -16,4 +16,11 @@ public static partial class AppResources
 	public static string NewBooksPush_DeniedTitle => GetFrom(NewBooksPushSet);
 	public static string NewBooksPush_DeniedBody => GetFrom(NewBooksPushSet);
 	public static string NewBooksPush_ChannelName => GetFrom(NewBooksPushSet);
+	public static string NewBooksPush_OpenSettings => GetFrom(NewBooksPushSet);
+	public static string NewBooksPush_AskExample => GetFrom(NewBooksPushSet);
+	public static string NewBooksPush_AskNow => GetFrom(NewBooksPushSet);
+	public static string NewBooksPush_AskCard => GetFrom(NewBooksPushSet);
+	public static string NewBooksPush_AskSampleTitle => GetFrom(NewBooksPushSet);
+	public static string NewBooksPush_StepName => GetFrom(NewBooksPushSet);
+	public static string NewBooksPush_Waiting => GetFrom(NewBooksPushSet);
 }

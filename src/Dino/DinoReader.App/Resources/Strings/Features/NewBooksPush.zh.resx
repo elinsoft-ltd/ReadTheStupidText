@@ -4,13 +4,20 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>想收到新书通知吗？</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>有新书时，Dino 最多每周发送一条简短消息。您可以随时在“设置”中关闭。</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>想知道什么时候有新书吗？</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>有新书时，我们会在您的手机上显示通知。您可以随时在“设置”中关闭。</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>好的，通知我</value></data>
-  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>不用了</value></data>
-  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>通知我有新书</value></data>
+  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>暂时不用</value></data>
+  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>新书通知</value></data>
   <data name="NewBooksPush_SwitchSub" xml:space="preserve"><value>有新书时，最多每周一条简短消息</value></data>
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>通知已关闭</value></data>
-  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>要收到新书通知，请先在手机设置中允许 Dino 发送通知，然后再次打开此开关。</value></data>
+  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>手机设置中已关闭 Dino 的通知。请在那里开启，才能收到新书消息。</value></data>
+  <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>打开手机设置</value></data>
+  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>示例</value></data>
+  <data name="NewBooksPush_AskNow" xml:space="preserve"><value>现在</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>新书：《{0}》已上架商店。</value></data>
+  <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>小红母鸡</value></data>
+  <data name="NewBooksPush_StepName" xml:space="preserve"><value>通知</value></data>
+  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>正在开启通知</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>新书</value></data>
 </root>

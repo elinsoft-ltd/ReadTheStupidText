@@ -1,5 +1,6 @@
 #if DEBUG
 using System.Globalization;
+using DinoReader.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Sirous.Reading.Application;
 using Sirous.Reading.Mobile.Shared.Testing;
@@ -55,7 +56,12 @@ internal static partial class DinoTestCommands
 				"state" => NewBooksState(),
 				"since" => NewBooksSince(command),
 				"push-tap" => NewBooksPushTap(command),
-				_ => $"{TestHookDispatcher.Failed} bad mode '{mode}' (use reset, setup, state, since or push-tap)",
+#if DEBUG
+				"push-allow" => NewBooksPushStandIn(NewBooksPushFake.Allow),
+				"push-deny" => NewBooksPushStandIn(NewBooksPushFake.Deny),
+				"push-off" => NewBooksPushStandIn(null),
+#endif
+				_ => $"{TestHookDispatcher.Failed} bad mode '{mode}' (use reset, setup, state, since, push-tap, push-allow, push-deny or push-off)",
 			};
 		}
 		catch (Exception ex)
@@ -65,8 +71,29 @@ internal static partial class DinoTestCommands
 		}
 	}
 
+#if DEBUG
+	// Slice 629: the push stand-in for the ask page and the switch (null turns it off); the saved answer is forgotten so the question is due again.
+	private static string NewBooksPushStandIn(string? answer)
+	{
+		if (answer is null)
+		{
+			NewBooksPushFake.Off();
+		}
+		else
+		{
+			NewBooksPushFake.Set(answer);
+		}
+
+		NewBooksPushController.Prefs.Choice = PushChoice.Unasked;
+		return $"{TestHookDispatcher.Ok} push stand-in {answer ?? NewBooksNone}";
+	}
+
+#endif
 	private static string NewBooksReset()
 	{
+#if DEBUG
+		NewBooksPushFake.Off();
+#endif
 		NewBooksFlow.Times.Clear();
 		NewBooksTestCatalogue.Clear();
 		Preferences.Default.Remove(NewBooksTestStorePref);

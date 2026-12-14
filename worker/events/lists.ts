@@ -41,8 +41,8 @@ export const WAIT_STAGES = ["preparing_voice", "stalled", "downloading_model", "
 export const WAIT_DETAIL_SEPARATOR = ":";
 export const RTST_DURATION_BUCKETS = ["<0.5", "0.5-1", "1-2", "2-5", "5-10", "10-20", ">20"] as const;
 // The first-run intro (Slice 155; Slice 173 added the story languages step; Slice 228 the two places and the read step): six steps, each tried or skipped; it starts from the first run or a replay and ends finished or skipped all.
-// Slice 362: the new first run's six steps (language, story_languages, books, listen, voice, corner) count as intro steps too.
-export const INTRO_STEPS = ["places", "read", "store", "record", "add", "languages", "language", "story_languages", "books", "listen", "voice", "corner"] as const;
+// Slice 362: the new first run's steps (language, story_languages, books, listen, voice, the retired corner, and Slice 629's notifications) count as intro steps too.
+export const INTRO_STEPS = ["places", "read", "store", "record", "add", "languages", "language", "story_languages", "books", "listen", "voice", "notifications", "corner"] as const;
 export const INTRO_ACTIONS = ["tried", "skipped"] as const;
 export const INTRO_STARTS = ["first_run", "replay"] as const;
 export const INTRO_ENDS = ["finished", "skipped_all"] as const;

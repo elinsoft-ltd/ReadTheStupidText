@@ -153,21 +153,32 @@ public class OnboardingDemoTests
         Assert.Equal(expected, OnboardingTryRules.DeleteAtStart(recordExists, step));
 
     [Fact]
-    public void The_bar_has_five_segments_and_each_step_fills_up_to_itself()
+    public void The_bar_has_one_segment_per_real_step_and_each_step_fills_up_to_itself()
     {
-        Assert.Equal(5, OnboardingFlow.Count);
-        Assert.Equal([1, 2, 3, 4, 5], Enum.GetValues<OnboardingStep>().Select(OnboardingFlow.FilledAt));
+        Assert.Equal(6, OnboardingFlow.Count(withNotifications: true));
+        Assert.Equal(5, OnboardingFlow.Count(withNotifications: false)); // Slice 629: no push, the step is left out and not counted
+        Assert.Equal([1, 2, 3, 4, 5, 6], Enum.GetValues<OnboardingStep>().Select(OnboardingFlow.FilledAt));
         Assert.Equal(1, OnboardingFlow.NumberOf(OnboardingStep.Language));
-        Assert.Equal(5, OnboardingFlow.NumberOf(OnboardingStep.Voice));
+        Assert.Equal(6, OnboardingFlow.NumberOf(OnboardingStep.Notifications));
     }
 
     [Fact]
     public void Each_step_counts_under_its_own_closed_name_and_the_path_runs_in_order()
     {
-        Assert.Equal(IntroSteps.Onboarding.Take(OnboardingFlow.Count), Enum.GetValues<OnboardingStep>().Select(OnboardingFlow.NameOf));
-        Assert.Equal(OnboardingStep.StoryLanguages, OnboardingFlow.After(OnboardingStep.Language));
-        Assert.Null(OnboardingFlow.After(OnboardingStep.Voice)); // Slice 418: setup ends after the voice step, on the locked shelf
+        Assert.Equal(IntroSteps.Onboarding.Take(OnboardingFlow.Count(withNotifications: true)), Enum.GetValues<OnboardingStep>().Select(OnboardingFlow.NameOf));
+        Assert.Equal(OnboardingStep.StoryLanguages, OnboardingFlow.After(OnboardingStep.Language, withNotifications: true));
+        Assert.Equal(OnboardingStep.Notifications, OnboardingFlow.After(OnboardingStep.Voice, withNotifications: true));
+        Assert.Null(OnboardingFlow.After(OnboardingStep.Voice, withNotifications: false)); // Slice 418: setup ends after the voice step, on the locked shelf
+        Assert.Null(OnboardingFlow.After(OnboardingStep.Notifications, withNotifications: true));
     }
+
+    [Theory]
+    [InlineData(OnboardingStep.Notifications, false, true)]
+    [InlineData(OnboardingStep.Notifications, true, true)]
+    [InlineData(OnboardingStep.Listen, false, false)]
+    [InlineData(OnboardingStep.Listen, true, true)]
+    public void The_count_never_says_which_way_the_notification_question_was_answered(OnboardingStep step, bool tried, bool counted) =>
+        Assert.Equal(counted, OnboardingFlow.CountedAsTried(step, tried));
 
     [Theory]
     [InlineData(-1, null)]
@@ -176,8 +187,9 @@ public class OnboardingDemoTests
     [InlineData(3, OnboardingStep.Listen)]
     [InlineData(4, OnboardingStep.Voice)]
     [InlineData(5, null)] // the removed corner tour step: an install saved on it has nothing left to resume
-    [InlineData(6, null)]
-    public void Only_the_listen_and_voice_steps_are_resumed_after_a_restart(int stored, OnboardingStep? expected)
+    [InlineData(6, OnboardingStep.Notifications)]
+    [InlineData(7, null)]
+    public void Only_the_listen_voice_and_notifications_steps_are_resumed_after_a_restart(int stored, OnboardingStep? expected)
     {
         Assert.Equal(expected, OnboardingFlow.Saved(stored));
     }

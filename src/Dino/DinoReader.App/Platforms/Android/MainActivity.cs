@@ -24,6 +24,7 @@ public class MainActivity : MauiAppCompatActivity
 	{
 		base.OnCreate(savedInstanceState);
 		SystemBarIcons.Applier = ApplyDarkIcons;
+		SupportFragmentManager?.RegisterFragmentLifecycleCallbacks(new ModalBarIcons(), false);
 		AndroidReadAloud.Install(); // Slice 477: the media foreground service that keeps a book reading through a long lock
 		// Slice 403 item 2: the fold's bounds feed FoldState. Item 3: ConfigurationChanges above already lists screen size, layout and orientation, so a fold or unfold keeps this activity (and the reading session in it).
 		_fold = new Folding.AndroidFoldAdapter(this);
@@ -106,13 +107,35 @@ public class MainActivity : MauiAppCompatActivity
 
 	private void ApplyDarkIcons(bool dark)
 	{
-		if (Window is not { } window || WindowCompat.GetInsetsController(window, window.DecorView) is not { } controller)
+		ApplyDarkIcons(Window, dark);
+		foreach (AndroidX.Fragment.App.Fragment fragment in SupportFragmentManager?.Fragments ?? [])
+		{
+			ApplyDarkIcons((fragment as AndroidX.Fragment.App.DialogFragment)?.Dialog?.Window, dark);
+		}
+	}
+
+	private static void ApplyDarkIcons(Android.Views.Window? window, bool dark)
+	{
+		if (window is null || WindowCompat.GetInsetsController(window, window.DecorView) is not { } controller)
 		{
 			return;
 		}
 
 		controller.AppearanceLightStatusBars = dark;
 		controller.AppearanceLightNavigationBars = dark;
+	}
+
+	// A modal page is a dialog with its own window, which MAUI gives light icons from the theme's colorPrimary. It can open after its page appeared, so the choice is applied again when it starts.
+	private sealed class ModalBarIcons : AndroidX.Fragment.App.FragmentManager.FragmentLifecycleCallbacks
+	{
+		public override void OnFragmentStarted(AndroidX.Fragment.App.FragmentManager? fm, AndroidX.Fragment.App.Fragment? f)
+		{
+			base.OnFragmentStarted(fm, f);
+			if (f is AndroidX.Fragment.App.DialogFragment)
+			{
+				SystemBarIcons.Reapply();
+			}
+		}
 	}
 
 	// Play's in-app update and the own-music picker (Slice 619) return through the legacy activity-result channel. (Slice 305: Dino links no ML Kit document scanner any more, so there is no scan to forward.)
