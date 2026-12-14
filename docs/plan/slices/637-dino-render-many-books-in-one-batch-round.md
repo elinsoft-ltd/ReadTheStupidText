@@ -70,5 +70,8 @@ The enqueued-token cap for the paid TTS model is not in the docs and no API retu
 - Skipped #2 (`reviews/s637-3-medium.md`): "The inline route (unchanged by this slice's fixes) still logs nothing before its large transfers." - skipped on purpose: small, not promoted.
 - Skipped #3 (`reviews/s637-3-medium.md`): "so they are held back when output goes to a pipe or log file." - skipped on purpose: small, not promoted.
 
+- review read: D:/ReadTheStupidText-worktrees/reviews/s637-3-check.md findings 1/1 "The target is read from the local origin/main ref, which the run never fetches." (check pass on the final code, no important findings).
+- Skipped #1 (`reviews/s637-3-check.md`): "small tools/dino/premade-audio/render_all.py:209 The target is read from the local origin/main" - skipped on purpose: small, not promoted.
+
 ## Not yet verified
 - [session] The automatic file route for a total over 15 MB has not run against the real API (the route itself has, with `--file-input`).
