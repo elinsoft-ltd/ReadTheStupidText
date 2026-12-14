@@ -93,14 +93,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Release build with push: Back after "Yes".
 - [phone] Emulator: Android 12 or older.
 - [owner] iOS: the page and the settings button (compiled, never run).
-- [phone] Right-to-left: the position of "now" and its 18pt text.
+- [phone] Right-to-left: the position of "now" and its 18pt text. (live check 2026-12-14: unreachable: no scripted flow covers the notify-ask page in Farsi or Arabic; `notify-ask-onboarding` and `notify-ask-unlock` are English only)
 
 ### Slice 642: Dino iOS: every TestFlight build since the Firebase config crashes at launch ([slice](slices/642-dino-ios-launch-crash-firebase-plist.md))
-- [session] The iOS file `NewBooksPushPlatform.ios.cs` was compiled only in CI, not locally.
+- [session] The iOS file `NewBooksPushPlatform.ios.cs` was compiled only in CI, not locally. (live check 2026-12-14: unreachable: iOS compiles only on a Mac; this PC is Windows)
 - [phone] A Debug run with `GOOGLE_APP_ID` removed from the config (app opens, fallback logged) has not been done.
 
 ### Slice 638: Dino: Store Get behind the grown-up gate: scripted flow ([slice](slices/638-dino-store-get-behind-grown-up-gate-flow.md))
-- [session] The iOS Debug build with the `gate-solve` hook was neither compiled nor run.
+- [session] The iOS Debug build with the `gate-solve` hook was neither compiled nor run. (live check 2026-12-14: unreachable: iOS compiles only on a Mac; this PC is Windows, and the CI simulator workflow was not run in this docs-only session)
 
 ### Slice 637: Dino: render many books' spoken clips in one Gemini batch round ([slice](slices/637-dino-render-many-books-in-one-batch-round.md))
 - [owner] **You:** create one cloud routine so night runs can use cloud slices | open https://claude.ai/code/routines , New routine, Default environment, save it (the account has none; RemoteTrigger create returned HTTP 400 without an environment id). I haven't seen that screen.
@@ -111,16 +111,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 619: Dino: parents add up to 5 of their own music files to the background music list ([slice](slices/619-dino-own-music.md))
 - [owner] iOS was not compiled (no Mac): `MusicPlayer.ios.cs` (opening and measuring an own file) and the iOS picker types were checked by reading only.
-- [phone] × on an own row removes it without picking the row: repeat under "Repeat the same" (the driver tapped rows hidden under the preview bar).
-- [phone] The screen after removing the last own track.
+- [phone] × on an own row removes it without picking the row: repeat under "Repeat the same" (the driver tapped rows hidden under the preview bar). (live check 2026-12-14: unreachable: no committed flow; a throw-away S21 flow saw × ask "Remove this music?" and remove the row, but stopped at `assertVisible "Track to repeat"` before the pick was read)
+- [phone] The screen after removing the last own track. (live check 2026-12-14: unreachable: no committed flow; the throw-away S21 flow stopped at its scroll to the last own row)
 - [phone] Preview of the M4A; a fifth file and the disabled Add button; × on the playing track; drag reorder; playback under a story and with the phone locked; a Drive file, and Cancel while it is fetched; the loading line.
 - [session] Windows VM: no check in `tools/desktop-vm/checks` reaches the music page.
 - [owner] iPhone: every device check above (no Mac).
 
 ### Slice 641: Dino: a reader schema version, book files that say which readers they support, and no book update the app cannot read ([slice](slices/641-dino-reader-schema-version.md))
-- [session] The Worker changes (`worker/events.ts`, `worker/stories.ts`) went live 2026-12-14 12:30Z with the batched release (Worker deploy hook build 708c645c succeeded; matched by time only); no live check of them is recorded.
-- [phone] The real phone (S21) was not run.
-- [session] After the merge, the next store publish run's log shows `check-schema` passing for every book and language.
 - [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
 
 ### Slice 598: Dino: playlists for grown-ups ([slice](slices/598-dino-playlists.md))
@@ -210,7 +207,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] No real cover run has been done with the skill yet: the 5-ideas page and the series cover have not been drawn from it. (live check 2026-12-13: unreachable: the ideas run happened in Slice 611, no series cover has been drawn since the merge)
 
 ### Slice 605: Dino: closed testing (Play alpha) always catches up with internal testing ([slice](slices/605-dino-play-alpha-catch-up.md))
-- [session] After the next internal upload (merged with [skip ci], so not live until the next release), alpha equals internal within one catch-up run: read both tracks live through the Play API (a read-only edit insert, tracks.list, edit delete), production unchanged. (live check 2026-12-13: unreachable: release run 49099178986 committed versionCode 1139005 to internal at 10:46 UTC and alpha was refused CHANGES_ALREADY_IN_REVIEW again; the newest play-alpha-catch-up run (49044396807, 00:12 UTC) predates that upload; tracks not read through the API (no read-only track tool in the repo))
 
 ### Slice 479: Dino: adding Dino Reader on Sonos opens the Dino app and finishes the link ([slice](slices/479-dino-sonos-link-opens-app.md))
 - [owner] **You:** Play app-signing certificate for the App Link | add the Play app-signing SHA-256 to `site/.well-known/assetlinks.json` (Play Console > App signing: https://play.google.com/console/developers/ then the Dino app > Test and release > App signing); until then a Play-installed build does not verify the App Link.
@@ -233,7 +229,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The illustrator writes the `brief file:` line correctly in a real run. (live check 2026-12-13: unreachable: the repo records no illustrator ChatGPT run since the merge)
 
 ### Slice 599: Every Dino release goes to Play internal and closed testing by itself; never to production ([slice](slices/599-play-test-tracks-automatic.md))
-- [session] The next `release-dino` run's `play-test-dino` job is green, and the Play tracks read live (edits.insert, tracks.list, edits.delete) show the new versionCode on `internal` and `alpha`, production unchanged. (live check 2026-12-13: unreachable: play-test-dino green in release run 49099178986 and committed versionCode 1139005 to internal, but the alpha commit was refused CHANGES_ALREADY_IN_REVIEW again (a Play submission is in review); tracks not read through the API (no read-only track tool in the repo))
 - [owner] **You:** check the Play media-playback video and declaration | after the site deploy, https://dinoreader.sirous.uk/videos/read-aloud-media-playback.mp4 should play; then in the [Play Console app content page](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/app-content/overview) confirm the `FOREGROUND_SERVICE_MEDIA_PLAYBACK` declaration accepts it (the form still listed only DATA_SYNC on 2026-12-10).
 
 ### Slice 565: Dino: a billing error says which store error it was ([slice](slices/565-dino-billing-error-carries-store-code.md))
@@ -590,7 +585,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] **Device:** can a service's folder (not just a track) be saved to My Sonos? (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 417: Dino: both web pages point at the live stores, show the new name and current screenshots; testing closed ([slice](slices/417-dino-sites-after-launch.md))
-- [chrome] Both live pages after deploy: store buttons open the right store pages, no tester link left. (live check 2026-12-13: failed, follow-up in Slice 417)
+- [chrome] Both live pages after deploy: store buttons open the right store pages, no tester link left. (live check 2026-12-14: failed, follow-up in Slice 417)
 
 ### Slice 410: Dino: the public name is "Dino Book Reader" everywhere a person sees it ([slice](slices/410-dino-public-name-guard.md))
 - [owner] **For the owner (Sonos):** Upload the new full logo and support banner to the Sonos sandbox and Send again (Slice 283 is closed; Slice 438 B9 holds the Self Test and case).
@@ -796,7 +791,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (TestFlight):** iOS compile after the last fixes, and a TestFlight run of the cellular pack download and the reading-page states.
 - [phone] **Device:** real airplane mode on a phone (the flows force offline by a Debug hook). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** add a language on mobile data only: every shelf book's pack for it downloads with no question. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [chrome] **Device:** Worker serving one version behind, live, after the batched release deploys. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json names a domain)
 
 ### Slice 364: Slice 357 design pass ([slice](slices/364-server-errors-design-pass.md))
 
