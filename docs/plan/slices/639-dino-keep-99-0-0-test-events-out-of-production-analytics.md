@@ -39,7 +39,7 @@
 - `D:\ReadTheStupidText-worktrees\reviews\639-high.md`
 - `D:\ReadTheStupidText-worktrees\reviews\639-medium.md`
 - `D:\ReadTheStupidText-worktrees\reviews\639-check.md`
-- `D:\ReadTheStupidText-worktrees\reviews\639-span.md`
+- `D:/ReadTheStupidText-worktrees/reviews/639-span-medium.md`
 - small, skipped (not fixed): the worker/CLAUDE.md rule at line 47 names only `dino_usage`; widening it to `dino_usage` and `dino_spans` is left out (639-span.md finding 1).
 - small, skipped (not fixed): `tools/dino/ninjalog-dashboards.test.mjs:83` does not fail when a widget loses the 99.0.0 filter (639-span.md finding 2).
 - small, skipped (not fixed): `docs/analytics/ninjalog-queries.md:29` and the other `index=dino_usage` blocks rely on the prose rule at line 16 (639-span.md finding 3).
