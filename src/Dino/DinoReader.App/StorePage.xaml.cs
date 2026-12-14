@@ -1642,6 +1642,9 @@ public partial class StorePage : ContentView, ICornerTabView
 		if (outcome == DownloadOutcome.Done)
 		{
 			row.SetState(StoreRowState.Downloaded);
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreGet] done id={row.Item.Id}"); // the store-get-gate flow's expect-log marker (Slice 638, RTST-TEST tag)
+#endif
 			return;
 		}
 
