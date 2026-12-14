@@ -24,6 +24,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
 
     private readonly object _pendingLock = new();
     private readonly HashSet<string> _pending = [];
+    private readonly AskedProducts _asked = new(); // Slice 647a: products StoreKit answered for this session
 
     public IosPurchases() => StoreKit2Bridge.ProductUpdated += OnProductUpdated;
 
@@ -58,9 +59,9 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
             PurchaseTrace.Line("purchases restricted on this device"); // no prices, so no Buy and no fallback event (BookPurchases); what the account already owns still shows
         }
 
-        (Dictionary<string, string> prices, bool pricesFailed, bool? trialAvailable, int? storeCode) = restricted ? (new Dictionary<string, string>(), false, null, null) : await QueryPricesAsync(bridge, productIds, cancel); // a failed or timed-out request is a failed query; whether the store was reached is BookPurchases' call (the device's internet)
+        (Dictionary<string, string> prices, bool pricesFailed, bool? trialAvailable, int? storeCode, bool retry) = restricted ? (new Dictionary<string, string>(), false, null, null, false) : await QueryPricesAsync(bridge, productIds, cancel); // a failed or timed-out request is a failed query; whether the store was reached is BookPurchases' call (the device's internet)
         StoreKitEntitlements? owned = await ReadEntitlementsAsync(bridge, cancel); // an unverified entry is left out (Apple's rule): the verified ones are the whole truth of this read
-        return Snapshot(prices, owned) with { PricesFailed = pricesFailed, Restricted = restricted, TrialAvailable = trialAvailable, StoreCode = pricesFailed ? storeCode : null };
+        return Snapshot(prices, owned) with { PricesFailed = pricesFailed, Restricted = restricted, TrialAvailable = trialAvailable, StoreCode = pricesFailed ? storeCode : null, Retryable = retry || owned is null }; // Slice 647a: a failed entitlements read is asked again too
     }
 
     // The Restore purchases button: Apple syncs the account's purchases (and may ask for the password), then the list is read again.
@@ -85,6 +86,12 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
             return BuyOutcome.Failed;
         }
 
+        ProductAsk asked = SubscriptionProducts.Is(productId) ? ProductAsk.Found : await _asked.AskAsync(productId, id => AskOneProductAsync(bridge, id, cancel));
+        if (asked != ProductAsk.Found)
+        {
+            return asked == ProductAsk.NotSold ? BuyOutcome.NotForSale : BuyOutcome.StoreUnreachable;
+        }
+
         Task<string> request = bridge.BuyAsync(productId);
         string answer;
         try
@@ -101,6 +108,15 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
         PurchaseTrace.Line($"buy answer outcome={bought?.Outcome ?? "unreadable"}");
         LastBuyNote = new BuyNote(bought?.Transaction?.Offer, Test: bought?.Transaction?.Test == true); // Slice 502: a sandbox or Xcode buy is a test one; Slice 455: the offer Apple says applied (null from an older wrapper or a buy with no transaction)
         return bought is null ? BuyOutcome.Failed : OutcomeOf(productId, bought.Outcome);
+    }
+
+    // Slice 647a: a book's own product is asked for at Buy time (the price read asks only one product per price group); _asked keeps it for the session.
+    private static async Task<ProductAsk> AskOneProductAsync(StoreKit2Bridge bridge, string productId, CancellationToken cancel)
+    {
+        (_, PriceVerdict verdict, Dictionary<string, string> prices, _) = await AskProductsAsync(bridge, [productId, SubscriptionProducts.Monthly, SubscriptionProducts.Yearly], cancel); // the plans tell an empty "not reached" answer from a book the store does not have
+        ProductAsk result = BuyTimeAsk.FromPrices(productId, prices);
+        PurchaseTrace.Line($"buy: product ask result={result} verdict={verdict}");
+        return result;
     }
 
     // Apple's own "Redeem Code" sheet (iOS 16 and newer); the web address is the fallback and also what a TestFlight tester reaches.
@@ -254,27 +270,19 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
 
     // Failed is true when the request failed, timed out or came back with no priced product and no invalid id named, after one retry (billing_error when the device has internet); products Apple names as unknown come back as no price (prices_missing).
     // TrialAvailable (Slice 397) is Apple's per-account answer (isEligibleForIntroOffer) for the subscription plans; null when the request failed or the answer has none, which keeps "Try free".
-    private static async Task<(Dictionary<string, string> Prices, bool Failed, bool? TrialAvailable, int? Code)> QueryPricesAsync(StoreKit2Bridge bridge, IReadOnlyCollection<string> productIds, CancellationToken cancel)
+    private static async Task<(Dictionary<string, string> Prices, bool Failed, bool? TrialAvailable, int? Code, bool Retry)> QueryPricesAsync(StoreKit2Bridge bridge, IReadOnlyCollection<string> productIds, CancellationToken cancel)
     {
         if (productIds.Count == 0)
         {
-            return ([], false, null, null);
+            return ([], false, null, null, false);
         }
 
         (string? answer, PriceVerdict verdict, Dictionary<string, string> prices, IReadOnlyList<string> invalid) = await AskProductsAsync(bridge, productIds, cancel);
-        if (PriceAnswerJudge.ShouldRetry(verdict, timedOut: answer is null))
-        {
-            // Slice 590: a zero-priced or failed answer may be a store that was not reached yet; one more ask before the read counts as a failed query.
-            PurchaseTrace.Line($"products retry after {verdict}"); // the Release trace proves which path ran
-            await Task.Delay(PriceAnswerJudge.RetryDelay, cancel); // a cancel here propagates (BookPurchases lets OperationCanceledException through): never a failed query or billing_error
-
-            (answer, verdict, prices, invalid) = await AskProductsAsync(bridge, productIds, cancel);
-        }
-
+        bool retry = PriceAnswerJudge.ShouldRetry(verdict); // Slice 590, 647a: a zero-priced, failed or timed-out answer may be a store that was not reached yet; the shared schedule (PriceReadRetry) asks again
         if (PriceAnswerJudge.IsFailedQuery(verdict))
         {
             PurchaseTrace.Line($"products request failed verdict={verdict} error={(answer is null ? "timeout" : StoreKit2Answers.Error(answer) ?? "none")} asked={productIds.Count}"); // the domain and code only, never the localized text; "none" with NoneKnown: an ok answer with no product and no invalid id
-            return ([], true, null, StoreCodes.OfStoreKitError(answer is null ? null : StoreKit2Answers.Error(answer))); // Slice 565: the StoreKit code after "domain:" travels with the read; a timeout or an ok-but-empty answer has none
+            return ([], true, null, StoreCodes.OfStoreKitError(answer is null ? null : StoreKit2Answers.Error(answer)), retry); // Slice 565: the StoreKit code after "domain:" travels with the read; a timeout or an ok-but-empty answer has none
         }
 
         PurchaseTrace.Line($"products response: verdict={verdict} got={prices.Count} of={productIds.Count} invalid={string.Join(",", invalid)}"); // product ids Apple does not know (not yet approved, not for sale in this storefront, or a wrong id)
@@ -284,7 +292,7 @@ public sealed class IosPurchases : IBookPurchases, IDisposable
             PurchaseTrace.Line($"subscription trial available={(trialAvailable?.ToString() ?? "unknown")}"); // Slice 397: which card branch the next read shows (offer with the trial, or the plain price); the same line as Android's
         }
 
-        return (prices, false, trialAvailable, null);
+        return (prices, false, trialAvailable, null, retry);
     }
 
     private static async Task<(string? Answer, PriceVerdict Verdict, Dictionary<string, string> Prices, IReadOnlyList<string> Invalid)> AskProductsAsync(StoreKit2Bridge bridge, IReadOnlyCollection<string> productIds, CancellationToken cancel)

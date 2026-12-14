@@ -1,9 +1,9 @@
 ### Slice 647 — Dino: store prices load reliably for new users (start-up read, retries, saved prices, honest counts)
 **Product:** Dino
 
-*Planned 2026-12-14. Owner's report: "the store is broken for new users. 3 of the 6 hit a store error on first launch ... If prices don't load, nobody can buy ... This is the first thing I'd fix." Owner, same day: "maybe 1% is acceptable, but for sure above 5% means that something was implemented wrong".*
+*In progress 2026-12-14: part A built (not merged), parts B, C and D not built. Planned 2026-12-14. Owner's report: "the store is broken for new users. 3 of the 6 hit a store error on first launch ... If prices don't load, nobody can buy ... This is the first thing I'd fix." Owner, same day: "maybe 1% is acceptable, but for sure above 5% means that something was implemented wrong".*
 
-**Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/IBookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/PriceCache.cs` (new), `src/Dino/DinoReader.App/Purchases/PriceReadRetry.cs` (new), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/PriceAnswerJudge.cs`, `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Shared/Sirous.Reading.Application/Usage/*.cs`, `worker/events/*.ts`, `worker/events*.test.mjs`, `worker/stories.ts`, `worker/stories*.test.mjs`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `docs/analytics/dino-voice-queries.md`, `.claude/skills/summary-of-the-day/SKILL.md`, `tests/Dino/DinoReader.Tests/*`
+**Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/IBookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/PriceCache.cs` (new), `src/Dino/DinoReader.App/Purchases/PriceReadRetry.cs` (new), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/PriceAnswerJudge.cs`, `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Shared/Sirous.Reading.Application/Usage/*.cs`, `worker/events/*.ts`, `worker/events*.test.mjs`, `worker/stories.ts`, `worker/stories*.test.mjs`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `docs/analytics/dino-voice-queries.md`, `.claude/skills/summary-of-the-day/SKILL.md`, `tests/Dino/DinoReader.Tests/*`, `src/Dino/DinoReader.App/AppConfigClient.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Usage/RemoteConfigClient.cs`
 
 ## Why (read live 2026-12-14, three sources)
 
@@ -48,14 +48,24 @@ Part A covers it.
 
 **A. Prices read at start, retried, and judged per book**
 
-**Touches, part A:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/IBookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/PriceReadRetry.cs` (new), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/PriceAnswerJudge.cs`, `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `worker/stories.ts`, `worker/stories*.test.mjs`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `tests/Dino/DinoReader.Tests/*`
+**Touches, part A:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/IBookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/PriceReadRetry.cs` (new), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/PriceAnswerJudge.cs`, `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `worker/stories.ts`, `worker/stories*.test.mjs`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `tests/Dino/DinoReader.Tests/*`, `tests/contracts/store/listing.json`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `src/Dino/DinoReader.App/AppConfigClient.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Usage/RemoteConfigClient.cs`
 **Waits for:** none
 
+**A1, not read (2026-12-14, part A build):** no store's product states were read, so it is unknown whether any product is not live or not approved, and nothing was changed in a store. `store-publish-guard.mjs` denied both read attempts as store writes: a GET-only script (read as an App Store Connect write) and `node .github/scripts/store-products-local.mjs --check-prices` (read as an App Review submission). Still to read, by someone the guard allows: [App Store in-app purchases](https://appstoreconnect.apple.com/apps/6825053435/distribution/iaps) and [subscriptions](https://appstoreconnect.apple.com/apps/6825053435/distribution/subscriptions), [Play Console, Dino Reader](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/), [Partner Center add-ons](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/addons). The one device reading on file: the S21 query of 2026-12-14 answered 15 of 15 products on Play.
+
 - [ ] **A1.** Before any code: the `prices_missing` event does not carry which books were unpriced (only the phone's own trace line does). Read the store consoles (read-only) for every Dino product's state in each store, and write here whether some products are not live or not approved; fix any that are, and say so here.
-- [ ] **A2.** At every app start, start the price read in the background as soon as the store client can connect, using the product ids from the saved book listing (`store-listing.json`) when there is one, without waiting for our server's list. On first launch with no saved listing, start it the moment the list arrives.
-- [ ] **A3.** One shared retry schedule (`PriceReadRetry`, pure and unit-tested): 2, 5 and 15 s, then again on network back, app to the front and store page opening. Android retries NETWORK_ERROR, SERVICE_UNAVAILABLE, SERVICE_DISCONNECTED, ERROR and a setup timeout; never BILLING_UNAVAILABLE. iOS replaces its single 2 s retry with the shared schedule. Windows retries a non-zero HRESULT except `not_associated`.
-- [ ] **A4.** Price groups (owner, see *Price groups*): the book list (server and `store-listing.json`) gives each paid book a price group and the one product id the app asks for that group's price. The start-up read and the retries ask only for those (one today). Every paid book shows its group's price. Pressing Buy asks the store for that book's own product (loading state over 500 ms, kept for the session), then starts the purchase; if that ask fails, the book says "Couldn't reach the store. Try again." with Try again. "Prices missing" means a group without a price. Same on Android, iOS and Windows.
-- [ ] **A5.** Tests: the retry schedule (including Cancel and BILLING_UNAVAILABLE not retried), the start-up read not waiting for the server list, every book in a group showing the group price, the start-up read asking one product per group whatever the number of books, the Buy-time product ask, on Android, iOS and Windows paths.
+- [x] **A2.** At every app start, start the price read in the background as soon as the store client can connect, using the product ids from the saved book listing (`store-listing.json`) when there is one, without waiting for our server's list. On first launch with no saved listing, start it the moment the list arrives.
+- [x] **A3.** One shared retry schedule (`PriceReadRetry`, pure and unit-tested): 2, 5 and 15 s, then again on network back, app to the front and store page opening. Android retries NETWORK_ERROR, SERVICE_UNAVAILABLE, SERVICE_DISCONNECTED, ERROR and a setup timeout; never BILLING_UNAVAILABLE. iOS replaces its single 2 s retry with the shared schedule. Windows retries a non-zero HRESULT except `not_associated`.
+- [x] **A4.** Price groups (owner, see *Price groups*): the book list (server and `store-listing.json`) gives each paid book a price group and the one product id the app asks for that group's price. The start-up read and the retries ask only for those (one today). Every paid book shows its group's price. Pressing Buy asks the store for that book's own product (loading state over 500 ms, kept for the session), then starts the purchase; if that ask fails, the book says "Couldn't reach the store. Try again." with Try again. "Prices missing" means a group without a price. Same on Android, iOS and Windows.
+- [x] **A5.** Tests: the retry schedule (including Cancel and BILLING_UNAVAILABLE not retried), the start-up read not waiting for the server list, every book in a group showing the group price, the start-up read asking one product per group whatever the number of books, the Buy-time product ask, on Android, iOS and Windows paths.
+
+Part A, from review: when the store answers at Buy time without the book's product, the book says "This book can't be bought right now" (no Try again) and it is reported as `prices_missing`, with the product id in the trace line; "Couldn't reach the store. Try again." is only for an ask that failed. While the device is offline, a "no such product" answer also counts as "Couldn't reach the store" and nothing is reported.
+
+*Changed while building (part A, 2026-12-14):*
+- A paid book's price is read from its price group's product. The server's table (`PRICE_GROUP_PRODUCTS`, `worker/stories.ts`) has one group, `standard`, priced by the Goldilocks book's product; a listing with no price group still asks every product of the book.
+- A failed ownership query also makes the read retryable, because it throws the prices away too.
+- A Buy and a background read share one Play connect.
+- Device fix: when the paid-books switch is still unknown at start, it is fetched again when the network returns and when the book list arrives, and the owed start-up price read then runs (`AppConfigClient.cs`, `RemoteConfigClient.cs`, `PriceReadRetry.cs`). One case can still read twice (see *From review*).
 
 **B. Saved prices, valid 24 hours**
 
@@ -89,3 +99,44 @@ Part A covers it.
 ## After release (Watch line in `plan.md`)
 
 Seven days after the first build with part D reaches users: the share of first launches with a "can't buy" error after retries, and the share with `prices_shown`, per platform. Under 1%: done. Over 5%: a new slice with the store codes the rows carry.
+
+## Review
+
+- `D:\ReadTheStupidText-worktrees\reviews\647a-high.md`
+- `D:\ReadTheStupidText-worktrees\reviews\647a-medium.md`
+- `D:\ReadTheStupidText-worktrees\reviews\647a-check.md`
+- `D:\ReadTheStupidText-worktrees\reviews\647a-medium2.md`
+
+#### From review
+
+*From review:* part A. The important findings were fixed: 1, 2 and 3 of `reviews/647a-high.md` and 1 of `reviews/647a-medium.md`; small finding 9 of `reviews/647a-high.md` (Buy-time ask tests) was fixed too. The other small findings are not fixed, because only important findings are fixed at this gate. No fixer skip line was on file, so the specific reason on each line is reconstructed after the fact.
+
+- review read: `D:\ReadTheStupidText-worktrees\reviews\647a-high.md` findings 9/9 "No retry when the price query works but the ownership query fails."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\647a-medium.md` findings 5/5 "An offline Buy can say"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\647a-check.md` findings 2/2 "No test covers Verdict's use inside BuyAsync."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\647a-medium2.md` findings 3/3 "Start-up price read can run twice."
+
+- Skipped #4 (`reviews/647a-high.md`): "The first empty or failed iOS answer counts at once as a failed query." - reconstructed: A3 asked for the 2 s retry to go; what is left is an early red strip on a slow first answer and an out-of-date comment, and the shared schedule still asks again.
+- Skipped #5 (`reviews/647a-high.md`): "under the Buy wait overlay with no Cancel" - reconstructed: the parent waits longer with a loading state on screen, but no wrong message or charge follows.
+- Skipped #6 (`reviews/647a-high.md`): "A second offline Buy of the same book likely shows the generic failure." - reconstructed: it depends on how StoreKit answers offline, which nobody has checked, and this PC has no Mac to try it.
+- Skipped #7 (`reviews/647a-high.md`): "Each Try again counts the buy prompt as shown again." - reconstructed: it only inflates usage numbers; no parent sees anything wrong and nothing is bought twice.
+- Skipped #8 (`reviews/647a-high.md`): "Every standard-group price depends on the one Goldilocks product." - reconstructed: the owner chose group pricing, and the server can name another stand-in book without an app release.
+- Skipped #2 (`reviews/647a-medium.md`): "A read can still end a reconnecting client that Buy holds" - reconstructed: the line is older than this slice and needs Play's service to drop during a purchase.
+- Skipped #3 (`reviews/647a-medium.md`): "A failed subscription query schedules no retry." - reconstructed: single-book prices and buying are unaffected; only the subscription card waits for a later read.
+- Skipped #4 (`reviews/647a-medium.md`): "A read that ends after Dispose can restart the schedule." - reconstructed: it needs a teardown in the middle of a read, and no screen depends on the extra reads.
+- Skipped #5 (`reviews/647a-medium.md`): "No test hook produces StoreUnreachable or NotForSale." - reconstructed: it is test tooling, not app behaviour; the two dialogs stay listed as unchecked below.
+- Skipped #1 (`reviews/647a-check.md`): "No test covers Verdict's use inside BuyAsync." - reconstructed: the test project does not link that class, so the offline Buy is kept as a device check below.
+- Skipped #2 (`reviews/647a-check.md`): "The spec and enum comment leave out the offline case." - reconstructed: the spec sentence under part A now covers it; the enum comment is code and waits for the next change to that file.
+- Skipped #1 (`reviews/647a-medium2.md`): "Network return gets one switch fetch, no short retry." - reconstructed: it takes a second failure after the connection is back, and resume, a new book list or the store page ask again.
+- Skipped #2 (`reviews/647a-medium2.md`): "Start-up price read can run twice." - reconstructed: the cost is one extra store query (and a repeated report if it fails), not a wrong price.
+- Skipped #3 (`reviews/647a-medium2.md`): "RefreshNowAsync and the event wiring have no test." - reconstructed: a coverage gap with no known wrong behaviour today.
+
+#### Not yet verified
+
+Part A. Device logs: `D:\ReadTheStupidText-worktrees\reviews\s647a-device\`.
+
+- [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines.
+- [phone] The retries on a retryable store code.
+- [phone] The message when Buy is pressed offline.
+- [session] Windows VM with the network cut: not run. The VM has no network adapter and no Store account; its `dino-onboarding` check failed at the voice step, cause unknown, not in the diff's files.
+- [session] iOS: never compiled locally (no Mac), and nothing of part A was run on iOS.

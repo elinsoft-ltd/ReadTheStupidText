@@ -21,7 +21,7 @@ public sealed class WindowsPurchases : IBookPurchases
     private static readonly HttpClient Http = new(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(20) };
 
     private StoreContext? _context;
-    private readonly Dictionary<string, StoreProduct> _products = [];
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, StoreProduct> _products = new(); // Slice 647a: a background read and Buy both write it
 
     public string StoreName => DinoReader.Core.PurchaseProofs.WindowsStore;
 
@@ -31,14 +31,14 @@ public sealed class WindowsPurchases : IBookPurchases
         (StoreContext? context, StoreCause? failure) = OpenContext();
         if (context is null)
         {
-            return PurchaseSnapshot.Empty with { Failure = failure }; // the cause travels with this read, never in a field another read could overwrite (Slice 460)
+            return PurchaseSnapshot.Empty with { Failure = failure, Retryable = failure != StoreCause.NotAssociated }; // the cause travels with this read, never in a field another read could overwrite (Slice 460)
         }
 
-        (Dictionary<string, string> prices, bool pricesFailed, int? storeCode) = await QueryPricesAsync(context);
-        (HashSet<string> owned, bool ok, SubscriptionStatus? subscription) = await QueryOwnedAsync(context);
+        (Dictionary<string, string> prices, bool pricesFailed, int? storeCode, bool retry) = await QueryPricesAsync(context);
+        (HashSet<string> owned, bool ok, SubscriptionStatus? subscription, bool retryOwned) = await QueryOwnedAsync(context);
         Dictionary<string, string> proofs = await ProofsAsync(context, owned);
         // Slice 397: TrialAvailable stays null. StoreSubscriptionInfo.HasTrialPeriod says the SKU has a trial configured, not that this account may still use it, so Windows keeps "Try free" (Decision 4) until the Store answers eligibility.
-        return new PurchaseSnapshot(prices, owned, new HashSet<string>(), proofs, ok, pricesFailed, Subscription: subscription, StoreCode: pricesFailed ? storeCode : null);
+        return new PurchaseSnapshot(prices, owned, new HashSet<string>(), proofs, ok, pricesFailed, Subscription: subscription, StoreCode: pricesFailed ? storeCode : null, Retryable: retry || retryOwned);
     }
 
     // The Store has no separate restore: the account's add-ons are read again.
@@ -53,17 +53,15 @@ public sealed class WindowsPurchases : IBookPurchases
         StoreContext? context = OpenContext().Context; // a purchase is a press: no waiting for the window
         if (context is null)
         {
-            return BuyOutcome.Failed;
+            PurchaseTrace.Line("buy: no store context"); // Slice 647a
+            return SubscriptionProducts.Is(productId) ? BuyOutcome.Failed : BuyOutcome.StoreUnreachable;
         }
 
-        if (!_products.ContainsKey(productId))
-        {
-            await QueryPricesAsync(context);
-        }
-
+        ProductAsk asked = await BuyTimeAsk.AskAsync(() => _products.ContainsKey(productId), async () => !(await QueryPricesAsync(context)).Failed);
         if (!_products.TryGetValue(productId, out StoreProduct? product))
         {
-            return BuyOutcome.Failed;
+            PurchaseTrace.Line("buy: the product ask gave no product"); // Slice 647a
+            return SubscriptionProducts.Is(productId) ? BuyOutcome.Failed : asked == ProductAsk.NotSold ? BuyOutcome.NotForSale : BuyOutcome.StoreUnreachable;
         }
 
         StorePurchaseResult result = await product.RequestPurchaseAsync();
@@ -170,7 +168,7 @@ public sealed class WindowsPurchases : IBookPurchases
         }
     }
 
-    private async Task<(Dictionary<string, string> Prices, bool Failed, int? Code)> QueryPricesAsync(StoreContext context)
+    private async Task<(Dictionary<string, string> Prices, bool Failed, int? Code, bool Retry)> QueryPricesAsync(StoreContext context)
     {
         var prices = new Dictionary<string, string>();
         StoreProductQueryResult result = await context.GetAssociatedStoreProductsAsync([DurableKind]);
@@ -186,15 +184,16 @@ public sealed class WindowsPurchases : IBookPurchases
         int hresult = result.ExtendedError?.HResult ?? 0;
         bool failed = hresult != 0; // a Store error is billing_error; an answer with no priced add-on is prices_missing
         PurchaseTrace.Line($"product details: hresult=0x{hresult:X8} got={result.Products.Count} priced={prices.Count}");
-        return (prices, failed, StoreCodes.OfHResult(hresult)); // Slice 565: the HRESULT's low 16 bits are the row's store code
+        return (prices, failed, StoreCodes.OfHResult(hresult), PriceReadRetry.RetriesWindows(hresult)); // Slice 565: the HRESULT's low 16 bits are the row's store code
     }
 
-    private static async Task<(HashSet<string> Owned, bool Ok, SubscriptionStatus? Subscription)> QueryOwnedAsync(StoreContext context)
+    private static async Task<(HashSet<string> Owned, bool Ok, SubscriptionStatus? Subscription, bool Retry)> QueryOwnedAsync(StoreContext context)
     {
         StoreProductQueryResult result = await context.GetUserCollectionAsync([DurableKind]);
-        bool ok = result.ExtendedError is null || result.ExtendedError.HResult == 0;
+        int hresult = result.ExtendedError?.HResult ?? 0;
+        bool ok = hresult == 0;
         HashSet<string> owned = [.. result.Products.Values.Select(p => p.InAppOfferToken).Where(token => !string.IsNullOrEmpty(token))];
-        return (owned, ok, ok ? SubscriptionOf(result.Products.Values) : null);
+        return (owned, ok, ok ? SubscriptionOf(result.Products.Values) : null, PriceReadRetry.RetriesWindows(hresult));
     }
 
     // Slice 384: a subscription add-on is a durable add-on whose collection data carries its end date and whether it is a trial (Windows.Services.Store StoreCollectionData); the newest end among the plans decides, and an end in
