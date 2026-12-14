@@ -1,7 +1,7 @@
 ### Slice 638 — Dino: Store Get behind the grown-up gate: scripted flow
 **Product:** Dino
 
-*Planned 2026-12-13 (plan-cleanup, from Slice 627 item 17); not started.*
+*In progress (claimed).*
 
 *Plan-cleanup check 2026-12-13: keep open (not started, no wait, nothing to move out). Read on origin/main: no gate-sum hook in `src/Dino/DinoReader.App` (only `enter-grown-up tab=` in `GalleryPage.xaml.cs`), and no Store-Get-through-the-gate flow in `.maestro/dino/` (only `store-payment-required.yaml`, `store-server-errors.yaml`, `lock.yaml`, `grown-ups-button.yaml`); no PR mentions Slice 638.*
 
