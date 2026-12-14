@@ -2,7 +2,7 @@ name: play-alpha-catch-up
 
 # Slice 605: closed testing (Play track `alpha`) always catches up with internal testing. Every hour (and on demand) it reads both
 # tracks and, when internal is ahead, sets alpha to the same release with .github/scripts/play-alpha-catch-up.mjs. It writes only
-# `alpha`, never production or beta; a refused commit (changes in review) ends as a warning and the next run retries.
+# `alpha`, never production or beta; a refused commit (changes in review) ends the run red and the next run retries (Slice 621).
 
 on:
   schedule:
