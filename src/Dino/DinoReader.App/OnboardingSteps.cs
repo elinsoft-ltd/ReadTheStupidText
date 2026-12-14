@@ -105,6 +105,7 @@ internal static class OnboardingText
 		OnboardingStep.StoryLanguages => AppResources.StoryLanguages_SettingsTitle,
 		OnboardingStep.Books => AppResources.Onboarding_Step_Books,
 		OnboardingStep.Listen => AppResources.Onboarding_Step_Listen,
+		OnboardingStep.Notifications => AppResources.NewBooksPush_StepName,
 		_ => AppResources.Record_YourVoice,
 	};
 
@@ -144,14 +145,14 @@ internal static class OnboardingUsage
 		usage.RecordGeneral(UsageEventName.IntroStarted, LanguageChoice.Current(), UsageDetail.IntroFirstRun);
 
 	public static void StepDone(UsageCounter usage, OnboardingStep step, bool tried = true) =>
-		usage.RecordGeneral(UsageEventName.IntroStep, LanguageChoice.Current(), UsageDetail.IntroStepAction(OnboardingFlow.NameOf(step), tried));
+		usage.RecordGeneral(UsageEventName.IntroStep, LanguageChoice.Current(), UsageDetail.IntroStepAction(OnboardingFlow.NameOf(step), OnboardingFlow.CountedAsTried(step, tried)));
 
 	public static void Finished(UsageCounter usage) =>
 		usage.RecordGeneral(UsageEventName.IntroEnded, LanguageChoice.Current(), UsageDetail.IntroFinished);
 }
 
 /// <summary>
-/// The step bar every onboarding screen starts with (mock A): five segments, 5 high, the done and current ones brand blue, the later ones sand, and under them "Step {0} of {1} · {2}" in 12.5 semibold.
+/// The step bar every onboarding screen starts with (mock A): one segment per step (six where the notification step is shown, five where push is unavailable), 5 high, the done and current ones brand blue, the later ones sand, and under them "Step {0} of {1} · {2}" in 12.5 semibold.
 /// Never mirrored, like the rest of the first run.
 /// </summary>
 internal sealed class OnboardingStepBar : VerticalStackLayout
@@ -167,7 +168,8 @@ internal sealed class OnboardingStepBar : VerticalStackLayout
 		Spacing = 6;
 		FlowDirection = FlowDirection.LeftToRight;
 		var segments = new Grid { ColumnSpacing = SegmentGap };
-		for (int i = 0; i < OnboardingFlow.Count; i++)
+		int count = OnboardingFlow.Count(NewBooksPushController.Available); // a step that cannot show is left out, not counted (Slice 629 decision 5)
+		for (int i = 0; i < count; i++)
 		{
 			segments.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
 			bool filled = i < OnboardingFlow.FilledAt(step);
@@ -181,7 +183,7 @@ internal sealed class OnboardingStepBar : VerticalStackLayout
 			segments.Add(segment, i, 0);
 		}
 
-		string text = AppResources.Format(AppResources.Onboarding_StepOf, OnboardingFlow.NumberOf(step), OnboardingFlow.Count, OnboardingText.StepName(step));
+		string text = AppResources.Format(AppResources.Onboarding_StepOf, OnboardingFlow.NumberOf(step), count, OnboardingText.StepName(step));
 		var label = new Label { Text = text, FontSize = LabelSize, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Body), FontFamily = DinoFonts.Ui };
 		OwnScript.InOwnScriptAligned(label);
 		SemanticProperties.SetDescription(label, text);

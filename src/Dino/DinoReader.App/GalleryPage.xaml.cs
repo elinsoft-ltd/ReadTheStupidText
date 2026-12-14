@@ -422,6 +422,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_reopenSheetFor = null;
 		_mode.PropertyChanged -= OnModeChanged;
 		_mode.PropertyChanged += OnModeChanged;
+		if (!_mode.IsGrownUp)
+		{
+			ForgetUnlock(); // Slice 629: a lock that came while another page was in front was not heard
+		}
+
 		_mode.CountdownChanged -= OnCountdownChanged;
 		_mode.CountdownChanged += OnCountdownChanged;
 		_mode.Locked -= OnLocked;
@@ -640,14 +645,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			_settingsTab?.Reset(); // Slice 418 decision 14: a sub-page closes, and the next unlock starts at the Settings list
 			CloseReorder("locked"); // Slice 264: locking cancels the reorder mode; nothing was saved
 			BookInfo.Dismiss(); // also refreshes the tiles when a switch was saved
-			_menuTipPending = false;
-			_menuTipUnlocked = false;
+			ForgetUnlock();
 			ShelfMenuTip.DismissOpen(GalleryRoot, markShown: false); // locked with the tip open (the app left the foreground): it was not read, so it comes back at the next unlock
 		}
 		else if (!_menuTipUnlocked)
 		{
 			_menuTipUnlocked = true;
-			ArmMenuTip(); // Slice 618: the first unlock shows the menu tip once (only on the locked-to-unlocked change, never on a later property change while unlocked)
+			AfterFirstUnlock(); // Slice 618: the first unlock shows the menu tip once (only on the locked-to-unlocked change, never on a later property change while unlocked); Slice 629: the notification question first
 		}
 	});
 
@@ -658,6 +662,13 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private bool _menuTipPending;
 	private bool _menuTipUnlocked;
 	private int _menuTipTries;
+
+	// The shelf is locked: the next unlock counts as a first one again.
+	private void ForgetUnlock()
+	{
+		_menuTipPending = false;
+		_menuTipUnlocked = false;
+	}
 
 	private void ArmMenuTip()
 	{

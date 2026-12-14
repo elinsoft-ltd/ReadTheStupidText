@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using Sirous.Reading.Application;
 #if DEBUG
 using Sirous.Reading.Mobile.Shared.Testing;
 #endif
@@ -41,7 +42,7 @@ internal sealed class PreferencesNewBooksPushPrefs : INewBooksPushPrefs
 }
 
 /// <summary>
-/// Slice 470 P3-P6a: the one place that decides what the phone's push service is told. A yes (the Store's one-time offer, or the Settings switch) asks the phone for permission and joins the topic
+/// Slice 470 P3-P6a: the one place that decides what the phone's push service is told. A yes (the ask page of Slice 629, or the Settings switch) asks the phone for permission and joins the topic
 /// <c>dino-new-books-&lt;lang&gt;-&lt;offset&gt;</c>; every start turns the service on again (iOS registers at every launch), moves to the right topic when the app language or the phone's UTC offset changed, and retries a no's
 /// clean-up; a no, or the switch turned off, leaves the topic and deletes the token, and a failed clean-up stays pending until it worked. The decisions are in <see cref="NewBooksPushSync"/> (tested).
 /// Nothing here prompts unless a grown-up said yes in this very call.
@@ -78,10 +79,20 @@ internal static class NewBooksPushController
 		}
 	}
 
-	/// <summary>False on a build with no Firebase config, on the Windows head, and on test installs (emulator or simulator, test robot, test harness, debug or desk build: the usage-count gate), so tests never join the live topic. TestFlight (NonStoreInstall) keeps push so it can be checked before release. The offer and the switch are then not shown at all.</summary>
+	/// <summary>False on a build with no Firebase config, on the Windows head, and on test installs (emulator or simulator, test robot, test harness, debug or desk build: the usage-count gate), so tests never join the live topic. TestFlight (NonStoreInstall) keeps push so it can be checked before release. The ask page, the onboarding step and the switch are then not shown at all. Debug builds only: the device flows' fake (<see cref="Testing.NewBooksPushFake"/>) counts as available.</summary>
 	public static bool Available =>
-		(Sirous.Reading.Mobile.Shared.Usage.UsageGate.Reason is Sirous.Reading.Application.Usage.UsageSkipReason.None or Sirous.Reading.Application.Usage.UsageSkipReason.NonStoreInstall)
-		&& NewBooksPushPlatform.Available();
+		Testing.NewBooksPushFake.On
+		|| ((Sirous.Reading.Mobile.Shared.Usage.UsageGate.Reason is Sirous.Reading.Application.Usage.UsageSkipReason.None or Sirous.Reading.Application.Usage.UsageSkipReason.NonStoreInstall)
+			&& NewBooksPushPlatform.Available());
+
+	/// <summary>Slice 629: whether the ask page is still to be shown (push works here and nothing has been answered).</summary>
+	public static bool AskDue => NewBooksPushRules.OfferDue(Available, Prefs.Choice);
+
+	private static Task<bool> PhoneAllowsAsync() =>
+		Testing.NewBooksPushFake.On ? Task.FromResult(Testing.NewBooksPushFake.Allows) : NewBooksPushPlatform.PhoneAllowsAsync();
+
+	private static Task<bool> RequestPermissionAsync() =>
+		Testing.NewBooksPushFake.On ? Task.FromResult(Testing.NewBooksPushFake.Allows) : NewBooksPushPlatform.RequestPermissionAsync();
 
 	/// <summary>The topic wanted right now: the app's language and this phone's UTC offset.</summary>
 	public static string WantedTopic() => NewBooksPushRules.Topic(LanguageChoice.Current(), TimeZoneInfo.Local.GetUtcOffset(DateTimeOffset.UtcNow));
@@ -96,13 +107,13 @@ internal static class NewBooksPushController
 			return;
 		}
 
-		await Sync.StartAsync(WantedTopic(), await NewBooksPushPlatform.PhoneAllowsAsync());
+		await Sync.StartAsync(WantedTopic(), await PhoneAllowsAsync());
 	}
 
-	/// <summary>The Store's offer or the switch said yes: ask the phone, then join. Returns what the switch shows afterwards; a phone that says no leaves the choice "no".</summary>
+	/// <summary>The ask page or the switch said yes: ask the phone, then join. Returns what the switch shows afterwards; a phone that says no keeps the yes (Slice 629 decision 11), so the topic is joined as soon as the phone allows it.</summary>
 	public static async Task<PushSwitchState> TurnOnAsync()
 	{
-		bool allowed = await NewBooksPushPlatform.RequestPermissionAsync();
+		bool allowed = await RequestPermissionAsync();
 		PushSwitchState state = NewBooksPushSwitch.TurnOn(allowed);
 		Log($"turn-on allowed={allowed}");
 		if (allowed)
@@ -111,13 +122,13 @@ internal static class NewBooksPushController
 		}
 		else
 		{
-			await TurnOffAsync(); // review 2 #1: an earlier yes may have left a token and a topic; the phone's no still deletes and leaves them (a failure stays pending)
+			await Sync.SaveBlockedYesAsync();
 		}
 
 		return state;
 	}
 
-	/// <summary>"No" in the offer, or the switch turned off: the choice is final; the topic is left and the token deleted, and a failed clean-up is retried at every start.</summary>
+	/// <summary>"Not now" on the ask page, or the switch turned off: the choice is final; the topic is left and the token deleted, and a failed clean-up is retried at every start.</summary>
 	public static async Task TurnOffAsync()
 	{
 		if (!Available)
@@ -130,20 +141,35 @@ internal static class NewBooksPushController
 	}
 
 	/// <summary>What the Settings switch shows now (read from the saved choice and the phone's own setting).</summary>
-	public static async Task<PushSwitchState> ReadSwitchAsync() =>
-		NewBooksPushSwitch.Read(Prefs.Choice, Available && await NewBooksPushPlatform.PhoneAllowsAsync());
+	public static async Task<PushSwitchState> ReadSwitchAsync()
+	{
+		PushSwitchState state = NewBooksPushSwitch.Read(Prefs.Choice, Available && await PhoneAllowsAsync());
+		if (state == PushSwitchState.On && Prefs.Topic is null)
+		{
+			Log("switch read joins the topic"); // a yes saved while the phone blocked it: allowed now
+			_ = BackgroundWork.Run(Sirous.Reading.Application.Usage.FallbackArea.Store, () => Sync.StartAsync(WantedTopic(), true), Sirous.Reading.Application.Usage.FallbackReason.StoreFailed);
+		}
+
+		return state;
+	}
 
 	private sealed class PlatformService : INewBooksPushService
 	{
-		public Task EnableAsync() => NewBooksPushPlatform.EnableAsync();
+		public Task EnableAsync() => Testing.NewBooksPushFake.On ? Task.CompletedTask : NewBooksPushPlatform.EnableAsync();
 
-		public void Disable() => NewBooksPushPlatform.Disable();
+		public void Disable()
+		{
+			if (!Testing.NewBooksPushFake.On)
+			{
+				NewBooksPushPlatform.Disable();
+			}
+		}
 
-		public Task SubscribeAsync(string topic) => NewBooksPushPlatform.SubscribeAsync(topic);
+		public Task SubscribeAsync(string topic) => Testing.NewBooksPushFake.On ? Task.CompletedTask : NewBooksPushPlatform.SubscribeAsync(topic);
 
-		public Task UnsubscribeAsync(string topic) => NewBooksPushPlatform.UnsubscribeAsync(topic);
+		public Task UnsubscribeAsync(string topic) => Testing.NewBooksPushFake.On ? Task.CompletedTask : NewBooksPushPlatform.UnsubscribeAsync(topic);
 
-		public Task DeleteTokenAsync() => NewBooksPushPlatform.DeleteTokenAsync();
+		public Task DeleteTokenAsync() => Testing.NewBooksPushFake.On ? Task.CompletedTask : NewBooksPushPlatform.DeleteTokenAsync();
 	}
 
 	// Debug-only log marker (the device check reads which path ran); a release build compiles the call away.

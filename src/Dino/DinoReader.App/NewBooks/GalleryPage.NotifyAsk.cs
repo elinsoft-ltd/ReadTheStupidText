@@ -1,0 +1,114 @@
+using System.ComponentModel;
+using DinoReader.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Sirous.Reading.Application;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
+using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
+
+namespace DinoReader;
+
+/// <summary>
+/// Slice 629 (mock <c>NotifyAskUnlock</c>): on an install that never answered about new book notifications, the first unlock covers the shelf with <see cref="OnboardingNotifyPage"/> before the menu tip
+/// (<see cref="NewBooksPushRules.UnlockSteps"/>). The tip comes after it closes. Locking (also by leaving the app) closes it with nothing decided, so it comes back at the next unlock.
+/// </summary>
+public partial class GalleryPage
+{
+	private const int NotifyAskRetryMilliseconds = 400;
+	private const int NotifyAskMaxTries = 12;
+	private bool _notifyAskOpen;
+
+	private void AfterFirstUnlock()
+	{
+		if (NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice)[0] != UnlockStep.NotifyAsk)
+		{
+			ArmMenuTip();
+			return;
+		}
+
+		_ = BackgroundWork.Run(FallbackArea.Store, AskAboutNewBooksAsync, FallbackReason.StoreFailed);
+	}
+
+	private async Task AskAboutNewBooksAsync()
+	{
+		if (_notifyAskOpen)
+		{
+			return;
+		}
+
+		_notifyAskOpen = true;
+		try
+		{
+			if (!await ShelfIsFreeAsync())
+			{
+				return; // the gate or another page is still up: the question waits for the next unlock
+			}
+
+			bool decided = await ShowNotifyAskAsync();
+			if (decided && _mode.IsGrownUp)
+			{
+				ArmMenuTip();
+			}
+		}
+		finally
+		{
+			_notifyAskOpen = false;
+		}
+	}
+
+	private async Task<bool> ShelfIsFreeAsync()
+	{
+		for (int tries = 0; tries < NotifyAskMaxTries; tries++)
+		{
+			await Task.Delay(NotifyAskRetryMilliseconds);
+			if (!_mode.IsGrownUp)
+			{
+				return false;
+			}
+
+			if (_appeared && Navigation.ModalStack.Count == 0)
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// True when the grown-up answered; false when the page was closed with nothing decided.
+	private async Task<bool> ShowNotifyAskAsync()
+	{
+		var closed = new TaskCompletionSource<bool?>();
+		var page = new OnboardingNotifyPage(_services.GetRequiredService<StoreClient>(), _services.GetRequiredService<ExternalActivityGuard>(), onboarding: false, answer =>
+		{
+			closed.TrySetResult(answer);
+			return Task.CompletedTask;
+		});
+		void CloseOnLock(object? sender, PropertyChangedEventArgs e)
+		{
+			if (!_mode.IsGrownUp)
+			{
+				ForgetUnlock(); // the gallery is covered and does not hear this lock: the next unlock must ask again
+				closed.TrySetResult(null);
+			}
+		}
+
+		_mode.PropertyChanged += CloseOnLock;
+		try
+		{
+			await Navigation.PushModalAsync(page);
+			bool? answer = await closed.Task;
+			await MainThread.InvokeOnMainThreadAsync(async () =>
+			{
+				if (Navigation.ModalStack.Contains(page))
+				{
+					await Navigation.PopModalAsync();
+				}
+			});
+			return answer is not null;
+		}
+		finally
+		{
+			_mode.PropertyChanged -= CloseOnLock;
+		}
+	}
+}
