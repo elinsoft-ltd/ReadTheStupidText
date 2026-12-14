@@ -48,7 +48,7 @@ This repo:
 
 Product follow-ups found in Slice 601's "Follow-up work this slice does not hold" (listed there with no owner):
 
-- [ ] 19. *(Flow half built, part 5: `subscription.yaml` centres the second Get pill before tapping it (`centerElement: true`), because iOS reports the full frame of a row the list clips. Not ticked: the iOS simulator run comes after the push.)* On the iOS simulator, the second sold book's Get pill never goes away after a purchase (`Assert that "Get( .*)?" is not visible... FAILED`). Reproduce it on the simulator flow, then fix it. Verify: `subscription.yaml` passes that step.
+- [ ] 19. *(Flow half built, part 5: `subscription.yaml` centres the second Get pill before tapping it (`centerElement: true`), because iOS reports the full frame of a row the list clips. Not ticked: the iOS simulator failed twice on 2026-12-14, runs 49235212790 and 49251854293, at `Assert that id: StoryTile is visible` right after skip-first-run, before any of this branch's code and before the Get pill step.)* On the iOS simulator, the second sold book's Get pill never goes away after a purchase (`Assert that "Get( .*)?" is not visible... FAILED`). Reproduce it on the simulator flow, then fix it. Verify: `subscription.yaml` passes that step.
 - [x] 20. *(Built, part 5: "See plans in the Store", "Subscribe again" and Settings' Subscription row call `StorePage.RequestPlans()` before the tab switch and the Store scrolls to the plans (`StorePage.Plans.cs`); `subscription.yaml` waits for the card without scrolling and expects `store scrolled to plans ok=True`; passed on the S21.)* The Store tab keeps its old scroll position when "See plans in the Store" is tapped. Scroll to the plans. Verify: a flow step.
 - [x] 21. (done: header sentence removed) `.maestro/dino/subscription.yaml` still has the stale "Written, not yet run" header. Remove it.
 - [x] 22. *(Built, part 5: a staged or halted alpha is never written over; alpha drafts and halted releases newer than the copied build are sent back as read; a halted or draft alpha no longer counts as up to date; in-review and a second edit conflict end the run red; `parseAccount` in `play-upload.mjs` never quotes the secret; tests in `play-alpha-catch-up.test.mjs` and `play-upload.test.mjs`.)* Slice 605 review skips that are behaviour bugs, not nits: the Play alpha PUT drops `userFraction` and any other alpha release (a staged alpha rollout ends); a halted or draft alpha with a higher code counts as up to date; a JSON.parse error can echo part of the secret. Also (Slice 636 item 53e): Slice 605 skip #6 (an in-review alpha ends green with only a warning) and review-2 #2 (a 409 edit conflict is swallowed). Fix each in `play-alpha-catch-up` with a test.
@@ -206,6 +206,7 @@ Part 5 findings files (this repo, then ClaudeSkills worktree `D:/ClaudeSkills-wo
 - D:/ReadTheStupidText-worktrees/reviews/621-5-cs-medium.md
 - D:/ReadTheStupidText-worktrees/reviews/621-5-cs-check.md
 - D:/ReadTheStupidText-worktrees/reviews/621-5-cs-check-2.md
+- D:/ReadTheStupidText-worktrees/reviews/621-5-cs-check-3.md
 
 *From review:* (part 5)
 
@@ -216,6 +217,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/621-5-cs-high.md findings 13
 review read: D:/ReadTheStupidText-worktrees/reviews/621-5-cs-medium.md findings 8/8 "Some copy commands still overwrite a findings file"
 review read: D:/ReadTheStupidText-worktrees/reviews/621-5-cs-check.md findings 5/5 "`-path:` / `-literalpath:` in other casing is read as cp's `-t<dir>`."
 review read: D:/ReadTheStupidText-worktrees/reviews/621-5-cs-check-2.md findings 5/5 "A trailing shell comment hides the copy's target"
+review read: D:/ReadTheStupidText-worktrees/reviews/621-5-cs-check-3.md findings 1/1 "repick test now allows much slower repicks"
 
 Part 5 applied:
 - `621-5-high.md` #1, #2, #3 and #6 (the slice file's *Planned* line is back).
@@ -245,6 +247,7 @@ Part 5 findings left as they are (each rated small by its reviewer; only importa
 - Skipped #3 (`reviews/621-5-cs-check-2.md`): "A quoted value attached to a flag keeps its opening quote." - skipped as small.
 - Skipped #4 (`reviews/621-5-cs-check-2.md`): "A copy closed by `)` or opened by `{` is allowed." - skipped as small.
 - Skipped #5 (`reviews/621-5-cs-check-2.md`): "`cp -n` onto an existing findings file is denied" - skipped as small.
+- Skipped #1 (`reviews/621-5-cs-check-3.md`): "repick test now allows much slower repicks" - rated small, so left; the longer wait only changes when the fake slice ends, the assertions are unchanged.
 
 *Part 5 checks:* `subscription.yaml` PASS on the S21 (361.9 s, the Store scrolled to the plans, `ok=True`; an earlier run failed at its `FirstRunLanguage` assert after 79.2 s; results in `D:/ReadTheStupidText-worktrees/reviews/s621-5-device/`); Shared.Tests 1886 pass; DinoReader.Tests 6632 pass, 44 skipped; play script tests 42 pass; Dino Release MSIX built; ClaudeSkills `run-suite --changed` 123 files, one timing flake (`run-all-waves.part12.test.mjs`) that passed alone 10/10.
 
@@ -257,4 +260,4 @@ Part 5 findings left as they are (each rated small by its reviewer; only importa
 
 - [owner] Whether the live Play API accepts a PUT that sends back a draft release without `versionCodes` (needs a store write).
 
-resume: remaining = item 19 only (the iOS simulator run of `subscription.yaml`, after the push); the other items moved out stay with the slice their own line names (636); merge ClaudeSkills PR #724, then run ClaudeSkills `install.ps1`.
+resume: remaining = item 19 only. Both iOS simulator runs of `subscription.yaml` (49235212790, 49251854293) stopped on the first-run language screen or at the `StoryTile` assert: find why `StoryTile` never shows on the iOS simulator (test hook / skip-first-run; run main too), then check the Get pill step. Also: merge ClaudeSkills PR #724, then run ClaudeSkills `install.ps1` (merged with main and suite clean at 84a4f57; on 2026-12-14 its checks did not start: GitHub billing block, https://github.com/settings/billing).
