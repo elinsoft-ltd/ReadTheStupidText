@@ -18,9 +18,29 @@ public static class MusicSettings
 	public const string OrderKey = "dino.music.order";
 	public const string OffTracksKey = "dino.music.off-tracks";
 	public const string RepeatTrackKey = "dino.music.repeat-track";
+	public const string ChoiceKey = "dino.music.choice";
+	public const string OwnTracksKey = "dino.music.own-tracks";
 
 	private const string ModeNext = "next";
 	private const string ModeRepeat = "repeat";
+	private const string ChoiceBoth = "both";
+	private const string ChoiceOnlyMine = "mine";
+	private const string OwnFolder = "own-music"; // not the music pack's folder: a new pack version deletes what is in there
+
+	private static OwnMusicStore? _own;
+
+	/// <summary>Slice 619: the parent's own tracks on this phone.</summary>
+	public static OwnMusicStore Own => _own ??= new(Path.Combine(FileSystem.AppDataDirectory, OwnFolder), () => Read(OwnTracksKey, ""), list => Preferences.Default.Set(OwnTracksKey, list), () => Choice = MusicChoice.DinoAndMine); // decision 6: a saved "Only mine" does not outlive the last own track
+
+	/// <summary>Slice 619: which music plays; "Only mine" only while there is an own track.</summary>
+	public static MusicChoice Choice
+	{
+		get => OwnMusic.Effective(Read(ChoiceKey, ChoiceBoth) == ChoiceOnlyMine ? MusicChoice.OnlyMine : MusicChoice.DinoAndMine, Own.Tracks.Count);
+		set => Preferences.Default.Set(ChoiceKey, value == MusicChoice.OnlyMine ? ChoiceOnlyMine : ChoiceBoth);
+	}
+
+	/// <summary>The file of a track: the app's copy of an own one, else the music pack's; null when it is not on the phone.</summary>
+	public static string? PathOf(MusicPackStore pack, string id) => OwnMusic.IsOwn(id) ? Own.PathOf(id) : pack.Installed?.PathOf(id);
 
 	/// <summary>Deletes the saved value of Slice 484's on/off switch, which nothing reads any more.</summary>
 	public static void ForgetRetiredSwitch()
@@ -38,15 +58,15 @@ public static class MusicSettings
 		set => Preferences.Default.Set(LoudnessKey, Math.Clamp(value, 0, 1));
 	}
 
-	/// <summary>The playlist as saved, reconciled with the pack's tracks.</summary>
-	public static MusicPlaylist Playlist(MusicPackManifest manifest) =>
-		new(manifest.DefaultOrder, MusicPlaylist.Decode(Read(OrderKey, "")), MusicPlaylist.Decode(Read(OffTracksKey, "")), Read(RepeatTrackKey, "") is { Length: > 0 } repeat ? repeat : null, Read(ModeKey, ModeNext) == ModeRepeat ? MusicMode.RepeatSame : MusicMode.PlayNext);
+	/// <summary>The playlist as saved, reconciled with the pack's tracks (null: the pack is not on the phone) and the parent's own.</summary>
+	public static MusicPlaylist Playlist(MusicPackManifest? manifest) =>
+		new(manifest?.DefaultOrder ?? [], MusicPlaylist.Decode(Read(OrderKey, "")), MusicPlaylist.Decode(Read(OffTracksKey, "")), Read(RepeatTrackKey, "") is { Length: > 0 } repeat ? repeat : null, Read(ModeKey, ModeNext) == ModeRepeat ? MusicMode.RepeatSame : MusicMode.PlayNext, [.. Own.Tracks.Select(track => track.Id)], Choice);
 
 	public static void Save(MusicPlaylist playlist)
 	{
-		Preferences.Default.Set(OrderKey, MusicPlaylist.Encode(playlist.Order));
+		Preferences.Default.Set(OrderKey, MusicPlaylist.Encode(playlist.SavedOrder));
 		Preferences.Default.Set(OffTracksKey, MusicPlaylist.Encode(playlist.OffTracks));
-		Preferences.Default.Set(RepeatTrackKey, playlist.RepeatTrack);
+		Preferences.Default.Set(RepeatTrackKey, playlist.SavedRepeatTrack);
 		Preferences.Default.Set(ModeKey, playlist.Mode == MusicMode.RepeatSame ? ModeRepeat : ModeNext);
 	}
 
@@ -124,6 +144,11 @@ internal sealed partial class MusicPlayer : IMusicPlayer
 
 	public IDisposable? WatchRecording(Action began, Action ended) => PlatformWatchRecording(began, ended);
 
+	/// <summary>Slice 619: whether this platform's player can open the file, and how long it is in whole seconds; null when it cannot.</summary>
+	internal static partial Task<int?> SecondsOfAsync(string path);
+
+	private static int? WholeSeconds(double seconds) => seconds > 0 ? Math.Max(1, (int)Math.Round(seconds, MidpointRounding.AwayFromZero)) : null;
+
 	/// <summary>Runs <paramref name="action"/> on a later turn of the platform's loop, never inside the native call that raised it.</summary>
 	private partial void PlatformPost(Action action);
 
@@ -199,19 +224,24 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 		}
 
 		StopPlayback();
-		if (pack.Installed is not { } installed)
+		if (pack.Installed is null && MusicSettings.Choice == MusicChoice.DinoAndMine)
 		{
 			FetchPackOnce();
+		}
+
+		MusicPlaylist playlist = MusicSettings.Playlist(pack.Installed?.Manifest);
+		if (playlist.First() is not { } first)
+		{
 			return;
 		}
 
 		_started = true;
 		_paused = false;
 		_playlistId = playlistId;
-		_playlist = MusicSettings.Playlist(installed.Manifest);
+		_playlist = playlist;
 		_recordingWatch ??= player.WatchRecording(OnRecordingBegan, OnRecordingEnded);
 		Trace($"start for playlist {playlistId}");
-		PlayTrack(_playlist.First());
+		PlayTrack(first);
 	}
 
 	/// <summary>
@@ -401,9 +431,29 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 	public void SettingsChanged()
 	{
 		SetLoudness(MusicSettings.Loudness);
-		if (_started && pack.Installed is { } installed)
+		if (_started)
 		{
-			_playlist = MusicSettings.Playlist(installed.Manifest);
+			_playlist = MusicSettings.Playlist(pack.Installed?.Manifest);
+		}
+	}
+
+	/// <summary>Slice 619: removes an own track and its copy. When it is the one under the story, it stops first and the first ticked (or repeat) track takes over.</summary>
+	public void RemoveOwn(string id)
+	{
+		bool playing = _current == id;
+		if (playing)
+		{
+			_current = null;
+			_waitingPath = null;
+			Safe("stop", player.Stop);
+		}
+
+		MusicSettings.Own.Remove(id);
+		SettingsChanged();
+		Trace($"removed {id}");
+		if (playing && _started)
+		{
+			PlayTrack(_playlist?.First());
 		}
 	}
 
@@ -411,7 +461,7 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 
 	private void PlayTrack(string? id)
 	{
-		if (id is null || pack.Installed?.PathOf(id) is not { } path || !File.Exists(path))
+		if (id is null || MusicSettings.PathOf(pack, id) is not { } path || !File.Exists(path))
 		{
 			Trace("no track to play, music stops");
 			_current = null;

@@ -31,4 +31,19 @@
   <data name="Music_PickTrack" xml:space="preserve"><value>{0}をくり返す</value></data>
   <data name="Music_Getting" xml:space="preserve"><value>音楽をダウンロード中…</value></data>
   <data name="Music_GetFailed" xml:space="preserve"><value>音楽をダウンロードできませんでした。次の本でもう一度試します。</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>使う音楽</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>Dinoと自分の曲</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>自分の曲だけ</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>自分の音楽を追加</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0}/{1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>スマートフォンの音声ファイルを{0}個まで追加できます。新しく追加するには1つ削除してください。</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>自分の曲</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>{0}を削除</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>この音楽を削除しますか？</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>削除</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>ファイルが大きすぎます（{0}MB超）。MP3かM4Aのファイルを使ってください。</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>MP3、M4A、WAVのファイルを選んでください。</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dinoはこのファイルを再生できません。</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>自分の曲はもう{0}個あります。追加するには1つ削除してください。</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>音楽を追加しています…</value></data>
 </root>

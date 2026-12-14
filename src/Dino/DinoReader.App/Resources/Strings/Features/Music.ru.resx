@@ -31,4 +31,19 @@
   <data name="Music_PickTrack" xml:space="preserve"><value>Повторять {0}</value></data>
   <data name="Music_Getting" xml:space="preserve"><value>Загружаем музыку…</value></data>
   <data name="Music_GetFailed" xml:space="preserve"><value>Не удалось загрузить музыку. Попробуем снова при следующей книге.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>Какая музыка</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>От Dino и моя</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>Только моя</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>Добавить свою музыку</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} из {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>Не более {0} аудиофайлов с телефона. Удалите один, чтобы добавить другой.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>Ваша</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>Удалить {0}</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>Удалить эту музыку?</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>Файл слишком большой (больше {0} МБ). Используйте файл MP3 или M4A.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>Выберите файл MP3, M4A или WAV.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dino не может воспроизвести этот файл.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>Своих файлов уже {0}. Удалите один, чтобы добавить другой.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>Добавляем вашу музыку…</value></data>
 </root>

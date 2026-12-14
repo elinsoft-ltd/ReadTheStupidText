@@ -31,4 +31,19 @@
   <data name="Music_PickTrack" xml:space="preserve"><value>تكرار {0}</value></data>
   <data name="Music_Getting" xml:space="preserve"><value>جارٍ تنزيل الموسيقى…</value></data>
   <data name="Music_GetFailed" xml:space="preserve"><value>تعذّر تنزيل الموسيقى. ستتم المحاولة مرة أخرى مع الكتاب التالي.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>أي موسيقى</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>موسيقى دينو وموسيقاي</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>موسيقاي فقط</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>أضف موسيقاك</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} من {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>حتى {0} ملفات صوتية من هاتفك. أزل واحدًا لإضافة آخر.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>خاصتك</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>إزالة {0}</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>إزالة هذه الموسيقى؟</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>إزالة</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>هذا الملف كبير جدًا (أكثر من {0} ميغابايت). استخدم ملف MP3 أو M4A.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>اختر ملف MP3 أو M4A أو WAV.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>لا يستطيع دينو تشغيل هذا الملف.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>لديك بالفعل {0} ملفات خاصة بك. أزل واحدًا لإضافة آخر.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>جارٍ إضافة موسيقاك…</value></data>
 </root>

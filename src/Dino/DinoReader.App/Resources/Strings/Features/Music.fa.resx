@@ -31,4 +31,19 @@
   <data name="Music_PickTrack" xml:space="preserve"><value>تکرار {0}</value></data>
   <data name="Music_Getting" xml:space="preserve"><value>در حال گرفتن موسیقی…</value></data>
   <data name="Music_GetFailed" xml:space="preserve"><value>موسیقی گرفته نشد. کتاب بعدی دوباره تلاش می‌شود.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>کدام موسیقی</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>دینو و من</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>فقط من</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>موسیقی خودت را اضافه کن</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} از {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>تا {0} فایل صوتی از گوشی‌ات. برای افزودن فایل تازه، یکی را حذف کن.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>مال تو</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>حذف {0}</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>این موسیقی حذف شود؟</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>حذف</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>این فایل خیلی بزرگ است (بیش از {0} مگابایت). از فایل MP3 یا M4A استفاده کن.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>یک فایل MP3 یا M4A یا WAV انتخاب کن.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>دینو نمی‌تواند این فایل را پخش کند.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>همین حالا {0} فایل از خودت داری. برای افزودن فایل تازه، یکی را حذف کن.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>موسیقی‌ات اضافه می‌شود…</value></data>
 </root>
