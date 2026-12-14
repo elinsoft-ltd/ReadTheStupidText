@@ -15,6 +15,7 @@ Open slices only. Finished slices (601 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 648 | Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts) | planned (starts after 643 and 647 part A; parts A-F) | | | [648](docs/plan/slices/648-dino-store-redesign.md) |
 | 647 | Dino: store prices load reliably for new users (start-up read, retries, saved prices, honest counts) | planned | | | [647](docs/plan/slices/647-dino-store-prices-load-reliably.md) |
 | 646 | Dino iOS: seven simulator bugs found by Slice 561 | planned | | | [646](docs/plan/slices/646-dino-ios-sim-bugs-from-561.md) |
 | 643 | Dino store tags worked out each day from real use (New, Kids' favourite, Popular) | planned (resume: part 643b built but uncommitted in worktree `s643b` (9 files), draft #2039 holds only the claim) | #2039 | | [643](docs/plan/slices/643-dino-store-tags-from-stats.md) |

@@ -1281,3 +1281,47 @@ script, regenerate the tables.
 | 7b | `LockScreenHidden.dc.html` | Phone locked, nothing shown (setting off) |
 
 Refresh: read each `project/` file of the canvas again with the artifact file tool into this folder, then re-run `design-to-plan`.
+
+## Store redesign — `2026-12-14-store-ideas/project/` ("Dino Reader store ideas")
+
+- **Source:** claude.ai Design canvas <https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz> (artifact `8eb26d26-ad44-41da-9f67-df03736b80a7`), version 1797276973-5f2d.
+- **Copied:** 2026-12-14, read with the artifact file tool and copied byte for byte: the 31 boards and `canvas.json`. `support.js` is not copied. The 11 pictures the boards load from the canvas (`/_blob/…`, book covers and one Three Little Pigs page) are not copied: they are stand-ins for real covers and pages.
+- **Covers:** Slice 648. Owner decisions in the slice file win where they differ from the canvas (an Age filter group is added, no voice count, the Dino Plus button says "from <price>/month", the preview can be replayed).
+- **User's prompt:** "Add a slice: Store redesign (Dino Reader). Design canvas (source of truth for layout and wording): "Dino Reader store ideas" … Rows: phone (top), Windows, iPad, iPhone Duo (unfolded). …" and, the same day, "Store redesign: catalogue additions …". Both are quoted decision by decision in the slice file.
+- **Reading it:** one file per board; each board's markup sits on one long line (line 19); search for the words.
+
+| Board | File | Size |
+|---|---|---|
+| 1 · Store home | `Main.dc.html` | 390×1690 |
+| 2 · Book page | `Book.dc.html` | 390×1370 |
+| 3 · Free preview | `Preview.dc.html` | 390×844 |
+| 4 · End of preview | `PreviewEnd.dc.html` | 390×844 |
+| 5 · Dino Plus (from the book page or preview end) | `Plans.dc.html` | 390×844 |
+| 1a · All books (no filter) | `AllBooksNone.dc.html` | 390×844 |
+| 1b · All books, from Kids’ favourites › See all | `AllBooks.dc.html` | 390×844 |
+| 1c · Add filter | `AllBooksFilter.dc.html` | 390×844 |
+| Win · Store home (full scroll) | `WinMain.dc.html` | 1280×1720 |
+| Win · All books, filters always shown on the right | `WinAllBooks.dc.html` | 1280×800 |
+| Win · All books, no filter | `WinAllBooksNone.dc.html` | 1280×800 |
+| Win · Book page (full scroll) | `WinBook.dc.html` | 1280×1500 |
+| Win · Free preview | `WinPreview.dc.html` | 1280×800 |
+| Win · End of preview | `WinPreviewEnd.dc.html` | 1280×800 |
+| Win · Dino Plus | `WinPlans.dc.html` | 1280×800 |
+| iPad · Store home (full scroll) | `PadMain.dc.html` | 834×1700 |
+| iPad · All books via Kids favourites › See all | `PadAllBooks.dc.html` | 834×1194 |
+| iPad · All books, no filter | `PadAllBooksNone.dc.html` | 834×1194 |
+| iPad · Add filter | `PadAllBooksFilter.dc.html` | 834×1194 |
+| iPad · Book page (full scroll) | `PadBook.dc.html` | 834×1560 |
+| iPad · Free preview | `PadPreview.dc.html` | 834×1194 |
+| iPad · End of preview | `PadPreviewEnd.dc.html` | 834×1194 |
+| iPad · Dino Plus | `PadPlans.dc.html` | 834×1194 |
+| Duo · Store home (left) + book page (right) | `DuoMain.dc.html` | 867×613 |
+| Duo · All books (left) + filters (right) | `DuoAllBooks.dc.html` | 867×613 |
+| Duo · Free preview (picture left, words right) | `DuoPreview.dc.html` | 867×613 |
+| Duo · End of preview | `DuoPreviewEnd.dc.html` | 867×613 |
+| Duo · Dino Plus | `DuoPlans.dc.html` | 867×613 |
+| 6 · Member: store home (badge + Included) | `MemberMain.dc.html` | 390×1690 |
+| 6a · Member: tap the Dino Plus badge | `MemberSheet.dc.html` | 390×844 |
+| 6b · Member: book page | `MemberBook.dc.html` | 390×1370 |
+
+Refresh: read each `project/` file of the canvas again with the artifact file tool into this folder, then re-run `design-to-plan`.
