@@ -72,7 +72,7 @@ internal static partial class DinoTestCommands
 	{
 		TestHookDispatcher.AppCommands = Run;
 		TestHookDispatcher.PastFirstRunSkip = () => (Microsoft.Maui.Controls.Application.Current as DinoApp)?.ClearPendingOnboarding() ?? true; // Slice 376 item 2
-		TestHookDispatcher.AppLaunchKeys = [IdKey, PageKey, PlayKey, ForceKey, ModeKey, ReorderFromKey, ReorderToKey, ClipsKey, DirKey, ByKey, DurationKey, PaidKey, OwnedKey, PriceKey, BuyKey, OfflineKey, TabKey, SecondsKey, .. SoundPillHookPlan.LaunchKeys];
+		TestHookDispatcher.AppLaunchKeys = [IdKey, PageKey, PlayKey, ForceKey, ModeKey, ReorderFromKey, ReorderToKey, ClipsKey, DirKey, ByKey, DurationKey, PaidKey, OwnedKey, PriceKey, BuyKey, OfflineKey, TabKey, SecondsKey, SchemaKey, CompatibleKey, .. SoundPillHookPlan.LaunchKeys];
 	}
 
 	private static string? Run(TestHookCommand command)
@@ -92,6 +92,11 @@ internal static partial class DinoTestCommands
 		{
 			_ = SeedOldBookAsync(command.Get(IdKey, string.Empty));
 			return StartedOutcome;
+		}
+
+		if (command.Name == PackSchemaName)
+		{
+			return PackSchema(command.Get(IdKey, string.Empty), command.Get(TestHookDispatcher.LanguageKey, string.Empty), command.Get(SchemaKey, string.Empty), command.Get(CompatibleKey, string.Empty));
 		}
 
 		if (command.Name == InstallAudioPackName)

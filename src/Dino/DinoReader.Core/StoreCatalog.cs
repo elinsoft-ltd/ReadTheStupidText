@@ -35,8 +35,15 @@ public sealed record StoreItem(
     /// <summary>The badges a card shows: at most two tags, in list order (Slice 260).</summary>
     public IReadOnlyList<StoreTag> Badges => StoreTags.Badges(TagList);
 
-    /// <summary>The pre-made audio pack the listing offers for <paramref name="language"/> (the book-translation key, e.g. <c>fa</c>), or null (Slice 246 C2).</summary>
+    /// <summary>
+    /// The pre-made audio pack the listing offers for <paramref name="language"/> (the book-translation key, e.g. <c>fa</c>) that this app can read, or null (Slice 246 C2).
+    /// Slice 641: a pack built for a newer reader is not offered, so it is never downloaded or swapped in on its own.
+    /// </summary>
     public AudioPackInfo? AudioIn(string language) =>
+        ListedAudioIn(language) is { } pack && pack.Schema.Supports() ? pack : null;
+
+    /// <summary>The pack as the listing has it, whether or not this app can read it (Slice 641: what <see cref="ReaderGate"/> asks).</summary>
+    public AudioPackInfo? ListedAudioIn(string language) =>
         Audio is not null && Audio.TryGetValue(BundledTranslations.Key(language), out AudioPackInfo? pack) ? pack : null;
 
     /// <summary>The title in <paramref name="language"/> from the listing's <c>titles</c> (Slice 159), or null when the listing has none for it.</summary>
@@ -52,7 +59,11 @@ public sealed record StoreItem(
 }
 
 /// <summary>One audio pack the listing offers (Slice 246 B2): its version, the zip's size in bytes when the listing knows it, and the download address.</summary>
-public sealed record AudioPackInfo(int Version, long? Bytes, string Url);
+public sealed record AudioPackInfo(int Version, long? Bytes, string Url)
+{
+    /// <summary>Which readers the pack supports (Slice 641); <see cref="BookSchema.Original"/> when the listing says nothing.</summary>
+    public BookSchema Schema { get; init; } = BookSchema.Original;
+}
 
 /// <summary>Reads the store's list response (Slice 92).</summary>
 public static class StoreCatalog
@@ -176,7 +187,18 @@ public static class StoreCatalog
 
         int? version = IntegerOf(pack.TryGetProperty("version", out JsonElement found) ? found : null);
         long? bytes = pack.TryGetProperty("bytes", out JsonElement size) && size.ValueKind == JsonValueKind.Number && size.TryGetInt64(out long length) && length > 0 ? length : null;
-        return version is >= 1 ? new AudioPackInfo(version.Value, bytes, url.GetString()!.Trim()) : null;
+        if (version is not >= 1)
+        {
+            return null;
+        }
+
+        BookSchema schema = BookSchema.Read(pack);
+        if (!schema.Supports())
+        {
+            System.Diagnostics.Debug.WriteLine($"[ReaderSchema] a listed sound pack is for reader {schema.SchemaVersion}, this app is {ReaderSchema.Version}: not offered");
+        }
+
+        return new AudioPackInfo(version.Value, bytes, url.GetString()!.Trim()) { Schema = schema };
     }
 
     // Slice 260: the package size; anything but a whole positive number is unknown (null), as in the Worker.

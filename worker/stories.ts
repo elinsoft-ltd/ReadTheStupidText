@@ -99,6 +99,7 @@ const AUDIO_FILE = /^audio-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.zip$/;
 const LISTEN_FILE = /^listen-([a-z]{2,3}(?:-[a-z0-9]{2,8})?)-v(\d+)\.m4a$/;
 const MAX_AUDIO_LANGUAGES = 40;
 const MAX_LISTEN_SECONDS = 86_400;
+const MAX_LISTED_SCHEMAS = 10;
 const MAX_AUDIO_BYTES = 2_000_000_000;
 const POSITIVE_INTEGER = /^[1-9]\d{0,8}$/;
 
@@ -168,6 +169,9 @@ export interface AudioPackInfo {
   readonly bytes: number | null;
   /** Slice 281: the length in whole seconds of the book's `listen-<lang>-v<version>.m4a` track; the key is absent when the book has no track (or, on an offered entry, when the track is not in the folder). */
   readonly listenSeconds?: number;
+  /** Slice 641: which app reader built the pack, and the older readers proven to read it; absent on a pack with no such fields (the app reads that as version 1). */
+  readonly "Schema-version"?: number;
+  readonly "Compatibility-Schema-Versions"?: readonly number[];
 }
 
 /** One complete story: its checked meta, the package version it offers, and whether a cover was uploaded. */
@@ -306,9 +310,18 @@ export function parseAudio(raw: unknown): Record<string, AudioPackInfo> | null {
     const sized = bytes !== null && bytes <= MAX_AUDIO_BYTES ? bytes : null;
     const seconds = positiveIntegerOrNull(pack["listenSeconds"]);
     const listen = seconds !== null && seconds <= MAX_LISTEN_SECONDS ? { listenSeconds: seconds } : {};
-    if (isAudioLanguage(code) && version !== null && Object.keys(kept).length < MAX_AUDIO_LANGUAGES) kept[code] = { version, bytes: sized, ...listen };
+    if (isAudioLanguage(code) && version !== null && Object.keys(kept).length < MAX_AUDIO_LANGUAGES) kept[code] = { version, bytes: sized, ...listen, ...schemaFields(pack) };
   }
   return Object.keys(kept).length > 0 ? kept : null;
+}
+
+/** Slice 641: a pack's two reader-schema fields as they are passed to the app; nothing when the pack names no version. */
+function schemaFields(pack: Record<string, unknown>): Pick<AudioPackInfo, "Schema-version" | "Compatibility-Schema-Versions"> {
+  const version = positiveIntegerOrNull(pack["Schema-version"]);
+  if (version === null) return {};
+  const listed = Array.isArray(pack["Compatibility-Schema-Versions"]) ? pack["Compatibility-Schema-Versions"] : [];
+  const older = listed.map((value) => positiveIntegerOrNull(value)).filter((value): value is number => value !== null);
+  return { "Schema-version": version, "Compatibility-Schema-Versions": older.slice(0, MAX_LISTED_SCHEMAS) };
 }
 
 /** Slice 281: a listed pack as offered: the listening track is kept only when its .m4a is in the folder at the pack's version. */

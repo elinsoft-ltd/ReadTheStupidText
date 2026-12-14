@@ -59,6 +59,11 @@ internal static class BookCommands
                 Console.WriteLine($"built {book.Stem} v{book.Info.Version}{(rewritten ? " (rewrote the committed starter)" : string.Empty)}");
             }
         });
+        foreach (BookFolder book in chosen.Where(b => !invalid.ContainsKey(b.Stem) && !failed.ContainsKey(b.Stem)))
+        {
+            ReaderCompatibility.WriteBookFields(book); // Slice 641: after the committed starter, whose write of book.json starts from the loaded copy
+        }
+
         ReportInvalid(failed);
         return invalid.Count == 0 && failed.Count == 0 ? 0 : SkippedBooksExitCode;
     }
@@ -112,7 +117,10 @@ internal static class BookCommands
     public static int BuildAudio(string stem, string language, string? clipsFolder)
     {
         BookFolder book = Books.Folder(stem); // store books and the four starters (Slice 258): both are served by the store route under their id
-        AudioPackRecord record = AudioPacks.Build(book, language, clipsFolder ?? AudioPacks.ClipsFolderOf(book, language), StoreBuilder.StoreFolder());
+        string clips = clipsFolder ?? AudioPacks.ClipsFolderOf(book, language);
+        BookSchema schema = File.Exists(Path.Combine(clips, AudioPacks.ManifestFile)) ? ReaderCompatibility.SchemaOf(book, language, clips) : new BookSchema(ReaderSchema.Version, []);
+        AudioPackRecord record = AudioPacks.Build(book, language, clips, StoreBuilder.StoreFolder(), schema);
+        ReaderCompatibility.WriteBookFields(book);
         Console.WriteLine($"built {stem} audio {language} v{record.Version} ({record.Bytes} bytes)");
         return 0;
     }
