@@ -1,7 +1,7 @@
 ### Slice 640 — ClaudeSkills tooling leftovers split from Slice 635
 **Product:** Shared
 
-*In progress 2026-12-14: items 1 and 4 done, items 2, 3 and 5 have open sub-items (listed under each); ClaudeSkills half merged as ClaudeSkills PR #725 (c2665f0), the repo half is on `feat/s640`, not merged.*
+*In progress 2026-12-14: items 1 and 4 done, items 2, 3 and 5 have open sub-items (listed under each); ClaudeSkills half merged as ClaudeSkills PR #725 (c2665f0), the repo half merged as PR #2019 (097284e1b).*
 
 Split out of Slice 635 (a 58-item bag, past the 15-item rule of Slice 94). All work is in D:\ClaudeSkills (branch, PR, merge, then `install.ps1`). The item text and Verify lines are in Slice 635 under the same numbers; the slice file of 635 wins on wording. No outside waits.
 

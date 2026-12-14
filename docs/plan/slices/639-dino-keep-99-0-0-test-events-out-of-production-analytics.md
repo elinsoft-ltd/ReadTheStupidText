@@ -1,7 +1,7 @@
 ### Slice 639 — Dino: keep 99.0.0 test-build events out of production analytics
 **Product:** Dino
 
-*Built 2026-12-14, not yet verified live: item 4 is open (the Worker is not deployed). The Ninjalog dashboards are uploaded.*
+*Items 1-3 merged (PRs #2020 and #2022, 2026-12-14); not yet verified live: item 4 is open (the Worker is not deployed). The Ninjalog dashboards are uploaded.*
 
 *Plan-cleanup check 2026-12-13: keep open. Worker ingest (`worker/events/dino.ts`, `batch.ts`) has no 99.0.0 filter (`git grep "99\.0\.0" origin/main -- worker` finds nothing), so items 1, 2 and 4 are open. Item 3 is partly done: `.claude/skills/summary-of-the-day/SKILL.md` line 27 already runs all queries with `version!=99.0.0 version!=1.0`; the analytics-query reader was not checked (global skill).*
 
@@ -46,7 +46,7 @@
 - small, skipped (not fixed): `tools/dino/ninjalog-dashboards.test.mjs:83` does not fail when a widget loses the 99.0.0 filter (639-span.md finding 2).
 - small, skipped (not fixed): `docs/analytics/ninjalog-queries.md:29` and the other `index=dino_usage` blocks rely on the prose rule at line 16 (639-span.md finding 3).
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-14)
 Index pass: both rules go in `worker/CLAUDE.md`, as changes to the lines named.
 - Line 55: the Worker's `isUnstampedVersion` (`worker/events/dino.ts`) also drops the test-build version 99.0.0; the client rule (`UsageEligibility.cs`) does not, so the two are equal apart from that. (Slice 639: docs/plan/slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md)
 - Line 61: the stats rollup's oldest-days backfill also takes days whose `rollup_days` row lacks the `#639` mark (`worker/stats-rollup.ts`). (Slice 639: docs/plan/slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md)
