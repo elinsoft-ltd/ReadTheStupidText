@@ -82,6 +82,10 @@
 - Owner step through the API (Slice 636 item 44): the `[owner]` line under Not yet verified was already done on 2026-12-12 through the Workers Builds API (`D1_SCHEMA_GATE=1` set and read back, token in the secrets store as CF_BUILD_TOKEN); nothing is left for the owner. The remaining `[chrome]` line is only a read of the first real gated build.
 - Suite round 3: check-configs in sync, `apply-d1-schema.test.mjs` 6 pass; `tsc` not run (no `node_modules` in the worktree).
 
+**Added 2026-12-14 (Slice 635 item 55):**
+
+- [ ] Before any owner step that changes a Workers Builds token, read the token's permissions live. Read 2026-12-14: the account lists the build tokens "elinsoft-site build token 2026-12-13", "Workers Builds - 2026-12-12 01:54", "elinsoft-site build token" and "Workers Builds - 2026-08-18 08:55", and the `readthestupidtext` trigger uses the first. Their permissions could not be read (GET `/user/tokens/{id}`: 403, code 9109), so no claim about D1 edit on the new token is checked: read it at https://dash.cloudflare.com/profile/api-tokens. Verify: the permissions of the token the trigger uses are written here.
+
 #### Not yet verified
 
 - `.maestro/dino/helpers/pass-grown-up-gate.yaml` (called by `rate-reminder-card.yaml`): lint-flows passes (156 flows, 0 findings) but the flow was not run on a device.

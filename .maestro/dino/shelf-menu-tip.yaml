@@ -1,0 +1,65 @@
+# Slice 635 item 32 (Slice 618): the one-time tip over the shelf. A test build keeps it off until `shelf-tip mode=on`; it shows at the next unlock, "Got it" closes it, and a later unlock does not show it again.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK shelf-tip ok on
+# expect-log: [ShelfTip] shown
+# expect-log: [ShelfTip] closed via=got-it
+appId: uk.sirous.dinoreader.dbg
+name: Shelf menu tip shows once after the first unlock (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books and the tip's "shown" key); fine here: the flow needs the tip unshown and uses only the starter shelf.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# The hooks go to the running app (stopApp: false): a restart would suppress the tip again.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: shelf-tip
+      mode: "on"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: unlock
+- extendedWaitUntil:
+    visible:
+      id: ShelfMenuTipGotIt
+    timeout: 30000
+- tapOn:
+    id: ShelfMenuTipGotIt
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: ShelfMenuTipGotIt
+    timeout: 10000
+- assertVisible:
+    id: TileMore
+# Lock, then unlock again: the tip was read, so it stays away.
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: unlock
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+# The tip tries for about 5 s after an unlock; wait that out before saying it did not come.
+- extendedWaitUntil:
+    visible:
+      id: ShelfMenuTipGotIt
+    timeout: 8000
+    optional: true
+- assertNotVisible:
+    id: ShelfMenuTipGotIt

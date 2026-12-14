@@ -1,0 +1,40 @@
+# Slice 635 item 17: `enter-grown-up tab=books` on a shelf that is already unlocked lands on Books (before, it kept the tab the corner showed).
+# Against a build from before the fix the last wait fails: SettingsTitle stays on screen.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up entered
+appId: uk.sirous.dinoreader.dbg
+name: enter-grown-up tab=books lands on Books when already unlocked (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: only the starter shelf and the corner's tabs are used.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: settings
+- extendedWaitUntil:
+    visible:
+      id: SettingsTitle
+    timeout: 30000
+# The second call finds the shelf already unlocked, on Settings.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: books
+- extendedWaitUntil:
+    notVisible:
+      id: SettingsTitle
+    timeout: 30000
+- assertVisible:
+    id: TileMore
+- assertVisible:
+    id: LockChip
