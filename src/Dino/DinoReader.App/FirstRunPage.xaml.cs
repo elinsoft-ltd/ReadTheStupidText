@@ -65,6 +65,12 @@ public sealed class CoralButton : Border
 		}
 	}
 
+	/// <summary>The label's size where a mock asks for another than the usual 17.</summary>
+	public double TextSize
+	{
+		set => _label.FontSize = value;
+	}
+
 	/// <summary>Puts an icon before the text (the open book of "Ready for my child").</summary>
 	public IconKind Icon
 	{

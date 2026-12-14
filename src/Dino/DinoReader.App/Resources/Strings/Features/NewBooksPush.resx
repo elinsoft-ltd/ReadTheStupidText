@@ -4,13 +4,20 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Hear about new books?</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Dino can send a short message, at most once a week, when new books are ready. You can turn it off any time in Settings.</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Want to know when a new book is in?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>We'll show a notification on your phone when a new book arrives. You can turn it off any time in Settings.</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>Yes, tell me</value></data>
-  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>No thanks</value></data>
-  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>Tell me about new books</value></data>
+  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>Not now</value></data>
+  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>New book notifications</value></data>
   <data name="NewBooksPush_SwitchSub" xml:space="preserve"><value>A short message at most once a week when new books arrive</value></data>
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>Notifications are off</value></data>
-  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>To hear about new books, allow notifications for Dino in your phone's settings, then switch this on again.</value></data>
+  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>Notifications for Dino are off in your phone's settings. Turn them on there to hear about new books.</value></data>
+  <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>Open phone settings</value></data>
+  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>Example</value></data>
+  <data name="NewBooksPush_AskNow" xml:space="preserve"><value>now</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>New book: {0} is in the Store.</value></data>
+  <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>The Little Red Hen</value></data>
+  <data name="NewBooksPush_StepName" xml:space="preserve"><value>Notifications</value></data>
+  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>Turning on notifications</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>New books</value></data>
 </root>

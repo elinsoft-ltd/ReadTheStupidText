@@ -25,10 +25,13 @@ public sealed class WaitController
     private bool _cancelled;
     private WaitStage? _shownStage;
     private bool _announcedWaiting;
+    private readonly bool _counted;
 
-    public WaitController(WaitOverlay overlay, TimeProvider? clock = null)
+    /// <param name="counted">False for a wait that must leave no trace in the usage counts, because only one of a person's two answers waits (Slice 629): it raises no <see cref="Finished"/>.</param>
+    public WaitController(WaitOverlay overlay, TimeProvider? clock = null, bool counted = true)
     {
         _overlay = overlay;
+        _counted = counted;
         _clock = clock ?? TimeProvider.System;
         _overlay.CancelTapped += (_, _) => OnCancelTapped();
         _overlay.RetryTapped += (_, _) => RetryRequested?.Invoke();
@@ -36,7 +39,7 @@ public sealed class WaitController
 
     /// <summary>
     /// Raised (on the thread that ended the wait) whenever a wait whose overlay showed ends, from any controller. The app hooks it once to count
-    /// <c>wait_shown</c> and <c>wait_cancelled</c>; a wait that never showed (under 500 ms) raises nothing. A handler must not throw.
+    /// <c>wait_shown</c> and <c>wait_cancelled</c>; a wait that never showed (under 500 ms) or of an uncounted controller raises nothing. A handler must not throw.
     /// </summary>
     public static event Action<WaitFinish>? Finished;
 
@@ -111,7 +114,7 @@ public sealed class WaitController
         TimeSpan? shown = _gate.End(_clock.GetUtcNow());
         bool wasShown = _overlay.IsVisible;
         _overlay.Hide();
-        if (shown is { } duration)
+        if (_counted && shown is { } duration)
         {
             RaiseFinished(new WaitFinish(_shownStage ?? _gate.Stage, duration, _cancelled)); // counted under the stage the person first saw
         }

@@ -1,0 +1,99 @@
+# Slice 629 (mock NotifyAsk, frame 13a): the last onboarding step asks about new book notifications. The push stand-in (new-books mode=push-allow) makes push "available" on a test install and reaches nothing.
+# "Not now" saves the answer: setup ends on the locked shelf, the first unlock asks nothing, and the Settings switch "New book notifications" is off.
+# Scripted only. Against a build without the step the NotifyAskPage id never shows, so this flow fails there.
+# layout-check
+# expect-log: [NotifyAsk] shown onboarding=True
+# expect-log: [NotifyAsk] not now
+appId: uk.sirous.dinoreader.dbg
+name: First run, the notification question is the last step and Not now is kept
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step, the saved push answer), on purpose: the flow is the fresh install's first run.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: push-allow
+- tapOn:
+    text: "Continue"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: FirstBooksPicker
+    timeout: 30000
+- tapOn:
+    id: FirstBookCard-1
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: FirstBooksContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 60000
+- repeat:
+    times: 45
+    while:
+      notVisible:
+        id: OnboardingVoice
+    commands:
+      - tapOn:
+          id: OnboardingContinue
+          optional: true
+          waitToSettleTimeoutMs: 1500
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: NotifyAskPage
+    timeout: 15000
+- assertVisible:
+    id: NotifyAskYes
+- tapOn:
+    id: NotifyAskNotNow
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 30000
+# The answer is kept: the unlock asks nothing and the switch is off.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: settings
+# The switch is below the fold of Settings on a phone.
+- scrollUntilVisible:
+    element:
+      id: NotifySwitch
+    direction: DOWN
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: NotifySwitch
+    timeout: 30000
+- assertNotVisible:
+    id: NotifyAskPage
+- takeScreenshot: shot-notify-switch-off

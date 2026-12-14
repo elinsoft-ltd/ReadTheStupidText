@@ -21,6 +21,7 @@ public partial class LifecycleSubscriptionTests
         ["WaitOverlay.cs:this"] = "a Grid: platform view is LayoutView, a MauiView",
         ["SettingsRows.cs:host"] = "a ContentView wrapping the Slider (the UISlider itself is not safe)",
         ["MusicSettingsPage.cs:host"] = "a ContentView wrapping the loudness Slider (Slice 484; the UISlider itself is not safe)",
+        ["NewBooksPushCard.cs:card"] = "a Border: BorderHandler's platform view is the MauiView ContentView (Slice 629)",
         ["DinoKeyTarget.cs:button"] = "a Border: BorderHandler's platform view is the MauiView ContentView (and Windows only)",
     };
 

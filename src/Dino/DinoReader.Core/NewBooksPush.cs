@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace DinoReader.Core;
 
-/// <summary>The grown-up's answer to the one-time "tell me about new books" offer (Slice 470 part P5). "No" is final until the Settings switch is used.</summary>
+/// <summary>The grown-up's answer to the one-time "tell me about new books" page (Slice 629, Slice 470 part P5). Either answer is final until the Settings switch is used.</summary>
 public enum PushChoice
 {
     Unasked,
@@ -64,8 +64,12 @@ public static class NewBooksPushRules
         return string.Create(CultureInfo.InvariantCulture, $"{TopicPrefix}-{language.ToLowerInvariant()}-{sign}{abs / 60:00}{abs % 60:00}");
     }
 
-    /// <summary>The one-time offer shows to a grown-up who opens the Store and has never answered.</summary>
-    public static bool OfferDue(PushChoice choice) => choice == PushChoice.Unasked;
+    /// <summary>The one-time ask page shows only where the push service is available and only to an install that never answered (Slice 629).</summary>
+    public static bool OfferDue(bool available, PushChoice choice) => available && choice == PushChoice.Unasked;
+
+    /// <summary>What a grown-up's first unlock shows, in order: the ask page when it is due, then the ⋮ tip after it closed (Slice 629).</summary>
+    public static IReadOnlyList<UnlockStep> UnlockSteps(bool available, PushChoice choice) =>
+        OfferDue(available, choice) ? [UnlockStep.NotifyAsk, UnlockStep.MenuTip] : [UnlockStep.MenuTip];
 
     /// <summary>
     /// What a start does: with push on, a topic that is not the wanted one is left and the wanted one joined; with push off, any topic still held is left.
@@ -88,6 +92,13 @@ public static class NewBooksPushRules
     }
 }
 
+/// <summary>One thing a grown-up's first unlock shows (Slice 629).</summary>
+public enum UnlockStep
+{
+    NotifyAsk,
+    MenuTip,
+}
+
 /// <summary>What the Settings switch shows (Slice 470 P5): on, off, or off with the reason the phone's own setting blocks it.</summary>
 public enum PushSwitchState
 {
@@ -98,9 +109,16 @@ public enum PushSwitchState
 
 public static class NewBooksPushSwitch
 {
-    /// <summary>The switch reads on only with a yes and a phone that allows notifications; a yes the phone later turned off reads off.</summary>
-    public static PushSwitchState Read(PushChoice choice, bool phoneAllows) =>
-        choice == PushChoice.Yes && phoneAllows ? PushSwitchState.On : PushSwitchState.Off;
+    /// <summary>The switch reads on only with a yes and a phone that allows notifications; a yes the phone blocks reads blocked, so Settings can say why.</summary>
+    public static PushSwitchState Read(PushChoice choice, bool phoneAllows)
+    {
+        if (choice != PushChoice.Yes)
+        {
+            return PushSwitchState.Off;
+        }
+
+        return phoneAllows ? PushSwitchState.On : PushSwitchState.BlockedByPhone;
+    }
 
     /// <summary>Turning the switch on while the phone denies notifications cannot work: it stays off and says how to allow them.</summary>
     public static PushSwitchState TurnOn(bool phoneAllows) => phoneAllows ? PushSwitchState.On : PushSwitchState.BlockedByPhone;
@@ -230,6 +248,24 @@ public sealed class NewBooksPushSync(INewBooksPushPrefs prefs, INewBooksPushServ
             if (await TryAsync(service.EnableAsync, "enable") && IsLatest(generation))
             {
                 await ApplyAsync(NewBooksPushRules.Plan(prefs.Topic, wanted, enabled: true), "turn-on");
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>A yes the phone blocks (Slice 629): the choice is saved as asked and nothing is called; a later start joins the topic once the phone allows notifications.</summary>
+    public async Task SaveBlockedYesAsync()
+    {
+        int generation = Request(choiceNow: null);
+        await _gate.WaitAsync();
+        try
+        {
+            if (!TryWriteYes(generation))
+            {
+                _log("blocked yes skipped, a later request came");
             }
         }
         finally

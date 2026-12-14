@@ -34,9 +34,43 @@ public class NewBooksPushTests
     [Fact]
     public void The_offer_is_due_only_until_the_grown_up_answered()
     {
-        Assert.True(NewBooksPushRules.OfferDue(PushChoice.Unasked));
-        Assert.False(NewBooksPushRules.OfferDue(PushChoice.Yes));
-        Assert.False(NewBooksPushRules.OfferDue(PushChoice.No));
+        Assert.True(NewBooksPushRules.OfferDue(available: true, PushChoice.Unasked)); // a new install and a finished one that never answered
+        Assert.False(NewBooksPushRules.OfferDue(available: true, PushChoice.Yes));
+        Assert.False(NewBooksPushRules.OfferDue(available: true, PushChoice.No));
+        Assert.False(NewBooksPushRules.OfferDue(available: false, PushChoice.Unasked));
+    }
+
+    [Fact]
+    public void The_first_unlock_shows_the_ask_page_before_the_menu_tip_only_when_it_is_due()
+    {
+        Assert.Equal([UnlockStep.NotifyAsk, UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: true, PushChoice.Unasked));
+        Assert.Equal([UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: true, PushChoice.No));
+        Assert.Equal([UnlockStep.MenuTip], NewBooksPushRules.UnlockSteps(available: false, PushChoice.Unasked));
+    }
+
+    [Fact]
+    public async Task A_yes_the_phone_blocks_is_saved_and_calls_nothing()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs();
+        var service = new FakeService();
+
+        await new NewBooksPushSync(prefs, service).SaveBlockedYesAsync();
+
+        Assert.Equal(PushChoice.Yes, prefs.Choice);
+        Assert.Null(prefs.Topic);
+        Assert.Empty(service.Calls);
+    }
+
+    [Fact]
+    public async Task Not_now_saves_no_without_turning_the_service_on()
+    {
+        var prefs = new InMemoryNewBooksPushPrefs();
+        var service = new FakeService();
+
+        await new NewBooksPushSync(prefs, service).TurnOffAsync();
+
+        Assert.Equal(PushChoice.No, prefs.Choice);
+        Assert.DoesNotContain("enable", service.Calls);
     }
 
     [Fact]
@@ -100,7 +134,8 @@ public class NewBooksPushTests
     public void The_switch_reads_on_only_with_a_yes_and_a_phone_that_allows_notifications()
     {
         Assert.Equal(PushSwitchState.On, NewBooksPushSwitch.Read(PushChoice.Yes, phoneAllows: true));
-        Assert.Equal(PushSwitchState.Off, NewBooksPushSwitch.Read(PushChoice.Yes, phoneAllows: false));
+        Assert.Equal(PushSwitchState.BlockedByPhone, NewBooksPushSwitch.Read(PushChoice.Yes, phoneAllows: false));
+        Assert.Equal(PushSwitchState.Off, NewBooksPushSwitch.Read(PushChoice.Unasked, phoneAllows: false));
         Assert.Equal(PushSwitchState.Off, NewBooksPushSwitch.Read(PushChoice.No, phoneAllows: true));
         Assert.Equal(PushSwitchState.Off, NewBooksPushSwitch.Read(PushChoice.Unasked, phoneAllows: true));
     }
