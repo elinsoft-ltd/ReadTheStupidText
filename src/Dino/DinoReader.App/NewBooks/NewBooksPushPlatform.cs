@@ -3,7 +3,7 @@ namespace DinoReader;
 /// <summary>
 /// Slice 470 P3 and P4: what the phone's push service does, one file per platform in <c>Platforms/</c> (Android: Firebase Messaging; iOS: Firebase over Apple's push service; Windows: nothing, the Windows head gets the takeover only).
 /// <see cref="Available"/> is false when the build carries no Firebase config (<c>google-services.json</c> or <c>GoogleService-Info.plist</c> not added yet) or the head has no push: every other call is then never made.
-/// Nothing here runs before a grown-up said yes in the Store's offer or the Settings switch, except <see cref="Install"/> (which sets up and asks for nothing).
+/// Nothing here runs before a grown-up said yes on the ask page or the Settings switch, except <see cref="Install"/> (which sets up and asks for nothing).
 /// </summary>
 internal static partial class NewBooksPushPlatform
 {

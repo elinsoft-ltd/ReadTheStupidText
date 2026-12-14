@@ -124,18 +124,51 @@ internal static class OnboardingRoute
 			case OnboardingStep.Voice when await DemoAsync(services) is { } found:
 				ShowVoice(services, found.Demo, found.Story);
 				return;
+			case OnboardingStep.Notifications when NewBooksPushController.AskDue:
+				ShowNotifications(services);
+				return;
 			default:
 				await MoveOnAsync(services, step); // no demo book on the shelf: this step and its pair have nothing to play
 				return;
 		}
 	}
 
-	// A step with nothing to show, or one that failed: setup ends on the locked shelf and onboarding is saved as done, so a restart never lands on a blank resume page.
+	// A step with nothing to show, or one that failed: the notification question still comes (Slice 629), then setup ends on the locked shelf and onboarding is saved as done, so a restart never lands on a blank resume page.
 	private static Task MoveOnAsync(IServiceProvider services, OnboardingStep from)
 	{
 		OnboardingLog($"step {from} passed over");
+		if (from == OnboardingStep.Notifications)
+		{
+			FinishOnShelf(services);
+			return Task.CompletedTask;
+		}
+
+		return NotificationsOrShelfAsync(services);
+	}
+
+	// Slice 629: the last step, only where push works and nothing was answered yet.
+	private static Task NotificationsOrShelfAsync(IServiceProvider services)
+	{
+		bool due = NewBooksPushController.AskDue;
+		OnboardingLog($"notifications due={due}");
+		if (due)
+		{
+			return ShowStepAsync(services, OnboardingStep.Notifications);
+		}
+
 		FinishOnShelf(services);
 		return Task.CompletedTask;
+	}
+
+	private static void ShowNotifications(IServiceProvider services)
+	{
+		var page = new OnboardingNotifyPage(services.GetRequiredService<StoreClient>(), services.GetRequiredService<ExternalActivityGuard>(), onboarding: true, _ =>
+		{
+			OnboardingUsage.StepDone(services.GetRequiredService<UsageCounter>(), OnboardingStep.Notifications);
+			FinishOnShelf(services);
+			return Task.CompletedTask;
+		});
+		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(page);
 	}
 
 	/// <summary>Setup is over (Slice 418, mock NO8): onboarding is saved as finished and the locked shelf is the root, with no card.</summary>
@@ -192,7 +225,7 @@ internal static class OnboardingRoute
 	}
 
 	/// <summary>
-	/// The voice step is over (Start reading on NO7, Skip this step on NO5 or NO6, or Continue without recording when the microphone is off): the try is deleted and setup ends on the locked shelf (NO8). <paramref name="tried"/>
+	/// The voice step is over (Start reading on NO7, Skip this step on NO5 or NO6, or Continue without recording when the microphone is off): the try is deleted, the notification step follows where it is due, and setup ends on the locked shelf (NO8). <paramref name="tried"/>
 	/// is false for a skip, so the step counts as passed over.
 	/// </summary>
 	public static async Task VoiceDoneAsync(IServiceProvider services, bool tried)
@@ -202,7 +235,7 @@ internal static class OnboardingRoute
 		// The grown-up leaves the voice step: exactly the clips recorded in it go now (a failure keeps the record, reports the fallback, and the gallery retries). One book's delete, well under 500 ms, so no wait overlay.
 		await OnboardingTryStore.DeleteAsync(services.GetRequiredService<IStoryLibrary>());
 		OnboardingLog($"voice done tried={tried}");
-		FinishOnShelf(services);
+		await NotificationsOrShelfAsync(services);
 	}
 
 	/// <summary>An abandoned try (the setup was left on the voice step or killed, or an earlier delete failed) is deleted at every onboarding step and every gallery appearing, unless onboarding is on the voice step. Nothing happens without a record.</summary>

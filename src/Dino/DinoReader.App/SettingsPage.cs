@@ -297,7 +297,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 		right.Add(SettingsRows.RowsCard(device));
 		if (NewBooksPushController.Available)
 		{
-			right.Add(NewBooksPushCard.Build((title, message, ok) => _owner is { } owner ? LockHolds.WhileAsync("alert", () => owner.DisplayAlertAsync(title, message, ok)) : Task.CompletedTask)); // Slice 470 P5: the new-book alerts switch, only where push exists
+			right.Add(NewBooksPushCard.Build(_services.GetRequiredService<ExternalActivityGuard>())); // Slice 470 P5: the new-book alerts switch, only where push exists
 		}
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] settings columns={_columns}");

@@ -285,9 +285,10 @@ public static class IntroSteps
     public const string Listen = "listen";
     public const string Voice = "voice";
     public const string Corner = "corner";
+    public const string Notifications = "notifications";
 
-    /// <summary>The names of the first run's steps (Slice 362; five shown since Slice 418, Corner is retired but kept), which the Worker lists next to the wizard's.</summary>
-    public static readonly IReadOnlyList<string> Onboarding = [Language, StoryLanguages, Books, Listen, Voice, Corner];
+    /// <summary>The names of the first run's steps (Slice 362; Slice 629 added notifications; Corner is retired but kept), which the Worker lists next to the wizard's.</summary>
+    public static readonly IReadOnlyList<string> Onboarding = [Language, StoryLanguages, Books, Listen, Voice, Notifications, Corner];
 
     /// <summary>The retired add-your-own-book step (Slice 278): no longer shown, but apps released before it still send <c>add:tried</c> and <c>add:skipped</c>, so the Worker keeps the name.</summary>
     public const string Add = "add";

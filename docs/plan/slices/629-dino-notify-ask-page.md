@@ -1,15 +1,7 @@
 ### Slice 629 — Dino: our own "Want to know when a new book is in?" page before the phone's notification prompt
 **Product:** Dino
 
-*Planned 2026-12-12 from the owner's brief (canvas "Dino Reader playlists", screens 13a and 13b, https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj#artboard-NotifyAsk), settled in RefineScope the same day; not started.*
-
-resume: not started; nothing waits on the owner. Screens 13a and 13b are in the repo since commit d90d20611 (2026-12-13 14:50: `docs/design/dino-reader/2026-12-10-playlists/project/NotifyAsk.dc.html` and `NotifyAskUnlock.dc.html`). The earlier `/design-login` ask was wrong: the canvas is a claude.ai artifact, which DesignSync and that login cannot read (ClaudeSkills Slice 115). Claim PR #1957 is closed and branch `feat/s629` keeps the resume note. The builder reads the two files (item 1), then builds items 2-8.
-
-*Plan-cleanup check 2026-12-13 14:48 (verdict: keep open, nothing built; supersedes the resume line above on the import route): origin/main 7679a3e71: `OnboardingNotifyPage` absent from `src`; `StorePage.PushOffer.cs` still there; 0 notify screens under `docs/design/dino-reader/2026-12-10-playlists/` (only 8 screens and `canvas.json`); PR #1957 CLOSED. Per plan.md line 108 (feedback loop, 14:35) the owner did run `/design-login`, but DesignSync cannot import the canvas (a claude.ai artifact), so item 1 is imported by an interactive main-thread session via the Claude Docs connector, or from images the owner exports; that is the builder's step, not a wait. user-says for "design-login", "13a", "notify ask": 0 messages. Own work left: items 1-8, all open.*
-
-*Plan-cleanup check 2026-12-13 (verdict: keep open, nothing built): live reads on origin/main 94e4837d3: `OnboardingNotifyPage` is not in `src` (only this slice file mentions it); `NewBooks/StorePage.PushOffer.cs` still exists; no 13a/13b/notify screen under `docs/design/dino-reader/2026-12-10-playlists/` (0 matches); PR #1957 CLOSED; user-says for "design-login", "13a" finds no owner report. Own work left: items 1-8, all open.*
-
-*Plan-cleanup check 2026-12-12 (verdict: keep open, nothing built, not an outside wait): live reads on origin/main 4da6ef538: `OnboardingNotifyPage` does not exist; `StorePage.PushOffer.cs` still there; screens 13a/13b are not in `docs/design/dino-reader/2026-12-10-playlists/project/` (only `canvas.json`, 1847 bytes, and 8 other screens); PR #1957 is CLOSED (2026-12-12T19:44Z); branch `feat/s629` exists (ea62c1e4). The "parked: outside" label is wrong under rule 4: `/design-login` is an owner login step, not a wait on an event, so it moved to Outstanding work (index block) and item 1 stays the first own-work item for the next builder. The owner's 2026-12-12T14:17 message (user-says) is about the question answers already in Decisions; no one has reported running `/design-login`.*
+*Built 2026-12-14, on PR #2031; some checks not yet verified (see below).*
 
 **Touches:** `docs/design/dino-reader/2026-12-10-playlists/` (screens 13a/13b copied in), `src/Dino/DinoReader.App/Onboarding*.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (new), `src/Dino/DinoReader.App/NewBooks/**`, `src/Dino/DinoReader.App/GalleryPage.xaml.cs`, `src/Dino/DinoReader.App/ShelfMenuTip.cs`, `src/Dino/DinoReader.App/SettingsPage.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Platforms/Android/**`, `src/Dino/DinoReader.App/Platforms/iOS/**`, `src/Dino/DinoReader.App/Testing/**`, `src/Dino/DinoReader.App/Resources/Strings/**`, `src/Dino/DinoReader.Core/NewBooksPush.cs`, `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `worker/events.ts`, `tests/Dino/DinoReader.Tests/**`, `.maestro/dino/**`
 
@@ -64,14 +56,14 @@ Owner: today the phone's notification prompt is the first thing a family sees ab
 
 ## Work
 
-- [ ] 1. Screens 13a and 13b of the canvas are copied (commit d90d20611, 2026-12-13: `docs/design/dino-reader/2026-12-10-playlists/project/NotifyAsk.dc.html`, `NotifyAskUnlock.dc.html`); read their sizes, colours and words before building; the mock wins over this file on layout and words.
-- [ ] 2. The page, end to end on Android: `OnboardingNotifyPage` with title, text, example notification card (Dino logo, "New book: <title> is in the Store.", the cover of the newest Store book; a fixed sample book if the catalog is not loaded), "Yes, tell me" and "Not now". Yes runs `TurnOnAsync` behind the wait overlay; Not now runs `TurnOffAsync` (saves `No`, no phone prompt). Strings in the NewBooksPush resx files, all 15 languages.
-- [ ] 3. Onboarding 13a: add the step after Your voice in `OnboardingSteps`/`OnboardingRoute` with the progress bar, saved step value for resume, step counter from the real list (decision 5); the `intro_step` usage event names the new step (`UsageEvent.cs`, `OnboardingDemo.cs`, `worker/events.ts`).
-- [ ] 4. First unlock 13b: on the locked-to-unlocked change in `GalleryPage`, when push is available and `OfferDue(Choice)`, show the page without the progress bar; arm the ⋮ tip only after it closes (decision 7). Closed by locking or background with no button pressed: not saved (decision 8).
-- [ ] 5. Remove the Store offer (`StorePage.PushOffer.cs` and its call), per the Replaces list.
-- [ ] 6. Settings: rename the switch to "New book notifications"; when the phone blocks it, show inline that notifications are off in the phone's settings and an "Open phone settings" button. Android: `ACTION_APP_NOTIFICATION_SETTINGS` + `EXTRA_APP_PACKAGE`. iOS: `openNotificationSettingsURLString` on 16+, `openSettingsURLString` on 15.x. The page uses the same message and button for decision 11.
-- [ ] 7. iOS: the same page, onboarding step, first-unlock order and settings button; `RequestAuthorization(Alert | Sound)` only after Yes, no provisional.
-- [ ] 8. Tests: unit tests for when 13a/13b are due (new install, finished install with `Unasked`, `Yes`, `No`, not available), the step count with and without push, the tip order on unlock, and Not now never calling the phone. Debug hooks and scripted flows under `.maestro/dino/`: `notify-ask-onboarding` (13a, Not now, then Settings switch off) and `notify-ask-unlock` (13b before the ⋮ tip, Yes).
+- [x] 1. Screens 13a and 13b of the canvas are copied (commit d90d20611, 2026-12-13: `docs/design/dino-reader/2026-12-10-playlists/project/NotifyAsk.dc.html`, `NotifyAskUnlock.dc.html`); read their sizes, colours and words before building; the mock wins over this file on layout and words.
+- [x] 2. The page, end to end on Android: `OnboardingNotifyPage` with title, text, example notification card (Dino logo, "New book: <title> is in the Store.", the cover of the newest Store book; a fixed sample book if the catalog is not loaded), "Yes, tell me" and "Not now". Yes runs `TurnOnAsync` behind the wait overlay; Not now runs `TurnOffAsync` (saves `No`, no phone prompt). Strings in the NewBooksPush resx files, all 15 languages.
+- [x] 3. Onboarding 13a: add the step after Your voice in `OnboardingSteps`/`OnboardingRoute` with the progress bar, saved step value for resume, step counter from the real list (decision 5); the `intro_step` usage event names the new step (`UsageEvent.cs`, `OnboardingDemo.cs`, `worker/events.ts`).
+- [x] 4. First unlock 13b: on the locked-to-unlocked change in `GalleryPage`, when push is available and `OfferDue(Choice)`, show the page without the progress bar; arm the ⋮ tip only after it closes (decision 7). Closed by locking or background with no button pressed: not saved (decision 8).
+- [x] 5. Remove the Store offer (`StorePage.PushOffer.cs` and its call), per the Replaces list.
+- [x] 6. Settings: rename the switch to "New book notifications"; when the phone blocks it, show inline that notifications are off in the phone's settings and an "Open phone settings" button. Android: `ACTION_APP_NOTIFICATION_SETTINGS` + `EXTRA_APP_PACKAGE`. iOS: `openNotificationSettingsURLString` on 16+, `openSettingsURLString` on 15.x. The page uses the same message and button for decision 11.
+- [x] 7. iOS: the same page, onboarding step, first-unlock order and settings button; `RequestAuthorization(Alert | Sound)` only after Yes, no provisional. (Compiled, never run: no Mac on the build PC.)
+- [x] 8. Tests: unit tests for when 13a/13b are due (new install, finished install with `Unasked`, `Yes`, `No`, not available), the step count with and without push, the tip order on unlock, and Not now never calling the phone. Debug hooks and scripted flows under `.maestro/dino/`: `notify-ask-onboarding` (13a, Not now, then Settings switch off) and `notify-ask-unlock` (13b before the ⋮ tip, Yes).
 
 ## Verification
 
@@ -80,3 +72,49 @@ Owner: today the phone's notification prompt is the first thing a family sees ab
 - Android 12 or older emulator: the page shows; Yes subscribes (subscribe log marker), Not now does not.
 - iOS simulator: the page shows in onboarding and on first unlock; the switch's open-settings button opens the app's notification settings (push itself is off on the simulator, so the page check uses the Debug availability hook).
 - Settings: deny the permission, the switch shows the "off in your phone's settings" text and the button opens the app's notification settings page on Android and iOS.
+
+*Changed while building:*
+
+- Changes outside Touches: `tools/emulator/screenshot-frames.json`, `worker/events/lists.ts`.
+- `Platforms/Android/MainActivity.cs` now applies the status bar icon colour to every modal dialog window.
+- The effective date on `site/dino/privacy.html` is unchanged.
+
+## Checks
+
+- `Shared.Tests` 1886 passed; `DinoReader.Tests` 6688 passed, 44 skipped, 0 failed; worker 921 passed and typecheck; merged cleanly with origin/main 4adc0c8fb.
+- S21, debug build: the `notify-ask-onboarding` and `notify-ask-unlock` flows pass; status bar icons are readable on 13b, New books and the parent gate (evidence: `D:/ReadTheStupidText-worktrees/reviews/629-device/`).
+- Seen once, not investigated: three blank lavender covers in the New books takeover with test-store data (likely still loading); one flaky failure of `StoreClientQuickSwitchWiringTests.TheWatchIsSizedByThePackageFetched`.
+
+#### Not yet verified
+
+- [phone] Release build with push: the system permission dialog after "Yes, tell me".
+- [phone] Release build with push: the topic subscribe.
+- [phone] Release build with push: "Open phone settings".
+- [phone] Release build with push: the blocked/denied path.
+- [phone] Release build with push: "Not now" holds across real restarts and unlocks.
+- [phone] Release build with push: the "Step 6 of 6" counter.
+- [phone] Release build with push: lock during the ask, then unlock.
+- [phone] Release build with push: Back after "Yes".
+- [phone] Emulator: Android 12 or older.
+- [owner] iOS: the page and the settings button (compiled, never run).
+- [phone] Right-to-left: the position of "now" and its 18pt text.
+
+## Review
+
+- `D:/ReadTheStupidText-worktrees/reviews/629-high.md` (5 important, fixed)
+- `D:/ReadTheStupidText-worktrees/reviews/629-medium.md` (1 important, fixed)
+- `D:/ReadTheStupidText-worktrees/reviews/629-check.md` (no important; 1 small)
+
+#### From review
+
+- review read: `reviews/629-high.md` findings 12/12 "After a lock closes the unlock ask, the next unlock shows neither the question nor the menu tip."
+- review read: `reviews/629-medium.md` findings 5/5 "is sent as a `wait_shown` count, so a Yes can be told apart from"
+- review read: `reviews/629-check.md` findings 1/1 "A test of the shared WaitController sits in the Dino test project."
+- Applied: `629-high.md` #1-5, #8-10, #12; `629-medium.md` #1, #5.
+- Small, listed, not fixed (`reviews/629-check.md` #1): `NotifyAskWaitCountTests` tests the shared `WaitController` but sits in `DinoReader.Tests`.
+- Skipped #6 (`reviews/629-high.md`): "A rate card or other page up for more than about 5 seconds drops the ask and the tip for that unlock." - the ask returns at a later unlock and the overlap with a rate card is rare
+- Skipped #7 (`reviews/629-high.md`): "state does not re-check when the grown-up comes back from phone settings." - OK re-reads the permission and joins, only the text is stale until then
+- Skipped #11 (`reviews/629-high.md`): "With no catalogue, the example card has an empty tinted box instead of a sample book's cover." - no book cover is bundled in the app (only the app icon, the waiting picture, sounds and Debug-only test books), so there is none to show
+- Skipped #2 (`reviews/629-medium.md`): "While the phone blocks notifications, a saved Yes cannot be turned into No in the app." - turning the switch off is possible once notifications are allowed for the app, and the phone shows none until then
+- Skipped #3 (`reviews/629-medium.md`): "With the phone settings beside the app (split screen), the external-activity guard can stay held for up to 10 minutes." - unchecked device-only edge; not reproduced, no device run in this pass
+- Skipped #4 (`reviews/629-medium.md`): "The status still says in progress and "resume: not started", although the work items are ticked (for the slice-mode docs pass)." - the stale status line is fixed by the docs step

@@ -1,0 +1,50 @@
+# Slice 629 (mock NotifyAskUnlock, frame 13b): an install that never answered is asked at the first unlock, before the menu tip. "Yes, tell me" saves the answer and the tip follows once the page is closed.
+# The push stand-in (new-books mode=push-allow) makes push "available" on a test install and reaches nothing. Unlock through the real grown-up gate.
+# Scripted only. Against a build without the page the NotifyAskPage id never shows, so this flow fails there.
+# layout-check
+# expect-log: [NotifyAsk] shown onboarding=False
+# expect-log: [NotifyAsk] yes state=On
+# expect-log: HOOK shelf-tip ok on
+appId: uk.sirous.dinoreader.dbg
+name: First unlock asks about new book notifications before the menu tip
+---
+- launchApp:
+    # clearState: wipes the dev app's data (settings, own books, the saved push answer and the shown menu tip); fine here: the flow uses the starter shelf only.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: push-allow
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: shelf-tip
+      mode: "on"
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible:
+      id: NotifyAskPage
+    timeout: 30000
+- assertNotVisible:
+    id: ShelfMenuTipGotIt
+- takeScreenshot: shot-notify-ask-unlock
+- tapOn:
+    id: NotifyAskYes
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: ShelfMenuTipGotIt
+    timeout: 30000
+- assertNotVisible:
+    id: NotifyAskPage

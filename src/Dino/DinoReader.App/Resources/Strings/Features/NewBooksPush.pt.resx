@@ -4,13 +4,20 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Quer saber dos livros novos?</value></data>
-  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>O Dino pode enviar uma mensagem curta, no máximo uma vez por semana, quando houver livros novos. Pode desativar a qualquer momento nas Definições.</value></data>
+  <data name="NewBooksPush_OfferTitle" xml:space="preserve"><value>Quer saber quando chegar um livro novo?</value></data>
+  <data name="NewBooksPush_OfferBody" xml:space="preserve"><value>Vamos mostrar uma notificação no telemóvel quando chegar um livro novo. Pode desativar a qualquer momento nas Definições.</value></data>
   <data name="NewBooksPush_OfferYes" xml:space="preserve"><value>Sim, avisem-me</value></data>
-  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>Não, obrigado</value></data>
-  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>Avisar-me dos livros novos</value></data>
+  <data name="NewBooksPush_OfferNo" xml:space="preserve"><value>Agora não</value></data>
+  <data name="NewBooksPush_SwitchTitle" xml:space="preserve"><value>Notificações de livros novos</value></data>
   <data name="NewBooksPush_SwitchSub" xml:space="preserve"><value>Uma mensagem curta, no máximo uma vez por semana, quando chegam livros novos</value></data>
   <data name="NewBooksPush_DeniedTitle" xml:space="preserve"><value>As notificações estão desativadas</value></data>
-  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>Para saber dos livros novos, permita as notificações do Dino nas definições do telemóvel e volte a ativar esta opção.</value></data>
+  <data name="NewBooksPush_DeniedBody" xml:space="preserve"><value>As notificações do Dino estão desativadas nas definições do telemóvel. Ative-as aí para saber dos livros novos.</value></data>
+  <data name="NewBooksPush_OpenSettings" xml:space="preserve"><value>Abrir definições do telemóvel</value></data>
+  <data name="NewBooksPush_AskExample" xml:space="preserve"><value>Exemplo</value></data>
+  <data name="NewBooksPush_AskNow" xml:space="preserve"><value>agora</value></data>
+  <data name="NewBooksPush_AskCard" xml:space="preserve"><value>Livro novo: {0} está na Loja.</value></data>
+  <data name="NewBooksPush_AskSampleTitle" xml:space="preserve"><value>A Galinha Ruiva</value></data>
+  <data name="NewBooksPush_StepName" xml:space="preserve"><value>Notificações</value></data>
+  <data name="NewBooksPush_Waiting" xml:space="preserve"><value>A ativar as notificações</value></data>
   <data name="NewBooksPush_ChannelName" xml:space="preserve"><value>Livros novos</value></data>
 </root>

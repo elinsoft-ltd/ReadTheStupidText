@@ -82,5 +82,7 @@
   { "shot": "spkfirst-action-after-ar-p4", "flow": "spkfirst-action-after", "label": "Slice 491 action after quote ar p4", "mock": "none", "frame": "491" },
   { "shot": "s461-a-shelf-highlight", "flow": "after-onboarding-shelf-store", "label": "Shelf after the intro, first book highlighted", "mock": "none (Slice 461)", "frame": "a" },
   { "shot": "s461-b-store", "flow": "after-onboarding-shelf-store", "label": "Corner store, free books first", "mock": "none (Slice 461)", "frame": "b" },
-  { "shot": "s461-c-restore", "flow": "after-onboarding-shelf-store", "label": "Restore with nothing bought", "mock": "none (Slice 461)", "frame": "c" }
+  { "shot": "s461-c-restore", "flow": "after-onboarding-shelf-store", "label": "Restore with nothing bought", "mock": "none (Slice 461)", "frame": "c" },
+  { "shot": "shot-notify-switch-off", "flow": "notify-ask-onboarding", "label": "Settings switch after Not now (Slice 629)", "mock": "none (no frame for the Settings card)", "frame": "none" },
+  { "shot": "shot-notify-ask-unlock", "flow": "notify-ask-unlock", "label": "Notification question at the first unlock", "mock": "NotifyAskUnlock.dc.html", "frame": "13b" }
 ]
