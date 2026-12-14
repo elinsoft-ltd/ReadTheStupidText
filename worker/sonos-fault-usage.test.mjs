@@ -28,6 +28,17 @@ test("an app version that is not a dotted number is dropped", () => {
   for (const bad of [null, "", "abc", "1.2.3; drop", "household-1"]) assert.equal(linkStepEvent(LinkStep.AppLink, bad, NOW).version, "");
 });
 
+test("a link step from a 99.0.0 test build writes and forwards nothing (Slice 639)", async () => {
+  const { points, usage } = usageOf();
+  const forwarded = [];
+  const teed = { ...usage, tee: (written) => forwarded.push(...written) };
+  assert.equal(await recordLinkStep(teed, LinkStep.ConfirmRefused, REQUEST, "99.0.0", NOW), false);
+  assert.equal(points.length, 0);
+  assert.equal(forwarded.length, 0);
+  assert.equal(await recordLinkStep(teed, LinkStep.ConfirmOk, REQUEST, "99.0.1", NOW), true);
+  assert.equal(points.length, 1);
+});
+
 test("a fault is one sonos_fault row: code, a colon, the SOAP method", () => {
   const event = faultEvent("Client.AuthTokenExpired", "getMetadata", NOW);
   assert.equal(event.name, "sonos_fault");

@@ -5,12 +5,12 @@
 // the oldest days in [today-89, today-2] that have no `rollup_days` row; a day older than today-89 is never read or touched. A day is one
 // D1 batch of exactly 3 statements (delete its rows, ONE multi-row insert of all its rows, mark the day), so data and mark land together or
 // not at all. One AE query per metric covers exactly the run's days (an IN list; 4 fetches a run; a failed or malformed answer skips the
-// whole run, nothing written); a day whose total of a metric is lower than D1's is "kept" (marked in rollup_days, rows untouched except a stale Sonos day's `sonos` rows, which are replaced); a D1
+// whole run, nothing written); a day whose total of a metric (test builds included) is lower than D1's is "kept" (marked in rollup_days, rows untouched except a stale Sonos day's `sonos` rows, which are replaced); a D1
 // batch error skips that day. The run fails unless today's day was written or kept. Counting every D1 statement as a subrequest:
 // 4 AE + 1 done-days read + 1 totals read + 1 stale-Sonos-days read + 12 days x 3 + 1 meta write = 44 at most, then 3 for the retention totals (Slice 500, below) = 47, under 50.
 // Without the STATS binding, the token or the account id it logs and returns: nothing throws.
 
-import { LISTEN_NUMBERS, PLAN_STATES } from "./events.ts";
+import { LISTEN_NUMBERS, PLAN_STATES, TEST_BUILD_VERSION } from "./events.ts";
 
 export const Metric = {
   Downloads: "downloads",
@@ -93,15 +93,20 @@ const VALUE_BY_METRIC: Readonly<Record<MetricName, string>> = {
 };
 
 const DAY_EXPRESSION = "formatDateTime(timestamp, '%Y-%m-%d')";
+// Slice 639: rows test builds wrote before the Worker dropped them; AE cannot delete rows. Speaker rows have an empty version and stay.
+// The retention query filters them out; the metric queries return them with their version, so the lower-total guard can count them.
+const NOT_TEST_BUILD = `blob6 <> '${TEST_BUILD_VERSION}'`;
+/** Ends every `rolled_at`. A day without it was rolled up before test builds were left out, so it is not "done": it is rolled up once more. A rule version, not a date, so it does not depend on the day of the deploy. */
+const ROLLUP_RULE_MARK = "#639";
 
 /** The Analytics Engine SQL for one metric over exactly the given UTC days (an IN list, never a min-max span). */
 export function metricSql(metric: MetricName, days: readonly string[]): string {
   const dayList = days.map((day) => `'${day}'`).join(", ");
   return [
-    `SELECT ${DAY_EXPRESSION} AS day, blob2 AS book, blob7 AS platform, blob12 AS form, ${VALUE_BY_METRIC[metric]} AS value`,
+    `SELECT ${DAY_EXPRESSION} AS day, blob2 AS book, blob7 AS platform, blob12 AS form, blob6 AS version, ${VALUE_BY_METRIC[metric]} AS value`,
     "FROM dino_usage",
     `WHERE ${WHERE_BY_METRIC[metric]} AND ${DAY_EXPRESSION} IN (${dayList})`,
-    "GROUP BY day, book, platform, form",
+    "GROUP BY day, book, platform, form, version",
     "FORMAT JSON",
   ].join("\n");
 }
@@ -133,8 +138,18 @@ export function targetDays(today: string, done: ReadonlySet<string>): string[] {
   return [...old, addDays(today, -1), today];
 }
 
+/** A day's rows: `real` is what D1 stores; `testBuild` only counts towards the lower-total guard. */
+interface DayRows {
+  readonly real: StatRow[];
+  readonly testBuild: StatRow[];
+}
+
+function isTestBuildLine(line: Record<string, unknown>): boolean {
+  return line["version"] === TEST_BUILD_VERSION;
+}
+
 /** One metric's rows over exactly the given UTC days (one fetch); a non-200 or an answer without a `data` array throws (the run is then skipped). */
-async function queryMetric(env: StatsEnv, fetchFn: typeof fetch, metric: MetricName, days: readonly string[]): Promise<StatRow[]> {
+async function queryMetric(env: StatsEnv, fetchFn: typeof fetch, metric: MetricName, days: readonly string[]): Promise<DayRows> {
   const response = await fetchFn(`${AE_SQL_URL}/${env.ANALYTICS_ACCOUNT_ID}/analytics_engine/sql`, {
     method: "POST",
     headers: { Authorization: `Bearer ${env.CF_ANALYTICS_READ_TOKEN}` },
@@ -143,14 +158,18 @@ async function queryMetric(env: StatsEnv, fetchFn: typeof fetch, metric: MetricN
   if (response.status !== 200) throw new Error(`Analytics Engine answered ${response.status} for ${metric}`);
   const body = (await response.json()) as { data?: unknown } | null;
   if (body === null || typeof body !== "object" || !Array.isArray(body.data)) throw new Error(`Analytics Engine answer for ${metric} has no data array`);
-  return toStatRows(metric, body.data as Record<string, unknown>[]);
+  const data = body.data as Record<string, unknown>[];
+  return { real: toStatRows(metric, data.filter((line) => !isTestBuildLine(line))), testBuild: toStatRows(metric, data.filter(isTestBuildLine)) };
 }
 
 /** The run's rows grouped by day: one AE fetch per metric (four in all) covering every target day. */
-async function queryDays(env: StatsEnv, fetchFn: typeof fetch, days: readonly string[]): Promise<Map<string, StatRow[]>> {
+async function queryDays(env: StatsEnv, fetchFn: typeof fetch, days: readonly string[]): Promise<Map<string, DayRows>> {
   const perMetric = await Promise.all(METRICS.map((metric) => queryMetric(env, fetchFn, metric, days)));
-  const byDay = new Map<string, StatRow[]>(days.map((day) => [day, []]));
-  for (const row of perMetric.flat()) byDay.get(row.day)?.push(row);
+  const byDay = new Map<string, DayRows>(days.map((day) => [day, { real: [], testBuild: [] }]));
+  for (const answer of perMetric) {
+    for (const row of answer.real) byDay.get(row.day)?.real.push(row);
+    for (const row of answer.testBuild) byDay.get(row.day)?.testBuild.push(row);
+  }
   return byDay;
 }
 
@@ -168,14 +187,19 @@ const MARK_DAY_SQL = "INSERT INTO rollup_days (day, rolled_at) VALUES (?, ?) ON 
 // even when the guard keeps the other platforms, so a stale day is never stale after one run. A day with no such row keeps the full guard.
 const STALE_SONOS_DAYS = `SELECT day FROM daily_stats WHERE platform = '${Platform.Sonos}' AND metric = '${Metric.SecondsEstimated}'`;
 const DAYS_TOTALS_SQL = `SELECT day, metric, SUM(value) AS total FROM daily_stats WHERE day >= ? AND day <= ? AND NOT (platform = '${Platform.Sonos}' AND day IN (${STALE_SONOS_DAYS})) GROUP BY day, metric`;
-const DONE_DAYS_SQL = `SELECT day FROM rollup_days WHERE day >= ? AND day <= ? AND day NOT IN (${STALE_SONOS_DAYS})`;
+const DONE_DAYS_SQL = `SELECT day FROM rollup_days WHERE day >= ? AND day <= ? AND rolled_at LIKE '%${ROLLUP_RULE_MARK}' AND day NOT IN (${STALE_SONOS_DAYS})`;
 const STALE_DAYS_SQL = `SELECT DISTINCT day FROM daily_stats WHERE day >= ? AND day <= ? AND platform = '${Platform.Sonos}' AND metric = '${Metric.SecondsEstimated}'`;
 const DELETE_SONOS_DAY_SQL = `DELETE FROM daily_stats WHERE day = ? AND platform = '${Platform.Sonos}'`;
+
+/** The `rolled_at` value every writer of `rollup_days` binds. */
+function rolledAt(now: number): string {
+  return `${new Date(now).toISOString()}${ROLLUP_RULE_MARK}`;
+}
 
 /** Replaces one UTC day in one D1 batch of exactly 3 statements: delete its rows, insert all the new ones at once, mark the day done. All or nothing. */
 async function replaceDay(db: D1Database, day: string, rows: readonly StatRow[], now: number): Promise<void> {
   const rowsJson = JSON.stringify(rows.map((row) => ({ day: row.day, book: row.book, platform: row.platform, metric: row.metric, value: row.value })));
-  await db.batch([db.prepare(DELETE_DAY_SQL).bind(day), db.prepare(INSERT_DAY_SQL).bind(rowsJson), db.prepare(MARK_DAY_SQL).bind(day, new Date(now).toISOString())]);
+  await db.batch([db.prepare(DELETE_DAY_SQL).bind(day), db.prepare(INSERT_DAY_SQL).bind(rowsJson), db.prepare(MARK_DAY_SQL).bind(day, rolledAt(now))]);
 }
 
 function totalsOf(rows: readonly { readonly metric: string; readonly value: number }[]): Map<string, number> {
@@ -202,22 +226,23 @@ async function staleSonosDays(db: D1Database, first: string, last: string): Prom
   return new Set((result.results ?? []).map((row) => row.day));
 }
 
-/** True when any metric's new total for the day is lower than the total D1 already holds (AE only appends inside its retention, so that answer is partial). A stale Sonos day leaves its Sonos rows out of the fresh side, as the stored side does. */
-function lowerThanStored(stored: ReadonlyMap<string, number> | undefined, rows: readonly StatRow[], staleSonos: boolean): boolean {
-  const fresh = totalsOf(staleSonos ? rows.filter((row) => row.platform !== Platform.Sonos) : rows);
+/** True when any metric's new total for the day is lower than the total D1 already holds (AE only appends inside its retention, so that answer is partial). The fresh side counts test-build rows too, because a total stored before Slice 639 holds them. A stale Sonos day leaves its Sonos rows out of the fresh side, as the stored side does. */
+function lowerThanStored(stored: ReadonlyMap<string, number> | undefined, rows: DayRows, staleSonos: boolean): boolean {
+  const all = [...rows.real, ...rows.testBuild];
+  const fresh = totalsOf(staleSonos ? all.filter((row) => row.platform !== Platform.Sonos) : all);
   return [...(stored ?? [])].some(([metric, total]) => (fresh.get(metric) ?? 0) < total - TOTAL_EPSILON);
 }
 
 /** Marks a day done without touching its rows (D1 already holds the higher, correct data), so it takes no more backfill slots. */
 async function markDay(db: D1Database, day: string, now: number): Promise<void> {
-  await db.batch([db.prepare(MARK_DAY_SQL).bind(day, new Date(now).toISOString())]);
+  await db.batch([db.prepare(MARK_DAY_SQL).bind(day, rolledAt(now))]);
 }
 
 /** A stale Sonos day whose other platforms are kept: the `sonos` platform is replaced as a whole (every `sonos` row of the day, all metrics, deleted; the re-roll's filtered `sonos` rows inserted; the day marked) in one 3-statement batch, so the day is never stale again. */
 async function replaceSonosOnly(db: D1Database, day: string, rows: readonly StatRow[], now: number): Promise<void> {
   const sonos = rows.filter((row) => row.platform === Platform.Sonos);
   const rowsJson = JSON.stringify(sonos.map((row) => ({ day: row.day, book: row.book, platform: row.platform, metric: row.metric, value: row.value })));
-  await db.batch([db.prepare(DELETE_SONOS_DAY_SQL).bind(day), db.prepare(INSERT_DAY_SQL).bind(rowsJson), db.prepare(MARK_DAY_SQL).bind(day, new Date(now).toISOString())]);
+  await db.batch([db.prepare(DELETE_SONOS_DAY_SQL).bind(day), db.prepare(INSERT_DAY_SQL).bind(rowsJson), db.prepare(MARK_DAY_SQL).bind(day, rolledAt(now))]);
 }
 
 async function doneDays(db: D1Database, today: string): Promise<Set<string>> {
@@ -228,15 +253,15 @@ async function doneDays(db: D1Database, today: string): Promise<Set<string>> {
 type DayOutcome = { readonly kind: "written"; readonly rows: number } | { readonly kind: "kept" } | { readonly kind: "failed" };
 
 /** Writes one day (one D1 batch): kept when AE's total is lower than D1's (marked, rows untouched), failed when the D1 batch throws (logged, retried next run). */
-async function rollupDay(db: D1Database, day: string, rows: readonly StatRow[], stored: ReadonlyMap<string, number> | undefined, now: number, staleSonos: boolean): Promise<DayOutcome> {
+async function rollupDay(db: D1Database, day: string, rows: DayRows, stored: ReadonlyMap<string, number> | undefined, now: number, staleSonos: boolean): Promise<DayOutcome> {
   try {
     if (lowerThanStored(stored, rows, staleSonos)) {
       console.error(`stats-rollup: lower total from AE for ${day}, kept D1's rows`);
-      await (staleSonos ? replaceSonosOnly(db, day, rows, now) : markDay(db, day, now));
+      await (staleSonos ? replaceSonosOnly(db, day, rows.real, now) : markDay(db, day, now));
       return { kind: "kept" };
     }
-    await replaceDay(db, day, rows, now);
-    return { kind: "written", rows: rows.length };
+    await replaceDay(db, day, rows.real, now);
+    return { kind: "written", rows: rows.real.length };
   } catch (error) {
     console.error(`stats rollup: D1 batch failed for ${day}, retried next run: ${error instanceof Error ? error.message : String(error)}`);
     return { kind: "failed" };
@@ -260,7 +285,7 @@ export async function runRollup(env: StatsEnv, now: number = Date.now(), fetchFn
   const db = env.STATS;
   const today = isoDay(now);
   let days: string[];
-  let byDay: Map<string, StatRow[]>;
+  let byDay: Map<string, DayRows>;
   try {
     days = targetDays(today, await doneDays(db, today));
     byDay = await queryDays(env, fetchFn, days);
@@ -279,7 +304,7 @@ export async function runRollup(env: StatsEnv, now: number = Date.now(), fetchFn
 // ---- Retention totals (Slice 500) ------------------------------------------------------------------------------------------
 // After the daily_stats days are written, the same run saves one more table, `retention_stats`: a daily total per (day, event, install-age range, launch range, listen range, plan state, UI language,
 // playback language) for the events `app_opened` and `book_listened` (the stats page's "Staying with you" view). It costs 3 more subrequests (1 AE query over the written days, one D1 batch of 2 statements:
-// delete those days' rows, one multi-row insert per 250 rows: normally one), so a full run is 47 at most with one chunk and 1 more per extra 250 rows. Only a day whose daily_stats rows were written this run is replaced: a kept day (AE is partial there) or a failed day keeps D1's retention rows, because replacing them would swap D1's only full copy for AE's partial or empty answer (review finding 1). A day whose retention step failed once is retried while it is still a target day (today, yesterday and any day the daily rollup has not finished); days the daily rollup already finished before this slice are not backfilled (history starts at the first run after deploy). A failure here (the table not created yet, AE down) is logged and never fails the run.
+// delete those days' rows, one multi-row insert per 250 rows: normally one), so a full run is 47 at most with one chunk and 1 more per extra 250 rows. Only a day whose daily_stats rows were written this run is replaced: a kept day (AE is partial there) or a failed day keeps D1's retention rows, because replacing them would swap D1's only full copy for AE's partial or empty answer (review finding 1). A day whose retention step failed once is retried while it is still a target day (today, yesterday and any day the daily rollup has not finished); days the daily rollup already finished are not backfilled, except once: a day finished without the Slice 639 mark is rolled up again, so if its daily_stats rows are written then, its retention rows are too, even for a day from before Slice 500. A failure here (the table not created yet, AE down) is logged and never fails the run.
 
 export const RETENTION_EVENTS = ["app_opened", "book_listened"] as const;
 const NO_VALUE = "none";
@@ -303,7 +328,7 @@ export function retentionSql(days: readonly string[]): string {
   return [
     `SELECT ${DAY_EXPRESSION} AS day, blob1 AS event, blob18 AS install_age, blob19 AS launch_no, double7 AS listen_code, double8 AS plan_code, blob17 AS ui_lang, blob3 AS language, SUM(_sample_interval * double1) AS value`,
     "FROM dino_usage",
-    `WHERE blob1 IN (${events}) AND blob7 NOT IN ('${Platform.Sonos}', '${Platform.Alexa}') AND ${DAY_EXPRESSION} IN (${dayList})`,
+    `WHERE blob1 IN (${events}) AND blob7 NOT IN ('${Platform.Sonos}', '${Platform.Alexa}') AND ${NOT_TEST_BUILD} AND ${DAY_EXPRESSION} IN (${dayList})`,
     "GROUP BY day, event, install_age, launch_no, listen_code, plan_code, ui_lang, language",
     "FORMAT JSON",
   ].join("\n");
@@ -381,7 +406,7 @@ function failRun(reason: string): RollupResult {
 }
 
 /** One D1 totals read, then one 3-statement D1 batch per day (at most 12 days): decides each day, and the run fails unless today's day was written or kept. */
-async function writeDays(db: D1Database, days: readonly string[], byDay: ReadonlyMap<string, readonly StatRow[]>, today: string, now: number): Promise<RollupResult> {
+async function writeDays(db: D1Database, days: readonly string[], byDay: ReadonlyMap<string, DayRows>, today: string, now: number): Promise<RollupResult> {
   const stored = await storedTotals(db, days[0] ?? today, today);
   const stale = await staleSonosDays(db, days[0] ?? today, today);
   const written: string[] = [];
@@ -389,7 +414,7 @@ async function writeDays(db: D1Database, days: readonly string[], byDay: Readonl
   const skipped: string[] = [];
   let rows = 0;
   for (const day of days) {
-    const outcome = await rollupDay(db, day, byDay.get(day) ?? [], stored.get(day), now, stale.has(day));
+    const outcome = await rollupDay(db, day, byDay.get(day) ?? { real: [], testBuild: [] }, stored.get(day), now, stale.has(day));
     if (outcome.kind === "written") {
       written.push(day);
       rows += outcome.rows;

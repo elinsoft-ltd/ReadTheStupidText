@@ -1,16 +1,47 @@
 ### Slice 639 — Dino: keep 99.0.0 test-build events out of production analytics
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2026-12-14, not yet verified live: item 4 is open (the Worker is not deployed), and the saved Ninjalog dashboards are not uploaded.*
 
 *Plan-cleanup check 2026-12-13: keep open. Worker ingest (`worker/events/dino.ts`, `batch.ts`) has no 99.0.0 filter (`git grep "99\.0\.0" origin/main -- worker` finds nothing), so items 1, 2 and 4 are open. Item 3 is partly done: `.claude/skills/summary-of-the-day/SKILL.md` line 27 already runs all queries with `version!=99.0.0 version!=1.0`; the analytics-query reader was not checked (global skill).*
 
 **Why:** Slice 572 found rows with app version `99.0.0` in production `dino_usage`. 99.0.0 is the version the emulator and phone Debug builds are stamped with (`$script:EmulatorDinoDisplayVersion` in `tools/emulator/build-cache.ps1`, Slice 433/448) and the iOS simulator workflow (Slice 244). Test builds reach production analytics, against the rule that analytics count only real production users.
 
 **Work:**
-1. Read `dino_usage` (analytics-query) for `blob` app version `99.0.0`: count, platforms, dates, events.
-2. Stop them at the source: the Worker ingest (`worker/events/dino.ts`, `worker/events/batch.ts`) drops events from a debug/test build, or the Debug builds send nothing (`production-only-analytics`). Test: a 99.0.0 event is not stored.
-3. Make every reader of `dino_usage` (summary-of-the-day, analytics-query) exclude version 99.0.0 until old rows age out.
-4. Verify live after the deploy: a stamped emulator build opens the app and no new 99.0.0 row appears.
+- [x] 1. Read `dino_usage` (analytics-query) for `blob` app version `99.0.0`: count, platforms, dates, events.
+- [x] 2. Stop them at the source: the Worker ingest (`worker/events/dino.ts`, `worker/events/batch.ts`) drops events from a debug/test build, or the Debug builds send nothing (`production-only-analytics`). Test: a 99.0.0 event is not stored.
+- [x] 3. Make every reader of `dino_usage` (summary-of-the-day, analytics-query) exclude version 99.0.0 until old rows age out.
+- [ ] 4. Verify live after the deploy: a stamped emulator build opens the app and no new 99.0.0 row appears.
+
+**Item 1 result** (read 2026-12-14, read-only Analytics Engine, 90 days): 72 weighted events with version 99.0.0 (android 71, sonos 1), first 2026-12-08, last 2026-12-12; top events `tap` 21, `screen` 17, `fallback` 7.
+
+*Changed while building:*
+- The Worker drops 99.0.0 through `isUnstampedVersion` (`worker/events/dino.ts`) and drops Sonos link confirms from unstamped builds (`worker/sonos-fault-usage.ts`).
+- The repo readers and the Ninjalog templates exclude 99.0.0.
+- The stats rollup (`worker/stats-rollup.ts`) rolls up again any day without the `#639` mark.
 
 **Touches:** `worker/events/dino.ts`, `worker/events/batch.ts`, `.claude/skills/summary-of-the-day/SKILL.md`, tests under `worker/`.
+
+#### From review
+- review read: `reviews/639-high.md` findings 5/5 "The added filter has no space after it"
+- review read: `reviews/639-medium.md` findings 5/5 "so their test counts stay for good"
+- Applied from `reviews/639-high.md`: #1 (space after the 99.0.0 filter in the Ninjalog queries), #2 (lower-total guard and the re-roll of days holding test counts), #3 (Sonos link steps from test builds).
+- Applied from `reviews/639-medium.md`: #1 (done days are marked by rule version `#639`, not by date), #2 (retention rows for days before Slice 500), #4 (test for a day without the mark).
+- Skipped #4 (`reviews/639-high.md`): "The new note says every query takes the 99.0.0 filter, but the copy-paste query blocks were not changed." - the note at the top of each doc already tells the reader to add the filter to a query.
+- Skipped #5 (`reviews/639-high.md`): "The client rule no longer equals the Worker's, though `worker/CLAUDE.md:55` says to keep them equal." - the client file is outside this slice's Touches; the Worker drops what a 99.0.0 build sends (the Sonos confirm route included, fixed as #3), so nothing is recorded.
+- Skipped #3 (`reviews/639-medium.md`): "A retention step that fails during the one-time re-roll is not retried for old days, so their `retention_stats` rows keep the test counts." - needs a transient retention query failure during one of the few one-time re-roll runs; the counts left behind are a handful of test rows.
+- Skipped #5 (`reviews/639-medium.md`): "The new test checks the space after `99.0.0`, not that every `dino_usage` widget has the filter." - all current widgets carry the filter; the test is there to guard the query parse error.
+
+## Review
+- `D:\ReadTheStupidText-worktrees\reviews\639-high.md`
+- `D:\ReadTheStupidText-worktrees\reviews\639-medium.md`
+
+#### For CLAUDE.md
+Index pass: both rules go in `worker/CLAUDE.md`, as changes to the lines named.
+- Line 55: the Worker's `isUnstampedVersion` (`worker/events/dino.ts`) also drops the test-build version 99.0.0; the client rule (`UsageEligibility.cs`) does not, so the two are equal apart from that. (Slice 639: docs/plan/slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md)
+- Line 61: the stats rollup's oldest-days backfill also takes days whose `rollup_days` row lacks the `#639` mark (`worker/stats-rollup.ts`). (Slice 639: docs/plan/slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md)
+- Analytics section: every query of `dino_usage` (the `analytics-query` agent too) adds `blob6 <> '99.0.0'` (Ninjalog: `version!=99.0.0`), because Analytics Engine cannot delete the test rows written before the Worker dropped them. (Slice 639: docs/plan/slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md)
+
+#### Not yet verified
+- [phone] After the deploy (item 4): merges carry the skip-ci marker, so the Worker is not live until a Workers Builds run of `main`; then open a stamped emulator build and confirm no new 99.0.0 row appears in `dino_usage`.
+- [session] After the merge: upload the saved Ninjalog dashboards (`node tools/dino/ninjalog-dashboards.mjs --upload`); not done yet.
