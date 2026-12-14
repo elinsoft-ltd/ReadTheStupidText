@@ -1,7 +1,7 @@
 ### Slice 639 — Dino: keep 99.0.0 test-build events out of production analytics
 **Product:** Dino
 
-*Built 2026-12-14, not yet verified live: item 4 is open (the Worker is not deployed), and the saved Ninjalog dashboards are not uploaded.*
+*Built 2026-12-14, not yet verified live: item 4 is open (the Worker is not deployed). The Ninjalog dashboards are uploaded.*
 
 *Plan-cleanup check 2026-12-13: keep open. Worker ingest (`worker/events/dino.ts`, `batch.ts`) has no 99.0.0 filter (`git grep "99\.0\.0" origin/main -- worker` finds nothing), so items 1, 2 and 4 are open. Item 3 is partly done: `.claude/skills/summary-of-the-day/SKILL.md` line 27 already runs all queries with `version!=99.0.0 version!=1.0`; the analytics-query reader was not checked (global skill).*
 
@@ -48,4 +48,8 @@ Index pass: both rules go in `worker/CLAUDE.md`, as changes to the lines named.
 
 #### Not yet verified
 - [phone] After the deploy (item 4): merges carry the skip-ci marker, so the Worker is not live until a Workers Builds run of `main`; then open a stamped emulator build and confirm no new 99.0.0 row appears in `dino_usage`.
-- [session] After the merge: upload the saved Ninjalog dashboards (`node tools/dino/ninjalog-dashboards.mjs --upload`); not done yet.
+
+#### Ninjalog dashboards (2026-12-14)
+- The 5 dashboards were uploaded after the merge and read back.
+- Follow-up: the span widgets (`event-flow`, `where-sessions-end`) and the `index=dino_spans` queries in `docs/analytics/ninjalog-queries.md` now take `version!=99.0.0`. The 4 "New users" dashboards were saved live with only those two queries changed, and read back.
+- Live check, 2026-11-01 to 2026-12-14: spans 33714 to 33643 (71 test spans dropped); event-flow total 32885 to 32817; where-sessions-end 1601 to 1598.
