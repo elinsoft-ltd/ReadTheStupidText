@@ -80,24 +80,24 @@ index=dino_usage platform=android | stats count as events, count(eval(installAge
 
 ## Event flow and journeys (spans, Slice 421)
 
-Each Dino session is also one trace in index `dino_spans` (trace id = the session, span = one count, parent = the previous `seq`). Run these in Ninjalog Search once spans arrive. A lost event cuts the chain, so paths after a gap start a new branch.
+Each Dino session is also one trace in index `dino_spans` (trace id = the session, span = one count, parent = the previous `seq`). Run these in Ninjalog Search once spans arrive. A lost event cuts the chain, so paths after a gap start a new branch. Every query of `index=dino_spans` also takes `version!=99.0.0` (Slice 639): old test-build spans are still there.
 
 Event flow (step to step):
 
 ```
-index=dino_spans | spantree | stats count by parent.name, span.name | sort -count
+index=dino_spans version!=99.0.0 | spantree | stats count by parent.name, span.name | sort -count
 ```
 
 Where sessions end:
 
 ```
-index=dino_spans | spantree | where child_count=0 | stats count by span.name | sort -count
+index=dino_spans version!=99.0.0 | spantree | where child_count=0 | stats count by span.name | sort -count
 ```
 
 Screens a session visited (the screen spans only, one row per session; this is the set of screens, not their order, because `values()` returns distinct sorted values; the order is the waterfall below or `span.path` from `spantree`):
 
 ```
-index=dino_spans name=screen | stats values(span.name) by trace_id
+index=dino_spans version!=99.0.0 name=screen | stats values(span.name) by trace_id
 ```
 
 One session as a waterfall (replace `<session>` with the 32-character session id):

@@ -79,7 +79,7 @@
       "y": 13,
       "w": 6,
       "h": 5,
-      "query": "index=dino_spans platform=ios | spantree | stats count by parent.name, span.name | sort -count",
+      "query": "index=dino_spans version!=99.0.0 platform=ios | spantree | stats count by parent.name, span.name | sort -count",
       "range": "7d",
       "viz": "table",
       "options": {
@@ -93,7 +93,7 @@
       "y": 13,
       "w": 6,
       "h": 5,
-      "query": "index=dino_spans platform=ios | spantree | where child_count=0 | stats count by span.name | sort -count",
+      "query": "index=dino_spans version!=99.0.0 platform=ios | spantree | where child_count=0 | stats count by span.name | sort -count",
       "range": "7d",
       "viz": "table",
       "options": {
