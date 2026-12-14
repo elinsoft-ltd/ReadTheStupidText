@@ -1,7 +1,7 @@
 ### Slice 641 — Dino: a reader schema version, book files that say which readers they support, and no book update the app cannot read
 **Product:** Dino
 
-*Built 2026-12-14 (PR #2016), not merged; Android emulator flows run, iOS simulator flow and real phone not yet verified.*
+*Built 2026-12-14 (PR #2016); Android emulator flows and the iOS simulator flow passed, real phone not run.*
 
 **Touches:** `src/Dino/DinoReader.Core/**`, `src/Dino/DinoReader.App/BookUpdater.cs`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `tools/dino/DinoReader.BookBuilder/**`, `tools/dino/reader-schema/` (new), `worker/**`, `.github/scripts/check-reader-schema.mjs` (new), `.github/scripts/check-reader-schema.test.mjs` (new), `.github/workflows/tests.yml`, `.github/workflows/pr-gate.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/dino-store.yml`, `.claude/skills/reader-schema-bump/SKILL.md` (new), `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`
 
@@ -126,8 +126,9 @@ review read: reviews/641-check.md findings 2/2 "never confirms it finished befor
 - Root `CLAUDE.md`, *Where the rules live*: `.claude/skills/reader-schema-bump/SKILL.md` — any change to how a Dino book is read raises `ReaderSchema.Version`; `check-reader-schema.mjs` fails the pull request otherwise. (Slice 641: docs/plan/slices/641-dino-reader-schema-version.md)
 - `src/Dino/DinoReader.Core/CLAUDE.md` and `tools/CLAUDE.md`: a book language's fields are `Schema-version` and `Compatibility-Schema-Versions`; no fields means version 1; the builder, never a person, writes the compatibility list. (Slice 641: docs/plan/slices/641-dino-reader-schema-version.md)
 
+iOS simulator (run [49224639854](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/49224639854)): `update-blocked-by-sound-reader` passed (280 s); `book_update skipped_schema:1:2` and `book_update updated` both found.
+
 #### Not yet verified
 
-- [session] iOS: the `update-blocked-by-sound-reader` flow on the simulator job `dinoreader-ios-sim.yml`, to be dispatched after the push.
 - [phone] The real phone (S21) was not run.
 - [session] After the merge, the next store publish run's log shows `check-schema` passing for every book and language.
