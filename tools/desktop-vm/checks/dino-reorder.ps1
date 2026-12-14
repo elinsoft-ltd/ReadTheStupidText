@@ -211,23 +211,12 @@ function Get-FirstRowRects {
 }
 
 function Get-GridEdge {
-    # The grid's left edge and the first tile's top, measured from a tile that is NOT the lifted one (the lift scales it about 9 px each side, so its own left edge is off the grid's):
-    # the leftmost tile of normal width (the narrowest ones) at row position k puts the grid edge at its X - k * (width + gap). Returns @{ Left; Top } in physical pixels, or $null when no tile shows.
-    # Only ReorderTile rects are used (never ReorderCover, which is wider). The gap is measured between two non-lifted neighbours when the row has them, else the mock gap * scale.
-    # With one book only the lifted tile exists: the inset is not measurable, Left is $null and Note says so (the caller skips the inset assertion).
-    param([double] $Scale)
+    # The grid's left edge and the first tile's top: no tile starts lifted (Slice 628), so both come from the first row's leftmost tile. Returns @{ Left; Top; Measured } in physical
+    # pixels, or $null when no tile shows. Only ReorderTile rects are used (never ReorderCover, which is wider).
     $row = @(Get-FirstRowRects 'ReorderTile')
     if ($row.Count -eq 0) { return $null }
-    $normalW = ($row | Measure-Object -Property W -Minimum).Minimum
-    $normal = @(for ($k = 0; $k -lt $row.Count; $k++) { if ($row[$k].W -le $normalW * 1.02) { [pscustomobject]@{ K = $k; X = $row[$k].X; W = $row[$k].W; Y = $row[$k].Y } } })
-    if ($row.Count -eq 1) { return @{ Left = $null; Top = $row[0].Y; Note = '1 book: inset not measurable'; Measured = "tile X=$($row[0].X) W=$($row[0].W) (lifted, only tile)" } }
-    $gap = $MockGapDp * $Scale
-    for ($i = 0; $i -lt $normal.Count - 1; $i++) {
-        if ($normal[$i + 1].K -eq $normal[$i].K + 1) { $gap = $normal[$i + 1].X - ($normal[$i].X + $normal[$i].W); break }
-    }
-    $t = $normal[0]
-    $left = $t.X - $t.K * ($t.W + $gap)
-    return @{ Left = $left; Top = $t.Y; Note = $null; Measured = "tile index $($t.K) X=$($t.X) W=$($t.W) gap=$gap -> grid edge $left" }
+    $t = $row[0]
+    return @{ Left = $t.X; Top = $t.Y; Measured = "tile X=$($t.X) W=$($t.W) -> grid edge $($t.X)" }
 }
 
 function Get-HintBottom {
@@ -276,12 +265,10 @@ Invoke-Check -ResultFile $ResultFile -Body {
         # The layer covers the whole page including the rail: the grid starts 40 dp from the layer's own left edge, no rail offset.
         $view = Get-ReorderViewRect
         $scale = Get-DisplayScale
-        $edge = Get-GridEdge $scale
+        $edge = Get-GridEdge
         if ($null -eq $edge) { throw 'CHECK ERROR (not an app failure): the first reorder tile is not in the UIA tree' }
         $wantInset = $MockSidePaddingDp * $scale
-        $insetNote = $edge.Note
-        $inset = if ($null -ne $edge.Left) { $edge.Left - $view.X } else { $null }
-        if ($null -ne $inset) { $insetNote = "inset (not asserted): $inset px (mock $wantInset, $($edge.Measured), layer X=$($view.X))" }
+        $insetNote = "inset (not asserted): $($edge.Left - $view.X) px (mock $wantInset, $($edge.Measured), layer X=$($view.X))"
         $MockColumns = Get-MockColumns ($view.Width / $scale)
         # Slice 321: the inset is printed, not asserted (UIA tile bounds read 6-7 px less than the screenshot shows; the mock inset is shown by reorder2.png).
         $allNumbers = "$insetNote, scale $scale, layer $($view.X),$($view.Y) $($view.Width)x$($view.Height)"

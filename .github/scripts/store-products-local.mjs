@@ -14,17 +14,16 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { APPLE_SECRETS, DEFAULT_SECRETS_ROOT, parseEnvText, readEnvFile } from './store-env.mjs';
 import { isEntryScript } from './store-products.mjs';
 
-export { isEntryScript };
+export { isEntryScript, parseEnvText };
 
-const DEFAULT_SECRETS_ROOT = 'D:/secrets';
 const DINO_SECRETS = 'dinoreader/secrets.env';
-const APPLE_SECRETS = 'lets-call-mom/secrets.env';
 const PLAY_PATH_KEY = 'DINOREADER_PLAY_SERVICE_ACCOUNT_JSON';
 const APPLE_KEYS = ['ASC_API_KEY_P8_BASE64', 'ASC_API_KEY_ID', 'ASC_API_ISSUER_ID'];
 const MS_KEY_MAP = { MS_STORE_TENANT_ID: 'MS_SUBMISSION_TENANT_ID', MS_STORE_CLIENT_ID: 'MS_SUBMISSION_CLIENT_ID', MS_STORE_CLIENT_SECRET: 'MS_SUBMISSION_CLIENT_SECRET' };
@@ -33,22 +32,6 @@ const TEMPLATE_ADDON_KEY = 'MICROSOFT_TEMPLATE_ADDON_ID';
 const DEFAULT_TEMPLATE_ADDON_ID = '9P7HG6S98TVG'; // the published Goldilocks book add-on (uk.sirous.dinoreader.book.goldilocks), verified live 2026-12-02 (Slice 492)
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'store-products.mjs');
 
-/** Pure: one value text with its inline comment (` #...` after an unquoted value) and one pair of quotes removed. */
-function envValue(raw) {
-    const trimmed = raw.trim();
-    const quoted = /^(["'])(.*?)\1(\s+#.*)?$/.exec(trimmed);
-    if (quoted) return quoted[2];
-    return trimmed.replace(/\s+#.*$/, '');
-}
-
-/** Pure: `KEY=value` lines (comments and blanks skipped, a leading `export `, a trailing inline ` # comment` and one pair of quotes removed) as an object. */
-export function parseEnvText(text) {
-    const pairs = text.split(/\r?\n/)
-        .filter((line) => line.includes('=') && !line.trimStart().startsWith('#'))
-        .map((line) => [line.slice(0, line.indexOf('=')).trim().replace(/^export\s+/, ''), envValue(line.slice(line.indexOf('=') + 1))]);
-    return Object.fromEntries(pairs);
-}
-
 /** Pure: the environment the script needs, built from the parsed secrets files; `readPlayJson(path)` returns the service-account file's text. Keys that are absent are left out, so the script names the missing one. */
 export function storeEnvFrom(dino, apple, readPlayJson) {
     const env = { MS_STORE_APP_ID: DINO_STORE_APP_ID };
@@ -56,12 +39,6 @@ export function storeEnvFrom(dino, apple, readPlayJson) {
     for (const key of APPLE_KEYS) if (apple[key]) env[key] = apple[key];
     if (dino[PLAY_PATH_KEY]) env[PLAY_PATH_KEY] = readPlayJson(dino[PLAY_PATH_KEY]);
     return env;
-}
-
-function readEnvFile(root, relative) {
-    const path = join(root, relative);
-    if (!existsSync(path)) throw new Error(`the secrets file ${path} does not exist (set SECRETS_ROOT or clone the secrets store)`);
-    return parseEnvText(readFileSync(path, 'utf8'));
 }
 
 /** Reads the secrets store into a child environment. Never logs a value. `microsoftOnly` (the read-only --check-prices) reads only the Microsoft keys file: no Apple file, no Play service-account file. */
