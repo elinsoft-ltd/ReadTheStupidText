@@ -82,6 +82,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 641: Dino: a reader schema version, book files that say which readers they support, and no book update the app cannot read ([slice](slices/641-dino-reader-schema-version.md))
+- [session] The Worker changes (`worker/events.ts`, `worker/stories.ts`) are not live: the merge carried [skip ci] and Workers Builds skips such merges, so they go live only with a Workers Builds run of main that succeeds.
+- [phone] The real phone (S21) was not run.
+- [session] After the merge, the next store publish run's log shows `check-schema` passing for every book and language.
+- [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
+
 ### Slice 598: Dino: playlists for grown-ups ([slice](slices/598-dino-playlists.md))
 - [session] Windows VM: `tools/desktop-vm/checks/dino-playlists.ps1` (tab, two-book playlist, reading lock) was written but not run.
 - [owner] iPhone: `IosNowPlaying.cs` and `MusicPlayer.ios.cs` are not compiled or run (no Mac); every iPhone line of the slice's Verification is open.
@@ -108,6 +114,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
 
 ### Slice 561: Dino: the iOS checks that need no real iPhone run on the simulator ([slice](slices/561-dino-ios-checks-on-the-simulator.md))
+- [owner] **You:** merge PR #2018 | open https://github.com/elinsoft-ltd/ReadTheStupidText/pull/2018 and press "Merge pull request"
 - [cloud] Not yet proven on the simulator: the drag drop slot (`swipe` moves nothing on iOS 27.2), the 1x default (the assert also matches the option label), the Farsi half of the line reader, and the pictures and looks the passed-lines paragraph names.
 - [cloud] Batch 4 line 814 (Slice 248): the log marker `[Reading] left the page, read stopped` was not seen in run 48464596446. (live check 2026-12-13: unreachable: run 49133144310 lost the simulator before `ios-leave-book-stops-read` ran)
 - [owner] Batch 4 lines 676/677 (Slice 323): the Vazirmatn font look is a person's read.
