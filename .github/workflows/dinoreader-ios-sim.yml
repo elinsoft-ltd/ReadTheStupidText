@@ -26,7 +26,7 @@ on:
         type: string
         default: ''
       device_patterns:
-        description: 'Slice 387: optional SIM_DEVICE_PATTERNS for ios-sim-boot.sh (e.g. Pro Max), empty = the smallest iPhone'
+        description: 'Slice 387: optional SIM_DEVICE_PATTERNS for ios-sim-boot.sh (whole device name, e.g. iPhone .* Pro Max), empty = the smallest iPhone'
         required: false
         type: string
         default: ''
