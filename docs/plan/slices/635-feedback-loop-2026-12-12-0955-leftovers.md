@@ -5,7 +5,7 @@
 
 *Claimed 2026-12-13 by night 2026-12-12-2209 (branch `feat/s635`, draft claim PR; work follows).*
 
-*In progress: parts 1 to 3 built (part 3 on branch `feat/s635-3`, 2026-12-14); the slice is not complete, the open items are on the resume line.*
+*In progress: parts 1 to 3 built (part 3 merged as PR #2032, 2026-12-14; item 2 needs no owner answer, PR #2037); the slice is not complete, the open items are on the resume line.*
 
 *Plan-cleanup check 2026-12-13 (unattended): verdict keep open. Read live: PRs #1981 and #1983 MERGED (2026-12-13T01:37Z, 02:03Z); ClaudeSkills PR 706 (`fix/s635-skills`) MERGED, and `store-publish-guard.mjs` (`--check` text), `env-dump-guard.mjs` `withoutDataHeredocs` are on ClaudeSkills `origin/main`, so the "Built so far" ClaudeSkills items 1 (partial), 3, 4, 13, 52 are merged, not branch-only. `next-slice.mjs` has no `Needs owner` line yet (item 70 open). Slice 636 file exists on main (item 76 done). The resume line in "Built so far" is still the open list; items 2 (waits on the owner's answer: counted as an owner decision, not slice work), 10 (waits on the release that ships Slice 470) and the Verify halves of 7, 9, 17, 39 and 25 are moved to the index block as Watch lines. The slice is a 58-item leftover bag, far past the 15-item rule (Slice 94); the ClaudeSkills items were split into Slice 640 by the index pass of 2026-12-13.*
 

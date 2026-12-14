@@ -1,7 +1,7 @@
 ### Slice 639 — Dino: keep 99.0.0 test-build events out of production analytics
 **Product:** Dino
 
-*Items 1-3 merged (PRs #2020 and #2022, 2026-12-14); not yet verified live: item 4 is open (the Worker is not deployed). The Ninjalog dashboards are uploaded.*
+*Items 1-3 merged (PRs #2020 and #2022, 2026-12-14); item 4 is open (the Worker went live 2026-12-14 12:30Z with the batched release, so it can run now). The Ninjalog dashboards are uploaded.*
 
 *Plan-cleanup check 2026-12-13: keep open. Worker ingest (`worker/events/dino.ts`, `batch.ts`) has no 99.0.0 filter (`git grep "99\.0\.0" origin/main -- worker` finds nothing), so items 1, 2 and 4 are open. Item 3 is partly done: `.claude/skills/summary-of-the-day/SKILL.md` line 27 already runs all queries with `version!=99.0.0 version!=1.0`; the analytics-query reader was not checked (global skill).*
 
@@ -11,7 +11,7 @@
 - [x] 1. Read `dino_usage` (analytics-query) for `blob` app version `99.0.0`: count, platforms, dates, events.
 - [x] 2. Stop them at the source: the Worker ingest (`worker/events/dino.ts`, `worker/events/batch.ts`) drops events from a debug/test build, or the Debug builds send nothing (`production-only-analytics`). Test: a 99.0.0 event is not stored.
 - [x] 3. Make every reader of `dino_usage` (summary-of-the-day, analytics-query) exclude version 99.0.0 until old rows age out.
-- [ ] 4. Verify live after the deploy: a stamped emulator build opens the app and no new 99.0.0 row appears.
+- [ ] 4. Verify live after the deploy: a stamped emulator build opens the app and no new 99.0.0 row appears. (The Worker went live 2026-12-14 12:30Z: the batched release dispatched 12:28Z succeeded, Worker deploy hook build 708c645c outcome success, and a Worker deployment dated 2026-12-14T12:30:25Z exists, matched by time only.)
 
 **Item 1 result** (read 2026-12-14, read-only Analytics Engine, 90 days): 72 weighted events with version 99.0.0 (android 71, sonos 1), first 2026-12-08, last 2026-12-12; top events `tap` 21, `screen` 17, `fallback` 7.
 
@@ -53,7 +53,7 @@ Index pass: both rules go in `worker/CLAUDE.md`, as changes to the lines named.
 - Analytics section: every query of `dino_usage` (the `analytics-query` agent too) adds `blob6 <> '99.0.0'` (Ninjalog: `version!=99.0.0`), because Analytics Engine cannot delete the test rows written before the Worker dropped them. (Slice 639: docs/plan/slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md)
 
 #### Not yet verified
-- [phone] After the deploy (item 4): merges carry the skip-ci marker, so the Worker is not live until a Workers Builds run of `main`; then open a stamped emulator build and confirm no new 99.0.0 row appears in `dino_usage`.
+- [phone] After the deploy (item 4): open a stamped emulator build and confirm no new 99.0.0 row appears in `dino_usage`.
 
 #### Ninjalog dashboards (2026-12-14)
 - The 5 dashboards were uploaded after the merge and read back.
