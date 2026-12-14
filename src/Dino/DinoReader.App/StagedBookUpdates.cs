@@ -9,7 +9,7 @@ namespace DinoReader;
 /// The background run never touches a stored book; <see cref="ApplyOnceAsync"/> swaps the staged packages in before the gallery first loads, when no book can be open.
 /// A crash mid-apply leaves the entry, and the next launch tries it again (<see cref="StarterStories.SwapFromStoreAsync"/> is safe to run twice).
 /// </summary>
-public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories starters, HighResUpgrades? upgrades = null)
+public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories starters, AudioPackStore packs, HighResUpgrades? upgrades = null)
 {
 	private const string LogTag = "[BookUpdate]";
 	private const string FolderName = "book-updates";
@@ -63,14 +63,20 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 	public int? StagedHighResVersion(string id) => ListEntries().Where(e => e.HighRes && string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase)).Select(e => (int?)e.Version).Max();
 
 	/// <summary>Keeps a downloaded package for the next cold start (copied under a temporary name and renamed, so a half-copied file is never taken for a whole one); the caller deletes <paramref name="file"/>.
-	/// A <paramref name="highRes"/> package (Slice 375 D) is the same version as the installed standard copy; staging one never removes a staged update, and the other way round.</summary>
-	public void Stage(string id, int version, string file, bool highRes = false, bool standard = false)
+	/// A <paramref name="highRes"/> package (Slice 375 D) is the same version as the installed standard copy; staging one never removes a staged update, and the other way round.
+	/// An update keeps the listed <paramref name="audio"/> readers next to it, for the gate at apply time (Slice 641).</summary>
+	public void Stage(string id, int version, string file, bool highRes = false, bool standard = false, IReadOnlyDictionary<string, AudioPackInfo>? audio = null)
 	{
 		string folder = FolderOf(id);
 		Directory.CreateDirectory(folder);
 		string target = System.IO.Path.Combine(folder, StagedFileName(version, highRes, standard));
 		string part = target + PartExtension;
 		File.Copy(file, part, overwrite: true);
+		if (!highRes && !standard)
+		{
+			StagedReaders.Write(target, audio); // before the package takes its name, so it is never there without them
+		}
+
 		File.Move(part, target, overwrite: true);
 		if (highRes || standard)
 		{
@@ -80,6 +86,17 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 		foreach (string older in Directory.GetFiles(folder).Where(f => f != target && ParseName(f) is { } other && other.HighRes == highRes && other.Standard == standard)) // only named packages of the same kind: a .part may be another staging in flight (DiscardPartialFiles clears leftovers at start)
 		{
 			File.Delete(older);
+			StagedReaders.Delete(older);
+		}
+	}
+
+	/// <summary>Slice 641: writes the listing's readers next to an update that is already staged, so the apply judges it by what is listed now.</summary>
+	public void RecordReaders(StoreItem item)
+	{
+		string target = System.IO.Path.Combine(FolderOf(item.Id), StagedFileName(item.Version, highRes: false));
+		if (File.Exists(target))
+		{
+			StagedReaders.Write(target, item.Audio);
 		}
 	}
 
@@ -412,6 +429,15 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 		}
 
 		int from = StarterStories.RecordedVersion(entry.Id) ?? StarterUpdate.LegacyInstalledVersion;
+		// Slice 641: judged again here: the app may have been updated, or a sound pack downloaded, since the package was staged. Not a give-up: the next listing pass decides afresh.
+		if (StagedReaders.Blocking(entry.Path, packs.InstalledLanguages(entry.Id)) is { } unreadable)
+		{
+			BookUpdateEvents.Report(entry.Id, ReaderSchema.Version, unreadable.SchemaVersion, BookUpdateResult.SkippedSchema);
+			RestoreForcedVersion(entry.Id);
+			DeleteEntry(entry);
+			return;
+		}
+
 		try
 		{
 			bool swapped = await SwapAsync(entry);
@@ -530,6 +556,7 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 			}
 
 			File.Delete(entry.Path);
+			StagedReaders.Delete(entry.Path);
 			string folder = System.IO.Path.GetDirectoryName(entry.Path)!;
 			if (!Directory.EnumerateFileSystemEntries(folder).Any())
 			{

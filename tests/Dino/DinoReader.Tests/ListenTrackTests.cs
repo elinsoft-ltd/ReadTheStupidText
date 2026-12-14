@@ -296,6 +296,6 @@ public sealed class ListenTrackTests : IDisposable
 
         string json = System.Text.Json.JsonSerializer.Serialize(AudioPacks.MetaOf(new BookFolder("x", _root, new BookInfo(BookKind.Store, "a02c0731b7ac475a896e9184f3575e7b", "Tiny", 1, 3, 6, "Me", "Mine", 0, "2026-10-27", 0, null, null, null, null, null))));
 
-        Assert.Equal("""{"en":{"version":2,"bytes":10,"listenSeconds":95},"fa":{"version":1,"bytes":5}}""", json);
+        Assert.Equal("""{"en":{"version":2,"bytes":10,"listenSeconds":95,"Schema-version":1,"Compatibility-Schema-Versions":[]},"fa":{"version":1,"bytes":5,"Schema-version":1,"Compatibility-Schema-Versions":[]}}""", json);
     }
 }

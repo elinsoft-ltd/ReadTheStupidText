@@ -18,7 +18,7 @@ public sealed class StoreContractTests
     private static readonly string[] ListingKeysNotRead = ["added", "printProductId"];
 
     // Audio pack keys the app reads (StoreCatalog.PackOf) and the ones it leaves to the listening page.
-    private static readonly string[] PackKeysRead = ["version", "bytes", "url"];
+    private static readonly string[] PackKeysRead = ["version", "bytes", "url", ReaderSchema.VersionField, ReaderSchema.CompatibilityField];
     private static readonly string[] PackKeysNotRead = ["listenUrl", "listenSeconds"];
 
     private static JsonDocument Fixture(string name) =>

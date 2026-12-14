@@ -24,6 +24,11 @@ internal enum TestStoreMode
 	Status503,
 }
 
+#if DEBUG
+/// <summary>Slice 641: the sound pack the test store lists for one book on request, with its reader fields.</summary>
+internal sealed record TestPackSchema(string Stem, string Language, BookSchema Schema);
+#endif
+
 /// <summary>
 /// The Debug-only test store (Slice 261): lets the first-run book picker and the downloads run in a scripted flow without the live store. <see cref="StoreClient"/> asks it for the list while
 /// <see cref="Mode"/> is on (the <c>test-store mode=ok|slow|offline|off</c> hook; off by default) and for any package whose address starts with <see cref="UrlScheme"/> (always, a Debug build never
@@ -319,8 +324,33 @@ internal static class TestStore
 	}
 
 	// Slice 262: one test book (gingerbread-man) lists a pre-made audio pack in AudioLanguage, so the side-language flow sees a pack arrive; the other books list none, so the quiet "has no audio yet" line shows.
-	private static IReadOnlyDictionary<string, AudioPackInfo>? AudioListing(string stem) =>
-		stem == AudioStem ? new Dictionary<string, AudioPackInfo> { [AudioLanguage] = new(1, FixturePack.Length, UrlScheme + AudioAssetPrefix + stem + ".zip") } : null;
+	private static IReadOnlyDictionary<string, AudioPackInfo>? AudioListing(string stem)
+	{
+		var packs = new Dictionary<string, AudioPackInfo>();
+		if (stem == AudioStem)
+		{
+			packs[AudioLanguage] = FixtureListing(stem);
+		}
+
+#if DEBUG
+		// Slice 641: the pack the store-pack-schema hook lists, with its reader fields.
+		if (_packSchema is { } set && set.Stem == stem)
+		{
+			packs[set.Language] = FixtureListing(stem) with { Schema = set.Schema };
+		}
+#endif
+
+		return packs.Count > 0 ? packs : null;
+	}
+
+	private static AudioPackInfo FixtureListing(string stem) => new(1, FixturePack.Length, UrlScheme + AudioAssetPrefix + stem + ".zip");
+
+#if DEBUG
+	private static TestPackSchema? _packSchema;
+
+	/// <summary>Slice 641: sets (or with null clears) the sound pack the <c>store-pack-schema</c> hook lists.</summary>
+	public static void ListPackSchema(TestPackSchema? packSchema) => _packSchema = packSchema;
+#endif
 
 	// A pack of one clip for the book in AudioLanguage, built in memory (manifest v3 + a 4-byte clip), so the real pack store's size check, unzip, completeness check and rename all run.
 	private static readonly Lazy<byte[]> FixtureZip = new(BuildFixturePack);

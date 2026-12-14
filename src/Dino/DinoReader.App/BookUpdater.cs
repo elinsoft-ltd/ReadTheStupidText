@@ -116,6 +116,12 @@ public sealed class BookUpdater(StoreClient store, StarterStories starters, Stag
 			return $"failed {(decisions is null ? "network" : decision is null ? "not on the shelf" : decision.Skip?.ToString() ?? decision.Action.ToString())}";
 		}
 
+		if (ReaderGate.Blocking(item, store.Packs.InstalledLanguages(item.Id)) is not null)
+		{
+			await StageOneAsync(item, cancel); // counts and logs the skip; nothing is fetched
+			return "failed schema";
+		}
+
 		if (!await StageOneAsync(item, cancel))
 		{
 			return "failed download";
@@ -296,7 +302,8 @@ public sealed class BookUpdater(StoreClient store, StarterStories starters, Stag
 				return false;
 			}
 
-			return (await PlanAsync(items)).Any(d => behind.Contains(d.Id) && d.Action != BookUpdateAction.Skip);
+			// Slice 641: a book this reader cannot take is not fetched, so it never makes the sync wait for Wi-Fi
+			return (await PlanAsync(items)).Any(d => behind.Contains(d.Id) && d.Action != BookUpdateAction.Skip && !Unreadable(d.Id, items));
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or StoryPackageException or InvalidDataException or InvalidOperationException or ArgumentException)
 		{
@@ -384,6 +391,11 @@ public sealed class BookUpdater(StoreClient store, StarterStories starters, Stag
 		}
 
 		StageOutcome outcome = await FetchAndStageAsync(item, cancel);
+		if (outcome == StageOutcome.SkippedSchema)
+		{
+			return null; // Slice 641: counted as skipped_schema where the gate is; not a failure and never given up
+		}
+
 		if (outcome == StageOutcome.Staged && staged.StagedVersion(item.Id) is { } have && have >= item.Version)
 		{
 			return BookUpdateResult.Staged;
@@ -567,10 +579,24 @@ public sealed class BookUpdater(StoreClient store, StarterStories starters, Stag
 		Staged,
 		NotInStore,
 		Failed,
+		SkippedSchema,
 	}
+
+	// Slice 641: the phone holds sound for this book that this reader cannot read in the newer version.
+	private bool Unreadable(string id, IReadOnlyList<StoreItem> items) =>
+		items.FirstOrDefault(i => string.Equals(i.Id, id, StringComparison.OrdinalIgnoreCase)) is { } item
+		&& ReaderGate.Blocking(item, store.Packs.InstalledLanguages(item.Id)) is not null;
 
 	private async Task<StageOutcome> FetchAndStageAsync(StoreItem item, CancellationToken cancel)
 	{
+		// Slice 641: an update the installed sound would not follow is not taken at all; the installed book and packs stay (it stays behind, so its packs wait too).
+		if (ReaderGate.Blocking(item, store.Packs.InstalledLanguages(item.Id)) is { } unreadable)
+		{
+			staged.RecordReaders(item); // one staged earlier is not swapped in either
+			BookUpdateEvents.Report(item.Id, ReaderSchema.Version, unreadable.SchemaVersion, BookUpdateResult.SkippedSchema);
+			return StageOutcome.SkippedSchema;
+		}
+
 		if (staged.StagedVersion(item.Id) is { } have && have >= item.Version)
 		{
 			Debug.WriteLine($"{LogTag} {item.Id}: v{have} already staged");
@@ -589,7 +615,7 @@ public sealed class BookUpdater(StoreClient store, StarterStories starters, Stag
 
 		try
 		{
-			staged.Stage(item.Id, item.Version, file);
+			staged.Stage(item.Id, item.Version, file, audio: item.Audio);
 			store.RecordStagedPictureSize(item.Id, item.Version, PictureSize.Standard); // Slice 375 D: a standard update forgets any remembered high-res staged size
 			Debug.WriteLine($"{LogTag} {item.Id}: v{item.Version} staged for the next start");
 			return StageOutcome.Staged;

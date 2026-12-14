@@ -37,8 +37,8 @@
     "hdBytes": 12000000,
     "quickBytes": 1500000,
     "audio": {
-      "fa": { "version": 2, "bytes": 2500000, "listenSeconds": 240 },
-      "de": { "version": 1, "bytes": 2100000 }
+      "fa": { "version": 2, "bytes": 2500000, "listenSeconds": 240, "Schema-version": 1, "Compatibility-Schema-Versions": [] },
+      "de": { "version": 1, "bytes": 2100000, "Schema-version": 1, "Compatibility-Schema-Versions": [] }
     },
     "contentHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
     "access": "paid",
