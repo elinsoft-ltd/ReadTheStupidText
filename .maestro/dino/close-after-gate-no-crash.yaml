@@ -1,0 +1,50 @@
+# Slice 635 item 32 (Slice 571's open check): the shelf, the REAL grown-up gate, the close question, Close, then a relaunch.
+# It proves the close path ran after a passed gate (no such line before Slice 571) and that the app left the screen. The log line is written just before the marker is cleared, so the clearing itself is not proven: like close-question-no-crash.yaml it cannot assert that the restart logs no `unclean exit`
+# (markers are read from the whole log, with no "must not appear" marker): read the run's log for `unclean exit: session` after the last launch.
+# Android only (Back is the system key; there is no Quit on iOS).
+# expect-log: HOOK skip-first-run ok
+# expect-log: CRASH_REPORT closing on purpose, run marker cleared
+appId: uk.sirous.dinoreader.dbg
+name: Gallery, grown-up gate, Close, relaunch (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books, pending crash reports, the crash log); fine here: only the starter shelf is needed and an empty crash folder.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+# Back on the unlocked Books tab asks to close.
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Close Dino: Kids Books & Stories\\?"
+    timeout: 10000
+- tapOn: "Close"
+# Quit ends the app; give the process time to go before the restart.
+- waitForAnimationToEnd:
+    timeout: 3000
+# The unlocked chip was on screen before Back; if Close did not quit, the shelf with the chip is still there and this fails (stopApp below would hide that).
+- assertNotVisible:
+    id: LockChip
+# stopApp: make sure the process is gone so the restart is a real cold start (Initialize runs again).
+- stopApp
+# launchApp-restart: no clearState, so the run marker (or its absence) from the closed run is what the next start reads.
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
