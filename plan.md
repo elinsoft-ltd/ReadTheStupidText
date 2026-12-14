@@ -15,6 +15,7 @@ Open slices only. Finished slices (599 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 643 | Dino store tags worked out each day from real use (New, Kids' favourite, Popular) | planned | | | [643](docs/plan/slices/643-dino-store-tags-from-stats.md) |
 | 642 | Dino iOS: every TestFlight build since the Firebase config crashes at launch | parked: outside: owner installs Dino 1.139.7 from TestFlight on the iPhone 8, then an agent pulls crash reports (items 1-4 built) | #2026, #2028 | | [642](docs/plan/slices/642-dino-ios-launch-crash-firebase-plist.md) |
 | 639 | Dino: keep 99.0.0 test-build events out of production analytics | in progress: items 1-3 merged (#2020, #2022); item 4 left (emulator check, needs the Worker live first: see the Watch line under *Outstanding work*) | #2020, #2022 | | [639](docs/plan/slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md) |
 | 629 | Dino: our own "Want to know when a new book is in?" page before the phone's notification prompt (last onboarding step for new users, first grown-up unlock for existing ones; replaces the Store offer; Settings switch opens the phone's notification settings) | planned (not started): screens 13a/13b are in the repo (commit d90d20611), nothing waits on the owner; claim PR #1957 closed, branch feat/s629 keeps the resume note | | | [629](docs/plan/slices/629-dino-notify-ask-page.md) |
