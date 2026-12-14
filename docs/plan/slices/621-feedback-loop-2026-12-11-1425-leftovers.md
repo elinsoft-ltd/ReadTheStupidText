@@ -13,9 +13,11 @@
 
 *Plan-cleanup check 2026-12-13 (verdict: keep open; 13 own-work items left: 4, 10b, 11, 19, 20, 22, 24, 25, 26, 29, 30, 31, 32). Read live: the other 14 items listed in Slice 636 stayed here by its split; 636 holds the rest. Item 23 ticked (last 6 `dinoreader-android.yml` runs all success). Item 1 is built (ClaudeSkills PR #705, part 4), so the Watch on the next night's driver log is the only follow-up; no other outside wait is in the slice. Still open on ClaudeSkills `origin/main` (5c13819): item 4 (`reviews-fresh` exists but does not print the missing check pass), 10b (`ff-primary.mjs` still blocks on an untracked file), 11 (no `needs_you` handling in run-wave), 24 (only text at `all-waves-supervise.md:11`, no hook), 25 (no `Context:` skip hit in `brief-plan-guard.mjs`; no `cp`/`Copy-Item`/`git restore` handling in `findings-append-only-guard.mjs`), 26 (`Invoke-LedgerRotate` is also called at lines 1779, 1825 and 1839, but no pool-2 run is recorded), 29 (`line-endings.mjs` has no blob-by-default read), 30 and 31 (no matching text in `skills/`), 32 (`D:\ClaudeSkills-worktrees\s576-brief-gates` and `s576-part2` still registered). Item 19 and 20: `subscription.yaml` still holds the "See plans in the Store" step with no scroll check; no simulator rerun since. Item 22: `play-alpha-catch-up.mjs` exists; no `userFraction` hit in `.github`, so the fix is not built. Device checks stay in `unverified.md` and do not hold the slice.*
 
-*Planned 2026-12-12 by the feedback loop of run 2026-12-11-1425 (note: `docs/plan/notes/2026-12-11-1425-feedback-loop.md`). Entry numbers are digest lines of that loop's pass 1.*
+*In progress (claimed).*
 
-**Touches:** ClaudeSkills `skills/run-all-waves/run-all-waves.ps1`, `skills/run-all-waves/live-checks.mjs` (+ test), `skills/run-all-waves/next-slice.mjs`, `skills/run-wave/wave-gate.mjs`, `skills/run-wave/brief-templates.md`, `skills/run-wave/after-merge*`, `agents/implement-slice.md`, `agents/device-test.md`, `agents/update-docs.md`; this repo `tools/phone/`, `tools/emulator/test-no-build.ps1`, `tools/CLAUDE.md`. No app code.
+**Touches:** ClaudeSkills `skills/run-all-waves/`, `skills/run-wave/`, `skills/branch-sweep/`, `skills/feedback-loop/`, `agents/ship-branch.md`, `home/settings.json` (item 24 hook registration only); this repo `.github/scripts/play-alpha-catch-up.mjs` (+ test), `.github/workflows/play-alpha-catch-up.yml`, `src/Dino/DinoReader.App/`, `.maestro/dino/subscription.yaml`, `tools/phone/`, `tools/CLAUDE.md`.
+
+*Part 5 claimed 2026-12-14 (night run 2026-12-14-0034): items 4, 10b, 11, 19, 20, 22, 24, 25, 26, 29, 30, 31 and 32.*
 
 ## Work items
 
