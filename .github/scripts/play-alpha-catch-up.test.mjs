@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { catchUp, decide, newestRelease, describe, report } from './play-alpha-catch-up.mjs';
+import { parseAccount } from './play-upload.mjs';
 
 const rel = (...codes) => ({ track: 't', releases: [{ versionCodes: codes.map(String), status: 'completed', name: `v${codes[0]}` }] });
 const inReview = { error: { code: 400, status: 'FAILED_PRECONDITION', details: [{ reason: 'CHANGES_ALREADY_IN_REVIEW' }] } };
@@ -83,13 +84,13 @@ test('newest release wins by highest versionCode; decide handles empty bodies', 
     assert.equal(decide({}, {}).action, 'internal-empty');
 });
 
-test('report: in-review is a named warning, written to the summary', () => {
+test('report: in-review is a named error, written to the summary', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'cu-')), 's.md');
     const lines = [];
     const orig = console.log;
     console.log = (m) => lines.push(m);
     try { report({ outcome: 'in-review', versionCode: 8 }, file); } finally { console.log = orig; }
-    assert.match(lines[0], /^::warning title=Play alpha behind internal::/);
+    assert.match(lines[0], /^::error title=Play alpha behind internal::/);
     assert.equal(readFileSync(file, 'utf8').trim(), describe({ outcome: 'in-review', versionCode: 8 }));
 });
 
@@ -127,5 +128,95 @@ test('an edit conflict (409, or 400 obsolete) is a soft retry-next-run outcome, 
         };
         assert.deepEqual(await catchUp({ packageName: 'p', token: 't', fetchFn }), { outcome: 'edit-conflict', versionCode: 8 }, String(status));
         assert.ok(calls.some((c) => c.method === 'DELETE'));
+        assert.equal(calls.filter((c) => c.url.includes(':commit')).length, 2, 'tried once more on a new edit');
     }
+});
+
+const release = (code, status, extra = {}) => ({ versionCodes: [String(code)], status, ...extra });
+const track = (...releases) => ({ releases });
+
+test('the PUT keeps alpha draft and halted releases as read, and replaces only the completed one', async () => {
+    const draft = release(12, 'draft', { name: 'next' });
+    const halted = release(10, 'halted', { userFraction: 0.2 });
+    const fake = fakePlay({ internal: rel(8), alpha: track(release(3, 'completed'), draft, halted) });
+    assert.equal((await run(fake)).outcome, 'caught-up');
+    const sent = JSON.parse(fake.calls.find((c) => c.method === 'PUT').body).releases;
+    assert.deepEqual(sent.slice(1), [draft, halted]);
+    assert.deepEqual(sent[0].versionCodes, ['8']);
+});
+
+test('draft and halted releases older than the build being copied are not sent back', () => {
+    const newer = release(12, 'draft');
+    const decision = decide(rel(8), track(release(3, 'completed'), release(5, 'halted'), release(6, 'draft'), newer));
+    assert.deepEqual(decision.keep, [newer]);
+});
+
+test('a draft or halted alpha release with no versionCodes goes back as read', async () => {
+    const draft = { status: 'draft', name: 'next' };
+    const halted = { status: 'halted', versionCodes: [] };
+    const fake = fakePlay({ internal: rel(8), alpha: track(release(3, 'completed'), draft, halted) });
+    assert.equal((await run(fake)).outcome, 'caught-up');
+    const sent = JSON.parse(fake.calls.find((c) => c.method === 'PUT').body).releases;
+    assert.deepEqual(sent.slice(1), [draft, halted]);
+});
+
+test('a draft of the very build being copied is replaced by it, not sent twice', () => {
+    assert.deepEqual(decide(rel(8), track(release(3, 'completed'), release(8, 'draft'))).keep, []);
+});
+
+test('a staged alpha rollout behind internal is never written over', async () => {
+    const fake = fakePlay({ internal: rel(8), alpha: track(release(5, 'inProgress', { userFraction: 0.5 }), release(3, 'completed')) });
+    assert.deepEqual(await run(fake), { outcome: 'alpha-staged', versionCode: 8 });
+    assert.ok(!fake.calls.some((c) => c.method === 'PUT' || c.url.includes(':commit')));
+    assert.ok(fake.calls.some((c) => c.method === 'DELETE'));
+});
+
+test('a staged alpha rollout of the internal build is up to date', () => {
+    assert.equal(decide(rel(8), track(release(8, 'inProgress', { userFraction: 0.5 }))).action, 'up-to-date');
+});
+
+test('a halted or draft alpha with a higher code does not count as up to date', () => {
+    for (const status of ['halted', 'draft']) {
+        const decision = decide(rel(8), track(release(9, status), release(3, 'completed')));
+        assert.equal(decision.action, 'catch-up', status);
+        assert.deepEqual(decision.keep, [release(9, status)], status);
+    }
+});
+
+test('a build halted on alpha is not resumed, and is not called up to date', async () => {
+    const fake = fakePlay({ internal: rel(8), alpha: track(release(8, 'halted'), release(3, 'completed')) });
+    assert.deepEqual(await run(fake), { outcome: 'alpha-halted', versionCode: 8 });
+    assert.ok(!fake.calls.some((c) => c.method === 'PUT'));
+});
+
+test('an edit conflict that clears on the second try ends caught-up', async () => {
+    const fake = fakePlay({ internal: rel(8), alpha: rel(3) });
+    let commits = 0;
+    const fetchFn = async (url, init) => {
+        if (url.includes(':commit') && commits++ === 0) return { ok: false, status: 409, text: async () => '{}' };
+        return fake.fetchFn(url, init);
+    };
+    assert.equal((await catchUp({ packageName: 'p', token: 't', fetchFn })).outcome, 'caught-up');
+});
+
+test('in-review and a repeated edit conflict end the run red; a staged or halted alpha warns; the rest pass', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'cu-')), 's.md');
+    const orig = console.log;
+    const lines = [];
+    console.log = (m) => lines.push(m);
+    try {
+        for (const outcome of ['in-review', 'edit-conflict']) assert.equal(report({ outcome, versionCode: 8 }, file), true, outcome);
+        for (const outcome of ['alpha-staged', 'alpha-halted']) assert.equal(report({ outcome, versionCode: 8 }, file), false, outcome);
+        for (const outcome of ['caught-up', 'up-to-date', 'internal-empty', 'no-source']) assert.equal(report({ outcome }, file), false, outcome);
+    } finally { console.log = orig; }
+    assert.deepEqual(lines.slice(0, 4).map((l) => l.split(' ')[0]), ['::error', '::error', '::warning', '::warning']);
+    assert.ok(lines.slice(4).every((l) => l.startsWith('play-alpha-catch-up: ')));
+});
+
+test('a broken secret is reported without quoting any of it', () => {
+    const raw = '{"private_key": SECRETVALUE';
+    assert.throws(() => parseAccount(raw), (err) => err.message === 'PLAY_SERVICE_ACCOUNT_JSON is not valid JSON (value not shown)');
+    assert.throws(() => parseAccount(''), /is empty/);
+    assert.throws(() => parseAccount(undefined), /is empty/);
+    assert.deepEqual(parseAccount('{"a":1}'), { a: 1 });
 });

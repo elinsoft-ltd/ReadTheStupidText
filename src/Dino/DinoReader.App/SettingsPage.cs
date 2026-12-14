@@ -355,6 +355,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 		if (subscription.OpensStore)
 		{
 			LogBuying("subscription row opens the Store tab");
+			StorePage.RequestPlans(); // Slice 621: before the tab switch, so the Store's Appearing finds it
 			_services.GetRequiredService<GrownUpMode>().SelectTab(CornerTab.Store);
 			return;
 		}
