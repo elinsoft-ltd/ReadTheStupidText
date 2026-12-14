@@ -1,7 +1,7 @@
 ### Slice 637 — Dino: render many books' spoken clips in one Gemini batch round
 **Product:** Dino
 
-*Built and proven by real runs 2026-12-14 (items 1-8); PR #2025, not merged. The first build (PRs #1997 and #1998) is merged.*
+*Built and proven by real runs 2026-12-14 (items 1-8); merged as PR #2025 (517e0fa6b). The first build (PRs #1997 and #1998) is merged.*
 
 *Changed while building:*
 - Jobs go inline; over 15 MB in all, or with `--file-input`, they go through the Files API as JSONL files.

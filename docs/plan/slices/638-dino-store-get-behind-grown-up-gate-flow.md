@@ -1,7 +1,7 @@
 ### Slice 638 — Dino: Store Get behind the grown-up gate: scripted flow
 **Product:** Dino
 
-*Built 2026-12-14; the flow passed on the S21.*
+*Built 2026-12-14, merged as PR #2029 (ba161eb0f); the flow passed on the S21.*
 
 *Plan-cleanup check 2026-12-13: keep open (not started, no wait, nothing to move out). Read on origin/main: no gate-sum hook in `src/Dino/DinoReader.App` (only `enter-grown-up tab=` in `GalleryPage.xaml.cs`), and no Store-Get-through-the-gate flow in `.maestro/dino/` (only `store-payment-required.yaml`, `store-server-errors.yaml`, `lock.yaml`, `grown-ups-button.yaml`); no PR mentions Slice 638.*
 
@@ -33,7 +33,7 @@
 - #3 (`Testing/DinoTestCommands.cs:21`), not fixed: small. The doc comment still says the gate's hold and sum are not scriptable.
 - #4 (`Testing/GatePage.GateSolve.cs`), not fixed: small. The `gate-solve` arm stays set until some gate reaches its sum step (Debug builds only).
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-14)
 
 For `src/Dino/DinoReader.App/Testing/CLAUDE.md`:
 
