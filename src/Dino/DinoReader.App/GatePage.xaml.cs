@@ -654,7 +654,11 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] gate mode={_shape?.Mode} step=sum cardWidth={_shape?.CardWidth}");
 #endif
 		ClearStaleFocus(); // the hidden Continue button may still hold the focus from the hold step
+		SumStepShown();
 	}
+
+	/// <summary>Slice 638: a Debug build's hook for the sum step (Testing/GatePage.GateSolve.cs); with no implementation a Release build drops the call.</summary>
+	partial void SumStepShown();
 
 	private void BuildKeyPad()
 	{
