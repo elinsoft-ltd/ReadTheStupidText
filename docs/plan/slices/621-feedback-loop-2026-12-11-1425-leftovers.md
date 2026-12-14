@@ -217,7 +217,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/621-5-cs-high.md findings 13
 review read: D:/ReadTheStupidText-worktrees/reviews/621-5-cs-medium.md findings 8/8 "Some copy commands still overwrite a findings file"
 review read: D:/ReadTheStupidText-worktrees/reviews/621-5-cs-check.md findings 5/5 "`-path:` / `-literalpath:` in other casing is read as cp's `-t<dir>`."
 review read: D:/ReadTheStupidText-worktrees/reviews/621-5-cs-check-2.md findings 5/5 "A trailing shell comment hides the copy's target"
-review read: D:/ReadTheStupidText-worktrees/reviews/621-5-cs-check-3.md findings 1/1 "repick test now allows much slower repicks"
+review read: D:/ReadTheStupidText-worktrees/reviews/621-5-cs-check-3.md findings 1/1 "Slice 103 repick test no longer bounds"
 
 Part 5 applied:
 - `621-5-high.md` #1, #2, #3 and #6 (the slice file's *Planned* line is back).
@@ -247,7 +247,7 @@ Part 5 findings left as they are (each rated small by its reviewer; only importa
 - Skipped #3 (`reviews/621-5-cs-check-2.md`): "A quoted value attached to a flag keeps its opening quote." - skipped as small.
 - Skipped #4 (`reviews/621-5-cs-check-2.md`): "A copy closed by `)` or opened by `{` is allowed." - skipped as small.
 - Skipped #5 (`reviews/621-5-cs-check-2.md`): "`cp -n` onto an existing findings file is denied" - skipped as small.
-- Skipped #1 (`reviews/621-5-cs-check-3.md`): "repick test now allows much slower repicks" - rated small, so left; the longer wait only changes when the fake slice ends, the assertions are unchanged.
+- Skipped #1 (`reviews/621-5-cs-check-3.md`): "Slice 103 repick test no longer bounds" - rated small, so left; the longer wait only changes when the fake slice ends, the assertions are unchanged.
 
 *Part 5 checks:* `subscription.yaml` PASS on the S21 (361.9 s, the Store scrolled to the plans, `ok=True`; an earlier run failed at its `FirstRunLanguage` assert after 79.2 s; results in `D:/ReadTheStupidText-worktrees/reviews/s621-5-device/`); Shared.Tests 1886 pass; DinoReader.Tests 6632 pass, 44 skipped; play script tests 42 pass; Dino Release MSIX built; ClaudeSkills `run-suite --changed` 123 files, one timing flake (`run-all-waves.part12.test.mjs`) that passed alone 10/10.
 
