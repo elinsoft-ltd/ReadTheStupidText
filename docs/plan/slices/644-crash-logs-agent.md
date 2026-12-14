@@ -1,7 +1,7 @@
 # Slice 644 — crash-logs agent (Haiku) and skill: phone crash reports, installed version, TestFlight state
 **Product:** Shared
 
-*Built 2026-12-14, items 1-7 done, not merged.*
+*Built 2026-12-14, items 1-7 done, merged as PR #2041 (b1900281f).*
 
 Planned 2026-12-14. The owner asked: "Do we use a skill and sub agents to read and check the app logs?" They then answered "yes, plan and implement it right away".
 
@@ -103,7 +103,7 @@ None of that needs judgement. The second "it crashed again" turned out to be the
 - `reviews/s644-fixes-medium.md` (medium pass on the fixes): 0 important, 4 small, none fixed, listed here. #1 `testflight-state.py:148` a group with no `isInternalGroup` prints NOT RUN but exits 0; #2 `:101` a network error in `asc.get` is not caught; #3 `pull-android.ps1:117` a 02-29 logcat date keeps its raw text and sorts wrongly; #4 `testflight-state.py:119` a failed `/v1/apps` call says "app not found". First-review smalls #7 and #9 are still open.
 - review read: reviews/s644-fixes-medium.md findings 4/4 "a network error (timeout, DNS, connection reset) in `asc.get` is not caught"
 
-## Lines to lift (index pass)
+## Lines to lift (index pass; lifted 2026-12-14)
 
 - Root `CLAUDE.md`, *Where the rules live*: `` `.claude/skills/crash-logs/SKILL.md` `` — on any crash or "it does not open" report, repo agent `crash-logs` (Haiku) reads the phone's crash and hang reports, the installed version, the server crash summary and the TestFlight builds and groups. It runs next to `analytics-query`; the main thread only diagnoses. (Slice 644)
 - `tools/phone/README.md`: change the iPhone crash logs line to name `setup-imd.ps1`, the installed-version line and the hang line. Drop "Not yet run against a real iPhone" (it ran on the iPhone 8 on 2026-12-14). Add a `pull-android.ps1` line.
