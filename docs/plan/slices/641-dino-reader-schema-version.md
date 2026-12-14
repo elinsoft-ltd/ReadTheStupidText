@@ -1,7 +1,7 @@
 ### Slice 641 — Dino: a reader schema version, book files that say which readers they support, and no book update the app cannot read
 **Product:** Dino
 
-*Built 2026-12-14 (PR #2016); Android emulator flows and the iOS simulator flow passed, real phone not run.*
+*Built 2026-12-14, merged as PR #2016 (30f8b37f9); Android emulator flows and the iOS simulator flow passed, real phone not run.*
 
 **Touches:** `src/Dino/DinoReader.Core/**`, `src/Dino/DinoReader.App/BookUpdater.cs`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AudioPackStore.cs`, `tools/dino/DinoReader.BookBuilder/**`, `tools/dino/reader-schema/` (new), `worker/**`, `.github/scripts/check-reader-schema.mjs` (new), `.github/scripts/check-reader-schema.test.mjs` (new), `.github/workflows/tests.yml`, `.github/workflows/pr-gate.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/dino-store.yml`, `.claude/skills/reader-schema-bump/SKILL.md` (new), `tests/Dino/DinoReader.Tests/**`, `tests/Shared/Shared.Tests/**`
 
@@ -130,5 +130,6 @@ iOS simulator (run [49224639854](https://github.com/elinsoft-ltd/ReadTheStupidTe
 
 #### Not yet verified
 
+- [session] The Worker changes (`worker/events.ts`, `worker/stories.ts`) are not live: the merge carried [skip ci] and Workers Builds skips such merges, so they go live only with a Workers Builds run of main that succeeds.
 - [phone] The real phone (S21) was not run.
 - [session] After the merge, the next store publish run's log shows `check-schema` passing for every book and language.
