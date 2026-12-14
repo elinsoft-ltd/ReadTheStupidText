@@ -1,0 +1,282 @@
+### Slice 648 — Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts)
+**Product:** Dino
+
+*Planned 2026-12-14. Owner's request: "Add a slice: Store redesign (Dino Reader). Design canvas (source of truth for layout and wording): "Dino Reader store ideas" ... Goal: a store that helps parents pick a book fast, with the subscription moved out of the book list while the catalogue is under ~200 books."*
+
+**Starts after:** Slice 643, Slice 647 part A
+
+**Touches:** `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/StorePage.Plans.cs`, `src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs`, `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/Purchases/SubscriptionCardText.cs`, `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/SubscriptionStore.cs`, `src/Dino/DinoReader.App/StoreTagBadge.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/StoreFilter.cs`, `src/Dino/DinoReader.Core/StoreFilterSelection.cs`, `src/Dino/DinoReader.Core/StoreTag.cs`, `src/Dino/DinoReader.Core/StoreTheme.cs` (new), `src/Dino/DinoReader.Core/StoreHome.cs` (new), `src/Dino/DinoReader.Core/BookPagePlan.cs` (new), `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.Core/SubscriptionCard.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `src/Dino/DinoReader.Core/SettingsLayout.cs`, `worker/stories.ts`, `worker/stories-catalogue.test.mjs`, `worker/stories-contract.test.mjs`, `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `tools/dino/DinoReader.BookBuilder/StoreValidation.cs`, `tools/dino/DinoReader.BookBuilder/PreviewPack.cs` (new), `content/dino/*/book.json`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+
+**Design:** canvas "Dino Reader store ideas", <https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz>, copied to `docs/design/dino-reader/2026-12-14-store-ideas/project/` (31 boards; index in `docs/design/dino-reader/README.md`). The canvas is the source of truth for layout and wording, except where an owner decision below says otherwise. Older slices' canvases are not changed.
+
+| Screen | Phone | Windows | iPad | Fold-out phone (unfolded) |
+|---|---|---|---|---|
+| 1 Store home | [Main](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-Main) | [WinMain](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-WinMain) | [PadMain](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-PadMain) | [DuoMain](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-DuoMain) (home left, book right) |
+| 1a All books, no filter | [AllBooksNone](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-AllBooksNone) | [WinAllBooksNone](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-WinAllBooksNone) | [PadAllBooksNone](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-PadAllBooksNone) | [DuoAllBooks](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-DuoAllBooks) (list left, filters right) |
+| 1b All books, filtered | [AllBooks](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-AllBooks) | [WinAllBooks](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-WinAllBooks) (filters always open on the right) | [PadAllBooks](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-PadAllBooks) | DuoAllBooks |
+| 1c Add filter | [AllBooksFilter](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-AllBooksFilter) | (no sheet; the panel) | [PadAllBooksFilter](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-PadAllBooksFilter) | DuoAllBooks |
+| 2 Book page | [Book](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-Book) | [WinBook](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-WinBook) | [PadBook](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-PadBook) | DuoMain |
+| 3 Free preview | [Preview](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-Preview) | [WinPreview](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-WinPreview) | [PadPreview](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-PadPreview) | [DuoPreview](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-DuoPreview) |
+| 4 End of preview | [PreviewEnd](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-PreviewEnd) | [WinPreviewEnd](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-WinPreviewEnd) | [PadPreviewEnd](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-PadPreviewEnd) | [DuoPreviewEnd](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-DuoPreviewEnd) |
+| 5 Dino Plus page | [Plans](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-Plans) | [WinPlans](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-WinPlans) | [PadPlans](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-PadPlans) | [DuoPlans](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-DuoPlans) |
+| 6 Member store home | [MemberMain](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-MemberMain) | as WinMain with the badge and Included pills | as PadMain | as DuoMain |
+| 6a Member sheet | [MemberSheet](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-MemberSheet) | centred pop-up | centred pop-up | right pane |
+| 6b Member book page | [MemberBook](https://claude.ai/artifact/Jd1UcjbaiwmxP46EBYsXxz#artboard-MemberBook) | as WinBook | as PadBook | as DuoMain |
+
+## What exists today (read on origin/main 2026-12-14, and the live list)
+
+- The Store is a tab of the grown-ups' corner (`StorePage`, a `ContentView`). It is one list: the "Just arrived" group, then the subscription card with both plans, then "All books". Age chips and an author picker sit above it.
+- A book card shows a small cover, up to 2 tag badges, the title, the credits, the minutes and a pill on the right (Get, Buy with the price, Try again, a progress ring, "On the shelf", or a waiting note). Only the pill can be tapped. There is no book page.
+- The plans are inside the subscription card (`StorePage.Plans.cs` only scrolls to it). Restore is a link on the Store's first line. "Redeem a code" appears only after a Restore that found nothing.
+- The subscription is titled "Every book, one subscription". The name "Dino Plus" is not used anywhere yet.
+- There is no preview. A paid book's package is refused by the server without a purchase proof (`worker/stories.ts`, 402 / 403).
+- The catalogue (`GET /api/stories`, `StoreItem` in `StoreCatalog.cs`) has: age range, page count, minutes, author, languages, cover, free or paid, tags, the day added. It has no blurb, no themes and no page pictures. Prices are not in it; they come from each store.
+- Tags today are New, Hot, Popular and Recommended, typed by hand. Slice 643 replaces them with New, Kids' favourite and Popular, worked out daily.
+- Menu: `CornerTabs` is a bottom bar under 600 dp and a left rail from 600 dp (Books, Playlists, Store, Settings, the lock). Fold-out phones are known (`FoldLayout`: iPhone Duo, Galaxy Z Fold8 and Fold8 Ultra); the store shows one column on their inner screen.
+- **Live list, read 2026-12-14 (`https://dinoreader.sirous.uk/api/stories`): 19 books, 4 free, 15 paid, the same 19 ids as `content/dino/*/book.json`.** The owner's note said 18 books and 14 paid; that count came from this session's first read and was one short.
+
+## Decisions
+
+Owner (2026-12-14, the request and the answers to the RefineScope questions; quoted or closely paraphrased):
+
+1. No subscription card in the store list any more.
+2. Store home from the top: a "Free books" row (line "Read these for free" and "See all", which opens All books with the Free filter), a small "HIGHLIGHTS" label with three rows (Just arrived, Kids' favourites, Popular; each with its line, "New this month", "Read again and again by Dino kids", "Bought most by parents", and "See all"), "BROWSE BY THEME" tiles, an "All books" button. Themes are categories, not tabs.
+3. "Free books row: shows all free books (4 today), on every size (phone, iPad, Windows, Duo)."
+4. Book cards show a price pill (white with a border) or a green "Free" pill. For a member every price pill becomes "Included" (gold with a star); free books still say "Free".
+5. All books: one grid of every book, no groups; filter chips (dark, with × to remove) plus "Add filter"; the count line ("3 books · Kids' favourite"). "See all" on a highlight row and a theme tile open it with that filter applied; more filters can be added.
+6. Filter groups: Highlights (New, Kids' favourite, Popular), Themes, Price (Free, Not on my shelf), with "Clear all" and "Show N books" (the button only in the phone sheet and the iPad pop-up; the Windows and Duo panels apply at once). **An Age group is added** (owner: "yes" to "Add an Age group ... The author picker would go; From the same author on the book page replaces it").
+7. Themes: "add a themes list (1–2 per book) and fill it. Theme tiles on the store home and theme filters in All books only show for themes that at least 3 books have. Hide the rest." A hand-written list per book, set by the story writer (owner: "agree"). "Short reads" is every book of 5 minutes or less and needs no tag; "Free" comes from the price.
+8. Blurb: "add a one-line blurb field per book to the catalogue and fill it" for every book. "The book page shows it under the book info." (The mock supersedes the place: the blurb sits under the buttons, `Book.dc.html`.)
+9. Inside the book: "show the book's own first 3 page pictures. No new catalogue data."
+10. Voices: "no voice count. The book info shows Ages 3–5 · 16 pages · 7 min and then the languages (English, فارسی)."
+11. Book page, not subscribed: "Listen to 2 pages free" (tint), "Buy · <price>" (coral), and the Dino Plus button (brand purple, gold star, opens the plans). Dino Plus button text: "Every book with Dino Plus · from <price>/month, using the store's own monthly price (never hard-coded). If the price hasn't loaded, show Every book with Dino Plus without a price." This wording replaces the canvas's "/mo" on the book page and on the end-of-preview sheet.
+12. Book page, subscribed: "Get for free" with "Included with your Dino Plus" under it. No preview button.
+13. Free preview: "Listen to 2 pages free" opens the normal reading screen with a "Free preview · 2 of 2" chip: the first 2 pages, with voices and pictures. At the end a sheet: "What happens next?" with "Buy the whole book · <price>", the Dino Plus button and "Back to the store".
+14. **The preview can be replayed** (owner: "agree" to "letting them replay it ... It also removes the Preview used state"). There is no "Preview used" state.
+15. Dino Plus page: covers, "Every book in the store, with Dino Plus", 3 benefits, Yearly (Best value) and Monthly, Continue, Restore, Redeem a code. It opens from the book page, the end-of-preview sheet and the member badge. It reuses the existing plans and purchase code; prices come from the stores.
+16. Members: a gold "Dino Plus" badge with a star in the store header. Tapping it opens a sheet: "You're a Dino Plus member · Every book in the store is included", Plan, Renews on, Books included, "Manage in the App Store" (Google Play on Android, Microsoft Store on Windows), Close.
+17. Sizes: Windows has the left menu rail, All books with the filters as an always-open panel on the right, the book page with the cover beside the details, the preview with picture and words side by side, end of preview a centred 440 px pop-up, plans in two columns (benefits left, 400 px plans right). iPad is the phone flow, wider: rows of about 5 covers, All books in 4 columns, themes in 3 columns, filter and end-of-preview as centred pop-ups (520 and 460 px) and plans as a page with one centred 500 px column (the mock supersedes "plans as a pop-up": `PadPlans.dc.html`). iPhone Duo unfolded is two panes (home + book, All books + filters, preview picture + words, end-of-preview picture + buy options, plans benefits + plans); folded is the phone layout.
+18. The store stays grown-up only (unlocked), like now.
+
+Decided by the planning session (not the owner):
+
+- Android is the same app: an Android tablet gets the iPad layout, and the Galaxy Z Fold8 and Fold8 Ultra unfolded get the iPhone Duo two-pane layout. `FoldLayout` already knows all three.
+- The "Just arrived" highlight row is the books tagged New. The gold-edged new-books group that a new-books notification opens (Slices 470, 629) shows its books first in that row; it is no longer a separate group.
+- A highlight row with no books is hidden. The 3-book minimum of decision 7 applies to every theme tile and theme filter, "Short reads" included; the "Free" tile shows whenever there is a free book.
+- Filters: choices inside one group widen (New or Popular), groups narrow each other (New and Bedtime). Age choices are the age ranges the books carry (today 2–5, 3–5, 6–8, 8–10), in order.
+- "Not on my shelf" means not downloaded to this device (`StoreRowState.Downloaded` is false).
+- Tapping a card anywhere opens the book page. Buying, getting and the download ring move from the card's pill to the book page's main button, with the same states as today (Get, Buy with the price, Try again, the ring, "On the shelf", the waiting note, and Slice 647's "Prices couldn't load" with Try again). A book already on the shelf shows "On the shelf" in place of the buy buttons and no preview button.
+- "From the same author" lists the other books with the same author text, and is hidden when there are none. "If you like this one" lists up to 6 other books that share a theme, then the same age range, never repeating the row above; hidden when empty.
+- The blurb is one sentence per language the book has (a `blurbs` map beside `titles`), shown in the app's language with English as the fallback. A book with no blurb shows none.
+- Themes are a closed set in code: Bedtime, Animals, Funny, Fairy tales. A new theme is a code change.
+- "Inside the book": the book builder publishes small copies of the first 3 page pictures next to the cover thumbnail, at an address worked out from the book's id. The catalogue gains no field for them (decision 9).
+- The preview is a small package per paid book holding its first 2 pages (text, pictures, and the ready-made voices for those pages), served without a purchase proof. Free books have no preview button: their main button is "Get".
+- The preview chip counts the page ("Free preview · 1 of 2", then "2 of 2"). Leaving the preview early returns to the book page.
+- The Dino Plus page keeps the line about renewal and the Terms and Privacy links that the subscription card has today, placed under the buttons, even though the canvas does not draw them: the App Store requires them next to an auto-renewing purchase.
+- The member sheet hides "Renews on" when the store gave no date. A payment problem, the grace period and a trial show in the sheet with the lines and the "Fix payment" button the card has today. An ended subscription is a non-member again.
+- The name "Dino Plus" replaces "Every book, one subscription" in the app, in every language the app has. The products' names in the store consoles are not changed by this slice.
+- New usage events (production builds only, as every Dino event): book page opened, preview started, preview finished, the end-sheet choice, Dino Plus page opened (with where from), filter applied.
+
+#### Design (Dino Reader store ideas canvas, 31 boards, section "Store redesign", added 2026-12-14)
+
+31 boards (11 phone, 7 Windows, 8 iPad, 5 Duo) in `docs/design/dino-reader/2026-12-14-store-ideas/project/`. The boards agree with the plan on structure and wording; the differences are listed under *Plan changed to match the mock* below. Values are read from each board's markup (line 19). The boards use plain hex colours and inline stroke icons (24 px viewbox, 2.2 stroke), not Phosphor and not `var(--…)` tokens; the app maps each hex to its own colour resources.
+
+**Shared parts, the same on every size unless a block says otherwise**
+
+- **Fonts and ink:** Fredoka (400 to 700) on a cream page `#FFF6E6`, text `#2b2540`, quiet text `#5a5470`, links `#5B57E8`. (The canvas loads Fredoka and Andika from a web font host only to draw itself; the app uses its own fonts.)
+- **Book card in a row:** cover 3:4, radius 12, shadow `0 3px 8px rgba(43,37,64,.15)`, then the title (13.5 px, 600, line height 1.2), then a pill. Widths: phone 118, iPad 140, Windows 150, Duo 112; 12 to 14 px between cards; rows scroll sideways. In a grid the title is 14 px and the cover radius is 14 on the wide grids.
+- **Pills (22 px high, radius 11, 12 px, bold 700, 9 px side padding):** price = white, border 1.5 `#e6dcc8`, text `#2b2540`; Free = `#DFF0DA` with `#2E7D32`; Included = `#FFF0C2` with `#6b4a00` and a 12 px star `#b37a00` (left padding 7, gap 4); on the shelf = `#ECE7FF` with `#3f3bc4`, reading "On your shelf" (`AllBooksNone`, the one board that draws it). Tag badges on the book page: 22 px, 11.5 px, bold, New = `#DFF0DA`/`#2E7D32`, Kids' favourite = `#FFF0EA`/`#A4462A`.
+- **Buttons:** coral `#FF7A59` with a `0 4px 0 #E2583A` shadow, white 600 text, fully round (Buy, Get for free, Continue, Buy the whole book, Show N books). Dino Plus button: `#5B57E8`, shadow `0 4px 0 #3f3bc4`, white 16 px/600, 56 px high, radius 28, a filled gold star (18 px, `#FFE27A`) before the text. "Listen to 2 pages free": 54 px high, radius 27, `#ECE7FF`, text `#3f3bc4`, 17 px/600, filled play triangle 18 px.
+- **Filter chip (in the sheet or panel):** 40 px high, radius 20, 15 px/600. Off = white with a 2 px `#e6dcc8` border. On = `#2b2540` with white text and a 16 px tick before it. Group labels: HIGHLIGHTS, THEMES, PRICE, 13 px, 700, `#5a5470`. **The Age group is not on any board** (differs from the canvas by owner decision 1): it uses these same chips, between THEMES and PRICE, with the age ranges the books carry.
+- **Filter chip on the list (applied):** 36 px high, radius 18, `#2b2540`, white 14 px/600 text, a 16 px × after the text. "Add filter": 36 px, radius 18, dashed 2 px `#c9c2ea` border, `#5B57E8` 14 px/600, a 16 px plus before the text.
+- **Theme tile:** 60 px high, radius 16, 15 px/600, a 24 px line icon then the name; fills Bedtime `#E3E0FF`, Animals `#DFF0DA`, Funny `#FFF0C2`, Fairy tales `#FFE3D6`, Short reads `#D9EEF5`, Free `#F3E6F7`. The board draws all six; the app shows a theme tile only when at least 3 books have the theme (differs from the canvas by owner decision 7); the Free tile shows when there is a free book.
+- **"All books" button on the home:** 60 px high, radius 16, white, 2 px `#e6dcc8` border, a 24 px books icon in `#5B57E8`, "All books" 16 px/600, a 20 px chevron at the end.
+- **Bottom bar (phone, and drawn on iPad and in the Duo left pane):** white, Books, Playlists, Store, Settings, then "Unlocked" with a 30 px lock icon; icons 24 px, labels 12 px, active Store `#5B57E8` 600.
+- **Prices:** every "£0.99", "£1.99" and "[YEARLY PRICE]" on a board is a placeholder for the store's own price (owner decision 8).
+
+**1 · Store home** (`Main`, `WinMain`, `PadMain`, `DuoMain` left pane; member: `MemberMain`)
+
+- **Phone (390 wide):** header with the Dino icon 34 px (radius 10) and "Store" 24 px/600. Then, 22 px apart: the "Free books" row (title 19 px/600, "See all" 14 px/600 at the right, the line "Read these for free" 12.5 px `#5a5470`, then covers); the label HIGHLIGHTS (13 px, 700, `#5a5470`); three rows, each with title, "See all" and a line: "Just arrived" / "New this month", "Kids' favourites" / "Read again and again by Dino kids", "Popular" / "Bought most by parents"; the label BROWSE BY THEME and the tiles in 2 columns, 10 px apart; the "All books" button; the bottom bar. The Free books row ends with every free book on every size (owner decision 3); the board draws 3.
+- **Windows (1280 x 1720):** window bar 32 px ("Dino: Kids Books & Stories", minimise, maximise, close: Windows chrome, not built). Left rail 210 px white: Dino icon 36 px and "Dino" 18 px/600, then Books, Playlists, Store (selected: `#ECE7FF`, `#5B57E8`), Settings, "Unlocked" (rows 48 px high, radius 14, 16 px/600 with a 22 px icon; the lock row 52 px with a 28 px icon). Content: "Store" 28 px/600, side padding 36, row titles 20 px, covers 150 px wide, 14 px apart, theme tiles in 3 columns.
+- **iPad (834 x 1700):** the phone order, side padding 28, covers 140 px, row titles 20 px, "Store" 28 px, theme tiles in 3 columns, the bottom bar drawn.
+- **Duo (867 x 613):** two panes of 433 px with a 1 px `#2b2540` line between. Left: the home (side padding 18, covers 112 px, tiles in 2 columns, the bottom bar under the left pane only). Right: the book page (see 2).
+- **Member (`MemberMain`):** the same, with a badge at the right of the header (36 px high, radius 18, `#FFF0C2`, 1.5 px `#F2C94C` border, a 16 px star `#E0A800` and "Dino Plus" 13.5 px/700 `#6b4a00`; opens the sheet) and every price pill replaced by the Included pill; Free pills stay.
+
+**1a, 1b · All books** (`AllBooksNone`, `AllBooks`, `WinAllBooksNone`, `WinAllBooks`, `PadAllBooksNone`, `PadAllBooks`, `DuoAllBooks`)
+
+- **Phone:** back button 44 px, "All books" 24 px/600, then the chips row (applied chips and "Add filter"; with no filter only "Add filter"), the count line (13 px, `#5a5470`: "9 books" with no filter, "3 books · Kids' favourite" with one; with two the names are joined by a comma: "2 books · Kids' favourite, Bedtime"), then the grid in 2 columns (16 px between rows, 14 between columns, side padding 18, title 14 px/600), the bottom bar.
+- **Windows:** the rail, then the list with 5 columns (gap 18 and 16, cover radius 14) and the filters as an always-open panel on the right: 300 px wide, white, padding 22, "Filters" 20 px/600, the groups as above. "Clear all" (14 px/600) shows at the right of "Filters" only while a filter is on (`WinAllBooks` yes, `WinAllBooksNone` no). No "Show N books" button and no "Add filter" button: the list changes at once.
+- **iPad:** 4 columns (same gaps), the chips row and count line as the phone. **Duo:** left pane the list in 3 columns (gap 14 and 12), right pane the filters as on Windows ("Filters" 20 px, "Clear all" while a filter is on, no Show button).
+
+**1c · Filter sheet** (`AllBooksFilter` phone, `PadAllBooksFilter` iPad; Windows and Duo have the panel, no sheet)
+
+- **Phone:** a bottom sheet on a `rgba(20,14,40,.5)` scrim, `#FFF6E6`, top radius 28, a grabber 40 x 5 `#d9d2c4`. Title "Filter books" 22 px/600 and "Clear all" 14 px/600 at the right. Groups HIGHLIGHTS (New, Kids' favourite, Popular), THEMES (Bedtime, Animals, Funny, Fairy tales, Short reads), PRICE (Free, Not on my shelf), then the coral 56 px button "Show 2 books" (18 px; N is the live count). The board has the chips Kids' favourite and Bedtime on. **iPad:** the same content as a centred pop-up 520 px wide, radius 28, padding 22 and 24, with "Show 2 books".
+
+**2 · Book page** (`Book`, `WinBook`, `PadBook`, `DuoMain` right pane; member: `MemberBook`)
+
+- **Phone, top to bottom:** back button 44 px; cover 138 px wide (radius 16) with, to its right, the badges, the title 24 px/600, "Ages 3–5 · 16 pages · 7 min" (13.5 px, `#5a5470`) and the languages line "English, فارسی" (the board's "3 voices · " is dropped, owner decision 2); the buttons (padding 20, 10 px apart); the blurb (15 px, line height 1.5); "Inside the book" (16 px/600; three pictures 96 x 128, radius 10, background `#F0E8D8`, 10 px apart); "From the same author" and "If you like this one" (16 px/600, rows of the 118 px cards).
+- **Buttons, not subscribed:** "Listen to 2 pages free", then "Buy · <price>", then the Dino Plus button "Every book with Dino Plus · from <price>/month" (the board says "/mo"; owner decision 3, without the price when it has not loaded). **Subscribed (`MemberBook`):** "Get for free", with "Included with your Dino Plus" under it (14 px/600 `#6b4a00`, a 15 px star `#E0A800`); no preview button; the cards below show Included pills.
+- **Windows:** cover and details side by side, 36 px between; the title 32 px, info 14 px, blurb 16 px, then the buttons in a column; "Inside the book" tiles 150 x 200, the two book rows with 140 px cards, row titles 17 px. **iPad:** cover 250 px (radius 18) beside the details, title 30 px, info 14 px; the blurb below at 17 px, full width; "Inside the book" tiles 160 x 214; the rows with 140 px cards. **Duo:** right pane: back button, cover 120 px (radius 14) beside the badges, title 22 px, info lines at 14 px, then the buttons; the blurb and the rows are not drawn in the pane and follow below the buttons as on the phone.
+- The wide boards draw 4 "Inside the book" tiles and the phone draws 3: the slice keeps 3 (owner decision 9, "the first 3 page pictures").
+
+**3 · Free preview** (`Preview`, `WinPreview`, `PadPreview`, `DuoPreview`)
+
+- **Phone:** header: back button 44 px, the book's title 18 px/600, the chip "Free preview · 2 of 2" (30 px high, radius 15, `#FFF0C2`, `#6b4a00`, 13 px/600; the number is the current page). The picture fills the page (radius 18, `#F0E8D8`); over it a white card (`rgba(255,255,255,.95)`, radius 16, padding 10 and 14, 19 px text) with the words: the part already read in `#6f6884`, the sentence being read on `#FFE27A` (radius 8, a 4 px `#FFE27A` halo). Under it three round buttons 28 px apart: previous 64 px and next 64 px (`#ECE7FF`, icons `#5B57E8` 28 px), play 84 px coral with a 32 px white icon.
+- **Windows:** picture (flex 3) and a white words panel (flex 2, radius 18, padding 24, 24 px text) side by side, controls below. **iPad:** as the phone with 24 px words. **Duo:** picture in the left pane; right pane: header, the white words panel (radius 18, padding 18, 21 px text), controls 56, 72, 56 px.
+
+**4 · End of preview** (`PreviewEnd`, `WinPreviewEnd`, `PadPreviewEnd`, `DuoPreviewEnd`)
+
+- **Phone:** the preview behind a scrim; a bottom sheet (as the filter sheet) with the cover 64 px (radius 10) beside "What happens next?" (21 px/600) and "That was the free part of <title>." (14 px, `#5a5470`); then "Buy the whole book · <price>" (coral, 56 px, 18 px), the Dino Plus button (same wording as the book page), the link "Back to the store" (15 px/600).
+- **Windows:** a centred pop-up 440 px wide, radius 28, over the preview, the coral button 17 px. **iPad:** a centred pop-up 460 px wide. **Duo:** the picture in the left pane, the same choices as a pane on the right (padding 22 and 24).
+
+**5 · Dino Plus page** (`Plans`, `WinPlans`, `PadPlans`, `DuoPlans`)
+
+- **Phone, top to bottom:** back button 44 px; four covers 76 px wide (radius 10); the headline "Every book in the store, with Dino Plus" (26 px/600); three benefits with a green tick (20 px, `#2E7D32`, 15 px text): "Read and listen to every book", "New books as soon as they arrive", "Cancel any time"; the Yearly card (white, radius 18, 3 px `#5B57E8` border, padding 14 and 16; the badge "Best value" 24 px high, `#5B57E8`, white 12 px/700, on its top edge; "Yearly" 17 px/600, "Billed once a year" 13 px `#5a5470`, the store's yearly price at the right 17 px/600); the Monthly card (2 px `#e6dcc8` border; "Monthly", "Billed every month", the monthly price); "Continue" (coral, 56 px, 18 px); the links "Restore" and "Redeem a code" (13.5 px/600, 20 px apart).
+- **Windows:** two columns: covers, headline and benefits on the left; the plans column 400 px wide on the right with Continue, Restore, Redeem a code (Continue 17 px). **iPad:** a page, not a pop-up: the same content in one centred column 500 px wide under the back button. **Duo:** left pane covers, headline, benefits; right pane (top padding 40) the two cards, Continue and the links.
+- **Not drawn:** the renewal line, the Terms and Privacy links, a loading state and the failure state stay as the slice says (owner decision 9; Slice 647).
+
+**6a · Member sheet** (`MemberSheet`; Windows and iPad as a centred pop-up and Duo as the right pane are not drawn)
+
+- Phone bottom sheet as the filter sheet: a 52 px tile (radius 16, `#FFF0C2`) with a 28 px star `#E0A800`, beside "You're a Dino Plus member" (22 px/600) and "Every book in the store is included." (14 px `#5a5470`); a white card (radius 16, padding 4 and 16) with three rows at 15 px, the label `#5a5470` and the value 600: "Plan" / "Yearly", "Renews on" / the date, "Books included" / "All, and every new one"; the button "Manage in the App Store" (52 px, radius 26, `#ECE7FF`, `#3f3bc4`, 16 px/600); the link "Close" (15 px/600).
+
+**New strings (both locales, then every language the app has)**
+
+"Free books", "Read these for free", "HIGHLIGHTS", "Just arrived", "New this month", "Kids' favourites", "Read again and again by Dino kids", "Popular", "Bought most by parents", "BROWSE BY THEME", the six theme names, "All books", "Add filter", "Filter books", "Filters", "Clear all", "AGE", "Show N books" (N as a number), "N books · <filters>", "Not on my shelf", "On your shelf", "Listen to 2 pages free", "Buy · <price>", "Every book with Dino Plus", "Every book with Dino Plus · from <price>/month", "Get for free", "Included with your Dino Plus", "Included", "Inside the book", "From the same author", "If you like this one", "Ages A–B · N pages · M min", "Free preview · N of 2", "What happens next?", "That was the free part of <title>.", "Buy the whole book · <price>", "Back to the store", "Every book in the store, with Dino Plus", the three benefits, "Best value", "Yearly", "Billed once a year", "Monthly", "Billed every month", "Continue", "Restore", "Redeem a code", "You're a Dino Plus member", "Every book in the store is included.", "Plan", "Renews on", "Books included", "All, and every new one", "Manage in the App Store" (Google Play, Microsoft Store), "Close", "Dino Plus".
+
+**Plan changed to match the mock (2026-12-14):**
+
+- Free books row: it has the line "Read these for free" and a "See all" (`Main`, `WinMain`); "See all" opens All books with the Free filter set. The three highlight rows' lines are the exact words above (decision 2's "short subtitle").
+- Book page order: the buttons come before the blurb (`Book`: cover and details, buttons, blurb, Inside the book, From the same author, If you like this one). Decision 8's "under the book info" is superseded (the mock supersedes this): the blurb sits under the buttons. C1 and C2 now say so.
+- A book on the shelf shows the pill "On your shelf" in the All books grid (`AllBooksNone`). The book page's main button keeps "On the shelf" (not drawn).
+- Member sheet: "Books included" reads "All, and every new one" (`MemberSheet`), not a number. B2 changed.
+- Filters: the phone sheet and the iPad pop-up have "Show N books"; Windows and Duo have the always-open panel with no Show button and "Clear all" only while a filter is on (`WinAllBooks`, `WinAllBooksNone`, `DuoAllBooks`). D3 and F1 changed.
+- iPad Dino Plus page is a page with a centred 500 px column, not a pop-up (`PadPlans`). Windows plans are two columns (`WinPlans`). Decision 17 and F2 changed. The end of preview is a bottom sheet on the phone, a centred pop-up of 440 px (Windows) and 460 px (iPad), and the right pane on Duo.
+- Member badge, filter chips, theme tiles and the Included pill take the sizes and colours above.
+- **Conflicts with Slice 418 Decisions: 5 ("From 600 wide the same items sit in the rail", `docs/plan/slices/418-dino-one-shelf-with-a-lock.md` line 85).** The iPad boards and the Duo left pane draw the phone's bottom bar, not the rail. This slice does not change `CornerTabs`; the iPad and Duo layouts keep the rail of Slice 418 until the owner answers.
+- Not drawn, kept from the plan with their values: the loading, offline and empty states, the member sheet's trial, grace and payment lines, the Windows, iPad and Duo member sheets, the Duo book pane's blurb and rows, the book page's on-shelf, Try again, ring and waiting states.
+
+## Proposed themes (to correct; the story writer checks each against the book's text in A2)
+
+Read from the live list (minutes) and the titles; the five original stories were not read for this table.
+
+| Book | Themes | 5 min or less |
+|---|---|---|
+| Ali Baba and the Forty Thieves | Fairy tales | |
+| The Three Billy Goats Gruff | Fairy tales, Animals | |
+| The Elves and the Shoemaker | Fairy tales, Bedtime | |
+| Freddy and the Slipper | Funny | yes |
+| The Gingerbread Man | Fairy tales, Funny | |
+| Golbaghali Kitten | Animals, Bedtime | yes |
+| Goldilocks and the Three Bears | Fairy tales, Funny | |
+| Good Enough | Bedtime | yes |
+| Happy Birthday Seagull | Animals, Funny | yes |
+| Jack and the Beanstalk | Fairy tales | |
+| The Lion and the Mouse | Animals, Bedtime | |
+| The Little Red Hen | Animals, Funny | |
+| Love from Seagull Island | Animals, Bedtime | |
+| Little Red Riding Hood | Fairy tales | |
+| The Three Little Pigs | Fairy tales, Animals | yes |
+| The Tortoise and the Hare | Animals, Funny | |
+| The Town Mouse and the Country Mouse | Animals | |
+| The Ugly Duckling | Fairy tales, Animals | |
+| X Marks the Treasure! | Funny | |
+
+With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11, Funny 7, Bedtime 5, Short reads 5, Free 4. No filter from the canvas is dropped.
+
+**Replaces:** the list-style Store. Each behaviour of the old one and where it goes:
+
+- Subscription card in the list (title, line, yearly pill with "Save", monthly pill, terms, Terms and Privacy links): the Dino Plus page (part B).
+- Card states active, trial, grace, payment problem with "Fix payment", "Manage subscription", ended: the member sheet (part B); ended shows the non-member store.
+- Restore link on the Store's first line, and the result message after a Restore: "Restore" on the Dino Plus page, same result message.
+- "Redeem a code" inside the nothing-found message: a permanent button on the Dino Plus page; the message keeps its own too.
+- Age chips above the list: the Age group of the filters (part D).
+- Author picker: dropped on purpose (owner, decision 6); "From the same author" on the book page.
+- "Just arrived" group with the gold edge, cleared when the corner locks: the Just arrived row (part D), cleared the same way.
+- Tagged books sorting first, at most 2 badges on a card: the highlight rows; the book page shows the badges; All books keeps the tagged-first order.
+- The card pill's states (Get, Buy with price, Try again, progress ring, "On the shelf", waiting note): the book page's main button (part C). The card keeps only its price pill.
+- Credits line on the card: the book page.
+- Loading, offline and empty states of the Store: kept on the store home.
+- One column, two from 800 dp, one on a fold-out's inner screen: replaced by the layouts of parts D and F.
+- Faded Store tab that answers a tap with a hint while locked, and the grown-up re-check before each action: kept.
+- `RequestPlans` (other screens asking the Store to show the plans): opens the Dino Plus page.
+
+## Work
+
+**A. Catalogue: blurb, themes and the first three page pictures**
+
+**Touches, part A:** `worker/stories.ts`, `worker/stories-catalogue.test.mjs`, `worker/stories-contract.test.mjs`, `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `tools/dino/DinoReader.BookBuilder/StoreValidation.cs`, `content/dino/*/book.json`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/StoreTheme.cs` (new), `tests/Dino/DinoReader.Tests/`
+**Waits for:** none
+
+- [ ] **A1.** `book.json` and the built `meta.json` gain `blurbs` (language to one sentence) and `themes` (1 or 2 of Bedtime, Animals, Funny, Fairy tales). The builder refuses a store book with no English blurb, no theme, more than 2 themes or an unknown theme. The Worker passes both through `GET /api/stories`; `StoreItem` reads them (an older list without them reads as none). Tests: builder validation, Worker catalogue and contract tests, `StoreCatalogTests`.
+- [ ] **A2.** Fill all 19 books through the `dino-story-writer` agent: one blurb sentence per language the book has, and the themes, starting from the table above and corrected against each book's text. Write the final table here. The English and Farsi blurbs go to the owner as one list to read; no other language is an owner step.
+- [ ] **A3.** The builder publishes small copies of each store book's first 3 page pictures beside the cover thumbnail, served without a purchase proof like the cover. The app works out their addresses from the book's id. Tests: the builder writes three files of the cover thumbnail's size class; the Worker serves them with no proof and still refuses the package.
+- [ ] **A4.** Build and upload the 19 books' new listing data through the normal book pipeline (a merged store-book bump uploads itself), then read the live list and confirm every book has a blurb, 1 or 2 themes and three inside pictures that load.
+
+**B. Dino Plus page, member badge and member sheet**
+
+**Touches, part B:** `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/StorePage.Plans.cs`, `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Purchases/SubscriptionCardText.cs`, `src/Dino/DinoReader.Core/SubscriptionCard.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+**Waits for:** none
+
+- [ ] **B1.** The Dino Plus page (board 5): covers, the headline, 3 benefits, Yearly (Best value) and Monthly with the stores' own prices, Continue, Restore, Redeem a code, the renewal line and the Terms and Privacy links. It uses the existing plans and purchase code unchanged. A plan whose price has not loaded shows a loading state, then Slice 647's "Prices couldn't load" with Try again. `RequestPlans` opens this page; the subscription card's plan pills are replaced by one button that opens it, until part D removes the card.
+- [ ] **B2.** The member badge in the Store header and the member sheet (boards 6, 6a): Plan, Renews on (hidden without a date), Books included (the text "All, and every new one", not a number: `MemberSheet.dc.html`), the manage button named for the platform's store and opening the existing manage link, Close. Trial, grace and payment-problem lines and "Fix payment" show here.
+- [ ] **B3.** "Dino Plus" replaces "Every book, one subscription" in every string and every language the app has. `node tools/dino/check-public-name.mjs` still passes.
+- [ ] **B4.** Tests: the page's states (prices loading, loaded, failed; each plan chosen), the sheet's rows for monthly, yearly, trial, grace, payment problem and no date, on the Android, iOS and Windows purchase paths. One scripted flow opens the page and the sheet on Android and on iOS.
+
+**C. Book page**
+
+**Touches, part C:** `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/StoreTagBadge.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.Core/BookPagePlan.cs` (new), `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+**Waits for:** A, B
+
+- [ ] **C1.** The book page (boards 2, 6b), phone layout: cover, tag badges, title, "Ages 3–5 · 16 pages · 7 min", the languages line, the buttons (C2), then the blurb, "Inside the book" with the three pictures, "From the same author", "If you like this one" (sizes in *Design*). Pictures that take over 500 ms show a loading state. Tapping a card in the Store opens it; the card's pill no longer buys.
+- [ ] **C2.** The buttons, planned in a pure, unit-tested `BookPagePlan`: not subscribed and paid: "Buy · <price>" and the Dino Plus button ("Every book with Dino Plus · from <price>/month", or without the price when it has not loaded); subscribed: "Get for free" with "Included with your Dino Plus"; free: "Get"; on the shelf: "On the shelf" (a card in the grid shows the pill "On your shelf", `AllBooksNone.dc.html`). The main button carries today's Try again, progress ring and waiting states. ("Listen to 2 pages free" arrives with part E.)
+- [ ] **C3.** Tests: `BookPagePlan` for every combination of free or paid, member or not, on the shelf or not, price loaded or not; the two book rows' rules (same author, shared theme then age, no repeats, hidden when empty). One scripted flow on Android and on iOS: open a book, buy-button and Dino Plus button present, Dino Plus page opens and returns.
+
+**D. Store home, All books and filters**
+
+**Touches, part D:** `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs`, `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.Core/StoreHome.cs` (new), `src/Dino/DinoReader.Core/StoreFilter.cs`, `src/Dino/DinoReader.Core/StoreFilterSelection.cs`, `src/Dino/DinoReader.Core/StoreTag.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+**Waits for:** A, B, C
+
+- [ ] **D1.** Store home (boards 1, 6), phone layout: the Free books row with every free book (with its line and "See all"), the HIGHLIGHTS label and the three rows with subtitle and "See all", BROWSE BY THEME tiles, the "All books" button. Cards show the price pill, the green "Free" pill, or for a member the gold "Included" pill. The subscription card, the age chips and the author picker are removed. Rows and tiles follow the hide rules in *Decisions*, worked out in a pure, unit-tested `StoreHome`. Loading, offline and empty states stay.
+- [ ] **D2.** All books (boards 1a, 1b): one grid of every book, the filter chips with ×, "Add filter", the count line. "See all" and a theme tile open it with that filter set.
+- [ ] **D3.** The filter sheet (board 1c): Highlights, Themes, Age, Price, "Clear all", "Show N books" with the live count (a sheet on the phone, a pop-up on iPad; Windows and Duo show it as an always-open panel without the button, "Clear all" only while a filter is on). A theme with fewer than 3 books is not offered.
+- [ ] **D4.** The new-books notification still lands on its books: they come first in the Just arrived row with the gold edge, and the row is cleared when the corner locks.
+- [ ] **D5.** Tests: `StoreHome` (free row, each highlight row, the 3-book minimum, hidden rows), the filter rules (inside a group, across groups, Not on my shelf, the count line's text), the member pills. One scripted flow on Android and on iOS: home, See all, add a filter, remove it, open a book.
+
+**E. Free preview**
+
+**Touches, part E:** `tools/dino/DinoReader.BookBuilder/PreviewPack.cs` (new), `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `worker/stories.ts`, `worker/stories-contract.test.mjs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+**Waits for:** A, C
+
+- [ ] **E1.** Before any code: read how a store book's pictures and ready-made voices reach the reading screen, and write here exactly which files the 2-page preview needs and its size for one book. Load `reader-schema-bump` and write here whether the preview changes how a book is read.
+- [ ] **E2.** The builder makes a preview package per paid book (its first 2 pages: text, pictures, the ready-made voices for those pages). The Worker serves it without a purchase proof and still refuses the full package. Tests for both.
+- [ ] **E3.** "Listen to 2 pages free" on the book page of a paid book for a non-member (boards 2, 3): it downloads the preview (loading state with Cancel) and opens the normal reading screen with the "Free preview · N of 2" chip. The preview is never added to the shelf and can be played again.
+- [ ] **E4.** After page 2 the end sheet (board 4): "What happens next?", "Buy the whole book · <price>", the Dino Plus button with the decision-11 wording, "Back to the store". Buying from the sheet starts the normal purchase and download.
+- [ ] **E5.** The usage events listed in *Decisions*, for parts B to E, sent only by production builds; tests in the existing events suites.
+- [ ] **E6.** Tests: the preview never reaches the shelf, the chip's count, the end sheet's choices, no preview button for members, free books or books on the shelf. One scripted flow on Android and on iOS: preview a paid book to the end sheet and go back to the store.
+
+**F. Wide layouts: Windows, tablets and fold-out phones**
+
+**Touches, part F:** `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/CornerTabs.cs`, `src/Dino/DinoReader.Core/FoldLayout.cs`, `src/Dino/DinoReader.Core/SettingsLayout.cs`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+**Waits for:** D, E
+
+- [ ] **F1.** Windows (the Win boards): the store beside the left rail, All books with the filters as an always-open right panel and no sheet, the book page with the cover beside the details, the preview with picture and words side by side, the end of preview a centred 440 px pop-up, the plans in two columns.
+- [ ] **F2.** iPad and Android tablets (the Pad boards): rows of about 5 covers, All books in 4 columns, themes in 3 columns; the filter (520 px) and end-of-preview (460 px) sheets and the member sheet as centred pop-ups; the Dino Plus page as a page with one centred 500 px column. The menu stays as Slice 418 sets it (rail from 600 dp) although the iPad boards draw the bottom bar (see *Design*).
+- [ ] **F3.** iPhone Duo, Galaxy Z Fold8 and Fold8 Ultra unfolded (the Duo boards): two panes for each screen as in decision 17; folding returns to the phone layout and keeps the open book and the chosen filters.
+- [ ] **F4.** Tests: the layout choice per width and per fold state in the pure layout classes; the Windows scripted check of each screen in the desktop VM; one tablet flow on Android and one on the iPad simulator; the fold layouts on the emulator's fold-out profile and the iOS simulator's widest phone size with the Duo override.
+
+## Verification
+
+- `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` and `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` green; the Worker tests green.
+- Live list after A4: 19 books, each with a blurb, 1 or 2 themes, and three inside pictures that answer 200 without a proof; a paid book's full package still answers 402 without a proof; its preview package answers 200.
+- Android (S21, released build) and iOS (simulator; a real iPhone where one is attached), not subscribed: store home shows the Free books row with 4 books, the highlight rows that have books, the theme tiles; See all opens All books filtered; a filter added and removed changes the count (including an Age filter); a paid book's page shows the three buttons with the store's own prices; the preview plays 2 pages with voices and pictures and ends on the sheet; the Dino Plus page opens from the book page and from the end sheet.
+- The same two platforms with a test subscription: the gold badge, "Included" pills, the member sheet with the plan and the manage button, "Get for free" on a book page, no preview button.
+- Windows (desktop VM): each Win board's screen, the always-open filter panel, the Microsoft Store wording on the manage button.
+- Tablet and fold-out layouts as in F4.
+- Prices: with the network off at first open, the Dino Plus button reads "Every book with Dino Plus" with no price, and no hard-coded price appears anywhere (`git grep` for "0.99" and "1.99" under `src/Dino` finds nothing in shipped strings).
+
+## Out of scope
+
+- The subscription products' names and descriptions in the App Store, Google Play and Microsoft Store consoles, and the store listings' text about the subscription: a store write only on the owner's own ask.
+- Search, sorting choices and wish lists in the store.
+- Any change to Sonos or Alexa, which sell the subscription only (Decision 175).
+- Older slices' design canvases.
