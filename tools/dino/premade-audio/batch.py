@@ -9,15 +9,23 @@ response.candidates[0].content.parts[0].inlineData.data (base64 WAV) or error. A
 are the unary path's and a batch clip and a unary clip of the same piece are interchangeable.
 
 The submitted batch names and the keys they cover are kept in <folder>/batch-state.json before polling starts; a rerun polls them instead of submitting again.
+
+The file input route (Slice 637, used by render_all.py) sends the requests as an uploaded JSONL file instead of inline: one {"key", "request"} object per line, a resumable upload to
+the Files API, then batchGenerateContent with {"batch": {"display_name", "input_config": {"file_name"}}}. A finished job then names a results file (response.responsesFile or
+dest.fileName) instead of carrying the results; it is downloaded and read line by line ({"key", "response"} or {"key", "error"}).
+(Docs read 2026-12-14: ai.google.dev/gemini-api/docs/batch-api; not yet proven by a live run.)
 """
 import base64
+import http.client
 import json
 import os
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 import uuid
 
-from adapter_base import STATUS_OK, Audio, HttpError, Request, audio_problem
+from adapter_base import STATUS_OK, TIMEOUT_SECONDS, USER_AGENT, Audio, HttpError, Request, audio_problem, http_error
 from adapter_gemini import BATCH_BASE, MODEL, wav_bytes
 from run_common import EXIT_ENCODE, FORMAT_WAV, OUTCOME_SILENT, Summary
 
@@ -40,6 +48,11 @@ EXIT_BATCH_AUTH = 4
 EXIT_BATCH_PENDING = 8  # the wait ran out with a batch still running: its state is kept, rerun to resume
 EXIT_BATCH_REFUSED = 9  # HTTP 400 on submit: the request itself was refused (not the key); nothing was created
 MAX_KEY_ATTEMPTS = 2  # a key that failed inside a succeeded job this many times is not requested (and paid for) again
+UPLOAD_URL = "https://generativelanguage.googleapis.com/upload/v1beta/files"
+DOWNLOAD_BASE = "https://generativelanguage.googleapis.com/download/v1beta"
+UPLOAD_URL_HEADER = "x-goog-upload-url"
+JSONL_MIME = "application/jsonl"
+BYTES_PER_TOKEN = 3  # a rough, cautious estimate for the enqueued-token cap: UTF-8 bytes of the spoken text and style per token
 LISTING_KEY = "operations"
 LISTING_META_KEY = "metadata"
 LISTING_NAME_KEY = "displayName"
@@ -66,25 +79,73 @@ def entry_bytes(entry):
     return len(json.dumps(entry[1], ensure_ascii=False).encode("utf8"))
 
 
-def chunk_entries(entries, max_requests, max_bytes=MAX_CHUNK_BYTES):
-    """Splits entries into batches of at most `max_requests` requests and `max_bytes` of request JSON (a single oversize entry still gets its own batch)."""
-    chunks, current, size = [], [], 0
+def entry_tokens(entry):
+    """The estimated input tokens of one request (its spoken text and style); an estimate only, the vendor counts its own."""
+    part = entry[1]["contents"][0]["parts"][0]
+    text = part["text"] + part.get("speech_metadata", {}).get("style", "")
+    return -(-len(text.encode("utf8")) // BYTES_PER_TOKEN)
+
+
+def chunk_tokens(chunk):
+    return sum(entry_tokens(entry) for entry in chunk)
+
+
+def chunk_entries(entries, max_requests, max_bytes=MAX_CHUNK_BYTES, max_tokens=0):
+    """Splits entries into batches of at most `max_requests` requests, `max_bytes` of request JSON and (when not 0) `max_tokens` estimated tokens (a single oversize entry still gets its own batch)."""
+    chunks, current, size, tokens = [], [], 0, 0
     for entry in entries:
-        weight = entry_bytes(entry)
-        if current and (len(current) >= max_requests or size + weight > max_bytes):
+        weight, cost = entry_bytes(entry), entry_tokens(entry) if max_tokens else 0
+        if current and (len(current) >= max_requests or size + weight > max_bytes or tokens + cost > max_tokens):
             chunks.append(current)
-            current, size = [], 0
+            current, size, tokens = [], 0, 0
         current.append(entry)
         size += weight
+        tokens += cost
     if current:
         chunks.append(current)
     return chunks
+
+
+def jsonl_bytes(entries):
+    """The input file of the file route: one {"key", "request"} object per line."""
+    return "".join(json.dumps({"key": key, "request": body}, ensure_ascii=False) + "\n" for key, body in entries).encode("utf8")
+
+
+def file_batch_body(file_name, display_name):
+    return {"batch": {"display_name": display_name, "input_config": {"file_name": file_name}}}
+
+
+def result_lines(raw):
+    """The entries of a downloaded results file; anything that is not one JSON object per line raises ValueError."""
+    entries = [json.loads(line) for line in raw.decode("utf8").split("\n") if line.strip()]
+    if not all(isinstance(entry, dict) for entry in entries):
+        raise ValueError("a line of the results file is not an object")
+    return entries
+
+
+def header_send(request, header):
+    """The real transport of the upload's first step: the value of one response header (never used by tests)."""
+    headers = {"User-Agent": USER_AGENT, **request.headers}
+    req = urllib.request.Request(request.url, data=request.body, headers=headers, method=request.method)
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310 - https vendor URLs only
+            value = response.headers.get(header)
+    except urllib.error.HTTPError as error:
+        raise http_error(error) from error
+    if not value:
+        raise ValueError(f"the answer has no {header} header")
+    return value
 
 
 def state_name(job):
     """The job state without its BATCH_STATE_ / JOB_STATE_ prefix; '' when the job reports none."""
     raw = (job.get("metadata") or {}).get("state") or job.get("state") or ""
     return raw.rsplit("_", 1)[-1] if raw.rsplit("_", 1)[-1] in FINAL_STATES else raw
+
+
+def result_file(job):
+    """The name of a file-route job's results file, or '' when the results are inline (or absent)."""
+    return (job.get("response") or {}).get("responsesFile") or (job.get("dest") or {}).get("fileName") or ""
 
 
 def job_entries(job):
@@ -102,7 +163,7 @@ def job_succeeded(job):
     name = state_name(job)
     if name in FINAL_STATES:
         return name == STATE_SUCCEEDED
-    return not job.get("error") and bool(job_entries(job))
+    return not job.get("error") and bool(job_entries(job) or result_file(job))
 
 
 def entry_audio(entry):
@@ -171,6 +232,7 @@ class BatchRunner:
         self.clock = clock
         self.sleep = sleep
         self.max_bytes = max_bytes
+        self.header_transport = header_send
         self.log = generator.log
         self.intent = None  # {"display_name", "keys"}: a submit that was started and whose answer is not known yet
         self.silent = []  # stems whose clip came back silent: not requested again by a rerun (each costs a paid request)
@@ -197,6 +259,28 @@ class BatchRunner:
 
     def fetch(self, name):
         return self.call("GET", f"{BATCH_BASE}/{urllib.parse.quote(name, safe='/')}")
+
+    def upload(self, entries, display_name):
+        """Puts the requests into a JSONL file on the Files API (resumable upload, one step); returns its `files/...` name. No batch exists yet, so a failure here created nothing."""
+        adapter = self.generator.adapter
+        data = jsonl_bytes(entries)
+        start = {"x-goog-api-key": adapter.key(), "Content-Type": "application/json", "X-Goog-Upload-Protocol": "resumable", "X-Goog-Upload-Command": "start",
+                 "X-Goog-Upload-Header-Content-Length": str(len(data)), "X-Goog-Upload-Header-Content-Type": JSONL_MIME}
+        body = json.dumps({"file": {"display_name": display_name}}).encode("utf8")
+        url = self.header_transport(Request(UPLOAD_URL, start, body, "POST"), UPLOAD_URL_HEADER)
+        finish = {"Content-Type": JSONL_MIME, "Content-Length": str(len(data)), "X-Goog-Upload-Offset": "0", "X-Goog-Upload-Command": "upload, finalize"}
+        raw, _ = adapter.transport(Request(url, finish, data, "POST"))
+        return json.loads(raw)["file"]["name"]
+
+    def submit_file(self, file_name, display_name):
+        job = self.call("POST", f"{BATCH_BASE}/models/{MODEL}:batchGenerateContent", file_batch_body(file_name, display_name))
+        return job["name"]
+
+    def download(self, file_name):
+        """The entries of a finished job's results file."""
+        url = f"{DOWNLOAD_BASE}/{urllib.parse.quote(file_name, safe='/')}:download?alt=media"
+        raw, _ = self.generator.adapter.transport(Request(url, {"x-goog-api-key": self.generator.adapter.key()}, None, "GET"))
+        return result_lines(raw)
 
     def find_by_display_name(self, display_name):
         """The name of the account's batch with this display name (newest pages first as the vendor lists them), or ''."""
@@ -431,14 +515,37 @@ class BatchRunner:
             summary.errors.append(f"{batch['name']}: job {ended}")
             self.log(f"{batch['name']} ended {ended}; its {len(batch['keys'])} requests stay misses")
             return True
-        self.save_results(batch, job, groups, keep, summary)
+        return self.collect(batch, job, groups, keep, summary)
+
+    def collect(self, batch, job, groups, keep, summary):
+        """Reads a succeeded job's results (inline, or its results file) and saves them. False when the file could not be read yet: the job stays pending and is read again."""
+        name = result_file(job)
+        if not name:
+            self.save_results(batch, job_entries(job), groups, keep, summary)
+            return True
+        self.log(f"downloading the results of {batch['name']} ({len(batch['keys'])} clips)")
+        try:
+            entries = self.download(name)
+        except HttpError as error:
+            if error.code in HTTP_CODES_NO_RETRY:
+                raise BatchStopped(f"downloading the results of {batch['name']} refused, not retrying: {error}", EXIT_BATCH_AUTH) from error
+            if error.code in HTTP_CODES_JOB_GONE:
+                summary.errors.append(f"{batch['name']}: results file {name} gone ({error})")
+                self.log(f"the results of {batch['name']} no longer exist ({error}); its {len(batch['keys'])} requests stay misses")
+                return True
+            self.log(f"download of {name} failed ({error}); trying again")
+            return False
+        except (OSError, ValueError, http.client.HTTPException) as error:
+            self.log(f"download of {name} failed ({type(error).__name__}: {error}); trying again")
+            return False
+        self.save_results(batch, entries, groups, keep, summary)
         return True
 
-    def save_results(self, batch, job, groups, keep, summary):
+    def save_results(self, batch, results, groups, keep, summary):
         """Writes every good WAV first (kept on disk if encoding then fails), then encodes and records each; failed keys stay misses."""
         wanted, wavs = set(batch["keys"]), {}
-        for entry in job_entries(job):
-            key = (entry.get("metadata") or {}).get("key", "")
+        for entry in results:
+            key = entry.get("key") or (entry.get("metadata") or {}).get("key", "")
             if key not in wanted:
                 self.log(f"result for an unknown key {key!r} ignored")
                 continue
