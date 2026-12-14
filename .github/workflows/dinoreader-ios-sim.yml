@@ -487,13 +487,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          # Each asset gets a unique ASCII name (<flow>--<name>.png) in a staging folder: two flows can write the same file name, and a name clash in one upload would lose every shot.
+          # Each asset gets a unique ASCII name (<flow>--<name>.png, then -2, -3) in a staging folder: two flows can write the same file name, and a name clash in one upload would lose every shot.
           stage="$RUNNER_TEMP/flow-shots-upload"
           rm -rf "$stage"; mkdir -p "$stage"
           shots=()
           while IFS= read -r png; do
-            flow="$(basename "$(dirname "$png")")"
-            dest="$stage/$flow--$(basename "$png")"
+            # The flow is the first folder under flow-shots; the PNG's own folder is Maestro's (screenshots or takeScreenshot).
+            rel="${png#"$RUNNER_TEMP/flow-shots/"}"
+            name="${rel%%/*}--$(basename "$png" .png)"
+            dest="$stage/$name.png"
+            n=2
+            while [ -e "$dest" ]; do dest="$stage/$name-$n.png"; n=$((n + 1)); done
             cp "$png" "$dest" && shots+=("$dest")
           done < <(find "$RUNNER_TEMP/flow-shots" -name '*.png' 2>/dev/null | sort)
           # Maestro may write takeScreenshot files into the working directory instead of --test-output-dir: look there for the named ones too, unless a flow folder already holds that name.
