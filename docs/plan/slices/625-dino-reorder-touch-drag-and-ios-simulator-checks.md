@@ -7,7 +7,7 @@
 
 *Plan-cleanup check 2026-12-13 14:48 (origin/main 7679a3e71): keep open, not started; unchanged. `git grep` finds no tile-position hook, `HoldScroll` still in ShelfReorderTiles.cs (3 hits), `shelf-reorder.yaml` still has no `drag finger source=` expect-log. No outside waits.*
 
-*Planned 2026-12-12 by the plan-cleanup index pass, split off Slice 624 (items 3-4 device checks).*
+*In progress (claimed).*
 
 **Touches:** `src/Dino/DinoReader.App/Testing/`, `src/Dino/DinoReader.App/ShelfReorderTiles.cs`, `tools/phone/checks/`, `tools/` (iOS simulator flows), `.maestro/dino/`
 
