@@ -1,7 +1,7 @@
 ### Slice 561 — Dino: the iOS checks that need no real iPhone run on the simulator
 **Product:** Dino
 
-*Planned 2026-12-09. Priority 3 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner. iOS only by nature: it moves iOS checks that the Android side already runs by script.*
+*In progress (claimed).*
 
 *In progress: batch 11 ran on 2026-12-14 and PR #2018 merged 2026-12-14T09:28Z (the owner merged it; the `[owner] merge PR #2018` line is removed from unverified.md); items 4 and 5 are open (see the Status line below).*
 
