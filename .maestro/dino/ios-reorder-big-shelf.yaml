@@ -122,7 +122,11 @@ name: iOS reorder mode on a big shelf, frames and drags from the top and the bot
     visible:
       id: LockChip
     timeout: 30000
-# The top drag held: the newest book is no longer first.
+# The top drag held: the newest book is no longer first. LockChip is visible under the closing mode already, and the shelf redraws about 3 s after Done, so a fixed wait comes first.
+- extendedWaitUntil:
+    visible: "nothing shows this text, a fixed wait for the shelf to redraw"
+    timeout: 8000
+    optional: true
 - copyTextFrom:
     id: TileMore
     index: 0
