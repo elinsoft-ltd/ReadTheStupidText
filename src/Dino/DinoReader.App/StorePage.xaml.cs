@@ -705,6 +705,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_client.Sales.Purchases.Changed += OnPurchasesChanged;
 		AcceptNewBooksHandOff(); // Slice 470
 		RenderFilter();
+		ShowPlansIfRequested(); // Slice 621
 		_client.Sales.RefreshConfigOnStoreTab(); // quiet, never awaited, at most once per 10 minutes
 		if (_lifetime.IsCancellationRequested)
 		{

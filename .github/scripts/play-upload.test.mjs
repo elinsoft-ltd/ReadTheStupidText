@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -164,6 +165,15 @@ test('Slice 521: only play-submit.yml runs play-upload.mjs, for both packages, a
         const text = readFileSync(join(here, '..', 'workflows', file), 'utf8');
         assert.ok(!/uses:\s*r0adkll\/upload-google-play/.test(text), `${file} must not use r0adkll/upload-google-play`);
     }
+});
+
+test('Slice 621: a broken secret ends the upload without quoting any of it', () => {
+    const script = join(dirname(fileURLToPath(import.meta.url)), 'play-upload.mjs');
+    const env = { ...process.env, PLAY_SERVICE_ACCOUNT_JSON: '{"private_key": SECRETVALUE' };
+    const result = spawnSync(process.execPath, [script, 'p', 'x.aab'], { env, encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /PLAY_SERVICE_ACCOUNT_JSON is not valid JSON \(value not shown\)/);
+    assert.doesNotMatch(result.stdout + result.stderr, /SECRET|private_key/);
 });
 
 test('Slice 599: the skip is a ::warning:: naming the skipped tracks, and goes to the step summary', () => {
