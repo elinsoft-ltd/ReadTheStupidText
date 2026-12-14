@@ -42,6 +42,7 @@
   { "shot": "ios-back-cover-en", "flow": "ios-back-cover", "label": "iOS back cover, English (no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
   { "shot": "ios-back-cover-fa", "flow": "ios-back-cover", "label": "iOS back cover, Farsi (right to left; no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
   { "shot": "ios-back-cover-ja", "flow": "ios-back-cover", "label": "iOS back cover, Japanese (no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
+  { "shot": "ios-reorder-big-shelf-bottom", "flow": "ios-reorder-big-shelf", "label": "iOS reorder mode at the bottom of the big shelf after a drag (Slice 625)", "mock": "none (drag evidence, no design frame)", "frame": "none" },
   { "shot": "ios-status-shelf", "flow": "ios-status-bar-icons", "label": "iOS shelf in system dark mode: dark status icons on cream (Slice 561)", "mock": "none (no design frame for the status bar)", "frame": "none" },
   { "shot": "ios-status-reading-night", "flow": "ios-status-bar-icons", "label": "iOS night reading page: light status icons (Slice 561)", "mock": "none (no design frame for the status bar)", "frame": "none" },
   { "shot": "ios-status-shelf-after", "flow": "ios-status-bar-icons", "label": "iOS shelf again after the night page: dark status icons (Slice 561)", "mock": "none (no design frame for the status bar)", "frame": "none" },

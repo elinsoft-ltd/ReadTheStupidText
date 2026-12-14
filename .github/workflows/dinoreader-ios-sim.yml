@@ -549,6 +549,39 @@ jobs:
           echo "== $FIT"
           head -n 200 "$FIT"
 
+      # Slice 625 item 3: the reorder flows' numbers. The Debug build appends every test-hook line (HOOK, the drag lines and, on iOS, the `[Reorder] frames` line) to Library/test-hook.log; copy it out of the container.
+      # There is no rolling system log file to read in a Debug build (crash reporting is off there). Runs after a failed flow too.
+      - name: Reorder log lines
+        if: ${{ always() && env.DUO != 'yes' && steps.flow.outcome != 'skipped' && contains(env.FLOW, 'reorder') }}
+        timeout-minutes: 5
+        run: |
+          set -uo pipefail
+          if [ -z "${SIM_UDID:-}" ] || [ -z "${BUNDLE_ID:-}" ]; then
+            echo "No simulator or app was set up: nothing to show."
+            exit 0
+          fi
+          # The big-shelf flow is judged by these lines alone (below), so without them the run fails; other flows only show them.
+          no_lines() {
+            if [[ "$FLOW" == *ios-reorder-big-shelf* ]]; then echo "::error::$1"; exit 1; fi
+            echo "::warning::$1"; exit 0
+          }
+          DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$BUNDLE_ID" data 2>&1)" || no_lines "no data container: $DATA"
+          HOOKS="$DATA/Library/test-hook.log"
+          if [ ! -f "$HOOKS" ]; then
+            no_lines "no Library/test-hook.log in the app's data folder: no hook line was ever written."
+          fi
+          echo "== HOOK and [Reorder] lines of $HOOKS (last 300)"
+          grep -E 'HOOK|\[Reorder\]' "$HOOKS" | tail -n 300 || echo "(none)"
+          { echo "### Reorder frames"; echo '```'; grep -F '[Reorder] frames' "$HOOKS" || echo "(no [Reorder] frames line)"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # The big-shelf flow asserts nothing on screen after its bottom drag: both drags must have answered ok, each with an order of its own.
+          if [[ "$FLOW" == *ios-reorder-big-shelf* ]]; then
+            ORDERS="$(grep -o 'HOOK reorder-drag ok .*' "$HOOKS" | sort -u | grep -c . || true)"
+            if [ "$ORDERS" -lt 2 ]; then
+              echo "::error::expected two 'HOOK reorder-drag ok' lines with different orders (top and bottom drag), found $ORDERS."
+              exit 1
+            fi
+          fi
+
       # Slice 400 item 3: the Debug per-page layout trace (LayoutPassTrace) writes `[Layout] slow page=<Page> passes=<n> ms=<ms>` lines to layout-trace.log in the app's data folder; copy it out of the container. Job log only, no artifact.
       - name: Layout trace lines
         if: ${{ always() && (contains(env.FLOW, 'layout-walk') || contains(env.FLOW, 'subscription-flip')) }}
@@ -701,6 +734,11 @@ jobs:
             exit 0
           fi
           LOG="$(xcrun simctl spawn "$SIM_UDID" log show --last 60m --style compact --predicate "process == \"$PROCESS_NAME\"" 2>&1 || true)"
+          # Slice 625: the app's own lines are in Library/test-hook.log (the Debug build), so the markers are looked for there too.
+          DATA="$(xcrun simctl get_app_container "$SIM_UDID" "${BUNDLE_ID:-}" data 2>/dev/null || true)"
+          if [ -n "$DATA" ] && [ -f "$DATA/Library/test-hook.log" ]; then
+            LOG="$LOG"$'\n'"$(cat "$DATA/Library/test-hook.log")"
+          fi
           echo "app log lines read: $(wc -l <<<"$LOG" | tr -d ' ')"
           found=0; missing=0
           while IFS= read -r marker; do

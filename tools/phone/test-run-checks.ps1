@@ -618,6 +618,7 @@ $expected = [ordered]@{
     'paused-notification-network' = @{ Apps = 'rtst'; Estimate = 200; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paused-notification-repost'  = @{ Apps = 'rtst'; Estimate = 300; PerRun = $null; Pack = $true; Variant = 'debug' }
     'read-aloud-card'             = @{ Apps = 'dino'; Estimate = 360; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 477
+    'reorder-drag'                = @{ Apps = 'dino'; Estimate = 400; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 625
     'reorder-frames'              = @{ Apps = 'dino'; Estimate = 300; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 604
     'short-lines'                 = @{ Apps = 'dino'; Estimate = 0; PerRun = $null; Pack = $false; Variant = 'debug' }   # retired (Slice 320 item 4): never planned, so no budget or pack pre-flight
     'tap-by-text'                 = @{ Apps = 'dino'; Estimate = 90; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 548
@@ -690,7 +691,7 @@ Assert-Equal 'a check without a voice list gets none' $false ((Get-CheckArgument
 Assert-Equal 'the voice-list checks all declare a -Voices parameter (a retired, Blocked check is only a header)' 0 @($script:VoiceListChecks | Where-Object { $text = Get-Content (Join-Path $PSScriptRoot "checks\$_.ps1") -Raw; ($text -notmatch '\[string\[\]\]\$Voices') -and ($text -notmatch '(?m)^# check:.*\bBlocked=') }).Count
 Assert-Equal 'the runner passes the voice list on' $true ($runnerText -match '\$DropCaches\.IsPresent \$script:VoiceList')
 
-# ---- Slice 624 item 1: -BigShelfTiles, -MinBooks, -CleanShelf and -PerfArgs reach reorder-frames and nothing else
+# ---- Slice 624 item 1: -BigShelfTiles, -MinBooks, -CleanShelf and -PerfArgs reach reorder-frames (reorder-drag: the two it declares) and nothing else
 $reorderBound = @{ BigShelfTiles = 14; MinBooks = 14; CleanShelf = ([switch]$true); PerfArgs = 'wiggle=off'; Budget = 20 }
 $reorderOptions = Get-ReorderOptions $reorderBound
 Assert-Equal 'only the four reorder options are picked' 'BigShelfTiles,CleanShelf,MinBooks,PerfArgs' (($reorderOptions.Keys | Sort-Object) -join ',')
@@ -700,9 +701,68 @@ Assert-Equal 'reorder-frames gets the clean-shelf switch' $true $reorderArgs.Cle
 Assert-Equal 'reorder-frames gets the perf args' 'wiggle=off' $reorderArgs.PerfArgs
 Assert-Equal 'another check gets none of them' $false ((Get-CheckArguments 'highlight' 'ph' 'dino' 3 'passage' '' $false @() $reorderOptions).ContainsKey('PerfArgs'))
 Assert-Equal 'nothing given, nothing passed (the check keeps its defaults)' 2 (Get-CheckArguments 'reorder-frames' 'ph' 'dino' 3 'passage' '' $false @() (Get-ReorderOptions @{ Budget = 20 })).Count
+$dragArgs = Get-CheckArguments 'reorder-drag' 'ph' 'dino' 3 'passage' '' $false @() $reorderOptions
+Assert-Equal 'reorder-drag gets the tiles and the clean-shelf switch' 'App,BigShelfTiles,CleanShelf,Phone' (($dragArgs.Keys | Sort-Object) -join ',')
+Assert-Equal 'reorder-drag declares what it is given' 0 @($script:ReorderDragOptions | Where-Object { (Get-Content (Join-Path $PSScriptRoot 'checks\reorder-drag.ps1') -Raw) -notmatch ('\]\$' + $_ + '\b') }).Count
 Assert-Equal 'an unset -CleanShelf is not passed' $false (Get-ReorderOptions @{ CleanShelf = ([switch]$false) }).ContainsKey('CleanShelf')
 Assert-Equal 'the runner passes the reorder options on' $true ($runnerText -match '\$script:VoiceList \$script:ReorderOptions')
 Assert-Equal 'the check declares every forwarded option' 0 @('BigShelfTiles', 'MinBooks', 'CleanShelf', 'PerfArgs' | Where-Object { (Get-Content (Join-Path $PSScriptRoot 'checks\reorder-frames.ps1') -Raw) -notmatch ('\$' + $_ + '\b') }).Count
+
+# ---- Slice 625: the tile positions and drag targets of the reorder-drag check (checks\_reorder.ps1, no device)
+. (Join-Path $PSScriptRoot 'checks\_reorder.ps1')
+# A 3-column shelf of 9 books, 200 x 300 px tiles 20 px apart; the view shows y 100..1100.
+$tileLines = @(0..8 | ForEach-Object { $x = 20 + 220 * ($_ % 3); $y = 120 + 320 * [math]::Floor($_ / 3); "1.0 I RTST-TEST: HOOK reorder-tiles tile b$($_ + 1) $x,$y,$($x + 200),$($y + 300) wiggle=$(if ($_ -eq 8) { 0 } else { 1 })" }) + '1.1 I RTST-TEST: HOOK reorder-tiles ok 9 view=0,100,700,1100'
+$parsed = ConvertFrom-TileLines $tileLines
+Assert-Equal 'tile lines: every tile is read' 9 $parsed.Tiles.Count
+Assert-Equal 'tile lines: the view' '0,100,700,1100' "$($parsed.View.Left),$($parsed.View.Top),$($parsed.View.Right),$($parsed.View.Bottom)"
+Assert-Equal 'tile lines: the wiggle flag' 'b9' (@($parsed.Tiles | Where-Object { -not $_.Wiggle }).Id -join ',')
+Assert-Equal 'tile lines: a lost line is refused' $null (ConvertFrom-TileLines @($tileLines | Select-Object -Skip 1))
+Assert-Equal 'tile lines: no ok line is refused' $null (ConvertFrom-TileLines @($tileLines | Select-Object -First 9))
+$topPlan = Get-DragPlan $parsed.Tiles $parsed.View 80 'top'
+Assert-Equal 'top drag: the first book, one row down' 'b1>b4' "$($topPlan.Source.Id)>$($topPlan.Target.Id)"
+$bottomPlan = Get-DragPlan $parsed.Tiles $parsed.View 80 'bottom'
+Assert-Equal 'bottom drag: the lowest book inside the margin, one row up' 'b7>b4' "$($bottomPlan.Source.Id)>$($bottomPlan.Target.Id)"
+Assert-Equal 'no pair when the margins leave one row' $null (Get-DragPlan $parsed.Tiles $parsed.View 350 'top')
+Assert-Equal 'the gap between the first two columns' 230 (Get-ColumnGap $parsed.Tiles)
+Assert-Equal 'one column has no gap' $null (Get-ColumnGap @($parsed.Tiles[0]))
+Assert-Equal 'a drop down moves the book to the target place' 'b,c,a,d' ((Get-ExpectedOrder @('a', 'b', 'c', 'd') 'a' 'c') -join ',')
+Assert-Equal 'a drop up moves the book to the target place' 'c,a,b,d' ((Get-ExpectedOrder @('a', 'b', 'c', 'd') 'c' 'a') -join ',')
+Assert-Equal 'an unknown book expects nothing' 0 @(Get-ExpectedOrder @('a', 'b') 'x' 'a').Count
+$dragLines = @('[Reorder] drag start b1 from 1 touch', '[Reorder] drag finger source=native surface=10 view=10 scrollY=0 cover=0', '[Reorder] drag end drop')
+Assert-Equal 'a dropped finger drag passes' $null (Test-DragLines $dragLines)
+Assert-Equal 'no drag start is named' $true ((Test-DragLines @()) -like "no '*drag start*")
+Assert-Equal 'a cancelled drag is named' $true ((Test-DragLines @($dragLines[0], '[Reorder] drag end cancelled')) -like "'*cancelled*")
+Assert-Equal 'the offset fallback is not a finger drag' $true ((Test-DragLines @($dragLines[0], '[Reorder] drag finger source=offset', $dragLines[2])) -like '*source=native*')
+Assert-Equal 'a wiggle of one tile is not a scroll' $false (Test-ShelfScrolled 8 300)
+Assert-Equal 'a scroll of one tile height counts' $true (Test-ShelfScrolled 300 300)
+Assert-Equal 'a wiggle between two readings is still' $true (Test-ShelfStill 120 112 300)
+Assert-Equal 'a swipe that moved the shelf is not still' $false (Test-ShelfStill 120 -500 300)
+# The check's scroll to the bottom, taken out of reorder-drag.ps1 and run against a stub phone.
+$dragAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'checks\reorder-drag.ps1'), [ref]$null, [ref]$null)
+. ([scriptblock]::Create($dragAst.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-ScrollToBottom' }, $true).Extent.Text))
+# The stub shelf: each swipe takes the next scroll offset of $stubScrolls (the last one stays); b1 is a stuck drag and never moves.
+function New-StubShelf([int]$Offset) {
+    $tiles = @($parsed.Tiles | ForEach-Object { $by = if ($_.Id -eq 'b1') { 0 } else { $Offset }; [pscustomobject]@{ Id = $_.Id; Left = $_.Left; Top = $_.Top - $by; Right = $_.Right; Bottom = $_.Bottom - $by } })
+    return [pscustomobject]@{ Shelf = [pscustomobject]@{ Tiles = $tiles; View = $parsed.View } }
+}
+function Get-ShownShelf { return (New-StubShelf $stubScrolls[[math]::Min($script:stubSwipes, $stubScrolls.Count - 1)]) }
+function Invoke-Swipe { $script:stubSwipes++ }
+function Start-Sleep { }
+function Test-StubScroll([int[]]$Offsets, [int]$Max) {
+    $stubScrolls = $Offsets; $script:stubSwipes = 0; $MaxScrollSwipes = $Max
+    $scroll = Invoke-ScrollToBottom '1' 80
+    return "$($scroll.Pixels) $($scroll.Scrolled) $($scroll.AtBottom)"
+}
+Assert-Equal 'the scroll is read from the tiles that moved, not the stuck top one' '900 True True' (Test-StubScroll @(0, 600, 900) 10)
+Assert-Equal 'one swallowed swipe is not the bottom' '900 True True' (Test-StubScroll @(0, 600, 600, 900) 10)
+Assert-Equal 'a shelf still moving at the swipe limit is not at the bottom' '900 True False' (Test-StubScroll @(0, 300, 600, 900) 3)
+Remove-Item function:Get-ShownShelf, function:Invoke-Swipe, function:Start-Sleep
+$wiggleOn = '[Reorder] drag wiggle b1 running=True reduceMotion=False scale=1.08'
+Assert-Equal 'a book in view that does not wiggle is named' 'b9' (@(Get-StillBooks $parsed.Tiles $parsed.View @($wiggleOn)) -join ',')
+Assert-Equal 'with animations off no book is expected to wiggle' 0 @(Get-StillBooks $parsed.Tiles $parsed.View @($wiggleOn.Replace('reduceMotion=False', 'reduceMotion=True'))).Count
+Assert-Equal 'density: the override wins' 3.0 (ConvertFrom-WmDensity @('Physical density: 640', 'Override density: 480'))
+Assert-Equal 'density: physical alone' 4.0 (ConvertFrom-WmDensity @('Physical density: 640'))
+Assert-Equal 'density: nothing printed' 0 (ConvertFrom-WmDensity @('error'))
 
 # ---- Slice 236 item 2: a run pinned to debug installs debug and starts no build of the other variant, even with both cached
 $bothCached = @{ debug = [pscustomobject]@{ State = 'ok'; Failure = $null }; aot = [pscustomobject]@{ State = 'ok'; Failure = $null } }

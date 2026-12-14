@@ -65,6 +65,10 @@ internal static class ReorderLog
 {
 	public static void Summary(string line)
 	{
+#if DEBUG && IOS
+		// Slice 625: a simulator run can only read the test-hook log (no rolling log file in a Debug build, and Console output may not reach the unified log).
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reorder] {line}");
+#endif
 		try
 		{
 			IPlatformApplication.Current?.Services.GetService<Sirous.Reading.Application.Logging.ISystemLog>()?.Info($"[Reorder] {line}");
@@ -200,11 +204,13 @@ internal static class ShelfReorderTiles
 	public const uint SlideMs = 350;
 	public const uint WiggleFrameMs = 33; // Slice 624: a 1.6 degree turn needs no more than 30 steps a second; 16 ms made every wiggling tile set its rotation (and so re-draw its clipped cover) 60 times a second
 	public const string WiggleAnimation = "reorder-wiggle";
+	public const string TileId = "ReorderTile"; // the Slice 625 hook finds the tiles by it
 	private const double CoverCorner = 16;
 	private const double OutlineStroke = 2;
 	private const double TitleSize = 12.5;
 	private const double GripDot = 3.5;
 	private const double GripGap = 3;
+	private const int RaisedDepth = 1; // see Raise
 	private const string LiftShadowId = "ReorderLiftShadow";
 	private const float ShadowAlpha = 0.32f;
 	private const double ShadowOffset = 14;
@@ -219,7 +225,7 @@ internal static class ShelfReorderTiles
 			Text = tile.Title, FontFamily = tile.TitleFont, FontSize = TitleSize, FontAttributes = FontAttributes.Bold, LineHeight = 1.25, MaxLines = 2,
 			LineBreakMode = LineBreakMode.TailTruncation, HeightRequest = titleHeight, InputTransparent = true, AutomationId = "ReorderTileTitle",
 		};
-		var view = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)], RowSpacing = titleSpacing, AutomationId = "ReorderTile", FlowDirection = FlowDirection.LeftToRight };
+		var view = new Grid { RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)], RowSpacing = titleSpacing, AutomationId = TileId, FlowDirection = FlowDirection.LeftToRight };
 		ReorderPerfSwitches perf = ReorderPerfSwitches.Current; // Slice 624 item 1: all on in a Release build; the Debug hook reorder-perf switches a cost off to measure it
 		if (perf.Shadow)
 		{
@@ -310,6 +316,25 @@ internal static class ShelfReorderTiles
 	/// <summary>Whether the cover's wiggle animation is running now (the shelf-reorder flow's log line reads it).</summary>
 	public static bool IsWiggling(ReorderEntry entry) => entry.View.AnimationIsRunning(WiggleAnimation);
 
+	// Draws a lifted cover over its neighbours without moving it among the native children. MAUI applies ZIndex on Android (and iOS) by removing the native view and adding it again;
+	// on Android that cancels the finger's touch on the cover, so a drag started there got no more moves and no drop (Slice 625, S21: every book but the last one).
+	public static void Raise(View view, bool lifted)
+	{
+#if ANDROID
+		if (view.Handler?.PlatformView is Android.Views.View native)
+		{
+			native.TranslationZ = lifted ? RaisedDepth : 0; // no shadow of its own: the tile has no background, so no outline
+		}
+#elif IOS
+		if (view.Handler?.PlatformView is UIKit.UIView native)
+		{
+			native.Layer.ZPosition = lifted ? RaisedDepth : 0;
+		}
+#else
+		view.ZIndex = lifted ? RaisedDepth : 0;
+#endif
+	}
+
 	/// <summary>The lifted look (scale 1.10, shadow, title hidden, 10 dp up) or the resting one.</summary>
 	public static void ApplyLift(ReorderEntry entry)
 	{
@@ -367,8 +392,16 @@ internal readonly record struct ReorderFinger(double SurfaceX, double SurfaceY, 
 /// </summary>
 internal static class ReorderTouchPan
 {
+#if DEBUG
+	/// <summary>Slice 625 (Debug only): the callbacks of each tile, so the hook <c>reorder-drag</c> can run a drag where no tool can touch (the iOS simulator).</summary>
+	internal static System.Runtime.CompilerServices.ConditionalWeakTable<View, ReorderPanCallbacks> DebugCallbacks { get; } = new();
+#endif
+
 	public static void Attach(View view, View surface, View scroll, ReorderPanCallbacks callbacks)
 	{
+#if DEBUG
+		DebugCallbacks.AddOrUpdate(view, callbacks);
+#endif
 		IDisposable? attached = null; // the pan on the current native view; HandlerChanged fires on every connect and disconnect, so one is removed before the next is added
 		view.HandlerChanged += (_, _) =>
 		{
@@ -502,7 +535,6 @@ internal static class ReorderTouchPan
 				return;
 			}
 
-			HoldScroll(); // Slice 624: defensive re-assert on every move, not a proven fix (the flag set on Down normally lasts until the next Down); whether a drag on a 26-book shelf survives the scroll view is still to be shown on a device
 			(float rawX, float rawY) = Raw(ev, index);
 			(_rawX, _rawY) = (rawX, rawY);
 			double dx = (rawX - _startX) / _density;
