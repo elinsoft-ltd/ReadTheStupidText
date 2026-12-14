@@ -31,4 +31,19 @@
   <data name="Music_PickTrack" xml:space="preserve"><value>Toista {0}</value></data>
   <data name="Music_Getting" xml:space="preserve"><value>Haetaan musiikkia…</value></data>
   <data name="Music_GetFailed" xml:space="preserve"><value>Musiikkia ei voitu ladata. Yritys toistetaan seuraavan kirjan kohdalla.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>Mikä musiikki</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>Dinon ja omani</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>Vain omani</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>Lisää omaa musiikkia</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0}/{1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>Enintään {0} äänitiedostoa puhelimestasi. Poista yksi lisätäksesi toisen.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>Oma</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>Poista {0}</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>Poistetaanko tämä musiikki?</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>Poista</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>Tiedosto on liian suuri (yli {0} Mt). Käytä MP3- tai M4A-tiedostoa.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>Valitse MP3-, M4A- tai WAV-tiedosto.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dino ei voi toistaa tätä tiedostoa.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>Sinulla on jo {0} omaa tiedostoa. Poista yksi lisätäksesi toisen.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>Lisätään musiikkiasi…</value></data>
 </root>

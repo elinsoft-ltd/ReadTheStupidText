@@ -31,4 +31,19 @@
   <data name="Music_PickTrack" xml:space="preserve"><value>{0} wiederholen</value></data>
   <data name="Music_Getting" xml:space="preserve"><value>Musik wird geladen…</value></data>
   <data name="Music_GetFailed" xml:space="preserve"><value>Die Musik konnte nicht geladen werden. Beim nächsten Buch wird es erneut versucht.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>Welche Musik</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>Dinos und meine</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>Nur meine</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>Eigene Musik hinzufügen</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} von {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>Bis zu {0} Audiodateien von deinem Telefon. Entferne eine, um eine andere hinzuzufügen.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>Deine</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>{0} entfernen</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>Diese Musik entfernen?</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>Diese Datei ist zu groß (über {0} MB). Nimm eine MP3- oder M4A-Datei.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>Wähle eine MP3-, M4A- oder WAV-Datei.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dino kann diese Datei nicht abspielen.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>Du hast schon {0} eigene Dateien. Entferne eine, um eine andere hinzuzufügen.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>Deine Musik wird hinzugefügt…</value></data>
 </root>

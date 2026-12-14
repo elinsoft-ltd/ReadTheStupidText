@@ -49,6 +49,13 @@ internal sealed partial class MusicPlayer
 		player.Play();
 	}
 
+	// Slice 619: a player of its own, never started (no audio session is taken). FromUrl gives null or an error for a file the phone cannot open; Duration is in seconds.
+	internal static partial Task<int?> SecondsOfAsync(string path) => Task.Run(() =>
+	{
+		using AVAudioPlayer? player = AVAudioPlayer.FromUrl(NSUrl.FromFilename(path), out NSError? error);
+		return player is null || error is not null ? null : WholeSeconds(player.Duration);
+	});
+
 	private partial void PlatformPost(Action action) => CoreFoundation.DispatchQueue.MainQueue.DispatchAsync(action);
 
 	private partial void PlatformPause() => _player?.Pause();

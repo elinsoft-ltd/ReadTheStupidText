@@ -160,17 +160,6 @@ public sealed partial class MusicSettingsPage
 		}
 	}
 
-	// The track in the bar: the one playing or paused, else the one the play button would start (the first ticked).
-	private string? ShownTrack()
-	{
-		if (_preview.Track is { } track)
-		{
-			return track;
-		}
-
-		return _playlist is null ? null : MusicPreviewRules.Step(_playlist.Order, _playlist.IsOn, null, 1);
-	}
-
 	private void UpdatePreviewBar()
 	{
 		if (_previewBar is null)
@@ -178,18 +167,20 @@ public sealed partial class MusicSettingsPage
 			return;
 		}
 
-		_previewBar.IsVisible = _pack.Installed is not null && _playlist is not null;
+		_previewBar.IsVisible = _playlist is { Order.Count: > 0 }; // Slice 619: own tracks show it with no pack
 		if (!_previewBar.IsVisible)
 		{
 			return;
 		}
 
-		string? shown = ShownTrack();
-		MusicTrack? track = shown is null ? null : _pack.Installed?.Track(shown);
-		double length = _preview.Track is null ? track?.Seconds ?? 0 : _preview.LengthSeconds;
-		double position = _preview.Track is null ? 0 : _preview.PositionSeconds;
+		// The previewed track while the list shows it, else the one the play button would start (the first ticked).
+		string? shown = _playlist!.PreviewTrack(_preview.Track);
+		MusicTrack? track = shown is null ? null : TrackFor(shown);
+		bool previewed = shown is not null && shown == _preview.Track;
+		double length = previewed ? _preview.LengthSeconds : track?.Seconds ?? 0;
+		double position = previewed ? _preview.PositionSeconds : 0;
 		_previewTitle.Text = track?.Title ?? string.Empty;
-		_previewPlace.Text = AppResources.Format(AppResources.Music_PreviewPlace, MusicPreviewRules.Place(_playlist!.Order, shown), _playlist.Order.Count);
+		_previewPlace.Text = AppResources.Format(AppResources.Music_PreviewPlace, MusicPreviewRules.Place(_playlist.Order, shown), _playlist.Order.Count);
 		_elapsed.Text = MusicPreviewRules.Clock(position);
 		_total.Text = MusicPreviewRules.Clock(length);
 		if (!_scrubbing)

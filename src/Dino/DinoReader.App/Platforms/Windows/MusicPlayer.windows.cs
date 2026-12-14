@@ -5,7 +5,34 @@ namespace DinoReader;
 
 internal sealed partial class MusicPlayer
 {
+	private static readonly TimeSpan OpenTimeout = TimeSpan.FromSeconds(15);
+
 	private MediaPlayer? _player;
+
+	// Slice 619: opens the source without playing it. A failed open raises MediaFailed (or completes with no duration); a source that never answers counts as one that cannot be played.
+	internal static async partial Task<int?> SecondsOfAsync(string path)
+	{
+		using var player = new MediaPlayer();
+		using MediaSource source = MediaSource.CreateFromUri(new Uri(path));
+		var opened = new TaskCompletionSource<TimeSpan?>(TaskCreationOptions.RunContinuationsAsynchronously);
+		source.OpenOperationCompleted += (sender, _) => opened.TrySetResult(sender.Duration);
+		player.MediaFailed += (_, _) => opened.TrySetResult(null);
+		player.Source = source;
+		try
+		{
+			TimeSpan? duration = await opened.Task.WaitAsync(OpenTimeout);
+			return duration is { } length ? WholeSeconds(length.TotalSeconds) : null;
+		}
+		catch (TimeoutException)
+		{
+			// no-fallback: the grown-up is told Dino cannot play the file
+			return null;
+		}
+		finally
+		{
+			player.Source = null;
+		}
+	}
 
 	private partial void PlatformPlay(string path, double volume, Action ended, Action failed)
 	{

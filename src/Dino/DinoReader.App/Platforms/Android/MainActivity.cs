@@ -115,12 +115,13 @@ public class MainActivity : MauiAppCompatActivity
 		controller.AppearanceLightNavigationBars = dark;
 	}
 
-	// Play's in-app update returns through the legacy activity-result channel. (Slice 305: Dino links no ML Kit document scanner any more, so there is no scan to forward.)
+	// Play's in-app update and the own-music picker (Slice 619) return through the legacy activity-result channel. (Slice 305: Dino links no ML Kit document scanner any more, so there is no scan to forward.)
 #pragma warning disable CS0618
 	protected override void OnActivityResult(int requestCode, Result resultCode, Android.Content.Intent? data)
 	{
 		base.OnActivityResult(requestCode, resultCode, data);
 		StoreUpdater.HandleActivityResult(requestCode, resultCode);
+		OwnMusicPicker.HandleActivityResult(requestCode, resultCode, data);
 	}
 #pragma warning restore CS0618
 }

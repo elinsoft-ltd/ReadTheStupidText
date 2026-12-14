@@ -34,4 +34,19 @@ public static partial class AppResources
 	public static string Music_PickTrack => GetFrom(MusicSet);
 	public static string Music_Getting => GetFrom(MusicSet);
 	public static string Music_GetFailed => GetFrom(MusicSet);
+	public static string Music_Which => GetFrom(MusicSet);
+	public static string Music_DinoAndMine => GetFrom(MusicSet);
+	public static string Music_OnlyMine => GetFrom(MusicSet);
+	public static string Music_AddOwn => GetFrom(MusicSet);
+	public static string Music_OwnCount => GetFrom(MusicSet);
+	public static string Music_OwnHelper => GetFrom(MusicSet);
+	public static string Music_Yours => GetFrom(MusicSet);
+	public static string Music_RemoveTrack => GetFrom(MusicSet);
+	public static string Music_RemoveAsk => GetFrom(MusicSet);
+	public static string Music_Remove => GetFrom(MusicSet);
+	public static string Music_TooBig => GetFrom(MusicSet);
+	public static string Music_WrongKind => GetFrom(MusicSet);
+	public static string Music_CantPlay => GetFrom(MusicSet);
+	public static string Music_Full => GetFrom(MusicSet);
+	public static string Music_Copying => GetFrom(MusicSet);
 }
