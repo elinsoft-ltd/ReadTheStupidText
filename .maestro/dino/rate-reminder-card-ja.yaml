@@ -1,0 +1,49 @@
+# Slice 635 item 32: rate-reminder-card.yaml in Japanese. The card's title, body, three choices; "later" closes it.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK rate-reminder ok reset
+# expect-log: HOOK rate-reminder ok force
+# expect-log: [RateReminder] shown
+# expect-log: [RateReminder] choice NotNow
+appId: uk.sirous.dinoreader.dbg
+name: Rate reminder card in Japanese (Dino)
+# The language stays set in the app's data; the next flow's skip-first-run would keep it.
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: set-language
+        lang: en
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow uses the starter shelf and the rate schedule only.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: ja
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: rate-reminder
+      mode: reset
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: rate-reminder
+      mode: force
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible: ほかの保護者が Dino を見つけやすくなります
+    timeout: 15000
+- assertVisible: ".*Google Playでの評価.*"
+- assertVisible: Dino を評価する
+- assertVisible: あとで
+- assertVisible: 今後は表示しない
+- tapOn: あとで
+- extendedWaitUntil:
+    notVisible: ほかの保護者が Dino を見つけやすくなります
+    timeout: 10000
