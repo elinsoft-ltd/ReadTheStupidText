@@ -19,6 +19,10 @@
 
 *Part 5 built 2026-12-14 (night run 2026-12-14-0034): items 4, 10b, 11, 20, 22, 24, 25, 26, 29, 30, 31 and 32; item 19 stays open until the iOS simulator run of `subscription.yaml`, which comes after the push.*
 
+## Decisions
+
+- **How `main-shell-guard` knows a night session (item 28; recorded 2026-12-15, Slice 635 item 30; an obvious choice taken without asking the owner):** the session is a night session when `AGENT_BOARD_ROLE` starts with `night`, or its working folder sits in a night folder named `yyyy-MM-dd-HHmm` (`isNightSession`, ClaudeSkills `skills/run-wave/main-shell-guard.mjs`). Only then does the denial name `watch-agents.mjs --until-attention` as the way to wait, because ending its turn would end the session.
+
 ## Work items
 
 ClaudeSkills (branch and PR in D:\ClaudeSkills, merged, then `install.ps1`):
