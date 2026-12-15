@@ -37,6 +37,19 @@ public class BackgroundWorkTests
     }
 
     [Fact]
+    public async Task Failure_WithNoReasonGiven_IsReportedAsBackgroundFailed()
+    {
+        var sink = new RecordingSink();
+        var runner = new BackgroundWorkRunner(sink);
+
+        await runner.Run(FallbackArea.Ui, () => throw new InvalidOperationException("boom"));
+        await runner.WhenIdleAsync();
+
+        Assert.Equal([(FallbackArea.Ui, "background_failed")], sink.Reports);
+        Assert.Contains(FallbackReason.BackgroundFailed, FallbackReason.All);
+    }
+
+    [Fact]
     public async Task Cancel_IsNotAFailure()
     {
         var sink = new RecordingSink();

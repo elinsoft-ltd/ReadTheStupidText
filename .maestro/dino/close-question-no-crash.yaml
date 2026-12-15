@@ -1,15 +1,37 @@
 # Slice 563 item 6: closing the app with its own "Close Dino?" question is not an unclean exit. Back on the shelf, Close, start again: the next start finds no run marker.
 # The log marker below fails against a build from before Slice 571: no `closing on purpose` note (MarkCleanExit is never called).
-# It proves only that the close path ran and cleared the marker. It does NOT assert the restart's clean exit: the markers are read after the flow ends from the whole log (no per-start split, no "must not appear" marker), so a restart that still found the marker (`unclean exit: session`) would not fail this flow. The unit test pins the marker clearing; the restart needs a device/Ninjalog check (slice, Not yet verified).
+# Slice 595 item 21: the restart is asserted too (`expect-no-log`): a start that found the marker logs `CRASH_REPORT unclean exit`. Debug builds write the run marker only
+# once the `crash-stub` hook has let reporting through, so the app is first put away (Home, which clears the marker) and started cold with that preference set.
 # Android only (Back is the system key; there is no Quit on iOS).
+# needs: crash-stub
 # expect-log: HOOK skip-first-run ok
+# expect-log: HOOK crash-stub ok
 # expect-log: CRASH_REPORT closing on purpose, run marker cleared
+# expect-no-log: CRASH_REPORT unclean exit
 appId: uk.sirous.dinoreader.dbg
 name: Closing from the shelf's close question is not reported as a crash (Dino)
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, packs, own books, pending crash reports, the crash log); fine here: only the starter shelf is needed and an empty crash folder.
     clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: crash-stub
+      url: http://10.0.2.2:8787
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 3000
+- stopApp
+# launchApp-restart: a cold start with the stub preference set, so this launch reports and writes its run marker.
+- launchApp:
     arguments:
       cmd: skip-first-run
       lang: en

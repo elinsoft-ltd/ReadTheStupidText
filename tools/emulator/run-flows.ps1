@@ -5,6 +5,8 @@
   Maestro is found in $env:MAESTRO_HOME, else <worktrees folder>\.tools\maestro (shared by all worktrees).
   A flow may start with comment lines `# expect-log: <text>`: after the flow ends, each text must appear in the
   RTST-TEST logcat lines (the Debug-only markers) within -LogTimeoutSeconds. Failures print the last lines of Maestro's output.
+  Slice 595: `# expect-no-log: <text>` must not appear in the flow's RTST-TEST lines; `# expect-log-once: <text>` appears, and never twice from one app start.
+  `# expect-crash: <why>` = the flow kills the app once on purpose: that one death is no failure (a second one, or an ANR, still is).
   The debug app must already be installed (install-debug.ps1 -App rtst|dino); -Install does that first.
   Slice 180: -App auto runs only the apps the change touches (tools/test-targets.ps1) and prints the ones it skipped and why;
   -Instance 1|2|3|tablet picks the emulator (default 1; start it with start-warm.ps1 -Instance n; 3 or tablet is the tablet AVD RTST_Tablet).
@@ -123,6 +125,11 @@ function Find-Maestro {
 
 function Get-ExpectedLogs([string]$FlowFile) {
     Get-Content $FlowFile | Where-Object { $_ -match '^#\s*expect-log:\s*(.+)$' } | ForEach-Object { $Matches[1].Trim() }
+}
+
+# Slice 595 item 7: the flow crashes the app once on purpose.
+function Test-FlowExpectsCrash([string]$FlowFile) {
+    return [bool]@(Get-Content $FlowFile | Where-Object { $_ -match '^#\s*expect-crash:\s*\S' }).Count
 }
 
 function Get-TestLog {
@@ -514,7 +521,9 @@ function Invoke-FlowBody([string]$Maestro, [System.IO.FileInfo]$File, [bool]$Cyc
     if ($exit -ne 0) { $problem = Format-MaestroFailure $run.Stderr $run.Stdout; Save-MaestroOutput $File.BaseName $run }
     else {
         $missing = Wait-LogMarkers @(Get-ExpectedLogs $File.FullName)
+        $forbidden = @(Get-LogAssertionProblems (Get-TestLog) (Get-Content $File.FullName -Raw))   # Slice 595 item 21: after the positive markers, so the run is complete
         if ($missing.Count -gt 0) { $problem = "Missing log marker(s) under tag ${logTag}: " + ($missing -join '; ') }
+        elseif ($forbidden.Count -gt 0) { $problem = "Log assertion(s) under tag ${logTag} failed: " + ($forbidden -join '; ') }
         elseif (Test-FlowWantsLayoutCheck $File.FullName) {
             $layout = @(Get-FlowLayoutProblems $File.BaseName)
             if ($layout.Count -gt 0) { $problem = "Layout check failed:`n" + (($layout | ForEach-Object { "  $_" }) -join "`n") }
@@ -527,7 +536,7 @@ function Invoke-FlowBody([string]$Maestro, [System.IO.FileInfo]$File, [bool]$Cyc
     if ($problem) {
         $logs = Get-FlowCrashLogs
         $crashLog = if ($logs.Crash.Trim()) { $logs.Crash } else { $run.CrashLog }   # a failed adb read after the kill must not hide the crash the watch saw
-        $crash = @(Find-AppCrashLines $crashLog $logs.Anr $packages[$App])
+        $crash = @(Find-UnexpectedCrashLines $crashLog $logs.Anr $packages[$App] (Test-FlowExpectsCrash $File.FullName))
     }
     $notRun = $null   # a no-voice skip never reaches here: such a flow is skipped before it runs (New-NoVoiceSkipResult, Slice 317 item 4)
     if ($run.TimedOut) { $problem += "`nrunner stuck: Maestro ran past $($run.TimeoutSeconds) s without ending or crashing the app; its process tree was killed and the run stops (Slice 513)." }
@@ -547,7 +556,9 @@ function Invoke-MaestroWatched([string]$Maestro, [System.IO.FileInfo]$File) {
     $p = Start-Process -FilePath $Maestro -ArgumentList $argLine -NoNewWindow -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
     $null = $p.Handle
     $seen = @{ CrashLog = '' }
-    $probe = New-AppCrashProbe $script:Serial $packages[$App] $seen
+    $expectCrash = Test-FlowExpectsCrash $File.FullName
+    if ($expectCrash) { Write-Host "EXPECT-CRASH $($File.BaseName): one app death is not a failure; a second one, or an ANR, is." }
+    $probe = New-AppCrashProbe $script:Serial $packages[$App] $seen -ExpectCrash $expectCrash
     $limit = Get-MaestroMaxSeconds (Get-Content $File.FullName -Raw) $script:MaestroMaxRunSeconds $File.DirectoryName   # Slice 513 item 3: base limit plus the waits of the flow and its runFlow sub-flows
     Write-Host "LIMIT $($File.BaseName): Maestro may run at most $limit s (base $($script:MaestroMaxRunSeconds) s plus the flow's waits, loops counted; RTST_MAESTRO_MAX_SECONDS overrides)."   # Slice 513 item 3: the computed limit is visible at flow start
     $watch = Wait-ProcessWithCrashWatch $p $probe $script:CrashWatchPollSeconds $limit

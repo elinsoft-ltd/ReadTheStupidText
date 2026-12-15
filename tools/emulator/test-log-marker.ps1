@@ -25,6 +25,19 @@ Assert-Equal 'a marker ending in ) still matches before a comma (Slice 601)' $tr
 Assert-Equal 'a marker ending in : keeps the end-of-token rule (Slice 601)' $false (Test-LogMarker "got stall:x" 'stall:')
 Assert-Equal 'a marker ending in : still matches before a space (Slice 601)' $true (Test-LogMarker "got stall: x" 'stall:')
 Assert-Equal 'regex characters in a marker are literal' $true (Test-LogMarker "got a.b (1)" 'a.b (1)')
+Assert-Equal 'a run-time digit after a marker ending in = matches (Slice 595 item 20)' $true (Test-LogMarker "I RTST-TEST: [NewBooksPush] tap since=5" '[NewBooksPush] tap since=')
+
+# Slice 595 item 21: expect-no-log and expect-log-once.
+function New-Line([int]$ProcessId, [string]$Text) { return "12-14 10:00:00.000  $ProcessId  $ProcessId I RTST-TEST: $Text" }
+$flow = "# expect-no-log: unclean exit`r`n# expect-log-once: started ok`r`nappId: x"
+$oneStart = (New-Line 1 'started ok') + "`r`n" + (New-Line 1 'other')
+$twoStarts = (New-Line 1 'started ok') + "`r`n" + (New-Line 2 'started ok')
+Assert-Equal 'absent and once: no problem for one start' 0 @(Get-LogAssertionProblems $oneStart $flow).Count
+Assert-Equal 'once is per app start: two starts, one each' 0 @(Get-LogAssertionProblems $twoStarts $flow).Count
+Assert-Equal 'twice in one start is a problem' 1 @(Get-LogAssertionProblems ($oneStart + "`n" + (New-Line 1 'started ok')) $flow).Count
+Assert-Equal 'never logged is a problem for expect-log-once' 1 @(Get-LogAssertionProblems (New-Line 1 'other') $flow).Count
+Assert-Equal 'a forbidden marker is a problem' 1 @(Get-LogAssertionProblems ($oneStart + "`n" + (New-Line 1 'unclean exit: session')) $flow).Count
+Assert-Equal 'a flow with neither header has no problem' 0 @(Get-LogAssertionProblems 'unclean exit' '# expect-log: a').Count
 
 if ($script:failed -gt 0) { Write-Host "$($script:failed) check(s) failed."; exit 1 }
 Write-Host 'test-log-marker: all passed.'

@@ -101,6 +101,8 @@ export const FALLBACK_REASONS = [
   "quick_upgrade_failed",
   // Slice 642: iOS Firebase configure failed (bad GoogleService-Info.plist); the app runs without push
   "push_config_failed",
+  // Slice 595: work nobody awaits failed with no more exact reason
+  "background_failed",
   // Slice 425: one reason per site that said story_unreadable (which stays accepted: old builds, and a speaker's fault)
   "story_id_mismatch", "story_empty", "story_invalid", "story_newer_version", "story_no_pages", "story_missing_fields", "story_listing_cleanup_failed",
   "shelf_rebuild_timeout", "shelf_rebuild_cancelled", "shelf_rebuild_io", "shelf_rebuild_layout", "shelf_rebuild_library", "shelf_rebuild_other",

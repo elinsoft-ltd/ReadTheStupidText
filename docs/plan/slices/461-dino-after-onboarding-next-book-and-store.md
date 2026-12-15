@@ -79,6 +79,20 @@
 - Tests 2026-12-09: Dino.Tests 5849 pass, 0 fail; Shared.Tests 1813 pass.
 - Device 2026-12-09, S21: flows `after-onboarding-shelf-store`, `store-restore`, `store-server-errors`, `paid-books` and `settings-books-and-buying` all PASS.
 
+#### Review 13 outcomes (`reviews/s461-medium-13.md`; checked 2026-12-14 against merge `ab702cfa9`, Slice 595 item 12)
+- #1 fixed: the exclusive queue is freed when the read ends or its 120 s cap passes (`StorePriceCoordinator.ReadExclusiveAsync`, `finally { mine.SetResult(); }`).
+- #2 fixed: a refresh during a Restore or redeem returns `LookupResult.Busy` at once; it neither queues behind it (up to 120 s) nor shows the offline notice.
+- #3 fixed for Restore, one part left: after the cap no offline notice shows (the step is "wait for the late answer"), and a second Restore queues behind the first store call in `BookPurchases` (`_gate` around every read), so two restores never overlap. Left as is: `BookPurchases.BuyAsync` does not take that gate, so Buy can be tapped while a Restore that passed its cap is still open in the store.
+- #4 fixed: after a redeem only a failed read shows the offline notice; a timed-out one plans the rows from its late answer.
+- #5 fixed: a late Restore answer is kept by the purchases service and the rows are planned again; only the put-on-shelf step is skipped for a tab that was left.
+- #6 fixed: the highlight passes over a book with no pages (`item.Story.Pages.Count > 0`).
+- #7 fixed: `HighlightEndListener` holds the page weakly and unsubscribes (`GalleryPage.xaml.cs`).
+- #8 fixed: a late end does not replan under a newer lookup, and a throwing callback is caught (`SharedLookup.ObserveLateEndAsync`).
+- #9 fixed: the gap test now holds the first read and the restore open. #10 fixed: the test reads the load path only.
+- #11 (nit) not fixed: `TheNextBookHighlight_EndsOnlyAfterTheReaderOpened` is still a source grep whose negative line matches only the old comment text.
+- #12 fixed: the waits are bounded and long enough for the cap they test.
+- #13 (nit) partly fixed: the overlap case (late answer under a newer read) has its own test; nothing pins that `SentenceJoin` takes a two-letter code.
+
 #### Follow-ups (from `reviews/s461-check.md`, not fixed)
 - A "highlight shown" `ui` event needs `worker/events.ts` and `UiUsage.cs` (outside Touches); until then the share is read from `tap shelf:play` plus `corner_books:play` (docs/analytics/dino-session-queries.md).
 - `RefreshPricesAsync` disposes its cancellation sources while the lookup task can still fault unobserved after Cancel (Android ignores its token): keep them alive until the work ends and observe `work.Exception`.

@@ -22,6 +22,8 @@
      source under src (each word is checked against the source as a whole, not on one line; item 3b adds the log-template registry: two side-by-side marker words that the templates only hold swapped fail; item 3b2 judges the whole fixed text: when no template can begin it, a hole `{}` matching one run-time value, the marker fails, so a reworded line whose words all still exist in the source is caught; Kotlin `$x`, `${x}` and Swift `\(x)` count as holes) (-SourceRoot, Testing/ included), so a reworded log line fails here and not in an 8-minute emulator run. It runs when linting a folder, or flows with -CheckSource
      (run-flows.ps1 passes all its flows in one call joined with ';', so the source is read once: reading it costs seconds). Marker text in a C# verbatim string (`""`), or a Kotlin
      string with `\$` or `\'`, is matched unescaped too (item 3d); an unreadable folder while walking the source is skipped (item 3e). A marker that starts with a value, or is one word (no template can hold it), is printed as a warning (unchecked); a missing source folder is a warning too.
+   - Slice 595 item 5: a marker the source texts hold only glued to more of the same token (`[Push] tap since` in `sinceboot`) fails: it never matches a whole token. Markers ending in "=" are prefixes (Slice 601).
+   - Slice 595 items 7 and 21: `# expect-no-log:` and `# expect-log-once:` markers are judged like `# expect-log:`; `# expect-crash:` needs a reason.
   Used by run-flows.ps1 (before any build). Its self-test, test-lint-flows.ps1, runs in CI (tools-selftests.yml, Slice 212) and by hand.
 #>
 param(
@@ -180,14 +182,29 @@ function Test-Needs([string]$File, [string[]]$Lines, [int]$Separator) {
 
 # Slice 315 item 15: in the real app log, closing punctuation follows a tag with no space (`Tag: failed:network`), so a marker that starts with it (`: failed:network`) never matches there,
 # and costs a whole device run. Rejected: an empty marker (Test-LogMarkerCanMatch, common.ps1) and a marker whose first character is `: , ; . ) ] ! ?`. An opening one (`(cached) hit`) passes.
+# Slice 595 items 7 and 21: `# expect-no-log:` and `# expect-log-once:` are judged like `# expect-log:` (a mistyped absent marker would pass without proving anything);
+# `# expect-crash:` needs a reason.
 function Test-ExpectLogMarkers([string]$File, [string[]]$Lines) {
     for ($i = 0; $i -lt $Lines.Count; $i++) {
-        if ($Lines[$i] -notmatch '^#\s*expect-log:(.*)$') { continue }
-        $marker = $Matches[1].Trim()
-        if (-not (Test-LogMarkerCanMatch $marker)) { Add-Problem $File ($i + 1) "'# expect-log:' marker '$marker' is empty: it can never match"; continue }
-        if ($marker -match '^[:,;.)\]!?]') { Add-Problem $File ($i + 1) "'# expect-log:' marker '$marker' must start a token: in the app log closing punctuation (: , ; . ) ] ! ?) follows a tag with no space, so it never matches"; continue }
+        if ($Lines[$i] -match '^#\s*expect-crash:\s*$') { Add-Problem $File ($i + 1) "'# expect-crash:' needs the reason the flow crashes the app on purpose"; continue }
+        if ($Lines[$i] -notmatch '^#\s*(expect-log|expect-no-log|expect-log-once):(.*)$') { continue }
+        $header = $Matches[1]
+        $marker = $Matches[2].Trim()
+        if (-not (Test-LogMarkerCanMatch $marker)) { Add-Problem $File ($i + 1) "'# ${header}:' marker '$marker' is empty: it can never match"; continue }
+        if ($marker -match '^[:,;.)\]!?]') { Add-Problem $File ($i + 1) "'# ${header}:' marker '$marker' must start a token: in the app log closing punctuation (: , ; . ) ] ! ?) follows a tag with no space, so it never matches"; continue }
+        if (Test-MarkerGlued $marker) { Add-Problem $File ($i + 1) "'# ${header}:' marker '$marker' is followed by a word character in every source text that holds it, so it never matches a whole token: end the marker at a space or punctuation"; continue }
         Test-MarkerInSource $File $i $marker
     }
+}
+
+# Slice 595 item 5: true when the source texts hold the marker, but each time glued to more of the same token (`Test-LogMarker` then never matches). A marker ending in "="
+# is a prefix on purpose (Slice 601). A marker no text holds (a value inside it) is not judged here.
+function Test-MarkerGlued([string]$Marker) {
+    if ($null -eq $script:SourceText -or $Marker.EndsWith('=')) { return $false }
+    if (-not $script:Literals.Contains($Marker)) { return $false }   # the cheap ordinal test first: most markers hold a run-time value no literal has
+    $start = '(?<!\S)' + [regex]::Escape($Marker)
+    if (-not [regex]::IsMatch($script:Literals, $start)) { return $false }
+    return -not [regex]::IsMatch($script:Literals, $start + '(?!\w|[./-]\w)')
 }
 
 # Slice 406 item 3: all source text under -SourceRoot (C#, Swift, Kotlin, Java; app code and Testing/) joined once, obj/bin pruned while walking; $null when the rule is off.
@@ -360,16 +377,20 @@ function Get-LogTemplates([string]$Source) {
     $templates = New-Object Collections.Generic.HashSet[string]
     $literals = @([regex]::Matches($Source, '"(?:[^"\\\r\n]|\\.|"")*"') | ForEach-Object { $_.Value.Substring(1, $_.Value.Length - 2) })
     $literals += @([regex]::Matches([string]$script:SwiftSource, '#"([^\r\n]*?)"#') | ForEach-Object { $_.Groups[1].Value })   # a Swift raw string `#"a "b" c"#` holds quotes the line above would cut
+    $all = New-Object Collections.Generic.HashSet[string]   # Slice 595 item 5: one-word literals too, for Test-MarkerGlued
     foreach ($literal in $literals) {
-        if (-not $literal.Contains(' ')) { continue }
+        $isTemplate = $literal.Contains(' ')
         $literal = Convert-ForeignInterpolation $literal
         foreach ($text in (Expand-ConstHoles $literal $consts)) {
             # A hole is `{expr}` not part of an escaped `{{` ... `}}` pair.
             for ($pass = 0; $pass -lt 4 -and $text.Contains('{'); $pass++) { $text = [regex]::Replace($text, '(?<!\{)\{[^{}]*\}(?!\})', '{}') }
             $text = Close-OpenHole $text
-            [void]$templates.Add($text.Replace('\"', '"').Replace('""', '"').Replace('\\', '\').Replace('\$', '$').Replace("\'", "'").Replace('{{', '{').Replace('}}', '}'))
+            $text = $text.Replace('\"', '"').Replace('""', '"').Replace('\\', '\').Replace('\$', '$').Replace("\'", "'").Replace('{{', '{').Replace('}}', '}')
+            [void]$all.Add($text)
+            if ($isTemplate) { [void]$templates.Add($text) }
         }
     }
+    $script:Literals = $all -join "`n"
     return ($templates -join "`n")
 }
 
@@ -626,6 +647,7 @@ $script:CheckSourceRule = $CheckSource -or [bool]@($paths | Where-Object { (Get-
 $script:Unchecked = New-Object Collections.Generic.List[string]
 $script:SkippedFolders = New-Object Collections.Generic.List[string]
 $script:SourceText = Get-SourceText
+$script:Literals = ''
 $script:Templates = if ($null -eq $script:SourceText) { '' } else { Get-LogTemplates $script:RawSource }
 Get-TemplatePieces $script:Templates
 Write-SkippedFoldersWarning

@@ -1,9 +1,9 @@
 # Slice 418 (mock 2026-11-19 One Shelf with a Lock, frames L1 to L4, L7): the shelf starts locked (covers with no "...", Store and Settings faded); a tap on a faded tab shows the hint and pulses the lock (L2);
 # the lock opens the unlock popup, whose button says Cancel and leaves it locked (L3); unlocked shows the "Unlocked" chip and the "..." on the covers (L4); the chip counts down and the shelf locks itself with
-# "Locked again" (L7, with lock-seconds 3 so the flow does not wait 30 s); a tap on the lock locks at once with "Locked.". The gate's 3 s hold and sum are not driven (grown-ups-button.yaml covers the chain): the unlock hook stands in for a passed gate.
+# "Locked again" (L7, with lock-seconds 10 so the flow does not wait 30 s); a tap on the lock locks at once with "Locked.". The gate's 3 s hold and sum are not driven (grown-ups-button.yaml covers the chain): the unlock hook stands in for a passed gate.
 # Against the old build (a Grown-ups button, no lock) the GalleryLock id and every [Lock] line are missing, so the flow fails there.
 # expect-log: HOOK skip-first-run ok
-# expect-log: HOOK lock-seconds 3
+# expect-log: HOOK lock-seconds 10
 # expect-log: HOOK unlock entered
 # expect-log: [Lock] hint
 # expect-log: [Lock] locked
@@ -56,17 +56,18 @@ name: Lock, hint, unlock popup with Cancel, countdown chip, timer lock and tap l
     timeout: 15000
 - assertNotVisible:
     id: LockChip
-# L7 first: a 3 s timer. lock-seconds shortens the 30 s; the unlock hook (seconds=3) starts the countdown. No grown-up tap comes, so the shelf locks itself and says why.
+# L7 first: a 10 s timer. lock-seconds shortens the 30 s; the unlock hook (seconds=10) starts the countdown. No grown-up tap comes, so the shelf locks itself and says why.
+# Slice 595: not 3 s: the launch that unlocks can take longer than that on a busy emulator, so the chip was gone before the wait looked for it.
 - launchApp:
     stopApp: false
     arguments:
       cmd: lock-seconds
-      seconds: "3"
+      seconds: "10"
 - launchApp:
     stopApp: false
     arguments:
       cmd: unlock
-      seconds: "3"
+      seconds: "10"
 # L4: unlocked, the chip and the "..." show.
 - extendedWaitUntil:
     visible:
@@ -77,12 +78,17 @@ name: Lock, hint, unlock popup with Cancel, countdown chip, timer lock and tap l
 - extendedWaitUntil:
     visible:
       id: LockToast
-    timeout: 20000
+    timeout: 30000
 - assertVisible: "Locked again: no grown-up taps for 30 seconds."
-- assertNotVisible:
-    id: LockChip
-- assertNotVisible:
-    id: TileMore
+# Slice 595: the toast can be on screen a frame before the chip and the "..." leave the view tree, so wait for them to go.
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: TileMore
+    timeout: 10000
 # A tap on the lock while unlocked locks at once (no question): unlock again, then tap the lock.
 - launchApp:
     stopApp: false
@@ -101,7 +107,11 @@ name: Lock, hint, unlock popup with Cancel, countdown chip, timer lock and tap l
       id: LockToast
     timeout: 10000
 - assertVisible: "Locked."
-- assertNotVisible:
-    id: LockChip
-- assertNotVisible:
-    id: TileMore
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: TileMore
+    timeout: 10000
