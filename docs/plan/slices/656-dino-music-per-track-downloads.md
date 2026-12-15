@@ -1,0 +1,111 @@
+### Slice 656 — Dino: each music track is its own download, queued after the books, with a state on every row
+**Product:** Dino
+
+*Planned 2026-12-15.*
+
+**Touches:** `tools/dino/music/build-pack.mjs`, `tools/dino/music/music-lib.mjs`, `tools/dino/music/music.test.mjs`, `tools/dino/music/README.md`, `.github/workflows/packs.yml`, `src/Shared/Sirous.Reading.Application/Reading/PackConstants.cs`, `src/Dino/DinoReader.Core/MusicPackManifest.cs`, `src/Dino/DinoReader.Core/MusicPlaylist.cs`, `src/Dino/DinoReader.Core/MusicDownloads/` (new), `src/Dino/DinoReader.App/MusicPackStore.cs`, `src/Dino/DinoReader.App/MusicPackFetcher.cs`, `src/Dino/DinoReader.App/BackgroundMusic.cs`, `src/Dino/DinoReader.App/Reading/BackgroundMusic.cs`, `src/Dino/DinoReader.App/MusicPreview.cs`, `src/Dino/DinoReader.App/MusicSettingsPage.cs`, `src/Dino/DinoReader.App/MusicSettingsPage.Preview.cs`, `src/Dino/DinoReader.App/MusicDownloadQueue.cs` (new), `src/Dino/DinoReader.App/Registration/MusicRegistration.cs`, `src/Dino/DinoReader.App/FirstBookPrefetch.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AboutPage.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.Music.cs`, `src/Dino/DinoReader.App/Resources/Strings/Features/Music*.resx`, `src/Dino/DinoReader.App/CLAUDE.md`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/PackDownloadService.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/AndroidPackKeepAlive.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/IosBackgroundDownloader.cs`, `tests/Dino/DinoReader.Tests/**`, `.maestro/dino/music-settings.yaml`, `.maestro/dino/music-with-book.yaml`, `.maestro/dino/music-downloads.yaml` (new), this file.
+
+Owner, 2026-12-15: "each music track should be a separate download and it should be retried. they are lower pririty than the books to download. so there should be a priority queue or something making sure download all of them. the list should show up in the bg music page even if the music is not downloaded and show on each one what percentage is downloading on the ones not downloaded yet and show the state. Like pending download, or downloading 5%. in that state the track should be disabled and grayed out so it indicates that it is not playable and the play button wont work. the app should not wait for people to open the bg music page or the list page to downloaded them."
+
+**Why:** today the music is one 25.6 MB zip (`dino-music-2.zip`, packs-13). It downloads only when music starts in a book (`BackgroundMusic.cs:243-246`), with no retry and no resume (`MusicPackFetcher.cs:14-58`). A stall restarts the whole zip, the reading page shows no progress, and a fresh install's first book plays with no music. The settings list is built only from an installed pack (`MusicSettingsPage.cs:236, 285`), so before the download finishes it shows nothing.
+
+**Found in code (ground-in-code, origin/main ed2c6ac75, 2026-12-15):**
+- **Book downloads:** two serial workers, `BackgroundBooks` (`FirstBookPrefetch.cs:344`, `Start` :374, `RunWorkerAsync` :573) and `ShelfAudioPacks` (`ShelfAudioPacks.cs:16`).
+- **Retries:** `PackRepair` (`PackRepair.cs:27`) retries a failed pack on launch, on network return, on book open and at most hourly.
+- **No priority between kinds:** there is no global download scheduler. `PackDownloadGate` (`PackDownloadGate.cs:11-16`) is one lock per pack id.
+- **Resume:** voice packs resume with an HTTP Range request into a `.partial` file and check sha256 (`MobileVoicePackService.cs:17-24`, `PackResumePolicy`, `PackRetryPolicy`).
+- **Background downloads:** Android has a keep-alive service (`PackDownloadService.cs:17`); iOS uses a background URLSession (`IosBackgroundDownloader.cs`).
+- **Where the whole pack is assumed:** a music folder counts only if every track is there (`MusicPackStore.ReadInstalled`, :175-193). `Publish` (:239) renames a whole folder into place. `IsNewer` (:172) and `Replaced` (:43) serve the Slice 655 whole-pack update. `Changed` (:40) fires once per pack.
+- **Track fields:** a manifest track is `MusicTrack(Id, Title, Author, File, Seconds, Sha256, Order)` (`MusicPackManifest.cs:6`), with no size or URL.
+- **Greyed-out pattern to reuse:** the settings page already greys rows with `DisabledOpacity = 0.45` and `IsEnabled = false` (`MusicSettingsPage.cs:54, 299, 353`).
+- **Slice 596** (planned) adds the book background-download queue with 5%-step progress. **Slice 620** (planned) adds the onboarding music step, which plays the first track of `picks.json` (Dunes, Slice 655).
+
+**Decisions (owner, 2026-12-15, "agree with all"):**
+1. Music downloads on any connection, Wi-Fi or mobile data, the same as book audio.
+2. A book download always goes first. A track download that is under way pauses at once when a book download starts, and carries on from where it stopped (HTTP Range), not from zero.
+3. Downloads carry on when the app is closed or the phone is locked, on Android and iPhone, through the same background download the voice packs use.
+4. A track that keeps failing stays greyed out and says it couldn't download yet and will try again. It is retried when the app opens, when the internet comes back, and at most once an hour otherwise, and it never gives up (the `PackRepair` rules).
+5. Tracks download in list order (the parent's saved order, else the pack's), so Dunes comes first.
+6. Music plays as soon as any track is on the phone, using only the tracks already downloaded. A track that is not downloaded yet is skipped, never waited for.
+7. Unticked tracks still download.
+8. When the music list changes, only new or changed tracks download (matched by sha256). A removed track's file is deleted. Already-downloaded tracks are kept, including those from the packs-13 zip install.
+9. The onboarding music step (Slice 620) waits for Dunes and shows a loading state while it isn't on the phone yet (the rule: any wait over 500 ms shows one).
+
+**Decided by this session:**
+- The percentage moves in 5% steps (5, 10, 15 …), the same rule Slice 596 sets for book covers.
+- The queue starts at app start, never waiting for a page to open. It runs whenever no book download is running.
+- The row texts are "Waiting to download", "Downloading 35%" and "Couldn't download yet, trying again". They go in all 15 app languages.
+- Old app builds keep reading the packs-13 catalog and its zip, untouched (owner rule: old apps are made to update).
+
+**Replaces:** `MusicPackStore`'s whole-pack install. Each behaviour of the old version, with its replacement:
+- **Install and hash check:** the zip was fetched, hashed and unpacked into a `.tmp` folder, then renamed into place. Now each track file is fetched into a `.partial` file, its sha256 is checked, and it is renamed into place. A half-downloaded track still never plays.
+- **Leftover files:** `DeleteLeftovers` removed `.part` and `.tmp` files. Kept, except a track's `.partial` file is now resumed instead of deleted.
+- **Catalog timeout:** the catalog read keeps its 30 s timeout (`MusicRegistration.cs:9`).
+- **Stall timeout:** the 60 s stall timeout is kept per track. A stall is now retried by the queue instead of waiting for the next visit.
+- **Size cap and https:** the 200 MB cap becomes a per-track cap, and https only is kept.
+- **The `Changed` event:** it now fires once per track that arrives, so playlists and settings rows refresh one track at a time.
+- **`Replaced` and `RebaseOrder` (Slice 655):** the order rebase is kept. It now runs when a new track list is read, not when a pack is replaced.
+- **The "Mine" setting:** it used to be disabled while no pack was installed. It is now disabled only while no track is on the phone.
+- **Settings page download:** the settings page's own `EnsureAsync` spinner, "Getting the music…" with Cancel, goes. Its job moves to the per-row states. Its failure text and Retry are replaced by decision 4.
+- **About page credits:** they come from the track list, which is always known, so they show before any download.
+- **Analytics:** the existing `audio_pack_download` events for music are kept, sent once per track (kind `music`, track id).
+
+---
+
+**A. Tracks published one by one**
+
+**Touches, part A:** `tools/dino/music/build-pack.mjs`, `tools/dino/music/music-lib.mjs`, `tools/dino/music/music.test.mjs`, `tools/dino/music/README.md`, `.github/workflows/packs.yml`, `src/Dino/DinoReader.Core/MusicPackManifest.cs`, `tests/Dino/DinoReader.Tests/**`
+
+**Waits for:** none
+
+- [ ] **A1.** `build-pack.mjs` writes each encoded track as its own file (`dino-music-<id>-<sha8>.m4a`, or the format the encoder already makes). It also writes a track-list manifest, `dino-music-tracks-<v>.json`, with per track: id, title, author, file name, seconds, sha256 and size in bytes, plus `LICENCES`. `music.test.mjs` pins the names and fields.
+- [ ] **A2.** `packs.yml` uploads the track files and the track list to the new `packs-<n>` release. Its catalog entry `dino-music-tracks` gives the track list's url, sha256 and version. The old `dino-music` zip entry is carried over unchanged for old apps, and track files that did not change are carried over too. Check GitHub's per-release asset limit with `library-docs` and name it in the README.
+- [ ] **A3.** `MusicPackManifest` reads the new track list (`MusicTrackList`, with per-track url built from the release base plus the file, and size). `MusicPackEntry.Find` learns the new id, and the old reader stays. Add unit tests.
+
+**B. The download queue (pure rules)**
+
+**Touches, part B:** `src/Dino/DinoReader.Core/MusicDownloads/` (new), `src/Dino/DinoReader.Core/MusicPlaylist.cs`, `tests/Dino/DinoReader.Tests/**`
+
+**Waits for:** A
+
+- [ ] **B1.** `MusicDownloads/TrackDownloadState`: Waiting, Downloading(percent, in 5% steps), Ready, and RetryLater(next try). Rounding down to 5% steps is tested at 0, 4, 5, 99 and 100.
+- [ ] **B2.** `MusicDownloads/MusicDownloadPlan`: given the track list, the files on the phone (with their sha256) and the saved order, it returns the tracks to fetch in list order (decision 5), the files to delete (decision 8), and the tracks already Ready. Tests cover a fresh phone, a phone with the packs-13 folder whose 9 shas match, one changed track, one removed track, and a parent order with Dunes moved down.
+- [ ] **B3.** `MusicDownloads/MusicRetryRule`: the next try after a failure, which is the app opening, the network coming back, or an hour since the last try, never giving up (decision 4). It mirrors `PackRepair`'s timing and is tested with a fake clock.
+- [ ] **B4.** `MusicPlaylist` builds from Ready tracks only and skips the rest, keeping their slots in the saved order (decision 6). Tests check that a playlist with only Dunes ready plays Dunes, and that a track arriving later joins at its saved place.
+
+**C. The queue in the app, below books, on Android and iPhone**
+
+**Touches, part C:** `src/Dino/DinoReader.App/MusicDownloadQueue.cs` (new), `src/Dino/DinoReader.App/MusicPackStore.cs`, `src/Dino/DinoReader.App/MusicPackFetcher.cs`, `src/Dino/DinoReader.App/BackgroundMusic.cs`, `src/Dino/DinoReader.App/Reading/BackgroundMusic.cs`, `src/Dino/DinoReader.App/MusicPreview.cs`, `src/Dino/DinoReader.App/Registration/MusicRegistration.cs`, `src/Dino/DinoReader.App/FirstBookPrefetch.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AboutPage.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/PackDownloadService.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/AndroidPackKeepAlive.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/IosBackgroundDownloader.cs`, `src/Shared/Sirous.Reading.Application/Reading/PackConstants.cs`, `src/Dino/DinoReader.App/CLAUDE.md`, `tests/Dino/DinoReader.Tests/**`
+
+**Waits for:** B
+
+- [ ] **C1.** `MusicPackFetcher` resumes a track's `.partial` file with an HTTP Range request (the `PackResumePolicy` rules), reports bytes so far, and checks sha256 before the rename. Query context7 (`library-docs`) for `HttpClient` Range headers on .NET 11 first. Add tests with a fake handler that answers 206 and 200.
+- [ ] **C2.** `MusicDownloadQueue`: one worker, started at app start in `MusicRegistration`, never waiting for a page. It reads the track list, runs `MusicDownloadPlan` and fetches one track at a time. It exposes each track's state and raises `TrackChanged` for each change. Add tests with fakes.
+- [ ] **C3.** Books first (decision 2): `BackgroundBooks` and `ShelfAudioPacks` tell the queue when a book download starts and ends (one small "book downloads busy" signal). The queue cancels the track it is fetching at once, keeps the `.partial` file, and resumes it after the books are done. Test: a book job that starts mid-track pauses the track, and the track ends with one Range request.
+- [ ] **C4.** Retries (decision 4): the queue runs `MusicRetryRule` on app start, on network return (the same connectivity hook `PackRepair` uses) and on its hourly timer.
+- [ ] **C5.** **Android:** the queue runs under the `PackDownloadService` keep-alive while tracks are left, so it carries on with the screen locked or the app in the background. **iPhone:** track files go through `IosBackgroundDownloader`'s background URLSession, so they finish while the app is closed; a finished file is picked up on the next launch and checked. Both are decision 3. Query context7 for the iOS background-session resume-data rules first.
+- [ ] **C6.** `BackgroundMusic`, `MusicPreview` and `AboutPage` read tracks from the queue's Ready set and the track list. The music-start pack fetch (`FetchPackOnce`, `UpdatePackOnce`) and the whole-pack `UpdateAsync` and `Publish` go. The packs-13 folder is adopted on the first run (decision 8). `PackConstants.cs` points at the new `packs-<n>`. The `CLAUDE.md` music rule (line 133) is rewritten to match.
+
+**D. Every track on the music page, with its state**
+
+**Touches, part D:** `src/Dino/DinoReader.App/MusicSettingsPage.cs`, `src/Dino/DinoReader.App/MusicSettingsPage.Preview.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.Music.cs`, `src/Dino/DinoReader.App/Resources/Strings/Features/Music*.resx`, `.maestro/dino/music-settings.yaml`, `.maestro/dino/music-with-book.yaml`, `.maestro/dino/music-downloads.yaml` (new), `tests/Dino/DinoReader.Tests/**`
+
+**Waits for:** C
+
+- [ ] **D1.** Rows are built from the track list, so every track shows even with nothing downloaded. A row that is not Ready shows its state under the title: "Waiting to download", "Downloading 35%" or "Couldn't download yet, trying again". It is greyed out (`DisabledOpacity`, `IsEnabled = false`), and its play button does nothing (owner's words). The rows update live from `TrackChanged`, and the page never starts a download of its own.
+- [ ] **D2.** The tick and order controls still work on a greyed row, so a parent can set the order before the download is done (decision 7). The "Mine" choice is disabled only while no track is Ready.
+- [ ] **D3.** The new texts go in `Music.resx` and all 14 other languages. The Farsi text is checked against the Farsi word rules in memory. The old "Getting the music…" spinner text and the failure text are removed.
+- [ ] **D4.** Test hooks (Debug only, per `Testing/CLAUDE.md`): a hook that holds the queue and one that sets a fake percent. `.maestro/dino/music-downloads.yaml` opens the music page with the queue held and checks that 9 rows show, Dunes says "Downloading …", the rest say "Waiting to download", and a greyed row's play button does nothing. It then lets the queue run and checks that Dunes becomes playable. Update the two existing music flows for the new rows.
+
+**Verification**
+
+- `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` and `node --test tools/dino/music/music.test.mjs` pass.
+- A `packs.yml` run on the branch makes a `packs-<n>` release. Read it live: it holds 9 track files, the track list, the old zip, and a catalog with both entries.
+- **S21:**
+  - Fresh install: the music page shows 9 rows before any music has played, and the queue starts with no page open (read from logcat).
+  - A book picked mid-track pauses the track (logcat), and the track then ends with one Range request.
+  - With the screen locked, the tracks keep arriving.
+  - A phone with the packs-13 folder downloads no track again.
+  - `music-downloads.yaml` passes.
+- **iPhone (USB):** the same fresh-install flow, plus the app closed mid-queue: on the next launch the finished files are there and checked. If no iPhone run fits in 10 minutes, it goes to *Not yet verified*.
+- Airplane mode mid-track, then the network back: the row says it will try again, then carries on from where it stopped.
