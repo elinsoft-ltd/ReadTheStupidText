@@ -1,0 +1,26 @@
+### Slice 657 — Dino: the plain store cover fits a title word of 11 letters ("DESTINATION")
+**Product:** Dino
+
+*Planned 2026-12-15.*
+
+**Touches:** `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `tests/Dino/DinoReader.Tests/StoreStoryTests.cs`, this file.
+
+**Migrations:** none.
+
+**Why:** the owner's new book *Destination Seagull Island* (title approved by the owner, 2026-12-15) fails `StoreStoryTests.EveryStoreTitle_FitsTheCoverFont`. The plain colour cover that `StoreBuilder.cs:86` draws from the title (`StoreCover.Render`) wraps at `MaxCharsPerLine = 10` (`StoreBuilder.cs:181`), and "DESTINATION" is one word of 11 letters. The title is the owner's and stays; a store book may not change `tools/` or `tests/`, so the limit moves here.
+
+**Found in code (origin/main 14edb3a34):** a letter is 5 cells × `Scale` 4 = 20 px with a 4 px gap, so 11 letters are 11 × 20 + 10 × 4 = 260 px, inside the 288 px `Width`. Two tests hold the old limit: `TheCoverTitle_WrapsOnWholeWords_AtTenLettersAtMost` (`StoreStoryTests.cs:388`) and `EveryStoreTitle_FitsTheCoverFont` (:397), both with a literal `10`.
+
+**Decisions:**
+1. Raise `MaxCharsPerLine` to 11 (the coordinator's call: it fits the width, and keeps every book's plain cover working; no skip for books with a drawn cover).
+2. The two tests read the limit from one place (`StoreCover.MaxCharsPerLine` made `internal`) instead of a literal, and the wrap test gets a case `"Destination Seagull Island"` → 3 lines.
+3. Existing books whose titles wrap differently at 11 get a new plain cover on their next upload only; no backfill is needed, since every store book in the folder ships its own drawn `cover.jpg` (check that claim before building and record it here).
+
+**Work items:**
+1. [ ] `MaxCharsPerLine = 11`, `internal`; centring still correct for an 11-letter line (render "DESTINATION" and look at the small copy).
+2. [ ] Tests use the constant; new wrap case; `EveryStoreTitle_FitsTheCoverFont` passes with `destination-seagull-island` in the folder.
+3. [ ] Item 3's check: which store books use the plain cover today.
+
+## Test plan
+- `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter StoreStoryTests` green.
+- A rendered "Destination Seagull Island" cover, the 11-letter line inside the 288 px edge.
