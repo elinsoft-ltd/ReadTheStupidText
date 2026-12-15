@@ -1,7 +1,7 @@
 ### Slice 655 — Dino: "Esta tarde vi llover" leaves the music list, Dunes plays first
 **Product:** Dino
 
-*Built 2026-12-15, awaiting merge; checked on the S21, not yet on iOS (see Not yet verified).*
+*Built 2026-12-15, merged as PR #2067 (42b5399ac, 2026-12-15); checked on the S21, not yet on iOS (see Not yet verified).*
 
 **Touches:** `tools/dino/music/picks.json`, `tools/dino/music/music-lib.mjs`, `tools/dino/music/music.test.mjs`, `tools/dino/music/README.md`, `.github/workflows/packs.yml`, `src/Shared/Sirous.Reading.Application/Reading/PackConstants.cs`, `src/Dino/DinoReader.App/MusicPackStore.cs`, `src/Dino/DinoReader.App/BackgroundMusic.cs`, `src/Dino/DinoReader.App/Reading/BackgroundMusic.cs`, `src/Dino/DinoReader.Core/MusicPlaylist.cs`, `src/Dino/DinoReader.Core/MusicPackManifest.cs`, `tests/Dino/DinoReader.Tests/**`, this file.
 
@@ -74,7 +74,7 @@ Owner, 2026-12-15: "I dont want esta tarde (first in the music playlist) to be i
 - Also left as is (brief): `MusicPackFetcherTests.cs` fixture URL still says `packs-12`.
 - Review files are under `D:/ReadTheStupidText-worktrees/reviews`; the skip check needs `--root D:/ReadTheStupidText-worktrees`.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-15)
 - A music pack change reaches installed phones only through a higher `music_pack` version in the catalog: `MusicPackStore.UpdateAsync` (`src/Dino/DinoReader.App/MusicPackStore.cs`) replaces the pack on the first music start of a visit, and `BackgroundMusic` resolves a track at play time and skips ids no longer on the phone. A new `picks.json` therefore needs a `packs.yml` run with a new `music_pack` and the `PackConstants.cs` catalog URL on that release. (Slice 655: docs/plan/slices/655-dino-music-drop-esta-tarde-dunes-first.md)
 
 #### Not yet verified
