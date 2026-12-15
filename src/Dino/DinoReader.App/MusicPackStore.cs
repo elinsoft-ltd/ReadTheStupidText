@@ -39,6 +39,9 @@ public sealed class MusicPackStore(string root, string cacheRoot, IAudioPackFetc
 	/// <summary>Raised after the installed pack changed (a pack installed), on the thread that finished the install.</summary>
 	public event Action? Changed;
 
+	/// <summary>Slice 655: raised once the new pack is in place and before <see cref="Changed"/>, with the replaced pack's manifest and the new one's; not raised for a first install.</summary>
+	public event Action<MusicPackManifest, MusicPackManifest>? Replaced;
+
 	/// <summary>The installed pack, or null while there is none (or its folder is not complete). Read from disk once, then kept until an install changes it.</summary>
 	public MusicInstalled? Installed
 	{
@@ -70,22 +73,30 @@ public sealed class MusicPackStore(string root, string cacheRoot, IAudioPackFetc
 	private static int VersionOf(string folder) => int.TryParse(System.IO.Path.GetFileName(folder).AsSpan(FolderPrefix.Length), out int version) ? version : -1;
 
 	/// <summary>Installs the pack when it is not on the phone yet. Never throws except for a cancel's own exception; a failure is the returned value and a log line.</summary>
-	public async Task<MusicInstall> EnsureAsync(CancellationToken cancel)
+	public Task<MusicInstall> EnsureAsync(CancellationToken cancel) => RunAsync(update: false, cancel);
+
+	/// <summary>
+	/// Slice 655: installs the pack when it is not on the phone, and replaces the installed one when the catalog's version is higher (the old pack folder goes, the own-music folder is a
+	/// different one and stays). A failed check or download keeps the installed pack playing and returns the failure. Never throws except for a cancel's own exception.
+	/// </summary>
+	public Task<MusicInstall> UpdateAsync(CancellationToken cancel) => RunAsync(update: true, cancel);
+
+	private async Task<MusicInstall> RunAsync(bool update, CancellationToken cancel)
 	{
-		if (Installed is not null)
+		if (Installed is not null && !update)
 		{
 			return MusicInstall.AlreadyInstalled;
 		}
 
 		using IDisposable gate = await PackDownloadGate.EnterAsync(MusicPackManifest.PackId, cancel);
-		if (Installed is not null)
+		if (Installed is not null && !update)
 		{
 			return MusicInstall.AlreadyInstalled; // another caller finished it while this one waited
 		}
 
 		try
 		{
-			return await InstallAsync(cancel);
+			return await InstallAsync(update ? Installed : null, cancel);
 		}
 		catch (OperationCanceledException) when (cancel.IsCancellationRequested)
 		{
@@ -101,7 +112,7 @@ public sealed class MusicPackStore(string root, string cacheRoot, IAudioPackFetc
 		}
 	}
 
-	private async Task<MusicInstall> InstallAsync(CancellationToken cancel)
+	private async Task<MusicInstall> InstallAsync(MusicInstalled? replacing, CancellationToken cancel)
 	{
 		DeleteLeftovers();
 		MusicPackEntry? entry = MusicPackEntry.Find(await readCatalog(cancel));
@@ -109,6 +120,12 @@ public sealed class MusicPackStore(string root, string cacheRoot, IAudioPackFetc
 		{
 			log("music pack: the catalog lists no music pack");
 			return MusicInstall.NotFound;
+		}
+
+		if (replacing is not null && !IsNewer(entry.Version, replacing.Manifest.Version))
+		{
+			log($"music pack: version {replacing.Manifest.Version} is current (catalog {entry.Version})");
+			return MusicInstall.AlreadyInstalled;
 		}
 
 		log($"music pack: fetching version {entry.Version}");
@@ -134,6 +151,10 @@ public sealed class MusicPackStore(string root, string cacheRoot, IAudioPackFetc
 			}
 
 			Publish(tmp, entry.Version);
+			if (replacing is not null)
+			{
+				Replaced?.Invoke(replacing.Manifest, manifest);
+			}
 		}
 		finally
 		{
@@ -146,6 +167,10 @@ public sealed class MusicPackStore(string root, string cacheRoot, IAudioPackFetc
 		Changed?.Invoke();
 		return MusicInstall.Installed;
 	}
+
+	// The catalog's version is digits only (MusicPackEntry); an installed manifest whose version is not a number counts as older, so the catalog's pack replaces it.
+	private static bool IsNewer(string catalog, string installed) =>
+		int.TryParse(catalog, out int c) && (!int.TryParse(installed, out int i) || c > i);
 
 	private MusicInstalled? ReadInstalled()
 	{

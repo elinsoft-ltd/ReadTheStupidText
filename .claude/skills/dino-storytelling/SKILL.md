@@ -52,6 +52,13 @@ and Decision 130. Read them first: they beat the classic tale.
   Decision 151).
 - Dialogue as `"...," said <Name>.` or `<Name> said.`, with the name spelled the same everywhere, so the
   caster gives each character their own voice. Give every character in a group a name (Pip, Pop, Pim).
+- **Never name the same character twice in a row.** When a character acts and then speaks, join the two:
+  `Pancake Polly gave Seagull a cuddle and said:`, never `Pancake Polly gave Seagull a cuddle.` +
+  `Pancake Polly said:` (owner, 2026-12-15, Destination Seagull Island: "The actor is the same person. Why would
+  you say her name again?"). Use "and said:", not "She said:": a pronoun tag goes to the last character of that
+  gender named in the narration (`AttributionRun.MostRecentOf`), so "Polly gave Seagull a cuddle. She said:" is read
+  in Seagull's voice, and an `audio-cast.json` `lines` entry cannot move a quote to another voice. Before the text
+  goes to review, search the story for an action sentence followed by a tag line with the same name and join them.
 - Feelings are gentle: cross, grumpy, surprised, soggy, sorry. Never terrified, hurt or crying in pain.
 - **Farsi: who speaks comes first, then the whole quote, fixed when translating.** English splits a line
   around its tag (`"I'm fine," said Pim, "what about it?"`); Farsi never does. The Farsi text says

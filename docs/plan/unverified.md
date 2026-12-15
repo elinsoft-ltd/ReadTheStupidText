@@ -10,6 +10,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *The owner reads and listens only in English and Farsi (owner, 2026-12-06: "I dont review anything other than these 2 languages"). Machine drafts in the other 13 languages ship as they are and are never an owner step; a `(native read)` line below asks only for its Farsi and English parts.*
 
+### Slice 606: Dino iOS main-thread stalls ([slice](slices/606-dino-ios-remaining-main-thread-stalls.md))
+- [owner] **You:** buy, then cancel, a subscription on your iPhone | open https://appstoreconnect.apple.com/apps/6825053435/testflight/ios, install the newest Dino build and buy, then cancel, the subscription.
+
+### Slice 648: Dino store redesign ([slice](slices/648-dino-store-redesign.md))
+- [owner] **You:** read the English and Farsi book blurbs | after the story-writer fills part A2 they come as one list; the other languages are not yours to review.
+
+### Slice 414: ASC keyword swap ([slice](slices/414-dino-ios-keyword-tuning.md))
+- [owner] **You:** say "submit it to the App Store" once the new keywords are ready | not before 2026-12-22; https://appstoreconnect.apple.com/apps/6825053435/distribution
+
+### Slice 480: Dino store videos ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
+- [owner] **You:** ask for the YouTube, Play preview video and Microsoft Store trailer uploads | each is a store write that goes only when you ask in that turn; https://play.google.com/console and https://partner.microsoft.com/dashboard
+
 ### Slice 520: Feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
 
 
@@ -81,6 +93,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Dino Reader
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
+
+### Slice 655: Dino: "Esta tarde vi llover" leaves the music list, Dunes plays first ([slice](slices/655-dino-music-drop-esta-tarde-dunes-first.md))
+- [phone] An update that lands well before a pause (only right after a pause was run on the S21).
+- [phone] Update with real own-music tracks (only a dummy file was used).
+- [phone] The unticked state (summer21) shown in the music settings list after the update (device run 2 read it only from prefs).
+- [phone] iOS: no iPhone run; check on the TestFlight build after merge.
 
 ### Slice 647: Dino: store prices load reliably for new users ([slice](slices/647-dino-store-prices-load-reliably.md))
 - [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines.
