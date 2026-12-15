@@ -87,6 +87,9 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		window.Created += (_, _) => NewBooksPushRouter.Attach(openNewBooks); // Slice 470 P3, P4: a notification tap that started the app waits for the window
 		window.Destroying += (_, _) => NewBooksPushRouter.Detach(openNewBooks);
 		_ = BackgroundWork.Run(FallbackArea.Store, NewBooksPushController.RefreshAtStartAsync, FallbackReason.StoreFailed); // Slice 470 P6a: the topic follows the language and the UTC offset at every start
+		StoreClient store = _services.GetRequiredService<StoreClient>();
+		_ = BackgroundWork.Run(FallbackArea.Store, store.StartPriceReadAsync, FallbackReason.StoreFailed); // Slice 647a: prices from the saved listing's ids, before any page or server list
+		window.Resumed += (_, _) => Spanned("App.RetryPrices", store.RetryPrices);
 		StartLock(window); // Slice 418: the 30-second lock ticks for the whole life of the window
 #if WINDOWS
 		DinoWindowFrame.Attach(window); // Slice 235: size, minimum, remembered place and title bar of the desktop window

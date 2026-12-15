@@ -1,6 +1,7 @@
 # Slice 561 item 3: iOS pan on the shelf reorder (Slice 382's unverified line). Reorder mode opens from a book's sheet; a plain touch drag on a cover must not scroll the list before the drag,
 # a plain tap lifts nothing (Slice 628), and the hook-driven move plus Done saves the order. Maestro's swipe moves nothing on iOS 27.2 (Testing/CLAUDE.md, Slice 433), so a swipe that did nothing leaves the reorder mode open, which is what is asserted; the order is read from the 2nd book's TileMore before the move (the pigs, after the order reset and an app restart), after Done (the tortoise) and after a second restart (the order was stored).
 # iOS only: the hooks go as openLink on the dino-test:// URL (launch arguments are read once, per launch). dinoreader-ios-sim.yml swaps the appId for the bundle id.
+# Slice 561 batch 12 (Slice 321's reorder layer on a tablet): the same flow runs on an iPad (device_patterns "iPad Pro 13-inch \(M[0-9]\);iPad Air 13-inch \(M[0-9]\)"); the shot ios-reorder-layer is for a person or a session to read the layer. LIMIT: no assert or log line says how the layer looks. Not yet run on an iPad or with the shot.
 appId: uk.sirous.dinoreader.dbg
 name: iOS shelf reorder, pan, Done keeps the order
 ---
@@ -56,6 +57,7 @@ name: iOS shelf reorder, pan, Done keeps the order
     timeout: 10000
 - assertVisible:
     id: ReorderCancel
+- takeScreenshot: ios-reorder-layer
 # The touch drag on a cover (no hold): the mode stays open and the Done button is still there.
 - swipe:
     from:

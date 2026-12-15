@@ -82,6 +82,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 647: Dino: store prices load reliably for new users ([slice](slices/647-dino-store-prices-load-reliably.md))
+- [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines.
+- [phone] The retries on a retryable store code.
+- [phone] The message when Buy is pressed offline.
+- [session] Windows VM with the network cut: not run. The VM has no network adapter and no Store account; its `dino-onboarding` check failed at the voice step, cause unknown, not in the diff's files.
+- [session] iOS: never compiled locally (no Mac), and nothing of part A was run on iOS.
+
 ### Slice 629: Dino: our own "Want to know when a new book is in?" page before the phone's notification prompt ([slice](slices/629-dino-notify-ask-page.md))
 - [phone] Release build with push: the system permission dialog after "Yes, tell me". (Not live yet: merged after the 12:28Z batched release, ships with the next one.)
 - [phone] Release build with push: the topic subscribe.
@@ -105,9 +112,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 637: Dino: render many books' spoken clips in one Gemini batch round ([slice](slices/637-dino-render-many-books-in-one-batch-round.md))
 - [owner] **You:** create one cloud routine so night runs can use cloud slices | open https://claude.ai/code/routines , New routine, Default environment, save it (the account has none; RemoteTrigger create returned HTTP 400 without an environment id). I haven't seen that screen.
 - [session] The automatic file route for a total over 15 MB has not run against the real API (the route itself has, with `--file-input`).
-
-### Slice 639: Dino: keep 99.0.0 test-build events out of production analytics ([slice](slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md))
-- [phone] Item 4 (the Worker went live 2026-12-14 12:30Z): open a stamped emulator build and confirm no new 99.0.0 row appears in `dino_usage`.
 
 ### Slice 619: Dino: parents add up to 5 of their own music files to the background music list ([slice](slices/619-dino-own-music.md))
 - [owner] iOS was not compiled (no Mac): `MusicPlayer.ios.cs` (opening and measuring an own file) and the iOS picker types were checked by reading only.
@@ -162,7 +166,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Item 4: `missedPosition` on a real fallback row (a build with this change, a mismatching read, then `double11` read back with `analytics-query` on a `premade_audio` fallback row) is only covered by unit and Worker tests, not by a device or live row; the `StoryVoicing.ReportVoiceUsed` -> `ReadingCounts` wiring has no test of its own. The Worker change goes live by the normal deploy pipeline; the app part with the next release.
 
 ### Slice 628: Dino: reorder mode moves a book with a plain drag (nothing pre-selected), and drops land where the finger is after scrolling ([slice](slices/628-dino-reorder-plain-drag-and-scrolled-drop.md))
-- [phone] The scrolled drop lands on the finger's row, the `[Reorder] drag finger source=` value, and the wiggle on every on-screen tile, on `big-shelf tiles=24` before and after scrolling; needs Slice 625's tile-position hook (Slice 625 item 6 runs it) plus `# expect-log: [Reorder] drag finger source=` in `.maestro/dino/shelf-reorder.yaml`.
 - [owner] The owner retries reorder mode on the Pixel.
 - [session] The iOS pan path of the plain drag and the scrolled drop runs on the iOS simulator (the `ios-sim` CI job or a Mac); it was only compile-checked on 2026-12-12 (no Mac). (Slice 635 item 22) (live check 2026-12-13: unreachable: `ios-shelf-reorder-pan` passed in run 49133144310, but no flow drives a scrolled drop on iOS, follow-up in Slice 628)
 
@@ -188,7 +191,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Windows VM: no check covers `shelf-tip`; the Windows tip, Enter/Escape and focus return to the first book were not run.
 - [phone] Screen reader: the pop-up is announced and "Got it" has focus (not run). (live check 2026-12-12: unreachable: TalkBack is a device-wide change on the S21 and blocks uiautomator; never proven on an emulator, no flow)
 - [phone] Tablet rail width: ring and pointer on the button with the rail (not run).
-- [phone] Ring, pointer and card against the mock (the mock is not in the repo; item 1).
+- [phone] Ring, pointer and card against the mock (the sizes are not corrected to the mock yet; item 7).
 - [phone] A real phone (S21): none of the above was run on one; only the emulator. (live check 2026-12-12: unreachable: the tip needs a first-ever unlock and a lock/unlock cycle, which no hook or flow drives on the Play build; a Debug build was not built in the 60-minute run) (live check 2026-12-12: unreachable: follow-tick and Farsi now passed on the S21 (Debug 99.0.0 dev build, hooks); TalkBack, big font, tablet rail and the mock compare are still not run on it)
 - [phone] Big font / Farsi: "Got it" stays on screen (the card is not clamped to the host height). (live check 2026-12-12: unreachable: Farsi at default font passed on the S21 ("فهمیدم" fully on screen); big font needs a device-wide font_scale change, not run)
 - [phone] Windows: focus after an unread close (locked/moved) not run.
@@ -1172,6 +1175,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] **Emulator:** `.maestro/dino/lock.yaml` passes three runs in a row (item 3); the steadied waits have not run on a device.
 - [session] **Emulator:** `.maestro/dino/crash-report-reaches-stub.yaml` passes with its `# expect-crash:` line (item 7), and `.maestro/dino/close-question-no-crash.yaml` passes with its `# expect-no-log:` line (item 21).
 - [phone] **Device:** item 10: `adb shell settings get global stay_on_while_plugged_in` reads its old value after a `tools/phone` lease ends.
+
+### Slice 645: Feedback loop 2026-12-14-1531: night-start, resume and guard tooling leftovers ([slice](slices/645-feedback-loop-2026-12-14-1531-tooling-leftovers.md))
+- [cloud] unverified, no CI: `cloud/setup.test.mjs` (ClaudeSkills; POSIX legs and the Linux subset not run on a Windows host).
 
 ### Slice 640: ClaudeSkills tooling leftovers split from Slice 635 ([slice](slices/640-claudeskills-tooling-leftovers-split-from-635.md))
 - [session] No CI run of ClaudeSkills `tests` or `tests-windows` since they were re-enabled.

@@ -1,0 +1,71 @@
+# Slice 561 item 4 (batch 12): an iPad on an unmetered link chooses the high-res package directly for a store book (Slice 375, two picture sizes; its "Device: parts B-D" line in unverified.md).
+# Run it ALONE on a fresh iPad simulator (workflow input device_patterns "iPad Pro 13-inch \(M[0-9]\);iPad Air 13-inch \(M[0-9]\)"): it is the app's first run, and on an iPhone the size stays standard by design.
+# It uses the LIVE store (test-store mode off: the test store serves no high-res pack): the first run takes two free books, Skip leaves the voice step, and the shelf shows a book.
+# The proof is the marker in the run's marker step: the size choice on a tablet. No screen shows which size is installed, so the steps themselves assert only that the shelf comes up.
+# LIMIT: the standard-then-swap half of Slice 375's line is not covered (only a limited link takes it; a simulator has the host's network), nor are mobile data or "a phone stays standard".
+# LIMIT: the marker proves the choice, not the install: the line is also written when the first-books page lists the sizes, and a successful high-res install writes no line of its own (a 404 or metered fallback writes "standard instead"). Built, not yet run.
+# iOS only: the arguments are passed once, at launch; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: device=Tablet network=Unmetered highres=True size=High
+appId: uk.sirous.dinoreader.dbg
+name: iOS iPad chooses high-res for a store book
+---
+- launchApp:
+    arguments:
+      cmd: test-store
+      mode: "off"
+- extendedWaitUntil:
+    visible: ".*Step [1-5] of 5.*"
+    timeout: 300000
+- runFlow:
+    when:
+      visible: ".*Step 1 of 5.*"
+    commands:
+      - tapOn:
+          text: "Continue"
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Step [2-5] of 5.*"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: ".*Step 2 of 5.*"
+    commands:
+      - tapOn:
+          id: OnboardingLanguagesContinue
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: ".*Step [3-5] of 5.*"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: ".*Step 3 of 5.*"
+    commands:
+      - tapOn:
+          id: FirstBookCard-1
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: FirstBooksContinue
+          waitToSettleTimeoutMs: 300
+- repeat:
+    times: 45
+    while:
+      notVisible: ".*Step 5 of 5.*"
+    commands:
+      - tapOn:
+          id: OnboardingContinue
+          optional: true
+          waitToSettleTimeoutMs: 1500
+- extendedWaitUntil:
+    visible: ".*Step 5 of 5.*"
+    timeout: 15000
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 120000

@@ -26,7 +26,7 @@ on:
         type: string
         default: ''
       device_patterns:
-        description: 'Slice 387: optional SIM_DEVICE_PATTERNS for ios-sim-boot.sh (e.g. Pro Max), empty = the smallest iPhone'
+        description: 'Slice 387: optional SIM_DEVICE_PATTERNS for ios-sim-boot.sh (whole device name, e.g. iPhone .* Pro Max), empty = the smallest iPhone'
         required: false
         type: string
         default: ''
@@ -495,6 +495,8 @@ jobs:
             # The flow is the first folder under flow-shots; the PNG's own folder is Maestro's (screenshots or takeScreenshot).
             rel="${png#"$RUNNER_TEMP/flow-shots/"}"
             name="${rel%%/*}--$(basename "$png" .png)"
+            # gh release upload reads a file name as a glob pattern (a Maestro name holding [1-5] lost every shot): keep only safe characters. The loop below keeps two names that become equal apart.
+            name="${name//[^A-Za-z0-9._-]/_}"
             dest="$stage/$name.png"
             n=2
             while [ -e "$dest" ]; do dest="$stage/$name-$n.png"; n=$((n + 1)); done
