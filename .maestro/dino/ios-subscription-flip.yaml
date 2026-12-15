@@ -123,6 +123,14 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
     commands:
       - tapOn:
           text: Open
+# Slice 606 part 3, runs 49655704929 and 49667454904 (screenshots step-043): the app LOCKS the grown-ups' corner when it goes to the background, so the Books tab was on top with the tab bar showing "Locked" and no tab tap (by id or by position) could reach the Store: the corner is entered again with the hook (Store on top) after every background return.
+- openLink: "dino-test://enter-grown-up?tab=store"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
 - tapOn:
     point: "12%,95%"
     waitToSettleTimeoutMs: 200
@@ -288,6 +296,13 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
 - waitForAnimationToEnd:
     timeout: 3000
 - openLink: "dino-test://state"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- openLink: "dino-test://enter-grown-up?tab=store"
 - runFlow:
     when:
       visible: ".*Open in.*"
