@@ -29,7 +29,7 @@ const PREVIOUS_TOKEN_MS = 3_600_000;
 const MAX_HOUSEHOLD_LENGTH = 255;
 const MAX_CALLBACK_LENGTH = 1024;
 const LINK_CODE_PATTERN = /^[0-9a-f]{32}$/;
-const PROOF_PATTERN = /^[A-Za-z0-9_.:=+/-]{8,512}$/;
+const PROOF_PATTERN = /^[A-Za-z0-9_.:=+/-]{8,8320}$/; // Slice 649: Apple's signed transaction is about 3 KB; 8320 = the proof parser's 8192-character token cap (entitlements/proof.ts) plus the `<store>:<product>:` prefix
 const SONOS_SCHEME = /^sonos[a-z0-9+.-]*:$/;
 const SONOS_HOST = "sonos.com";
 const LINK_PAGE_PATH = "/dino/sonos-link.html";
