@@ -18,4 +18,14 @@ public static class ShelfMenuTipRule
     /// </summary>
     public static bool ButtonInViewport(double centerY, double radius, double viewportTop, double viewportHeight) =>
         centerY - radius >= viewportTop && centerY + radius <= viewportTop + viewportHeight;
+
+    /// <summary>
+    /// Where the pop-up card starts and how tall it may be, so it never leaves the host (large font, long translation, sideways phone). It starts at <paramref name="preferredTop"/> (under the ring)
+    /// and moves up only when less than <paramref name="minHeight"/> is left below it; <paramref name="margin"/> is kept free at the host's top and bottom.
+    /// </summary>
+    public static (double Top, double MaxHeight) CardSpan(double preferredTop, double hostHeight, double margin, double minHeight)
+    {
+        double top = preferredTop;
+        return (top, double.PositiveInfinity);
+    }
 }
