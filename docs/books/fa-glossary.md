@@ -28,14 +28,32 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the Captain (of the Forty Thieves) | رئیس دزدها | Ra'is-e dozdhā | ali-baba (Morgiana calls him «آقای رئیس» in her quote) |
 | Baba Mustafa (the old cobbler) | بابا مُصطَفی | Bābā Mostafā | ali-baba (the cobbler is «پینه‌دوز»; no ezafe after the name: «بابا مُصطَفی، پیرمردِ پینه‌دوز») |
 | the chief of the town guards | داروغه | Dārugheh | ali-baba (owner, 2026-12-07; his men are «نگهبان‌ها») |
+| Seagull (the series' heroine) | مُرغ دریایی | Morgh-e daryāyi | destination-seagull-island (marked from this book on; love-from-seagull-island and happy-birthday-seagull write it unmarked); the same word for a seagull («این مُرغ دریایی کوچولو») |
+| Seagull Island | جزیره‌ی مُرغای دریایی | Jazire-ye morghā-ye daryāyi | destination-seagull-island (spoken plural «مُرغای», as love-from-seagull-island) |
+| Granny Seagull / Grampy Seagull (the mum's parents) | مامان‌بزرگ مُرغ دریایی / بابابزرگ مُرغ دریایی | Māmān-bozorg / Bābā-bozorg | love-from-seagull-island, destination-seagull-island (short «مامان‌بزرگ»، «بابابزرگ») |
+| Grandma Seagull / Grandpa Seagull (the dad's parents) | مادرجون مُرغ دریایی / آقاجون مُرغ دریایی | Mādar-jun / Āghā-jun | love-from-seagull-island, destination-seagull-island (short «مادرجون»، «آقاجون»; must differ from Granny and Grampy). Two of them together are written with both names in full: «مادرجون مُرغ دریایی و آقاجون مُرغ دریایی», «مامان‌بزرگ مُرغ دریایی و بابابزرگ مُرغ دریایی», never «مادرجون و آقاجون مُرغ دریایی» (the voice reads Āghā-jun-e, an ezafe; owner, 2026-12-15). A line that starts with «آقاجون مُرغ دریایی» may be read as a call, «آقاجون! مُرغ دریایی...»: put a word before it («بعد آقاجون مُرغ دریایی ...»; owner, 2026-12-15, page 12) |
+| Uncle Seagull | عمو مُرغ دریایی | Amu | destination-seagull-island (plural «عموها») |
+| Auntie Seagull | خاله مُرغ دریایی | Khāle | destination-seagull-island (plural «خاله‌ها») |
+| Cousin Seagull (the little boy cousin who speaks) | پسرعمو کوچولو | Pesar-amu kuchulu | destination-seagull-island ("a little cousin" is «یه پسرعموی کوچولو»; the cousins together are «پسرعموها و دخترخاله‌ها», Farsi has no one word for cousin) |
+| Muffin the Puffin | مافین پافین کوچولو | Māfin, pāfin-e kuchulu | happy-birthday-seagull («مافین، پافین کوچولو»), destination-seagull-island |
+| Bobby Breadcrumbs | بابی خُرده‌نون | Bābi Khorde-nun | happy-birthday-seagull (written unmarked there), destination-seagull-island |
+| Izzy / Billy | ایزی / بیلی | Izi / Bili | happy-birthday-seagull, destination-seagull-island |
 
 ## Words
 
 | English | Use | Never | Why |
 |---|---|---|---|
 | sailor | ملوان | بحری | «بحری» is not Farsi (owner, 2026-11-30) |
+| lots and lots of people | یه عالَمه آدم | «کلی کلی آدم» | the owner's word for a crowd (destination-seagull-island, 2026-12-15); «کلی کلی پسرعمو» for cousins stayed |
+| pillows | بالِشای (with its vowel mark) | an unmarked «بالشای» | unmarked the voice reads bālshā; it must be bāleshā (owner, 2026-12-15, destination-seagull-island) |
+| a matching game (any game or thing kids know) | کارت‌بازی («بعدش کارت‌بازی کردن») | «بازی کارتای جفتی» | a game or thing a child knows gets the nearest everyday Farsi thing, never a word-for-word or a descriptive translation (owner, 2026-12-15, destination-seagull-island) |
+| peek, peek out | سرک کشیدن («یواشکی به همه سرک کشید») | دید زدن (any form) | «دید زدن» is a negative phrase in Farsi, said of perverts (owner, 2026-12-15, destination-seagull-island) |
+| Pancake Polly with another name and an object | a comma after the names: «کاتْرین و پُولی پَنکِیکی، مُرغ دریایی رو محکم بغل کردن» | «کاتْرین و پُولی پَنکِیکی محکم بغلش کردن» | with no comma and a pronoun object the voice split her name («پُولی، پَنکِیکی رو ...»; owner, 2026-12-15, destination-seagull-island) |
 | Open sesame! (the magic words) | «کُنجِد، باز شو!» (and «کُنجِد!» alone), the same on every page | an unmarked «کنجد»; a made-up «سِسامی» | the Farsi tellings of Ali Baba say «کنجد»; marked so the voice says konjed (ali-baba, 2026-12-06) |
 | barley | جَو (with its vowel mark) | an unmarked «جو» | unmarked it reads «جو» (a stream); Cassim's "Open barley!" (ali-baba, 2026-12-06) |
 | trick | کَلَک (with its vowel marks, in every form: «کَلَکِ»، «کَلَکِت») | an unmarked «کلک» | unmarked the voice reads kolak; it must be kalak (owner, 2026-12-06, ali-baba) |
 | a sound word straight after a noun | a comma between them: «سنگ، غُرُمب! پشت سرش بسته شد» | «سنگ غُرُمب» with no comma | with no comma the voice joins them as one phrase ("sange ghoromb"); the comma makes it "sang, ghoromb" (owner, 2026-12-06, ali-baba) |
+| roll (a ball) | قِل داد (with its vowel mark) | an unmarked «قل» | unmarked the voice may read ghol; it must be ghel (destination-seagull-island, 2026-12-15) |
+| vegetable stew | خورش سبزیجات | خورش سبزی | «خورش سبزی» reads as ghormeh sabzi; the owner meant a vegetable stew (destination-seagull-island, 2026-12-15) |
+| Destination ... (a title) | سفر به ... («سفر به جزیره‌ی مُرغای دریایی») | مقصد | «مقصد» is a word a child doesn't say (destination-seagull-island, 2026-12-15) |
 | scrub, rub (washing) | soft bubbly sound words: کف، حُباب، شَلَپ («کف کف کف، شَلَپ شَلَپ شَلَپ») | سابید، می‌سابه، سابیدن (any form of سابیدن) | "no! سابید is not cute in farsi! do not use the word" (owner, 2026-12-02, gol-baghali-cat) |

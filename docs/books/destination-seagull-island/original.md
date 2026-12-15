@@ -154,3 +154,25 @@ Pancake Polly said:
 Seagull smiled.
 Seagull said:
 "Then I'll draw them a picture of all of us!"
+
+## Owner's changes in the read, 2026-12-15
+
+The approved text above stays as the owner approved it; `content/dino/destination-seagull-island/story.md` carries
+these changes (`owner-read-notes.md`, notes 8 and 9).
+
+- Page 15 (note 8, "remove the But from the begining"): "But the next morning, Kathryn and Pancake Polly packed the
+  suitcases." is now "The next morning, Kathryn and Pancake Polly packed the suitcases." ("But I don't want to go!"
+  keeps its But.)
+- Every action sentence followed by a tag line with the same speaker is one line, "X did Y and said:" (note 9, form A
+  of 9a: "The actor is the same person. Why would you say her name again?"):
+  - Page 2: "Seagull rubbed her sleepy eyes and said:"
+  - Page 5: "Seagull wriggled in her seat and said:" and "Seagull sighed and said:"
+  - Page 6: "Pancake Polly opened her big bag and said:"
+  - Page 9: "Then Seagull spotted Grandma Seagull and said:" and "Grandma Seagull scooped her up into a big, soft hug and
+    said:"
+  - Page 10: "Then she wriggled down, rolled the ball back and said:"
+  - Page 11: "Then Grampy Seagull winked at her and said:"
+  - Page 12: "Grandpa Seagull rubbed his wings together and said:" and "Seagull laughed and laughed and said:"
+  - Page 15: "Seagull's eyes filled with tears and she said:"
+  - Page 16: "Pancake Polly gave Seagull a cuddle and said:"
+  - Page 18: "Seagull smiled and said:"
