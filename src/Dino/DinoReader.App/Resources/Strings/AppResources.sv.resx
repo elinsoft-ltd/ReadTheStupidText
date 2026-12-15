@@ -52,10 +52,9 @@
   <data name="Store_Subtitle" xml:space="preserve"><value>Utvalda och rollsatta för Dino</value></data>
   <data name="Store_Get" xml:space="preserve"><value>Hämta</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>På hyllan</value></data>
-  <data name="Store_Tag_Hot" xml:space="preserve"><value>Het</value></data>
-  <data name="Store_Tag_Popular" xml:space="preserve"><value>Populär</value></data>
-  <data name="Store_Tag_Recommended" xml:space="preserve"><value>Rekommenderad</value></data>
   <data name="Store_Tag_New" xml:space="preserve"><value>Ny</value></data>
+  <data name="Store_Tag_KidsFavourite" xml:space="preserve"><value>Barnens favorit</value></data>
+  <data name="Store_Tag_Popular" xml:space="preserve"><value>Populär</value></data>
   <data name="Store_LengthMinutes" xml:space="preserve"><value>{0} min</value></data>
   <data name="Store_Footer" xml:space="preserve"><value>Gratis och utan konto. Inget om dig eller ditt barn skickas.</value></data>
   <data name="Store_OfflineTitle" xml:space="preserve"><value>Du är offline</value></data>

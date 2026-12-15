@@ -1,10 +1,12 @@
-# POST-MERGE LIVE CHECK by design (Slice 260 Not yet verified): fails before the merge's publish-store has run (the live store list has no tags until then).
-# Slice 260: the store lists tagged books first and shows each tag as a badge in the app language. Lion and Mouse is tagged Hot and New, so with no scrolling its Hot badge is on screen
-# (English "Hot", German "Angesagt"); an old list without tags would show no badge, so this flow fails against the old behaviour.
+# Slice 260 (643): the store shows each tag as a badge in the app language. The Debug test store in mode ok tags Three Little Pigs Kids' favourite and The Tortoise and the Hare Popular
+# (TestStore.cs). Its store page does not sort tagged books first: it lists Good Enough, Three Little Pigs, Gingerbread Man, The Tortoise and the Hare, so the flow scrolls to each badge
+# before asserting it (English "Kids' favourite", German "Kinderliebling"; the "." in the pattern stands for the curly apostrophe). A build without the Kids' favourite tag shows no
+# such badge, so this flow fails against the old behaviour.
 # expect-log: HOOK skip-first-run ok
+# expect-log: HOOK test-store ok ok
 # expect-log: HOOK enter-grown-up ok
 appId: uk.sirous.dinoreader.dbg
-name: Store tag badges, tagged books first
+name: Store tag badges in the app language
 # Runs after the flow pass or fail, so a failure never leaves the app in another language for the next flow (usage-context asserts uiLang=en).
 onFlowComplete:
   - launchApp:
@@ -15,7 +17,7 @@ onFlowComplete:
         voice: "0"
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow reads the live store list and a starter shelf, with no own book or voice pack.
+    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow reads the Debug test store list and a starter shelf, with no own book or voice pack.
     clearState: true
     arguments:
       cmd: skip-first-run
@@ -27,6 +29,11 @@ onFlowComplete:
 - launchApp:
     stopApp: false
     arguments:
+      cmd: test-store
+      mode: ok
+- launchApp:
+    stopApp: false
+    arguments:
       cmd: enter-grown-up
       lang: en
 - extendedWaitUntil:
@@ -35,13 +42,19 @@ onFlowComplete:
     timeout: 30000
 - tapOn:
     id: GalleryStore
-- extendedWaitUntil:
-    visible:
-      id: store-tag-Hot
+# The second card. The timeout also covers the list's load.
+- scrollUntilVisible:
+    element:
+      id: store-tag-KidsFavourite
+    timeout: 30000
+- assertVisible: "Kids. favourite"
+# The fourth card, below the others.
+- scrollUntilVisible:
+    element:
+      id: store-tag-Popular
     timeout: 30000
 - assertVisible:
-    id: store-tag-New
-- assertVisible: "Hot"
+    id: store-tag-Popular
 - launchApp:
     # launchApp-restart: a restart is wanted, the open store page must not still be on top when the German hook arrives.
     # clearState: wipes the app's data (settings, packs, own books), as above; fine, a fresh start in German so the shelf, not the open store, receives the next hook.
@@ -53,6 +66,12 @@ onFlowComplete:
     visible:
       id: StoryTile
     timeout: 60000
+# The restart turned the test store off again.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: test-store
+      mode: ok
 - launchApp:
     stopApp: false
     arguments:
@@ -64,9 +83,9 @@ onFlowComplete:
     timeout: 30000
 - tapOn:
     id: GalleryStore
-- extendedWaitUntil:
-    visible: "Angesagt"
+- scrollUntilVisible:
+    element: "Kinderliebling"
     timeout: 30000
 - assertVisible:
-    id: store-tag-Hot
-- assertNotVisible: "Hot"
+    id: store-tag-KidsFavourite
+- assertNotVisible: "Kids. favourite"

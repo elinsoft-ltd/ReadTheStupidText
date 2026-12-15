@@ -81,6 +81,7 @@ on:
       - '.github/workflows/dinoreader-windows.yml'
       - 'tests/Dino/DinoReader.Tests/**'
       - 'tests/contracts/**'
+      - 'worker/store-tags.ts'
       - 'tools/dino/DinoReader.BookBuilder/**'
       - 'src/Dino/Branding/**'
       - 'tools/dino/icon/**'

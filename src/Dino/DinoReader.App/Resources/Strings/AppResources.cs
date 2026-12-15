@@ -208,10 +208,9 @@ public static partial class AppResources
 	public static string Store_Subtitle => Get();
 	public static string Store_Get => Get();
 	public static string Store_OnShelf => Get();
-	public static string Store_Tag_Hot => Get();
-	public static string Store_Tag_Popular => Get();
-	public static string Store_Tag_Recommended => Get();
 	public static string Store_Tag_New => Get();
+	public static string Store_Tag_KidsFavourite => Get();
+	public static string Store_Tag_Popular => Get();
 	public static string Store_LengthMinutes => Get();
 	public static string Store_Footer => Get();
 	public static string Store_OfflineTitle => Get();

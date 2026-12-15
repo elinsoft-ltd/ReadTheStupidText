@@ -30,7 +30,7 @@ internal static class StoreBuilder
 
     /// <summary>The store entries of the four starters (Decision 128), by package file name: the same ids as the starter files, so a deleted starter can be downloaded again.</summary>
     public static IReadOnlyDictionary<string, StoreEntry> StarterEntries =>
-        Books.Starters.ToDictionary(b => b.FileName, b => new StoreEntry(b.Info.Title, b.Info.Id, b.Info.Colour, b.Info.Credits, b.Info.AgeMin, b.Info.AgeMax, b.Info.Author, b.Info.Added, b.Info.CreditsByLanguage, b.Info.Tags));
+        Books.Starters.ToDictionary(b => b.FileName, b => new StoreEntry(b.Info.Title, b.Info.Id, b.Info.Colour, b.Info.Credits, b.Info.AgeMin, b.Info.AgeMax, b.Info.Author, b.Info.Added, b.Info.CreditsByLanguage));
 
     /// <summary><c>content/dino/&lt;stem&gt;</c>: the checked-in <c>pictures/1..N.jpg</c> and <c>cover.jpg</c> of a book (Slice 119).</summary>
     public static string StoryArtFolder(string stem) => Books.Folder(stem).Dir;
@@ -113,11 +113,6 @@ internal static class StoreBuilder
             ["titles"] = TitlesOf(spec, story),
             ["creditsByLanguage"] = spec.CreditsByLanguage is null ? null! : new SortedDictionary<string, string>(spec.CreditsByLanguage.ToDictionary(c => c.Key, c => c.Value), StringComparer.Ordinal),
         };
-        if (spec.Tags is { Count: > 0 })
-        {
-            meta["tags"] = spec.Tags.Select(StoreTags.Parse).OfType<StoreTag>().Distinct().Order().Select(tag => tag.ToString()).ToArray(); // Slice 260: list order; not part of BookHash
-        }
-
         if (packageBytes is > 0)
         {
             meta["bytes"] = packageBytes.Value; // Slice 260: the size of story-v<n>.dino, for the first-run picker; not part of BookHash
@@ -162,11 +157,11 @@ internal static class StoreBuilder
 }
 
 /// <summary>The store metadata of a starter that is also a store story (Decision 128).</summary>
-internal sealed record StoreEntry(string Title, string Id, int ColourIndex, string Credits, int AgeMin, int AgeMax, string Author, string Added, IReadOnlyDictionary<string, string>? CreditsByLanguage = null, IReadOnlyList<string>? Tags = null)
+internal sealed record StoreEntry(string Title, string Id, int ColourIndex, string Credits, int AgeMin, int AgeMax, string Author, string Added, IReadOnlyDictionary<string, string>? CreditsByLanguage = null)
 {
     /// <summary>The spec the store builder writes it under: the story's own text and the starter's content version (<see cref="StarterBuilder.StarterVersions"/>).</summary>
     public StoreStorySpec ToSpec(Story story, int version) =>
-        new(Id, Title, string.Empty, story.Text, ColourIndex, Credits, AgeMin, AgeMax, Author, [], version, Added, CreditsByLanguage, null, null, Tags);
+        new(Id, Title, string.Empty, story.Text, ColourIndex, Credits, AgeMin, AgeMax, Author, [], version, Added, CreditsByLanguage);
 }
 
 /// <summary>

@@ -1,6 +1,6 @@
 # Slice 271 item 4 (Slice 269): a store book that carries a tag this build does not know (a newer store's) shows no badge and no error. The Debug test store in mode unknowntag lists the
-# same books as mode ok, but Good Enough lists the tag names FutureTag (no build knows it) and Recommended (TestStore.cs, parsed by the real StoreTags.FromJson). Three Little Pigs still shows its Hot badge,
-# Good Enough shows only its Recommended pill, and "New" (what an unknown tag once rendered as, Slice 269) is not on the page. The flow fails against the old behaviour: a build that draws an unknown tag as "New" shows store-tag-New / "New".
+# same books as mode ok, but Good Enough lists the tag names FutureTag (no build knows it) and Popular (TestStore.cs, parsed by the real StoreTags.FromJson). Three Little Pigs still shows its Kids' favourite badge,
+# Good Enough shows only its Popular pill, and "New" (what an unknown tag once rendered as, Slice 269) is not on the page. The flow fails against the old behaviour: a build that draws an unknown tag as "New" shows store-tag-New / "New".
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK test-store ok unknowntag
 # expect-log: HOOK enter-grown-up ok
@@ -33,19 +33,19 @@ name: A store book with an unknown tag shows no badge and no error
     timeout: 30000
 - tapOn:
     id: GalleryStore
-- extendedWaitUntil:
-    visible:
-      id: store-tag-Hot
-    timeout: 30000
+# Good Enough is the first card (the store page lists Good Enough, Three Little Pigs, Gingerbread Man, The Tortoise and the Hare). The timeout also covers the list's load.
+# It lists ["FutureTag", "Popular"] through the real tag parse (TestStore.cs): the unknown name is dropped, the known one stays. A card's pills sit above its title, and the only other
+# Popular book (The Tortoise and the Hare) is further down, so a Popular pill above "Good Enough" is Good Enough's own; no other pill (New, or an empty one) appears.
 - scrollUntilVisible:
-    element: "Good Enough"
-    timeout: 20000
+    element:
+      id: store-tag-Popular
+      above: "Good Enough"
+    timeout: 30000
 - assertVisible: "Good Enough"
-# Good Enough lists ["FutureTag", "Recommended"] through the real tag parse (TestStore.cs): the unknown name is dropped, the known one stays. Only this book is Recommended, so its pill proves the
-# card rendered; no other pill (New, or an empty one) appears.
 - assertVisible:
-    id: store-tag-Recommended
-- assertVisible: "Recommended"
+    id: store-tag-Popular
+    above: "Good Enough"
+- assertVisible: "Popular"
 # No "New" badge anywhere: neither by id nor as a pill whose text is exactly New (the regex is anchored, so a title containing the word does not false-fail).
 - assertNotVisible:
     id: store-tag-New
@@ -54,3 +54,10 @@ name: A store book with an unknown tag shows no badge and no error
 # The unknown tag is not drawn as a pill of its own either.
 - assertNotVisible:
     id: store-tag-FutureTag
+# Three Little Pigs, the second card, still shows its Kids' favourite badge.
+- scrollUntilVisible:
+    element:
+      id: store-tag-KidsFavourite
+    timeout: 30000
+- assertVisible:
+    id: store-tag-KidsFavourite

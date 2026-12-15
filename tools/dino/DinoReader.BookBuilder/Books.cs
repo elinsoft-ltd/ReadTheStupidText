@@ -30,13 +30,14 @@ internal sealed record AuthoredCharacter(string Name, string Voice, Gender Gende
 /// book's speech tags must give a voice (a check, not shipped); <see cref="Cast"/> are the writer's voice choices (Slice 156), <see cref="Animals"/> the characters whose names do not
 /// say their animal (Slice 125), <see cref="NotAnimals"/> the ones that are people although the text suggests an animal. <see cref="ContentHash"/> is the hash of a starter's
 /// content at <see cref="Version"/> (<see cref="BookHash"/>); a store book has none (Slice 239: <c>publish-store</c> compares the hash with the live store, and
-/// <see cref="Version"/> is only the lowest version a store book may be uploaded as).
+/// <see cref="Version"/> is only the lowest version a store book may be uploaded as). <see cref="Tags"/> is a hand-set list no one reads (Slice 643: the Worker works the tags out):
+/// it is only declared so an old <c>book.json</c> that still has it is not an unknown key.
 /// </summary>
 internal sealed record BookInfo(
     BookKind Kind, string Id, string Title, int Version, int AgeMin, int AgeMax, string Author, string Credits, int Colour, string Added, int Order,
     string[]? Characters, AuthoredCharacter[]? Cast, Dictionary<string, AnimalKind>? Animals, string[]? NotAnimals, string? ContentHash, bool? TextInPictures = null,
     Dictionary<string, string>? CreditsByLanguage = null, string? StoryBy = null, bool? Retold = null, string? Illustration = null,
-    Dictionary<string, Dictionary<string, string>>? NamesByLanguage = null, string[]? Tags = null, string? Access = null, string? ProductId = null,
+    Dictionary<string, Dictionary<string, string>>? NamesByLanguage = null, JsonElement? Tags = null, string? Access = null, string? ProductId = null,
     Dictionary<string, string>? ThanksByLanguage = null, Dictionary<string, BookSchema>? Schema = null)
 {
     /// <summary>Slice 346: the closed set <c>access</c> may hold. A book with no <c>access</c> is paid; only <c>free</c> is free.</summary>
@@ -50,7 +51,7 @@ internal sealed record BookInfo(
 /// <summary>One free story in the Dino store (Slice 102): its fixed package id, the folder name its files are stored under, the
 /// credit line, the age range and the author the store card and filters use (Slice 112), the generated cover colour and the characters its speech tags must give a voice.</summary>
 internal sealed record StoreStorySpec(string Id, string Title, string Stem, string Text, int ColourIndex, string Credits, int AgeMin, int AgeMax, string Author, IReadOnlyList<string> Characters, int Version, string Added,
-    IReadOnlyDictionary<string, string>? CreditsByLanguage = null, IReadOnlyDictionary<string, string>? Titles = null, string? ContentHash = null, IReadOnlyList<string>? Tags = null, long? LiveBytes = null, long? LiveHdBytes = null);
+    IReadOnlyDictionary<string, string>? CreditsByLanguage = null, IReadOnlyDictionary<string, string>? Titles = null, string? ContentHash = null, long? LiveBytes = null, long? LiveHdBytes = null);
 
 /// <summary>One book's folder under <c>content/dino</c>: its files, its <c>book.json</c> and its text.</summary>
 internal sealed class BookFolder(string stem, string path, BookInfo info)
@@ -99,7 +100,7 @@ internal sealed class BookFolder(string stem, string path, BookInfo info)
     public string? Text => File.Exists(Path.Combine(Dir, StoryFile)) ? File.ReadAllText(Path.Combine(Dir, StoryFile)).ReplaceLineEndings("\n").TrimEnd('\n') : null;
 
     public StoreStorySpec ToSpec() =>
-        new(Info.Id, Info.Title, Stem, Text ?? string.Empty, Info.Colour, Info.Credits, Info.AgeMin, Info.AgeMax, Info.Author, Info.Characters ?? [], Info.Version, Info.Added, Info.CreditsByLanguage, Titles, null, Info.Tags);
+        new(Info.Id, Info.Title, Stem, Text ?? string.Empty, Info.Colour, Info.Credits, Info.AgeMin, Info.AgeMax, Info.Author, Info.Characters ?? [], Info.Version, Info.Added, Info.CreditsByLanguage, Titles);
 }
 
 /// <summary>Every book under <c>content/dino</c> (Slice 157), read once: the shared loader of the builder and of the tests that validate the books.</summary>
@@ -199,7 +200,6 @@ internal static class Books
             _ when info.Author is null || info.Credits is null => "author and credits must be strings",
             _ when info.Kind == BookKind.Starter && info.ContentHash is null => "a starter needs contentHash (run stamp)",
             _ when CreditsByLanguageProblem(info.CreditsByLanguage) is { } credits => credits,
-            _ when TagsProblem(info.Tags) is { } tags => tags,
             _ when info.Access is not null && !BookInfo.AccessValues.Contains(info.Access, StringComparer.Ordinal) => $"access must be one of {string.Join(", ", BookInfo.AccessValues)} (or left out for paid), not \"{info.Access}\"",
             _ when ProductIdProblem(info) is { } product => product,
             _ when !DateOnly.TryParseExact(info.Added, AddedFormat, out _) => $"added must be {AddedFormat}",
@@ -226,17 +226,6 @@ internal static class Books
         bool paid = !string.Equals(info.Access, "free", StringComparison.Ordinal);
         string pattern = paid ? "^[a-z0-9][a-z0-9._]{2,99}$" : "^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$";
         return System.Text.RegularExpressions.Regex.IsMatch(info.ProductId, pattern) ? null : $"productId \"{info.ProductId}\" is not a store product id";
-    }
-
-    /// <summary>Slice 260: <c>tags</c> may only name <see cref="StoreTag"/>s (Hot, Popular, Recommended, New; exact case), each once.</summary>
-    private static string? TagsProblem(string[]? tags)
-    {
-        string[] unknown = (tags ?? []).Where(name => StoreTags.Parse(name) is null).ToArray();
-        string[] repeated = (tags ?? []).GroupBy(name => name, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key).ToArray();
-        string allowed = string.Join(", ", Enum.GetNames<StoreTag>());
-        return unknown.Length > 0 ? $"tags has unknown name(s) {string.Join(", ", unknown)} (allowed, exact case: {allowed})"
-            : repeated.Length > 0 ? $"tags repeats {string.Join(", ", repeated)}"
-            : null;
     }
 
     /// <summary>Slice 192: <c>creditsByLanguage</c> must hold a non-blank credit line for every shipped non-English language and nothing else.</summary>
