@@ -514,6 +514,27 @@ public sealed class BookBuilderTests : IDisposable
         });
     }
 
+    [Fact]
+    public async Task Slice658_AStoreBookThatFailsBeforeItsStoreFolderExistsReturnsTheRealMessage()
+    {
+        // "tiny" is not a content/dino folder, so the build fails before the store folder is made; the cleanup must not throw DirectoryNotFoundException over that.
+        BookFolder book = TinyBook("One page.");
+        string? previous = StoreBuilder.OutputFolder;
+        StoreBuilder.OutputFolder = Path.Combine(_root, "never-made");
+        try
+        {
+            string? problem = null;
+            await StarterBuilder.InScratchAsync(async library => problem = await BookCommands.TryWriteStoreBookAsync(book, book.ToSpec(), library));
+
+            Assert.Equal("tiny did not build: No book folder content/dino/tiny.", problem);
+            Assert.False(Directory.Exists(StoreBuilder.OutputFolder));
+        }
+        finally
+        {
+            StoreBuilder.OutputFolder = previous;
+        }
+    }
+
     private BookFolder TinyBook(string text)
     {
         string dir = Path.Combine(_root, "tiny");
