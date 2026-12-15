@@ -104,6 +104,21 @@ function Find-AppCrashLines([string]$CrashLog, [string]$AnrLog, [string]$Package
     return @($lines | Where-Object { $_ -and $_.Trim() } | Select-Object -First 8)
 }
 
+# Slice 595 item 7: `# expect-crash: <why>` in a flow header = the flow kills the app once on purpose. Pure: the process ids of this package the crash buffer shows dying.
+function Get-CrashedPids([string]$CrashLog, [string]$Package) {
+    $pkg = [regex]::Escape($Package)
+    $patterns = "Process:\s*$pkg, PID:\s*(\d+)", "Fatal signal .*pid (\d+) \($pkg\)", "pid: (\d+), tid: \d+, name: .*>>> $pkg <<<"
+    return @($patterns | ForEach-Object { [regex]::Matches("$CrashLog", $_) | ForEach-Object { $_.Groups[1].Value } } | Sort-Object -Unique)
+}
+
+# Pure: the crash lines that fail a flow: all of Find-AppCrashLines, except that one expected death (one process id, no ANR) is excused.
+function Find-UnexpectedCrashLines([string]$CrashLog, [string]$AnrLog, [string]$Package, [bool]$ExpectCrash = $false) {
+    $lines = @(Find-AppCrashLines $CrashLog $AnrLog $Package)
+    if (-not $ExpectCrash -or @(Find-AppCrashLines '' $AnrLog $Package).Count -gt 0) { return $lines }
+    if (@(Get-CrashedPids $CrashLog $Package).Count -eq 1) { return @() }
+    return $lines
+}
+
 # Slice 247: the raw crash-buffer and ANR text of the flow (logcat is cleared at the flow's start), for the watch, the retry decision and the report.
 function Get-FlowCrashLogs {
     $ErrorActionPreference = 'Continue'
@@ -125,8 +140,8 @@ $script:MaestroMaxRunSeconds = 900     # Slice 513 item 1: one Maestro run's bas
 $script:MonoRetryMaxUptimeSeconds = 20 # a Mono SIGSEGV this soon after the process started is a bad cold start, retried once
 
 # Pure: the raw crash-buffer and ANR text of a flow, as the watch and the failure report read them.
-function Test-AppCrashed([string]$CrashLog, [string]$AnrLog, [string]$Package) {
-    return (@(Find-AppCrashLines $CrashLog $AnrLog $Package).Count -gt 0)
+function Test-AppCrashed([string]$CrashLog, [string]$AnrLog, [string]$Package, [bool]$ExpectCrash = $false) {
+    return (@(Find-UnexpectedCrashLines $CrashLog $AnrLog $Package $ExpectCrash).Count -gt 0)
 }
 
 # Pure: "Process uptime: 6s" of the tombstone header after the app's Fatal signal line, or $null when the log has none.
@@ -151,11 +166,11 @@ function Get-PackageSigsegvBlock([string]$CrashLog, [string]$Package) {
 
 # The crash probe of the watch: a closure over its own locals ($script: is empty inside a closure), reading the crash buffer of one device. $Seen.CrashLog keeps the text that showed
 # the crash, so the flow's verdict and the retry rule use what the watch saw even when a later adb read fails. $Reader takes the serial and returns the buffer text (a test passes its own).
-function New-AppCrashProbe([string]$Serial, [string]$Package, [hashtable]$Seen, [scriptblock]$Reader = { param($s) Invoke-AdbBounded @('-s', $s, 'logcat', '-b', 'crash', '-d') }) {
+function New-AppCrashProbe([string]$Serial, [string]$Package, [hashtable]$Seen, [scriptblock]$Reader = { param($s) Invoke-AdbBounded @('-s', $s, 'logcat', '-b', 'crash', '-d') }, [bool]$ExpectCrash = $false) {
     $isCrashed = ${function:Test-AppCrashed}   # a closure cannot see script-scope functions, so the function itself is captured
     return {
         $text = "$(& $Reader $Serial)"
-        $crashed = & $isCrashed $text '' $Package
+        $crashed = & $isCrashed $text '' $Package $ExpectCrash
         if ($crashed) { $Seen.CrashLog = $text }
         return $crashed
     }.GetNewClosure()

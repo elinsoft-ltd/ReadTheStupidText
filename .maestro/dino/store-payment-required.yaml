@@ -1,4 +1,4 @@
-# Slice 357 / 364: a Get the server refuses with 402 says "You need to buy this book first." in the strip inside the book's card and the row goes back to its plan. A 404 after it says "This book isn't in the Store any more."
+# Slice 357 / 364: a Get the server refuses with 402 says "You need to buy this book first." in the strip inside the book's card and the row shows "Try again" (state Failed, as Slice 346 records it; Slice 595). A 404 after it says "This book isn't in the Store any more."
 # and leaves the row with no Try again button (it is last: nothing can follow it). The Debug test store (mode status402) refuses every book download with that
 # HTTP status and no body, as the Worker does; the pretend store (fake-purchases) makes one test book owned but not on the shelf, so its row shows the Get pill.
 # Split from store-server-errors.yaml: the test store answers ok through first run and the shelf (a 402 from the first launch leaves the shelf with no book), and switches to status402 only once the Get pill is visible.

@@ -655,6 +655,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The Duo `screenshotDisplayType` is unconfirmed in Apple's API: neither `ScreenshotDisplayType` nor `PreviewType` has a Duo value; read it live before any push.
 - [session] Real Duo render and captioned sets: after the first Duo CI run, run `store-media.mjs` `stills`/`cut`/`encode duo-outer|duo-inner` and `npm run render:duo` (check the 886 x 1920 preview with `store-size-check.ps1 -Target preview-duo`), then `store-captions.ps1 -Form iphone-duo-outer|iphone-duo-inner` and read the Duo `StatusPx` (132 / 185, estimates) and the `footage-cuts.json` lead-in against a real shot; none of this ran, no Duo footage or raw shot exists yet.
 - [session] The push (which iPhone display type Apple accepts for Duo) is not part of this slice: a Watch line, the owner's own ask that turn.
+- [agent] **Emulator:** the `test-store-screenshots` emulator step on AVD `RTST_Test` was never run ("no avd"; Slice 595 item 9). `tools/emulator/test-store-screenshots.ps1` passes, but it is a self-test with stubs and starts no emulator.
 
 ### Slice 434: Dino: Microsoft Store 1920 x 1080 shots and the landscape video ([slice](slices/434-dino-windows-store-shots-and-landscape-video.md))
 - [session] The dino-onboarding mic step failed once on the VM 2026-11-24 (run2.log: "FAIL R on the voice step started no recording and showed no microphone-off state (waited 15 s)"); recheck on main. The store-shots check follows `dino-onboarding-skip` and no longer runs that step. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
@@ -1167,6 +1168,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
+### Slice 595: Feedback loop 2026-12-09-0923: repo tooling and test leftovers ([slice](slices/595-feedback-loop-2026-12-09-0923-leftovers.md))
+- [session] **Emulator:** `.maestro/dino/lock.yaml` passes three runs in a row (item 3); the steadied waits have not run on a device.
+- [session] **Emulator:** `.maestro/dino/crash-report-reaches-stub.yaml` passes with its `# expect-crash:` line (item 7), and `.maestro/dino/close-question-no-crash.yaml` passes with its `# expect-no-log:` line (item 21).
+- [phone] **Device:** item 10: `adb shell settings get global stay_on_while_plugged_in` reads its old value after a `tools/phone` lease ends.
+
 ### Slice 640: ClaudeSkills tooling leftovers split from Slice 635 ([slice](slices/640-claudeskills-tooling-leftovers-split-from-635.md))
 - [session] No CI run of ClaudeSkills `tests` or `tests-windows` since they were re-enabled.
 - [session] The full ClaudeSkills suite was not rerun after the two test-only timing and date fixes (both files pass alone).
@@ -1204,8 +1210,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 3 (the real refresh run via `Start-ElevatedRefresh.ps1`) follows once the task is registered. Unproven: the task launches the Store-installed `pwsh.exe` (a WindowsApps path) under Task Scheduler; if the task ends without `result.txt`, that path is the first suspect. Also untested (no elevation): the task runs as the registering user with an interactive logon, so only while the owner is logged on. (live check 2026-12-13: unreachable: the task Rtst-DesktopVm-Refresh is not registered on this PC)
 
 ### Slice 469: Feedback loop 2026-11-27-0154 leftovers ([slice](slices/469-feedback-loop-2026-11-27-0154-leftovers.md))
-- [chrome] **Device:** Item 16: a plain row is re-sealed only when it is next read (a browse or a media request) after the secret is set; a home nobody uses stays plain until then. Not deployed.
-- [chrome] **Device:** Item 14: the worker change is not deployed and the `security-review` of Slices 439, 466 and 424 was not run.
+- [session] **Note (retagged 2026-12-14, Slice 595 item 16):** Item 16: the key is set and the Worker deployed (2026-12-09 22:50Z). A plain row is re-sealed only when it is next read (a browse or a media request), so a home nobody uses stays plain until then.
+- [session] **Item 14:** the `security-review` of Slices 439, 466 and 424 has not been run.
 - [session] **Note (no owner action, retagged 2026-12-09):** Item 13 residuals: `Span.BackgroundColor` is only compile-verified (not in the context7 snippets); Apple's "no offerType after a trial" premise is not in Apple's docs and is read from live payloads only.
 
 ### Slice 562: Supertonic readers: find what Android, iOS and Windows repeat, and keep one copy ([slice](slices/562-supertonic-readers-shared-read-logic.md))

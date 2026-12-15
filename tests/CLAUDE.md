@@ -12,3 +12,16 @@ Loaded when you work under `tests/`. The three run commands and the placement ru
 - A Claude cloud session (the `SessionStart` hook `tools/cloud/ensure-dotnet.sh` installs the .NET 11 SDK) builds the Dino core and runs `tests/Dino/DinoReader.Tests` (proven in a real cloud session on 2026-12-11: SDK 11.0.100 via the mcr image in 18 s, 6436 tests, 0 failed; the hook's own start-up firing is checked by the first cloud session after the merge); `Shared.Tests`, `ReadTheStupidText.Tests`, the MAUI heads, Android and iOS stay on the owner's PC. (Slice 613: docs/plan/slices/613-cloud-sessions-build-with-dotnet-sdk.md)
 - When that hook printed "No .NET SDK", the cloud PR body's first line is "C# not compiled: no .NET SDK in this cloud session"; push anyway.
 - Tests capture `PackDownloadLog` through `PackDownloadLog.CaptureScope`, never by setting the static `PackDownloadLog.Sink`: the sink is process-wide and parallel tests' lines leak into it. A test that must exercise the global `Sink` goes in the non-parallel collection (`tests/Shared/Shared.Tests/PackDownloadLogGlobalSinkTests.cs`). (Slice 388: docs/plan/slices/388-shared-pack-download-log-capture-per-test.md)
+
+## Fast checks before a change is pushed (Slice 595: docs/plan/slices/595-feedback-loop-2026-12-09-0923-leftovers.md)
+
+These are this repo's own commands, one per call. There is no `run-suite.mjs` or `select-tests.mjs` here; `check-review-skips.mjs`, `line-endings.mjs` and `control-chars.mjs` are the user's scripts in `~/.claude/skills/feedback-loop/`.
+
+- **A Dino or shared change (`src/Dino/`, `src/Shared/`) always runs `Shared.Tests` and a Release Windows build**, even when the diff looks Dino-only or test-free: `AsyncGuardTests` and a CS0234 build error each broke CI after a merge (Slices 470, 482).
+  - `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj`
+  - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`
+  - `pwsh -NoProfile -File tools/desktop-vm/Build-TestPackage.ps1 -App dino` (the Release Windows build)
+- A `worker/` change: `node --test "worker/*.test.mjs"`.
+- A `.github/scripts/` change: `node --test ".github/scripts/*.test.mjs"`.
+- A `tools/` or `.maestro/` change: the self-tests and `tools/emulator/lint-flows.ps1` steps of `.github/workflows/tools-selftests.yml`, in `pwsh` and in `powershell`.
+- A `.claude/skills/*/SKILL.md` change: `node --test tests/skill-size.test.mjs`.
