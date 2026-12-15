@@ -25,7 +25,13 @@ public static class ShelfMenuTipRule
     /// </summary>
     public static (double Top, double MaxHeight) CardSpan(double preferredTop, double hostHeight, double margin, double minHeight)
     {
+        double bottom = hostHeight - margin;
         double top = preferredTop;
-        return (top, double.PositiveInfinity);
+        if (bottom - top < minHeight)
+        {
+            top = Math.Max(margin, bottom - minHeight);
+        }
+
+        return (top, Math.Max(0, bottom - top));
     }
 }
