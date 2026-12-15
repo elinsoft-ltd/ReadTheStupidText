@@ -39,6 +39,9 @@ public sealed class MusicPackStore(string root, string cacheRoot, IAudioPackFetc
 	/// <summary>Raised after the installed pack changed (a pack installed), on the thread that finished the install.</summary>
 	public event Action? Changed;
 
+	/// <summary>Slice 655: raised once the new pack is in place and before <see cref="Changed"/>, with the replaced pack's manifest and the new one's; not raised for a first install.</summary>
+	public event Action<MusicPackManifest, MusicPackManifest>? Replaced;
+
 	/// <summary>The installed pack, or null while there is none (or its folder is not complete). Read from disk once, then kept until an install changes it.</summary>
 	public MusicInstalled? Installed
 	{
@@ -148,6 +151,10 @@ public sealed class MusicPackStore(string root, string cacheRoot, IAudioPackFetc
 			}
 
 			Publish(tmp, entry.Version);
+			if (replacing is not null)
+			{
+				Replaced?.Invoke(replacing.Manifest, manifest);
+			}
 		}
 		finally
 		{

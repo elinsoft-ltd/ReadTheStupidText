@@ -62,6 +62,16 @@ public static class MusicSettings
 	public static MusicPlaylist Playlist(MusicPackManifest? manifest) =>
 		new(manifest?.DefaultOrder ?? [], MusicPlaylist.Decode(Read(OrderKey, "")), MusicPlaylist.Decode(Read(OffTracksKey, "")), Read(RepeatTrackKey, "") is { Length: > 0 } repeat ? repeat : null, Read(ModeKey, ModeNext) == ModeRepeat ? MusicMode.RepeatSame : MusicMode.PlayNext, [.. Own.Tracks.Select(track => track.Id)], Choice);
 
+	/// <summary>Slice 655: a saved order the parent never changed follows a newer pack's default order (see <see cref="MusicPlaylist.RebaseOnNewPack"/>); ticks, repeat track and mode stay.</summary>
+	public static void RebaseOrder(MusicPackManifest replaced, MusicPackManifest installed)
+	{
+		IReadOnlyList<string> saved = MusicPlaylist.Decode(Read(OrderKey, ""));
+		if (saved.Count > 0)
+		{
+			Preferences.Default.Set(OrderKey, MusicPlaylist.Encode(MusicPlaylist.RebaseOnNewPack(saved, replaced.DefaultOrder, installed.DefaultOrder)));
+		}
+	}
+
 	public static void Save(MusicPlaylist playlist)
 	{
 		Preferences.Default.Set(OrderKey, MusicPlaylist.Encode(playlist.SavedOrder));

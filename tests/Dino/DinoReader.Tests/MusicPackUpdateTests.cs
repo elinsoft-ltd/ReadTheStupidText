@@ -94,6 +94,21 @@ public sealed class MusicPackUpdateTests : IDisposable
 	}
 
 	[Fact]
+	public async Task An_update_raises_Replaced_with_both_manifests_before_Changed()
+	{
+		await InstalledV1Async();
+		string v2 = MakeZip("2", "dunes", "dust");
+		var store = Store(Catalog(v2, "2"), new ZipFetcher(v2));
+		var seen = new List<string>();
+		store.Replaced += (old, now) => seen.Add($"replaced {old.Version}>{now.Version}");
+		store.Changed += () => seen.Add("changed");
+
+		await store.UpdateAsync(CancellationToken.None);
+
+		Assert.Equal(["replaced 1>2", "changed"], seen);
+	}
+
+	[Fact]
 	public async Task The_same_version_downloads_nothing()
 	{
 		await InstalledV1Async();
