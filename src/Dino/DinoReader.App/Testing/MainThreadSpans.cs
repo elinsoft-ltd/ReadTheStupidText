@@ -32,28 +32,56 @@ internal static class MainThreadSpans
 	}
 
 	/// <summary>
-	/// Slice 606 part 2: the platform's layout that follows a main-thread apply (UIKit lays out after our code returns, so no span sees it). Call at the end of the apply; the time from the call to the next turn of the main loop is written as
-	/// <c>[Layout] after name=&lt;name&gt; ms=&lt;n&gt;</c>, so a 700 ms stall with no span of ours shows which apply it followed.
+	/// Slice 606 parts 2 and 3: the platform's layout that follows a main-thread apply (UIKit lays out after our code returns, so no span sees it). Call at the end of the apply. Part 3 (iOS: <paramref name="view"/> is the page or view just changed): UIKit lays out and commits after our code returns, in a loop turn of its own, which is the unnamed <c>other</c> of a stall line. Here the layout is forced
+	/// now, inside two spans (<c>UIKit.Layout.&lt;name&gt;</c>, <c>UIKit.Commit.&lt;name&gt;</c>), so the stall line names its share; one <c>[Layout] uikit name=&lt;name&gt; layout=&lt;ms&gt; commit=&lt;ms&gt;</c> line is written for every call.
+	/// Then the original timer line: <c>[Layout] after name=&lt;name&gt; ms=&lt;n&gt;</c> is written for every call too (part 2 wrote none under 50 ms, so a silent run could not tell "fast" from "never ran").
 	/// </summary>
-	internal const long AfterLayoutReportMilliseconds = 50; // a quicker turn is no stall and writes no line
-
-	internal static void AfterLayout(string name)
+	internal static void AfterLayout(string name, Microsoft.Maui.Controls.VisualElement? view = null)
 	{
-		if (!MainThread.IsMainThread || Microsoft.Maui.Dispatching.Dispatcher.GetForCurrentThread() is not { } dispatcher)
+		if (!MainThread.IsMainThread)
 		{
+			return;
+		}
+
+#if IOS
+		ForceUiKitLayout(name, view);
+#endif
+		if (Microsoft.Maui.Dispatching.Dispatcher.GetForCurrentThread() is not { } dispatcher)
+		{
+			LayoutPassTrace.Note($"[Layout] after name={name} no-dispatcher");
 			return;
 		}
 
 		long start = Clock.ElapsedMilliseconds;
 		dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(1), () =>
-		{
-			long ms = Clock.ElapsedMilliseconds - start;
-			if (ms >= AfterLayoutReportMilliseconds)
-			{
-				Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Layout] after name={name} ms={ms}");
-			}
-		});
+			LayoutPassTrace.Note($"[Layout] after name={name} ms={Clock.ElapsedMilliseconds - start}"));
 	}
+
+#if IOS
+	private static void ForceUiKitLayout(string name, Microsoft.Maui.Controls.VisualElement? view)
+	{
+		if (view?.Handler?.PlatformView is not UIKit.UIView platform)
+		{
+			LayoutPassTrace.Note($"[Layout] uikit name={name} no-platform-view");
+			return;
+		}
+
+		long start = Clock.ElapsedMilliseconds;
+		using (Measure($"UIKit.Layout.{name}"))
+		{
+			platform.LayoutIfNeeded();
+		}
+
+		long afterLayout = Clock.ElapsedMilliseconds;
+		using (Measure($"UIKit.Commit.{name}"))
+		{
+			CoreAnimation.CATransaction.Flush();
+		}
+
+		long end = Clock.ElapsedMilliseconds;
+		LayoutPassTrace.Note($"[Layout] uikit name={name} layout={afterLayout - start} commit={end - afterLayout}");
+	}
+#endif
 
 	internal readonly struct SpanScope(bool open) : IDisposable
 	{
@@ -74,7 +102,7 @@ internal static class MainThreadSpans
 	internal static SpanScope Measure(string name) => default;
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	internal static void AfterLayout(string name)
+	internal static void AfterLayout(string name, Microsoft.Maui.Controls.VisualElement? view = null)
 	{
 	}
 

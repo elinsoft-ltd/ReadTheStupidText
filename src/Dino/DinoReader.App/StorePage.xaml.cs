@@ -1021,7 +1021,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		// A filter that matches nothing says so, rather than leaving a blank list.
 		NoMatchLabel.IsVisible = _allRows.Count > JustArrivedRows().Count && _rows.Count == 0;
 		ApplyJustArrived();
-		MainThreadSpans.AfterLayout(nameof(ApplyFilter)); // Debug: the platform layout that follows (the 738 ms at a lapse was in no span)
+		MainThreadSpans.AfterLayout(nameof(ApplyFilter), this); // Debug: the platform layout that follows (the 738 ms at a lapse was in no span)
 	}
 
 	// The four chips are built once; a tap only recolours them, so the tapped chip is never torn down inside its own handler.
