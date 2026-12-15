@@ -21,10 +21,10 @@ Owner, 2026-12-15: "I dont want esta tarde (first in the music playlist) to be i
 4. Slice 620's track is the first of `picks.json`, now Dunes; recorded in Slice 620's file in the index pass.
 
 **Work items**
-- [ ] 1. `picks.json`: drop `esta-tarde-vi-llover-solo-piano-arrageme-1d89336f`, put `dunes-0ce95b3a` first. `PICK_COUNT` becomes 9; `music.test.mjs`, the `packs.yml` "10" wording and `README.md` follow; `node --test tools/dino/music/music.test.mjs` passes.
-- [ ] 2. Music update for installed phones (shared code, so Android, iOS and Windows alike): when the catalog's `dino-music` version is higher than the installed one, `MusicPackStore` downloads and installs it, replacing the old pack folder, never touching the own-music folder; a failed download keeps the old pack playing. Unit tests: newer version replaces, same version does nothing, failed download keeps the old one, a saved order holding the removed id plays without it and Dunes first for a fresh order.
+- [x] 1. `picks.json`: drop `esta-tarde-vi-llover-solo-piano-arrageme-1d89336f`, put `dunes-0ce95b3a` first. `PICK_COUNT` becomes 9; `music.test.mjs`, the `packs.yml` "10" wording and `README.md` follow; `node --test tools/dino/music/music.test.mjs` passes.
+- [x] 2. Music update for installed phones (shared code, so Android, iOS and Windows alike): when the catalog's `dino-music` version is higher than the installed one, `MusicPackStore` downloads and installs it, replacing the old pack folder, never touching the own-music folder; a failed download keeps the old pack playing. Unit tests: newer version replaces, same version does nothing, failed download keeps the old one, a saved order holding the removed id plays without it and Dunes first for a fresh order.
 - [ ] 3. Release: run `packs.yml` for the next `packs-<n>` with `music_pack` = `2` (built from this branch's `picks.json`) and every other pack carried over from `packs-12`, as the workflow's carry-over inputs allow (standing approval: packs releases need no ask). Read back the release: `dino-music-2.zip` lists 9 tracks, Dunes first, no Esta tarde.
-- [ ] 4. `PackConstants.cs`: the catalog URL points at the new `packs-<n>`.
+- [x] 4. `PackConstants.cs`: the catalog URL points at the new `packs-<n>`.
 
 **Verification**
 - Tool tests and `DinoReader.Tests` / `Shared.Tests` pass.

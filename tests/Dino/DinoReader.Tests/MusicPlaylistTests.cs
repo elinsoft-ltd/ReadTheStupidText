@@ -183,6 +183,15 @@ public class MusicPlaylistTests
 	}
 
 	[Fact]
+	public void Slice_655_a_saved_order_holding_a_removed_first_track_plays_without_it_and_a_fresh_order_starts_with_the_pack_first_track()
+	{
+		string[] pack = ["dunes", "dust", "piano"];
+
+		Assert.Equal("dust", new MusicPlaylist(pack, ["esta-tarde", "dust", "dunes", "piano"], null, null, MusicMode.PlayNext).First());
+		Assert.Equal("dunes", new MusicPlaylist(pack, null, null, null, MusicMode.PlayNext).First());
+	}
+
+	[Fact]
 	public void A_saved_state_with_every_track_off_is_not_kept()
 	{
 		MusicPlaylist list = New(off: Ids);
@@ -278,6 +287,27 @@ public class MusicPlaylistTests
 		Assert.Equal(0, MusicLoudness.VolumeFor(-3, 0.45));
 		Assert.Equal(MusicLoudness.MaxVolume, MusicLoudness.VolumeFor(7, 0.45), 6);
 		Assert.Equal(MusicLoudness.MaxVolume, MusicLoudness.VolumeFor(0.5, 5), 6); // an owner's level above the cap is capped
+	}
+
+	[Fact]
+	public void A_saved_order_holding_a_track_the_new_pack_dropped_is_rebuilt_without_it()
+	{
+		string[] newPack = ["b", "c", "d"]; // "a" was removed by a pack update
+		MusicPlaylist list = new(newPack, ["c", "a", "b", "d"], ["a"], "a", MusicMode.PlayNext);
+
+		Assert.Equal(["c", "b", "d"], list.Order);
+		Assert.Equal("c", list.First());
+		Assert.Equal("c", list.NextAfter("a")); // the removed id playing on: the next track starts, music does not stop
+		Assert.Equal("c", list.NextAfter("d"));
+		Assert.Equal("c", list.RepeatTrack); // the repeat track fell back to the first ticked one
+	}
+
+	[Fact]
+	public void Repeat_the_same_with_a_removed_track_repeats_the_first_track_of_the_new_pack()
+	{
+		MusicPlaylist list = new(["b", "c"], ["a", "b", "c"], null, "a", MusicMode.RepeatSame);
+
+		Assert.Equal("b", list.NextAfter("a"));
 	}
 
 	[Fact]
