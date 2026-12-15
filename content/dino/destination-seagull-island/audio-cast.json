@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "narrator": {
+    "voice": "Hali",
+    "style": "warm, gentle, expressive storyteller voice for young children"
+  },
+  "characters": {
+    "Seagull": {
+      "voice": "Cleo",
+      "style": "a young, bright, bouncy little girl's voice for young children",
+      "direction": "bouncy, excitable and chatty, full of love"
+    },
+    "Granny Seagull": {
+      "voice": "Gacrux",
+      "style": "a warm, gentle, older grandmother's voice, loving and soft for young children",
+      "direction": "warm, kind and cuddly"
+    },
+    "Grampy Seagull": {
+      "voice": "Sadaltager",
+      "style": "a warm, gentle, older grandfather's voice, kind and a little booming for young children",
+      "direction": "warm, playful and loving"
+    },
+    "Kathryn": {
+      "voice": "Kore",
+      "style": "a bold, bright, cheerful grown-up woman's voice, a kind pirate captain for young children",
+      "direction": "bold, cheerful and full of adventure"
+    },
+    "Pancake Polly": {
+      "voice": "Sulafat",
+      "style": "a warm, bubbly grown-up woman's voice, a jolly pirate cook for young children",
+      "direction": "warm, jolly and bouncy"
+    },
+    "Grandma Seagull": {
+      "voice": "Vindemiatrix",
+      "style": "a warm, gentle, older grandmother's voice, kind and soft for young children",
+      "direction": "warm, kind and reassuring"
+    },
+    "Grandpa Seagull": {
+      "voice": "Orus",
+      "style": "a warm, gentle, older grandfather's voice, jolly and a little booming for young children",
+      "direction": "warm, jolly and playful"
+    },
+    "Cousin Seagull": {
+      "voice": "Laomedeia",
+      "style": "a small, bright, playful little boy's voice for young children",
+      "direction": "bouncy, shy and sweet"
+    }
+  },
+  "lines": [
+    {
+      "speaker": null,
+      "source": "Welcome, Seagull!",
+      "direction": "a whole happy crowd of family shouting it together, loud, joyful and welcoming"
+    }
+  ]
+}

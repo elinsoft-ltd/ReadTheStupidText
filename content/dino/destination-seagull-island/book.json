@@ -1,0 +1,153 @@
+{
+  "kind": "Store",
+  "id": "05099c1dc42c49ee90bcbcb03d31bd07",
+  "title": "Destination Seagull Island",
+  "version": 1,
+  "ageMin": 3,
+  "ageMax": 5,
+  "author": "Ashkan Sirous",
+  "credits": "A picture book from Dino: Kids Books & Stories",
+  "colour": 0,
+  "added": "2026-12-15",
+  "order": 16,
+  "characters": [
+    "Kathryn",
+    "Seagull",
+    "Pancake Polly",
+    "Grandma Seagull",
+    "Grandpa Seagull",
+    "Granny Seagull",
+    "Grampy Seagull",
+    "Cousin Seagull"
+  ],
+  "cast": [
+    {
+      "name": "Seagull",
+      "voice": "duckling2",
+      "gender": "Female",
+      "age": "Child",
+      "qualities": [
+        "Bright",
+        "Bouncy"
+      ]
+    },
+    {
+      "name": "Kathryn",
+      "voice": "princess",
+      "gender": "Female",
+      "age": "Adult",
+      "being": "Pirate",
+      "qualities": [
+        "Bold",
+        "Bright"
+      ]
+    },
+    {
+      "name": "Pancake Polly",
+      "voice": "bee",
+      "gender": "Female",
+      "age": "Adult",
+      "being": "Pirate",
+      "qualities": [
+        "Warm",
+        "Bouncy"
+      ]
+    },
+    {
+      "name": "Granny Seagull",
+      "voice": "hen",
+      "gender": "Female",
+      "age": "Old",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Soft"
+      ]
+    },
+    {
+      "name": "Grampy Seagull",
+      "voice": "bear",
+      "gender": "Male",
+      "age": "Old",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Booming"
+      ]
+    },
+    {
+      "name": "Grandma Seagull",
+      "voice": "mummy",
+      "gender": "Female",
+      "age": "Old",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Soft"
+      ]
+    },
+    {
+      "name": "Grandpa Seagull",
+      "voice": "giant",
+      "gender": "Male",
+      "age": "Old",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Booming"
+      ]
+    },
+    {
+      "name": "Cousin Seagull",
+      "voice": "puppy",
+      "gender": "Male",
+      "age": "Child",
+      "being": "Person",
+      "qualities": [
+        "Bouncy",
+        "Bright"
+      ]
+    }
+  ],
+  "notAnimals": [
+    "Seagull",
+    "Granny Seagull",
+    "Grampy Seagull",
+    "Grandma Seagull",
+    "Grandpa Seagull",
+    "Cousin Seagull"
+  ],
+  "creditsByLanguage": {
+    "ar": "كتاب مصوّر من Dino: Kids Books & Stories",
+    "da": "En billedbog fra Dino: Kids Books & Stories",
+    "de": "Ein Bilderbuch von Dino: Kids Books & Stories",
+    "es": "Un libro ilustrado de Dino: Kids Books & Stories",
+    "fa": "یک کتاب تصویری از Dino: Kids Books & Stories",
+    "fi": "Kuvakirja sovelluksesta Dino: Kids Books & Stories",
+    "fr": "Un livre illustré de Dino: Kids Books & Stories",
+    "ja": "Dino: Kids Books & Storiesの絵本",
+    "nb": "En bildebok fra Dino: Kids Books & Stories",
+    "nl": "Een prentenboek van Dino: Kids Books & Stories",
+    "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
+    "ru": "Книжка с картинками Dino: Kids Books & Stories",
+    "sv": "En bilderbok från Dino: Kids Books & Stories",
+    "zh": "Dino: Kids Books & Stories绘本"
+  },
+  "storyBy": "Ashkan Sirous",
+  "namesByLanguage": {
+    "ar": { "Ashkan Sirous": "أشكان سيروس" },
+    "da": { "Ashkan Sirous": "Ashkan Sirous" },
+    "de": { "Ashkan Sirous": "Ashkan Sirous" },
+    "es": { "Ashkan Sirous": "Ashkan Sirous" },
+    "fa": { "Ashkan Sirous": "اشکان سیروس" },
+    "fi": { "Ashkan Sirous": "Ashkan Sirous" },
+    "fr": { "Ashkan Sirous": "Ashkan Sirous" },
+    "ja": { "Ashkan Sirous": "アシュカン・シルース" },
+    "nb": { "Ashkan Sirous": "Ashkan Sirous" },
+    "nl": { "Ashkan Sirous": "Ashkan Sirous" },
+    "pt": { "Ashkan Sirous": "Ashkan Sirous" },
+    "ru": { "Ashkan Sirous": "Ашкан Сирус" },
+    "sv": { "Ashkan Sirous": "Ashkan Sirous" },
+    "zh": { "Ashkan Sirous": "阿什坎·西鲁斯" }
+  }
+}
