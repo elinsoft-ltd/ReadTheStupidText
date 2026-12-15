@@ -288,6 +288,12 @@ function Get-FlowVerdict([string]$Phone, $Item, $run, [double]$seconds) {
     if ($run.ExitCode -ne 0) { return New-FailureResult $Item $seconds $run }
     $missing = @(Get-MissingMarkers $Phone $Item.File)
     if ($missing.Count -gt 0) { return [pscustomobject]@{ Outcome = 'FAIL'; Line = (Format-FlowResultLine 'FAIL' $Item.Name $seconds "missing log marker(s) under tag $($script:LogTag): $($missing -join '; ')") } }
+    # Slice 595 item 21: `# expect-no-log:` / `# expect-log-once:`, after the positive markers so the run is complete.
+    $flowText = Get-Content -Raw $Item.File.FullName
+    if ($flowText -match '(?m)^#\s*expect-(no-log|log-once):') {
+        $forbidden = @(Get-LogAssertionProblems (Join-PmLines (Invoke-Adb $Phone @('logcat', '-d', '-s', $script:LogTag))) $flowText)
+        if ($forbidden.Count -gt 0) { return [pscustomobject]@{ Outcome = 'FAIL'; Line = (Format-FlowResultLine 'FAIL' $Item.Name $seconds "log assertion(s) under tag $($script:LogTag) failed: $($forbidden -join '; ')") } }
+    }
     return [pscustomobject]@{ Outcome = 'PASS'; Line = (Format-FlowResultLine 'PASS' $Item.Name $seconds) }
 }
 

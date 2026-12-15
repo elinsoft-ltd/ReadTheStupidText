@@ -443,6 +443,26 @@ function Test-LogMarker([string]$Log, [string]$Marker) {
 
 # Slice 315 item 9: the one place that says whether a marker can ever match. It asks Test-LogMarker itself, on the shortest log lines a marker could sit in (alone, or after a space and a prefix),
 # so lint-flows.ps1 can never disagree with the matcher: a marker is flagged iff this returns $false. An empty marker never matches.
+# Slice 595 item 21: the flow's `# expect-no-log:` texts must not be in its RTST-TEST log, and each `# expect-log-once:` text is logged by some app start and never twice by one
+# (the pid of an `adb logcat -d` line tells the starts apart). Returns one problem line each. Pure.
+function Get-LogAssertionProblems([string]$Log, [string]$FlowText) {
+    $lines = @("$Log" -split "`r?`n")
+    $problems = @()
+    foreach ($header in [regex]::Matches($FlowText, '(?m)^#[ \t]*(expect-no-log|expect-log-once):[ \t]*(\S.*?)[ \t\r]*$')) {
+        $kind = $header.Groups[1].Value
+        $marker = $header.Groups[2].Value
+        $hits = @($lines | Where-Object { Test-LogMarker $_ $marker })
+        if ($kind -ceq 'expect-no-log') {
+            if ($hits.Count) { $problems += "'$marker' must not be logged, but was $($hits.Count) time(s)" }
+            continue
+        }
+        if (-not $hits.Count) { $problems += "'$marker' must be logged once per app start, but never was"; continue }
+        $most = @($hits | Group-Object { if ($_ -match '^\S+\s+\S+\s+(\d+)\s+\d+\s') { $Matches[1] } else { '' } } | Sort-Object Count -Descending)[0].Count
+        if ($most -gt 1) { $problems += "'$marker' must be logged once per app start, but one start logged it $most times" }
+    }
+    return $problems
+}
+
 function Test-LogMarkerCanMatch([string]$Marker) {
     if ([string]::IsNullOrWhiteSpace($Marker)) { return $false }
     foreach ($line in @($Marker, "I tag: $Marker", "I tag: $Marker end")) {

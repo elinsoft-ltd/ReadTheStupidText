@@ -19,7 +19,7 @@ public static class BackgroundWork
     /// Starts <paramref name="work"/> now (on the caller's thread until its first await) and returns a task that never faults; a failure is reported as a fallback.
     /// A cancel is no failure, unless it is an HttpClient timeout, or <paramref name="cancel"/> was given and was not cancelled.
     /// </summary>
-    public static Task Run(string area, Func<Task> work, string reason) => Default.Run(area, work, reason);
+    public static Task Run(string area, Func<Task> work, string reason = FallbackReason.BackgroundFailed) => Default.Run(area, work, reason);
 
     /// <inheritdoc cref="Run"/>
     public static Task RunCancellable(string area, Func<Task> work, string reason, CancellationToken cancel) => Default.RunCancellable(area, work, reason, cancel);
@@ -55,7 +55,7 @@ public sealed class BackgroundWorkRunner(IFallbackSink? sink)
         }
     }
 
-    public Task Run(string area, Func<Task> work, string reason) => RunCancellable(area, work, reason, default);
+    public Task Run(string area, Func<Task> work, string reason = FallbackReason.BackgroundFailed) => RunCancellable(area, work, reason, default);
 
     public Task RunCancellable(string area, Func<Task> work, string reason, CancellationToken cancel)
     {
