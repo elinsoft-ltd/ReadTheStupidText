@@ -68,4 +68,7 @@ public sealed class AppConfigClient
 	/// Any failure, or a body that is not a served config, leaves the copy in force as it was; this never throws.
 	/// </summary>
 	public Task RefreshAsync(CancellationToken cancel = default, bool reportFallback = true) => _client.RefreshAsync(cancel, reportFallback);
+
+	/// <summary>Slice 647a: a fetch past the back-off, while no config is held: the network just came back.</summary>
+	public Task RefreshNowAsync() => _client.RefreshNowAsync();
 }

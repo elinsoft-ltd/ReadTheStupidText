@@ -1,0 +1,72 @@
+# Slice 561 item 4 (batch 12): iOS the grown-ups' gate held sideways is one centred card, held upright the bottom sheet, and turning keeps the step (Slice 232 part E, the iPhone line's gate part). Mirror: dino-landscape-gate.yaml.
+# The two "[Landscape] gate" markers are written only when the shape changes, so they also show that the simulator really turned. The shot is for a person or a session to read the card (ring beside the heading).
+# LIMIT: the gate part only. The intro wizard and the first run held sideways need a fresh install and are not covered. The 3 s hold and the sum are not driven. The iOS job reads no log line while the flow runs: read the marker step of the run. No clearState on iOS. Built, not yet run.
+# LIMIT: sideways, only the card's own label "For grown-ups" is asserted, and that the sheet's text is gone. The card's Border carries that label (GatePage.xaml), so iOS likely hides its children (read from code, not run). The eyebrow, the heading and step, the hold ring and Cancel inside the card are not asserted: only the screenshot shows them. That the step was kept is asserted upright only, and Cancel is tapped upright.
+# iOS only: the arguments are passed once, at launch; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# expect-log: HOOK skip-first-run ok
+# expect-log: [Landscape] gate mode=ShortCard step=hold cardWidth=470
+# expect-log: [Landscape] gate mode=Sheet step=hold cardWidth=0
+appId: uk.sirous.dinoreader.dbg
+name: iOS gate sideways is one centred card
+# Close the gate and turn back upright even when the flow fails, so the next flow starts clean.
+onFlowComplete:
+  - setOrientation: PORTRAIT
+  - runFlow:
+      when:
+        visible: "Cancel"
+      commands:
+        - tapOn:
+            text: "Cancel"
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install; a relaunch leaves grown-up mode, so the shelf is locked.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+# The card: its own label only (see LIMIT). The sheet's text (with the full stop) must be gone, or this is still the sheet.
+- extendedWaitUntil:
+    visible: "For grown-ups"
+    timeout: 15000
+- assertNotVisible: "Press and hold for 3 seconds."
+- takeScreenshot: ios-landscape-gate
+# Upright: the same hold step in the bottom sheet (its text has the full stop).
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Press and hold for 3 seconds."
+    timeout: 15000
+- assertVisible: "For grown-ups"
+- assertVisible: "Cancel"
+# Sideways again: the card.
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "For grown-ups"
+    timeout: 15000
+- assertNotVisible: "Press and hold for 3 seconds."
+# Upright once more: still the hold step, and Cancel is reachable in the sheet (not asserted inside the card).
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Press and hold for 3 seconds."
+    timeout: 15000
+- tapOn:
+    text: "Cancel"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 15000

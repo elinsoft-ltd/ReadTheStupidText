@@ -279,6 +279,15 @@ test('Slice 346: access and productId reach meta.json, and an unchanged meta is 
     assert.equal(withAccess('not json', fields), 'not json');
 });
 
+test("Slice 647a: a book.json's own price group reaches meta.json; with none the meta carries no priceGroup", () => {
+    const grouped = accessOf({ priceGroup: ' long ' }, 'g');
+    assert.equal(grouped.priceGroup, 'long');
+    const written = withAccess('{"version":2}', grouped);
+    assert.equal(JSON.parse(written).priceGroup, 'long');
+    assert.equal(withAccess(written, grouped), written);
+    assert.equal('priceGroup' in JSON.parse(withAccess(written, accessOf({}, 'g'))), false);
+});
+
 test('Slice 346: built metas are rewritten from the content folder found by id; a book with no folder is left alone', () => {
     const root = mkdtempSync(join(tmpdir(), 'access-'));
     try {

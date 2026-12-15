@@ -2304,6 +2304,15 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_BuyFailed, AppResources.Common_Ok)); // as the store page does: a purchase that did not go through says so
 		}
+		else if (outcome == BuyOutcome.NotForSale && _mode.IsGrownUp)
+		{
+			await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_NotForSaleNow, AppResources.Common_Ok));
+		}
+		else if (outcome == BuyOutcome.StoreUnreachable && _mode.IsGrownUp
+			&& await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_Unreachable, AppResources.Store_TryAgain, AppResources.Common_Cancel)))
+		{
+			await BuyLapsedBookAsync(bookId); // Slice 647a: the store could not be asked: Try again
+		}
 	}
 
 	private Task OpenSheetRecordAsync() => RunSheetActionAsync(async () =>
