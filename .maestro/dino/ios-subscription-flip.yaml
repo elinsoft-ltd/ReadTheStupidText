@@ -88,6 +88,56 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
       id: StoreSubscriptionCard
     direction: UP
     timeout: 30000
+# 0. Slice 606 part 3, the BASELINE: the same tab switches and the same background return as steps 2 and 5, with NO flip, on the same simulator and shelf. The CI simulator's own cost (stalls of 700 to 1500 ms with no span of ours,
+# runs 48989165724 and 48995373224) shows here; the verdict step fails a stall after a flip only when it is 500 ms or more above the worst baseline stall (or an own span is 500 ms or more).
+# These lines come before the first `flip step=` line, so the flip verdict does not count them.
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          id: GalleryStore
+          waitToSettleTimeoutMs: 200
+      - tapOn:
+          id: CornerTabBooks
+          waitToSettleTimeoutMs: 200
+- openLink: "dino-test://main-stall?label=baseline-tab-switches"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- tapOn:
+    id: GalleryStore
+    waitToSettleTimeoutMs: 300
+- pressKey: home
+- waitForAnimationToEnd:
+    timeout: 3000
+- openLink: "dino-test://state"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- tapOn:
+    id: CornerTabBooks
+    waitToSettleTimeoutMs: 200
+- tapOn:
+    id: GalleryStore
+    waitToSettleTimeoutMs: 200
+- openLink: "dino-test://main-stall?label=baseline-background-return"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- scrollUntilVisible:
+    element:
+      id: StoreSubscriptionCard
+    direction: UP
+    timeout: 30000
 # 1. The subscription lapses while the Store tab is on top: 8 of the 16 tiles lock, and the shelf must not be rebuilt behind the Store tab.
 - openLink: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
 - runFlow:
