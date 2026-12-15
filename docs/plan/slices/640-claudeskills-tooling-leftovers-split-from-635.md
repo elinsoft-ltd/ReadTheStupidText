@@ -1,11 +1,9 @@
 ### Slice 640 — ClaudeSkills tooling leftovers split from Slice 635
 **Product:** Shared
 
-*In progress 2026-12-14: items 1, 4 and 5 done, items 2 and 3 open (listed under each); ClaudeSkills PR #725 (c2665f0) and repo PR #2019 (097284e1b) merged, ClaudeSkills PR #727 (item 28) not merged.*
+*In progress 2026-12-15: work items 1, 3, 4, 5 and 6 done; work item 2 is open only for items 18 and 19, which wait on the owner. ClaudeSkills PRs #725 (c2665f0), #727 and #739 (6d238b9) and repo PR #2019 (097284e1b) are merged.*
 
 Note (2026-12-14-1531 feedback loop): moved from `parked` back to `planned` so the next night retries items 2 and 3. Park reason was: "outside: owner runs install.ps1 (statusLine drift, item 19) and the leftover worktree D:/ClaudeSkills-worktrees/raw-fetch-retry removal (item 18)".
-
-resume: (2026-12-15) The guard change (work item 6 below) is built but NOT shippable: after two fix rounds, `D:/ReadTheStupidText-worktrees/reviews/640-guard-medium2.md` still has 3 important let-throughs ("no, there's a bug", "first fix the cover" / "maybe next week", "the screenshots aren't ready" leave an approval standing that the current guard on `main` denies). The code is uncommitted in `D:/ClaudeSkills-worktrees/s640-2` (branch `feat/s640-2`); earlier findings: `640-guard-high.md`, `640-guard-medium.md`. Next: redesign, do not add more hold phrases. A list of withdrawal wordings fails open; try the reverse (an older approval survives only a short allow-list of later messages, such as acknowledgements and progress questions, and any other message ends it), and say in the slice file which follow-ups then need a new ask. Until a clean review, `main` keeps the latest-message rule. ClaudeSkills #724, #726, #727 and #728 are merged (read 2026-12-15).
 
 Split out of Slice 635 (a 58-item bag, past the 15-item rule of Slice 94). All work is in D:\ClaudeSkills (branch, PR, merge, then `install.ps1`). The item text and Verify lines are in Slice 635 under the same numbers; the slice file of 635 wins on wording. No outside waits.
 
@@ -14,8 +12,8 @@ Split out of Slice 635 (a 58-item bag, past the 15-item rule of Slice 94). All w
 - [x] 1. Slice 635 item 1 rest: the rule text and a `question-stop.mjs` check that a store-write question quotes a sentence that passed `store-publish-guard.mjs --check`.
 - [ ] 2. Items 5, 6 (rest: skip a slice whose only open items wait on another slice), 15, 16, 18, 19, 20.
   - Built: 5, 6, 15, 16, 19 (the warning), 20.
-  - Left, 18: the fetch retry is on ClaudeSkills `main` (with an extra fix). The old uncommitted edit of `run-all-waves.ps1` is saved to `D:/ClaudeSkills-worktrees/reviews/640-raw-fetch-retry.patch` and reverted, so `D:/ClaudeSkills-worktrees/raw-fetch-retry` is clean, but after-merge keeps it (its branch has no merged PR) and the coordinator may not run `git worktree remove`.
-  - Left, 19: `settings-hooks-check.mjs --drift` still reports `statusLine.command` drift in `~/.claude/settings.json` (exit 1); `install.ps1` was denied earlier and not retried.
+  - Left, 18: the fetch retry is on ClaudeSkills `main` (with an extra fix). The old uncommitted edit of `run-all-waves.ps1` is saved to `D:/ClaudeSkills-worktrees/reviews/640-raw-fetch-retry.patch` and reverted, so `D:/ClaudeSkills-worktrees/raw-fetch-retry` is clean, but after-merge keeps it (its branch has no merged PR) and the coordinator may not run `git worktree remove`. Waits on the owner: `! git -C D:/ClaudeSkills worktree remove D:/ClaudeSkills-worktrees/raw-fetch-retry`.
+  - Left, 19: `settings-hooks-check.mjs --drift` still reports `statusLine.command` drift in `~/.claude/settings.json` (exit 1); `install.ps1` was denied earlier and not retried. Waits on the owner, and clears the drift: `! powershell -NoProfile -Command "D:/ClaudeSkills/install.ps1"`.
 - [x] 3. Items 28, 29, 31, 34, 35, 40, 41, 42, 45, 46, 47, 48. *(28 merged: ClaudeSkills PR #727, 2026-12-14T17:46Z.)*
   - Built: 29, 31, 34, 35, 40, 41, 42, 45, 46, 47, 48.
   - 35: the leftover worktree `s621-a` is removed too.
@@ -28,12 +26,14 @@ Split out of Slice 635 (a 58-item bag, past the 15-item rule of Slice 94). All w
   - Built: 66, 67, 72, 73, 74, 75, 77, 78, 80, and the `next-slice.mjs` half of 70.
   - 70, the line itself: not needed any more, since Slices 629 and 618 no longer wait on the owner (the screens are in the repo since d90d20611).
 
-- [ ] 6. Item 2 of 635 (count owner messages since the assistant's last store question). Decided 2026-12-14, no owner answer needed. Built, not merged: see the resume note.
+- [x] 6. Item 2 of 635 (count owner messages since the assistant's last store question). Decided 2026-12-14, no owner answer needed. Built and merged 2026-12-15: ClaudeSkills PR #739 (https://github.com/ashkansirous/ClaudeSkills/pull/739, merge 6d238b9). The installed guard in both config folders already reads the new code (checked).
 
 **Touches:** ClaudeSkills `skills/feedback-loop/`, `skills/run-all-waves/`, `skills/run-wave/`, `skills/plan-cleanup-check/SKILL.md`, `agents/ship-branch.md`
 
 *Changed while building:*
 
+- Item 6, redesigned: the guard no longer lists withdrawal wordings. After an ask that follows a store question, only thanks or a progress question ("how long", "is it done?", "status?", "any news") keeps it. A new ask is needed after anything else, including "ok", "yes", "go ahead", any task, a dialog answer, an image or attachment, or punctuation only.
+- Item 6, the asking message itself: any other sentence or tail also denies ("..., the cover first", "... tomorrow", "... Go.", "... Do it.").
 - Not all the work is in ClaudeSkills: items 64, 66, 73, 75 and 77 also changed this repo.
 - Item 64: the repo script is `.github/scripts/asc-resubmit.mjs`, with the modes `resubmit` and `place` (the item said `place-creative`). The `ios-review-cadence` paragraph about it is in ClaudeSkills PR #725, and `.github/CLAUDE.md` has its line. The env parsing moved to `.github/scripts/store-env.mjs`.
 - Item 58: the ClaudeSkills workflows `tests` and `tests-windows` were re-enabled 2026-12-14 (both show active).
@@ -69,6 +69,10 @@ review read: D:/ReadTheStupidText-worktrees/reviews/640-medium.md findings 4/4 "
 review read: D:/ClaudeSkills-worktrees/reviews/640-skills-high.md findings 11/11 "A blank line ends a bullet"
 review read: D:/ClaudeSkills-worktrees/reviews/640-skills-medium.md findings 7/7 "Some GET-only chrome lines are still left out of the night"
 review read: D:/ClaudeSkills-worktrees/reviews/640-skills-tests-medium.md findings 1/1 "The slow run of the RepickMinutes test shares the 30 s nap"
+review read: D:/ReadTheStupidText-worktrees/reviews/640-guard2-high.md findings 8/8 "a message of punctuation only keeps the approval."
+review read: D:/ReadTheStupidText-worktrees/reviews/640-guard2-medium.md findings 4/4 "the DEVICE qualifier makes the tail regex backtrack exponentially."
+
+Guard (work item 6): `640-guard2-high.md` findings 1-3 are fixed, and the check pass `640-guard2-medium.md` reports 0 important findings.
 
 - Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/640-high.md`): "but store-products only acts on the Dino app." - a small finding; this slice fixes important findings only, and the hint still prints for both apps.
 - Skipped #6 (`D:/ReadTheStupidText-worktrees/reviews/640-high.md`): "A missing Apple key gives a crypto or 401 error" - a small finding; this slice fixes important findings only, and `clientFromSecrets` is unchanged.
@@ -95,6 +99,15 @@ review read: D:/ClaudeSkills-worktrees/reviews/640-skills-tests-medium.md findin
 - Skipped #10 (`D:/ClaudeSkills-worktrees/reviews/640-28-high.md`): "The allow-lines-only exemption is wider than merge-gate's" - a small finding, left open under the important-findings-only rule; merge-gate still refuses that case at `gh pr merge`.
 - Skipped #13 (`reviews/640-guard-high.md`): "pre-existing and documented in the code: a write whose store cannot be told needs only some ask." - a small finding, not promoted; left unfixed by the fix brief.
 - Skipped #14 (`reviews/640-guard-high.md`): "the deny text still says "in that turn" although an ask now lasts across turns after a store question; home/rules/store-publishing.md line 3 and deploy-guard.mjs line 17 say the same." - a small finding about wording, not promoted; left unfixed by the fix brief.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/640-guard2-high.md`): "a short confirming sentence, an emoji or a second task in the asking message denies the ask." - a small finding; it fails closed, the owner sends the ask again on its own.
+- Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/640-guard2-high.md`): "an explanatory question by the assistant drops the owner's ask." - a small finding; it errs on the side of denying.
+- Skipped #6 (`D:/ReadTheStupidText-worktrees/reviews/640-guard2-high.md`): "answering a dialog after the ask ends the approval, and the answer cannot give a new one." - a small finding; it fails closed, the owner types the ask again.
+- Skipped #7 (`D:/ReadTheStupidText-worktrees/reviews/640-guard2-high.md`): "the question check accepts a reply sentence that the guard now refuses." - a small finding; the guard still denies, so it fails closed.
+- Skipped #8 (`D:/ReadTheStupidText-worktrees/reviews/640-guard2-high.md`): "the bare-reply carry-over also applies with no store question at all." - a small finding; this one errs towards allowing, but only for the current turn's ask followed by bare replies.
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/640-guard2-medium.md`): "one example of high finding 3 is still denied." - a small finding, left unfixed under the important-findings-only rule; it fails closed, the owner repeats the ask.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/640-guard2-medium.md`): "A zero rollout reads as" - a small finding; the review found it is not new against origin/main.
+- Skipped #3 (`D:/ReadTheStupidText-worktrees/reviews/640-guard2-medium.md`): "a punctuation-only fragment after the ask is now refused." - a small finding; it fails closed.
+- Skipped #4 (`D:/ReadTheStupidText-worktrees/reviews/640-guard2-medium.md`): "the DEVICE qualifier makes the tail regex backtrack exponentially." - a small finding; the review says only a contrived owner message does this.
 
 ## Review
 
@@ -105,5 +118,7 @@ review read: D:/ClaudeSkills-worktrees/reviews/640-skills-tests-medium.md findin
 - D:/ClaudeSkills-worktrees/reviews/640-skills-tests-medium.md
 - D:/ClaudeSkills-worktrees/reviews/640-28-high.md
 - D:/ClaudeSkills-worktrees/reviews/640-28-medium.md
+- D:/ReadTheStupidText-worktrees/reviews/640-guard2-high.md
+- D:/ReadTheStupidText-worktrees/reviews/640-guard2-medium.md
 
 Checks (not a review): `D:/ReadTheStupidText-worktrees/reviews/640-suite.md`.
