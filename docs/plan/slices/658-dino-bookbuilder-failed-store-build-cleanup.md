@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2026-12-15, PR #2082, not merged. No device check needed (BookBuilder dev tool only).*
+*Built 2026-12-15, PR #2082, merged 2026-12-15. No device check needed (BookBuilder dev tool only).*
 
 **Why:** In `tools/dino/DinoReader.BookBuilder/BookCommands.cs`, `TryWriteStoreBookAsync` (and `TryWriteStarterPackageAsync`) catch a build failure and then call `File.Delete` on paths under `StoreBuilder.StoreFolder()/<spec.Id>`. `File.Delete` throws `DirectoryNotFoundException` when that folder was never created, so the cleanup hides the real build error (found in Slice 637; code read on origin/main 2026-12-15, 6 such `File.Delete(Path.Combine(folder, ...))` lines, no `Directory.Exists`).
 
