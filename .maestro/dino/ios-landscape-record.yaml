@@ -96,7 +96,10 @@ onFlowComplete:
 - setOrientation: PORTRAIT
 - waitForAnimationToEnd:
     timeout: 5000
-- assertVisible:
-    id: RecordPageWords
+# The page words come back a moment after the turn; run 49482126516 asserted too early (Slice 652).
+- extendedWaitUntil:
+    visible:
+      id: RecordPageWords
+    timeout: 30000
 - assertVisible:
     id: RecordButton
