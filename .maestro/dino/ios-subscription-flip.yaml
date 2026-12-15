@@ -37,10 +37,16 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
 - tapOn:
     text: Open
     optional: true
+# Slice 606 part 3: runs 49619371824 and 49624473611 failed the wait for the id StoryTile with the Books tab on screen ('My stories', tiles 'Good Enough', 'The Three Little Pigs', ...) and a late 'Open in "Dino"?' dialog on top (run 49624473611's screenshot); iOS likely does not expose the id, so wait on visible text, confirm a late dialog, then wait on a tile title.
 - extendedWaitUntil:
-    visible:
-      id: StoryTile
+    visible: "My stories"
     timeout: 60000
+- tapOn:
+    text: Open
+    optional: true
+- extendedWaitUntil:
+    visible: "Good Enough"
+    timeout: 30000
 # The subscription runs (set up with no flip events, so the first `flip step=` line is the first real flip below), then the big shelf: a sold book downloaded while the subscription runs is recorded as opened by it.
 - openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
 - tapOn:
