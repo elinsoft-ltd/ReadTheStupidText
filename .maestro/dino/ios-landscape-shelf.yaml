@@ -63,7 +63,10 @@ onFlowComplete:
     visible:
       id: LockChip
     timeout: 120000
-# Turned again in case the restart came up upright; a no-op otherwise.
+# Upright first, so the second turn is a real one.
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
 - setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd:
     timeout: 5000
