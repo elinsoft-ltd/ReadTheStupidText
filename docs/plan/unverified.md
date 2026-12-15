@@ -1183,12 +1183,16 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 5's Verify (plan cleanup rerun on the old Slice 550 text) has no recorded run.
 - [session] Item 46's Verify (a night where helper steps show on the board card) needs a night run.
 - [session] Item 80's Verify (the `report-step.md` chain runs as written) has no recorded run.
-- [owner] **You:** clear the statusLine drift | run `! powershell -NoProfile -Command "D:/ClaudeSkills/install.ps1"`
-- [owner] **You:** remove the old raw-fetch-retry worktree | run `! git -C D:/ClaudeSkills worktree remove D:/ClaudeSkills-worktrees/raw-fetch-retry`
 
 ### Slice 635: Feedback loop 2026-12-12-0955 leftovers ([slice](slices/635-feedback-loop-2026-12-12-0955-leftovers.md))
-- [session] Item 8: the price of Microsoft add-on `9N9HXK8CWTRD` (Ali Baba) is not read. `MICROSOFT_ADDON_IDS=... node .github/scripts/store-products-local.mjs --check-prices --book ali-baba` was refused by `store-publish-guard` on 2026-12-14 as an "App Store review submission" (a false match on a read).
-- [session] Items 8 and 11: the review state of the Apple in-app purchase `uk.sirous.dinoreader.book.ali_baba` and the current state of the version's creative images are not read (the same guard refused a GET-only script on 2026-12-14); both are on https://appstoreconnect.apple.com/apps/6825053435/distribution
+- [session] Item 15's Verify: the next report of a folder that cannot be removed names the process holding it.
+- [session] Item 16's Verify: a night's live-checks run lists the Chrome and Ninjalog lines as skipped (interactive-only), not failed.
+- [session] Item 31's Verify: one night with no `tail` denial.
+- [session] Item 57's Verify: a wave waits on a CI run with one background `wave-step.mjs run-wait` command.
+- [owner] **You:** clear the statusLine drift (item 19) | run `! powershell -NoProfile -Command "D:/ClaudeSkills/install.ps1"`
+- [owner] **You:** remove the old raw-fetch-retry worktree (item 18) | run `! git -C D:/ClaudeSkills worktree remove D:/ClaudeSkills-worktrees/raw-fetch-retry`
+- [owner] **You:** time one live Apple product apply (item 39; it writes to App Store Connect) | run `! powershell -NoProfile -Command "Measure-Command { node .github/scripts/store-products-local.mjs --apply --store apple | Out-Default }"`; it must finish without a timeout. Products: https://appstoreconnect.apple.com/apps/6825053435/distribution/subscriptions
+- [owner] **You:** with the first iOS version built from `dino-v1.139.5` or later, update App Privacy and the review notes (item 10) | at https://appstoreconnect.apple.com/apps/6825053435/distribution/privacy keep "Device ID" listed (not linked to identity, not used for tracking, app functionality; this answers the Slice 549 Device ID line for that version), and paste the text of `docs/store-listings/dino/app-review-notes.md` into that version's App Review notes at https://appstoreconnect.apple.com/apps/6825053435/distribution
 
 ### Slice 627: Feedback loop 2026-12-12-0031: night tooling and product leftovers ([slice](slices/627-feedback-loop-2026-12-12-0031-leftovers.md))
 - [chrome] A hung iOS simulator flow fails at the step cap (item 23b; `dinoreader-ios-sim.yml`). (live check 2026-12-13: unreachable: no flow hung in the runs read)
