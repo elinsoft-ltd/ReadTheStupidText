@@ -197,5 +197,23 @@ public sealed class MusicPlaylist
 		return order;
 	}
 
+	/// <summary>
+	/// Slice 655: the order to save when the music pack moves to a newer version. A saved order the parent never changed (its Dino ids, those the old pack holds, are the old default order, the
+	/// ones missing at the end allowed) follows the new pack's default order: its Dino slots are filled with the new default in turn, so the parent's own ids keep their places.
+	/// A real reorder is returned as it was.
+	/// </summary>
+	public static IReadOnlyList<string> RebaseOnNewPack(IReadOnlyList<string> saved, IReadOnlyList<string> oldDefault, IReadOnlyList<string> newDefault)
+	{
+		bool IsOldDino(string id) => !OwnMusic.IsOwn(id) && oldDefault.Contains(id);
+		List<string> dino = [.. saved.Where(IsOldDino)];
+		if (!dino.SequenceEqual(oldDefault.Take(dino.Count)))
+		{
+			return saved;
+		}
+
+		Queue<string> next = new(newDefault);
+		return [.. saved.SelectMany(id => !IsOldDino(id) ? [id] : next.TryDequeue(out string? fresh) ? [fresh] : Array.Empty<string>())];
+	}
+
 	private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
 }

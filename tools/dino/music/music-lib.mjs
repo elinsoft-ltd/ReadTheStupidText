@@ -98,7 +98,7 @@ export function creditLine(track) {
 }
 
 export const PICKS_FILE = new URL('./picks.json', import.meta.url);
-export const PICK_COUNT = 10;
+export const PICK_COUNT = 9;
 
 export function validatePicks(picks, licences) {
   const known = new Set(licences.map((t) => t.id));

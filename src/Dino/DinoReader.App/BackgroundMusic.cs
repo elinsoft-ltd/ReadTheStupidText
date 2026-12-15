@@ -62,6 +62,16 @@ public static class MusicSettings
 	public static MusicPlaylist Playlist(MusicPackManifest? manifest) =>
 		new(manifest?.DefaultOrder ?? [], MusicPlaylist.Decode(Read(OrderKey, "")), MusicPlaylist.Decode(Read(OffTracksKey, "")), Read(RepeatTrackKey, "") is { Length: > 0 } repeat ? repeat : null, Read(ModeKey, ModeNext) == ModeRepeat ? MusicMode.RepeatSame : MusicMode.PlayNext, [.. Own.Tracks.Select(track => track.Id)], Choice);
 
+	/// <summary>Slice 655: a saved order the parent never changed follows a newer pack's default order (see <see cref="MusicPlaylist.RebaseOnNewPack"/>); ticks, repeat track and mode stay.</summary>
+	public static void RebaseOrder(MusicPackManifest replaced, MusicPackManifest installed)
+	{
+		IReadOnlyList<string> saved = MusicPlaylist.Decode(Read(OrderKey, ""));
+		if (saved.Count > 0)
+		{
+			Preferences.Default.Set(OrderKey, MusicPlaylist.Encode(MusicPlaylist.RebaseOnNewPack(saved, replaced.DefaultOrder, installed.DefaultOrder)));
+		}
+	}
+
 	public static void Save(MusicPlaylist playlist)
 	{
 		Preferences.Default.Set(OrderKey, MusicPlaylist.Encode(playlist.SavedOrder));
@@ -187,8 +197,9 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 	private double _gain = 1; // 1 normally, falling to 0 over the end-of-playlist fade
 	private bool _started; // a playlist is being read and the music was started for it
 	private bool _paused;
+	private bool _updateAsked; // the catalog was checked for a newer pack during this visit
 	private bool _fetchAsked; // the pack was asked for during this visit to the reading page
-	private string? _waitingPath; // a track due while paused or held: started by the resume, so it never sounds before the pause
+	private bool _waiting; // _current was due while paused or held: its path is resolved at the resume (never stored, a pack swap would leave it stale), so it never sounds before the pause
 	private bool _recordingHold; // iOS: a recording took the audio session, so the music waits for it
 	private IDisposable? _recordingWatch;
 
@@ -229,6 +240,11 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 			FetchPackOnce();
 		}
 
+		if (pack.Installed is not null && MusicSettings.Choice == MusicChoice.DinoAndMine)
+		{
+			UpdatePackOnce();
+		}
+
 		MusicPlaylist playlist = MusicSettings.Playlist(pack.Installed?.Manifest);
 		if (playlist.First() is not { } first)
 		{
@@ -240,6 +256,8 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 		_playlistId = playlistId;
 		_playlist = playlist;
 		_recordingWatch ??= player.WatchRecording(OnRecordingBegan, OnRecordingEnded);
+		pack.Changed -= OnPackChanged; // Slice 655: a pack swapped in by the background update rebuilds the running playlist
+		pack.Changed += OnPackChanged;
 		Trace($"start for playlist {playlistId}");
 		PlayTrack(first);
 	}
@@ -333,6 +351,19 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 		_ = BackgroundWork.Run(FallbackArea.Pack, () => pack.EnsureAsync(CancellationToken.None), FallbackReason.PackFailed);
 	}
 
+	// Slice 655: with a pack on the phone the catalog is checked once per visit in the background; a newer pack replaces it for the next start and the playing one is never waited on.
+	private void UpdatePackOnce()
+	{
+		if (_updateAsked)
+		{
+			return;
+		}
+
+		_updateAsked = true;
+		Trace("start: pack on the phone, checking the catalog for a newer one");
+		_ = BackgroundWork.Run(FallbackArea.Pack, () => pack.UpdateAsync(CancellationToken.None), FallbackReason.PackFailed);
+	}
+
 	/// <summary>The book plays again.</summary>
 	public void Resume()
 	{
@@ -352,10 +383,10 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 	// A track that was due while the book was paused (or a recording held the audio) was not started, so it never sounds before the pause: it starts here.
 	private void ResumePlayback()
 	{
-		if (_waitingPath is { } path)
+		if (_waiting)
 		{
-			_waitingPath = null;
-			Safe("play", () => StartPlayer(path));
+			_waiting = false;
+			Safe("resume", () => PlayTrack(_current)); // resolved against the pack installed now; a track the update dropped moves on to the next playable one
 			return;
 		}
 
@@ -366,6 +397,7 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 	public void Stop()
 	{
 		_fetchAsked = false;
+		_updateAsked = false;
 		StopPlayback();
 	}
 
@@ -377,13 +409,14 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 		}
 
 		EndFade();
+		pack.Changed -= OnPackChanged;
 		_started = false;
 		_paused = false;
 		_recordingHold = false;
 		_current = null;
 		_playlistId = null;
 		_playlist = null;
-		_waitingPath = null;
+		_waiting = false;
 		Safe("stop", player.Stop);
 	}
 
@@ -400,7 +433,7 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 			DinoFallbacks.Report(FallbackArea.Pack, FallbackReason.PackFailed);
 			Trace($"{what} failed ({ex.GetType().Name}), music stops");
 			_current = null;
-			_waitingPath = null;
+			_waiting = false;
 			StopAfterFailure();
 		}
 	}
@@ -444,7 +477,7 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 		if (playing)
 		{
 			_current = null;
-			_waitingPath = null;
+			_waiting = false;
 			Safe("stop", player.Stop);
 		}
 
@@ -457,10 +490,33 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 		}
 	}
 
+	// Slice 655: the pack changes on a background thread; the playlist is rebuilt on the main loop against the new pack's tracks (saved order minus unknown ids), the track playing goes on.
+	private void OnPackChanged()
+	{
+		if (Microsoft.Maui.Controls.Application.Current?.Dispatcher is { } dispatcher)
+		{
+			dispatcher.Dispatch(RebuildPlaylist);
+			return;
+		}
+
+		RebuildPlaylist();
+	}
+
+	private void RebuildPlaylist() => Safe("rebuild", () =>
+	{
+		if (_started)
+		{
+			_playlist = MusicSettings.Playlist(pack.Installed?.Manifest);
+			Trace("pack changed, playlist rebuilt");
+		}
+	});
+
 	private double VolumeFor(double position) => MusicLoudness.VolumeFor(position, pack.Installed?.Manifest.DefaultLoudness ?? MusicLoudness.Middle) * _gain;
 
 	private void PlayTrack(string? id)
 	{
+		_waiting = false;
+		id = PlayableFrom(id);
 		if (id is null || MusicSettings.PathOf(pack, id) is not { } path || !File.Exists(path))
 		{
 			Trace("no track to play, music stops");
@@ -471,13 +527,35 @@ public sealed class BackgroundMusic(IMusicPlayer player, MusicPackStore pack)
 		_current = id;
 		if (_paused || _recordingHold)
 		{
-			_waitingPath = path; // not started now: it would sound before the pause lands; ResumePlayback starts it
+			_waiting = true; // not started now: it would sound before the pause lands; ResumePlayback resolves its path and starts it
 			Trace($"play {id} waits for the resume");
 			return;
 		}
 
 		Trace($"play {id}");
 		Safe("play", () => StartPlayer(path));
+	}
+
+	// Slice 655: a track id whose file is gone (a pack update removed it) is skipped to the next track in the playlist, at most once round the list, so the music does not stop.
+	private string? PlayableFrom(string? id)
+	{
+		if (_playlist is null || id is null)
+		{
+			return id;
+		}
+
+		for (int tries = _playlist.Order.Count; tries >= 0 && id is not null; tries--)
+		{
+			if (MusicSettings.PathOf(pack, id) is { } path && File.Exists(path))
+			{
+				return id;
+			}
+
+			Trace($"{id} is not on the phone, skipping it");
+			id = _playlist.NextAfter(id);
+		}
+
+		return _playlist.Order.FirstOrDefault(track => _playlist.IsOn(track) && MusicSettings.PathOf(pack, track) is { } path && File.Exists(path)); // repeat-same on a dropped track: the first playable one
 	}
 
 	private void StartPlayer(string path) => player.Play(path, VolumeFor(MusicSettings.Loudness), OnTrackEnded, OnTrackFailed);
