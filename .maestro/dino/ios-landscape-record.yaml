@@ -2,7 +2,7 @@
 # The intro's character ticks are what Slice 232 called the Cast choice; the separate Cast screen and the page text editor it also named are gone (Slice 278 part B), so they have no step here.
 # Three Little Pigs is on the shelf after skip-first-run (a Debug test book); the sheet's Record row opens the intro, Start opens the Record page, and each page is turned sideways and back.
 # The two shots are for a person or a session to read: RecordPage has one column and no sideways layout (RecordPage.cs, OnSizeAllocated only renders again), so the ids alone say nothing about the look.
-# LIMIT: no iOS-visible id and no log line exists only sideways, so only the shots show that the simulator turned. Nothing is recorded (the simulator has no microphone to speak into), so the Stop, Play and Next states are not covered. The script languages (fa, ar) are not covered. No clearState on iOS. Built, not yet run.
+# LIMIT: no iOS-visible id and no log line exists only sideways, so only the shots show that the simulator turned. Nothing is recorded (the simulator has no microphone to speak into), so the Stop, Play and Next states are not covered. The script languages (fa, ar) are not covered. No clearState on iOS. Ran in run 49477964683 up to the Record page; the tap fix after the turn back to portrait follows.
 # iOS only: each hook goes as launch arguments, one per launch (they are read once, per launch), so no openLink and no "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up entered
@@ -62,9 +62,23 @@ onFlowComplete:
     visible:
       id: RecordIntroStart
     timeout: 20000
+# Run 49477964683 (Slice 652): the first tap after the turn back to portrait left the intro open, so one second tap is allowed; two lost taps in a row still fail the flow.
 - tapOn:
     id: RecordIntroStart
     waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordPageWords
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: RecordIntroStart
+    commands:
+      - tapOn:
+          id: RecordIntroStart
+          waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
       id: RecordPageWords
