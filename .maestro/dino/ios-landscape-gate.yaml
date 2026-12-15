@@ -1,7 +1,8 @@
 # Slice 561 item 4 (batch 12): iOS the grown-ups' gate held sideways is one centred card, held upright the bottom sheet, and turning keeps the step (Slice 232 part E, the iPhone line's gate part). Mirror: dino-landscape-gate.yaml.
 # The two "[Landscape] gate" markers are written only when the shape changes, so they also show that the simulator really turned. The shot is for a person or a session to read the card (ring beside the heading).
 # LIMIT: the gate part only. The intro wizard and the first run held sideways need a fresh install and are not covered. The 3 s hold and the sum are not driven. The iOS job reads no log line while the flow runs: read the marker step of the run. No clearState on iOS. Runs 49440974697 and 49450801677 stopped at the shelf behind a leftover "Open in Dino?" alert; the Cancel step below closes it, and run 49475493693 passed this flow (Slice 653).
-# LIMIT: sideways, only the card's own label "For grown-ups" is asserted, and that the sheet's text is gone. The card's Border carries that label (GatePage.xaml), so iOS likely hides its children (read from code, not run). The eyebrow, the heading and step, the hold ring and Cancel inside the card are not asserted: only the screenshot shows them. That the step was kept is asserted upright only, and Cancel is tapped upright.
+# Slice 650: the card's name "For grown-ups" sits on its eyebrow label, no longer on the card's Border (on iOS a Description on a view with children hides the children), so sideways the flow asserts the card's children again: the hold ring (id GateCardHoldRing), and Cancel (id GateCardBack).
+# LIMIT: sideways, the title and the step are read only by the screenshot; that the step was kept is asserted by the ring, and Cancel is tapped upright.
 # iOS only: the arguments are passed once, at launch; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
 # expect-log: HOOK skip-first-run ok
 # expect-log: [Landscape] gate mode=ShortCard step=hold cardWidth=470
@@ -40,11 +41,16 @@ onFlowComplete:
 - tapOn:
     id: GalleryLock
     waitToSettleTimeoutMs: 300
-# The card: its own label only (see LIMIT). The sheet's text (with the full stop) must be gone, or this is still the sheet.
+# The card: its label and its children (Slice 650). The sheet's text (with the full stop) must be gone, or this is still the sheet.
 - extendedWaitUntil:
     visible: "For grown-ups"
     timeout: 15000
 - assertNotVisible: "Press and hold for 3 seconds."
+- assertVisible:
+    id: GateCardHoldRing
+- assertVisible:
+    id: GateCardBack
+- assertVisible: "Cancel"
 - takeScreenshot: ios-landscape-gate
 # Upright: the same hold step in the bottom sheet (its text has the full stop).
 - setOrientation: PORTRAIT
@@ -63,7 +69,12 @@ onFlowComplete:
     visible: "For grown-ups"
     timeout: 15000
 - assertNotVisible: "Press and hold for 3 seconds."
-# Upright once more: still the hold step, and Cancel is reachable in the sheet (not asserted inside the card).
+# Still the hold step in the card: the ring and Cancel are reachable again.
+- assertVisible:
+    id: GateCardHoldRing
+- assertVisible:
+    id: GateCardBack
+# Upright once more: still the hold step, and Cancel is reachable in the sheet.
 - setOrientation: PORTRAIT
 - waitForAnimationToEnd:
     timeout: 5000
