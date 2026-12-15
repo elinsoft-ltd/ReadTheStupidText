@@ -100,5 +100,3 @@ Findings files (in `D:\ReadTheStupidText-worktrees\reviews\`):
 - [chrome] iOS simulator verdict (before part 3): still FAILING in run 48989165724 (2 stalls of 500 ms or more: a 738 ms, b 772 ms); needs the fix of item 4 and a rerun of `dinoreader-ios-sim.yml` with `.maestro/dino/ios-subscription-flip.yaml` until the verdict step passes.
 - [chrome] Item 3 on iOS (range remove, `events=` count): not measured.
 - [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
-
-resume: 2026-12-15T06:55:34.725Z work saved after a usage limit: 7 uncommitted file(s) committed and pushed to feat/s606-3; read the diff against origin/main and continue from the ledger stage.

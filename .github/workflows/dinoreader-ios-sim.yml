@@ -605,6 +605,9 @@ jobs:
           # Slice 601: the whole file's [Main], [Subscription] and HOOK lines (no head cut), each with its line number in the trace so their order against the [Layout] lines can be told.
           echo "== [Main] / [Subscription] / HOOK lines of the whole trace (<line number in the trace>:<line>)"
           grep -n -E '^(\[Main\]|\[Subscription\]|HOOK)' "$TRACE" || echo "(none)"
+          # Slice 606 part 3: the `[Layout] uikit`, `[Layout] after`, `[Layout] no-dispatcher` and `[Layout] no-platform-view` lines are what the run is read for: printed always, with their line numbers, bounded to 200 lines.
+          echo "== [Layout] uikit / after / no-dispatcher / no-platform-view lines (<line number in the trace>:<line>, first 200)"
+          grep -n -E '^\[Layout\] (uikit|after|no-dispatcher|no-platform-view)' "$TRACE" | head -n 200 || true
           if ! grep -q '\[Layout\] slow page=' "$TRACE"; then
             echo "layout-trace.log exists but holds no slow line: the trace ran and no page had a burst of 40 layout events or 500 ms."
             { echo "### Layout trace lines"; echo "The trace ran: no slow page."; } >> "$GITHUB_STEP_SUMMARY"
