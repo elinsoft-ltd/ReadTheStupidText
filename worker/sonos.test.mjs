@@ -382,8 +382,8 @@ const [ID_ZEBRA, ID_APPLE, ID_PAID, ID_LONG] = SHELF_IDS;
 function shelfBooks() {
   const pack = (seconds) => ({ version: 3, bytes: 5, listenSeconds: seconds });
   return [
-    [ID_ZEBRA, metaOf("The Zebra", { tags: ["New"], ageMin: 3, ageMax: 5, added: "2026-11-20", titles: { fa: "پرنده" }, audio: { en: pack(300), fa: pack(300), de: pack(300) } }), ["en", "fa", "de"]],
-    [ID_APPLE, metaOf("Apple Tale", { tags: ["New"], ageMin: 3, ageMax: 9, added: "2026-11-25", titles: { fa: "آب" }, audio: { en: pack(500), fa: pack(500) } }), ["en", "fa"]],
+    [ID_ZEBRA, metaOf("The Zebra", { ageMin: 3, ageMax: 5, added: "2026-11-20", titles: { fa: "پرنده" }, audio: { en: pack(300), fa: pack(300), de: pack(300) } }), ["en", "fa", "de"]],
+    [ID_APPLE, metaOf("Apple Tale", { ageMin: 3, ageMax: 9, added: "2026-11-25", titles: { fa: "آب" }, audio: { en: pack(500), fa: pack(500) } }), ["en", "fa"]],
     [ID_PAID, metaOf("Big Paid", { access: "paid", ageMin: 6, ageMax: 9, added: "2026-10-01", titles: { fa: "بزرگ" }, audio: { en: pack(700), fa: pack(700) } }), ["en", "fa"]],
     [ID_LONG, metaOf("Long Free", { added: "2026-09-01", audio: { en: pack(900) } }), ["en"]],
   ];
@@ -430,7 +430,8 @@ test("a shelf is playable, hidden when empty, and its books follow the shelf's r
   assert.match(root, /<id>lang:en\/others<\/id>.*?<canPlay>false<\/canPlay>/);
   const bedtime = (await browseWith("lang:en/bedtime")).text;
   assert.deepEqual(idsOf(bedtime), [`track:en:${ID_ZEBRA}`, `track:en:${ID_APPLE}`], "shortest first");
-  assert.deepEqual(idsOf((await browseWith("lang:en/new")).text), [`track:en:${ID_APPLE}`, `track:en:${ID_ZEBRA}`], "newest first");
+  // Slice 643: the computed tag. The 3 newest books are New; Long Free, the oldest of the 4, is not.
+  assert.deepEqual(idsOf((await browseWith("lang:en/new")).text), [`track:en:${ID_APPLE}`, `track:en:${ID_ZEBRA}`, `track:en:${ID_PAID}`], "newest first");
   assert.deepEqual(idsOf((await browseWith("lang:en/age-3-5")).text), [`track:en:${ID_APPLE}`, `track:en:${ID_ZEBRA}`]);
   assert.deepEqual(idsOf((await browseWith("lang:en/age-6-9")).text), [`track:en:${ID_APPLE}`, `track:en:${ID_PAID}`], "a 3-9 book is on both age shelves");
   assert.deepEqual(idsOf((await browseWith("lang:en/free")).text), [`track:en:${ID_APPLE}`, `track:en:${ID_LONG}`, `track:en:${ID_ZEBRA}`]);
@@ -533,8 +534,11 @@ test("the catalog token changes when a shelf's contents or labels change, not on
   const token = async (bucket) => (await call("getLastUpdate", "", { bucket })).text.match(/<catalog>([^<]*)<\/catalog>/)[1];
   const base = await token(shelfEnv());
   assert.equal(await token(shelfEnv()), base);
-  const retagged = shelfBooks().map(([id, meta, langs]) => [id, id === ID_LONG ? { ...meta, tags: ["New"] } : meta, langs]);
-  assert.notEqual(await token({ DOWNLOADS: bucketOf(retagged.flatMap(([id, meta, langs]) => bookFiles(id, meta, langs))) }), base);
+  // Slice 643: a newer book with no track takes a place among the 3 newest, so Big Paid loses New and nothing else about any track changes.
+  const newer = [...shelfBooks(), ["7d0e5a4e000040008000000000000015", metaOf("Silent Newer", { added: "2026-11-30" }), []]];
+  const retagged = { DOWNLOADS: bucketOf(newer.flatMap(([id, meta, langs]) => bookFiles(id, meta, langs))) };
+  assert.deepEqual(idsOf((await browseWith("lang:en/new", { bucket: retagged })).text), [`track:en:${ID_APPLE}`, `track:en:${ID_ZEBRA}`]);
+  assert.notEqual(await token(retagged), base);
   const one = { language: "en", storyId: "a", title: "A", version: 1, seconds: 5, tags: [], ageMin: null, ageMax: null, added: null, paid: false };
   assert.notEqual(catalogToken([one], "https://a.test"), catalogToken([one], "https://b.test"), "art URLs are part of the token");
   assert.notEqual(catalogToken([one]), catalogToken([{ ...one, seconds: 9000 }]));

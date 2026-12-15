@@ -340,29 +340,14 @@ public sealed class BookBuilderTests : IDisposable
         Assert.Contains("unknown: xx", message);
     }
 
-    // Slice 260: tags are the user's hand-set list in book.json; an unknown or wrong-case name fails check, naming the file.
-    [Theory]
-    [InlineData("Sale")]
-    [InlineData("hot")]
-    public void ABookJson_WithAnUnknownTag_FailsWithTheFileNamed(string tag)
-    {
-        BookFolder book = TinyBook("One.");
-        Books.WriteInfo(book.Dir, book.Info with { Tags = ["New", tag] });
-
-        string message = Assert.Throws<InvalidOperationException>(() => Books.ReadInfo(book.Dir)).Message;
-        Assert.Contains(Path.Combine(book.Dir, BookFolder.BookFile), message);
-        Assert.Contains($"unknown name(s) {tag}", message);
-    }
-
+    // Slice 643: a book.json may still hold the old hand-set tags array; nothing reads or checks it.
     [Fact]
-    public void ABookJson_WithTheFourKnownTags_ReadsBack_AndARepeatFails()
+    public void ABookJson_WithAnOldTagsArray_ReadsWithoutAnError()
     {
         BookFolder book = TinyBook("One.");
-        Books.WriteInfo(book.Dir, book.Info with { Tags = ["Hot", "Popular", "Recommended", "New"] });
-        Assert.Equal(["Hot", "Popular", "Recommended", "New"], Books.ReadInfo(book.Dir).Tags!);
+        Books.WriteInfo(book.Dir, book.Info with { Tags = JsonSerializer.SerializeToElement(new[] { "Hot", "Hot", "Sale" }) });
 
-        Books.WriteInfo(book.Dir, book.Info with { Tags = ["Hot", "Hot"] });
-        Assert.Contains("repeats Hot", Assert.Throws<InvalidOperationException>(() => Books.ReadInfo(book.Dir)).Message);
+        Assert.NotNull(Books.ReadInfo(book.Dir).Tags);
     }
 
     // Slice 346: access is free or paid (a closed set; left out means paid) and productId a store id; neither is part of the hash, so marking a book never bumps its version.
@@ -396,20 +381,20 @@ public sealed class BookBuilderTests : IDisposable
         BookFolder book = TinyBook("One.");
         string hash = BookHash.Of(book);
 
-        Assert.Equal(hash, BookHash.Of(new BookFolder(book.Stem, book.Dir, book.Info with { Tags = ["Hot", "New"] })));
+        Assert.Equal(hash, BookHash.Of(new BookFolder(book.Stem, book.Dir, book.Info with { Tags = JsonSerializer.SerializeToElement(new[] { "Hot", "New" }) })));
     }
 
     [Fact]
-    public void MetaJson_CarriesTagsInListOrder_AndTheGivenPackageBytes_AndNeitherWhenAbsent()
+    public void MetaJson_CarriesTheGivenPackageBytes_AndNoneWhenAbsent_AndNeverTags()
     {
         StoreStorySpec spec = Books.StoreOnly[0].ToSpec();
         Story story = StoreBuilder.Build(spec);
 
-        using JsonDocument tagged = JsonDocument.Parse(StoreBuilder.MetaJson(spec with { Tags = ["New", "Hot"] }, story, 9_000_000));
-        Assert.Equal(["Hot", "New"], tagged.RootElement.GetProperty("tags").EnumerateArray().Select(t => t.GetString()));
-        Assert.Equal(9_000_000, tagged.RootElement.GetProperty("bytes").GetInt64());
+        using JsonDocument sized = JsonDocument.Parse(StoreBuilder.MetaJson(spec, story, 9_000_000));
+        Assert.False(sized.RootElement.TryGetProperty("tags", out _));
+        Assert.Equal(9_000_000, sized.RootElement.GetProperty("bytes").GetInt64());
 
-        using JsonDocument plain = JsonDocument.Parse(StoreBuilder.MetaJson(spec with { Tags = null }, story));
+        using JsonDocument plain = JsonDocument.Parse(StoreBuilder.MetaJson(spec, story));
         Assert.False(plain.RootElement.TryGetProperty("tags", out _));
         Assert.False(plain.RootElement.TryGetProperty("bytes", out _));
     }

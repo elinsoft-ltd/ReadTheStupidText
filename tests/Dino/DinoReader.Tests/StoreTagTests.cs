@@ -14,15 +14,16 @@ public class StoreTagTests
     private static string Id2(int n) => n.ToString("x2") + Id[2..];
 
     [Theory]
-    [InlineData("Hot", StoreTag.Hot)]
-    [InlineData("Popular", StoreTag.Popular)]
-    [InlineData("Recommended", StoreTag.Recommended)]
     [InlineData("New", StoreTag.New)]
-    public void Parse_AcceptsTheFourNamesExactly(string name, StoreTag expected) => Assert.Equal(expected, StoreTags.Parse(name));
+    [InlineData("KidsFavourite", StoreTag.KidsFavourite)]
+    [InlineData("Popular", StoreTag.Popular)]
+    public void Parse_AcceptsTheThreeNamesExactly(string name, StoreTag expected) => Assert.Equal(expected, StoreTags.Parse(name));
 
     [Theory]
-    [InlineData("hot")]
+    [InlineData("popular")]
     [InlineData("NEW")]
+    [InlineData("Hot")] // Slice 643: dropped
+    [InlineData("Recommended")]
     [InlineData("Sale")]
     [InlineData("")]
     [InlineData(null)]
@@ -31,14 +32,14 @@ public class StoreTagTests
     [Fact]
     public void Listing_ReadsTagsInListOrder_DropsUnknownAndRepeated()
     {
-        string json = $$"""{"stories":[{{Entry(Id, ",\"tags\":[\"New\",\"Hot\",\"Hot\",\"hot\",\"Sale\",7]")}}]}""";
-        Assert.Equal([StoreTag.Hot, StoreTag.New], Assert.Single(StoreCatalog.Parse(json)).TagList);
+        string json = $$"""{"stories":[{{Entry(Id, ",\"tags\":[\"Popular\",\"New\",\"New\",\"new\",\"Sale\",7]")}}]}""";
+        Assert.Equal([StoreTag.New, StoreTag.Popular], Assert.Single(StoreCatalog.Parse(json)).TagList);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData(",\"tags\":null")]
-    [InlineData(",\"tags\":\"Hot\"")]
+    [InlineData(",\"tags\":\"New\"")]
     [InlineData(",\"tags\":[]")]
     public void Listing_WithNoUsableTags_HasNoBadges(string extra)
     {
@@ -50,14 +51,14 @@ public class StoreTagTests
     [Fact]
     public void ACard_ShowsAtMostTwoBadges_InListOrder()
     {
-        Assert.Equal([StoreTag.Hot, StoreTag.Popular], StoreTags.Badges([StoreTag.New, StoreTag.Popular, StoreTag.Hot, StoreTag.Recommended]));
-        Assert.Equal([StoreTag.Recommended], StoreTags.Badges([StoreTag.Recommended, StoreTag.Recommended]));
+        Assert.Equal([StoreTag.New, StoreTag.KidsFavourite], StoreTags.Badges([StoreTag.Popular, StoreTag.KidsFavourite, StoreTag.New]));
+        Assert.Equal([StoreTag.Popular], StoreTags.Badges([StoreTag.Popular, StoreTag.Popular]));
     }
 
     [Fact]
     public void TaggedBooksListFirst_ThenTheListOrderInsideEachGroup()
     {
-        string json = $$"""{"stories":[{{Entry(Id2(1))}},{{Entry(Id2(2), ",\"tags\":[\"New\"]")}},{{Entry(Id2(3))}},{{Entry(Id2(4), ",\"tags\":[\"Hot\"]")}}]}""";
+        string json = $$"""{"stories":[{{Entry(Id2(1))}},{{Entry(Id2(2), ",\"tags\":[\"New\"]")}},{{Entry(Id2(3))}},{{Entry(Id2(4), ",\"tags\":[\"Popular\"]")}}]}""";
         Assert.Equal([Id2(2), Id2(4), Id2(1), Id2(3)], StoreCatalog.Parse(json).Select(i => i.Id));
     }
 

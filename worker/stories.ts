@@ -48,6 +48,8 @@ import { TestAnswerKind } from "./entitlements/purchase-test.ts";
 import type { TestAnswer, TestSource } from "./entitlements/purchase-test.ts";
 import { ProductFamily, isProductId, printProductOf, productsUnlocking } from "./products.ts";
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
+import { storeTagsOf } from "./store-tags.ts";
+import type { StoreTag } from "./store-tags.ts";
 
 export const STORIES_API_PATH = "/api/stories";
 const STORY_PATH_PREFIX = "/api/stories/";
@@ -81,7 +83,7 @@ const REBUILD_BUDGET_MS = 3000;
 const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for every caller of buildEntries
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 /** Bump when a StoryEntry field is added, renamed or reshaped: an older copy in the Cache API is then never read. */
-const SHARED_SCHEMA_VERSION = 2; // Slice 470: 2 adds meta.addedAt
+const SHARED_SCHEMA_VERSION = 3; // Slice 470: 2 adds meta.addedAt; Slice 643: 3 moves tags from meta to the entry
 const SHARED_CATALOGUE_URL = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
 const MAX_STORIES = 200;
 const MAX_TITLE_LENGTH = 200;
@@ -102,10 +104,6 @@ const MAX_LISTEN_SECONDS = 86_400;
 const MAX_LISTED_SCHEMAS = 10;
 const MAX_AUDIO_BYTES = 2_000_000_000;
 const POSITIVE_INTEGER = /^[1-9]\d{0,8}$/;
-
-/** Slice 260: the closed set of store tags, in the order a card shows them. Parsing is case-sensitive. */
-export const STORE_TAGS = ["Hot", "Popular", "Recommended", "New"] as const;
-export type StoreTag = (typeof STORE_TAGS)[number];
 
 /** Slice 346: whether a book is sold. Closed set; a meta without `access` (or with anything but "free") is paid, as a book's `book.json` is. */
 export const BOOK_ACCESS = ["free", "paid"] as const;
@@ -150,8 +148,6 @@ export interface StoryMeta {
   readonly creditsByLanguage: Readonly<Record<string, string>> | null;
   /** Slice 246 B2: the audio pack each book language has (pack version and zip size), the store builder's copy of the book's pack record; null when the book has none. Old apps ignore it. */
   readonly audio: Readonly<Record<string, AudioPackInfo>> | null;
-  /** Slice 260: the store tags the user set in the book's `book.json`, only the four known names, deduplicated, in list order (Hot, Popular, Recommended, New); empty when none. */
-  readonly tags: readonly StoreTag[];
   /** Slice 260: the size of the `story-v<n>.dino` package in bytes; null when absent or not a positive integer. */
   readonly bytes: number | null;
   /** Slice 375 B: the size of the `story-v<n>.hd.dino` high-res package in bytes; null when meta does not list one. */
@@ -190,6 +186,8 @@ export interface StoryEntry {
   readonly heldHd?: readonly number[];
   /** Slice 463: the versions of `story-v<n>.quick.dino` the folder holds; absent = none known. */
   readonly heldQuick?: readonly number[];
+  /** Slice 643: the store tags worked out over all books (at most one, `storeTagsOf`); absent = none. meta.json's `tags` are never read. */
+  readonly tags?: readonly StoreTag[];
 }
 
 interface Folder {
@@ -368,12 +366,6 @@ function parseLanguageTexts(raw: unknown, maxLength: number): Record<string, str
   return Object.keys(kept).length > 0 ? kept : null;
 }
 
-/** Slice 260: the known tag names of a `tags` array, deduplicated and in list order; a wrong-typed value, an unknown or wrong-case name is dropped. */
-export function parseTags(raw: unknown): StoreTag[] {
-  if (!Array.isArray(raw)) return [];
-  return STORE_TAGS.filter((tag) => raw.includes(tag));
-}
-
 /** A checked meta, or null when a required field is missing or malformed (the story is then not offered). */
 export function parseMeta(parsed: unknown): StoryMeta | null {
   if (typeof parsed !== "object" || parsed === null) return null;
@@ -399,7 +391,6 @@ export function parseMeta(parsed: unknown): StoryMeta | null {
     titles: parseTitles(raw["titles"]),
     creditsByLanguage: parseCreditsByLanguage(raw["creditsByLanguage"]),
     audio: parseAudio(raw["audio"]),
-    tags: parseTags(raw["tags"]),
     bytes: positiveIntegerOrNull(raw["bytes"]),
     hdBytes: positiveIntegerOrNull(raw["hdBytes"]),
     quickBytes: positiveIntegerOrNull(raw["quickBytes"]),
@@ -454,10 +445,23 @@ function releaseKey(entry: StoryEntry): string {
 
 /** Slice 260 (470): tagged books first, then newest first by `addedAt` (falling back to `added`), then by title and id so equal dates stay in one order. */
 export function compareEntries(a: StoryEntry, b: StoryEntry): number {
-  const byTagged = Number(b.meta.tags.length > 0) - Number(a.meta.tags.length > 0);
+  const byTagged = Number(isTagged(b)) - Number(isTagged(a));
   if (byTagged !== 0) return byTagged;
   const byDate = releaseKey(b).localeCompare(releaseKey(a));
   return byDate !== 0 ? byDate : a.meta.title.localeCompare(b.meta.title) || a.id.localeCompare(b.id);
+}
+
+function isTagged(entry: StoryEntry): boolean {
+  return (entry.tags?.length ?? 0) > 0;
+}
+
+/** Slice 643: every entry with its tag, worked out over all of them at once. */
+function withStoreTags(entries: readonly StoryEntry[]): StoryEntry[] {
+  const tags = storeTagsOf(entries.map((entry) => ({ id: entry.id, added: releaseKey(entry) || null })), Date.now());
+  return entries.map((entry) => {
+    const tag = tags.get(entry.id);
+    return { ...entry, tags: tag === undefined ? [] : [tag] };
+  });
 }
 
 export interface ListItem {
@@ -557,7 +561,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     titles: entry.meta.titles,
     creditsByLanguage: entry.meta.creditsByLanguage,
     audio: audioItems(entry, base),
-    tags: entry.meta.tags,
+    tags: entry.tags ?? [],
     bytes: entry.meta.bytes,
     access: entry.meta.access,
     productId: entry.meta.productId,
@@ -616,7 +620,7 @@ async function buildEntries(bucket: R2Bucket): Promise<StoryEntry[]> {
   const ids = completeIds(folders).slice(0, MAX_STORIES);
   // Slice 283 F3: meta.json reads run at a fixed concurrency (META_READ_CONCURRENCY), a sliding window: not all at once, not in sequential batches.
   const entries = await mapWithConcurrency(ids, META_READ_CONCURRENCY, (id) => entryFor(bucket, id, folders.get(id) ?? emptyFolder()));
-  return entries.filter((entry): entry is StoryEntry => entry !== null).sort(compareEntries);
+  return withStoreTags(entries.filter((entry): entry is StoryEntry => entry !== null)).sort(compareEntries);
 }
 
 async function mapWithConcurrency<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {

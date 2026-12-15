@@ -84,7 +84,9 @@
         "fa": "بازنویسی از ازوپ."
       },
       "audio": null,
-      "tags": [],
+      "tags": [
+        "New"
+      ],
       "bytes": 3000000,
       "access": "free",
       "productId": "uk.sirous.dinoreader.book.lion-and-mouse",
