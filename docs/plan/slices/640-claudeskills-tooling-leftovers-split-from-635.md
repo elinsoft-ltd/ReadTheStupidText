@@ -5,7 +5,7 @@
 
 Note (2026-12-14-1531 feedback loop): moved from `parked` back to `planned` so the next night retries items 2 and 3. Park reason was: "outside: owner runs install.ps1 (statusLine drift, item 19) and the leftover worktree D:/ClaudeSkills-worktrees/raw-fetch-retry removal (item 18)".
 
-resume: ClaudeSkills #728 (Slice 117, merge without Actions checks) merges first (https://github.com/ashkansirous/ClaudeSkills/pull/728); then #726, #727 and #724 merge on the local gate. Checks there never start (workflows off by the owner's choice), so do not wait for them.
+resume: (2026-12-15) The guard change (work item 6 below) is built but NOT shippable: after two fix rounds, `D:/ReadTheStupidText-worktrees/reviews/640-guard-medium2.md` still has 3 important let-throughs ("no, there's a bug", "first fix the cover" / "maybe next week", "the screenshots aren't ready" leave an approval standing that the current guard on `main` denies). The code is uncommitted in `D:/ClaudeSkills-worktrees/s640-2` (branch `feat/s640-2`); earlier findings: `640-guard-high.md`, `640-guard-medium.md`. Next: redesign, do not add more hold phrases. A list of withdrawal wordings fails open; try the reverse (an older approval survives only a short allow-list of later messages, such as acknowledgements and progress questions, and any other message ends it), and say in the slice file which follow-ups then need a new ask. Until a clean review, `main` keeps the latest-message rule. ClaudeSkills #724, #726, #727 and #728 are merged (read 2026-12-15).
 
 Split out of Slice 635 (a 58-item bag, past the 15-item rule of Slice 94). All work is in D:\ClaudeSkills (branch, PR, merge, then `install.ps1`). The item text and Verify lines are in Slice 635 under the same numbers; the slice file of 635 wins on wording. No outside waits.
 
@@ -16,7 +16,7 @@ Split out of Slice 635 (a 58-item bag, past the 15-item rule of Slice 94). All w
   - Built: 5, 6, 15, 16, 19 (the warning), 20.
   - Left, 18: the fetch retry is on ClaudeSkills `main` (with an extra fix). The old uncommitted edit of `run-all-waves.ps1` is saved to `D:/ClaudeSkills-worktrees/reviews/640-raw-fetch-retry.patch` and reverted, so `D:/ClaudeSkills-worktrees/raw-fetch-retry` is clean, but after-merge keeps it (its branch has no merged PR) and the coordinator may not run `git worktree remove`.
   - Left, 19: `settings-hooks-check.mjs --drift` still reports `statusLine.command` drift in `~/.claude/settings.json` (exit 1); `install.ps1` was denied earlier and not retried.
-- [ ] 3. Items 28, 29, 31, 34, 35, 40, 41, 42, 45, 46, 47, 48.
+- [x] 3. Items 28, 29, 31, 34, 35, 40, 41, 42, 45, 46, 47, 48. *(28 merged: ClaudeSkills PR #727, 2026-12-14T17:46Z.)*
   - Built: 29, 31, 34, 35, 40, 41, 42, 45, 46, 47, 48.
   - 35: the leftover worktree `s621-a` is removed too.
   - 41: `run-checks` ran `node --test` and `line-endings` with no permission denial (no allow rule was added).
@@ -28,7 +28,7 @@ Split out of Slice 635 (a 58-item bag, past the 15-item rule of Slice 94). All w
   - Built: 66, 67, 72, 73, 74, 75, 77, 78, 80, and the `next-slice.mjs` half of 70.
   - 70, the line itself: not needed any more, since Slices 629 and 618 no longer wait on the owner (the screens are in the repo since d90d20611).
 
-Item 2 of 635 (count owner messages since the assistant's last store question) joins this slice once the owner answers.
+- [ ] 6. Item 2 of 635 (count owner messages since the assistant's last store question). Decided 2026-12-14, no owner answer needed. Built, not merged: see the resume note.
 
 **Touches:** ClaudeSkills `skills/feedback-loop/`, `skills/run-all-waves/`, `skills/run-wave/`, `skills/plan-cleanup-check/SKILL.md`, `agents/ship-branch.md`
 
@@ -93,6 +93,8 @@ review read: D:/ClaudeSkills-worktrees/reviews/640-skills-tests-medium.md findin
 - Skipped #8 (`D:/ClaudeSkills-worktrees/reviews/640-28-high.md`): "is not anchored: a new untracked source file" - a small finding, left open under the important-findings-only rule.
 - Skipped #9 (`D:/ClaudeSkills-worktrees/reviews/640-28-high.md`): "the refusal still says the code changed after the review" - a small finding about message wording, left open under the important-findings-only rule.
 - Skipped #10 (`D:/ClaudeSkills-worktrees/reviews/640-28-high.md`): "The allow-lines-only exemption is wider than merge-gate's" - a small finding, left open under the important-findings-only rule; merge-gate still refuses that case at `gh pr merge`.
+- Skipped #13 (`reviews/640-guard-high.md`): "pre-existing and documented in the code: a write whose store cannot be told needs only some ask." - a small finding, not promoted; left unfixed by the fix brief.
+- Skipped #14 (`reviews/640-guard-high.md`): "the deny text still says "in that turn" although an ask now lasts across turns after a store question; home/rules/store-publishing.md line 3 and deploy-guard.mjs line 17 say the same." - a small finding about wording, not promoted; left unfixed by the fix brief.
 
 ## Review
 
