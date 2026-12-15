@@ -87,6 +87,8 @@ Assert-Findings 'expect-log-review-ok.yaml' @()
 Assert-Findings 'expect-log-start-anchored.yaml' @(New-Expect 2 'differs from every log template')   # review #4: `[Reading] ` ends a piece before a hole, but the words after it do not follow any template
 Assert-Findings 'expect-log-source-kinds.yaml' @()   # a marker logged by a Swift file, a literal cut at its first value, and one starting with a value (a warning, not a finding)
 Assert-Findings 'expect-log-escapes.yaml' @()   # Slice 406 item 3d: a marker in a C# verbatim string and one in a Kotlin-escaped string are found
+# Slice 595 items 5, 7, 21: a marker only ever glued to more of its token fails (in every expect-*log header); a whole token and a "=" prefix pass; an empty expect-crash reason fails.
+Assert-Findings 'expect-log-glued.yaml' @((New-Expect 1 'followed by a word character'), (New-Expect 2 'followed by a word character'), (New-Expect 5 'needs the reason'))
 # Slice 406 item 3c: several flows joined with ';' are linted in one call, markers checked against the source.
 $multi = Invoke-Lint ((Join-Path $fixtures 'expect-log-ok.yaml') + ';' + (Join-Path $fixtures 'expect-log-missing-source.yaml')) ''
 Assert-Equal 'two flows in one call: the one with a missing marker is reported' 1 @($multi.Findings | Where-Object { $_ -match 'expect-log-missing-source.*appears nowhere' }).Count

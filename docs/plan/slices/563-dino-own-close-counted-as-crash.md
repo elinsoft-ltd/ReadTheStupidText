@@ -40,11 +40,11 @@ or disproves it. Slice 400's plan-cleanup checks counted 8 Android `unclean_exit
 
 ## Not yet verified
 
-None.
+- [agent] The changed `close-question-no-crash` flow (Slice 595 item 21: it now also asserts no `unclean exit` line on the restart) has not run on a device.
 
 ## Verification
 
-- Item 5 passes and the item 6 flow's `closing on purpose` line is read (the restart itself is not asserted by the flow); `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj`.
+- Item 5 passes and the item 6 flow's `closing on purpose` line is read; since Slice 595 item 21 the flow also fails on an `unclean exit` line (`expect-no-log`); `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj`.
 - *Watch* (Outstanding work, not this slice): after a release with this fix reaches users, Android `unclean_exit` rows whose last page is the close question drop to zero.
 
 #### From review

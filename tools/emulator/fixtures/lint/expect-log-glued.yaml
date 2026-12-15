@@ -1,0 +1,8 @@
+# expect-log: [Push] tap since
+# expect-no-log: [Push] tap since
+# expect-log-once: [Push] tap sinceboot
+# expect-log: [Push] held ms=
+# expect-crash:
+appId: uk.sirous.dinoreader.dbg
+---
+- back

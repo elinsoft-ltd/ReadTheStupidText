@@ -372,6 +372,9 @@ public static class FallbackReason
     /// <summary>Slice 642 (area "config", iOS): Firebase could not be configured from GoogleService-Info.plist; the app runs without push.</summary>
     public const string PushConfigFailed = "push_config_failed";
 
+    /// <summary>Slice 595 (any area): work nobody awaits (<see cref="BackgroundWork"/>) failed and no more exact reason fits; the default of its <c>Run</c>.</summary>
+    public const string BackgroundFailed = "background_failed";
+
     public static IReadOnlyList<string> All { get; } =
     [
         NoPack, PackFailed, TextMismatch, ClipMissing, Partial,
@@ -387,7 +390,7 @@ public static class FallbackReason
         FileMissing, NoClip, AnimalClipCopyFailed, AnimalClipPlayFailed,
         BackCoverMissing, WaitingWifi, PackMissingOnPlay, PricesMissing, BillingError, DownloadRefused, PurchaseNotValid, OnboardingTryNotDeleted,
         StoreTimeout, StoreNoNetwork, StoreDns, StoreTls, StoreHttp5xx, StoreHttp4xx, StoreNotAssociated, StoreNoWindow, StoreSettleTimeout,
-        QuickUpgradeFailed, PushConfigFailed,
+        QuickUpgradeFailed, PushConfigFailed, BackgroundFailed,
         StoryIdMismatch, StoryEmpty, StoryInvalid, StoryNewerVersion, StoryNoPages, StoryMissingFields, StoryListingCleanupFailed,
         ShelfRebuildTimeout, ShelfRebuildCancelled, ShelfRebuildIo, ShelfRebuildLayout, ShelfRebuildLibrary, ShelfRebuildOther,
         OwnBooksCleanupFailed, OwnBookDeleteFailed, BackupBookUnapplied,

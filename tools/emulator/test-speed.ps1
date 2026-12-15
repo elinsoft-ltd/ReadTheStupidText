@@ -60,6 +60,15 @@ $anr = '11-01 10:00:00.000  500  520 E ActivityManager: ANR in uk.sirous.readthe
 Assert-Equal 'anr: found' 1 @(Find-AppCrashLines '' $anr $pkg).Count
 Assert-Equal 'anr: prefix package is not a match' 0 @(Find-AppCrashLines '' $anr 'uk.sirous.readthestupidtext.extra').Count
 
+# Slice 595 item 7: one expected death is excused, anything more is not.
+Assert-Equal 'expect-crash: one Process: line death is excused' 0 @(Find-UnexpectedCrashLines $crashLog '' $pkg $true).Count
+Assert-Equal 'expect-crash: a tombstone and its signal line are one death' 0 @(Find-UnexpectedCrashLines $native '' $pkg $true).Count
+Assert-Equal 'expect-crash: a second process death still fails' $true (@(Find-UnexpectedCrashLines ($crashLog + "`n" + $native) '' $pkg $true).Count -gt 0)
+Assert-Equal 'expect-crash: an ANR still fails' $true (@(Find-UnexpectedCrashLines $crashLog $anr $pkg $true).Count -gt 0)
+Assert-Equal 'no expect-crash: the same death fails' 4 @(Find-UnexpectedCrashLines $crashLog '' $pkg).Count
+Assert-Equal 'expect-crash: the probe does not report the expected death' $false (& (New-AppCrashProbe 'emulator-5554' $pkg @{ CrashLog = '' } { param($s) $crashLog } $true))
+Assert-Equal 'expect-crash: the probe reports a second death' $true (& (New-AppCrashProbe 'emulator-5554' $pkg @{ CrashLog = '' } { param($s) $crashLog + "`n" + $native } $true))
+
 # item 4: split
 $four = Split-FlowNames @('a', 'b', 'c', 'd') $true
 Assert-Equal 'split 4: first' 'a,b' ($four.First -join ',')
