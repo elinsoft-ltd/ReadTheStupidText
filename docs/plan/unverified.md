@@ -151,7 +151,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 561: Dino: the iOS checks that need no real iPhone run on the simulator ([slice](slices/561-dino-ios-checks-on-the-simulator.md))
 - [cloud] Not yet proven on the simulator: the drag drop slot (`swipe` moves nothing on iOS 27.2), the 1x default (the assert also matches the option label), the Farsi half of the line reader, and the pictures and looks the passed-lines paragraph names.
-- [cloud] Batch 4 line 814 (Slice 248): the log marker `[Reading] left the page, read stopped` was not seen in run 48464596446. (live check 2026-12-13: unreachable: run 49133144310 lost the simulator before `ios-leave-book-stops-read` ran)
+- [cloud] The sideways Record page: `ios-landscape-record` failed twice (Slice 651).
+- [cloud] The sideways shelf and book sheet: `ios-landscape-shelf` failed twice (Slice 652).
+- [cloud] The sideways gate: `ios-landscape-gate` failed twice (Slice 653).
+- [cloud] Two picture sizes on an iPad: run 49440984394 proves the high-res size was chosen, not that the pictures were installed.
+- [session] The iPad reorder layer's empty left band (run 49414156210, shot `ios-reorder-layer`) was not compared with the mock.
+- [cloud] The intro wizard and first run held sideways on an iPhone: no iOS flow.
+- [cloud] The locked portrait shelf header and Lock tab, the blank picker covers and the voice-intro art: seen on batch 11 shots, not rerun or checked (Slice 646).
+- [cloud] The first-run pages after the voice intro: not shot.
 - [owner] Batch 4 lines 676/677 (Slice 323): the Vazirmatn font look is a person's read.
 
 ### Slice 485: Dino: the narrator says the book's name at the start and the ending line ([slice](slices/485-dino-spoken-title-and-ending.md))
@@ -658,7 +665,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The Duo `screenshotDisplayType` is unconfirmed in Apple's API: neither `ScreenshotDisplayType` nor `PreviewType` has a Duo value; read it live before any push.
 - [session] Real Duo render and captioned sets: after the first Duo CI run, run `store-media.mjs` `stills`/`cut`/`encode duo-outer|duo-inner` and `npm run render:duo` (check the 886 x 1920 preview with `store-size-check.ps1 -Target preview-duo`), then `store-captions.ps1 -Form iphone-duo-outer|iphone-duo-inner` and read the Duo `StatusPx` (132 / 185, estimates) and the `footage-cuts.json` lead-in against a real shot; none of this ran, no Duo footage or raw shot exists yet.
 - [session] The push (which iPhone display type Apple accepts for Duo) is not part of this slice: a Watch line, the owner's own ask that turn.
-- [agent] **Emulator:** the `test-store-screenshots` emulator step on AVD `RTST_Test` was never run ("no avd"; Slice 595 item 9). `tools/emulator/test-store-screenshots.ps1` passes, but it is a self-test with stubs and starts no emulator.
+- [session] **Emulator:** `store-screenshots.ps1 -App dino -Form phone` passed 2026-12-15 (151.0 s, 7 PNGs; Slice 595 item 9); the 7 pictures have not been viewed.
 
 ### Slice 434: Dino: Microsoft Store 1920 x 1080 shots and the landscape video ([slice](slices/434-dino-windows-store-shots-and-landscape-video.md))
 - [session] The dino-onboarding mic step failed once on the VM 2026-11-24 (run2.log: "FAIL R on the voice step started no recording and showed no microphone-off state (waited 15 s)"); recheck on main. The store-shots check follows `dino-onboarding-skip` and no longer runs that step. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
@@ -1082,7 +1089,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (TestFlight):** iPhone: Part C landscape.
 - [phone] **Device:** Part C: skipped lows: Cast rotation stops a playing sample, layout jump on focus, 3:4 picture column. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Tablet landscape (no tablet AVD): the controls row under the card and its left edge. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **For the owner (TestFlight):** iPhone landscape.
 - [phone] **Device:** VoiceOver / TalkBack order in landscape. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device (Claude compares a device screenshot with the mock; not the owner's):** Picture-only chip placement against frame 114 (the user's eye). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** A window 600-700 dp on the short side choosing rail versus row. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -1172,6 +1178,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 595: Feedback loop 2026-12-09-0923: repo tooling and test leftovers ([slice](slices/595-feedback-loop-2026-12-09-0923-leftovers.md))
+- [session] The tool self-tests under Windows PowerShell 5.1.
+- [session] The `expect-no-log` assertion of `close-question-no-crash.yaml` has not been shown to fail.
+- [session] The Worker change (`worker/events/lists.ts`) and the `Shared.Application` change are not live: after the batched release, confirm a Workers Builds run of main took the Worker change.
 - [session] **Emulator:** `.maestro/dino/lock.yaml` passes three runs in a row (item 3); the steadied waits have not run on a device.
 - [session] **Emulator:** `.maestro/dino/crash-report-reaches-stub.yaml` passes with its `# expect-crash:` line (item 7), and `.maestro/dino/close-question-no-crash.yaml` passes with its `# expect-no-log:` line (item 21).
 - [phone] **Device:** item 10: `adb shell settings get global stay_on_while_plugged_in` reads its old value after a `tools/phone` lease ends.
@@ -1180,6 +1189,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] unverified, no CI: `cloud/setup.test.mjs` (ClaudeSkills; POSIX legs and the Linux subset not run on a Windows host).
 
 ### Slice 640: ClaudeSkills tooling leftovers split from Slice 635 ([slice](slices/640-claudeskills-tooling-leftovers-split-from-635.md))
+- [owner] **You:** update the ClaudeSkills install (item 19, also Slice 635 item 19) | run `! powershell -NoProfile -Command "D:/ClaudeSkills/install.ps1"`
+- [owner] **You:** remove the old raw-fetch-retry worktree (item 18) | run `! git -C D:/ClaudeSkills worktree remove D:/ClaudeSkills-worktrees/raw-fetch-retry`
 - [session] No CI run of ClaudeSkills `tests` or `tests-windows` since they were re-enabled.
 - [session] The full ClaudeSkills suite was not rerun after the two test-only timing and date fixes (both files pass alone).
 - [session] The Linux-only tests were not run.
@@ -1195,8 +1206,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Item 16's Verify: a night's live-checks run lists the Chrome and Ninjalog lines as skipped (interactive-only), not failed.
 - [session] Item 31's Verify: one night with no `tail` denial.
 - [session] Item 57's Verify: a wave waits on a CI run with one background `wave-step.mjs run-wait` command.
-- [owner] **You:** clear the statusLine drift (item 19) | run `! powershell -NoProfile -Command "D:/ClaudeSkills/install.ps1"`
-- [owner] **You:** remove the old raw-fetch-retry worktree (item 18) | run `! git -C D:/ClaudeSkills worktree remove D:/ClaudeSkills-worktrees/raw-fetch-retry`
 - [owner] **You:** time one live Apple product apply (item 39; it writes to App Store Connect) | run `! powershell -NoProfile -Command "Measure-Command { node .github/scripts/store-products-local.mjs --apply --store apple | Out-Default }"`; it must finish without a timeout. Products: https://appstoreconnect.apple.com/apps/6825053435/distribution/subscriptions
 - [owner] **You:** with the first iOS version built from `dino-v1.139.5` or later, update App Privacy and the review notes (item 10) | at https://appstoreconnect.apple.com/apps/6825053435/distribution/privacy keep "Device ID" listed (not linked to identity, not used for tracking, app functionality; this answers the Slice 549 Device ID line for that version), and paste the text of `docs/store-listings/dino/app-review-notes.md` into that version's App Review notes at https://appstoreconnect.apple.com/apps/6825053435/distribution
 
@@ -1353,7 +1362,6 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 ### Slice 357: Server errors the user can see: standard messages per status ([slice](slices/357-server-error-messages.md))
 - [phone] **Device:** Dino shop list-failure panel text on a device: no list-error hook. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Windows VM: a refused Get on the Dino Windows head. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **For the owner (TestFlight):** iOS TestFlight: one refused Get.
 - [owner] **For the owner (native read):** Native read of the new strings in the 14 non-English languages.
 - [phone] **Device:** Dino shop: a failed Get while a background book update downloads the same book at the same moment (`StoreClient._downloadErrors` is keyed by book id; check3 #2). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [owner] **For the owner (decisions):** Part D: the `minVersion` change to `1.124.0` is open until paid books are switched on for everyone.
