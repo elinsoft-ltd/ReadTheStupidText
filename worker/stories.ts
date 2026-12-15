@@ -460,9 +460,10 @@ function tagCandidates(entries: readonly StoryEntry[]): TagCandidate[] {
   return entries.map((entry) => ({ id: entry.id, added: releaseKey(entry) || null }));
 }
 
-/** Slice 643: every entry with its tag: the saved ones, or New worked out over all of them when no day was saved. */
+/** Slice 643: every entry with its tag: New worked out live over all of them (a new book is New at once), then the saved Kids' favourite and Popular rows on the books that are not New. */
 function withStoreTags(entries: readonly StoryEntry[], saved: ReadonlyMap<string, StoreTag> | null): StoryEntry[] {
-  const tags = saved ?? storeTagsOf(tagCandidates(entries), Date.now());
+  const tags = new Map(storeTagsOf(tagCandidates(entries), Date.now()));
+  for (const [id, tag] of saved ?? []) if (tag !== "New" && !tags.has(id)) tags.set(id, tag);
   return entries.map((entry) => {
     const tag = tags.get(entry.id);
     return { ...entry, tags: tag === undefined ? [] : [tag] };
