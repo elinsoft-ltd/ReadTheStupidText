@@ -1,15 +1,15 @@
 ### Slice 620 — Dino: onboarding gets a "Music" step between Listen and Your voice
 **Product:** Dino
 
-*Planned 2026-12-11 from the owner's brief (canvas "Dino Reader playlists", row "2026-12-11", screen 10), settled in RefineScope the same day; not started.*
+*In progress (claimed).*
 
-*Plan-cleanup check 2026-12-12 (plan.md at 13742c9da): verdict keep open, not started. Start conditions unmet: Slice 596 row says "not started; no branch or PR, all 11 work items open" and Slice 598 row says "starts after 485; not started, no playlist code on main". On origin/main there is no `OnboardingMusicPage.cs`, no `onboarding-sample/` and no `Playlists/` folder; `OnboardingSteps.cs` and `OnboardingDemo.cs` were last changed by Slice 418 (five steps). Screen 10 of the canvas is still not in `docs/design/dino-reader/` (work item 1 stays open). No outside waits; the `Starts after` line is a start condition, not a wait.*
+*Plan-cleanup check 2026-12-12 (plan.md at 13742c9da): verdict keep open, not started. Start conditions unmet: Slice 596 row says "not started; no branch or PR, all 11 work items open" and Slice 598 row says "starts after 485; not started, no playlist code on main". On origin/main there is no `OnboardingMusicPage.cs`, no `onboarding-sample/` and no `Playlists/` folder; `OnboardingSteps.cs` and `OnboardingDemo.cs` were last changed by Slice 418 (five steps). No outside waits; the `Starts after` line is a start condition, not a wait.*
 
-*Plan-cleanup check 2026-12-12 (2124, origin/main 4da6ef538): verdict keep open, not started. plan.md rows 596 and 598 still say not started (no 596 branch or PR; 598 starts after 485); `git ls-tree` finds no `OnboardingMusicPage`, no `onboarding-sample` and no `Playlists/` on main. No outside waits; work item 1 (screen 10 mock) still open.*
+*Plan-cleanup check 2026-12-12 (2124, origin/main 4da6ef538): verdict keep open, not started. plan.md rows 596 and 598 still say not started (no 596 branch or PR; 598 starts after 485); `git ls-tree` finds no `OnboardingMusicPage`, no `onboarding-sample` and no `Playlists/` on main. No outside waits.*
 
-*Plan-cleanup check 2026-12-13 (origin/main): verdict keep open, not started. plan.md row 596 still "not started; no branch or PR"; row 598 "in progress (draft PR #1991, state OPEN)", so neither start condition is met. `git ls-tree` finds no `OnboardingMusicPage`, `onboarding-sample` or `Playlists/` on main; no screen 10 file under `docs/design/dino-reader/` (work item 1 open). No outside waits.*
+*Plan-cleanup check 2026-12-13 (origin/main): verdict keep open, not started. plan.md row 596 still "not started; no branch or PR"; row 598 "in progress (draft PR #1991, state OPEN)", so neither start condition is met. `git ls-tree` finds no `OnboardingMusicPage`, `onboarding-sample` or `Playlists/` on main. No outside waits.*
 
-*Plan-cleanup check 2026-12-13 (1448, origin/main): verdict keep open, not started; unchanged. Row 596 "planned (not started; no branch or PR)"; row 598 "in progress (draft PR #1991)", `gh pr view 1991` state OPEN, not merged. No `OnboardingMusic*`, `onboarding-sample` or `Playlists/` on main; screen 10 mock still absent (only `LockScreen*.dc.html` under `2026-12-10-playlists/project/`). No outside waits.*
+*Plan-cleanup check 2026-12-13 (1448, origin/main): verdict keep open, not started; unchanged. Row 596 "planned (not started; no branch or PR)"; row 598 "in progress (draft PR #1991)", `gh pr view 1991` state OPEN, not merged. No `OnboardingMusic*`, `onboarding-sample` or `Playlists/` on main. No outside waits.*
 
 **Touches:** `src/Dino/DinoReader.App/Onboarding*.cs`, `src/Dino/DinoReader.App/OnboardingMusicPage.cs` (new), `src/Dino/DinoReader.App/BackgroundMusic.cs`, `src/Dino/DinoReader.App/Resources/Raw/onboarding-sample/` (new, Slice 596), `src/Dino/DinoReader.App/Playlists/` (new, Slice 598), `src/Dino/DinoReader.Core/Playlists/` (new, Slice 598), `src/Dino/DinoReader.Core/OnboardingDemo.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `worker/events.ts`, `tools/dino/music/**`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `tests/Dino/DinoReader.Tests/**`
 
@@ -51,19 +51,44 @@ The track is Dunes, the first track of picks.json since Slice 655 (owner, 2026-1
 
 ## Design
 
-The mock (screen 10) is **not in the repo**: `docs/design/dino-reader/2026-12-10-playlists/project/` ends at screen 7, and this session could not open the canvas (https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj answered "not found" to the artifact tools and 403 to a plain fetch, 2026-12-11). Work item 1 copies the mock in; where it differs from this text, the mock wins.
+#### Design (Dino Reader playlists mock, screen 10 "Onboarding step: background music", file `docs/design/dino-reader/2026-12-10-playlists/project/OnboardMusic.dc.html`, source https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj version 1797261163-29bf, added 2026-12-15)
+
+One frame, 390 x 844, background `#FFF6E6`, font Fredoka. It agrees with the plan on the step, the page, the "Play" button, the switch and the slider; it adds a few elements and corrects the copy (listed below). The page picture is the straw-house picture ("The wolf at the straw house"), which is Slice 596's bundled page.
+
+- Step bar (item 3): six segments, 5 px high, 3 px radius, 5 px gap; the first five `#5B57E8`, the sixth `#e6e0d4`; caption 12.5 px, weight 600, `#5a5470`: "Step 5 of 6 · Music".
+- Title and body (items 3, 9): title 24 px, weight 600: "Soft music under the story". Body 14.5 px, `#5a5470`: "Listen: this is how stories sound with music. Pick on or off and how loud." (The mock supersedes any earlier wording of the title and body.)
+- No "Skip": the only button is Next. Nothing in the frame lets the parent leave the step except Next.
+- Picture (item 3): rounded 18 px, fills the space between the body and the control card, margin 12 px 14 px 0, image cover, centred at 38 % from the top.
+- "Music playing" chip (new, not in the plan; item 5): top-left of the picture, 10 px in, white at 92 %, 14 px radius, 12.5 px weight 600 `#3f3bc4`, music-notes icon 16 px in `#5B57E8`. Shown while the cut is playing; hidden when the switch is off (the mock draws only the on state, so the off state is derived from decision 5).
+- "Play" button (item 4): top-right of the picture, 10 px in, 48 px high, 24 px radius, `#FF7A59`, bottom shadow `0 3px 0 #E2583A`, white label "Play" 16 px weight 600, white filled play triangle 20 px at the left; aria label "Play the page again".
+- Text card over the picture (item 3): 8 px in from left, right and bottom, white at 95 %, 16 px radius, Andika 18 px, line height 1.55. The three sentences read: "He knocked on the door. Knock, knock, knock! " (greyed `#6f6884`), "“Little pig, little pig, let me come in!” said Wolf." (spoken now, background `#FFE27A`), "“No, no, no! Not by the hair of my chinny chin chin!” said Pip." The highlight follows the voice as on Listen.
+- Control card (items 5, 6): below the picture, white, 16 px radius, margin 12 px 20 px 0, padding 12 px 14 px, 12 px gap.
+  - "Background music" switch row: music-notes icon 22 px `#5B57E8`; label 16 px weight 600 "Background music" with 12.5 px sub-line "Turn off to hear the story alone"; switch 48 x 28 on the right, on state `#5B57E8` with a white 22 px knob at the right. Switch comes first, slider second.
+  - Loudness: header row, "Loudness" 14 px weight 600 on the left and the value word "Medium" 14 px `#5a5470` on the right (the word follows the slider; the mock draws only the middle, 45 %). Slider row: speaker-low icon 18 px at the left, track 6 px `#e8e2f6` with fill `#5B57E8` to 45 %, thumb 22 px white with a 3 px `#5B57E8` ring, speaker-high icon 18 px at the right; aria label "Music loudness".
+  - Footnote 12 px `#5a5470`: "Saved for your playlists. Change it any time in Playlists."
+- Next (item 3): full-width pill, 56 px high, 28 px radius, `#FF7A59`, shadow `0 4px 0 #E2583A`, white 18 px weight 600 "Next"; 20 px side margin, 26 px bottom padding.
+- Icons are inline SVG strokes (music, play, speaker), not Phosphor; build them as the app's icon set's nearest equivalents (music-notes, play fill, speaker-low, speaker-high). The Fredoka and Andika web-font link is canvas furniture to render the mock; the app uses its own fonts.
+- Not drawn, kept from the plan: the switch's off state, the slider at other positions and its other value words, the pressed states, and the Farsi and Arabic layout (the "Play" button stays top-right, decision 9).
+- New strings in all 15 languages: "Soft music under the story", the body above, "Music", "Music playing", "Turn off to hear the story alone", "Saved for your playlists. Change it any time in Playlists.", the loudness value words ("Medium" and its neighbours), plus the plan's "Background music", "Loudness", "Play", "Next".
+
+**Plan changed to match the mock (2026-12-15):**
+
+- Title and body are the mock's words above (work item 9 lists them); the step has no "Skip" (mock: only Next).
+- The switch sits above the slider inside one white card under the picture, with a sub-line, the loudness value word and a footnote (items 5, 9).
+- A "Music playing" chip is added at the picture's top-left (item 5).
+- Work item 1 is done. Nothing was removed from the plan's work items.
 
 ## Work
 
-- [ ] 1. Copy screen 10 of the canvas row "2026-12-11" into `docs/design/dino-reader/` (`import-claude-design`) and correct this slice to the mock: the step's title and body, whether it has "Skip", the places of the switch and slider.
+- [x] 1. Copied screen 10 into `docs/design/dino-reader/2026-12-10-playlists/project/OnboardMusic.dc.html` (source https://claude.ai/artifact/DJDocwg3bVaHdXZFWtJUaj, version 1797261163-29bf) and corrected this slice to the mock: title and body, no "Skip", switch above slider in one card (see Design).
 - [ ] 2. The cut: a script under `tools/dino/music/` cuts the first track of `picks.json` from 0:20 (about 45 s, with a fade at the loop point) into the bundled sample folder; its licence line goes where the pack's does.
 - [ ] 3. Smallest end-to-end thing: the route gains `music` between `listen` and `voice` (`OnboardingSteps*.cs`), `OnboardingMusicPage` shows the bundled page, plays the three sentences over the cut, and Next goes to Your voice. The step bar reads "Step n of 6" on every step.
 - [ ] 4. The "Play" button on the picture's top-right: replays the three sentences; the music keeps going under them.
-- [ ] 5. The "Background music" switch and the Loudness slider (same control and mapping as the music list: middle is 0.45): both act live on the playing cut.
+- [ ] 5. The "Background music" switch and the Loudness slider (same control and mapping as the music list: middle is 0.45): both act live on the playing cut. The switch is above the slider in one card; the "Music playing" chip shows on the picture while the cut plays (Design).
 - [ ] 6. On Next, save: the switch to the playlists' default (decision 9), the slider to `dino.music.loudness`. Leaving them untouched saves on and the middle.
 - [ ] 7. Usage: `intro_step` gains the name `music` in `OnboardingDemo.cs` and `worker/events.ts`, counted only on production builds as the other steps are.
 - [ ] 8. Android task, iOS task and Windows task: the cut mixes under the voice (no audio focus taken from it), stops when the step is left or the app goes to the background, and the page fits the phone, the tablet and the Windows window.
-- [ ] 9. Strings in all 15 languages: the step name, title, body, "Background music", "Loudness", "Play".
+- [ ] 9. Strings in all 15 languages: the step name, title, body, "Background music", "Loudness", "Play", and the mock's other strings listed in Design.
 
 ## Verification
 

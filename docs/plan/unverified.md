@@ -10,6 +10,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *The owner reads and listens only in English and Farsi (owner, 2026-12-06: "I dont review anything other than these 2 languages"). Machine drafts in the other 13 languages ship as they are and are never an owner step; a `(native read)` line below asks only for its Farsi and English parts.*
 
+### Slice 606: Dino iOS main-thread stalls ([slice](slices/606-dino-ios-remaining-main-thread-stalls.md))
+- [owner] **You:** buy, then cancel, a subscription on your iPhone | open https://appstoreconnect.apple.com/apps/6825053435/testflight/ios, install the newest Dino build and buy, then cancel, the subscription.
+
+### Slice 648: Dino store redesign ([slice](slices/648-dino-store-redesign.md))
+- [owner] **You:** read the English and Farsi book blurbs | after the story-writer fills part A2 they come as one list; the other languages are not yours to review.
+
+### Slice 414: ASC keyword swap ([slice](slices/414-dino-ios-keyword-tuning.md))
+- [owner] **You:** say "submit it to the App Store" once the new keywords are ready | not before 2026-12-22; https://appstoreconnect.apple.com/apps/6825053435/distribution
+
+### Slice 480: Dino store videos ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
+- [owner] **You:** ask for the YouTube, Play preview video and Microsoft Store trailer uploads | each is a store write that goes only when you ask in that turn; https://play.google.com/console and https://partner.microsoft.com/dashboard
+
 ### Slice 520: Feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
 
 
