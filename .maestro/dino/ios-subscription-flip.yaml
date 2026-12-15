@@ -6,7 +6,7 @@
 # The verdict is the main-thread stall meter (Testing/MainThreadStallTrace.cs): `[Main] stall ms=<n>` for every stall of 250 ms or more, and the hook `main-stall label=<what just ran>` after each flip, tab-switch group and background return writes
 # `[Main] worst stall ms=<n> since=<label>`. The layout tally's `[Layout] slow` lines count layout events and the age of a burst, not main-thread time, so they are information only.
 # The evidence is layout-trace.log in the app's data folder (dinoreader-ios-sim.yml's "Layout trace lines" step prints it for this flow, its "Subscription flip verdict" step judges it): `[Subscription] flip step=...`, `[Subscription] shelf rebuild ms=<n>` and the [Main] lines.
-# The step fails the job on a stall or a rebuild of 500 ms or more after the first flip, or when no rebuild ran. The flow asserts only that each screen shows (a frozen or killed app fails the waits).
+# The step fails the job on a stall 500 ms or more above the no-flip baseline measured in this same run (or an own span of 500 ms), a rebuild of 500 ms or more after the first flip, or when no rebuild ran: the verdict is baseline-relative. The flow asserts only that each screen shows (a frozen or killed app fails the waits).
 # iOS only (hooks go as openLink on the dino-test:// URL; launch arguments are read once, per launch). The Android twin is the last section of subscription.yaml, which carries the same flips on the same big shelf. dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK fake-purchases ok on paid=0 owned=0
@@ -88,6 +88,14 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
       id: StoreSubscriptionCard
     direction: UP
     timeout: 30000
+# The setup, the first Store build and the scroll above are one-time costs: report (and so reset) the stall meter here with a label that is not `baseline-`, so the baseline window below holds only the repeated tab switches.
+- openLink: "dino-test://main-stall?label=warmup-reset"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
 # 0. Slice 606 part 3, the BASELINE: the same tab switches and the same background return as steps 2 and 5, with NO flip, on the same simulator and shelf. The CI simulator's own cost (stalls of 700 to 1500 ms with no span of ours,
 # runs 48989165724 and 48995373224) shows here; the verdict step fails a stall after a flip only when it is 500 ms or more above the worst baseline stall (or an own span is 500 ms or more).
 # These lines come before the first `flip step=` line, so the flip verdict does not count them.
