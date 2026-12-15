@@ -43,15 +43,13 @@ The mock (screens 11 and 12) is **not in the repo**: `docs/design/dino-reader/20
 
 ## Work
 
-resume: item 1 only. Screens 11 and 12 are in the repo since commit d90d20611 (2026-12-13 14:50: `docs/design/dino-reader/2026-12-10-playlists/project/ShelfDots.dc.html` and `ShelfTip.dc.html`); never DesignSync or `/design-login` for this canvas (a claude.ai artifact; ClaudeSkills Slice 115). Correct ring/pointer/card sizes to those files and rerun the Android check.
-
 - [x] 1. Copy screens 11 and 12 of the canvas row "2026-12-11" into `docs/design/dino-reader/` (`import-claude-design`) and correct this slice to the mock: sizes, colours, the amber ring, the pop-up's shape and place. Done 2026-12-13: copied as `docs/design/dino-reader/2026-12-10-playlists/project/ShelfDots.dc.html` (screen 11) and `ShelfTip.dc.html` (screen 12), PR #2008 (merge 0d24cc5de).
 - [x] 2. The button, smallest end-to-end thing: 34 white circle, 8 in from the cover's top-right, vertical three dots in Ink, soft shadow, on Android, iOS and Windows. If `IconKind.MoreDots` draws the dots side by side, add the upright glyph in `IconView.cs`.
 - [x] 3. `ShelfMenuTipRule` (Core, pure, tested): show when the shelf has just been unlocked, it has at least one book, and the key `dino.shelf.menu-tip.shown.v1` is not set.
 - [x] 4. `ShelfMenuTip` (an `IPageOverlay`): a scrim over the shelf, an amber ring round the first book's ⋮, the pop-up with its pointer, the title, the body of decision 3 and "Got it". It follows the first tile's real position at every width, on the phone, the tablet rail layout and Windows. Closing it sets the key.
 - [x] 5. Strings in all 15 languages: the title, the body, "Got it". Screen-reader: the pop-up is announced and "Got it" has focus; on Windows Enter and Escape close it.
 - [x] 6. Android task and iOS task: the ring and pointer sit on the button with the notch, the status bar and the tablet rail; Windows: keyboard focus returns to the first book after closing.
-- [ ] 7. Correct the ring (44, stroke 3), pointer and card sizes to ShelfDots.dc.html / ShelfTip.dc.html and rerun the Android check.
+- [x] 7. Correct the ring (44, stroke 3), pointer and card sizes to ShelfDots.dc.html / ShelfTip.dc.html and rerun the Android check. Done 2026-12-15: ring 42 with a 4 dp band, pointer 24 with corner 4, card 342 wide (on a narrower host it fills the width less 24 dp margins); colours and sizes taken from `ShelfTip.dc.html`. New `ShelfMenuTipRule.CardSpan` (Core) caps the card to the host so "Got it" stays on screen; the words scroll in a `ScrollView` and the pointer is hidden when the card moves up over the ring. Tested in `ShelfMenuTipRuleTests`.
 
 ## Verification
 
@@ -63,10 +61,12 @@ resume: item 1 only. Screens 11 and 12 are in the repo since commit d90d20611 (2
 
 Android emulator-5554 passed on the third run, after the placement fix. Cause of the first two failures, proven: the overlay starts 48.76 dp below the screen top, and the ring centre is now within 0.1 px of the button. "Got it" closes the tip; lock then unlock shows no tip; the dots open the book menu.
 
+Item 7 (2026-12-15), Android emulator: flow `shelf-menu-tip` PASS (55 s). Portrait ring, pointer and card compared with the mock by eye; sideways (landscape) "Got it" fully on screen (the uiautomator dump failed, so this is visual only). Band width and pixel offsets were judged by eye, not measured.
+
+Tests: Shared.Tests 1887 passed. DinoReader.Tests 6782 total, 1 failed in the full run: `StoreClientQuickSwitchWiringTests.TheWatchIsSizedByThePackageFetched_NotByTheRewrittenListedBytes` (unrelated code; passes alone, twice; order-dependent or flaky; this slice does not touch it).
+
 #### Next session's items (not the owner's step)
 
-- Copy screens 11 and 12 of the canvas row "2026-12-11" into `docs/design/dino-reader/` (item 1) and correct the ring (44, stroke 3), pointer and card sizes to the mock. This is the next session's work, not the owner's.
-- Check ring, pointer and card against the mock once it is in the repo. Next session's, not the owner's.
 - Decide the follow-up for the rest of the not-yet-verified list below. Next session's, not the owner's.
 
 #### Not yet verified
@@ -76,18 +76,31 @@ Android emulator-5554 passed on the third run, after the placement fix. Cause of
 - [phone] Farsi: the button stays top-right and the tip is not mirrored (not run).
 - [phone] Screen reader: the pop-up is announced and "Got it" has focus (not run).
 - [phone] Tablet rail width: ring and pointer on the button with the rail (not run).
-- [phone] Ring, pointer and card against the mock (the sizes are not corrected to the mock yet; item 7).
+- [phone] Ring, pointer and card against the mock on iOS and Windows (Android was compared by eye only; band width and offsets not measured).
+- [phone] A German, large-font, sideways phone: "Got it" stays on screen (`CardSpan` is unit-tested, not run on such a device).
 - [phone] A real phone (S21): none of the above was run on one; only the emulator.
 - [phone] Android: the follow-tick changes made after the last device run (3-tick grace, unlock-only arm) were not re-run on a device.
-- [phone] Big font / Farsi: "Got it" stays on screen (the card is not clamped to the host height).
 - [windows] focus after an unread close (locked/moved) not run.
 - The new `shelf-tip mode=on` path has no flow yet (existing flows are unaffected: test builds keep the tip off by default).
 
 ## Review
 
-Findings files (outside the repo, in `D:\ReadTheStupidText-worktrees\reviews\`): `618-high.md` (9 findings: 5 fixed, 4 skipped), `618-medium.md` (5 findings: 5 fixed), `618-medium3.md` (5 findings: 2 fixed, 3 skipped), `618-check2.md` (6 findings: 2 fixed, 4 skipped), `618-check3.md` (3 findings: 0 fixed, 3 skipped).
+Findings files (outside the repo, in `D:\ReadTheStupidText-worktrees\reviews\`): `618-high.md` (9 findings: 5 fixed, 4 skipped), `618-medium.md` (5 findings: 5 fixed), `618-medium3.md` (5 findings: 2 fixed, 3 skipped), `618-check2.md` (6 findings: 2 fixed, 4 skipped), `618-check3.md` (3 findings: 0 fixed, 3 skipped), `618-b-high.md` (item 7: 1 important fixed, 4 small skipped), `618-b-medium.md` (item 7: 0 important, 5 small skipped).
 
 #### From review
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/618-b-high.md findings 5/5 "can be pushed partly off screen on a sideways phone with a long translation or large font"
+- Fixed after `reviews/618-b-high.md` (item 7): #1 the card could leave "Got it" off screen on a sideways phone; `ShelfMenuTipRule.CardSpan` now caps the card to the host, the words scroll in a `ScrollView`, and the pointer is hidden when the card moves up.
+- Skipped #2 (`reviews/618-b-high.md`): "The white pointer tip is drawn over the bottom of the amber ring and notches it." - cosmetic; moving the pointer under the ring would draw the ring over a card that has moved up.
+- Skipped #3 (`reviews/618-b-high.md`): "its larger shadow is painted over the pointer and can leave a grey seam" - cosmetic small finding, left as is.
+- Skipped #4 (`reviews/618-b-high.md`): "WideHostWidth = 600 copies CornerLayout.RailFromWidth" - small duplication, left as is.
+- Skipped #5 (`reviews/618-b-high.md`): "Body lines are likely looser than the mock on Android and iOS." - cosmetic small finding, left as is.
+- review read: D:/ReadTheStupidText-worktrees/reviews/618-b-medium.md findings 5/5 "No CardSpan test for a degenerate host"
+- Skipped #1 (`reviews/618-b-medium.md`): "ring and button copy stay visible under the card" - reachable only on very short hosts (under 158 dp below the ring); hiding just the pointer was the chosen fix.
+- Skipped #2 (`reviews/618-b-medium.md`): "may see _host.Height/Width of -1" - the next 150 ms follow tick corrects it; small.
+- Skipped #3 (`reviews/618-b-medium.md`): "Pointer X is the button centre but the card left edge is clamped" - small; left as is.
+- Skipped #4 (`reviews/618-b-medium.md`): "Scrim is a hard-coded rgba and card text uses DinoTokens.Body on white" - small; the mock's colours were copied as written.
+- Skipped #5 (`reviews/618-b-medium.md`): "No CardSpan test for a degenerate host" - small test gap, left as is.
 
 - review read: D:/ReadTheStupidText-worktrees/reviews/618-high.md findings 9/9 "Ring, button copy, pointer and card are placed once from the button's position at open time"
 - review read: D:/ReadTheStupidText-worktrees/reviews/618-medium.md findings 5/5 "ViewPlace.Of checks only that the Handler's PlatformView has the right native type"
@@ -117,5 +130,3 @@ Reviewed files:
 - `src/Dino/DinoReader.App/ShelfMenuTip.cs @ 509905e52`
 - `src/Dino/DinoReader.App/ViewPlace.cs @ 509905e52`
 - The merge with origin/main (f3f768b2d) and the two check-review fixes passed the checks: `reviews/618-suite3.md` (Dino 6492 passed, Shared 1887 passed).
-
-resume: 2026-12-15T06:13:29.606Z work saved after a usage limit: 6 uncommitted file(s) committed and pushed to feat/s618-2; read the diff against origin/main and continue from the ledger stage.
