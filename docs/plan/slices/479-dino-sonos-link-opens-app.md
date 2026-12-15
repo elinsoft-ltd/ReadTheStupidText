@@ -59,7 +59,8 @@ Found the same day (read from origin/main and live):
 
 #### Not yet verified (owner steps, from review 1)
 
-- **You:** add the Play app-signing certificate SHA-256 to `site/.well-known/assetlinks.json` (Play Console > App signing: https://play.google.com/console/developers/ then the Dino app > Test and release > App signing). Until then a Play-installed build does not verify the App Link.
+- Done 2026-12-15 (no owner step needed; owner reported Play Console "2 domains not verified"): the Play app-signing SHA-256 `6B:63:1B:9E:...:3F:40:0D`, read from the Play-installed 1.139.1 on the S21 with `pm get-app-links`, was added to `site/.well-known/assetlinks.json` next to the upload certificate.
+- (Superseded by the line above.) Was: add the Play app-signing certificate SHA-256 to `site/.well-known/assetlinks.json` (Play Console > App signing: https://play.google.com/console/developers/ then the Dino app > Test and release > App signing). Until then a Play-installed build does not verify the App Link.
 - **You:** enable Associated Domains on the Dino App ID and regenerate `DinoReader_App_Store.mobileprovision` in https://developer.apple.com/account/resources/identifiers/list, then add the empty file `src/Dino/DinoReader.App/Platforms/iOS/AppLinks.enabled`. A2's iOS entitlement is gated on that file (`Platforms/iOS/Entitlements.AppLinks.plist`, chosen in `DinoReader.App.csproj`), so the unsigned simulator compile check passes before it exists; until the file is added the iOS app has no Universal Links. When Push (Slice 470) is also on, its two `Entitlements.Push.*.plist` files must gain the same `associated-domains` key, because they win.
 
 #### Changed while building (from review 1, high)
