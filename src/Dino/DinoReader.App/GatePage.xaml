@@ -15,8 +15,7 @@
         <!-- Slice 363 (mock Missing States G1-G3): from 600 wide the gate is one centred cream card over the dimmed page instead of the sheet. Its own views (the ring, the field, the six answer keys) share the
              step, the sum and the hold with the sheet's: ShowSumStep, ShowSum and ResetHold update both, and only one of the two is ever shown. -->
         <Grid x:Name="CardRoot" IsVisible="False" Padding="24" SafeAreaEdges="Container">
-            <Border x:Name="Card" AutomationId="GateCard" HorizontalOptions="Center" VerticalOptions="Center" BackgroundColor="{StaticResource Cream}" StrokeThickness="0" Padding="36,28,36,26"
-                    SemanticProperties.Description="{x:Static res:AppResources.Gallery_ForGrownUps}">
+            <Border x:Name="Card" AutomationId="GateCard" SemanticProperties.Description="{OnPlatform WinUI={x:Static res:AppResources.Gallery_ForGrownUps}}" HorizontalOptions="Center" VerticalOptions="Center" BackgroundColor="{StaticResource Cream}" StrokeThickness="0" Padding="36,28,36,26">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="28" />
                 </Border.StrokeShape>
@@ -33,7 +32,9 @@
 
                     <Grid x:Name="CardBody" Grid.Row="1" RowSpacing="14" ColumnSpacing="22">
                         <VerticalStackLayout x:Name="CardHead" Spacing="4">
-                            <Label x:Name="CardEyebrow" FontSize="14" FontAttributes="Bold" TextColor="#6f6884" HorizontalTextAlignment="Center" />
+                            <!-- Slice 650: the card's name sits on this leaf label, never on the card's Border on iOS or Android: there a Description on a view with children hides the children (ring, Continue, answer keys, Cancel) from VoiceOver and TalkBack. Only on Windows the Border also carries it (OnPlatform WinUI), because UI Automation keeps the children of a named panel and the desktop-VM gate check finds the card by its name. The Description is also the un-shouted spelling of the upper-cased text. -->
+                            <Label x:Name="CardEyebrow" FontSize="14" FontAttributes="Bold" TextColor="#6f6884" HorizontalTextAlignment="Center"
+                                   SemanticProperties.Description="{x:Static res:AppResources.Gallery_ForGrownUps}" />
                             <Label x:Name="CardTitle" FontSize="28" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center"
                                    SemanticProperties.HeadingLevel="Level1" />
                         </VerticalStackLayout>
