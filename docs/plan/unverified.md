@@ -1281,9 +1281,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 450: Faster slow emulator flows ([slice](slices/450-faster-slow-emulator-flows.md))
 - [session] The next full emulator run of the four changed flows (premade-audio-past-roar, -starter, -plays, book-text-and-sound-in-step) on a build with the pack installed. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
-### Slice 518: Feedback loop 2026-12-05-1415: tooling and plan leftovers ([slice](slices/518-feedback-loop-2026-12-05-1415-leftovers.md))
-- [chrome] Item 11's D1 gate (`worker/apply-d1-schema.mjs`) is wired into `build.command` (PR #1887) but has never run against the real D1 database: it stays off until the owner sets `D1_SCHEMA_GATE=1` on Workers Builds. (live check 2026-12-11: unreachable: waits on the owner setting D1_SCHEMA_GATE=1 and the token D1 edit permission on Workers Builds)
-
 ### Slice 513: Emulator runner tidy-ups (follow-ups of Slice 301) ([slice](slices/513-emulator-runner-tidy-ups.md))
 - [phone] **Device:** the next real emulator run shows the new runner stuck text and the per-flow time limits including sub-flow waits and loop scaling (`repeat:` / `retry:`), and the `LIMIT <flow>: ...` line printed at flow start for a flow that has a loop. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 

@@ -134,7 +134,7 @@ worker/campaign-links.ts 435a0793d8452217e6897b01cb6c3d85a35b4ad4
 
 #### Not yet verified
 
-- [chrome] 3 green ARM64 runs in a row on main after the MSB4018 retry (item 14b).
+- [x] (settled 2026-12-15 plan-cleanup) 3 green ARM64 runs in a row on main after the MSB4018 retry (item 14b). `dinoreader-windows.yml` only runs on main as a `workflow_call` from `release-dino.yml`, so `gh run list --workflow dinoreader-windows.yml --branch main` is always empty; the real runs are the `build-dinowin / build (ARM64)` jobs of release-dino runs 49643117823, 49522955829 and 49483502224 (2026-12-15), all `success`.
 - [chrome] A hung iOS simulator flow fails at the step cap (item 23b; `dinoreader-ios-sim.yml`).
 - [session] Next night's live-checks log ships its one PR after minute 45 (items 10).
 - [session] A killed live-checks session's status entry carries `noPrReason` (item 11).

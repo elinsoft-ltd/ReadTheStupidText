@@ -1,6 +1,8 @@
 ### Slice 564 — Dino: recorded voice doesn't match the text in four books (Japanese and Farsi), seen 2026-12-09
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-15: `dino_usage` `fallback` `premade_audio:text_mismatch`, last 10 days: only 1.136.0 (28) and 1.136.5 (28); none for any build >= 1.137.3, while `book_listened` shows plays there (1.137.8 17, 1.138.x 10). The Watch condition is met; the plan.md Watch line is removed. Verdict: closed.*
+
 *Built 2026-12-10, merged as PR #1802 (288736b01). All four books are clean on main (item 1 results below); whether the 1.136.0 rows are gone is the Watch line in `plan.md`.*
 
 *Planned 2026-12-09 from the owner's day summary. Owner, 2026-12-09: "definitly not for the audio doesnot match! add them!" The design below was decided by the planning session, not by the owner.*
