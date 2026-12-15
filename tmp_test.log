@@ -1,0 +1,152 @@
+D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\ActionAfterQuoteTests.cs(302,48): warning xUnit2031: Do not use a Where clause to filter before calling Assert.Single. Use the overload of Assert.Single that accepts a filtering function. (https://xunit.net/xunit.analyzers/rules/xUnit2031) [D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\DinoReader.Tests.csproj]
+D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\ListenTrackTests.cs(30,9): warning xUnit2000: The literal or constant value ListenTrackPlan.SentenceGapMs should be passed as the 'expected' argument in the call to 'Assert.Equal(expected, actual)' in method 'TheSentenceGapIsTheAppsOwn' on type 'ListenTrackTests'. Swap the parameter values. (https://xunit.net/xunit.analyzers/rules/xUnit2000) [D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\DinoReader.Tests.csproj]
+D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\LifecycleSubscriptionTests.cs(85,9): warning xUnit2029: Do not use Assert.Empty to check if a value does not exist in a collection. Use Assert.DoesNotContain instead. (https://xunit.net/xunit.analyzers/rules/xUnit2029) [D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\DinoReader.Tests.csproj]
+D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\RecordingLanguageTests.cs(270,9): warning xUnit2000: The literal or constant value StoryClipKey.NoLanguage should be passed as the 'expected' argument in the call to 'Assert.Equal(expected, actual)' in method 'A_key_built_for_no_language_says_so_and_takes_a_language_only_through_In' on type 'RecordingLanguageTests'. Swap the parameter values. (https://xunit.net/xunit.analyzers/rules/xUnit2000) [D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\DinoReader.Tests.csproj]
+D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\StoryTileShownKeyGuardTests.cs(29,9): warning xUnit2029: Do not use Assert.Empty to check if a value does not exist in a collection. Use Assert.DoesNotContain instead. (https://xunit.net/xunit.analyzers/rules/xUnit2029) [D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\DinoReader.Tests.csproj]
+D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\TabletCardLayoutTests.cs(25,79): warning xUnit1026: Theory method 'The_tablet_card_never_outgrows_the_window_less_margins' on test class 'TabletCardLayoutTests' does not use parameter 'w'. Use the parameter, or remove the parameter and associated data. (https://xunit.net/xunit.analyzers/rules/xUnit1026) [D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\DinoReader.Tests.csproj]
+D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\RecordPartsTests.cs(513,56): warning xUnit2017: Do not use Assert.True() to check if a value exists in a collection. Use Assert.Contains instead. (https://xunit.net/xunit.analyzers/rules/xUnit2017) [D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\DinoReader.Tests.csproj]
+Running tests from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.JoinAudioTests.EveryPieceOfTheJoinedBooks_HasAClip_InPersianAndArabic
+  the audio manifests are Git LFS pointers here: git lfs pull --include "content/dino/*/audio/*/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+::error::The listening track of good-enough [xx] could not be staged: good-enough has no audio pack record for 'xx'.
+listening track not staged: good-enough xx
+::error::The audio pack of no-such-book-409 [fa] could not be built: InvalidOperationException: No book folder content/dino/no-such-book-409.
+skipped DinoReader.Tests.FarsiClipKeyTests.TheLiveStorePack_MatchesTheReadersPieces
+  Set DINO_LIVE_FA_MANIFEST to a downloaded fa manifest.json to run this.
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "x-marks-the-treasure", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "red-riding-hood", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "red-riding-hood", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "billy-goats-gruff", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "happy-birthday-seagull", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "gingerbread-man", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "gol-baghali-cat", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "freddy-and-the-slipper", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "ugly-duckling", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "ali-baba", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "lion-and-mouse", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "three-little-pigs", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "lion-and-mouse", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "gingerbread-man", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "ali-baba", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "jack-and-the-beanstalk", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "happy-birthday-seagull", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "elves-and-shoemaker", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "town-mouse-country-mouse", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "town-mouse-country-mouse", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "goldilocks", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "love-from-seagull-island", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "tortoise-and-hare", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "elves-and-shoemaker", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "little-red-hen", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "goldilocks", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "tortoise-and-hare", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "gol-baghali-cat", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "freddy-and-the-slipper", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "ugly-duckling", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "billy-goats-gruff", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "little-red-hen", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "jack-and-the-beanstalk", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "x-marks-the-treasure", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "three-little-pigs", language: "ja")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/ja/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(stem: "love-from-seagull-island", language: "zh")
+  No manifest, or a Git LFS pointer: git lfs pull --include "content/dino/*/audio/zh/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAFarsiRead_FindsItsClipsByPlace(stem: "three-little-pigs")
+  The manifest is a Git LFS pointer: git lfs pull --include "content/dino/*/audio/fa/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAFarsiRead_FindsItsClipsByPlace(stem: "x-marks-the-treasure")
+  The manifest is a Git LFS pointer: git lfs pull --include "content/dino/*/audio/fa/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAFarsiRead_FindsItsClipsByPlace(stem: "gingerbread-man")
+  The manifest is a Git LFS pointer: git lfs pull --include "content/dino/*/audio/fa/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAFarsiRead_FindsItsClipsByPlace(stem: "freddy-and-the-slipper")
+  The manifest is a Git LFS pointer: git lfs pull --include "content/dino/*/audio/fa/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.PremadeAudioTests.EveryMidBookStart_OfAFarsiRead_FindsItsClipsByPlace(stem: "billy-goats-gruff")
+  The manifest is a Git LFS pointer: git lfs pull --include "content/dino/*/audio/fa/manifest.json" --exclude ""
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+skipped DinoReader.Tests.AudioClipManifestTests.AtLeastOneManifestIsReadable_OrTheOrphanChecksDidNotRun
+  No audio manifest is readable, so the orphan checks above verified nothing (git lfs pull --include "content/dino/*/audio/*/manifest.json" --exclude "")
+  from D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64)
+All 19 books are current.
+D:\ReadTheStupidText-worktrees\s618-2\tests\Dino\DinoReader.Tests\bin\Debug\net11.0\DinoReader.Tests.dll (net11.0|x64) passed [+6738/x0/?44] (14s 543ms)
+
+Test run summary: Passed!
+  total: 6782
+  failed: 0
+  succeeded: 6738
+  skipped: 44
+  duration: 14s 835ms

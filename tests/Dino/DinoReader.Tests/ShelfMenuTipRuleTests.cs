@@ -42,6 +42,14 @@ public class ShelfMenuTipRuleTests
     public void ButtonInViewport_NeedsTheWholeRingInsideTheBand(double centerY, bool expected) =>
         Assert.Equal(expected, ShelfMenuTipRule.ButtonInViewport(centerY, radius: 22, viewportTop: 80, viewportHeight: 600));
 
+    [Theory]
+    [InlineData(150, 844, 150, 682)] // upright phone: the mock's place, plenty of room
+    [InlineData(120, 360, 120, 228)] // sideways phone: same place, the height is capped so the words scroll
+    [InlineData(300, 360, 190, 158)] // too little left under the ring: the card moves up and keeps its minimum
+    [InlineData(100, 140, 12, 116)]  // a host lower than the minimum: the card fills it between the margins
+    public void CardSpan_KeepsTheCardInsideTheHost(double preferredTop, double hostHeight, double top, double maxHeight) =>
+        Assert.Equal((top, maxHeight), ShelfMenuTipRule.CardSpan(preferredTop, hostHeight, margin: 12, minHeight: 158));
+
     [Fact]
     public void TheKeyIsTheOneTheSlicePins() =>
         Assert.Equal("dino.shelf.menu-tip.shown.v1", ShelfMenuTipRule.ShownKey);

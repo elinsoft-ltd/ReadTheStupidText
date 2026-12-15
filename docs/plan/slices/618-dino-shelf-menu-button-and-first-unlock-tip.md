@@ -117,3 +117,5 @@ Reviewed files:
 - `src/Dino/DinoReader.App/ShelfMenuTip.cs @ 509905e52`
 - `src/Dino/DinoReader.App/ViewPlace.cs @ 509905e52`
 - The merge with origin/main (f3f768b2d) and the two check-review fixes passed the checks: `reviews/618-suite3.md` (Dino 6492 passed, Shared 1887 passed).
+
+resume: 2026-12-15T06:13:29.606Z work saved after a usage limit: 6 uncommitted file(s) committed and pushed to feat/s618-2; read the diff against origin/main and continue from the ledger stage.
