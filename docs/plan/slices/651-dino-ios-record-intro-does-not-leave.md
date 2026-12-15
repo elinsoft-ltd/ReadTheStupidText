@@ -4,6 +4,8 @@
 
 *Status: planned (Slice 561 batch 12, item 9 of its new-slices list; likely an app bug, unconfirmed).*
 
+*Plan-cleanup check 2026-12-15 (verdict: keep open, both items are the slice's own work, no outside wait).* Live reads: `gh run list --workflow=dinoreader-ios-sim` shows the newest run 49630477466 (sha 9c25f7592, 19:42 UTC) and the four before it all `failure`, so item 1 is still open. Slice 652's flow changes (`openLink` replaced by launch arguments, a second Start tap, a 90 s wait; commits 11e5bfc79, 6e51a866a, dca488e5a, 79b69ea21) are on `origin/main` and did not fix it: in run 49627710704 two taps on `RecordIntroStart` after the turn back to portrait leave the intro up and no `[Record]` line reaches the log (652 file, "Hand-over to Slice 651"), so the `openLink` part of the first paragraph is done. Suspect, unproven: `RecordIntroPage.cs` `StartAsync` (line 963) running through `_busy` (`BusyGuard`, line 73). Item 2's "Android shows the same" is unproven: no Android run or log is cited; check it only after item 1 names the cause.
+
 After the tap on `RecordIntroStart` the intro did not leave: `ios-landscape-record` failed on `RecordPageWords` not visible in runs 49440974697 and 49450801677 (205 s). Screenshots: draft release `ios-sim-shots-dino-49450801677-1`. The flow also still opens its hooks by `openLink`; use launch arguments.
 
 ## Work items

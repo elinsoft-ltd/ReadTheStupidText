@@ -89,7 +89,7 @@
 #### Not yet verified
 
 - `.maestro/dino/helpers/pass-grown-up-gate.yaml` (called by `rate-reminder-card.yaml`): lint-flows passes (156 flows, 0 findings) but the flow was not run on a device.
-- [chrome] Item 11's D1 gate (`worker/apply-d1-schema.mjs`) is wired into `build.command` (PR #1887) but has never run against the real D1 database: it stays off until the owner sets `D1_SCHEMA_GATE=1` on Workers Builds.
+- [x] (settled 2026-12-15 plan-cleanup: Workers Builds API read of build 18b510d5-e035-4e74-a47b-f51ee10df8d2 on main d6e57e9b4, outcome success, log line "[d1-schema] applying: Workers Builds on main with D1_SCHEMA_GATE=1", and the variable reads value 1) [chrome] Item 11's D1 gate (`worker/apply-d1-schema.mjs`) is wired into `build.command` (PR #1887) but has never run against the real D1 database: it stays off until the owner sets `D1_SCHEMA_GATE=1` on Workers Builds.
 - [owner] Give the Workers Builds token D1 edit permission and set build variable `D1_SCHEMA_GATE=1`: https://dash.cloudflare.com/?to=/:account/workers/services Done 2026-12-12: the owner gave the build token "elinsoft-site build token" D1 edit and Workers CI edit ("it already has d1 edit", "I updated the elinsoft-site build token"); Claude set D1_SCHEMA_GATE=1 on the readthestupidtext build trigger through the Workers Builds API and read it back (value 1). The token is stored as CF_BUILD_TOKEN in the secrets store.
 
 - Skipped #3 (`reviews/s518-high.md`): "Merging the PR to main therefore starts a real release-dino run (version bump, builds, draft release, store-submit jobs) with no code change." - the merge carries the [skip ci] subject under the night's batch release, so no push workflow starts; the comment-only edit changes no behaviour.
