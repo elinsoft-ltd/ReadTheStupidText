@@ -16,14 +16,34 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 	private const double ButtonSize = 34;
 	private const double ButtonInset = 8;
 	private const double TapArea = 48;
-	private const double RingSize = 44;
-	private const double RingThickness = 3;
-	private const double CardMaxWidth = 300;
-	private const double CardMargin = 16;
-	private const double CardGap = 12;
-	private const double PointerSize = 18;
-	private const double CardCorner = 20;
-	private const double CardPadding = 18;
+	// Sizes and colours are the mock's (docs/design/dino-reader/2026-12-10-playlists/project/ShelfTip.dc.html, screen 12, drawn at 390 x 844).
+	private const double RingSize = 42; // a 4 dp amber band hugging the 34 circle
+	private const double RingThickness = 4;
+	private const double CardMargin = 24;
+	private const double WideHostWidth = 600; // the app's bar-to-rail width; under it the card fills the shelf less the side margins
+	private const double WideCardWidth = 342; // the mock's card width, kept on wider windows (the mock draws only the phone)
+	private const double CardGap = 14; // under the ring, so the card starts 35 dp below the button's centre
+	private const double PointerSize = 24;
+	private const double PointerCorner = 4;
+	private const double PointerFromCardLeft = 138; // the pointer's centre, from the card's left edge
+	private const double CardCorner = 22;
+	private const double CardPadding = 20;
+	private const double CardSpacing = 10;
+	private const double TitleSize = 21;
+	private const double BodySize = 15;
+	private const double BodyLineHeight = 1.45;
+	private const double GotItSize = 16;
+	private const double GotItHeight = 48;
+	private const double GotItPadding = 26;
+	private const double CardEdge = 12; // the least room kept between the card and the host's top and bottom
+	private const double MinTextHeight = 60; // the least height of the scrolling words before the card moves up instead
+	private const double CardChromeHeight = 2 * CardPadding + CardSpacing + GotItHeight; // the card without its words
+	private const string MenuGlyph = "⋮"; // drawn bold in Brand inside the body, as in the mock
+	private const string ScrimFill = "#80140E28"; // rgba(20,14,40,.5)
+	private const string CardShadowFill = "#140E28";
+	private const float CardShadowOpacity = 0.3f;
+	private const float CardShadowRadius = 30;
+	private const double CardShadowOffset = 10;
 
 	private const int FollowIntervalMilliseconds = 150;
 	private const int ReplaceDelayMilliseconds = 250; // the list lays out after the host's size changed; the ring follows once it has
@@ -37,6 +57,7 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 	private readonly Border _copy;
 	private readonly BoxView _pointer;
 	private readonly Border _card;
+	private readonly ScrollView _words = new(); // the title and body; scrolls when the card is capped, so "Got it" under it stays on screen
 	private IDisposable? _hold;
 	private bool _closing;
 	private bool _replacePending;
@@ -49,7 +70,7 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 		_storyId = storyId;
 		_anchor = anchor;
 		_closed = closed;
-		BackgroundColor = DinoTokens.Get(DinoTokens.Scrim);
+		BackgroundColor = Color.FromArgb(ScrimFill);
 		ZIndex = OverlayZ;
 		FlowDirection = UiFlow.Screen; // never mirrored for Farsi and Arabic (decision 6)
 		Taps.AddLanguageTap(this, () => { Close("scrim"); return Task.CompletedTask; }, UiControls.Dismiss); // a tap on the dimmed shelf; never a grown-up tap (Slice 418 decision 13)
@@ -57,7 +78,7 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 		_ring = Ring();
 		_copy = ButtonCopy();
 		_pointer = Pointer();
-		_card = Card(CardMaxWidth);
+		_card = Card(WideCardWidth);
 		Add(_ring);
 		Add(_copy);
 		Add(_pointer);
@@ -85,9 +106,12 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 			return false;
 		}
 
-		double cardWidth = Math.Min(CardMaxWidth, _host.Width - 2 * CardMargin);
-		double cardLeft = Math.Clamp(center.X + RingSize / 2 - cardWidth, CardMargin, Math.Max(CardMargin, _host.Width - cardWidth - CardMargin));
-		double cardTop = center.Y + RingSize / 2 + CardGap;
+		double cardWidth = _host.Width < WideHostWidth ? _host.Width - 2 * CardMargin : WideCardWidth;
+		double cardLeft = Math.Clamp(center.X - PointerFromCardLeft, CardMargin, Math.Max(CardMargin, _host.Width - cardWidth - CardMargin));
+		double pointedTop = center.Y + RingSize / 2 + CardGap;
+		(double cardTop, double maxCardHeight) = ShelfMenuTipRule.CardSpan(pointedTop, _host.Height, CardEdge, CardChromeHeight + MinTextHeight);
+		_words.MaximumHeightRequest = Math.Max(0, maxCardHeight - CardChromeHeight);
+		_pointer.IsVisible = cardTop >= pointedTop; // a card moved up over the ring has nothing to point from
 		// Every piece sits at the overlay's top-left (Start / Start, no margin) and is moved with a translation, so the layout never adds an offset of its own.
 		MoveTo(_ring, center.X - RingSize / 2, center.Y - RingSize / 2);
 		MoveTo(_copy, center.X - ButtonSize / 2, center.Y - ButtonSize / 2);
@@ -215,6 +239,7 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 		WidthRequest = PointerSize,
 		HeightRequest = PointerSize,
 		Color = Colors.White,
+		CornerRadius = PointerCorner,
 		Rotation = 45,
 		HorizontalOptions = LayoutOptions.Start,
 		VerticalOptions = LayoutOptions.Start,
@@ -226,7 +251,7 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 		var title = new Label
 		{
 			Text = AppResources.ShelfMenuTip_Title,
-			FontSize = 18,
+			FontSize = TitleSize,
 			FontAttributes = FontAttributes.Bold,
 			TextColor = DinoTokens.Get(DinoTokens.Ink),
 			FlowDirection = UiFlow.ForText(AppResources.ShelfMenuTip_Title),
@@ -234,12 +259,13 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 		SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level1);
 		var body = new Label
 		{
-			Text = AppResources.ShelfMenuTip_Body,
-			FontSize = 15,
-			LineHeight = 1.35,
-			TextColor = DinoTokens.Get(DinoTokens.Ink),
+			FormattedText = BodyText(AppResources.ShelfMenuTip_Body),
+			FontSize = BodySize,
+			LineHeight = BodyLineHeight,
+			TextColor = DinoTokens.Get(DinoTokens.Body),
 			FlowDirection = UiFlow.ForText(AppResources.ShelfMenuTip_Body),
 		};
+		_words.Content = new VerticalStackLayout { Spacing = CardSpacing, Children = { title, body } };
 		var card = new Border
 		{
 			WidthRequest = width,
@@ -249,11 +275,26 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 			HorizontalOptions = LayoutOptions.Start,
 			VerticalOptions = LayoutOptions.Start,
 			StrokeShape = new RoundRectangle { CornerRadius = CardCorner },
-			Shadow = new Shadow { Brush = Brush.Black, Opacity = 0.28f, Radius = 18, Offset = new Point(0, 8) },
-			Content = new VerticalStackLayout { Spacing = 8, Children = { title, body, _gotIt } },
+			Shadow = new Shadow { Brush = new SolidColorBrush(Color.FromArgb(CardShadowFill)), Opacity = CardShadowOpacity, Radius = CardShadowRadius, Offset = new Point(0, CardShadowOffset) },
+			Content = new VerticalStackLayout { Spacing = CardSpacing, Children = { _words, _gotIt } },
 		};
 		Taps.AddLanguageTap(card, () => Task.CompletedTask); // a tap on the card itself is not "outside"; it swallows the tap so the scrim under it does not see it
 		return card;
+	}
+
+	// The body with its menu glyph picked out, as the mock draws it; a translation without the glyph is one plain run.
+	private static FormattedString BodyText(string body)
+	{
+		var text = new FormattedString();
+		string[] parts = body.Split(MenuGlyph, 2);
+		text.Spans.Add(new Span { Text = parts[0] });
+		if (parts.Length > 1)
+		{
+			text.Spans.Add(new Span { Text = MenuGlyph, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Brand) });
+			text.Spans.Add(new Span { Text = parts[1] });
+		}
+
+		return text;
 	}
 
 	private Button GotItButton()
@@ -261,13 +302,14 @@ internal sealed class ShelfMenuTip : Grid, IPageOverlay
 		var button = new Button
 		{
 			Text = AppResources.ShelfMenuTip_GotIt,
-			FontSize = 16,
+			FontSize = GotItSize,
 			FontAttributes = FontAttributes.Bold,
 			TextColor = Colors.White,
-			BackgroundColor = DinoTokens.Get(DinoTokens.Coral),
-			CornerRadius = 22,
-			HeightRequest = 44,
-			Margin = new Thickness(0, 8, 0, 0),
+			BackgroundColor = DinoTokens.Get(DinoTokens.Brand),
+			CornerRadius = (int)(GotItHeight / 2),
+			HeightRequest = GotItHeight,
+			Padding = new Thickness(GotItPadding, 0),
+			HorizontalOptions = LayoutOptions.End,
 			AutomationId = "ShelfMenuTipGotIt",
 		};
 		return UiUsage.Press(button, UiControls.Dismiss, () => Close("got-it"));

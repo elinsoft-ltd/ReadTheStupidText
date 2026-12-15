@@ -35,12 +35,12 @@
              the tap area stays 48 dp. Never mirrored for Farsi and Arabic (decision 6): every screen is left to right (UiFlow.Screen). -->
         <Grid x:Name="MoreButton" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="48" HeightRequest="48" AutomationId="TileMore"
               SemanticProperties.Description="{Binding MoreHint}">
-            <Border WidthRequest="34" HeightRequest="34" HorizontalOptions="End" VerticalOptions="Start" Margin="0,8,8,0" BackgroundColor="White" StrokeThickness="0">
+            <Border WidthRequest="34" HeightRequest="34" HorizontalOptions="End" VerticalOptions="Start" Margin="0,8,8,0" BackgroundColor="#F0FFFFFF" StrokeThickness="0">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="17" />
                 </Border.StrokeShape>
                 <Border.Shadow>
-                    <Shadow Brush="#2b2540" Opacity="0.2" Offset="0,2" Radius="3" />
+                    <Shadow Brush="#2b2540" Opacity="0.18" Offset="0,2" Radius="6" />
                 </Border.Shadow>
                 <local:IconView Kind="MoreDotsVertical" Color="{StaticResource Ink}" Size="18" Filled="True" />
             </Border>
