@@ -1,7 +1,7 @@
 ### Slice 643 — Dino store tags worked out each day from real use
 **Product:** Dino
 
-*In progress: part B built 2026-12-14 (B1-B4); parts A and C open.*
+*In progress: parts A and B built (A1-A3, B1-B4); part C open.*
 
 **Touches:** `worker/stories.ts`, `worker/index.ts`, `worker/events/dino.ts`, `worker/stats-rollup.ts`, `worker/store-tags.ts` (new), `worker/store-tags.test.mjs` (new), `worker/schema/stats.sql`, `worker/stories.test.mjs`, `worker/stories-catalogue.test.mjs`, `worker/stories-contract.test.mjs`, `worker/events.test.mjs`, `worker/CLAUDE.md`, `src/Dino/DinoReader.Core/StoreTag.cs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/FirstBooks.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/BookPlayNotes.cs` (new), `src/Dino/DinoReader.App/StoreTagBadge.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/FirstBooksPage.Card.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/Reading/ReadingCounts.cs`, `src/Dino/DinoReader.App/Testing/TestStore.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `src/Dino/DinoReader.App/CLAUDE.md`, `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `tools/dino/DinoReader.BookBuilder/Books.cs`, `site/dino/privacy.html`, `docs/analytics/dino-dashboard-queries.md`, `tests/Dino/DinoReader.Tests/StoreTagTests.cs`, `tests/Dino/DinoReader.Tests/StoreContractTests.cs`, `tests/Dino/DinoReader.Tests/StoreEveryFieldFixtureTests.cs`, `tests/Dino/DinoReader.Tests/FirstBooksTests.cs`, `tests/Dino/DinoReader.Tests/BookPlayNotesTests.cs` (new), `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `STORE.md`
 
@@ -34,9 +34,10 @@ The store's badges ("New", "Hot", "Popular", "Recommended") are typed by hand in
 **Touches, part A:** `worker/stories.ts`, `worker/store-tags.ts` (new), `worker/store-tags.test.mjs` (new), `worker/stories.test.mjs`, `worker/stories-catalogue.test.mjs`, `worker/stories-contract.test.mjs`, `worker/CLAUDE.md`, `src/Dino/DinoReader.Core/StoreTag.cs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/FirstBooks.cs`, `src/Dino/DinoReader.App/StoreTagBadge.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/FirstBooksPage.Card.cs`, `src/Dino/DinoReader.App/Testing/TestStore.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `src/Dino/DinoReader.App/CLAUDE.md`, `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `tools/dino/DinoReader.BookBuilder/Books.cs`, `tests/Dino/DinoReader.Tests/StoreTagTests.cs`, `tests/Dino/DinoReader.Tests/StoreContractTests.cs`, `tests/Dino/DinoReader.Tests/StoreEveryFieldFixtureTests.cs`, `tests/Dino/DinoReader.Tests/FirstBooksTests.cs`
 **Waits for:** none
 
-- [ ] **A1.** `worker/store-tags.ts`: one pure function that takes every book's added date plus (later) its counts and returns at most one tag per book by Decision 1. In this part it gets no counts, so it returns only New. The store list (`worker/stories.ts`) uses it instead of `parseTags`; the book files' `tags` are no longer read. Tests in `worker/store-tags.test.mjs`: 3 newest win, a book added 10 days ago is New even if 5th newest, an old book like The Lion and the Mouse has no tag.
-- [ ] **A2.** App: `StoreTag` becomes New, KidsFavourite, Popular (Hot and Recommended removed); the wire name of Kids' favourite is fixed in one constant shared by the worker contract test and `StoreContractTests`. `StoreTagBadge` draws the new badge in the existing badge style; `Store_Tag_KidsFavourite` is added to the base and all 15 language files (Farsi wording cute and simple, per the Dino Farsi rules). Sorting in `compareEntries` and `StoreCatalog.cs` stays matched. Android and iOS: the same shared MAUI code; both checked in Verification.
-- [ ] **A3.** Every other reader of the old tags (`FirstBooks.cs` / `FirstBooksPage.Card.cs`, `worker/sonos-shelves.ts` if it reads them, the book builder's `StoreBuilder.cs` / `Books.cs`) moves to the computed tag or drops the tag; the builder stops writing or checking `tags` (an old `tags` array left in a `book.json` is ignored, not an error).
+- [x] **A1.** `worker/store-tags.ts`: one pure function that takes every book's added date plus (later) its counts and returns at most one tag per book by Decision 1. In this part it gets no counts, so it returns only New. The store list (`worker/stories.ts`) uses it instead of `parseTags`; the book files' `tags` are no longer read. Tests in `worker/store-tags.test.mjs`: 3 newest win, a book added 10 days ago is New even if 5th newest, an old book like The Lion and the Mouse has no tag.
+- [x] **A2.** App: `StoreTag` becomes New, KidsFavourite, Popular (Hot and Recommended removed); the wire name of Kids' favourite is fixed in one constant shared by the worker contract test and `StoreContractTests`. `StoreTagBadge` draws the new badge in the existing badge style; `Store_Tag_KidsFavourite` is added to the base and all 15 language files (Farsi wording cute and simple, per the Dino Farsi rules). Sorting in `compareEntries` and `StoreCatalog.cs` stays matched. Android and iOS: the same shared MAUI code; both checked in Verification.
+- [x] **A3.** Every other reader of the old tags (`FirstBooks.cs` / `FirstBooksPage.Card.cs`, `worker/sonos-shelves.ts` if it reads them, the book builder's `StoreBuilder.cs` / `Books.cs`) moves to the computed tag or drops the tag; the builder stops writing or checking `tags` (an old `tags` array left in a `book.json` is ignored, not an error).
+  Device evidence (Android S21, Debug build): both store-tags flows PASS; the Kids' favourite label shows in English and Farsi on Three Little Pigs only, Popular on The Tortoise and the Hare only, and the unknown tag is not drawn.
 
 **B. The phone's three one-time counts**
 
@@ -73,8 +74,22 @@ Any start after a finish counts as replayed, a single tapped sentence included (
 - The privacy page says "for the first time in 30 days", where B4 words it "the first time this month".
 - No note is written and no count sent before a remote config is held (`UsageCounter.ConfigKnown`).
 
+#### Changed while building (part A)
+
+- Touches widened while building: `tests/contracts/store/meta.json` and `tests/contracts/store/listing.json`, `tests/Dino/DinoReader.Tests/BookBuilderTests.cs`, `worker/sonos.test.mjs`, `.maestro/dino/store-tags.yaml` and `.maestro/dino/store-tags-unknown.yaml`, `.github/workflows/dinoreader.yml` and `.github/workflows/release-dino.yml`, `.github/scripts/ship-targets.mjs`.
+- `StoreCatalog.cs`, the `FirstBooks*.cs` files, `StorePage` and `worker/sonos-shelves.ts` needed no change.
+- `BookInfo` keeps an unused `Tags` property, so an old `tags` array is ignored.
+- Kids' favourite reuses the green Recommended badge colours (no mock); the Hot colour tokens are unused.
+- `store-tags.yaml` now reads the Debug `TestStore`, so the live list is checked by the Verification `GET`.
+- `worker/store-tags.ts` was added to the Dino CI path lists because a .NET contract test reads it (a push touching only that file, as part C will, also starts `release-dino.yml`).
+
 #### From review
 
+- review read: `reviews/s643a-high.md` findings 4/4 "Both flows assume the Debug test store lists tagged books first, but it does not."
+- review read: `reviews/s643a-medium.md` findings 1/1 "The flows start scrolling before the store list is known to have loaded."
+- Part A high pass: findings 1, 2 and 4 fixed; finding 3 is listed below (small; `App.xaml` is outside part A).
+- Part A medium pass: no important findings; 1 small one listed, not fixed:
+- Skipped #1 (`reviews/s643a-medium.md`): "The flows start scrolling before the store list is known to have loaded." - small; both flows passed on the S21
 - review read: `reviews/s643b-high.md` findings 5/5 "A count dropped before the first config fetch is noted as sent and lost for good."
 - review read: `reviews/s643b-medium.md` findings 5/5 "A one-time play note is used up when its count is dropped because counting is off."
 - High pass: findings 1, 3, 4 and 5 fixed; finding 2 skipped:
@@ -85,12 +100,15 @@ Any start after a finish counts as replayed, a single tapped sentence included (
 - Skipped #3 (`reviews/s643b-medium.md`): "outside the try in `BookPlayNotes`, on the read-start path" - small, and the gate sends only important findings to a fix
 - Skipped #4 (`reviews/s643b-medium.md`): "keeps the effective date of 10 December 2026" - small, and the gate sends only important findings to a fix
 - Skipped #5 (`reviews/s643b-medium.md`): "After a rollback of the Worker, days that already hold play rows stop refreshing downloads and listens." - small, and the gate sends only important findings to a fix
+- Skipped #3 (`reviews/s643a-high.md`): "The Hot colour tokens are now unused, and the Recommended tokens now paint Kids' favourite." - small; `App.xaml` is outside part A
 
 #### Not yet verified
 
 - [session] Part B: the queue check on a Release build was not run (the device pass was a Debug build). A Release build has no test hooks and its counts would be real, so do not run it on a test device; after release, read `dino_usage` for the three names.
 - [cloud] Part B: the three counts are not checked on iOS (no iOS device here; an iOS simulator run in CI has not been tried).
 - [session] Part B: the no-config state (no note, no count) is not checked on a device; there is no scripted way to reach it.
+- [session] Part A: after the worker ships, `GET` the production store list: The Lion and the Mouse has no tag, and only the 3 newest books or books under 30 days old say New. Also check the New badge on the device store page: the test store has no New item, so a New badge appearing was not checked on a device.
+- [cloud] Part A: the badges are not checked on iOS (no iOS device).
 
 ## Review
 
@@ -99,3 +117,5 @@ Findings files (in `D:/ReadTheStupidText-worktrees/reviews/`):
 - `reviews/s643b-high.md`
 - `reviews/s643b-medium.md`
 - `reviews/s643b-suite.md`
+- `reviews/s643a-high.md`
+- `reviews/s643a-medium.md`

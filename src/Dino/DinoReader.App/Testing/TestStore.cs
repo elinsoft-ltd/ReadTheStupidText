@@ -33,7 +33,7 @@ internal sealed record TestPackSchema(string Stem, string Language, BookSchema S
 /// The Debug-only test store (Slice 261): lets the first-run book picker and the downloads run in a scripted flow without the live store. <see cref="StoreClient"/> asks it for the list while
 /// <see cref="Mode"/> is on (the <c>test-store mode=ok|slow|offline|off</c> hook; off by default) and for any package whose address starts with <see cref="UrlScheme"/> (always, a Debug build never
 /// has a live address like it). The books are the former starters, carried as Debug-only assets in <c>Resources/Raw/testbooks/</c>; Release has neither these assets nor this code.
-/// The first two books carry the Hot and Popular tags, so the "tagged first" order can be seen.
+/// Two of the books carry the Kids' favourite and Popular tags, so the "tagged first" order can be seen.
 /// </summary>
 internal static class TestStore
 {
@@ -46,7 +46,7 @@ internal static class TestStore
 	private const string AssetExtension = ".dino";
 	private const string UnknownTagStem = "good-enough"; // Slice 271: carries UnknownTag in TestStoreMode.UnknownTag
 	// The tags array a newer store serves for the book: a name this build has no case for, then one it has. It goes through the same StoreTags.FromJson the real listing uses.
-	private const string UnknownTagListing = """["FutureTag","Recommended"]""";
+	private const string UnknownTagListing = """["FutureTag","Popular"]""";
 	private const string TestCoverFolder = "test-store-covers";
 	private const string TestCoverExtension = ".jpg";
 	private const string ShelfListingFile = "shelf-listing.json";
@@ -66,7 +66,7 @@ internal static class TestStore
 	private static readonly string[] Stems = ["tortoise-and-hare", "gingerbread-man", "three-little-pigs", "good-enough"];
 
 	// Listed with the tagged ones last on purpose: the picker must put them first.
-	private static readonly Dictionary<string, StoreTag[]> TagsByStem = new() { ["three-little-pigs"] = [StoreTag.Hot], ["tortoise-and-hare"] = [StoreTag.Popular] };
+	private static readonly Dictionary<string, StoreTag[]> TagsByStem = new() { ["three-little-pigs"] = [StoreTag.KidsFavourite], ["tortoise-and-hare"] = [StoreTag.Popular] };
 
 #if DINO_TEST_STORE_ON
 	// The Windows VM test package has no Debug hooks to switch the test store on, so it starts on (-p:DinoTestBooks=true).

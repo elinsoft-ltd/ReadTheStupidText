@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using DinoReader.BookBuilder;
 using DinoReader.Core;
 
@@ -108,7 +109,7 @@ public sealed class StoreContractTests
         Assert.Equal((2, 6), (item.AgeMin, item.AgeMax));
         Assert.Equal("Aesop", item.Author);
         Assert.Equal("شیر و موش", item.TitleIn("fa"));
-        Assert.Empty(item.TagList);
+        Assert.Equal([StoreTag.New], item.TagList); // Slice 643: one of the newest books in the fixture
         Assert.Equal(3_000_000, item.Bytes);
         Assert.Equal(BookSale.Free, item.Sale);
         Assert.Equal("uk.sirous.dinoreader.book.lion-and-mouse", item.ProductId);
@@ -118,12 +119,23 @@ public sealed class StoreContractTests
         Assert.False(item.HasQuick);
     }
 
+    // Slice 643: the wire name of Kids' favourite is written once, as KIDS_FAVOURITE in worker/store-tags.ts (the Worker's contract test imports it); the app reads it as its own enum name.
+    [Fact]
+    public void TheAppReadsTheWorkersKidsFavouriteName()
+    {
+        string source = File.ReadAllText(Path.Combine(Books.RepoRoot(), "worker", "store-tags.ts"));
+        Match name = Regex.Match(source, "export const KIDS_FAVOURITE = \"([^\"]+)\";");
+
+        Assert.True(name.Success, "worker/store-tags.ts no longer declares KIDS_FAVOURITE");
+        Assert.Equal(StoreTag.KidsFavourite, StoreTags.Parse(name.Groups[1].Value));
+    }
+
     [Fact]
     public void TheMetaTheBuilderWrites_HasExactlyTheFixtureKeys_ExceptWhatThePublishScriptAdds()
     {
         // Finding 2: a made-up book, so the test never depends on which real store books exist or have audio (the audio object is checked below from a made-up audio-cast.json).
         var spec = new StoreStorySpec("7d0e5a4e000040008000000000000b01", "Contract Sample", "", "Once upon a time there was a small dino.\n\nThe end.", 0, "Sample", 2, 6, "Sample Author", [], 1, "2026-01-01",
-            new Dictionary<string, string> { ["fa"] = "x" }, new Dictionary<string, string> { ["fa"] = "y" }, "0123", ["New"]);
+            new Dictionary<string, string> { ["fa"] = "x" }, new Dictionary<string, string> { ["fa"] = "y" }, "0123");
         Story story = StarterBuilder.Build(spec.Id, spec.Title, spec.Text, spec.ColourIndex);
 
         using JsonDocument built = JsonDocument.Parse(StoreBuilder.MetaJson(spec, story, 1000, 2000, 500));

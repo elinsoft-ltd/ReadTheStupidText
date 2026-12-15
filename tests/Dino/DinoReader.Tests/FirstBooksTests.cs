@@ -44,7 +44,7 @@ public class FirstBooksTests
     [Fact]
     public void Tagged_books_come_first_and_each_group_keeps_the_listing_order()
     {
-        StoreItem[] listing = [Item("a"), Item("b", null, StoreTag.Popular), Item("c"), Item("d", null, StoreTag.Hot)];
+        StoreItem[] listing = [Item("a"), Item("b", null, StoreTag.Popular), Item("c"), Item("d", null, StoreTag.KidsFavourite)];
 
         IReadOnlyList<StoreItem> ordered = FirstBooks.Order(listing);
 
