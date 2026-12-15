@@ -3,6 +3,8 @@
 
 *Planned 2026-12-15.*
 
+*Plan-cleanup check 2026-12-15: keep open, not started, no waits. Checked on origin/main: `StoreBuilder.cs:181` still `private const int MaxCharsPerLine = 10`; no slice code merged. Item 3's check (read-only): `content/dino/` holds 19 book folders and 19 `cover-thumb.jpg` files (every folder has one), so no book relies on the plain colour cover today; the CoverStyle of each story.json was not read, only the thumbnails. The `destination-seagull-island` folder is not on main yet; item 2's "in the folder" pass needs that book merged first, otherwise the new wrap case alone proves the limit.*
+
 **Touches:** `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `tests/Dino/DinoReader.Tests/StoreStoryTests.cs`, this file.
 
 **Migrations:** none.

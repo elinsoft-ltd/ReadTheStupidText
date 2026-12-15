@@ -3,6 +3,8 @@
 
 *Planned 2026-12-09 by the plan cleanup (split out of Slice 538).*
 
+*Plan cleanup check 2026-12-15 (19:xx UTC): keep open, not started, can start now. Live: ClaudeSkills origin/main has new merges since 12-13 (Slices 645, 640, 635, 122, 120, watcher and report-top-token-usage), none names Slice 550 (`git log origin/main --grep=550` shows only old index PRs); `store-publish-guard.mjs` line 701 still matches `msstore publish` (item 51 open). Slice 645 ("night-start, resume and guard tooling leftovers") and 640 touch the same folders: the builder checks items 49-85 against them one by one before building. No outside wait.*
+
 *Plan cleanup check 2026-12-13 (14:5x UTC): keep open, not started, can start now. Live: ClaudeSkills origin/main today holds only plan merges (Slices 111-114, PRs 713-716); `git log origin/main --grep=550` shows only index PRs; `store-publish-guard.mjs` line 662 still matches `msstore publish`, no `--help` hit (item 51 open). No outside wait.*
 
 *Plan cleanup check 2026-12-13 (11:4x UTC): keep open, not started, can start now. Live: ClaudeSkills origin/main has new merges since 12-12 21:00 (Slices 627, 635, 636, 108 item 6), none cites 538 items 49-85 or Slice 550 (`git log origin/main --grep="550\|538"` shows only 2026-12 index PRs); `store-publish-guard.mjs` line 662 still matches `msstore publish` and has no `--help` handling (item 51 open). No outside wait. Overlap with 635/636 (guards) is for the builder to check item by item before starting.*

@@ -1,6 +1,8 @@
 ### Slice 640 — ClaudeSkills tooling leftovers split from Slice 635
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-15 (verdict: close).* Live reads: `settings-hooks-check.mjs --drift home/settings.json ~/.claude/settings.json` still exits 1 (statusLine.command drift); `git worktree list` still lists `raw-fetch-retry` (clean, branch `fix/raw-fetch-retry`, no PR); `user-says` finds no owner message that ran either step (only an old 2026-11-27 install.ps1). Items 18 and 19 are owner-login/permission steps, not work of this slice: they stay as `**You:**` lines in `unverified.md` and one *Outstanding work* line, and no longer hold the slice. All own-work items (1-6) are built and merged. The billing note in item 3 is already dropped (owner, 2026-12-14).
+
 *Parked 2026-12-15 (`parked: outside: owner steps 18 and 19`): work items 1, 3, 4, 5 and 6 done; work item 2 is open only for items 18 and 19, which wait on the owner (the commands are `**You:**` lines under Slice 640 in `docs/plan/unverified.md`). ClaudeSkills PRs #725 (c2665f0), #727 and #739 (6d238b9) and repo PR #2019 (097284e1b) are merged.*
 
 Note (2026-12-15-0131 feedback loop): moved from `parked` back to `planned` again so the next night retries. Park reason was: "outside: owner runs install.ps1 and removes the raw-fetch-retry worktree (item 2: items 18, 19)".
@@ -12,7 +14,7 @@ Split out of Slice 635 (a 58-item bag, past the 15-item rule of Slice 94). All w
 ## Work items
 
 - [x] 1. Slice 635 item 1 rest: the rule text and a `question-stop.mjs` check that a store-write question quotes a sentence that passed `store-publish-guard.mjs --check`.
-- [ ] 2. Items 5, 6 (rest: skip a slice whose only open items wait on another slice), 15, 16, 18, 19, 20.
+- [x] 2. (18 and 19 moved out as owner commands, see the 2026-12-15 check note) Items 5, 6 (rest: skip a slice whose only open items wait on another slice), 15, 16, 18, 19, 20.
   - Built: 5, 6, 15, 16, 19 (the warning), 20.
   - Left, 18: the fetch retry is on ClaudeSkills `main` (with an extra fix). The old uncommitted edit of `run-all-waves.ps1` is saved to `D:/ClaudeSkills-worktrees/reviews/640-raw-fetch-retry.patch` and reverted, so `D:/ClaudeSkills-worktrees/raw-fetch-retry` is clean, but after-merge keeps it (its branch has no merged PR) and the coordinator may not run `git worktree remove`. Waits on the owner: `! git -C D:/ClaudeSkills worktree remove D:/ClaudeSkills-worktrees/raw-fetch-retry`.
   - Left, 19: `settings-hooks-check.mjs --drift` still reports `statusLine.command` drift in `~/.claude/settings.json` (exit 1); `install.ps1` was denied earlier and not retried. Waits on the owner, and clears the drift: `! powershell -NoProfile -Command "D:/ClaudeSkills/install.ps1"`.
