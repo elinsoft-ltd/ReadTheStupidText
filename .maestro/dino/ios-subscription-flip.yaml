@@ -136,6 +136,10 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
     commands:
       - tapOn:
           text: Open
+# Slice 606 part 3, run 49630477466: after the background return the Books tab was on top at this scroll (screenshot step-042), so the Store tab is tapped again by its id (a no-op when it is already on top) before the scroll.
+- tapOn:
+    id: GalleryStore
+    waitToSettleTimeoutMs: 500
 - scrollUntilVisible:
     element:
       id: StoreSubscriptionCard
