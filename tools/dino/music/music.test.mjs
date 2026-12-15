@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { selectTracks, isCandidate, creditLine, ALLOWED_LICENSES, readLicences, selectedTracks, PICKS_FILE, licenceVersionAllowed, trackId } from './music-lib.mjs';
@@ -32,9 +32,9 @@ test('select: CC0 first, at most 3 per author, count honoured', () => {
 test('fade out starts two seconds before the end', () => {
   assert.match(filterChain(100), /afade=t=out:st=98\.000:d=2/);
 });
-test('picks need exactly 10 known distinct ids', () => {
+test('picks need exactly 9 known distinct ids', () => {
   const lic = Array.from({ length: 12 }, (_, i) => ({ id: 't' + i }));
-  const order = lic.slice(0, 10).map((t) => t.id);
+  const order = lic.slice(0, 9).map((t) => t.id);
   validatePicks({ order, defaultLoudness: 0.4 }, lic);
   assert.throws(() => validatePicks({ order: order.slice(1), defaultLoudness: 0.4 }, lic));
   assert.throws(() => validatePicks({ order: [...order.slice(1), 't0', ], defaultLoudness: 2 }, lic));
@@ -161,6 +161,12 @@ test('encode --missing: encode again when the source is newer than the output', 
     assert.equal(needsEncode(src, dest, () => 10), true);
     assert.equal(needsEncode(src, join(dir, 'none.m4a'), () => 10), true);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('Slice 655: the real picks start with Dunes and leave out Esta tarde', () => {
+  const picks = JSON.parse(readFileSync(PICKS_FILE, 'utf8'));
+  assert.equal(picks.order[0], 'dunes-0ce95b3a');
+  assert.ok(!picks.order.some((id) => id.startsWith('esta-tarde')));
+  validatePicks(picks, readLicences());
 });
 test('encode writes to a temp name that ffmpeg still reads as m4a, never over the output', () => {
   assert.equal(tempName('out/a.m4a'), 'out/a.tmp.m4a');
