@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*Status: built and merged as ClaudeSkills PR #729 on 2026-12-14; one check not run, see Not yet verified (from the 2026-12-14-1531 feedback loop, `docs/plan/notes/2026-12-14-1531-feedback-loop.md`).*
+*Status: built, merged as PR #2045 (3ccf762fb) and ClaudeSkills PR #729 on 2026-12-14; one check not run, see Not yet verified (from the 2026-12-14-1531 feedback loop, `docs/plan/notes/2026-12-14-1531-feedback-loop.md`).*
 
 All items are ClaudeSkills tooling (D:\ClaudeSkills, its own branch and PR). The driver half of item 1 (wait up to 180 s for a late `preflight.md`) shipped in the loop's ClaudeSkills PR.
 

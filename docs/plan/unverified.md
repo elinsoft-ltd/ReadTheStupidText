@@ -82,6 +82,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 647: Dino: store prices load reliably for new users ([slice](slices/647-dino-store-prices-load-reliably.md))
+- [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines.
+- [phone] The retries on a retryable store code.
+- [phone] The message when Buy is pressed offline.
+- [session] Windows VM with the network cut: not run. The VM has no network adapter and no Store account; its `dino-onboarding` check failed at the voice step, cause unknown, not in the diff's files.
+- [session] iOS: never compiled locally (no Mac), and nothing of part A was run on iOS.
+
 ### Slice 629: Dino: our own "Want to know when a new book is in?" page before the phone's notification prompt ([slice](slices/629-dino-notify-ask-page.md))
 - [phone] Release build with push: the system permission dialog after "Yes, tell me". (Not live yet: merged after the 12:28Z batched release, ships with the next one.)
 - [phone] Release build with push: the topic subscribe.
@@ -184,7 +191,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Windows VM: no check covers `shelf-tip`; the Windows tip, Enter/Escape and focus return to the first book were not run.
 - [phone] Screen reader: the pop-up is announced and "Got it" has focus (not run). (live check 2026-12-12: unreachable: TalkBack is a device-wide change on the S21 and blocks uiautomator; never proven on an emulator, no flow)
 - [phone] Tablet rail width: ring and pointer on the button with the rail (not run).
-- [phone] Ring, pointer and card against the mock (the mock is not in the repo; item 1).
+- [phone] Ring, pointer and card against the mock (the sizes are not corrected to the mock yet; item 7).
 - [phone] A real phone (S21): none of the above was run on one; only the emulator. (live check 2026-12-12: unreachable: the tip needs a first-ever unlock and a lock/unlock cycle, which no hook or flow drives on the Play build; a Debug build was not built in the 60-minute run) (live check 2026-12-12: unreachable: follow-tick and Farsi now passed on the S21 (Debug 99.0.0 dev build, hooks); TalkBack, big font, tablet rail and the mock compare are still not run on it)
 - [phone] Big font / Farsi: "Got it" stays on screen (the card is not clamped to the host height). (live check 2026-12-12: unreachable: Farsi at default font passed on the S21 ("فهمیدم" fully on screen); big font needs a device-wide font_scale change, not run)
 - [phone] Windows: focus after an unread close (locked/moved) not run.
@@ -1162,6 +1169,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 645: Feedback loop 2026-12-14-1531: night-start, resume and guard tooling leftovers ([slice](slices/645-feedback-loop-2026-12-14-1531-tooling-leftovers.md))
+- [cloud] unverified, no CI: `cloud/setup.test.mjs` (ClaudeSkills; POSIX legs and the Linux subset not run on a Windows host).
 
 ### Slice 640: ClaudeSkills tooling leftovers split from Slice 635 ([slice](slices/640-claudeskills-tooling-leftovers-split-from-635.md))
 - [session] No CI run of ClaudeSkills `tests` or `tests-windows` since they were re-enabled.

@@ -454,6 +454,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 645 | Feedback loop 2026-12-14-1531: night-start, resume and guard tooling leftovers | built, merged 2026-12-14; one check not run | #2045, ClaudeSkills #729 | — | [645-feedback-loop-2026-12-14-1531-tooling-leftovers.md](../slices/645-feedback-loop-2026-12-14-1531-tooling-leftovers.md) |
 | 644 | crash-logs agent (Haiku) and skill: phone crash reports, installed version, TestFlight state | built, merged 2026-12-14 | #2041 | — | [644-crash-logs-agent.md](../slices/644-crash-logs-agent.md) |
 | 627 | Feedback loop 2026-12-12-0031: night tooling and product leftovers (Worker deploy, claim/merge-gate/guard gaps, ARM64 flake, AccentTests, campaign slugs, reorder scroll) | built, merged #1954, #1959, #1989, #1993, #2004 (d04ccf4) and ClaudeSkills #709, #712 (fa69035); not yet verified on real runs | #1954, #1959, #1989, #1993, #2004 | | [627](../slices/627-feedback-loop-2026-12-12-0031-leftovers.md) |
 | 379 | Every library, SDK and toolchain to the latest stable (.NET 11, NuGet, Node LTS, npm, Python, Java), Dependabot for NuGet and npm | built, not yet verified | #1175, #1176 | — | [379-everything-to-latest-stable.md](../slices/379-everything-to-latest-stable.md) |

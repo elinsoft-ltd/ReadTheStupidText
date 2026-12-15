@@ -51,6 +51,7 @@ resume: item 1 only. Screens 11 and 12 are in the repo since commit d90d20611 (2
 - [x] 4. `ShelfMenuTip` (an `IPageOverlay`): a scrim over the shelf, an amber ring round the first book's ⋮, the pop-up with its pointer, the title, the body of decision 3 and "Got it". It follows the first tile's real position at every width, on the phone, the tablet rail layout and Windows. Closing it sets the key.
 - [x] 5. Strings in all 15 languages: the title, the body, "Got it". Screen-reader: the pop-up is announced and "Got it" has focus; on Windows Enter and Escape close it.
 - [x] 6. Android task and iOS task: the ring and pointer sit on the button with the notch, the status bar and the tablet rail; Windows: keyboard focus returns to the first book after closing.
+- [ ] 7. Correct the ring (44, stroke 3), pointer and card sizes to ShelfDots.dc.html / ShelfTip.dc.html and rerun the Android check.
 
 ## Verification
 
@@ -75,7 +76,7 @@ Android emulator-5554 passed on the third run, after the placement fix. Cause of
 - [phone] Farsi: the button stays top-right and the tip is not mirrored (not run).
 - [phone] Screen reader: the pop-up is announced and "Got it" has focus (not run).
 - [phone] Tablet rail width: ring and pointer on the button with the rail (not run).
-- [phone] Ring, pointer and card against the mock (the mock is not in the repo; item 1).
+- [phone] Ring, pointer and card against the mock (the sizes are not corrected to the mock yet; item 7).
 - [phone] A real phone (S21): none of the above was run on one; only the emulator.
 - [phone] Android: the follow-tick changes made after the last device run (3-tick grace, unlock-only arm) were not re-run on a device.
 - [phone] Big font / Farsi: "Got it" stays on screen (the card is not clamped to the host height).
