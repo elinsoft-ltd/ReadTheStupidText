@@ -2,10 +2,10 @@
 # The intro's character ticks are what Slice 232 called the Cast choice; the separate Cast screen and the page text editor it also named are gone (Slice 278 part B), so they have no step here.
 # Three Little Pigs is on the shelf after skip-first-run (a Debug test book); the sheet's Record row opens the intro, Start opens the Record page, and each page is turned sideways and back.
 # The two shots are for a person or a session to read: RecordPage has one column and no sideways layout (RecordPage.cs, OnSizeAllocated only renders again), so the ids alone say nothing about the look.
-# LIMIT: no iOS-visible id and no log line exists only sideways, so only the shots show that the simulator turned. Nothing is recorded (the simulator has no microphone to speak into), so the Stop, Play and Next states are not covered. The script languages (fa, ar) are not covered. No clearState on iOS. Built, not yet run.
-# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (launch arguments are read once, per launch); each openLink is followed by up to 20 s for the "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
+# LIMIT: no iOS-visible id and no log line exists only sideways, so only the shots show that the simulator turned. Nothing is recorded (the simulator has no microphone to speak into), so the Stop, Play and Next states are not covered. The script languages (fa, ar) are not covered. No clearState on iOS. Ran in run 49477964683 up to the Record page; run 49618240530 lost two taps after the turn back to portrait; waits lengthened.
+# iOS only: each hook goes as launch arguments, one per launch (they are read once, per launch), so no openLink and no "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
 # expect-log: HOOK skip-first-run ok
-# expect-log: HOOK enter-grown-up ok
+# expect-log: HOOK enter-grown-up entered
 # expect-log: [Record] open mode=PerCharacter
 appId: uk.sirous.dinoreader.dbg
 name: iOS Record intro and Record page sideways
@@ -22,21 +22,14 @@ onFlowComplete:
     visible:
       id: StoryTile
     timeout: 300000
-- openLink: "dino-test://enter-grown-up"
-- extendedWaitUntil:
-    visible: ".*Open in.*"
-    timeout: 20000
-    optional: true
-- runFlow:
-    when:
-      visible: ".*Open in.*"
-    commands:
-      - tapOn:
-          text: Open
+- launchApp:
+    # launchApp-restart: enter-grown-up goes as launch arguments, so no "Open in Dino?" dialog.
+    arguments:
+      cmd: enter-grown-up
 - extendedWaitUntil:
     visible:
       id: LockChip
-    timeout: 30000
+    timeout: 120000
 # An earlier flow of the batch may have put more books on the shelf, so scroll to the book, then tap its own options button.
 - scrollUntilVisible:
     element:
@@ -69,13 +62,27 @@ onFlowComplete:
     visible:
       id: RecordIntroStart
     timeout: 20000
+# Run 49477964683 (Slice 652): the first tap after the turn back to portrait left the intro open, so one second tap is allowed; two lost taps in a row still fail the flow.
 - tapOn:
     id: RecordIntroStart
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
       id: RecordPageWords
-    timeout: 30000
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: RecordIntroStart
+    commands:
+      - tapOn:
+          id: RecordIntroStart
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: RecordPageWords
+    timeout: 90000
 - setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd:
     timeout: 5000
@@ -89,7 +96,10 @@ onFlowComplete:
 - setOrientation: PORTRAIT
 - waitForAnimationToEnd:
     timeout: 5000
-- assertVisible:
-    id: RecordPageWords
+# The page words come back a moment after the turn; run 49482126516 asserted too early (Slice 652).
+- extendedWaitUntil:
+    visible:
+      id: RecordPageWords
+    timeout: 30000
 - assertVisible:
     id: RecordButton
