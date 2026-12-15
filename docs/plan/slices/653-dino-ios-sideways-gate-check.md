@@ -2,12 +2,35 @@
 
 **Product:** Dino
 
-*Status: planned (Slice 561 batch 12, item 11 of its new-slices list; flow or app bug, not yet known).*
+*Status: built 2026-12-15 (Slice 561 batch 12, item 11 of its new-slices list); verified on the iOS simulator in run 49475493693, not yet merged.*
 
 `ios-landscape-gate` failed in runs 49440974697 and 49450801677 (364 s, `StoryTile` not visible, cause not read).
 
 ## Work items
 
-- [ ] 1. Read the run's log and shots, find the cause, fix the flow or the app (Android too if the app). Verify: PASS with the gate `Sheet` and `ShortCard` markers.
+- [x] 1. Read the run's log and shots, find the cause, fix the flow or the app (Android too if the app). Verify: PASS with the gate `Sheet` and `ShortCard` markers.
 
 **Touches:** `.maestro/dino/ios-landscape-gate.yaml`, `src/Dino/DinoReader.App/GatePage.xaml`
+
+## Changed while building
+
+- **Cause:** a flow bug, not the app. A leftover iOS "Open in Dino?" alert, left by the batch's earlier shelf flow, hid the shelf, so `StoryTile` never showed. Android is unaffected.
+- **Fix:** a conditional `Cancel` tap at the start of `.maestro/dino/ios-landscape-gate.yaml` (after `launchApp`, before the `StoryTile` wait). `GatePage.xaml` was not changed.
+- **Verified:** run https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/49475493693 (commit 5eb615dfd): `ios-landscape-gate` FLOW PASS in 134 s. The markers `[Landscape] gate mode=ShortCard step=hold cardWidth=470` (sideways) and `mode=Sheet step=hold cardWidth=0` (upright) were read, twice. The shot shows one centred card with the ring beside "For grown-ups", the heading and Cancel.
+
+## From review
+
+review read: D:/ReadTheStupidText-worktrees/reviews/653-high.md findings 3/3 "the header's "Never run past the shelf" goes stale with the first passing run."
+review read: D:/ReadTheStupidText-worktrees/reviews/653-medium.md findings 3/3 "the new step checks for the alert once and cancels once."
+
+Both passes: 0 important, 3 small each.
+
+- Applied: the stale header line (high #2, medium #3).
+- Skipped #1 (`reviews/653-high.md`): "does not turn the simulator upright first" - small, not fixed per the gate; the verify run passed without it. Reason written by update-docs from the brief ("others skipped as small"), reconstructed.
+- Skipped #3 (`reviews/653-high.md`): "can leave the "Open in Dino?" alert up" - small, and in `ios-landscape-shelf.yaml`, outside this slice; see the finding under *Not yet planned* below.
+- Skipped #1 (`reviews/653-medium.md`): "checks for the alert once and cancels once" - small, not fixed per the gate; the verify run passed with the single dismissal. Reconstructed.
+- Skipped #2 (`reviews/653-medium.md`): "other iOS flows still wait for" the shelf with no alert guard - small, other files than this slice's. Reconstructed.
+
+## Not yet planned (found outside this slice)
+
+- `ios-landscape-shelf.yaml` failed in the same run 49475493693 at its "Run flow when Open in… visible" step: `Tap on "Open"` failed after the `dino-test://enter-grown-up` link (log line 1412). This is not this slice's flow and needs a new slice (not yet written); the index pass lists it under *Outstanding work*.
