@@ -11,3 +11,5 @@
 - [ ] 1. Move the description so the card's children are reachable, on iOS and Android. Verify: `ios-landscape-gate.yaml` asserts the child controls again and passes on the simulator; the Android gate flow passes.
 
 **Touches:** `src/Dino/DinoReader.App/GatePage.xaml`, `.maestro/dino/ios-landscape-gate.yaml`
+
+resume: 2026-12-15T06:55:36.761Z work saved after a usage limit: 2 uncommitted file(s) committed and pushed to feat/s650; read the diff against origin/main and continue from the ledger stage.
