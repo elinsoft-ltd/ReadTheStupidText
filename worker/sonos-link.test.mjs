@@ -1311,3 +1311,21 @@ test("every link step and fault is counted once, with the step or fault code and
   for (const secret of [HOME_1, code, login.token, login.key]) assert.ok(!everything.includes(secret), "no household, code or token reaches a row");
   assert.equal(w.links.db === undefined, false);
 });
+
+// Slice 649: the iPhone proof is Apple's signed transaction (a JWS with a certificate chain, about 3 KB), far over the old 512-character cap.
+const APPLE_TOKEN = `eyJhbGciOiJFUzI1NiIsIng1YyI6${"MIIBkTCB".repeat(400)}.${"eyJ0cmFuc2FjdGlvbklk".repeat(30)}.${"c2lnbmF0dXJl".repeat(12)}`;
+const APPLE_PROOF = `ios:uk.sirous.dinoreader.sub.monthly:${APPLE_TOKEN}`;
+const APPLE_PROOF_RENEWED = `ios:uk.sirous.dinoreader.sub.monthly:${APPLE_TOKEN}x`;
+
+test("an iPhone proof of Apple's real length is accepted by confirm and renew, and an over-long one is still refused (Slice 649)", async () => {
+  assert.ok(APPLE_PROOF.length > 3000 && APPLE_PROOF.length < 8000, "a realistic Apple length");
+  const w = world();
+  const code = await startLink(w);
+  assert.equal((await w.api({ op: "confirm", code, language: "en", proof: APPLE_PROOF })).status, 200);
+  await fullLink(w, { language: "en", proof: APPLE_PROOF });
+  const renewed = await w.api({ op: "renew", oldProof: APPLE_PROOF, newProof: APPLE_PROOF_RENEWED });
+  assert.equal(renewed.status, 200);
+  const tooLong = `ios:uk.sirous.dinoreader.sub.monthly:${"a".repeat(9000)}`;
+  assert.equal((await w.api({ op: "confirm", code: await startLink(w, HOME_2), language: "en", proof: tooLong })).status, 400);
+  assert.equal((await w.api({ op: "renew", oldProof: APPLE_PROOF_RENEWED, newProof: tooLong })).status, 400);
+});
