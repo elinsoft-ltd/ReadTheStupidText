@@ -107,7 +107,12 @@ const NEW_ONLY = [["Book 4", "New"], ["Book 3", "New"], ["Book 2", "New"], ["Boo
 test("the list serves the saved tags, tagged books first", async () => {
   const rows = [{ book: SHELF_IDS[0], tag: "KidsFavourite" }, { book: SHELF_IDS[1], tag: "Popular" }];
   const listed = await shelfList({ DOWNLOADS: shelfBucket(), STATS: statsWith(rows) });
-  assert.deepEqual(listed, [["Book 1", "Popular"], ["Book 0", "KidsFavourite"], ["Book 4"], ["Book 3"], ["Book 2"]]);
+  assert.deepEqual(listed, [["Book 4", "New"], ["Book 3", "New"], ["Book 2", "New"], ["Book 1", "Popular"], ["Book 0", "KidsFavourite"]]);
+});
+
+test("a book added after the saved day is New at once, and a saved New row is not served", async () => {
+  const rows = [{ book: SHELF_IDS[0], tag: "New" }, { book: SHELF_IDS[1], tag: "New" }, { book: SHELF_IDS[2], tag: "New" }];
+  assert.deepEqual(await shelfList({ DOWNLOADS: shelfBucket(), STATS: statsWith(rows) }), NEW_ONLY);
 });
 
 test("with no saved day, or a table that can't be read, the list shows New only", async () => {
