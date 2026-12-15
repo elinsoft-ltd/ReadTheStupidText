@@ -3,6 +3,8 @@
 
 *In progress 2026-12-15: work items 1, 3, 4, 5 and 6 done; work item 2 is open only for items 18 and 19, which wait on the owner. ClaudeSkills PRs #725 (c2665f0), #727 and #739 (6d238b9) and repo PR #2019 (097284e1b) are merged.*
 
+Note (2026-12-15-0131 feedback loop): moved from `parked` back to `planned` again so the next night retries. Park reason was: "outside: owner runs install.ps1 and removes the raw-fetch-retry worktree (item 2: items 18, 19)".
+
 Note (2026-12-14-1531 feedback loop): moved from `parked` back to `planned` so the next night retries items 2 and 3. Park reason was: "outside: owner runs install.ps1 (statusLine drift, item 19) and the leftover worktree D:/ClaudeSkills-worktrees/raw-fetch-retry removal (item 18)".
 
 Split out of Slice 635 (a 58-item bag, past the 15-item rule of Slice 94). All work is in D:\ClaudeSkills (branch, PR, merge, then `install.ps1`). The item text and Verify lines are in Slice 635 under the same numbers; the slice file of 635 wins on wording. No outside waits.

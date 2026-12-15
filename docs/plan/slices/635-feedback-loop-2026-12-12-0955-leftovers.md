@@ -1,6 +1,8 @@
 # Slice 635 — Feedback loop 2026-12-12-0955: store-guard, night-driver and store-product leftovers
 **Product:** Shared
 
+Note (2026-12-15-0131 feedback loop): moved from `parked` back to `planned` so the next night retries. Park reason was: "outside: owner runs install.ps1 (item 19) and times one live Apple product apply (item 39); everything else ticked".
+
 *Plan-cleanup check 2026-12-13 14:5x (unattended, second pass): verdict keep open. Newly read: items 25, 54, 79 and 81 are done (ticked with evidence above). Still open and read live: item 70 (`git grep "Needs owner" origin/main -- skills/run-all-waves` in ClaudeSkills: no match), item 58 (`gh workflow list --all --repo ashkansirous/ClaudeSkills`: `tests` and `tests-windows` still `disabled_manually`), item 2 (night note still lists it under *Waiting on the user*; no answer recorded; `user-says` finds none). Item 10: Slice 470 is built (slices-done row 411) and dino-v1.139.5 is released, but whether 470 ships in it was not checked, and the notes edit is real repo work, so it stays an item. The remaining 55-odd items are a leftover bag far past the 15-item rule (Slice 94); the index pass split the ClaudeSkills items into Slice 640 (docs/plan/slices/640-claudeskills-tooling-leftovers-split-from-635.md).*
 
 *Claimed 2026-12-13 by night 2026-12-12-2209 (branch `feat/s635`, draft claim PR; work follows).*
