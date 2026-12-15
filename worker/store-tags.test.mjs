@@ -1,8 +1,11 @@
-// Run: node --test worker/store-tags.test.mjs (Slice 643: the store tags worked out from the added date).
+// Run: node --test worker/store-tags.test.mjs (Slice 643: the store tags worked out from the added date and the play counts).
+// The D1 database is a real SQLite (node:sqlite) running worker/schema/stats.sql, so the SQL the Worker sends is the SQL that is tested.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 
-import { NEWEST_COUNT, NEW_FOR_DAYS, storeTagsOf } from "./store-tags.ts";
+import { MIN_FAMILIES, NEWEST_COUNT, NEW_FOR_DAYS, TOP_COUNT, computeStoreTags, readPlayCounts, readStoreTags, saveStoreTags, storeTagsOf } from "./store-tags.ts";
 
 const NOW = Date.parse("2026-12-15T12:00:00Z");
 const DAY_MS = 86_400_000;
@@ -36,4 +39,117 @@ test("the thirtieth day is still New, a moment later is not", () => {
 
 test("a date-only added counts, and a book with no readable date is never New", () => {
   assert.deepEqual(tagged([book("dated", "2026-12-01"), book("none", null), book("bad", "yesterday")]), ["dated"]);
+});
+
+// Three recent books keep the New places, so the older ones below can only earn a tag from their counts.
+const NEWEST = [book("n1", daysAgo(1)), book("n2", daysAgo(2)), book("n3", daysAgo(3))];
+const older = (id, days = 100) => book(id, daysAgo(days));
+const plays = (finished, replayed, started = 0) => ({ finished, replayed, started });
+const tagsWith = (books, counts) => storeTagsOf([...NEWEST, ...books], NOW, new Map(Object.entries(counts)));
+const holders = (tags, tag) => [...tags].filter(([, value]) => value === tag).map(([id]) => id).sort();
+
+test("a book with 4 finishing or starting families never ranks, one with 5 does", () => {
+  assert.equal(MIN_FAMILIES, 5);
+  const tags = tagsWith([older("four"), older("five"), older("f4"), older("s5")], { four: plays(4, 4), five: plays(5, 1), f4: plays(0, 0, 4), s5: plays(0, 0, 5) });
+  assert.deepEqual(holders(tags, "KidsFavourite"), ["five"]);
+  assert.deepEqual(holders(tags, "Popular"), ["s5"]);
+  assert.equal(tags.get("four"), undefined);
+  assert.equal(tags.get("f4"), undefined);
+});
+
+test("Kids' favourite is the top 3 by replay rate, not by replays", () => {
+  assert.equal(TOP_COUNT, 3);
+  const tags = tagsWith([older("half"), older("most"), older("all"), older("big")], { half: plays(10, 5), most: plays(10, 8), all: plays(5, 5), big: plays(100, 40) });
+  assert.deepEqual(holders(tags, "KidsFavourite"), ["all", "half", "most"]);
+});
+
+test("Kids' favourite ties go to more finishing families, then the newer book", () => {
+  const counts = { a: plays(20, 10), b: plays(20, 10), more: plays(30, 15), newer: plays(10, 5), oldest: plays(10, 5) };
+  const books = [older("a"), older("b"), older("newer", 50), older("oldest", 300)];
+  assert.deepEqual(holders(tagsWith([...books, older("more")], counts), "KidsFavourite"), ["a", "b", "more"]);
+  assert.deepEqual(holders(tagsWith(books, counts), "KidsFavourite"), ["a", "b", "newer"]);
+});
+
+test("Popular ties go to more finishing families, then the newer book", () => {
+  const books = [older("finished"), older("newest", 40), older("newer", 50), older("oldest", 300)];
+  const tags = tagsWith(books, { finished: plays(3, 0, 8), newest: plays(0, 0, 8), newer: plays(0, 0, 8), oldest: plays(0, 0, 8) });
+  assert.deepEqual(holders(tags, "Popular"), ["finished", "newer", "newest"]);
+});
+
+test("a New book in the Popular top 3 shows New and no other book takes its place", () => {
+  const tags = tagsWith([older("second"), older("third"), older("fourth")], { n1: plays(0, 0, 50), second: plays(0, 0, 40), third: plays(0, 0, 30), fourth: plays(0, 0, 20) });
+  assert.equal(tags.get("n1"), "New");
+  assert.deepEqual(holders(tags, "Popular"), ["second", "third"]);
+  assert.equal(tags.get("fourth"), undefined);
+});
+
+test("a book in both top lists shows Kids' favourite and no other book takes its Popular place", () => {
+  const counts = { both: plays(10, 10, 50), b: plays(0, 0, 40), c: plays(0, 0, 30), d: plays(0, 0, 20) };
+  const tags = tagsWith([older("both"), older("b"), older("c"), older("d")], counts);
+  assert.equal(tags.get("both"), "KidsFavourite");
+  assert.deepEqual(holders(tags, "Popular"), ["b", "c"]);
+});
+
+test("a day with no counts leaves only New", () => {
+  assert.deepEqual([...tagsWith([older("a"), older("b")], {}).values()], ["New", "New", "New"]);
+});
+
+// A D1Database over node:sqlite: prepare().bind() with all/run, and batch() as one transaction.
+function fakeD1() {
+  const sqlite = new DatabaseSync(":memory:");
+  const schema = readFileSync(new URL("./schema/stats.sql", import.meta.url), "utf8");
+  sqlite.exec(schema);
+  sqlite.exec(schema); // apply-d1-schema.mjs runs it on every deploy
+  const statement = (sql, args = []) => ({
+    bind: (...values) => statement(sql, values),
+    all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
+    run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...args).changes) } }),
+  });
+  return {
+    sqlite,
+    prepare: (sql) => statement(sql),
+    async batch(statements) {
+      sqlite.exec("BEGIN");
+      try {
+        for (const item of statements) await item.run();
+        sqlite.exec("COMMIT");
+      } catch (error) {
+        sqlite.exec("ROLLBACK");
+        throw error;
+      }
+    },
+  };
+}
+const addStat = (db, day, id, metric, value, platform = "android") =>
+  db.sqlite.prepare("INSERT INTO daily_stats (day, book, platform, metric, value) VALUES (?, ?, ?, ?, ?)").run(day, id, platform, metric, value);
+
+test("finishes and replays add up over all days, starts over the last 30 days, all platforms together", async () => {
+  const db = fakeD1();
+  addStat(db, "2025-01-01", "a", "first_finish", 3);
+  addStat(db, "2026-12-15", "a", "first_finish", 2, "iphone");
+  addStat(db, "2025-01-01", "a", "replayed", 1);
+  addStat(db, "2026-11-16", "a", "started_month", 4); // the 30th day, counting the day of the run
+  addStat(db, "2026-11-15", "a", "started_month", 100);
+  addStat(db, "2026-12-15", "a", "started_month", 1, "ipad");
+  addStat(db, "2026-12-15", "a", "downloads", 900);
+  assert.deepEqual([...(await readPlayCounts(db, "2026-12-15"))], [["a", { finished: 5, replayed: 1, started: 5 }]]);
+});
+
+test("the latest saved day is read, a second run of a day replaces it, and no saved day is null", async () => {
+  const db = fakeD1();
+  assert.equal(await readStoreTags(db), null);
+  await saveStoreTags(db, new Map([["a", "Popular"]]), "2026-12-13");
+  await saveStoreTags(db, new Map([["a", "New"], ["b", "KidsFavourite"]]), "2026-12-14");
+  await saveStoreTags(db, new Map([["b", "Popular"]]), "2026-12-14");
+  assert.deepEqual([...(await readStoreTags(db))], [["b", "Popular"]]);
+  db.sqlite.exec("INSERT INTO store_tags (book, tag, day) VALUES ('c', 'Hot', '2026-12-14')");
+  assert.deepEqual([...(await readStoreTags(db))], [["b", "Popular"]]);
+});
+
+test("one run ranks the counts and saves the day's tags", async () => {
+  const db = fakeD1();
+  addStat(db, "2026-12-10", "old", "first_finish", 6);
+  assert.equal(await computeStoreTags(db, [...NEWEST, older("old")], NOW), 4);
+  const rows = db.sqlite.prepare("SELECT book, tag, day FROM store_tags ORDER BY book").all().map((row) => `${row.book} ${row.tag} ${row.day}`);
+  assert.deepEqual(rows, ["n1 New 2026-12-15", "n2 New 2026-12-15", "n3 New 2026-12-15", "old KidsFavourite 2026-12-15"]);
 });

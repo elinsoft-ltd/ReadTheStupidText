@@ -21,7 +21,7 @@ import { handleEvents, handleRtstEvents, isEventsPath } from "./events";
 import type { EventsEnv, RtstEventsEnv } from "./events";
 import { ninjalogTee } from "./ninjalog";
 import type { NinjalogEnv } from "./ninjalog";
-import { handleStories, isStoryPath } from "./stories";
+import { handleStories, isStoryPath, refreshStoreTags } from "./stories";
 import type { WindowsTicketSource } from "./stories";
 import { serviceTicket } from "./entitlements/microsoft";
 import { createPaidGate } from "./entitlements/gate";
@@ -250,7 +250,13 @@ export default {
   },
   // Slice 287: the hourly cron (wrangler "triggers") rolls Analytics Engine into D1; it logs and returns when the STATS binding or token is absent.
   // Slice 574: the daily cron polls the Microsoft Store's subscription counts (worker/store-notifications/windows.ts); every other cron is the hourly rollup.
+  // Slice 643: the same daily cron works out the store tags; each job has its own waitUntil, so one failing does not stop the other.
   async scheduled(controller: ScheduledController, env: Env & StatsEnv & WindowsEnv, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(controller.cron === WINDOWS_CRON ? runWindowsPoll(env) : runRollup(env));
+    if (controller.cron !== WINDOWS_CRON) {
+      ctx.waitUntil(runRollup(env));
+      return;
+    }
+    ctx.waitUntil(runWindowsPoll(env));
+    ctx.waitUntil(refreshStoreTags(env));
   },
 } satisfies ExportedHandler<Env & StatsEnv & NinjalogEnv>;
