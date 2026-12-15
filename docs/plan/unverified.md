@@ -82,6 +82,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 655: Dino: "Esta tarde vi llover" leaves the music list, Dunes plays first ([slice](slices/655-dino-music-drop-esta-tarde-dunes-first.md))
+- [phone] An update that lands well before a pause (only right after a pause was run on the S21).
+- [phone] Update with real own-music tracks (only a dummy file was used).
+- [phone] The unticked state (summer21) shown in the music settings list after the update (device run 2 read it only from prefs).
+- [phone] iOS: no iPhone run; check on the TestFlight build after merge.
+
 ### Slice 647: Dino: store prices load reliably for new users ([slice](slices/647-dino-store-prices-load-reliably.md))
 - [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines.
 - [phone] The retries on a retryable store code.

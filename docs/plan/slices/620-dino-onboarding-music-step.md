@@ -40,6 +40,7 @@ Slice 488 planned an onboarding music switch and Slice 598 dropped it (its *Repl
 5. Owner: "A "Background music" on/off switch. Off stops the music; the story keeps playing."
 6. Owner: "Below it, a Loudness slider (default medium, 0.45), the same as on the Background music list. Moving it changes the music's loudness live, under the voice."
 7. Owner: "On Next, save both: music on/off becomes the default for playlists, and the loudness becomes the background music loudness. Both can be changed later in the Playlists tab / Background music list."
+The track is Dunes, the first track of picks.json since Slice 655 (owner, 2026-12-15).
 8. Parents who already finished onboarding never see the step (proposed by this session, owner: "ok with all", 2026-12-11).
 9. Decided by this session, to tell the owner:
    - The music is a short cut of the first track of Dino's list, from 0:20, shipped inside the app next to the bundled page, and it loops. The full pack is a download that a new phone may not have yet at this step, and Slice 596's rule is no waiting. This also gives "starts 20 s in" without a new "start from" call in the three players.
