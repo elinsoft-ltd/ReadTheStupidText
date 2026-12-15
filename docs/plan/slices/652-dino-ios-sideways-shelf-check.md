@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Status: Built 2026-12-15 (flow changes only), not merged. The shelf and reorder-pan flows passed on the iOS simulator in run 49627710704; the Record flow still fails after its intro and is handed to Slice 651.*
+*Status: Built 2026-12-15 (flow changes only), merged as PR #2059 (951376934). The shelf and reorder-pan flows passed on the iOS simulator in run 49627710704; the Record flow still fails after its intro and is handed to Slice 651.*
 
 `ios-landscape-shelf` failed in runs 49440974697 and 49450801677 (133 s; in the second, the tap on the "Open" dialog found no element, a flow fault because the flow still uses `openLink`).
 

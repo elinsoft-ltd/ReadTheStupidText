@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Status: built 2026-12-15 (Slice 561 batch 12, item 11 of its new-slices list); verified on the iOS simulator in run 49475493693, not yet merged.*
+*Status: built 2026-12-15 (Slice 561 batch 12, item 11 of its new-slices list); verified on the iOS simulator in run 49475493693, merged as PR #2058 (93fd084e2).*
 
 `ios-landscape-gate` failed in runs 49440974697 and 49450801677 (364 s, `StoryTile` not visible, cause not read).
 
