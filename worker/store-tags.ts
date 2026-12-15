@@ -1,5 +1,8 @@
 // Slice 643: the store tags, worked out from the books themselves (a book's files never set one). At most one tag per book, in the order
-// New, Kids' favourite, Popular. Without play counts (part A) only New can be earned.
+// New, Kids' favourite, Popular. The daily cron ranks the play counts in the STATS D1 and saves the result in `store_tags`; the list
+// serves the latest saved day. With no counts only New can be earned.
+
+import { PlayMetric, addDays, isoDay } from "./stats-rollup.ts";
 
 /** Slice 643: the wire name of Kids' favourite; the app's StoreContractTests reads this line, so both sides use one spelling. */
 export const KIDS_FAVOURITE = "KidsFavourite";
@@ -12,8 +15,23 @@ export type StoreTag = (typeof STORE_TAGS)[number];
 export const NEWEST_COUNT = 3;
 /** ...or was added within this many days. */
 export const NEW_FOR_DAYS = 30;
+/** A book needs this many finishing families to rank as Kids' favourite, and this many starting families to rank as Popular. */
+export const MIN_FAMILIES = 5;
+/** Kids' favourite and Popular each go to this many books. */
+export const TOP_COUNT = 3;
+/** Popular counts the families who started a book in this many days, the day of the run included. */
+export const STARTED_WINDOW_DAYS = 30;
 
 const DAY_MS = 86_400_000;
+
+/** One book's families: who finished it (ever), who finished and then played it again, and who started it in the window. */
+export interface PlayCounts {
+  readonly finished: number;
+  readonly replayed: number;
+  readonly started: number;
+}
+
+const NO_PLAYS: PlayCounts = { finished: 0, replayed: 0, started: 0 };
 
 export interface TagCandidate {
   readonly id: string;
@@ -27,17 +45,75 @@ function addedTime(book: TagCandidate): number | null {
   return Number.isNaN(time) ? null : time;
 }
 
-/** The ids that are New: the most recently added ones and every book added lately. A book with no readable date is never New. Equal dates go by id. */
+/** Sort order of two books by date, the newer first; a book with no readable date is the oldest; equal dates go by id. */
+function newerFirst(a: TagCandidate, b: TagCandidate): number {
+  return (addedTime(b) ?? 0) - (addedTime(a) ?? 0) || a.id.localeCompare(b.id);
+}
+
+/** The ids that are New: the most recently added ones and every book added lately. A book with no readable date is never New. */
 function newIds(books: readonly TagCandidate[], now: number): string[] {
-  const dated = books.flatMap((book) => {
-    const time = addedTime(book);
-    return time === null ? [] : [{ id: book.id, time }];
-  });
-  dated.sort((a, b) => b.time - a.time || a.id.localeCompare(b.id));
-  return dated.filter((book, rank) => rank < NEWEST_COUNT || now - book.time <= NEW_FOR_DAYS * DAY_MS).map((book) => book.id);
+  const dated = books.filter((book) => addedTime(book) !== null).sort(newerFirst);
+  return dated.filter((book, rank) => rank < NEWEST_COUNT || now - (addedTime(book) ?? 0) <= NEW_FOR_DAYS * DAY_MS).map((book) => book.id);
+}
+
+/** The `TOP_COUNT` best books by `score` among those with `MIN_FAMILIES` of `families`; a tie goes to more finishing families, then the newer book. */
+function topIds(books: readonly TagCandidate[], counts: ReadonlyMap<string, PlayCounts>, families: (plays: PlayCounts) => number, score: (plays: PlayCounts) => number): string[] {
+  return books
+    .map((book) => ({ book, plays: counts.get(book.id) ?? NO_PLAYS }))
+    .filter(({ plays }) => families(plays) >= MIN_FAMILIES)
+    .sort((a, b) => score(b.plays) - score(a.plays) || b.plays.finished - a.plays.finished || newerFirst(a.book, b.book))
+    .slice(0, TOP_COUNT)
+    .map(({ book }) => book.id);
 }
 
 /** The tag of every book that has one, by id; `now` is in milliseconds. */
-export function storeTagsOf(books: readonly TagCandidate[], now: number): Map<string, StoreTag> {
-  return new Map(newIds(books, now).map((id): [string, StoreTag] => [id, "New"]));
+export function storeTagsOf(books: readonly TagCandidate[], now: number, counts: ReadonlyMap<string, PlayCounts> = new Map()): Map<string, StoreTag> {
+  const ranked: Record<StoreTag, readonly string[]> = {
+    New: newIds(books, now),
+    [KIDS_FAVOURITE]: topIds(books, counts, (plays) => plays.finished, (plays) => plays.replayed / plays.finished),
+    Popular: topIds(books, counts, (plays) => plays.started, (plays) => plays.started),
+  };
+  // Every list is ranked over all books first; then a book takes the first tag of STORE_TAGS it is in, so no book moves up into a place another tag took.
+  const tags = new Map<string, StoreTag>();
+  for (const tag of STORE_TAGS) for (const id of ranked[tag]) if (!tags.has(id)) tags.set(id, tag);
+  return tags;
+}
+
+const PLAY_COUNTS_SQL = `SELECT book,
+  SUM(CASE WHEN metric = ?1 THEN value ELSE 0 END) AS finished,
+  SUM(CASE WHEN metric = ?2 THEN value ELSE 0 END) AS replayed,
+  SUM(CASE WHEN metric = ?3 AND day >= ?4 THEN value ELSE 0 END) AS started
+FROM daily_stats WHERE metric IN (?1, ?2, ?3) GROUP BY book`;
+const LATEST_TAGS_SQL = "SELECT book, tag FROM store_tags WHERE day = (SELECT MAX(day) FROM store_tags)";
+const DELETE_DAY_SQL = "DELETE FROM store_tags WHERE day = ?1";
+const INSERT_TAGS_SQL = "INSERT INTO store_tags (book, tag, day) SELECT json_extract(value, '$.book'), json_extract(value, '$.tag'), ?2 FROM json_each(?1)";
+
+/** Every book's play counts, all platforms added up; `today` is the day of the run (yyyy-mm-dd, UTC). */
+export async function readPlayCounts(db: D1Database, today: string): Promise<Map<string, PlayCounts>> {
+  const since = addDays(today, 1 - STARTED_WINDOW_DAYS);
+  const { results } = await db.prepare(PLAY_COUNTS_SQL).bind(PlayMetric.FirstFinish, PlayMetric.Replayed, PlayMetric.StartedMonth, since).all<PlayCounts & { book: string }>();
+  return new Map(results.map(({ book, finished, replayed, started }) => [book, { finished, replayed, started }]));
+}
+
+/** Replaces the day's saved tags in one transaction, so a second run of a day leaves no old row. */
+export async function saveStoreTags(db: D1Database, tags: ReadonlyMap<string, StoreTag>, day: string): Promise<void> {
+  const rows = [...tags].map(([book, tag]) => ({ book, tag }));
+  await db.batch([db.prepare(DELETE_DAY_SQL).bind(day), db.prepare(INSERT_TAGS_SQL).bind(JSON.stringify(rows), day)]);
+}
+
+/** The latest saved day's tags by book id (a tag this Worker does not know is left out); null when no day was ever saved. */
+export async function readStoreTags(db: D1Database): Promise<Map<string, StoreTag> | null> {
+  const { results } = await db.prepare(LATEST_TAGS_SQL).bind().all<{ book: string; tag: string }>();
+  if (results.length === 0) return null;
+  const known = results.filter((row): row is { book: string; tag: StoreTag } => (STORE_TAGS as readonly string[]).includes(row.tag));
+  return new Map(known.map(({ book, tag }) => [book, tag]));
+}
+
+/** One run's tags: the counts from D1, ranked over `books` and saved under the run's day. */
+export async function computeStoreTags(db: D1Database, books: readonly TagCandidate[], now: number): Promise<number> {
+  const today = isoDay(now);
+  const tags = storeTagsOf(books, now, await readPlayCounts(db, today));
+  await saveStoreTags(db, tags, today);
+  console.log(`store tags: saved ${tags.size} of ${books.length} books for ${today}`);
+  return tags.size;
 }

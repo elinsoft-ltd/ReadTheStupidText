@@ -1,7 +1,7 @@
 ### Slice 643 — Dino store tags worked out each day from real use
 **Product:** Dino
 
-*In progress: parts A and B built (A1-A3, B1-B4); part C open.*
+*Built 2026-12-15, not yet verified live: parts A, B and C (A1-A3, B1-B4, C1-C2).*
 
 **Touches:** `worker/stories.ts`, `worker/index.ts`, `worker/events/dino.ts`, `worker/stats-rollup.ts`, `worker/store-tags.ts` (new), `worker/store-tags.test.mjs` (new), `worker/schema/stats.sql`, `worker/stories.test.mjs`, `worker/stories-catalogue.test.mjs`, `worker/stories-contract.test.mjs`, `worker/events.test.mjs`, `worker/CLAUDE.md`, `src/Dino/DinoReader.Core/StoreTag.cs`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/FirstBooks.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/BookPlayNotes.cs` (new), `src/Dino/DinoReader.App/StoreTagBadge.cs`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/FirstBooksPage.Card.cs`, `src/Dino/DinoReader.App/ReadingSession.cs`, `src/Dino/DinoReader.App/Reading/ReadingCounts.cs`, `src/Dino/DinoReader.App/Testing/TestStore.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.cs`, `src/Dino/DinoReader.App/CLAUDE.md`, `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `tools/dino/DinoReader.BookBuilder/Books.cs`, `site/dino/privacy.html`, `docs/analytics/dino-dashboard-queries.md`, `tests/Dino/DinoReader.Tests/StoreTagTests.cs`, `tests/Dino/DinoReader.Tests/StoreContractTests.cs`, `tests/Dino/DinoReader.Tests/StoreEveryFieldFixtureTests.cs`, `tests/Dino/DinoReader.Tests/FirstBooksTests.cs`, `tests/Dino/DinoReader.Tests/BookPlayNotesTests.cs` (new), `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `STORE.md`
 
@@ -57,8 +57,8 @@ Any start after a finish counts as replayed, a single tapped sentence included (
 **Touches, part C:** `worker/store-tags.ts`, `worker/store-tags.test.mjs`, `worker/index.ts`, `worker/stories.ts`, `worker/schema/stats.sql`, `worker/stories.test.mjs`, `worker/CLAUDE.md`
 **Waits for:** A, B
 
-- [ ] **C1.** The daily cron reads from D1: per book, all-time `first_finish` and `replayed`, and `started_month` over the last 30 days; feeds them to the A1 function (top 3, minimum 5, Decision 1 order) and saves the result in a new D1 table `store_tags(book, tag, day)` (in `worker/schema/stats.sql`, applied by `apply-d1-schema.mjs`). The store list serves the saved tags; with no saved row for today it uses the latest day saved, and with none at all it falls back to New only.
-- [ ] **C2.** Tests: a book with 4 finishing families never ranks; ties broken by more finishing families, then newer book; a book that is New and in the Popular top 3 shows New and no other book takes its Popular place; a day with no counts leaves only New.
+- [x] **C1.** The daily cron reads from D1: per book, all-time `first_finish` and `replayed`, and `started_month` over the last 30 days; feeds them to the A1 function (top 3, minimum 5, Decision 1 order) and saves the result in a new D1 table `store_tags(book, tag, day)` (in `worker/schema/stats.sql`, applied by `apply-d1-schema.mjs`). The store list serves the saved tags; with no saved row for today it uses the latest day saved, and with none at all it falls back to New only.
+- [x] **C2.** Tests: a book with 4 finishing families never ranks; ties broken by more finishing families, then newer book; a book that is New and in the Popular top 3 shows New and no other book takes its Popular place; a day with no counts leaves only New.
 
 #### Verification
 
@@ -67,6 +67,10 @@ Any start after a finish counts as replayed, a single tapped sentence included (
 - Live, after C ships: the `store_tags` table in D1 `dino-stats` has today's rows (read through the Cloudflare API).
 - Device, Android (S21) and iOS: the store page shows the New badge only on those books, and the Kids' favourite label renders in English and Farsi (screenshot of a test store item with that tag via `TestStore`).
 - Device, Android: start and finish a store book twice on a Release build; the usage queue holds one `book_first_finish`, one `book_replayed`, one `book_started_month`.
+
+#### Changed while building (part C)
+
+- New is worked out live in `withStoreTags` (`worker/stories.ts`), not read from the saved rows; only saved Kids' favourite and Popular rows are overlaid on books that are not New. A book added after the last daily run is New at once.
 
 #### Changed while building (part B)
 
@@ -101,6 +105,17 @@ Any start after a finish counts as replayed, a single tapped sentence included (
 - Skipped #4 (`reviews/s643b-medium.md`): "keeps the effective date of 10 December 2026" - small, and the gate sends only important findings to a fix
 - Skipped #5 (`reviews/s643b-medium.md`): "After a rollback of the Worker, days that already hold play rows stop refreshing downloads and listens." - small, and the gate sends only important findings to a fix
 - Skipped #3 (`reviews/s643a-high.md`): "The Hot colour tokens are now unused, and the Recommended tokens now paint Kids' favourite." - small; `App.xaml` is outside part A
+- review read: `reviews/s643c-high.md` findings 3/3 "After the first daily run, a newly published book has no New badge, and sorts below every tagged book, for up to 24 hours."
+- Part C high pass: finding 1 fixed (New is worked out live in `withStoreTags`; only saved Kids' favourite and Popular rows are overlaid on books that are not New); findings 2 and 3 skipped:
+- Skipped #2 (`reviews/s643c-high.md`): "A book nobody has replayed can be labelled Kids' favourite." - small, and the gate sends only important findings to a fix
+- Skipped #3 (`reviews/s643c-high.md`): "The store list now waits on D1 for an optional extra, with no time limit." - small, and the gate sends only important findings to a fix
+- review read: `reviews/s643c-medium.md` findings 4/4 "withStoreTags serves the latest saved day however old"
+- Part C medium pass: no important findings; 4 small ones, none fixed except #4:
+- Skipped #1 (`reviews/s643c-medium.md`): "The daily refresh trusts whatever readEntries returns" - small, and the gate sends only important findings to a fix; a partial or empty read is saved as the day's rows until the next daily run
+- Skipped #2 (`reviews/s643c-medium.md`): "withStoreTags serves the latest saved day however old" - small, and the gate sends only important findings to a fix; this is the latest-day fallback C1 asks for
+- Skipped #3 (`reviews/s643c-medium.md`): "saves New rows for the three books that are New live anyway" - small, and the gate sends only important findings to a fix; the test would still pass if only saved New rows were served
+- Skipped #4 (`reviews/s643c-medium.md`): "sits in the slice record, and the Findings files list names no s643c file" - fixed: the resume line is deleted and the s643c files are listed under Review
+- review read: `reviews/s643c-suite.md` findings 3/3 "node --test worker/*.test.mjs: 944 pass, 0 fail"
 
 #### Not yet verified
 
@@ -109,6 +124,7 @@ Any start after a finish counts as replayed, a single tapped sentence included (
 - [session] Part B: the no-config state (no note, no count) is not checked on a device; there is no scripted way to reach it.
 - [session] Part A: after the worker ships, `GET` the production store list: The Lion and the Mouse has no tag, and only the 3 newest books or books under 30 days old say New. Also check the New badge on the device store page: the test store has no New item, so a New badge appearing was not checked on a device.
 - [cloud] Part A: the badges are not checked on iOS (no iOS device).
+- [session] Part C: after the worker ships, `GET` the production store list and check a newly added book is New at once and the saved Kids' favourite and Popular tags show; confirm the `store_tags` D1 table exists in production.
 
 ## Review
 
@@ -119,3 +135,6 @@ Findings files (in `D:/ReadTheStupidText-worktrees/reviews/`):
 - `reviews/s643b-suite.md`
 - `reviews/s643a-high.md`
 - `reviews/s643a-medium.md`
+- `reviews/s643c-high.md`
+- `reviews/s643c-medium.md`
+- `reviews/s643c-suite.md`
