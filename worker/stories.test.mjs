@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 import { GateAnswer, createPaidGate } from "./entitlements/gate.ts";
 import { serveObject } from "./downloads.ts";
-import { badRequest, compareEntries, handleStories, parseCreditsByLanguage, parseMeta, parseTitles, toListItem } from "./stories.ts";
+import { badRequest, compareEntries, handleStories, parseCreditsByLanguage, parseMeta, parseTitles, refreshStoreTags, toListItem } from "./stories.ts";
 
 const baseMeta = { schemaVersion: 1, title: "The Town Mouse", language: "en" };
 
@@ -82,6 +82,50 @@ test("the store list tags the three newest books, whatever their meta says", asy
   const response = await callStore("/api/stories", undefined, bucket);
   const listed = (await response.json()).stories.map((story) => [story.title, story.tags]);
   assert.deepEqual(listed, [["Book 3", ["New"]], ["Book 2", ["New"]], ["Book 1", ["New"]], ["Book 0", []]]);
+});
+
+// Slice 643: the list serves the tags the daily cron saved; `rows` are what `store_tags` holds, or an Error when it can't be read.
+const SHELF_IDS = [1, 2, 3, 4, 5].map((n) => `7d0e5a4e00004000800000000000001${n}`);
+function shelfBucket() {
+  const metas = new Map(SHELF_IDS.map((id, i) => [id, { schemaVersion: 1, title: `Book ${i}`, language: "en", version: 1, added: `2020-0${i + 1}-01` }]));
+  const keys = SHELF_IDS.flatMap((id) => [`dinoreader/stories/${id}/meta.json`, `dinoreader/stories/${id}/story-v1.dino`]);
+  return {
+    list: async ({ prefix }) => ({ objects: keys.filter((key) => key.startsWith(prefix)).map((key) => ({ key })), truncated: false }),
+    get: async (key) => ({ json: async () => metas.get(key.split("/")[2]) }),
+  };
+}
+const statsWith = (rows) => ({
+  prepare: () => ({ bind: () => ({ all: async () => { if (rows instanceof Error) throw rows; return { results: rows }; } }) }),
+});
+const shelfList = async (env) => {
+  const response = await handleStories(new Request("https://x.test/api/stories"), env, "", serveObject);
+  assert.equal(response.status, 200);
+  return (await response.json()).stories.map((story) => [story.title, ...story.tags]);
+};
+const NEW_ONLY = [["Book 4", "New"], ["Book 3", "New"], ["Book 2", "New"], ["Book 1"], ["Book 0"]];
+
+test("the list serves the saved tags, tagged books first", async () => {
+  const rows = [{ book: SHELF_IDS[0], tag: "KidsFavourite" }, { book: SHELF_IDS[1], tag: "Popular" }];
+  const listed = await shelfList({ DOWNLOADS: shelfBucket(), STATS: statsWith(rows) });
+  assert.deepEqual(listed, [["Book 1", "Popular"], ["Book 0", "KidsFavourite"], ["Book 4"], ["Book 3"], ["Book 2"]]);
+});
+
+test("with no saved day, or a table that can't be read, the list shows New only", async () => {
+  assert.deepEqual(await shelfList({ DOWNLOADS: shelfBucket(), STATS: statsWith([]) }), NEW_ONLY);
+  assert.deepEqual(await shelfList({ DOWNLOADS: shelfBucket(), STATS: statsWith(new Error("no such table: store_tags")) }), NEW_ONLY);
+});
+
+test("the daily run ranks the offered books and saves their tags", async () => {
+  const saved = [];
+  const counts = [{ book: SHELF_IDS[0], finished: 5, replayed: 5, started: 0 }, { book: "not-offered", finished: 50, replayed: 50, started: 50 }];
+  const db = {
+    prepare: (sql) => ({ bind: (...args) => ({ sql, args, all: async () => ({ results: counts }) }) }),
+    batch: async (statements) => void saved.push(...statements),
+  };
+  await refreshStoreTags({ DOWNLOADS: shelfBucket(), STATS: db }, Date.parse("2026-12-15T04:17:00Z"));
+  const [rows, day] = saved[1].args;
+  assert.equal(day, "2026-12-15");
+  assert.deepEqual(JSON.parse(rows).map((row) => `${row.tag} ${row.book.at(-1)}`), ["New 5", "New 4", "New 3", "KidsFavourite 1"]);
 });
 
 test("bytes that are not a positive whole number are dropped", () => {

@@ -48,8 +48,8 @@ import { TestAnswerKind } from "./entitlements/purchase-test.ts";
 import type { TestAnswer, TestSource } from "./entitlements/purchase-test.ts";
 import { ProductFamily, isProductId, printProductOf, productsUnlocking } from "./products.ts";
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
-import { storeTagsOf } from "./store-tags.ts";
-import type { StoreTag } from "./store-tags.ts";
+import { computeStoreTags, readStoreTags, storeTagsOf } from "./store-tags.ts";
+import type { StoreTag, TagCandidate } from "./store-tags.ts";
 
 export const STORIES_API_PATH = "/api/stories";
 const STORY_PATH_PREFIX = "/api/stories/";
@@ -455,9 +455,14 @@ function isTagged(entry: StoryEntry): boolean {
   return (entry.tags?.length ?? 0) > 0;
 }
 
-/** Slice 643: every entry with its tag, worked out over all of them at once. */
-function withStoreTags(entries: readonly StoryEntry[]): StoryEntry[] {
-  const tags = storeTagsOf(entries.map((entry) => ({ id: entry.id, added: releaseKey(entry) || null })), Date.now());
+/** Slice 643: what the tag rules need of each entry. */
+function tagCandidates(entries: readonly StoryEntry[]): TagCandidate[] {
+  return entries.map((entry) => ({ id: entry.id, added: releaseKey(entry) || null }));
+}
+
+/** Slice 643: every entry with its tag: the saved ones, or New worked out over all of them when no day was saved. */
+function withStoreTags(entries: readonly StoryEntry[], saved: ReadonlyMap<string, StoreTag> | null): StoryEntry[] {
+  const tags = saved ?? storeTagsOf(tagCandidates(entries), Date.now());
   return entries.map((entry) => {
     const tag = tags.get(entry.id);
     return { ...entry, tags: tag === undefined ? [] : [tag] };
@@ -615,12 +620,40 @@ async function entryFor(bucket: R2Bucket, id: string, folder: Folder): Promise<S
   return meta === null || version === null ? null : { id, meta, version, hasCover: folder.hasCover, audio: offeredAudio(meta, folder), heldAudio: folder.audio, heldHd: folder.hdVersions, heldQuick: folder.quickVersions };
 }
 
-async function buildEntries(bucket: R2Bucket): Promise<StoryEntry[]> {
+/** Every complete story of the bucket, without tags. */
+async function readEntries(bucket: R2Bucket): Promise<StoryEntry[]> {
   const folders = groupFolders(await listStoryKeys(bucket));
   const ids = completeIds(folders).slice(0, MAX_STORIES);
   // Slice 283 F3: meta.json reads run at a fixed concurrency (META_READ_CONCURRENCY), a sliding window: not all at once, not in sequential batches.
   const entries = await mapWithConcurrency(ids, META_READ_CONCURRENCY, (id) => entryFor(bucket, id, folders.get(id) ?? emptyFolder()));
-  return withStoreTags(entries.filter((entry): entry is StoryEntry => entry !== null)).sort(compareEntries);
+  return entries.filter((entry): entry is StoryEntry => entry !== null);
+}
+
+/** Slice 643: the latest saved tags; null when there is no database, no saved day, or it can't be read (the list then shows New only). */
+async function savedTags(db: D1Database | undefined): Promise<ReadonlyMap<string, StoreTag> | null> {
+  if (db === undefined) return null;
+  try {
+    return await readStoreTags(db);
+  } catch (error) {
+    // no-fallback: the tags are an extra; the list is served with New worked out from the books. Only the error's name is logged, at info
+    // level: it is not a second warning beside the caller's own D1 warning (Alexa logs one per request).
+    console.log(`store tags read failed: ${errorName(error)}`);
+    return null;
+  }
+}
+
+async function buildEntries(bucket: R2Bucket, db: D1Database | undefined): Promise<StoryEntry[]> {
+  const [entries, saved] = await Promise.all([readEntries(bucket), savedTags(db)]);
+  return withStoreTags(entries, saved).sort(compareEntries);
+}
+
+/** Slice 643: the daily cron's work (worker/index.ts): ranks the offered books by their play counts and saves the day's tags. */
+export async function refreshStoreTags(env: { DOWNLOADS?: R2Bucket; STATS?: D1Database }, now: number = Date.now()): Promise<void> {
+  if (env.DOWNLOADS === undefined || env.STATS === undefined) {
+    console.warn("store tags: skipped, no DOWNLOADS or STATS binding");
+    return;
+  }
+  await computeStoreTags(env.STATS, tagCandidates(await readEntries(env.DOWNLOADS)), now);
 }
 
 async function mapWithConcurrency<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
@@ -709,9 +742,9 @@ async function writeShared(runtime: CatalogueRuntime | undefined, built: CachedS
 }
 
 // The apps' list (no runtime) is origin/main's code unchanged: a 60 s isolate cache, one shared rebuild, null (503) on failure.
-async function refreshEntries(bucket: R2Bucket): Promise<readonly StoryEntry[] | null> {
+async function refreshEntries(bucket: R2Bucket, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
   try {
-    const entries = await buildEntries(bucket);
+    const entries = await buildEntries(bucket, db);
     cache.set(bucket, { at: Date.now(), entries });
     return entries;
   } catch {
@@ -721,12 +754,12 @@ async function refreshEntries(bucket: R2Bucket): Promise<readonly StoryEntry[] |
   }
 }
 
-function appEntries(bucket: R2Bucket): Promise<readonly StoryEntry[] | null> {
+function appEntries(bucket: R2Bucket, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
   const cached = cache.get(bucket);
   if (cached && Date.now() - cached.at < LISTING_CACHE_MS) return Promise.resolve(cached.entries);
   const inFlight = pending.get(bucket);
   if (inFlight) return inFlight;
-  const started = refreshEntries(bucket);
+  const started = refreshEntries(bucket, db);
   pending.set(bucket, started);
   return started;
 }
@@ -735,9 +768,9 @@ const sharedPending = new WeakMap<R2Bucket, Promise<readonly StoryEntry[] | null
 const rebuildFailedAt = new WeakMap<R2Bucket, number>();
 
 // Slice 283 F4: a failed rebuild is one console line with the error's name only (no ids or titles), logged here and nowhere else.
-async function refreshShared(bucket: R2Bucket, runtime: CatalogueRuntime): Promise<readonly StoryEntry[] | null> {
+async function refreshShared(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
   try {
-    const built = { at: Date.now(), entries: await buildEntries(bucket) };
+    const built = { at: Date.now(), entries: await buildEntries(bucket, db) };
     sharedCache.set(bucket, built);
     rebuildFailedAt.delete(bucket);
     const writing = writeShared(runtime, built);
@@ -753,10 +786,10 @@ async function refreshShared(bucket: R2Bucket, runtime: CatalogueRuntime): Promi
   }
 }
 
-function rebuild(bucket: R2Bucket, runtime: CatalogueRuntime): Promise<readonly StoryEntry[] | null> {
+function rebuild(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
   const inFlight = sharedPending.get(bucket);
   if (inFlight) return inFlight;
-  const started = refreshShared(bucket, runtime);
+  const started = refreshShared(bucket, runtime, db);
   sharedPending.set(bucket, started);
   runtime.defer?.(started); // finishes after a caller already answered from the older list
   return started;
@@ -776,10 +809,10 @@ function afterBudget(entries: readonly StoryEntry[], runtime: CatalogueRuntime):
   return { promise, cancel: () => clearTimeout(timer) };
 }
 
-async function rebuildOrKeep(bucket: R2Bucket, held: CachedStories, runtime: CatalogueRuntime): Promise<readonly StoryEntry[]> {
+async function rebuildOrKeep(bucket: R2Bucket, held: CachedStories, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[]> {
   const slow = afterBudget(held.entries, runtime);
   try {
-    return (await Promise.race([rebuild(bucket, runtime), slow.promise])) ?? held.entries;
+    return (await Promise.race([rebuild(bucket, runtime, db), slow.promise])) ?? held.entries;
   } finally {
     slow.cancel();
   }
@@ -796,26 +829,26 @@ function recentlyFailed(bucket: R2Bucket): boolean {
  * one is served when the rebuild fails or runs past `REBUILD_BUDGET_MS`; after a failure R2 is not tried again for `REBUILD_BACKOFF_MS`.
  * Concurrent callers share one rebuild. Null only when no list was ever read and the bucket can't be read.
  */
-async function sharedEntries(bucket: R2Bucket, runtime: CatalogueRuntime): Promise<readonly StoryEntry[] | null> {
+async function sharedEntries(bucket: R2Bucket, runtime: CatalogueRuntime, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
   const stored = sharedCache.get(bucket);
   // Review 4: the isolate's own list is served at most SHARED_FRESH_MS old; an older one is treated as not held.
   const own = stored !== undefined && Date.now() - stored.at < SHARED_FRESH_MS ? stored : undefined;
   if (own && Date.now() - own.at < LISTING_CACHE_MS) return own.entries;
   if (own && recentlyFailed(bucket)) return own.entries;
   const held = newest(own, await readShared(runtime));
-  if (held === null) return rebuild(bucket, runtime);
+  if (held === null) return rebuild(bucket, runtime, db);
   if (recentlyFailed(bucket)) return held.entries;
   if (runtime.defer !== undefined && Date.now() - held.at < SHARED_FRESH_MS) {
     sharedCache.set(bucket, held);
-    void rebuild(bucket, runtime);
+    void rebuild(bucket, runtime, db);
     return held.entries;
   }
-  return rebuildOrKeep(bucket, held, runtime);
+  return rebuildOrKeep(bucket, held, runtime, db);
 }
 
 /** Complete stories; null when the bucket can't be read (never "empty"); a failed read is not cached. Without a runtime this is the apps' list, as on main. */
-function currentEntries(bucket: R2Bucket, runtime?: CatalogueRuntime): Promise<readonly StoryEntry[] | null> {
-  return runtime === undefined ? appEntries(bucket) : sharedEntries(bucket, runtime);
+function currentEntries(bucket: R2Bucket, runtime: CatalogueRuntime | undefined, db: D1Database | undefined): Promise<readonly StoryEntry[] | null> {
+  return runtime === undefined ? appEntries(bucket, db) : sharedEntries(bucket, runtime, db);
 }
 
 // A cover or download is checked against the story's own folder, not the cached listing, so a story that was
@@ -1067,12 +1100,12 @@ async function purchaseTestResponse(request: Request, source: TestSource | undef
   return statusOnly(codes[answer.kind] ?? 404);
 }
 
-async function route(request: Request, bucket: R2Bucket, pathPrefix: string, serve: ObjectServer, paid?: PaidGate, ticket?: WindowsTicketSource, subscription?: SubscriptionSource, catalogue?: CatalogueRuntime, purchaseTest?: TestSource, freeFiles?: FreeFilesFetch): Promise<Response> {
+async function route(request: Request, bucket: R2Bucket, pathPrefix: string, serve: ObjectServer, paid?: PaidGate, ticket?: WindowsTicketSource, subscription?: SubscriptionSource, catalogue?: CatalogueRuntime, purchaseTest?: TestSource, freeFiles?: FreeFilesFetch, db?: D1Database): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === SUBSCRIPTION_PATH) return subscriptionResponse(request, subscription);
   if (pathname === PURCHASE_TEST_PATH) return purchaseTestResponse(request, purchaseTest);
   if (pathname === STORIES_API_PATH) {
-    const entries = await currentEntries(bucket, catalogue);
+    const entries = await currentEntries(bucket, catalogue, db);
     return entries === null ? statusOnly(503) : listResponse(entries, pathPrefix, request.method === "HEAD");
   }
   if (pathname === WINDOWS_TICKET_PATH) return ticketResponse(request, ticket);
@@ -1198,7 +1231,7 @@ export function isStoryPath(pathname: string): boolean {
  */
 export async function handleStories(
   request: Request,
-  env: { DOWNLOADS?: R2Bucket; IMAGES?: ImagesBinding },
+  env: { DOWNLOADS?: R2Bucket; IMAGES?: ImagesBinding; STATS?: D1Database },
   pathPrefix: string,
   serve: ObjectServer,
   paid?: PaidGate,
@@ -1214,7 +1247,7 @@ export async function handleStories(
   if (!env.DOWNLOADS) return statusOnly(503);
   const kept = await keptSquareCover(request, env); // Slice 437: a kept crop is answered before any R2 read
   if (kept !== undefined) return kept;
-  const routed = await route(request, env.DOWNLOADS, pathPrefix, serve, paid, ticket, subscription, catalogue, purchaseTest, freeFiles);
+  const routed = await route(request, env.DOWNLOADS, pathPrefix, serve, paid, ticket, subscription, catalogue, purchaseTest, freeFiles, env.STATS);
   const response = await squareCoverResponse(request, env, routed); // Slice 437: ?sq=1 on a cover asks for the square crop Sonos shows
   if (request.method !== "HEAD" || response.status < 400) return response;
   return new Response(null, { status: response.status, headers: response.headers });

@@ -59,3 +59,12 @@ CREATE TABLE IF NOT EXISTS alexa_subscription_told (
   user_id TEXT PRIMARY KEY,
   told_at INTEGER NOT NULL
 ) WITHOUT ROWID;
+
+-- Slice 643: the store tags the daily cron works out (worker/store-tags.ts), one row per tagged book and UTC day. The store list serves the
+-- latest day saved; while the table is empty or missing it shows New only.
+CREATE TABLE IF NOT EXISTS store_tags (
+  book TEXT NOT NULL,
+  tag  TEXT NOT NULL,
+  day  TEXT NOT NULL,
+  PRIMARY KEY (day, book)
+) WITHOUT ROWID;
