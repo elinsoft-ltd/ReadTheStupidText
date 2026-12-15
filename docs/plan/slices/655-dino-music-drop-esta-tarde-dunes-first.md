@@ -37,9 +37,13 @@ Owner, 2026-12-15: "I dont want esta tarde (first in the music playlist) to be i
 - `PackConstants` catalog URL points at `packs-13`.
 - Decision (decided by this session, 2026-12-15): a track already playing when the update lands finishes once (also across a pause), then is never picked again; not changed.
 
-*Checks:* music tests 23/23; `DinoReader.Tests` 6745 passed, 0 failed; `Shared.Tests` 1887 passed; Android Debug build 0 errors.
+- Saved order (from high review #3): `MusicPackStore.Replaced` event fires before `Changed`; `MusicSettings.RebaseOrder` (`BackgroundMusic.cs`), subscribed in `MusicRegistration.cs`, rewrites a saved order the parent never changed with `MusicPlaylist.RebaseOnNewPack(saved, oldDefault, newDefault)`, so Dunes is first there too; a real reorder is kept; own and unknown ids keep their slots.
+
+*Checks:* music tests 23/23; `DinoReader.Tests` 6751 passed, 0 failed; `Shared.Tests` 1887 passed; Android Debug build 0 errors (after the saved-order fix).
 
 *Device (S21, 2026-12-15; logcat `D:/ReadTheStupidText-worktrees/reviews/s655-device/logcat.txt`):* music 1 to 2 update installs and removes music 1 (pass); after a restart Dunes plays first (pass); update while playing: playlist rebuilt, no stop, esta-tarde never chosen again (pass); update right after a pause: resume carries on the track already open, no crash (pass with note, see the decision above); own-music file untouched (pass, dummy file only).
+
+*Device run 2 (S21, 2026-12-15; logs `D:/ReadTheStupidText-worktrees/reviews/s655-device2/`):* PASS saved default order with summer21 unticked, music 1 to 2: Dunes first, no esta-tarde, tick kept. PASS parent reorder kept (minus esta-tarde). The state was set by writing prefs in `MusicSettings.Save`'s format, not through the UI; the tick state was read only from prefs.
 
 *From review:*
 - review read: `reviews/s655-medium.md` findings 7/7 "The catalog URL points at `packs-13`, which does not exist yet"
@@ -55,6 +59,18 @@ Owner, 2026-12-15: "I dont want esta tarde (first in the music playlist) to be i
 - Skipped #5 (`reviews/s655-check.md`): "nothing tests the BackgroundMusic subscription" - small finding, listed not fixed under the review gate.
 - Skipped #1 (`reviews/s655-check3.md`): "is written even when ResumePlayback found no playable track" - small finding (debug log only), listed not fixed under the review gate.
 - Skipped #2 (`reviews/s655-check3.md`): "reads `_playlist.Order` (builds a new list each read)" - small finding (a few small allocations), listed not fixed under the review gate.
+- review read: `reviews/s655-high.md` findings 5/5 "Publish deletes older folders before ForgetInstalled/Changed"
+- review read: `reviews/s655-check4.md` findings 4/4 "A parent's own track that was moved among or below Dino's tracks"
+- review read: `reviews/s655-check5.md` findings 0/0 "own ids and unknown ids stay in their saved slots"
+- High pass: 0 important as written. Finding 3 ("Dunes plays first" holds only for a phone with no saved order; any settings change saves the order) was promoted to important by the session because the owner asked for Dunes first. Fixed: `MusicPackStore.Replaced` fires before `Changed`; `MusicSettings.RebaseOrder` rewrites a saved order the parent never changed with `MusicPlaylist.RebaseOnNewPack(saved, oldDefault, newDefault)`; a real reorder is kept.
+- check4 #1 (own track moved below a Dino track went back to the top) applied: own and unknown ids keep their slots, old Dino slots take the new default in turn. check5: 0 important.
+- Skipped #1 (`reviews/s655-high.md`): "Publish deletes older folders before ForgetInstalled/Changed" - small, carried over from medium #3, listed not fixed under the review gate.
+- Skipped #2 (`reviews/s655-high.md`): "an update landing while a track plays can leave a half-deleted old pack folder" - small (Windows only, playback stays correct), listed not fixed.
+- Skipped #4 (`reviews/s655-high.md`): "StartForPlaylistCore now runs about 43 lines" - small, listed not fixed.
+- Skipped #5 (`reviews/s655-high.md`): "Stale wording" - small: `tools/dino/music/fetch-tracks.mjs:2` says "10 picks", `.maestro/dino/music-settings.yaml:3` says packs-12; listed not fixed.
+- Skipped #2 (`reviews/s655-check4.md`): "A throwing `Replaced` handler escapes InstallAsync" - small (the only handler is a Preferences write), listed not fixed.
+- Skipped #3 (`reviews/s655-check4.md`): "the next start has no `replacing`" - small (process kill between publish and rebase, microseconds wide), listed not fixed.
+- Skipped #4 (`reviews/s655-check4.md`): "have no test: removing the subscription" - small (`RebaseOrder` and the `Replaced` wiring untested), listed not fixed.
 - Also left as is (brief): `MusicPackFetcherTests.cs` fixture URL still says `packs-12`.
 - Review files are under `D:/ReadTheStupidText-worktrees/reviews`; the skip check needs `--root D:/ReadTheStupidText-worktrees`.
 
@@ -64,4 +80,5 @@ Owner, 2026-12-15: "I dont want esta tarde (first in the music playlist) to be i
 #### Not yet verified
 - [phone] An update that lands well before a pause (only right after a pause was run on the S21).
 - [phone] Update with real own-music tracks (only a dummy file was used).
+- [phone] The unticked state (summer21) shown in the music settings list after the update (device run 2 read it only from prefs).
 - [phone] iOS: no iPhone run; check on the TestFlight build after merge.

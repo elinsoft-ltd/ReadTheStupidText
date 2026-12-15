@@ -319,4 +319,54 @@ public class MusicPlaylistTests
 		Assert.Empty(MusicPlaylist.Decode(null));
 		Assert.Empty(MusicPlaylist.Decode(""));
 	}
+
+	private static readonly string[] OldPack = ["esta-tarde", "a", "b", "c", "dunes"];
+	private static readonly string[] NewPack = ["dunes", "a", "b", "c"];
+
+	[Fact]
+	public void A_saved_order_equal_to_the_old_default_follows_the_new_default_so_dunes_comes_first()
+	{
+		IReadOnlyList<string> saved = MusicPlaylist.RebaseOnNewPack(OldPack, OldPack, NewPack);
+		var list = new MusicPlaylist(NewPack, saved);
+
+		Assert.Equal(NewPack, saved);
+		Assert.Equal("dunes", list.Order[0]);
+		Assert.DoesNotContain("esta-tarde", list.Order);
+	}
+
+	[Fact]
+	public void An_unticked_track_with_the_same_order_still_follows_the_new_default_and_the_ticks_stay()
+	{
+		IReadOnlyList<string> saved = MusicPlaylist.RebaseOnNewPack(OldPack, OldPack, NewPack);
+		var list = new MusicPlaylist(NewPack, saved, offTracks: ["esta-tarde", "b"]);
+
+		Assert.Equal(NewPack, list.Order);
+		Assert.Equal(["b"], list.OffTracks);
+	}
+
+	[Fact]
+	public void A_real_reorder_by_the_parent_is_kept()
+	{
+		string[] reordered = ["a", "esta-tarde", "b", "c", "dunes"];
+
+		Assert.Equal(reordered, MusicPlaylist.RebaseOnNewPack(reordered, OldPack, NewPack));
+	}
+
+	[Fact]
+	public void Own_tracks_keep_their_places_and_an_empty_saved_order_stays_empty()
+	{
+		string own = OwnMusic.IdPrefix + "x";
+
+		Assert.Equal([own, .. NewPack], MusicPlaylist.RebaseOnNewPack([own, .. OldPack], OldPack, NewPack));
+		Assert.Empty(MusicPlaylist.RebaseOnNewPack([], OldPack, NewPack));
+	}
+
+	[Fact]
+	public void An_own_track_the_parent_moved_below_dino_tracks_stays_there_after_the_update()
+	{
+		string own = OwnMusic.IdPrefix + "x";
+		var list = new MusicPlaylist(NewPack, MusicPlaylist.RebaseOnNewPack(["esta-tarde", "a", own, "b", "c", "dunes"], OldPack, NewPack), ownTracks: [own]);
+
+		Assert.Equal(["dunes", "a", own, "b", "c"], list.Order);
+	}
 }
