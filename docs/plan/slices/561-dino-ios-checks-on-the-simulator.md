@@ -3,7 +3,7 @@
 
 *Planned 2026-12-09. Priority 3 of the improvement batch (owner, 2026-12-09, on the review's list of changes: "all"). The design below was decided by the planning session, not by the owner. iOS only by nature: it moves iOS checks that the Android side already runs by script.*
 
-*In progress: batch 11 merged as PR #2018 (2026-12-14T09:28Z); batch 12 ran on 2026-12-14/15 (branch feat/s561-10, draft PR #2050); items 4 and 5 are open (see the Status line below).*
+*In progress: batch 11 merged as PR #2018 (2026-12-14T09:28Z); batch 12 merged as PR #2050 (87a86b4c, 2026-12-15); items 4 and 5 are open (see the Status line below).*
 
 *Plan-cleanup check 2026-12-09 (verdict: keep open): items 1 to 3 are done (six flows exist on origin/main and ran green in run 48320106732). Item 4 is the only own work left: the other rows of triage section B have no iOS flow (`git ls-tree origin/main .maestro/dino/`). Item 5 waits on item 4 for the owner list; passed lines 878 (Slice 230) and 788 (Slice 261) are for the index pass to remove from `unverified.md`. No outside wait found. The `plan.md` row said "planned" while this file says in progress: corrected in the index block.*
 
@@ -63,7 +63,7 @@
 
 **Batch 9 (claimed 2026-12-12 night, branch feat/s561-7):** port the first-run rows of section B (lines 528, 1131/1134/1110) from `onboarding-phone.yaml` / `first-run.yaml`; result and limits are written here when the run is done.
 
-**resume (after batch 12, branch feat/s561-10, draft PR #2050):** batch 12 ran (*Batch 12 run result*). Items 4 and 5 stay open. No more reruns on the night of 2026-12-14/15: the shelf, gate and Record landscape checks each failed twice. The failed checks and the app bugs from the batch 11 shots are listed under *For the index pass: new slices needed*. The intro and first run held sideways still have no iOS flow.
+resume: batch 12 is merged (#2050). Items 4 and 5 stay open. The sideways shelf, gate and Record checks each failed twice (Slices 652, 653, 651); rerun them only in those slices. The app bugs are Slices 646 and 650. The intro and first run held sideways still have no iOS flow.
 
 **State after batch 10 (history, branch feat/s561-8, draft PR #1978):** batch 10 is done: `ios-reading-sound-pill-states` (285 s) and `ios-lock-gate-card` (158 s) PASS in run 49044672694; both review passes are done (high `s561-high-17`, medium `s561-medium-18`, nits only, all skipped). Item 4 stays open; item 5 waits. The remaining rows need an iPad, a microphone, an older build, screenshots, or log reads the iOS job drops. A candidate next step inside this slice's Touches: change `dinoreader-ios-sim.yml` to keep the simulator log and read the expect-log lines, which would unlock lines 625/212, 730, 781, 814 and 840. Batch 9 (branch feat/s561-7, draft PR #1970): `ios-onboarding-phone` (263 s), `ios-onboarding-skip` (123 s) and `ios-skip-first-run-persists` (221 s) PASS in run 49038822202; high `s561-high-15`, medium `s561-medium-16`. Batch 8 state follows.
 
@@ -112,7 +112,7 @@ Not fully proven (stays open, for the owner or a later run):
 
 #### For the index pass: new slices needed
 
-Each needs its own planned slice and an *Outstanding work* line (item 4's rule); no slice number exists yet. Seen on batch 11's shots unless said otherwise.
+Planned (index pass 2026-12-15): items 1-7 are [Slice 646](646-dino-ios-sim-bugs-from-561.md), 8 is [650](650-dino-gate-card-screen-reader-children.md), 9 is [651](651-dino-ios-record-intro-does-not-leave.md), 10 is [652](652-dino-ios-sideways-shelf-check.md), 11 is [653](653-dino-ios-sideways-gate-check.md). Seen on batch 11's shots unless said otherwise.
 1. iOS: the night reading page is cream with system dark mode on (Slice 379 line; `[StatusBar] page=ReadingPage bg=#1E1B2E darkIcons=False` was not logged). Cause not proven.
 2. Japanese back cover: the author's name breaks mid-name (Slice 405 line).
 3. The Store tab on the smallest iPhone cuts text at the right edge ("Books yo").
@@ -173,7 +173,7 @@ Every other section B row has a flow that ran. A flow that ran does not mean its
 - [cloud] The locked portrait shelf header and Lock tab, the blank picker covers and the voice-intro art: seen on batch 11 shots, not rerun or checked.
 - [cloud] The first-run pages after the voice intro: not shot (L848).
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-15)
 - `.github/CLAUDE.md`: the `device_patterns` input of `dinoreader-ios-sim.yml` is anchored to the whole simulator name: pass `iPhone .* Pro Max`, not `Pro Max`, or the run fails at boot. (Slice 561: docs/plan/slices/561-dino-ios-checks-on-the-simulator.md)
 
 **Built (batch 11, 2026-12-14; branch feat/s561-9, draft PR #2018; run results in *Batch 11 run result* above; this paragraph and the `flows` plan below were written before the runs):** `ios-status-bar-icons` (rows 1013/1014: the simulator goes into dark mode with Maestro `setDarkMode`, then shots of the shelf, the night reading page, the shelf again and the corner's Books and Store tabs) and `ios-insets-shelf-corner` (rows 666/669: shelf upright and sideways both ways, corner rail both ways and bottom tabs upright); `ios-onboarding-phone` now also takes three first-run shots (L848). Limits, stated plainly: no assert can see the status bar or an inset, so lines 1210, 848 and 851 stay open until a person or a session reads the shots; there is no iPhone 8 runtime on the runner. Rows 480/492 needed no new flow: `ios-back-cover` already shows the back cover in English, Farsi and Japanese (PASS in runs 48304210898 and 48320106732), so the "no back-cover flow" wording on `unverified.md` is stale.
