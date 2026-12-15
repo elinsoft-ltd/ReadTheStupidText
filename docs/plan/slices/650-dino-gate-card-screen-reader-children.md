@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Status: built 2026-12-15; the iOS simulator run and the Android gate flow are not yet run (see Not yet verified).*
+*Status: built 2026-12-15, merged as PR #2063 (ec8373c45); the iOS simulator run and the Android gate flow are not yet run (see Not yet verified).*
 
 `src/Dino/DinoReader.App/GatePage.xaml:19` sets `SemanticProperties.Description` on the card `Border`. MAUI's accessibility docs (as quoted in `reviews/s561-medium-23.md` #1) say that on iOS a Description on a control with children makes the children unreachable, so the hold ring (or Continue), the answer keys and Cancel are likely unreachable with VoiceOver on the centred card (iPad and sideways iPhone). This repo met the same on the reading header (Slice 441).
 
