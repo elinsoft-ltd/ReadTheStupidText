@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { handleStories } from "./stories.ts";
+import { KIDS_FAVOURITE, STORE_TAGS } from "./store-tags.ts";
 
 const FIXTURES = new URL("../tests/contracts/store/", import.meta.url);
 const readFixture = (name) => JSON.parse(fs.readFileSync(new URL(name, FIXTURES), "utf8"));
@@ -34,6 +35,12 @@ function fakeBucket(metas) {
     },
   };
 }
+
+// StoreContractTests.cs reads the KIDS_FAVOURITE line of store-tags.ts, so the spelling is written once.
+test("the Kids' favourite wire name is in the closed tag set", () => {
+  assert.equal(KIDS_FAVOURITE, "KidsFavourite");
+  assert.ok(STORE_TAGS.includes(KIDS_FAVOURITE));
+});
 
 test("the Worker lists the fixture meta files exactly as the fixture listing says", async () => {
   const metas = readFixture("meta.json");

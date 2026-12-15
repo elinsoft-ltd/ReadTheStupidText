@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 import { GateAnswer, createPaidGate } from "./entitlements/gate.ts";
 import { serveObject } from "./downloads.ts";
-import { badRequest, compareEntries, handleStories, parseCreditsByLanguage, parseMeta, parseTags, parseTitles, toListItem } from "./stories.ts";
+import { badRequest, compareEntries, handleStories, parseCreditsByLanguage, parseMeta, parseTitles, toListItem } from "./stories.ts";
 
 const baseMeta = { schemaVersion: 1, title: "The Town Mouse", language: "en" };
 
@@ -59,21 +59,29 @@ test("credit lines reach the list item, and a meta without them lists null", () 
 });
 
 // Slice 260: store tags and package size.
-const storyEntry = (extra) => ({ id: "7d0e5a4e-0000-4000-8000-000000000001", meta: parseMeta({ ...baseMeta, ...extra }), version: 2, hasCover: false });
+const storyEntry = (extra, tags) => ({ id: "7d0e5a4e-0000-4000-8000-000000000001", meta: parseMeta({ ...baseMeta, ...extra }), version: 2, hasCover: false, tags });
 
-test("tags keep only the four known names, case-sensitive, deduplicated, in list order", () => {
-  assert.deepEqual(parseTags(["New", "Hot", "Hot", "popular", "Sale", 7, "Popular"]), ["Hot", "Popular", "New"]);
-  assert.deepEqual(parseTags("Hot"), []);
-  assert.deepEqual(parseTags(undefined), []);
-});
-
-test("tags and bytes reach the list item; an older meta lists no tags and null bytes", () => {
-  const item = toListItem(storyEntry({ tags: ["New", "Hot"], bytes: 9_000_000 }), "");
-  assert.deepEqual(item.tags, ["Hot", "New"]);
+// Slice 643: the tags are worked out from the books, so a hand-set meta.json list never reaches the list.
+test("the entry's tags and meta bytes reach the list item; a hand-set meta tags list is ignored", () => {
+  const item = toListItem(storyEntry({ bytes: 9_000_000 }, ["New"]), "");
+  assert.deepEqual(item.tags, ["New"]);
   assert.equal(item.bytes, 9_000_000);
-  const plain = toListItem(storyEntry({}), "");
+  const plain = toListItem(storyEntry({ tags: ["New", "Hot"] }), "");
   assert.deepEqual(plain.tags, []);
   assert.equal(plain.bytes, null);
+});
+
+test("the store list tags the three newest books, whatever their meta says", async () => {
+  const ids = [1, 2, 3, 4].map((n) => `7d0e5a4e00004000800000000000000${n}`);
+  const metas = new Map(ids.map((id, i) => [id, { schemaVersion: 1, title: `Book ${i}`, language: "en", version: 1, added: `2020-0${i + 1}-01`, tags: ["Hot"] }]));
+  const keys = ids.flatMap((id) => [`dinoreader/stories/${id}/meta.json`, `dinoreader/stories/${id}/story-v1.dino`]);
+  const bucket = {
+    list: async ({ prefix }) => ({ objects: keys.filter((key) => key.startsWith(prefix)).map((key) => ({ key })), truncated: false }),
+    get: async (key) => ({ json: async () => metas.get(key.split("/")[2]) }),
+  };
+  const response = await callStore("/api/stories", undefined, bucket);
+  const listed = (await response.json()).stories.map((story) => [story.title, story.tags]);
+  assert.deepEqual(listed, [["Book 3", ["New"]], ["Book 2", ["New"]], ["Book 1", ["New"]], ["Book 0", []]]);
 });
 
 test("bytes that are not a positive whole number are dropped", () => {
@@ -160,8 +168,8 @@ test("a 400 carries the one message, in English, as JSON", async () => {
 test("tagged books list first, then newest first by added, then by title", () => {
   const a = { ...storyEntry({ title: "A", added: "2026-01-01" }) };
   const b = { ...storyEntry({ title: "B", added: "2026-03-01" }) };
-  const c = { ...storyEntry({ title: "C", added: "2026-02-01", tags: ["Recommended"] }) };
-  const d = { ...storyEntry({ title: "D", added: "2025-12-01", tags: ["New"] }) };
+  const c = { ...storyEntry({ title: "C", added: "2026-02-01" }, ["KidsFavourite"]) };
+  const d = { ...storyEntry({ title: "D", added: "2025-12-01" }, ["New"]) };
   assert.deepEqual([a, b, c, d].sort(compareEntries).map((e) => e.meta.title), ["C", "D", "B", "A"]);
 });
 

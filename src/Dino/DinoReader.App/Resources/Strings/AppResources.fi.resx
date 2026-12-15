@@ -52,10 +52,9 @@
   <data name="Store_Subtitle" xml:space="preserve"><value>Valittu ja äänetty Dinolle</value></data>
   <data name="Store_Get" xml:space="preserve"><value>Hae</value></data>
   <data name="Store_OnShelf" xml:space="preserve"><value>Hyllyssä</value></data>
-  <data name="Store_Tag_Hot" xml:space="preserve"><value>Hitti</value></data>
-  <data name="Store_Tag_Popular" xml:space="preserve"><value>Suosittu</value></data>
-  <data name="Store_Tag_Recommended" xml:space="preserve"><value>Suositeltu</value></data>
   <data name="Store_Tag_New" xml:space="preserve"><value>Uusi</value></data>
+  <data name="Store_Tag_KidsFavourite" xml:space="preserve"><value>Lasten suosikki</value></data>
+  <data name="Store_Tag_Popular" xml:space="preserve"><value>Suosittu</value></data>
   <data name="Store_LengthMinutes" xml:space="preserve"><value>{0} min</value></data>
   <data name="Store_Footer" xml:space="preserve"><value>Ilmaiseksi ja ilman tiliä. Mitään sinusta tai lapsestasi ei lähetetä.</value></data>
   <data name="Store_OfflineTitle" xml:space="preserve"><value>Olet offline-tilassa</value></data>

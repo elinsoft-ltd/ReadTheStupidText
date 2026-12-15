@@ -30,6 +30,7 @@ on:
       - 'src/Dino/DinoReader.Core/**'
       - 'tests/Dino/DinoReader.Tests/**'
       - 'tests/contracts/**'
+      - 'worker/store-tags.ts'
       - 'tools/dino/icon/**'
       - 'src/Dino/Branding/**'
       - 'site/dino/icon.png'

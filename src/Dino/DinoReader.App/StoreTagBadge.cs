@@ -79,20 +79,18 @@ public sealed class StoreTagBadge : Border
 	/// <summary>The badge text in the app language (Slice 159: every word follows the app language).</summary>
 	public static string LabelOf(StoreTag tag) => tag switch
 	{
-		StoreTag.Hot => AppResources.Store_Tag_Hot,
-		StoreTag.Popular => AppResources.Store_Tag_Popular,
-		StoreTag.Recommended => AppResources.Store_Tag_Recommended,
 		StoreTag.New => AppResources.Store_Tag_New,
+		StoreTag.KidsFavourite => AppResources.Store_Tag_KidsFavourite,
+		StoreTag.Popular => AppResources.Store_Tag_Popular,
 		_ => string.Empty, // an undefined tag has no badge (Slice 269)
 	};
 
 	/// <summary>The <see cref="DinoTokens"/> keys of the pill's fill and its text, from the mock's spec card.</summary>
 	public static (string Fill, string Ink) TokensOf(StoreTag tag) => tag switch
 	{
-		StoreTag.Hot => (DinoTokens.TagHotFill, DinoTokens.TagHotInk),
-		StoreTag.Popular => (DinoTokens.BrandTint, DinoTokens.TagPopularInk),
-		StoreTag.Recommended => (DinoTokens.TagRecommendedFill, DinoTokens.TagRecommendedInk),
 		StoreTag.New => (DinoTokens.TagNewFill, DinoTokens.TagNewInk),
+		StoreTag.KidsFavourite => (DinoTokens.TagRecommendedFill, DinoTokens.TagRecommendedInk), // the green pill the dropped Recommended tag had
+		StoreTag.Popular => (DinoTokens.BrandTint, DinoTokens.TagPopularInk),
 		_ => (string.Empty, string.Empty), // an undefined tag has no badge (Slice 269)
 	};
 

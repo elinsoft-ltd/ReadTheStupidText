@@ -2,16 +2,18 @@ using System.Text.Json;
 
 namespace DinoReader.Core;
 
-/// <summary>Slice 260: the closed set of tags a store book can carry, in the order a card shows them. The user sets them by hand in a book's <c>book.json</c>.</summary>
+/// <summary>
+/// Slices 260, 643: the closed set of tags a store book can carry, in priority order. The server works them out (<c>worker/store-tags.ts</c>) and sends at most one per book; the app shows what it gets.
+/// A tag's wire name is its enum name.
+/// </summary>
 public enum StoreTag
 {
-    Hot,
-    Popular,
-    Recommended,
     New,
+    KidsFavourite,
+    Popular,
 }
 
-/// <summary>Reads, names and orders <see cref="StoreTag"/>s (Slice 260). Names are case-sensitive: "Hot" is a tag, "hot" is not.</summary>
+/// <summary>Reads, names and orders <see cref="StoreTag"/>s (Slice 260). Names are case-sensitive: "Popular" is a tag, "popular" is not.</summary>
 public static class StoreTags
 {
     /// <summary>A card shows at most this many badges, in list order.</summary>
