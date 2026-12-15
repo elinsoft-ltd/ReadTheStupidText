@@ -4,7 +4,7 @@
 
 **Touches:** none in this repo; every item edits `D:\ClaudeSkills` (build each in a ClaudeSkills worktree and PR; this slice file only records them).
 
-*Planned 2026-12-15 by the feedback loop (`docs/plan/notes/2026-12-15-1837-feedback-loop.md`); not started. Entry numbers are digest entries `[N]`.*
+*In progress (claimed).*
 
 **Work:**
 - [ ] 1. A live-checks session that still has todo lines must not end before its stop time: a Stop hook or a driver check (stop time is prompt text only today, `skills/run-all-waves/run-all-waves.ps1` near lines 1219 and 1240). The final session stopped at about 21:10 with 595 lines open and a 21:58 stop time; a debug build of the released commit counts as source-equal, yet "none were attempted" ([321], [322], [366]). Verify: a test session with open lines is refused a stop before the time.
