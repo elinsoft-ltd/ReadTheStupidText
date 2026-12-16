@@ -38,6 +38,7 @@ jobs:
           sparse-checkout: |
             tools/dino/new-books-push
             tools/dino/music
+            .github/scripts
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -52,10 +53,19 @@ jobs:
       - name: Send what is due
         env:
           FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+          # Slice 662: read-only store check (book-store-ready.mjs), so a paid book nobody can buy yet is never announced
+          DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON }}
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          MS_SUBMISSION_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          MS_SUBMISSION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          MS_SUBMISSION_CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          MICROSOFT_ADDON_IDS: ${{ vars.MICROSOFT_ADDON_IDS }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           TEST_TOPIC: ${{ github.event_name == 'workflow_dispatch' && inputs.test_topic || '' }}
         run: |
-          args=()
+          args=(--require-sale-products)
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ -n "$TEST_TOPIC" ]; then args+=(--test-topic "$TEST_TOPIC"); fi
           node tools/dino/new-books-push/send.mjs "${args[@]}"

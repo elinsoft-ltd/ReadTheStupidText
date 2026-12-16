@@ -26,6 +26,7 @@ product), and **its row is removed from this file** in the same docs change. Git
 
 - **Order.** The table is in queue order, top first. The next `translated` book to enter `illustrating` is the
   highest one in the table.
+- **Free books.** Add `access: free` to a free book's row when it is planned, so no store product is made for it (as its own item in the State cell, e.g. "`planned` (access: free)"; the products job reads it at `text-approved`, before the book's folder is on `main`).
 - **One book in illustration.** Two illustrators may still draw that one book at once, in page groups.
 - **High priority.** When the owner names a book as high priority, it moves to the top of the table and its text and
   translation go first. When it is ready for pictures, the book in `illustrating` becomes `illustration-paused`:

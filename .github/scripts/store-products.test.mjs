@@ -30,6 +30,8 @@ import {
     appleSubscriptionScreenshotReserveBody, appleVersionBody, appleVersionListingBody, parseSubscriptionListings, readSubscriptionListings, withinLimit,
 } from './store-products.mjs';
 
+import { BOOK_STATES, hasFreeMarker, isFreePlanBook, approvedPlanRows, entriesFromBookPlan, hasProductState, parseBookPlanRows } from './store-products.mjs';
+
 const SCRIPT = fileURLToPath(new URL('./store-products.mjs', import.meta.url));
 
 const entries = [
@@ -59,8 +61,9 @@ test('Slice 346: a product id with a hyphen is flagged (Google Play rejects it),
 });
 
 test('Slice 346: the command line defaults to a dry run on all three stores; a typo never becomes a real run', () => {
-    assert.deepEqual(parseArgs([]), { apply: false, stores: ALL_STORES, contentRoot: 'content/dino', book: null, checkPrices: false, locales: null, submit: false });
-    assert.deepEqual(parseArgs(['--apply', '--store', 'google', '--store', 'apple', '--content', 'x']), { apply: true, stores: ['google', 'apple'], contentRoot: 'x', book: null, checkPrices: false, locales: null, submit: false });
+    const plan = { fromBookPlan: false, listPlanStems: false, bookPlan: 'book-plan.md' };
+    assert.deepEqual(parseArgs([]), { apply: false, stores: ALL_STORES, contentRoot: 'content/dino', book: null, checkPrices: false, locales: null, submit: false, ...plan });
+    assert.deepEqual(parseArgs(['--apply', '--store', 'google', '--store', 'apple', '--content', 'x']), { apply: true, stores: ['google', 'apple'], contentRoot: 'x', book: null, checkPrices: false, locales: null, submit: false, ...plan });
     assert.equal(parseArgs(['--apply', '--submit']).submit, true);
     assert.throws(() => parseArgs(['--aply']), /Unknown argument/);
     assert.throws(() => parseArgs(['--store', 'amazon']), /Unknown store/);
@@ -491,6 +494,104 @@ test('Slice 492: with the list refused, a 409 already-exists means the add-on ex
     const api = fakeMs({ 'GET /inappproducts?top=100': LIST_REFUSED, 'POST /inappproducts': ALREADY_EXISTS });
     await assert.rejects(() => createMicrosoftBook('t', SEAGULL, { storeAppId: '9N1' }, { request: api.request, sleep: noSleep, log: () => {}, env: { MICROSOFT_TEMPLATE_ADDON_ID: 'TPL' } }), /cannot be found.*partner\.microsoft\.com\/en-us\/dashboard\/products\/9N1.*tier 1012/);
     assert.equal(await createMicrosoftProduct('t', SEAGULL, new Set(), '9N1', { request: async () => ALREADY_EXISTS, listUnavailable: true }), Outcome.Exists);
+});
+
+const PLAN_TEXT = [
+    '| # | Book | Stem | State | Ages | Source | Retelling | Branch | Updated |',
+    '|---|---|---|---|---|---|---|---|---|',
+    '| 1 | Ali Baba | `ali-baba` | `waiting-for-final-approval` (2026-12-09: all done) | 8-10 | s | r | b | d |',
+    '| 2 | Fisherman | `fisherman-and-jinni` | `planned` | 8-10 | s | r | | d |',
+    '| 3 | Newest | `newest-book` | `transcribed` (waiting) | 3-5 | s | r | | d |',
+    '| 14 | Destination Seagull Island | `destination-seagull-island` | `translated` (2026-12-15: ok) | 3-5 | s | r | b | d |',
+    '| 15 | Just Approved | `just-approved` | `text-approved` | 3-5 | s | r | b | d |',
+    '| 16 | Odd | `odd` | `mystery` | 3-5 | s | r | | d |',
+].join('\r\n');
+
+test('Slice 662: book-plan rows are read with the first backticked word of the State cell', () => {
+    const rows = parseBookPlanRows(PLAN_TEXT);
+    assert.equal(rows.length, 6);
+    assert.deepEqual(rows[3], { stem: 'destination-seagull-island', title: 'Destination Seagull Island', state: 'translated', free: false });
+    assert.deepEqual(parseBookPlanRows('| a | b |\n| --- | --- |'), []);
+});
+
+test('Slice 662: only text-approved and later states get products; an unknown state never does', () => {
+    assert.deepEqual(approvedPlanRows(PLAN_TEXT).map((row) => row.stem), ['ali-baba', 'destination-seagull-island', 'just-approved']);
+    for (const state of ['planned', 'transcribed', 'mystery']) assert.equal(hasProductState(state), false, state);
+    for (const state of BOOK_STATES.slice(2)) assert.equal(hasProductState(state), true, state);
+});
+
+test('Slice 662: a plan row without a content folder takes its title from the row; a folder wins; an empty title is an error', () => {
+    const content = [{ stem: 'ali-baba', info: { title: 'Ali Baba and the Forty Thieves', access: 'free' } }];
+    const found = entriesFromBookPlan(PLAN_TEXT, content);
+    assert.deepEqual(found.map((entry) => entry.stem), ['ali-baba', 'destination-seagull-island', 'just-approved']);
+    assert.equal(found[0].info.access, 'free');
+    assert.deepEqual(paidBooksFrom(found).map((book) => [book.stem, book.title, book.productId]), [
+        ['destination-seagull-island', 'Destination Seagull Island', 'uk.sirous.dinoreader.book.destination_seagull_island'],
+        ['just-approved', 'Just Approved', 'uk.sirous.dinoreader.book.just_approved'],
+    ]);
+    assert.throws(() => entriesFromBookPlan('| 1 |  | `x` | `text-approved` | a | b |', []), /no title/);
+});
+
+test('Slice 662: a free book in a plan run is skipped as "free, no product", a paid one is not', () => {
+    const found = entriesFromBookPlan(PLAN_TEXT, [{ stem: 'ali-baba', info: { title: 'Ali Baba', access: 'free' } }]);
+    const options = (book) => parseArgs(['--apply', '--from-book-plan', '--book', book]);
+    assert.equal(isFreePlanBook(found, options('ali-baba')), true);
+    assert.equal(isFreePlanBook(found, options('ali_baba')), true);
+    assert.equal(isFreePlanBook(found, options('just-approved')), false);
+    assert.equal(isFreePlanBook(found, parseArgs(['--apply', '--book', 'ali-baba'])), false);
+});
+
+test('Slice 662: `access: free` is read only as an item of its own in the State cell', () => {
+    assert.equal(hasFreeMarker('`text-approved` (2026-12-15: ok; access: free)'), true);
+    assert.equal(hasFreeMarker('`text-approved` (access: free)'), true);
+    assert.equal(hasFreeMarker('`text-approved`, Access: Free'), true);
+    assert.equal(hasFreeMarker('`text-approved` (not access: free)'), false);
+    assert.equal(hasFreeMarker('`text-approved` (access: free-ish)'), false);
+    assert.equal(hasFreeMarker('`text-approved` (2026-12-15: ok)'), false);
+});
+
+test('Slice 662: before its content folder exists, a plan row with `access: free` in its State cell is a free book; any other row is paid; a content folder wins', () => {
+    const plan = [
+        '| 1 | Free One | `free-one` | `text-approved` (access: free) | 3-5 | s | r | b | d |',
+        '| 2 | Not Free | `not-free` | `text-approved` (not access: free) | 3-5 | s | r | b | d |',
+        '| 3 | Plain | `plain` | `text-approved` | 3-5 | s | access: free | b | d |',
+    ].join('\n');
+    const found = entriesFromBookPlan(plan, []);
+    const options = (book) => parseArgs(['--apply', '--from-book-plan', '--book', book]);
+    assert.equal(isFreePlanBook(found, options('free-one')), true);
+    assert.equal(isFreePlanBook(found, options('not-free')), false);
+    assert.equal(isFreePlanBook(found, options('plain')), false);
+    assert.deepEqual(paidBooksFrom(found).map((book) => book.stem), ['not-free', 'plain']);
+    assert.equal(entriesFromBookPlan(plan, [{ stem: 'free-one', info: { title: 'Real', access: 'paid' } }]).find((entry) => entry.stem === 'free-one').info.title, 'Real');
+});
+
+test('Slice 662: --from-book-plan needs --book, and the flags parse', () => {
+    assert.throws(() => parseArgs(['--apply', '--from-book-plan']), /needs --book/);
+    const options = parseArgs(['--apply', '--from-book-plan', '--book', 'x', '--book-plan', 'p.md']);
+    assert.equal(options.fromBookPlan, true);
+    assert.equal(options.bookPlan, 'p.md');
+    assert.equal(parseArgs(['--list-book-plan-stems', '--from-book-plan']).listPlanStems, true);
+});
+
+test('Slice 662: idempotent, an existing product is Exists and nothing is created, resubmitted or activated again', async () => {
+    const calls = [];
+    const play = async (token, method, path) => { calls.push(`${method} ${path}`); return { status: 200, ok: true, json: { purchaseOptions: [{ purchaseOptionId: 'buy', state: 'ACTIVE' }] }, empty: false, nonJson: false }; };
+    assert.equal(await createPlayProduct('t', SEAGULL, play), Outcome.Exists);
+    assert.deepEqual(calls, [`GET oneTimeProducts/${SEAGULL.productId}`]);
+});
+
+test('Slice 662: with the list refused and the Store id unknown, an add-on that already existed gets a ::warning:: "exists but is not finished" line and is not a failure', async () => {
+    const api = fakeMs({ 'GET /inappproducts?top=100': LIST_REFUSED, 'POST /inappproducts': ALREADY_EXISTS });
+    const session = { storeAppId: '9N1', tolerateUnknownId: true };
+    const logs = [];
+    const result = await createMicrosoftBook('t', SEAGULL, session, { request: api.request, sleep: noSleep, log: (line) => logs.push(line), env: { MICROSOFT_TEMPLATE_ADDON_ID: 'TPL' } });
+    assert.equal(result.outcome, Outcome.Exists);
+    assert.ok(logs.some((line) => /^::warning::Microsoft add-on .* exists but is not finished.*partner\.microsoft\.com\/en-us\/dashboard\/products\/9N1\/addons.*MICROSOFT_ADDON_IDS/.test(line)));
+});
+
+test('Slice 662: an add-on this run created whose Store id is unknown still fails', async () => {
+    const noId = fakeMs({ 'GET /inappproducts?top=100': LIST_REFUSED, 'POST /inappproducts': okJson({}) });
+    await assert.rejects(() => createMicrosoftBook('t', SEAGULL, { storeAppId: '9N1', tolerateUnknownId: true }, { request: noId.request, sleep: noSleep, log: () => {}, env: { MICROSOFT_TEMPLATE_ADDON_ID: 'TPL' } }), /WAS created/);
 });
 
 test('Slice 492 review #3: with the list refused, a 409 of another kind throws with Microsoft\'s own words', async () => {
