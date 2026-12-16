@@ -1,9 +1,7 @@
 ### Slice 606 — Dino: the remaining iOS main-thread stalls after a subscription change, and the slow app start
 **Product:** Dino
 
-*In progress (parts 1 and 2 merged, #1892 and #1944; part 3 built 2026-12-16 on feat/s606-3, simulator verdict PASSED in run 49853555216; left: a and b not named or fixed, item 3 on iOS, the S21 half of item 6, the owner's TestFlight check; e moved out).*
-
-Part 4 claimed 2026-12-16.
+*In progress (parts 1 and 2 merged, #1892 and #1944; part 3 built 2026-12-16, simulator verdict PASSED in run 49853555216; part 4 built 2026-12-16 on feat/s606-4, simulator verdict PASSED in run 49893905914, item 3 decided: range remove off everywhere; left: a and b not named or fixed (moved out with e), the S21 numbers of item 6, the owner's TestFlight check).*
 
 *Plan-cleanup check 2026-12-16 (03:05): keep open, part 3 in progress. Draft PR #2064 (`feat/s606-3`) still OPEN, updated 2026-12-16T01:53Z (`gh pr view 2064`). The newest 6 `dinoreader-ios-sim.yml` runs on it (newest 49692320135, 2026-12-16T01:23Z) all concluded failure (`gh run list`), so a, b, item 3 on iOS and item 6 stand. `RangeRemoveIsSafe => false` still at ShelfTileSync.cs:170 on origin/main; no commit on origin/main since 2026-12-15 20:00 touches the flip files. Item e is Slice 631 (built). No outside waits, nothing moved out.*
 
@@ -42,10 +40,10 @@ Part 4 claimed 2026-12-16.
 **Work** (smallest first):
 - [ ] 1. Name what fills a, b and e. Add spans (Debug only) where the time is `other`: the Store page's layout and row drawing, the resume path, app start (first page build, shelf load, first layout). Run the simulator job and the S21 flow once and read them.
 - [ ] 2. c: leaving or entering the grown-ups corner changes a tile without replacing it where only the corner-only parts differ (the tile notifies, or the corner-only parts are bound to the page's mode). Before and after numbers.
-- [ ] 3. d: removing several books is one list change if the platform list allows it, measured on both platforms before it is kept.
+- [x] 3. d: removing several books is one list change if the platform list allows it, measured on both platforms before it is kept. Decision (part 4, 2026-12-16): off everywhere (`RangeRemoveIsSafe => false`). iOS simulator run 49893905914 with range remove on (Debug): `shelf edit=Edit events=8 updated=0`, `shelf rebuild ms=194`; single removes in run 49853555216: events=8, 195 ms. No faster. The S21 showed 3 ms for the single removes, nothing to gain.
 - [ ] 4. Fix what item 1 names for a and b.
 - [ ] 5. Fix what item 1 names for e, or move e to its own slice if it is not the same code.
-- [ ] 6. `.maestro/dino/ios-subscription-flip.yaml` and `.maestro/dino/subscription.yaml` keep passing, and the simulator job's verdict step passes. (Simulator half proven in run 49853555216; the `subscription.yaml` and S21 half is not run on part 3's code, so the box stays open.)
+- [ ] 6. `.maestro/dino/ios-subscription-flip.yaml` and `.maestro/dino/subscription.yaml` keep passing, and the simulator job's verdict step passes. (Simulator half proven in run 49853555216 and again in run 49893905914: verdict passed, baseline 1632 ms, worst stall 1299 ms, 0 failing stalls, 8 rebuilds max 194 ms, no applied=False, no crash. S21 `run-flows.ps1 -App dino -Flow subscription -Install` on 5644c5da4: PASS (363 s); worst-stall and shelf numbers not captured (the phone runner keeps no logcat), so the under-500 ms figure stays unproven, and the box stays open.)
 
 **Built so far (code only, headless session; no simulator or S21 run, so no numbers).**
 - Item 1 (spans, Debug only): `StorePage.Measure`, `StorePage.Arrange`, `StorePage.Build` (a), `GalleryPage.OnSizeAllocated` (first layout, b and e), `GalleryPage.Build` and `CreateWindow` (e, the first page's build is inside it). The existing spans already cover `GalleryItems.Build`, `ApplyTab*` and the resume subscribers. **Still to do:** run the simulator job and the S21 flow, read which span now holds a's 771 ms, b's 1150 ms and e's `since=setup`; that decides items 4 and 5. Code reading alone named no cause for a, b or e, so no fix was written for them.
@@ -80,7 +78,7 @@ Part 4 claimed 2026-12-16.
 - Item 3 on iOS: `ShelfTileSync.RangeRemoveIsSafe` is true on iOS in Debug builds only (`#if DEBUG`, the CI simulator job builds Debug) and false in Release, so users keep single removes until a sim run shows `shelf edit=` with no wrong cell or crash and a faster rebuild; Release is flipped in a later step. Android (S21: 3 ms for 8 single removes) and Windows stay on single removes. Test: `ShelfTileChangeTests.Range_remove_is_on_for_ios_only`. **Keep or revert waits on the next iOS simulator run's `shelf edit=... events=` (a range remove prints `events=1` or `2` for the 8 books) and rebuild ms**, against run 48995373224 (events=4, first rebuild 802 ms) and run 49853555216 (events=8, rebuild 195 ms). If the rebuild is no lower, or the list shows a wrong shelf, make `RangeRemovePlatform` match nothing (revert to false). Not run on a device by this part.
 - To run (the caller pushes first): `dinoreader-ios-sim.yml`, workflow_dispatch input `flow` = `.maestro/dino/ios-subscription-flip.yaml` (`flows` empty, every other input at its default). Read: `baseline`, `[Layout] uikit`, `[Layout] after`, the stall lines with `UIKit.*` spans, `shelf edit=`, and the verdict.
 
-**Moved out.** e (app start) is platform window and first-layout time no span of ours reaches: if it is to be fixed it needs its own slice with finer spans (handler creation of the first page, the Android activity, the iOS scene connect) and a Release-build measure, since a Debug build on a CI simulator inflates it; not written here.
+**Moved out.** e (app start) is platform window and first-layout time no span of ours reaches: if it is to be fixed it needs its own slice with finer spans (handler creation of the first page, the Android activity, the iOS scene connect) and a Release-build measure, since a Debug build on a CI simulator inflates it; not written here. a and b (items 1 and 4): their stall time sits outside our spans and in UIKit layout and commit; no fix is written, a finer span in a Release build is the next step, moved out together with e (no new slice).
 
 **Android and iOS.** Shared code, so each item has its Android number (S21) and its iOS number (simulator) in the slice.
 
@@ -102,13 +100,18 @@ Part 4 claimed 2026-12-16.
 - Skipped #3 (`reviews/606-medium.md`): "tests/Dino/DinoReader.Tests/ShelfTileChangeTests.cs:39-41, nit. Tests slice StoryTile.cs source text with IndexOf/Substring instead" - the repo's source-guard tests already work this way (StoryTileShownKeyGuardTests); MAUI types cannot be built in the test project.
 
 Part 3 (feat/s606-3):
-- review read: `reviews/606-high-3.md` findings 6/6 "The baseline-tab-switches window starts at the earlier label=setup report" - 2 important (#1 the workflow never printed the new `[Layout]` lines, #2 the baseline window held one-time costs); both went to the fixer and `reviews/606-medium-3.md` checked those fixes with no important finding left. #5 (the leftover `resume:` line) is moot: every `resume:` line is deleted from this file in the docs pass. #3, #4 and #6 are small, listed and not fixed (per the gate: small findings are listed).
+- review read: `reviews/606-high-3.md` findings 6/6 "The baseline-tab-switches window starts at the earlier label=setup report" - 2 important (#1 the workflow never printed the new `[Layout]` lines, #2 the baseline window held one-time costs); both went to the fixer and `reviews/606-medium-3.md` checked those fixes with no important finding left. #5 (a leftover resume line in this file) is moot: every such line is deleted in the docs pass. #3, #4 and #6 are small, listed and not fixed (per the gate: small findings are listed).
 - review read: `reviews/606-medium-3.md` findings 3/3 "the first-200 cap on [Layout] lines can cut the flip-time lines" - 0 important; 3 small, listed and not fixed.
 - review read: `reviews/606-medium-4.md` findings 2/2 "each optional tapOn Open costs the default element wait" - 0 important; 1 small (about 28 s worst case, acceptable), 1 a check with no defect.
 - review read: `reviews/606-medium-5.md` findings 5/5 "A stall of 500 to 999 ms above the baseline that names no span of ours now passes" - 0 important; 5 small, listed and not fixed (#1 is the settled 2026-12-16 decision of item 6; #2 baseline luck, #3 the no-baseline error printing before the stall list, #4 the guard checks fixed text and never runs the awk, #5 the new test file's LF to CRLF warning). The fixer's per-finding notes were not in the brief, so no reason is recorded for the small ones beyond "small, not fixed".
 - review read: `reviews/606-medium-6.md` findings 4/4 "An unattributed stall (`spans=- other=N`) may now exceed the baseline by up to 999 ms and pass." - 2 important, both skipped (below); 2 small (#3 Decision wording, #4 the guard never runs the awk), listed and not fixed.
 - Skipped #1 (`reviews/606-medium-6.md`): "limit = (span > 0 ? 500 : 1000) switches on any own span above 0 ms" - it errs on the strict side (a stall with any own span is judged by the stricter 500 ms rule), so it can only fail a run, never hide a stall; changing it needs another 35-minute simulator run for no safety gain.
 - Skipped #2 (`reviews/606-medium-6.md`): "important (correctness) .github/workflows/dinoreader-ios-sim.yml:654 An unattributed stall (`spans=- other=N`) may now" - it is the recorded Decision of this slice (the 1000 ms limit): the Debug CI simulator's background-return stall varied 1022 to 1677 ms (run 49692320135) and was 1621 ms in the passing run 49853555216 with no span of ours; the real check is the owner's TestFlight run.
+
+Part 4 (feat/s606-4):
+- review read: `reviews/606-medium-8.md` findings 4/4 "Range remove now on for every iOS device, never run on iOS." - 1 important (range remove was on for every iOS build before any device run): fixed by making it Debug-iOS only; 3 small, listed and not fixed except the stale comment (fixed).
+- review read: `reviews/606-medium-9.md` findings 4/4 "a head reporting Unknown would get the range remove" - 0 important; 4 small, listed and not fixed.
+- Afterwards the range remove was measured on the simulator (run 49893905914): 194 ms against 195 ms for the one-by-one remove, so no faster. It is set off again, which leaves the runtime unchanged.
 
 ## Review
 
@@ -120,11 +123,13 @@ Findings files (in `D:\ReadTheStupidText-worktrees\reviews\`):
 - `reviews/606-medium-4.md` (part 3, flow change): 0 important, 2 small.
 - `reviews/606-medium-5.md` (part 3, verdict limit change): 0 important, 5 small.
 - `reviews/606-medium-6.md` (part 3, 1000 ms limit for a stall with no span of ours): 2 important (both skipped), 2 small.
+- `reviews/606-medium-8.md` (part 4): 1 important (fixed), 3 small (stale comment fixed, 2 listed).
+- `reviews/606-medium-9.md` (part 4, check of those fixes): 0 important, 4 small, not fixed.
+- `reviews/606-suite-4.md` (part 4 suite run): Shared.Tests 1887 passed; DinoReader.Tests 6806 total, 6760 passed, 46 skipped, 0 failed.
 - `reviews/606-suite.md` (suite run): all green. Shared.Tests 1887 passed; DinoReader.Tests 6430 passed, 44 skipped; Windows Release MSIX built (`Build-TestPackage.ps1 -App dino`).
 
 #### Not yet verified
 
 - [phone] Item 6's other half: `.maestro/dino/subscription.yaml` and the S21 flow (`run-flows.ps1 -App dino -Flow subscription`) on part 3's code, every worst stall after a flip under 500 ms; the S21 numbers for items 1 to 3 are not taken on part 3.
 - [chrome] a and b (the 738 and 772 ms stalls of run 48989165724) are not named or fixed: run 49853555216 passes the verdict only through the relative limit (worst stall 1302 ms, no span of ours); items 1 and 4 stay open, and the run's `[Layout] uikit` layout and commit numbers are to be read from its log.
-- [chrome] Item 3 on iOS (range remove, `events=` count): not measured.
 - [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.

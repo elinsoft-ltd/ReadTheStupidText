@@ -47,14 +47,12 @@ public class ShelfTileChangeTests
 	}
 
 	[Fact]
-	public void Range_remove_is_on_for_ios_only()
+	public void Range_remove_is_off_everywhere()
 	{
 		string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "ShelfTileSync.cs"));
 
-		Assert.Contains("#if DEBUG", source);
-		Assert.Matches(@"#if DEBUG\s+private static readonly DevicePlatform RangeRemovePlatform = DevicePlatform\.iOS;\s+#else\s+private static readonly DevicePlatform RangeRemovePlatform = DevicePlatform\.Unknown;\s+#endif", source);
-		Assert.Contains("RangeRemoveIsSafe => DeviceInfo.Platform == RangeRemovePlatform;", source);
-		Assert.DoesNotContain("RangeRemoveIsSafe => false", source);
+		Assert.Contains("RangeRemoveIsSafe => false;", source);
+		Assert.DoesNotContain("RangeRemovePlatform", source);
 	}
 
 	[Fact]
