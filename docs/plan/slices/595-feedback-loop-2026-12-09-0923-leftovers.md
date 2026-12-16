@@ -76,6 +76,10 @@ From the security review, read from code and not confirmed by a run.
 - B (small): "one subscription, one home" is keyed on the raw proof text, so one Apple subscription can hold more than one home (`worker/sonos-link.ts:221`, `433`, `573`, `615`; `worker/entitlements/apple.ts:149-159`, `201-202`).
 - C (likely a real bug, **needs its own slice**): `worker/sonos-link.ts:32` caps the proof at 512 characters, while the iPhone proof is Apple's signed transaction with a certificate chain (`IosPurchases.cs:8`, `apple-jws.ts:12`). An iPhone subscriber's confirm and renew likely get 400, so Sonos serves the free books only.
 
+#### Watch (Slice 595)
+
+Restored 2026-12-16 (Slice 660 item 6): PR #2091 removed the `Shared.Application` half of the old `unverified.md` line without checking it. The Worker half (`worker/events/lists.ts`) and the `Shared.Application` change (`src/Shared/Sirous.Reading.Application/`) are merged (PR #2051, ae8739283) but not live: after the batched release that includes them, (a) confirm a Workers Builds run of main took the Worker change, and (b) confirm a released Dino build carries the `Shared.Application` change (a Dino release tag newer than ae8739283, read with `git tag --contains ae8739283`, never from the plan text). Not checked on 2026-12-16: it needs a released app build. The index pass copies this line into `plan.md` *Outstanding work* as `Watch (Slice 595)`.
+
 #### Not yet verified
 
 - [session] The tool self-tests under Windows PowerShell 5.1.

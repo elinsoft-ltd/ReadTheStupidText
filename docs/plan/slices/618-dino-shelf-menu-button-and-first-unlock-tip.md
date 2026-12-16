@@ -65,6 +65,8 @@ Item 7 (2026-12-15), Android emulator: flow `shelf-menu-tip` PASS (55 s). Portra
 
 Tests: Shared.Tests 1887 passed. DinoReader.Tests 6782 total, 1 failed in the full run: `StoreClientQuickSwitchWiringTests.TheWatchIsSizedByThePackageFetched_NotByTheRewrittenListedBytes` (unrelated code; passes alone, twice; order-dependent or flaky; this slice does not touch it).
 
+Live check 2026-12-16 (night 2026-12-16-0039, S21, Debug build with hooks, recorded in Slice 660 item 6): flow `shelf-menu-tip` PASS in 49.2 s on the real phone. It covers the first-unlock tip and "Got it" on a real phone (part of the `[phone]` "A real phone (S21)" line in `unverified.md`); TalkBack, big font, the tablet rail, iOS, Windows and the mock compare are still not run. Earlier this result sat only in PR #2090's body.
+
 #### Next session's items (not the owner's step)
 
 - Decide the follow-up for the rest of the not-yet-verified list below. Next session's, not the owner's.

@@ -82,3 +82,4 @@ Owner, 2026-12-15: "I dont want esta tarde (first in the music playlist) to be i
 - [phone] Update with real own-music tracks (only a dummy file was used).
 - [phone] The unticked state (summer21) shown in the music settings list after the update (device run 2 read it only from prefs).
 - [phone] iOS: no iPhone run; check on the TestFlight build after merge.
+- [ ] Needs a committed flow (Slice 660 item 6, 2026-12-16): no `.maestro` flow or phone check installs an old music pack and then updates it (a pause in the middle, real own-music tracks, the unticked `summer21` row in the music settings list), so the live-check run marked the four `[phone]` lines above `unreachable: no flow, Slice 655`. Write one so the device stage can run it.

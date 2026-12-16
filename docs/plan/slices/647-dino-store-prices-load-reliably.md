@@ -144,5 +144,6 @@ Part A. Device logs: `D:\ReadTheStupidText-worktrees\reviews\s647a-device\`.
 - [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines.
 - [phone] The retries on a retryable store code.
 - [phone] The message when Buy is pressed offline.
+- [ ] Needs a committed flow (Slice 660 item 6, 2026-12-16): no `.maestro` flow or phone check cuts the network at first launch and reads that prices appear with no tap, so the live-check run marked the three `[phone]` lines above `unreachable: no flow, Slice 647`. Write one (a `tools/phone` check with a network-off start, or a hook that returns a retryable store code, logging each retry) so the device stage can run it.
 - [session] Windows VM with the network cut: not run. The VM has no network adapter and no Store account; its `dino-onboarding` check failed at the voice step, cause unknown, not in the diff's files.
 - [session] iOS: never compiled locally (no Mac), and nothing of part A was run on iOS.
