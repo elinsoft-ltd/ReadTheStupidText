@@ -93,6 +93,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 666: Dino: a sold book opens only if bought or subscribed, old shelf copies included ([slice](slices/666-dino-paid-books-need-purchase.md))
+- [phone] Seagull ownership after launch and after Restore purchases on the Play test account (the debug package cannot reach it).
+- [phone] Read, then cold restart offline: the buyer stays open (the `GalleryPage.OnPurchasesChanged` stamp). No Debug hook completes a read with a persisted offline state, so it was not run.
+- [phone] The grown-up Buy button on a locked book.
+- [session] Android and iOS targets were not compiled here; no iOS or Windows device run.
+- [session] Sonos and widgets have no local open path (not checked).
+- [session] Release `Build-TestPackage` not run.
+- [session] The hook cache clear (`SubscriptionStore.ClearUnlocksForTest`) and the in-process `_readCompletedThisSession` flag have no unit test (MAUI Preferences-bound); only the S21 check ran them.
+
 ### Slice 650: Dino: the grown-ups' gate card keeps its controls reachable by screen reader ([slice](slices/650-dino-gate-card-screen-reader-children.md))
 - [cloud] `.maestro/dino/ios-landscape-gate.yaml` on the iOS simulator: it asserts `GateCardHoldRing`, `GateCardBack` and Cancel sideways; not run.
 - [session] The VM checks `dino-keyboard` and `dino-playlists` failed in the Slice 650 run (`dino-gate`, `onboarding` and `launch` passed); not checked whether they failed before this change too (rerun both on `origin/main` before Slice 650). (live check 2026-12-16: unreachable: no cached Dino Windows MSIX for origin/main bf8c7c8fa (src tree 19dc624e88d3); the run builds nothing)
@@ -1208,6 +1217,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Emulator in Farsi (gallery, gate, wizard, store, backup, reader, swipe direction, highlight on RTL lines); Windows head gallery and reader. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ## Shared
+
+### Slice 661: Desktop test VM: -UpdateOnly refresh stalls in Windows Update round 1 ([slice](slices/661-desktop-vm-refresh-update-round-stall.md))
+- [owner] **You:** run the elevated VM runner registration | open an elevated PowerShell and run `tools/desktop-vm/Register-ElevatedRunner.ps1` from the repo (the scheduled task runs a copy of `New-TestVm.ps1`, so the fix is not live until you do); then a session runs `Start-ElevatedRefresh.ps1` for item 4.
+- [session] Item 4 and the Verification section: `Start-ElevatedRefresh.ps1` exits 0 and `%ProgramData%\RtstDesktopVm\logs\result.txt` reads `EXIT 0`, with the refresh reaching a published `clean`; then record Slice 493's sizes. Waits for the line above.
+- [session] The cause of the stall is inferred (the guest rebooted by itself after the .NET update, or the host's poll failed and was read as "no status"); no guest update log was captured, so item 1 is only partly done.
 
 ### Slice 595: Feedback loop 2026-12-09-0923: repo tooling and test leftovers ([slice](slices/595-feedback-loop-2026-12-09-0923-leftovers.md))
 - [session] The `expect-no-log` assertion of `close-question-no-crash.yaml` has not been shown to fail.

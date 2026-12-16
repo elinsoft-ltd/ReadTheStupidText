@@ -1,7 +1,7 @@
 ### Slice 661 — Desktop test VM: the -UpdateOnly refresh stalls in Windows Update round 1
 **Product:** Shared
 
-*Built 2026-12-16 (items 1 in part, 2, 3), not merged; item 4 and the Verification section are open: not yet verified on the VM.*
+*Built 2026-12-16 (items 1 in part, 2, 3), merged as PR #2115 (5a53bde65); item 4 and the Verification section are open: not yet verified on the VM.*
 
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/_common.ps1`, `tools/desktop-vm/README.md`
 
