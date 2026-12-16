@@ -12,7 +12,8 @@ public sealed class SubscriptionStore
     private const string RecordKey = "dino.subscription.record";
     private const string UnlocksKey = "dino.book.unlocks";
     private const string ReadCompletedKey = "dino.books.readcompleted"; // Slice 666: a store read has completed once on this device
-    private const string TrialSeenKey= "dino.subscription.trialseen"; // Slice 500: yyyy-MM-dd of the first Trial record, on the device only
+    private const string KeptOwnedKey = "dino.books.owned"; // Slice 667: the books' own products the account was last seen to own (a JSON array), replaced by every complete read
+    private const string TrialSeenKey="dino.subscription.trialseen"; // Slice 500: yyyy-MM-dd of the first Trial record, on the device only
     private const string TrialSeenFormat = "yyyy-MM-dd";
 
     /// <summary>The one store of the app: <see cref="BookPurchases"/> uses it unless the host passes another.</summary>
@@ -24,6 +25,7 @@ public sealed class SubscriptionStore
     private DateOnly? _trialSeen; // Slice 512: the day the current trial was first seen, held after one preference read
     private bool _trialSeenLoaded;
     private bool? _readCompleted;
+    private IReadOnlySet<string>? _keptOwned; // Slice 667
 
     /// <summary>The store's last answer about the subscription; null when never read. Read once from preferences, then held.</summary>
     public SubscriptionRecord? Record
@@ -214,6 +216,29 @@ public sealed class SubscriptionStore
 
             _readCompleted = true;
             Preferences.Default.Set(ReadCompletedKey, true);
+        }
+    }
+
+    /// <summary>Slice 667: the books' own products the account was last seen to own (<see cref="DinoReader.Core.KeptOwned"/>); empty until a complete read has saved one. Read once from preferences, then held.</summary>
+    public IReadOnlySet<string> KeptOwned
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _keptOwned ??= DinoReader.Core.KeptOwned.FromJson(Preferences.Default.Get(KeptOwnedKey, string.Empty));
+            }
+        }
+    }
+
+    /// <summary>Slice 667: replaces the kept set with the owned set of a complete books read (the subscription's products are left out), so a refund or another account is followed by the next complete read.</summary>
+    public void SaveKeptOwned(IEnumerable<string> owned)
+    {
+        lock (_gate)
+        {
+            string json = DinoReader.Core.KeptOwned.ToJson(owned);
+            _keptOwned = DinoReader.Core.KeptOwned.FromJson(json);
+            Preferences.Default.Set(KeptOwnedKey, json);
         }
     }
 

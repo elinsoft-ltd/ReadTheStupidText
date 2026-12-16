@@ -358,6 +358,45 @@ public static class BookAccess
     }
 }
 
+/// <summary>
+/// Slice 667 (Decision 177): the books' own products the account was last seen to own, kept on the device so a book with no unlock record (restored from a backup) stays open on an offline cold start, when the live set is empty.
+/// The subscription's products never count here. The set is replaced by every complete books read (never by an incomplete, unreachable or subscription-only one), so a refund or another account follows the next complete read.
+/// </summary>
+public static class KeptOwned
+{
+    /// <summary>The kept set as JSON (the books' own products only, sorted so the text is stable).</summary>
+    public static string ToJson(IEnumerable<string> owned) =>
+        System.Text.Json.JsonSerializer.Serialize(owned.Where(p => !SubscriptionProducts.Is(p)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray());
+
+    /// <summary>Reads a kept set; anything unreadable or empty is the empty set (a buyer is then opened by the live read, never locked by a guess).</summary>
+    public static IReadOnlySet<string> FromJson(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+
+        try
+        {
+            string?[] items = System.Text.Json.JsonSerializer.Deserialize<string?[]>(json) ?? [];
+            return new HashSet<string>(items.OfType<string>().Where(p => p.Length > 0 && !SubscriptionProducts.Is(p)), StringComparer.Ordinal);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // no-fallback: an unreadable kept set is no kept set; the live read still opens a buyer's books and the next complete read writes a new one
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+    }
+
+    /// <summary>The live owned set together with the kept one (the subscription's products are left out of the kept part).</summary>
+    public static IReadOnlySet<string> Union(IReadOnlySet<string> live, IReadOnlySet<string> kept)
+    {
+        var all = new HashSet<string>(live, StringComparer.Ordinal);
+        all.UnionWith(kept.Where(p => !SubscriptionProducts.Is(p)));
+        return all;
+    }
+}
+
 /// <summary>The header every request for a sold book's files carries (Slice 346). The Worker reads it as <c>&lt;store&gt;:&lt;productId&gt;:&lt;token&gt;</c>.</summary>
 public static class PurchaseProofs
 {

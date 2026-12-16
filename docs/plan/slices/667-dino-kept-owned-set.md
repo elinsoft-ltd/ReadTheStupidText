@@ -1,7 +1,7 @@
 ### Slice 667 — Dino: what the account was last seen to own stays open offline (persisted owned set)
 **Product:** Dino
 
-*Planned 2026-12-16.*
+*Built 2026-12-16, to merge. Item 3 partly done: the S21 persistence check passed; the offline cold start and the Slice 666 open checks are not yet verified (see below).*
 
 **Touches:** `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.App/Purchases/` (`BookPurchases.cs`, `SubscriptionStore.cs`), `tests/Dino/DinoReader.Tests/`, `tools/phone/checks/`
 
@@ -14,8 +14,39 @@
 4. Small finding "LapsedCount skips the new locked books (`BookPurchases.cs:917`)" is left alone: `LapsedCount` feeds only the Ended subscription card, which needs a subscription record; a never-subscribed grown-up sees the plain offer and the greyed books with Buy and Subscribe, so counting unbought books there would only put wrong "subscription ended" wording on the card. The other Slice 666 small findings are left alone.
 
 **Work.**
-- [ ] 1. Core: `KeptOwned` (JSON round trip that survives garbage, drops subscription products, union with the live set) in `BookAccess.cs`, with tests.
-- [ ] 2. App: `SubscriptionStore.KeptOwned` / `SaveKeptOwned`; `BookPurchases` saves it after each complete books read and exposes `OwnedKnown`; `BookSales.ShelfAccessOf` and `StampShelf` use it. Test: a record-less owned book is open on a cold start with an empty snapshot and the completed-read flag set; an unowned one stays locked; a later complete read without the product removes it.
+- [x] 1. Core: `KeptOwned` (JSON round trip that survives garbage, drops subscription products, union with the live set) in `BookAccess.cs`, with tests.
+- [x] 2. App: `SubscriptionStore.KeptOwned` / `SaveKeptOwned`; `BookPurchases` saves it after each complete books read and exposes `OwnedKnown`; `BookSales.ShelfAccessOf` and `StampShelf` use it. Test: a record-less owned book is open on a cold start with an empty snapshot and the completed-read flag set; an unowned one stays locked; a later complete read without the product removes it.
 - [ ] 3. Device (S21, Debug and, if it can reach the real entitlement, the Release test package): a record-less owned book stays open after force-stop and offline restart; the Slice 666 open checks (Destination Seagull Island after launch, after Restore purchases, after force-stop and offline restart).
 
 **Verification.** `DinoReader.Tests` and `Shared.Tests` pass; the S21 checks above.
+
+*Item 3 status (partly done):* the S21 persistence check passed (below); the offline cold start with the kept set used, and the Slice 666 open checks, are listed under *Not yet verified*.
+
+#### Built
+
+- Core: `KeptOwned` in `src/Dino/DinoReader.Core/BookAccess.cs` (`ToJson`, `FromJson` that survives garbage, `Union`; drops subscription products).
+- App: `SubscriptionStore.KeptOwned` / `SaveKeptOwned` (pref `dino.books.owned`); `BookPurchases.NoteCompletedRead` saves `read.Owned` on every complete books read; `BookPurchases.OwnedKnown` (live snapshot owned set plus the kept set) is used by `BookSales.ShelfAccessOf` and `StampShelf`.
+- Tests: `tests/Dino/DinoReader.Tests/KeptOwnedTests.cs` (13).
+- Device: Debug-only `fake-purchases norecords=1` (`DinoTestCommands.Purchases.cs`) and the check `tools/phone/checks/paid-shelf-kept-owned.ps1` (row added to `tools/phone/test-run-checks.ps1`). Passed on the S21 (R3CR30FQT0V): log `kept owned saved books=1`, locked=1, and `shared_prefs` `dino.books.owned` holds only the owned book's id.
+- Checks: `DinoReader.Tests` 6798 pass, 0 fail, 46 skipped; `Shared.Tests` 1886 pass; Windows build ok. The full `run-checks` result may be added by the coordinator.
+
+*Changed while building:* the first version of the device check (cold start with the store unavailable) failed, because the real Play read on the dev package completes with 0 owned and correctly replaces the set. It was dropped: proving the offline case needs a network cut, and the rule is never to cut the phone's network.
+
+#### From review
+
+*From review:* review pass `medium`, 0 important findings, 4 small, none fixed (no fix pass; small findings are listed, not fixed). Also left alone on purpose: the Slice 666 small finding "LapsedCount skips the new locked books" (Decision 4).
+- review read: D:/ReadTheStupidText-worktrees/reviews/s667-impl-medium.md findings 4/4 "Failure scenario: someone moves `SaveKeptOwned` below the early `return false`"
+- Small #1 left: `PlanFor`, `RecordDownload` and `MayUpdate` in `BookPurchases.cs` still use the live `Snapshot.Owned`, so an offline cold-start store card for a record-less owned book may show Buy though the book opens (access uses `OwnedKnown`, so the buyer is not locked out).
+- Small #2 left: a refunded product stays open after an incomplete read until the next complete read replaces the kept set. This is Decision 1 (an incomplete read never replaces the set) and favours the buyer.
+- Small #3 left: the test "a later complete read removes the product" only round-trips `ToJson`/`FromJson`; the saving rules in `NoteCompletedRead` are untested.
+- Small #4 left: a whitespace edit on the `TrialSeenKey` line in `SubscriptionStore.cs` (diff noise, no runtime effect).
+
+#### For CLAUDE.md
+
+- Access and the Bought stamp use `BookPurchases.OwnedKnown` (live snapshot owned set plus the last complete read's kept set, pref `dino.books.owned`); a complete read replaces the kept set; never read `Snapshot.Owned` alone for access. (Slice 667: docs/plan/slices/667-dino-kept-owned-set.md)
+
+#### Not yet verified
+
+- Cold start offline with the kept set used (needs a network cut, which is not allowed on the phone; only unit tests cover it).
+- Destination Seagull Island after launch, after Restore purchases, and after force-stop plus offline restart: the dev package `uk.sirous.dinoreader.dbg` cannot reach the Play test account entitlement, and `Build-TestPackage` builds the Windows MSIX, not a phone build.
+- Slice 666's other open items are unchanged: grown-up Buy button on a locked book, iOS/Android compile, Sonos/widgets.
