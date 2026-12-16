@@ -81,6 +81,9 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     /// <summary>Slice 666: true once a complete store read ran in this process; only then is <see cref="Snapshot"/>'s owned set fit to stamp records from (an empty cold-start snapshot says nothing).</summary>
     public bool ReadCompletedThisSession => _readCompletedThisSession;
 
+    /// <summary>Slice 667: the owned products of the live snapshot together with the kept set of the last complete read (never the subscription's), so a cold offline start still knows what the account owned.</summary>
+    public IReadOnlySet<string> OwnedKnown => KeptOwned.Union(Snapshot.Owned, subscription.KeptOwned);
+
     /// <summary>The Manage subscription link: the store's own page. Never throws; false when it could not be opened.</summary>
     public async Task<bool> ManageSubscriptionAsync()
     {
@@ -673,6 +676,12 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
 
         _readCompletedThisSession = BookAccess.IsCompleteRead(read.Reachable, read.Incomplete); // Slice 666: describes the LATEST books read only; an unreachable or incomplete one turns it off, so it cannot stamp FromBefore
+        if (_readCompletedThisSession)
+        {
+            subscription.SaveKeptOwned(read.Owned); // Slice 667: every complete read replaces the kept set (before the early return below), so a refund or another account follows the next one
+            PurchaseTrace.Line($"kept owned saved books={subscription.KeptOwned.Count}"); // Slice 667: the Debug-visible branch marker
+        }
+
         if (!_readCompletedThisSession || subscription.ReadCompleted)
         {
             return false;
@@ -914,7 +923,7 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
     {
         StoreItem? item = SwitchKnownOn ? Listing(bookId) : null; // Slice 666: no listing (an imported or own book) or a free one is never locked
         bool sold = item is not null && BookAccess.IsSold(true, item);
-        bool boughtNow = sold && BookAccess.BoughtProduct(item!, purchases.Snapshot.Owned) is not null;
+        bool boughtNow = sold && BookAccess.BoughtProduct(item!, purchases.OwnedKnown) is not null; // Slice 667: the live set with the kept one
         return BookAccess.ShelfAccessOf(SwitchKnownOn, sold, purchases.Subscription.UnlockOf(bookId), boughtNow, purchases.SubscriptionActive, purchases.Subscription.ReadCompleted);
     }
 
@@ -944,7 +953,7 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
             return 0;
         }
 
-        IReadOnlySet<string> owned = purchases.Snapshot.Owned;
+        IReadOnlySet<string> owned = purchases.OwnedKnown; // Slice 667: the live set with the kept one
         var sold = new List<string>();
         var bought = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string id in shelf.Select(story => story.SourceId).OfType<string>())

@@ -21,6 +21,7 @@ internal static partial class DinoTestCommands
 	private const string PaidKey = "paid";
 	private const string OwnedKey = "owned";
 	private const string KeptKey = "kept"; // Slice 666: fake-purchases kept=<stem|id>,... records those shelf books as "kept from before"
+	private const string NoRecordsKey = "norecords"; // Slice 667: fake-purchases norecords=1 forgets every shelf unlock record (a book restored from a backup has none) and leaves the kept owned set alone
 	private const string PriceKey = "price";
 	private const string BuyKey = "buy";
 	private const string OfflineKey = "offline";
@@ -62,7 +63,7 @@ internal static partial class DinoTestCommands
 				fake.OwnedProducts.Add(FakePurchases.ProductOf(id));
 			}
 
-			if (command.Get(KeptKey, string.Empty).Length > 0)
+			if (command.Get(KeptKey, string.Empty).Length > 0 || command.Flag(NoRecordsKey))
 			{
 				sales.Purchases.Subscription.ClearUnlocksForTest(); // kept= means "exactly these books are kept from before": no record from an earlier run stays
 			}
