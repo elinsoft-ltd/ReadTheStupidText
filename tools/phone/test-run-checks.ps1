@@ -614,6 +614,7 @@ $expected = [ordered]@{
     'language'                    = @{ Apps = 'rtst,dino'; Estimate = 180; PerRun = $null; Pack = $true; Variant = 'debug' }
     'notification-text'           = @{ Apps = 'rtst'; Estimate = 150; PerRun = $null; Pack = $true; Variant = 'debug' }
     'pack-stall'                  = @{ Apps = 'rtst'; Estimate = 200; PerRun = $null; Pack = $true; Variant = 'debug' }
+    'paid-shelf-locked'           = @{ Apps = 'dino'; Estimate = 240; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 666
     'paused-notification'         = @{ Apps = 'rtst'; Estimate = 240; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paused-notification-network' = @{ Apps = 'rtst'; Estimate = 200; PerRun = $null; Pack = $true; Variant = 'debug' }
     'paused-notification-repost'  = @{ Apps = 'rtst'; Estimate = 300; PerRun = $null; Pack = $true; Variant = 'debug' }

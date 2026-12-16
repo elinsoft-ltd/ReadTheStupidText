@@ -33,9 +33,12 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// <summary>Slice 398: what a screen reader says on a locked cover; the caption "Locked: the subscription ended" is not drawn (mock SB6).</summary>
 	public string? CoverAccessibleName => IsLapsed ? $"{Title}. {LockedLabel}" : null;
 
-	public string LockedLabel => AppResources.Sub_Locked;
+	/// <summary>Slice 666 (Decision 177): the locked book never had a subscription open it (it was on the shelf from before the sale, or downloaded while free): its words must not say a subscription ended or "again".</summary>
+	public bool IsUnbought { get; init; }
 
-	public string SubscribeAgainLabel => AppResources.Sub_Again;
+	public string LockedLabel => IsUnbought ? AppResources.PaidShelf_Locked : AppResources.Sub_Locked;
+
+	public string SubscribeAgainLabel => IsUnbought ? AppResources.PaidShelf_Subscribe : AppResources.Sub_Again;
 
 	/// <summary>"Buy · £0.99" with the store's price (Slice 398); with no price known the plain "Buy this book".</summary>
 	public string BuyThisLabel => BuyPrice is { Length: > 0 } price ? AppResources.Format(AppResources.Sub_BuyPrice, price) : AppResources.Sub_BuyThis;
@@ -80,7 +83,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// <summary>Slice 601: one string of every value the tile templates bind, as computed now. The shelf compares it (with the story's own hash) to see whether a tile must be replaced, so a property added above that is not
 	/// named here fails <c>StoryTileShownKeyGuardTests</c>. <see cref="Story"/> is covered by the story's hash; <see cref="Mode"/> by <see cref="CornerKey"/>, which the shelf compares apart.</summary>
 	public string ShownKey => string.Join('|',
-		Title, TileOpacity, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, DisplayTitle,
+		Title, TileOpacity, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, IsUnbought, DisplayTitle,
 		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont,
 		MoreHint, HasYourVoice, YourVoiceLabel);
 
@@ -94,17 +97,17 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// <summary>Slice 606: equality is the tile's values only; the synthesized one would also compare the event's backing delegate, so a bound tile would differ from an equal fresh one.</summary>
 	public bool Equals(StoryTile? other) => other is not null
 		&& Story == other.Story && CoverColour == other.CoverColour && CoverImagePath == other.CoverImagePath && Mode == other.Mode
-		&& DisplayTitle == other.DisplayTitle && IsLapsed == other.IsLapsed && BuyPrice == other.BuyPrice;
+		&& DisplayTitle == other.DisplayTitle && IsLapsed == other.IsLapsed && IsUnbought == other.IsUnbought && BuyPrice == other.BuyPrice;
 
-	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, BuyPrice);
+	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, HashCode.Combine(IsUnbought, BuyPrice));
 
 	/// <summary>Slice 606: tells the bound tile that the corner changed (the "..." dot shows or hides) without replacing it.</summary>
 	public void NotifyCornerChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowMore)));
 
-	public static StoryTile From(Story story, IStoryLibrary library, GrownUpMode mode, string? displayTitle = null, bool lapsed = false, string? buyPrice = null)
+	public static StoryTile From(Story story, IStoryLibrary library, GrownUpMode mode, string? displayTitle = null, bool lapsed = false, string? buyPrice = null, bool unbought = false)
 	{
 		string? image = library.TryResolveFile(story.Id, story.CoverImageFile);
-		return new StoryTile(story, Color.FromArgb(CoverPalette.ColourAt(story.CoverColourIndex)), image, mode) { DisplayTitle = displayTitle, IsLapsed = lapsed, BuyPrice = buyPrice };
+		return new StoryTile(story, Color.FromArgb(CoverPalette.ColourAt(story.CoverColourIndex)), image, mode) { DisplayTitle = displayTitle, IsLapsed = lapsed, BuyPrice = buyPrice, IsUnbought = unbought };
 	}
 }
 
@@ -136,9 +139,9 @@ public static class NetworkProbe
 /// <summary>Maps the Core layout (<see cref="GalleryLayout"/>) onto the grid's items.</summary>
 public static class GalleryItems
 {
-	public static List<StoryTile> Build(IReadOnlyList<Story> stories, IStoryLibrary library, GrownUpMode mode, Func<Story, string>? titleOf = null, Func<Story, bool>? lapsedOf = null, Func<Story, string?>? priceOf = null) =>
+	public static List<StoryTile> Build(IReadOnlyList<Story> stories, IStoryLibrary library, GrownUpMode mode, Func<Story, string>? titleOf = null, Func<Story, bool>? lapsedOf = null, Func<Story, string?>? priceOf = null, Func<Story, bool>? unboughtOf = null) =>
 		GalleryLayout.Build(stories)
-			.Select(e => StoryTile.From(e.Story, library, mode, titleOf?.Invoke(e.Story), lapsedOf?.Invoke(e.Story) ?? false, priceOf?.Invoke(e.Story)))
+			.Select(e => StoryTile.From(e.Story, library, mode, titleOf?.Invoke(e.Story), lapsedOf?.Invoke(e.Story) ?? false, priceOf?.Invoke(e.Story), unboughtOf?.Invoke(e.Story) ?? false))
 			.ToList();
 }
 

@@ -339,7 +339,31 @@ public static class BookUnlockRecords
         return result;
     }
 
-    /// <summary>The record after a book was downloaded (again): the first record stands, except that a subscription record becomes bought when it was bought since; nothing is ever downgraded.</summary>
+    /// <summary>
+    /// Slice 666 (Decision 177, item 4): the records a completed store read stamps for the sold books that are on the shelf. A book the account owns by its own product becomes <see cref="BookUnlock.Bought"/> (whatever it had, or nothing),
+    /// so a buyer stays open offline and at the next launch; once <paramref name="readCompleted"/> a sold book with no record that is not owned becomes <see cref="BookUnlock.FromBefore"/> (locked from then on). Returns only the changes.
+    /// </summary>
+    public static Dictionary<string, BookUnlock> Stamp(IReadOnlyDictionary<string, BookUnlock> held, IEnumerable<string> soldShelfIds, IReadOnlySet<string> boughtIds, bool readCompleted)
+    {
+        var changes = new Dictionary<string, BookUnlock>(StringComparer.OrdinalIgnoreCase);
+        foreach (string id in soldShelfIds)
+        {
+            BookUnlock? current = held.TryGetValue(id, out BookUnlock found) ? found : null;
+            BookUnlock? next = boughtIds.Contains(id) ? BookUnlock.Bought : current is null && readCompleted ? BookUnlock.FromBefore : current;
+            if (next is { } stamped && stamped != current)
+            {
+                changes[id] = stamped;
+            }
+        }
+
+        return changes;
+    }
+
+    /// <summary>Slice 666: <see cref="Stamp"/> where <see cref="BookUnlock.FromBefore"/> comes only from a snapshot the LATEST store read made complete; an empty, stale, partial or failed one (a cold start, no read yet, an incomplete read after a good one) writes no FromBefore. <see cref="BookUnlock.Bought"/> still comes from any proven-owned id.</summary>
+    public static Dictionary<string, BookUnlock> StampFromRead(IReadOnlyDictionary<string, BookUnlock> held, IEnumerable<string> soldShelfIds, IReadOnlySet<string> boughtIds, bool snapshotFromCompletedRead) =>
+        Stamp(held, soldShelfIds, boughtIds, readCompleted: snapshotFromCompletedRead);
+
+    /// <summary>The record after a book was downloaded (again): the first record stands, except that a subscription, from-before or free record becomes bought when it was bought since; nothing is ever downgraded.</summary>
     public static BookUnlock Merge(BookUnlock? held, BookUnlock now) =>
         held is null ? now : BookAccess.UpgradeUnlock(held, now == BookUnlock.Bought)!.Value;
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PaidShelf_BannerTitle" xml:space="preserve"><value>購入が必要な本があります</value></data>
+  <data name="PaidShelf_BannerBody_One" xml:space="preserve"><value>1冊の本がロックされています。お子さまには表示されません。購入するか、定期購入して読んでください。</value></data>
+  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>{0}冊の本がロックされています。お子さまには表示されません。読みたい本を購入するか、定期購入してすべて読んでください。</value></data>
+  <data name="PaidShelf_Locked" xml:space="preserve"><value>ロック中：購入または定期購入で読めます</value></data>
+  <data name="PaidShelf_Subscribe" xml:space="preserve"><value>定期購入</value></data>
+</root>

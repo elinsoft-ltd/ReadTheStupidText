@@ -175,7 +175,7 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 			return; // the tab went away while the file loaded, or the file could not be read: an editor opened on a guess would save over it
 		}
 
-		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, _sales.IsLapsed(story)))];
+		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, _sales.IsLocked(story)))];
 		Playlist draft = playlist ?? PlaylistRules.Create(string.Empty, state.Playlists, () => Guid.NewGuid().ToString("N"));
 		if (playlist is { IsBuiltIn: true })
 		{
@@ -226,7 +226,7 @@ internal sealed class PlaylistsTab : ContentView, ICornerTabView
 			return;
 		}
 
-		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, _sales.IsLapsed(story)))];
+		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, _sales.IsLocked(story)))];
 		_body.Children.Clear();
 		_body.Children.Add(new Label { Text = AppResources.Playlists_Sub, FontSize = 14, TextColor = DinoTokens.Get(DinoTokens.Body) });
 		_body.Children.Add(MusicListRow());
