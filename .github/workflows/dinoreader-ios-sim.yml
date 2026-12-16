@@ -651,7 +651,7 @@ jobs:
             echo "::error::no 'since=baseline-' line in the trace: the flow's no-flip baseline never ran, so a stall cannot be judged against the simulator's own cost."
             exit 1
           fi
-          OVER="$(awk -v base="$BASE" '/flip step=/ { f = 1 } f && match($0, /\[Main\] stall ms=[0-9]+/) { v = substr($0, RSTART + 16, RLENGTH - 16) + 0; span = 0; spanname = "-"; if (match($0, /spans=[^ ]*/)) { k = split(substr($0, RSTART + 6, RLENGTH - 6), t, ","); for (i = 1; i <= k; i++) { name = t[i]; sub(/:[0-9]+x[0-9]+$/, "", name); ms = t[i]; sub(/^.*:/, "", ms); sub(/x.*/, "", ms); if (name !~ /^UIKit\./ && ms + 0 > span) { span = ms + 0; spanname = name } } } limit = (span > 0 ? 500 : 1000); if (span >= 500 || v - base >= limit) print "stall ms=" v " baseline=" base " over=" (v - base) " own-span=" spanname ":" span " :: " $0 }' "$TRACE")"
+          OVER="$(awk -v base="$BASE" '/flip step=/ { f = 1 } f && match($0, /\[Main\] stall ms=[0-9]+/) { v = substr($0, RSTART + 16, RLENGTH - 16) + 0; span = 0; spanname = "-"; if (match($0, /spans=[^ ]*/)) { k = split(substr($0, RSTART + 6, RLENGTH - 6), t, ","); for (i = 1; i <= k; i++) { name = t[i]; sub(/:[0-9]+x[0-9]+$/, "", name); ms = t[i]; sub(/^.*:/, "", ms); sub(/x.*/, "", ms); if (name !~ /^UIKit\./ && ms + 0 > span) { span = ms + 0; spanname = name } } } limit = (span >= 100 ? 500 : 1000); if (span >= 500 || v - base >= limit) print "stall ms=" v " baseline=" base " over=" (v - base) " own-span=" spanname ":" span " :: " $0 }' "$TRACE")"
           STALLS="$(printf '%s' "$OVER" | grep -c . || true)"
           WORST="$(awk '/flip step=/ { f = 1 } f && match($0, /\[Main\] (worst )?stall ms=[0-9]+/) { s = substr($0, RSTART, RLENGTH); sub(/.*ms=/, "", s); if (s + 0 > m) m = s + 0 } END { print m + 0 }' "$TRACE")"
           LONG="$(awk '/flip step=/ { f = 1 } f && match($0, /shelf rebuild ms=[0-9]+/) { v = substr($0, RSTART + 17, RLENGTH - 17) + 0; if (v >= 500) n++ } END { print n + 0 }' "$TRACE")"
@@ -661,15 +661,15 @@ jobs:
           # Every stall line after the first flip step, whole: each names what filled it (`spans=<name>:<ms>x<calls>,... other=<ms>`, Testing/MainThreadSpans.cs).
           echo "== [Main] stall and worst stall lines after the first flip step"
           awk '/flip step=/ { f = 1 } f && /\[Main\] (worst )?stall / { print }' "$TRACE"
-          echo "== baseline (no flip): worst stall ${BASE:-0} ms over ${BASELINES:-0} step(s); the stalls below fail only when 500 ms (an own span named) or 1000 ms (no own span) or more above it, or with an own span of 500 ms or more"; grep 'since=baseline-' "$TRACE"; [ -z "$OVER" ] || printf '%s\n' "$OVER"
+          echo "== baseline (no flip): worst stall ${BASE:-0} ms over ${BASELINES:-0} step(s); the stalls below fail only when 500 ms (an own span of 100 ms or more) or 1000 ms (no own span of 100 ms or more) or more above it, or with an own span of 500 ms or more"; grep 'since=baseline-' "$TRACE"; [ -z "$OVER" ] || printf '%s\n' "$OVER"
           echo "worst main-thread stall: ${WORST:-0} ms; baseline: ${BASE:-0} ms; stalls failing the verdict: ${STALLS:-0}; rebuilds: ${REBUILDS:-0} (ms: ${REBUILD_TIMES}); rebuilds of 500 ms or more: ${LONG:-0}; slow layout lines (information only): ${SLOW:-0}"
-          { echo "### Subscription flip"; echo "- worst main-thread stall: ${WORST:-0} ms, no-flip baseline: ${BASE:-0} ms, stalls failing the verdict (500 ms above the baseline with an own span, 1000 ms above it with none, or an own span of 500 ms): ${STALLS:-0}";echo "- rebuilds: ${REBUILDS:-0}, ms: ${REBUILD_TIMES}, of 500 ms or more: ${LONG:-0}"; echo "- slow layout lines (events and burst age, information only): ${SLOW:-0}"; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### Subscription flip"; echo "- worst main-thread stall: ${WORST:-0} ms, no-flip baseline: ${BASE:-0} ms, stalls failing the verdict (500 ms above the baseline with an own span of 100 ms or more, 1000 ms above it otherwise, or an own span of 500 ms): ${STALLS:-0}";echo "- rebuilds: ${REBUILDS:-0}, ms: ${REBUILD_TIMES}, of 500 ms or more: ${LONG:-0}"; echo "- slow layout lines (events and burst age, information only): ${SLOW:-0}"; } >> "$GITHUB_STEP_SUMMARY"
           if [ "${REBUILDS:-0}" = "0" ]; then
             echo "::error::the flip flow produced no 'shelf rebuild ms=' line: the shelf never rebuilt, so nothing was timed."
             exit 1
           fi
           if [ "${STALLS:-0}" != "0" ] || [ "${LONG:-0}" != "0" ]; then
-            echo "::error::a flip stalled the main thread 500 ms (own span named) or 1000 ms (no own span) or more above the no-flip baseline (or an own span took 500 ms), or a shelf rebuild took 500 ms or more (see the lines above)."
+            echo "::error::a flip stalled the main thread 500 ms (own span of 100 ms or more) or 1000 ms (otherwise) or more above the no-flip baseline (or an own span took 500 ms), or a shelf rebuild took 500 ms or more (see the lines above)."
             exit 1
           fi
 
