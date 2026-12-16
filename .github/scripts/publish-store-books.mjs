@@ -77,7 +77,45 @@ const CONTENT_ROOT = 'content/dino';
 const BOOK_FILE = 'book.json';
 const STORE_KIND = 'store';
 
-export const Outcome = { Upload: 'upload', UpToDate: 'upToDate', LiveNewer: 'liveNewer', Invalid: 'invalid', AudioGap: 'audioGap' };
+export const Outcome = { Upload: 'upload', UpToDate: 'upToDate', LiveNewer: 'liveNewer', Invalid: 'invalid', AudioGap: 'audioGap', Held: 'held' };
+
+/**
+ * Pure (Slice 662): a paid book that is not live yet is listed only when it can be bought. `readiness` is the `Map<productId, { ready, lines }>` of book-store-ready.mjs; `contentOf(id)` gives `{ paid, productId }` or undefined.
+ * A held book gets the outcome `held` (no upload, no failure) and `missing`, the per-store lines; every other book, and every book already live, keeps its outcome.
+ */
+export function holdUnsellable(plan, contentOf, readiness) {
+    return plan.map((item) => {
+        const content = item.outcome === Outcome.Upload && item.liveVersion === null ? contentOf(item.id) : undefined;
+        if (content === undefined || !content.paid) return item;
+        const entry = readiness.get(content.productId);
+        return entry?.ready === true ? item : { ...item, outcome: Outcome.Held, missing: entry?.lines ?? [`  not checked (${content.productId})`] };
+    });
+}
+
+/** Pure (Slice 662): the product ids of the new paid books of a plan, i.e. the ones holdUnsellable will ask about. */
+export function productIdsToCheck(plan, contentOf) {
+    return plan.filter((item) => item.outcome === Outcome.Upload && item.liveVersion === null).map((item) => contentOf(item.id)).filter((content) => content?.paid).map((content) => content.productId);
+}
+
+/** Pure (Slice 662): `{ paid, productId }` of a built id from the content folders, or undefined for an id without one. */
+export function saleContentOf(contentById, id) {
+    const content = contentById.get(String(id).toLowerCase());
+    if (content === undefined) return undefined;
+    const { access, productId } = accessOf(content.info, content.stem, { storeSafe: true });
+    return { paid: access === 'paid', productId };
+}
+
+/** With `--require-sale-products` (the store workflow gives the stores' keys), holds a new paid book whose sale products are not all ready; prints what is missing per store. */
+async function holdUnsold(args, plan, contentById) {
+    if (!args.includes('--require-sale-products') && process.env.REQUIRE_SALE_PRODUCTS !== '1') return plan;
+    const contentOf = (id) => saleContentOf(contentById, id);
+    const ids = [...new Set(productIdsToCheck(plan, contentOf))];
+    if (ids.length === 0) return plan;
+    const { readinessOrHeld } = await import('./book-store-ready.mjs');
+    const held = holdUnsellable(plan, contentOf, await readinessOrHeld(ids)); // a store that cannot be read holds the new paid books only; the rest goes on
+    held.filter((item) => item.outcome === Outcome.Held).forEach((item) => console.log([`held ${item.id}: not listed until it can be bought`, ...item.missing].join('\n')));
+    return held;
+}
 
 /**
  * Pure (Slice 277), the ONE rule for every write to R2: a book whose id has no complete audio verdict (`completeIds`, the ids that `BookBuilder check-audio --verdict` found complete: a pack in every
@@ -860,6 +898,7 @@ export function summaryText(plan, uploaded, metaRefreshed = [], delisted = []) {
     plan.filter((item) => item.outcome === Outcome.LiveNewer).forEach((item) => lines.push(`- warning: ${item.id} built v${item.version} but live is v${item.liveVersion}; not uploaded`));
     plan.filter((item) => item.outcome === Outcome.Invalid).forEach((item) => lines.push(`- error: ${item.id} has no valid version in meta.json`));
     plan.filter((item) => item.outcome === Outcome.AudioGap).forEach((item) => lines.push(`- error: ${item.id} not uploaded: its audio is incomplete, or its id has no complete verdict (see the check-audio step)`));
+    plan.filter((item) => item.outcome === Outcome.Held).forEach((item) => lines.push(`- held ${item.id}: not listed until it can be bought`, ...(item.missing ?? [])));
     return lines.join('\n');
 }
 
@@ -1244,7 +1283,8 @@ async function verify(args, root) {
     applyAccessToBuiltMetas(root, built, readContentById(), { storeSafe: await storeSafeOf(args, process.env) }); // the same derived value as the upload run (idempotent), so verify never compares other ids than the upload wrote
     let behind = [];
     for (let attempt = 1; attempt <= VERIFY_ATTEMPTS; attempt++) {
-        behind = stillBehind(built, await fetchLive(args, process.env));
+        const planned = await holdUnsold(args, planStoreUploads(built, await fetchLive(args, process.env)), readContentById()); // Slice 662: a held book is not "behind"
+        behind = planned.filter((item) => item.outcome === Outcome.Upload || item.outcome === Outcome.Invalid);
         if (behind.length === 0) {
             writeSummary(`Verified: all ${built.length} built store books are live.`);
             return;
@@ -1328,7 +1368,7 @@ async function main() {
     if (!dryRun || args.includes('--bucket-state')) applyAddedAtToBuiltMetas(root, built, readBucketState(args), new Date().toISOString()); // Slice 470: when each book first went live; needs the bucket state, so a dry run without it skips it
     pruneBuiltMetas(root, built, live); // also on --dry-run (it only edits the local built folder), so the plan matches the real run
     const complete = completeIdsOf(args, !dryRun); // Slice 277: fail closed, only a book with a complete audio verdict uploads anything
-    const planned = planStoreUploads(built, live);
+    const planned = await holdUnsold(args, planStoreUploads(built, live), readContentById()); // Slice 662: a new paid book waits until it can be bought
     const gated = complete ? refuseAudioGaps(planned, complete) : planned;
     const deletions = args.includes('--delist') ? planDeletions(built, live, { contentIds: new Set(readContentBooks().map((book) => book.id)), isManaged: isManagedStory }) : [];
     if (dryRun) {

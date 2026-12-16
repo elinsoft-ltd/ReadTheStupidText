@@ -83,6 +83,7 @@ Owner: today the phone's notification prompt is the first thing a family sees ab
 
 - `Shared.Tests` 1886 passed; `DinoReader.Tests` 6688 passed, 44 skipped, 0 failed; worker 921 passed and typecheck; merged cleanly with origin/main 4adc0c8fb.
 - S21, debug build: the `notify-ask-onboarding` and `notify-ask-unlock` flows pass; status bar icons are readable on 13b, New books and the parent gate (evidence: `D:/ReadTheStupidText-worktrees/reviews/629-device/`).
+- Live check 2026-12-16 (night 2026-12-16-0039, S21, Debug build of main, recorded in Slice 660 item 6): `notify-ask-onboarding` passed in 80.7 s and `notify-ask-unlock` passed in 50.1 s. The open lines below still need a Release build with push (the system dialog, the topic subscribe, settings, denied path), so none is closed by this. Earlier this result sat only in PR #2090's body.
 - Seen once, not investigated: three blank lavender covers in the New books takeover with test-store data (likely still loading); one flaky failure of `StoreClientQuickSwitchWiringTests.TheWatchIsSizedByThePackageFetched`.
 
 #### Not yet verified

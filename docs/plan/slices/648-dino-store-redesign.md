@@ -1,13 +1,13 @@
 ### Slice 648 — Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts)
 **Product:** Dino
 
-*Planned 2026-12-14. Owner's request: "Add a slice: Store redesign (Dino Reader). Design canvas (source of truth for layout and wording): "Dino Reader store ideas" ... Goal: a store that helps parents pick a book fast, with the subscription moved out of the book list while the catalogue is under ~200 books."*
+*In progress (claimed).*
 
 *Plan-cleanup check 2026-12-15: nothing of this slice is built (no `StoreHome`, `BookPagePlan`, `StoreTheme`, `PreviewPack`, `blurbs` or "Dino Plus" in `src/`, `tools/` or `worker/` on `origin/main`; no PR for it besides the docs PRs #2047, #2054). The start condition is met: Slice 643 is built and merged (#2039, #2056, #2060; row in `slices-done.md`), and the canvas is on `main` (32 files under `docs/design/dino-reader/2026-12-14-store-ideas/`). No wait inside the work. Verdict: keep open, ready to start at part A.*
 
 *Plan-cleanup check 2026-12-16: re-read `origin/main` (tip f666d4b06). Still nothing built: `git grep` for StoreHome, BookPagePlan, StoreTheme, PreviewPack and "Dino Plus" in `src`, `tools`, `worker` finds no file; no commit or PR since #2047 touches this slice. The "Waits for" lines (A, B, C, D, E) are order inside the slice, not outside events; no store, vendor or date wait. No item is foreign work. Verdict: keep open, start at parts A and B (they wait for nothing).*
 
-*Plan-cleanup check 2026-12-16 (second, `origin/main` ca26fbade): `git grep -i` for StoreHome, BookPagePlan, StoreTheme, PreviewPack and "Dino Plus" in `src`, `tools`, `worker` still finds nothing; the only PRs naming the slice are docs PRs (#2047, #2054, #2077, #2080). No outside wait in any part (A to F order only). The one open question, the rail (Slice 418 decision 5) against the iPad/Duo boards' bottom bar, is not a wait: F2 already builds with the rail, and `user-says` finds no owner message on it. Verdict: keep open, nothing built; start at parts A and B.*
+*Plan-cleanup check 2026-12-16 (second, `origin/main` ca26fbade): `git grep -i` for StoreHome, BookPagePlan, StoreTheme, PreviewPack and "Dino Plus" in `src`, `tools`, `worker` still finds nothing; the only PRs naming the slice are docs PRs (#2047, #2054, #2077, #2080). No outside wait in any part (A to F order only). The rail (Slice 418 decision 5) against the iPad/Duo boards' bottom bar is settled: Slice 418 decision 5 is an owner decision of 2026-11-19, but the owner decided on 2026-12-16 that the mock wins for iPad and the Duo left pane (see *Design*, "Owner decision (2026-12-16)"), and F2 builds the bottom bar there; Windows keeps the rail. (Checked 2026-12-16, Slice 660 item 13: `docs/plan/decisions.md` has no entry for 418 decision 5; it lives only in the 418 slice file.) Verdict: keep open, nothing built; start at parts A and B.*
 
 **Starts after:** Slice 643 (Slice 647 part A merged, #2048) - met 2026-12-15.
 
@@ -158,7 +158,7 @@ Decided by the planning session (not the owner):
 - Filters: the phone sheet and the iPad pop-up have "Show N books"; Windows and Duo have the always-open panel with no Show button and "Clear all" only while a filter is on (`WinAllBooks`, `WinAllBooksNone`, `DuoAllBooks`). D3 and F1 changed.
 - iPad Dino Plus page is a page with a centred 500 px column, not a pop-up (`PadPlans`). Windows plans are two columns (`WinPlans`). Decision 17 and F2 changed. The end of preview is a bottom sheet on the phone, a centred pop-up of 440 px (Windows) and 460 px (iPad), and the right pane on Duo.
 - Member badge, filter chips, theme tiles and the Included pill take the sizes and colours above.
-- **Conflicts with Slice 418 Decisions: 5 ("From 600 wide the same items sit in the rail", `docs/plan/slices/418-dino-one-shelf-with-a-lock.md` line 85).** The iPad boards and the Duo left pane draw the phone's bottom bar, not the rail. This slice does not change `CornerTabs`; the iPad and Duo layouts keep the rail of Slice 418 until the owner answers.
+- **Owner decision (2026-12-16): the mock wins.** The iPad boards and the Duo left pane draw the phone's bottom bar, so they build the bottom bar, not the rail of Slice 418 decision 5 (`docs/plan/slices/418-dino-one-shelf-with-a-lock.md` line 85). Windows keeps the left rail (its mock draws it).
 - Not drawn, kept from the plan with their values: the loading, offline and empty states, the member sheet's trial, grace and payment lines, the Windows, iPad and Duo member sheets, the Duo book pane's blurb and rows, the book page's on-shelf, Try again, ring and waiting states.
 
 ## Proposed themes (to correct; the story writer checks each against the book's text in A2)
@@ -266,7 +266,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 **Waits for:** D, E
 
 - [ ] **F1.** Windows (the Win boards): the store beside the left rail, All books with the filters as an always-open right panel and no sheet, the book page with the cover beside the details, the preview with picture and words side by side, the end of preview a centred 440 px pop-up, the plans in two columns.
-- [ ] **F2.** iPad and Android tablets (the Pad boards): rows of about 5 covers, All books in 4 columns, themes in 3 columns; the filter (520 px) and end-of-preview (460 px) sheets and the member sheet as centred pop-ups; the Dino Plus page as a page with one centred 500 px column. The menu stays as Slice 418 sets it (rail from 600 dp) although the iPad boards draw the bottom bar (see *Design*).
+- [ ] **F2.** iPad and Android tablets (the Pad boards): rows of about 5 covers, All books in 4 columns, themes in 3 columns; the filter (520 px) and end-of-preview (460 px) sheets and the member sheet as centred pop-ups; the Dino Plus page as a page with one centred 500 px column. The menu follows the mock: the bottom bar on the iPad boards and the Duo left pane (owner decision 2026-12-16, see *Design*), not the rail of Slice 418.
 - [ ] **F3.** iPhone Duo, Galaxy Z Fold8 and Fold8 Ultra unfolded (the Duo boards): two panes for each screen as in decision 17; folding returns to the phone layout and keeps the open book and the chosen filters.
 - [ ] **F4.** Tests: the layout choice per width and per fold state in the pure layout classes; the Windows scripted check of each screen in the desktop VM; one tablet flow on Android and one on the iPad simulator; the fold layouts on the emulator's fold-out profile and the iOS simulator's widest phone size with the Duo override.
 
