@@ -55,6 +55,9 @@ $UpdateRebootStallMin = 25
 $UpdateServices = 'wuauserv'          # must be Disabled in the read-back
 $UpdateSoftServices = 'UsoSvc'        # can be protected and revived by WaaSMedic: only a warning
 $DeadTaskPolls = 2
+$BlindPollLimit = 4                   # Slice 661: polls in a row with no answer from the guest before it is treated as restarting by itself
+$RebootBootMarginMin = 2              # Slice 661: a boot time must be this much newer than the round's start to count as a reboot (clock steps are not reboots)
+$RebootedPollsNeeded = 2              # Slice 661: polls in a row that say "rebooted" before the round is ended (each re-reads the result file)
 $ReadBackAttempts = 3
 $ReadBackPauseSec = 20
 $NewCheckpointName = 'clean-new'      # -UpdateOnly: the refreshed image, renamed to 'clean' only once it exists
@@ -341,6 +344,19 @@ function Get-GuestBootTime {
     return $boot
 }
 
+function Get-RoundStartBootTime {
+    # The boot time a round starts from (Slice 661). A guest settling after a restart can miss one read: try a few times, then give $null
+    # (Get-UpdatePollVerdict then never calls the round "rebooted", and the stall watch still ends a dead guest).
+    param([pscredential] $Credential, [int] $Tries = 3)
+    for ($i = 1; $i -le $Tries; $i++) {
+        $boot = Invoke-FreshGuest -Credential $Credential -Script { (Get-CimInstance Win32_OperatingSystem).LastBootUpTime }
+        if ($boot) { return $boot }
+        if ($i -lt $Tries) { Start-Sleep -Seconds 10 }
+    }
+    Write-Warning 'Could not read the guest boot time; this round will not detect a restart by itself.'
+    return $null
+}
+
 function Wait-Desktop {
     # Ready = a guest that booted AFTER $BootedBefore shows its shell, and keeps showing it (same boot) for $StableSec.
     # Every poll uses a fresh session, so nothing opened before the reboot is ever reused.
@@ -445,6 +461,7 @@ function Read-UpdateFiles {
             Cpu = [int](Get-Process TiWorker, TrustedInstaller, MoUsoCoreWorker -ErrorAction SilentlyContinue | Measure-Object CPU -Sum).Sum
             TaskState = [string](Get-ScheduledTask -TaskName $using:task -ErrorAction SilentlyContinue).State
             TaskCode = (Get-ScheduledTaskInfo -TaskName $using:task -ErrorAction SilentlyContinue).LastTaskResult
+            Boot = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).LastBootUpTime
         }
     }
 }
@@ -457,9 +474,47 @@ function ConvertFrom-JsonSafe {
 }
 
 function Write-UpdateNote {
-    param([int] $Round, $Status, [datetime] $Started)
+    # Files says what this poll got back, so a stall report shows which part went missing (Slice 661).
+    param([int] $Round, $Status, [datetime] $Started, $Files, $LastStatus)
     $what = if ($Status) { "$($Status.phase) $($Status.done)/$($Status.total) $($Status.title)" } else { 'starting' }
+    if (-not $Files) { $what = "guest not answering (last: $(if ($LastStatus) { "$($LastStatus.phase) $($LastStatus.done)/$($LastStatus.total)" } else { 'none' }))" }
     Write-Host ("  updates round {0}/{1}: {2}, {3:N0} min" -f $Round, $MaxUpdateRounds, $what, ((Get-Date) - $Started).TotalMinutes)
+    if ($Files) { Write-Host ("    poll: status={0} result={1} task={2} rx={3} cpu={4} boot={5}" -f [bool]$Files.Status, [bool]$Files.Result, $Files.TaskState, $Files.Rx, $Files.Cpu, $Files.Boot) }
+}
+
+function Get-UpdatePollVerdict {
+    # What one poll of the guest means (Slice 661). 'result' = the round finished; 'rebooted' = the guest booted again since the round
+    # started and no result came (Windows restarted by itself after an update, which kills the one-shot task); 'blind' = the guest did
+    # not answer (also what a restarting guest looks like); 'working' = anything else.
+    # The boot must be newer than the start by $MarginMin minutes (a Hyper-V time sync moves LastBootUpTime by seconds); the caller
+    # needs several polls in a row before it believes 'rebooted'.
+    param($Files, $BootAtStart, [double] $MarginMin = 2)
+    if (-not $Files) { return 'blind' }
+    if (ConvertFrom-JsonSafe $Files.Result) { return 'result' }
+    if ($BootAtStart -and $Files.Boot -and $Files.TaskState -ne 'Running' -and (([datetime]$Files.Boot) - ([datetime]$BootAtStart)).TotalMinutes -gt $MarginMin) { return 'rebooted' }
+    return 'working'
+}
+
+function Get-UpdateStallLimit {
+    # The stall limit for one poll (Slice 661). A guest that does not answer (maybe restarting by itself) or answers with its update
+    # task still Running (installing quietly, status.json missing, Rx/CPU still) gets the long reboot limit; anything else the base one.
+    # Since is never reset, so a prompt nobody answers still ends in a screenshot and "stalled" after the long limit.
+    param($Files, [int] $Blind, [int] $BlindLimit, [int] $BaseLimit, [int] $LongLimit)
+    if ($Blind -ge $BlindLimit) { return $LongLimit }
+    if ($Files -and $Files.TaskState -eq 'Running') { return $LongLimit }
+    return $BaseLimit
+}
+
+function New-RebootedRoundResult {
+    # Stands in for the result file a restarted guest never wrote. It is marked synthetic and installed is unknown ($null), so a guest that
+    # restarts every round without installing anything still ends at the "nothing installed" stop (Install-AllUpdates).
+    return [pscustomobject]@{ found = 1; installed = $null; failed = $null; reboot = $true; synthetic = $true; error = $null; failures = @(); outcomes = @('the guest restarted by itself during the round (no result file)') }
+}
+
+function Test-StuckOnSelfRestarts {
+    # Two synthetic rounds in a row: the guest keeps restarting and no round ever finished.
+    param($Result, [bool] $PreviousWasSynthetic)
+    return [bool]($Result -and $Result.synthetic -and $PreviousWasSynthetic)
 }
 
 function Assert-UpdateTaskAlive {
@@ -476,21 +531,32 @@ function Assert-UpdateTaskAlive {
 function Wait-UpdateRound {
     # Polls the guest's status and result files. Progress = the status changing, or bytes received / installer CPU sampled on each poll.
     # Returns $null when the overall deadline passes first (the caller stops the guest task and carries on).
-    param([pscredential] $Credential, [int] $Round, [datetime] $Deadline)
+    # $BootAtStart is the guest boot time read BEFORE the round was started, so a reboot before the first answered poll still counts.
+    param([pscredential] $Credential, [int] $Round, [datetime] $Deadline, $BootAtStart)
+    # A guest that stops answering is restarting by itself after an update (Slice 661): the stall limit is then the reboot one, and a
+    # guest that answers again with a newer boot ends the round as "reboot required".
     $watch = New-StallWatch -What "Windows Update round $Round"
+    $baseLimit = $watch.LimitMin
     $started = Get-Date
     $nextNote = $started
-    $deadPolls = 0
+    $deadPolls = 0; $blind = 0; $rebootedPolls = 0; $lastStatus = $null
     while ((Get-Date) -lt $Deadline) {
         $files = Read-UpdateFiles -Credential $Credential
-        $result = if ($files) { ConvertFrom-JsonSafe $files.Result }
-        if ($result) { return $result }
-        Assert-UpdateTaskAlive -Files $files -DeadPolls ([ref]$deadPolls) -Round $Round
+        $verdict = Get-UpdatePollVerdict -Files $files -BootAtStart $BootAtStart -MarginMin $RebootBootMarginMin
+        if ($verdict -eq 'result') { return (ConvertFrom-JsonSafe $files.Result) }
+        $rebootedPolls = if ($verdict -eq 'rebooted') { $rebootedPolls + 1 } else { 0 }
+        if ($rebootedPolls -ge $RebootedPollsNeeded) { Write-Host '  the guest restarted by itself during the round; treating the round as ended, reboot required'; return (New-RebootedRoundResult) }
+        $blind = if ($verdict -eq 'blind') { $blind + 1 } else { 0 }
+        if ($blind -eq $BlindPollLimit) { Write-Warning "  the guest has not answered for $BlindPollLimit polls; allowing $UpdateRebootStallMin min for it to come back (it may be restarting by itself)." }
+        $watch.LimitMin = Get-UpdateStallLimit -Files $files -Blind $blind -BlindLimit $BlindPollLimit -BaseLimit $baseLimit -LongLimit $UpdateRebootStallMin
+        if ($rebootedPolls -eq 0) { Assert-UpdateTaskAlive -Files $files -DeadPolls ([ref]$deadPolls) -Round $Round }
         $statusText = if ($files -and $files.Status) { $files.Status } else { '' }
         $live = if ($files) { "$($files.Rx)|$($files.Cpu)" } else { '' }
         Step-StallWatch -Watch $watch -Token "$statusText|$live"
+        $status = ConvertFrom-JsonSafe $statusText
+        if ($status) { $lastStatus = $status }
         if ((Get-Date) -ge $nextNote) {
-            Write-UpdateNote -Round $Round -Started $started -Status (ConvertFrom-JsonSafe $statusText)
+            Write-UpdateNote -Round $Round -Started $started -Status $status -Files $files -LastStatus $lastStatus
             $nextNote = (Get-Date).AddMinutes(1)
         }
         Start-Sleep -Seconds 15
@@ -538,10 +604,12 @@ function Install-AllUpdates {
     # Install, reboot when required, search again; stops when nothing is left, nothing more installs, or after $MaxUpdateRounds.
     param([pscredential] $Credential)
     $deadline = (Get-Date).AddMinutes($UpdateTimeoutMin)
+    $previousSynthetic = $false
     for ($round = 1; $round -le $MaxUpdateRounds; $round++) {
         if ((Get-Date) -ge $deadline) { Write-OnlineProblem "-UpdateTimeoutMin $UpdateTimeoutMin reached before round $round; continuing with what is installed."; return }
+        $bootAtStart = Get-RoundStartBootTime -Credential $Credential
         Start-UpdateRound -Credential $Credential
-        $r = Wait-UpdateRound -Credential $Credential -Round $round -Deadline $deadline
+        $r = Wait-UpdateRound -Credential $Credential -Round $round -Deadline $deadline -BootAtStart $bootAtStart
         if (-not $r) {
             Stop-UpdateRound -Credential $Credential
             Write-OnlineProblem "-UpdateTimeoutMin $UpdateTimeoutMin reached during round $round; stopped it, continuing with what is installed."
@@ -551,6 +619,14 @@ function Install-AllUpdates {
         foreach ($o in @($r.outcomes)) { if ($o) { Write-Host "  $o" } }
         foreach ($f in @($r.failures)) { if ($f) { Add-UpdateWarning "update failed: $f" } }
         if ($r.error) { throw "Windows Update failed in the guest: $($r.error)" }
+        if (Test-StuckOnSelfRestarts -Result $r -PreviousWasSynthetic $previousSynthetic) { Add-UpdateWarning "The guest restarted by itself in two rounds in a row and no round finished; stopping at round $round."; return }
+        $previousSynthetic = [bool]$r.synthetic
+        if ($r.synthetic) {
+            # The guest already restarted by itself: wait for its desktop and search again, never restart it a second time.
+            $before = if ($bootAtStart) { $bootAtStart } else { [datetime]::MinValue }
+            Wait-Desktop -Credential $Credential -BootedBefore $before -TimeoutMin $UpdateRebootTimeoutMin -StallLimitMin $UpdateRebootStallMin
+            continue
+        }
         if ($null -eq $r.found) { Write-Warning "Round $round reported no update count; searching again."; continue }
         if ($r.found -eq 0) { Write-Host '  Windows is up to date.'; return }
         if ($r.installed -eq 0 -and -not $r.reboot) { Add-UpdateWarning "No update could be installed in round $round; stopping."; return }

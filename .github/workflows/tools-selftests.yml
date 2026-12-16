@@ -193,6 +193,10 @@ jobs:
       - name: Desktop VM shrink state self-test (${{ matrix.shell }})
         run: ./tools/desktop-vm/test-shrink-state.ps1
 
+      # Slice 661: the update-round poll rule of New-TestVm.ps1; needs no VM or Hyper-V.
+      - name: Desktop VM update poll self-test (${{ matrix.shell }})
+        run: ./tools/desktop-vm/test-update-poll.ps1
+
       - name: Detached background start self-test (${{ matrix.shell }})
         run: ./tools/test-detached-process.ps1
 
