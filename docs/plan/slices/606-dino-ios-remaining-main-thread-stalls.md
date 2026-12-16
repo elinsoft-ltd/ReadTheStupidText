@@ -3,6 +3,8 @@
 
 *In progress (parts 1 and 2 merged, #1892 and #1944; part 3 built 2026-12-16 on feat/s606-3, simulator verdict PASSED in run 49853555216; left: a and b not named or fixed, item 3 on iOS, the S21 half of item 6, the owner's TestFlight check; e moved out).*
 
+Part 4 claimed 2026-12-16.
+
 *Plan-cleanup check 2026-12-16 (03:05): keep open, part 3 in progress. Draft PR #2064 (`feat/s606-3`) still OPEN, updated 2026-12-16T01:53Z (`gh pr view 2064`). The newest 6 `dinoreader-ios-sim.yml` runs on it (newest 49692320135, 2026-12-16T01:23Z) all concluded failure (`gh run list`), so a, b, item 3 on iOS and item 6 stand. `RangeRemoveIsSafe => false` still at ShelfTileSync.cs:170 on origin/main; no commit on origin/main since 2026-12-15 20:00 touches the flip files. Item e is Slice 631 (built). No outside waits, nothing moved out.*
 
 *Plan-cleanup check 2026-12-16 (00:13): keep open, part 3 still in progress. Draft PR #2064 (`feat/s606-3`) is OPEN, updated 2026-12-15T23:21Z (`gh pr view 2064`). The last 3 `dinoreader-ios-sim.yml` runs on it (49667454904, 49663133621, 49655704929, newest 2026-12-15T22:50Z) all concluded failure (`gh run list`), so a, b, item 3 on iOS and item 6 stand. `RangeRemoveIsSafe => false` still on origin/main (ShelfTileSync.cs:170); no commit on origin/main since 2026-12-15 20:00 touches the flip files. No outside waits, nothing moved out.*
