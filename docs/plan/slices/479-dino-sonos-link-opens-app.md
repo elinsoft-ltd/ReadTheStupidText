@@ -104,4 +104,5 @@ The device stage did not run before merge: `assetlinks.json` and the Apple file 
 
 ## Review
 
+- Review (high, same change, 2026-12-16): no important findings; findings file `D:\ReadTheStupidText-worktrees\reviews\dino-assoc-domains-high.md` (small: DEPLOYING.md runbook and plan.md row still read as open, left to the index pass).
 - Review (medium, associated-domains owner step, 2026-12-16): no important findings; findings file `D:\ReadTheStupidText-worktrees\reviews\dino-assoc-domains-medium.md`. Small: the AppLinks plist also applies to Debug device builds (needs a profile with Associated Domains; no CI job builds one); the hosts are duplicated in two plists with no matching check; the old owner line says "two Push plists" but only the Release one exists.
