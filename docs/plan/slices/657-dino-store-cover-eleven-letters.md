@@ -23,9 +23,9 @@
 3. Existing books whose titles wrap differently at 11 get a new plain cover on their next upload only; no backfill is needed, since every store book in the folder ships its own drawn `cover.jpg` (check that claim before building and record it here).
 
 **Work items:**
-1. [ ] `MaxCharsPerLine = 11`, `internal`; centring still correct for an 11-letter line (render "DESTINATION" and look at the small copy).
-2. [ ] Tests use the constant; new wrap case; `EveryStoreTitle_FitsTheCoverFont` passes with `destination-seagull-island` in the folder.
-3. [ ] Item 3's check: which store books use the plain cover today.
+1. [x] `MaxCharsPerLine = 11`, `internal`: already on main (`StoreBuilder.cs:181`, no edit needed). Centring checked by arithmetic, not by a picture: an 11-letter line is 11 x 24 - 4 = 260 px, `left = (288 - 260) / 2 = 14`, so 14 px each side (ink ends at 274); `DrawLine` centres every line the same way. No rendered copy was looked at.
+2. [x] Tests use the constant and have the `"Destination Seagull Island"` -> 3 lines case: already on main (`StoreStoryTests.cs:369-374`, no edit needed). `StoreStoryTests` 172/172 green here, with `destination-seagull-island` in the folder.
+3. [x] Item 3's check: no book's `book.json` or folder holds a `CoverStyle`; all 20 `content/dino/*` folders (16 store, the rest starters) have both `cover.jpg` and `cover-thumb.jpg`, and `CoverBytes` draws the plain colour cover only when a story has no picture cover. So every shipped book uses its drawn cover and the 11-letter limit changes no existing store cover. The per-book `CoverStyle` value itself is set when the story is built, not stored in the folder, so it was not read per book.
 
 ## Test plan
 - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter StoreStoryTests` green.
