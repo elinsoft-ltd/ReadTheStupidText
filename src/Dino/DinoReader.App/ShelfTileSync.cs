@@ -131,7 +131,7 @@ internal sealed class ShelfTileSync
 		return new ShelfSyncResult(plan.Kind, events, updated);
 	}
 
-	// Slice 606: neighbouring removes are one list change where the platform list takes a range remove (iOS and Android); others, and a lone book, go one at a time.
+	// Slice 606: neighbouring removes are one list change where the platform list takes a range remove (iOS Debug builds only for now, see RangeRemovePlatform); others, and a lone book, go one at a time.
 	private static int RemoveGone(ShelfItems items, ShelfTilePlan plan)
 	{
 		IReadOnlyList<ShelfRemoveRun> runs = ShelfTileEdit.RemoveRuns(plan);
@@ -165,7 +165,14 @@ internal sealed class ShelfTileSync
 		return inserted;
 	}
 
-	// Slice 606 (d): a Remove event naming several neighbouring items is read by MAUI's iOS and Android lists as one range; WinUI's list is left to single removes. Not yet measured on a device: see the slice's Not yet verified.
-	// Off until a device run (iOS simulator, S21) shows the range Remove is faster and safe (review of Slice 606, finding 1); the single-remove path is the shipped one.
-	private static bool RangeRemoveIsSafe => false;
+	// Slice 606 (d): a Remove event naming several neighbouring items is read by MAUI's iOS list as one range. On iOS only: the S21 (Android) showed 3 ms for the 8-book single removes, so nothing to gain there; Windows keeps single removes.
+	// Keep or revert waits on the next iOS simulator run's `shelf edit=... events=` and rebuild ms against run 48995373224 (events=4, first rebuild 802 ms) and 49853555216 (events=8 single removes, rebuild 195 ms); to revert, make this false.
+	// Debug builds only (the CI simulator job builds Debug): Release keeps single removes until a sim run proves the range remove, then a later step flips it.
+#if DEBUG
+	private static readonly DevicePlatform RangeRemovePlatform = DevicePlatform.iOS;
+#else
+	private static readonly DevicePlatform RangeRemovePlatform = DevicePlatform.Unknown;
+#endif
+
+	private static bool RangeRemoveIsSafe => DeviceInfo.Platform == RangeRemovePlatform;
 }
