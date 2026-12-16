@@ -16,7 +16,6 @@ export const INPUT_PACKS = {
     piper_pack_version: (id) => id === 'piper-fa',
     norwegian_pack_version: (id) => id === 'piper-nb',
     melo_pack_version: (id) => id === 'melo-zh-en',
-    kokoro_pack_version: (id) => id === 'kokoro-en',
     ocr_pack_version: (id) => id.startsWith('ocr-'),
     translation_pack_version: (id) => id.startsWith('translation-'),
 };
@@ -26,6 +25,10 @@ export const INPUT_PACKS = {
 export const UNVERSIONED_INPUT_PACKS = {
     music_pack: (id) => id === 'dino-music',
 };
+
+// Packs packs.yml no longer builds (Slice 663: Dino's kokoro-en). The pinned catalog still lists them until the next packs
+// release moves PackConstants.CatalogUrl; drop an id here once that catalog no longer carries it.
+export const RETIRED_PACKS = ['kokoro-en'];
 
 const INPUT_BLOCK =/^ {6}(\w*pack_version):\s*\r?\n((?: {8,}.*\r?\n?)*)/gm;
 const DEFAULT_LINE = /^\s+default:\s*'?"?(\d+)'?"?\s*$/m;
@@ -75,6 +78,7 @@ export function findLowerDefaults(defaults, catalog) {
 
 function findUnmappedPacks(catalog) {
     return catalog
+        .filter((pack) => !RETIRED_PACKS.includes(pack.id))
         .filter((pack) => !Object.values({ ...INPUT_PACKS, ...UNVERSIONED_INPUT_PACKS }).some((matches) => matches(pack.id)))
         .map((pack) => `${pack.id}: catalog pack matches no packs.yml version input; add it to INPUT_PACKS and packs.yml`);
 }

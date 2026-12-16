@@ -165,29 +165,6 @@ public class KokoroStorytellerTests
     }
 
     [Fact]
-    public void The_packs_workflow_ships_the_chinese_files_and_lists_the_four_languages()
-    {
-        string workflow = File.ReadAllText(Path.Combine(RepoRoot(), ".github", "workflows", "packs.yml"));
-
-        Assert.Contains(KokoroFiles.LexiconZh, workflow);
-        Assert.All(KokoroFiles.RuleFsts, fst => Assert.Contains(fst, workflow));
-        Assert.Contains("\"$src/" + KokoroFiles.DictDir + "\"", workflow);
-        Assert.Contains("KOKORO_LANGUAGES: 'en,es,pt,zh'", workflow);
-        Assert.Contains("entry \"$KOKORO_ID\" \"$KOKORO_LANGUAGES\"", workflow);
-    }
-
-    private static string RepoRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ReadTheStupidText.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir!.FullName;
-    }
-
-    [Fact]
     public void A_supertonic_pick_maps_to_a_kokoro_voice_of_the_same_gender_and_different_picks_stay_different()
     {
         foreach (bool female in new[] { true, false })

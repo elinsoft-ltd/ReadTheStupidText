@@ -1,7 +1,7 @@
 namespace Sirous.Reading.Domain.Reading;
 
 /// <summary>
-/// The Kokoro-82M voices Dino offers as storytellers (Slice 114, Decision 118; Slice 118 adds Spanish, Portuguese and Chinese), each with the
+/// The Kokoro-82M voices of the shared engine code (Dino no longer uses them: its audio is pre-made, Slice 663; the kokoro-en pack is no longer built), each with the
 /// speaker id it has in sherpa-onnx's kokoro-multi-lang-v1_0 <c>voices.bin</c> (54 voices; ids 0-27 are English). The pack carries
 /// all of them but Dino lists only these (no French: it has one Kokoro voice, so French stays on Supertonic-3). Voice ids are prefixed so a
 /// persisted id can't collide with another engine's. The first English voice is the default narrator: a warm storyteller. The names are
