@@ -116,6 +116,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] iOS: no iPhone run; check on the TestFlight build after merge.
 
 ### Slice 647: Dino: store prices load reliably for new users ([slice](slices/647-dino-store-prices-load-reliably.md))
+- **You:** A1: read each Dino product's state in the store consoles | `store-publish-guard.mjs` denies an agent this read. Open the App Store [in-app purchases](https://appstoreconnect.apple.com/apps/6825053435/distribution/iaps) and [subscriptions](https://appstoreconnect.apple.com/apps/6825053435/distribution/subscriptions), Microsoft [add-ons](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/addons) and the [Play console app](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/), and tell me any Dino product that is not live or not approved.
 - [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines. (live check 2026-12-15: unreachable: S21 Play 1.139.1 read 15 prices at launch with no billing_error, but it predates part A and adb taps did not open the Store tab, so the price cards were not seen)
 - [phone] The retries on a retryable store code.
 - [phone] The message when Buy is pressed offline.
