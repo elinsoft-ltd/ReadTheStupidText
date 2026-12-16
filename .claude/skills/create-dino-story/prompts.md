@@ -93,6 +93,13 @@ Almost: <what is wrong, concretely>. Please redo page <n> keeping everything els
 scene, the count and every outfit>. <SIZE>
 ```
 
+- **A near miss on size or position** (`gemini-lessons.md` `{#below-line}`, `{#back-cover-too-big}`: feet under the line, or back-cover
+  people rising into the middle): name the one change as a camera move, everything else unchanged, e.g. `Redraw the SAME picture
+  with only one change: make the whole scene a little smaller and higher in the frame (the camera pulled further back), so every
+  character's feet end clearly above the 68% line, with the ground continuing to the bottom edge.` It passed twice after that
+  failure (ali-baba cover try 2, back cover try 9). Only for size or position: a finish complaint never sends the failed picture back
+  as a reference (*Draw with ChatGPT*, "A copy of a copy").
+
 ## Restart (Gemini mixed scenes)
 
 Do not argue in the same chat. One prompt per chat is the rule (Slice 350), and no chat ever gets more than 3 picture requests. Start a **new chat**, paste the line-up, send the opener above, then:
