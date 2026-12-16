@@ -96,7 +96,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 650: Dino: the grown-ups' gate card keeps its controls reachable by screen reader ([slice](slices/650-dino-gate-card-screen-reader-children.md))
 - [cloud] `.maestro/dino/ios-landscape-gate.yaml` on the iOS simulator: it asserts `GateCardHoldRing`, `GateCardBack` and Cancel sideways; not run.
-- [session] The VM checks `dino-keyboard` and `dino-playlists` failed in the Slice 650 run (`dino-gate`, `onboarding` and `launch` passed); not checked whether they failed before this change too (rerun both on `origin/main` before Slice 650).
+- [session] The VM checks `dino-keyboard` and `dino-playlists` failed in the Slice 650 run (`dino-gate`, `onboarding` and `launch` passed); not checked whether they failed before this change too (rerun both on `origin/main` before Slice 650). (live check 2026-12-16: unreachable: no cached Dino Windows MSIX for origin/main bf8c7c8fa (src tree 19dc624e88d3); the run builds nothing)
 
 ### Slice 649: Dino: an iPhone subscriber's purchase proof fits the Sonos link ([slice](slices/649-dino-sonos-link-iphone-proof-length.md))
 - [session] No real Sonos or app request with a ~3 KB proof was run (the test's proof is built to Apple's shape, not a captured one).
@@ -158,7 +158,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
 
 ### Slice 598: Dino: playlists for grown-ups ([slice](slices/598-dino-playlists.md))
-- [session] Windows VM: `tools/desktop-vm/checks/dino-playlists.ps1` (tab, two-book playlist, reading lock) was written but not run.
+- [session] Windows VM: `tools/desktop-vm/checks/dino-playlists.ps1` (tab, two-book playlist, reading lock) was written but not run. (live check 2026-12-16: unreachable: no cached Dino Windows MSIX for origin/main bf8c7c8fa; the run builds nothing)
 - [owner] iPhone: `IosNowPlaying.cs` and `MusicPlayer.ios.cs` are not compiled or run (no Mac); every iPhone line of the slice's Verification is open.
 - [phone] Android phone with no screen lock, setting off: what the lock screen shows for a `VISIBILITY_SECRET` notification (not documented by Google).
 - [owner] iPhone, setting off: that the lock screen shows no player at all with no Now Playing info and no remote commands (not documented by Apple). If something still shows, it goes back to the owner with a screenshot.
@@ -166,7 +166,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 636: Feedback loop 2026-12-11-1425 tooling, second half ([slice](slices/636-feedback-loop-2026-12-11-1425-leftovers-part-2.md))
 - [cloud] Item 34: the CI icon check `check-ios-icon.mjs` reads `assetutil --info` JSON keys that were guessed, and `tools/dino/icon/old-ipa-icon-digests.txt` is empty; the first IPA run confirms the keys. (live check 2026-12-13: failed, follow-up in Slice 636)
-- [cloud] `pull-app-records.test.ps1` is run by no workflow. (live check 2026-12-13: failed, follow-up in Slice 636)
+- [cloud] `pull-app-records.test.ps1` is run by no workflow. (live check 2026-12-16: failed, follow-up in Slice 636; no file under .github names it)
 
 ### Slice 630: Dino: the store Get pill is reachable on iOS ([slice](slices/630-dino-store-get-pill-reachable-on-ios.md))
 
@@ -342,7 +342,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 482: Dino: every book starts reading by itself when opened ([slice](slices/482-dino-book-auto-plays-on-open.md))
 - [phone] S21: opening and closing the book sheet gives no second start, and lock and unlock carries on reading as today (the flow passed but does not cover these). (live check 2026-12-11: unreachable: no scripted flow covers sheet open/close or lock/unlock, flow need added to Slice 482)
-- [session] Windows VM: `tools/desktop-vm/checks/dino-open-book.ps1`.
+- [session] Windows VM: `tools/desktop-vm/checks/dino-open-book.ps1`. (live check 2026-12-16: unreachable: no cached Dino Windows MSIX for origin/main bf8c7c8fa; the run builds nothing)
 
 ### Slice 470: Dino: a full-screen "new books" takeover when the app opens, and the weekly push (items 1-8 and P1-P8) ([slice](slices/470-dino-new-books-banner.md))
 - [phone] The final opt-out ordering fix (the `Sync` generation counter) had no device run after it: it is ordering logic covered by unit tests only; run `new-books-push-tap` and a switch-off then switch-on on the S21 (the two Firebase config files are merged, PR #1842). (live check 2026-12-10: unreachable: new-books-push-tap passed on the S21 (dev build daba0e1b60e3); no scripted flow for switch-off then switch-on, follow-up in Slice 470)
@@ -1208,9 +1208,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 595: Feedback loop 2026-12-09-0923: repo tooling and test leftovers ([slice](slices/595-feedback-loop-2026-12-09-0923-leftovers.md))
-- [session] The tool self-tests under Windows PowerShell 5.1.
 - [session] The `expect-no-log` assertion of `close-question-no-crash.yaml` has not been shown to fail.
-- [session] The Worker change (`worker/events/lists.ts`) and the `Shared.Application` change are not live: after the batched release, confirm a Workers Builds run of main took the Worker change.
 - [session] **Emulator:** `.maestro/dino/lock.yaml` passes three runs in a row (item 3); the steadied waits have not run on a device.
 - [session] **Emulator:** `.maestro/dino/crash-report-reaches-stub.yaml` passes with its `# expect-crash:` line (item 7), and `.maestro/dino/close-question-no-crash.yaml` passes with its `# expect-no-log:` line (item 21).
 - [phone] **Device:** item 10: `adb shell settings get global stay_on_while_plugged_in` reads its old value after a `tools/phone` lease ends.
@@ -1233,7 +1231,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 635: Feedback loop 2026-12-12-0955 leftovers ([slice](slices/635-feedback-loop-2026-12-12-0955-leftovers.md))
 - [session] Item 15's Verify: the next report of a folder that cannot be removed names the process holding it.
-- [session] Item 16's Verify: a night's live-checks run lists the Chrome and Ninjalog lines as skipped (interactive-only), not failed.
 - [session] Item 31's Verify: one night with no `tail` denial.
 - [session] Item 57's Verify: a wave waits on a CI run with one background `wave-step.mjs run-wait` command.
 - [owner] **You:** time one live Apple product apply (item 39; it writes to App Store Connect) | run `! powershell -NoProfile -Command "Measure-Command { node .github/scripts/store-products-local.mjs --apply --store apple | Out-Default }"`; it must finish without a timeout. Products: https://appstoreconnect.apple.com/apps/6825053435/distribution/subscriptions
