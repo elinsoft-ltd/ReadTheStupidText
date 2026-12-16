@@ -74,10 +74,14 @@
       "listenSeconds": 313
     },
     "fa": {
-      "version": 6,
-      "hash": "400f332a704f899b9e54a54c86ae8949908a9829eeef35d6aa3218287e224cec",
-      "bytes": 2039717,
-      "listenSeconds": 327
+      "version": 7,
+      "hash": "e211f2f02b1241a269e7e5db418896140bc35f8eecba0487177525b73676774a",
+      "bytes": 2046262,
+      "listenSeconds": 328,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
     },
     "fi": {
       "version": 3,

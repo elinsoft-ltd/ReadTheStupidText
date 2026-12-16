@@ -178,7 +178,7 @@ internal static class StoreCover
     private const int GlyphWidth = 5;
     private const int GlyphHeight = 7;
     private const int GlyphGap = 1;
-    private const int MaxCharsPerLine = 10;
+    internal const int MaxCharsPerLine = 11;
     private const int LineGap = 3;
     private const byte White = 255;
     private const byte Neutral = 128;

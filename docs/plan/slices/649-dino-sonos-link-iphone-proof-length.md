@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Status: built (PR pending merge). From Slice 595's security review, finding C (`reviews/s595-security.md`); confirmed by a run: the new test failed with 400 on the old `{8,512}` pattern.*
+*Status: built, merged as PR #2062 (8e734e353). From Slice 595's security review, finding C (`reviews/s595-security.md`); confirmed by a run: the new test failed with 400 on the old `{8,512}` pattern.*
 
 `worker/sonos-link.ts:32` (`PROOF_PATTERN`) accepts a proof of 8 to 512 characters. The iPhone proof is Apple's signed transaction with a certificate chain (`IosPurchases.cs:8`, `worker/entitlements/apple.ts:12` area, `apple-jws.ts:12`). Likely result: an iPhone subscriber's confirm and renew get 400, so Sonos serves the free books only.
 
