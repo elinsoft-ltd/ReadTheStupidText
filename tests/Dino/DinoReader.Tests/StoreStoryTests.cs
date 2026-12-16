@@ -138,10 +138,8 @@ public sealed class StoreStoryTests : IDisposable
                 Assert.True(found.Contains(expected), $"{spec.Title}: no character {expected}; found {string.Join(", ", found)}");
             }
 
-            Assert.True(
-                story.Cast.Count == story.Cast.Select(c => (c.VoiceId, c.Flavour)).Distinct().Count(),
-                $"{spec.Title}: two characters share one (voice, flavour): {string.Join(", ", story.Cast.Select(c => $"{c.Name}={c.VoiceId}/{c.Flavour}"))}");
-            Assert.DoesNotContain(story.Cast, c => c.VoiceId == SupertonicVoiceTable.Default.Id);
+            Assert.Equal(story.Cast.Count, story.Cast.Select(c => c.CharacterId).Distinct().Count());
+            Assert.All(story.Cast, c => Assert.Equal(string.Empty, c.VoiceId));
         }
     }
 
@@ -303,23 +301,10 @@ public sealed class StoreStoryTests : IDisposable
     // language keeps its cast) and checks that each character's roster character has the expected gender.
     private static void AssertEachIsPlayedByTheirGender(Story story, string language, IReadOnlyDictionary<string, Gender> expected)
     {
-        IReadOnlyList<CastMember> stored = language == story.Language
-            ? story.Cast
-            : StoryCast.SeedForOtherLanguage(story.Cast);
-        List<Character> characters = story.Cast.Select(m => new Character(m.CharacterId, m.Name, m.Gender, 1)).ToList();
-        IReadOnlyDictionary<string, AnimalKind> animals = AnimalSounds.Resolve(characters, story.Language, stored, story.Text);
-        IReadOnlyList<StorytellerCharacter> speakers = CharacterRoster.Speakers(language);
-        string narrator = CharacterRoster.Narrators(language)[0].VoiceId;
-
-        VoiceCast cast = CastCharacters.Cast(
-            characters, CharacterRoster.Choices(speakers, narrator), CharacterRoster.For(language), narrator, c => FlavourGuess.Guess(c.Name, LanguageRules.English),
-            StoryCast.PinnedCharacters(stored), animalOf: c => animals.TryGetValue(c.Id, out AnimalKind kind) ? AnimalCharacters.HintFor(kind, c.Name, story.Language) : null);
-
-        foreach (Character character in characters)
+        foreach (CastMember member in story.Cast)
         {
-            Assert.True(expected.ContainsKey(character.Name), $"{language}: the cast has {character.Name}, which this test has no expected gender for");
-            StorytellerCharacter? played = CharacterRoster.Nearest(speakers, cast.VoiceFor(character.Id)!, cast.Flavours![character.Id], character.Gender);
-            Assert.True(played?.Gender == expected[character.Name], $"{language}: {character.Name} is played by {played?.Name} ({played?.Gender})");
+            Assert.True(expected.ContainsKey(member.Name), $"{language}: the cast has {member.Name}, which this test has no expected gender for");
+            Assert.True(member.Gender == expected[member.Name], $"{language}: {member.Name} is stored as {member.Gender}");
         }
     }
 

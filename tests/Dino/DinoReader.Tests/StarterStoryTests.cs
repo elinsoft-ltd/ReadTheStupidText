@@ -18,15 +18,15 @@ public sealed class StarterStoryTests : IDisposable
     }
 
     [Fact]
-    public void EveryStarter_HasSeveralCharactersWithTheirOwnVoices()
+    public void EveryStarter_HasSeveralCharactersAndNoEngineVoice()
     {
         foreach (var (id, title, text, colour, _) in StarterBuilder.Starters)
         {
             Story story = StarterBuilder.Build(id, title, text, colour);
 
             Assert.True(story.Cast.Count >= 3, $"{title} has {story.Cast.Count} characters: {string.Join(", ", story.Cast.Select(c => c.Name))}");
-            Assert.Equal(story.Cast.Count, story.Cast.Select(c => c.VoiceId).Distinct().Count());
-            Assert.DoesNotContain(story.Cast, c => c.VoiceId == SupertonicVoiceTable.Default.Id);
+            Assert.Equal(story.Cast.Count, story.Cast.Select(c => c.CharacterId).Distinct().Count());
+            Assert.All(story.Cast, c => Assert.Equal(string.Empty, c.VoiceId));
         }
     }
 
@@ -132,7 +132,7 @@ public sealed class StarterStoryTests : IDisposable
             Assert.True(BundledTranslations.CanTranslate(story, "de", null), fileName);
             Assert.Equal(german, await BundledTranslations.Compose(story, "de", null)(text, CancellationToken.None));
             Assert.NotEmpty(story.Cast);
-            Assert.All(story.Cast, c => Assert.False(string.IsNullOrWhiteSpace(c.VoiceId), fileName));
+            Assert.All(story.Cast, c => Assert.Equal(string.Empty, c.VoiceId));
         }
     }
 }

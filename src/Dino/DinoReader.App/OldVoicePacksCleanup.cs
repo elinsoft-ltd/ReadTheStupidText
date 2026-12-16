@@ -4,6 +4,7 @@ using Sirous.Reading.Application.Usage;
 namespace DinoReader;
 
 /// <summary>
+/// Cleanup only (Slice 663, Decision 3): this deletes leftovers of old installs; Dino has no on-device voice packs.
 /// Slice 278 part B review: the one-time removal of the voice and storyteller packs (and half-finished downloads) an older Dino Reader left on the phone, and of the preferences that
 /// belonged to them. The deleting is <see cref="OldVoicePacks"/> (known voice pack ids only; the audio packs and the books are other folders). Runs once per app run in the
 /// background; a pass with a failed delete is reported and tried again at the next start, and a clean pass sets a flag so it never runs again.

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { findConditionalEnvReads, findLowerDefaults, readCatalogUrl, readDefaults, INPUT_PACKS } from './check-packs-defaults.mjs';
+import { findConditionalEnvReads, findLowerDefaults, readCatalogUrl, readDefaults, INPUT_PACKS, RETIRED_PACKS } from './check-packs-defaults.mjs';
 
 const CATALOG = [
     { id: 'supertonic-3', version: '4' },
@@ -121,6 +121,13 @@ test('a variable also written unconditionally is not reported', () => {
 test('dino-music in the catalog is mapped by music_pack', () => {
     const catalog = [...CATALOG, { id: 'dino-music', version: '1' }];
     assert.deepEqual(findLowerDefaults(readDefaults(workflow('2')), catalog), []);
+});
+
+test('a retired pack in the pinned catalog is not reported, an unknown one still is', () => {
+    const defaults = readDefaults(workflow('2'));
+    assert.ok(RETIRED_PACKS.includes('kokoro-en'));
+    assert.deepEqual(findLowerDefaults(defaults, CATALOG), []);
+    assert.equal(findLowerDefaults(defaults, [...CATALOG, { id: 'mystery-pack', version: '1' }]).length, 1);
 });
 
 test('the real packs.yml reads no conditionally exported env var bare', () => {

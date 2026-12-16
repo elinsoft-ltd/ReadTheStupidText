@@ -115,87 +115,10 @@ public class FlavourGuessTests
 
         Assert.Equal(VoiceFlavour.Small, FlavourGuess.Effective(member, LanguageRules.English));
     }
-
-    [Fact]
-    public void An_unedited_member_gets_a_new_guess_when_the_cast_is_rebuilt()
-    {
-        Character[] pig = [new("pig", "Little Pig", Gender.Male, 40)];
-        var stored = new[] { new CastMember("pig", "Little Pig", Gender.Male, "M1", false, VoiceFlavour.Big) };
-        VoiceCast cast = new VoiceCaster().Cast(pig, [new VoiceOption("M1", Gender.Male), new VoiceOption("N", Gender.Male)], "N");
-
-        var members = StoryCast.ToMembers(pig, cast, LanguageRules.English, stored);
-
-        Assert.Equal(VoiceFlavour.Small, members.Single().Flavour);
-    }
 }
 
 public class FlavourCastTests
 {
-    private static readonly Character[] Characters =
-    [
-        new("pig", "Little Pig", Gender.Male, 40),
-        new("wolf", "The Wolf", Gender.Male, 60),
-        new("mum", "Mother Pig", Gender.Female, 10),
-    ];
-
-    private static readonly VoiceOption[] Voices =
-        [new("M1", Gender.Male), new("M2", Gender.Male), new("F1", Gender.Female), new("N", Gender.Male)];
-
-    private static VoiceCast Cast() => new VoiceCaster().Cast(Characters, Voices, "N")
-        .WithFlavours(FlavourGuess.ForCast(Characters, [], LanguageRules.English));
-
-    [Fact]
-    public void ToMembers_stores_the_guess_for_each_character()
-    {
-        var members = StoryCast.ToMembers(Characters, Cast(), LanguageRules.English);
-
-        Assert.Equal(VoiceFlavour.Small, members.Single(m => m.CharacterId == "pig").Flavour);
-        Assert.Equal(VoiceFlavour.Big, members.Single(m => m.CharacterId == "wolf").Flavour);
-        Assert.Equal(VoiceFlavour.Normal, members.Single(m => m.CharacterId == "mum").Flavour);
-    }
-
-    [Fact]
-    public void ToMembers_keeps_an_edited_pick_when_the_cast_is_rebuilt()
-    {
-        var stored = new[] { new CastMember("pig", "Little Pig", Gender.Male, "M1", true, VoiceFlavour.Sleepy) };
-
-        var members = StoryCast.ToMembers(Characters, Cast(), LanguageRules.English, stored);
-
-        Assert.Equal(VoiceFlavour.Sleepy, members.Single(m => m.CharacterId == "pig").Flavour);
-    }
-
-    [Fact]
-    public void FlavourForLine_gives_narration_and_unknown_speakers_the_storyteller_pace()
-    {
-        VoiceCast cast = Cast();
-
-        Assert.Equal(VoiceFlavour.Storyteller, cast.FlavourForLine(null));
-        Assert.Equal(VoiceFlavour.Storyteller, cast.FlavourForLine("nobody"));
-        Assert.Equal(VoiceFlavour.Big, cast.FlavourForLine("wolf"));
-    }
-
-    [Fact]
-    public void FlavourForLine_is_normal_for_a_cast_made_without_flavours()
-    {
-        VoiceCast cast = new VoiceCaster().Cast(Characters, Voices, "N");
-
-        Assert.Equal(VoiceFlavour.Normal, cast.FlavourForLine("wolf"));
-    }
-
-    [Fact]
-    public void The_cast_sheet_shows_the_effective_flavour_of_each_row()
-    {
-        var attribution = new AttributionResult([], Characters);
-        var cast = StoryCast.ToMembers(Characters, Cast(), LanguageRules.English);
-        cast = cast.Select(m => m.CharacterId == "wolf" ? m with { Edited = true, Flavour = VoiceFlavour.Sleepy } : m).ToList();
-
-        CastSheet sheet = CastSheet.Build(attribution, cast, 3, LanguageRules.English);
-
-        Assert.Equal(VoiceFlavour.Small, sheet.Rows.Single(r => r.Member.CharacterId == "pig").Flavour);
-        Assert.Equal(VoiceFlavour.Sleepy, sheet.Rows.Single(r => r.Member.CharacterId == "wolf").Flavour);
-        Assert.Equal(VoiceFlavour.Normal, sheet.Rows.Single(r => r.Member.CharacterId == "mum").Flavour);
-    }
-
     private static Story Sample(CastMember member) => new(
         StoryIds.New(), "Title", "en", DateTimeOffset.UnixEpoch, [new StoryPage("Text")], [member], CoverStyle.Colour, 0, "M1");
 
@@ -241,31 +164,6 @@ public class FlavourReviewTests
         var flavours = FlavourGuess.ForCast(twins, [], LanguageRules.English);
 
         Assert.Equal(VoiceFlavour.Small, flavours["pig"]);
-    }
-}
-
-public class StoredFarsiPigsTests
-{
-    // The real stored Farsi cast of The Three Little Pigs on an installed device (not edited, flavours the cast gave).
-    private static readonly CastMember[] Stored =
-    [
-        new("Pip", "Pip", Gender.Male, "piper:fa-ganji", false, VoiceFlavour.Small),
-        new("Pop", "Pop", Gender.Male, "piper:fa-ganji", false, VoiceFlavour.Squeaky),
-        new("Pim", "Pim", Gender.Male, "piper:fa-gyro", false, VoiceFlavour.Normal),
-        new("Wolf", "Wolf", Gender.Male, "piper:fa-gyro", false, VoiceFlavour.Grumpy),
-    ];
-
-    [Fact]
-    public void An_installed_farsi_cast_names_four_different_characters()
-    {
-        LanguageRules rules = LanguageRules.For("fa");
-        var speakers = CharacterRoster.Speakers("fa");
-
-        var names = Stored.Select(m => CharacterRoster.Nearest(speakers, m.VoiceId, FlavourGuess.Effective(m, rules), m.Gender)!.Name).ToList();
-
-        Assert.Equal(4, names.Distinct().Count());
-        Assert.Equal("خرگوش شیطون", names[0]);
-        Assert.Equal("موش کوچولو", names[1]);
     }
 }
 
