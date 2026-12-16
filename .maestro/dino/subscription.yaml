@@ -63,10 +63,10 @@ onFlowComplete:
     arguments:
       cmd: test-store
       mode: ok
+# Slice 621 item 19: iOS does not expose the id FirstRunLanguage (an empty Grid; Slice 606 part 3), so wait on the Continue button's text, as ios-subscription-flip.yaml does; 180 s because a slow iOS driver's first hierarchy call took 37 s.
 - extendedWaitUntil:
-    visible:
-      id: FirstRunLanguage
-    timeout: 60000
+    visible: "Continue"
+    timeout: 180000
 # The sale is set before the first run is skipped: skip-first-run then puts only the two unsold (free) test books on the shelf.
 - launchApp:
     stopApp: false
@@ -81,9 +81,9 @@ onFlowComplete:
     arguments:
       cmd: skip-first-run
       lang: en
+# Slice 621 item 19: the iOS simulator never saw the id StoryTile (runs 49235212790, 49251854293), the same as Slice 606 part 3 (ios-subscription-flip.yaml) and Slice 625 item 3 found: iOS does not expose that id, so the shelf is waited on by its visible text, on Android too. The shelf title is hidden on narrow screens, so only the free book "Good Enough" is waited on.
 - extendedWaitUntil:
-    visible:
-      id: StoryTile
+    visible: "Good Enough"
     timeout: 60000
 - launchApp:
     stopApp: false
@@ -213,8 +213,7 @@ onFlowComplete:
     timeout: 30000
 - assertVisible:
     id: LapsedBuy
-- assertVisible:
-    id: StoryTile
+- assertVisible: "Good Enough"
 # Slice 601 item 5: fast tab switches right after the lapse (the iOS freeze's second death ran through GalleryPage.ApplyTab).
 - repeat:
     times: 3
@@ -225,8 +224,7 @@ onFlowComplete:
       - tapOn:
           id: CornerTabBooks
           waitToSettleTimeoutMs: 200
-- assertVisible:
-    id: StoryTile
+- assertVisible: "Good Enough"
 # Slice 398 (mock SB6): the "why" banner at the top of the Books tab with its two links, the locked tile's two pills (Buy carries the store's price) and no drawn "Locked" caption.
 - scrollUntilVisible:
     element:
@@ -273,8 +271,7 @@ onFlowComplete:
     id: LockedBanner
 - assertNotVisible:
     id: LapsedLockBadge
-- assertVisible:
-    id: StoryTile
+- assertVisible: "Good Enough"
 # Slice 397 (mock SB5): the Store's card says it ended, counts the locked book and offers the plans again with no trial.
 - launchApp:
     stopApp: false
@@ -368,8 +365,7 @@ onFlowComplete:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible:
-      id: StoryTile
+    visible: "Good Enough"
     timeout: 30000
 # The fake store's refresh clears the lapsed state a moment after the hook returns, so wait for it rather than assert once.
 - extendedWaitUntil:
@@ -397,8 +393,7 @@ onFlowComplete:
     id: LapsedSubscribe
 - assertNotVisible:
     id: LockedBanner
-- assertVisible:
-    id: StoryTile
+- assertVisible: "Good Enough"
 # Back online the notice goes at once (the store's answer decides).
 - launchApp:
     stopApp: false
@@ -498,8 +493,7 @@ onFlowComplete:
       - tapOn:
           id: CornerTabBooks
           waitToSettleTimeoutMs: 200
-- assertVisible:
-    id: StoryTile
+- assertVisible: "Good Enough"
 - launchApp:
     stopApp: false
     arguments:
