@@ -130,8 +130,13 @@ public class PaidShelfAccessTests
     {
         var held = new Dictionary<string, BookUnlock> { ["fromBefore"] = BookUnlock.FromBefore };
         string[] shelf = ["fromBefore", "noRecord"];
-        Assert.Empty(BookUnlockRecords.StampFromRead(held, shelf, new HashSet<string>(), snapshotFromCompletedRead: false)); // empty cold-start snapshot: no FromBefore for an owner without a record
-        Assert.Empty(BookUnlockRecords.StampFromRead(held, shelf, new HashSet<string> { "fromBefore", "noRecord" }, snapshotFromCompletedRead: false));
+        Assert.Empty(BookUnlockRecords.StampFromRead(held, shelf, new HashSet<string>(), snapshotFromCompletedRead: false)); // empty cold-start snapshot, or an incomplete read after a good one: no FromBefore for an owner without a record
+        Dictionary<string, BookUnlock> proven = BookUnlockRecords.StampFromRead(held, shelf, new HashSet<string> { "noRecord" }, snapshotFromCompletedRead: false);
+        Assert.Equal(BookUnlock.Bought, proven["noRecord"]); // proven-owned data may still stamp Bought
+        Assert.Single(proven);
+        Assert.False(BookAccess.IsCompleteRead(reachable: true, incomplete: true)); // the latest read decides: an incomplete one switches the FromBefore stamp off
+        Assert.False(BookAccess.IsCompleteRead(reachable: false, incomplete: false));
+        Assert.True(BookAccess.IsCompleteRead(reachable: true, incomplete: false));
         Dictionary<string, BookUnlock> done = BookUnlockRecords.StampFromRead(held, shelf, new HashSet<string> { "noRecord" }, snapshotFromCompletedRead: true);
         Assert.Equal(BookUnlock.Bought, done["noRecord"]);
         Assert.DoesNotContain("fromBefore", done.Keys);

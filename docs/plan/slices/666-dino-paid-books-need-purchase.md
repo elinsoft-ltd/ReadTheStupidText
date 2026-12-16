@@ -31,6 +31,7 @@
 - Strings: `AppResources.PaidShelf.cs` and `Features/PaidShelf.*.resx`, 5 keys in 14 languages.
 - Test hooks: the debug hook `fake-purchases` takes `kept=`; `tools/phone/checks/paid-shelf-locked.ps1` starts from the `reset-dev-app` clear (a clean-start guard was added after the first run was flaky, locked=2; not rerun since).
 - Checks: `DinoReader.Tests` 6785 pass, `Shared.Tests` 1887 pass, Windows Debug build 0 errors. S21 (R3CR30FQT0V): `paid-shelf-locked` passed on the rerun (locked; open with the subscription; locked after it ended; open when owned; hidden from the child, shown=18 of 20); open-book of a free-ish book opened.
+- After the final-state review fixes (hook cache clear; `_readCompletedThisSession` follows the latest read only), S21 `paid-shelf-locked` passed twice in a row from a clean start (locked=1, subscription 0, ended 1, owned 0), which also covers the earlier flaky locked=2 run.
 
 **Changed while building:** none from the plan beyond the review fixes below.
 
@@ -56,6 +57,21 @@ Findings files: `D:/ReadTheStupidText-worktrees/reviews/s666-impl-high.md` (high
 - Skipped #4 (`reviews/s666-impl-check.md`): "lost the space before" - small, listed and not fixed; same formatting line as high #7.
 - Skipped #5 (`reviews/s666-impl-check.md`): "reads listing, snapshot and record separately" - small, listed and not fixed; the reads are not atomic, at most one rebuild shows a stale lock.
 
+Final-state pass (medium, files changed after the two reviews above): `D:/ReadTheStupidText-worktrees/reviews/s666-impl-final.md` (2 important, 4 small) and its check pass over the fixes `D:/ReadTheStupidText-worktrees/reviews/s666-impl-final2.md` (0 important, 5 small).
+- review read: `reviews/s666-impl-final.md` findings 6/6 "ClearUnlocksForTest persists an empty dictionary but leaves the in-memory cache"
+- review read: `reviews/s666-impl-final2.md` findings 5/5 "tests cover the pure functions only"
+- Final #1 (important) applied: `SubscriptionStore.ClearUnlocksForTest` now replaces the cache `_unlocks` and persists it, so `fake-purchases kept=` clears a running process (hook cache clear).
+- Final #2 (important) applied: `_readCompletedThisSession` now follows the latest books read only (an incomplete, unreachable or thrown read switches it off), and `FromBefore` is stamped only from a latest complete read; `Bought` still stamps from any proven-owned id. The second pass (final2) confirmed both fixes closed.
+- Skipped #3 (`reviews/s666-impl-final.md`): "nothing exercises the in-process flag" - small, listed and not fixed; the tests cover the pure Core functions only (MAUI Preferences-bound code has no unit test).
+- Skipped #4 (`reviews/s666-impl-final.md`): "Resolve the ids first, then clear and set." - small, listed and not fixed; Debug hook only.
+- Skipped #5 (`reviews/s666-impl-final.md`): "lost the space before" - small, listed and not fixed; the same formatting line as high #7.
+- Skipped #6 (`reviews/s666-impl-final.md`): "preference reads and a JSON write on the main thread" - small, listed and not fixed; cheap, noted only.
+- Skipped #1 (`reviews/s666-impl-final2.md`): "clears `_readCompletedThisSession` even for a subscription-only read that threw" - small, listed and not fixed; effect is a delayed FromBefore stamp, nothing locked wrongly.
+- Skipped #2 (`reviews/s666-impl-final2.md`): "reads `Snapshot.Owned` and the flag separately" - small, listed and not fixed; a tiny window that self-heals on the next stamp.
+- Skipped #3 (`reviews/s666-impl-final2.md`): "doc comment typo" - small, listed and not fixed; wording only.
+- Skipped #4 (`reviews/s666-impl-final2.md`): "a pure pass-through to Stamp" - small, listed and not fixed; `StampFromRead` kept as a named wrapper.
+- Skipped #5 (`reviews/s666-impl-final2.md`): "nothing runs BookPurchases through good read" - small, listed and not fixed; a BookPurchases test with a fake platform is not written.
+
 #### For CLAUDE.md
 - While `paidBooks.enabled` is on, a sold book (`Sale == Paid`) opens only when bought or the subscription runs; free books, books with no listing, and switch off or unknown stay open. Access comes only from `BookAccess.ShelfAccessOf` (`src/Dino/DinoReader.Core/BookAccess.cs`) through `BookPurchases.ShelfAccessOf`; never open a sold book by a path that skips it. A locked book is never deleted from disk. A no-record, `FromBefore` or `Free` sold book stays open until a store read has completed, and `Bought` stamps are written where a read lands (`GalleryPage.OnPurchasesChanged`), not only from a shelf rebuild. (Slice 666: docs/plan/slices/666-dino-paid-books-need-purchase.md)
 
@@ -66,4 +82,5 @@ Findings files: `D:/ReadTheStupidText-worktrees/reviews/s666-impl-high.md` (high
 - Android and iOS targets were not compiled here; no iOS or Windows device run.
 - Sonos and widgets have no local open path (not checked).
 - Release `Build-TestPackage` not run.
-- `paid-shelf-locked` first run was flaky (locked=2); the clean-start guard added since was not rerun.
+- Read, force-stop, then offline restart keeps a buyer open: there is no Debug hook that completes a read and a persisted offline state, so it was not run.
+- The hook cache clear (`SubscriptionStore.ClearUnlocksForTest`) and the in-process `_readCompletedThisSession` flag have no unit test (MAUI Preferences-bound); only the S21 check ran them.

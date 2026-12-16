@@ -176,6 +176,9 @@ public static class BookAccess
     public static BookUnlock? UpgradeUnlock(BookUnlock? recorded, bool boughtNow) =>
         recorded is BookUnlock.Subscription or BookUnlock.FromBefore or BookUnlock.Free && boughtNow ? BookUnlock.Bought : recorded;
 
+    /// <summary>Slice 666: a books read the device can trust to say "not owned": the store was reached and nothing was left out.</summary>
+    public static bool IsCompleteRead(bool reachable, bool incomplete) => reachable && !incomplete;
+
     /// <summary>
     /// Whether a book on the shelf may be opened (Slice 666, Decision 177, replacing Slice 384's Decisions 4 and 5). While the paid-books switch is on, a book the listing sells (<paramref name="sold"/>) opens only
     /// when it is bought (a <see cref="BookUnlock.Bought"/> record, or its own product owned now: <paramref name="boughtNow"/>) or the subscription runs. Everything else is readable: a book that is not sold (free, or

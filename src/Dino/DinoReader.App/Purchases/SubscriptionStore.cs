@@ -263,7 +263,8 @@ public sealed class SubscriptionStore
     {
         lock (_gate)
         {
-            Persist(new Dictionary<string, BookUnlock>());
+            _unlocks = new Dictionary<string, BookUnlock>(StringComparer.OrdinalIgnoreCase); // the cache too, or a running process keeps the old records
+            Persist(_unlocks);
         }
     }
 #endif
