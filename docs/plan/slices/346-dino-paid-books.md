@@ -89,6 +89,7 @@ Premises (ground-in-code on origin/main): remote config is `worker/appconfig.ts`
 
 ## Decided by Claude (obvious behaviour; tell the user, change if they disagree)
 
+- **Replaced 2026-12-16 (owner, Decision 177, Slice 666): a sold book already on the shelf that is not bought is locked while paid books are on; the next bullet is history.**
 - **Books already on a phone stay readable.** Installs from before Slice 261 have Good Enough and Tortoise and Hare
   as old free starters, and any family may have downloaded paid books while everything was free. Nothing on the
   shelf is ever taken away or locked. Such a copy doesn't get store updates (`BookUpdater`) or come back from a
