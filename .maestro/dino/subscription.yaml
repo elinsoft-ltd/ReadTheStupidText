@@ -201,6 +201,8 @@ onFlowComplete:
       id: StoreSubscribeMonthly
     direction: UP
     timeout: 20000
+    # Slice 621 item 19 (run 49921262461): the tap below completed, yet no `[Purchases] subscribe` marker came and the card kept its offer for 60 s. iOS reports a row's full frame even where the list clips it (see the Get pill below), so without centring the tap can land under the list's edge instead of on the button.
+    centerElement: true
 - tapOn:
     id: StoreSubscribeMonthly
     waitToSettleTimeoutMs: 500
@@ -357,6 +359,7 @@ onFlowComplete:
       id: StoreSubscribeYearly
     direction: UP
     timeout: 20000
+    centerElement: true # Slice 621 item 19: same as the monthly button above
 - tapOn:
     id: StoreSubscribeYearly
     waitToSettleTimeoutMs: 1500
