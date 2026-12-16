@@ -83,7 +83,7 @@ Onboarding
 One shelf with a lock
 4. No Child's shelf button and no Grown-ups button at the top. The kids' shelf and the grown-ups' corner are one screen.
 5. Bottom menu: Books · Store · Settings · Lock, lock bottom right. From 600 wide the same items sit in the rail, the lock a
-   plain row at its foot (Ctrl+L on Windows).
+   plain row at its foot (Ctrl+L on Windows). *(Owner decision 2026-12-16, Slice 648: on iPad and the Duo left pane the mock's bottom bar wins over the rail; Windows keeps the rail. Slice 660 item 13.)*
 6. Books shows the grown-up view; tapping a book still reads it.
 7. Lock icons plain, no background. Locked: a simple closed lock in ink. Unlocked: a bigger, clearly open lock in brand
    purple. Never black or red backgrounds.
