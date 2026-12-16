@@ -8,7 +8,7 @@
 **Why.** Owner rule (Decision 177, owner 2026-12-16): "anyone wants to use the paid books should buy them or have subscription. if they had old books they should not be able to access it anymore." and, right after, "unless they bought is of coursr": a buyer must never be locked out. Slice 666 left a gap (its *Known limit*): a book the account owns that has no unlock record (for example restored from a backup) locks on an offline cold start once a store read has ever completed, because the in-memory owned set is empty until the next read and `Bought` is only stamped from a read.
 
 **Decisions.**
-1. The device keeps the account's last complete-read owned set (the books' own products, never the subscription's) in preferences, replaced by every complete read (so a refund or another account is followed by the next complete read), never by an incomplete, unreachable or subscription-only one.
+1. The device keeps the account's last complete-read owned set (the books' own products, never the subscription's) in preferences, replaced only by a complete read that had internet (a read without internet is not a complete read at all: it neither replaces the set nor marks the first completed read, locks sold record-less books or stamps FromBefore, `BookAccess.IsCompleteRead(reachable, incomplete, hasInternet)`; so a refund or another account is followed by the next such read), never by an incomplete, unreachable, offline (a cold offline Play answer can be reachable, complete and empty; the set is then left untouched, not unioned) or subscription-only one.
 2. Access (`BookSales.ShelfAccessOf`) and the `Bought` stamp (`BookSales.StampShelf`) use the owned set of the live snapshot together with the kept one. A book whose own product is in either is bought. Nothing else about Slice 666 changes (a locked book is never deleted; free books, books with no listing and a switch off or unknown stay open).
 3. Android, iOS and Windows: one shared code path in `DinoReader.App`.
 4. Small finding "LapsedCount skips the new locked books (`BookPurchases.cs:917`)" is left alone: `LapsedCount` feeds only the Ended subscription card, which needs a subscription record; a never-subscribed grown-up sees the plain offer and the greyed books with Buy and Subscribe, so counting unbought books there would only put wrong "subscription ended" wording on the card. The other Slice 666 small findings are left alone.
@@ -28,7 +28,8 @@
 - App: `SubscriptionStore.KeptOwned` / `SaveKeptOwned` (pref `dino.books.owned`); `BookPurchases.NoteCompletedRead` saves `read.Owned` on every complete books read; `BookPurchases.OwnedKnown` (live snapshot owned set plus the kept set) is used by `BookSales.ShelfAccessOf` and `StampShelf`.
 - Tests: `tests/Dino/DinoReader.Tests/KeptOwnedTests.cs` (13).
 - Device: Debug-only `fake-purchases norecords=1` (`DinoTestCommands.Purchases.cs`) and the check `tools/phone/checks/paid-shelf-kept-owned.ps1` (row added to `tools/phone/test-run-checks.ps1`). Passed on the S21 (R3CR30FQT0V): log `kept owned saved books=1`, locked=1, and `shared_prefs` `dino.books.owned` holds only the owned book's id.
-- Checks: `DinoReader.Tests` 6798 pass, 0 fail, 46 skipped; `Shared.Tests` 1886 pass; Windows build ok. The full `run-checks` result may be added by the coordinator.
+- A read without internet is not a complete read: `BookAccess.IsCompleteRead(reachable, incomplete, hasInternet)` gates `BookPurchases.NoteCompletedRead`, so an offline read does not replace the kept set, does not mark `ReadCompleted` and does not feed the `StampShelf` stamp. The kept set is replaced only by a complete read that had internet.
+- Checks after the fixes: `DinoReader.Tests` 6802 pass, 0 fail, 46 skipped (one unrelated `StoreClientQuickSwitchWiringTests` flake passed on rerun); `Shared.Tests` 1886 pass; Windows Debug build ok. On the S21 (R3CR30FQT0V) with the fixed code: `paid-shelf-kept-owned` PASS (kept owned saved books=1, locked=1, `dino.books.owned` holds only the owned book) and the existing `paid-shelf-locked` PASS (unowned 1, subscription running 0, ended 1, owned 0).
 
 *Changed while building:* the first version of the device check (cold start with the store unavailable) failed, because the real Play read on the dev package completes with 0 owned and correctly replaces the set. It was dropped: proving the offline case needs a network cut, and the rule is never to cut the phone's network.
 
@@ -41,9 +42,29 @@
 - Small #3 left: the test "a later complete read removes the product" only round-trips `ToJson`/`FromJson`; the saving rules in `NoteCompletedRead` are untested.
 - Small #4 left: a whitespace edit on the `TrialSeenKey` line in `SubscriptionStore.cs` (diff noise, no runtime effect).
 
+*High pass* (`reviews/s667-impl-high.md`): 1 important applied, 5 small left unfixed.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s667-impl-high.md findings 6/6 "still read the live `Snapshot.Owned`, not `OwnedKnown`"
+- Important #1 applied: an offline cold read must not wipe the kept set (`NoteCompletedRead` saved `read.Owned` with no check on `hasInternet`).
+- Small #2 left: `BackupPage.xaml.cs` and `StorePage.xaml.cs` still read the live `Snapshot.Owned`, not `OwnedKnown`.
+- Small #3 left: `OwnedKnown` rebuilds a set per call.
+- Small #4 left: `SaveKeptOwned` writes on every complete read.
+- Small #5 left: the iOS kept set (NSUserDefaults) follows an iCloud or device backup restore; Android is safe (`allowBackup="false"`).
+- Small #6 left: a stale `dino.books.owned` from an earlier Debug `fake-purchases` run can stay in preferences.
+
+*Check pass* (`reviews/s667-impl-check-2.md`): 1 important applied, 2 small left.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s667-impl-check-2.md findings 3/3 "Only the kept-set write is gated on internet"
+- Important #1 applied: the offline gate had to cover `ReadCompleted` and the stamp feed, not only the save (now `IsCompleteRead(reachable, incomplete, hasInternet)`).
+- Small #2 left: `HasInternet` is sampled after the platform read, not around it.
+- Small #3 left: the tests cover only the pure rule, not `NoteCompletedRead` itself.
+
+*Final check* (`reviews/s667-impl-check-3.md`): 0 important, 2 small left.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s667-impl-check-3.md findings 2/2 "`KeptOwned.ShouldReplace` is dead code"
+- Small #1 left: `KeptOwned.ShouldReplace` is now used only by its own test.
+- Small #2 left: `HasInternet()` is sampled after the platform read (same as check-2 #2).
+
 #### For CLAUDE.md
 
-- Access and the Bought stamp use `BookPurchases.OwnedKnown` (live snapshot owned set plus the last complete read's kept set, pref `dino.books.owned`); a complete read replaces the kept set; never read `Snapshot.Owned` alone for access. (Slice 667: docs/plan/slices/667-dino-kept-owned-set.md)
+- Access and the Bought stamp use `BookPurchases.OwnedKnown` (live snapshot owned set plus the last complete read's kept set, pref `dino.books.owned`); a complete read that had internet replaces the kept set (a read without internet is never a complete read: `BookAccess.IsCompleteRead`); never read `Snapshot.Owned` alone for access. (Slice 667: docs/plan/slices/667-dino-kept-owned-set.md)
 
 #### Not yet verified
 
