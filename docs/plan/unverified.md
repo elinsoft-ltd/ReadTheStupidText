@@ -1254,7 +1254,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** register the 6-agent plan-cleanup cap hook | add a hook in ClaudeSkills `home/settings.json` `hooks` that refuses a 7th concurrent plan-cleanup Agent call, then tick item 12
 
 ### Slice 600: Elevated runner for session-run admin steps (desktop test VM refresh and similar) ([slice](slices/600-elevated-runner-for-desktop-vm-refresh.md))
-- [owner] **You:** register the desktop VM refresh task | open an elevated PowerShell 7 shell and run pwsh -NoProfile -File D:\ReadTheStupidText\tools\desktop-vm\Register-ElevatedRunner.ps1; it prints OK: task 'Rtst-DesktopVm-Refresh' registered
+- [owner] ~~**You:** register the desktop VM refresh task~~ Done 2026-12-16: `schtasks /query /tn Rtst-DesktopVm-Refresh` reads the task as Ready. Old line: | open an elevated PowerShell 7 shell and run pwsh -NoProfile -File D:\ReadTheStupidText\tools\desktop-vm\Register-ElevatedRunner.ps1; it prints OK: task 'Rtst-DesktopVm-Refresh' registered
 - [session] Item 3 (the real refresh run via `Start-ElevatedRefresh.ps1`) follows once the task is registered. Unproven: the task launches the Store-installed `pwsh.exe` (a WindowsApps path) under Task Scheduler; if the task ends without `result.txt`, that path is the first suspect. Also untested (no elevation): the task runs as the registering user with an interactive logon, so only while the owner is logged on. (live check 2026-12-13: unreachable: the task Rtst-DesktopVm-Refresh is not registered on this PC)
 
 ### Slice 469: Feedback loop 2026-11-27-0154 leftovers ([slice](slices/469-feedback-loop-2026-11-27-0154-leftovers.md))
