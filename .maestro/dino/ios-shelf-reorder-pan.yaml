@@ -1,6 +1,6 @@
 # Slice 561 item 3: iOS pan on the shelf reorder (Slice 382's unverified line). Reorder mode opens from a book's sheet; a plain touch drag on a cover must not scroll the list before the drag,
 # a plain tap lifts nothing (Slice 628), and the hook-driven move plus Done saves the order. Maestro's swipe moves nothing on iOS 27.2 (Testing/CLAUDE.md, Slice 433), so a swipe that did nothing leaves the reorder mode open, which is what is asserted; the order is read from the 2nd book's TileMore before the move (the pigs, after the order reset and an app restart), after Done (the tortoise) and after a second restart (the order was stored).
-# iOS only: the hooks go as openLink on the dino-test:// URL (launch arguments are read once, per launch). dinoreader-ios-sim.yml swaps the appId for the bundle id.
+# iOS only: hooks go as launch arguments, one per launch (they are read once, per launch), except shelf-reorder-move: it needs the open reorder mode, and a restart closes it (grown-up mode is only in memory), so that one stays openLink on the dino-test:// URL with its "Open in Dino?" tap. dinoreader-ios-sim.yml swaps the appId for the bundle id.
 # Slice 561 batch 12 (Slice 321's reorder layer on a tablet): the same flow runs on an iPad (device_patterns "iPad Pro 13-inch \(M[0-9]\);iPad Air 13-inch \(M[0-9]\)"); the shot ios-reorder-layer is for a person or a session to read the layer. LIMIT: no assert or log line says how the layer looks. Not yet run on an iPad or with the shot.
 appId: uk.sirous.dinoreader.dbg
 name: iOS shelf reorder, pan, Done keeps the order
@@ -15,18 +15,15 @@ name: iOS shelf reorder, pan, Done keeps the order
     visible:
       id: StoryTile
     timeout: 300000
-- openLink: "dino-test://shelf-order-reset"
+- launchApp:
+    # launchApp-restart: the order reset goes as launch arguments, so no "Open in Dino?" dialog.
+    arguments:
+      cmd: shelf-order-reset
 - extendedWaitUntil:
-    visible: ".*Open in.*"
-    timeout: 20000
-    optional: true
-- runFlow:
-    when:
-      visible: ".*Open in.*"
-    commands:
-      - tapOn:
-          text: Open
-# The shelf on screen was loaded before the reset: restart so the default order is the one shown (and entering the grown-ups' corner is a launch argument).
+    visible:
+      id: StoryTile
+    timeout: 120000
+# The shelf on screen may have loaded before the reset: restart so the default order is the one shown (and entering the grown-ups' corner is a launch argument).
 - launchApp:
     # launchApp-restart: the order reset only takes effect on a fresh load of the shelf.
     arguments:

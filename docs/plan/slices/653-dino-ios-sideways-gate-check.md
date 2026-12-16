@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Status: built 2026-12-15 (Slice 561 batch 12, item 11 of its new-slices list); verified on the iOS simulator in run 49475493693, not yet merged.*
+*Status: built 2026-12-15 (Slice 561 batch 12, item 11 of its new-slices list); verified on the iOS simulator in run 49475493693, merged as PR #2058 (93fd084e2).*
 
 `ios-landscape-gate` failed in runs 49440974697 and 49450801677 (364 s, `StoryTile` not visible, cause not read).
 
@@ -33,4 +33,4 @@ Both passes: 0 important, 3 small each.
 
 ## Not yet planned (found outside this slice)
 
-- `ios-landscape-shelf.yaml` failed in the same run 49475493693 at its "Run flow when Open in… visible" step: `Tap on "Open"` failed after the `dino-test://enter-grown-up` link (log line 1412). This is not this slice's flow and needs a new slice (not yet written); the index pass lists it under *Outstanding work*.
+- `ios-landscape-shelf.yaml` failed in the same run 49475493693 at its "Run flow when Open in… visible" step: `Tap on "Open"` failed after the `dino-test://enter-grown-up` link (log line 1412). This is not this slice's flow. Done in Slice 652 (run 49627710704 passed the shelf flow, merged #2059; feedback loop 2026-12-15-1837); no new slice is needed.

@@ -69,7 +69,7 @@ internal static class BookCommands
     }
 
     // The problem text when the store book could not be written (null when it was); its half-written packages are deleted so the upload never picks them up.
-    private static async Task<string?> TryWriteStoreBookAsync(BookFolder book, StoreStorySpec spec, FileStoryLibrary library)
+    internal static async Task<string?> TryWriteStoreBookAsync(BookFolder book, StoreStorySpec spec, FileStoryLibrary library)
     {
         try
         {
@@ -78,12 +78,23 @@ internal static class BookCommands
         }
         catch (Exception e) when (e is InvalidOperationException or JsonException or IOException or InvalidDataException)
         {
-            string folder = Path.Combine(StoreBuilder.StoreFolder(), spec.Id);
-            File.Delete(Path.Combine(folder, StoreBuilder.PackageFileName(spec.Version)));
-            File.Delete(Path.Combine(folder, HighResPack.HdPackageFileName(spec.Version)));
-            File.Delete(Path.Combine(folder, QuickPack.QuickPackageFileName(spec.Version)));
+            DeleteHalfWrittenPackages(spec);
             return $"{book.Stem} did not build: {e.Message}";
         }
+    }
+
+    // Slice 658: a build that failed before it made the store folder has nothing to delete; File.Delete would throw DirectoryNotFoundException and hide the real error.
+    private static void DeleteHalfWrittenPackages(StoreStorySpec spec)
+    {
+        string folder = Path.Combine(StoreBuilder.StoreFolder(), spec.Id);
+        if (!Directory.Exists(folder))
+        {
+            return;
+        }
+
+        File.Delete(Path.Combine(folder, StoreBuilder.PackageFileName(spec.Version)));
+        File.Delete(Path.Combine(folder, HighResPack.HdPackageFileName(spec.Version)));
+        File.Delete(Path.Combine(folder, QuickPack.QuickPackageFileName(spec.Version)));
     }
 
     // The problem text when the starter's store packages could not be written (null when they were); half-written packages are deleted so the upload never picks them up.
@@ -96,10 +107,7 @@ internal static class BookCommands
         }
         catch (Exception e) when (e is InvalidOperationException or JsonException or IOException or InvalidDataException)
         {
-            string folder = Path.Combine(StoreBuilder.StoreFolder(), spec.Id);
-            File.Delete(Path.Combine(folder, StoreBuilder.PackageFileName(spec.Version)));
-            File.Delete(Path.Combine(folder, HighResPack.HdPackageFileName(spec.Version)));
-            File.Delete(Path.Combine(folder, QuickPack.QuickPackageFileName(spec.Version)));
+            DeleteHalfWrittenPackages(spec);
             return $"{book.Stem} did not build: {e.Message}";
         }
     }
