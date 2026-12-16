@@ -15,6 +15,8 @@ Open slices only. Finished slices (604 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 663 | Dino: remove every trace of the old on-device voice packs, and fix the wrong language counts | planned | | | [663](docs/plan/slices/663-dino-remove-dead-voice-pack-traces.md) |
+| 664 | Dino: seven new languages (it, pl, uk, ko, tr, ro, hi) in the app, every book with Gemini audio, the stores and the sites | planned (starts after 663) | | | [664](docs/plan/slices/664-dino-seven-new-languages.md) |
 | 651 | Dino iOS: the Record intro does not leave after the tap, sideways | planned (`ios-landscape-record` last read failing 2026-12-15 19:42 UTC; five later dinoreader-ios-sim runs also failed, the newest 49692320135 on "Subscription flip verdict", whose log has no landscape-record line; suspect `RecordIntroPage.StartAsync`/`BusyGuard`, unproven; Android part unproven; evidence in the "Hand-over to Slice 651" paragraph of the 652 file) | | | [651](docs/plan/slices/651-dino-ios-record-intro-does-not-leave.md) |
 | 648 | Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts) | Planned, nothing built (checked 2026-12-16, origin/main ca26fbade); start at parts A and B, no outside wait | | | [648](docs/plan/slices/648-dino-store-redesign.md) |
 | 647 | Dino: store prices load reliably for new users (start-up read, retries, saved prices, honest counts) | in progress: part A merged (#2048); parts B (saved prices), C (failure message), D (honest counts) and A1 (store console read) open; no wait on A any more | #2048 | | [647](docs/plan/slices/647-dino-store-prices-load-reliably.md) |
