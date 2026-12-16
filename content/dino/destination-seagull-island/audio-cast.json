@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "narrator": {
+    "voice": "Hali",
+    "style": "warm, gentle, expressive storyteller voice for young children"
+  },
+  "characters": {
+    "Seagull": {
+      "voice": "Cleo",
+      "style": "a young, bright, bouncy little girl's voice for young children",
+      "direction": "bouncy, excitable and chatty, full of love"
+    },
+    "Granny Seagull": {
+      "voice": "Gacrux",
+      "style": "a warm, gentle, older grandmother's voice, loving and soft for young children",
+      "direction": "warm, kind and cuddly"
+    },
+    "Grampy Seagull": {
+      "voice": "Sadaltager",
+      "style": "a warm, gentle, older grandfather's voice, kind and a little booming for young children",
+      "direction": "warm, playful and loving"
+    },
+    "Kathryn": {
+      "voice": "Kore",
+      "style": "a bold, bright, cheerful grown-up woman's voice, a kind pirate captain for young children",
+      "direction": "bold, cheerful and full of adventure"
+    },
+    "Pancake Polly": {
+      "voice": "Sulafat",
+      "style": "a warm, bubbly grown-up woman's voice, a jolly pirate cook for young children",
+      "direction": "warm, jolly and bouncy"
+    },
+    "Grandma Seagull": {
+      "voice": "Vindemiatrix",
+      "style": "a warm, gentle, older grandmother's voice, kind and soft for young children",
+      "direction": "warm, kind and reassuring"
+    },
+    "Grandpa Seagull": {
+      "voice": "Orus",
+      "style": "a warm, gentle, older grandfather's voice, jolly and a little booming for young children",
+      "direction": "warm, jolly and playful"
+    },
+    "Cousin Seagull": {
+      "voice": "Laomedeia",
+      "style": "a small, bright, playful little boy's voice for young children",
+      "direction": "bouncy, shy and sweet"
+    }
+  },
+  "lines": [
+    {
+      "speaker": null,
+      "source": "Welcome, Seagull!",
+      "direction": "a whole happy crowd of family shouting it together, loud, joyful and welcoming"
+    }
+  ],
+  "audioPacks": {
+    "ar": {
+      "version": 1,
+      "hash": "5e79871447d8587e1b1e359066dc6782d8b7ff6afdddca3192788b250dc73c57",
+      "bytes": 3579168,
+      "listenSeconds": 589,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "da": {
+      "version": 1,
+      "hash": "356be22e795052776a19a269e2f8fc906a41355d4f3472e88a76e3b2fb10614b",
+      "bytes": 2994360,
+      "listenSeconds": 495,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "de": {
+      "version": 1,
+      "hash": "2b963e600581617f813adca6eebe23df0d5fc37283caf2e70ffbf382767870a2",
+      "bytes": 3223443,
+      "listenSeconds": 533,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "en": {
+      "version": 1,
+      "hash": "5c77657044d181237513047874d50574529956a4e2578664e940865c07c0ab88",
+      "bytes": 3157778,
+      "listenSeconds": 518,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "es": {
+      "version": 1,
+      "hash": "294f02ebb705aab796d026c322d91bf35ae51f0f08e6818561c132751ce65ba3",
+      "bytes": 3581546,
+      "listenSeconds": 585,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "fa": {
+      "version": 1,
+      "hash": "ce9ba5d54da3f962cbfe20f112a33c014b79b77befb30b51abc9ea77fba82287",
+      "bytes": 3589300,
+      "listenSeconds": 592,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "fi": {
+      "version": 1,
+      "hash": "75ab8ff904c4b212eeb68540b33a76abd5da460e77477e05e117fd00435af5c9",
+      "bytes": 3333387,
+      "listenSeconds": 548,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "fr": {
+      "version": 1,
+      "hash": "4719266ddf4fdfebadb3c7307d42cacd6cc5caf16d4891c104695075996b20b0",
+      "bytes": 3179202,
+      "listenSeconds": 525,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "ja": {
+      "version": 1,
+      "hash": "b50bd8327df8dffa7ed509e6a3b19c7ea2ab2ceb7dc04c670e41482c68120883",
+      "bytes": 3633089,
+      "listenSeconds": 597,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "nb": {
+      "version": 1,
+      "hash": "14ae63787af195e391ea68feac978d1c7c9f497d9f0631f5b3718e38b2dd0edc",
+      "bytes": 3120337,
+      "listenSeconds": 516,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "nl": {
+      "version": 1,
+      "hash": "4a11d64e1edcdac88ba234325ade76e39a4076b3718fb9f1d6346f888fc559ec",
+      "bytes": 3080193,
+      "listenSeconds": 504,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "pt": {
+      "version": 1,
+      "hash": "861145ef875ca6014d4a8c2832b497eee2f0f8a31913eda155603c432dc3739c",
+      "bytes": 3423246,
+      "listenSeconds": 566,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "ru": {
+      "version": 1,
+      "hash": "c4d73e754b5893917b68ccbae412bd7449a98fbf6fb724b19a6a5a5789cecd19",
+      "bytes": 3467442,
+      "listenSeconds": 573,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "sv": {
+      "version": 1,
+      "hash": "d4c83ff65d7782b124bc385e389ba3e242f7dc7e415fd2790235f2bfb7deb3bf",
+      "bytes": 3251223,
+      "listenSeconds": 536,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "zh": {
+      "version": 1,
+      "hash": "cde0dcff0a7f7839f3e35fa4f1c56b53cc34f2cb22da29b683a44bd80f7b6574",
+      "bytes": 3318064,
+      "listenSeconds": 546,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    }
+  }
+}
