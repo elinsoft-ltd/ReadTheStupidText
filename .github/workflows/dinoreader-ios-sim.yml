@@ -410,6 +410,16 @@ jobs:
             FLOW_RUN="$RUNNER_TEMP/flow.yaml"
             # Drop the expect-log markers from the copy Maestro runs (it never reads them); the "Check the expect-log markers" step reads them from the original flows and the app log (Slice 636 item 53a).
             sed -e "s/^appId: .*/appId: $BUNDLE_ID/" -e "/^# expect-log:/d" "$flow_file" > "$FLOW_RUN"
+            # Slice 621 item 19: a flow's `runFlow: file: helpers/<name>.yaml` is looked up next to the copy in $RUNNER_TEMP, so the flow's helpers folder is copied there too, with the same appId swap.
+            helpers_src="$(dirname "$flow_file")/helpers"
+            rm -rf "$RUNNER_TEMP/helpers"
+            if [ -d "$helpers_src" ]; then
+              mkdir -p "$RUNNER_TEMP/helpers"
+              for helper in "$helpers_src"/*.yaml; do
+                [ -f "$helper" ] || continue
+                sed -e "s/^appId: .*/appId: $BUNDLE_ID/" "$helper" > "$RUNNER_TEMP/helpers/$(basename "$helper")"
+              done
+            fi
             if ! grep -q "^appId: $BUNDLE_ID\$" "$FLOW_RUN"; then
               echo "::error::the appId line of $flow_file was not swapped for $BUNDLE_ID"
               echo "FLOW FAIL $flow_file (appId not swapped)"
