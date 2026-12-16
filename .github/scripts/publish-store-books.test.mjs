@@ -12,6 +12,39 @@ import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, 
 
 import { FREE_BUCKET_NAME, accessOfMeta, builtMetaOf, lazyFreeBucketApi,deleteBeforeDelisting, deletePaidPublicFiles, deletePublicBook, planPaidCleanup, knownPublicKeys, knownStateOfMeta, freeBucketApi, freeWranglerArgs, isPublicCopy, nextCursorOf, storyIdOfKey, withPublicCopy } from './publish-store-books.mjs';
 
+import { holdUnsellable, productIdsToCheck, saleContentOf } from './publish-store-books.mjs';
+
+// Slice 662: a new paid book is listed only when it can be bought.
+const PAID_NEW = { id: 'paid-new', version: 1, liveVersion: null, outcome: Outcome.Upload };
+const FREE_NEW = { id: 'free-new', version: 1, liveVersion: null, outcome: Outcome.Upload };
+const PAID_LIVE = { id: 'paid-live', version: 2, liveVersion: 1, outcome: Outcome.Upload };
+const CONTENT662 = new Map([
+    ['paid-new', { stem: 'paid-new', info: { id: 'paid-new', kind: 'Store' } }],
+    ['free-new', { stem: 'free-new', info: { id: 'free-new', access: 'free' } }],
+    ['paid-live', { stem: 'paid-live', info: { id: 'paid-live' } }],
+]);
+const contentOf662 = (id) => saleContentOf(CONTENT662, id);
+
+test('Slice 662: only a new paid book is checked; free and already-live books are not', () => {
+    assert.deepEqual(productIdsToCheck([PAID_NEW, FREE_NEW, PAID_LIVE], contentOf662), ['uk.sirous.dinoreader.book.paid_new']);
+});
+
+test('Slice 662: a new paid book that is not ready is held with what is missing; a ready one, a free one and a live one go ahead', () => {
+    const lines = ['  Google Play: ready', '  App Store: waiting for Apple review'];
+    const held = holdUnsellable([PAID_NEW, FREE_NEW, PAID_LIVE], contentOf662, new Map([['uk.sirous.dinoreader.book.paid_new', { ready: false, lines }]]));
+    assert.equal(held[0].outcome, Outcome.Held);
+    assert.deepEqual(held[0].missing, lines);
+    assert.deepEqual(held.slice(1), [FREE_NEW, PAID_LIVE]);
+    const ready = holdUnsellable([PAID_NEW], contentOf662, new Map([['uk.sirous.dinoreader.book.paid_new', { ready: true, lines }]]));
+    assert.deepEqual(ready, [PAID_NEW]);
+});
+
+test('Slice 662: a book the readiness check never answered for is held, and the summary names it', () => {
+    const held = holdUnsellable([PAID_NEW], contentOf662, new Map());
+    assert.equal(held[0].outcome, Outcome.Held);
+    assert.match(summaryText(held, []), /held paid-new: not listed until it can be bought/);
+});
+
 // Slice 570: the public copy of a free book's files, and the delete when a book turns paid or is delisted.
 const ID570 = 'a'.repeat(32);
 const upload570 = (name, folder = '/b') => ({ name, key: `dinoreader/stories/${ID570}/${name}`, path: `${folder}/${name}`, contentType: 'application/octet-stream' });

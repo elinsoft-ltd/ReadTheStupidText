@@ -37,12 +37,14 @@ order and states. In short:
   turn out to be bad"). Every correction round stays `transcribed` and fixes the English, the Farsi and the glossary
   together, then re-renders the changed Farsi clips and republishes the page.
 - **`text-approved`** only on the owner's own words. Then the writer translates the other 13 languages (step 1). All 14
-  pass → `translated`.
+  pass → `translated`. **The same docs PR that sets `text-approved` also starts the book's store products (Slice 662):** the push of
+  `book-plan.md` to `main` runs `.github/workflows/dino-book-store-products.yml`, which makes the Google Play, App Store and Microsoft
+  products while translation goes on; the coordinator reads that run's result (see step 7b) and reports each store. No further ask.
 - **One book in `illustrating`** at a time, the highest `translated` row. A high-priority book pauses it
   (`illustration-paused`): running page groups finish, no new group starts, and the paused book resumes first when
   the priority book is drawn.
 - **`waiting-for-final-approval`** when the full review passed and `check-audio` prints no gap. The owner's
-  approval starts step 7 and 7b; the docs change that ships the book also removes its row.
+  approval starts step 7 (the store products already exist since `text-approved`, step 7b only reads them); the docs change that ships the book also removes its row.
 - Every state change: a small docs PR to `main` editing only that book's row (state, branch / PR, date).
 
 ## Who does what
@@ -153,7 +155,7 @@ never stops, delays or fails a book; never wait on a report.**
   | `book-illustrate-finish` | `book/illustrate-finish` | illustrator (`finish`, or `all`) |
   | `book-review`, `book-review-r2`, ... | `book/review` | reviewer (full; **a rerun after a FAIL gets a new step id and label** such as `book-review-r2` / "Review 2", so the first run's `findings` count is kept; the same for `story-text-review-r2`, and any redo of a step) |
   | `book-build` | `book/build` | coordinator |
-  | `book-store-product` | `book/store-product` | coordinator (step 7b) |
+  | `book-store-product` | `book/store-product` | coordinator (step 7b: reads the job's run at text approval, and the ship-time readiness) |
   | `book-farsi-review` | `book/farsi-review` | farsi-review (a later, separate flow, Slice 154; the coordinator adds the step when it starts the review and names it in that brief) |
 
 - **`story/owner-read` is sent as a `blocked` step with `waits_on: "owner"`** and a note naming what it waits on, from the moment the English goes to the user until they approve it; put the question in the card's `needs_you` ("Read the English and Farsi of <stem>, listen to the Farsi, and pick the voices", with the link) and its `after_answer`. **While the question is open the coordinator resends the same `needs_you` and `after_answer` in every `report_progress` (a report without them clears the question), keeps the step `blocked` with its note, and reports at least every 5 minutes.** The turn the user approves it sends `needs_you: null` and sets the step `done`.
@@ -433,16 +435,21 @@ One private page (an Artifact) per book shows every cover, page and back cover w
 - After merge, `dino-store.yml`'s `publish-store` job uploads every book whose content hash differs from the live store's, as live + 1 (Slice 158, 239; `tools/dino/upload-store-story.ps1 <id>` is the manual fallback: new `story-v<n>.dino`,
   `meta.json` last; never overwrite a version).
 
-## 7b. Set up the book's sale product (the last step; the book is not delivered without it)
+## 7b. The book's sale product (made at text approval by a job; the ship step only reads it)
 
 The user, 2026-11-18: Love from Seagull Island went live in the store but showed "cannot be bought right now", because
-nothing creates a new paid book's in-app product. The session that makes a book does not end, or hand the book over as
-done, until the book is in the live store **and** its product exists in every store. Right after `publish-store` uploads it:
+nothing created a new paid book's in-app product; again on 2026-12-16 for Destination Seagull Island. The owner then
+(2026-12-16): giving approval for the Farsi text is enough, the products are made right when the book goes to translation
+(Slice 662). So the products are **not** made here any more:
 
-- Confirm the book is live: `https://dinoreader.sirous.uk/api/stories` lists its id with `access` and `productId`. A book
-  with `access: "free"` needs no product; stop here.
-- For a paid book, the products are part of the ship step, never an optional follow-up. Not shipped until this exits 0 with `created`, `completed` or `exists` for all three stores (a `failed` or `rate limited` line or a non-zero exit means products are missing: rerun, or report the store).
-- Run `node .github/scripts/store-products-local.mjs --apply --book <stem>` (Slice 411), where `<stem>` is the book's folder name under `content/dino/`, for example `node .github/scripts/store-products-local.mjs --apply --book ali-baba` (`ali_baba` is accepted too). The run asks each store first, so it is also the check: a rerun is safe, and a dry run (no `--apply`) only prints the plan, it does not read the stores. It loads the
+- **At text approval** the docs PR that sets `text-approved` in `book-plan.md` runs `.github/workflows/dino-book-store-products.yml` on `main`
+  (also by hand, optional input `book`): for each row at `text-approved` or later it runs `store-products.mjs --apply --from-book-plan --book <stem>`
+  (title from `content/dino/<stem>/book.json`, else from the row). Read that run (`gh run list --workflow dino-book-store-products.yml`) and report each store's outcome; a red run is fixed
+  or reported before the book moves on. Apple's IAP review takes a day or two (a *Watch* line, not a blocker for translating).
+- **At ship time** only read: `node .github/scripts/book-store-ready.mjs <stem>` prints one line per store (`ready`, `missing`, `waiting for Apple review`) and exits 1 when the book cannot be bought yet.
+  `publish-store-books.mjs --require-sale-products` (the store workflow) and the weekly new-books push hold a new paid book that is not ready, so a book is never listed or announced before it can be bought; the other books go ahead.
+- A book that is free needs no product: its `book.json` says `access: "free"`, and **its `book-plan.md` row says `access: free` as an item of its State cell from planning on** (e.g. "`planned` (access: free)"), because at `text-approved` the book's folder is still on its own branch and the job reads only the row. A row without it is treated as paid.
+- By hand (a rerun, or a book the job could not finish) the same script still runs on the desk: `node .github/scripts/store-products-local.mjs --apply --book <stem>` (Slice 411), where `<stem>` is the book's folder name under `content/dino/`, for example `node .github/scripts/store-products-local.mjs --apply --book ali-baba` (`ali_baba` is accepted too). The run asks each store first, so it is also the check: a rerun is safe, and a dry run (no `--apply`) only prints the plan, it does not read the stores. It loads the
   keys from `D:/secrets` itself without printing them, and creates the book's product in Play (one-time product, activated),
   App Store Connect (non-consumable, listing, price) and Partner Center (add-on with price `Tier1012` = USD 0.99, en-us listing,
   committed). `--book` never touches the subscription products. Existing products are left alone, a half-made one is completed.

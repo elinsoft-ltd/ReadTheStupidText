@@ -25,7 +25,7 @@ const MAX_OFFSET_MINUTES = 14 * 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_STATE_FILE = "new-books-push-state.json";
 
-export const emptyState = () => ({ weekKey: null, since: null, count: 0, sent: [], lastSendAt: null });
+export const emptyState = () => ({ weekKey: null, since: null, count: 0, sent: [], lastSendAt: null, pending: [] });
 
 /** Pure: the topic of a language and a UTC offset in minutes (same text as the app computes). */
 export function topicName(language, offsetMinutes) {
@@ -56,21 +56,39 @@ export function weekKeyOf(nowMs) {
 }
 
 /** Pure: the books added after `afterMs`, as { count, since } where since = earliest addedAt minus one second (ISO) or null. */
-export function pickBatch(stories, afterMs, nowMs) {
+export function pickBatch(stories, afterMs, nowMs, pendingIds = []) {
+  const pending = new Set(pendingIds);
   const times = (stories ?? [])
-    .map((story) => Date.parse(story?.addedAt ?? ""))
-    .filter((time) => Number.isFinite(time) && time > afterMs && time <= nowMs);
+    .map((story) => ({ time: Date.parse(story?.addedAt ?? ""), id: story?.id }))
+    .filter(({ time, id }) => Number.isFinite(time) && (time > afterMs || pending.has(id)) && time <= nowMs) // a book held earlier (Slice 662) counts once it is ready, whatever its age
+    .map(({ time }) => time);
   if (times.length === 0) return { count: 0, since: null };
   return { count: times.length, since: new Date(Math.min(...times) - 1000).toISOString() };
 }
 
-/** Pure: the state for this run. The first run of a week fixes the week's batch; later runs keep it. */
-export function stateForRun(state, nowMs, stories) {
+/** Pure (Slice 662): the paid stories of a list, as `{ id, productId }`; a story is paid unless its access is "free" (the Worker's rule). */
+export function paidStories(stories) {
+  return (stories ?? []).filter((story) => story?.access !== "free" && typeof story?.productId === "string" && story.productId !== "").map((story) => ({ id: story.id, productId: story.productId }));
+}
+
+/** Pure (Slice 662): the stories without the paid ones whose products are not all ready (`readiness` is book-store-ready.mjs's Map<productId, { ready }>), so the message never announces a book nobody can buy yet. Returns { stories, held }. */
+export function withoutUnsellable(stories, readiness) {
+  const unsold = new Set(paidStories(stories).filter(({ productId }) => readiness.get(productId)?.ready !== true).map(({ id }) => id));
+  return { stories: (stories ?? []).filter((story) => !unsold.has(story?.id)), held: [...unsold], heldStories: (stories ?? []).filter((story) => unsold.has(story?.id)) };
+}
+
+/**
+ * Pure: the state for this run. The first run of a week fixes the week's batch; later runs keep it. `held` are the listed stories left out because they cannot be bought yet (Slice 662):
+ * their ids stay in `pending`, and a later week's batch takes them once they are ready, even though the week's `lastSendAt` has passed their `addedAt`.
+ */
+export function stateForRun(state, nowMs, stories, held = []) {
   const weekKey = weekKeyOf(nowMs);
   if (state?.weekKey === weekKey) return state;
   const afterMs = state?.lastSendAt ? Date.parse(state.lastSendAt) : nowMs - 7 * DAY_MS;
-  const batch = pickBatch(stories, afterMs, nowMs);
-  return { weekKey, since: batch.since, count: batch.count, sent: [], lastSendAt: new Date(nowMs).toISOString() };
+  const wasPending = new Set(state?.pending ?? []);
+  const batch = pickBatch(stories, afterMs, nowMs, [...wasPending]);
+  const pending = held.filter((story) => wasPending.has(story?.id) || Date.parse(story?.addedAt ?? "") > afterMs).map((story) => story.id);
+  return { weekKey, since: batch.since, count: batch.count, sent: [], lastSendAt: new Date(nowMs).toISOString(), pending };
 }
 
 /** Pure: the topics to send now: every language at every due offset not yet in `sent`. */
@@ -135,9 +153,9 @@ async function sendOne(url, token, payload, fetchFn) {
  * Sends what is due. Returns { state, sent, failed, plan }. `dryRun` builds the plan and sends nothing. `testTopic` sends one message
  * to that topic (a phone subscribed to it) with the current batch or, with none, a since of one day ago, and changes no state.
  */
-export async function run({ nowMs, state, stories, account, fetchFn, dryRun = false, testTopic = null, log = () => {}, save = () => {} }) {
+export async function run({ nowMs, state, stories, held = [], account, fetchFn, dryRun = false, testTopic = null, log = () => {}, save = () => {} }) {
   if (testTopic) return runTest({ nowMs, account, fetchFn, dryRun, testTopic, state, log });
-  const next = stateForRun(state ?? emptyState(), nowMs, stories);
+  const next = stateForRun(state ?? emptyState(), nowMs, stories, held);
   if (next.count === 0 || !next.since) { log(`no new books this week (${next.weekKey}): nothing sent`); return { state: next, sent: [], failed: [], plan: [] }; }
   const plan = dueTopics(nowMs, next.sent);
   log(`${next.count} new book(s) since ${next.since}; ${plan.length} topic(s) due`);
@@ -176,22 +194,35 @@ function readState(file) {
 }
 
 function parseArgs(argv) {
-  const args = { dryRun: false, testTopic: null, stateFile: DEFAULT_STATE_FILE };
+  const args = { dryRun: false, testTopic: null, stateFile: DEFAULT_STATE_FILE, requireSaleProducts: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--dry-run") args.dryRun = true;
+    else if (argv[i] === "--require-sale-products") args.requireSaleProducts = true;
     else if (argv[i] === "--test-topic") args.testTopic = argv[++i];
     else if (argv[i] === "--state") args.stateFile = argv[++i];
   }
   return args;
 }
 
+/** Slice 662: drops the paid books whose store products are not all ready (read-only store check, keys from the environment) and says which. */
+async function sellableOnly(stories) {
+  const paid = paidStories(stories);
+  if (paid.length === 0) return { stories, heldStories: [] };
+  const { readinessOrHeld } = await import("../../../.github/scripts/book-store-ready.mjs");
+  const readiness = await readinessOrHeld([...new Set(paid.map(({ productId }) => productId))]); // an unreadable store holds the paid books, never the whole push
+  const { stories: kept, held, heldStories } = withoutUnsellable(stories, readiness);
+  for (const id of held) console.log(`not announced: ${id} cannot be bought yet\n${readiness.get(paid.find((story) => story.id === id).productId).lines.join("\n")}`);
+  return { stories: kept, heldStories };
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const account = process.env.FCM_SERVICE_ACCOUNT_JSON ? JSON.parse(process.env.FCM_SERVICE_ACCOUNT_JSON) : null;
   if (!account && !args.dryRun) { console.error("FCM_SERVICE_ACCOUNT_JSON is not set"); process.exit(1); }
-  const stories = (await (await fetch(STORIES_URL)).json()).stories ?? [];
+  const listed = (await (await fetch(STORIES_URL)).json()).stories ?? [];
+  const { stories, heldStories } = args.requireSaleProducts ? await sellableOnly(listed) : { stories: listed, heldStories: [] };
   const save = (state) => writeFileSync(args.stateFile, JSON.stringify(state));
-  const result = await run({ nowMs: Date.now(), state: readState(args.stateFile), stories, account, fetchFn: fetch, dryRun: args.dryRun, testTopic: args.testTopic, log: console.log, save: args.dryRun || args.testTopic ? undefined : save });
+  const result = await run({ nowMs: Date.now(), state: readState(args.stateFile), stories, held: heldStories, account, fetchFn: fetch, dryRun: args.dryRun, testTopic: args.testTopic, log: console.log, save: args.dryRun || args.testTopic ? undefined : save });
   if (!args.dryRun && !args.testTopic) writeFileSync(args.stateFile, JSON.stringify(result.state));
   console.log(`sent ${result.sent.length}, failed ${result.failed.length}, planned ${result.plan.length}`);
   if (result.failed.length > 0) process.exit(1);
