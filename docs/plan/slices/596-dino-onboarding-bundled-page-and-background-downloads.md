@@ -3,6 +3,8 @@
 
 *Planned 2026-12-10.*
 
+*Plan cleanup check 2026-12-16 (origin/main 8318df172): keep open, still not started. `git grep` finds no `DownloadPlan`, `CoverProgress` or `shelf_arrived` in `src`/`worker`; no `onboarding-sample` file; `ShowGetting` still at `FirstBooksPage.cs:478,509` and `FirstBooksPage.Covers.cs:139`; no open onboarding PR, no 596 branch. All 11 work items open, own work, no outside wait inside the slice.*
+
 *Plan cleanup check 2026-12-15 (origin/main d6e57e9b4): keep open, still not started. `git grep` finds no `DownloadPlan`, `CoverProgress` or `shelf_arrived` in `src`/`worker`; no `onboarding-sample` file; `ShowGetting` still at `FirstBooksPage.cs:478,509` and `FirstBooksPage.Covers.cs:139`; no open onboarding PR. All 11 work items open, own work, no outside wait inside the slice. The kill-criterion Watch (plan.md line 157) cannot fire: the event does not exist and no release carries this slice.*
 
 *Plan cleanup check 2026-12-13, second pass (origin/main 7679a3e71): keep open, unchanged; still no `DownloadPlan`, `CoverProgress`, `shelf_arrived` or `onboarding-sample`, `ShowGetting` still present, no open onboarding PR.*
