@@ -458,6 +458,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 618 | Dino: a clearer ⋮ button on each book of the unlocked shelf, and a one-time tip that points at it | built, merged #1905 (items 2-6) and #2061 (afbda9c9c, item 7); checks in unverified.md | #1905, #2061 | | [618-dino-shelf-menu-button-and-first-unlock-tip.md](../slices/618-dino-shelf-menu-button-and-first-unlock-tip.md) |
 | 561 | Dino: the iOS checks that need no real iPhone run on the simulator (improvement batch, priority 3) | built, done 2026-12-15: batches 1-12 merged (#1787, #1874, #1916, #1924, #1970, #1978, #2018, #2050); every simulator row has a flow that ran; failed checks are Slices 646, 650, 651, 652, 653; passed/stay lists in the slice file | #1787, #1874, #1916, #1924, #1970, #1978, #2018, #2050 | | [561-dino-ios-checks-on-the-simulator.md](../slices/561-dino-ios-checks-on-the-simulator.md) |
 
+| 625 | Dino: scripted touch-drag and iOS simulator checks for reorder mode on a long shelf | built, merged #2034 and #2106 (item 5 became Slice 665; real-iPhone drag check in unverified.md) | #2034, #2106 | | [625-dino-reorder-touch-drag-and-ios-simulator-checks.md](../slices/625-dino-reorder-touch-drag-and-ios-simulator-checks.md) |
+
 ## Shared
 
 | # | Slice | Status | PR | Story | File |
