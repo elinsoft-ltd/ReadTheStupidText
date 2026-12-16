@@ -1,6 +1,8 @@
 ### Slice 480 — Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone
 **Product:** Dino
 
+*Plan cleanup 2026-12-16 (00:12 check): keep open, unchanged since 2026-12-15. Read live: no commit on `origin/main` since 2026-12-15 touches `dino-store-shots.ps1`, `recording-lock.ps1`, `store-landscape` or `tools/dino/promo/youtube` (`git log`, empty); `assets/footage` is still the old tree; `partner-center-read.yml` has no run in `gh run list`. The host is not idle (tasklist: qemu-system-x86_64 pid 7448 and nine node processes), so item 3 cannot be run by this check; it is own work for an idle host. Items 3, 4, 6, item 5's upload and the three check nits are open; the store pushes stay the Outstanding work line (owner's ask that turn). No owner report on the trailer after 2026-11-29 14:45 (user-says).*
+
 *Built 2026-12-06: items 1 and 2 (the recording lock and the choppy-clip failure) are built and pass the self-tests, merged as PR #1595 (2026-12-06, `[skip ci]`, not live until the next release without the marker). Items 3-5 are live VM or owner steps, not run; item 6 waits on item 5's ids. See Not yet verified.*
 
 *Plan cleanup 2026-12-05: keep open, not started. Read on origin/main: no recording lock under `tools/`, `Save-Clip` still only counts late frames (`dino-store-shots.ps1:198-209`, `$slow++`), only the rule line in `tools/CLAUDE.md` exists. Items 1-4 are this slice's own work and all open. Item 5's push after the owner's go and the YouTube takedown moved to an Outstanding work line (outside wait on the owner's ask). Draft PR #1430 (Slice 403, open) overlaps this slice's Touches, which is why waves have not claimed it.*

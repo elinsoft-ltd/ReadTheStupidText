@@ -4,6 +4,8 @@
 
 *Plan-cleanup check 2026-12-15: keep open, nothing built yet. Item 7 confirmed on origin/main: `git grep SystemTheme origin/main -- src` shows `SystemTheme.Raise` only in Platforms/Android/MainActivity.cs:105 and Platforms/Windows/App.xaml.cs:15, none under Platforms/iOS. Items 1-6 are simulator screenshots with no code change since; no waits, no outside events, all items are the slice's own work.*
 
+*Plan-cleanup check 2026-12-16: keep open. Re-read origin/main: `git grep SystemTheme origin/main -- src` still shows `SystemTheme.Raise` only in Platforms/Android/MainActivity.cs:105 and Platforms/Windows/App.xaml.cs:15, none in Platforms/iOS, so item 7 is still open. Commits to src/Dino/DinoReader.App since 2026-12-15 (Slices 650, 655) touch other features, not these seven items. No waits; all seven are the slice's own work.*
+
 *Status: planned (from the 2026-12-14-1531 feedback loop; the bugs were seen in Slice 561's iOS simulator runs on the 2026-12-14 nights and had no slice).*
 
 Android and iOS are the same app: each fix checks Android shows the same screen right.
