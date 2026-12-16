@@ -383,20 +383,21 @@ public sealed class StoreStoryTests : IDisposable
 
     [Theory]
     [InlineData("A", 1)]
-    [InlineData("The Town Mouse and the Country Mouse", 5)]
-    [InlineData("Goldilocks and the Three Bears", 4)]
-    public void TheCoverTitle_WrapsOnWholeWords_AtTenLettersAtMost(string title, int lines)
+    [InlineData("The Town Mouse and the Country Mouse", 4)]
+    [InlineData("Goldilocks and the Three Bears", 3)]
+    [InlineData("Destination Seagull Island", 3)]
+    public void TheCoverTitle_WrapsOnWholeWords_AtMaxCharsPerLineAtMost(string title, int lines)
     {
         IReadOnlyList<string> wrapped = StoreCover.Wrap(title);
 
         Assert.Equal(lines, wrapped.Count);
-        Assert.All(wrapped, l => Assert.True(l.Length <= 10, l));
+        Assert.All(wrapped, l => Assert.True(l.Length <= StoreCover.MaxCharsPerLine, l));
     }
 
     [Fact]
     public void EveryStoreTitle_FitsTheCoverFont()
     {
-        Assert.All(Books.Store, s => Assert.All(StoreCover.Wrap(s.Title), l => Assert.True(l.Length <= 10 && l.All(c => c is ' ' or '!' or (>= 'A' and <= 'Z')), l)));
+        Assert.All(Books.Store, s => Assert.All(StoreCover.Wrap(s.Title), l => Assert.True(l.Length <= StoreCover.MaxCharsPerLine && l.All(c => c is ' ' or '!' or (>= 'A' and <= 'Z')), l)));
     }
 
     [Fact]
