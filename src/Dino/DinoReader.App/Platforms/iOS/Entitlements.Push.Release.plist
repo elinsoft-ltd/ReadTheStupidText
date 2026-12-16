@@ -5,5 +5,11 @@
 	<!-- Slice 470 P2: used only when GoogleService-Info.plist exists (DinoReader.App.csproj). Same as Entitlements.plist plus the push entitlement for the store builds; the rest still comes from the profile. -->
 	<key>aps-environment</key>
 	<string>production</string>
+	<!-- Slice 479 A2: Universal Links, same list as Entitlements.AppLinks.plist (this file wins in Release builds with GoogleService-Info.plist). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:dino.elinsoft.co.uk</string>
+		<string>applinks:dinoreader.sirous.uk</string>
+	</array>
 </dict>
 </plist>
