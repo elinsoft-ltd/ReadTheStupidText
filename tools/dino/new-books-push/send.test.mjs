@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { generateKeyPairSync } from "node:crypto";
 import { LANGUAGES, MESSAGES } from "./strings.mjs";
-import { allOffsets, buildMessage, dueTopics, emptyState, isDue, pickBatch, run, stateForRun, topicName, weekKeyOf } from "./send.mjs";
+import { allOffsets, buildMessage, dueTopics, emptyState, isDue, paidStories, pickBatch, run, stateForRun, topicName, weekKeyOf, withoutUnsellable } from "./send.mjs";
 
 const at = (iso) => Date.parse(iso);
 const SATURDAY_0300 = at("2026-12-12T03:00:00Z");
@@ -162,4 +162,41 @@ test("test topic sends once and changes no state", async () => {
   assert.equal(result.sent.length, 1);
   assert.deepEqual(result.state, emptyState());
   assert.equal(JSON.parse(calls[1].body).message.topic, "dino-new-books-en-p0100");
+});
+
+// Slice 662: the message never names a paid book nobody can buy yet.
+const STORIES_662 = [
+  { id: "ready", access: "paid", productId: "p.ready", addedAt: "2026-12-10T00:00:00.000Z" },
+  { id: "held", access: "paid", productId: "p.held", addedAt: "2026-12-10T00:00:00.000Z" },
+  { id: "free", access: "free", productId: null, addedAt: "2026-12-10T00:00:00.000Z" },
+  { id: "unchecked", access: "paid", productId: "p.unchecked", addedAt: "2026-12-10T00:00:00.000Z" },
+];
+
+test("paid stories are the ones with a product and not free", () => {
+  assert.deepEqual(paidStories(STORIES_662).map((story) => story.id), ["ready", "held", "unchecked"]);
+});
+
+test("a paid book that is not ready is left out of the batch, a ready one and a free one stay", () => {
+  const readiness = new Map([["p.ready", { ready: true }], ["p.held", { ready: false }]]);
+  const { stories, held } = withoutUnsellable(STORIES_662, readiness);
+  assert.deepEqual(stories.map((story) => story.id), ["ready", "free"]);
+  assert.deepEqual(held, ["held", "unchecked"]);
+  assert.equal(pickBatch(stories, at("2026-12-05T00:00:00Z"), SATURDAY_0300).count, 2);
+  assert.equal(pickBatch(withoutUnsellable(STORIES_662, new Map()).stories, at("2026-12-05T00:00:00Z"), SATURDAY_0300).count, 1);
+});
+
+test("Slice 662: a paid book held at the first push of a week is announced in a later week once it is ready", () => {
+  const free = { id: "free", addedAt: "2026-12-10T00:00:00.000Z" };
+  const seagull = { id: "seagull", addedAt: "2026-12-11T00:00:00.000Z" };
+  const week1 = stateForRun(emptyState(), SATURDAY_0300, [free], [seagull]);
+  assert.equal(week1.count, 1);
+  assert.deepEqual(week1.pending, ["seagull"]);
+  const stillHeld = stateForRun(week1, SATURDAY_0300 + 7 * 86400000, [], [seagull]);
+  assert.equal(stillHeld.count, 0);
+  assert.deepEqual(stillHeld.pending, ["seagull"], "a book still not ready stays pending");
+  const week3 = stateForRun(stillHeld, SATURDAY_0300 + 14 * 86400000, [seagull], []);
+  assert.equal(week3.count, 1);
+  assert.equal(week3.since, "2026-12-10T23:59:59.000Z");
+  assert.deepEqual(week3.pending, []);
+  assert.equal(stateForRun(week3, SATURDAY_0300 + 21 * 86400000, [seagull], []).count, 0, "announced once only");
 });
