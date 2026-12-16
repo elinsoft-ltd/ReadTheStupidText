@@ -75,20 +75,6 @@ public sealed class LanguageCastTests : IDisposable
     }
 
     [Fact]
-    public void Edits_PinInTheReadingLanguageOnly()
-    {
-        Story story = Make().WithCastIn("fa", Farsi);
-
-        CastEdit edit = CastEditor.SetCharacter(CastEditor.Open(story, "fa"), "mum", new StorytellerCharacter("x", "piper-fa:other", VoiceFlavour.Normal, Gender.Female, CharacterKind.Speaker, "X", "h"));
-        Story saved = CastEditor.Close(story, "fa", edit);
-
-        CastMember mum = saved.CastIn("fa").Single(m => m.CharacterId == "mum");
-        Assert.True(mum.Edited);
-        Assert.Equal("piper-fa:other", mum.VoiceId);
-        Assert.Equal(English, saved.CastIn("en"));
-    }
-
-    [Fact]
     public void ARoundTrip_KeepsEveryLanguagesCast()
     {
         Story story = Make().WithCastIn("fa", Farsi);

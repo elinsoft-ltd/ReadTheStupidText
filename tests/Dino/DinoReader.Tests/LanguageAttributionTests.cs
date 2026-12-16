@@ -40,19 +40,6 @@ public class LanguageAttributionTests
         Assert.Equal(new string?[] { first, second, first }, speakers);
     }
 
-    [Theory]
-    [MemberData(nameof(Dialogues))]
-    public void Two_characters_get_two_different_voices(string language, string text, string first, string second)
-    {
-        AttributionResult result = Run(language, text);
-        var voices = Enumerable.Range(0, 10).Select(i => new VoiceOption("v" + i, i < 5 ? Gender.Female : Gender.Male)).ToList();
-
-        VoiceCast cast = new VoiceCaster().Cast(result.Characters, voices, "v9");
-
-        Assert.NotEqual(cast.VoiceFor(first), cast.VoiceFor(second));
-        Assert.All(new[] { first, second }, name => Assert.NotNull(cast.VoiceFor(name)));
-    }
-
     // Dash dialogue with the tag after the dash line, no second dash (Slice 105); the comma before the tag and a ? before it both end the quote.
     [Theory]
     [InlineData("fi", "– Hei, sanoi Pekka.\n– Minne menet? kysyi Liisa.\n– Puutarhaan, vastasi Pekka.")]
@@ -275,18 +262,6 @@ public class LanguageAttributionTests
             Speakers(Run("zh", "“你好，”彼得说。“你好，”小红说。“天气真好，”她说。“是啊，”他说。")));
         Assert.Equal(new string?[] { "ピーター", "メアリー", "メアリー", "ピーター" },
             Speakers(Run("ja", "「やあ」とピーターは言った。「こんにちは」とメアリーは言った。「いい天気ね」と彼女は言った。「そうだね」と彼は言った。")));
-    }
-
-    [Fact]
-    public void A_voice_pack_with_two_voices_shares_them_among_three_characters()
-    {
-        AttributionResult result = Run("ru", "— Привет, — сказал Пётр.\n— Здравствуй, — сказала Мария.\n— Добрый день, — сказал Иван.");
-        var voices = new[] { new VoiceOption("m", Gender.Male), new VoiceOption("f", Gender.Female), new VoiceOption("n", Gender.Male) };
-
-        VoiceCast cast = new VoiceCaster().Cast(result.Characters, voices, "n");
-
-        Assert.Equal(3, cast.Assignments.Count);
-        Assert.Contains(cast.Assignments, a => a.IsShared);
     }
 
     private static List<string?> Speakers(AttributionResult r) =>

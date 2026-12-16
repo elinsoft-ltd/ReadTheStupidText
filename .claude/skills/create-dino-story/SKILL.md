@@ -172,7 +172,7 @@ never stops, delays or fails a book; never wait on a report.**
   pages, split on lines holding only `---`, dialogue as `"...," said <Name>.` so speaker attribution
   casts voices.
 - Read every page against rule 1 before anything else. Rewrite what fails.
-- Give every character a voice choice in the `cast` of the book's `book.json` (Slice 156; `dotnet run --project tools/dino/DinoReader.BookBuilder -- dump-voices` prints a mechanical starting point): a suggested roster id, gender, age, what it is and voice qualities; record them in the art record.
+- Give every character a voice choice in the `cast` of the book's `book.json` (Slice 156; `dump-voices` and the roster were removed in Slice 663): a suggested id, gender, age, what it is and voice qualities; record them in the art record.
 - **Back cover (Slice 237).** Every book ends on a silent credits page that is never read. The builder makes it from `book.json`: set `storyBy` (who wrote the story, names as written;
   `"traditional"` for a tale nobody owns) and `retold: true` for every book that is not the user's own. Own books: `storyBy` is the user's name (plus a co-author) and no `retold`.
   A classic needs its real original author, checked, never guessed (Potter, Aesop, Andersen, the Brothers Grimm...). The illustrator is Ashkan Sirous unless `illustration` says otherwise,
