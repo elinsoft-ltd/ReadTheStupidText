@@ -48,6 +48,7 @@ Books are sold one at a time today (Slice 346, live: `paidBooks.enabled` is `tru
 
 ## Decided by Claude (obvious behaviour; tell the user, change if they disagree)
 
+- **Replaced 2026-12-16 (owner, Decision 177, Slice 666): books from before and free-downloaded copies of a sold book are locked too, unless bought.**
 - **This narrows one Slice 346 rule.** Slice 346 says "nothing on the shelf is ever taken away or locked". That
   stays true for free books, bought books and books a family downloaded while everything was free (before
   `paidBooks.enabled` went on). Only a book whose sole reason to be on the device is the subscription can be locked.
