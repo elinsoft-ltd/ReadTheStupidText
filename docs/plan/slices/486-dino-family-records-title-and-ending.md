@@ -1,6 +1,8 @@
 ### Slice 486 — Dino: families record the title and the ending line too
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-16 (03:03 run, origin/main ca26fbade fetched): keep open, not started. `git grep` for RecordTitle/RecordEnding/TitleStep/EndingStep/FamilyTitle/FamilyEnding in src, tests and .maestro finds nothing; RecordPage.cs last touched by 557/481/403. Starts-after met. All 5 items open, own work, no outside waits; nothing moved out.*
+
 *Plan-cleanup check 2026-12-16 (00:12 run, origin/main fetched): keep open, not started. `git grep` for RecordTitle/RecordEnding/TitleStep/EndingStep/FamilyTitle/FamilyEnding in src, tests and .maestro finds only BookSheet record-pill labels; RecordPage.cs last touched by 557/481/403. Starts-after met. All 5 items open, own work, no outside waits; nothing moved out.*
 
 *Plan-cleanup check 2026-12-15 (19:00 run, origin/main fetched): keep open, not started. `git grep` for RecordTitle/RecordEnding/TitleStep/EndingStep/FamilyTitle/FamilyEnding in src, tests and .maestro finds only BookSheet record-pill labels; RecordPage.cs last touched by 557/481/403. Starts-after met (485 built, #1976). All 5 items open, own work, no outside waits; nothing moved out.*
