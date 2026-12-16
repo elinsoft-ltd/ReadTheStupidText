@@ -104,7 +104,7 @@ Defaults the user accepted (not argued):
 
 ### D. Old versions (live, at switch-on)
 
-- [ ] When paid books go live for everyone, set `minVersion` for Dino to `1.124.0` in the remote config through its
+- [x] **Done 2026-12-16 (owner: "it is already set to a higher version"; live `/api/app-config` read 2026-12-16: minVersion android 1.131.1, ios 1.136.0, windows 1.136.3, paidBooks on).** When paid books go live for everyone, set `minVersion` for Dino to `1.124.0` in the remote config through its
   normal route (Slice 132), and record the date here. Not before: with the switch off, old apps still get free books.
 
 ## Built
@@ -228,7 +228,7 @@ New strings, all 15 `AppResources.<lang>.resx` (Dino) and the RTST `.resx`/`.res
 - iOS TestFlight: one refused Get.
 - Native read of the new strings in the 14 non-English languages.
 - Dino shop: a failed Get while a background book update downloads the same book at the same moment (`StoreClient._downloadErrors` is keyed by book id; check3 #2).
-- Part D: the `minVersion` change to `1.124.0` is open until paid books are switched on for everyone.
+- Part D: done 2026-12-16, nothing left (live minVersion is already above 1.124.0, paid books are on).
 
 #### For CLAUDE.md (lifted 2026-11-13)
 
