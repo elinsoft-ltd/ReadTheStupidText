@@ -51,6 +51,10 @@ Related, for context only: Slice 384 (docs/plan/slices/384-dino-subscription.md)
 - D:\ReadTheStupidText-worktrees\reviews\s590-medium-3.md
 - Suite: D:\ReadTheStupidText-worktrees\reviews\s590-suite.md
 
+## Watch (Slice 590)
+
+Rewritten 2026-12-16 (Slice 660 item 14). The device count is `COUNT(DISTINCT blob16)`, the per-launch session id (Slice 250); `index1` is the event name (`worker/events/batch.ts` line 44), not a device, and Dino has no install or device id by design. Query run 2026-12-16 (read-only, `analytics-query` route, token `CF_ANALYTICS_READ_TOKEN`): `SELECT blob6, COUNT() AS n, COUNT(DISTINCT blob16) AS sessions FROM dino_usage WHERE blob7='ios' AND timestamp > NOW() - INTERVAL '7' DAY GROUP BY blob6 ORDER BY blob6`, plus the same with `blob1='fallback' AND blob9 LIKE 'store:%'` grouped by `blob6, blob9`. Baseline 1.136.5: 64 sessions, `store:prices_missing` 45 rows in 42 sessions. On versions >= 1.138.4 there are 4 sessions (1.140.0, 1.140.1, 1.140.2, 1.140.4, one each): 1 `prices_missing` on 1.140.0, 1 `prices_missing` and 1 `billing_error` on 1.140.1, none on 1.140.2 or 1.140.4. Trigger: due at 30 distinct sessions on iOS versions >= 1.138.4 in 7 days (now 4); then write the share of sessions with `prices_missing` or `billing_error` against the 1.136.5 baseline here. Full text: `docs/plan/notes/2026-12-16-outstanding-detail.md`.
+
 ## Not yet verified
 
 Four checks (the event rate after the fix, the iOS compile, the iOS price-load path on a device or TestFlight build, why Saudi Arabia is the hot spot) are lines under Slice 590 in `docs/plan/unverified.md`; none is a box here.

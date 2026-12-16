@@ -2634,7 +2634,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			ContentHeader.IsVisible = headerVisible; // Slice 418: beside a rail the title row (tab name, chip, flag) shows on every tab; under a bar the header above it does
 		}
 
-		MainThreadSpans.AfterLayout(nameof(ApplyTabShape)); // Slice 606 part 2, Debug: the platform layout that follows (b: 771 ms after this returned)
+		MainThreadSpans.AfterLayout(nameof(ApplyTabShape), this); // Slice 606 part 2, Debug: the platform layout that follows (b: 771 ms after this returned)
 	}
 
 	private void OnOpenRequested(object? sender, EventArgs e) => BackgroundWork.Run(FallbackArea.Ui, () => OpenRequestedAsync(sender), FallbackReason.TapFailed);
