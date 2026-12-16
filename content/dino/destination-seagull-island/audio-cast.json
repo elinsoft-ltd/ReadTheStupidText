@@ -52,5 +52,17 @@
       "source": "Welcome, Seagull!",
       "direction": "a whole happy crowd of family shouting it together, loud, joyful and welcoming"
     }
-  ]
+  ],
+  "audioPacks": {
+    "fa": {
+      "version": 1,
+      "hash": "ce9ba5d54da3f962cbfe20f112a33c014b79b77befb30b51abc9ea77fba82287",
+      "bytes": 3589300,
+      "listenSeconds": 592,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    }
+  }
 }
