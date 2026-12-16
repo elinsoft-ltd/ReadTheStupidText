@@ -60,7 +60,7 @@ Found the same day (read from origin/main and live):
 #### Not yet verified (owner steps, from review 1)
 
 - Done 2026-12-15 (no owner step needed; owner reported Play Console "2 domains not verified"): the Play app-signing SHA-256 `6B:63:1B:9E:...:3F:40:0D`, read from the Play-installed 1.139.1 on the S21 with `pm get-app-links`, was added to `site/.well-known/assetlinks.json` next to the upload certificate.
-- **You:** enable Associated Domains on the Dino App ID and regenerate `DinoReader_App_Store.mobileprovision` in https://developer.apple.com/account/resources/identifiers/list, then add the empty file `src/Dino/DinoReader.App/Platforms/iOS/AppLinks.enabled`. A2's iOS entitlement is gated on that file (`Platforms/iOS/Entitlements.AppLinks.plist`, chosen in `DinoReader.App.csproj`), so the unsigned simulator compile check passes before it exists; until the file is added the iOS app has no Universal Links. When Push (Slice 470) is also on, its two `Entitlements.Push.*.plist` files must gain the same `associated-domains` key, because they win.
+- Done 2026-12-16: profile regenerated with Associated Domains (secrets commit 2744926, GitHub secret updated 08:29Z); `AppLinks.enabled` added and `Entitlements.Push.Release.plist` carries the same `associated-domains` key (the only Push plist). Old line: **You:** enable Associated Domains on the Dino App ID and regenerate `DinoReader_App_Store.mobileprovision` in https://developer.apple.com/account/resources/identifiers/list, then add the empty file `src/Dino/DinoReader.App/Platforms/iOS/AppLinks.enabled`. A2's iOS entitlement is gated on that file (`Platforms/iOS/Entitlements.AppLinks.plist`, chosen in `DinoReader.App.csproj`), so the unsigned simulator compile check passes before it exists; until the file is added the iOS app has no Universal Links. When Push (Slice 470) is also on, its two `Entitlements.Push.*.plist` files must gain the same `associated-domains` key, because they win.
 
 #### Changed while building (from review 1, high)
 
@@ -101,3 +101,8 @@ The device stage did not run before merge: `assetlinks.json` and the Apple file 
 - S21 with the real Sonos app on the owner's home, released build: adding Dino Reader opens the Dino app's Link screen, Connect returns to Sonos, the root lists books, and live D1 shows one `sonos_homes` row with a proof. The owner's yearly subscription unlocks paid books with no second link (decision 2, Slice 466 item 1). An old connection's Authorize leads to the same Link screen.
 - iOS: on the simulator, the Universal Link opens the Link screen. The real-iPhone run goes to `docs/plan/unverified.md` tagged `[owner]` with the TestFlight build.
 - `dino_usage` shows the `sonos_link` and `sonos_fault` rows from that run within minutes (`analytics-query`).
+
+## Review
+
+- Review (high, same change, 2026-12-16): no important findings; findings file `D:\ReadTheStupidText-worktrees\reviews\dino-assoc-domains-high.md` (small: DEPLOYING.md runbook and plan.md row still read as open, left to the index pass).
+- Review (medium, associated-domains owner step, 2026-12-16): no important findings; findings file `D:\ReadTheStupidText-worktrees\reviews\dino-assoc-domains-medium.md`. Small: the AppLinks plist also applies to Debug device builds (needs a profile with Associated Domains; no CI job builds one); the hosts are duplicated in two plists with no matching check; the old owner line says "two Push plists" but only the Release one exists.
