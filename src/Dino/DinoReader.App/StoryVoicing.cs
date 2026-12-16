@@ -389,16 +389,10 @@ public sealed class StoryVoicing
 
 	/// <summary>
 	/// The animal each story character plays in <paramref name="castLanguage"/> (Slice 136): a member the book gives an animal (or none) keeps it (Slice 152, Decision 157); any other member
-	/// plays the animal its name or the story says. Animals with no sound are included. The roster is the language's own, as the book's cast was made from it.
+	/// plays the animal its name or the story says. Animals with no sound are included.
 	/// </summary>
-	public IReadOnlyDictionary<string, AnimalKind> AnimalsOf(Story story, IReadOnlyList<Character> characters, string castLanguage)
-	{
-		IReadOnlyList<CastMember> cast = story.CastIn(castLanguage);
-		IReadOnlyList<StorytellerCharacter> speakers = CharacterRoster.Speakers(castLanguage);
-		return speakers.Count == 0
-			? AnimalSounds.Resolve(characters, story.Language, cast, story.Text)
-			: AnimalSounds.OfCast(characters, story.Language, cast, speakers, story.Text);
-	}
+	public IReadOnlyDictionary<string, AnimalKind> AnimalsOf(Story story, IReadOnlyList<Character> characters, string castLanguage) =>
+		AnimalSounds.Resolve(characters, story.Language, story.CastIn(castLanguage), story.Text);
 
 	// The screen and the read both prepare the whole story: the last one is kept for the same story instance, so the split runs once for the two.
 	private Prepared PrepareShared(Story story, bool wholePieces)

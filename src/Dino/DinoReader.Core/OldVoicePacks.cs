@@ -7,6 +7,7 @@ namespace DinoReader.Core;
 public sealed record OldVoicePacksResult(IReadOnlyList<string> Deleted, int Failed);
 
 /// <summary>
+/// Cleanup only (Slice 663, Decision 3): this deletes leftovers of old installs; Dino has no on-device voice packs.
 /// Slice 278 part B review: Dino Reader no longer uses a phone voice, so the voice and storyteller packs (and their half-finished downloads) an older version left in the packs folder are
 /// deleted once. Only entries named for a known voice pack id are touched: the pack folder, its scratch (<c>.extracting</c>, <c>.removing</c>) folders, and the <c>&lt;id&gt;-&lt;version&gt;.zip</c> and
 /// <c>.zip.partial</c> files. Anything else in the packs folder is left alone, and the audio packs and the books live in other folders altogether, which this never looks at.

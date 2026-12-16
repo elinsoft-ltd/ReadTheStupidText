@@ -192,16 +192,6 @@ internal static class StoreValidation
         {
             yield return $"{book.Stem}: no character {expected}; found {string.Join(", ", found)}";
         }
-
-        if (story.Cast.Count != story.Cast.Select(c => (c.VoiceId, c.Flavour)).Distinct().Count())
-        {
-            yield return $"{book.Stem}: two characters share one (voice, flavour)";
-        }
-
-        if (story.Cast.Any(c => c.VoiceId == SupertonicVoiceTable.Default.Id))
-        {
-            yield return $"{book.Stem}: a character has the default voice";
-        }
     }
 
     // The real store build (translations, speak files, titles merge, pictures) as build --live runs it; from the pictures stage on, so the text stage stays independent of pictures.
