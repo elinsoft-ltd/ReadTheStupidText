@@ -110,15 +110,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part C: after the worker ships, `GET` the production store list and check a newly added book is New at once and the saved Kids' favourite and Popular tags show; confirm the `store_tags` D1 table exists in production. (live check 2026-12-16: unreachable: the production list (`GET https://dinoreader.sirous.uk/api/stories`) still shows only `["New"]` on 4 books and no Kids' favourite or Popular tag; the `store_tags` D1 table cannot be read from this session)
 
 ### Slice 655: Dino: "Esta tarde vi llover" leaves the music list, Dunes plays first ([slice](slices/655-dino-music-drop-esta-tarde-dunes-first.md))
-- [phone] An update that lands well before a pause (only right after a pause was run on the S21).
-- [phone] Update with real own-music tracks (only a dummy file was used).
-- [phone] The unticked state (summer21) shown in the music settings list after the update (device run 2 read it only from prefs).
-- [phone] iOS: no iPhone run; check on the TestFlight build after merge.
+- [phone] An update that lands well before a pause (only right after a pause was run on the S21). (live check 2026-12-16: unreachable: no flow, Slice 655)
+- [phone] Update with real own-music tracks (only a dummy file was used). (live check 2026-12-16: unreachable: no flow, Slice 655)
+- [phone] The unticked state (summer21) shown in the music settings list after the update (device run 2 read it only from prefs). (live check 2026-12-16: unreachable: no flow, Slice 655)
+- [phone] iOS: no iPhone run; check on the TestFlight build after merge. (live check 2026-12-16: unreachable: no flow, Slice 655)
 
 ### Slice 647: Dino: store prices load reliably for new users ([slice](slices/647-dino-store-prices-load-reliably.md))
-- [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines. (live check 2026-12-15: unreachable: S21 Play 1.139.1 read 15 prices at launch with no billing_error, but it predates part A and adb taps did not open the Store tab, so the price cards were not seen)
-- [phone] The retries on a retryable store code.
-- [phone] The message when Buy is pressed offline.
+- [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines. (live check 2026-12-15: unreachable: S21 Play 1.139.1 read 15 prices at launch with no billing_error, but it predates part A and adb taps did not open the Store tab, so the price cards were not seen) (live check 2026-12-16: unreachable: no flow, Slice 647)
+- [phone] The retries on a retryable store code. (live check 2026-12-16: unreachable: no flow, Slice 647)
+- [phone] The message when Buy is pressed offline. (live check 2026-12-16: unreachable: no flow, Slice 647)
 - [session] Windows VM with the network cut: not run. The VM has no network adapter and no Store account; its `dino-onboarding` check failed at the voice step, cause unknown, not in the diff's files.
 - [session] iOS: never compiled locally (no Mac), and nothing of part A was run on iOS.
 
