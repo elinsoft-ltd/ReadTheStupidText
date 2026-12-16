@@ -11,7 +11,8 @@ public sealed class SubscriptionStore
 {
     private const string RecordKey = "dino.subscription.record";
     private const string UnlocksKey = "dino.book.unlocks";
-    private const string TrialSeenKey = "dino.subscription.trialseen"; // Slice 500: yyyy-MM-dd of the first Trial record, on the device only
+    private const string ReadCompletedKey = "dino.books.readcompleted"; // Slice 666: a store read has completed once on this device
+    private const string TrialSeenKey= "dino.subscription.trialseen"; // Slice 500: yyyy-MM-dd of the first Trial record, on the device only
     private const string TrialSeenFormat = "yyyy-MM-dd";
 
     /// <summary>The one store of the app: <see cref="BookPurchases"/> uses it unless the host passes another.</summary>
@@ -22,6 +23,7 @@ public sealed class SubscriptionStore
     private Dictionary<string, BookUnlock>? _unlocks;
     private DateOnly? _trialSeen; // Slice 512: the day the current trial was first seen, held after one preference read
     private bool _trialSeenLoaded;
+    private bool? _readCompleted;
 
     /// <summary>The store's last answer about the subscription; null when never read. Read once from preferences, then held.</summary>
     public SubscriptionRecord? Record
@@ -187,6 +189,84 @@ public sealed class SubscriptionStore
             }
         }
     }
+
+    /// <summary>Slice 666: true once a store read has completed on this device (the store answered, nothing left out); until then a sold shelf book with no record stays readable, so a family that updates and starts offline is not locked.</summary>
+    public bool ReadCompleted
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _readCompleted ??= Preferences.Default.Get(ReadCompletedKey, false);
+            }
+        }
+    }
+
+    /// <summary>Slice 666: notes that a store read completed (kept for good on the device).</summary>
+    public void MarkReadCompleted()
+    {
+        lock (_gate)
+        {
+            if (ReadCompleted)
+            {
+                return;
+            }
+
+            _readCompleted = true;
+            Preferences.Default.Set(ReadCompletedKey, true);
+        }
+    }
+
+    /// <summary>Slice 666 (<see cref="BookUnlockRecords.Stamp"/>): stamps the sold books on the shelf after a completed read; returns how many records changed.</summary>
+    public int StampShelf(IEnumerable<string> soldShelfIds, IReadOnlySet<string> boughtIds, bool snapshotFromCompletedRead)
+    {
+        lock (_gate)
+        {
+            Dictionary<string, BookUnlock> all = Unlocks();
+            Dictionary<string, BookUnlock> changes = BookUnlockRecords.StampFromRead(all, soldShelfIds, boughtIds, snapshotFromCompletedRead);
+            foreach ((string id, BookUnlock unlock) in changes)
+            {
+                all[id] = unlock;
+            }
+
+            if (changes.Count > 0)
+            {
+                Persist(all);
+            }
+
+            return changes.Count;
+        }
+    }
+
+#if DEBUG
+    /// <summary>Debug only (the <c>fake-purchases</c> hook, Slice 666): sets a book's record straight, so a device check can make an unowned paid book "kept from before" (or take its record away).</summary>
+    public void SetUnlockForTest(string bookId, BookUnlock? unlock)
+    {
+        lock (_gate)
+        {
+            Dictionary<string, BookUnlock> all = Unlocks();
+            if (unlock is { } set)
+            {
+                all[bookId] = set;
+            }
+            else
+            {
+                all.Remove(bookId);
+            }
+
+            Persist(all);
+        }
+    }
+
+    /// <summary>Debug only (<c>fake-purchases kept=</c>): drops every kept record, so records an earlier device run left cannot change what a check counts.</summary>
+    public void ClearUnlocksForTest()
+    {
+        lock (_gate)
+        {
+            Persist(new Dictionary<string, BookUnlock>());
+        }
+    }
+#endif
 
     /// <summary>Forgets a deleted book's record.</summary>
     public void ForgetUnlock(string bookId)

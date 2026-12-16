@@ -149,7 +149,7 @@ public class StoreFreeFirstTests
     public void AnyBookThatOpens_EndsTheHighlight_ALapsedOneKeepsIt()
     {
         string actions = AppSource("StoryActions.cs");
-        int lapsed = actions.IndexOf("IsLapsed(story)", StringComparison.Ordinal);
+        int lapsed = actions.IndexOf("IsLocked(story)", StringComparison.Ordinal); // Slice 666: a locked book (lapsed or sold and unbought)
         int push = actions.IndexOf("await navigation.PushAsync(reading);", StringComparison.Ordinal);
         int clear = actions.IndexOf("OnboardingShelfHighlight.Clear();", StringComparison.Ordinal);
 

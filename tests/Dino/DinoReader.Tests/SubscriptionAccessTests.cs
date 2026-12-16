@@ -85,15 +85,10 @@ public class SubscriptionAccessTests
     [Fact]
     public void OnlyASubscriptionBook_WithNoRunningSubscription_IsLocked()
     {
-        Assert.Equal(ShelfAccess.LockedByLapse, BookAccess.ShelfAccessOf(true, BookUnlock.Subscription, subscriptionGrants: false));
-        Assert.Equal(ShelfAccess.Readable, BookAccess.ShelfAccessOf(true, BookUnlock.Subscription, subscriptionGrants: true));
-        foreach (BookUnlock never in new[] { BookUnlock.Free, BookUnlock.Bought, BookUnlock.FromBefore })
-        {
-            Assert.Equal(ShelfAccess.Readable, BookAccess.ShelfAccessOf(true, never, subscriptionGrants: false)); // Decision 5 and the Slice 346 rule
-        }
-
-        Assert.Equal(ShelfAccess.Readable, BookAccess.ShelfAccessOf(true, null, subscriptionGrants: false)); // a book with no record is never locked
-        Assert.Equal(ShelfAccess.Readable, BookAccess.ShelfAccessOf(false, BookUnlock.Subscription, subscriptionGrants: false)); // switch off: origin/main behaviour
+        Assert.Equal(ShelfAccess.LockedByLapse, BookAccess.ShelfAccessOf(true, true, BookUnlock.Subscription, false, subscriptionGrants: false, readCompleted: true));
+        Assert.Equal(ShelfAccess.Readable, BookAccess.ShelfAccessOf(true, true, BookUnlock.Subscription, false, subscriptionGrants: true, readCompleted: true));
+        Assert.Equal(ShelfAccess.Readable, BookAccess.ShelfAccessOf(true, true, BookUnlock.Bought, false, subscriptionGrants: false, readCompleted: true)); // a Bought record stays readable for good
+        Assert.Equal(ShelfAccess.Readable, BookAccess.ShelfAccessOf(false, true, BookUnlock.Subscription, false, subscriptionGrants: false, readCompleted: true)); // switch off: origin/main behaviour
     }
 
     [Fact]
@@ -106,7 +101,8 @@ public class SubscriptionAccessTests
         Assert.Equal(BookUnlock.Bought, BookUnlockRecords.Merge(BookUnlock.Subscription, BookUnlock.Bought));
         Assert.Equal(BookUnlock.Subscription, BookUnlockRecords.Merge(BookUnlock.Subscription, BookUnlock.Subscription));
         Assert.Equal(BookUnlock.Free, BookUnlockRecords.Merge(BookUnlock.Free, BookUnlock.Subscription));
-        Assert.Equal(BookUnlock.FromBefore, BookUnlockRecords.Merge(BookUnlock.FromBefore, BookUnlock.Bought));
+        Assert.Equal(BookUnlock.Bought, BookUnlockRecords.Merge(BookUnlock.FromBefore, BookUnlock.Bought)); // Slice 666: Bought replaces FromBefore and Free
+        Assert.Equal(BookUnlock.Bought, BookUnlockRecords.Merge(BookUnlock.Free, BookUnlock.Bought));
         Assert.Equal(BookUnlock.Subscription, BookUnlockRecords.Merge(null, BookUnlock.Subscription));
     }
 
@@ -161,7 +157,7 @@ public class SubscriptionAccessTests
     {
         BookUnlock? upgraded = BookAccess.UpgradeUnlock(BookUnlock.Subscription, boughtNow: true);
         Assert.Equal(BookUnlock.Bought, upgraded);
-        Assert.Equal(ShelfAccess.Readable, BookAccess.ShelfAccessOf(true, upgraded, subscriptionGrants: false));
+        Assert.Equal(ShelfAccess.Readable, BookAccess.ShelfAccessOf(true, true, upgraded, false, subscriptionGrants: false, readCompleted: true));
     }
 
     // Review #6: a pending subscription purchase does not turn every unowned book into "waiting".

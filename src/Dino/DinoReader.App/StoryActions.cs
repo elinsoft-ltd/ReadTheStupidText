@@ -27,7 +27,7 @@ public sealed class StoryActions(IStoryLibrary library, IServiceProvider service
 	/// <summary>Opens the reading screen on <paramref name="story"/>; false when it did not open (a lapsed book).</summary>
 	public async Task<bool> ReadAsync(INavigation navigation, Story story, string origin = ReadOrigins.Shelf, Action<ReadingPage>? beforeLoad = null)
 	{
-		if (services.GetRequiredService<BookSales>().IsLapsed(story))
+		if (services.GetRequiredService<BookSales>().IsLocked(story))
 		{
 			return false; // Slice 384: the one place every read starts (shelf, resume, link, keyboard): a book the ended subscription locked is never opened
 		}

@@ -78,6 +78,9 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     /// <summary>True while the subscription opens paid books: the store's last answer, followed with no internet until the offline rule (<see cref="SubscriptionAccess"/>) ends it.</summary>
     public bool SubscriptionActive => subscription.Grants;
 
+    /// <summary>Slice 666: true once a complete store read ran in this process; only then is <see cref="Snapshot"/>'s owned set fit to stamp records from (an empty cold-start snapshot says nothing).</summary>
+    public bool ReadCompletedThisSession => _readCompletedThisSession;
+
     /// <summary>The Manage subscription link: the store's own page. Never throws; false when it could not be opened.</summary>
     public async Task<bool> ManageSubscriptionAsync()
     {
@@ -110,6 +113,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     // Slice 647a: the products the last good read asked for.
     private volatile string[] _readProducts = [];
+    private volatile bool _readCompletedThisSession; // Slice 666: a complete read of this account's ownership ran in this process, so the snapshot's Owned set can be trusted to stamp from
 
     /// <summary>Slice 647a: true when <see cref="IsFresh"/> and that read asked for every product these items need, so a server list with nothing new (read at start from the saved listing) is not asked again.</summary>
     public bool IsFreshFor(IEnumerable<StoreItem> items) => IsFresh && BookAccess.PriceProductsOf(items).All(_readProducts.Contains);
@@ -503,8 +507,9 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
             Retry.Note(read.Retryable); // Slice 647a
             RecordCodeRedemptions(read); // Slice 455
+            bool firstRead = NoteCompletedRead(read, subscriptionOnly); // Slice 666: before Changed, so the shelf the event rebuilds knows a read completed
             RecordBought(listed); // before Changed: the shelf the event rebuilds must see the book as bought, not as opened by the subscription
-            if (subscriptionChanged || snapshotChanged)
+            if (subscriptionChanged || snapshotChanged || firstRead)
             {
                 RaiseChanged(); // the shelf locks or opens its subscription books
             }
@@ -658,6 +663,25 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         return SubscriptionChangeRule.Differs(grantedBefore, subscription.Grants, before, after); // Slice 601: one Changed per real change (Core's rule, unit-tested)
     }
 
+    // Slice 666 (Decision 177, item 4): a read of the books that reached the store and left nothing out (no unverified transaction) is the first the device can trust to say "not owned"; until one has completed, a sold shelf book with no record stays readable.
+    private bool NoteCompletedRead(PurchaseSnapshot read, bool subscriptionOnly)
+    {
+        if (subscriptionOnly || !read.Reachable || read.Incomplete)
+        {
+            return false;
+        }
+
+        _readCompletedThisSession = true; // Slice 666: only a read in this process may stamp FromBefore (the persisted flag says nothing about the snapshot in hand)
+        if (subscription.ReadCompleted)
+        {
+            return false;
+        }
+
+        subscription.MarkReadCompleted();
+        PurchaseTrace.Line("first completed store read: sold shelf books with no record now lock unless bought"); // Slice 666: the Debug-visible branch marker
+        return true;
+    }
+
     // A listed book the account now owns by purchase (its own product, not the subscription) is bought for good: its record never goes back to "the subscription opened it".
     private void RecordBought(IReadOnlyCollection<StoreItem> items)
     {
@@ -786,8 +810,18 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 }
 
 /// <summary>What the app sells right now: the remote switch and the store's proofs, the one place StoreClient, the updater and the pages ask (Slice 346).</summary>
-public sealed class BookSales(AppConfigClient config, BookPurchases purchases)
+public sealed class BookSales(AppConfigClient config, BookPurchases purchases, IServiceProvider? services = null)
 {
+    // Slice 666: the listing that says whether a shelf book is sold (the live one, else the last good one kept offline). Looked up when asked: StoreClient itself asks BookSales, so it cannot be a constructor argument.
+    private Func<string, StoreItem?>? _listing;
+
+    /// <summary>Slice 666: sets how a shelf book's listing entry is found (a test, or the host); by default <see cref="StoreClient.ListedItem"/>.</summary>
+    public Func<string, StoreItem?> Listing
+    {
+        get => _listing ??= id => services?.GetService(typeof(StoreClient)) is StoreClient store ? store.ListedItem(id) : null;
+        set => _listing = value;
+    }
+
 #if DINO_TEST_BOOKS
     /// <summary>Only the Debug <c>fake-purchases</c> hook sets this (and the Windows VM test package); a Store build never has it.</summary>
     public bool? ForcedEnabled { get; set; }
@@ -865,7 +899,7 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases)
     {
         PurchaseSnapshot snapshot = purchases.Snapshot;
         string? price = BookAccess.PriceOf(item, snapshot.Prices);
-        return BookAccess.Plan(SwitchKnownOn, item, onShelf, snapshot.Owned, snapshot.Pending, price, purchases.Answer, lapsed: IsLapsed(item.Id));
+        return BookAccess.Plan(SwitchKnownOn, item, onShelf, snapshot.Owned, snapshot.Pending, price, purchases.Answer, lapsed: IsLocked(item.Id));
     }
 
     /// <summary>Slice 384: true while the subscription opens paid books.</summary>
@@ -875,16 +909,59 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases)
     public bool IsIncluded(StoreItem item) => BookAccess.IsSold(SwitchKnownOn, item) && purchases.SubscriptionActive;
 
     /// <summary>Slice 384: whether the book on the shelf may be opened; only a book the subscription alone opened can be locked, and only once the subscription has ended (greyed for parents, hidden from the child).</summary>
-    public ShelfAccess ShelfAccessOf(string bookId) =>
-        BookAccess.ShelfAccessOf(SwitchKnownOn, purchases.Subscription.UnlockOf(bookId), purchases.SubscriptionActive);
+    public ShelfAccess ShelfAccessOf(string bookId)
+    {
+        StoreItem? item = SwitchKnownOn ? Listing(bookId) : null; // Slice 666: no listing (an imported or own book) or a free one is never locked
+        bool sold = item is not null && BookAccess.IsSold(true, item);
+        bool boughtNow = sold && BookAccess.BoughtProduct(item!, purchases.Snapshot.Owned) is not null;
+        return BookAccess.ShelfAccessOf(SwitchKnownOn, sold, purchases.Subscription.UnlockOf(bookId), boughtNow, purchases.SubscriptionActive, purchases.Subscription.ReadCompleted);
+    }
 
+    /// <summary>Slice 666: the book is locked for either reason (subscription ended, or sold and not bought): greyed for parents, hidden from the child, never opened.</summary>
+    public bool IsLocked(string bookId) => ShelfAccessOf(bookId) != ShelfAccess.Readable;
+
+    /// <summary>The book is locked because the subscription that opened it ended (its words say so); a never-subscribed locked book is <see cref="ShelfAccess.LockedUnbought"/>.</summary>
     public bool IsLapsed(string bookId) => ShelfAccessOf(bookId) == ShelfAccess.LockedByLapse;
 
     /// <summary>How many downloaded books the lapsed subscription has locked, from the device's own unlock records (not the store listing, which can miss a book that left it).</summary>
     public int LapsedCount() => purchases.Subscription.SubscriptionOpenedBooks().Count(IsLapsed);
 
-    /// <summary>Whether a story on the shelf is locked: the unlock records are kept under the store item's id, which a store book carries as its <see cref="Story.SourceId"/> (its own <see cref="Story.Id"/> is new at every import); a story with no source is never locked.</summary>
-    public bool IsLapsed(Story story) => story.SourceId is { } sourceId && IsLapsed(sourceId);
+    /// <summary>Whether a story on the shelf is locked (Slice 666: for either reason): the unlock records are kept under the store item's id, which a store book carries as its <see cref="Story.SourceId"/> (its own <see cref="Story.Id"/> is new at every import); a story with no source is never locked.</summary>
+    public bool IsLocked(Story story) => story.SourceId is { } sourceId && IsLocked(sourceId);
+
+    /// <summary>Slice 666: the story is locked and never had a subscription open it, so a button or banner must not say "subscribe again".</summary>
+    public bool IsUnbought(Story story) => story.SourceId is { } sourceId && ShelfAccessOf(sourceId) == ShelfAccess.LockedUnbought;
+
+    /// <summary>
+    /// Slice 666 (Decision 177, item 4): after a store read (and whenever the shelf is built) stamps the sold books that are on the shelf: a book the account owns by its own product becomes <c>Bought</c>, and once a read has completed
+    /// a sold book with no record becomes <c>FromBefore</c>. Only books actually on the shelf; returns how many records changed.
+    /// </summary>
+    public int StampShelf(IEnumerable<Story> shelf)
+    {
+        if (!SwitchKnownOn)
+        {
+            return 0;
+        }
+
+        IReadOnlySet<string> owned = purchases.Snapshot.Owned;
+        var sold = new List<string>();
+        var bought = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string id in shelf.Select(story => story.SourceId).OfType<string>())
+        {
+            if (Listing(id) is { } item && BookAccess.IsSold(true, item))
+            {
+                sold.Add(id);
+                if (BookAccess.BoughtProduct(item, owned) is not null)
+                {
+                    bought.Add(id);
+                }
+            }
+        }
+
+        int changed = purchases.Subscription.StampShelf(sold, bought, purchases.ReadCompletedThisSession);
+        PurchaseTrace.Line($"shelf stamped sold={sold.Count} bought={bought.Count} changed={changed}"); // Slice 666: the Debug-visible branch marker
+        return changed;
+    }
 
     /// <summary>Forgets what opened a removed book, so a later download of it is recorded afresh.</summary>
     public void ForgetBook(Story story)

@@ -530,6 +530,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void OnPurchasesChanged(object? sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(() =>
 	{
 		using var span = MainThreadSpans.Measure(nameof(OnPurchasesChanged));
+		if (_lastShelfStories is { } shelfNow)
+		{
+			_services.GetRequiredService<BookSales>().StampShelf(shelfNow); // Slice 666: a completed read stamps Bought for the owned shelf books here, not only when the shelf rebuilds, so a buyer is open at the next cold start offline
+		}
+
 		ShelfPurchaseAction action = ShelfPurchaseRefresh.Decide(_lockedShelfKey, LockedShelfKey(_services.GetRequiredService<BookSales>()), ShelfFreeForSwap());
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] store changed shelf action={action}"); // the freeze flow's marker: which branch ran (hook log and layout-trace.log)
@@ -969,16 +974,17 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ReorderLog($"shelf order {string.Join(",", stories.Select(s => s.Id))}");
 #endif
 		BookSales sales = _services.GetRequiredService<BookSales>();
+		sales.StampShelf(stories); // Slice 666: a completed store read's records for the sold books actually on the shelf (buyers become Bought, the rest FromBefore); never changes who is locked
 		_lastShelfStories = stories;
 		_lockedShelfKey = LockedShelfKey(sales);
-		IReadOnlyList<Story> shown = _mode.IsGrownUp ? stories : [.. stories.Where(story => !sales.IsLapsed(story))]; // Slice 384: a lapsed subscription's books are removed from the child's shelf, greyed on the parents'; their files stay
+		IReadOnlyList<Story> shown = _mode.IsGrownUp ? stories : [.. stories.Where(story => !sales.IsLocked(story))]; // Slice 384: a lapsed subscription's books are removed from the child's shelf, greyed on the parents'; their files stay
 #if DEBUG
-		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf total={stories.Count} shown={shown.Count} lapsed={stories.Count(story => sales.IsLapsed(story))} grownUp={_mode.IsGrownUp}"); // the subscription flow's expect-log markers
+		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf total={stories.Count} shown={shown.Count} lapsed={stories.Count(story => sales.IsLocked(story))} grownUp={_mode.IsGrownUp}"); // the subscription flow's expect-log markers
 #endif
 		List<StoryTile> built;
 		using (MainThreadSpans.Measure("GalleryItems.Build"))
 		{
-			built = [.. GalleryItems.Build(shown, _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLapsed(story), story => LockedBookPrice(sales, story))];
+			built = [.. GalleryItems.Build(shown, _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story))];
 		}
 
 		ApplyShelfEdit(built, stamps);
@@ -1010,7 +1016,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 398: the store's own price for a locked book's "Buy · price" pill; null for any other book or while the store has not given one (the pill then says "Buy this book").
 	private string? LockedBookPrice(BookSales sales, Story story)
 	{
-		return ShelfLockRules.LockedBookPrice(sales.IsLapsed(story), story.SourceId, id => _services.GetRequiredService<StoreClient>().ListedItem(id), sales.Purchases.Snapshot.Prices);
+		return ShelfLockRules.LockedBookPrice(sales.IsLocked(story), story.SourceId, id => _services.GetRequiredService<StoreClient>().ListedItem(id), sales.Purchases.Snapshot.Prices);
 	}
 
 	// Locking and unlocking restyle the one chrome (Store and Settings fade or open, the lock and the chip change) and rebuild the tiles; the chrome's shape follows the window size only, never the lock.
@@ -1918,7 +1924,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[GrownUps] read-now opens {story.Id} and stays unlocked"); // the corner-read-now flow's expect-log marker (RTST-TEST tag)
 #endif
-		if (_services.GetRequiredService<BookSales>().IsLapsed(story))
+		if (_services.GetRequiredService<BookSales>().IsLocked(story))
 		{
 			return; // Slice 384: a book the ended subscription locked is not opened; it offers Subscribe again and Buy this book
 		}
@@ -2121,8 +2127,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ApplyShelfMargin(_shelfGeometry); // the list's own top follows whether a banner stands above it
 		if (locked > 0)
 		{
-			LockedBannerTitle.Text = AppResources.Sub_BannerTitle;
-			LockedBannerBody.Text = locked == 1 ? AppResources.Sub_BannerBody_One : AppResources.Format(AppResources.Sub_BannerBody_Other, locked);
+			bool anyUnbought = _items.OfType<StoryTile>().Any(tile => tile.IsLapsed && tile.IsUnbought); // Slice 666: "your subscription ended" only when every locked book was opened by one
+			LockedBannerTitle.Text = anyUnbought ? AppResources.PaidShelf_BannerTitle : AppResources.Sub_BannerTitle;
+			LockedBannerBody.Text = anyUnbought
+				? (locked == 1 ? AppResources.PaidShelf_BannerBody_One : AppResources.Format(AppResources.PaidShelf_BannerBody_Other, locked))
+				: (locked == 1 ? AppResources.Sub_BannerBody_One : AppResources.Format(AppResources.Sub_BannerBody_Other, locked));
 			LockedBannerPlans.Text = AppResources.Sub_BannerPlans;
 			LockedBannerRestore.Text = AppResources.Store_RestorePurchases;
 			SemanticProperties.SetDescription(LockedBannerPlans, AppResources.Sub_BannerPlans);
@@ -2254,7 +2263,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	// Which books are locked and what each one's Buy pill says, as one string: equal while nothing about them changed.
 	private string LockedShelfKey(BookSales sales) =>
-		ShelfLockRules.LockedKey(_lastShelfStories.Where(story => sales.IsLapsed(story)).Select(story => (story.Id, LockedBookPrice(sales, story))));
+		ShelfLockRules.LockedKey(_lastShelfStories.Where(story => sales.IsLocked(story)).Select(story => (story.Id, LockedBookPrice(sales, story))));
 
 	// The banner's "See plans in the Store" is the same Store tab as Subscribe again.
 	private void OnBannerPlansClicked(object? sender, EventArgs e) => OnLapsedSubscribeClicked(sender, e); // no-tap-count: as OnLapsedSubscribeClicked
@@ -2545,7 +2554,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private async Task PlayPlaylistAsync(Playlist playlist)
 	{
 		BookSales sales = _services.GetRequiredService<BookSales>();
-		List<ShelfEntry> shelf = [.. _lastShelfStories.Select(story => new ShelfEntry(story.Id, sales.IsLapsed(story)))];
+		List<ShelfEntry> shelf = [.. _lastShelfStories.Select(story => new ShelfEntry(story.Id, sales.IsLocked(story)))];
 		var reading = new PlaylistReading(playlist, PlaylistRules.PlayableIds(playlist, shelf));
 		string? first = reading.Queue.Start();
 		Story? story = first is null ? null : _lastShelfStories.FirstOrDefault(s => s.Id == first);

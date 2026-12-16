@@ -25,8 +25,11 @@ public enum BookState
     /// <summary>Sold, not owned, but already on the shelf from before the sale began: it stays readable, gets no updates.</summary>
     KeptFromBefore,
 
-    /// <summary>Slice 384: sold, not owned, on the shelf only because a subscription that has ended opened it: it is locked (greyed for parents, hidden from the child) and can be bought or subscribed to again.</summary>
+    /// <summary>Slice 384, widened by Slice 666: sold, not owned, on the shelf and not opened by a running subscription (it was opened by a subscription that ended, or it was on the shelf from before the sale): it is locked (greyed for parents, hidden from the child) and can be bought or subscribed to.</summary>
     LockedByLapse,
+
+    /// <summary>Slice 666: sold, on the shelf, not bought and no subscription running (a book from before the sale, or one downloaded while it was free): locked like <see cref="LockedByLapse"/>, never as "kept from before".</summary>
+    LockedUnbought,
 }
 
 /// <summary>What opened a book on this device, written once when it is downloaded and never downgraded (Slice 384, Decided by Claude).</summary>
@@ -41,7 +44,7 @@ public enum BookUnlock
     /// <summary>Downloaded only because the subscription was running: locked when it ends, until it is renewed or the book is bought.</summary>
     Subscription,
 
-    /// <summary>Already on the device before the sale began (Slice 346): never locked.</summary>
+    /// <summary>Already on the device before the sale began (Slice 346). Slice 666 (Decision 177): locked while it is not bought and no subscription runs; a store read that finds it bought makes it <see cref="Bought"/>.</summary>
     FromBefore,
 }
 
@@ -52,6 +55,9 @@ public enum ShelfAccess
 
     /// <summary>The subscription that opened it has ended: greyed out on the parents' screen, gone from the child's shelf, files kept.</summary>
     LockedByLapse,
+
+    /// <summary>Slice 666 (Decision 177): a sold book on the shelf that was never opened by a subscription and is not bought (from before the sale, or downloaded while it was free) while no subscription runs: locked like <see cref="LockedByLapse"/>, files kept, but its words never say a subscription ended.</summary>
+    LockedUnbought,
 }
 
 /// <summary>The subscription products the stores carry (Slice 384); every one unlocks every paid book. Mirrors <c>worker/products.ts</c>.</summary>
@@ -166,19 +172,34 @@ public static class BookAccess
         return OwnedProduct(item, owned) is not null ? BookUnlock.Subscription : BookUnlock.FromBefore;
     }
 
-    /// <summary>The record to keep for a book after a store read: a subscription book the account has now bought becomes bought; nothing is ever downgraded.</summary>
+    /// <summary>The record to keep for a book after a store read: a book the account has now bought becomes bought, whatever opened it before (a subscription, "from before", a free download; Slice 666); nothing is ever downgraded.</summary>
     public static BookUnlock? UpgradeUnlock(BookUnlock? recorded, bool boughtNow) =>
-        recorded == BookUnlock.Subscription && boughtNow ? BookUnlock.Bought : recorded;
+        recorded is BookUnlock.Subscription or BookUnlock.FromBefore or BookUnlock.Free && boughtNow ? BookUnlock.Bought : recorded;
 
     /// <summary>
-    /// Whether a book on the shelf may be opened (Slice 384, Decisions 4 and 5). Only a book whose record says the subscription alone opened it can be locked, and only while the paid-books switch is on and
-    /// the subscription does not run. No record (a book from before this work, a restored one) is never locked.
+    /// Whether a book on the shelf may be opened (Slice 666, Decision 177, replacing Slice 384's Decisions 4 and 5). While the paid-books switch is on, a book the listing sells (<paramref name="sold"/>) opens only
+    /// when it is bought (a <see cref="BookUnlock.Bought"/> record, or its own product owned now: <paramref name="boughtNow"/>) or the subscription runs. Everything else is readable: a book that is not sold (free, or
+    /// no listing, so an imported or own book), and every book while the switch is off or unknown. A sold book opened by a subscription that has ended is <see cref="ShelfAccess.LockedByLapse"/>; one from before, a free download
+    /// or one with no record is <see cref="ShelfAccess.LockedUnbought"/>, except that a book with no record stays readable until a store read has completed once on the device (<paramref name="readCompleted"/>), so a family
+    /// that updates and starts offline is not locked by a read that never ran.
     /// </summary>
-    public static ShelfAccess ShelfAccessOf(bool paidBooksOn, BookUnlock? recorded, bool subscriptionGrants) =>
-        paidBooksOn && recorded == BookUnlock.Subscription && !subscriptionGrants ? ShelfAccess.LockedByLapse : ShelfAccess.Readable;
+    public static ShelfAccess ShelfAccessOf(bool paidBooksOn, bool sold, BookUnlock? recorded, bool boughtNow, bool subscriptionGrants, bool readCompleted)
+    {
+        if (!paidBooksOn || !sold || boughtNow || subscriptionGrants || recorded == BookUnlock.Bought)
+        {
+            return ShelfAccess.Readable;
+        }
 
-    /// <summary>Slice 398 (mock SB6): how many of the shelf's books are locked; the Books tab's "why" banner says it once for all of them and shows only when this is above zero.</summary>
-    public static int LockedCount(IEnumerable<ShelfAccess> shelf) => shelf.Count(access => access == ShelfAccess.LockedByLapse);
+        return recorded switch
+        {
+            BookUnlock.Subscription => ShelfAccess.LockedByLapse,
+            null or BookUnlock.FromBefore or BookUnlock.Free => readCompleted ? ShelfAccess.LockedUnbought : ShelfAccess.Readable, // no completed read yet: a buyer from an older build may still hold a FromBefore/Free record, so it stays open until that read stamps Bought
+            _ => ShelfAccess.LockedUnbought,
+        };
+    }
+
+    /// <summary>Slice 398 (mock SB6), Slice 666: how many of the shelf's books are locked (for either reason); the Books tab's "why" banner says it once for all of them and shows only when this is above zero.</summary>
+    public static int LockedCount(IEnumerable<ShelfAccess> shelf) => shelf.Count(access => access != ShelfAccess.Readable);
 
     /// <summary>Whether a request for the book's files must carry a purchase proof.</summary>
     public static bool NeedsProof(bool paidBooksOn, StoreItem item) => IsSold(paidBooksOn, item);
@@ -198,7 +219,7 @@ public static class BookAccess
 
         if (onShelf)
         {
-            return lapsed ? BookState.LockedByLapse : BookState.KeptFromBefore; // Slice 384: a lapsed subscription book offers Buy, a book from before never does
+            return lapsed ? BookState.LockedByLapse : BookState.KeptFromBefore; // Slice 384, 666: a locked shelf book (lapsed subscription, or sold and unbought) offers Buy and Subscribe, never "Downloaded"; KeptFromBefore is only a sold book still readable before the first store read
         }
 
         return item.Products.Any(p => !SubscriptionProducts.Is(p) && pending.Contains(p)) ? BookState.Pending : BookState.Buyable; // a pending subscription never makes a book "waiting": the parent can still buy it
