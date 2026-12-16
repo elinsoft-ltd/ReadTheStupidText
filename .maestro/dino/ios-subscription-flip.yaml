@@ -38,12 +38,18 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
     text: Open
     optional: true
 # Slice 606 part 3: runs 49619371824 and 49624473611 failed the wait for the id StoryTile with the Books tab on screen ('My stories', tiles 'Good Enough', 'The Three Little Pigs', ...) and a late 'Open in "Dino"?' dialog on top (run 49624473611's screenshot); iOS likely does not expose the id, so wait on visible text, confirm a late dialog, then wait on a tile title.
+# Slice 606 part 3: a SECOND 'Open in "Dino"?' dialog can follow the first one, so the optional Open is tapped again and again until the shelf shows (capped at 8 rounds; each optional tap waits for the button, so a round with no dialog costs only that wait).
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
 - extendedWaitUntil:
     visible: "My stories"
     timeout: 60000
-- tapOn:
-    text: Open
-    optional: true
 - extendedWaitUntil:
     visible: "Good Enough"
     timeout: 30000
