@@ -56,6 +56,6 @@
 **Not yet verified.**
 - [session] Item 4 (and 6): the probe code is written and unit-tested against a fake fetcher. After merge, run `node .github/scripts/upload-worker-secrets.mjs --apply`, then `--verify`; `--verify` must print a `PROBE OK` line (a made-up Play proof answered 403). Neither has run against the live Worker; tick item 4 after that.
 - [session] Item 5 deployed: the new `console.warn` lines are tested but the Worker is not deployed.
-- [owner] **You:** on the S21, open a paid book again (Store tab). It should download now; the live probe answers 403 for a made-up proof since the fix, which is the server side only.
+- [owner] **You:** on the S21, open a paid book you own (Store tab) and tell me whether it downloads; the server answers 403 for a made-up proof, so only your owned-book tap is open.
 - [session] Whether the Apple and Microsoft checks were also hurt by the same `--apply` run: probe a paid download with a made-up `ios:` and `windows:` proof after item 4 exists (expected 403).
 - [session] An alarm for a run of paid-gate 503s is not in this slice (the Worker logs cannot be read by the session today); item 5's log line is what such an alarm would read.
