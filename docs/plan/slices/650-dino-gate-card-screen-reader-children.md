@@ -32,4 +32,4 @@
 #### Not yet verified
 
 - [phone] `.maestro/dino/ios-landscape-gate.yaml` on the iOS simulator: it asserts `GateCardHoldRing`, `GateCardBack` and Cancel sideways; not run in this session (CI or device run not done).
-- [phone] The Android gate flow (`.maestro/dino/dino-landscape-gate.yaml`) with the Border name gone; not run in this session.
+- [phone] The Android gate flow (`.maestro/dino/dino-landscape-gate.yaml`) with the Border name gone; passed on the S21 on 2026-12-16 (33.6 s, Debug arm64 build of `origin/main` 7de361292, source-equal, not the released build; the flow does not assert the hold ring or Cancel).
