@@ -64,6 +64,7 @@ Open slices only. Finished slices (604 rows) are in [slices-done](docs/plan/note
 - [Feedback loop, run 2026-12-09-0923](docs/plan/notes/2026-12-09-feedback-loop.md): items to Slices 575, 576; new 592-594.
 - [Feedback loop, night 2026-12-09-0923](docs/plan/notes/2026-12-09-0923-feedback-loop.md): ClaudeSkills #685; leftovers in Slice 595; pass 2 not run.
 - [Feedback loop, night 2026-12-10-0255](docs/plan/notes/2026-12-10-0255-feedback-loop.md): ClaudeSkills Slice 106; Slice 595 items 17-25.
+- [Feedback loop, night 2026-12-15-2143](docs/plan/notes/2026-12-15-2143-feedback-loop.md): one pass, items 45-54 added to Slice 654; 659 items 4 and 10 unticked; no empty pass yet.
 - [Feedback loop, night 2026-12-15-1837](docs/plan/notes/2026-12-15-1837-feedback-loop.md): new Slice 659 (13 tooling items); Slice 653 stale line fixed; one audit pass of two auditors, second pass not run (time); no parked rows.
 - [Feedback loop, night 2026-12-15-0131](docs/plan/notes/2026-12-15-0131-feedback-loop.md): new Slice 654 (44 items); Slices 635 and 640 un-parked; two passes over 36 sessions.
 - [Feedback loop, night 2026-12-13-1212](docs/plan/notes/2026-12-13-1212-feedback-loop.md): ClaudeSkills Slice 111; Slice 637 item 8; Slice 480 check nits; design import route corrected (DesignSync cannot reach the canvas); no parked rows.
