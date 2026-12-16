@@ -47,6 +47,15 @@ public class ShelfTileChangeTests
 	}
 
 	[Fact]
+	public void Range_remove_is_off_everywhere()
+	{
+		string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "ShelfTileSync.cs"));
+
+		Assert.Contains("RangeRemoveIsSafe => false;", source);
+		Assert.DoesNotContain("RangeRemovePlatform", source);
+	}
+
+	[Fact]
 	public void Eight_neighbouring_removes_are_one_run()
 	{
 		ShelfTilePlan plan = ShelfTileEdit.Plan(Ids(20), [.. Ids(20).Take(12)]);
