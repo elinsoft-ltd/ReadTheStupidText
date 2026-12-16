@@ -1,7 +1,7 @@
 # Slice 663 — Dino: remove every trace of the old on-device voice packs, and fix the wrong language counts
 **Product:** Dino
 
-*Planned.*
+*In progress: part 663a merged as PR #2117 (251675db5; A4 and the first half of A5 done); A1, A2, the rest of A3 and the rest of A5, and part B, are open.*
 
 **Touches:** `.github/workflows/packs.yml`, `CLAUDE.md`, `.github/CLAUDE.md`, `src/Dino/DinoReader.Core/CharacterRoster*.cs`, `src/Dino/DinoReader.Core/CastCharacters.cs`, `src/Dino/DinoReader.Core/CastEditor.cs`, `src/Dino/DinoReader.Core/VoiceCaster.cs`, `src/Dino/DinoReader.Core/StoryCast.cs`, `src/Shared/Sirous.Reading.Domain/Reading/SupertonicVoiceTable.cs`, `src/Shared/**/KokoroVoiceTable.cs`, `src/Shared/**/PackCatalogParser.cs`, `tools/dino/DinoReader.BookBuilder/**`, `tools/dino/voice-listen/**`, `tools/dino/sound-words-test/**`, `tools/desktop-vm/**`, `.maestro/dino/**`, `tests/**/Dino*/**`, `docs/plan/decisions.md`, `docs/plan/notes/**`, `docs/design/dino-reader/**`, `README.md`, `STORE.md`, `.claude/skills/create-dino-story/SKILL.md`, `.claude/skills/farsi-review-book/SKILL.md`, `.claude/skills/voice-pick/SKILL.md`, `content/dino/gingerbread-man/art.md`
 
