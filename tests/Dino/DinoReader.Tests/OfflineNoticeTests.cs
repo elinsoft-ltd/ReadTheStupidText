@@ -120,7 +120,7 @@ public class LockedCountTests
     [Fact]
     public void ARenewedSubscription_UnlocksEveryBookAtOnce()
     {
-        ShelfAccess Of(bool grants) => BookAccess.ShelfAccessOf(true, BookUnlock.Subscription, grants);
+        ShelfAccess Of(bool grants) => BookAccess.ShelfAccessOf(true, true, BookUnlock.Subscription, false, grants, readCompleted: true);
 
         Assert.Equal(1, BookAccess.LockedCount([Of(false)]));
         Assert.Equal(0, BookAccess.LockedCount([Of(true)]));

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PaidShelf_BannerTitle" xml:space="preserve"><value>Some books need buying</value></data>
+  <data name="PaidShelf_BannerBody_One" xml:space="preserve"><value>1 book is locked. Your child doesn’t see it. Buy it, or subscribe to read it.</value></data>
+  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>{0} books are locked. Your child doesn’t see them. Buy the ones you want, or subscribe to read them all.</value></data>
+  <data name="PaidShelf_Locked" xml:space="preserve"><value>Locked: buy it or subscribe to read</value></data>
+  <data name="PaidShelf_Subscribe" xml:space="preserve"><value>Subscribe</value></data>
+</root>

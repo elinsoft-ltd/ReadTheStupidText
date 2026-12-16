@@ -6,7 +6,7 @@ using Sirous.Reading.Mobile.Shared.Testing;
 namespace DinoReader.Testing;
 
 /// <summary>
-/// Slice 346 (Debug only, Android broadcast and iOS URL alike through the shared dispatcher): <c>fake-purchases mode=on|off [paid=&lt;stem|id&gt;,...] [owned=&lt;stem|id&gt;,...] [price=&lt;text&gt;]
+/// Slice 346 (Debug only, Android broadcast and iOS URL alike through the shared dispatcher): <c>fake-purchases mode=on|off [paid=&lt;stem|id&gt;,...] [owned=&lt;stem|id&gt;,...] [kept=&lt;stem|id&gt;,...] [price=&lt;text&gt;]
 /// [buy=ok|cancel|pending|fail] [offline=1]</c> turns paid books on with a pretend store, so a flow can buy, restore and see the first-run picker with only free books without money or a real store account.
 /// <c>paid</c> marks those test-store books as sold (the test store must be on: <c>test-store mode=ok</c>), <c>owned</c> says which the account already owns, <c>buy</c> is what the next Buy does. <c>mode=off</c>
 /// puts the real store and the remote switch back. Outcome: <c>HOOK fake-purchases ok on|off</c> or <c>failed ...</c> (started: the outcome line comes when the test books are read). The purchase code logs
@@ -20,6 +20,7 @@ internal static partial class DinoTestCommands
 	private const string DaysKey = "days";
 	private const string PaidKey = "paid";
 	private const string OwnedKey = "owned";
+	private const string KeptKey = "kept"; // Slice 666: fake-purchases kept=<stem|id>,... records those shelf books as "kept from before"
 	private const string PriceKey = "price";
 	private const string BuyKey = "buy";
 	private const string OfflineKey = "offline";
@@ -59,6 +60,16 @@ internal static partial class DinoTestCommands
 			foreach (string id in await IdsAsync(command.Get(OwnedKey, string.Empty)))
 			{
 				fake.OwnedProducts.Add(FakePurchases.ProductOf(id));
+			}
+
+			if (command.Get(KeptKey, string.Empty).Length > 0)
+			{
+				sales.Purchases.Subscription.ClearUnlocksForTest(); // kept= means "exactly these books are kept from before": no record from an earlier run stays
+			}
+
+			foreach (string id in await IdsAsync(command.Get(KeptKey, string.Empty))) // Slice 666: the book is "kept from before": on the shelf with a FromBefore record, so unless it is owned or the subscription runs it is locked
+			{
+				sales.Purchases.Subscription.SetUnlockForTest(id, BookUnlock.FromBefore);
 			}
 
 			Log($"{FakePurchasesName} ok on paid={paid.Length} owned={fake.OwnedProducts.Count}");
