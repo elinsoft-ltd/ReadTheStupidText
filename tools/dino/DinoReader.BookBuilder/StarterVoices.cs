@@ -4,7 +4,7 @@ using Sirous.Reading.Domain.Reading;
 namespace DinoReader.BookBuilder;
 
 /// <summary>
-/// The voice choices that books carry (Slice 156, Decision 161; held in each book's <c>cast</c> in <c>book.json</c> since Slice 157): for each character, a suggested roster id (<see cref="CharacterRoster"/>, the same in every language) and its traits, written
+/// The voice choices that books carry (Slice 156, Decision 161; held in each book's <c>cast</c> in <c>book.json</c> since Slice 157): for each character, a suggested character id (the same in every language; the engine-voice roster it named is gone, Slice 663) and its traits, written
 /// into the book's cast by <see cref="StarterBuilder.Build"/> instead of leaving the choice to the app's picker. An animal's kind is not here: it is the book's animal
 /// (<see cref="StarterAnimals"/>, Slice 152), which is why a person-trait is null for an animal. A book carries a suggestion and traits only once a writer has really chosen them for its
 /// characters: X Marks the Treasure! was chosen by hand first, then Good Enough; the <c>dino-story-writer</c> pass adds the others to <see cref="AuthoredBooks"/> one by one (Slice 156, "Every book"),

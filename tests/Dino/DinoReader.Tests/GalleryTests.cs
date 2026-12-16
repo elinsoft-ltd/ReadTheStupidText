@@ -262,82 +262,18 @@ public class StoryCastTests
     private static readonly Character Mum = new("mum", "Mum", Gender.Female, 5);
 
     [Fact]
-    public void ToMembers_CopiesNameGenderAndVoice()
+    public void ToMembers_CopiesNameAndGender_WithNoEngineVoice()
     {
-        var cast = new VoiceCast("F1", [new VoiceAssignment("peter", "M1", false), new VoiceAssignment("mum", "F2", false)]);
-
-        IReadOnlyList<CastMember> members = StoryCast.ToMembers([Peter, Mum], cast, LanguageRules.English);
+        IReadOnlyList<CastMember> members = StoryCast.ToMembers([Peter, Mum]);
 
         Assert.Equal(
             [
-                new CastMember("peter", "Peter", Gender.Male, "M1", Flavour: VoiceFlavour.Normal),
-                new CastMember("mum", "Mum", Gender.Female, "F2", Flavour: VoiceFlavour.Normal),
+                new CastMember("peter", "Peter", Gender.Male, string.Empty),
+                new CastMember("mum", "Mum", Gender.Female, string.Empty),
             ],
             members);
     }
 
-    private static VoiceCast Recast(IReadOnlyList<Character> characters, string narrator, params CastMember[] stored)
-    {
-        VoiceOption[] voices =
-        [
-            new("M1", Gender.Male), new("M2", Gender.Male), new("M3", Gender.Male),
-            new("F1", Gender.Female), new("F2", Gender.Female),
-        ];
-        return new VoiceCaster().Cast(characters, voices, narrator, StoryCast.Pinned(stored));
-    }
-
-    [Fact]
-    public void Pinned_KeepsStoredVoices()
-    {
-        var peter = new Character("peter", "Peter", Gender.Male, 10);
-        var cast = Recast([peter], "F1", new CastMember("peter", "Peter", Gender.Male, "M3"));
-
-        Assert.Equal("M3", cast.VoiceFor("peter"));
-    }
-
-    [Fact]
-    public void Pinned_DropsAStoredVoiceThatIsNowTheNarrators_WithoutACollision()
-    {
-        var characters = new[]
-        {
-            new Character("dad", "Dad", Gender.Male, 20),
-            new Character("peter", "Peter", Gender.Male, 10),
-        };
-
-        var cast = Recast(
-            characters, "M3",
-            new CastMember("peter", "Peter", Gender.Male, "M2"),
-            new CastMember("dad", "Dad", Gender.Male, "M3"));
-
-        Assert.Equal("M2", cast.VoiceFor("peter"));
-        Assert.NotEqual("M2", cast.VoiceFor("dad"));
-        Assert.NotEqual("M3", cast.VoiceFor("dad"));
-        Assert.All(cast.Assignments, a => Assert.False(a.IsShared));
-    }
-
-    [Fact]
-    public void Pinned_VoiceIsNotTakenByANewCharacterWhileOthersAreFree()
-    {
-        var characters = new[]
-        {
-            new Character("new", "New", Gender.Male, 50),
-            new Character("peter", "Peter", Gender.Male, 10),
-        };
-
-        var cast = Recast(characters, "F1", new CastMember("peter", "Peter", Gender.Male, "M1"));
-
-        Assert.Equal("M1", cast.VoiceFor("peter"));
-        Assert.NotEqual("M1", cast.VoiceFor("new"));
-        Assert.All(cast.Assignments, a => Assert.False(a.IsShared));
-    }
-
-    [Fact]
-    public void NoPins_CastsLikeBefore()
-    {
-        var cast = Recast([new Character("mum", "Mum", Gender.Female, 5)], "M1");
-
-        Assert.Equal("F1", cast.VoiceFor("mum"));
-    }
 }
 
 public class StoryHelpersTests
