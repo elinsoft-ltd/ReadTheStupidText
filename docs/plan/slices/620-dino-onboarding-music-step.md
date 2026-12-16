@@ -1,7 +1,7 @@
 ### Slice 620 — Dino: onboarding gets a "Music" step between Listen and Your voice
 **Product:** Dino
 
-*In progress (claimed).*
+*Plan-cleanup check 2026-12-16 (origin/main 8318df172): verdict keep open, not started. Start condition 596 still unmet: plan.md row 596 "planned (not started; no branch or PR)", no open PR or remote branch for 596 or 620, `git ls-tree` finds no `OnboardingMusicPage` and no `onboarding-sample` on main. 598 and the mock are done (see 2026-12-15 note). The old "In progress (claimed)" line was stale and is removed (no open PR; the only 620 PR, #2077, was the merged design copy). No outside waits.*
 
 *Plan-cleanup check 2026-12-12 (plan.md at 13742c9da): verdict keep open, not started. Start conditions unmet: Slice 596 row says "not started; no branch or PR, all 11 work items open" and Slice 598 row says "starts after 485; not started, no playlist code on main". On origin/main there is no `OnboardingMusicPage.cs`, no `onboarding-sample/` and no `Playlists/` folder; `OnboardingSteps.cs` and `OnboardingDemo.cs` were last changed by Slice 418 (five steps). No outside waits; the `Starts after` line is a start condition, not a wait.*
 
