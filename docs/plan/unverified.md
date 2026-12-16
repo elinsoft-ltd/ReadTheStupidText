@@ -11,7 +11,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 *The owner reads and listens only in English and Farsi (owner, 2026-12-06: "I dont review anything other than these 2 languages"). Machine drafts in the other 13 languages ship as they are and are never an owner step; a `(native read)` line below asks only for its Farsi and English parts.*
 
 ### Slice 606: Dino iOS main-thread stalls ([slice](slices/606-dino-ios-remaining-main-thread-stalls.md))
-- [owner] **You:** buy, then cancel, a subscription on your iPhone | open https://appstoreconnect.apple.com/apps/6825053435/testflight/ios, install the newest Dino build and buy, then cancel, the subscription.
+- [owner] ~~**You:** buy, then cancel, a subscription on your iPhone with the newest TestFlight Dino build.~~ Done 2026-12-16: owner, "I did that just now."
 
 ### Slice 648: Dino store redesign ([slice](slices/648-dino-store-redesign.md))
 - [owner] **You:** read the English and Farsi book blurbs | after the story-writer fills part A2 they come as one list; the other languages are not yours to review.
@@ -181,7 +181,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] iOS 16 itself: the runner has no iOS 16 simulator, so only the owner's iPhone covers it.
 
 ### Slice 606: Dino: the remaining iOS main-thread stalls after a subscription change ([slice](slices/606-dino-ios-remaining-main-thread-stalls.md))
-- [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
+- [owner] ~~A purchase and a cancel on the owner's iPhone with a TestFlight build.~~ Done 2026-12-16: owner, "I did that just now."
 
 ### Slice 561: Dino: the iOS checks that need no real iPhone run on the simulator ([slice](slices/561-dino-ios-checks-on-the-simulator.md))
 - [cloud] Not yet proven on the simulator: the drag drop slot (`swipe` moves nothing on iOS 27.2), the 1x default (the assert also matches the option label), the Farsi half of the line reader, and the pictures and looks the passed-lines paragraph names.
@@ -261,7 +261,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **You:** B1, whether Sonos calls `getAppLink` after `Client.AuthTokenExpired` for an old token | read from the new `sonos_link`/`sonos_fault` rows after the real-Sonos run.
 
 ### Slice 603: Dino: paid book downloads answered 503 on Android, the secret upload script put a file path on the Worker ([slice](slices/603-dino-paid-downloads-503-play-secret.md))
-- [owner] **You:** on the S21, open a paid book you own (Store tab) and tell me whether it downloads; the server answers 403 for a made-up proof, so only your owned-book tap is open.
+- [owner] **You:** buy one paid book or renew the Play subscription on the S21's account, then the session reruns the download tap (2026-12-16, session device check: app 1.140.5 from Play, `[Purchases] subscription Expired ... grants=False`; no paid book is owned or unlocked, so no paid download could be tried; the server answers 403 for a made-up proof).
 - [session] Whether the Apple and Microsoft checks were also hurt by the same `--apply` run: probe a paid download with a made-up `ios:` and `windows:` proof after item 4 exists (expected 403). (live check 2026-12-10: unreachable: waits on item 4, whose --apply and --verify have not run)
 - [session] An alarm for a run of paid-gate 503s is not in this slice (the Worker logs cannot be read by the session today); item 5's log line is what such an alarm would read.
 
@@ -270,7 +270,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The illustrator writes the `brief file:` line correctly in a real run. (live check 2026-12-13: unreachable: the repo records no illustrator ChatGPT run since the merge)
 
 ### Slice 599: Every Dino release goes to Play internal and closed testing by itself; never to production ([slice](slices/599-play-test-tracks-automatic.md))
-- [owner] **You:** check the Play media-playback video and declaration | open https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/app-content/overview and tell me whether the foreground service permissions declaration lists FOREGROUND_SERVICE_MEDIA_PLAYBACK as accepted (the video itself is live and plays at https://dinoreader.sirous.uk/dino/videos/read-aloud-media-playback.mp4).
+- [owner] ~~**You:** check the Play foreground-service declaration.~~ Done 2026-12-16 (session, Chrome): App content shows nothing under Need attention; under Actioned, Foreground service permissions (last edited Dec 10, 2026) declares FOREGROUND_SERVICE_DATA_SYNC and FOREGROUND_SERVICE_MEDIA_PLAYBACK.
 
 ### Slice 565: Dino: a billing error says which store error it was ([slice](slices/565-dino-billing-error-carries-store-code.md))
 - [phone] Emulator check not reached: with no Play account signed in, the Debug marker `[Purchases] billing error prices code=3` should show code 3. No x86_64 Debug APK is cached and no flow asserts the marker; a new flow with `# expect-log:` is needed. (live check 2026-12-13: unreachable: the flow has not been written, Slice 565)
