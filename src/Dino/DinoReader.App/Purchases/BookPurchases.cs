@@ -510,7 +510,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
             Retry.Note(read.Retryable); // Slice 647a
             RecordCodeRedemptions(read); // Slice 455
-            bool firstRead = NoteCompletedRead(read, subscriptionOnly); // Slice 666: before Changed, so the shelf the event rebuilds knows a read completed
+            bool firstRead = NoteCompletedRead(read, subscriptionOnly, hasInternet); // Slice 666: before Changed, so the shelf the event rebuilds knows a read completed
             RecordBought(listed); // before Changed: the shelf the event rebuilds must see the book as bought, not as opened by the subscription
             if (subscriptionChanged || snapshotChanged || firstRead)
             {
@@ -668,17 +668,17 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     }
 
     // Slice 666 (Decision 177, item 4): a read of the books that reached the store and left nothing out (no unverified transaction) is the first the device can trust to say "not owned"; until one has completed, a sold shelf book with no record stays readable.
-    private bool NoteCompletedRead(PurchaseSnapshot read, bool subscriptionOnly)
+    private bool NoteCompletedRead(PurchaseSnapshot read, bool subscriptionOnly, bool hasInternet)
     {
         if (subscriptionOnly)
         {
             return false;
         }
 
-        _readCompletedThisSession = BookAccess.IsCompleteRead(read.Reachable, read.Incomplete); // Slice 666: describes the LATEST books read only; an unreachable or incomplete one turns it off, so it cannot stamp FromBefore
+        _readCompletedThisSession = BookAccess.IsCompleteRead(read.Reachable, read.Incomplete, hasInternet); // Slice 666/667: describes the LATEST books read only; an unreachable, incomplete or offline one turns it off, so it cannot lock, stamp FromBefore or save the kept set
         if (_readCompletedThisSession)
         {
-            subscription.SaveKeptOwned(read.Owned); // Slice 667: every complete read replaces the kept set (before the early return below), so a refund or another account follows the next one
+            subscription.SaveKeptOwned(read.Owned); // Slice 667: a complete read with internet replaces the kept set (before the early return below), so a refund or another account follows the next one; offline the set stays as it was
             PurchaseTrace.Line($"kept owned saved books={subscription.KeptOwned.Count}"); // Slice 667: the Debug-visible branch marker
         }
 

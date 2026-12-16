@@ -134,9 +134,10 @@ public class PaidShelfAccessTests
         Dictionary<string, BookUnlock> proven = BookUnlockRecords.StampFromRead(held, shelf, new HashSet<string> { "noRecord" }, snapshotFromCompletedRead: false);
         Assert.Equal(BookUnlock.Bought, proven["noRecord"]); // proven-owned data may still stamp Bought
         Assert.Single(proven);
-        Assert.False(BookAccess.IsCompleteRead(reachable: true, incomplete: true)); // the latest read decides: an incomplete one switches the FromBefore stamp off
-        Assert.False(BookAccess.IsCompleteRead(reachable: false, incomplete: false));
-        Assert.True(BookAccess.IsCompleteRead(reachable: true, incomplete: false));
+        Assert.False(BookAccess.IsCompleteRead(reachable: true, incomplete: true, hasInternet: true)); // the latest read decides: an incomplete one switches the FromBefore stamp off
+        Assert.False(BookAccess.IsCompleteRead(reachable: false, incomplete: false, hasInternet: true));
+        Assert.False(BookAccess.IsCompleteRead(reachable: true, incomplete: false, hasInternet: false)); // Slice 667: an offline empty read never locks, stamps or saves
+        Assert.True(BookAccess.IsCompleteRead(reachable: true, incomplete: false, hasInternet: true));
         Dictionary<string, BookUnlock> done = BookUnlockRecords.StampFromRead(held, shelf, new HashSet<string> { "noRecord" }, snapshotFromCompletedRead: true);
         Assert.Equal(BookUnlock.Bought, done["noRecord"]);
         Assert.DoesNotContain("fromBefore", done.Keys);

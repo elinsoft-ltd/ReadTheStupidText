@@ -176,8 +176,8 @@ public static class BookAccess
     public static BookUnlock? UpgradeUnlock(BookUnlock? recorded, bool boughtNow) =>
         recorded is BookUnlock.Subscription or BookUnlock.FromBefore or BookUnlock.Free && boughtNow ? BookUnlock.Bought : recorded;
 
-    /// <summary>Slice 666: a books read the device can trust to say "not owned": the store was reached and nothing was left out.</summary>
-    public static bool IsCompleteRead(bool reachable, bool incomplete) => reachable && !incomplete;
+    /// <summary>Slice 666/667: a books read the device can trust to say "not owned": the store was reached, nothing was left out and the device had internet (a cold offline Play answer can be reachable, complete and empty, and must neither lock, stamp nor replace the kept set).</summary>
+    public static bool IsCompleteRead(bool reachable, bool incomplete, bool hasInternet) => reachable && !incomplete && hasInternet;
 
     /// <summary>
     /// Whether a book on the shelf may be opened (Slice 666, Decision 177, replacing Slice 384's Decisions 4 and 5). While the paid-books switch is on, a book the listing sells (<paramref name="sold"/>) opens only
@@ -360,7 +360,7 @@ public static class BookAccess
 
 /// <summary>
 /// Slice 667 (Decision 177): the books' own products the account was last seen to own, kept on the device so a book with no unlock record (restored from a backup) stays open on an offline cold start, when the live set is empty.
-/// The subscription's products never count here. The set is replaced by every complete books read (never by an incomplete, unreachable or subscription-only one), so a refund or another account follows the next complete read.
+/// The subscription's products never count here. The set is replaced by every complete books read that had internet (never by an incomplete, unreachable or subscription-only one), so a refund or another account follows the next complete read.
 /// </summary>
 public static class KeptOwned
 {
@@ -387,6 +387,9 @@ public static class KeptOwned
             return new HashSet<string>(StringComparer.Ordinal);
         }
     }
+
+    /// <summary>Whether a read replaces the kept set: only a complete read that also had internet (a cold offline Play answer can be reachable, complete and empty, and must not wipe a buyer's set).</summary>
+    public static bool ShouldReplace(bool complete, bool hasInternet) => complete && hasInternet;
 
     /// <summary>The live owned set together with the kept one (the subscription's products are left out of the kept part).</summary>
     public static IReadOnlySet<string> Union(IReadOnlySet<string> live, IReadOnlySet<string> kept)

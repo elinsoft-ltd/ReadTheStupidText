@@ -14,6 +14,16 @@ public class KeptOwnedTests
 
     private static HashSet<string> Set(params string[] products) => [.. products];
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public void ShouldReplace_NeedsACompleteReadWithInternet(bool complete, bool hasInternet, bool expected)
+    {
+        Assert.Equal(expected, KeptOwned.ShouldReplace(complete, hasInternet));
+    }
+
     [Fact]
     public void RoundTrip_KeepsTheBooksProducts()
     {
