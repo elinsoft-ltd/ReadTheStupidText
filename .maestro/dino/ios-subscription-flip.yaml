@@ -6,7 +6,7 @@
 # The verdict is the main-thread stall meter (Testing/MainThreadStallTrace.cs): `[Main] stall ms=<n>` for every stall of 250 ms or more, and the hook `main-stall label=<what just ran>` after each flip, tab-switch group and background return writes
 # `[Main] worst stall ms=<n> since=<label>`. The layout tally's `[Layout] slow` lines count layout events and the age of a burst, not main-thread time, so they are information only.
 # The evidence is layout-trace.log in the app's data folder (dinoreader-ios-sim.yml's "Layout trace lines" step prints it for this flow, its "Subscription flip verdict" step judges it): `[Subscription] flip step=...`, `[Subscription] shelf rebuild ms=<n>` and the [Main] lines.
-# The step fails the job on a stall or a rebuild of 500 ms or more after the first flip, or when no rebuild ran. The flow asserts only that each screen shows (a frozen or killed app fails the waits).
+# The step fails the job on a stall 500 ms or more above the no-flip baseline measured in this same run (or an own span of 500 ms), a rebuild of 500 ms or more after the first flip, or when no rebuild ran: the verdict is baseline-relative. The flow asserts only that each screen shows (a frozen or killed app fails the waits).
 # iOS only (hooks go as openLink on the dino-test:// URL; launch arguments are read once, per launch). The Android twin is the last section of subscription.yaml, which carries the same flips on the same big shelf. dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK fake-purchases ok on paid=0 owned=0
@@ -26,41 +26,42 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
       mode: ok
 - extendedWaitUntil:
     visible: "Continue" # Slice 606: both 2026-12-12 sim runs (48984648876, 48986423045) failed the wait for the id FirstRunLanguage (an empty Grid, likely not exposed by iOS) with the first-run page up; the Continue button's visible text is what iOS flows already wait on and tap (untested on this page)
-    timeout: 60000
+    timeout: 180000 # run 49663133621: the page was on screen (failure screenshot) and "Continue" is in the later hierarchy dump, yet this 60 s wait failed on a slow driver (its first hierarchy call took 37 s)
 # The fake store is on with no sold test book: the four test books land free and the 16 copies of the big shelf carry their own sale.
+# The early links confirm the iOS 'Open in "Dino"?' dialog with an optional tapOn, which waits for the button (a `runFlow when: visible` is checked once, and the slow CI simulator showed the dialog after it: run 49619371824 stayed on first-run) and moves on when no dialog shows.
 - openLink: "dino-test://fake-purchases?mode=on&price=$0.99&buy=ok"
-- runFlow:
-    when:
-      visible: ".*Open in.*"
-    commands:
-      - tapOn:
-          text: Open
+- tapOn:
+    text: Open
+    optional: true
 - openLink: "dino-test://skip-first-run?lang=en"
-- runFlow:
-    when:
-      visible: ".*Open in.*"
+- tapOn:
+    text: Open
+    optional: true
+# Slice 606 part 3: runs 49619371824 and 49624473611 failed the wait for the id StoryTile with the Books tab on screen ('My stories', tiles 'Good Enough', 'The Three Little Pigs', ...) and a late 'Open in "Dino"?' dialog on top (run 49624473611's screenshot); iOS likely does not expose the id, so wait on visible text, confirm a late dialog, then wait on a tile title.
+# Slice 606 part 3: a SECOND 'Open in "Dino"?' dialog can follow the first one, so the optional Open is tapped again and again until the shelf shows (capped at 8 rounds; each optional tap waits for the button, so a round with no dialog costs only that wait).
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
     commands:
       - tapOn:
           text: Open
+          optional: true
 - extendedWaitUntil:
-    visible:
-      id: StoryTile
+    visible: "My stories"
     timeout: 60000
+- extendedWaitUntil:
+    visible: "Good Enough"
+    timeout: 30000
 # The subscription runs (set up with no flip events, so the first `flip step=` line is the first real flip below), then the big shelf: a sold book downloaded while the subscription runs is recorded as opened by it.
 - openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
-- runFlow:
-    when:
-      visible: ".*Open in.*"
-    commands:
-      - tapOn:
-          text: Open
+- tapOn:
+    text: Open
+    optional: true
 - openLink: "dino-test://big-shelf?tiles=16"
-- runFlow:
-    when:
-      visible: ".*Open in.*"
-    commands:
-      - tapOn:
-          text: Open
+- tapOn:
+    text: Open
+    optional: true
 # The last tile carries a title of its own and the newest import shows first: when it is on the shelf, all 16 are.
 - scrollUntilVisible:
     element: "Big shelf ready"
@@ -88,6 +89,77 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
       id: StoreSubscriptionCard
     direction: UP
     timeout: 30000
+# The setup, the first Store build and the scroll above are one-time costs: report (and so reset) the stall meter here with a label that is not `baseline-`, so the baseline window below holds only the repeated tab switches.
+- openLink: "dino-test://main-stall?label=warmup-reset"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# 0. Slice 606 part 3, the BASELINE: the same tab switches and the same background return as steps 2 and 5, with NO flip, on the same simulator and shelf. The CI simulator's own cost (stalls of 700 to 1500 ms with no span of ours,
+# runs 48989165724 and 48995373224) shows here; the verdict step fails a stall after a flip only when it is 500 ms or more above the worst baseline stall (or an own span is 500 ms or more).
+# These lines come before the first `flip step=` line, so the flip verdict does not count them.
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          point: "50%,95%"
+          waitToSettleTimeoutMs: 200
+      - tapOn:
+          point: "12%,95%"
+          waitToSettleTimeoutMs: 200
+- openLink: "dino-test://main-stall?label=baseline-tab-switches"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- tapOn:
+    point: "50%,95%"
+    waitToSettleTimeoutMs: 300
+- pressKey: home
+- waitForAnimationToEnd:
+    timeout: 3000
+- openLink: "dino-test://state"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# Slice 606 part 3, runs 49655704929 and 49667454904 (screenshots step-043): the app LOCKS the grown-ups' corner when it goes to the background, so the Books tab was on top with the tab bar showing "Locked" and no tab tap (by id or by position) could reach the Store: the corner is entered again with the hook (Store on top) after every background return.
+- openLink: "dino-test://enter-grown-up?tab=store"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- tapOn:
+    point: "12%,95%"
+    waitToSettleTimeoutMs: 200
+- tapOn:
+    point: "50%,95%"
+    waitToSettleTimeoutMs: 200
+- openLink: "dino-test://main-stall?label=baseline-background-return"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# Slice 606 part 3, run 49630477466: after the background return the Books tab was on top at this scroll (screenshot step-042), so the Store tab is tapped again by its id (a no-op when it is already on top) before the scroll.
+# Run 49655704929 (screenshot step-043): the id taps (GalleryStore, CornerTabBooks) report COMPLETED yet left the Books tab on top, so every tab-bar tap now taps the bar by position (Books 12%, Store 50% across, 95% down; the CI simulator's phone is fixed),; a failed scroll's own step screenshot shows which tab was on top (takeScreenshot would need a screenshot-frames.json row, outside this slice's Touches).
+- tapOn:
+    point: "50%,95%"
+    waitToSettleTimeoutMs: 500
+- scrollUntilVisible:
+    element:
+      id: StoreSubscriptionCard
+    direction: UP
+    timeout: 30000
 # 1. The subscription lapses while the Store tab is on top: 8 of the 16 tiles lock, and the shelf must not be rebuilt behind the Store tab.
 - openLink: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
 - runFlow:
@@ -109,7 +181,7 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
           text: Open
 # Back to the shelf: the deferred rebuild runs now and the locked tiles show their two actions.
 - tapOn:
-    id: CornerTabBooks
+    point: "12%,95%"
     waitToSettleTimeoutMs: 300
 - scrollUntilVisible:
     element:
@@ -127,10 +199,10 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
     times: 3
     commands:
       - tapOn:
-          id: GalleryStore
+          point: "50%,95%"
           waitToSettleTimeoutMs: 200
       - tapOn:
-          id: CornerTabBooks
+          point: "12%,95%"
           waitToSettleTimeoutMs: 200
 - assertVisible:
     id: StoryTile
@@ -143,7 +215,7 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
           text: Open
 # 3. A buy on the Store tab with the 8 locked tiles waiting behind it (the owner's first death): the subscription becomes active while the Store tab is on top.
 - tapOn:
-    id: GalleryStore
+    point: "50%,95%"
     waitToSettleTimeoutMs: 300
 - scrollUntilVisible:
     element:
@@ -168,7 +240,7 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
       - tapOn:
           text: Open
 - tapOn:
-    id: CornerTabBooks
+    point: "12%,95%"
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     notVisible:
@@ -236,14 +308,21 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
     commands:
       - tapOn:
           text: Open
+- openLink: "dino-test://enter-grown-up?tab=store"
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
 - repeat:
     times: 3
     commands:
       - tapOn:
-          id: GalleryStore
+          point: "50%,95%"
           waitToSettleTimeoutMs: 200
       - tapOn:
-          id: CornerTabBooks
+          point: "12%,95%"
           waitToSettleTimeoutMs: 200
 - openLink: "dino-test://main-stall?label=cancel-stand-in-background-return-tab-switches"
 - runFlow:
