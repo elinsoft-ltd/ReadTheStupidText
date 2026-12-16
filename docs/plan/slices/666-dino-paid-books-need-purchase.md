@@ -1,7 +1,7 @@
 ### Slice 666 — Dino: while paid books are on, a sold book opens only if it is bought or the subscription runs
 **Product:** Dino
 
-*Built 2026-12-16, work items 1-4 done, item 5 partly (S21 checks passed, the Play-account and other-platform checks are under Not yet verified); not merged.*
+*Built 2026-12-16, work items 1-4 done, item 5 partly (S21 checks passed, the Play-account and other-platform checks are under Not yet verified); merged as PR #2122 (c782c5a57); box 5 stays open.*
 
 **Touches:** `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.Core/SubscriptionAccess.cs`, `src/Dino/DinoReader.App/Purchases/` (`BookPurchases.cs`, `SubscriptionStore.cs`), `src/Dino/DinoReader.App/BackupPage.xaml.cs`, the shelf and open paths that already ask `BookSales.IsLapsed` (`GalleryPage.xaml.cs`, `StoryActions.cs`, `PlaylistsTab.cs`, `StoryTile.cs`), the locked-tile strings, `tests/Dino/DinoReader.Tests/`, `tools/phone/checks/`
 
