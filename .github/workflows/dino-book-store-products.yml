@@ -1,0 +1,75 @@
+name: dino-book-store-products
+
+# Slice 662: a Dino book's store products are made when the owner approves its Farsi text, not at ship time.
+# Every push to main that changes book-plan.md (and a manual run, optionally for one book) makes, for each book row at
+# `text-approved` or later, the Google Play one-time product, the App Store in-app purchase (sent to Apple's IAP review)
+# and the Microsoft add-on, at the usual USD 0.99, by `store-products.mjs --apply --from-book-plan --book <stem>`.
+# The script asks each store first, so a rerun leaves a complete product alone and resubmits nothing. The books are checked
+# one by one; one failing book does not stop the others, and the job fails at the end naming each one.
+# The owner's "text approved" is the only approval. The listing and the new-book push wait until the products can be bought
+# (book-store-ready.mjs, publish-store-books.mjs, tools/dino/new-books-push/send.mjs).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - book-plan.md
+      - .github/workflows/dino-book-store-products.yml
+  workflow_dispatch:
+    inputs:
+      book:
+        description: "One book folder name (e.g. destination-seagull-island); empty = every book at text-approved or later"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dino-book-store-products-${{ github.event_name == 'workflow_dispatch' && inputs.book != '' && inputs.book || 'all' }} # one group per dispatched book, so a pending dispatch for another book is not replaced; a push run (every book) shares 'all'
+  cancel-in-progress: false
+
+jobs:
+  products:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            book-plan.md
+            content/dino
+            tools/dino/iap-review-screenshot.png
+            .github/scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Make the products of every approved book
+        env:
+          BOOK: ${{ github.event_name == 'workflow_dispatch' && inputs.book || '' }}
+          DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON }}
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          MS_SUBMISSION_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          MS_SUBMISSION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          MS_SUBMISSION_CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          MS_STORE_APP_ID: ${{ vars.DINOREADER_STORE_APP_ID }}
+          MICROSOFT_TEMPLATE_ADDON_ID: 9P7HG6S98TVG
+          MICROSOFT_ADDON_IDS: ${{ vars.MICROSOFT_ADDON_IDS }}
+        run: |
+          if [ -n "$BOOK" ]; then
+            stems="$BOOK"
+          else
+            stems="$(node .github/scripts/store-products.mjs --from-book-plan --list-book-plan-stems)"
+          fi
+          if [ -z "$stems" ]; then echo "no book at text-approved or later: nothing to do"; exit 0; fi
+          failed=""
+          while IFS= read -r stem; do
+            [ -n "$stem" ] || continue
+            echo "::group::$stem"
+            if ! node .github/scripts/store-products.mjs --apply --from-book-plan --book "$stem"; then failed="$failed $stem"; fi
+            echo "::endgroup::"
+          done <<< "$stems"
+          if [ -n "$failed" ]; then echo "::error::store products failed or incomplete for:$failed"; exit 1; fi

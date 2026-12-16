@@ -191,10 +191,31 @@ jobs:
       # --delist on every run, so a delisting is never lost when a pending run is replaced: the script delists only pipeline-managed ids (live contentHash) with no content folder at all, refuses more than 3 or half the live list, and an invalid book is skipped, not delisted.
       - name: Upload the books that are behind the live store, delist the ones whose content folder is gone
         if: steps.build.outputs.status == '0' || steps.build.outputs.status == '2'
+        env:
+          # Slice 662: the read-only store check (book-store-ready.mjs): a new paid book is listed only when it can be bought. The stores' keys are on this step and the verify step only, never job-wide, so no install, build or third-party step sees them. REQUIRE_SALE_PRODUCTS=1 turns the check on (the command lines are pinned by ship-targets.test.mjs). Same keys as dino-book-store-products.yml.
+          REQUIRE_SALE_PRODUCTS: '1'
+          DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON }}
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          MS_SUBMISSION_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          MS_SUBMISSION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          MS_SUBMISSION_CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          MICROSOFT_ADDON_IDS: ${{ vars.MICROSOFT_ADDON_IDS }}
         run: node .github/scripts/publish-store-books.mjs --delist --bucket-state "$RUNNER_TEMP/live-store.json" --audio-verdict "$RUNNER_TEMP/audio-verdict.json"
 
       - name: Check that no built book is still behind
         if: steps.build.outputs.status == '0' || steps.build.outputs.status == '2'
+        env:
+          REQUIRE_SALE_PRODUCTS: '1'
+          DINOREADER_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.DINOREADER_PLAY_SERVICE_ACCOUNT_JSON }}
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          MS_SUBMISSION_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          MS_SUBMISSION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          MS_SUBMISSION_CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          MICROSOFT_ADDON_IDS: ${{ vars.MICROSOFT_ADDON_IDS }}
         run: |
           node .github/scripts/publish-store-books.mjs --verify
 
