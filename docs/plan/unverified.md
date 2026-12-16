@@ -865,7 +865,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** item 6: the Farsi/Arabic author line wraps "Ashkan / Sirous" in the 300 card (check against BC3). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 355: Dino: a public web page listing every store book, free or paid, and the price ([slice](slices/355-dino-web-catalogue.md))
-- [chrome] **Device:** Live `/books` and the workers.dev `/dino/books` after the batched release deploys: covers load, no third-party request, loading/Cancel/Retry work, and with the switch on the price shows only on paid books. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json names a domain)
+- [chrome] **Device:** Live `/books` and the workers.dev `/dino/books` after the batched release deploys: covers load, no third-party request, loading/Cancel/Retry work, and with the switch on the price shows only on paid books. (live check 2026-12-16: unreachable: curl GET of dino.elinsoft.co.uk/books answered 200 with no third-party host beyond the store links, but readthestupidtext.sirous.uk/dino/books answered 404 and loading/Cancel/Retry and the price switch need a browser session this headless run lacks)
 - [owner] **For the owner (native read):** Native read of the 14 non-English translations of the page text.
 - [cloud] **Check (Claude, by the live catalogue; not the owner's):** Switched-on check after the paid books store setup (Slice 346 Part D). (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
 
@@ -940,7 +940,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 318: Dino: the /stats page on phones and tablets ([slice](slices/318-dino-stats-phone-tablet.md))
 - [phone] **Device:** Both orientations on the live /stats page on the S21 and the tablet AVD (touch, notch spacing, Filters sheet focus, the side panel in landscape). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [chrome] **Check (Claude in Chrome on the live page; not the owner's):** The live page against real D1 data (the Worker deployed 2026-11-08 and serves the new layouts; the real-data look is not checked). (live check 2026-12-08: unreachable: no .claude/live-checks.local.json names a domain)
+- [chrome] **Check (Claude in Chrome on the live page; not the owner's):** The live page against real D1 data (the Worker deployed 2026-11-08 and serves the new layouts; the real-data look is not checked). (live check 2026-12-16: unreachable: a look against real data needs a rendered page; curl reads only the HTML (dino.elinsoft.co.uk/books 200, 25 KB, 7 img tags), and this run has no browser)
 - [phone] **Device:** Screenshots of the page side by side with the mock frames 200-204 (not compared; `tools/stats-page-check/check.mjs` checks the values only). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 313: Dino: a shelf book's text and its sound always match ([slice](slices/313-dino-book-text-and-sound-in-step.md))
