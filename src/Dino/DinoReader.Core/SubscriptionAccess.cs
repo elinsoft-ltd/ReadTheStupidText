@@ -359,9 +359,9 @@ public static class BookUnlockRecords
         return changes;
     }
 
-    /// <summary>Slice 666: <see cref="Stamp"/> only from a snapshot a complete store read in this process produced; an empty, stale or partial one (a cold start, a restored backup, no read yet) writes nothing, so an owner is never stamped <see cref="BookUnlock.FromBefore"/>.</summary>
+    /// <summary>Slice 666: <see cref="Stamp"/> where <see cref="BookUnlock.FromBefore"/> comes only from a snapshot the LATEST store read made complete; an empty, stale, partial or failed one (a cold start, no read yet, an incomplete read after a good one) writes no FromBefore. <see cref="BookUnlock.Bought"/> still comes from any proven-owned id.</summary>
     public static Dictionary<string, BookUnlock> StampFromRead(IReadOnlyDictionary<string, BookUnlock> held, IEnumerable<string> soldShelfIds, IReadOnlySet<string> boughtIds, bool snapshotFromCompletedRead) =>
-        snapshotFromCompletedRead ? Stamp(held, soldShelfIds, boughtIds, readCompleted: true) : new Dictionary<string, BookUnlock>(StringComparer.OrdinalIgnoreCase);
+        Stamp(held, soldShelfIds, boughtIds, readCompleted: snapshotFromCompletedRead);
 
     /// <summary>The record after a book was downloaded (again): the first record stands, except that a subscription, from-before or free record becomes bought when it was bought since; nothing is ever downgraded.</summary>
     public static BookUnlock Merge(BookUnlock? held, BookUnlock now) =>

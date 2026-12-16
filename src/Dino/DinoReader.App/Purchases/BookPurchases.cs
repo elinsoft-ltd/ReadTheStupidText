@@ -519,6 +519,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            _readCompletedThisSession = false; // Slice 666: a failed read leaves nothing to stamp FromBefore from
             PurchaseTrace.Line($"could not read the store's purchases: {ex.GetType().Name} at {FirstFrame(ex)}"); // the Release log too: a throw here once hid a crash in the price query (Slice 358)
             fallbacks.Report(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult))); // Slice 460: a Store that says "not associated" (0x803F6107) has its own reason; anything else is "other" (store_failed)
             Retry.Note(StoreCauses.OfStoreHResult(ex.HResult) is not StoreCause.NotAssociated); // Slice 647a
@@ -666,13 +667,13 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     // Slice 666 (Decision 177, item 4): a read of the books that reached the store and left nothing out (no unverified transaction) is the first the device can trust to say "not owned"; until one has completed, a sold shelf book with no record stays readable.
     private bool NoteCompletedRead(PurchaseSnapshot read, bool subscriptionOnly)
     {
-        if (subscriptionOnly || !read.Reachable || read.Incomplete)
+        if (subscriptionOnly)
         {
             return false;
         }
 
-        _readCompletedThisSession = true; // Slice 666: only a read in this process may stamp FromBefore (the persisted flag says nothing about the snapshot in hand)
-        if (subscription.ReadCompleted)
+        _readCompletedThisSession = BookAccess.IsCompleteRead(read.Reachable, read.Incomplete); // Slice 666: describes the LATEST books read only; an unreachable or incomplete one turns it off, so it cannot stamp FromBefore
+        if (!_readCompletedThisSession || subscription.ReadCompleted)
         {
             return false;
         }
