@@ -38,7 +38,19 @@
 #### From review (part A)
 review read: D:/ReadTheStupidText-worktrees/reviews/663a-high.md findings 6/6 "Docs still name the removed `kokoro_carry_over_from` / `kokoro_pack_version` inputs"
 
-No important finding; the 6 small ones are listed, not fixed: 1 and 2 and 6 are the part B follow-ups above; 3 (`Dumps.cs` keeps `dump-voices` and `kokoro:af_heart`) is the deferred A1 in `resume:`; 4 (`KokoroVoiceTable.cs` summary says Dino no longer uses the voices but the next sentences still say "Dino lists only these" until A2/A3 land) and 5 (`RETIRED_PACKS` in `check-packs-defaults.mjs` has no test that a retired id is skipped and a non-retired unmapped id still fails) are open small items for the next part-A session.
+review read: D:/ReadTheStupidText-worktrees/reviews/663a-medium.md findings 4/4 "RETIRED_PACKS has no test and no removal check"
+
+No important finding in either pass; the small findings follow, one line each:
+- Skipped #1 (`reviews/663a-high.md`): "Docs still name the removed `kokoro_carry_over_from` / `kokoro_pack_version` inputs" - docs outside part A's Touches; recorded as a part B follow-up above.
+- Skipped #2 (`reviews/663a-high.md`): "The skill and agent still point at the deleted `tools/dino/voice-listen/`" - `voice-pick` files are part B work; recorded as a part B follow-up above.
+- Skipped #3 (`reviews/663a-high.md`): "A1 says to drop `dump-voices` if nothing uses it; it is kept" - deferred A1 work, listed in `resume:` above; B4 expects the hit.
+- Skipped #4 (`reviews/663a-high.md`): "The summary contradicts itself." - `KokoroVoiceTable` still has live callers until A2/A3 land; open small item for the next part-A session.
+- Skipped #5 (`reviews/663a-high.md`): "`RETIRED_PACKS = ['kokoro-en']` has no test" - open small item for the next part-A session.
+- Skipped #6 (`reviews/663a-high.md`): "the Dino VM preflight still requires a `kokoro-en` pack folder" - `tools/desktop-vm/_common.ps1` is part B (B2); recorded as a part B follow-up above.
+- Skipped #1 (`reviews/663a-medium.md`): "stale text still describes the deleted kokoro_carry_over_from input" - docs outside part A's Touches; part B follow-up above.
+- Skipped #2 (`reviews/663a-medium.md`): "RETIRED_PACKS has no test and no removal check" - same item as high #5; open for the next part-A session.
+- Skipped #3 (`reviews/663a-medium.md`): "carry_over() `sample` argument is dead" - harmless leftover argument; kept so a later pack can reuse the sample branch.
+- Skipped #4 (`reviews/663a-medium.md`): "nothing ties PackConstants.StorytellerPackId to a catalog that no longer builds kokoro-en" - `KokoroVoiceTable`/`KokoroFiles` stay until A2/A3; parked with the RTST maintenance mode.
 
 **B. Docs, skills, flows and wrong counts**
 **Touches, part B:** `CLAUDE.md`, `.github/CLAUDE.md`, `.maestro/dino/**`, `tools/desktop-vm/**`, `docs/plan/decisions.md`, `docs/plan/notes/**`, `docs/design/dino-reader/**`, `README.md`, `STORE.md`, `.claude/skills/create-dino-story/SKILL.md`, `.claude/skills/farsi-review-book/SKILL.md`, `.claude/skills/voice-pick/SKILL.md`, `content/dino/gingerbread-man/art.md`
