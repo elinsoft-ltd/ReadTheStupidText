@@ -3,6 +3,8 @@
 
 *Planned 2026-12-15.*
 
+*Plan-cleanup check 2026-12-16 (origin/main ca26fbade, later run): verdict keep open, not started, unchanged. `git grep` for `MusicDownloadQueue|TrackDownloadState|MusicTrackList` finds nothing; `PackConstants.cs:12` still packs-13; only PR #2070 (merged). No outside wait, nothing to move out.*
+
 *Plan-cleanup check 2026-12-16 (origin/main 8318df172): verdict keep open, not started, unchanged. `git grep` finds no `MusicDownloadQueue`, `TrackDownloadState` or `MusicTrackList`, no `MusicDownloads/` folder; `FetchPackOnce` is still at `BackgroundMusic.cs:240`/342, `PackConstants.cs:12` still packs-13; the only PR is #2070 (merged, plan). No outside wait: parts B, C, D wait only on this slice's own parts. Nothing to move out; no user step open (decisions recorded above).*
 
 *Plan-cleanup check 2026-12-15 (origin/main d6e57e9b4): verdict keep open, not started. Plan PR #2070 merged; no work branch or PR; no `MusicDownloadQueue`, `MusicDownloads/`, `TrackDownloadState` or `MusicTrackList` on main; `FetchPackOnce` (`BackgroundMusic.cs:240`), `ReadInstalled` and `DisabledOpacity` (`MusicSettingsPage.cs:54`) are still as the "Found in code" section says; `PackConstants.cs:12` still points at packs-13. All parts' "Waits for" lines name this slice's own earlier parts (A, B, C), not outside events. No outside wait found.*

@@ -3,6 +3,8 @@
 
 *Planned 2026-12-15.*
 
+*Plan-cleanup check 2026-12-16 (second, 03:03): keep open, not started, no waits. `git grep MaxCharsPerLine origin/main` still `= 10` at `StoreBuilder.cs:181`; `StoreBuilder.cs:84` shows the plain cover is drawn when `CoverStyle != Picture` or `CoverFile` is null; no `destination-seagull-island` on main; 19 `cover-thumb.jpg`. Nothing moved out.*
+
 *Plan-cleanup check 2026-12-16: keep open, not started, no waits. origin/main: `StoreBuilder.cs:181` still `MaxCharsPerLine = 10`; no commit to it since Slice 463/422. `content/dino/` has 19 `cover-thumb.jpg` (a thumbnail exists only for a picture cover, since `CoverBytes` fails without one) and no `destination-seagull-island` folder yet. So Decision 3's claim is only partly read: story.json `CoverStyle` still not read per book; the builder must do that read in item 3. Item 2's "in the folder" pass needs the book on main (a start condition, not a wait: the new wrap case proves the limit alone).*
 
 *Plan-cleanup check 2026-12-15: keep open, not started, no waits. Checked on origin/main: `StoreBuilder.cs:181` still `private const int MaxCharsPerLine = 10`; no slice code merged. Item 3's check (read-only): `content/dino/` holds 19 book folders and 19 `cover-thumb.jpg` files (every folder has one), so no book relies on the plain colour cover today; the CoverStyle of each story.json was not read, only the thumbnails. The `destination-seagull-island` folder is not on main yet; item 2's "in the folder" pass needs that book merged first, otherwise the new wrap case alone proves the limit.*
