@@ -304,6 +304,8 @@ trousers or none).
 
 - [ ] Exact number of characters; nobody appears twice; no extra characters.
 - [ ] Each character's outfit and colours match the line-up (hat, dungarees, waistcoat...).
+- [ ] Each character is the one the plan names, in its own outfit: nobody drawn as another character or wearing another character's clothes (a thief in Ali Baba's coat, Kathryn or Izzy as a red-coat captain, a pigeon as a penguin) (`gemini-lessons.md` `{#cast-swap}`: 7 tries on 2 books).
+- [ ] Every character and animal is whole inside the frame, none cut off by an edge (`{#cut-by-edge}`: 3 tries).
 - [ ] Nothing religious: no religious headwear of any faith (hijab, nun's veil, kippah, religious turban), no clergy, no place of worship or religious symbol, even where an older sheet shows it: a fail, never a match; a head kerchief, bandana, neckerchief or hat is fine and matches the sheet; a religious character (clergy, religious headwear) passes only in a book for ages 6+ and only as a character marked evil (`gemini-lessons.md` `{#scarf-not-asked}`: a checker passed "Mama in lavender scarf").
 - [ ] A one-sided marking (a face patch, a spot over one eye) is on the same side as in the line-up, as the viewer sees it (`{#marking-side}`: flipped twice on gol-baghali-cat).
 - [ ] Every thing the page gives a number of has exactly that number, worn items included (four shoes means four visible shoes; one basket means one basket in the whole picture) (`{#counted-props}`: 13 tries).
@@ -316,8 +318,8 @@ trousers or none).
 - [ ] Every character has the right number of arms, hands, legs, paws and wings (Slice 350: a lion with three hands, an extra limb).
 - [ ] Objects and tools have their real shape, not melted or twisted.
 - [ ] The finish matches the book's accepted Gemini pages, checked side by side with one page's small copy (cover and back cover included): smooth even colour, soft blended shading, thin clean outlines. Heavy dark outlines, hatching or scratchy pencil strokes, grainy or mottled paint, or clearly stronger colour fail (Ali Baba's ChatGPT cover passed every other item and the owner found it rough, 2026-12-10).
-- [ ] A page whose place matches the pages next to it repeats their background about 95% (same props, such as the berries); otherwise it is clearly a different place.
-- [ ] The picture doesn't contradict the story or put a character in danger the text doesn't have (a pig still building while the wolf is there).
+- [ ] A page whose place matches the pages next to it repeats their background about 95% (same props, such as the berries); otherwise it is clearly a different place. A place drawn on other pages (a yard, a cave) keeps each feature they show, checked one by one: walls, roof, door (colour and material), trees, wells (`{#setting-drift}`: the owner rejected a cave door that was not wooden; thatched roofs on a whitewashed yard).
+- [ ] The picture doesn't contradict the story or put a character in danger the text doesn't have (a pig still building while the wolf is there). Doors, lids, candles and lamps are in the state the text leaves them (shut, out), and nobody repeats an action the story has finished (`{#story-state}`: the owner rejected Ali Baba opening the cave again after Cassim was out; candles lit after they were blown out).
 - [ ] The action matches the text exactly (a hug is a hug, not a bird sitting on a hat).
 - [ ] Swimming animals are in the water, not standing on top of it.
 
