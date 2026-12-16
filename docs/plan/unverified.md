@@ -1219,7 +1219,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] unverified, no CI: `cloud/setup.test.mjs` (ClaudeSkills; POSIX legs and the Linux subset not run on a Windows host).
 
 ### Slice 640: ClaudeSkills tooling leftovers split from Slice 635 ([slice](slices/640-claudeskills-tooling-leftovers-split-from-635.md))
-- [owner] **You:** update the ClaudeSkills install (item 19, also Slice 635 item 19) | run `! powershell -NoProfile -Command "D:/ClaudeSkills/install.ps1"`
+- [owner] ~~update the ClaudeSkills install~~ Done 2026-12-16: an agent ran install.ps1, output "done. no agent, hook or settings file changed". Old line: update the ClaudeSkills install (item 19, also Slice 635 item 19) | run `! powershell -NoProfile -Command "D:/ClaudeSkills/install.ps1"`
 - [owner] ~~**You:** remove the old raw-fetch-retry worktree (item 18) | run `! git -C D:/ClaudeSkills worktree remove D:/ClaudeSkills-worktrees/raw-fetch-retry`~~ Done 2026-12-16: `git -C D:/ClaudeSkills worktree list` shows no raw-fetch-retry worktree; already removed.
 - [session] No CI run of ClaudeSkills `tests` or `tests-windows` since they were re-enabled.
 - [session] The full ClaudeSkills suite was not rerun after the two test-only timing and date fixes (both files pass alone).
