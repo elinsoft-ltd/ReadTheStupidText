@@ -45,7 +45,7 @@ public sealed class IosFlipBaselineGuardTests
         string workflow = Read(".github", "workflows", "dinoreader-ios-sim.yml");
 
         Assert.Contains("since=" + BaselinePrefix, workflow);
-        Assert.Contains("limit = (span > 0 ? 500 : 1000)", workflow);
+        Assert.Contains("limit = (span >= 100 ? 500 : 1000)", workflow);
         Assert.Contains("v - base >= limit", workflow);
         Assert.Contains("span >= 500", workflow);
         Assert.Contains("shelf rebuild ms=", workflow);
