@@ -20,8 +20,37 @@
 - [ ] **A1.** BookBuilder: remove the Supertonic/Kokoro casting (`StarterBuilder.cs:16, 28-29, 161, 180`, `Dumps.cs:17, 42, 81, 106` `dump-voices`, `StoreValidation.cs:201`). Where a book's `cast` is still needed for `StoryJson`, keep the shape but take character ids from `audio-cast.json` (the Gemini cast), not a roster of engine voices. Drop the `dump-voices` command if nothing in `create-dino-story` or `voice-pick` still uses it.
 - [ ] **A2.** Delete the Dino roster files that only list engine voices (`CharacterRosterKokoroLanguages.cs`, `CharacterRosterPackVoices.cs`, `CharacterRosterTenVoice.cs`, Kokoro/Supertonic/Melo ids in `CharacterRoster*.cs`, `CastCharacters.cs`, `CastEditor.cs`) and their tests; keep what the reader still uses at runtime (check each type's callers first).
 - [ ] **A3.** Shared: remove Dino-only members (`Storyteller`, `SupportsStorytellerPacks`, Kokoro tables if no RTST caller); `SupertonicVoiceTable.cs` keeps only what RTST uses, and its "keep equal to packs.yml" comment no longer implies Dino.
-- [ ] **A4.** `packs.yml`: remove the `kokoro-en` pack (inputs, build, catalog entry, sample wav); fix the header so it names RTST packs and the Dino music pack only.
-- [ ] **A5.** Delete `tools/dino/voice-listen/`; replace the Piper/Supertonic review audio in `tools/dino/sound-words-test` with the Gemini path (or delete it if `farsi-review-book` no longer needs it).
+- [x] **A4.** `packs.yml`: remove the `kokoro-en` pack (inputs, build, catalog entry, sample wav); fix the header so it names RTST packs and the Dino music pack only.
+- [ ] **A5.** Delete `tools/dino/voice-listen/`; replace the Piper/Supertonic review audio in `tools/dino/sound-words-test` with the Gemini path (or delete it if `farsi-review-book` no longer needs it). *First half done:* `tools/dino/voice-listen` deleted, and the `voice-listen` command and `VoiceListenExport` removed from BookBuilder. `sound-words-test` stays (see `resume:`).
+
+*Changed while building (part A):* `packs.yml` no longer builds `kokoro-en`; its header names the RTST packs and the Dino music pack. `check-packs-defaults.mjs` got a `RETIRED_PACKS` list because the pinned packs-13 catalog still lists `kokoro-en`; drop it once a new packs release moves `PackConstants.CatalogUrl`. A3 got comment fixes only, in `KokoroVoiceTable.cs` and `SupertonicVoiceTable.cs`. Tests: Shared 1886 pass, Dino 6760 pass / 46 skipped, `.github/scripts` 718/718, actionlint ok. No device run: workflow and tooling change only.
+
+*resume:* A1, A2, the rest of A3 and the rest of A5 are not built.
+- `CharacterRoster` is still used at runtime by `src/Dino/DinoReader.App/StoryVoicing.cs:394-402` (`AnimalsOf`), `AnimalSounds.cs`, `AnimalSoundCharacters.cs`, `StarterUpdate.cs`, `CastSheet.cs` and `CharacterTraits.cs`. Removing the engine voice ids needs those files added to part A's Touches, a `StoryCast.ToMembers` overload without `VoiceCast`, and BookBuilder `CastOf` writing empty `VoiceId`/`Flavour`. That changes `story.json`; `book.json` is hashed by `BookHash`, so the `reader-schema-bump` skill may apply.
+- `dump-voices` stays until part B edits `.claude/skills/create-dino-story/SKILL.md:175` and `.claude/agents/dino-story-writer.md:54`.
+- `sound-words-test` stays: `farsi-review-book/SKILL.md:48-65` uses `engines.build_piper` and `regen_review_audio.py`.
+- A3 members `StorytellerOffer` (`FirstBooksPage.Views.cs:241`, `PackDownloadHost.cs:228`), `SupportsStorytellerPacks` and `KokoroVoiceTable` (`IVoicePackService`, `MobileVoicePackService`, `InstalledVoiceCatalog`, `VoiceChoices`, `KokoroFiles`, `SherpaEngineFactory`) have live callers outside Touches.
+- The Decision-3 comment on `OldVoicePacks.cs` (Core) and `OldVoicePacksCleanup.cs` (App) is outside Touches and was not added.
+- Next part-A session: widen part A's Touches to those files in this slice file first.
+
+*Part B follow-ups from review:* docs still naming `kokoro_*` inputs (`.github/CLAUDE.md:155`, `:216`, `docs/voice-packs.md:158`, Infrastructure `CLAUDE.md:17, 43`); `voice-pick` `SKILL.md:28` and `.claude/agents/voice-pick.md:16` point at the deleted `voice-listen/out`; `tools/desktop-vm/_common.ps1:302` and `tools/phone/test-phone-lib.ps1:166` Dino preflight still require the `kokoro-en` pack (reachable once the pack leaves the catalog).
+
+#### From review (part A)
+review read: D:/ReadTheStupidText-worktrees/reviews/663a-high.md findings 6/6 "Docs still name the removed `kokoro_carry_over_from` / `kokoro_pack_version` inputs"
+
+review read: D:/ReadTheStupidText-worktrees/reviews/663a-medium.md findings 4/4 "RETIRED_PACKS has no test and no removal check"
+
+No important finding in either pass; the small findings follow, one line each:
+- Skipped #1 (`reviews/663a-high.md`): "Docs still name the removed `kokoro_carry_over_from` / `kokoro_pack_version` inputs" - docs outside part A's Touches; recorded as a part B follow-up above.
+- Skipped #2 (`reviews/663a-high.md`): "The skill and agent still point at the deleted `tools/dino/voice-listen/`" - `voice-pick` files are part B work; recorded as a part B follow-up above.
+- Skipped #3 (`reviews/663a-high.md`): "A1 says to drop `dump-voices` if nothing uses it; it is kept" - deferred A1 work, listed in `resume:` above; B4 expects the hit.
+- Skipped #4 (`reviews/663a-high.md`): "The summary contradicts itself." - `KokoroVoiceTable` still has live callers until A2/A3 land; open small item for the next part-A session.
+- Skipped #5 (`reviews/663a-high.md`): "`RETIRED_PACKS = ['kokoro-en']` has no test" - open small item for the next part-A session.
+- Skipped #6 (`reviews/663a-high.md`): "the Dino VM preflight still requires a `kokoro-en` pack folder" - `tools/desktop-vm/_common.ps1` is part B (B2); recorded as a part B follow-up above.
+- Skipped #1 (`reviews/663a-medium.md`): "stale text still describes the deleted kokoro_carry_over_from input" - docs outside part A's Touches; part B follow-up above.
+- Skipped #2 (`reviews/663a-medium.md`): "RETIRED_PACKS has no test and no removal check" - same item as high #5; open for the next part-A session.
+- Skipped #3 (`reviews/663a-medium.md`): "carry_over() `sample` argument is dead" - harmless leftover argument; kept so a later pack can reuse the sample branch.
+- Skipped #4 (`reviews/663a-medium.md`): "nothing ties PackConstants.StorytellerPackId to a catalog that no longer builds kokoro-en" - `KokoroVoiceTable`/`KokoroFiles` stay until A2/A3; parked with the RTST maintenance mode.
 
 **B. Docs, skills, flows and wrong counts**
 **Touches, part B:** `CLAUDE.md`, `.github/CLAUDE.md`, `.maestro/dino/**`, `tools/desktop-vm/**`, `docs/plan/decisions.md`, `docs/plan/notes/**`, `docs/design/dino-reader/**`, `README.md`, `STORE.md`, `.claude/skills/create-dino-story/SKILL.md`, `.claude/skills/farsi-review-book/SKILL.md`, `.claude/skills/voice-pick/SKILL.md`, `content/dino/gingerbread-man/art.md`

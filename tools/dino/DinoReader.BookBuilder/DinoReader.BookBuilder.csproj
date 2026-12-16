@@ -2,7 +2,7 @@
 
   <!-- Slice 157 (Decision 162): builds every Dino book (starters and store) from content/dino/<stem>/ into the .dino packages and
        artifacts/store/<id>/ folders, and checks that the committed starters and the content hashes are current.
-       Commands: build, check, stamp, dump-pieces, dump-voices, voice-listen. Plain .NET, runs on any OS. -->
+       Commands: build, check, stamp, dump-pieces, dump-voices. Plain .NET, runs on any OS. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>

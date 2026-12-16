@@ -34,8 +34,6 @@ const workflow = (norwegian) => `on:
         type: string
       melo_pack_version:
         default: '1'
-      kokoro_pack_version:
-        default: '3'
       ocr_pack_version:
         default: '1'
       translation_pack_version:
@@ -44,7 +42,7 @@ const workflow = (norwegian) => `on:
 
 test('defaults equal to the catalog pass', () => {
     const defaults = readDefaults(workflow('2'));
-    assert.equal(Object.keys(defaults).length, 7);
+    assert.equal(Object.keys(defaults).length, 6);
     assert.deepEqual(findLowerDefaults(defaults, CATALOG), []);
 });
 

@@ -19,7 +19,6 @@ const string Usage = """
       stamp [<stem>...] [--keep-version]   raise the version of changed starters and store their content hash (store books need none); --keep-version is for one-off seeding only
       dump-pieces [<stem>...]              write translations/pieces.json (the texts a book needs translated)
       dump-voices [--out <file>]           cast every book mechanically, as cast entries for the writers
-      voice-listen --out <file>            write the English roster and the Ugly Duckling cast for tools/dino/voice-listen
       dump-sentences <stem> --lang <code> [--out <file>]   print every piece the app reads aloud for a store book or a bundled starter in a language (index, highlight sentence, spoken text, speaker, narrator) as JSON, for tools/dino/premade-audio
       build-audio <stem> --lang <code> [--clips <folder>] [--out <folder>]   pack the clips folder (default content/dino/<stem>/audio/<code>, Git LFS: git lfs pull --include it first; manifest.json v3 + its clips) into artifacts/store/<id>/audio-<code>-v<n>.zip and record
                                            the pack in the book's audio-cast.json (audioPacks); the version rises only when the content hash changes; the next build lists it in meta.json
@@ -73,8 +72,6 @@ try
             return await BookCommands.DumpPiecesAsync(stems);
         case "dump-voices":
             return await VoiceDump.RunAsync(outPath);
-        case "voice-listen":
-            return outPath is null ? Fail("voice-listen needs --out <file>") : VoiceListenExport.Run(outPath);
         case "dump-sentences":
             return SentenceDump.Run(stems.FirstOrDefault(), language, outPath);
         case "join-audio":
