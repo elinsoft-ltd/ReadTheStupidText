@@ -12,17 +12,16 @@ the love she deserves and comes home again. It covers a long flight (boredom, ga
 (normal, and they love her no matter what), and sadness at leaving (their own home, ship and friends; they will come back, the
 relatives will visit, and they keep in touch by video call).
 
-**Status (2026-12-15): round `transcribed`.** The English is the owner's approved text, word for word (owner, 2026-12-15: "good.
+**Status (2026-12-15): `illustrating` (all 14 translations written; characters accepted by the owner, see below; pages next).** The English is the owner's approved text, word for word (owner, 2026-12-15: "good.
 approved"); the writer changed only the format. Farsi only (`translations/fa.json`); the other 13 languages wait for `text-approved`.
 No pictures, sheets or audio exist: every page and both covers need a new picture.
 
 **18 pages** (the owner's maximum). Pages 4, 11, 12 and 18 are over the skill's ~60-word guide (57, 73, 80, 68 words): the owner's
 approved text, kept as it is.
 
-## Accepted by the user
+## Text approved by the owner
 
 - **English text, all 18 pages (2026-12-15):** the owner, in chat: "good. approved". Change a word only if the owner names a page.
-- Pictures: none yet.
 
 ## Gentle story (rule 1, Decision 130)
 
@@ -274,6 +273,40 @@ Notes for the illustrator:
 
 page: https://claude.ai/artifact/F6ATLCAeLmhfCWJB7qmJ3Z (2026-12-15; Gemini TTS batch clips; Grandma, Grandpa, Cousin Seagull, who reads "Welcome, Seagull!")
 
+## Setup notes (2026-12-15, ChatGPT only, account "ashkan s", no ChatGPT limit hit)
+
+- Reused by copy (not redrawn): `seagull`, `granny`, `grampy`, `grandma`, `grandpa` (love-from-seagull-island) and `kathryn`
+  (happy-birthday-seagull). Pancake Polly has no sheet of her own; she is drawn from the line-up.
+- New sheets: `uncle`, `auntie`, `cousins` (exactly 4), `passengers` (exactly 4 animals), `lineup` (13: Polly and Kathryn on top, 7 gulls
+  in the middle, 4 gulls at the bottom) and the place sheets `place-plane-cabin`, `place-house-inside`, `place-garden-beach`,
+  `place-seagull-room`.
+- Chats: A (uncle, auntie, cousins, passengers), B (line-up tries), C (the 4 place sheets).
+- Line-up: try 1 failed (one row of 13 cropped, stray straw hats, wrong Grampy and Grandpa outfits, missing figures); try 2 drew Grandma
+  with glasses (only Grandpa has them) and Polly and Kathryn at ~1.6x a gull; try 3 failed (cropped, Polly missing); try 4 passed.
+  Polly and Kathryn are ~2x a grown-up gull's height, not the planned 3x: page prompts must say they are three times a gull's height.
+- Two `LIMIT usage check` answers were a stale Claude usage reading (older than 15 minutes), not a ChatGPT limit.
+- Place sheets: the cottage door and the house door are arched, not fully round (the same on both); `place-seagull-room` has an
+  unasked small gingham bed corner at the bottom left.
+## Characters accepted by the owner
+
+- **2026-12-15:** the owner, on the review page https://claude.ai/artifact/8UY9Y1mpzrQa8RvoHYN6gh: "good. approved". Accepted: `characters/`
+  `lineup`, `uncle`, `auntie`, `cousins`, `passengers`, `place-plane-cabin`, `place-house-inside`, `place-garden-beach`,
+  `place-seagull-room`, and the reused `seagull`, `granny`, `grampy`, `grandma`, `grandpa`, `kathryn`. Do not redraw them unless the
+  owner names one. Page prompts say Polly and Kathryn are about three times a grown-up gull's height (the line-up shows ~2x).
+
 ## Check results
 
-None yet.
+Pages 1-18, drawn 2026-12-15 in ChatGPT (account "ashkan s" for pages 1-4 and 10-12, "elinsoft support" after); every page has a
+Real-ESRGAN hires copy with a clear halo glance. Full per-try table: the picture log `docs/books/destination-seagull-island/picture-log.jsonl`
+(33 rows, `check-pass` / `check-fail`). Passed on try 1: pages 1, 3, 5, 6, 7, 11, 13 (third draw), 18; try 2: 2, 4, 8, 9, 10, 15, 17;
+try 3: 12, 16; try 4: 14. Typical fails: figures below the 73% line, a merged gull, a missing character, an unconfirmed send.
+
+Known flags (accepted, small): page 1 boot ~0.7 pt under the line; page 2 boot tip 1-2 pt under; page 3 Kathryn's boots ~4 pt under;
+page 4 small blue patch on Kathryn's sleeve (needs a crop to judge); page 5 Seagull's feet not clearly in the air; page 7 **Seagull's
+small yellow suitcase is missing** (art.md lists it for pages 7, 15 and 17); page 9 the wing under Grandma's wing looks spotted.
+Covers: drawn with the dino-cover skill (2026-12-15); the front cover and back cover passed the reviewer.
+Review (2026-12-15/16): pages 2-6, 10 and 15-18 went back for redraws after the reviewer, then pages 4, 10, 11 and 18 again after the owner's rejects; the app copies in `pictures/` were rebuilt from the accepted redraws.
+
+## Accepted by the user
+
+The owner, 2026-12-16, on the live preview page: "all good. accepted" (the whole set as the page then showed it: front cover, pages 1-18 and the back cover). Earlier single clicks on the same page, 2026-12-15, accepted pages 1, 2, 3, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17 and the back cover; page 6 was re-accepted on its blue-sky redraw. Accepted files: `cover.jpg`, `pictures/1.jpg`, `pictures/2.jpg`, `pictures/3.jpg`, `pictures/4.jpg`, `pictures/5.jpg`, `pictures/6.jpg`, `pictures/7.jpg`, `pictures/8.jpg`, `pictures/9.jpg`, `pictures/10.jpg`, `pictures/11.jpg`, `pictures/12.jpg`, `pictures/13.jpg`, `pictures/14.jpg`, `pictures/15.jpg`, `pictures/16.jpg`, `pictures/17.jpg`, `pictures/18.jpg`, `back-cover.jpg`.
