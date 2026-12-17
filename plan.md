@@ -15,7 +15,7 @@ Open slices only. Finished slices (604 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
-| 663 | Dino: delete old voice-pack traces, fix language counts | in progress: part A merged (#2117, #2124), part B built (#2176; B1, B3, B5, B6 done); left: B2 flow-comment reword, B4 final sweep remainder and the voice-pick frontmatter (see the slice's resume list) | #2117, #2124, #2176 | | [663](docs/plan/slices/663-dino-remove-dead-voice-pack-traces.md) |
+| 663 | Dino: delete old voice-pack traces, fix language counts | in progress: parts A and B built (#2117, #2124, #2176, #2178; B1-B6 done); left only the voice-pick `description` frontmatter reword (the Edit tool refuses frontmatter; see the slice's resume list) | #2117, #2124, #2176, #2178 | | [663](docs/plan/slices/663-dino-remove-dead-voice-pack-traces.md) |
 | 664 | Dino: 7 new languages (app, books, stores, sites) | planned (after 663) | | | [664](docs/plan/slices/664-dino-seven-new-languages.md) |
 | 665 | Dino: reorder mode, half-second hold drags, quick swipe scrolls | planned | | | [665](docs/plan/slices/665-dino-reorder-hold-to-drag-swipe-scrolls.md) |
 | 666 | Dino: a sold book opens only if bought or subscribed, old shelf copies included | in progress: items 1-4 built (#2122); item 5 (device checks) partly done, the Seagull ownership and offline checks are in unverified.md | #2122 | | [666](docs/plan/slices/666-dino-paid-books-need-purchase.md) |
