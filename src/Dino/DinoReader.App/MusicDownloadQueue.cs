@@ -112,6 +112,9 @@ public sealed class BookDownloadSignal
 	}
 }
 
+/// <summary>What the music page shows in place of the track list while no track is on the phone.</summary>
+public enum MusicPackCard { None, Wait, Failed }
+
 /// <summary>Slice 656c (decision 3): keeps the app alive and the network open while music downloads with the phone locked (Android: the foreground service of the voice packs); iOS uses the background transfer instead.</summary>
 public interface IMusicKeepAlive
 {
@@ -149,6 +152,7 @@ public sealed class MusicDownloadQueue(
 	private readonly SemaphoreSlim _wake = new(0);
 	private readonly TimeSpan _settle = settle ?? TimeSpan.FromSeconds(2);
 	private int _passesDone;
+	private bool _passRunning;
 	private bool _networkBack;
 	private bool _userCancelled;
 	private CancellationTokenSource? _running; // the running track's pause source; set and cleared under _lock
@@ -180,15 +184,30 @@ public sealed class MusicDownloadQueue(
 		}
 	}
 
-	/// <summary>True while a track is downloading or waiting for the books (the music page shows its wait only then).</summary>
-	public bool AnyWorking => AnyState(k => k is TrackDownloadKind.Downloading or TrackDownloadKind.Waiting);
+	/// <summary>Raised when a pass has begun, so a page can show its wait at once.</summary>
+	public event Action? PassStarted;
 
-	private bool AnyState(Func<TrackDownloadKind, bool> match)
+	/// <summary>True for the whole of a pass, including the time it waits for a book download (a track about to be fetched has no state yet).</summary>
+	public bool Running
 	{
-		lock (_lock)
+		get
 		{
-			return _states.Values.Any(s => match(s.Kind));
+			lock (_lock)
+			{
+				return _passRunning;
+			}
 		}
+	}
+
+	/// <summary>The card the music page shows while no track is on the phone: a wait until the first pass ended or while a pass runs, else the failure text; None when the card is not wanted.</summary>
+	public static MusicPackCard CardFor(bool dinoAndMine, bool trackInstalled, bool firstPassDone, bool running)
+	{
+		if (!dinoAndMine || trackInstalled)
+		{
+			return MusicPackCard.None;
+		}
+
+		return !firstPassDone || running ? MusicPackCard.Wait : MusicPackCard.Failed;
 	}
 
 	/// <summary>Tells the queue the network came back: a failed track is tried at once.</summary>
@@ -219,11 +238,18 @@ public sealed class MusicDownloadQueue(
 	public async Task RunAsync(CancellationToken cancel)
 	{
 		bool appOpened = true;
-		while (!cancel.IsCancellationRequested)
+		try
 		{
-			bool failures = await RunPassGuardedAsync(appOpened, cancel);
-			appOpened = false;
-			await WaitForTriggerAsync(failures ? MusicRetryRule.Interval : QuietWait, cancel);
+			while (!cancel.IsCancellationRequested)
+			{
+				bool failures = await RunPassGuardedAsync(appOpened, cancel);
+				appOpened = false;
+				await WaitForTriggerAsync(failures ? MusicRetryRule.Interval : QuietWait, cancel);
+			}
+		}
+		catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+		{
+			// no-fallback: the caller's own stop token ended the loop mid-pass; that is a normal end, not a failure
 		}
 	}
 
@@ -232,6 +258,12 @@ public sealed class MusicDownloadQueue(
 	{
 		try
 		{
+			lock (_lock)
+			{
+				_passRunning = true;
+			}
+
+			Raise(PassStarted);
 			return await RunPassAsync(appOpened, TakeNetworkBack(), cancel);
 		}
 		catch (Exception ex) when (!cancel.IsCancellationRequested)
@@ -245,9 +277,43 @@ public sealed class MusicDownloadQueue(
 			lock (_lock)
 			{
 				_passesDone++;
+				_passRunning = false;
 			}
 
-			PassFinished?.Invoke();
+			Raise(PassFinished);
+		}
+	}
+
+	// Every event of the queue goes through here: a throwing subscriber (a page that is gone) is logged and never ends the loop.
+	private void Raise(Action? handlers)
+	{
+		foreach (Action handler in handlers?.GetInvocationList().Cast<Action>() ?? [])
+		{
+			try
+			{
+				handler();
+			}
+			catch (Exception ex)
+			{
+				// no-fallback: a subscriber failed; the queue goes on
+				log($"music queue: an event handler failed ({ex.GetType().Name}: {ex.Message})");
+			}
+		}
+	}
+
+	private void Raise(Action<string>? handlers, string argument)
+	{
+		foreach (Action<string> handler in handlers?.GetInvocationList().Cast<Action<string>>() ?? [])
+		{
+			try
+			{
+				handler(argument);
+			}
+			catch (Exception ex)
+			{
+				// no-fallback: a subscriber failed; the queue goes on
+				log($"music queue: an event handler failed ({ex.GetType().Name}: {ex.Message})");
+			}
 		}
 	}
 
@@ -431,7 +497,7 @@ public sealed class MusicDownloadQueue(
 			_states[trackId] = state;
 		}
 
-		TrackChanged?.Invoke(trackId);
+		Raise(TrackChanged, trackId);
 	}
 
 	private bool UserCancelled()
@@ -469,7 +535,7 @@ public sealed class MusicDownloadQueue(
 	{
 		public void Report(long bytes)
 		{
-			double fraction = track.SizeBytes <= 0 ? 0 : Math.Clamp((double)bytes / track.SizeBytes, 0, 1);
+			double fraction = Math.Clamp((double)bytes / track.SizeBytes, 0, 1);
 			scope?.Progress(fraction);
 			queue.SetState(track.Id, TrackDownloadState.Downloading((int)(fraction * 100)));
 		}

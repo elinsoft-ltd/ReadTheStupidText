@@ -56,7 +56,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 
 	private readonly MusicPackStore _pack;
 	private readonly MusicDownloadQueue _queue;
-	private PackCard _shownCard;
+	private MusicPackCard _shownCard;
 	private readonly BackgroundMusic _music;
 	private readonly MusicPreview _preview;
 	private readonly VerticalStackLayout _packArea = new() { Spacing = 10 };
@@ -90,6 +90,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		_pack.Changed += OnPackChanged;
 		_queue.TrackChanged += OnQueueChanged;
 		_queue.PassFinished += OnQueueChanged;
+		_queue.PassStarted += OnQueueChanged;
 		_preview.Changed += OnPreviewChanged;
 		MusicSettings.Own.Clean();
 		StartPreviewClock();
@@ -101,6 +102,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		_pack.Changed -= OnPackChanged;
 		_queue.TrackChanged -= OnQueueChanged;
 		_queue.PassFinished -= OnQueueChanged;
+		_queue.PassStarted -= OnQueueChanged;
 		_preview.Changed -= OnPreviewChanged;
 		StopPreviewClock();
 		_preview.Stop(); // decision 31: leaving the page stops the preview
@@ -239,12 +241,12 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		_packArea.Children.Clear();
 		MusicInstalled? installed = _pack.Installed;
 		bool dinos = MusicSettings.Choice == MusicChoice.DinoAndMine;
-		_shownCard = PackCard.None;
+		_shownCard = MusicPackCard.None;
 		if (dinos && installed is null)
 		{
 			// no track is on the phone yet: the spinner only while the queue works (part D shows each row's own state); the failure text when it has ended its first pass with no list or every track waits to be retried
 			_shownCard = PackCardNow();
-			_packArea.Children.Add(_shownCard == PackCard.Wait ? WaitCard() : FailedCard());
+			_packArea.Children.Add(_shownCard == MusicPackCard.Wait ? WaitCard() : FailedCard());
 		}
 
 		_playlist = MusicSettings.Playlist(installed);
@@ -454,19 +456,9 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 #endif
 	}
 
-	private enum PackCard { None, Wait, Failed }
-
-	// The wait shows only until the queue has ended its first pass or while a track downloads or waits for books; otherwise (no list, or every track waits to be retried) the failure text.
-	// None when the card is not wanted (Dino's music is off the list, or a track is already on the phone), so a queue event compares like with like.
-	private PackCard PackCardNow()
-	{
-		if (MusicSettings.Choice != MusicChoice.DinoAndMine || _pack.Installed is not null)
-		{
-			return PackCard.None;
-		}
-
-		return !_queue.FirstPassDone || _queue.AnyWorking ? PackCard.Wait : PackCard.Failed;
-	}
+	// One pure rule over the queue's own state (MusicDownloadQueue.CardFor): so a queue event compares like with like.
+	private MusicPackCard PackCardNow() =>
+		MusicDownloadQueue.CardFor(MusicSettings.Choice == MusicChoice.DinoAndMine, _pack.Installed is not null, _queue.FirstPassDone, _queue.Running);
 
 	// The queue keeps trying (decision 4), so the failure text has no button; it shows only while no track list is known.
 	private Border FailedCard() => Card(OwnScript.InOwnScript(Helper(AppResources.Music_GetFailed)));

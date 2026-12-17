@@ -22,6 +22,11 @@ public sealed class PlatformMusicTrackFetcher(IMusicTrackFetcher http) : IMusicT
 
 	private static async Task FetchInBackgroundAsync(IPackBodyFetcher background, MusicListedTrack track, string partialPath, IProgress<long> bytesSoFar, CancellationToken cancel)
 	{
+		if (track.SizeBytes <= 0)
+		{
+			throw new InvalidDataException($"music track {track.Id} has no size");
+		}
+
 		long have = File.Exists(partialPath) ? new FileInfo(partialPath).Length : 0;
 		if (have > track.SizeBytes)
 		{
@@ -33,6 +38,11 @@ public sealed class PlatformMusicTrackFetcher(IMusicTrackFetcher http) : IMusicT
 		var progress = new Progress<double>(fraction => bytesSoFar.Report((long)(fraction * track.SizeBytes)));
 		Directory.CreateDirectory(Path.GetDirectoryName(partialPath)!);
 		await background.FetchAsync(info, partialPath, have, progress, cancel);
+		long got = File.Exists(partialPath) ? new FileInfo(partialPath).Length : 0;
+		if (got < track.SizeBytes)
+		{
+			throw new IOException($"The music track ended early ({got} of {track.SizeBytes} bytes); the partial file stays for a Range resume.");
+		}
 	}
 
 	/// <summary>The id the platform transfer knows the track by.</summary>

@@ -68,6 +68,22 @@ public sealed class MusicPackFetcherTests : IDisposable
 	}
 
 	[Fact]
+	public async Task A_clean_short_stream_keeps_the_partial_and_the_next_call_resumes_with_Range()
+	{
+		var handler = new StubHandler(request => request.Headers.Range is null
+			? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Body[..120]) } // the connection ended cleanly early
+			: Honour(request));
+		var fetcher = new MusicPackFetcher(new HttpClient(handler));
+
+		await Assert.ThrowsAsync<IOException>(() => fetcher.FetchTrackAsync(Track(), Partial, new Collect(), TestContext.Current.CancellationToken));
+
+		Assert.Equal(120, new FileInfo(Partial).Length);
+		await fetcher.FetchTrackAsync(Track(), Partial, new Collect(), TestContext.Current.CancellationToken);
+		Assert.Equal(Body, await File.ReadAllBytesAsync(Partial, TestContext.Current.CancellationToken));
+		Assert.Equal(120, handler.Ranges.Last()!.Ranges.Single().From);
+	}
+
+	[Fact]
 	public async Task A_partial_file_resumes_with_one_range_request_and_the_206_is_appended()
 	{
 		Directory.CreateDirectory(_root);
@@ -141,6 +157,14 @@ public sealed class MusicPackFetcherTests : IDisposable
 		await new MusicPackFetcher(new HttpClient(handler)).FetchTrackAsync(Track(), Partial, new Collect(), TestContext.Current.CancellationToken);
 
 		Assert.Empty(handler.Ranges);
+	}
+
+	[Fact]
+	public async Task A_listed_size_of_zero_is_refused_not_treated_as_already_downloaded()
+	{
+		var handler = new StubHandler(Honour);
+
+		await Assert.ThrowsAsync<InvalidDataException>(() => new MusicPackFetcher(new HttpClient(handler)).FetchTrackAsync(Track(size: 0), Partial, new Collect(), TestContext.Current.CancellationToken));
 	}
 
 	[Fact]

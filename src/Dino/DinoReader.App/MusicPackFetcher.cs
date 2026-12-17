@@ -30,9 +30,9 @@ public sealed class MusicPackFetcher(HttpClient http, Action<string>? log = null
 			throw new HttpRequestException($"The music track address is not an https address: {track.Url}");
 		}
 
-		if (track.SizeBytes > MaxBytes)
+		if (track.SizeBytes <= 0 || track.SizeBytes > MaxBytes)
 		{
-			throw new InvalidDataException("The music track is larger than the limit.");
+			throw new InvalidDataException("The music track has no valid size or is larger than the limit.");
 		}
 
 		long have = PartialLength(partialPath, track.SizeBytes);
@@ -107,6 +107,11 @@ public sealed class MusicPackFetcher(HttpClient http, Action<string>? log = null
 			await file.WriteAsync(buffer.AsMemory(0, read), stall.Token);
 			stall.CancelAfter(StallTimeout);
 			bytesSoFar.Report(total);
+		}
+
+		if (total < track.SizeBytes)
+		{
+			throw new IOException($"The music track ended early ({total} of {track.SizeBytes} bytes); the partial file stays for a Range resume."); // not hashed: a hash miss would delete the partial
 		}
 
 		return true;
