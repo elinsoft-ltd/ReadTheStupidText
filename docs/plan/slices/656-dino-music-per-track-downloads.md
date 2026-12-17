@@ -69,7 +69,7 @@ Owner, 2026-12-15: "each music track should be a separate download and it should
   - Owner-visible note (A2): a fresh rebuild re-encodes all 9 tracks, so every track gets a new file name; phones re-download only when a sha256 differs (Decision 8).
 - [x] **A3.** `MusicPackManifest` reads the new track list (`MusicTrackList`, with per-track url built from the release base plus the file, and size). `MusicPackEntry.Find` learns the new id, and the old reader stays. Add unit tests.
 
-*Built, part A (2026-12-17), not yet run live. Uncommitted on `feat/s656a`.*
+*Built, part A (2026-12-17), not yet run live. Committed on `feat/s656a` (PR #2139).*
 
 *Built:*
 - `build-pack.mjs` writes each track as its own file, `dino-music-<id>-<sha8>.m4a`, and the track list `dino-music-tracks-<v>.json` with per track id, title, author, file, seconds, sha256 and `sizeBytes`, plus `LICENCES` (`music-lib.mjs`, pinned in `music.test.mjs`).
@@ -78,7 +78,7 @@ Owner, 2026-12-15: "each music track should be a separate download and it should
 - `check-packs-defaults.mjs` maps `dino-music-tracks` to the `music_pack` input (with a test in `check-packs-defaults.test.mjs`), so the new catalog id does not fail every PR once `PackConstants.CatalogUrl` moves (review finding 1).
 
 *Changed while building:*
-- A fresh rebuild re-encodes all 9 tracks, so every track gets a new file name and sha, and phones download all 9 again. Only whole-release carry-over keeps the names. Reusing unchanged tracks on a rebuild (carry each track's file and sha from the previous release's track list by id) needs a further workflow input, which would exceed `workflow_dispatch`'s 10-input limit; it is left for a later slice or part.
+- A fresh rebuild re-encodes all 9 tracks, so every track gets a new file name and sha, and phones download all 9 again. Only whole-release carry-over keeps the names. Reusing unchanged tracks on a rebuild (carry each track's file and sha from the previous release's track list by id) needs new reuse logic and a new workflow input; that is separate work, tracked as part E below.
 
 **B. The download queue (pure rules)**
 
@@ -115,6 +115,14 @@ Owner, 2026-12-15: "each music track should be a separate download and it should
 - [ ] **D3.** The new texts go in `Music.resx` and all 14 other languages. The Farsi text is checked against the Farsi word rules in memory. The old "Getting the music…" spinner text and the failure text are removed.
 - [ ] **D4.** Test hooks (Debug only, per `Testing/CLAUDE.md`): a hook that holds the queue and one that sets a fake percent. `.maestro/dino/music-downloads.yaml` opens the music page with the queue held and checks that 9 rows show, Dunes says "Downloading …", the rest say "Waiting to download", and a greyed row's play button does nothing. It then lets the queue run and checks that Dunes becomes playable. Update the two existing music flows for the new rows.
 
+**E. Reuse unchanged tracks on a fresh rebuild**
+
+**Touches, part E:** `tools/dino/music/build-pack.mjs`, `tools/dino/music/music-lib.mjs`, `tools/dino/music/music.test.mjs`, `tools/dino/music/README.md`, `.github/workflows/packs.yml`
+
+**Waits for:** A
+
+- [ ] **E1.** The encoder is not byte-for-byte repeatable, so a fresh rebuild changes every track's file and sha. Carry each unchanged track's file and sha from the previous release's track list by track id, and re-encode only new or changed picks. This needs a new `packs.yml` workflow input. Test in `music.test.mjs`: an unchanged id keeps its file name and sha, a new or changed id is re-encoded.
+
 **Verification**
 
 - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` and `node --test tools/dino/music/music.test.mjs` pass.
@@ -137,9 +145,9 @@ Findings files (part A):
 #### From review
 
 - review read: `reviews/656a-high.md` findings 7/7 "The new catalog id `dino-music-tracks` is not mapped in `UNVERSIONED_INPUT_PACKS`"
-- review read: `reviews/656a-medium.md` findings 4/4 "A2 is ticked [x] while its own text says the live packs.yml run is a later check"
+- review read: `reviews/656a-medium.md` findings 2/2 "while the work is committed as e2eda8497 (PR #2139)"
 - Applied #1 (`reviews/656a-high.md`): `check-packs-defaults.mjs` now maps `dino-music-tracks` to `music_pack`, with a test; the medium pass confirmed it.
-- Skipped #2 (`reviews/656a-high.md`): "A fresh rebuild re-encodes all 9 tracks" - the encoder is not byte-for-byte repeatable and a partial-reuse input would exceed workflow_dispatch's 10-input limit, so a fresh rebuild changes every track's name and sha and phones download all 9 again; only whole-release carry-over avoids that. Partial reuse needs a later input (owner-visible note under A2).
+- Skipped #2 (`reviews/656a-high.md`): "A fresh rebuild re-encodes all 9 tracks" - the encoder is not byte-for-byte repeatable, so a fresh rebuild changes every track's name and sha and phones download all 9 again; only whole-release carry-over avoids that. Reusing unchanged tracks needs new reuse logic (carry each unchanged track's file and sha from the previous release's track list by track id, re-encode only new or changed picks) plus a new workflow input; that is separate work, tracked as part E (owner-visible note under A2).
 - Small findings of the high pass, listed only: #3 a missing or duplicated `dino-music-tracks` entry on carry-over passes with no error in `packs.yml`; #4 `MusicTrackList.Parse` accepts duplicate ids and file names and does not check `version`; #5 per-track `sha256` is any non-empty string and `sizeBytes` has no upper bound; #6 `buildTrackList` does not throw on a missing size or licence; #7 `MusicTrackListTests.cs` has LF endings while the repo's C# files are CRLF.
 - Small findings of the medium pass, listed only: #1 the skip note's wording (reworded above); #2 A2 ticked while its live run is open (moved to *Not yet verified* below); #3 `carry_music_tracks` "no recorded digest" error hides the cause; #4 the catalog version of `dino-music-tracks` is never compared with the workflow default, same as `dino-music`.
 
