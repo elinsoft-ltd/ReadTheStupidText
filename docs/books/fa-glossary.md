@@ -63,3 +63,6 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | too soon / very soon | «خیلی زود» | «زیادی زود» | not how people talk (owner, 2026-12-17) |
 | Cock-a-doodle-doo (the rooster's crow) | «قوقولی قوقول» (ghooghooli ghooghool) | «قوقولی قوقو»، «قوقوت» | owner, 2026-12-17, in every book |
 | idioms, similes, figures of speech | translate by meaning with what a Farsi speaker would say | a word-for-word copy of the English («قیافه‌ی عینِ سه روزِ بارونی» for "a face like three rainy days" is nonsense; say «با یه قیافه‌ی گرفته و دَمَغ») | owner, 2026-12-17 |
+| splash (the water sound) | شالاپ | شَلَپ، شلپ | owner, 2026-12-17: say «shaalaap»; «شالاپ شالاپ شالاپ!» |
+| swish, swish (a swishing sound) | شششش... شششش | ویش، ویژ، خش خش | owner, 2026-12-17; «شششش... شششش... شششش!» for "swish, swish, swish!" |
+| a hidden lake | یه دریاچه‌ی پنهان | یه دریاچه‌ی قایمکی | owner, 2026-12-17: Farsi says «پنهان» for hidden, never «قایمکی» |
