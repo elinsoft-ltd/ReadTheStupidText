@@ -168,6 +168,13 @@ Assert-Equal 'the check fails once after every clip is recorded' $true ($source.
 Assert-Equal 'one repeated frame in a 40 or 30 frame clip is over the limit (zero repeats allowed)' $true ((Test-Throws { Assert-ClipSmooth -Clip 'record' -Total 40 -Repeated 1 -MaxFraction 0.02 }) -match 'choppy')
 Assert-Equal 'the limit is 2%' $true ($source -match '\$MaxRepeatedFrameFraction = 0\.02')
 
+$t0 = [datetime]'2026-12-17T10:00:00'
+Assert-Equal 'the same process over the CPU limit is busy' $true (Test-ForeignBusy 1.0 $t0 2.0 $t0)
+Assert-Equal 'the same process under the CPU limit is not busy' $false (Test-ForeignBusy 1.0 $t0 1.2 $t0)
+Assert-Equal 'a reused PID (another start time) is not busy even with a large CPU difference' $false (Test-ForeignBusy 1.0 $t0 50.0 $t0.AddSeconds(1))
+$shotsSource = Get-Content $checkPath -Raw
+Assert-Equal 'the probe grab file is removed in a finally' $true ($shotsSource -match '(?s)finally \{ Remove-Item \$probe')
+
 Remove-Item $script:ActivityDir -Recurse -Force -ErrorAction SilentlyContinue
 if ($script:failed) { Write-Host "$($script:failed) recording-lock checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }
 Write-Host "All recording-lock checks pass (PowerShell $($PSVersionTable.PSVersion))."
