@@ -43,7 +43,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Cat (the musician) | گُربه | Gorbeh | bremen-town-musicians (Donkey calls her «سبیلوی پیر», "old whisker-cleaner") |
 | Rooster (the musician) | خُروس | Khorus | bremen-town-musicians |
 | Red-comb (Donkey's name for Rooster) | تاج‌قِرمِز | Tāj-ghermez | bremen-town-musicians |
-| Bremen (the town) | بِرمِن | Bremen | bremen-town-musicians (a town musician is «نوازنده‌ی شهر») |
+| Bremen (the town) | بْرِمِن | Bremen (b-re-men: a sukun on the ب, so the first syllable is "Bre") | bremen-town-musicians (a town musician is «نوازنده‌ی شهر»); never «بِرمِن», which is read "Ber-men" (owner, 2026-12-17) |
 | the Robber (the robber sent back) | دُزده | Dozdeh | bremen-town-musicians |
 | the Captain (of the robbers) | رئیس دزدها | Ra'is-e dozdhā | bremen-town-musicians, as in ali-baba; the Robber calls him «رئیس!» |
 
