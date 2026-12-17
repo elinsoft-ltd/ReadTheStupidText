@@ -281,7 +281,8 @@
                  title, line, tile and which parts show (SubscriptionCard.Choose). -->
             <Grid x:Name="SubscriptionGrid" ColumnDefinitions="*,0" RowDefinitions="Auto,Auto,Auto" RowSpacing="0" ColumnSpacing="0">
                 <VerticalStackLayout x:Name="SubscriptionHeader" Grid.Row="0" Spacing="12">
-                    <HorizontalStackLayout Spacing="12">
+                    <!-- Slice 646 item 3: a Grid, not a HorizontalStackLayout, so the words column is bounded and the line wraps (the stack gave it unlimited width and iOS cut it at the card's edge). -->
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                         <Border x:Name="SubscriptionTile" WidthRequest="40" HeightRequest="40" BackgroundColor="{StaticResource BrandTint}" StrokeThickness="0" VerticalOptions="Start">
                             <Border.StrokeShape>
                                 <RoundRectangle CornerRadius="12" />
@@ -289,11 +290,11 @@
                             <shapes:Path x:Name="SubscriptionTileIcon" Data="{StaticResource LayersGlyph}" Stroke="{StaticResource Brand}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
                                          WidthRequest="22" HeightRequest="22" HorizontalOptions="Center" VerticalOptions="Center" />
                         </Border>
-                        <VerticalStackLayout Spacing="2" VerticalOptions="Start">
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Start">
                             <Label x:Name="SubscriptionTitle" AutomationId="StoreSubscriptionTitle" Text="{x:Static res:AppResources.Sub_Title}" FontSize="17" FontAttributes="Bold" LineHeight="1.25" TextColor="{StaticResource Ink}" SemanticProperties.HeadingLevel="Level2" />
                             <Label x:Name="SubscriptionLine" AutomationId="StoreSubscriptionLine" Text="{x:Static res:AppResources.Sub_Line}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource Body}" />
                         </VerticalStackLayout>
-                    </HorizontalStackLayout>
+                    </Grid>
                     <!-- Manage subscription (SB3) and Fix payment (SB4): both open the store's own subscription page. -->
                     <Grid x:Name="SubscriptionManageRow" IsVisible="False" HorizontalOptions="Start">
                         <HorizontalStackLayout Spacing="6" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False">

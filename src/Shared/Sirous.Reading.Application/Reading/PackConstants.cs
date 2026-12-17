@@ -9,7 +9,7 @@ namespace Sirous.Reading.Application.Reading;
 public static class PackConstants
 {
     public const string CatalogUrl =
-        "https://github.com/ashkansirous/ReadTheStupidText/releases/download/packs-13/packs.json"; // Slice 655: packs-13 carries music pack 2 (dino-music, Dunes first); Slice 484 item 5: every later packs release must carry the music pack
+        "https://github.com/ashkansirous/ReadTheStupidText/releases/download/packs-14/packs.json"; // Slice 656c: packs-14 carries the per-track music files and track list (dino-music-tracks 2) beside music pack 2 (dino-music, Dunes first, Slice 655); Slice 484 item 5: every later packs release must carry the music pack
 
     public const string ManifestFileName = "pack.json";
 

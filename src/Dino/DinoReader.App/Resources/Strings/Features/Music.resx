@@ -29,8 +29,11 @@
   <data name="Music_MoveTrack" xml:space="preserve"><value>Move {0}</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>Play {0}</value></data>
   <data name="Music_PickTrack" xml:space="preserve"><value>Repeat {0}</value></data>
-  <data name="Music_Getting" xml:space="preserve"><value>Getting the music…</value></data>
-  <data name="Music_GetFailed" xml:space="preserve"><value>The music could not be downloaded. It tries again at the next book.</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>Waiting to download</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>Downloading {0}%</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>Couldn't download yet, trying again</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>Getting the list of music…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>Couldn't get the list of music. It tries again when the app opens or the internet is back.</value></data>
   <data name="Music_Which" xml:space="preserve"><value>Which music</value></data>
   <data name="Music_DinoAndMine" xml:space="preserve"><value>Dino's and mine</value></data>
   <data name="Music_OnlyMine" xml:space="preserve"><value>Only mine</value></data>

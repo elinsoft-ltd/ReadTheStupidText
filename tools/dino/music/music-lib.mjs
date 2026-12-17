@@ -121,6 +121,41 @@ export function trackFileName(track) {
   return `${track.id}.${TRACK_EXTENSION}`;
 }
 
+// Slice 656a: each track is published as its own release asset, named by its id and the first 8 hex digits of its sha256,
+// so a changed track gets a new name and an unchanged one keeps its name (and can be carried over from the earlier release).
+export const TRACKS_ID = 'dino-music-tracks';
+export const SHA_PREFIX_LENGTH = 8;
+
+export function publishedTrackName(track, sha256) {
+  return `${PACK_FILE_PREFIX}-${track.id}-${sha256.slice(0, SHA_PREFIX_LENGTH)}.${TRACK_EXTENSION}`;
+}
+
+export function trackListName(version) {
+  return `${TRACKS_ID}-${version}.json`;
+}
+
+export const PACK_FILE_PREFIX = 'dino-music';
+
+// Slice 656e: the encoder is not byte-for-byte repeatable, so a fresh rebuild would change every track's file and sha.
+// A pick is reused from the previous release's track list when its id is there and its licence record (source, pinned
+// source sha256, credit) is unchanged; the result maps id -> the previous track entry (file name and sha256 to keep).
+export function reusableTracks(order, licences, previousList) {
+  const reuse = new Map();
+  if (!previousList || !Array.isArray(previousList.tracks)) return reuse;
+  for (const id of order) {
+    const before = previousList.tracks.find((t) => t.id === id);
+    const was = (previousList.licences ?? []).find((t) => t && t.id === id);
+    const now = licences.find((t) => t.id === id);
+    if (before && was && now && JSON.stringify(was) === JSON.stringify(now)) reuse.set(id, before);
+  }
+  return reuse;
+}
+
+// The previous track file is trusted only when its bytes still hash to the sha256 its track list names.
+export function checkReusedFile(entry, actualSha256) {
+  if (actualSha256 !== entry.sha256) throw new Error(`reused track ${entry.id}: ${entry.file} hashes to ${actualSha256}, its track list says ${entry.sha256}`);
+}
+
 // True when the module is the script node was started with (this repo has no shared helper; same idiom as check-public-name.mjs).
 export function isEntryPoint(metaUrl) {
   return process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(metaUrl);

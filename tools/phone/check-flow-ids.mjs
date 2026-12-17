@@ -73,11 +73,19 @@ export function idExists(id, corpus) {
 // Case-insensitive (a label may be upper-cased on screen) and with curly quotes folded to straight ones.
 const foldText = (value) => value.toLowerCase().replace(/[‘’]/g, "'");
 
-let foldedCache = { source: null, folded: '' };
+let foldedCache = { source: null, folded: '', formats: [] };
+
+// A resource value with a placeholder ("Save {0}%") reaches the screen filled in ("Save 37%"): such a value is kept as a pattern.
+const RESOURCE_FORMAT = /<value>([^<]*\{\d+\}[^<]*)<\/value>/g;
+
+function formatPatterns(folded) {
+  return [...folded.matchAll(RESOURCE_FORMAT)].map((match) => new RegExp(`^${match[1].replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d+\}/g, '.+')}$`));
+}
 
 export function textExists(text, corpus) {
-  if (foldedCache.source !== corpus) foldedCache = { source: corpus, folded: foldText(corpus) };
-  const folded = foldedCache.folded;
+  if (foldedCache.source !== corpus) { const folded = foldText(corpus); foldedCache = { source: corpus, folded, formats: formatPatterns(folded) }; }
+  const { folded, formats } = foldedCache;
+  if (formats.some((pattern) => pattern.test(foldText(text)))) return true;   // Slice 668 item 17: "Save 37%" matches `Save {0}%`
   return [text, text.replace(/&/g, '&amp;'), text.replace(/'/g, '&apos;')].some((variant) => folded.includes(foldText(variant)));
 }
 

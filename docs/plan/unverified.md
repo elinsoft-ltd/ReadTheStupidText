@@ -14,13 +14,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] ~~**You:** buy, then cancel, a subscription on your iPhone with the newest TestFlight Dino build.~~ Done 2026-12-16: owner, "I did that just now."
 
 ### Slice 648: Dino store redesign ([slice](slices/648-dino-store-redesign.md))
-- [owner] **You:** read the English and Farsi book blurbs | after the story-writer fills part A2 they come as one list; the other languages are not yours to review.
+- [session] Not an owner step yet (owner, 2026-12-17: "why the fuck do I have a card for something I cannot fucking do?"): once the story-writer has filled part A2, the session adds an `[owner] **You:**` line here asking the owner to read the English and Farsi book blurbs as one list (the other languages are not the owner's to review).
 
 ### Slice 414: ASC keyword swap ([slice](slices/414-dino-ios-keyword-tuning.md))
-- [owner] **You:** say "submit it to the App Store" once the new keywords are ready | not before 2026-12-22; https://appstoreconnect.apple.com/apps/6825053435/distribution
+- [session] Not an owner step yet (owner, 2026-12-17): the work starts 2026-12-22; once the new keyword field is written, the session asks the owner in chat for "submit it to the App Store" (store-publishing rule) with https://appstoreconnect.apple.com/apps/6825053435/distribution
 
 ### Slice 480: Dino store videos ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [owner] **You:** ask for the YouTube, Play preview video and Microsoft Store trailer uploads | each is a store write that goes only when you ask in that turn; https://play.google.com/console and https://partner.microsoft.com/dashboard
+- [session] Not an owner step yet (owner, 2026-12-17): the YouTube upload is the session's own (item 5); once the new trailer is recorded and rendered (items 3-4), the session asks the owner in chat for the Play preview video and Microsoft Store trailer uploads (store writes, store-publishing rule) with https://play.google.com/console and https://partner.microsoft.com/dashboard
 
 ### Slice 520: Feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
 
@@ -93,6 +93,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 657: Dino store cover, eleven letters per line ([slice](slices/657-dino-store-cover-eleven-letters.md))
+- [session] A rendered plain cover for "Destination Seagull Island" has the 11-letter line inside the 288 px edge and centred (item 1 was ticked from arithmetic only).
+
+### Slice 646: Dino iOS simulator bugs from Slice 561 ([slice](slices/646-dino-ios-sim-bugs-from-561.md))
+- [cloud] Night reading page is dark on the iOS simulator run in CI (item 1).
+- [cloud] Japanese back cover shows the author name on one line, and the U+2060 word joiner renders zero width, on the iOS simulator run in CI (item 2).
+- [cloud] Store tab title shows in full on the iOS simulator run in CI (item 3).
+- [cloud] No cream safe-area strips at top and bottom on the iPhone 11 Pro Max simulator, and the lock overlay inset is right (item 4).
+- [cloud] The app follows a system light/dark change on the iOS simulator run in CI: toggle the appearance, the app switches (item 7, `IosSystemTheme`).
+- [cloud] Toggling system appearance in the iOS simulator makes the app follow (item 7).
+
 ### Slice 666: Dino: a sold book opens only if bought or subscribed, old shelf copies included ([slice](slices/666-dino-paid-books-need-purchase.md))
 - [phone] Seagull ownership after launch and after Restore purchases on the Play test account (the debug package cannot reach it).
 - [phone] Read, then cold restart offline: the buyer stays open (the `GalleryPage.OnPurchasesChanged` stamp). No Debug hook completes a read with a persisted offline state, so it was not run.
@@ -102,14 +113,23 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Release `Build-TestPackage` not run.
 - [session] The hook cache clear (`SubscriptionStore.ClearUnlocksForTest`) and the in-process `_readCompletedThisSession` flag have no unit test (MAUI Preferences-bound); only the S21 check ran them.
 
+### Slice 625: Dino: scripted touch-drag and iOS simulator checks for reorder mode ([slice](slices/625-dino-reorder-touch-drag-and-ios-simulator-checks.md))
+- [phone] The lifted cover's drawing order: a lifted cover is drawn above its neighbours while dragged (item 2's lift without `ZIndex`). `shelf-reorder.yaml` takes no screenshot, so nothing showed it: take a screenshot mid-drag on the S21 or add a screenshot step. (Slice 654 item 15)
+
+### Slice 639: Dino: keep 99.0.0 test-build events out of production analytics ([slice](slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md))
+- [phone] Item 4: the Debug app sends nothing (`UsageEligibility.cs`, `IsDebug`), so a stamped 99.0.0 Debug run cannot show the Worker filter.
+- [cloud] Production path of item 4: send one 99.0.0-stamped batch to the production ingest (needs the owner's ask that turn) and read that no `dino_usage` row with version 99.0.0 appears. (Slice 654 item 17)
+
 ### Slice 650: Dino: the grown-ups' gate card keeps its controls reachable by screen reader ([slice](slices/650-dino-gate-card-screen-reader-children.md))
 - [cloud] `.maestro/dino/ios-landscape-gate.yaml` on the iOS simulator: it asserts `GateCardHoldRing`, `GateCardBack` and Cancel sideways; not run.
 - [session] The VM checks `dino-keyboard` and `dino-playlists` failed in the Slice 650 run (`dino-gate`, `onboarding` and `launch` passed); not checked whether they failed before this change too (rerun both on `origin/main` before Slice 650). (live check 2026-12-16: unreachable: no cached Dino Windows MSIX for origin/main bf8c7c8fa (src tree 19dc624e88d3); the run builds nothing)
 
 ### Slice 649: Dino: an iPhone subscriber's purchase proof fits the Sonos link ([slice](slices/649-dino-sonos-link-iphone-proof-length.md))
+- [cloud] Not live: PR #2062 (`worker/sonos-link.ts`) merged with `[skip ci]`, so no deploy ran for it. Read which commit the batched release's Worker build carried and that the deployed `sonos-link` accepts a ~3 KB iPhone proof; until then the fix is not live. (Slice 654 item 14)
 - [session] No real Sonos or app request with a ~3 KB proof was run (the test's proof is built to Apple's shape, not a captured one).
 
 ### Slice 643: Dino store tags worked out each day from real use ([slice](slices/643-dino-store-tags-from-stats.md))
+- [cloud] Part B Worker files (`worker/events/dino.ts`, `stats-rollup.ts`, `schema/stats.sql`, `site/dino/privacy.html`): read the deployed version, not the time match, and that it carries the Slice 643 changes; the privacy page still says "Effective date: 10 December 2026". (Slice 654 items 14 and 28)
 - [session] Part B: the queue check on a Release build was not run (the device pass was a Debug build); after release, read `dino_usage` for the three names. (live check 2026-12-16: unreachable: `dino_usage` holds 4 rows of the three names in 14 days (android 1, ios 3), so they arrive; the Release-build queue check itself was not run)
 - [cloud] Part B: the three counts are not checked on iOS.
 - [session] Part B: the no-config state (no note, no count) is not checked on a device.
@@ -124,6 +144,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] iOS: no iPhone run; check on the TestFlight build after merge. (live check 2026-12-16: unreachable: no flow, Slice 655)
 
 ### Slice 647: Dino: store prices load reliably for new users ([slice](slices/647-dino-store-prices-load-reliably.md))
+- [cloud] Not live: part A's `PRICE_GROUP_PRODUCTS` (PR #2048, Worker) merged with `[skip ci]`, so no deploy ran for it. Read which commit the batched release's Worker build carried and that the production book list returns the price group and its product id per paid book. (Slice 654 item 14)
 - **You:** A1: read each Dino product's state in the store consoles | `store-publish-guard.mjs` denies an agent this read. Open the App Store [in-app purchases](https://appstoreconnect.apple.com/apps/6825053435/distribution/iaps) and [subscriptions](https://appstoreconnect.apple.com/apps/6825053435/distribution/subscriptions), Microsoft [add-ons](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/addons) and the [Play console app](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/), and tell me any Dino product that is not live or not approved.
 - [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines. (live check 2026-12-15: unreachable: S21 Play 1.139.1 read 15 prices at launch with no billing_error, but it predates part A and adb taps did not open the Store tab, so the price cards were not seen) (live check 2026-12-16: unreachable: no flow, Slice 647)
 - [phone] The retries on a retryable store code. (live check 2026-12-16: unreachable: no flow, Slice 647)
@@ -261,7 +282,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 479: Dino: adding Dino Reader on Sonos opens the Dino app and finishes the link ([slice](slices/479-dino-sonos-link-opens-app.md))
 - [owner] ~~**You:** Play app-signing certificate for the App Link | add the Play app-signing SHA-256 to `site/.well-known/assetlinks.json` (Play Console > App signing: https://play.google.com/console/developers/ then the Dino app > Test and release > App signing); until then a Play-installed build does not verify the App Link.~~ Done 2026-12-16: `assetlinks.json` on origin/main and live at dinoreader.sirous.uk/.well-known/ lists two fingerprints (commit 52282c4d4 added the app-signing SHA-256 read from the Play install on the S21); adb on the S21 (installer com.android.vending, 1.140.5): `pm get-app-links` says dinoreader.sirous.uk: verified and dino.elinsoft.co.uk: verified.
 - [owner] ~~**You:** Associated Domains for iOS Universal Links | enable Associated Domains on the Dino App ID and regenerate `DinoReader_App_Store.mobileprovision`, then add `AppLinks.enabled` (Push plist needs the same key).~~ Done 2026-12-16 (owner: "why dont you turn on domains for 479"): the profile "Dino Reader App Store" (uuid c6f37c13, expires 2027-10-11) was regenerated with `com.apple.developer.associated-domains` and is in `D:\secrets` and the GitHub secret `DINOREADER_IOS_PROVISIONING_PROFILE_BASE64`; this PR adds `AppLinks.enabled` and the key in `Entitlements.Push.Release.plist`. The next signed iOS release run is the proof.
-- [ci] Next signed Dino iOS release run (`release-dino.yml` / `dinoreader-ios.yml`) signs with the new profile and passes Apple's entitlement check (Slice 479 A2); then the real iPhone Universal Link run goes with that TestFlight build.
+- [cloud] Next signed Dino iOS release run (`release-dino.yml` / `dinoreader-ios.yml`) signs with the new profile and passes Apple's entitlement check (Slice 479 A2); then the real iPhone Universal Link run goes with that TestFlight build.
 - [phone] A1 reproduction on the S21 (released tester build): add Dino Reader in the Sonos app, record what opens (Sonos's browser, Chrome, nothing) with logcat for `uk.sirous.dinoreader` and the Sonos app; then open the link page address in Chrome.
 - [owner] **You:** real-Sonos link run on your home | the Dino app's Link screen opens, Connect returns to Sonos, the root lists books, live D1 shows one `sonos_homes` row with a proof (Sonos app on your Sonos home).
 - [owner] **You:** rerun of the Sonos link device check | the confirm body now carries the app version.
@@ -1219,11 +1240,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 661: Desktop test VM: -UpdateOnly refresh stalls in Windows Update round 1 ([slice](slices/661-desktop-vm-refresh-update-round-stall.md))
-- [owner] **You:** run the elevated VM runner registration | open an elevated PowerShell and run `tools/desktop-vm/Register-ElevatedRunner.ps1` from the repo (the scheduled task runs a copy of `New-TestVm.ps1`, so the fix is not live until you do); then a session runs `Start-ElevatedRefresh.ps1` for item 4.
-- [session] Item 4 and the Verification section: `Start-ElevatedRefresh.ps1` exits 0 and `%ProgramData%\RtstDesktopVm\logs\result.txt` reads `EXIT 0`, with the refresh reaching a published `clean`; then record Slice 493's sizes. Waits for the line above.
+- [owner] ~~**You:** run the elevated VM runner registration~~ Done 2026-12-17: owner ran `Register-ElevatedRunner.ps1` elevated, "OK: task 'Rtst-DesktopVm-Refresh' registered (state Ready, run level Highest)"; the session started `Start-ElevatedRefresh.ps1` the same day.
+- [session] Item 4 and the Verification section: `Start-ElevatedRefresh.ps1` exits 0 and `%ProgramData%\RtstDesktopVm\logs\result.txt` reads `EXIT 0`, with the refresh reaching a published `clean`; then record Slice 493's sizes. Run 2026-12-17: EXIT 1 (KB5143579 failed 0x80240022, the desktop did not return after the reboot; old `clean` kept); round 1 did not stall. Details in the slice file.
 - [session] The cause of the stall is inferred (the guest rebooted by itself after the .NET update, or the host's poll failed and was read as "no status"); no guest update log was captured, so item 1 is only partly done.
 
 ### Slice 595: Feedback loop 2026-12-09-0923: repo tooling and test leftovers ([slice](slices/595-feedback-loop-2026-12-09-0923-leftovers.md))
+- [session] Item 14 was closed as "dropped, premise wrong" (Dino has no Supertonic read path), but Slice 562's shared reader change never ran on a device and the slice text still describes a force-Supertonic hook: the readers are RTST-only, so nothing in Dino proves it. (Slice 654 item 29)
 - [session] The `expect-no-log` assertion of `close-question-no-crash.yaml` has not been shown to fail.
 - [session] **Emulator:** `.maestro/dino/lock.yaml` passes three runs in a row (item 3); the steadied waits have not run on a device.
 - [session] **Emulator:** `.maestro/dino/crash-report-reaches-stub.yaml` passes with its `# expect-crash:` line (item 7), and `.maestro/dino/close-question-no-crash.yaml` passes with its `# expect-no-log:` line (item 21).

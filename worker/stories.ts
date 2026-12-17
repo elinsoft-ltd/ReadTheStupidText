@@ -83,7 +83,7 @@ const REBUILD_BUDGET_MS = 3000;
 const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for every caller of buildEntries
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 /** Bump when a StoryEntry field is added, renamed or reshaped: an older copy in the Cache API is then never read. */
-const SHARED_SCHEMA_VERSION = 3; // Slice 470: 2 adds meta.addedAt; Slice 643: 3 moves tags from meta to the entry
+const SHARED_SCHEMA_VERSION = 4; // Slice 470: 2 adds meta.addedAt; Slice 643: 3 moves tags from meta to the entry; Slice 648 A: 4 adds meta.blurbs, meta.themes and entry.heldInside
 const SHARED_CATALOGUE_URL = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
 const MAX_STORIES = 200;
 const MAX_TITLE_LENGTH = 200;
@@ -92,6 +92,14 @@ const MAX_CREDITS_LENGTH = 200;
 const MAX_AUTHOR_LENGTH = 100;
 const MAX_AGE = 18;
 const MAX_TITLE_LANGUAGES = 20;
+const MAX_BLURB_LENGTH = 300;
+const MAX_THEMES = 2;
+/** Slice 648 A: the closed set of store themes, as the wire carries them (`book.json` may spell them "Fairy tales"; the builder writes these ids). */
+export const STORE_THEMES = ["bedtime", "animals", "funny", "fairy-tales"] as const;
+export type StoreTheme = (typeof STORE_THEMES)[number];
+/** Slice 648 A3: a store book's first page pictures are published as `inside-1.jpg` .. `inside-3.jpg` beside the cover, and served at `/api/stories/<id>/inside-<n>` with no proof. */
+export const INSIDE_PICTURE_COUNT = 3;
+const INSIDE_SEGMENT = /^inside-([1-9])$/;
 const LANGUAGE_CODE = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/;
 const ALLOWED_METHODS = "GET, HEAD";
 const PACKAGE_FILE = /^story-v(\d+)\.dino$/;
@@ -146,6 +154,10 @@ export interface StoryMeta {
   readonly titles: Readonly<Record<string, string>> | null;
   /** Slice 192: the credit line per language code, the store builder's copy of the book's `creditsByLanguage`; null when the entry has none (the card then shows `credits`). */
   readonly creditsByLanguage: Readonly<Record<string, string>> | null;
+  /** Slice 648 A: the one-sentence blurb per language code, the store builder's copy of the book's `blurbs`; null when the entry has none. */
+  readonly blurbs: Readonly<Record<string, string>> | null;
+  /** Slice 648 A: the book's themes (at most 2 of `STORE_THEMES`); empty when meta has none. */
+  readonly themes: readonly StoreTheme[];
   /** Slice 246 B2: the audio pack each book language has (pack version and zip size), the store builder's copy of the book's pack record; null when the book has none. Old apps ignore it. */
   readonly audio: Readonly<Record<string, AudioPackInfo>> | null;
   /** Slice 260: the size of the `story-v<n>.dino` package in bytes; null when absent or not a positive integer. */
@@ -186,6 +198,8 @@ export interface StoryEntry {
   readonly heldHd?: readonly number[];
   /** Slice 463: the versions of `story-v<n>.quick.dino` the folder holds; absent = none known. */
   readonly heldQuick?: readonly number[];
+  /** Slice 648 A3: which of `inside-1.jpg` .. `inside-3.jpg` the folder holds; absent = none. */
+  readonly heldInside?: readonly number[];
   /** Slice 643: the store tags worked out over all books (at most one, `storeTagsOf`); absent = none. meta.json's `tags` are never read. */
   readonly tags?: readonly StoreTag[];
 }
@@ -198,6 +212,8 @@ interface Folder {
   hdVersions: number[];
   /** Slice 463: the versions of `story-v<n>.quick.dino` in the folder. */
   quickVersions: number[];
+  /** Slice 648 A3: the numbers of the `inside-<n>.jpg` files in the folder. */
+  inside: number[];
   audio: Record<string, number[]>;
   /** Slice 281: the versions of each language's `listen-<lang>-v<n>.m4a` track in the folder. */
   listen: Record<string, number[]>;
@@ -242,6 +258,13 @@ export function hdPackageVersionOf(file: string): number | null {
   return POSITIVE_INTEGER.test(digits) ? Number(digits) : null;
 }
 
+/** Slice 648 A3: the number an `inside-<n>.jpg` file name carries (1 to `INSIDE_PICTURE_COUNT`), or null for any other name. */
+export function insidePictureOf(file: string): number | null {
+  const match = /^inside-([1-9])\.jpg$/.exec(file);
+  const number = match === null ? 0 : Number(match[1]);
+  return number >= 1 && number <= INSIDE_PICTURE_COUNT ? number : null;
+}
+
 /** Slice 463: the version a `story-v<n>.quick.dino` file name carries, or null for any other name. */
 export function quickPackageVersionOf(file: string): number | null {
   const digits = QUICK_PACKAGE_FILE.exec(file)?.[1] ?? "";
@@ -249,7 +272,7 @@ export function quickPackageVersionOf(file: string): number | null {
 }
 
 function emptyFolder(): Folder {
-  return { hasMeta: false, hasCover: false, versions: [], hdVersions: [], quickVersions: [], audio: {}, listen: {} };
+  return { hasMeta: false, hasCover: false, versions: [], hdVersions: [], quickVersions: [], inside: [], audio: {}, listen: {} };
 }
 
 /** Groups listed keys by story id; keys that are not a story file are ignored. */
@@ -264,6 +287,8 @@ export function groupFolders(keys: readonly string[]): Map<string, Folder> {
     if (hdVersion !== null) folder.hdVersions.push(hdVersion);
     const quickVersion = quickPackageVersionOf(parsed.file);
     if (quickVersion !== null) folder.quickVersions.push(quickVersion);
+    const inside = insidePictureOf(parsed.file);
+    if (inside !== null) folder.inside.push(inside);
     const audio = audioPackOf(parsed.file);
     if (audio !== null) (folder.audio[audio.language] ??= []).push(audio.version);
     const listen = listenTrackOf(parsed.file);
@@ -366,6 +391,22 @@ function parseLanguageTexts(raw: unknown, maxLength: number): Record<string, str
   return Object.keys(kept).length > 0 ? kept : null;
 }
 
+/** Slice 648 A: the language-to-blurb map, checked like the titles but capped at one sentence's length (300); null when nothing is left. */
+export function parseBlurbs(raw: unknown): Record<string, string> | null {
+  return parseLanguageTexts(raw, MAX_BLURB_LENGTH);
+}
+
+/** Slice 648 A: the theme ids of a meta `themes` list: only members of `STORE_THEMES`, no repeats, at most 2, in the order given; anything else is dropped. */
+export function parseThemes(raw: unknown): StoreTheme[] {
+  if (!Array.isArray(raw)) return [];
+  const kept: StoreTheme[] = [];
+  for (const value of raw) {
+    const theme = (STORE_THEMES as readonly unknown[]).find((id) => id === value) as StoreTheme | undefined;
+    if (theme !== undefined && !kept.includes(theme) && kept.length < MAX_THEMES) kept.push(theme);
+  }
+  return kept;
+}
+
 /** A checked meta, or null when a required field is missing or malformed (the story is then not offered). */
 export function parseMeta(parsed: unknown): StoryMeta | null {
   if (typeof parsed !== "object" || parsed === null) return null;
@@ -390,6 +431,8 @@ export function parseMeta(parsed: unknown): StoryMeta | null {
     author: boundedText(raw["author"], MAX_AUTHOR_LENGTH),
     titles: parseTitles(raw["titles"]),
     creditsByLanguage: parseCreditsByLanguage(raw["creditsByLanguage"]),
+    blurbs: parseBlurbs(raw["blurbs"]),
+    themes: parseThemes(raw["themes"]),
     audio: parseAudio(raw["audio"]),
     bytes: positiveIntegerOrNull(raw["bytes"]),
     hdBytes: positiveIntegerOrNull(raw["hdBytes"]),
@@ -488,6 +531,9 @@ export interface ListItem {
   readonly addedAt: string | null;
   readonly titles: Readonly<Record<string, string>> | null;
   readonly creditsByLanguage: Readonly<Record<string, string>> | null;
+  /** Slice 648 A: the blurb per language and the themes (empty when none); passed through from meta. */
+  readonly blurbs: Readonly<Record<string, string>> | null;
+  readonly themes: readonly StoreTheme[];
   /** Slice 246 B2: the packs on offer per language (version, size, link); null when the book has none. */
   readonly audio: Readonly<Record<string, AudioPackInfo & { readonly url: string; readonly listenUrl?: string }>> | null;
   /** Slice 260: the store tags in list order (empty when none) and the package size in bytes (null when unknown). */
@@ -566,6 +612,8 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     addedAt: entry.meta.addedAt,
     titles: entry.meta.titles,
     creditsByLanguage: entry.meta.creditsByLanguage,
+    blurbs: entry.meta.blurbs,
+    themes: entry.meta.themes,
     audio: audioItems(entry, base),
     tags: entry.tags ?? [],
     bytes: entry.meta.bytes,
@@ -618,7 +666,7 @@ async function readMeta(bucket: R2Bucket, id: string): Promise<StoryMeta | null>
 async function entryFor(bucket: R2Bucket, id: string, folder: Folder): Promise<StoryEntry | null> {
   const meta = await readMeta(bucket, id);
   const version = meta === null ? null : offeredVersion(meta, folder.versions);
-  return meta === null || version === null ? null : { id, meta, version, hasCover: folder.hasCover, audio: offeredAudio(meta, folder), heldAudio: folder.audio, heldHd: folder.hdVersions, heldQuick: folder.quickVersions };
+  return meta === null || version === null ? null : { id, meta, version, hasCover: folder.hasCover, audio: offeredAudio(meta, folder), heldAudio: folder.audio, heldHd: folder.hdVersions, heldQuick: folder.quickVersions, heldInside: folder.inside };
 }
 
 /** Every complete story of the bucket, without tags. */
@@ -908,6 +956,23 @@ function serveCover(request: Request, bucket: R2Bucket, entry: StoryEntry, serve
   return serve(request, bucket, coverFile(entry.id), COVER_CACHE);
 }
 
+/** Slice 648 A3: the picture number of an `inside-<n>` path segment (1 to `INSIDE_PICTURE_COUNT`), or null for any other segment. */
+export function insideNumberOf(segment: string): number | null {
+  const number = Number(INSIDE_SEGMENT.exec(segment)?.[1] ?? 0);
+  return number >= 1 && number <= INSIDE_PICTURE_COUNT ? number : null;
+}
+
+function insideFile(id: string, number: number): ServedFile {
+  const fileName = `inside-${number}.jpg`;
+  return { key: `${storyFolder(id)}${fileName}`, contentType: JPEG_CONTENT_TYPE, fileName, disposition: "inline", unavailable: ErrorCode.StoryUnavailable };
+}
+
+// Slice 648 A3: a small copy of one of the book's first page pictures, served with no purchase proof like the cover (paidDenial lets any segment but the files pass); like the cover it is one key the owner may replace, so never immutable.
+function serveInside(request: Request, bucket: R2Bucket, entry: StoryEntry, number: number, serve: ObjectServer): Promise<Response> {
+  if (entry.heldInside?.includes(number) !== true) return Promise.resolve(statusOnly(404));
+  return serve(request, bucket, insideFile(entry.id, number), COVER_CACHE);
+}
+
 /** Slice 346: while the paid-books switch is on, a paid book's files are never kept by a shared cache (a proof-bearing 200 must not be served to a caller with no proof). With the switch off every response and header is origin/main's. */
 export const PAID_CACHE = "private, no-store";
 
@@ -993,10 +1058,12 @@ function listenFile(id: string, language: string, version: number): ServedFile {
 
 function serveStoryFile(request: Request, bucket: R2Bucket, entry: StoryEntry, segment: string, serve: ObjectServer): Promise<Response> {
   const version = requestedVersion(new URL(request.url));
-  if (version === "invalid" || (segment !== COVER_SEGMENT && segment !== DOWNLOAD_SEGMENT)) {
+  const inside = insideNumberOf(segment);
+  if (version === "invalid" || (segment !== COVER_SEGMENT && segment !== DOWNLOAD_SEGMENT && inside === null)) {
     return Promise.resolve(statusOnly(404));
   }
   if (segment === COVER_SEGMENT) return serveCover(request, bucket, entry, serve);
+  if (inside !== null) return serveInside(request, bucket, entry, inside, serve);
   const size = requestedSize(new URL(request.url));
   if (size === "invalid") return Promise.resolve(badRequest(`Unknown picture size. Use ${PACKAGE_SIZES.join(" or ")}.`));
   if (size === "quick") return serveQuickDownload(request, bucket, entry, version, serve);

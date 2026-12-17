@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { selectTracks, isCandidate, creditLine, ALLOWED_LICENSES, readLicences, selectedTracks, PICKS_FILE, licenceVersionAllowed, trackId } from './music-lib.mjs';
+import { selectTracks, isCandidate, creditLine, ALLOWED_LICENSES, readLicences, selectedTracks, PICKS_FILE, licenceVersionAllowed, trackId, publishedTrackName, trackListName, reusableTracks, sha256File, trackFileName } from './music-lib.mjs';
 import { parseExtendCount, notYetKnown } from './find-candidates.mjs';
 import { filterChain, probeSeconds, isEncoded, needsEncode, tempName } from './encode-tracks.mjs';
-import { validatePicks, buildManifest } from './build-pack.mjs';
+import { validatePicks, buildManifest, buildTrackList, readPrevious, sourceFor } from './build-pack.mjs';
 import { pageNamesLicence, isFetched } from './fetch-tracks.mjs';
 import { createHash } from 'node:crypto';
 import { utimesSync } from 'node:fs';
@@ -47,6 +47,18 @@ test('credits only for CC BY', () => {
   for (const part of ['Calm', 'Ann', '4.0', 'https://creativecommons.org/licenses/by/4.0/', 'Adapted']) assert.ok(line.includes(part), part);
   const m = buildManifest({ order: ['a', 'b'], defaultLoudness: 0.3 }, [by, { id: 'b', license: 'cc0' }], [], '1');
   assert.deepEqual(m.credits, [line]);
+});
+test('Slice 656a: each track is its own file, named by id and sha8, and the track list pins every field', () => {
+  const sha = 'abcdef0123456789'.repeat(4);
+  assert.equal(publishedTrackName({ id: 'dunes-1' }, sha), 'dino-music-dunes-1-abcdef01.m4a');
+  assert.equal(trackListName('2'), 'dino-music-tracks-2.json');
+  const manifest = { version: '2', defaultLoudness: 0.45, credits: ['c'], tracks: [{ id: 'dunes-1', title: 'Dunes', author: 'A', file: 'dunes-1.m4a', seconds: 200, sha256: sha, order: 1 }] };
+  const lic = [{ id: 'dunes-1', license: 'cc0' }];
+  const list = buildTrackList(manifest, lic, { 'dunes-1': 1234 });
+  assert.equal(list.id, 'dino-music-tracks');
+  assert.deepEqual(list.tracks, [{ id: 'dunes-1', title: 'Dunes', author: 'A', file: 'dino-music-dunes-1-abcdef01.m4a', seconds: 200, sha256: sha, sizeBytes: 1234, order: 1 }]);
+  assert.deepEqual(list.licences, lic);
+  assert.deepEqual([list.version, list.defaultLoudness, list.credits], ['2', 0.45, ['c']]);
 });
 test('a CC BY track with no author or licence URL cannot be credited', () => {
   assert.throws(() => creditLine({ id: 'a', license: 'by', attribution: null, licenseUrl: 'u' }), /cannot be credited/);
@@ -170,4 +182,43 @@ test('Slice 655: the real picks start with Dunes and leave out Esta tarde', () =
 });
 test('encode writes to a temp name that ffmpeg still reads as m4a, never over the output', () => {
   assert.equal(tempName('out/a.m4a'), 'out/a.tmp.m4a');
+});
+
+// Slice 656e: a fresh rebuild reuses the previous release's file and sha for an unchanged pick.
+function previousRelease(dir) {
+  const lic = (id, sourceSha256) => ({ id, title: id, author: 'x', license: 'cc0', sourceSha256 });
+  const bytes = { a: 'old-a', b: 'old-b' };
+  const sha = (s) => createHash('sha256').update(s).digest('hex');
+  const tracks = ['a', 'b'].map((id) => ({ id, file: publishedTrackName({ id }, sha(bytes[id])), sha256: sha(bytes[id]) }));
+  for (const t of tracks) writeFileSync(join(dir, t.file), bytes[t.id.slice(0, 1)]);
+  const list = { tracks, licences: [lic('a', '1'), lic('b', '2')] };
+  writeFileSync(join(dir, trackListName(3)), JSON.stringify(list));
+  return { list, lic, sha };
+}
+test('Slice 656e: an unchanged id keeps its file name and sha; a new or changed id is encoded again', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'reuse-'));
+  try {
+    const { list, lic, sha } = previousRelease(dir);
+    const current = [lic('a', '1'), lic('b', 'changed'), lic('c', '3')];
+    const reuse = reusableTracks(['a', 'b', 'c'], current, list);
+    assert.deepEqual([...reuse.keys()], ['a']);
+    const kept = sourceFor(current[0], 'encoded', dir, reuse);
+    assert.equal(kept.reused, true);
+    assert.equal(sha256File(kept.path), sha('old-a'));
+    assert.equal(reuse.get('a').file, publishedTrackName({ id: 'a' }, sha('old-a')));
+    for (const t of [current[1], current[2]]) assert.deepEqual(sourceFor(t, 'encoded', dir, reuse), { path: join('encoded', trackFileName(t)), reused: false });
+    assert.deepEqual(readPrevious(dir), list);
+    assert.equal(readPrevious(null), null);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('Slice 656e: no previous list reuses nothing, and a damaged previous file is refused', () => {
+  assert.equal(reusableTracks(['a'], [{ id: 'a' }], null).size, 0);
+  const dir = mkdtempSync(join(tmpdir(), 'reuse-bad-'));
+  try {
+    const { list, lic } = previousRelease(dir);
+    writeFileSync(join(dir, list.tracks[0].file), 'tampered');
+    const reuse = reusableTracks(['a'], [lic('a', '1')], list);
+    assert.throws(() => sourceFor(lic('a', '1'), 'encoded', dir, reuse), /hashes to/);
+    assert.throws(() => readPrevious(mkdtempSync(join(tmpdir(), 'reuse-empty-'))), /no dino-music-tracks/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

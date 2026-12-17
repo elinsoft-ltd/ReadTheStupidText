@@ -113,6 +113,8 @@ if ($meta.access -eq 'paid') { Remove-PublicBook }
 
 if (-not $MetaOnly) {
   if (Test-Path (Join-Path $folder 'cover.jpg')) { Send-Object 'cover.jpg' 'image/jpeg' }
+  # Slice 648 A3: the inside pictures (inside-1.jpg .. inside-3.jpg, written by the builder beside the cover) go up with the cover, before meta.json; a book without them behaves as before.
+  foreach ($inside in 1..3) { if (Test-Path (Join-Path $folder "inside-$inside.jpg")) { Send-Object "inside-$inside.jpg" 'image/jpeg' } }
   foreach ($package in $packages) { Send-Object $package.Name 'application/octet-stream' }
   # Slice 246 B2: the audio packs (audio-<lang>-v<n>.zip, built by `BookBuilder build-audio`) go up before meta.json too; a book without any behaves as before.
   # Only the version meta.json lists for each language goes up, never the superseded zips build-audio leaves in the folder. The same version means the same content hash (and the zip is

@@ -405,11 +405,54 @@ jobs:
             for child in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$child"; done
             kill "$1" 2>/dev/null || true
           }
+          # Slice 660 item 10: run one flow under the watchdog; sets `one` to maestro's exit code (the iOS twin of the Android retry of Slice 269).
+          run_flow_once() {
+            maestro --device "$SIM_UDID" test --test-output-dir "$RUNNER_TEMP/flow-shots/$(basename "$1" .yaml)" "$FLOW_RUN" < /dev/null &
+            maestro_pid=$!
+            # The watchdog polls once a second (no long sleep left behind when it is stopped) and kills the whole maestro tree, JVM included, so the next flow gets a free driver.
+            (
+              waited=0
+              while [ "$waited" -lt "$FLOW_TIMEOUT_S" ] && kill -0 "$maestro_pid" 2>/dev/null; do sleep 1; waited=$((waited + 1)); done
+              if kill -0 "$maestro_pid" 2>/dev/null; then
+                echo "::warning::$1 ran over $FLOW_TIMEOUT_S s, stopping it"
+                kill_tree "$maestro_pid"
+              fi
+            ) &
+            watchdog_pid=$!
+            one=0
+            wait "$maestro_pid" || one=$?
+            kill "$watchdog_pid" 2>/dev/null || true
+            wait "$watchdog_pid" 2>/dev/null || true
+          }
+          # Slice 660 item 10: wait until the simulator reports booted (`bootstatus -b` also boots a shut-down one); a failure is a warning, the flow decides.
+          wait_sim_booted() {
+            echo "simctl bootstatus $SIM_UDID -b (at most 300 s)"
+            # macOS has no GNU timeout: run it in the background and kill it after 300 s; a timeout is a warning too.
+            xcrun simctl bootstatus "$SIM_UDID" -b < /dev/null &
+            local boot_pid=$! waited=0
+            while kill -0 "$boot_pid" 2>/dev/null && [ "$waited" -lt 300 ]; do sleep 2; waited=$((waited + 2)); done
+            if kill -0 "$boot_pid" 2>/dev/null; then
+              kill "$boot_pid" 2>/dev/null || true
+              echo "::warning::simctl bootstatus $SIM_UDID -b did not finish in 300 s; continuing"
+            fi
+            wait "$boot_pid" 2>/dev/null || echo "::warning::simctl bootstatus $SIM_UDID -b did not exit cleanly"
+          }
+          wait_sim_booted
           while IFS= read -r flow_file; do
             [ -n "$flow_file" ] || continue
             FLOW_RUN="$RUNNER_TEMP/flow.yaml"
             # Drop the expect-log markers from the copy Maestro runs (it never reads them); the "Check the expect-log markers" step reads them from the original flows and the app log (Slice 636 item 53a).
             sed -e "s/^appId: .*/appId: $BUNDLE_ID/" -e "/^# expect-log:/d" "$flow_file" > "$FLOW_RUN"
+            # Slice 621 item 19: a flow's `runFlow: file: helpers/<name>.yaml` is looked up next to the copy in $RUNNER_TEMP, so the flow's helpers folder is copied there too, with the same appId swap.
+            helpers_src="$(dirname "$flow_file")/helpers"
+            rm -rf "$RUNNER_TEMP/helpers"
+            if [ -d "$helpers_src" ]; then
+              mkdir -p "$RUNNER_TEMP/helpers"
+              for helper in "$helpers_src"/*.yaml; do
+                [ -f "$helper" ] || continue
+                sed -e "s/^appId: .*/appId: $BUNDLE_ID/" "$helper" > "$RUNNER_TEMP/helpers/$(basename "$helper")"
+              done
+            fi
             if ! grep -q "^appId: $BUNDLE_ID\$" "$FLOW_RUN"; then
               echo "::error::the appId line of $flow_file was not swapped for $BUNDLE_ID"
               echo "FLOW FAIL $flow_file (appId not swapped)"
@@ -428,21 +471,18 @@ jobs:
               [ -z "$OLD_DATA" ] || find "$OLD_DATA" -name backup-recordings.result -delete 2>/dev/null || true
             fi
             # Slice 592 item 3: each flow's takeScreenshot files land in its own folder under flow-shots, kept by the "Keep the flow screenshots" step.
-            maestro --device "$SIM_UDID" test --test-output-dir "$RUNNER_TEMP/flow-shots/$(basename "$flow_file" .yaml)" "$FLOW_RUN" < /dev/null &
-            maestro_pid=$!
-            # The watchdog polls once a second (no long sleep left behind when it is stopped) and kills the whole maestro tree, JVM included, so the next flow gets a free driver.
-            (
-              waited=0
-              while [ "$waited" -lt "$FLOW_TIMEOUT_S" ] && kill -0 "$maestro_pid" 2>/dev/null; do sleep 1; waited=$((waited + 1)); done
-              if kill -0 "$maestro_pid" 2>/dev/null; then
-                echo "::warning::$flow_file ran over $FLOW_TIMEOUT_S s, stopping it"
-                kill_tree "$maestro_pid"
+            run_flow_once "$flow_file"
+            # Slice 660 item 10: a flow that failed while the simulator is no longer booted ("not connected / not booted", run 49685624548) is retried once after bootstatus.
+            if [ "$one" != "0" ]; then
+              BOOTED="$(xcrun simctl list devices booted < /dev/null || true)"
+              if ! grep -q "$SIM_UDID" <<<"$BOOTED"; then
+                echo "::warning::$flow_file failed (exit $one) and simulator $SIM_UDID is not booted: waiting for bootstatus, then retrying the flow once"
+                wait_sim_booted
+                sleep 20
+                run_flow_once "$flow_file"
+                echo "retry of $flow_file: exit $one"
               fi
-            ) &
-            watchdog_pid=$!
-            wait "$maestro_pid" || one=$?
-            kill "$watchdog_pid" 2>/dev/null || true
-            wait "$watchdog_pid" 2>/dev/null || true
+            fi
             # The backup hook is fire-and-forget: read its result file now (up to 30 s), before the next flow's launchApp can stop the app, and keep a copy for the "Backup restore result" step.
             if [ "$(basename "$flow_file")" = "ios-backup-restore-recordings.yaml" ]; then
               for _ in $(seq 1 30); do

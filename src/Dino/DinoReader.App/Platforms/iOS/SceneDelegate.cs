@@ -18,6 +18,7 @@ public class SceneDelegate : MauiUISceneDelegate
 	{
 		base.WillConnect(scene, session, connectionOptions);
 		IosFoldAdapter.Update(scene);
+		IosSystemTheme.Check(); // Slice 646 item 7: a launch in the other style than the last one seen
 		ObserveSceneStates();
 	}
 
@@ -27,8 +28,8 @@ public class SceneDelegate : MauiUISceneDelegate
 	{
 		_observers =
 		[
-			UIScene.Notifications.ObserveDidActivate((_, e) => IosFoldAdapter.Update(e.Notification.Object as UIScene)),
-			UIScene.Notifications.ObserveWillEnterForeground((_, e) => IosFoldAdapter.Update(e.Notification.Object as UIScene)),
+			UIScene.Notifications.ObserveDidActivate((_, e) => { IosFoldAdapter.Update(e.Notification.Object as UIScene); IosSystemTheme.Check(); }),
+			UIScene.Notifications.ObserveWillEnterForeground((_, e) => { IosFoldAdapter.Update(e.Notification.Object as UIScene); IosSystemTheme.Check(); }),
 		];
 	}
 
@@ -45,5 +46,6 @@ public class SceneDelegate : MauiUISceneDelegate
 	{
 		base.DidUpdateCoordinateSpace(windowScene, previousCoordinateSpace, previousInterfaceOrientation, previousTraitCollection);
 		IosFoldAdapter.Update(windowScene);
+		IosSystemTheme.Check(); // Slice 646 item 7: the callback also reports a trait change, which is how a light/dark switch arrives while the app is open
 	}
 }

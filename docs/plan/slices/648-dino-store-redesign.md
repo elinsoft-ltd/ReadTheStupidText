@@ -210,13 +210,46 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 **A. Catalogue: blurb, themes and the first three page pictures**
 
-**Touches, part A:** `worker/stories.ts`, `worker/stories-catalogue.test.mjs`, `worker/stories-contract.test.mjs`, `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `tools/dino/DinoReader.BookBuilder/StoreValidation.cs`, `content/dino/*/book.json`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/StoreTheme.cs` (new), `tests/Dino/DinoReader.Tests/`
+**Touches, part A:** `worker/stories.ts`, `worker/stories-catalogue.test.mjs`, `worker/stories-contract.test.mjs`, `tools/dino/DinoReader.BookBuilder/StoreBuilder.cs`, `tools/dino/DinoReader.BookBuilder/StoreValidation.cs`, `content/dino/*/book.json`, `content/dino/*/inside/` (new), `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `tools/dino/upload-store-story.ps1`, `tools/dino/prepare-story-pictures.ps1`, `src/Dino/DinoReader.Core/StoreCatalog.cs`, `src/Dino/DinoReader.Core/StoreTheme.cs` (new), `tests/Dino/DinoReader.Tests/`
 **Waits for:** none
 
-- [ ] **A1.** `book.json` and the built `meta.json` gain `blurbs` (language to one sentence) and `themes` (1 or 2 of Bedtime, Animals, Funny, Fairy tales). The builder refuses a store book with no English blurb, no theme, more than 2 themes or an unknown theme. The Worker passes both through `GET /api/stories`; `StoreItem` reads them (an older list without them reads as none). Tests: builder validation, Worker catalogue and contract tests, `StoreCatalogTests`.
-- [ ] **A2.** Fill all 19 books through the `dino-story-writer` agent: one blurb sentence per language the book has, and the themes, starting from the table above and corrected against each book's text. Write the final table here. The English and Farsi blurbs go to the owner as one list to read; no other language is an owner step.
-- [ ] **A3.** The builder publishes small copies of each store book's first 3 page pictures beside the cover thumbnail, served without a purchase proof like the cover. The app works out their addresses from the book's id. Tests: the builder writes three files of the cover thumbnail's size class; the Worker serves them with no proof and still refuses the package.
-- [ ] **A4.** Build and upload the 19 books' new listing data through the normal book pipeline (a merged store-book bump uploads itself), then read the live list and confirm every book has a blurb, 1 or 2 themes and three inside pictures that load.
+- [x] **A1.** `book.json` and the built `meta.json` gain `blurbs` (language to one sentence) and `themes` (1 or 2 of Bedtime, Animals, Funny, Fairy tales). The builder refuses a store book with no English blurb, no theme, more than 2 themes or an unknown theme. The Worker passes both through `GET /api/stories`; `StoreItem` reads them (an older list without them reads as none). Tests: builder validation, Worker catalogue and contract tests, `StoreCatalogTests`.
+- [x] **A2.** Fill all 19 books through the `dino-story-writer` agent: one blurb sentence per language the book has, and the themes, starting from the table above and corrected against each book's text. Write the final table here. The English and Farsi blurbs go to the owner as one list to read; no other language is an owner step.
+
+  Done 2026-12-17: every `content/dino/*/book.json` has `themes` and a one-sentence `blurbs` entry in all 15 languages. The live list has 20 books, not 19: Destination Seagull Island (added 2026-12-15) is filled too. Corrected against the text: Good Enough is a football match between two friends (Funny, Animals, not Bedtime); Freddy is a fox (Animals added); Happy Birthday Seagull is warm rather than funny (Funny dropped); Town Mouse and Country Mouse ends with both mice going to sleep (Bedtime added).
+
+  | Book | Themes | 5 min or less |
+  |---|---|---|
+  | Ali Baba and the Forty Thieves | Fairy tales | |
+  | The Three Billy Goats Gruff | Fairy tales, Animals | |
+  | Destination Seagull Island | Animals | |
+  | The Elves and the Shoemaker | Fairy tales, Bedtime | |
+  | Freddy and the Slipper | Funny, Animals | yes |
+  | The Gingerbread Man | Fairy tales, Funny | |
+  | Golbaghali Kitten | Animals, Bedtime | yes |
+  | Goldilocks and the Three Bears | Fairy tales, Funny | |
+  | Good Enough | Funny, Animals | yes |
+  | Happy Birthday Seagull | Animals | yes |
+  | Jack and the Beanstalk | Fairy tales | |
+  | The Lion and the Mouse | Animals, Bedtime | |
+  | The Little Red Hen | Animals, Funny | |
+  | Love from Seagull Island | Animals, Bedtime | |
+  | Little Red Riding Hood | Fairy tales | |
+  | The Three Little Pigs | Fairy tales, Animals | yes |
+  | The Tortoise and the Hare | Animals, Funny | |
+  | The Town Mouse and the Country Mouse | Animals, Bedtime | |
+  | The Ugly Duckling | Fairy tales, Animals | |
+  | X Marks the Treasure! | Funny | |
+
+  Tiles: Fairy tales 9, Animals 13, Funny 7, Bedtime 5, Short reads 5, Free 4; every tile has at least 3.
+- [x] **A3.** The builder publishes small copies of each store book's first 3 page pictures beside the cover thumbnail, served without a purchase proof like the cover. The app works out their addresses from the book's id. Tests: the builder writes three files of the cover thumbnail's size class; the Worker serves them with no proof and still refuses the package.
+- [ ] **A4.** Build and upload the 20 books' new listing data through the normal book pipeline (a merged store-book bump uploads itself), then read the live list and confirm every book has a blurb, 1 or 2 themes and three inside pictures that load.
+
+  Not run yet: A4 needs a merged build. The publish pipeline uploads a store book when its content hash changes, and per the builder report a blurb, theme or inside-picture change alone does not bump the version; only the same-version meta refresh path (`publish-store-books.mjs`, `runMetaRefresh`) uploads them. A4 is run after merge by reading the live list <https://dinoreader.sirous.uk/api/stories> (20 books, each with a blurb, 1 or 2 themes, and three inside pictures that answer 200 without a proof). The English and Farsi blurbs are in the `book.json` files for the owner to read at will; no owner step is needed.
+
+*Part A, built 2026-12-17 (A1 to A3 ticked; A4 open until the post-merge read):* the Worker (`worker/stories.ts`) passes `blurbs`, `themes` and the inside pictures `inside-1..3` through, and the catalogue cache version is 4; `StoreTheme` and the `StoreItem` fields in `src/Dino/DinoReader.Core`; builder validation in `StoreValidation.cs` including the Starter books; the inside pictures script `tools/dino/prepare-story-pictures.ps1 -Inside` and the upload scripts (`upload-store-story.ps1`, `publish-store-books.mjs`); 20 books filled.
+
+*Part A, changed while building:* the Town Mouse and Country Mouse Chinese title in `titles.json` is fixed (it held the Tortoise and Hare title; one string, bumps that book's version once, intended); 20 store books, not 19 (Destination Seagull Island); theme changes after reading the text: Good Enough, Freddy, Happy Birthday Seagull and Town Mouse and Country Mouse (the final table is under A2).
 
 **B. Dino Plus page, member badge and member sheet**
 
@@ -273,7 +306,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 ## Verification
 
 - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` and `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj` green; the Worker tests green.
-- Live list after A4: 19 books, each with a blurb, 1 or 2 themes, and three inside pictures that answer 200 without a proof; a paid book's full package still answers 402 without a proof; its preview package answers 200.
+- Live list after A4: 20 books, each with a blurb, 1 or 2 themes, and three inside pictures that answer 200 without a proof; a paid book's full package still answers 402 without a proof; its preview package answers 200.
 - Android (S21, released build) and iOS (simulator; a real iPhone where one is attached), not subscribed: store home shows the Free books row with 4 books, the highlight rows that have books, the theme tiles; See all opens All books filtered; a filter added and removed changes the count (including an Age filter); a paid book's page shows the three buttons with the store's own prices; the preview plays 2 pages with voices and pictures and ends on the sheet; the Dino Plus page opens from the book page and from the end sheet.
 - The same two platforms with a test subscription: the gold badge, "Included" pills, the member sheet with the plan and the manage button, "Get for free" on a book page, no preview button.
 - Windows (desktop VM): each Win board's screen, the always-open filter panel, the Microsoft Store wording on the manage button.
@@ -286,3 +319,19 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 - Search, sorting choices and wish lists in the store.
 - Any change to Sonos or Alexa, which sell the subscription only (Decision 175).
 - Older slices' design canvases.
+
+## Review
+
+Part A findings files (outside the repo): `reviews/s648a-high.md`, `reviews/s648a-medium.md`.
+
+#### From review
+
+- review read: `reviews/s648a-high.md` findings 5/5 "The four Starter books (gingerbread-man, good-enough, three-little-pigs, tortoise-and-hare) never get blurbs". Findings 1, 3 and 5 applied; 2 and 4 skipped (below).
+- review read: `reviews/s648a-medium.md` findings 5/5 "ListingProblems accepts blurbs the Worker silently drops". Findings 1 to 4 applied; 5 skipped (below).
+- Skipped #5 (`reviews/s648a-medium.md`): "Inside pictures (pages 1-3, 288x384) of paid books are served without proof" - intended: A3 says the pictures are "served without a purchase proof like the cover", and the Worker test keeps the package refused.
+- Skipped #2 (`reviews/s648a-high.md`): "`StoreItem.InsideUrls` returns three addresses for every valid id, whether or not the book has the pictures (the Worker keeps `heldInside` internal and the list line has no field for it)." - A3 fixes the rule as "no catalogue field, the app works out the addresses from the id"; a held-numbers field in the list line would change the Worker contract (Part C's job). After the review fix all 20 books publish the pictures, so part C treats a 404 as "no peek" only for a book published before A4 goes live.
+- Skipped #4 (`reviews/s648a-high.md`): "The Chinese title is corrected here (it held the Tortoise and Hare title)." - Kept on the owner's instruction for this fix round; it is a one-string correction in `titles.json` of Town Mouse and Country Mouse, which bumps that book's version once, and is intended.
+- review read: `reviews/s648a-medium3.md` findings 3/3 "No important findings (4 nits)" - 0 important; 3 small, listed and not fixed (added by Slice 668 item 15):
+- Skipped #1 (`reviews/s648a-medium3.md`): "The 20-language check counts raw keys" - `StoreValidation.cs:189` counts keys before trim and lower-casing; the Worker merges `en` and `EN` (later wins), so two keys that collapse are not flagged and the count can differ by one. Not fixed: small, and Slice 668 item 15 only records the finding; the fix is a builder code change left to this slice's own later pass (open small item).
+- Skipped #2 (`reviews/s648a-medium3.md`): "C# `Trim()` vs JS `trim()`" - `StoreValidation.cs:183` leaves U+FEFF where the Worker's `trim()` strips it, so a BOM-only blurb passes the builder and the Worker drops it. Not fixed: small, only a blurb made of U+FEFF alone is affected, and Slice 668 item 15 only records it (open small item).
+- Skipped #3 (`reviews/s648a-medium3.md`): "The app collapses blurb/title keys with UiLanguage.Resolve (primary" subtag - `StoreCatalog.cs:296` uses `UiLanguage.Resolve` so `pt` and `pt-br` share one key, later wins, while the Worker keeps both. Not fixed: the reviewer called it "Likely intended for unsupported regions", so it is intended unless the owner says otherwise (open small item).

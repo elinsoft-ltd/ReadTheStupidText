@@ -206,6 +206,7 @@ public sealed class FirstBookPrefetch(StoreClient store)
 
 	private async Task RunAsync(string language, IProgress<double> progress, CancellationTokenSource owner)
 	{
+		using IDisposable booksFirst = BookDownloadSignal.Shared.Begin(); // Slice 656c: books go first, the music queue pauses for the whole prefetch run
 		try
 		{
 			(PrefetchState state, bool installed) = await FetchAsync(language, progress, owner.Token);
@@ -619,7 +620,12 @@ public sealed class BackgroundBooks(StoreClient store)
 			return false;
 		}
 
-		BackgroundResult result = await RunJobAsync(job, main, cancel!.Token);
+		BackgroundResult result;
+		using (BookDownloadSignal.Shared.Begin()) // Slice 656c: books go first, the music queue pauses while a book job runs
+		{
+			result = await RunJobAsync(job, main, cancel!.Token);
+		}
+
 		BackgroundResult counted;
 		lock (_gate)
 		{

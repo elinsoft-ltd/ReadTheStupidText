@@ -38,7 +38,8 @@ internal sealed record BookInfo(
     string[]? Characters, AuthoredCharacter[]? Cast, Dictionary<string, AnimalKind>? Animals, string[]? NotAnimals, string? ContentHash, bool? TextInPictures = null,
     Dictionary<string, string>? CreditsByLanguage = null, string? StoryBy = null, bool? Retold = null, string? Illustration = null,
     Dictionary<string, Dictionary<string, string>>? NamesByLanguage = null, JsonElement? Tags = null, string? Access = null, string? ProductId = null,
-    Dictionary<string, string>? ThanksByLanguage = null, Dictionary<string, BookSchema>? Schema = null)
+    Dictionary<string, string>? ThanksByLanguage = null, Dictionary<string, BookSchema>? Schema = null,
+    string[]? Themes = null, Dictionary<string, string>? Blurbs = null)
 {
     /// <summary>Slice 346: the closed set <c>access</c> may hold. A book with no <c>access</c> is paid; only <c>free</c> is free.</summary>
     public static readonly string[] AccessValues = ["free", "paid"];
@@ -51,7 +52,8 @@ internal sealed record BookInfo(
 /// <summary>One free story in the Dino store (Slice 102): its fixed package id, the folder name its files are stored under, the
 /// credit line, the age range and the author the store card and filters use (Slice 112), the generated cover colour and the characters its speech tags must give a voice.</summary>
 internal sealed record StoreStorySpec(string Id, string Title, string Stem, string Text, int ColourIndex, string Credits, int AgeMin, int AgeMax, string Author, IReadOnlyList<string> Characters, int Version, string Added,
-    IReadOnlyDictionary<string, string>? CreditsByLanguage = null, IReadOnlyDictionary<string, string>? Titles = null, string? ContentHash = null, long? LiveBytes = null, long? LiveHdBytes = null);
+    IReadOnlyDictionary<string, string>? CreditsByLanguage = null, IReadOnlyDictionary<string, string>? Titles = null, string? ContentHash = null, long? LiveBytes = null, long? LiveHdBytes = null,
+    IReadOnlyDictionary<string, string>? Blurbs = null, IReadOnlyList<string>? Themes = null);
 
 /// <summary>One book's folder under <c>content/dino</c>: its files, its <c>book.json</c> and its text.</summary>
 internal sealed class BookFolder(string stem, string path, BookInfo info)
@@ -100,7 +102,8 @@ internal sealed class BookFolder(string stem, string path, BookInfo info)
     public string? Text => File.Exists(Path.Combine(Dir, StoryFile)) ? File.ReadAllText(Path.Combine(Dir, StoryFile)).ReplaceLineEndings("\n").TrimEnd('\n') : null;
 
     public StoreStorySpec ToSpec() =>
-        new(Info.Id, Info.Title, Stem, Text ?? string.Empty, Info.Colour, Info.Credits, Info.AgeMin, Info.AgeMax, Info.Author, Info.Characters ?? [], Info.Version, Info.Added, Info.CreditsByLanguage, Titles);
+        new(Info.Id, Info.Title, Stem, Text ?? string.Empty, Info.Colour, Info.Credits, Info.AgeMin, Info.AgeMax, Info.Author, Info.Characters ?? [], Info.Version, Info.Added, Info.CreditsByLanguage, Titles,
+            Blurbs: Info.Blurbs, Themes: Info.Themes);
 }
 
 /// <summary>Every book under <c>content/dino</c> (Slice 157), read once: the shared loader of the builder and of the tests that validate the books.</summary>

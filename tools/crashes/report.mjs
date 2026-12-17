@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Slice 243 item 4: one command that answers "did it crash?".
 //
-//   node tools/crashes/report.mjs -App dino|rtst [-Since YYYY-MM-DD] [-Out DIR]      (also --app / --since / --out)
+//   node tools/crashes/report.mjs -App dino|rtst [-Since YYYY-MM-DD] [-Out DIR] [-Timeout SECONDS]      (also --app / --since / --out / --timeout)
+// Progress goes to stderr, one `[report] <step>` line per step; the whole run stops after -Timeout seconds (default 300, or REPORT_TIMEOUT_S) with exit code 2 and a
+// `TIMEOUT: step "<name>" ...` line naming the step that was running.
 //
 // It runs, for the one app: the R2 pull (pull-crashes.mjs: our own reports, including each `unclean_exit`), pull-apple.py (TestFlight crash submissions; iOS) and
 // pull-play.py (Play error reports; Android), each into a folder under --out (default <temp>/rtst-crash-report). Then it
@@ -143,9 +145,55 @@ export function pairUncleanExits(reports, crashes) {
 
 // ---- the steps --------------------------------------------------------------------------------
 
+// ---- progress and the hard timeout (Slice 660 item 12) -----------------------------------------
+
+export const DEFAULT_TIMEOUT_S = 300;
+export const EXIT_TIMEOUT = 2;
+let currentStep = "starting";
+const liveChildren = new Set();
+
+export const trackChild = (child) => liveChildren.add(child);
+
+/** Kills every pull child still running, so a timed-out run leaves no orphan writing into --out. */
+export function killChildren() {
+  for (const child of liveChildren) child.kill();
+  liveChildren.clear();
+}
+
+/** Names the step now running and prints it to stderr, so a quiet run shows where it is. */
+export function progress(step, write = (line) => console.error(line)) {
+  currentStep = step;
+  write(`[report] ${step}`);
+}
+
+/** The hard timeout in seconds: `-Timeout N` first, then REPORT_TIMEOUT_S, then DEFAULT_TIMEOUT_S; a value that is not a positive number is an error. */
+export function resolveTimeoutSeconds(args, env = process.env) {
+  const raw = args.timeout ?? env.REPORT_TIMEOUT_S ?? String(DEFAULT_TIMEOUT_S);
+  const seconds = Number(raw);
+  if (!Number.isFinite(seconds) || seconds <= 0) throw new Error(`-Timeout (or REPORT_TIMEOUT_S) must be a positive number of seconds, got "${raw}"`);
+  return seconds;
+}
+
+/** The message printed when the whole run passes its timeout. */
+export const timeoutMessage = (step, seconds) => `TIMEOUT: step "${step}" was still running after ${seconds} s (raise it with -Timeout <seconds> or REPORT_TIMEOUT_S)`;
+
+/** Starts the watchdog: after `seconds` it prints which step timed out and exits with EXIT_TIMEOUT. Returns the timer so a finished run can clear it. */
+export function startWatchdog(seconds, onTimeout = (message) => (console.error(message), killChildren(), process.exit(EXIT_TIMEOUT))) {
+  const timer = setTimeout(() => onTimeout(timeoutMessage(currentStep, seconds)), seconds * 1000);
+  timer.unref();
+  return timer;
+}
+
 async function runStep(name, command, args, notRun) {
+  progress(name);
   try {
-    await run(command, args, { cwd: HERE, maxBuffer: 256 * 1024 * 1024 });
+    const pending = run(command, args, { cwd: HERE, maxBuffer: 256 * 1024 * 1024 });
+    liveChildren.add(pending.child);
+    try {
+      await pending;
+    } finally {
+      liveChildren.delete(pending.child);
+    }
     return true;
   } catch (error) {
     const why = error.code === "ENOENT" ? `${command} was not found` : String(error.stderr || error.message).trim().split(/\r?\n/).slice(-2).join(" | ");
@@ -206,6 +254,7 @@ export async function buildReport(args, out, deps = {}) {
   const crashes = [...readAppleCrashes(dirs.apple), ...readPlayCrashes(dirs.play)];
   const pairs = pairUncleanExits(reports, crashes);
   const symbolize = deps.symbolize ?? symbolicateText;
+  progress(`symbolicating (${reports.length} reports, ${crashes.length} crashes read)`, deps.progressWrite);
   const symbolized = new Map();
   for (const crash of crashes.filter((c) => c.source === "apple" && pairs.some((p) => p.crash === c))) symbolized.set(crash, await frames(crash.text, args, symbolize));
   for (const report of reports.filter((r) => r.kind === KIND_NATIVE && r.platform === "ios")) symbolized.set(report, await frames(JSON.stringify(report), args, symbolize));
@@ -215,7 +264,10 @@ export async function buildReport(args, out, deps = {}) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const out = args.out ?? join(tmpdir(), "rtst-crash-report");
+  const watchdog = startWatchdog(resolveTimeoutSeconds(args));
   const { text, notRun } = await buildReport(args, out);
+  clearTimeout(watchdog);
+  progress("done");
   console.log(text);
   console.log(`\nRaw pulls saved in ${out}`);
   if (notRun.length) process.exitCode = 1;

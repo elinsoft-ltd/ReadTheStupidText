@@ -8,6 +8,12 @@ import { checkFlow, parseFlow, idExists, run } from './check-flow-ids.mjs';
 
 const CORPUS = 'AutomationId="StoryTile" new Label { AutomationId = "ShelfAudioCard-" + code } Text="Open book" Title = "Get"';
 
+test('a text filled into a resource format string is found, an unrelated one is not (Slice 668 item 17)', () => {
+  const corpus = '<data name="Sub_Save"><value>Save {0}%</value></data>';
+  assert.equal(checkFlow('- assertVisible: "Save 37%"', corpus).missing.length, 0);
+  assert.equal(checkFlow('- assertVisible: "Spend 37%"', corpus).missing.length, 1);
+});
+
 test('parseFlow reads id and text entries and scalar commands, never comments', () => {
   const flow = ['- assertVisible:', '    id: StoryTile', '# id: InComment', '- tapOn: "Open book"', '- tapOn:', '    text: Get'].join('\n');
   const entries = parseFlow(flow).map((e) => `${e.kind}:${e.value}`);

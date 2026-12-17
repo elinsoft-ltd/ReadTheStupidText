@@ -54,6 +54,58 @@ public class BackCoverTextTests
     }
 
     [Fact]
+    public void A_japanese_credit_keeps_the_name_unbroken_with_word_joiners()
+    {
+        string shown = BackCoverText.KeepNameTogether("え：アシュカン・シルース");
+
+        Assert.Equal("え：ア\u2060シ\u2060ュ\u2060カ\u2060ン\u2060・\u2060シ\u2060ル\u2060ー\u2060ス", shown);
+        Assert.Equal("Original story by Aesop", BackCoverText.KeepNameTogether("Original story by Aesop"));
+        Assert.Equal("え：", BackCoverText.KeepNameTogether("え："));
+    }
+
+    [Fact]
+    public void A_combining_mark_variation_selector_or_surrogate_pair_stays_with_its_base()
+    {
+        const string wj = "\u2060";
+
+        Assert.Equal("え：カ\u3099" + wj + "ン", BackCoverText.KeepNameTogether("え：カ\u3099ン")); // a decomposed dakuten: no joiner between the base and the mark
+        Assert.Equal("え：A\uFE0F" + wj + "B", BackCoverText.KeepNameTogether("え：A\uFE0FB"));
+        Assert.Equal("え：\uD842\uDFB7" + wj + "野", BackCoverText.KeepNameTogether("え：\uD842\uDFB7野")); // a surrogate pair is one character
+        Assert.Equal("え：ア" + wj + "シ ル" + wj + "ー", BackCoverText.KeepNameTogether("え：アシ ルー")); // no joiner next to a space
+        Assert.Equal(BackCoverText.KeepNameTogether("え：アシ"), BackCoverText.KeepNameTogether(BackCoverText.KeepNameTogether("え：アシ"))); // applying it twice changes nothing
+    }
+
+    [Fact]
+    public void Several_writers_stay_breakable_between_the_names()
+    {
+        const string wj = "\u2060";
+
+        string shown = BackCoverText.KeepNameTogether("原作：アイ、ウエ、オカ");
+
+        Assert.Equal("原作：ア" + wj + "イ" + wj + "、ウ" + wj + "エ" + wj + "、オ" + wj + "カ", shown); // the comma stays on its name's line; the break is after it
+        Assert.Equal(["アイ、", "ウエ、", "オカ"], CreditLineWrap.Units(shown.Split('：')[1]));
+    }
+
+    [Fact]
+    public void A_name_holding_to_or_wa_is_never_split_inside()
+    {
+        Assert.Equal(["大和"], CreditLineWrap.Units(BackCoverText.KeepNameTogether("え：大和").Split('：')[1]));
+        Assert.Equal(["ひとし"], CreditLineWrap.Units(BackCoverText.KeepNameTogether("え：ひとし").Split('：')[1]));
+    }
+
+    [Fact]
+    public void A_credit_with_several_writers_is_estimated_to_wrap_between_the_names()
+    {
+        string line = "え：アシュカン・シルース、ジョン・スミス";
+        double inner = 100; // room for 6 em at size 16: each name (8 and 7 em) breaks, the list comma lets the second start a new line
+
+        double lines = BackCoverCard.CreditLineCount(line, 16, inner);
+
+        Assert.True(lines >= 3);
+        Assert.Equal(1, BackCoverCard.CreditLineCount("え：ア", 16, 200));
+    }
+
+    [Fact]
     public void Two_writers_are_joined_with_the_languages_own_and()
     {
         Assert.Equal("داستان اصلی از شارل پرو و برادران گریم", LinesOf("red-riding-hood", "fa")[0]);
