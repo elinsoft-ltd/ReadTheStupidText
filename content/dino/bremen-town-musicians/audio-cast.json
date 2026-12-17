@@ -6,7 +6,7 @@
   },
   "characters": {
     "Donkey": {
-      "voice": "Orus",
+      "voice": "Umbriel",
       "style": "a big, deep, warm, kind old donkey's voice, never scary, for young children"
     },
     "Dog": {
@@ -14,19 +14,19 @@
       "style": "a gruff, gravelly but warm old hound's voice for young children"
     },
     "Cat": {
-      "voice": "Sulafat",
+      "voice": "Vindemiatrix",
       "style": "a soft, sly, warm old cat's voice for young children"
     },
     "Rooster": {
-      "voice": "Puck",
+      "voice": "Zubenelgenubi",
       "style": "a bold, bright, proud, loud old rooster's voice for young children"
     },
     "Captain": {
-      "voice": "Elio",
+      "voice": "Iapetus",
       "style": "a deep, sly, rough grown-up voice, not too scary for young children"
     },
     "Robber": {
-      "voice": "Fenrir",
+      "voice": "Puck",
       "style": "a young, squeaky, whispery, jumpy voice, a silly robber, for young children"
     }
   }

@@ -1,7 +1,7 @@
 # The Bremen Town Musicians: art record
 
-Store story (stem `bremen-town-musicians`, id `a3fd4f4e34644e82a14cd037b9aec402`, `"version": 1`, added 2026-12-17), ages **8-10**
-(`book-plan.md` row: 8+). Author "Brothers Grimm", credit "Retold from the Brothers Grimm · free to share" (the same credit lines as
+Store story (stem `bremen-town-musicians`, id `a3fd4f4e34644e82a14cd037b9aec402`, `"version": 1`, added 2026-12-17), ages **6-9**
+(owner, 2026-12-17; the app has two bands, 1-5 and 6-9). Author "Brothers Grimm", credit "Retold from the Brothers Grimm · free to share" (the same credit lines as
 `elves-and-shoemaker`). `storyBy`: `"Brothers Grimm"`, `retold: true`: the tale is KHM 27 of the Grimms' *Kinder- und Hausmärchen*
 (tale 27 since 1819), read in the 1857 German and Margaret Hunt's 1884 English. The source text, where it came from and why it is public
 domain everywhere are in `docs/books/bremen-town-musicians/original.md`.
@@ -11,7 +11,7 @@ entries written by `speaker-first-lines`) are written for the owner to read; the
 English and Farsi. `titles.json` is written already because `check --stage text` needs it. No pictures or character sheets yet: **every
 page, the cover and the back cover need a new picture.**
 
-**18 pages** (the store maximum). Pages run 26-60 words.
+**18 pages** (a 6-9 book may run up to 26). Pages run 26-60 words.
 
 ## Follows the Grimm tale (owner, 2026-12-17)
 
