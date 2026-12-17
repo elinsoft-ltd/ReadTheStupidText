@@ -28,6 +28,12 @@ public sealed class BackCoverText
 
 	public static IReadOnlyList<string> Lines(BackCover cover, string language) => Default.LinesIn(cover, language);
 
+	/// <summary>
+	/// Slice 646 item 2: the text of a credit line as a label shows it. A Japanese or Chinese line is "label：name" and a name has no spaces, so UIKit and Android may break it between any two characters;
+	/// a word joiner between the name's characters keeps the name on one line (the break falls at the colon, or in the label). Lines with no full-width colon are returned unchanged.
+	/// </summary>
+	public static string KeepNameTogether(string line) => CreditLineWrap.KeepNameTogether(line); // Slice 646: the rule lives in Core, so the card's height estimate wraps the same text
+
 	public IReadOnlyList<string> LinesIn(BackCover cover, string language)
 	{
 		string code = UiLanguage.Resolve(language);

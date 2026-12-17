@@ -135,6 +135,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		Grid.SetRowSpan(_reorder, GalleryRoot.RowDefinitions.Count);
 		Grid.SetColumnSpan(_reorder, GalleryRoot.ColumnDefinitions.Count);
+		_reorder.SafeAreaEdges = SafeAreaEdges.Container; // Slice 646 item 4: the root is edge to edge now, so this layer keeps itself clear of the notch and the home indicator as before
 		GalleryRoot.Children.Add(_reorder);
 		_reorder.DoneRequested += DoneReorderAsync;
 		_reorder.CancelRequested += CancelReorder;
