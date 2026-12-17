@@ -29,8 +29,11 @@
   <data name="Music_MoveTrack" xml:space="preserve"><value>Siirrä {0}</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>Soita {0}</value></data>
   <data name="Music_PickTrack" xml:space="preserve"><value>Toista {0}</value></data>
-  <data name="Music_Getting" xml:space="preserve"><value>Haetaan musiikkia…</value></data>
-  <data name="Music_GetFailed" xml:space="preserve"><value>Musiikkia ei voitu ladata. Yritys toistetaan seuraavan kirjan kohdalla.</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>Odottaa latausta</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>Ladataan {0} %</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>Lataus ei vielä onnistunut, yritetään uudelleen</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>Haetaan musiikkilistaa…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>Musiikkilistaa ei voitu hakea. Yritetään uudelleen, kun sovellus avataan tai netti palaa.</value></data>
   <data name="Music_Which" xml:space="preserve"><value>Mikä musiikki</value></data>
   <data name="Music_DinoAndMine" xml:space="preserve"><value>Dinon ja omani</value></data>
   <data name="Music_OnlyMine" xml:space="preserve"><value>Vain omani</value></data>

@@ -29,8 +29,11 @@
   <data name="Music_MoveTrack" xml:space="preserve"><value>Flytt {0}</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>Spill {0}</value></data>
   <data name="Music_PickTrack" xml:space="preserve"><value>Gjenta {0}</value></data>
-  <data name="Music_Getting" xml:space="preserve"><value>Henter musikken…</value></data>
-  <data name="Music_GetFailed" xml:space="preserve"><value>Musikken kunne ikke lastes ned. Det prøves igjen ved neste bok.</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>Venter på nedlasting</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>Laster ned {0} %</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>Kunne ikke lastes ned ennå, prøver igjen</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>Henter musikklisten…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>Kunne ikke hente musikklisten. Vi prøver igjen når appen åpnes eller nettet er tilbake.</value></data>
   <data name="Music_Which" xml:space="preserve"><value>Hvilken musikk</value></data>
   <data name="Music_DinoAndMine" xml:space="preserve"><value>Dinos og min</value></data>
   <data name="Music_OnlyMine" xml:space="preserve"><value>Bare min</value></data>

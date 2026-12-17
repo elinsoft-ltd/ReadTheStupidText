@@ -1,0 +1,79 @@
+# Slice 656d D4: the music page lists every track at once with its state. With the queue held (hook music-queue mode=hold) and Dunes shown at a fake 35% (hook music-percent), the page shows 9 rows,
+# Dunes says "Downloading 35%", the other eight say "Waiting to download", and a greyed row's play button does nothing (no preview starts). After "release" the queue runs and Dunes becomes playable.
+# Needs the network (the track list and the nine tracks come from the packs release): the last step waits up to 3 minutes for Dunes to be on the phone.
+# To see it fail against the old behaviour: on a build from before this slice the page shows no rows until a track is on the phone, so MusicStatus_dunes-.* never appears.
+# expect-log: HOOK music-queue ok hold
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up ok
+# expect-log: HOOK music-percent ok dunes-0ce95b3a 35
+# expect-log: [Music] rows listed=9
+# expect-log: HOOK music-queue ok release
+appId: uk.sirous.dinoreader.dbg
+name: The music page lists all 9 tracks with their state; a greyed row does not play; Dunes becomes playable when the queue runs (Dino)
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs incl. every music track); fine here: the flow starts from a fresh install on the starter shelf, so no track is on the phone, and the queue fetches the tracks itself after "release".
+    clearState: true
+    # Slice 656d review #5: the queue starts at app launch, so it is held by the very first hook command (before the first run is skipped); the list read and Dunes's download take longer than this
+    # first command, so Dunes cannot be Ready before the hold.
+    arguments:
+      cmd: music-queue
+      mode: hold
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# Show Dunes at 35% (the queue is already held).
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: music-percent
+      id: dunes-0ce95b3a
+      percent: "35"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: playlists
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GalleryPlaylists
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PlaylistsMusicList
+# The nine rows are listed with nothing downloaded (the log line "[Music] rows listed=9" counts them).
+- extendedWaitUntil:
+    visible:
+      id: MusicStatus_dunes-.*
+    timeout: 60000
+- assertVisible:
+    id: MusicStatus_dunes-.*
+    text: Downloading 35%
+- assertVisible: Waiting to download
+# A greyed row's play button does nothing: no preview bar starts.
+- tapOn:
+    id: MusicPlay_soundscape-dust-ambient-guitar-682d4663
+- assertNotVisible: Pause
+# Let the queue run: Dunes comes first and its status line goes (the row is playable).
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: music-queue
+      mode: release
+- extendedWaitUntil:
+    notVisible:
+      id: MusicStatus_dunes-.*
+    timeout: 180000
+- tapOn:
+    id: MusicPlay_dunes-.*
+- extendedWaitUntil:
+    visible: Pause
+    timeout: 15000
