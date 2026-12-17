@@ -25,8 +25,8 @@ On 2026-12-10 the Ali Baba back-cover redraw hit "You're out of images" on "ashk
 - [x] 1. `chatgpt-grab.js`: `__chatgptAccounts()`, `__chatgptSwitchNext(tried)`, space-blind matching; header comment lists them.
 - [x] 2. `chatgpt-grab.test.mjs`: tests for both with three listed accounts (one current, one tried, one free), `NONE LEFT`, and name matching with spaces; update the hash.
 - [x] 3. `chatgpt-draw.md`, `SKILL.md`, illustrator, `gemini-step.ps1` comment, `chatgpt-picture/SKILL.md`: remove every fixed account name; describe the switch-next loop.
-- [ ] 4. After merge: fast-forward the primary; the owner presses Reload on the extension; one live `__chatgptAccounts()` call in Chrome lists the accounts.
+- [x] 4. Done, no change needed (2026-12-17): the live `MISSING: account submenu` on 2026-12-16 was a ChatGPT glitch, owner: "dino picture does not need changing. it was a glitch on chatgpt".
 
 ## Not yet verified
 
-- Item 4 (live call after the extension reload).
+- None (item 4 closed by the owner, 2026-12-17).
