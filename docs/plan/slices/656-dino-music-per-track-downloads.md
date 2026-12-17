@@ -9,7 +9,7 @@
 
 *Plan-cleanup check 2026-12-15 (origin/main d6e57e9b4): verdict keep open, not started. Plan PR #2070 merged; no work branch or PR; no `MusicDownloadQueue`, `MusicDownloads/`, `TrackDownloadState` or `MusicTrackList` on main; `FetchPackOnce` (`BackgroundMusic.cs:240`), `ReadInstalled` and `DisabledOpacity` (`MusicSettingsPage.cs:54`) are still as the "Found in code" section says; `PackConstants.cs:12` still points at packs-13. All parts' "Waits for" lines name this slice's own earlier parts (A, B, C), not outside events. No outside wait found.*
 
-**Touches:** `tools/dino/music/build-pack.mjs`, `tools/dino/music/music-lib.mjs`, `tools/dino/music/music.test.mjs`, `tools/dino/music/README.md`, `.github/workflows/packs.yml`, `src/Shared/Sirous.Reading.Application/Reading/PackConstants.cs`, `src/Dino/DinoReader.Core/MusicPackManifest.cs`, `src/Dino/DinoReader.Core/MusicPlaylist.cs`, `src/Dino/DinoReader.Core/MusicDownloads/` (new), `src/Dino/DinoReader.App/MusicPackStore.cs`, `src/Dino/DinoReader.App/MusicPackFetcher.cs`, `src/Dino/DinoReader.App/BackgroundMusic.cs`, `src/Dino/DinoReader.App/Reading/BackgroundMusic.cs`, `src/Dino/DinoReader.App/MusicPreview.cs`, `src/Dino/DinoReader.App/MusicSettingsPage.cs`, `src/Dino/DinoReader.App/MusicSettingsPage.Preview.cs`, `src/Dino/DinoReader.App/MusicDownloadQueue.cs` (new), `src/Dino/DinoReader.App/Registration/MusicRegistration.cs`, `src/Dino/DinoReader.App/FirstBookPrefetch.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AboutPage.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.Music.cs`, `src/Dino/DinoReader.App/Resources/Strings/Features/Music*.resx`, `src/Dino/DinoReader.App/CLAUDE.md`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/PackDownloadService.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/AndroidPackKeepAlive.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/IosBackgroundDownloader.cs`, `tests/Dino/DinoReader.Tests/**`, `.maestro/dino/music-settings.yaml`, `.maestro/dino/music-with-book.yaml`, `.maestro/dino/music-downloads.yaml` (new), this file.
+**Touches:** `tools/dino/music/build-pack.mjs`, `tools/dino/music/music-lib.mjs`, `tools/dino/music/music.test.mjs`, `tools/dino/music/README.md`, `.github/workflows/packs.yml`, `.github/scripts/check-packs-defaults.mjs`, `.github/scripts/check-packs-defaults.test.mjs`, `src/Shared/Sirous.Reading.Application/Reading/PackConstants.cs`, `src/Dino/DinoReader.Core/MusicPackManifest.cs`, `src/Dino/DinoReader.Core/MusicPlaylist.cs`, `src/Dino/DinoReader.Core/MusicDownloads/` (new), `src/Dino/DinoReader.App/MusicPackStore.cs`, `src/Dino/DinoReader.App/MusicPackFetcher.cs`, `src/Dino/DinoReader.App/BackgroundMusic.cs`, `src/Dino/DinoReader.App/Reading/BackgroundMusic.cs`, `src/Dino/DinoReader.App/MusicPreview.cs`, `src/Dino/DinoReader.App/MusicSettingsPage.cs`, `src/Dino/DinoReader.App/MusicSettingsPage.Preview.cs`, `src/Dino/DinoReader.App/MusicDownloadQueue.cs` (new), `src/Dino/DinoReader.App/Registration/MusicRegistration.cs`, `src/Dino/DinoReader.App/FirstBookPrefetch.cs`, `src/Dino/DinoReader.App/ShelfAudioPacks.cs`, `src/Dino/DinoReader.App/AboutPage.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.Music.cs`, `src/Dino/DinoReader.App/Resources/Strings/Features/Music*.resx`, `src/Dino/DinoReader.App/CLAUDE.md`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/PackDownloadService.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/Android/AndroidPackKeepAlive.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Platforms/iOS/IosBackgroundDownloader.cs`, `tests/Dino/DinoReader.Tests/**`, `.maestro/dino/music-settings.yaml`, `.maestro/dino/music-with-book.yaml`, `.maestro/dino/music-downloads.yaml` (new), this file.
 
 Owner, 2026-12-15: "each music track should be a separate download and it should be retried. they are lower pririty than the books to download. so there should be a priority queue or something making sure download all of them. the list should show up in the bg music page even if the music is not downloaded and show on each one what percentage is downloading on the ones not downloaded yet and show the state. Like pending download, or downloading 5%. in that state the track should be disabled and grayed out so it indicates that it is not playable and the play button wont work. the app should not wait for people to open the bg music page or the list page to downloaded them."
 
@@ -60,13 +60,25 @@ Owner, 2026-12-15: "each music track should be a separate download and it should
 
 **A. Tracks published one by one**
 
-**Touches, part A:** `tools/dino/music/build-pack.mjs`, `tools/dino/music/music-lib.mjs`, `tools/dino/music/music.test.mjs`, `tools/dino/music/README.md`, `.github/workflows/packs.yml`, `src/Dino/DinoReader.Core/MusicPackManifest.cs`, `tests/Dino/DinoReader.Tests/**`
+**Touches, part A:** `tools/dino/music/build-pack.mjs`, `tools/dino/music/music-lib.mjs`, `tools/dino/music/music.test.mjs`, `tools/dino/music/README.md`, `.github/workflows/packs.yml`, `.github/scripts/check-packs-defaults.mjs`, `.github/scripts/check-packs-defaults.test.mjs`, `src/Dino/DinoReader.Core/MusicPackManifest.cs`, `tests/Dino/DinoReader.Tests/**`
 
 **Waits for:** none
 
-- [ ] **A1.** `build-pack.mjs` writes each encoded track as its own file (`dino-music-<id>-<sha8>.m4a`, or the format the encoder already makes). It also writes a track-list manifest, `dino-music-tracks-<v>.json`, with per track: id, title, author, file name, seconds, sha256 and size in bytes, plus `LICENCES`. `music.test.mjs` pins the names and fields.
-- [ ] **A2.** `packs.yml` uploads the track files and the track list to the new `packs-<n>` release. Its catalog entry `dino-music-tracks` gives the track list's url, sha256 and version. The old `dino-music` zip entry is carried over unchanged for old apps, and track files that did not change are carried over too. Check GitHub's per-release asset limit with `library-docs` and name it in the README.
-- [ ] **A3.** `MusicPackManifest` reads the new track list (`MusicTrackList`, with per-track url built from the release base plus the file, and size). `MusicPackEntry.Find` learns the new id, and the old reader stays. Add unit tests.
+- [x] **A1.** `build-pack.mjs` writes each encoded track as its own file (`dino-music-<id>-<sha8>.m4a`, or the format the encoder already makes). It also writes a track-list manifest, `dino-music-tracks-<v>.json`, with per track: id, title, author, file name, seconds, sha256 and size in bytes, plus `LICENCES`. `music.test.mjs` pins the names and fields.
+- [x] **A2.** (built; the live `packs.yml` run is a later check. Carry-over copies all tracks from the named release; a fresh rebuild re-encodes every track, so a track's name changes with its sha.) `packs.yml` uploads the track files and the track list to the new `packs-<n>` release. Its catalog entry `dino-music-tracks` gives the track list's url, sha256 and version. The old `dino-music` zip entry is carried over unchanged for old apps, and track files that did not change are carried over too. Check GitHub's per-release asset limit with `library-docs` and name it in the README.
+  - Owner-visible note (A2): a fresh rebuild re-encodes all 9 tracks, so every track gets a new file name; phones re-download only when a sha256 differs (Decision 8).
+- [x] **A3.** `MusicPackManifest` reads the new track list (`MusicTrackList`, with per-track url built from the release base plus the file, and size). `MusicPackEntry.Find` learns the new id, and the old reader stays. Add unit tests.
+
+*Built, part A (2026-12-17), not yet run live. Uncommitted on `feat/s656a`.*
+
+*Built:*
+- `build-pack.mjs` writes each track as its own file, `dino-music-<id>-<sha8>.m4a`, and the track list `dino-music-tracks-<v>.json` with per track id, title, author, file, seconds, sha256 and `sizeBytes`, plus `LICENCES` (`music-lib.mjs`, pinned in `music.test.mjs`).
+- `packs.yml` uploads the track files and the track list to the new `packs-<n>` release and adds the catalog entry `dino-music-tracks` (url, sha256, version). The old `dino-music` zip entry is carried over unchanged. Carry-over copies the track files and the list from the named release.
+- `MusicTrackList` in `MusicPackManifest.cs` reads the list (per-track url from the release base plus the file, and size); `MusicPackEntry.Find` knows the new id, and the old reader stays. Tests: `tests/Dino/DinoReader.Tests/MusicTrackListTests.cs`.
+- `check-packs-defaults.mjs` maps `dino-music-tracks` to the `music_pack` input (with a test in `check-packs-defaults.test.mjs`), so the new catalog id does not fail every PR once `PackConstants.CatalogUrl` moves (review finding 1).
+
+*Changed while building:*
+- A fresh rebuild re-encodes all 9 tracks, so every track gets a new file name and sha, and phones download all 9 again. Only whole-release carry-over keeps the names. Reusing unchanged tracks on a rebuild (carry each track's file and sha from the previous release's track list by id) needs a further workflow input, which would exceed `workflow_dispatch`'s 10-input limit; it is left for a later slice or part.
 
 **B. The download queue (pure rules)**
 
@@ -115,3 +127,24 @@ Owner, 2026-12-15: "each music track should be a separate download and it should
   - `music-downloads.yaml` passes.
 - **iPhone (USB):** the same fresh-install flow, plus the app closed mid-queue: on the next launch the finished files are there and checked. If no iPhone run fits in 10 minutes, it goes to *Not yet verified*.
 - Airplane mode mid-track, then the network back: the row says it will try again, then carries on from where it stopped.
+
+## Review
+
+Findings files (part A):
+- `D:\ReadTheStupidText-worktrees\reviews\656a-high.md`: 2 important (1 fixed, 1 skipped with reason), 5 small listed.
+- `D:\ReadTheStupidText-worktrees\reviews\656a-medium.md`: clean (0 important), 4 small listed.
+
+#### From review
+
+- review read: `reviews/656a-high.md` findings 7/7 "The new catalog id `dino-music-tracks` is not mapped in `UNVERSIONED_INPUT_PACKS`"
+- review read: `reviews/656a-medium.md` findings 4/4 "A2 is ticked [x] while its own text says the live packs.yml run is a later check"
+- Applied #1 (`reviews/656a-high.md`): `check-packs-defaults.mjs` now maps `dino-music-tracks` to `music_pack`, with a test; the medium pass confirmed it.
+- Skipped #2 (`reviews/656a-high.md`): "A fresh rebuild re-encodes all 9 tracks" - the encoder is not byte-for-byte repeatable and a partial-reuse input would exceed workflow_dispatch's 10-input limit, so a fresh rebuild changes every track's name and sha and phones download all 9 again; only whole-release carry-over avoids that. Partial reuse needs a later input (owner-visible note under A2).
+- Small findings of the high pass, listed only: #3 a missing or duplicated `dino-music-tracks` entry on carry-over passes with no error in `packs.yml`; #4 `MusicTrackList.Parse` accepts duplicate ids and file names and does not check `version`; #5 per-track `sha256` is any non-empty string and `sizeBytes` has no upper bound; #6 `buildTrackList` does not throw on a missing size or licence; #7 `MusicTrackListTests.cs` has LF endings while the repo's C# files are CRLF.
+- Small findings of the medium pass, listed only: #1 the skip note's wording (reworded above); #2 A2 ticked while its live run is open (moved to *Not yet verified* below); #3 `carry_music_tracks` "no recorded digest" error hides the cause; #4 the catalog version of `dino-music-tracks` is never compared with the workflow default, same as `dino-music`.
+
+#### Not yet verified
+
+- The live `packs.yml` run on this branch: a `packs-<n>` release holding 9 track files, the track list, the old zip, and a catalog with both entries (`dino-music` and `dino-music-tracks`).
+- A real ffmpeg encode through `build-pack.mjs` (the tests pin names and fields, not a real encode).
+- No device run: part A touches no app screen.
