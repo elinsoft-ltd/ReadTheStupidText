@@ -86,7 +86,7 @@
 - `dinoreader-ios-sim.yml` with `.maestro/dino/ios-subscription-flip.yaml`: the verdict step passes (no stall of 500 ms or more after a flip, no rebuild of 500 ms or more), with the before numbers above beside the after numbers.
 - S21 `run-flows.ps1 -App dino -Flow subscription`: PASS with every worst stall after a flip under 500 ms.
 - App start: `since=setup` before and after on both.
-- Not yet verified until the owner does it: a purchase and a cancel on the owner's iPhone with a TestFlight build.
+- ~~Not yet verified until the owner does it: a purchase and a cancel on the owner's iPhone with a TestFlight build.~~ Done 2026-12-16: owner, "I did that just now."
 
 **Out of scope.** Anything in RTST (maintenance mode).
 
@@ -132,4 +132,4 @@ Findings files (in `D:\ReadTheStupidText-worktrees\reviews\`):
 
 - [phone] Item 6's other half: `.maestro/dino/subscription.yaml` and the S21 flow (`run-flows.ps1 -App dino -Flow subscription`) on part 3's code, every worst stall after a flip under 500 ms; the S21 numbers for items 1 to 3 are not taken on part 3.
 - [chrome] a and b (the 738 and 772 ms stalls of run 48989165724) are not named or fixed: run 49853555216 passes the verdict only through the relative limit (worst stall 1302 ms, no span of ours); items 1 and 4 stay open, and the run's `[Layout] uikit` layout and commit numbers are to be read from its log.
-- [owner] A purchase and a cancel on the owner's iPhone with a TestFlight build.
+- [owner] ~~A purchase and a cancel on the owner's iPhone with a TestFlight build.~~ Done 2026-12-16: owner, "I did that just now."
