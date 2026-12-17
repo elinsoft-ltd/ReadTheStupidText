@@ -34,3 +34,5 @@ Done when each moved item is ticked with a test, and Slice 538 keeps only items 
 - [ ] Build Slice 538 items 49-85 marked "ClaudeSkills work" (their text is in the Slice 538 file), each with a test, and tick them there.
 
 *Index pass 2026-12-12 (housekeeping 3): PR #1901 (`chore/s550-no-actions`) only dropped the start condition; with no work box in this file, `wave-step.mjs merged 550` read that PR as the build and the night's slice-550 session ended without building. The box above keeps the slice open.*
+
+- resume: the 2026-12-17 session died at stage `checks` (exit 1, no end file, empty log). The work is staged but uncommitted in the ClaudeSkills worktree `D:\ClaudeSkills-worktrees\s550` (branch `feat/s550`; changes in CLAUDE.md, agents/update-docs.md, install.ps1, brief-plan-guard, check-review-skips, question-stop, each with a new test). Next: run the ClaudeSkills local suite there, fix what is red, then review gate, commit, ship, and tick items in Slice 538.
