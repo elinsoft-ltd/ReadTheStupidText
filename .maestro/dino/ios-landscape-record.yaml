@@ -6,6 +6,8 @@
 # iOS only: each hook goes as launch arguments, one per launch (they are read once, per launch), so no openLink and no "Open in Dino?" dialog; dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines, so a green FLOW PASS does not read them.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up entered
+# expect-log: [Record] intro Start tapped
+# expect-log: [Record] intro pieces cut
 # expect-log: [Record] open mode=PerCharacter
 appId: uk.sirous.dinoreader.dbg
 name: iOS Record intro and Record page sideways

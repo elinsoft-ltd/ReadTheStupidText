@@ -72,6 +72,9 @@ internal static class Taps
 		{
 			DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed);
 			System.Diagnostics.Debug.WriteLine($"Dino Reader tap failed: {ex}");
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Tap] failed {ex.GetType().Name}: {ex.Message}"); // Slice 651: a tap that threw is visible to the simulator flow, not only to Debug output
+#endif
 		}
 		catch (Exception reportEx)
 		{
