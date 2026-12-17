@@ -49,7 +49,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Egypt | مِصر | Mesr | ali-cogia («اَهرامِ مِصر», the pyramids) |
 | the Nile | رودِ نیل | Rud-e Nil | ali-cogia (the river is «رودِ نیل» with its ezafe; «نیل» has no short vowel to mark) |
 | the jar (of olives) | خُمره | Khomre | ali-cogia (spoken ezafe «خُمره‌ی زیتون»; «خُمره‌ت» for "your jar") |
-| Damascus | دِمَشق | Dameshgh | ali-cogia |
+| Damascus | دَمِشق | Dameshgh | ali-cogia (fatha on the «د», kasra on the «م»; never «دِمَشق» "Demeshgh", owner, 2026-12-17) |
 | Mosul | موصِل | Mosel | ali-cogia |
 | Persia | ایران | Irān | ali-cogia (the plain Farsi name of the country, no vowel mark needed) |
 | the vizier | وزیر | Vazir | ali-cogia (the King's helper; «وزیرش» "his vizier") |
@@ -62,10 +62,15 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | English | Use | Never | Why |
 |---|---|---|---|
 | sailor | ملوان | بحری | «بحری» is not Farsi (owner, 2026-11-30) |
+| Sir / Your Majesty (address to a king) | قُربان | قربان | the damma on the «ق» gives "ghorbaan" (owner, 2026-12-17) |
+| hurrying, running back ("davoon davoon") | دَوون‌دَوون | دوون‌دوون | the vowel mark on each «د» gives "davoon"; without it the voice reads it wrong (owner, 2026-12-17) |
 | himself / herself (spoken "khodesh") | خودِش | خودش | without the kasra the voice reads "khodash"; it must be "khodesh" (owner, 2026-12-17) |
 | hidden, secret (a place: a lake, a cave) | پنهان («یه دریاچه‌ی پنهان بود») | «قایمکی» («دریاچه‌ی قایمکی») | "we say ye daryacheye penhan bood" (owner, 2026-12-17, fisherman-and-jinni) |
 | Splash! (water, a net thrown in, wading) | «شالاپ» ("shaalaap"; doubled «شالاپ‌شالاپ»), in every book | «شَلَپ» / «شلپ» in any spelling | "everywhere instead of saying شَلَپ you should use Shaalaap" (owner, 2026-12-17) |
 | swish, swish (waves, a soft swishing sound) | «شششش... شششش» (a sound, not a word) | a made-up word such as «شُرشُر» | owner, 2026-12-17 (fisherman-and-jinni; the same mistake was in goldilocks) |
+| your X / X you after a consonant (spoken "-et": "tooret", "dastet", "āzādet") | the kasra before «ت»: «تورِت»، «دستِت»، «خودِت»، «آزادِت کردم» | «تورت»، «دستت»، «خودت» | without the kasra the voice reads "-at" ("toorat"); it must be "-et" (owner, 2026-12-17). After a vowel («پات») or a silent «ه» («خُمره‌ت») no mark |
+| "I did so!" (answering a doubt, "you never did") | «چرا!» then the plain claim: «چرا! جا شدم! نگاه کن!» | a word-for-word insist such as «جا شدم که شدم!» | not natural; Farsi answers a negative doubt with «چرا» (owner, 2026-12-17) |
+| verb + "him / her / it" after a consonant (spoken "-esh": "biyaresh", "bordesh", "roshanesh kon") | the kasra before «ش»: «بیارِش»، «بردِش»، «فرستادِش»، «روشنِش کنه» | «بیارش»، «بردش» | without the kasra the voice reads "-ash" ("biyarash"); it must be "-esh" (owner, 2026-12-17). «ازش» and after a vowel need no mark |
 | lots and lots of people | یه عالَمه آدم | «کلی کلی آدم» | the owner's word for a crowd (destination-seagull-island, 2026-12-15); «کلی کلی پسرعمو» for cousins stayed |
 | pillows | بالِشای (with its vowel mark) | an unmarked «بالشای» | unmarked the voice reads bālshā; it must be bāleshā (owner, 2026-12-15, destination-seagull-island) |
 | a matching game (any game or thing kids know) | کارت‌بازی («بعدش کارت‌بازی کردن») | «بازی کارتای جفتی» | a game or thing a child knows gets the nearest everyday Farsi thing, never a word-for-word or a descriptive translation (owner, 2026-12-15, destination-seagull-island) |

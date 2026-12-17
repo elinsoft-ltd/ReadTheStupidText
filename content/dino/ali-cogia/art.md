@@ -1,6 +1,6 @@
 # Ali Cogia and the Jar of Olives: art record
 
-Store story (stem `ali-cogia`, id `1aa47428a14a45bb9ce7d1935639d874`, `"version": 1`, added 2026-12-17), ages **1-5** (owner, 2026-12-17; the app has two bands, 1-5 and 6-9).
+Store story (stem `ali-cogia`, id `1aa47428a14a45bb9ce7d1935639d874`, `"version": 1`, added 2026-12-17), ages **6-9** (owner, 2026-12-17, changed from 1-5: too early for children to understand that friends can betray them; the app has two bands, 1-5 and 6-9; up to 26 pages allowed).
 Author "Traditional", credit "Retold traditional tale · free to share". `storyBy`: `"traditional"`, `retold: true` (a *Nights* tale with no
 author, first printed by Antoine Galland in 1717 in volume 11 of his *Mille et une Nuits*). Retold from Galland's French and Andrew Lang's
 English in *The Arabian Nights Entertainments* (1898); the source text, where it came from and why it is public domain everywhere are in
@@ -71,7 +71,7 @@ Not yet heard in any language: listen to the Farsi cast first.
 
 Every name is written with its vowel marks, the same on every page: Ali Cogia «خواجه عَلی» (Galland's "Cogia" is the Persian «خواجه»; in Farsi the title comes first, owner 2026-12-17),
 Bahram «بَهرام», Shirin «شیرین», Babak «بابَک», Tara «تارا», the King «پادشاه»; Baghdad «بَغداد», Cairo «قاهِره», Egypt «مِصر», the Nile
-«رودِ نیل», Damascus «دِمَشق», Mosul «موصِل», Persia «ایران», India «هِند». The jar is always «خُمره» («خُمره‌ی زیتون»), the inn
+«رودِ نیل», Damascus «دَمِشق», Mosul «موصِل», Persia «ایران», India «هِند». The jar is always «خُمره» («خُمره‌ی زیتون»), the inn
 «کاروان‌سرا», the lamp «چراغ», the vizier «وزیر», the servant «خدمتکار». The children's game is «قاضی‌بازی» and the judge «قاضی» (the
 everyday Farsi word; owner to confirm, the other choice is «داور»). The story opens with «یکی بود، یکی نبود». Farsi title (`titles.json`):
 «خواجه عَلی و خُمره‌ی زیتون». Listen first to: «خواجه عَلی» (Khāje Ali, the و silent), «خُمره», «موصِل», «تِلِپ، تُلُپ» and «قِرچ».
