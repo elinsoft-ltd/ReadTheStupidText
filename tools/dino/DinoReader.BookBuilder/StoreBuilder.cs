@@ -30,7 +30,7 @@ internal static class StoreBuilder
 
     /// <summary>The store entries of the four starters (Decision 128), by package file name: the same ids as the starter files, so a deleted starter can be downloaded again.</summary>
     public static IReadOnlyDictionary<string, StoreEntry> StarterEntries =>
-        Books.Starters.ToDictionary(b => b.FileName, b => new StoreEntry(b.Info.Title, b.Info.Id, b.Info.Colour, b.Info.Credits, b.Info.AgeMin, b.Info.AgeMax, b.Info.Author, b.Info.Added, b.Info.CreditsByLanguage));
+        Books.Starters.ToDictionary(b => b.FileName, b => new StoreEntry(b.Info.Title, b.Info.Id, b.Info.Colour, b.Info.Credits, b.Info.AgeMin, b.Info.AgeMax, b.Info.Author, b.Info.Added, b.Info.CreditsByLanguage, b.Info.Blurbs, b.Info.Themes));
 
     /// <summary><c>content/dino/&lt;stem&gt;</c>: the checked-in <c>pictures/1..N.jpg</c> and <c>cover.jpg</c> of a book (Slice 119).</summary>
     public static string StoryArtFolder(string stem) => Books.Folder(stem).Dir;
@@ -57,19 +57,21 @@ internal static class StoreBuilder
             throw new InvalidOperationException(unpulled); // never publish a book with a complete high-res set as standard only
         }
 
-        await WritePackageAsync(await StarterBuilder.WithPictureCoverAsync(story, coverSource, library), spec, library, Path.Combine(StoryArtFolder(spec.Stem), CoverThumbFile), highRes, QuickPack.Find(Books.Folder(spec.Stem)));
+        await WritePackageAsync(await StarterBuilder.WithPictureCoverAsync(story, coverSource, library), spec, library, Path.Combine(StoryArtFolder(spec.Stem), CoverThumbFile), highRes, QuickPack.Find(Books.Folder(spec.Stem)), InsidePictures.Find(Books.Folder(spec.Stem)));
     }
 
-    internal static async Task WritePackageAsync(Story story, StoreStorySpec spec, FileStoryLibrary library, string thumbnailPath, HighResFiles? highRes = null, HighResFiles? quick = null)
+    internal static async Task WritePackageAsync(Story story, StoreStorySpec spec, FileStoryLibrary library, string thumbnailPath, HighResFiles? highRes = null, HighResFiles? quick = null, IReadOnlyList<string>? insidePictures = null)
     {
         string folder = Path.Combine(StoreFolder(), spec.Id);
         Directory.CreateDirectory(folder);
+        InsidePictures.DeleteStale(folder); // a reused output folder never keeps inside pictures this build does not have
         await using (FileStream output = File.Create(Path.Combine(folder, PackageFileName(spec.Version))))
         {
             await StoryPackageWriter.WriteAsync(story, library, output, includeRecordings: false, version: spec.Version); // a store upload never carries a parent recording (Slice 111)
         }
 
         await File.WriteAllBytesAsync(Path.Combine(folder, CoverFile), CoverBytes(story, spec, library, thumbnailPath));
+        await InsidePictures.WriteAsync(insidePictures, folder); // Slice 648 A3: the first three page pictures, small, beside the cover
         long packageBytes = spec.LiveBytes ?? new FileInfo(Path.Combine(folder, PackageFileName(spec.Version))).Length; // a package already live at this version is never re-uploaded: list its size
         long? hdBytes = highRes is null ? null : await HighResPack.WriteAsync(story, library, highRes, folder, spec.Version); // last: it overwrites the story's pictures in the library with the print-size ones
         long? quickBytes = quick is null ? null : await QuickPack.WriteAsync(story, library, quick, folder, spec.Version); // Slice 463: after the high-res one; it overwrites the library's pictures with the quick ones
@@ -113,6 +115,16 @@ internal static class StoreBuilder
             ["titles"] = TitlesOf(spec, story),
             ["creditsByLanguage"] = spec.CreditsByLanguage is null ? null! : new SortedDictionary<string, string>(spec.CreditsByLanguage.ToDictionary(c => c.Key, c => c.Value), StringComparer.Ordinal),
         };
+        if (spec.Blurbs is { Count: > 0 } blurbs)
+        {
+            meta["blurbs"] = new SortedDictionary<string, string>(blurbs.ToDictionary(b => b.Key, b => b.Value), StringComparer.Ordinal); // Slice 648 A1: one sentence per language for the store card; not part of BookHash
+        }
+
+        if (StoreThemeIds(spec.Themes) is { Count: > 0 } themes)
+        {
+            meta["themes"] = themes; // Slice 648 A1: one or two wire ids (StoreThemes.WireId); the Worker keeps only known ones
+        }
+
         if (packageBytes is > 0)
         {
             meta["bytes"] = packageBytes.Value; // Slice 260: the size of story-v<n>.dino, for the first-run picker; not part of BookHash
@@ -143,6 +155,10 @@ internal static class StoreBuilder
         return meta;
     }
 
+    /// <summary>Slice 648 A1: a book's themes as the wire ids <c>meta.json</c> carries, in the author's order, each once; a spelling that is no theme is left out (validation names it first).</summary>
+    internal static IReadOnlyList<string> StoreThemeIds(IReadOnlyList<string>? themes) =>
+        themes is null ? [] : [.. themes.Select(StoreThemes.TryParse).OfType<StoreTheme>().Distinct().Select(StoreThemes.WireId)];
+
     /// <summary>Slice 159: the book's title in every other language; the store shows the chosen language's. Slice 239: from the book's own <c>titles.json</c>, else the
     /// shipped-titles table (the starters and the store books made before).</summary>
     public static SortedDictionary<string, string> TitlesOf(StoreStorySpec spec, Story story) =>
@@ -156,12 +172,83 @@ internal static class StoreBuilder
     }
 }
 
+/// <summary>
+/// Slice 648 A3: the first three page pictures of a store book, small (the cover thumbnail's 288x384), published as <c>inside-1.jpg</c> to <c>inside-3.jpg</c> beside <c>cover.jpg</c>
+/// so the store's detail page can show a peek without the package. The builder has no image library, so the copies are checked in under <c>content/dino/&lt;stem&gt;/inside/1.jpg</c> to <c>3.jpg</c>.
+/// A book with none is published without them (the Worker answers 404); a partial or wrongly sized set is a validation problem.
+/// </summary>
+internal static class InsidePictures
+{
+    public const string FolderName = "inside";
+    public const int Width = StoreCover.Width; // the cover thumbnail's size class
+    public const int Height = StoreCover.Height;
+
+    public static string SourceName(int number) => $"{number}.jpg";
+
+    public static string PublishedName(int number) => $"inside-{number}.jpg";
+
+    private static IEnumerable<string> SourcePaths(BookFolder book) =>
+        Enumerable.Range(1, StoreCatalog.InsidePictureCount).Select(n => Path.Combine(book.Dir, FolderName, SourceName(n)));
+
+    /// <summary>The three source files in page order when the book has the complete set, else an empty list.</summary>
+    public static IReadOnlyList<string> Find(BookFolder book)
+    {
+        List<string> paths = [.. SourcePaths(book)];
+        return paths.All(File.Exists) ? paths : [];
+    }
+
+    /// <summary>Slice 648 A3 (review #3): removes every <c>inside-*.jpg</c> from <paramref name="folder"/>, so the upload only finds the pictures the current build writes.</summary>
+    public static void DeleteStale(string folder)
+    {
+        foreach (string file in Directory.GetFiles(folder, "inside-*.jpg"))
+        {
+            File.Delete(file);
+        }
+    }
+
+    /// <summary>Writes the given source files, in page order, as <c>inside-1.jpg</c>.. into <paramref name="folder"/>; nothing for a null or empty list.</summary>
+    public static async Task WriteAsync(IReadOnlyList<string>? sources, string folder)
+    {
+        for (int i = 0; sources is not null && i < sources.Count; i++)
+        {
+            await File.WriteAllBytesAsync(Path.Combine(folder, PublishedName(i + 1)), await File.ReadAllBytesAsync(sources[i]));
+        }
+    }
+
+    /// <summary>The problems of a store book's inside set: some but not all of the three files, or a file that is not a 288x384 JPEG. No file at all is no problem.</summary>
+    public static IReadOnlyList<string> Problems(BookFolder book)
+    {
+        List<string> present = [.. SourcePaths(book).Where(File.Exists)];
+        if (present.Count == 0)
+        {
+            return [];
+        }
+
+        List<string> problems = [];
+        if (present.Count != StoreCatalog.InsidePictureCount)
+        {
+            problems.Add($"{book.Stem}/{FolderName} has {present.Count} of the {StoreCatalog.InsidePictureCount} small page pictures; publish all of them or none");
+        }
+
+        problems.AddRange(present.Select(path => SizeProblem(book.Stem, path)).OfType<string>());
+        return problems;
+    }
+
+    private static string? SizeProblem(string stem, string path)
+    {
+        string name = $"{stem}/{FolderName}/{Path.GetFileName(path)}";
+        return JpegSize.Of(path) is not { } size
+            ? $"{name} is not a JPEG with a readable size"
+            : size.Width == Width && size.Height == Height ? null : $"{name} is {size.Width}x{size.Height}, not {Width}x{Height}";
+    }
+}
+
 /// <summary>The store metadata of a starter that is also a store story (Decision 128).</summary>
-internal sealed record StoreEntry(string Title, string Id, int ColourIndex, string Credits, int AgeMin, int AgeMax, string Author, string Added, IReadOnlyDictionary<string, string>? CreditsByLanguage = null)
+internal sealed record StoreEntry(string Title, string Id, int ColourIndex, string Credits, int AgeMin, int AgeMax, string Author, string Added, IReadOnlyDictionary<string, string>? CreditsByLanguage = null, IReadOnlyDictionary<string, string>? Blurbs = null, IReadOnlyList<string>? Themes = null)
 {
     /// <summary>The spec the store builder writes it under: the story's own text and the starter's content version (<see cref="StarterBuilder.StarterVersions"/>).</summary>
     public StoreStorySpec ToSpec(Story story, int version) =>
-        new(Id, Title, string.Empty, story.Text, ColourIndex, Credits, AgeMin, AgeMax, Author, [], version, Added, CreditsByLanguage);
+        new(Id, Title, string.Empty, story.Text, ColourIndex, Credits, AgeMin, AgeMax, Author, [], version, Added, CreditsByLanguage, Blurbs: Blurbs, Themes: Themes); // Slice 648 A: a starter's listing carries blurbs and themes like a store book's
 }
 
 /// <summary>

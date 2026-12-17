@@ -224,5 +224,25 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     }
+  },
+  "themes": [
+    "Animals"
+  ],
+  "blurbs": {
+    "en": "Seagull finds flags and balloons all over the pirate ship and wonders what is going on, in a warm, happy story about friends, cake and a very special day.",
+    "ar": "ترى النورسةُ الأعلامَ والبالونات في كلّ مكان على سفينة القراصنة وتتساءل ماذا يحدث، في حكاية دافئة وسعيدة عن الأصدقاء والكعكة ويومٍ مميّز جدًّا.",
+    "da": "Mågen ser flag og balloner over hele piratskibet og undrer sig over, hvad der foregår, i en varm og glad historie om venner, kage og en helt særlig dag.",
+    "de": "Die Möwe entdeckt überall auf dem Piratenschiff Fähnchen und Luftballons und fragt sich, was da los ist, eine warme, fröhliche Geschichte über Freunde, Kuchen und einen ganz besonderen Tag.",
+    "es": "La Gaviota ve banderines y globos por todo el barco pirata y se pregunta qué está pasando, en un cuento cálido y alegre sobre amigos, tarta y un día muy especial.",
+    "fa": "مُرغ دریایی می‌بینه همه‌جای کَشتی پر از پرچم و بادکنک شده و نمی‌دونه چه خبره؛ یه قصه‌ی گرم و شاد درباره‌ی دوستا، کیک و یه روز خیلی خاص.",
+    "fi": "Lokki näkee lippuja ja ilmapalloja kaikkialla merirosvolaivalla ja ihmettelee, mitä on tekeillä, tässä lämpimässä ja iloisessa tarinassa ystävistä, kakusta ja ihan erityisestä päivästä.",
+    "fr": "La Mouette découvre des fanions et des ballons partout sur le bateau pirate et se demande ce qui se passe, dans une histoire chaleureuse et joyeuse sur les amis, le gâteau et un jour très spécial.",
+    "ja": "かいぞく船じゅうに旗やふうせんがかざってあるのを見て、カモメがなにがはじまるのかふしぎに思う、友だちとケーキととくべつな一日の、あたたかくてたのしいおはなしです。",
+    "nb": "Måka ser flagg og ballonger over hele piratskipet og lurer på hva som skjer, i en varm og glad fortelling om venner, kake og en helt spesiell dag.",
+    "nl": "De Meeuw ziet overal op het piratenschip vlaggetjes en ballonnen en vraagt zich af wat er aan de hand is, in een warm, vrolijk verhaal over vriendjes, taart en een heel bijzondere dag.",
+    "pt": "A Gaivota vê bandeirinhas e balões pelo navio pirata inteiro e fica pensando no que está acontecendo, numa história quentinha e alegre sobre amigos, bolo e um dia muito especial.",
+    "ru": "Чайка видит флажки и шарики по всему пиратскому кораблю и не может понять, что происходит, в тёплой и весёлой истории о друзьях, торте и очень особенном дне.",
+    "sv": "Måsen ser flaggor och ballonger över hela piratskeppet och undrar vad som är på gång, i en varm och glad berättelse om vänner, tårta och en alldeles speciell dag.",
+    "zh": "海鸥发现海盗船上到处挂满了彩旗和气球，不知道发生了什么事，这是一个关于朋友、蛋糕和一个特别日子的温暖快乐的故事。"
   }
 }

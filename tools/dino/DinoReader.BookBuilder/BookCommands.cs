@@ -95,6 +95,7 @@ internal static class BookCommands
         File.Delete(Path.Combine(folder, StoreBuilder.PackageFileName(spec.Version)));
         File.Delete(Path.Combine(folder, HighResPack.HdPackageFileName(spec.Version)));
         File.Delete(Path.Combine(folder, QuickPack.QuickPackageFileName(spec.Version)));
+        InsidePictures.DeleteStale(folder);
     }
 
     // The problem text when the starter's store packages could not be written (null when they were); half-written packages are deleted so the upload never picks them up.
@@ -102,7 +103,7 @@ internal static class BookCommands
     {
         try
         {
-            await StoreBuilder.WritePackageAsync(story, spec, library, book.CoverThumbPath, HighResPack.Find(book), QuickPack.Find(book));
+            await StoreBuilder.WritePackageAsync(story, spec, library, book.CoverThumbPath, HighResPack.Find(book), QuickPack.Find(book), InsidePictures.Find(book)); // Slice 648 A3: a starter publishes its inside pictures like a store book
             return null;
         }
         catch (Exception e) when (e is InvalidOperationException or JsonException or IOException or InvalidDataException)
@@ -503,7 +504,7 @@ internal static class BookCommands
         try
         {
             StoreStorySpec spec = StoreBuilder.StarterEntries[book.FileName].ToSpec(story, book.Info.Version);
-            await StoreBuilder.WritePackageAsync(story, spec, library, book.CoverThumbPath, files);
+            await StoreBuilder.WritePackageAsync(story, spec, library, book.CoverThumbPath, files, insidePictures: InsidePictures.Find(book));
             return File.Exists(Path.Combine(folder, book.Info.Id, HighResPack.HdPackageFileName(book.Info.Version))) ? null : $"{book.Stem} has a complete high-res/ folder but no high-res pack was built beside the standard one";
         }
         catch (Exception e) when (e is InvalidOperationException or JsonException or IOException or InvalidDataException)

@@ -70,5 +70,26 @@
     "ru": { "Aesop": "Эзоп", "Ashkan Sirous": "Ашкан Сирус" },
     "sv": { "Aesop": "Aisopos", "Ashkan Sirous": "Ashkan Sirous" },
     "zh": { "Aesop": "伊索", "Ashkan Sirous": "阿什坎·西鲁斯" }
+  },
+  "themes": [
+    "Animals",
+    "Bedtime"
+  ],
+  "blurbs": {
+    "en": "Country Mouse and Town Mouse visit each other's homes, one quiet and one very busy, in a cosy story about friendship and home sweet home.",
+    "ar": "يزور فأرُ الريف وفأرُ المدينة كلٌّ منهما بيتَ الآخر، واحدٌ هادئ وواحدٌ مزدحمٌ جدًّا، في حكاية دافئة عن الصداقة وعن البيت الحلو.",
+    "da": "Landmusen og Bymusen besøger hinandens hjem, det ene stille og det andet meget travlt, i en hyggelig historie om venskab og om, at ude er godt, men hjemme er bedst.",
+    "de": "Die Feldmaus und die Stadtmaus besuchen sich gegenseitig, die eine wohnt ganz ruhig, die andere mitten im Trubel, eine gemütliche Geschichte über Freundschaft und das eigene Zuhause.",
+    "es": "El ratón de campo y el ratón de ciudad visitan cada uno la casa del otro, una tranquila y otra muy ajetreada, en un cuento acogedor sobre la amistad y lo bonito que es estar en casa.",
+    "fa": "موش روستایی و موش شهری می‌رن خونه‌ی همدیگه، یکی ساکت و آروم، یکی شلوغ پلوغ؛ یه قصه‌ی گرم و نرم درباره‌ی دوستی و خونه‌ی خودمون.",
+    "fi": "Maalaishiiri ja Kaupunkihiiri käyvät toistensa luona kylässä, toisella on hiljaista ja toisella tosi vilkasta, tässä kodikkaassa tarinassa ystävyydestä ja omasta kodista.",
+    "fr": "Le Rat des champs et le Rat des villes se rendent visite, l'un vit au calme et l'autre en pleine agitation, dans une histoire douillette sur l'amitié et le bonheur d'être chez soi.",
+    "ja": "いなかのねずみとまちのねずみが、しずかなおうちとにぎやかなおうちを、おたがいにたずねあう、なかよしとわがやのあったかいおはなしです。",
+    "nb": "Landmusa og Bymusa besøker hverandres hjem, det ene stille og det andre veldig travelt, i en koselig fortelling om vennskap og om at borte er bra, men hjemme er best.",
+    "nl": "De veldmuis en de stadsmuis gaan bij elkaar op bezoek, de een woont heel rustig en de ander heel druk, in een knus verhaal over vriendschap en oost west, thuis best.",
+    "pt": "O Rato do Campo e o Rato da Cidade visitam a casa um do outro, uma bem quietinha e outra muito agitada, numa história aconchegante sobre amizade e o cantinho da gente.",
+    "ru": "Деревенская мышь и Городская мышь ходят друг к другу в гости, у одной тихо, а у другой очень шумно, в уютной истории о дружбе и о том, как хорошо дома.",
+    "sv": "Lantmusen och Stadsmusen hälsar på hemma hos varandra, den ena bor tyst och lugnt och den andra mitt i allt liv, i en mysig berättelse om vänskap och om att borta bra men hemma bäst.",
+    "zh": "乡下老鼠和城里老鼠互相去对方家做客，一个家安安静静，一个家热热闹闹，这是一个关于友谊和温暖小家的温馨故事。"
   }
 }

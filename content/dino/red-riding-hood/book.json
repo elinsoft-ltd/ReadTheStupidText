@@ -107,5 +107,25 @@
     "ru": { "Charles Perrault": "Шарль Перро", "Brothers Grimm": "братья Гримм", "Ashkan Sirous": "Ашкан Сирус" },
     "sv": { "Charles Perrault": "Charles Perrault", "Brothers Grimm": "bröderna Grimm", "Ashkan Sirous": "Ashkan Sirous" },
     "zh": { "Charles Perrault": "夏尔·佩罗", "Brothers Grimm": "格林兄弟", "Ashkan Sirous": "阿什坎·西鲁斯" }
+  },
+  "themes": [
+    "Fairy tales"
+  ],
+  "blurbs": {
+    "en": "Little Red Riding Hood carries a basket of honey cakes to Grandma's birthday and remembers to stay on the path, in a gentle retelling about staying safe and being kind.",
+    "ar": "تحمل ذاتُ الرداء الأحمر سلّةً من كعك العسل إلى عيد ميلاد جدّتها وتتذكّر أن تبقى على الطريق، في حكاية لطيفة عن الحذر وعن الطيبة.",
+    "da": "Rødhætte bærer en kurv med honningkager til Bedstemors fødselsdag og husker at blive på stien i en blid genfortælling om at passe på sig selv og være venlig.",
+    "de": "Rotkäppchen bringt der Oma zum Geburtstag einen Korb voller Honigkuchen und denkt daran, auf dem Weg zu bleiben, eine sanfte Nacherzählung über Vorsicht und Freundlichkeit.",
+    "es": "Caperucita Roja lleva una cesta de pastelitos de miel al cumpleaños de la abuelita y se acuerda de no salirse del camino, en una versión tierna sobre cuidarse y ser amable.",
+    "fa": "شنل قرمزی یه سبد کیک عسلی واسه تولد مامان‌بزرگش می‌بره و یادش می‌مونه از راه بیرون نره؛ یه قصه‌ی مهربون درباره‌ی مواظب خود بودن و مهربون بودن.",
+    "fi": "Punahilkka vie korillisen hunajakakkuja Isoäidin syntymäpäiville ja muistaa pysyä polulla tässä lempeässä versiossa, joka kertoo varovaisuudesta ja ystävällisyydestä.",
+    "fr": "Le Petit Chaperon rouge apporte un panier de gâteaux au miel pour l'anniversaire de Mamie et pense bien à rester sur le chemin, dans une version douce qui parle de prudence et de gentillesse.",
+    "ja": "あかずきんちゃんが、おばあちゃんのおたんじょうびにはちみつケーキのかごをとどけにいき、みちからはずれないことをちゃんとおぼえている、きをつけることとやさしさのおはなしです。",
+    "nb": "Rødhette bærer en kurv med honningkaker til Bestemors bursdag og husker å holde seg på stien, i en mild gjenfortelling om å passe på seg selv og være snill.",
+    "nl": "Roodkapje brengt een mandje honingkoekjes naar Oma's verjaardag en denkt eraan om op het pad te blijven, in een lieve navertelling over veilig blijven en aardig zijn.",
+    "pt": "Chapeuzinho Vermelho leva uma cesta de bolinhos de mel para o aniversário da Vovó e lembra de não sair do caminho, numa versão carinhosa sobre se cuidar e ser gentil.",
+    "ru": "Красная Шапочка несёт корзинку медовых пирожков бабушке на день рождения и помнит, что нельзя сходить с тропинки, в доброй истории о том, как беречь себя и быть добрым.",
+    "sv": "Rödluvan bär en korg med honungskakor till Mormors födelsedag och kommer ihåg att hålla sig på stigen, i en mild återberättelse om att vara försiktig och snäll.",
+    "zh": "小红帽提着一篮蜂蜜蛋糕去给奶奶过生日，还记得一路都不离开小路，这是一个关于保护好自己、待人友善的温柔故事。"
   }
 }

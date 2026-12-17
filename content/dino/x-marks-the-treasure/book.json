@@ -197,5 +197,25 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     }
+  },
+  "themes": [
+    "Funny"
+  ],
+  "blurbs": {
+    "en": "Captain Kathryn finds an old treasure map and sets sail with Seagull and her jolly pirate crew, but on the long trip something makes everyone slow and grumbly.",
+    "ar": "تجد القبطانة كاترين خريطةَ كنزٍ قديمة وتُبحر مع النورسة وطاقمها المرِح من القراصنة، لكن في الرحلة الطويلة يجعل شيءٌ ما الجميعَ بطيئين ومتذمّرين.",
+    "da": "Kaptajn Katrin finder et gammelt skattekort og sejler af sted med Mågen og sin glade piratbesætning, men på den lange tur gør noget alle sløve og gnavne.",
+    "de": "Kapitänin Kathryn findet eine alte Schatzkarte und segelt mit der Möwe und ihrer fröhlichen Piratencrew los, doch auf der langen Fahrt macht irgendetwas alle müde und grummelig.",
+    "es": "La Capitana Katrin encuentra un viejo mapa del tesoro y zarpa con la Gaviota y su alegre tripulación pirata, pero en el largo viaje algo hace que todos estén lentos y gruñones.",
+    "fa": "کاپیتان کاتْرین یه نقشه‌ی گنج قدیمی پیدا می‌کنه و با مُرغ دریایی و دزدای دریایی شادش راه می‌افته، ولی تو راه طولانی یه چیزی همه رو بی‌حال و غرغرو می‌کنه.",
+    "fi": "Kapteeni Katrin löytää vanhan aarrekartan ja lähtee purjehtimaan Lokin ja iloisen merirosvomiehistönsä kanssa, mutta pitkällä matkalla jokin tekee kaikista hitaita ja äreitä.",
+    "fr": "La Capitaine Katrin trouve une vieille carte au trésor et prend la mer avec la Mouette et son joyeux équipage de pirates, mais pendant le long voyage, quelque chose rend tout le monde lent et grognon.",
+    "ja": "カートリン船長が古いたからのちずを見つけて、カモメとゆかいなかいぞくたちといっしょに船出しますが、ながいたびのとちゅうで、なぜかみんながぐったりしてぶつぶついいだします。",
+    "nb": "Kaptein Katrin finner et gammelt skattekart og seiler av sted med Måka og det glade piratmannskapet sitt, men på den lange turen gjør noe at alle blir trege og grinete.",
+    "nl": "Kapitein Katrin vindt een oude schatkaart en vaart uit met de Meeuw en haar vrolijke piratenbemanning, maar tijdens de lange reis maakt iets iedereen sloom en mopperig.",
+    "pt": "A Capitã Katrin encontra um velho mapa do tesouro e sai navegando com a Gaivota e sua alegre tripulação pirata, mas na longa viagem alguma coisa deixa todo mundo lento e resmungão.",
+    "ru": "Капитан Катрин находит старую карту сокровищ и отправляется в плавание с Чайкой и своей весёлой пиратской командой, но в долгом пути что-то делает всех вялыми и ворчливыми.",
+    "sv": "Kapten Katrin hittar en gammal skattkarta och seglar iväg med Måsen och sin glada piratbesättning, men på den långa resan gör något att alla blir sega och griniga.",
+    "zh": "卡特琳船长找到了一张旧藏宝图，带着海鸥和快乐的海盗船员们出海了，可是在漫长的旅途中，不知怎么大家都变得无精打采、嘟嘟囔囔。"
   }
 }

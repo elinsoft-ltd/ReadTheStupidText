@@ -97,5 +97,26 @@
     "ru": { "Ashkan Sirous": "Ашкан Сирус" },
     "sv": { "Ashkan Sirous": "Ashkan Sirous" },
     "zh": { "Ashkan Sirous": "阿什坎·西鲁斯" }
+  },
+  "themes": [
+    "Fairy tales",
+    "Animals"
+  ],
+  "blurbs": {
+    "en": "Three hungry goats want the sweet green grass across the river, but first they must trip-trap over a little bridge where a grumpy, lonely Troll lives.",
+    "ar": "ثلاثةُ ماعزٍ جائعة تريد العشبَ الأخضرَ اللذيذ على الضفّة الأخرى من النهر، لكن عليها أولًا أن تعبر، طق طق، جسرًا صغيرًا يعيش تحته ترولٌ عابسٌ ووحيد.",
+    "da": "Tre sultne bukke vil gerne have det søde, grønne græs på den anden side af floden, men først skal de trip, trap over en lille bro, hvor en gnaven og ensom Trold bor.",
+    "de": "Drei hungrige Ziegenböcke wollen das saftige grüne Gras auf der anderen Seite des Flusses, doch zuerst müssen sie trip, trap über eine kleine Brücke, unter der ein grummeliger, einsamer Troll wohnt.",
+    "es": "Tres cabritos hambrientos quieren la rica hierba verde del otro lado del río, pero antes tienen que cruzar, trip, trap, un puentecito donde vive un Troll gruñón y solitario.",
+    "fa": "سه تا بز گشنه دلشون علف سبز و خوشمزه‌ی اون ور رودخونه رو می‌خواد، ولی اول باید تق تق از روی یه پل کوچولو رد شن که زیرش یه ترول اخمو و تنها زندگی می‌کنه.",
+    "fi": "Kolme nälkäistä pukkia haluaa joen toisella puolella kasvavaa makeaa vihreää ruohoa, mutta ensin niiden täytyy tip, tap kulkea pienen sillan yli, jonka alla asuu äreä ja yksinäinen Peikko.",
+    "fr": "Trois boucs affamés rêvent de la bonne herbe verte de l'autre côté de la rivière, mais d'abord, trip, trap, il faut traverser un petit pont sous lequel vit un Troll grognon et tout seul.",
+    "ja": "おなかをすかせた三びきのやぎが、川のむこうのおいしい草をめざして、おこりんぼうでひとりぼっちのトロルが住む小さな橋を、カタコトとわたろうとします。",
+    "nb": "Tre sultne bukker vil ha det søte, grønne gresset på andre siden av elva, men først må de tripp, trapp over en liten bro der et grinete og ensomt Troll bor.",
+    "nl": "Drie hongerige bokjes willen het lekkere groene gras aan de overkant van de rivier, maar eerst moeten ze trip, trap over een bruggetje waaronder een mopperige, eenzame Trol woont.",
+    "pt": "Três bodes famintos querem o capim verdinho e gostoso do outro lado do rio, mas antes precisam atravessar, trip, trap, uma pontezinha onde mora um Troll rabugento e solitário.",
+    "ru": "Три голодных козлика хотят попасть на сочную зелёную травку за речкой, но сначала им надо цок-цок пройти по мостику, под которым живёт ворчливый и одинокий Тролль.",
+    "sv": "Tre hungriga bockar vill åt det söta, gröna gräset på andra sidan älven, men först måste de tripp, trapp över en liten bro där ett tjurigt och ensamt Troll bor.",
+    "zh": "三只饿肚子的山羊想去河对岸吃香甜的青草，可是得先踢踏踢踏地走过一座小桥，桥底下住着一个爱生气又孤单的山妖。"
   }
 }
