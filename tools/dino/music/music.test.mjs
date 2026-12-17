@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { selectTracks, isCandidate, creditLine, ALLOWED_LICENSES, readLicences, selectedTracks, PICKS_FILE, licenceVersionAllowed, trackId } from './music-lib.mjs';
+import { selectTracks, isCandidate, creditLine, ALLOWED_LICENSES, readLicences, selectedTracks, PICKS_FILE, licenceVersionAllowed, trackId, publishedTrackName, trackListName } from './music-lib.mjs';
 import { parseExtendCount, notYetKnown } from './find-candidates.mjs';
 import { filterChain, probeSeconds, isEncoded, needsEncode, tempName } from './encode-tracks.mjs';
-import { validatePicks, buildManifest } from './build-pack.mjs';
+import { validatePicks, buildManifest, buildTrackList } from './build-pack.mjs';
 import { pageNamesLicence, isFetched } from './fetch-tracks.mjs';
 import { createHash } from 'node:crypto';
 import { utimesSync } from 'node:fs';
@@ -47,6 +47,18 @@ test('credits only for CC BY', () => {
   for (const part of ['Calm', 'Ann', '4.0', 'https://creativecommons.org/licenses/by/4.0/', 'Adapted']) assert.ok(line.includes(part), part);
   const m = buildManifest({ order: ['a', 'b'], defaultLoudness: 0.3 }, [by, { id: 'b', license: 'cc0' }], [], '1');
   assert.deepEqual(m.credits, [line]);
+});
+test('Slice 656a: each track is its own file, named by id and sha8, and the track list pins every field', () => {
+  const sha = 'abcdef0123456789'.repeat(4);
+  assert.equal(publishedTrackName({ id: 'dunes-1' }, sha), 'dino-music-dunes-1-abcdef01.m4a');
+  assert.equal(trackListName('2'), 'dino-music-tracks-2.json');
+  const manifest = { version: '2', defaultLoudness: 0.45, credits: ['c'], tracks: [{ id: 'dunes-1', title: 'Dunes', author: 'A', file: 'dunes-1.m4a', seconds: 200, sha256: sha, order: 1 }] };
+  const lic = [{ id: 'dunes-1', license: 'cc0' }];
+  const list = buildTrackList(manifest, lic, { 'dunes-1': 1234 });
+  assert.equal(list.id, 'dino-music-tracks');
+  assert.deepEqual(list.tracks, [{ id: 'dunes-1', title: 'Dunes', author: 'A', file: 'dino-music-dunes-1-abcdef01.m4a', seconds: 200, sha256: sha, sizeBytes: 1234, order: 1 }]);
+  assert.deepEqual(list.licences, lic);
+  assert.deepEqual([list.version, list.defaultLoudness, list.credits], ['2', 0.45, ['c']]);
 });
 test('a CC BY track with no author or licence URL cannot be credited', () => {
   assert.throws(() => creditLine({ id: 'a', license: 'by', attribution: null, licenseUrl: 'u' }), /cannot be credited/);

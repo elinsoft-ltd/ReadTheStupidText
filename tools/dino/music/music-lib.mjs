@@ -121,6 +121,21 @@ export function trackFileName(track) {
   return `${track.id}.${TRACK_EXTENSION}`;
 }
 
+// Slice 656a: each track is published as its own release asset, named by its id and the first 8 hex digits of its sha256,
+// so a changed track gets a new name and an unchanged one keeps its name (and can be carried over from the earlier release).
+export const TRACKS_ID = 'dino-music-tracks';
+export const SHA_PREFIX_LENGTH = 8;
+
+export function publishedTrackName(track, sha256) {
+  return `${PACK_FILE_PREFIX}-${track.id}-${sha256.slice(0, SHA_PREFIX_LENGTH)}.${TRACK_EXTENSION}`;
+}
+
+export function trackListName(version) {
+  return `${TRACKS_ID}-${version}.json`;
+}
+
+export const PACK_FILE_PREFIX = 'dino-music';
+
 // True when the module is the script node was started with (this repo has no shared helper; same idiom as check-public-name.mjs).
 export function isEntryPoint(metaUrl) {
   return process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(metaUrl);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { findConditionalEnvReads, findLowerDefaults, readCatalogUrl, readDefaults, INPUT_PACKS, RETIRED_PACKS } from './check-packs-defaults.mjs';
+import { findConditionalEnvReads, findLowerDefaults, readCatalogUrl, readDefaults, INPUT_PACKS, RETIRED_PACKS, UNVERSIONED_INPUT_PACKS } from './check-packs-defaults.mjs';
 
 const CATALOG = [
     { id: 'supertonic-3', version: '4' },
@@ -121,6 +121,12 @@ test('a variable also written unconditionally is not reported', () => {
 test('dino-music in the catalog is mapped by music_pack', () => {
     const catalog = [...CATALOG, { id: 'dino-music', version: '1' }];
     assert.deepEqual(findLowerDefaults(readDefaults(workflow('2')), catalog), []);
+});
+
+test('dino-music-tracks in the catalog is mapped by music_pack', () => {
+    const catalog = [...CATALOG, { id: 'dino-music', version: '1' }, { id: 'dino-music-tracks', version: '1' }];
+    assert.deepEqual(findLowerDefaults(readDefaults(workflow('2')), catalog), []);
+    assert.ok(UNVERSIONED_INPUT_PACKS.music_pack('dino-music-tracks'));
 });
 
 test('a retired pack in the pinned catalog is not reported, an unknown one still is', () => {

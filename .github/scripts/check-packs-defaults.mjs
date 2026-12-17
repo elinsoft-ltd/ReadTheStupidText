@@ -23,7 +23,7 @@ export const INPUT_PACKS = {
 // Inputs that stamp a catalog pack but are not `*_pack_version` inputs (no numeric default to compare).
 // `music_pack` is `<version>` or `<version>@<tag>`; its version is the part before any `@` (Slice 483).
 export const UNVERSIONED_INPUT_PACKS = {
-    music_pack: (id) => id === 'dino-music',
+    music_pack: (id) => id === 'dino-music' || id === 'dino-music-tracks',
 };
 
 // Packs packs.yml no longer builds (Slice 663: Dino's kokoro-en). The pinned catalog still lists them until the next packs
