@@ -296,8 +296,19 @@ onFlowComplete:
 - assertVisible: '1 book is locked\. Your child doesn.t see it\..*'
 - assertVisible: "See plans in the Store"
 - assertVisible: "Restore purchases"
-- assertVisible:
-    id: LapsedLockBadge
+# Slice 621 item 19 (run 50073786309): iOS exposes no id for the badge (an input-transparent icon border; only the veil, the pills and the tile's accessibility text are in its hierarchy), so iOS checks the veil that sits on the same tile.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: LapsedLockBadge
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: LapsedVeil
 - assertVisible: "Subscribe again"
 - assertVisible: 'Buy · .*0\.99'
 # The cover's name for a screen reader says it is locked (no caption is drawn); the grown-ups' phone grid has the mock's 3 columns (the expect-log line above).
