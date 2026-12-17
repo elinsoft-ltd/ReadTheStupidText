@@ -29,8 +29,11 @@
   <data name="Music_MoveTrack" xml:space="preserve"><value>Déplacer {0}</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>Jouer {0}</value></data>
   <data name="Music_PickTrack" xml:space="preserve"><value>Répéter {0}</value></data>
-  <data name="Music_Getting" xml:space="preserve"><value>Téléchargement de la musique…</value></data>
-  <data name="Music_GetFailed" xml:space="preserve"><value>La musique n'a pas pu être téléchargée. Nouvel essai au prochain livre.</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>En attente de téléchargement</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>Téléchargement {0} %</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>Téléchargement impossible pour l'instant, nouvel essai</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>Récupération de la liste des musiques…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>Impossible de récupérer la liste des musiques. Nouvel essai à l'ouverture de l'appli ou au retour d'internet.</value></data>
   <data name="Music_Which" xml:space="preserve"><value>Quelle musique</value></data>
   <data name="Music_DinoAndMine" xml:space="preserve"><value>Celle de Dino et la mienne</value></data>
   <data name="Music_OnlyMine" xml:space="preserve"><value>La mienne seulement</value></data>

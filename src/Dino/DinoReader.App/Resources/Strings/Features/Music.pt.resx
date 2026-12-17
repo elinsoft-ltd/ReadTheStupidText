@@ -29,8 +29,11 @@
   <data name="Music_MoveTrack" xml:space="preserve"><value>Mover {0}</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>Tocar {0}</value></data>
   <data name="Music_PickTrack" xml:space="preserve"><value>Repetir {0}</value></data>
-  <data name="Music_Getting" xml:space="preserve"><value>A transferir a música…</value></data>
-  <data name="Music_GetFailed" xml:space="preserve"><value>Não foi possível transferir a música. Vai tentar de novo no próximo livro.</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>A aguardar a transferência</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>A transferir {0}%</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>Ainda não foi possível transferir, vai tentar de novo</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>A obter a lista de músicas…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>Não foi possível obter a lista de músicas. Vai tentar de novo quando a app abrir ou a internet voltar.</value></data>
   <data name="Music_Which" xml:space="preserve"><value>Que música</value></data>
   <data name="Music_DinoAndMine" xml:space="preserve"><value>A do Dino e a minha</value></data>
   <data name="Music_OnlyMine" xml:space="preserve"><value>Só a minha</value></data>

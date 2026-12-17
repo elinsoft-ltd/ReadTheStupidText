@@ -29,8 +29,11 @@
   <data name="Music_MoveTrack" xml:space="preserve"><value>جابه‌جایی {0}</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>پخش {0}</value></data>
   <data name="Music_PickTrack" xml:space="preserve"><value>تکرار {0}</value></data>
-  <data name="Music_Getting" xml:space="preserve"><value>در حال گرفتن موسیقی…</value></data>
-  <data name="Music_GetFailed" xml:space="preserve"><value>موسیقی گرفته نشد. کتاب بعدی دوباره تلاش می‌شود.</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>منتظر گرفتن است</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>در حال گرفتن {0}٪</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>هنوز گرفته نشد، دوباره تلاش می‌کنیم</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>در حال گرفتن فهرست موسیقی…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>فهرست موسیقی گرفته نشد. وقتی برنامه باز شود یا اینترنت برگردد، دوباره تلاش می‌کنیم.</value></data>
   <data name="Music_Which" xml:space="preserve"><value>کدام موسیقی</value></data>
   <data name="Music_DinoAndMine" xml:space="preserve"><value>دینو و من</value></data>
   <data name="Music_OnlyMine" xml:space="preserve"><value>فقط من</value></data>

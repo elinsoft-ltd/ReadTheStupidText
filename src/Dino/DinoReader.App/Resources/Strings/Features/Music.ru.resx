@@ -29,8 +29,11 @@
   <data name="Music_MoveTrack" xml:space="preserve"><value>Переместить {0}</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>Включить {0}</value></data>
   <data name="Music_PickTrack" xml:space="preserve"><value>Повторять {0}</value></data>
-  <data name="Music_Getting" xml:space="preserve"><value>Загружаем музыку…</value></data>
-  <data name="Music_GetFailed" xml:space="preserve"><value>Не удалось загрузить музыку. Попробуем снова при следующей книге.</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>Ждёт загрузки</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>Загрузка {0}%</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>Пока не удалось загрузить, пробуем снова</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>Загружаем список музыки…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>Не удалось загрузить список музыки. Попробуем снова, когда приложение откроется или появится интернет.</value></data>
   <data name="Music_Which" xml:space="preserve"><value>Какая музыка</value></data>
   <data name="Music_DinoAndMine" xml:space="preserve"><value>От Dino и моя</value></data>
   <data name="Music_OnlyMine" xml:space="preserve"><value>Только моя</value></data>

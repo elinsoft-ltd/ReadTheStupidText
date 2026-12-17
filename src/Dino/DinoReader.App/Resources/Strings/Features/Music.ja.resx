@@ -29,8 +29,11 @@
   <data name="Music_MoveTrack" xml:space="preserve"><value>{0}を動かす</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>{0}を再生</value></data>
   <data name="Music_PickTrack" xml:space="preserve"><value>{0}をくり返す</value></data>
-  <data name="Music_Getting" xml:space="preserve"><value>音楽をダウンロード中…</value></data>
-  <data name="Music_GetFailed" xml:space="preserve"><value>音楽をダウンロードできませんでした。次の本でもう一度試します。</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>ダウンロード待ち</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>ダウンロード中 {0}%</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>まだダウンロードできません。もう一度試します</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>音楽のリストを取得しています…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>音楽のリストを取得できませんでした。アプリを開いたときやネットにつながったときに、もう一度試します。</value></data>
   <data name="Music_Which" xml:space="preserve"><value>使う音楽</value></data>
   <data name="Music_DinoAndMine" xml:space="preserve"><value>Dinoと自分の曲</value></data>
   <data name="Music_OnlyMine" xml:space="preserve"><value>自分の曲だけ</value></data>
