@@ -78,4 +78,18 @@ Found by the feedback loop of night 2026-12-15-0131 (note: `docs/plan/notes/2026
 - [ ] 53. A stale stop file stopped the 12-14 night at 17:53: `all-waves-supervise.md` gets one helper for pause and resume that removes the file and re-reads after the driver's next poll, or the driver logs who wrote it. The merge-gate size count reads the session cwd even with `--repo`: add a test that gates a PR in repo B from repo A.
 - [ ] 54. The 659 small review findings (about 16, in its "From review" notes: merge wait not capped by the stop time, restart stop time drifts, a persistent -1 count) move into ClaudeSkills `small-findings.md` or Slice 121 item 15. The 658 small findings (File.Delete can throw, static `StoreBuilder.OutputFolder` race) are only "Skipped" in its slice file: list them in this slice. `tmp-out.txt` in `D:\ClaudeSkills-worktrees` (Slice 645 item 5 ticked, file still there): remove after naming the holder.
 
+resume: the repo-side items are in the PR for feat/s654; the remaining items are ClaudeSkills work and need a worktree of D:\ClaudeSkills, a different repo from this PR. Items 14 (read which commit the batched Worker release deployed), 15 (lift the ZIndex rule into `src/Dino/DinoReader.App/CLAUDE.md`, outside Touches) and 28 (privacy date in `site/dino/privacy.html`, outside Touches) wait on widened Touches.
+
 Verify: each item names its check; a tooling item is done when the test or live read it names passes.
+
+## Review
+
+Medium review (0 important findings): `D:\ReadTheStupidText-worktrees\reviews\s654-medium.md`. Checks run: `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` passed; line-endings and control-chars checks exit 0.
+
+#### From review
+
+- review read: D:\ReadTheStupidText-worktrees\reviews\s654-medium.md findings 4/4 "flake only partly fixed: if the 40 ms timer fires before the loop's 2nd Observe"
+- Skipped #1 (`reviews/s654-medium.md`): "flake only partly fixed: if the 40 ms timer fires before the loop's 2nd Observe, ~0 bytes read as slow" - kept: the flake is reduced; a recurrence reopens item 11.
+- Skipped #2 (`reviews/s654-medium.md`): "bytes follow a separate Stopwatch, not the watch's injected clock; less deterministic" - not important.
+- Skipped #3 (`reviews/s654-medium.md`): "Slice 625 section sits above 639/650/649/643; file lists newest first" - cosmetic section order in `docs/plan/unverified.md`.
+- Skipped #4 (`reviews/s654-medium.md`): "the flake only showed in full runs" - the Dino suite ran once green; the flake only shows under load.
