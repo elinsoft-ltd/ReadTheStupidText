@@ -70,7 +70,7 @@ public sealed class MusicPreview(IMusicPlayer player, MusicPackStore pack, Backg
 	public void Step(int direction)
 	{
 		MusicPlaylist playlist = Playlist();
-		if (MusicPreviewRules.Step(playlist.Order, playlist.IsOn, _track, direction) is { } id)
+		if (MusicPreviewRules.Step(playlist.Order, playlist.IsPlayable, _track, direction) is { } id)
 		{
 			Start(id, 0);
 		}
@@ -135,7 +135,7 @@ public sealed class MusicPreview(IMusicPlayer player, MusicPackStore pack, Backg
 	private void StartFirstTicked()
 	{
 		MusicPlaylist playlist = Playlist();
-		if (MusicPreviewRules.Step(playlist.Order, playlist.IsOn, null, 1) is { } id)
+		if (MusicPreviewRules.Step(playlist.Order, playlist.IsPlayable, null, 1) is { } id)
 		{
 			Start(id, 0);
 		}
@@ -181,7 +181,7 @@ public sealed class MusicPreview(IMusicPlayer player, MusicPackStore pack, Backg
 		SetPlaying(false);
 	}
 
-	private MusicPlaylist Playlist() => MusicSettings.Playlist(pack.Installed?.Manifest);
+	private MusicPlaylist Playlist() => MusicSettings.Playlist(pack.Installed);
 
 	private int SecondsOf(string id) => (OwnMusic.IsOwn(id) ? MusicSettings.Own.Track(id)?.Seconds : pack.Installed?.Track(id)?.Seconds) ?? 0;
 
