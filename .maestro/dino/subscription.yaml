@@ -63,33 +63,64 @@ onFlowComplete:
     arguments:
       cmd: test-store
       mode: ok
+# Slice 621 item 19: iOS does not expose the id FirstRunLanguage (an empty Grid; Slice 606 part 3), so wait on the Continue button's text, as ios-subscription-flip.yaml does; 180 s because a slow iOS driver's first hierarchy call took 37 s.
 - extendedWaitUntil:
-    visible:
-      id: FirstRunLanguage
-    timeout: 60000
+    visible: "Continue"
+    timeout: 180000
 # The sale is set before the first run is skipped: skip-first-run then puts only the two unsold (free) test books on the shelf.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-purchases
-      mode: "on"
-      paid: "gingerbread-man,three-little-pigs"
-      price: "$0.99"
-      buy: ok
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: skip-first-run
-      lang: en
+# Slice 621 item 19 (run 49914508443): on iOS a launchApp with stopApp: false delivers no hook to the running app (launch arguments are read once, per launch): both hooks below completed, yet the hierarchy still showed the first-run page and "Good Enough" never appeared. iOS sends them as openLink on the dino-test:// URL (as ios-subscription-flip.yaml and ios-read-audio.yaml do), each followed by the optional confirmation of the 'Open in "Dino"?' dialog. Android keeps the launch arguments. Every later hook of this flow goes the same way: an Android launchApp block and an iOS runFlow of helpers/ios-hook.yaml with the URL.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: fake-purchases
+            mode: "on"
+            paid: "gingerbread-man,three-little-pigs"
+            price: "$0.99"
+            buy: ok
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: skip-first-run
+            lang: en
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dino-test://fake-purchases?mode=on&paid=gingerbread-man,three-little-pigs&price=$0.99&buy=ok"
+      - tapOn:
+          text: Open
+          optional: true
+      - openLink: "dino-test://skip-first-run?lang=en"
+      - tapOn:
+          text: Open
+          optional: true
+      - repeat:
+          while:
+            notVisible: "My stories"
+          times: 8
+          commands:
+            - tapOn:
+                text: Open
+                optional: true
+# Slice 621 item 19: the iOS simulator never saw the id StoryTile (runs 49235212790, 49251854293), the same as Slice 606 part 3 (ios-subscription-flip.yaml) and Slice 625 item 3 found: iOS does not expose that id, so the shelf is waited on by its visible text, on Android too. The shelf title is hidden on narrow screens, so only the free book "Good Enough" is waited on.
 - extendedWaitUntil:
-    visible:
-      id: StoryTile
+    visible: "Good Enough"
     timeout: 60000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: enter-grown-up
-      tab: store
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: store}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
 - extendedWaitUntil:
     visible:
       id: GalleryStoreSub
@@ -113,12 +144,17 @@ onFlowComplete:
 - assertVisible: "Every book, one subscription"
 - assertVisible: "Save 37%"
 # Slice 397 (mock SB2): the store says the account used the trial: plain prices, no trial in the buttons, the tag stays.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: none
-      trial: used
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: none, trial: used}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=none&trial=used"
 - extendedWaitUntil:
     visible: '.*14\.99 a year'
     timeout: 30000
@@ -126,12 +162,17 @@ onFlowComplete:
 - assertVisible: "Save 37%"
 - assertVisible: 'Renews by itself every month or every year.*'
 # Back to a new subscriber: the trial shows again.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: none
-      trial: ok
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: none, trial: ok}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=none&trial=ok"
 - extendedWaitUntil:
     visible: 'Try free, then .*14\.99 a year'
     timeout: 30000
@@ -160,6 +201,8 @@ onFlowComplete:
       id: StoreSubscribeMonthly
     direction: UP
     timeout: 20000
+    # Slice 621 item 19 (run 49921262461): the tap below completed, yet no `[Purchases] subscribe` marker came and the card kept its offer for 60 s. iOS reports a row's full frame even where the list clips it (see the Get pill below), so without centring the tap can land under the list's edge instead of on the button.
+    centerElement: true
 - tapOn:
     id: StoreSubscribeMonthly
     waitToSettleTimeoutMs: 500
@@ -190,19 +233,29 @@ onFlowComplete:
       text: 'Get( .*)?'
     timeout: 60000
 # The subscription ends: the store says so at once (online). The Books tab greys the subscription book with its two actions; the bought book and the free books carry on.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: expired
-      days: "-1"
-      events: real
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: expired, days: "-1", events: real}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=expired&days=-1&events=real"
 # Slice 601 item 7: the flip happened with the Store tab on top, so the shelf is not rebuilt behind it; the rebuild waits for the Books tab (the iOS freeze's first death started this way). Same flips and timings as ios-subscription-flip.yaml.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: enter-grown-up
-      tab: books
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: books}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=books"
 # The hook only opens the mode on the tab it was already on; tap the Books tab itself.
 - tapOn:
     id: CornerTabBooks
@@ -213,8 +266,12 @@ onFlowComplete:
     timeout: 30000
 - assertVisible:
     id: LapsedBuy
-- assertVisible:
-    id: StoryTile
+# Slice 621 item 19 (run 49926256381): after the scroll to LapsedSubscribe the free book's tile starts at y 654 on a 844 pt iOS screen, so its title is below the fold and "Good Enough" is not in the hierarchy; scroll it to the middle before asserting (harmless on Android).
+- scrollUntilVisible:
+    element: "Good Enough"
+    centerElement: true
+    timeout: 30000
+- assertVisible: "Good Enough"
 # Slice 601 item 5: fast tab switches right after the lapse (the iOS freeze's second death ran through GalleryPage.ApplyTab).
 - repeat:
     times: 3
@@ -225,8 +282,10 @@ onFlowComplete:
       - tapOn:
           id: CornerTabBooks
           waitToSettleTimeoutMs: 200
-- assertVisible:
-    id: StoryTile
+- scrollUntilVisible:
+    element: "Good Enough"
+    timeout: 30000
+- assertVisible: "Good Enough"
 # Slice 398 (mock SB6): the "why" banner at the top of the Books tab with its two links, the locked tile's two pills (Buy carries the store's price) and no drawn "Locked" caption.
 - scrollUntilVisible:
     element:
@@ -237,8 +296,19 @@ onFlowComplete:
 - assertVisible: '1 book is locked\. Your child doesn.t see it\..*'
 - assertVisible: "See plans in the Store"
 - assertVisible: "Restore purchases"
-- assertVisible:
-    id: LapsedLockBadge
+# Slice 621 item 19 (run 50073786309): iOS exposes no id for the badge (an input-transparent icon border; only the veil, the pills and the tile's accessibility text are in its hierarchy), so iOS checks the veil that sits on the same tile.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: LapsedLockBadge
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: LapsedVeil
 - assertVisible: "Subscribe again"
 - assertVisible: 'Buy · .*0\.99'
 # The cover's name for a screen reader says it is locked (no caption is drawn); the grown-ups' phone grid has the mock's 3 columns (the expect-log line above).
@@ -273,14 +343,22 @@ onFlowComplete:
     id: LockedBanner
 - assertNotVisible:
     id: LapsedLockBadge
-- assertVisible:
-    id: StoryTile
+- scrollUntilVisible:
+    element: "Good Enough"
+    timeout: 30000
+- assertVisible: "Good Enough"
 # Slice 397 (mock SB5): the Store's card says it ended, counts the locked book and offers the plans again with no trial.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: enter-grown-up
-      tab: books
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: books}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=books"
 - tapOn:
     id: GalleryStore
     waitToSettleTimeoutMs: 300
@@ -303,6 +381,7 @@ onFlowComplete:
       id: StoreSubscribeYearly
     direction: UP
     timeout: 20000
+    centerElement: true # Slice 621 item 19: same as the monthly button above
 - tapOn:
     id: StoreSubscribeYearly
     waitToSettleTimeoutMs: 1500
@@ -312,29 +391,37 @@ onFlowComplete:
 - assertVisible: 'Yearly plan . renews on .*'
 - assertNotVisible: 'Free trial until .*'
 # SB3 on the yearly plan, in the trial: the state line names the trial's end and the yearly price after it.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: trial
-      plan: yearly
-      days: "7"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: trial, plan: yearly, days: "7"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=trial&plan=yearly&days=7"
 - extendedWaitUntil:
     visible: 'Free trial until .*Then .*14\.99 a year, unless you cancel before.*'
     timeout: 30000
 - assertVisible: "You are subscribed. Every book is open."
 # Slice 397 (mock SB4): a payment problem: the books stay open until the date, Fix payment opens the store page, the books are Included again.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: grace
-      plan: monthly
-      days: "3"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: grace, plan: monthly, days: "3"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=grace&plan=monthly&days=3"
 - extendedWaitUntil:
     visible: 'Your payment didn.t go through'
     timeout: 30000
-- assertVisible: 'Every book stays open until .* while Google Play tries again.*'
+- assertVisible: 'Every book stays open until .* while (Google Play|the App Store) tries again.*'
 - assertVisible:
     id: StoreSubscriptionFixPayment
 # The grace card is taller (more text and the Fix payment button), so the row tags sit below the fold: scroll down to the first "Included" tag.
@@ -345,31 +432,45 @@ onFlowComplete:
     timeout: 30000
 - assertVisible: "Included"
 # Back to the shelf-lapsed state for the renewal below.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: expired
-      days: "-1"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: expired, days: "-1"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=expired&days=-1"
 # Renewing brings the book back at once: it is on the shelf again with no new download, and nothing is greyed.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: active
-      days: "30"
-      events: real
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: enter-grown-up
-      tab: books
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, days: "30", events: real}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=active&days=30&events=real"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: books}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=books"
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
-    visible:
-      id: StoryTile
+    visible: "Good Enough"
     timeout: 30000
 # The fake store's refresh clears the lapsed state a moment after the hook returns, so wait for it rather than assert once.
 - extendedWaitUntil:
@@ -381,12 +482,17 @@ onFlowComplete:
 - assertNotVisible:
     id: OfflineBanner
 # Slice 398 (mock SB7): offline, past the last end date the store gave and inside the 3 days: a calm banner, never a lock. The books stay normal (nothing greyed, no "why" banner).
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-offline
-      mode: "on"
-      ended-hours: "5"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-offline, mode: "on", ended-hours: "5"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-offline?mode=on&ended-hours=5"
 - extendedWaitUntil:
     visible:
       id: OfflineBanner
@@ -397,14 +503,22 @@ onFlowComplete:
     id: LapsedSubscribe
 - assertNotVisible:
     id: LockedBanner
-- assertVisible:
-    id: StoryTile
+- scrollUntilVisible:
+    element: "Good Enough"
+    timeout: 30000
+- assertVisible: "Good Enough"
 # Back online the notice goes at once (the store's answer decides).
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-offline
-      mode: "off"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-offline, mode: "off"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-offline?mode=off"
 - extendedWaitUntil:
     notVisible:
       id: OfflineBanner
@@ -421,23 +535,39 @@ onFlowComplete:
 # Slice 601 item 7: the freeze flips again on a 16-tile shelf (the same big shelf and the same flips as ios-subscription-flip.yaml). The subscription is made active first (a sold book downloaded while it runs is recorded as opened by it),
 # the hook big-shelf puts 16 copies of the four local test books on the shelf with no network (8 of them sold, so a lapse locks 8 tiles), and the hook main-stall writes the worst main-thread stall after each flip, tab-switch group and background return.
 # This section does not depend on a Get pill: nothing is downloaded through the Store tab.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: active
-      plan: yearly
-      days: "365"
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: big-shelf
-      tiles: "16"
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: enter-grown-up
-      tab: books
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, plan: yearly, days: "365"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: big-shelf, tiles: "16"}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://big-shelf?tiles=16"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: books}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=books"
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300
@@ -446,11 +576,17 @@ onFlowComplete:
     element: "Big shelf ready"
     direction: UP
     timeout: 180000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: main-stall
-      label: setup
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: setup}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://main-stall?label=setup"
 - tapOn:
     id: GalleryStore
     waitToSettleTimeoutMs: 300
@@ -461,21 +597,30 @@ onFlowComplete:
     direction: UP
     timeout: 30000
 # 1. Lapse with the Store tab on top: 8 tiles lock, no rebuild behind the Store tab; then the Books tab and its deferred rebuild.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: expired
-      plan: yearly
-      days: "-1"
-      events: real
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: expired, plan: yearly, days: "-1", events: real}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
 - waitForAnimationToEnd:
     timeout: 8000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: main-stall
-      label: lapse-store-on-top
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: lapse-store-on-top}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://main-stall?label=lapse-store-on-top"
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300
@@ -483,11 +628,17 @@ onFlowComplete:
     element:
       id: LapsedSubscribe
     timeout: 60000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: main-stall
-      label: books-tab-after-lapse
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: books-tab-after-lapse}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://main-stall?label=books-tab-after-lapse"
 # 2. Fast tab switches right after.
 - repeat:
     times: 3
@@ -498,13 +649,21 @@ onFlowComplete:
       - tapOn:
           id: CornerTabBooks
           waitToSettleTimeoutMs: 200
-- assertVisible:
-    id: StoryTile
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: main-stall
-      label: tab-switches-while-locked
+- scrollUntilVisible:
+    element: "Good Enough"
+    timeout: 30000
+- assertVisible: "Good Enough"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: tab-switches-while-locked}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://main-stall?label=tab-switches-while-locked"
 # 3. A purchase on the Store tab with the locked tiles waiting behind it.
 - tapOn:
     id: GalleryStore
@@ -514,22 +673,31 @@ onFlowComplete:
       id: StoreSubscriptionCard
     direction: UP
     timeout: 30000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: active
-      plan: yearly
-      days: "365"
-      events: real
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, plan: yearly, days: "365", events: real}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=active&plan=yearly&days=365&events=real"
 - extendedWaitUntil:
     visible: "You are subscribed. Every book is open."
     timeout: 60000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: main-stall
-      label: purchase-store-on-top
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: purchase-store-on-top}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://main-stall?label=purchase-store-on-top"
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300
@@ -537,27 +705,43 @@ onFlowComplete:
     notVisible:
       id: LapsedSubscribe
     timeout: 60000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: main-stall
-      label: books-tab-after-purchase
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: books-tab-after-purchase}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://main-stall?label=books-tab-after-purchase"
 # 4. The cancel stand-in: auto-renew off keeps the plan active until its end date (the same state and end date arrive again); the app goes to the background and returns, then the tabs switch.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: active
-      plan: yearly
-      days: "365"
-      events: real
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: active, plan: yearly, days: "365", events: real}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=active&plan=yearly&days=365&events=real"
 - pressKey: Home
 - waitForAnimationToEnd:
     timeout: 3000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: state
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: state}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://state"
 - repeat:
     times: 3
     commands:
@@ -567,33 +751,55 @@ onFlowComplete:
       - tapOn:
           id: CornerTabBooks
           waitToSettleTimeoutMs: 200
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: main-stall
-      label: cancel-stand-in-background-return-tab-switches
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: cancel-stand-in-background-return-tab-switches}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://main-stall?label=cancel-stand-in-background-return-tab-switches"
 # 5. Lapsing once more with the app sent to the background right after.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: fake-subscription
-      state: expired
-      plan: yearly
-      days: "-1"
-      events: real
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: fake-subscription, state: expired, plan: yearly, days: "-1", events: real}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
 - pressKey: Home
 - waitForAnimationToEnd:
     timeout: 12000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: state
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: state}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://state"
 - extendedWaitUntil:
     visible:
       id: GalleryTitle
     timeout: 30000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: main-stall
-      label: lapse-then-background-return
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp: {stopApp: false, arguments: {cmd: main-stall, label: lapse-then-background-return}}
+- runFlow:
+    when:
+      platform: iOS
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://main-stall?label=lapse-then-background-return"

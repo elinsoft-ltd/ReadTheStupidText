@@ -9,8 +9,10 @@ Dino Reader's readers are **1 to 9 years old**. Two rules beat everything else i
 the classic tale and Gemini's output (Decision 130, Slice 119):
 
 1. **Nobody gets hurt.** No eating, burning, boiling, drowning, beating, dying, falling to death, or
-   threats of any of it; no fire or hot water near a character; no "licks his lips". Conflicts end
+   threats of any of it; no "licks his lips". Conflicts end
    gently: cold bubbly water, a fright that turns into a laugh, a sorry, running home, a new friend.
+   **Fire, lamps, matches, hearths, hot water and breaking glass near a character are fine** when nobody is actually burned, scalded or cut (owner, 2026-12-17: "there is no problem for any kids to see fire near characters"; the old "no fire or hot water near a character" line made writers cut a lamp, a match and a hearth from Bremen).
+   **A retelling changes the original only where one of the owner's named rules forces it** (nobody hurt, killed, cooked or threatened; nothing religious; page and word limits). Every other detail of the source stays, whatever the writer thinks of it (owner, 2026-12-17: "dont change stories on your own unless it breaks my rules"). `original.md`'s change list names, for each change, the rule that forces it; a change with no named rule is put back. The reviewer fails a change with no rule.
 2. **No picture is accepted without the check on its small copy** (step 5). Nobody, the coordinator included, ever opens a whole original at full size (Slice 375): look at `<name>.small.jpg` (896x1200), and open a full-size crop only for one named fault. A rejected picture is never kept: candidates are saved only to be checked, and rejected ones are deleted.
 3. **A picture the user accepted is theirs: never redraw it or save over it unless the user names that page.** When the user accepts a page ("OK", "accepted", "that one is fine"), write it in the same turn in `art.md`'s `## Accepted by the user` list (page, file name, size in bytes, date). Every redraw brief lists those pages as do-not-touch, and a new rule (new character sheets, a new crowd) changes only pages not on the list unless the user says otherwise. Before any picture is saved over an existing file in `high-res/`, `pictures/` or the book folder, copy the old file to `<working folder>/previous/<name>` first. `gemini-take-download.ps1` enforces both (Slice 447): it refuses (exit 1, file untouched) a target listed in the nearest `art.md`'s `## Accepted by the user` table unless called with `-UserAskedRedo` (use it only when the user named that page), and copies any picture it replaces to the working folder's `previous/` first (always pass `-BackupFolder <working folder>/previous`; a target inside a book folder, one with an `art.md` above it, is refused with exit 1 and nothing touched when it is missing, and a `cand-*` target without it backs up to `previous/` beside it; never inside `content/` or `high-res/`). The list may be a table or bullets (any picture file name in the section counts, heading matched by prefix); a section with entries but no readable file name refuses every save, so fix the list. `gemini-step.ps1 save`/`collect` take the same `-UserAskedRedo` and `-BackupFolder`. A count of "missing" pages is read from that list and the folder, never from the last review. The list holds only the user's own words: a coordinator's "done and accepted" status line is not an acceptance until the user says so. Two more round rules from the same book: check each page against its plan line the moment it is saved and redraw it before starting the next, and compare every new place sheet with the book's other place sheets (same seats, walls, lights) before accepting it. (2026-11-14, Good Enough: a round I scheduled redrew nine pages the user had accepted and saved over them with no copy; the user's 2 missing pages became 10 until the scratch copies were found.)
    **Recover before you redraw.** Every picture Gemini made stays in the user's Gemini chat history. Before redrawing a page that is missing or was lost, open the book's earlier chats (the sidebar list at `https://gemini.google.com/app`), download the pictures that page already had, and check them on their small copies; redraw only a page whose every earlier picture failed the review. (The user, 2026-11-14: "no need to regenerate them. you should only regenerate the ones that was failing a review".)
@@ -24,18 +26,27 @@ Books are planned in **`book-plan.md`** at the repo root, never in `plan.md` (ow
 something we build"). Read it first; it holds the states, the queue and the rules, and it wins over this skill on
 order and states. In short:
 
-- `planned` → `transcribed` → `text-approved` → `translated` → `illustrating` (or `illustration-paused`) →
-  `waiting-for-final-approval` → shipped, and the row is removed.
-- **`transcribed`:** the writer writes `docs/books/<stem>/original.md` (the source text, where it came from, why it
-  is public domain everywhere) and the revised `story.md`, **and the Farsi translation only** (`translations/fa.json`,
-  with the Farsi glossary, step 1); the text reviewer passes it; the coordinator renders the **Farsi clips only**
-  (`tools/dino/premade-audio`, Farsi), then publishes one private review page (Artifact tool) with, per page, the English
-  text, the Farsi text and a play button for that page's Farsi clip, and sends the link together with the voice-pick page
-  (owner, 2026-11-30: "when you start transcribing the story, translate to farsi and generate the voice for only in
-  farsi. then for review I will just listen and read the text in farsi and english as well as listening to farsi. You
-  make a lot of mistakes in the farsi text and voice that I need to correct and sometimes the stories we think are good,
-  turn out to be bad"). Every correction round stays `transcribed` and fixes the English, the Farsi and the glossary
-  together, then re-renders the changed Farsi clips and republishes the page.
+- `planned` → `draft-review` → `story-approved` → `listening-review` → `text-approved` → `translated` → `illustrating`
+  (or `illustration-paused`) → `waiting-for-final-approval` → shipped, and the row is removed. (Flow of owner, 2026-12-17;
+  the old `transcribed` state is gone.)
+- **`draft-review` (no audio):** the writer writes `docs/books/<stem>/original.md` (the source text, where it came from, why it
+  is public domain everywhere) and `story.md`, **and the Farsi translation only** (`translations/fa.json`, with the Farsi
+  glossary, step 1), and `original.md`'s change list names, per change, the owner rule that forces it (no rule, no change).
+  The reviewer checks only the owner's rules, the page and word limits and fidelity to `original.md`, never taste. The
+  coordinator publishes **one private review page (Artifact tool, built before the owner asks where to read)** with the original
+  tale in full, the change list (rule-forced vs the writer's own choice needing the owner's OK), the English and Farsi side by
+  side per page, and **voice suggestions per character**: a written reason plus short samples of existing voices from earlier
+  books (nothing new is rendered); three candidates only for a character no earlier voice fits; a series book takes the series'
+  voices (`docs/books/series/<name>-voices.md`, row item `series: <name>`) and the page asks only about new characters.
+  **Render no Farsi audio and no voice samples in this state.** The owner corrects the text and picks voices. Every
+  correction round stays `draft-review` and fixes the English, the Farsi and the glossary together; the page is republished.
+- **`story-approved`** only on the owner's own words ("story approved": text and characters OK). Then the coordinator renders the
+  **Farsi clips only** (`tools/dino/premade-audio`, Farsi) with the picked voices (`audio-cast.json`) and sends the same page
+  with a play button per page (per-page MP3 files; the page cannot play m4a). **Every audio element on the page plays at 1.75x,
+  always (owner, 2026-12-17: "1x is too slow"):** set `playbackRate = 1.75` at `loadedmetadata`, at `play` and at `ratechange`.
+- **`listening-review`:** the owner listens and corrects the reading and the Farsi text (a name's spelling, a word, an idiom
+  said by meaning). Each fix is made in `fa.json` and the glossary and only the changed clips are re-rendered; the page is
+  republished. The owner's "text approved" moves the book on.
 - **`text-approved`** only on the owner's own words. Then the writer translates the other 13 languages (step 1). All 14
   pass → `translated`. **The same docs PR that sets `text-approved` also starts the book's store products (Slice 662):** the push of
   `book-plan.md` to `main` runs `.github/workflows/dino-book-store-products.yml`, which makes the Google Play, App Store and Microsoft
@@ -54,24 +65,23 @@ context free of screenshots, pictures and 14 translation files.
 
 1. **`dino-story-writer`** (Opus, high effort): steps 1-2 with the `dino-storytelling` skill. Several may
    run at once, one book each, in their own worktrees.
-2. **`dino-story-reviewer`** (Opus, high effort), **text** mode: safety, story quality for the age, one
-   action per page, the picture plan. Failed pages go back to the writer, then review again, before any
+2. **`dino-story-reviewer`** (Opus, high effort), **text** mode: the owner's rules (rule 1, nothing religious), page and word
+   limits, one action per page, fidelity to `original.md`, the picture plan; **not taste** (owner, 2026-12-17). Failed pages go back to the writer, then review again, before any
    picture is drawn, since pictures cost Gemini quota.
-   **Voices start right after this text review passes, not after the pictures** (the user, 2026-11-18: Love from Seagull
-   Island stopped for hours mid-morning because the voice page went out only after every picture was drawn, while the user was
-   away). In the same turn that the English goes to the user for their read, dispatch the `voice-pick` agent for every speaker
-   and the narrator, and send the user both together: "read the English and the Farsi, listen to the Farsi, and pick the
-   voices" (the review page of `transcribed` above). The cast rarely changes with a
+   **Voices are chosen in `draft-review`, before any audio** (owner, 2026-12-17; the user, 2026-11-18, wanted them early too). In the same turn that the English and Farsi text go to the user
+   for their read, put the voice suggestions on the same review page (see `draft-review` above); no `voice-pick` samples are rendered
+   for a new Farsi voice until the owner has approved the text and characters. The cast rarely changes with a
    text edit, and clips of unchanged lines are reused. Once the user accepts the text, compare its speakers and tagged lines
    (a new speaker, a chorus line such as "they said together", a renamed character) with the picks, and ask about every new
    voice decision at once, in that same turn, never later. With the picks in, render the English audio while the pictures are
    drawn, and each translation's audio as soon as it is written, so nothing waits on the user at the end.
-   **Listening page, English and Farsi (owner, 2026-11-30: "after you generated the voices, show me a page where I can listen
-   to the voices in farsi and english").** As soon as the English and the Farsi clips are rendered (and again after any
-   re-render of either), the coordinator publishes one private page (Artifact tool) with, per page, the English and the Farsi
-   text and a play button for each clip, plus each language's whole `listen-<lang>-v<n>.m4a` track when built, and sends the
-   link. It is a page to listen on, not an approval round: nothing waits on it, and what the owner reports back is fixed
-   (a re-render, or a line for the Farsi review) before the book reaches `waiting-for-final-approval`.
+   **Listening page (`listening-review`, owner, 2026-12-17).** Only after "story approved" and the Farsi clips are rendered
+   (and again after any re-render), the coordinator republishes the review page (Artifact tool) with, per page, the English and
+   the Farsi text and a play button for the Farsi clip. **Farsi audio on this page plays at 1.75x, always** (owner, 2026-12-17:
+   "1x is too slow"): every audio element gets `playbackRate = 1.75` at `loadedmetadata`, `play` and `ratechange`. The owner's
+   fixes are made in `fa.json` and the glossary and only changed clips re-rendered; the owner's "text approved" ends the state.
+   The English audio and each translation's audio are rendered after that, with the translations, and checked by `check-audio`
+   before `waiting-for-final-approval`.
 3. **`dino-story-illustrator`** (Sonnet, medium effort): steps 3-6. **Two at once across the machine, on separate books or on page groups of one book** (the user's choice,
    2026-11-17, after two of four tabs got stuck on Love from Seagull Island; it was four from 2026-10-26; page groups 2026-11-01; the user may raise it again). **Each illustrator opens its own tab with `tabs_create_mcp` and uses only that `tabId`**: never a tab `tabs_context_mcp` lists or hands it (other illustrators' chats are there; 2026-11-17 one was handed two foreign tabs), and it never closes a tab or tab group it didn't open (one closed another's tab group the same day). What makes it work: every illustrator acts only on its own `tabId`; prompts go in with
    `javascript_tool` (`execCommand('insertText')`) and Send is only `await window.__sendChecked(<prompt>, <pictures>)`
@@ -120,7 +130,7 @@ Version bump (starters only; Slice 239): the writer bumps it when the text chang
 A **store book needs no stamp**: `publish-store` compares its content hash with the live store and uploads a changed book as live + 1. A store book is content only: it never edits `src/`, `tests/`
 or app files (its titles are `content/dino/<stem>/titles.json`, no row in `ShippedTitles.cs`; tests derive book counts from the folder), so its PR and merge run no test, no app build and no
 PR check, only the store upload. No book is bundled in the app any more (Slices 261, 265), so every book change, audio clips included, runs only the store upload. Deleting a store book's folder delists it on the next merge (packages stay).
-**Three check stages (Slice 558), one list of checks that `build --live` also runs:** `dotnet run --project tools/dino/DinoReader.BookBuilder -- check <stem> --stage text|pictures|audio`. `text` (id, title/author/credit, age range, `titles.json`, `story.md`, builds, 8 to 18 pages, cast and voices) is run by the writer at its end and by the illustrator before it draws (a failure means no drawing); `pictures` (adds one picture per page and the high-res gate) is run by the illustrator at its end and **must pass before any audio is rendered**; `audio` is `check-audio`. They match the book states of `book-plan.md`: `text` from `transcribed`/`text-approved` on, `pictures` before `waiting-for-final-approval`, `audio` before it ships.
+**Three check stages (Slice 558), one list of checks that `build --live` also runs:** `dotnet run --project tools/dino/DinoReader.BookBuilder -- check <stem> --stage text|pictures|audio`. `text` (id, title/author/credit, age range, `titles.json`, `story.md`, builds, 8 to 18 pages, or 8 to 26 when the book's minimum age is 5 or more, cast and voices) is run by the writer at its end and by the illustrator before it draws (a failure means no drawing); `pictures` (adds one picture per page and the high-res gate) is run by the illustrator at its end and **must pass before any audio is rendered**; `audio` is `check-audio`. They match the book states of `book-plan.md`: `text` from `draft-review` on, `pictures` before `waiting-for-final-approval`, `audio` before it ships.
 **A book reaches the store only with complete audio (Slice 277):** `dotnet run --project tools/dino/DinoReader.BookBuilder -- check-audio <stem>` must print no gap (after `git lfs pull --include "content/dino/<stem>/audio/*/manifest.json" --exclude ""`):
 a pack in every one of the 15 languages, a clip for every sentence the app reads, no clip for text that changed, no missing or empty clip file. The app has no device-voice fallback, so after any text
 change regenerate the clips with `tools/dino/premade-audio` before the PR (`python tools/dino/premade-audio/render_all.py --books <stem>[,<stem>...]` renders every language of one or many books in one batch round, then runs `build-listen-all`, `check-audio`, `stamp`, `build` and `check` once: the premade-audio README, *Batch mode*). `publish-store` and `tools/dino/upload-store-story.ps1` refuse a book with a gap (`-CheckOnly` runs just the check); `check-audio --live` checks what the live store serves.
@@ -142,13 +152,13 @@ never stops, delays or fails a book; never wait on a report.**
   | Step id | Process key | Who reports it |
   |---|---|---|
   | `story-write` | `story/write` | writer |
-  | `story-translate-fa` | `story/translate-fa` | writer (the Farsi translation and glossary entries, in the `transcribed` round) |
+  | `story-translate-fa` | `story/translate-fa` | writer (the Farsi translation and glossary entries, in the `draft-review` round) |
   | `story-text-review` | `story/text-review` | reviewer (text) |
-  | `story-audio-fa` | `story/audio-fa` | coordinator (the Farsi clips rendered and the English + Farsi review page sent) |
-  | `story-voices` | `story/voices` | voice-pick (starts with the owner read, in parallel) |
-  | `story-owner-read` | `story/owner-read` | coordinator (active at the same time as `story-voices`) |
-  | `story-translate` | `story/translate` | writer (the other 13 translations; only after the owner read is done) |
-  | `story-audio-listen` | `story/audio-listen` | coordinator (the English and Farsi listening page sent; done when the link goes out) |
+  | `story-voices` | `story/voices` | coordinator (the voice suggestions per character, built into the `draft-review` page before any audio; no `voice-pick` samples are rendered) |
+  | `story-owner-read` | `story/owner-read` | coordinator (`draft-review`: the owner reads the English and Farsi text and picks voices, until "story approved"; active at the same time as `story-voices`) |
+  | `story-audio-fa` | `story/audio-fa` | coordinator (only after `story-approved`: the Farsi clips rendered with the picked voices) |
+  | `story-audio-listen` | `story/audio-listen` | coordinator (`listening-review`: the same page republished with the Farsi players, at 1.75x; blocked on the owner until "text approved") |
+  | `story-translate` | `story/translate` | writer (the other 13 translations; only after "text approved") |
   | `book-illustrate-setup` | `book/illustrate-setup` | illustrator (`setup`) |
   | `book-characters-owner-ok` | `book/characters-owner-ok` | coordinator (`blocked`, `waits_on: "owner"`, from the characters page until the owner's OK; sent like `story/owner-read`, with `needs_you`) |
   | `book-illustrate-group-g1`, `-g2`, ... | `book/illustrate-group` | illustrator (`pages`, one step id per group, created by the coordinator and named in that illustrator's brief) |
@@ -158,9 +168,9 @@ never stops, delays or fails a book; never wait on a report.**
   | `book-store-product` | `book/store-product` | coordinator (step 7b: reads the job's run at text approval, and the ship-time readiness) |
   | `book-farsi-review` | `book/farsi-review` | farsi-review (a later, separate flow, Slice 154; the coordinator adds the step when it starts the review and names it in that brief) |
 
-- **`story/owner-read` is sent as a `blocked` step with `waits_on: "owner"`** and a note naming what it waits on, from the moment the English goes to the user until they approve it; put the question in the card's `needs_you` ("Read the English and Farsi of <stem>, listen to the Farsi, and pick the voices", with the link) and its `after_answer`. **While the question is open the coordinator resends the same `needs_you` and `after_answer` in every `report_progress` (a report without them clears the question), keeps the step `blocked` with its note, and reports at least every 5 minutes.** The turn the user approves it sends `needs_you: null` and sets the step `done`.
+- **`story/owner-read` is sent as a `blocked` step with `waits_on: "owner"`** and a note naming what it waits on, from the moment the English goes to the user until they approve it; put the question in the card's `needs_you` ("Read the English and Farsi of <stem> and pick the voices; say 'story approved' when the text and characters are right", with the link) and its `after_answer`. **While the question is open the coordinator resends the same `needs_you` and `after_answer` in every `report_progress` (a report without them clears the question), keeps the step `blocked` with its note, and reports at least every 5 minutes.** The turn the user approves it sends `needs_you: null` and sets the step `done`.
 - **`book/illustrate-group` and `book/illustrate-finish` start only after `book/characters-owner-ok` is done**, the same way.
-- **`story/translate` starts only after `story/owner-read` is done** (rule of 2026-11-17, step 1 below): never mark it active, and never dispatch the writer's round for the other 13 languages, before that. The Farsi translation (`story/translate-fa`) is the one exception: it is part of the text the owner reads (2026-11-30). The optimiser's "work before approval" check reads this order; this flow is its negative case.
+- **`story/translate` starts only after the owner's "text approved"** (the end of `listening-review`; rule of 2026-11-17, step 1 below): never mark it active, and never dispatch the writer's round for the other 13 languages, before that. The Farsi translation (`story/translate-fa`) is the one exception: it is part of the text the owner reads (2026-11-30). The optimiser's "work before approval" check reads this order; this flow is its negative case.
 - Each agent reports its own step with `--under-step <step id>` as a child of the card (the brief names the card key and the step id), through `node ~/.claude/skills/run-wave/board.mjs report-progress --key "<card key>" --under-step "<step id>" --steps "<label>" --step-active|--step-done "<label>" --step-process "<label>|<process key>" [--counts "findings=N"]` (run in the Bash tool, where `~` expands; the done report repeats `--steps` and `--step-process`; the plugin sends nothing for `--under-step` without a step list). The coordinator puts `Board parent: <card key>` and `Board step: <step id>` in every agent brief; with none in the brief the agent reports nothing.
 - Counts: the reviewer sends `findings` (the number of failed pages) on its done step; `farsi-review` sends `findings` and `fixed`.
 - At the end (book live and product set up) mark the card done (`mark_done`).
@@ -168,7 +178,7 @@ never stops, delays or fails a book; never wait on a report.**
 ## 1. Text
 
 - The text is `content/dino/<stem>/story.md`; `book.json`'s `kind` says whether the book is a former starter (`"Starter"`: served by the store like the rest, also kept as a Debug-only test book in the app, and still stamped) or a store book.
-- **Write or retell the text with the `dino-storytelling` skill first**: one action per page, 10-18
+- **Write or retell the text with the `dino-storytelling` skill first**: one action per page, 10-18 (up to 26 when the book's minimum age is 5 or more, owner 2026-12-17)
   pages, split on lines holding only `---`, dialogue as `"...," said <Name>.` so speaker attribution
   casts voices.
 - Read every page against rule 1 before anything else. Rewrite what fails.
@@ -182,9 +192,10 @@ never stops, delays or fails a book; never wait on a report.**
   same book's `creditsByLanguage` first, else the usual form in that language (de "Äsop", fr "Ésope", fa «ازوپ»); write it so it fits the app's label ("Story by {0}", so "den Brüdern Grimm", not "Brüder Grimm" after "von").
   A Latin-script language keeps a personal name as written unless it has its own form. The builder (`Books.ReadInfo`) refuses a book that misses a name or language; `stamp` a starter after.
   **Slice 359: every book also gets a drawn back-cover picture** (`content/dino/<stem>/back-cover.jpg` and `high-res/back-cover.jpg`; `check` fails a book without `back-cover.jpg`). **The front cover and the back cover are made by the `dino-cover` skill** (`.claude/skills/dino-cover/SKILL.md`, Slice 607): a series book reuses the series design, any other book gets 5 ideas for the owner to pick first; its rules, prompt, checks and install steps live there, not here.
-- **Farsi first, with the English (owner, 2026-11-30).** A new book's first round is the English text, the picture plan and the Farsi translation (`translations/fa.json`); the owner reads both and listens to the Farsi before approving. The Farsi follows **`docs/books/fa-glossary.md`**: everyday Farsi words, not Arabic ones (sailor is «ملوان», never «بحری»), and **every name in the story written with its vowel marks** (سَندباد, حَسَن; the vowels as Farsi speakers say the name, not as the English spells it), because the voice cannot guess an unmarked name. The writer adds every name of the book, and every word the owner corrects, to the glossary in the same round, and uses the glossary's spelling everywhere in the book.
+- **Farsi first, with the English (owner, 2026-11-30).** A new book's first round is the English text, the picture plan and the Farsi translation (`translations/fa.json`); the owner reads both in `draft-review` (no audio), and listens to the Farsi only in `listening-review`, after "story approved". The Farsi follows **`docs/books/fa-glossary.md`**: everyday Farsi words, not Arabic ones (sailor is «ملوان», never «بحری»), and **every name in the story written with its vowel marks** (سَندباد, حَسَن; the vowels as Farsi speakers say the name, not as the English spells it), because the voice cannot guess an unmarked name. The writer adds every name of the book, and every word the owner corrects, to the glossary in the same round, and uses the glossary's spelling everywhere in the book.
 - The other 13 translations, **only after the user has read and approved the English and Farsi** (2026-11-17: a new book was translated before the user's read, then rewritten, and all 14 translations were lost). The writer translates them once the user says it is right. `dotnet run --project tools/dino/DinoReader.BookBuilder -- dump-pieces <stem>` writes `translations/pieces.json`;
   translate into `content/dino/<stem>/translations/<lang>.json` (every language in `UiLanguage.Supported`, 14 besides English).
+- **Every translation is by meaning, never word for word (owner, 2026-12-17).** It must make sense to the listener in that language: idioms, similes, figures of speech and sound words are rendered with what a native speaker would say (Farsi «قیافه‌ی عینِ سه روزِ بارونی» for "a face like three rainy days" meant nothing; it is «با یه قیافه‌ی گرفته و دَمَغ»). The reviewer rereads each language as its listener. The Farsi glossary (`docs/books/fa-glossary.md`) holds the fixed words: «tiptoed» is always «پاورچین پاورچین», «خیلی زود» never «زیادی زود», the rooster's call is «قوقولی قوقول».
 - Never move a `---` once pictures exist: the build fails when picture and page counts differ.
 
 ## 2. Art record
@@ -312,7 +323,7 @@ trousers or none).
 - [ ] A one-sided marking (a face patch, a spot over one eye) is on the same side as in the line-up, as the viewer sees it (`{#marking-side}`: flipped twice on gol-baghali-cat).
 - [ ] Every thing the page gives a number of has exactly that number, worn items included (four shoes means four visible shoes; one basket means one basket in the whole picture) (`{#counted-props}`: 13 tries).
 - [ ] The scene shows what the page text says, and nothing from another page.
-- [ ] Rule 1: nobody hurt, in pain, crying in fear, near fire or hot water; no teeth-bared menace.
+- [ ] Rule 1: nobody hurt, in pain or crying in fear; no teeth-bared menace (fire and breaking glass are fine when nobody is burned or cut).
 - [ ] No text, letters, words or signs anywhere (signatures included).
 - [ ] **Every character is whole above the 73% line** (at least the bottom 27% free of characters; prompts ask for 32%, the user, 2026-11-15) (heads, bodies, legs, feet, paws, tails, anything held). Never judge it without the line: run `pwsh .claude/skills/create-dino-story/line70.ps1 <picture>` (for a scratch candidate it uses the `<name>.small.jpg` beside it and writes the overlay beside it, or into `-OutDir <folder>`; for a picture whose path has a `\content\dino\` segment, in any checkout, it writes the small copy and overlay to `%TEMP%\line70\<12-hex hash of the full path>\`, never into the repo; `-OutDir` overrides both) and read the `<picture>.line70.png` whose path it prints (red line at 73%, bottom 27% tinted blue). Any part of any character in the tint fails the picture: that strip is where the app's words go. **Pages only: the front and back covers are never checked against the line** (no words lie over them; owner, 2026-12-10: "the 30% does not apply to the back and front covers"); the back cover keeps its own open-middle rule (prompts.md *Back cover*). Older books' `art.md` lines that say only "faces and action" are history; this checklist wins.
 - [ ] The bottom of the picture is still scene (ground, grass, flowers, water, floor), never a plain white or empty strip; the scene fills the whole frame, top and bottom.
