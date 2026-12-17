@@ -43,6 +43,9 @@ changes app code. The caller applies the pick (usually through `implement-slice`
   artifact assets in one publish. Capabilities: `{"assets":{}, "db":{"rules":[{"path":"answers","write":"user"}]}, "user":{}}`.
 - One card per question ("Default Norwegian voice", "Dino narrator, woman", ...): every candidate in a row with
   play, and one choice (radio) plus an optional note. A "Done" button writes `answers/<question>` and `answers/done`.
+- **Farsi audio plays at 1.75x, always (owner, 2026-12-17: "1x is too slow").** On every owner listening page, each audio element
+  (every language the page plays, Farsi above all) gets `playbackRate = 1.75` set at `loadedmetadata`, at `play` and at
+  `ratechange` (the browser resets the rate on load, and the owner's own change is put back), and the page says "plays at 1.75x".
 - Order the candidates randomly but the same for every question, so the first one isn't favoured.
 - Earlier picks for the same question (from the slice file) are shown preselected and labelled "your earlier pick".
 
