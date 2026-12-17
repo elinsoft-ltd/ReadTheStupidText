@@ -27,6 +27,8 @@
 2. [x] Tests use the constant and have the `"Destination Seagull Island"` -> 3 lines case: already on main (`StoreStoryTests.cs:369-374`, no edit needed). `StoreStoryTests` 172/172 green here, with `destination-seagull-island` in the folder.
 3. [x] Item 3's check: no book's `book.json` or folder holds a `CoverStyle`; all 20 `content/dino/*` folders (16 store, the rest starters) have both `cover.jpg` and `cover-thumb.jpg`, and `CoverBytes` draws the plain colour cover only when a story has no picture cover. So every shipped book uses its drawn cover and the 11-letter limit changes no existing store cover. The per-book `CoverStyle` value itself is set when the story is built, not stored in the folder, so it was not read per book.
 
+*Not yet verified (added by Slice 668 item 17):* item 1's centring was ticked from arithmetic only (an 11-letter line is 260 px wide, 14 px each side); no rendered cover was looked at. A rendered "Destination Seagull Island" plain cover, the 11-letter line inside the 288 px edge and centred, still needs a look (`[session]` check in `docs/plan/unverified.md`).
+
 ## Test plan
 - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter StoreStoryTests` green.
 - A rendered "Destination Seagull Island" cover, the 11-letter line inside the 288 px edge.
