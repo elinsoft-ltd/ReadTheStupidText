@@ -438,12 +438,11 @@ Store forms (Claude drafts and fills them in the signed-in browser; the user rev
 | `H.NotifyIcon.WinUI` | tray icon | MIT |
 | `org.k2fsa.sherpa.onnx` | neural TTS runtime | Apache-2.0 |
 | Supertonic-3 voice model (`VoiceModel/`) | neural voices | Sample code MIT (`VoiceModel/LICENSE`); the model weights are **BigScience OpenRAIL-M** per the Hugging Face model card and its `LICENSE` file (checked 2026-10-25; this row said Apache-2.0 before). See "Supertonic weights licence" below |
-| Kokoro-82M v1.0 voices (downloaded storyteller pack `kokoro-en`, Dino only, not in the package; sherpa-onnx int8 build `kokoro-int8-multi-lang-v1_0`) | English storyteller voices | Apache-2.0 (model card, checked 2026-10-25; the licence text is in the pack as `LICENSE-Kokoro-Apache-2.0`) |
 | Piper `fa_IR` "ganji_adabi" voice, the default (downloaded Persian pack `piper-fa`, not in the package) | Persian neural voice | Model MIT, voice data CC0 1.0 ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/main/fa/fa_IR/ganji_adabi/medium); model card). Fine-tuned from `ganji`, itself fine-tuned from `amir` (dataset `SadeghK/datacula-pertts-amir`, Apache-2.0, so the pack keeps that attribution) |
 | Piper `fa_IR` "ganji" voice (same pack) | Persian neural voice | Model MIT, voice data CC0 1.0 ([rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/main/fa/fa_IR/ganji/medium); its own site `tts.datacula.com` did not respond on 2026-10-22, so CC0 rests on the Piper model card) |
 | "Mana" Persian Piper voice (same pack; no sherpa-onnx build, so metadata and int8 quantization are added in `packs.yml`) | Persian neural voice | Model MIT ([MahtaFetrat/Mana-Persian-Piper](https://huggingface.co/MahtaFetrat/Mana-Persian-Piper)), data CC0 ([MahtaFetrat/Mana-TTS](https://huggingface.co/datasets/MahtaFetrat/Mana-TTS), released by the Nasl-e-Mana magazine) |
 | Piper `fa_IR` "gyro" voice (same pack) | Persian neural voice | Model MIT ([gyroing/Persian-Piper-Model-gyro](https://huggingface.co/gyroing/Persian-Piper-Model-gyro)), data CC0 (Kaggle `magnoliasis/persian-tts-dataset-male`) |
-| espeak-ng data (inside the downloaded Persian, Norwegian and Kokoro storyteller packs only) | phonemizer data the Piper voice needs | GPL-3.0-or-later; corresponding source: <https://github.com/espeak-ng/espeak-ng> |
+| espeak-ng data (inside the downloaded Persian and Norwegian packs only) | phonemizer data the Piper voice needs | GPL-3.0-or-later; corresponding source: <https://github.com/espeak-ng/espeak-ng> |
 | MeloTTS `zh_en` (downloaded Chinese pack `melo-zh-en`, not in the package) | Chinese + English neural voice | MIT (MyShell.ai; see the `LICENSE` inside the pack) |
 | PaddleOCR PP-OCR detection and recognition models (downloaded OCR packs `ocr-latin`, `ocr-cyrillic`, `ocr-arabic`, `ocr-cjk`, not in the package; ONNX conversion by [monkt/paddleocr-onnx](https://huggingface.co/monkt/paddleocr-onnx)) | on-device text recognition for scans (Android and iOS) | Apache-2.0 (PaddlePaddle Authors; see the `LICENSE` inside each pack) |
 | Opus-MT translation models (downloaded translation packs `translation-<from>-<to>`, not in the package; Marian encoder/decoder, int8 ONNX conversion by [Xenova](https://huggingface.co/Xenova)) | offline translate-before-read (Windows) | CC-BY-4.0 (Helsinki-NLP / OPUS-MT, https://github.com/Helsinki-NLP/Opus-MT; converted and quantised to int8; see the `LICENSE` inside each pack) |
@@ -464,11 +463,6 @@ source in the pack's `LICENSE`). It is never in the repository, the MSIX, the AA
 or the `.ipa`, and the app only passes its folder path to the engine (a
 data-file use at arm's length), so the Store package itself stays free of GPL
 code. Check this by unzipping the app package: there is no `espeak-ng-data`.
-
-The same exception covers the Kokoro storyteller pack `kokoro-en` (Slice 114, Decision 119): Dino's
-English storyteller voices run on espeak-ng phonemes, so that pack carries the GPL-3.0 espeak-ng data inside its zip
-only, with its licence text (`LICENSE`) and the source link (`SOURCE`), and the app only passes its folder path to the
-engine. Check this by unzipping the app package: still no `espeak-ng-data`.
 
 **Supertonic weights licence (found 2026-10-25, Slice 114).** The Supertonic-3 model card and the `LICENSE` file in
 `Supertone/supertonic-3` on Hugging Face say the weights are BigScience OpenRAIL-M (the repo's own `LICENSE` is MIT
@@ -835,15 +829,14 @@ submission: the manifest `DisplayName` must match a reserved name.
 | Capability | Type | Justification |
 | --- | --- | --- |
 | `runFullTrust` | restricted | The standard capability of a packaged WinUI 3 / MAUI desktop app (the MSIX entry point is a full-trust process). Dino Reader uses no Win32 reach beyond that: no tray, no hotkey, no reading of other apps. |
-| `internetClient` | standard | Downloads the voice pack for the language the user chooses (an anonymous HTTPS file download from this project's GitHub Releases, `packs-<n>`). No story text, image or identifier is ever sent; once a pack is installed the app needs no network. Partner Center justification: "Downloads the text-to-speech voice for the language the user chooses." |
+| `internetClient` | standard | Downloads the books, their pre-made audio and the music pack the user chooses (an anonymous HTTPS file download). No story text, image or identifier is ever sent for it; once a book is downloaded the app needs no network to read it. Partner Center justification (reworded 2026-12-17 in Slice 663; the console copy is not changed by this edit): "Downloads the story books and audio the user chooses." |
 
 File and photo picking go through the system pickers (no `broadFileSystemAccess`, no pictures library
 capability). Pictures are read on the device with `Windows.Media.Ocr`; PDFs are rendered with
 `Windows.Data.Pdf`. Windows has no document scanner, so the Scan tile is shown inert.
 
 **Third-party components and licenses.** Same stack as Read The Stupid Text (see the table above):
-`org.k2fsa.sherpa.onnx` (Apache-2.0) with the downloaded Supertonic-3 pack (Apache-2.0), `PdfPig`
-(Apache-2.0), `DocumentFormat.OpenXml` (MIT), Windows App SDK and .NET MAUI (MIT), and the bundled
+`PdfPig` (Apache-2.0), `DocumentFormat.OpenXml` (MIT), Windows App SDK and .NET MAUI (MIT), and the bundled
 Fredoka, Andika and Vazirmatn fonts (SIL OFL 1.1, texts in `src/Dino/DinoReader.App/Licenses/`). No GPL/LGPL
 component ships in the package.
 

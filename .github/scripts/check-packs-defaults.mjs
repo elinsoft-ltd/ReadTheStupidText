@@ -76,6 +76,13 @@ export function findLowerDefaults(defaults, catalog) {
     return problems.concat(findUnmappedPacks(catalog));
 }
 
+// A RETIRED_PACKS id the pinned catalog no longer lists is dead weight: the packs release moved on, so the entry is dropped (Slice 663 B6c).
+export function findStaleRetiredPacks(catalog) {
+    return RETIRED_PACKS
+        .filter((id) => !catalog.some((pack) => pack.id === id))
+        .map((id) => `${id}: listed in RETIRED_PACKS but the pinned catalog no longer lists it; drop it from RETIRED_PACKS in check-packs-defaults.mjs`);
+}
+
 function findUnmappedPacks(catalog) {
     return catalog
         .filter((pack) => !RETIRED_PACKS.includes(pack.id))
@@ -169,7 +176,9 @@ async function main() {
     if (Object.keys(defaults).length === 0) {
         throw new Error(`${WORKFLOW_PATH}: no *_pack_version input defaults were read (indentation changed?)`);
     }
-    const problems = findLowerDefaults(defaults, await loadCatalog(url, packsJsonPath))
+    const catalog = await loadCatalog(url, packsJsonPath);
+    const problems = findLowerDefaults(defaults, catalog)
+        .concat(findStaleRetiredPacks(catalog))
         .concat(findConditionalEnvReads(readFileSync(WORKFLOW_PATH, 'utf8')));
     for (const problem of problems) {
         console.error(`::error file=${WORKFLOW_PATH}::${problem}`);

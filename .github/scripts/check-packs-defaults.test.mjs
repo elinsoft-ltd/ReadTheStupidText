@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { findConditionalEnvReads, findLowerDefaults, readCatalogUrl, readDefaults, INPUT_PACKS, RETIRED_PACKS, UNVERSIONED_INPUT_PACKS } from './check-packs-defaults.mjs';
+import { findConditionalEnvReads, findLowerDefaults, findStaleRetiredPacks, readCatalogUrl, readDefaults, INPUT_PACKS, RETIRED_PACKS, UNVERSIONED_INPUT_PACKS } from './check-packs-defaults.mjs';
 
 const CATALOG = [
     { id: 'supertonic-3', version: '4' },
@@ -134,6 +134,14 @@ test('a retired pack in the pinned catalog is not reported, an unknown one still
     assert.ok(RETIRED_PACKS.includes('kokoro-en'));
     assert.deepEqual(findLowerDefaults(defaults, CATALOG), []);
     assert.equal(findLowerDefaults(defaults, [...CATALOG, { id: 'mystery-pack', version: '1' }]).length, 1);
+});
+
+test('a retired pack the pinned catalog no longer lists is reported so its RETIRED_PACKS entry is dropped', () => {
+    assert.deepEqual(findStaleRetiredPacks(CATALOG), []);
+    const withoutKokoro = CATALOG.filter((pack) => pack.id !== 'kokoro-en');
+    const problems = findStaleRetiredPacks(withoutKokoro);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /kokoro-en.*drop it from RETIRED_PACKS/);
 });
 
 test('the real packs.yml reads no conditionally exported env var bare', () => {

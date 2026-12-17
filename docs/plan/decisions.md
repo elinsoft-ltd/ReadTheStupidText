@@ -56,23 +56,23 @@ Decisions 1-99 are in [notes/decisions-001-099.md](notes/decisions-001-099.md) (
     uploads; mic only behind the grown-up gate; a recorded page always plays the recording. (Slice 111)
 116. **Dino store age range and author (Batch 22).** `ageMin`/`ageMax`/`author` in `meta.json`,
     chips for Play's bands 5 & under, 6-8, 9-12, filtered on the device. (Slice 112)
-117. **Dino voice flavours per character (Batch 23).** Small, Big, Bouncy, Sleepy or Normal (pitch
+117. *Superseded by Slice 246/278/663: Dino plays pre-made Gemini TTS clips; there is no cast screen or flavour.* **Dino voice flavours per character (Batch 23).** Small, Big, Bouncy, Sleepy or Normal (pitch
     and pace), guessed from the character, editable on the cast screen; narrator at a storyteller pace. (Slice 113)
-118. **A downloadable `kokoro-en` pack for Dino English (Batch 23).** Kokoro storyteller voices when
+118. *Superseded by Slice 246/278/663: Dino has no voice pack; the pack is no longer built.* **A downloadable `kokoro-en` pack for Dino English (Batch 23).** Kokoro storyteller voices when
     installed, Supertonic otherwise; RTST unchanged. (Slice 114)
-119. **The espeak-ng GPL exception covers `kokoro-en` (Batch 23)**, same scope as `piper-fa`. (Slice 114)
-120. **The storyteller pack is Dino's default voice (Batch 24).** Downloaded by itself over Wi-Fi on
+119. *Superseded by Slice 663: `kokoro-en` is gone; the exception now covers `piper-fa` and `piper-nb` only.* **The espeak-ng GPL exception covers `kokoro-en` (Batch 23)**, same scope as `piper-fa`. (Slice 114)
+120. *Superseded by Slice 246/278/663: no storyteller pack.* **The storyteller pack is Dino's default voice (Batch 24).** Downloaded by itself over Wi-Fi on
     launch when missing ("Download now" for mobile data); the offer card, "Hear one" and "Use Dino's
     first voices" are removed. (Slice 115)
-121. **One re-cast of every Dino book when the storyteller pack lands (Batch 24)**, hand-picked voices
+121. *Superseded by Slice 246/278/663: no storyteller pack, no re-cast.* **One re-cast of every Dino book when the storyteller pack lands (Batch 24)**, hand-picked voices
     included (genders and flavours kept), replacing Slice 114's keep-Edited rule. (Slice 115)
-122. **Dino's cast is a list of storyteller characters in every language (Batch 24).** About 16-20 per
+122. *Superseded by Slice 246/278/663: the roster is deleted; a book's voices are its Gemini `audio-cast.json`.* **Dino's cast is a list of storyteller characters in every language (Batch 24).** About 16-20 per
     language, each a voice plus a flavour plus a local kid-friendly name, on the language's best engine;
     engine and Supertonic (Overlord) names are never shown; Dino casts, a grown-up swaps. (Slice 116)
 123. **Dino animal characters say their sound about every 2-3 of their lines (Batch 24)**, in their own
     voice, per-language word lists, never when the line already has it, not on narration; a per-story
     switch, on by default. (Slice 117)
-124. **The storyteller pack serves Spanish, French and Portuguese if it speaks them well (Batch 24)**;
+124. *Superseded by Slice 246/278/663: no storyteller pack.* **The storyteller pack serves Spanish, French and Portuguese if it speaks them well (Batch 24)**;
     Japanese and Chinese only if the same check passes. (Slice 118)
 125. **Claude illustrates Dino books by driving the Gemini web app in the user's Chrome (Batch 25).** One character
     chat per book (sheets, line-up), then fresh page chats with the line-up pasted in and outfits spelled out, at most 3
@@ -163,7 +163,7 @@ Decisions 1-99 are in [notes/decisions-001-099.md](notes/decisions-001-099.md) (
 
 167. **Dino's grown-up settings live behind one gear, one sub-page per setting (Batch 37).** User, 2026-10-28: a gear always on the shelf opens Settings after the grown-up gate; rows Language, Narrator voice, Reading speed, Animal sounds, Usage counts, Backup, About & updates, each its own page, and nothing unrelated to language sits on the Language page. The store is never a settings row (it stays a grown-up shelf button, ready for paid stories). "Free stories" becomes "More stories". The narrator page shows only the current language; picks stay saved per language. (Slice 172: docs/plan/slices/172-dino-settings-gear.md)
 
-168. **Dino stories can be in up to three languages, and the kid switches between them (Batch 37).** User, 2026-10-28: the app language is the main story language and can't be removed; the parent adds up to two side languages at the end of the intro wizard or in Settings > Story languages; their voice packs download at once, ML Kit packs only with the first own book. A flag button on the reading page (only with 2-3 languages, hidden for recorded, original-text and Windows own books) switches text, voice and title for every book and is remembered. The shelf, store and grown-up screens stay in the main language. New closed-list usage events: `story_languages_set`, `story_language_added`, `story_language_switched`, `voice_pack_download`. (Slice 173: docs/plan/slices/173-dino-kid-story-languages.md)
+168. **Dino stories can be in up to three languages, and the kid switches between them (Batch 37).** User, 2026-10-28: the app language is the main story language and can't be removed; the parent adds up to two side languages at the end of the intro wizard or in Settings > Story languages; (superseded in part by Slice 246/278/663: Dino downloads no voice pack, every language's audio is pre-made) their voice packs download at once, ML Kit packs only with the first own book. A flag button on the reading page (only with 2-3 languages, hidden for recorded, original-text and Windows own books) switches text, voice and title for every book and is remembered. The shelf, store and grown-up screens stay in the main language. New closed-list usage events: `story_languages_set`, `story_language_added`, `story_language_switched`, `voice_pack_download`. (Slice 173: docs/plan/slices/173-dino-kid-story-languages.md)
 
 169. **Dino's reading screen follows the user's Claude Design mock, and back never closes the app by surprise (Batch 37).** User, 2026-10-28: a flat play button matching previous/next; in landscape the text gets the larger share and the controls move to a slim strip on the right edge; no parents' button on the reading screen; auto-scroll fixed in Picture + text and Text only. The kids' shelf is home: back from grown-up mode or Settings always lands there, and back on the kids' shelf (Android) asks Stay/Close before exiting. (Slice 174: docs/plan/slices/174-dino-reading-screen-and-back-button.md)
 

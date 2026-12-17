@@ -105,7 +105,7 @@ dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj
 
 ## Licence, versions and signing (detail in `.github/CLAUDE.md`)
 
-- **MIT.** No GPL/LGPL components. Only exception: espeak-ng data (GPL-3.0) inside the downloaded `piper-fa`, `piper-nb` and `kokoro-en` packs, never in the repo or a package. CC-BY-SA only for downloaded packs (`translation-en-ja`). Supertonic-3 weights are OpenRAIL-M: keep the pack's `LICENSE-OpenRAIL-M` + `NOTICE`.
+- **MIT.** No GPL/LGPL components. Only exception: espeak-ng data (GPL-3.0) inside the downloaded RTST `piper-fa` and `piper-nb` packs, never in the repo or a package. CC-BY-SA only for downloaded packs (`translation-en-ja`). Supertonic-3 weights are OpenRAIL-M: keep the pack's `LICENSE-OpenRAIL-M` + `NOTICE`.
 - **Every merge to `main` that touches app code ships a version** (GitVersion from tags; docs-only merges cut none). `main` defaults to a patch bump; add `+semver: minor`, `+semver: major` or `+semver: none` in a commit message to change it.
 - **CI stays unsigned;** the Microsoft Store re-signs on publish.
 
