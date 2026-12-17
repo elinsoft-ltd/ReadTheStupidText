@@ -1,7 +1,7 @@
 # Slice 320 item 6 (L209, L346): Settings held sideways in Farsi (right to left). The English flow dino-landscape-settings.yaml taps "Animal sounds" and waits on English text, so its Farsi copy proved nothing about the layout; this one
 # uses only AutomationIds (SettingsTitle, SettingsReadingSpeedRow, GrownUpBack, GalleryDone, CornerTabBooks). Slice 325 part B made Settings one list tab with sub-pages opening inside it (back arrow, no Done), so it checks the
 # list beside the rail, a row opening its page with the back arrow, a turn upright and back, and the back arrow returning to the list; the shot is for the by-eye check that the list is mirrored as designed. A second row has no
-# AutomationId yet (only Reading speed and Report a problem have one). The set-language hook switches the screens (voice=0: no voice-pack start); the last step puts English back.
+# AutomationId yet (only Reading speed and Report a problem have one). The set-language hook switches the screens (voice=0 is ignored: Dino has no voice pack); the last step puts English back.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK set-language ok fa
 # expect-log: HOOK enter-grown-up ok
@@ -21,7 +21,7 @@ onFlowComplete:
         voice: "0"
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow needs only the starter shelf and the Settings list, no own book or voice pack.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow needs only the starter shelf and the Settings list, no own book or voice pack.
     clearState: true
     arguments:
       cmd: skip-first-run

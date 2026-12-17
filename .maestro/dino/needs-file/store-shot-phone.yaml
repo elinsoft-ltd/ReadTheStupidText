@@ -124,7 +124,7 @@ onFlowComplete:
     visible:
       id: StoryTile
     timeout: 60000
-# Shot 4: the same page as shot 2 in Spanish. set-language switches the screens (skip-first-run lang=fa does not); voice=0 starts no voice pack. There is no fall back to another language: missing Spanish screens fail the flow.
+# Shot 4: the same page as shot 2 in Spanish. set-language switches the screens (skip-first-run lang=fa does not); voice=0 is ignored, Dino has no voice pack. There is no fall back to another language: missing Spanish screens fail the flow.
 - launchApp:
     stopApp: false
     arguments:

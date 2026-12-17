@@ -80,7 +80,7 @@ jobs:
       PACKAGE_NAME: DinoReader
       VERSION: ${{ inputs.version }}
     steps:
-      # No LFS: the package carries no voice model (voice packs download at runtime).
+      # No LFS: the package carries no voice model (Dino has no voice pack; its audio is pre-made).
       - name: Checkout
         uses: actions/checkout@v7
 

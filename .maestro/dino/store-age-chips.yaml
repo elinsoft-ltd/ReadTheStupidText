@@ -9,7 +9,7 @@ appId: uk.sirous.dinoreader.dbg
 name: Store age chips show only bands with books and switching never crashes
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow only reads the store list, downloads nothing and needs no own book or voice pack.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow only reads the store list, downloads nothing and needs no own book or voice pack.
     clearState: true
     arguments:
       cmd: skip-first-run
