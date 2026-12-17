@@ -87,6 +87,7 @@ Part A, from review: when the store answers at Buy time without the book's produ
 **Waits for:** A, B
 
 - [ ] **C1.** With no live and no saved price after all retries, the store page shows "Prices couldn't load. Check your internet and try again." with a Try again button (in place of the red per-book note), and free books stay readable. BILLING_UNAVAILABLE shows the same message with Try again. New string in all 15 app languages. Same on Android, iOS and Windows.
+- [ ] **C2.** (promoted from `reviews/647a-medium2.md` finding 1, rated important by the review fork and downgraded by the builder; Slice 654 item 16) When the network comes back, the price read gets one switch fetch and no short retry: a second failure after the connection is back waits for resume, a new book list or the store page. Run the short retry schedule (`PriceReadRetry`) again on network back, with a test. Check: a unit test of the retry on network back.
 
 **D. Honest counts**
 

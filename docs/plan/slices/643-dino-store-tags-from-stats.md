@@ -103,6 +103,7 @@ Any start after a finish counts as replayed, a single tapped sentence included (
 - Skipped #2 (`reviews/s643b-medium.md`): "read every metric, the new play rows included" - small, and the gate sends only important findings to a fix; `worker/stats.ts` is outside this part's diff
 - Skipped #3 (`reviews/s643b-medium.md`): "outside the try in `BookPlayNotes`, on the read-start path" - small, and the gate sends only important findings to a fix
 - Skipped #4 (`reviews/s643b-medium.md`): "keeps the effective date of 10 December 2026" - small, and the gate sends only important findings to a fix
+  - Slice 654 item 28 (2026-12-17): that reason was weak. `site/dino/privacy.html` line 30 still says "Effective date: 10 December 2026" though the page now lists the new play counts. Open: bump the date in a change that touches `site/`; the deployed Worker files and privacy page are read live under the `[cloud]` line in `docs/plan/unverified.md`.
 - Skipped #5 (`reviews/s643b-medium.md`): "After a rollback of the Worker, days that already hold play rows stop refreshing downloads and listens." - small, and the gate sends only important findings to a fix
 - Skipped #3 (`reviews/s643a-high.md`): "The Hot colour tokens are now unused, and the Recommended tokens now paint Kids' favourite." - small; `App.xaml` is outside part A
 - review read: `reviews/s643c-high.md` findings 3/3 "After the first daily run, a newly published book has no New badge, and sorts below every tagged book, for up to 24 hours."

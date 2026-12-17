@@ -13,6 +13,7 @@ public sealed class StoreClientQuickSwitchWiringTests
     private const long StandardBytes = 4_140_000;
     private const long HdBytes = 40_000_000;
     private static readonly TimeSpan Check = TimeSpan.FromMilliseconds(40);
+    private const double BytesPerSecond = 2_500_000;
 
     private enum Landed { StandardKept, QuickSwitched, Cancelled }
 
@@ -121,13 +122,15 @@ public sealed class StoreClientQuickSwitchWiringTests
             : Item("/d?quick", listedBytes: StandardBytes, bytes: StandardBytes, hdBytes: HdBytes);
         Landed expected = size == PictureSize.Standard ? Landed.StandardKept : Landed.QuickSwitched;
 
+        // Slice 654 item 11: the bytes follow the real elapsed time (2.5 MB/s), so a delay that runs late on a busy machine cannot change the measured speed (a fixed 100 kB after a late delay read as slow and switched Standard).
         var (landed, _) = await RunAsync(shown, size, allowQuick: true, CancellationToken.None, async (watch, token) =>
         {
-            await Task.Delay(Check / 2, token);
-            watch!.Observe(100_000); // the check time passes, and the next tick judges
-            await Task.Delay(Check * 3, token);
-            watch.Observe(100_000);
-            await Task.Delay(Check * 3, token);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (clock.Elapsed < Check * 6)
+            {
+                watch!.Observe((long)(clock.Elapsed.TotalSeconds * BytesPerSecond));
+                await Task.Delay(TimeSpan.FromMilliseconds(5), token);
+            }
         });
 
         Assert.Equal(expected, landed);
