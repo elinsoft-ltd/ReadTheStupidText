@@ -55,6 +55,8 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	private static readonly Color OffTrackInk = Color.FromArgb("#8a8399");
 
 	private readonly MusicPackStore _pack;
+	private readonly MusicDownloadQueue _queue;
+	private MusicPackCard _shownCard;
 	private readonly BackgroundMusic _music;
 	private readonly MusicPreview _preview;
 	private readonly VerticalStackLayout _packArea = new() { Spacing = 10 };
@@ -65,13 +67,12 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	private readonly Label _loudWord = new() { FontSize = 13, TextColor = DinoTokens.Get(DinoTokens.Body), VerticalOptions = LayoutOptions.Center };
 	private MusicPlaylist? _playlist;
 	private string? _dragging;
-	private CancellationTokenSource? _fetch;
-	private bool _failed; // the last music download failed (not cancelled, not skipped)
 
-	public MusicSettingsPage(MusicPackStore pack, BackgroundMusic music, MusicPreview preview, ExternalActivityGuard external, GrownUpMode grownUp)
+	public MusicSettingsPage(MusicPackStore pack, MusicDownloadQueue queue, BackgroundMusic music, MusicPreview preview, ExternalActivityGuard external, GrownUpMode grownUp)
 		: base(AppResources.Music_Title)
 	{
 		_pack = pack;
+		_queue = queue;
 		_music = music;
 		_preview = preview;
 		_external = external;
@@ -87,25 +88,21 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	{
 		base.OnAppearing();
 		_pack.Changed += OnPackChanged;
+		_queue.TrackChanged += OnQueueChanged;
+		_queue.PassFinished += OnQueueChanged;
+		_queue.PassStarted += OnQueueChanged;
 		_preview.Changed += OnPreviewChanged;
 		MusicSettings.Own.Clean();
 		StartPreviewClock();
-		RenderPack();
-		FetchIfDinosWanted();
-	}
-
-	// Dino's pack is downloaded only while its tracks are part of the choice: "Only mine" works without it, and its wait would not show.
-	private void FetchIfDinosWanted()
-	{
-		if (MusicSettings.Choice == MusicChoice.DinoAndMine && _pack.Installed is null)
-		{
-			StartFetch();
-		}
+		RenderPack(); // Slice 656c: the tracks download from app start (MusicDownloadQueue); the page only shows what is on the phone
 	}
 
 	protected override void OnDisappearing()
 	{
 		_pack.Changed -= OnPackChanged;
+		_queue.TrackChanged -= OnQueueChanged;
+		_queue.PassFinished -= OnQueueChanged;
+		_queue.PassStarted -= OnQueueChanged;
 		_preview.Changed -= OnPreviewChanged;
 		StopPreviewClock();
 		_preview.Stop(); // decision 31: leaving the page stops the preview
@@ -119,13 +116,22 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		UpdatePreviewBar();
 	});
 
+	// The queue reports every 5% step; the page redraws only when the wait or failure card would change.
+	private void OnQueueChanged() => MainThread.BeginInvokeOnMainThread(() =>
+	{
+		if (PackCardNow() != _shownCard)
+		{
+			RenderPack();
+		}
+	});
+
+	private void OnQueueChanged(string trackId) => OnQueueChanged();
+
 	private void OnPreviewChanged() => MainThread.BeginInvokeOnMainThread(() =>
 	{
 		RenderPack();
 		UpdatePreviewBar();
 	});
-
-	private void StartFetch() => _ = BackgroundWork.Run(FallbackArea.Pack, FetchAsync, FallbackReason.PackFailed);
 
 	private static Border Card(View content, Thickness? padding = null) => new()
 	{
@@ -235,12 +241,15 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		_packArea.Children.Clear();
 		MusicInstalled? installed = _pack.Installed;
 		bool dinos = MusicSettings.Choice == MusicChoice.DinoAndMine;
+		_shownCard = MusicPackCard.None;
 		if (dinos && installed is null)
 		{
-			AddPackState();
+			// no track is on the phone yet: the spinner only while the queue works (part D shows each row's own state); the failure text when it has ended its first pass with no list or every track waits to be retried
+			_shownCard = PackCardNow();
+			_packArea.Children.Add(_shownCard == MusicPackCard.Wait ? WaitCard() : FailedCard());
 		}
 
-		_playlist = MusicSettings.Playlist(installed?.Manifest);
+		_playlist = MusicSettings.Playlist(installed);
 		bool hasTracks = _playlist.Order.Count > 0;
 		if (hasTracks)
 		{
@@ -262,18 +271,6 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 			}
 
 			AddCredits(installed);
-		}
-	}
-
-	private void AddPackState()
-	{
-		if (_fetch is not null)
-		{
-			_packArea.Children.Add(WaitCard());
-		}
-		else if (_failed)
-		{
-			_packArea.Children.Add(FailedCard());
 		}
 	}
 
@@ -312,10 +309,8 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 
 		MusicSettings.Choice = choice;
 		_preview.Stop();
-		_preview.DropUnlessListed(MusicSettings.Playlist(_pack.Installed?.Manifest).Order); // the bar follows the choice
+		_preview.DropUnlessListed(MusicSettings.Playlist(_pack.Installed).Order); // the bar follows the choice
 		_music.SettingsChanged();
-		FetchIfDinosWanted();
-
 		RenderPack();
 		UpdatePreviewBar();
 		return Task.CompletedTask;
@@ -446,15 +441,10 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 			_preview.Stop();
 		}
 
-		bool wasOnlyMine = MusicSettings.Choice == MusicChoice.OnlyMine;
 		_music.RemoveOwn(track.Id);
 		RenderPack();
 		_preview.DropUnlessListed(_playlist!.Order);
 		UpdatePreviewBar();
-		if (wasOnlyMine)
-		{
-			FetchIfDinosWanted(); // removing the last own track switched back to "Dino's and mine"
-		}
 	});
 
 	[System.Diagnostics.Conditional("DEBUG")]
@@ -466,43 +456,18 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 #endif
 	}
 
+	// One pure rule over the queue's own state (MusicDownloadQueue.CardFor): so a queue event compares like with like.
+	private MusicPackCard PackCardNow() =>
+		MusicDownloadQueue.CardFor(MusicSettings.Choice == MusicChoice.DinoAndMine, _pack.Installed is not null, _queue.FirstPassDone, _queue.Running);
+
+	// The queue keeps trying (decision 4), so the failure text has no button; it shows only while no track list is known.
+	private Border FailedCard() => Card(OwnScript.InOwnScript(Helper(AppResources.Music_GetFailed)));
+
 	private Border WaitCard()
 	{
-		var cancel = new Label { Text = AppResources.Common_Cancel, FontSize = HelperSize, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Brand), VerticalOptions = LayoutOptions.Center };
-		Taps.AddTap(cancel, () => { _fetch?.Cancel(); return Task.CompletedTask; }); // no-tap-count: stops the music download the page started
-		var row = new HorizontalStackLayout { Spacing = 12, Children = { new ActivityIndicator { IsRunning = true, Color = DinoTokens.Get(DinoTokens.Brand), VerticalOptions = LayoutOptions.Center }, OwnScript.InOwnScript(Helper(AppResources.Music_Getting)), cancel } };
+		// Slice 656c: the queue downloads in the background and keeps trying (decision 4), so this wait has no Cancel and no failure text; the rows with their own states are Slice 656d.
+		var row = new HorizontalStackLayout { Spacing = 12, Children = { new ActivityIndicator { IsRunning = true, Color = DinoTokens.Get(DinoTokens.Brand), VerticalOptions = LayoutOptions.Center }, OwnScript.InOwnScript(Helper(AppResources.Music_Getting)) } };
 		return Card(row);
-	}
-
-	// The failure text only shows after a real failed try, with a Retry beside it; a pack that was never tried (a cancel) shows nothing.
-	private Border FailedCard()
-	{
-		var retry = new Label { Text = AppResources.StoryLanguages_Retry, FontSize = HelperSize, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Brand), VerticalOptions = LayoutOptions.Center };
-		Taps.AddTap(retry, () => { StartFetch(); return Task.CompletedTask; }); // no-tap-count: tries the music download again
-		return Card(new VerticalStackLayout { Spacing = 8, Children = { OwnScript.InOwnScript(Helper(AppResources.Music_GetFailed)), retry } });
-	}
-
-	private async Task FetchAsync()
-	{
-		if (_fetch is not null)
-		{
-			return;
-		}
-
-		_fetch = new CancellationTokenSource();
-		_failed = false;
-		RenderPack();
-		try
-		{
-			MusicInstall result = await _pack.EnsureAsync(_fetch.Token);
-			_failed = result is MusicInstall.Failed or MusicInstall.NotFound;
-		}
-		finally
-		{
-			_fetch.Dispose();
-			_fetch = null;
-			RenderPack();
-		}
 	}
 
 	// "When a track ends": a small label over a white pill with two segments, the chosen one filled with the brand colour.
@@ -589,7 +554,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	// The pack's credit lines (the Tri-Tachyon line among them), centred under the list.
 	private void AddCredits(MusicInstalled installed)
 	{
-		foreach (string credit in installed.Manifest.Credits)
+		foreach (string credit in _pack.Credits)
 		{
 			_packArea.Children.Add(new Label { Text = credit, FontSize = 11, TextColor = DinoTokens.Get(DinoTokens.Body), HorizontalTextAlignment = TextAlignment.Center });
 		}

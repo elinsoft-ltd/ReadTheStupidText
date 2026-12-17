@@ -453,7 +453,10 @@ public sealed class ShelfAudioPacks
 			MarkPlanned(run);
 			if (work is not null)
 			{
-				await FetchAllAsync(run, work, cancel);
+				using (BookDownloadSignal.Shared.Begin()) // Slice 656c: books go first, the music queue pauses while a shelf book's audio downloads
+				{
+					await FetchAllAsync(run, work, cancel);
+				}
 			}
 		}
 		catch (OperationCanceledException)
