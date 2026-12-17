@@ -12,8 +12,10 @@ Each book is one row. It moves through these states, in this order:
 | State | What it means | Who moves it on |
 |---|---|---|
 | `planned` | We agree on what to make: the source tale and how it will be retold. | Coordinator, when it starts the text |
-| `transcribed` | The writer wrote the revised English and the Farsi; the Farsi voice is rendered. The owner reads the English and the Farsi and listens to the Farsi on one page. The book stays here through every round of corrections. | Owner: "text approved" |
-| `text-approved` | The owner approved the English and the Farsi. The other 13 translations start. | Coordinator, when all 14 translations pass |
+| `draft-review` | The writer wrote the English and the Farsi text and listed what it changed from the original tale; voice suggestions are ready. **No audio yet.** The owner reads the text on one review page, corrects it and picks the voices. The book stays here through every round of corrections. | Owner: "story approved" (text and characters OK) |
+| `story-approved` | The owner approved the English, the Farsi text and the characters' voices. The coordinator now renders the Farsi audio. | Coordinator, when the Farsi audio is rendered and the listening page is sent |
+| `listening-review` | The Farsi audio exists. The owner listens, corrects the reading and the Farsi text. The book stays here through every round of corrections. | Owner: "text approved" |
+| `text-approved` | The owner approved the Farsi reading and text. The other 13 translations start. | Coordinator, when all 14 translations pass |
 | `translated` | All 15 languages are written. The book waits for the illustration slot. | Coordinator, when the slot is free |
 | `illustrating` | Pictures are being drawn. **Only one book is ever in this state.** | Coordinator, when the full picture review passes |
 | `illustration-paused` | The owner put a high-priority book first. This one waits until that book is drawn. | Coordinator, when the priority book leaves `illustrating` |
@@ -33,19 +35,30 @@ product), and **its row is removed from this file** in the same docs change. Git
   illustrators already running finish the page group they are on, no new group starts for it, and the priority book
   takes the slot. When the priority book reaches `waiting-for-final-approval`, the paused book goes back to
   `illustrating` before any other book.
-- **What the owner reads in `transcribed` (owner, 2026-11-30).** `docs/books/<stem>/original.md` keeps the source
+- **What the owner reads in `draft-review` (owner, 2026-12-17, replacing the 2026-11-30 flow).** `docs/books/<stem>/original.md` keeps the source
   text with where it came from and why it is free to use. The writer writes the English (`story.md`) and only the
-  Farsi translation, and the coordinator renders only the Farsi voice. The owner gets one private page with, per page,
-  the English text, the Farsi text and the Farsi audio, and the voice picks (`voice-pick`) in the same message. The
-  Farsi uses `docs/books/fa-glossary.md`: plain Farsi words (sailor is «ملوان», not «بحری») and every name with its
-  vowel marks; each book's names are added to it.
-- **What the owner hears and sees later (owner, 2026-11-30).** Once the English and Farsi audio is rendered, the
-  coordinator sends a private listening page with both (nothing waits on it). In `illustrating`, the character
+  Farsi translation. **No audio is rendered in this state.** The owner gets one private page (Artifact) with the
+  original tale in full, what changed from it (each change marked as forced by a named owner rule, or as the writer's own choice
+  that needs the owner's OK), the English and the Farsi side by side per page, and voice suggestions per character
+  (a written reason, plus short samples of voices that already exist from earlier books; three candidates for a character
+  no earlier voice fits). The owner corrects the text and picks the voices on that page. The Farsi uses
+  `docs/books/fa-glossary.md`: plain Farsi words (sailor is «ملوان», not «بحری») and every name with its vowel marks;
+  each book's names are added to it.
+- **Series keep their voices (owner, 2026-12-17).** A row in a series carries `series: <name>` as an item in its State cell
+  (like `access: free`). The series' voices live in `docs/books/series/<name>-voices.md`, written when the first book of
+  the series has its voices approved. A later book of the series takes those voices without a question; the page asks
+  only about new characters and shows each reused voice as "fixed by the series". The owner may override one on purpose.
+- **`story-approved` to `listening-review` (owner, 2026-12-17).** Only after the owner says the text and the characters are OK does
+  the coordinator render the Farsi audio (`tools/dino/premade-audio`, Farsi only) and send the same review page with a play button
+  per page. The owner then corrects the reading and the Farsi text; each fix re-renders only the changed clips. When the
+  owner says it is right, the book is `text-approved` and the other 13 translations start.
+- **What the owner hears and sees later (owner, 2026-11-30).** Once the English audio is rendered (with the translations), the
+  coordinator sends a private listening page (nothing waits on it). In `illustrating`, the character
   sheets, line-up and place sheets go to the owner on a private page, and no page is drawn until the owner OKs them.
 - **Free to use everywhere.** A retold tale must be public domain in every country Dino sells in. Retell from the old
   original text, never from a film or a modern picture book. No trademarked character names or pictures (Beatrix
   Potter's are trademarked). No Winnie-the-Pooh before 2027-01-01.
-- **Where the work lives.** Each book has its own branch and worktree from `transcribed` on
+- **Where the work lives.** Each book has its own branch and worktree from `draft-review` on
   (`feat/dino-book-<stem>`, `../ReadTheStupidText-worktrees/book-<stem>`), with a draft PR opened at once, so
   nothing is lost between rounds. A state change is a small docs PR to `main` that edits only that book's row.
 - **Owner words only.** A move the owner makes (`text-approved`, final approval) is written only from the owner's
@@ -56,9 +69,9 @@ product), and **its row is removed from this file** in the same docs change. Git
 | # | Book | Stem | State | Ages | Source to retell from | Agreed retelling | Branch / PR | Updated |
 |---|---|---|---|---|---|---|---|---|
 | 1 | Ali Baba and the Forty Thieves | `ali-baba` | `waiting-for-final-approval` (2026-12-09: all pictures passed the full review in 3 rounds; pages 7, 17, 18, cover and back cover drawn in ChatGPT; check-audio clean) | 8-10 | *One Thousand and One Nights*, Galland's French (1709-1717) | "Open sesame!" opens the robbers' cave; clever Morgiana fools the thieves, who end up stuck in their jars and are taken away by the town guards; Cassim is freed; no boiling oil, nobody cut or killed | `feat/dino-book-ali-baba`, draft PR #1601 (worktree `book-ali-baba`) | 2026-12-09 |
-| 2 | The Fisherman and the Jinni | `fisherman-and-jinni` | `transcribed` (2026-12-17: English, Farsi text and Farsi voice for the owner review) | 8-10 | *One Thousand and One Nights* (Lane's 1840 or Burton's 1885 English) | A poor fisherman frees a grumpy jinni from a brass jar; "you never fitted in that small jar!", and the jinni climbs back in to prove it; the jinni grumbles but never threatens | `feat/dino-book-fisherman-and-jinni`, draft PR #2169 (worktree `book-fisherman-and-jinni`) | 2026-12-17 |
-| 3 | Ali Cogia and the Jar of Olives | `ali-cogia` | `transcribed` (2026-12-17: English, Farsi text and Farsi voice for the owner review) | 6-8 | *One Thousand and One Nights*, Galland's French (1709-1717) | A merchant hides gold under the olives in a jar; a greedy neighbour takes it; a boy playing judge in the street sees the olives are fresh, so they can't be seven years old | `feat/dino-book-ali-cogia`, draft PR #2170 (worktree `book-ali-cogia`) | 2026-12-17 |
-| 4 | The Bremen Town Musicians | `bremen-town-musicians` | `transcribed` (2026-12-17: English, Farsi text and Farsi voice for the owner review) | 8+ | Brothers Grimm, tale 27 | The donkey, dog, cat and rooster set off to be musicians; their loud song frightens some robbers away, and they make the house their home | `feat/dino-book-bremen-town-musicians`, draft PR #2168 (worktree `book-bremen-town-musicians`) | 2026-12-17 |
+| 2 | The Fisherman and the Jinni | `fisherman-and-jinni` | `draft-review` (2026-12-17: English and Farsi text, change list and voice suggestions for the owner; no new audio) | 8-10 | *One Thousand and One Nights* (Lane's 1840 or Burton's 1885 English) | A poor fisherman frees a grumpy jinni from a brass jar; "you never fitted in that small jar!", and the jinni climbs back in to prove it; the jinni grumbles but never threatens | `feat/dino-book-fisherman-and-jinni`, draft PR #2169 (worktree `book-fisherman-and-jinni`) | 2026-12-17 |
+| 3 | Ali Cogia and the Jar of Olives | `ali-cogia` | `draft-review` (2026-12-17: English and Farsi text, change list and voice suggestions for the owner; no new audio) | 6-8 | *One Thousand and One Nights*, Galland's French (1709-1717) | A merchant hides gold under the olives in a jar; a greedy neighbour takes it; a boy playing judge in the street sees the olives are fresh, so they can't be seven years old | `feat/dino-book-ali-cogia`, draft PR #2170 (worktree `book-ali-cogia`) | 2026-12-17 |
+| 4 | The Bremen Town Musicians | `bremen-town-musicians` | `draft-review` (2026-12-17: English and Farsi text, change list and voice suggestions for the owner; no new audio) | 8+ | Brothers Grimm, tale 27 | The donkey, dog, cat and rooster set off to be musicians; their loud song frightens some robbers away, and they make the house their home | `feat/dino-book-bremen-town-musicians`, draft PR #2168 (worktree `book-bremen-town-musicians`) | 2026-12-17 |
 | 5 | The Ant and the Grasshopper | `ant-and-grasshopper` | `planned` | young | Aesop (Townsend's 1867 English); La Fontaine's *La Cigale et la Fourmi* (1668) | The ants work all summer while the grasshopper sings; in winter they share their food and he plays music for them; next summer he helps | | 2026-11-29 |
 | 6 | The Fox and the Crow | `fox-and-crow` | `planned` | young | Aesop (Townsend's 1867 English); La Fontaine's *Le Corbeau et le Renard* (1668) | The fox praises the crow's singing, she opens her beak and the cheese drops; a short tale, so the writer stretches it to at least 10 pages | | 2026-11-29 |
 | 7 | The North Wind and the Sun | `north-wind-and-sun` | `planned` | young | Aesop (Townsend's 1867 English); La Fontaine's *Phébus et Borée* (1668) | The wind and the sun bet who can get a traveller's coat off; the wind blows and he holds it tighter, the sun shines and he takes it off | | 2026-11-29 |
@@ -69,5 +82,5 @@ product), and **its row is removed from this file** in the same docs change. Git
 | 12 | The Boy Who Cried Wolf | `boy-who-cried-wolf` | `planned` | young | Aesop (Townsend's 1867 English translation) | The wolf only frightens the sheep, which run off into the woods; the villagers help find every one; the boy says sorry and learns to tell the truth | | 2026-11-29 |
 | 13 | The Fisherman and His Wife | `fisherman-and-his-wife` | `planned` | 6-8 | Brothers Grimm, tale 19 (written down from Philipp Otto Runge's Low German telling, 1812) | A fisherman lets a magic fish go; his wife sends him back to wish for a bigger house, then a castle, then more, until it all vanishes and they are happy again in their little hut; nobody hurt, no storm danger | | 2026-11-29 |
 
-The writer checks each source text and its public-domain status before a book moves to `transcribed`, and writes
+The writer checks each source text and its public-domain status before a book moves to `draft-review`, and writes
 both into `docs/books/<stem>/original.md`.
