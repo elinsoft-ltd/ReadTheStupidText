@@ -1,0 +1,75 @@
+# check: Apps=dino EstimateSeconds=240 NeedsPack=false Variant=debug
+<#
+.SYNOPSIS
+  paid-shelf-kept-owned: a paid book the account owns is saved in the kept owned set after a complete read (Slice 667, Decision 177).
+.DESCRIPTION
+  1. Clear data, skip-first-run, test store, `fake-purchases paid=<A>,<B> owned=<A>`, then a complete read (`fake-subscription state=none`): the app must log `kept owned saved books=1`.
+     Grown-up Books tab: `banners locked=1` (B locked, A open).
+  Persistence half only: after the fake complete read the kept set must be on disk (run-as, dino.books.owned holds book A, not B). The cold start with the store unavailable (Decision 177: the real launch read of the phone Play account replaces the kept set, and only a device network cut would make it unreachable) needs a network cut and is left to the unit tests (KeptOwnedTests). Debug build only, Dino only, no device network change.
+#>
+param(
+    [Parameter(Mandatory)][string]$Phone,
+    [Parameter(Mandatory)][ValidateSet('rtst', 'dino')][string]$App,
+    [string]$BookA = 'tortoise-and-hare',
+    [string]$BookB = 'gingerbread-man',
+    [string]$TitleA = 'The Tortoise and the Hare',
+    [string]$TitleB = 'The Gingerbread Man',
+    [int]$HookSeconds = 60
+)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\common.ps1')
+. (Join-Path $PSScriptRoot '_lib.ps1')
+. (Join-Path $PSScriptRoot '_device.ps1')
+
+$package = Get-DevPackage $App
+if ($App -ne 'dino') { return (New-CheckResult $false 'the kept-owned check is for Dino Reader only.') }
+
+function Invoke-Hook([string]$AppPid, [string]$Command, [hashtable]$HookArgs, [string]$Words) {
+    $sent = Send-DevHook $Phone $App $Command $HookArgs
+    $answer = Wait-LogMatch $Phone $package $AppPid "HOOK $Command ($Words|failed|fault)" $HookSeconds $sent "waiting for $Command"
+    if (-not $answer -or $answer.Line -match "HOOK $Command (failed|fault)") { throw "$Command did not work: $(if ($answer) { ($answer.Line -split 'RTST-TEST ')[-1].Trim() } else { "no answer in $HookSeconds s" })" }
+    return $sent
+}
+
+function Assert-Banners([string]$AppPid, [double]$After, [int]$Locked, [string]$Step) {
+    Assert-WithinBudget $Step
+    $line = Wait-LogMatch $Phone $package $AppPid "\[Subscription\] banners locked=$Locked " $HookSeconds $After "waiting for banners locked=$Locked ($Step)"
+    if (-not $line) { throw "$Step : the app did not log 'banners locked=$Locked' within $HookSeconds s." }
+    Write-Host "   $Step : banners locked=$Locked"
+}
+
+$paid = "$BookA,$BookB"
+& (Join-Path (Join-Path $PSScriptRoot '..') 'reset-dev-app.ps1') -App $App -Level clear -Serial $Phone -AllowEmulator:((Get-DeviceKind $Phone) -eq $script:KindEmulator) | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "reset-dev-app -Level clear did not bring $package back alive (exit $LASTEXITCODE)." }
+
+# Phase 1: a complete read of an account that owns book A.
+$appPid = Start-DevAppWithHook $Phone $package
+if (-not (Wait-LogMatch $Phone $package $appPid 'HOOK skip-first-run ok' 60 0 'waiting for the app to skip first run')) { throw 'The skip-first-run hook did not report ok within 60 s.' }
+Set-DevNoUsageMarker $Phone $package
+Invoke-Hook $appPid 'test-store' @{ mode = 'ok' } 'ok' | Out-Null
+Invoke-Hook $appPid 'fake-purchases' @{ mode = 'on'; paid = $paid; owned = $BookA } 'ok on' | Out-Null
+$sent = Invoke-Hook $appPid 'fake-subscription' @{ state = 'none' } 'ok'
+if (-not (Wait-LogMatch $Phone $package $appPid 'kept owned saved books=1' $HookSeconds $sent 'waiting for the kept owned set to be saved')) { throw "No 'kept owned saved books=1' line after a complete read." }
+Write-Host '   phase 1: kept owned saved books=1'
+Invoke-Hook $appPid 'enter-grown-up' @{ tab = 'books' } '(ok|entered)' | Out-Null
+Assert-Banners $appPid $sent 1 'phase 1, owned book open, unowned locked'
+
+# The kept set is on disk: dino.books.owned in the app's preferences holds book A and not book B.
+$prefs = @(Invoke-Adb $Phone @('shell', "run-as $package sh -c 'cat shared_prefs/*.xml'")) -join ' '
+$match = [regex]::Match($prefs, 'name="dino\.books\.owned"[^>]*>([^<]*)<')
+if (-not $match.Success) { throw 'dino.books.owned is not in the dev app preferences after a complete read.' }
+$value = [System.Net.WebUtility]::HtmlDecode($match.Groups[1].Value)
+Write-Host "   phase 1: dino.books.owned = $value"
+# The book ids are the store's (a GUID per book); the app's own listing file maps the English title to it.
+$listing = @(Invoke-Adb $Phone @('shell', "run-as $package sh -c 'cat files/store-listing.json'")) -join ' '
+function Get-ListedId([string]$Title) {
+    $m = [regex]::Match($listing, '"id":"([0-9a-f]+)","title":"' + [regex]::Escape($Title) + '"')
+    if (-not $m.Success) { throw "The app's store-listing.json has no book titled '$Title'." }
+    return $m.Groups[1].Value
+}
+$idA = Get-ListedId $TitleA
+$idB = Get-ListedId $TitleB
+Write-Host "   $BookA = $idA, $BookB = $idB"
+if ($value -notmatch [regex]::Escape($idA)) { throw "dino.books.owned does not hold $BookA ($idA): $value" }
+if ($value -match [regex]::Escape($idB)) { throw "dino.books.owned holds the unowned $BookB ($idB): $value" }
+return (New-CheckResult $true "kept owned saved books=1 and dino.books.owned holds $BookA ($idA) and not $BookB ($idB); banners locked=1.")
