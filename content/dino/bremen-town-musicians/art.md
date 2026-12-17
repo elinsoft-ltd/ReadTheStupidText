@@ -75,11 +75,11 @@ Not yet heard in any language: listen to the Farsi cast first.
 ## Names in the Farsi (glossary, `docs/books/fa-glossary.md`)
 
 Every name is written with its vowel marks, the same on every page: Donkey «اُلاغ», Dog «سَگ» (the hound «سَگِ شکاری»), Cat «گُربه»,
-Rooster «خُروس» (Donkey calls him «تاج‌قِرمِز», "Red-comb"), Bremen «بِرمِن», the Robber «دُزده», the Captain «رئیس دزدها» (the Robber calls
+Rooster «خُروس» (Donkey calls him «تاج‌قِرمِز», "Red-comb"), Bremen «بْرِمِن», the Robber «دُزده», the Captain «رئیس دزدها» (the Robber calls
 him «رئیس!»), as in `ali-baba`. A town musician is «نوازنده‌ی شهر»; "my grey horse" is «اسبِ خاکستریِ من»; "old whisker-cleaner" is
 «سبیلوی پیر». Idioms are translated by meaning (owner, 2026-12-17): "a face like three rainy days" «قیافه‌ی گرفته و دَمَغ», the
 closing "the mouth ... is still warm" «قصه‌ی ما به سر رسید، کلاغه به خونه‌ش نرسید». The judge's call is «اون بدجنس رو بیارید پیش من!» (owner's wording, 2026-12-17). The story opens with «یکی بود، یکی
-نبود». Farsi title in `titles.json`: «نوازنده‌های شهرِ بِرمِن». Listen first to: «اُلاغ», «بِرمِن», «دُزده», «تاج‌قِرمِز» and «فیش‌فیش‌کنون».
+نبود». Farsi title in `titles.json`: «نوازنده‌های شهرِ بْرِمِن». Listen first to: «اُلاغ», «بْرِمِن», «دُزده», «تاج‌قِرمِز» and «فیش‌فیش‌کنون».
 
 ## Style
 
