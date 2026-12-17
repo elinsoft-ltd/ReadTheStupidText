@@ -196,6 +196,28 @@ public sealed class MusicDownloadQueueTests : IDisposable
 	}
 
 	[Fact]
+	public async Task A_throwing_event_subscriber_is_logged_and_never_ends_the_queue()
+	{
+		var fetcher = new FakeFetcher(Bodies());
+		List<string> log = [];
+		MusicDownloadQueue queue = Queue(Store(), fetcher, log: log);
+		queue.TrackChanged += _ => throw new InvalidOperationException("page gone");
+		queue.PassStarted += () => throw new InvalidOperationException("page gone");
+		queue.PassFinished += () => throw new InvalidOperationException("page gone");
+		using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		Task run = Task.Run(() => queue.RunAsync(stop.Token), TestContext.Current.CancellationToken);
+
+		await WaitUntilAsync(() => queue.StateOf("c").IsReady);
+		queue.NetworkBack();
+		await WaitUntilAsync(() => log.Count(l => l.Contains("an event handler failed")) > 3);
+		await stop.CancelAsync();
+		await run.WaitAsync(Wait, TestContext.Current.CancellationToken);
+
+		Assert.True(queue.StateOf("a").IsReady);
+		Assert.True(queue.StateOf("b").IsReady);
+	}
+
+	[Fact]
 	public async Task Any_exception_in_a_pass_is_logged_and_the_queue_goes_on()
 	{
 		var fetcher = new FakeFetcher(Bodies());
@@ -296,6 +318,33 @@ public sealed class MusicDownloadQueueTests : IDisposable
 	}
 
 	[Fact]
+	public async Task A_throwing_PassStarted_subscriber_does_not_leave_Running_set_or_end_the_queue()
+	{
+		var fetcher = new FakeFetcher(Bodies());
+		List<string> log = [];
+		var queue = new MusicDownloadQueue(Store(), fetcher, new BookDownloadSignal(), () => [], () => _now, line => log.Add(line), settle: TimeSpan.Zero);
+		int starts = 0;
+		queue.PassStarted += () =>
+		{
+			if (starts++ == 0)
+			{
+				throw new InvalidOperationException("subscriber failed");
+			}
+		};
+		using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		Task run = Task.Run(() => queue.RunAsync(stop.Token), TestContext.Current.CancellationToken);
+
+		await WaitUntilAsync(() => log.Any(l => l.Contains("an event handler failed")));
+		await WaitUntilAsync(() => !queue.Running);
+		queue.NetworkBack();
+		await WaitUntilAsync(() => starts >= 2);
+		await stop.CancelAsync();
+		await run.WaitAsync(Wait, TestContext.Current.CancellationToken);
+
+		Assert.False(queue.Running);
+	}
+
+	[Fact]
 	public async Task A_failed_track_is_tried_again_on_app_start_on_network_back_and_after_an_hour_but_not_before()
 	{
 		var fetcher = new FakeFetcher(Bodies());
@@ -349,6 +398,55 @@ public sealed class MusicDownloadQueueTests : IDisposable
 		var playlist = new MusicPlaylist(store.Installed!.Manifest.DefaultOrder, readyTracks: store.Installed.ReadyIds);
 
 		Assert.Equal(["a", "c"], playlist.Order.Where(playlist.IsPlayable));
+	}
+
+	[Fact]
+	public async Task A_pass_that_waits_for_a_book_download_is_Running_and_the_card_waits_not_fails()
+	{
+		var books = new BookDownloadSignal();
+		var fetcher = new FakeFetcher(Bodies());
+		MusicDownloadQueue queue = Queue(Store(), fetcher, books);
+		IDisposable book = books.Begin();
+		Task<bool> pass = Task.Run(() => queue.RunPassAsync(true, false, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+		await Task.Delay(300, TestContext.Current.CancellationToken);
+
+		// the finding's scenario: an earlier pass ended, a new one waits for books, no track has a state yet
+		Assert.Empty(fetcher.Calls);
+		Assert.Equal(MusicPackCard.Wait, MusicDownloadQueue.CardFor(true, false, firstPassDone: true, running: true));
+		book.Dispose();
+		await pass.WaitAsync(Wait, TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task Running_is_true_for_the_whole_guarded_pass_and_false_after()
+	{
+		var books = new BookDownloadSignal();
+		MusicDownloadQueue queue = Queue(Store(), new FakeFetcher(Bodies()), books);
+		IDisposable book = books.Begin();
+		using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		var started = new TaskCompletionSource();
+		queue.PassStarted += () => started.TrySetResult();
+		Task run = queue.RunAsync(cts.Token);
+		await started.Task.WaitAsync(Wait, TestContext.Current.CancellationToken);
+
+		Assert.True(queue.Running);
+		Assert.False(queue.FirstPassDone);
+		book.Dispose();
+		await WaitUntilAsync(() => queue.FirstPassDone);
+		Assert.False(queue.Running);
+		await cts.CancelAsync();
+		await run.WaitAsync(Wait, TestContext.Current.CancellationToken);
+	}
+
+	[Theory]
+	[InlineData(false, false, true, false, MusicPackCard.None)]
+	[InlineData(true, true, true, false, MusicPackCard.None)]
+	[InlineData(true, false, false, false, MusicPackCard.Wait)]
+	[InlineData(true, false, true, true, MusicPackCard.Wait)]
+	[InlineData(true, false, true, false, MusicPackCard.Failed)]
+	public void The_card_is_one_pure_rule_over_the_queue_state(bool dinoAndMine, bool installed, bool firstPassDone, bool running, MusicPackCard expected)
+	{
+		Assert.Equal(expected, MusicDownloadQueue.CardFor(dinoAndMine, installed, firstPassDone, running));
 	}
 
 	private static async Task WaitUntilAsync(Func<bool> done)
