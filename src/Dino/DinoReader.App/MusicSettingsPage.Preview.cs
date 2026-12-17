@@ -167,7 +167,7 @@ public sealed partial class MusicSettingsPage
 			return;
 		}
 
-		_previewBar.IsVisible = _playlist is { Order.Count: > 0 }; // Slice 619: own tracks show it with no pack
+		_previewBar.IsVisible = _playlist is { } list && list.Order.Any(OnPhone); // Slice 619: own tracks show it with no pack; Slice 656d: shown while any listed track is on the phone (a row's play button can preview an unticked one), never before
 		if (!_previewBar.IsVisible)
 		{
 			return;

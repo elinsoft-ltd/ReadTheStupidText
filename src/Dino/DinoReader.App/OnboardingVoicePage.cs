@@ -102,7 +102,9 @@ internal sealed class OnboardingVoicePage : ContentPage, IDinoKeyTarget
 		};
 		if (file is not null && File.Exists(file))
 		{
-			card.Content = new Image { Source = ImageSource.FromFile(file), Aspect = Aspect.AspectFill, Scale = PictureZoom, AnchorY = 0.52, AnchorX = 0.5 };
+			// Slice 646 item 6: on iOS the Border's rounded clip does not cut a scaled child, so the zoomed picture spilled past the frame; a clipping Grid around it holds it in.
+			Image zoomed = new() { Source = ImageSource.FromFile(file), Aspect = Aspect.AspectFill, Scale = PictureZoom, AnchorY = 0.52, AnchorX = 0.5 };
+			card.Content = new Grid { IsClippedToBounds = true, Children = { zoomed } };
 		}
 
 		var badge = new Border

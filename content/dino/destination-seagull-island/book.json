@@ -239,5 +239,25 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     }
+  },
+  "themes": [
+    "Animals"
+  ],
+  "blurbs": {
+    "en": "Seagull flies on a big aeroplane to meet her whole family on Seagull Island, and finds out that it's okay to feel shy at first.",
+    "ar": "تطير النورسة في طائرة كبيرة لتلتقي بعائلتها كلّها في جزيرة النوارس، وتكتشف أنه لا بأس أن تشعر بالخجل في البداية.",
+    "da": "Mågen flyver med en stor flyvemaskine for at møde hele sin familie på Mågeøen og finder ud af, at det er helt okay at være lidt genert i starten.",
+    "de": "Die Möwe fliegt mit einem großen Flugzeug zu ihrer ganzen Familie auf die Möweninsel und merkt, dass es ganz okay ist, am Anfang ein bisschen schüchtern zu sein.",
+    "es": "La Gaviota viaja en un avión enorme para conocer a toda su familia en la Isla de las Gaviotas y descubre que no pasa nada por sentir vergüenza al principio.",
+    "fa": "مُرغ دریایی با یه هواپیمای گُنده می‌ره جزیره‌ی مُرغای دریایی پیش همه‌ی فامیلش، و می‌فهمه که اولش خجالت کشیدن هیچ اشکالی نداره.",
+    "fi": "Lokki lentää isolla lentokoneella tapaamaan koko sukuaan Lokkisaarelle ja huomaa, että alussa saa ihan hyvin ujostuttaa.",
+    "fr": "La Mouette prend un grand avion pour retrouver toute sa famille sur l'île aux Mouettes, et découvre qu'on a bien le droit d'être un peu timide au début.",
+    "ja": "カモメは大きなひこうきにのって、カモメじまの家族みんなに会いにいき、さいしょははずかしくてもだいじょうぶだと知ります。",
+    "nb": "Måka flyr med et stort fly for å møte hele familien sin på Måkeøya, og finner ut at det er helt greit å være litt sjenert i starten.",
+    "nl": "De Meeuw vliegt met een groot vliegtuig naar haar hele familie op het Meeuweneiland en ontdekt dat het helemaal oké is om eerst een beetje verlegen te zijn.",
+    "pt": "A Gaivota viaja num avião enorme para conhecer a família toda na Ilha das Gaivotas e descobre que tudo bem ficar com vergonha no começo.",
+    "ru": "Чайка летит на большом самолёте к своей большой семье на Чаячий остров и узнаёт, что поначалу стесняться — это совсем не страшно.",
+    "sv": "Måsen flyger med ett stort flygplan för att träffa hela sin familj på Måsön och märker att det är helt okej att vara lite blyg i början.",
+    "zh": "海鸥坐上大飞机去海鸥岛看望全家人，她发现，一开始有点害羞也没关系。"
   }
 }

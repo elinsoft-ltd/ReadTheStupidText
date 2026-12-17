@@ -29,8 +29,11 @@
   <data name="Music_MoveTrack" xml:space="preserve"><value>{0} verplaatsen</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>{0} afspelen</value></data>
   <data name="Music_PickTrack" xml:space="preserve"><value>{0} herhalen</value></data>
-  <data name="Music_Getting" xml:space="preserve"><value>Muziek ophalen…</value></data>
-  <data name="Music_GetFailed" xml:space="preserve"><value>De muziek kon niet worden gedownload. Bij het volgende boek wordt het opnieuw geprobeerd.</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>Wacht om te downloaden</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>Downloaden {0}%</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>Downloaden lukt nog niet, we proberen het opnieuw</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>De muzieklijst wordt opgehaald…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>De muzieklijst kon niet worden opgehaald. We proberen het opnieuw als de app opent of het internet terug is.</value></data>
   <data name="Music_Which" xml:space="preserve"><value>Welke muziek</value></data>
   <data name="Music_DinoAndMine" xml:space="preserve"><value>Die van Dino en de mijne</value></data>
   <data name="Music_OnlyMine" xml:space="preserve"><value>Alleen de mijne</value></data>

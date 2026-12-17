@@ -5,6 +5,7 @@ using DinoReader.Core;
 namespace DinoReader.Tests;
 
 /// <summary>The book builder and the content folders it reads (Slice 157, Decision 162).</summary>
+[Collection(StoreOutputFolderCollection.Name)] // Slice 648: a test that sets StoreBuilder.OutputFolder never runs next to another that does
 public sealed class BookBuilderTests : IDisposable
 {
     private const string TreasureStem = "x-marks-the-treasure";

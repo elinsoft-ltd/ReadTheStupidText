@@ -200,5 +200,26 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     }
+  },
+  "themes": [
+    "Animals",
+    "Bedtime"
+  ],
+  "blurbs": {
+    "en": "Granny and Grampy Seagull come to stay on the ship, and Seagull fills the days with pretend games, hugs and cake, in a tender story about family who love each other near and far.",
+    "ar": "تأتي الجدة نورسة والجد نورس للإقامة على السفينة، فتملأ النورسةُ الأيام بألعاب التمثيل والعناق والكعك، في حكاية رقيقة عن عائلةٍ يحبّ أفرادُها بعضهم بعضًا، قريبين كانوا أو بعيدين.",
+    "da": "Mormor Måge og Morfar Måge kommer på besøg på skibet, og Mågen fylder dagene med lege, kram og kage i en kærlig historie om en familie, der elsker hinanden, både tæt på og langt væk.",
+    "de": "Oma Möwe und Opa Möwe kommen zu Besuch aufs Schiff, und die Möwe füllt die Tage mit Spielen, Umarmungen und Kuchen, eine zärtliche Geschichte über eine Familie, die sich lieb hat, ob nah oder fern.",
+    "es": "La Abuela Gaviota y el Abuelo Gaviota vienen a quedarse en el barco, y la Gaviota llena los días de juegos de mentirijillas, abrazos y tarta, en un cuento tierno sobre una familia que se quiere, cerca o lejos.",
+    "fa": "مامان‌بزرگ مُرغ دریایی و بابابزرگ مُرغ دریایی میان رو کَشتی پیشش بمونن، و مُرغ دریایی روزا رو پر از بازی و بغل و کیک می‌کنه؛ یه قصه‌ی پر از مهر درباره‌ی خانواده‌ای که دور یا نزدیک، همو دوست دارن.",
+    "fi": "Mummi Lokki ja Vaari Lokki tulevat kylään laivalle, ja Lokki täyttää päivät leikeillä, haleilla ja kakulla tässä hellässä tarinassa perheestä, joka rakastaa toisiaan lähellä ja kaukana.",
+    "fr": "Mamie Mouette et Papi Mouette viennent séjourner sur le bateau, et la Mouette remplit les journées de jeux pour faire semblant, de câlins et de gâteau, dans une histoire tendre sur une famille qui s'aime, de près comme de loin.",
+    "ja": "カモメおばあちゃんとカモメおじいちゃんが船にとまりにきて、カモメはごっこあそびやハグやケーキでまいにちをいっぱいにする、はなれていても大すきな家族の、やさしいおはなしです。",
+    "nb": "Mormor Måke og Morfar Måke kommer på besøk på skipet, og Måka fyller dagene med lek, klemmer og kake, i en øm fortelling om en familie som er glad i hverandre, enten de er nær eller langt borte.",
+    "nl": "Oma Meeuw en Opa Meeuw komen logeren op het schip, en de Meeuw vult de dagen met doe-alsof-spelletjes, knuffels en taart, in een teder verhaal over een familie die van elkaar houdt, dichtbij en ver weg.",
+    "pt": "A Vovó Gaivota e o Vovô Gaivota vêm passar uns dias no navio, e a Gaivota enche os dias de brincadeiras de faz de conta, abraços e bolo, numa história carinhosa sobre uma família que se ama, perto ou longe.",
+    "ru": "Бабушка Чайка и Дедушка Чайка приезжают погостить на корабль, и Чайка наполняет дни играми понарошку, обнимашками и тортом, в нежной истории о семье, которая любит друг друга и рядом, и издалека.",
+    "sv": "Mormor Mås och Morfar Mås kommer och hälsar på på skeppet, och Måsen fyller dagarna med lekar, kramar och tårta, i en ömsint berättelse om en familj som älskar varandra, nära och långt borta.",
+    "zh": "海鸥外婆和海鸥外公来船上小住，海鸥每天和他们玩过家家、拥抱、吃蛋糕，这是一个关于不管远近都彼此相爱的家人的温柔故事。"
   }
 }

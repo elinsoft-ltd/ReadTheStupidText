@@ -210,5 +210,26 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     }
+  },
+  "themes": [
+    "Animals",
+    "Funny"
+  ],
+  "blurbs": {
+    "en": "Speedy Hare boasts that nobody can ever beat him, so slow and steady Tortoise has an idea: a race!",
+    "ar": "يتباهى الأرنب السريع بأنّ لا أحد يستطيع أن يسبقه أبدًا، فتخطر للسلحفاة البطيئة الهادئة فكرة: سباق!",
+    "da": "Den hurtige Hare praler med, at ingen nogensinde kan slå ham, så den langsomme, rolige Skildpadde får en idé: et kapløb!",
+    "de": "Der flinke Hase prahlt, dass ihn niemand je schlagen kann, also hat die langsame, aber sichere Schildkröte eine Idee: ein Wettrennen!",
+    "es": "La Liebre veloz presume de que nadie podrá ganarle nunca, así que la Tortuga, despacito y con calma, tiene una idea: ¡una carrera!",
+    "fa": "خرگوش تیزپا پز می‌ده که هیچ‌کس نمی‌تونه ازش جلو بزنه، واسه همین لاک‌پشت یواش‌یواشی یه فکری به سرش می‌زنه: مسابقه!",
+    "fi": "Nopea Jänis kehuskelee, ettei kukaan voi ikinä voittaa häntä, joten hidas mutta varma Kilpikonna keksii jotain: kilpajuoksun!",
+    "fr": "Le Lièvre, très rapide, se vante que personne ne pourra jamais le battre, alors la Tortue, qui va doucement mais sûrement, a une idée : une course !",
+    "ja": "はやいうさぎが「だれにもまけない」といばるので、ゆっくりでもこつこつすすむかめは、かけっこをしようといいだします。",
+    "nb": "Den raske Haren skryter av at ingen noen gang kan slå ham, så den langsomme, rolige Skilpadden får en idé: et kappløp!",
+    "nl": "De snelle Haas schept op dat niemand hem ooit kan verslaan, dus de langzame maar zekere Schildpad krijgt een idee: een wedstrijd!",
+    "pt": "A Lebre, toda veloz, se gaba de que ninguém nunca vai vencê-la, então a Tartaruga, devagar e sempre, tem uma ideia: uma corrida!",
+    "ru": "Быстрый Заяц хвастается, что его никто никогда не обгонит, и тогда неторопливая Черепаха предлагает устроить гонки.",
+    "sv": "Den snabba Haren skryter om att ingen någonsin kan slå honom, så den långsamma men säkra Sköldpaddan får en idé: en kapplöpning!",
+    "zh": "跑得飞快的兔子吹牛说谁也赢不了他，于是慢慢地、稳稳地走路的乌龟想出了一个主意：来一场赛跑！"
   }
 }

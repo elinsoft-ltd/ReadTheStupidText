@@ -178,5 +178,26 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     }
+  },
+  "themes": [
+    "Funny",
+    "Animals"
+  ],
+  "blurbs": {
+    "en": "Two best friends at a big football match keep sneaking closer and closer to see the ball, and find out when a good view is good enough.",
+    "ar": "صديقان حميمان في مباراة كرة قدم كبيرة يتسلّلان أقربَ فأقرب ليريا الكرة، ويكتشفان متى يكون المكانُ الجيّد جيّدًا بما يكفي.",
+    "da": "To bedste venner til en stor fodboldkamp sniger sig tættere og tættere på for at se bolden og finder ud af, hvornår en god plads er godt nok.",
+    "de": "Zwei allerbeste Freunde schleichen sich bei einem großen Fußballspiel immer näher heran, um den Ball zu sehen, und merken, wann ein guter Platz gut genug ist.",
+    "es": "Dos mejores amigos en un gran partido de fútbol se acercan a escondidas cada vez más para ver la pelota, y descubren cuándo un buen sitio ya es lo bastante bueno.",
+    "fa": "دو تا دوست جون‌جونی توی یه مسابقه‌ی فوتبال گُنده هی یواشکی جلوتر و جلوتر می‌رن تا توپ رو بهتر ببینن، و می‌فهمن یه جای خوب کی دیگه به اندازه‌ی کافی خوبه.",
+    "fi": "Kaksi parasta kaveria hiipii isossa jalkapallo-ottelussa yhä lähemmäs nähdäkseen pallon ja huomaa, milloin hyvä paikka on riittävän hyvä.",
+    "fr": "Deux meilleurs copains, à un grand match de foot, se faufilent de plus en plus près pour voir le ballon, et découvrent quand une bonne place, c'est assez bien.",
+    "ja": "大きなサッカーのしあいで、だいのなかよしのふたりがボールを見ようとどんどん前へこっそりすすみ、いいせきならもうじゅうぶんいいってことに気づきます。",
+    "nb": "To bestevenner på en stor fotballkamp sniker seg nærmere og nærmere for å se ballen, og finner ut når en god plass er bra nok.",
+    "nl": "Twee beste vriendjes sluipen bij een grote voetbalwedstrijd steeds dichterbij om de bal te zien, en ontdekken wanneer een goed plekje goed genoeg is.",
+    "pt": "Dois melhores amigos num grande jogo de futebol vão chegando cada vez mais perto, escondidinhos, para ver a bola, e descobrem quando um bom lugar já é bom o bastante.",
+    "ru": "Двое лучших друзей на большом футбольном матче потихоньку пробираются всё ближе и ближе, чтобы увидеть мяч, и узнают, когда хорошее место — это уже достаточно хорошо.",
+    "sv": "Två bästa kompisar på en stor fotbollsmatch smyger allt närmare för att se bollen och kommer på när en bra plats är bra nog.",
+    "zh": "两个好朋友在一场大足球赛上为了看清球，一点一点偷偷往前挪，最后明白了好位置什么时候就已经足够好。"
   }
 }

@@ -33,9 +33,14 @@ name: A shelf book never starts the music; playing a playlist does and leaving i
     waitToSettleTimeoutMs: 300
 - tapOn:
     id: PlaylistsMusicList
+# Slice 656d: every track is listed at once; the music starts only once the first one (Dunes) is on the phone, so wait for its status line to go.
 - extendedWaitUntil:
     visible:
-      text: When a track ends
+      id: MusicPlay_dunes-.*
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible:
+      id: MusicStatus_dunes-.*
     timeout: 180000
 # Restart the app (no clearState, so the music pack stays) to come back to the child shelf.
 - launchApp:

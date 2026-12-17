@@ -95,5 +95,26 @@
     "ru": { "Brothers Grimm": "братья Гримм", "Ashkan Sirous": "Ашкан Сирус" },
     "sv": { "Brothers Grimm": "bröderna Grimm", "Ashkan Sirous": "Ashkan Sirous" },
     "zh": { "Brothers Grimm": "格林兄弟", "Ashkan Sirous": "阿什坎·西鲁斯" }
+  },
+  "themes": [
+    "Fairy tales",
+    "Bedtime"
+  ],
+  "blurbs": {
+    "en": "Every night, someone tiny sneaks into a kind shoemaker's workshop and sews beautiful shoes, so the shoemaker and his wife decide to find out who it is.",
+    "ar": "في كلّ ليلة، يتسلّل أحدٌ صغيرٌ جدًّا إلى ورشة صانع أحذية طيّب ويخيط أحذيةً جميلة، فيقرّر صانع الأحذية وزوجته أن يكتشفا من يكون.",
+    "da": "Hver nat sniger nogen bittelille sig ind i en venlig skomagers værksted og syr smukke sko, så skomageren og hans kone beslutter sig for at finde ud af, hvem det er.",
+    "de": "Jede Nacht schleicht sich jemand ganz Kleines in die Werkstatt eines freundlichen Schusters und näht wunderschöne Schuhe, und der Schuster und seine Frau wollen herausfinden, wer das ist.",
+    "es": "Cada noche, alguien muy pequeñito entra a escondidas en el taller de un zapatero bondadoso y cose unos zapatos preciosos, así que el zapatero y su mujer deciden descubrir quién es.",
+    "fa": "هر شب یکی ریزه‌میزه یواشکی میاد تو کارگاه یه کفاش مهربون و کفشای خوشگل می‌دوزه، واسه همین کفاش و زنش می‌خوان سر دربیارن اون کیه.",
+    "fi": "Joka yö joku pikkuruinen hiipii ystävällisen suutarin verstaalle ja ompelee kauniita kenkiä, joten suutari ja hänen vaimonsa päättävät ottaa selvää, kuka se on.",
+    "fr": "Chaque nuit, quelqu'un de tout petit se glisse dans l'atelier d'un gentil cordonnier pour coudre de jolies chaussures, alors le cordonnier et sa femme décident de découvrir qui c'est.",
+    "ja": "まいばん、だれかちっちゃな子が、やさしいくつやさんのしごとばにこっそり入ってすてきなくつをぬってくれるので、くつやさんとおくさんは、それがだれなのかたしかめることにします。",
+    "nb": "Hver natt sniker noen bitte små seg inn i verkstedet til en snill skomaker og syr nydelige sko, så skomakeren og kona hans bestemmer seg for å finne ut hvem det er.",
+    "nl": "Elke nacht sluipt iemand heel kleins de werkplaats van een vriendelijke schoenmaker binnen en naait prachtige schoenen, dus de schoenmaker en zijn vrouw willen ontdekken wie dat is.",
+    "pt": "Toda noite, alguém bem pequenininho entra escondido na oficina de um sapateiro bondoso e costura sapatos lindos, então o sapateiro e a esposa resolvem descobrir quem é.",
+    "ru": "Каждую ночь кто-то крошечный тихонько пробирается в мастерскую доброго сапожника и шьёт красивые башмачки, и сапожник с женой решают узнать, кто же это.",
+    "sv": "Varje natt smyger någon pytteliten in i en snäll skomakares verkstad och syr vackra skor, så skomakaren och hans fru bestämmer sig för att ta reda på vem det är.",
+    "zh": "每天夜里，都有个小小的身影悄悄溜进善良鞋匠的作坊，缝出漂亮的鞋子，于是鞋匠和他的妻子决定看看那到底是谁。"
   }
 }

@@ -1,7 +1,7 @@
 ### Slice 639 — Dino: keep 99.0.0 test-build events out of production analytics
 **Product:** Dino
 
-*All four items are done: merged as PR #2049 (2026-12-14; earlier #2020 and #2022) and item 4 checked 2026-12-14 (limit noted under item 4). The Ninjalog dashboards are uploaded. The item 4 `[phone]` line was removed from `docs/plan/unverified.md` because item 4 was checked (PR #2049): `dino_usage` has 0 rows with version 99.0.0 since the Worker went live 2026-12-14 12:30Z.*
+*Items 1-3 are done and item 4 is open again (see its note): merged as PR #2049 (2026-12-14; earlier #2020 and #2022) and item 4 checked 2026-12-14 (limit noted under item 4). The Ninjalog dashboards are uploaded. The item 4 `[phone]` line was removed from `docs/plan/unverified.md` because item 4 was checked (PR #2049): `dino_usage` has 0 rows with version 99.0.0 since the Worker went live 2026-12-14 12:30Z.*
 
 *Plan-cleanup check 2026-12-13: keep open. Worker ingest (`worker/events/dino.ts`, `batch.ts`) has no 99.0.0 filter (`git grep "99\.0\.0" origin/main -- worker` finds nothing), so items 1, 2 and 4 are open. Item 3 is partly done: `.claude/skills/summary-of-the-day/SKILL.md` line 27 already runs all queries with `version!=99.0.0 version!=1.0`; the analytics-query reader was not checked (global skill).*
 
@@ -11,7 +11,7 @@
 - [x] 1. Read `dino_usage` (analytics-query) for `blob` app version `99.0.0`: count, platforms, dates, events.
 - [x] 2. Stop them at the source: the Worker ingest (`worker/events/dino.ts`, `worker/events/batch.ts`) drops events from a debug/test build, or the Debug builds send nothing (`production-only-analytics`). Test: a 99.0.0 event is not stored.
 - [x] 3. Make every reader of `dino_usage` (summary-of-the-day, analytics-query) exclude version 99.0.0 until old rows age out.
-- [x] 4. Verify live after the deploy: a stamped emulator build opens the app and no new 99.0.0 row appears. (The Worker went live 2026-12-14 12:30Z: the batched release dispatched 12:28Z succeeded, Worker deploy hook build 708c645c outcome success, and a Worker deployment dated 2026-12-14T12:30:25Z exists, matched by time only.)
+- [ ] 4. (unticked 2026-12-17, Slice 654 item 17: the Debug app sends nothing, so the check below proves nothing about the Worker filter; the `[cloud]` production-path line in `docs/plan/unverified.md` is the open check.) Verify live after the deploy: a stamped emulator build opens the app and no new 99.0.0 row appears. (The Worker went live 2026-12-14 12:30Z: the batched release dispatched 12:28Z succeeded, Worker deploy hook build 708c645c outcome success, and a Worker deployment dated 2026-12-14T12:30:25Z exists, matched by time only.)
   - 2026-12-14 20:38-20:40Z: a stamped 99.0.0 Debug build (cached build, same source as `origin/main`) ran the scripted flow `usage-screens-read-background` on the S21 phone (no cached emulator build existed). Logcat: "Dino Reader usage batch of N not sent: DebugBuild" (N = 2, 16, 1); no POST.
   - Analytics query on `dino_usage`: 0 rows with version 99.0.0 since 2026-12-14 12:30Z. The last one is 2026-12-12 07:18Z (sonos), the last android one 2026-12-08. Other versions' rows are arriving (370 weighted since 12:30Z).
   - Limit of the check: the Debug app sends nothing by itself (`UsageEligibility.cs`, `IsDebug`), so this run does not exercise the Worker's filter live. The filter is covered by the Worker tests (923 pass, 2026-12-14). No 99.0.0 event was posted to production by hand.

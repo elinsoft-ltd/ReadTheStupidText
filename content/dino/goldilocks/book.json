@@ -96,5 +96,26 @@
     "ru": { "Robert Southey": "Роберт Саути", "Ashkan Sirous": "Ашкан Сирус" },
     "sv": { "Robert Southey": "Robert Southey", "Ashkan Sirous": "Ashkan Sirous" },
     "zh": { "Robert Southey": "罗伯特·骚塞", "Ashkan Sirous": "阿什坎·西鲁斯" }
+  },
+  "themes": [
+    "Fairy tales",
+    "Funny"
+  ],
+  "blurbs": {
+    "en": "Caught in the rain, a little girl wanders into the three bears' empty house and tries their porridge, their chairs and their beds.",
+    "ar": "تبتلّ بنتٌ صغيرة بالمطر، فتدخل بيتَ الدببة الثلاثة الخالي، وتجرّب عصيدتهم وكراسيهم وأسرّتهم.",
+    "da": "En lille pige bliver fanget af regnen, går ind i de tre bjørnes tomme hus og prøver deres grød, deres stole og deres senge.",
+    "de": "Ein kleines Mädchen gerät in den Regen, geht in das leere Haus der drei Bären und probiert ihren Brei, ihre Stühle und ihre Betten aus.",
+    "es": "Una niña pequeña se moja con la lluvia, entra en la casa vacía de los tres osos y prueba sus gachas, sus sillas y sus camas.",
+    "fa": "یه دختر کوچولو زیر بارون گیر می‌کنه، می‌ره تو خونه‌ی خالی سه تا خرس و فرنی‌ها و صندلی‌ها و تختاشون رو امتحان می‌کنه.",
+    "fi": "Sateeseen joutunut pieni tyttö astuu kolmen karhun tyhjään taloon ja maistaa niiden puuroa ja kokeilee niiden tuoleja ja sänkyjä.",
+    "fr": "Surprise par la pluie, une petite fille entre dans la maison vide des trois ours et goûte leur bouillie, essaie leurs chaises et leurs lits.",
+    "ja": "雨にふられた女の子が、だれもいない三びきのくまの家に入って、おかゆやいすやベッドをためしてみます。",
+    "nb": "En liten jente blir tatt av regnet, går inn i det tomme huset til de tre bjørnene og prøver grøten, stolene og sengene deres.",
+    "nl": "Een klein meisje wordt overvallen door de regen, loopt het lege huisje van de drie beren binnen en probeert hun pap, hun stoelen en hun bedden.",
+    "pt": "Pega pela chuva, uma menininha entra na casa vazia dos três ursos e experimenta o mingau, as cadeiras e as camas deles.",
+    "ru": "Попав под дождь, маленькая девочка заходит в пустой домик трёх медведей и пробует их кашу, их стулья и их кроватки.",
+    "sv": "En liten flicka blir överraskad av regnet, går in i de tre björnarnas tomma hus och provar deras gröt, deras stolar och deras sängar.",
+    "zh": "一个小女孩被雨困住，走进了三只熊空荡荡的小房子，尝了尝他们的粥，坐了坐他们的椅子，还躺了躺他们的床。"
   }
 }
