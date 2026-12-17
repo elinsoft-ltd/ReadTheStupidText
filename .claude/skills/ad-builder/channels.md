@@ -21,12 +21,14 @@ Not a channel: LinkedIn. The owner's rule: LinkedIn is only for getting the owne
 
 - Feed: 4:5 (1080x1350) or 1:1; Reel: 9:16 (1080x1920). UNVERIFIED (secondary sources only): caption cap 2,200 characters; hashtag cap and Reel length disagree between sources.
 - Checked 2026-12-08, from search snippets of help.instagram.com only (the pages returned shells, so not a full read): feed photo at least 1080 px wide, ratio between 1.91:1 and 4:5 (outside it is cropped); up to 30 hashtags per post. Caption limit, Reels length and clickable links: still UNVERIFIED.
+- Checked 2026-12-17 (Slice 669 item 2; search results from help.instagram.com, whose pages return only a title shell to a fetch, so snippets only): Reels up to 20 minutes (newer Help Center page https://help.instagram.com/2720958398006062/ ; an older page still says 3 minutes); reels over 3 minutes are not recommended to new audiences; Reel specs page https://help.instagram.com/1038071743007909/ (snippet): aspect ratio between 1.91:1 and 9:16, at least 720 px, minimum 30 fps; up to 30 hashtags per post, a comment with more does not post (https://help.instagram.com/351460621611097/). The teaser videos are built at 30 fps for that reason. Caption character limit: UNVERIFIED (not in any result, tried 2026-12-17). File size limit: UNVERIFIED (tried 2026-12-17).
 - A link in a caption is not clickable: say "link in bio" and put the tracked link in the pack for the owner's bio. Hashtags: 5 to 10 relevant ones, at the end.
 
 ## TikTok
 
 - Video 9:16, 1080x1920, 15 to 45 s for this skill (Slice 509 item 3). UNVERIFIED: length limit, caption limit, hashtag advice, clickable links (assume not clickable: "link in bio").
 - Checked 2026-12-08: no official organic-upload page was readable. Ad specs (snippet only): 9:16 preferred; Spark Ad caption 150 characters. Everything else stays UNVERIFIED.
+- Checked 2026-12-17 (Slice 669 item 2; https://support.tiktok.com/en/using-tiktok/creating-videos/making-a-post redirects to a page that returns only a title shell to a fetch, so search-result text only): an uploaded video can be up to 30 minutes (creator tools page) or 60 minutes (camera tools page, newer; the two disagree); a 20 to 30 s teaser is far inside either. The posting flow adds a description and hashtags on the "Next" screen. Caption character limit, hashtag count and file size: UNVERIFIED (no official page gave a number, tried 2026-12-17). Teaser packs keep captions under 150 characters and 3 to 5 hashtags to stay under any plausible limit.
 - UNVERIFIED: TikTok rules for under-18 audiences. Aim at parents.
 
 ## YouTube (Shorts or long)
