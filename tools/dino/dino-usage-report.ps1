@@ -132,7 +132,7 @@ SELECT blob3 AS language, blob4 AS source, $Weighted AS switches
 FROM $Dataset WHERE blob1 = 'story_language_switched' AND $Window
 GROUP BY language, source $Enough ORDER BY switches DESC
 "@
-    'Voice pack downloads (blob9: done, failed, cancelled)' = @"
+    'Voice pack downloads (old app versions only; Dino now has no voice pack; blob9: done, failed, cancelled)' = @"
 SELECT blob3 AS language, blob9 AS outcome, blob7 AS platform, $Weighted AS downloads
 FROM $Dataset WHERE blob1 = 'voice_pack_download' AND $Window
 GROUP BY language, outcome, platform $Enough ORDER BY downloads DESC
