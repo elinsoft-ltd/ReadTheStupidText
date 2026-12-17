@@ -266,6 +266,11 @@ onFlowComplete:
     timeout: 30000
 - assertVisible:
     id: LapsedBuy
+# Slice 621 item 19 (run 49926256381): after the scroll to LapsedSubscribe the free book's tile starts at y 654 on a 844 pt iOS screen, so its title is below the fold and "Good Enough" is not in the hierarchy; scroll it to the middle before asserting (harmless on Android).
+- scrollUntilVisible:
+    element: "Good Enough"
+    centerElement: true
+    timeout: 30000
 - assertVisible: "Good Enough"
 # Slice 601 item 5: fast tab switches right after the lapse (the iOS freeze's second death ran through GalleryPage.ApplyTab).
 - repeat:
