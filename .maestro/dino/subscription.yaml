@@ -421,7 +421,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: 'Your payment didn.t go through'
     timeout: 30000
-- assertVisible: 'Every book stays open until .* while Google Play tries again.*'
+- assertVisible: 'Every book stays open until .* while (Google Play|the App Store) tries again.*'
 - assertVisible:
     id: StoreSubscriptionFixPayment
 # The grace card is taller (more text and the Fix payment button), so the row tags sit below the fold: scroll down to the first "Included" tag.
