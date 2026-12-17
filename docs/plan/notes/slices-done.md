@@ -644,6 +644,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 658 | BookBuilder: a failed store-book build hides its real error (the cleanup throws `DirectoryNotFoundException`) | built: items 1-3 ticked; a missing store folder no longer hides the real build error | #2082 | | [658-dino-bookbuilder-failed-store-build-cleanup.md](../slices/658-dino-bookbuilder-failed-store-build-cleanup.md) |
 | 659 | Night 2026-12-15-1837 tooling follow-ups (ClaudeSkills: live-checks stop time, watcher outside a repo, owner-only skip, brief checks, 13 items) | built: items 1-13 ticked; code in ClaudeSkills PR #745 | #2083 | | [659](../slices/659-night-tooling-followups-2026-12-15.md) |
 | 538 | Feedback loop 2026-12-07-2319 tooling leftovers (no-PR worktrees block the pick, partial slices read as merged, claim-prep hang, leftover worktrees, brief templates, wave-ledger rotation, detached runs) | built (repo side; #1931, #1933 merged 2026-12-12; every unticked item is moved to Slices 550, 575, 576, 617) | #1931, #1933 | | [538-feedback-loop-2026-12-07-2319-leftovers.md](../slices/538-feedback-loop-2026-12-07-2319-leftovers.md) |
+| 656 | Dino: each music track is its own download, queued after the books, retried, with a state on every row of the music page | built: parts A (#2139), B (#2141), C (#2143), D (#2145) and E (#2142) merged | #2139, #2141, #2142, #2143, #2145 | | [656](../slices/656-dino-music-per-track-downloads.md) |
 
 ## Batch ordering notes
 
