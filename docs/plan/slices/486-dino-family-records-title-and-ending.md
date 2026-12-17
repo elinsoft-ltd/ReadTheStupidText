@@ -31,7 +31,9 @@
 
 **Touches:** `src/Dino/DinoReader.App/RecordPage.cs`, `src/Dino/DinoReader.App/RecordViews.cs`, `src/Dino/DinoReader.App/StoryVoicing.cs`, `src/Dino/DinoReader.Core/` (recording piece ids for title and ending), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/RecordStepRulesTests.cs`, `tests/Dino/DinoReader.Tests/RecordTitleEndingTests.cs` (new), `.maestro/dino/record-title-and-ending.yaml` (new).
 
-**Starts after:** Slice 481 (same record page) and Slice 485 (met: 485 built, #1976; the title and ending pieces exist).
+**Starts after:** Slice 485 (met: 485 built, #1976; the title and ending pieces exist).
+
+*2026-12-17: the wait on the earlier record-page slice (number 481) left this line. It was met on 2026-12-07 (built, merged #1642), but the night picker could not find that pull request by its title and kept this slice out of two nights.*
 
 ## Why
 
