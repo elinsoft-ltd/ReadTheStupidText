@@ -27,7 +27,7 @@ else: no film or cartoon (no Disney *Aladdin*, no genie films) and no modern pic
 - The retelling copies none of Burton's wording beyond the plot and the tale's own turn ("I will never believe it until I see thee inside
   with my own eyes").
 
-## What the Dino book changed (ages 8-10)
+## What the Dino book changed (ages 6-9)
 
 Owner order (2026-12-17): the book follows Burton, and a change stays only where a rule forces it: nobody hurt, killed, cooked, burned or
 drowned, and no threats of it (create-dino-story rule 1); nothing religious; 10-18 pages of at most 60 words. Fire near a character is
@@ -37,9 +37,13 @@ allowed. Each change below names its rule.
 
 - **No death threats** (rule 1, threats; the book-plan row: "the jinni grumbles but never threatens"). Burton's jinni offers "full choice of
   deaths" and says "needs must I kill thee". In the book he says that after promising riches, then three wishes, and nobody coming, "now you
-  get nothing", and he folds his arms. Because the threat is gone, the fisherman needs a reason to trick him and to keep the lid on: the
-  jinni stamps so the waves soak his boat and will not even say thank you. His begging keeps Burton's shape: sorry about the boat, thank
-  you, a promise to help so the fisherman is "never poor again".
+  get nothing", and he folds his arms. In Burton the fisherman tricks him because the jinni refuses him and threatens him; with the threat
+  cut, the reason left is the refusal, and the book says it with what the pages show: on page 11 the fisherman says the jinni promised
+  riches to whoever let him out, and now gives him nothing, not even a thank-you. The jinni's begging keeps Burton's shape without the
+  threat: thank you, a promise of no more grumbling (Burton: "never to do thee hurt", "not to trouble him as before") and to help him so he
+  is "never poor again" (Burton: "help thee to what shall put thee out of want"). An earlier draft gave the fisherman an invented reason
+  instead (the jinni stamps, the waves soak the fisherman's boat): no rule forced it, Burton has neither stamping nor a boat (the fisherman
+  wades and dives from the shore), so it is cut and there is no boat in the book.
 - **Nothing religious.** Solomon (Sulayman), his seal ring, the jinni's crime against Solomon and "the True Faith", the "Most Great Name",
   the fisherman's prayers before each cast and the oaths by Allah are cut. What is left of the jinni's story is Burton's own minus Solomon:
   "Long ago, I was shut in that jar and thrown into the sea! Eighteen hundred years!" The lead lid has no seal on it.
@@ -48,8 +52,8 @@ allowed. Each change below names its rule.
   speak from the pan, so frying them is cooking a character; the four colours also stand for faiths in Burton's later tale). The Sultan
   keeps them alive in his garden pond. Fire itself is not the reason.
 - **No "teeth like tombstones"** (create-dino-story checklist: no teeth-bared menace). Burton's other pictures of the jinni stay where 60
-  words allow: head in the clouds, legs like masts, a nose as big as a trumpet (the head like a dome, hands like pitchforks, mouth like a
-  cave and eyes like lamps are cut for the 60-word page, not for taste).
+  words allow: head in the clouds, legs like masts, a nose as big as a trumpet, eyes like two lamps (the head like a dome, hands like
+  pitchforks and mouth like a cave are cut for the 60-word page, not for taste).
 - **The nested tales** (King Yunan and the Sage Duban, the Wazir, the enchanted Prince of the Black Islands) are left out: they cannot fit
   in 18 pages of 60 words. The book ends where the fisherman's own story ends in Burton: rich, going home to his family.
 - **A calm ending** (create-dino-story: the ending is calm). Burton: the fisherman bought his family all they needed and "went to his wife in
