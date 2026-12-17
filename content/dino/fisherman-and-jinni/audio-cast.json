@@ -6,7 +6,7 @@
   },
   "characters": {
     "Fisherman": {
-      "voice": "Charon",
+      "voice": "Sadaltager",
       "style": "an old, warm, gentle, patient fisherman's voice for young children"
     },
     "Jinni": {
@@ -14,7 +14,7 @@
       "style": "a huge, deep, booming, boastful grumbling voice, never scary, for young children"
     },
     "Sultan": {
-      "voice": "Orus",
+      "voice": "Zubenelgenubi",
       "style": "a bright, steady, cheerful grown-up man's voice for young children"
     }
   }

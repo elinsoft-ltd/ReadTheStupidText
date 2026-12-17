@@ -1,7 +1,7 @@
 # The Fisherman and the Jinni: art record
 
-Store story (stem `fisherman-and-jinni`, id `1c186e2a1c7b4a75ababca528035d5fd`, `"version": 1`, added 2026-12-17), ages **8-10**
-(`book-plan.md`). Author "Traditional", credit "Retold traditional tale · free to share". `storyBy`: `"traditional"`, `retold: true` (an
+Store story (stem `fisherman-and-jinni`, id `1c186e2a1c7b4a75ababca528035d5fd`, `"version": 1`, added 2026-12-17), ages **6-9**
+(owner, 2026-12-17; the app has two bands, 1-5 and 6-9). Author "Traditional", credit "Retold traditional tale · free to share". `storyBy`: `"traditional"`, `retold: true` (an
 anonymous tale of *One Thousand and One Nights*; nobody wrote it). Retold from Burton's English, *The Book of the Thousand Nights and a Night*,
 Vol. 1 (1885); the source text, where it came from and why it is public domain everywhere are in `docs/books/fisherman-and-jinni/original.md`.
 
@@ -9,14 +9,14 @@ Vol. 1 (1885); the source text, where it came from and why it is public domain e
 written by `speaker-first-lines`) are written for the owner to read; the other 13 languages and `titles.json` wait for the owner's approval of
 the English and Farsi. No pictures or character sheets yet: **every page, the cover and the back cover need a new picture.**
 
-**18 pages**, about 30-60 words each (a book for 8-10, like `ali-baba`).
+**18 pages**, about 30-60 words each (a book for 6-9, which may run up to 26 pages).
 
 ## Gentle story (rule 1, Decision 130) and nothing religious
 
 **Owner order (2026-12-17): the story follows Burton except where a rule forces a change** (rule 1: nobody hurt, killed, cooked, burned or
 drowned, no threats of it; nothing religious; 18 pages of at most 60 words). Fire near a character is allowed. Every change and the rule
 behind it is in `docs/books/fisherman-and-jinni/original.md`, *What the Dino book changed*. In short: the jinni's death threats are cut
-(rule 1), so he only grumbles, stamps (the waves soak the boat) and refuses any reward; Solomon, his seal, prayers and oaths are cut
+(rule 1), so he only grumbles and refuses any reward; Solomon, his seal, prayers and oaths are cut
 (nothing religious), so the jinni only says he was shut in the jar and thrown into the sea long ago; the dead donkey in the first cast is a
 boot (rule 1, a dead animal); the fish are not fried (rule 1, the fish are characters, and in Burton they speak in the pan) and swim in the
 Sultan's pond instead; the tales inside the tale do not fit 18 pages. Everything else is Burton's: the four casts a day, the pitcher of mud,
@@ -29,11 +29,11 @@ moon.
 
 ## Why everyone does what they do
 
-- **The Fisherman** is poor, old, patient and clever. He throws his net four times a day and no more (Burton). The jinni's stamping
-  soaks his boat and he won't even say thank you, so the fisherman tricks him back into the jar (Burton's trick) and only lets him out once
-  he says sorry and promises to help.
+- **The Fisherman** is poor, old, patient and clever. He throws his net four times a day and no more (Burton). The jinni promised riches to
+  whoever freed him, but now gives him nothing, not even a thank-you, so the fisherman tricks him back into the jar (Burton's trick; in
+  Burton the reason is the death threat, cut by rule 1) and only lets him out once he says thank you and promises to help.
 - **The Jinni** is very grumpy after 1,800 years shut in a jar: he promised riches, then three wishes, and nobody came, so now he will give
-  nothing (Burton, without the threat). He climbs back in to prove he fitted, begs, says sorry about the boat, promises to help, laughs, and
+  nothing (Burton, without the threat). He climbs back in to prove he fitted, begs, says thank you, promises no more grumbling and to help, laughs, and
   pays the fisherman back with the secret lake.
 - **The Sultan** has never seen such fish; he is delighted, keeps them alive in his pond and pays well.
 - **The Fisherman's wife and three children** appear on pages 1 and 18 and never speak.
@@ -45,8 +45,8 @@ moon.
 - `"Oh, barnacles! Still no fish!" said the Fisherman.` on pages 2, 3 and 4 (three steps, the fourth cast different).
 - `four times a day, and no more` (page 1) echoes in the last line, `once a day, and no more` (page 18). Page 4 ends `He had one last
   throw left for the day.` The lake cast (page 15) is the same day, as in Burton.
-- Sound words: `Pop!` (6, 11, 13), `Whoosh!` (6, 10, 13), `Thump, thump!` (7), `Plop!` (13), `Uh-oh` (13), `Swish, swish` (18), `Hmph!` (7, 8).
-  Farsi uses its own: «شَلَپ!» (the net), «هِی بکش، هِی بکش!», «پُق!», «ووووش!», «تالاپ، تالاپ!», «تُلُپ!», «شُرشُر»; Hmph is «اَه!» on
+- Sound words: `Pop!` (6, 11, 13), `Whoosh!` (6, 10, 13), `Plop!` (13), `Uh-oh` (13), `Swish, swish` (18), `Hmph!` (7, 8).
+  Farsi uses its own: «شششش!» (the net's swish) and «شالاپ‌شالاپ» (the wading; never «شَلَپ»), «هِی بکش، هِی بکش!», «پُق!», «ووووش!», «تُلُپ!», «شششش... شششش» (the waves' swish, owner 2026-12-17); Hmph is «اَه!» on
   page 7 and «پِه!» on page 8.
 
 ## Speakers and animals
@@ -72,7 +72,7 @@ Not yet heard in any language: listen to the Farsi cast first.
 The Fisherman is «ماهیگیر», the Jinni «غول» (never «جن» or «عفریت»: «جن» is a scary spirit of belief, «عفریت» is Arabic and bookish; Farsi
 children know a genie as «غول»), the Sultan «سُلطان» (marked). The brass jar is always «کوزه‌ی مسی» («کوزه»), the clay pot of mud always «تُنگ»
 («تُنگ» marked, or it reads tang; «گِل» marked, or it reads gol, a flower), the bowl the fish ride in «کاسه‌ی گِلی», the broken pots «سفالِ
-شکسته» (never «کوزه», which is the jinni's jar). The lead lid is «درِ سُربی» (marked), the lake «دریاچه‌ی قایمکی». The trick is «کَلَک» (glossary). The
+شکسته» (never «کوزه», which is the jinni's jar). The lead lid is «درِ سُربی» (marked), the lake «دریاچه‌ی پنهان» (never «قایمکی», owner 2026-12-17). The trick is «کَلَک» (glossary). The
 story opens with «یکی بود، یکی نبود». Suggested Farsi title for `titles.json` (written after `text-approved`): «ماهیگیر و غول». Listen first
 to: «تُنگ», «گِلی», «غول», «پِه» and «تُلُپ».
 
@@ -117,8 +117,7 @@ there is no lamp, flying carpet or curly-toed slipper.
 ## Places (the same in every picture)
 
 - **The beach:** a sandy cove with calm turquoise sea and a few round rocks; on a low dune the **little whitewashed mud-brick hut with a flat
-  roof and a blue wooden door**, **two palm trees** beside it, and the Fisherman's **small wooden rowing boat** (brown, pulled up on the
-  sand). Pages 1-13 (2-13 at the water's edge, the hut small in the back), 18, back cover.
+  roof and a blue wooden door** and **two palm trees** beside it; **no boat** (in Burton he fishes from the shore and wades in). Pages 1-13 (2-13 at the water's edge, the hut small in the back), 18, back cover.
 - **The wild land:** a wide, empty, wild plain of dry grass and rocks; behind, small, a town of **flat-roofed whitewashed houses** (no domes,
   no towers). Page 14.
 - **The secret lake:** a round, very still, bright blue lake ringed by **four tall rocky mountains**, reeds at the edge, smooth stones on a
@@ -143,13 +142,13 @@ picture is new.
 | 4 | Morning, on the sand: the Fisherman (1) sits and carefully picks broken pots and bits of broken glass out of his net, shaking his head. 1 character | new |
 | 5 | Late morning, the shallows: the Fisherman (1), dripping wet from his dive, stands knee-deep and holds up the cucumber-shaped yellow brass jar with its grey lead lid, beaming; the wet net over his arm. 1 character | new |
 | 6 | Late morning, on the sand: the Fisherman (1) leans back, his knife in one hand and the grey lead lid in the other, as lavender-purple smoke pours out of the brass jar and curls up into the sky, into the Jinni's (1) grumpy head, shoulders and arms (from the waist down he is still smoke joined to the jar). 2 characters | new |
-| 7 | Late morning, the beach: the Jinni (1), whole and enormous, low wisps of cloud round his head, the Fisherman tiny beside his feet, stamps one big bare foot at the water's edge, frowning, and a wave splashes up all over the Fisherman's little wooden rowing boat beside him, water pouring off it; the Fisherman (1) holds his straw hat on with both hands. The brass jar and the lid lie on the sand. 2 characters | new |
+| 7 | Late morning, the beach: the Jinni (1), whole and enormous, low wisps of cloud round his head, the Fisherman tiny beside his feet, frowns and points one great big finger down at the brass jar on the sand (his eyes bright, like two lamps); the Fisherman (1) holds his straw hat on and looks up. The lid lies on the sand beside the jar. 2 characters | new |
 | 8 | Late morning, the beach: the Jinni (1) stands with his arms folded and his nose in the air; the Fisherman (1) smiles up at him, one hand held open. Jar and lid on the sand. 2 characters | new |
 | 9 | Late morning, the beach: the Fisherman (1) points at the little brass jar on the sand and looks up at the Jinni (1) with a sly smile; the Jinni, hands on hips, glares down at the jar in disbelief. The Fisherman holds the lid behind his back. 2 characters | new |
 | 10 | Late morning, the beach: the Jinni (1), proud, turns into lavender smoke from the waist down and swirls into the mouth of the brass jar; his head and arms are still there; the Fisherman (1) waits with the lid ready. 2 characters | new |
 | 11 | Late morning, the water's edge: the Fisherman (1) holds the lidded brass jar up over the waves with both hands, as if about to throw it, a stern face; the jar wobbles; one tiny wisp of lavender smoke at the rim. The Jinni is not seen. 1 character | new |
 | 12 | Late morning, the beach: the Fisherman (1) sits on the sand beside the quiet brass jar, one ear pressed to it, listening, eyebrows raised. 1 character | new |
-| 13 | Noon, the beach: the Jinni (1), whole again and laughing, kicks the empty brass jar high out over the sea with one bare foot; the Fisherman (1), lid in hand, says "uh-oh" with a worried face (the wet boat behind them). 2 characters | new |
+| 13 | Noon, the beach: the Jinni (1), whole again and laughing, kicks the empty brass jar high out over the sea with one bare foot; the Fisherman (1), lid in hand, says "uh-oh" with a worried face. 2 characters | new |
 | 14 | Early afternoon, the wild land: the Jinni (1) strides ahead, pointing on; the Fisherman (1) hurries behind with his net over his shoulder; the small town far behind them, and just ahead the bright blue lake ringed by four rocky mountains. 2 characters | new |
 | 15 | Afternoon, the secret lake: the Jinni (1) stands waist-deep in the middle of the lake; on the pebbly shore the Fisherman (1) pulls in his net with four fish in it, one white, one red, one blue, one yellow. 2 characters | new |
 | 16 | Afternoon, the lake shore: a wide crack has opened in the pebbly ground beside the Jinni (1), who stands whole on its edge, one big foot lifted to step in, smiling and waving; the Fisherman (1) stares, holding his net with the four fish. 2 characters | new |
@@ -166,7 +165,7 @@ picture is new.
 
 Notes for the checklist: pages 2-5 are all one man with a net at the sea, so each differs by what is in the net (boot, pot of mud,
 broken pots and glass, the brass jar) and by his pose (standing in the sea, kneeling, sitting, dripping from his dive). Pages 7-9 are the
-same two on the beach: stamping, arms folded, pointing at the jar. The Jinni is drawn at about five times the Fisherman's height, the
+same two on the beach: the Jinni pointing down at the jar, the Jinni with arms folded, the Fisherman pointing at the jar. The Jinni is drawn at about five times the Fisherman's height, the
 Fisherman small, so both fit whole above the 68% line; on pages 6 and 10 he is part smoke, which is the story, not a cut-off body; on page 16
 he stands whole on the edge of the opened ground.
 

@@ -34,7 +34,7 @@ The Fisherman took out his knife and worked at the lid, and worked, and worked. 
 
 Then, whoosh! A cloud of purple smoke poured out of the jar. Up, up, up it curled, high into the sky, and then it turned into a jinni!
 ---
-His head touched the clouds. His legs were as long as ship masts, and his nose was as big as a trumpet. He stamped his big bare feet. Thump, thump! The waves splashed all over the Fisherman's boat.
+His head touched the clouds. His legs were as long as ship masts, his nose was as big as a trumpet, and his eyes shone like two lamps. He pointed one great big finger at the jar.
 
 "Long ago, I was shut in that jar and thrown into the sea! Eighteen hundred years! Hmph!" grumbled the Jinni.
 ---
@@ -60,11 +60,11 @@ Quick as a crab, the Fisherman popped the lid back on. Pop!
 
 "Hey! Let me out! I was only joking!" called the Jinni.
 
-"No! You soaked my boat, and you won't even say thank you. Back into the sea you go!" said the Fisherman.
+"No! You promised riches to whoever let you out. I let you out, and you give me nothing, not even a thank-you! Back into the sea you go!" said the Fisherman.
 ---
 For a moment, the jar was very quiet. Then it gave a little wobble.
 
-"Please let me out! I'm sorry about your boat. Thank you for finding me. And I promise: no more stamping, and I'll help you, so you'll never be poor again!" whispered the Jinni.
+"Please let me out! Thank you for finding me. And I promise: no more grumbling, and I'll help you, so you'll never be poor again!" whispered the Jinni.
 ---
 So the Fisherman opened the lid. Pop! Whoosh! Out swirled the purple smoke, and up, up, up grew the Jinni.
 
