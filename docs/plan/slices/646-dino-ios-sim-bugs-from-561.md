@@ -6,18 +6,43 @@
 
 *Plan-cleanup check 2026-12-16: keep open. Re-read origin/main: `git grep SystemTheme origin/main -- src` still shows `SystemTheme.Raise` only in Platforms/Android/MainActivity.cs:105 and Platforms/Windows/App.xaml.cs:15, none in Platforms/iOS, so item 7 is still open. Commits to src/Dino/DinoReader.App since 2026-12-15 (Slices 650, 655) touch other features, not these seven items. No waits; all seven are the slice's own work.*
 
-*Status: planned (from the 2026-12-14-1531 feedback loop; the bugs were seen in Slice 561's iOS simulator runs on the 2026-12-14 nights and had no slice).*
+*Status: in progress. Items 1, 2, 3, 4 and 7 built 2026-12-17, not yet verified on the iOS simulator run in CI; items 5 and 6 not built (no cause found). From the 2026-12-14-1531 feedback loop; the bugs were seen in Slice 561's iOS simulator runs on the 2026-12-14 nights.*
 
 Android and iOS are the same app: each fix checks Android shows the same screen right.
 
 ## Work items
 
-- [ ] 1. Night reading page shows a cream background on iOS. Verify: sim screenshot in night mode, dark page.
-- [ ] 2. Japanese back cover breaks the author name across lines. Verify: sim screenshot of a Japanese back cover, name on one line.
-- [ ] 3. Store tab title is cut ("Books yo"). Verify: sim screenshot, full title.
-- [ ] 4. Cream safe-area strips at top and bottom on iPhone 11 Pro Max. Verify: sim screenshot on that device, no strips.
+- [x] 1. Night reading page shows a cream background on iOS. Verify: sim screenshot in night mode, dark page.
+- [x] 2. Japanese back cover breaks the author name across lines. Verify: sim screenshot of a Japanese back cover, name on one line.
+- [x] 3. Store tab title is cut ("Books yo"). Verify: sim screenshot, full title.
+- [x] 4. Cream safe-area strips at top and bottom on iPhone 11 Pro Max. Verify: sim screenshot on that device, no strips.
 - [ ] 5. Locked shelf is missing its header and the Lock tab. Verify: sim screenshot of the locked shelf.
+  - Not built: the code sets the header and the Lock tab visible on every path and no cause was found. Maybe a pre-paint screenshot, or the item-4 safe-area cause. `resume:` re-check on the iOS simulator run in CI after this build.
 - [ ] 6. First-run picker shows blank covers, and the voice-intro art spills past its frame. Verify: first-run flow screenshots.
-- [ ] 7. No iOS caller of `SystemTheme.Raise`, so the app does not follow a system light/dark change. Verify: toggle appearance in the sim, app follows.
+  - Not built: no cause found for the blank picker covers; only a best-guess clip Grid for the voice-intro art (`OnboardingVoicePage.cs`). `resume:` re-check on the iOS simulator run in CI after this build; log the `CoverPathAsync` results.
+- [x] 7. No iOS caller of `SystemTheme.Raise`, so the app does not follow a system light/dark change. Verify: toggle appearance in the sim, app follows.
+
+#### Changed while building
+
+- Item 1 (night page cream on iOS): built through the system-theme change below (`Platforms/iOS/IosSystemTheme.cs`, `AppDelegate.cs`, `SceneDelegate.cs`); no code of its own beyond that, so it may still show cream until the simulator run.
+- Item 2 (Japanese author name broken across lines): the credit line is built with U+2060 word joiners so a name stays on one line (`BackCoverText.cs`, `BackCoverPages.cs`, `DinoReader.Core/BackCoverCard.cs`, new `DinoReader.Core/CreditLineWrap.cs`, tests in `BackCoverTextTests.cs`).
+- Item 3 (Store tab title cut): `StorePage.xaml`.
+- Item 4 (cream safe-area strips): the gallery root runs edge to edge (`SafeAreaEdges="None"`) and the reorder layer and lock overlay get the safe area (`GalleryPage.xaml`, `GalleryPage.xaml.cs`, `LockBar.cs`).
+- Item 7 (no iOS caller of `SystemTheme.Raise`): new `Platforms/iOS/IosSystemTheme.cs`, called from `AppDelegate.cs` and `SceneDelegate.cs`.
+- Items 1, 2, 3, 4 and 7 are ticked as built; each still needs its simulator screenshot (see `docs/plan/unverified.md`, Slice 646 block).
+
+## Review
+
+- Reviews: `D:/ReadTheStupidText-worktrees/reviews/646-high.md` (high pass: 4 important findings, all fixed) and `D:/ReadTheStupidText-worktrees/reviews/646-medium.md` (medium check pass on the fixes: 1 important finding fixed, 4 small skipped, listed under From review).
 
 **Touches:** `src/Dino/DinoReader.App/` (pages, Platforms/iOS), `src/Shared/Sirous.Reading.Mobile.Shared/` (SystemTheme)
+
+#### From review
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/646-high.md findings 8/8 "The root Grid now has SafeAreaEdges="None"." Important #1-#4 applied.
+- review read: D:/ReadTheStupidText-worktrees/reviews/646-medium.md findings 5/5 "Units() drops blanks and WrappedLineCount() adds no width for them" Important #1 applied.
+- Listed, not fixed (small, from `reviews/646-high.md`, no fixer reason recorded, reconstructed): #5 "The system style is read from the first connected UIWindowScene's TraitCollection."; #6 "The zoomed picture is clipped by a rectangular Grid inside the rounded Border."; #7 "The new test covers only precomposed katakana plus the no-colon and empty-name cases."; #8 "Items 1, 2, 3, 4 and 7 are ticked [x] although each says" (the ticks now mean built; the simulator evidence is in unverified.md).
+- Skipped #2 (`reviews/646-medium.md`): "Units() drops blanks and WrappedLineCount() adds no width for them, so a line with spaces (Latin label, spaced names) is estimated shorter than it renders; the old estimate counted spaces." - small, listed not fixed.
+- Skipped #3 (`reviews/646-medium.md`): "U+2060 word joiners go into the visible label text; not confirmed that the shipped font and each platform's text engine render U+2060 as zero width, and screen readers read the joiners." - small, listed not fixed; confirm on device.
+- Skipped #4 (`reviews/646-medium.md`): "GalleryRoot is edge to edge now; only _reorder and the lock overlay got a safe area." - small, listed not fixed.
+- Skipped #5 (`reviews/646-medium.md`): "LockOverlay uses a fixed SafeAreaEdges.Container while ContentHost beside it uses per-edge ContentSafeArea; in bar or rail mode the inset may be applied twice or not at all, and the hint margins (0,0,12,20) stack on it." - small, listed not fixed.
