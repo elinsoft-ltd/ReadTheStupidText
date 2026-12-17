@@ -960,21 +960,35 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 
 	// ---- going on ----
 
-	private Task StartAsync(Story story, RecordBook book, bool resume) => _busy.RunAsync(async () =>
+	private Task StartAsync(Story story, RecordBook book, bool resume)
 	{
-		RecordChoices.Save(story.Id, _language, _choice);
-		TraceWindows($"Record intro: Start tapped mode={_choice.Mode} ticked={_choice.Ticked.Count} resume={resume}");
-		IReadOnlyList<RecordPiece> pieces = await PiecesUnderWaitAsync(story, book);
-		TraceWindows($"Record intro: pieces cut count={pieces.Count}");
-		if (pieces.Count == 0)
+#if DEBUG
+		IntroLog($"[Record] intro Start tapped busy={_busy.IsBusy} mode={_choice.Mode} ticked={_choice.Ticked.Count} resume={resume}"); // Slice 651: a dropped tap (busy) or a tap that never got here shows in the test-hook log
+#endif
+		return _busy.RunAsync(async () =>
 		{
-			await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Record_Title, AppResources.Reading_ReadFailed, AppResources.Common_Ok)); // nothing to record: say so instead of a silent tap
-			return;
-		}
+			RecordChoices.Save(story.Id, _language, _choice);
+			TraceWindows($"Record intro: Start tapped mode={_choice.Mode} ticked={_choice.Ticked.Count} resume={resume}");
+			IReadOnlyList<RecordPiece> pieces = await PiecesUnderWaitAsync(story, book);
+			TraceWindows($"Record intro: pieces cut count={pieces.Count}");
+#if DEBUG
+			IntroLog($"[Record] intro pieces cut count={pieces.Count}");
+#endif
+			if (pieces.Count == 0)
+			{
+				await LockHolds.WhileAsync("alert", () => DisplayAlertAsync(AppResources.Record_Title, AppResources.Reading_ReadFailed, AppResources.Common_Ok)); // nothing to record: say so instead of a silent tap
+				return;
+			}
 
-		int start = resume ? Math.Max(0, RecordSplitWalk.FirstUnrecorded(story, pieces)) : 0;
-		await OpenRecordPageAsync(new RecordSetup(story, book, _choice, pieces, Listening: false, _language), start);
-	});
+			int start = resume ? Math.Max(0, RecordSplitWalk.FirstUnrecorded(story, pieces)) : 0;
+			await OpenRecordPageAsync(new RecordSetup(story, book, _choice, pieces, Listening: false, _language), start);
+		});
+	}
+
+#if DEBUG
+	// Debug builds only (the test-hook log the simulator and emulator flows read); Release has neither this method nor its calls.
+	private static void IntroLog(string line) => Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(line);
+#endif
 
 	// Release-visible on the Windows VM (window-trace.log); nothing elsewhere.
 	[Conditional("WINDOWS")]
@@ -999,6 +1013,9 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 	{
 		if (!Navigation.NavigationStack.Contains(this))
 		{
+#if DEBUG
+			IntroLog("[Record] intro not on the navigation stack: Record page not pushed");
+#endif
 			return; // the intro was left while the book was being cut (system back, Esc): never push the Record page onto a page that is gone
 		}
 
