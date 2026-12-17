@@ -461,6 +461,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 657 | Dino: the plain store cover fits an 11-letter title word ("DESTINATION"), for Destination Seagull Island | built, merged #2129 (b949a0221) | #2129 | | [657-dino-store-cover-eleven-letters.md](../slices/657-dino-store-cover-eleven-letters.md) |
 | 667 | Dino: what the account was last seen to own stays open offline (persisted owned set) | built, merged #2123 (0967a0a9a); item 3's S21 persistence check passed, the offline cold start and the Slice 666 open checks are in unverified.md | #2123 | | [667-dino-kept-owned-set.md](../slices/667-dino-kept-owned-set.md) |
 | 625 | Dino: scripted touch-drag and iOS simulator checks for reorder mode on a long shelf | built, merged #2034 and #2106 (item 5 became Slice 665; real-iPhone drag check in unverified.md) | #2034, #2106 | | [625-dino-reorder-touch-drag-and-ios-simulator-checks.md](../slices/625-dino-reorder-touch-drag-and-ios-simulator-checks.md) |
+| 670 | Dino: books for ages 5+ may have up to 26 pages; Farsi review audio at 1.75x | built, merged #2173 | #2173 | | [670-dino-book-page-limit-and-fa-speed.md](../slices/670-dino-book-page-limit-and-fa-speed.md) |
 
 ## Shared
 
