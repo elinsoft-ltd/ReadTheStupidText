@@ -86,6 +86,7 @@ internal static class StoreValidation
         if (stage >= Stage.Pictures)
         {
             problems.AddRange(PictureCountProblems(book));
+            problems.AddRange(InsidePictures.Problems(book)); // Slice 648 A3
             problems.AddRange(BuildProbeProblems(book));
             if (includeHighRes)
             {
@@ -166,7 +167,78 @@ internal static class StoreValidation
         {
             yield return $"{book.Stem}/book.json has an invalid age range {book.Info.AgeMin}-{book.Info.AgeMax}";
         }
+
+        foreach (string problem in ListingProblems(book))
+        {
+            yield return problem; // Slice 648 A1: a starter is listed in the store too, so it needs a blurb and themes like a store book
+        }
     }
+
+    /// <summary>Slice 648 A1: every blurb the Worker's sanitiser (<c>parseBlurbs</c> in worker/stories.ts) would drop: a bad language key, a blank text, a text over the cap, or a language past the cap of <see cref="StoreCatalog.MaxTitleLanguages"/>.</summary>
+    private static IEnumerable<string> BlurbProblems(BookFolder book)
+    {
+        int kept = 0;
+        foreach ((string language, string text) in book.Info.Blurbs ?? [])
+        {
+            string trimmed = (text ?? string.Empty).Trim();
+            string? problem = BlurbProblem(book.Stem, language, trimmed);
+            if (problem is not null)
+            {
+                yield return problem;
+            }
+            else if (trimmed.Length > 0 && ++kept ==StoreCatalog.MaxTitleLanguages + 1)
+            {
+                yield return $"{book.Stem}/book.json blurbs.{language} is language number {kept}; the store keeps at most {StoreCatalog.MaxTitleLanguages} languages and drops the rest";
+            }
+        }
+    }
+
+    private static string? BlurbProblem(string stem, string language, string trimmed)
+    {
+        if (!StoreCatalog.IsWorkerLanguageCode(language))
+        {
+            return $"{stem}/book.json blurbs has the language key '{language}'; the store drops it (use a code such as en or pt-br: two or three letters, then an optional region)";
+        }
+
+        if (trimmed.Length == 0)
+        {
+            return language.Trim().ToLowerInvariant() == StoreBuilder.StoreLanguage ? null : $"{stem}/book.json blurbs.{language} is blank; the store drops it (write the blurb or remove the key)";
+        }
+
+        return trimmed.Length > StoreCatalog.MaxBlurbLength ? $"{stem}/book.json blurbs.{language} is {trimmed.Length} characters; the store keeps at most {StoreCatalog.MaxBlurbLength}" : null;
+    }
+
+    /// <summary>Slice 648 A1: a store book needs an English blurb (one sentence, any other language optional) and one or two known themes.</summary>
+    internal static IReadOnlyList<string> ListingProblems(BookFolder book)
+    {
+        var problems = new List<string>();
+        if (!(book.Info.Blurbs ?? []).Any(pair => pair.Key.Trim().ToLowerInvariant() == StoreBuilder.StoreLanguage && !string.IsNullOrWhiteSpace(pair.Value)))
+        {
+            problems.Add($"{book.Stem}/book.json needs an English blurb (blurbs.en)");
+        }
+
+        problems.AddRange(BlurbProblems(book));
+
+        string[] themes = book.Info.Themes ?? [];
+        if (themes.Length == 0)
+        {
+            problems.Add($"{book.Stem}/book.json needs one or two themes ({KnownThemes})");
+        }
+        else if (themes.Length > StoreThemes.MaxPerBook)
+        {
+            problems.Add($"{book.Stem}/book.json has {themes.Length} themes; a store book has at most {StoreThemes.MaxPerBook}");
+        }
+
+        if (themes.Select(StoreThemes.TryParse).OfType<StoreTheme>().GroupBy(t => t).Any(g => g.Count() > 1))
+        {
+            problems.Add($"{book.Stem}/book.json lists the same theme twice");
+        }
+
+        problems.AddRange(themes.Where(t => StoreThemes.TryParse(t) is null).Select(t => $"{book.Stem}/book.json has an unknown theme '{t}' (use {KnownThemes})"));
+        return problems;
+    }
+
+    private static string KnownThemes => string.Join(", ", Enum.GetValues<StoreTheme>().Select(StoreThemes.WireId));
 
     // The story from the words alone: the text stage must not depend on pictures (a book not drawn yet has none, a half-drawn one has too few).
     private static Story TextStory(BookFolder book) =>

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { publishedStateFrom } from './r2-wrangler.mjs';
-import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName } from './publish-store-books.mjs';
+import { audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName, INSIDE_FILES, insideFilesIn } from './publish-store-books.mjs';
 
 import { addedEntry, applyAddedAtToBuiltMetas, normalisedTime, resolveAddedAt, withAddedAt } from './publish-store-books.mjs';
 import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, paidSwitchOn, storeSafeOf } from './publish-store-books.mjs';
@@ -409,6 +409,30 @@ test('uploads go cover, package, then meta.json last', () => {
     assert.deepEqual(names, ['cover.jpg', 'story-v6.dino', 'meta.json']);
     assert.deepEqual(uploadsFor({ id: A, version: 6 }, '/s/a', false).map((upload) => upload.name), ['story-v6.dino', 'meta.json']);
     assert.equal(uploadsFor({ id: A, version: 6 }, '/s/a', true)[2].key, `dinoreader/stories/${A}/meta.json`);
+});
+
+test('Slice 648 A3: the inside pictures go up after the cover and before the package and meta.json', () => {
+    const names = uploadsFor({ id: A, version: 6 }, '/s/a', true, false, false, INSIDE_FILES).map((upload) => upload.name);
+    assert.deepEqual(names, ['cover.jpg', 'inside-1.jpg', 'inside-2.jpg', 'inside-3.jpg', 'story-v6.dino', 'meta.json']);
+    assert.equal(uploadsFor({ id: A, version: 6 }, '/s/a', true, false, false, INSIDE_FILES)[2].key, `dinoreader/stories/${A}/inside-2.jpg`);
+    assert.equal(uploadsFor({ id: A, version: 6 }, '/s/a', true, false, false, INSIDE_FILES)[1].contentType, 'image/jpeg');
+});
+
+test('Slice 648 A3: insideFilesIn lists only the inside pictures the folder holds, and a same-version meta refresh uploads them before meta.json', () => {
+    const root = mkdtempSync(join(tmpdir(), 'inside-'));
+    try {
+        const folder = join(root, A);
+        mkdirSync(folder);
+        writeFileSync(join(folder, 'meta.json'), '{"version":3,"blurbs":{"en":"x"}}');
+        assert.deepEqual(insideFilesIn(folder), []);
+        INSIDE_FILES.forEach((name) => writeFileSync(join(folder, name), 'jpg'));
+        assert.deepEqual(insideFilesIn(folder), INSIDE_FILES);
+        const puts = [];
+        runMetaRefresh([{ id: A, version: 3, outcome: Outcome.UpToDate }], root, { put: (upload) => puts.push(upload.name), liveMeta: () => '{"version":3}' });
+        assert.deepEqual(puts, ['inside-1.jpg', 'inside-2.jpg', 'inside-3.jpg', 'meta.json']);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
 });
 
 test('Slice 375 B: a book with a high-res package uploads cover, package, high-res package, then meta.json last', () => {

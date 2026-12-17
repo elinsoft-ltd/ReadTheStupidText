@@ -7,13 +7,16 @@
 # centre-cropped to 3:4, shrunk to 1792x2400 (never enlarged) and saved as JPEG quality 85. A source that already is <targetFolder>/high-res is re-saved in place. No thumbnail.
 # -Quick (Slice 463) writes the quick package's pictures: <targetFolder>/quick/cover.jpg, 1.jpg..N.jpg and back-cover.jpg (when the source has it), each centre-cropped to 3:4, shrunk to
 # 448x600 (never enlarged) and saved as JPEG quality 75 (about ffmpeg -q:v 8). The owner's side-by-side pick (Slice 463 item 2) may change the size and quality before release. No thumbnail.
+# -Inside (Slice 648 A3): `pwsh tools/dino/prepare-story-pictures.ps1 content/dino/<stem>/pictures content/dino/<stem> 3 -Inside` writes <targetFolder>/inside/1.jpg..3.jpg (288x384, quality 80, like the cover thumbnail)
+# from the book's first 3 page pictures in <sourceFolder> (1.jpg..3.jpg); BookBuilder publishes them as inside-1..3.jpg beside the cover. Re-run it after a page 1-3 picture changes.
 # Fails, writing nothing, when a picture is missing or the folder holds more pages than <pageCount>.
 param(
   [Parameter(Mandatory = $true)][string]$SourceFolder,
   [Parameter(Mandatory = $true)][string]$TargetFolder,
   [Parameter(Mandatory = $true)][int]$PageCount,
   [switch]$HighRes,
-  [switch]$Quick
+  [switch]$Quick,
+  [switch]$Inside
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -25,6 +28,7 @@ $thumbQuality = 80L
 $quickWidth = 448    # the quick package's pictures (Slice 463): half the standard size each way
 $quickHeight = 600
 $quickQuality = 75L
+$insideCount = 3     # Slice 648 A3: the store page shows the book's first 3 page pictures at cover-thumb size
 
 if (-not (Test-Path -LiteralPath $SourceFolder -PathType Container)) { throw "Source folder not found: $SourceFolder" }
 if ($PageCount -lt 1) { throw "Page count must be at least 1, got $PageCount." }
@@ -66,6 +70,19 @@ function Save-Quick {
   Write-Host "Prepared $($names.Count) quick pictures in $folder"
 }
 
+function Save-Inside {
+  $folder = [IO.Path]::GetFullPath((Join-Path $TargetFolder 'inside'))
+  $sources = 1..$insideCount | ForEach-Object { Join-Path $SourceFolder "$_.jpg" }
+  $missing = $sources | Where-Object { -not (Test-Path -LiteralPath $_) }
+  if ($missing) { throw "Missing in ${SourceFolder}: $($missing -join ', ')" }
+  New-Item -ItemType Directory -Force -Path $folder | Out-Null
+  foreach ($n in 1..$insideCount) {
+    Save-Prepared (Resolve-Path -LiteralPath (Join-Path $SourceFolder "$n.jpg")).Path (Join-Path $folder "$n.jpg") $thumbWidth $thumbHeight $thumbQuality
+  }
+  Write-Host "Prepared $insideCount inside pictures in $folder"
+}
+
+if ($Inside) { Save-Inside; return }
 $files = Get-SourceFiles
 if ($HighRes) { Save-HighRes; return }
 if ($Quick) { Save-Quick; return }

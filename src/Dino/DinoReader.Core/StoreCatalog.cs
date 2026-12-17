@@ -11,8 +11,23 @@ public sealed record StoreItem(
     BookSale Sale = BookSale.Free, string? ProductId = null, IReadOnlyList<string>? UnlockedBy = null,
     string? HdDownloadUrl = null, long? HdBytes = null, string? QuickDownloadUrl = null, long? QuickBytes = null,
     long? ListedBytes = null, DateTimeOffset? AddedAt = null,
-    string? PriceGroup = null, string? PriceProductId = null)
+    string? PriceGroup = null, string? PriceProductId = null,
+    IReadOnlyDictionary<string, string>? Blurbs = null, IReadOnlyList<StoreTheme>? Themes = null)
 {
+    /// <summary>Slice 648 A1: the book's themes (one or two), in list order; none from an older Worker.</summary>
+    public IReadOnlyList<StoreTheme> ThemeList => Themes ?? [];
+
+    /// <summary>Slice 648 A1: the one-sentence blurb in <paramref name="language"/>, else the English one, else null (an older Worker lists none).</summary>
+    public string? BlurbIn(string language) =>
+        Blurbs is null ? null
+            : Blurbs.TryGetValue(UiLanguage.Resolve(language), out string? blurb) ? blurb
+            : Blurbs.TryGetValue(EnglishKey, out string? english) ? english : null;
+
+    private const string EnglishKey = "en";
+
+    /// <summary>Slice 648 A3: the addresses of the book's small first-page pictures, worked out from its id (no catalogue field, Decision 9); a book whose folder lacks them answers 404.</summary>
+    public IReadOnlyList<string> InsideUrls => StoreCatalog.InsideUrlsOf(Id);
+
     /// <summary>Slice 463: whether the store offers this version of the book as the small quick package too (448x600 pictures; the audio is the standard pack); an older Worker lists none.</summary>
     public bool HasQuick => !string.IsNullOrWhiteSpace(QuickDownloadUrl);
 
@@ -74,9 +89,25 @@ public static class StoreCatalog
     private const int MaxAuthorLength = 100;
     private const int MaxAge = 18;
     private const int MaxTitleLength = 200;
-    private const int MaxTitleLanguages = 20;
+    /// <summary>Slice 648 A1: the longest blurb the Worker keeps (<c>MAX_BLURB_LENGTH</c> in worker/stories.ts); the builder refuses a longer one.</summary>
+    public const int MaxBlurbLength = 300;
+
+    /// <summary>Slice 648 A1: how many languages the Worker keeps per text map (<c>MAX_TITLE_LANGUAGES</c> in worker/stories.ts); later ones are dropped.</summary>
+    public const int MaxTitleLanguages = 20;
+
+    private static readonly System.Text.RegularExpressions.Regex WorkerLanguageCode = new(@"^[a-z]{2,3}(-[a-z0-9]{2,8})?\z", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>Slice 648 A1: the Worker's language key rule (<c>LANGUAGE_CODE</c> in worker/stories.ts), applied after it trims and lower-cases the key; a blurb under any other key is dropped there.</summary>
+    public static bool IsWorkerLanguageCode(string code) => WorkerLanguageCode.IsMatch(code.Trim().ToLowerInvariant());
+
+    /// <summary>Slice 648 A3: how many first-page pictures a store book publishes beside its cover (the Worker serves <c>inside-1</c> to <c>inside-3</c>).</summary>
+    public const int InsidePictureCount = 3;
 
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
+
+    /// <summary>The Worker paths of a book's small page pictures, <c>/api/stories/&lt;id&gt;/inside-&lt;n&gt;</c> for n in 1..<see cref="InsidePictureCount"/>; empty for an id that is not a package id.</summary>
+    public static IReadOnlyList<string> InsideUrlsOf(string id) =>
+        StoryIds.IsValid(id) ? [.. Enumerable.Range(1, InsidePictureCount).Select(n => $"/api/stories/{id}/inside-{n}")] : [];
 
     /// <summary>The well-formed entries of a list response; a malformed entry is skipped, a body that is no list throws <see cref="JsonException"/>.</summary>
     public static IReadOnlyList<StoreItem> Parse(string json) => Parse(json, out _);
@@ -130,8 +161,21 @@ public static class StoreCatalog
                 StoreTags.FromJson(dto.Tags), BytesOf(dto.Bytes), dto.Access == PaidAccess ? BookSale.Paid : BookSale.Free, ProductIdOf(dto.ProductId), ProductIdsOf(dto.UnlockedBy),
                 string.IsNullOrWhiteSpace(dto.HdDownloadUrl) ? null : dto.HdDownloadUrl.Trim(), BytesOf(dto.HdBytes),
                 string.IsNullOrWhiteSpace(dto.QuickDownloadUrl) ? null : dto.QuickDownloadUrl.Trim(), BytesOf(dto.QuickBytes), AddedAt: AddedAtOf(dto.AddedAt),
-                PriceGroup: ProductIdOf(dto.PriceGroup), PriceProductId: ProductIdOf(dto.PriceProductId))
+                PriceGroup: ProductIdOf(dto.PriceGroup), PriceProductId: ProductIdOf(dto.PriceProductId),
+                Blurbs: TextMapOf(dto.Blurbs, MaxBlurbLength), Themes: ThemesOf(dto.Themes))
             : null;
+    }
+
+    // Slice 648 A1: only known themes, each once, at most two (as the Worker); a wrong-typed field or an older Worker's list reads as none.
+    private static IReadOnlyList<StoreTheme>? ThemesOf(JsonElement? themes)
+    {
+        if (themes is not { ValueKind: JsonValueKind.Array } list)
+        {
+            return null;
+        }
+
+        List<StoreTheme> kept = [.. list.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => StoreThemes.TryParse(e.GetString())).OfType<StoreTheme>().Distinct().Take(StoreThemes.MaxPerBook)];
+        return kept.Count > 0 ? kept : null;
     }
 
     // Slice 470: the exact time the book first went live (ISO 8601, UTC); a missing, wrong-typed or unreadable one is null, and a book with none is never "new".
@@ -263,6 +307,10 @@ public static class StoreCatalog
         public JsonElement? Titles { get; set; }
 
         public JsonElement? CreditsByLanguage { get; set; }
+
+        public JsonElement? Blurbs { get; set; }
+
+        public JsonElement? Themes { get; set; }
 
         public JsonElement? Audio { get; set; }
 

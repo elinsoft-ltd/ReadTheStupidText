@@ -135,7 +135,8 @@ public sealed class StoreContractTests
     {
         // Finding 2: a made-up book, so the test never depends on which real store books exist or have audio (the audio object is checked below from a made-up audio-cast.json).
         var spec = new StoreStorySpec("7d0e5a4e000040008000000000000b01", "Contract Sample", "", "Once upon a time there was a small dino.\n\nThe end.", 0, "Sample", 2, 6, "Sample Author", [], 1, "2026-01-01",
-            new Dictionary<string, string> { ["fa"] = "x" }, new Dictionary<string, string> { ["fa"] = "y" }, "0123");
+            new Dictionary<string, string> { ["fa"] = "x" }, new Dictionary<string, string> { ["fa"] = "y" }, "0123",
+            Blurbs: new Dictionary<string, string> { ["en"] = "A small dino." }, Themes: ["fairy-tales"]);
         Story story = StarterBuilder.Build(spec.Id, spec.Title, spec.Text, spec.ColourIndex);
 
         using JsonDocument built = JsonDocument.Parse(StoreBuilder.MetaJson(spec, story, 1000, 2000, 500));
