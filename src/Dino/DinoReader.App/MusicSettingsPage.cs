@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using DinoReader.Core.MusicDownloads;
 using DinoReader.Core.Playlists;
 using DinoReader.Resources.Strings;
 using Microsoft.Maui.Controls.Shapes;
@@ -35,6 +36,9 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	private const double HelperSize = 12.5;
 	private const double RowHeight = 46;
 	private const double PlaylistRowHeight = 38;
+	private const double PlaylistStatusRowHeight = 54;
+	public const string TrackStatusPrefix = "MusicStatus_";
+	public const string ListStatusId = "MusicListStatus";
 	private const double TickSize = 22;
 	private const double HandleSize = 44;
 	private const double SegmentHeight = 36;
@@ -56,7 +60,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 
 	private readonly MusicPackStore _pack;
 	private readonly MusicDownloadQueue _queue;
-	private MusicPackCard _shownCard;
+	private readonly Dictionary<string, RowStatus> _rowStatus = [];
 	private readonly BackgroundMusic _music;
 	private readonly MusicPreview _preview;
 	private readonly VerticalStackLayout _packArea = new() { Spacing = 10 };
@@ -89,21 +93,27 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		base.OnAppearing();
 		_pack.Changed += OnPackChanged;
 		_queue.TrackChanged += OnQueueChanged;
-		_queue.PassFinished += OnQueueChanged;
-		_queue.PassStarted += OnQueueChanged;
+		_queue.PassStarted += OnPassChanged;
+		_queue.PassFinished += OnPassChanged;
 		_preview.Changed += OnPreviewChanged;
+#if DEBUG
+		MusicDownloadTestHold.Changed += OnTestHoldChanged;
+#endif
 		MusicSettings.Own.Clean();
 		StartPreviewClock();
-		RenderPack(); // Slice 656c: the tracks download from app start (MusicDownloadQueue); the page only shows what is on the phone
+		RenderPack(); // Slice 656c: the tracks download from app start (MusicDownloadQueue); Slice 656d: the page shows every track of the list with its state and never starts a download
 	}
 
 	protected override void OnDisappearing()
 	{
 		_pack.Changed -= OnPackChanged;
 		_queue.TrackChanged -= OnQueueChanged;
-		_queue.PassFinished -= OnQueueChanged;
-		_queue.PassStarted -= OnQueueChanged;
+		_queue.PassStarted -= OnPassChanged;
+		_queue.PassFinished -= OnPassChanged;
 		_preview.Changed -= OnPreviewChanged;
+#if DEBUG
+		MusicDownloadTestHold.Changed -= OnTestHoldChanged;
+#endif
 		StopPreviewClock();
 		_preview.Stop(); // decision 31: leaving the page stops the preview
 		base.OnDisappearing();
@@ -116,16 +126,64 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		UpdatePreviewBar();
 	});
 
-	// The queue reports every 5% step; the page redraws only when the wait or failure card would change.
-	private void OnQueueChanged() => MainThread.BeginInvokeOnMainThread(() =>
+	// The queue reports every 5% step: a row's own status line follows in place; the list is redrawn only when a track becomes playable or stops being so.
+	private void OnQueueChanged(string trackId) => MainThread.BeginInvokeOnMainThread(() => RefreshRow(trackId));
+
+	private void RefreshRow(string trackId)
 	{
-		if (PackCardNow() != _shownCard)
+		if (!_rowStatus.TryGetValue(trackId, out RowStatus? row) || row is null)
+		{
+			return;
+		}
+
+		TrackDownloadState shown = RowStateOf(trackId);
+		if (MusicRowRules.CanPlay(shown) != row.CanPlay)
 		{
 			RenderPack();
+			UpdatePreviewBar();
+			return;
 		}
-	});
 
-	private void OnQueueChanged(string trackId) => OnQueueChanged();
+		if (row.Label is not null)
+		{
+			row.Label.Text = StatusText(shown);
+		}
+	}
+
+	// One listed track's status line (null once it is on the phone) and whether it plays now.
+	private sealed record RowStatus(Label? Label, bool CanPlay);
+
+#if DEBUG
+	private void OnTestHoldChanged() => MainThread.BeginInvokeOnMainThread(() =>
+	{
+		RenderPack();
+		UpdatePreviewBar();
+	});
+#endif
+
+	// Whether a track's file is on the phone (the parent's own tracks always are).
+	private bool OnPhone(string trackId) => OwnMusic.IsOwn(trackId) || _pack.Installed?.ReadyIds.Contains(trackId) == true;
+
+	// What the row shows now: on the phone, else the queue's state (a Debug test hook can stand in for it).
+	private TrackDownloadState RowStateOf(string trackId)
+	{
+		bool onPhone = _pack.Installed?.ReadyIds.Contains(trackId) == true;
+#if DEBUG
+		if (!onPhone && MusicDownloadTestHold.Override(trackId) is { } fake)
+		{
+			return fake; // Slice 656d test hook: a fake percent for a track that is not on the phone
+		}
+#endif
+		return MusicRowRules.Shown(onPhone, _queue.StateOf(trackId));
+	}
+
+	private static string StatusText(TrackDownloadState shown) => shown.Kind switch
+	{
+		TrackDownloadKind.Downloading => AppResources.Format(AppResources.Music_RowDownloading, shown.Percent),
+		TrackDownloadKind.RetryLater => AppResources.Music_RowRetry,
+		TrackDownloadKind.Waiting => AppResources.Music_RowWaiting,
+		_ => string.Empty,
+	};
 
 	private void OnPreviewChanged() => MainThread.BeginInvokeOnMainThread(() =>
 	{
@@ -239,18 +297,16 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	{
 		_choiceArea.Content = ChoiceCard();
 		_packArea.Children.Clear();
-		MusicInstalled? installed = _pack.Installed;
+		_rowStatus.Clear();
+		MusicInstalled? installed = ListedMusic();
 		bool dinos = MusicSettings.Choice == MusicChoice.DinoAndMine;
-		_shownCard = MusicPackCard.None;
-		if (dinos && installed is null)
-		{
-			// no track is on the phone yet: the spinner only while the queue works (part D shows each row's own state); the failure text when it has ended its first pass with no list or every track waits to be retried
-			_shownCard = PackCardNow();
-			_packArea.Children.Add(_shownCard == MusicPackCard.Wait ? WaitCard() : FailedCard());
-		}
-
 		_playlist = MusicSettings.Playlist(installed);
 		bool hasTracks = _playlist.Order.Count > 0;
+		if (ListCard(dinos && installed is null) is { } listCard)
+		{
+			_packArea.Children.Add(listCard);
+		}
+
 		if (hasTracks)
 		{
 			_packArea.Children.Add(ModeCard());
@@ -272,26 +328,66 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 
 			AddCredits(installed);
 		}
+
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Music] rows listed={_playlist.Order.Count} dino={_rowStatus.Count} playable={_rowStatus.Count(r => r.Value.CanPlay)}"); // Slice 656d: a device check reads what the page showed
+#endif
 	}
 
-	// A list row's track: one of the parent's own, or one of the pack's; null when it is gone.
+	// Slice 656d: every track of the list, on the phone or not (the track list, or the adopted old manifest); null while no list is known. Tracks not on the phone are not in ReadyIds.
+	private MusicInstalled? ListedMusic() => _pack.Installed ?? (_pack.Known is { } known ? new MusicInstalled(_pack.Folder, known, new HashSet<string>(), []) : null);
+
+	// Slice 656d: while no track list is known (a fresh phone offline, or the first read still running) there are no rows, so a card says what the page waits for: the list, or that it could not be read and is tried again.
+	private Border? ListCard(bool noList)
+	{
+		MusicPackCard wanted = MusicDownloadQueue.CardFor(noList, false, _queue.FirstPassDone, _queue.Running);
+		if (wanted == MusicPackCard.None)
+		{
+			return null;
+		}
+
+		var text = new Label { Text = wanted == MusicPackCard.Wait ? AppResources.Music_ListWaiting : AppResources.Music_ListFailed, FontSize = 14, TextColor = DinoTokens.Get(DinoTokens.Body), VerticalOptions = LayoutOptions.Center, AutomationId = ListStatusId };
+		var line = new HorizontalStackLayout { Spacing = 10 };
+		if (wanted == MusicPackCard.Wait)
+		{
+			line.Children.Add(new ActivityIndicator { IsRunning = true, Color = DinoTokens.Get(DinoTokens.Brand), VerticalOptions = LayoutOptions.Center, WidthRequest = 24, HeightRequest = 24 });
+		}
+
+		line.Children.Add(text);
+		return Card(line);
+	}
+
+	// The queue's pass began or ended: with no list known the wait or failure card follows it (with a list the rows carry the state).
+	private void OnPassChanged() => MainThread.BeginInvokeOnMainThread(() =>
+	{
+		if (ListedMusic() is null)
+		{
+			RenderPack();
+			UpdatePreviewBar();
+		}
+	});
+
+	// A list row's track: one of the parent's own, or one of the pack's (on the phone or not); null when it is gone.
 	private MusicTrack? TrackFor(string id)
 	{
 		if (!OwnMusic.IsOwn(id))
 		{
-			return _pack.Installed?.Track(id);
+			return ListedMusic()?.Manifest.Tracks.FirstOrDefault(t => t.Id == id);
 		}
 
 		return MusicSettings.Own.Track(id) is { } own ? new MusicTrack(own.Id, own.Name, string.Empty, own.File, own.Seconds, string.Empty, 0) : null;
 	}
 
-	// "Which music": the same pill as "When a track ends". "Only mine" is greyed while there is no own track.
+	// Slice 656d (D2): "Only mine" is greyed only while no track at all is on the phone (an own track, or a Ready one of Dino's).
+	private bool AnyTrackOnPhone() => MusicSettings.Own.Tracks.Count > 0 || _pack.Installed is not null;
+
+	// "Which music": the same pill as "When a track ends".
 	private VerticalStackLayout ChoiceCard()
 	{
 		MusicChoice choice = MusicSettings.Choice;
 		var all = Segment(AppResources.Music_DinoAndMine, choice == MusicChoice.DinoAndMine, ChoiceAllId, () => ChooseChoice(MusicChoice.DinoAndMine));
 		var mine = Segment(AppResources.Music_OnlyMine, choice == MusicChoice.OnlyMine, ChoiceMineId, () => ChooseChoice(MusicChoice.OnlyMine));
-		if (MusicSettings.Own.Tracks.Count == 0)
+		if (!AnyTrackOnPhone())
 		{
 			mine.Opacity = DisabledOpacity;
 			mine.IsEnabled = false;
@@ -302,14 +398,14 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 
 	private Task ChooseChoice(MusicChoice choice)
 	{
-		if (MusicSettings.Choice == choice || (choice == MusicChoice.OnlyMine && MusicSettings.Own.Tracks.Count == 0))
+		if (MusicSettings.Choice == choice || (choice == MusicChoice.OnlyMine && !AnyTrackOnPhone()))
 		{
 			return Task.CompletedTask;
 		}
 
 		MusicSettings.Choice = choice;
 		_preview.Stop();
-		_preview.DropUnlessListed(MusicSettings.Playlist(_pack.Installed).Order); // the bar follows the choice
+		_preview.DropUnlessListed(MusicSettings.Playlist(ListedMusic()).Order); // the bar follows the choice
 		_music.SettingsChanged();
 		RenderPack();
 		UpdatePreviewBar();
@@ -456,20 +552,6 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 #endif
 	}
 
-	// One pure rule over the queue's own state (MusicDownloadQueue.CardFor): so a queue event compares like with like.
-	private MusicPackCard PackCardNow() =>
-		MusicDownloadQueue.CardFor(MusicSettings.Choice == MusicChoice.DinoAndMine, _pack.Installed is not null, _queue.FirstPassDone, _queue.Running);
-
-	// The queue keeps trying (decision 4), so the failure text has no button; it shows only while no track list is known.
-	private Border FailedCard() => Card(OwnScript.InOwnScript(Helper(AppResources.Music_GetFailed)));
-
-	private Border WaitCard()
-	{
-		// Slice 656c: the queue downloads in the background and keeps trying (decision 4), so this wait has no Cancel and no failure text; the rows with their own states are Slice 656d.
-		var row = new HorizontalStackLayout { Spacing = 12, Children = { new ActivityIndicator { IsRunning = true, Color = DinoTokens.Get(DinoTokens.Brand), VerticalOptions = LayoutOptions.Center }, OwnScript.InOwnScript(Helper(AppResources.Music_Getting)) } };
-		return Card(row);
-	}
-
 	// "When a track ends": a small label over a white pill with two segments, the chosen one filled with the brand colour.
 	private VerticalStackLayout ModeCard()
 	{
@@ -564,10 +646,12 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	private Grid PlaylistRow(MusicTrack track)
 	{
 		bool on = _playlist!.IsOn(track.Id);
-		bool playing = _preview.Track == track.Id && _preview.IsPlaying;
+		TrackDownloadState shown = OwnMusic.IsOwn(track.Id) ? TrackDownloadState.Ready : RowStateOf(track.Id);
+		bool canPlay = MusicRowRules.CanPlay(shown);
+		bool playing = canPlay && _preview.Track == track.Id && _preview.IsPlaying;
 		var row = new Grid
 		{
-			HeightRequest = PlaylistRowHeight,
+			HeightRequest = canPlay ? PlaylistRowHeight : PlaylistStatusRowHeight,
 			ColumnSpacing = 6,
 			BackgroundColor = playing ? DinoTokens.Get(DinoTokens.SelectedRow) : Colors.Transparent,
 			ColumnDefinitions = [new ColumnDefinition(new GridLength(PlayButtonSize)), new ColumnDefinition(new GridLength(TickSize + 8)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(new GridLength(SmallCellWidth))],
@@ -575,7 +659,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		var line = new BoxView { HeightRequest = 1, Color = DinoTokens.Get(DinoTokens.Hairline), VerticalOptions = LayoutOptions.End, InputTransparent = true };
 		row.Add(line, 0);
 		Grid.SetColumnSpan(line, 6);
-		row.Add(RowPlayButton(track, playing), 0);
+		row.Add(RowPlayButton(track, playing, canPlay), 0);
 		row.Add(RowTick(track, on), 1);
 		if (OwnMusic.IsOwn(track.Id))
 		{
@@ -584,12 +668,30 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		}
 		else
 		{
-			row.Add(RowName(track, on), 2);
+			row.Add(DinoNameCell(track, on, shown), 2);
 		}
 
-		row.Add(RowLength(track, on), 4);
-		row.Add(Handle(track), 5);
+		View length = RowLength(track, on);
+		length.Opacity = canPlay ? 1 : DisabledOpacity;
+		row.Add(length, 4);
+		row.Add(Handle(track), 5); // Slice 656d (decision 7): the tick and the handle work on a greyed row, so the order can be set before the download is done
 		return row;
+	}
+
+	// A track of the list: its name, and under it, while it is not on the phone, its state; the whole cell is greyed (the tick and the handle beside it stay as they are).
+	private View DinoNameCell(MusicTrack track, bool on, TrackDownloadState shown)
+	{
+		bool canPlay = MusicRowRules.CanPlay(shown);
+		Label name = RowName(track, on);
+		if (canPlay)
+		{
+			_rowStatus[track.Id] = new RowStatus(null, true);
+			return name;
+		}
+
+		var status = new Label { Text = StatusText(shown), FontSize = HelperSize, TextColor = DinoTokens.Get(DinoTokens.Body), LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1, AutomationId = TrackStatusPrefix + track.Id }; // readable by a flow: its text is the state
+		_rowStatus[track.Id] = new RowStatus(status, false);
+		return new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Opacity = DisabledOpacity, Children = { name, OwnScript.InOwnScript(status) } };
 	}
 
 	private static Grid OwnName(MusicTrack track, bool on) => WithYoursTag(OwnScript.InOwnScript(RowName(track, on)));
@@ -629,7 +731,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		return button;
 	}
 
-	private Border RowPlayButton(MusicTrack track, bool playing)
+	private Border RowPlayButton(MusicTrack track, bool playing, bool canPlay)
 	{
 		Color brand = DinoTokens.Get(DinoTokens.Brand);
 		var button = new Border
@@ -645,7 +747,13 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 			Content = playing ? StrokeIcon(PausePath, 16, Colors.White, 2.4) : StrokeIcon(PlayPath, 14, brand, 1.8, brand),
 		};
 		SemanticProperties.SetDescription(button, AppResources.Format(playing ? AppResources.Music_PauseTrack : AppResources.Music_TickTrack, track.Title));
-		Taps.AddTap(button, () => { _preview.PlayOrToggle(track.Id); return Task.CompletedTask; }); // no-tap-count: previews a track, nothing is saved
+		if (!canPlay)
+		{
+			button.Opacity = DisabledOpacity; // Slice 656d: a track still downloading is greyed, and its play button does nothing
+			button.IsEnabled = false;
+		}
+
+		Taps.AddTap(button, () => { if (canPlay) { _preview.PlayOrToggle(track.Id); } return Task.CompletedTask; }); // no-tap-count: previews a track, nothing is saved
 		return button;
 	}
 
@@ -684,7 +792,7 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	}
 
 	// The "repeat the same" rows: name and length with a ring to pick one.
-	private static Grid Row(MusicTrack track, Color ink)
+	private static Grid Row(MusicTrack track, Color ink, Label? status = null)
 	{
 		var row = new Grid
 		{
@@ -701,7 +809,16 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 		}
 
 		var name = new VerticalStackLayout { VerticalOptions = LayoutOptions.Center, Children = { titleLine, new Label { Text = MusicPreviewRules.Clock(track.Seconds), FontSize = HelperSize, TextColor = ink == OffTrackInk ? ink : DinoTokens.Get(DinoTokens.Body) } } };
-		AutomationProperties.SetIsInAccessibleTree(name, false);
+		if (status is not null)
+		{
+			name.Children.Add(status);
+			row.HeightRequest = PlaylistStatusRowHeight + 6;
+		}
+		else
+		{
+			AutomationProperties.SetIsInAccessibleTree(name, false);
+		}
+
 		row.Add(name, 1);
 		var line = new BoxView { HeightRequest = 1, Color = DinoTokens.Get(DinoTokens.Hairline), VerticalOptions = LayoutOptions.Start, InputTransparent = true };
 		row.Add(line, 0);
@@ -805,8 +922,18 @@ public sealed partial class MusicSettingsPage : SettingsSubPage
 	private Grid RepeatRow(MusicTrack track)
 	{
 		bool picked = _playlist!.RepeatTrack == track.Id;
-		var row = Row(track, DinoTokens.Get(DinoTokens.Ink));
+		TrackDownloadState shown = OwnMusic.IsOwn(track.Id) ? TrackDownloadState.Ready : RowStateOf(track.Id);
+		bool canPlay = MusicRowRules.CanPlay(shown);
+		Label? status = canPlay ? null : new Label { Text = StatusText(shown), FontSize = HelperSize, TextColor = DinoTokens.Get(DinoTokens.Body), AutomationId = TrackStatusPrefix + track.Id };
+		var row = Row(track, DinoTokens.Get(DinoTokens.Ink), status);
+		_rowStatus[track.Id] = new RowStatus(status, canPlay);
 		row.BackgroundColor = picked ? DinoTokens.Get(DinoTokens.SelectedRow) : Colors.Transparent;
+		if (!canPlay)
+		{
+			row.Opacity = DisabledOpacity; // Slice 656d: a track not on the phone is greyed and cannot be the repeat track
+			row.IsEnabled = false;
+		}
+
 		row.AutomationId = TrackIdPrefix + track.Id;
 		row.Add(Radio(picked), 0);
 		SemanticProperties.SetDescription(row, AppResources.Format(AppResources.Music_PickTrack, track.Title));

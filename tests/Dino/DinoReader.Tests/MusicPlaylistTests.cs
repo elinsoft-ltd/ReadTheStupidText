@@ -122,6 +122,18 @@ public class MusicPlaylistTests
 	}
 
 	[Fact]
+	public void A_track_not_on_the_phone_cannot_be_the_repeat_track()
+	{
+		MusicPlaylist list = New(mode: MusicMode.RepeatSame);
+		list.SetReady(["a"]);
+
+		Assert.False(list.TrySetRepeatTrack("d"));
+		Assert.Equal("a", list.RepeatTrack);
+		list.SetReady(["a", "d"]);
+		Assert.True(list.TrySetRepeatTrack("d"));
+	}
+
+	[Fact]
 	public void Switching_the_mode_keeps_the_order_the_ticks_and_the_repeat_track_so_switching_back_restores_the_playlist()
 	{
 		MusicPlaylist list = New();

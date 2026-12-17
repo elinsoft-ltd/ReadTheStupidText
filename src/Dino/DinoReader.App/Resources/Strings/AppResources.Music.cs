@@ -32,8 +32,11 @@ public static partial class AppResources
 	public static string Music_MoveTrack => GetFrom(MusicSet);
 	public static string Music_TickTrack => GetFrom(MusicSet);
 	public static string Music_PickTrack => GetFrom(MusicSet);
-	public static string Music_Getting => GetFrom(MusicSet);
-	public static string Music_GetFailed => GetFrom(MusicSet);
+	public static string Music_RowWaiting => GetFrom(MusicSet);
+	public static string Music_RowDownloading => GetFrom(MusicSet);
+	public static string Music_RowRetry => GetFrom(MusicSet);
+	public static string Music_ListWaiting => GetFrom(MusicSet);
+	public static string Music_ListFailed => GetFrom(MusicSet);
 	public static string Music_Which => GetFrom(MusicSet);
 	public static string Music_DinoAndMine => GetFrom(MusicSet);
 	public static string Music_OnlyMine => GetFrom(MusicSet);
