@@ -17,17 +17,22 @@ function Test-RecordingRun([string[]]$Checks) {
 $script:ForeignNames = @('MSBuild', 'qemu-system-x86_64', 'qemu-system-aarch64', 'node')
 $script:ForeignBusyCpuSeconds = 0.5   # a candidate counts only when it used more CPU than this over the sample (an idle node server or a resting emulator does not block a recording)
 $script:ForeignSampleSeconds = 2
+# Pure. True when the same process (same start time) used more than the busy limit of CPU between two samples; a reused PID (another process started in the 2 s sample) is never counted.
+function Test-ForeignBusy([double]$CpuBefore, [datetime]$StartBefore, [double]$CpuNow, [datetime]$StartNow) {
+    if ($StartNow -ne $StartBefore) { return $false }
+    return ($CpuNow - $CpuBefore) -gt $script:ForeignBusyCpuSeconds
+}
 # Returns the names of unregistered candidate processes busy right now; replaced by tests through $script:ForeignProcessProbe.
 function Get-BusyForeignProcess {
     if ($script:ForeignProcessProbe) { return @(& $script:ForeignProcessProbe) }
     $before = @{}
-    foreach ($p in @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $script:ForeignNames -contains $_.ProcessName -and $_.Id -ne $PID })) { try { $before[$p.Id] = [pscustomobject]@{ Name = $p.ProcessName; Cpu = $p.TotalProcessorTime.TotalSeconds } } catch { $null = $_ } }   # no-fallback: a process that exited or denies its times is not a candidate
+    foreach ($p in @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $script:ForeignNames -contains $_.ProcessName -and $_.Id -ne $PID })) { try { $before[$p.Id] = [pscustomobject]@{ Name = $p.ProcessName; Cpu = $p.TotalProcessorTime.TotalSeconds; Start = $p.StartTime } } catch { $null = $_ } }   # no-fallback: a process that exited or denies its times is not a candidate
     if ($before.Count -eq 0) { return @() }
     Start-Sleep -Seconds $script:ForeignSampleSeconds
     $busy = @()
     foreach ($id in $before.Keys) {
         $now = Get-Process -Id $id -ErrorAction SilentlyContinue
-        try { if ($now -and ($now.TotalProcessorTime.TotalSeconds - $before[$id].Cpu) -gt $script:ForeignBusyCpuSeconds) { $busy += $before[$id].Name } } catch { $null = $_ }   # no-fallback: a process that exited after the sleep is not busy
+        try { if ($now -and (Test-ForeignBusy $before[$id].Cpu $before[$id].Start $now.TotalProcessorTime.TotalSeconds $now.StartTime)) { $busy += $before[$id].Name } } catch { $null = $_ }   # no-fallback: a process that exited after the sleep is not busy
     }
     return @($busy | Sort-Object -Unique)
 }
