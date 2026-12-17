@@ -1,6 +1,6 @@
 # Ali Cogia and the Jar of Olives: art record
 
-Store story (stem `ali-cogia`, id `1aa47428a14a45bb9ce7d1935639d874`, `"version": 1`, added 2026-12-17), ages **6-8** (`book-plan.md`).
+Store story (stem `ali-cogia`, id `1aa47428a14a45bb9ce7d1935639d874`, `"version": 1`, added 2026-12-17), ages **1-5** (owner, 2026-12-17; the app has two bands, 1-5 and 6-9).
 Author "Traditional", credit "Retold traditional tale · free to share". `storyBy`: `"traditional"`, `retold: true` (a *Nights* tale with no
 author, first printed by Antoine Galland in 1717 in volume 11 of his *Mille et une Nuits*). Retold from Galland's French and Andrew Lang's
 English in *The Arabian Nights Entertainments* (1898); the source text, where it came from and why it is public domain everywhere are in

@@ -62,6 +62,10 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | English | Use | Never | Why |
 |---|---|---|---|
 | sailor | ملوان | بحری | «بحری» is not Farsi (owner, 2026-11-30) |
+| himself / herself (spoken "khodesh") | خودِش | خودش | without the kasra the voice reads "khodash"; it must be "khodesh" (owner, 2026-12-17) |
+| hidden, secret (a place: a lake, a cave) | پنهان («یه دریاچه‌ی پنهان بود») | «قایمکی» («دریاچه‌ی قایمکی») | "we say ye daryacheye penhan bood" (owner, 2026-12-17, fisherman-and-jinni) |
+| Splash! (water, a net thrown in, wading) | «شالاپ» ("shaalaap"; doubled «شالاپ‌شالاپ»), in every book | «شَلَپ» / «شلپ» in any spelling | "everywhere instead of saying شَلَپ you should use Shaalaap" (owner, 2026-12-17) |
+| swish, swish (waves, a soft swishing sound) | «شششش... شششش» (a sound, not a word) | a made-up word such as «شُرشُر» | owner, 2026-12-17 (fisherman-and-jinni; the same mistake was in goldilocks) |
 | lots and lots of people | یه عالَمه آدم | «کلی کلی آدم» | the owner's word for a crowd (destination-seagull-island, 2026-12-15); «کلی کلی پسرعمو» for cousins stayed |
 | pillows | بالِشای (with its vowel mark) | an unmarked «بالشای» | unmarked the voice reads bālshā; it must be bāleshā (owner, 2026-12-15, destination-seagull-island) |
 | a matching game (any game or thing kids know) | کارت‌بازی («بعدش کارت‌بازی کردن») | «بازی کارتای جفتی» | a game or thing a child knows gets the nearest everyday Farsi thing, never a word-for-word or a descriptive translation (owner, 2026-12-15, destination-seagull-island) |
@@ -74,6 +78,6 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | roll (a ball) | قِل داد (with its vowel mark) | an unmarked «قل» | unmarked the voice may read ghol; it must be ghel (destination-seagull-island, 2026-12-15) |
 | vegetable stew | خورش سبزیجات | خورش سبزی | «خورش سبزی» reads as ghormeh sabzi; the owner meant a vegetable stew (destination-seagull-island, 2026-12-15) |
 | Destination ... (a title) | سفر به ... («سفر به جزیره‌ی مُرغای دریایی») | مقصد | «مقصد» is a word a child doesn't say (destination-seagull-island, 2026-12-15) |
-| scrub, rub (washing) | soft bubbly sound words: کف، حُباب، شَلَپ («کف کف کف، شَلَپ شَلَپ شَلَپ») | سابید، می‌سابه، سابیدن (any form of سابیدن) | "no! سابید is not cute in farsi! do not use the word" (owner, 2026-12-02, gol-baghali-cat) |
+| scrub, rub (washing) | soft bubbly sound words: کف، حُباب، شالاپ («کف کف کف، شالاپ شالاپ شالاپ») | سابید، می‌سابه، سابیدن (any form of سابیدن) | "no! سابید is not cute in farsi! do not use the word" (owner, 2026-12-02, gol-baghali-cat) |
 | idioms and similes | translate by meaning with the phrase a Farsi speaker would say | word-for-word copy of the English | owner, 2026-12-17 |
 | Squawk! (Seagull's call) | «اِسکواک!» (sounds like "Eskwāk"), in every book; three calls keep the line's punctuation: «اِسکواک! اِسکواک! اِسکواک!» or «اِسکواک، اِسکواک، اِسکواک.» | «قاق» (never, in any book) | "I dont like it that we translated Squawk to ghaagh! why not squawk like in english" and "Add a rule in your translation to call it squack allways" (owner, 2026-12-15, destination-seagull-island) |
