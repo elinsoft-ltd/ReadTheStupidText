@@ -63,7 +63,7 @@ public static class BackCoverCard
         double height = VerticalPadding + WrappedLines(title, spec.TitleSize, inner) * spec.TitleSize * TitleLineHeight + RuleBlockHeight + ChildGap;
         foreach (string line in lines)
         {
-            height += ChildGap + WrappedLines(line, spec.LineSize, inner) * spec.LineSize * CreditLineHeight;
+            height += ChildGap + CreditLineCount(line, spec.LineSize, inner) * spec.LineSize * CreditLineHeight;
         }
 
         return height;
@@ -71,6 +71,21 @@ public static class BackCoverCard
 
     private static double WrappedLines(string text, double size, double innerWidth) =>
         Math.Max(1, Math.Ceiling(WidthInEm(text) * size / innerWidth));
+
+    /// <summary>
+    /// A credit line's wrapped line count as the card shows it (Slice 646 item 2): a name kept together by <see cref="CreditLineWrap"/> wraps as whole runs, not as one stream of characters.
+    /// A line with no such name keeps the plain length estimate.
+    /// </summary>
+    public static double CreditLineCount(string line, double size, double innerWidth)
+    {
+        string shown = CreditLineWrap.KeepNameTogether(line);
+        if (shown == line)
+        {
+            return WrappedLines(line, size, innerWidth);
+        }
+
+        return CreditLineWrap.WrappedLineCount(shown, Math.Max(1, innerWidth) / size, unit => WidthInEm(unit));
+    }
 
     /// <summary>The text's width in em: full-width characters (CJK, kana, Hangul, full-width forms) count one em, everything else the average glyph width.</summary>
     internal static double WidthInEm(string text)

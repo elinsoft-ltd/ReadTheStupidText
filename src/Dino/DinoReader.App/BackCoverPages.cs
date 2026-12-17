@@ -24,7 +24,6 @@ public sealed class BackCoverPages(IPageRenderer inner, BackCoverView view, stri
 	private const double LineFontSize = 20;
 	private const double MinLineFontSize = 13; // the credits shrink to this before they would clip
 	private const double FontStep = 1;
-	private const double AverageGlyphWidth = 0.6; // of the font size; wide enough for Cyrillic and CJK-free text, so the estimate errs towards more lines
 	private const double LineGap = 8;
 	private const double CoverGap = 22;
 	private const double SidePadding = 24;
@@ -207,7 +206,7 @@ public sealed class BackCoverPages(IPageRenderer inner, BackCoverView view, stri
 		content.Add(CardRule());
 		foreach (string line in view.Lines)
 		{
-			content.Add(CardLabel(line, spec.LineSize, CreditLineHeight, FontAttributes.None));
+			content.Add(CardLabel(BackCoverText.KeepNameTogether(line), spec.LineSize, CreditLineHeight, FontAttributes.None));
 		}
 
 		return content;
@@ -258,11 +257,11 @@ public sealed class BackCoverPages(IPageRenderer inner, BackCoverView view, stri
 	// The credits' height at a font size: each line's wrapped line count is estimated from its length and the room's width (less the inset each side), so a long language on a narrow card gets the room it needs.
 	private double CreditsHeight(double fontSize, Size area, double inset)
 	{
-		double charsPerLine = Math.Max(1, (area.Width - 2 * inset) / (fontSize * AverageGlyphWidth));
+		double room = Math.Max(1, area.Width - 2 * inset);
 		double height = 0;
 		foreach (string line in view.Lines)
 		{
-			double wrapped = Math.Max(1, Math.Ceiling(line.Length / charsPerLine));
+			double wrapped = BackCoverCard.CreditLineCount(line, fontSize, room); // Slice 646 item 2: a name kept together wraps as whole runs, as the label shows it
 			height += wrapped * fontSize * LineHeightFactor + LineGap;
 		}
 
@@ -312,7 +311,7 @@ public sealed class BackCoverPages(IPageRenderer inner, BackCoverView view, stri
 
 	private Label LineLabel(string text) => new()
 	{
-		Text = text,
+		Text = BackCoverText.KeepNameTogether(text), // Slice 646 item 2
 		FontFamily = font,
 		FontSize = _fontSize,
 		FontAutoScalingEnabled = false,
