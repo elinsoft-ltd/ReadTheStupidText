@@ -5,7 +5,9 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { appleCrashTime, appleCrashVersion, buildReport, daysSince, formatSummary, pairUncleanExits, parseArgs, readAppleCrashes, readPlayCrashes } from "./report.mjs";
+import { spawn, spawnSync } from "node:child_process";
+
+import { EXIT_TIMEOUT, killChildren, trackChild,appleCrashTime, appleCrashVersion, buildReport, daysSince, formatSummary, pairUncleanExits, parseArgs, progress, readAppleCrashes, readPlayCrashes, resolveTimeoutSeconds, startWatchdog } from "./report.mjs";
 
 const log = (time, version) => `Incident Identifier: x\nDate/Time:         ${time}\nVersion:           ${version} (20261101.9)\n`;
 const exit = (minute, version = "1.88.0", platform = "ios", extra = {}) => ({ app: "dino", platform, version, channel: "testflight", kind: "unclean_exit", exceptionType: "unclean_exit", message: "m", stack: "", logTail: "", minute, ...extra });
@@ -67,6 +69,40 @@ test("the whole report with stubbed pulls: pairing, symbolicated frames, and a s
   assert.equal(notRun.length, 1);
   assert.equal(readAppleCrashes(dirs.apple).length, 1);
   assert.equal(readPlayCrashes(dirs.play)[0].version, "42");
+});
+
+test("the timeout is -Timeout, then REPORT_TIMEOUT_S, then 300 s, and a bad value is refused (Slice 660 item 12)", () => {
+  assert.equal(resolveTimeoutSeconds({}, {}), 300);
+  assert.equal(resolveTimeoutSeconds({}, { REPORT_TIMEOUT_S: "30" }), 30);
+  assert.equal(resolveTimeoutSeconds({ timeout: "5" }, { REPORT_TIMEOUT_S: "30" }), 5);
+  assert.throws(() => resolveTimeoutSeconds({ timeout: "0" }, {}), /positive number/);
+  assert.throws(() => resolveTimeoutSeconds({ timeout: "soon" }, {}), /positive number/);
+  assert.deepEqual(parseArgs(["-App", "dino", "-Timeout", "9"], new Date("2026-11-14T12:00:00Z")).timeout, "9");
+});
+
+test("a step is announced on stderr and the watchdog names the step that was running (Slice 660 item 12)", async () => {
+  const lines = [];
+  progress("Play (pull-play.py)", (line) => lines.push(line));
+  assert.deepEqual(lines, ["[report] Play (pull-play.py)"]);
+  const message = await new Promise((resolve) => startWatchdog(0.01, resolve));
+  assert.match(message, /TIMEOUT: step "Play \(pull-play\.py\)" was still running after 0\.01 s/);
+  assert.equal(EXIT_TIMEOUT, 2);
+});
+
+test("killChildren kills a tracked pull that is still running (Slice 660 item 12)", async () => {
+  const child = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"]);
+  const exited = new Promise((resolve) => child.once("exit", (code, signal) => resolve(signal ?? code)));
+  trackChild(child);
+  killChildren();
+  assert.notEqual(await exited, 0);
+});
+
+test("the report script itself exits 2 with the step name when it passes its timeout (Slice 660 item 12)", () => {
+  const root = mkdtempSync(join(tmpdir(), "rtst-report-timeout-"));
+  const result = spawnSync(process.execPath, [join(import.meta.dirname, "report.mjs"), "-App", "dino", "-Out", root, "-Timeout", "0.05"], { encoding: "utf8", timeout: 60000 });
+  assert.equal(result.status, EXIT_TIMEOUT);
+  assert.match(result.stderr, /\[report\] /);
+  assert.match(result.stderr, /TIMEOUT: step ".+" was still running after 0\.05 s/);
 });
 
 test("an iOS unclean-exit follow-up (its own kind) is not paired or listed as a second unclean exit (Slice 571)", () => {
