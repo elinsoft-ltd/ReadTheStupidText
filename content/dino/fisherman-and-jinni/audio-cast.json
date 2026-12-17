@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "narrator": {
+    "voice": "Hali",
+    "style": "warm, gentle, expressive storyteller voice for young children"
+  },
+  "characters": {
+    "Fisherman": {
+      "voice": "Charon",
+      "style": "an old, warm, gentle, patient fisherman's voice for young children"
+    },
+    "Jinni": {
+      "voice": "Algenib",
+      "style": "a huge, deep, booming, boastful grumbling voice, never scary, for young children"
+    },
+    "Sultan": {
+      "voice": "Orus",
+      "style": "a bright, steady, cheerful grown-up man's voice for young children"
+    }
+  }
+}
