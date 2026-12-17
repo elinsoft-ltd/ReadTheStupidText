@@ -26,11 +26,14 @@ public sealed class MusicPlaylist
 	private readonly HashSet<string> _off;
 	private readonly MusicChoice _choice;
 	private string _repeatTrack;
+	private HashSet<string>? _ready;
 
 	/// <param name="defaultOrder">Dino's tracks in the owner's order; empty when the music pack is not on the phone.</param>
 	/// <param name="ownTracks">The parent's own track ids, newest first.</param>
-	public MusicPlaylist(IReadOnlyList<string> defaultOrder, IEnumerable<string>? savedOrder = null, IEnumerable<string>? offTracks = null, string? repeatTrack = null, MusicMode mode = MusicMode.PlayNext, IReadOnlyList<string>? ownTracks = null, MusicChoice choice = MusicChoice.DinoAndMine)
+	/// <param name="readyTracks">Slice 656b: Dino's track ids already on the phone; null means all of them are. A track not ready keeps its slot and its tick but is skipped when playing.</param>
+	public MusicPlaylist(IReadOnlyList<string> defaultOrder, IEnumerable<string>? savedOrder = null, IEnumerable<string>? offTracks = null, string? repeatTrack = null, MusicMode mode = MusicMode.PlayNext, IReadOnlyList<string>? ownTracks = null, MusicChoice choice = MusicChoice.DinoAndMine, IEnumerable<string>? readyTracks = null)
 	{
+		SetReady(readyTracks);
 		_defaultOrder = defaultOrder;
 		_own = [.. ownTracks ?? []];
 		_choice = choice;
@@ -63,6 +66,16 @@ public sealed class MusicPlaylist
 	public int OnCount => Order.Count(IsOn);
 
 	public bool IsOn(string id) => IsShown(id) && !_off.Contains(id);
+
+	/// <summary>Slice 656b (decision 6): whether the track can play now: ticked, shown and on the phone (the parent's own tracks always are).</summary>
+	public bool IsPlayable(string id) => IsOn(id) && IsReady(id);
+
+	/// <summary>Slice 656b: sets which of Dino's tracks are on the phone (null: all of them). A track that arrives later plays at its saved place; order and ticks do not change.</summary>
+	public void SetReady(IEnumerable<string>? readyTracks) => _ready = readyTracks is null ? null : [.. readyTracks];
+
+	private bool IsReady(string id) => _ready is null || _own.Contains(id) || _ready.Contains(id);
+
+	private string? FirstPlayable() => Order.FirstOrDefault(IsPlayable);
 
 	/// <summary>Ticks or unticks a track. Refused (false) when it would leave no shown track ticked, or the id is not in the list.</summary>
 	public bool TrySetOn(string id, bool on)
@@ -133,17 +146,17 @@ public sealed class MusicPlaylist
 	}
 
 	/// <summary>The track a book starts with: the first ticked track (Play the next one) or the chosen track (Repeat the same). Null when there are no tracks.</summary>
-	public string? First() => Mode == MusicMode.RepeatSame ? NullIfEmpty(RepeatTrack) : Order.FirstOrDefault(IsOn);
+	public string? First() => Mode == MusicMode.RepeatSame ? RepeatPlayable() : FirstPlayable();
 
 	/// <summary>The track the preview bar names: the previewed one while the list still shows it, else the first ticked one; null when there are no tracks.</summary>
-	public string? PreviewTrack(string? previewed) => previewed is not null && IsShown(previewed) ? previewed : Order.FirstOrDefault(IsOn);
+	public string? PreviewTrack(string? previewed) => previewed is not null && IsShown(previewed) ? previewed : FirstPlayable();
 
 	/// <summary>The track after <paramref name="endedId"/> ended: the same one with Repeat the same; else the next ticked track in the order, skipping the ones left out and wrapping to the first. An id not in the list starts from the beginning.</summary>
 	public string? NextAfter(string? endedId)
 	{
 		if (Mode == MusicMode.RepeatSame)
 		{
-			return NullIfEmpty(RepeatTrack);
+			return RepeatPlayable();
 		}
 
 		List<string> shown = [.. Order];
@@ -151,7 +164,7 @@ public sealed class MusicPlaylist
 		for (int step = 1; step <= shown.Count; step++)
 		{
 			string candidate = shown[(at + step + shown.Count) % shown.Count];
-			if (IsOn(candidate))
+			if (IsPlayable(candidate))
 			{
 				return candidate;
 			}
@@ -214,6 +227,9 @@ public sealed class MusicPlaylist
 		Queue<string> next = new(newDefault);
 		return [.. saved.SelectMany(id => !IsOldDino(id) ? [id] : next.TryDequeue(out string? fresh) ? [fresh] : Array.Empty<string>())];
 	}
+
+	// the chosen repeat track while it is on the phone, else the first track that can play (never waits for a download)
+	private string? RepeatPlayable() => NullIfEmpty(RepeatTrack) is { } repeat && IsReady(repeat) ? repeat : FirstPlayable();
 
 	private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
 }
