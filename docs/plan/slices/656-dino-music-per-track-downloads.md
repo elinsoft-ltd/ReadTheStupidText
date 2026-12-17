@@ -86,10 +86,16 @@ Owner, 2026-12-15: "each music track should be a separate download and it should
 
 **Waits for:** A
 
-- [ ] **B1.** `MusicDownloads/TrackDownloadState`: Waiting, Downloading(percent, in 5% steps), Ready, and RetryLater(next try). Rounding down to 5% steps is tested at 0, 4, 5, 99 and 100.
-- [ ] **B2.** `MusicDownloads/MusicDownloadPlan`: given the track list, the files on the phone (with their sha256) and the saved order, it returns the tracks to fetch in list order (decision 5), the files to delete (decision 8), and the tracks already Ready. Tests cover a fresh phone, a phone with the packs-13 folder whose 9 shas match, one changed track, one removed track, and a parent order with Dunes moved down.
-- [ ] **B3.** `MusicDownloads/MusicRetryRule`: the next try after a failure, which is the app opening, the network coming back, or an hour since the last try, never giving up (decision 4). It mirrors `PackRepair`'s timing and is tested with a fake clock.
-- [ ] **B4.** `MusicPlaylist` builds from Ready tracks only and skips the rest, keeping their slots in the saved order (decision 6). Tests check that a playlist with only Dunes ready plays Dunes, and that a track arriving later joins at its saved place.
+- [x] **B1.** `MusicDownloads/TrackDownloadState`: Waiting, Downloading(percent, in 5% steps), Ready, and RetryLater(next try). Rounding down to 5% steps is tested at 0, 4, 5, 99 and 100.
+- [x] **B2.** `MusicDownloads/MusicDownloadPlan`: given the track list, the files on the phone (with their sha256) and the saved order, it returns the tracks to fetch in list order (decision 5), the files to delete (decision 8), and the tracks already Ready. Tests cover a fresh phone, a phone with the packs-13 folder whose 9 shas match, one changed track, one removed track, and a parent order with Dunes moved down.
+- [x] **B3.** `MusicDownloads/MusicRetryRule`: the next try after a failure, which is the app opening, the network coming back, or an hour since the last try, never giving up (decision 4). It mirrors `PackRepair`'s timing and is tested with a fake clock.
+- [x] **B4.** `MusicPlaylist` builds from Ready tracks only and skips the rest, keeping their slots in the saved order (decision 6). Tests check that a playlist with only Dunes ready plays Dunes, and that a track arriving later joins at its saved place.
+
+*Built, part B (2026-12-17), pure Core logic, no device run.*
+
+*Built:* new `src/Dino/DinoReader.Core/MusicDownloads/`: `TrackDownloadState`, `MusicDownloadPlan` (sha256 match is case-insensitive; of two copies of one sha it keeps the copy named by the track's `File`), `MusicRetryRule` (reuses `PackRepairDue.Interval`), and `MusicPlaylist` takes an optional ready-tracks set. Tests are in `tests/Dino/DinoReader.Tests/MusicDownloadRulesTests.cs`. `dotnet test`: DinoReader.Tests 6476 passed, Shared.Tests 1886 passed.
+
+*Changed while building (from review):* the sha compare was case-sensitive, and the duplicate-file delete could remove the file the track list names; both fixed (see *From review*).
 
 **C. The queue in the app, below books, on Android and iPhone**
 
@@ -142,6 +148,10 @@ Findings files (part A):
 - `D:\ReadTheStupidText-worktrees\reviews\656a-high.md`: 2 important (1 fixed, 1 skipped with reason), 5 small listed.
 - `D:\ReadTheStupidText-worktrees\reviews\656a-medium.md`: clean (0 important), 4 small listed.
 
+Findings files (part B):
+- `D:\ReadTheStupidText-worktrees\reviews\656b-high.md`: 2 important (both fixed: case-sensitive sha compare; duplicate-file deletion could remove the file the track list names), 3 small skipped below.
+- `D:\ReadTheStupidText-worktrees\reviews\656b-medium.md`: clean (0 important), 3 small skipped below.
+
 #### From review
 
 - review read: `reviews/656a-high.md` findings 7/7 "The new catalog id `dino-music-tracks` is not mapped in `UNVERSIONED_INPUT_PACKS`"
@@ -150,9 +160,19 @@ Findings files (part A):
 - Skipped #2 (`reviews/656a-high.md`): "A fresh rebuild re-encodes all 9 tracks" - the encoder is not byte-for-byte repeatable, so a fresh rebuild changes every track's name and sha and phones download all 9 again; only whole-release carry-over avoids that. Reusing unchanged tracks needs new reuse logic (carry each unchanged track's file and sha from the previous release's track list by track id, re-encode only new or changed picks) plus a new workflow input; that is separate work, tracked as part E (owner-visible note under A2).
 - Small findings of the high pass, listed only: #3 a missing or duplicated `dino-music-tracks` entry on carry-over passes with no error in `packs.yml`; #4 `MusicTrackList.Parse` accepts duplicate ids and file names and does not check `version`; #5 per-track `sha256` is any non-empty string and `sizeBytes` has no upper bound; #6 `buildTrackList` does not throw on a missing size or licence; #7 `MusicTrackListTests.cs` has LF endings while the repo's C# files are CRLF.
 - Small findings of the medium pass, listed only: #1 the skip note's wording (reworded above); #2 A2 ticked while its live run is open (moved to *Not yet verified* below); #3 `carry_music_tracks` "no recorded digest" error hides the cause; #4 the catalog version of `dino-music-tracks` is never compared with the workflow default, same as `dino-music`.
+- review read: `reviews/656b-high.md` findings 5/5 "`IsDue` has no guard for a clock that moved backwards"
+- review read: `reviews/656b-medium.md` findings 3/3 "the named-copy check compares file names case-sensitively"
+- Applied #1 and #2 (`reviews/656b-high.md`): the sha compare is now case-insensitive, and the delete list never removes the copy named by the track's `File`.
+- Skipped #3 (`reviews/656b-high.md`): "`PreviewTrack(previewed)` still returns a shown track that is not on the phone" - the spec is silent on what a preview does for a not-ready track; the preview page is built in parts C and D, which decide it there.
+- Skipped #4 (`reviews/656b-high.md`): "`IsDue` has no guard for a clock that moved backwards" - B3 asks the rule to mirror `PackRepair`'s timing, and `PackRepairDue.IsDue` behaves the same; a guard would need both changed. App start and network return still trigger a retry.
+- Skipped #5 (`reviews/656b-high.md`): "`InDownloadOrder` finds by id (first match only)" - duplicate ids are not a defect for a validated track list; the part A parser and the build script produce unique ids.
+- Skipped #1 (`reviews/656b-medium.md`): "the `kept` update is convoluted" - style only, the behaviour is right and tested.
+- Skipped #2 (`reviews/656b-medium.md`): "the named-copy check compares file names case-sensitively" - file names come from the same track list, so a case-only difference does not occur; speculative.
+- Skipped #3 (`reviews/656b-medium.md`): "the mixed-case test uses one file" - a test for two copies whose sha differs only in case is a coverage nicety, not a defect; the case-insensitive compare is already tested.
 
 #### Not yet verified
 
+- No device run for part B: it is pure Core logic with unit tests only; the queue and screens come in parts C and D.
 - The live `packs.yml` run on this branch: a `packs-<n>` release holding 9 track files, the track list, the old zip, and a catalog with both entries (`dino-music` and `dino-music-tracks`).
 - A real ffmpeg encode through `build-pack.mjs` (the tests pin names and fields, not a real encode).
 - No device run: part A touches no app screen.
