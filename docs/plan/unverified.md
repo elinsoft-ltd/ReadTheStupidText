@@ -14,13 +14,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] ~~**You:** buy, then cancel, a subscription on your iPhone with the newest TestFlight Dino build.~~ Done 2026-12-16: owner, "I did that just now."
 
 ### Slice 648: Dino store redesign ([slice](slices/648-dino-store-redesign.md))
-- [owner] **You:** read the English and Farsi book blurbs | after the story-writer fills part A2 they come as one list; the other languages are not yours to review.
+- [session] Not an owner step yet (owner, 2026-12-17: "why the fuck do I have a card for something I cannot fucking do?"): once the story-writer has filled part A2, the session adds an `[owner] **You:**` line here asking the owner to read the English and Farsi book blurbs as one list (the other languages are not the owner's to review).
 
 ### Slice 414: ASC keyword swap ([slice](slices/414-dino-ios-keyword-tuning.md))
-- [owner] **You:** say "submit it to the App Store" once the new keywords are ready | not before 2026-12-22; https://appstoreconnect.apple.com/apps/6825053435/distribution
+- [session] Not an owner step yet (owner, 2026-12-17): the work starts 2026-12-22; once the new keyword field is written, the session asks the owner in chat for "submit it to the App Store" (store-publishing rule) with https://appstoreconnect.apple.com/apps/6825053435/distribution
 
 ### Slice 480: Dino store videos ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
-- [owner] **You:** ask for the YouTube, Play preview video and Microsoft Store trailer uploads | each is a store write that goes only when you ask in that turn; https://play.google.com/console and https://partner.microsoft.com/dashboard
+- [session] Not an owner step yet (owner, 2026-12-17): the YouTube upload is the session's own (item 5); once the new trailer is recorded and rendered (items 3-4), the session asks the owner in chat for the Play preview video and Microsoft Store trailer uploads (store writes, store-publishing rule) with https://play.google.com/console and https://partner.microsoft.com/dashboard
 
 ### Slice 520: Feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
 
