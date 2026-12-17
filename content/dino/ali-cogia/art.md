@@ -69,12 +69,12 @@ Not yet heard in any language: listen to the Farsi cast first.
 
 ## Names in the Farsi (glossary, `docs/books/fa-glossary.md`)
 
-Every name is written with its vowel marks, the same on every page: Ali Cogia «عَلی خواجه» (Galland's "Cogia" is the Persian «خواجه»),
+Every name is written with its vowel marks, the same on every page: Ali Cogia «خواجه عَلی» (Galland's "Cogia" is the Persian «خواجه»; in Farsi the title comes first, owner 2026-12-17),
 Bahram «بَهرام», Shirin «شیرین», Babak «بابَک», Tara «تارا», the King «پادشاه»; Baghdad «بَغداد», Cairo «قاهِره», Egypt «مِصر», the Nile
 «رودِ نیل», Damascus «دِمَشق», Mosul «موصِل», Persia «ایران», India «هِند». The jar is always «خُمره» («خُمره‌ی زیتون»), the inn
 «کاروان‌سرا», the lamp «چراغ», the vizier «وزیر», the servant «خدمتکار». The children's game is «قاضی‌بازی» and the judge «قاضی» (the
 everyday Farsi word; owner to confirm, the other choice is «داور»). The story opens with «یکی بود، یکی نبود». Farsi title (`titles.json`):
-«عَلی خواجه و خُمره‌ی زیتون». Listen first to: «عَلی خواجه» (Khāje, the و silent), «خُمره», «موصِل», «تِلِپ، تُلُپ» and «قِرچ».
+«خواجه عَلی و خُمره‌ی زیتون». Listen first to: «خواجه عَلی» (Khāje Ali, the و silent), «خُمره», «موصِل», «تِلِپ، تُلُپ» and «قِرچ».
 
 ## Style
 

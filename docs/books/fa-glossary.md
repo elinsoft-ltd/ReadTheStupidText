@@ -38,7 +38,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Muffin the Puffin | مافین پافین کوچولو | Māfin, pāfin-e kuchulu | happy-birthday-seagull («مافین، پافین کوچولو»), destination-seagull-island |
 | Bobby Breadcrumbs | بابی خُرده‌نون | Bābi Khorde-nun | happy-birthday-seagull (written unmarked there), destination-seagull-island |
 | Izzy / Billy | ایزی / بیلی | Izi / Bili | happy-birthday-seagull, destination-seagull-island |
-| Ali Cogia | عَلی خواجه | Ali Khāje | ali-cogia (Galland's "Cogia" is the Persian «خواجه», the و silent; always the two words together, no ezafe between them) |
+| Ali Cogia | خواجه عَلی | Khāje Ali | ali-cogia (Galland's "Cogia" is the Persian «خواجه», the و silent; in Farsi the title comes first, never «عَلی خواجه» (owner, 2026-12-17); always the two words together, no ezafe between them) |
 | Bahram (Ali Cogia's greedy friend) | بَهرام | Bahrām | ali-cogia |
 | Shirin (Bahram's wife) | شیرین | Shirin | ali-cogia |
 | Babak (the boy who plays judge) | بابَک | Bābak | ali-cogia |
