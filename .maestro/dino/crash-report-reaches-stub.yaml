@@ -14,7 +14,7 @@ appId: uk.sirous.dinoreader.dbg
 name: A crash is reported to the local stub at the next launch (Dino)
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books, pending crash reports); fine here: the flow reads nothing and needs an empty pending-report folder.
+    # clearState: wipes the app's data (settings, downloaded packs, own books, pending crash reports); fine here: the flow reads nothing and needs an empty pending-report folder.
     clearState: true
     arguments:
       cmd: skip-first-run

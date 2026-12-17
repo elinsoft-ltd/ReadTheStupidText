@@ -16,7 +16,7 @@ appId: uk.sirous.dinoreader.dbg
 name: A dropped pack download shows the failure and the next launch retries
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, side languages, downloaded voice/OCR packs, installed audio packs, own books); fine here: skip-first-run puts the four test books back and the run needs no Swedish pack installed.
+    # clearState: wipes the app's data (settings, side languages, downloaded packs, installed audio packs, own books); fine here: skip-first-run puts the four test books back and the run needs no Swedish pack installed.
     clearState: true
     arguments:
       cmd: skip-first-run
