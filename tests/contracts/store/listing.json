@@ -23,6 +23,14 @@
         "fa": "بازنویسی برای دینو.",
         "de": "Neu erzählt für Dino."
       },
+      "blurbs": {
+        "en": "A curious girl tries three bowls, three chairs and three beds.",
+        "fa": "یک دختر کنجکاو سه کاسه و سه صندلی و سه تخت را امتحان می‌کند."
+      },
+      "themes": [
+        "fairy-tales",
+        "funny"
+      ],
       "audio": {
         "fa": {
           "version": 2,
@@ -83,6 +91,8 @@
       "creditsByLanguage": {
         "fa": "بازنویسی از ازوپ."
       },
+      "blurbs": null,
+      "themes": [],
       "audio": null,
       "tags": [
         "New"

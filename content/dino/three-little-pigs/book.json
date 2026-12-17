@@ -182,5 +182,26 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     }
+  },
+  "themes": [
+    "Fairy tales",
+    "Animals"
+  ],
+  "blurbs": {
+    "en": "Three little pigs each build a house of their own, one of straw, one of sticks and one of bricks, and then along comes a Wolf who huffs and puffs.",
+    "ar": "يبني كلُّ واحدٍ من الخنازير الثلاثة الصغيرة بيتًا لنفسه، واحدٌ من القشّ وواحدٌ من العيدان وواحدٌ من الطوب، ثم يأتي ذئبٌ ينفخ وينفخ.",
+    "da": "Tre små grise bygger hver deres eget hus, et af halm, et af pinde og et af mursten, og så kommer der en Ulv, som puster og blæser.",
+    "de": "Drei kleine Schweinchen bauen sich jedes ein eigenes Haus, eins aus Stroh, eins aus Stöcken und eins aus Ziegeln, und dann kommt ein Wolf, der hustet und prustet.",
+    "es": "Tres cerditos construyen cada uno su propia casa, una de paja, una de palos y una de ladrillos, y entonces llega un Lobo que sopla y sopla.",
+    "fa": "سه تا بچه خوک کوچولو هر کدوم واسه خودشون یه خونه می‌سازن، یکی از کاه، یکی از چوب و یکی از آجر، و بعد یه گرگ پیداش می‌شه که فوت می‌کنه و فوت می‌کنه.",
+    "fi": "Kolme pientä porsasta rakentaa kukin oman talon, yhden oljista, yhden kepeistä ja yhden tiilistä, ja sitten paikalle tulee Susi, joka puhkuu ja puhaltaa.",
+    "fr": "Trois petits cochons construisent chacun leur maison, une en paille, une en bâtons et une en briques, et puis arrive un Loup qui souffle et qui souffle.",
+    "ja": "三びきのこぶたが、わらと、えだと、レンガで、それぞれじぶんの家をたてていると、ふーっ、ぷーっとふくオオカミがやってきます。",
+    "nb": "Tre små griser bygger hvert sitt hus, ett av halm, ett av pinner og ett av murstein, og så kommer det en Ulv som blåser og peser.",
+    "nl": "Drie biggetjes bouwen elk hun eigen huisje, een van stro, een van takken en een van stenen, en dan komt er een Wolf die blaast en puft.",
+    "pt": "Três porquinhos constroem cada um a sua casa, uma de palha, uma de gravetos e uma de tijolos, e então chega um Lobo que sopra e bufa.",
+    "ru": "Три поросёнка строят каждый свой домик, из соломы, из веточек и из кирпичей, а потом приходит Волк, который дует и дует.",
+    "sv": "Tre små grisar bygger varsitt hus, ett av halm, ett av pinnar och ett av tegel, och sedan kommer en Varg som blåser och pustar.",
+    "zh": "三只小猪各自盖了一座房子，一座用稻草，一座用树枝，一座用砖头，接着来了一只呼呼吹气的大灰狼。"
   }
 }

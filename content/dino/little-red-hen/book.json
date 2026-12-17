@@ -95,5 +95,26 @@
     "ru": { "Ashkan Sirous": "Ашкан Сирус" },
     "sv": { "Ashkan Sirous": "Ashkan Sirous" },
     "zh": { "Ashkan Sirous": "阿什坎·西鲁斯" }
+  },
+  "themes": [
+    "Animals",
+    "Funny"
+  ],
+  "blurbs": {
+    "en": "Little Red Hen asks her farmyard friends to help at every step, from planting the wheat to baking the bread, and every time they give the same sleepy answer: \"Not me!\"",
+    "ar": "تطلب الدجاجة الحمراء الصغيرة من أصدقائها في المزرعة أن يساعدوها في كلّ خطوة، من زرع القمح إلى خَبز الخبز، وفي كلّ مرّة يأتيها الجواب النعسان نفسه: «لستُ أنا!»",
+    "da": "Den lille røde høne beder sine venner på gården om hjælp til alt, fra at så kornet til at bage brødet, og hver gang får hun det samme søvnige svar: \"Ikke mig!\"",
+    "de": "Die kleine rote Henne bittet ihre Freunde auf dem Hof bei jedem Schritt um Hilfe, vom Säen des Weizens bis zum Brotbacken, und jedes Mal kommt dieselbe verschlafene Antwort: „Ich nicht!“",
+    "es": "La gallinita roja pide ayuda a sus amigos de la granja en cada paso, desde sembrar el trigo hasta hornear el pan, y cada vez recibe la misma respuesta dormilona: «¡Yo no!»",
+    "fa": "مرغ سرخ کوچولو واسه هر کاری، از کاشتن گندم تا پختن نون، از دوستای مزرعه‌ش کمک می‌خواد، ولی هر بار همون جواب خواب‌آلود رو می‌شنوه: «من نه!»",
+    "fi": "Pieni punainen kana pyytää maatilan ystäviltään apua joka vaiheessa, vehnän kylvämisestä leivän leipomiseen, ja joka kerta se saa saman unisen vastauksen: ”En minä!”",
+    "fr": "La Petite Poule rousse demande de l'aide à ses amis de la ferme à chaque étape, de semer le blé jusqu'à cuire le pain, et chaque fois elle reçoit la même réponse endormie : « Pas moi ! »",
+    "ja": "あかいめんどりさんは、むぎをまくときからパンをやくときまで、そのたびに農場のなかまに手つだってとたのみますが、かえってくるのはいつもねむそうな「やらないよ！」です。",
+    "nb": "Den lille røde høna ber vennene sine på gården om hjelp hver gang, fra å så kornet til å bake brødet, og hver gang får hun det samme søvnige svaret: «Ikke jeg!»",
+    "nl": "Het kleine rode hennetje vraagt haar vriendjes op de boerderij bij elke stap om hulp, van het zaaien van het graan tot het bakken van het brood, en elke keer krijgt ze hetzelfde slaperige antwoord: \"Ik niet!\"",
+    "pt": "A Galinha Ruiva pede ajuda aos amigos da fazenda em cada etapa, de plantar o trigo até assar o pão, e toda vez ouve a mesma resposta sonolenta: \"Eu não!\"",
+    "ru": "Маленькая красная курочка на каждом шагу просит друзей со двора помочь, от посадки пшеницы до выпечки хлеба, и каждый раз слышит один и тот же сонный ответ: «Не я!»",
+    "sv": "Den lilla röda hönan ber sina vänner på gården om hjälp i varje steg, från att så vetet till att baka brödet, och varje gång får hon samma sömniga svar: ”Inte jag!”",
+    "zh": "小红母鸡从种麦子到烤面包，每一步都请农场的朋友们帮忙，可每次听到的都是同一个懒洋洋的回答：“我不要！”"
   }
 }

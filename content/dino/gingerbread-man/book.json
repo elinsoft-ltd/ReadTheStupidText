@@ -205,5 +205,26 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     }
+  },
+  "themes": [
+    "Fairy tales",
+    "Funny"
+  ],
+  "blurbs": {
+    "en": "A brand-new Gingerbread Man jumps up off the tray and runs away, and everyone he meets joins the chase, in a gentle, giggly telling of the classic.",
+    "ar": "رجلُ الزنجبيل الجديد يقفز عن الصينية ويهرب، وكلُّ من يلتقيه ينضمّ إلى المطاردة، في حكاية قديمة تُروى بلطفٍ ومرح.",
+    "da": "En helt ny Pebernøddemand hopper op fra bagepladen og løber sin vej, og alle, han møder, løber efter ham i en blid og fnisende udgave af det gamle eventyr.",
+    "de": "Ein ganz neuer Lebkuchenmann springt vom Blech und läuft davon, und alle, die er trifft, rennen hinterher, in einer sanften, kichernden Fassung des alten Märchens.",
+    "es": "Un hombre de jengibre recién hecho salta de la bandeja y sale corriendo, y todos los que se encuentra se unen a la persecución, en una versión tierna y divertida del cuento de siempre.",
+    "fa": "یه آدمک نان‌زنجبیلی تازه از روی سینی می‌پره و فرار می‌کنه، و هر کی سر راهش می‌بینه دنبالش می‌دوه؛ یه قصه‌ی قدیمی، مهربون و پر از خنده.",
+    "fi": "Ihan uusi Piparkakkumies hyppää pelliltä ja juoksee karkuun, ja kaikki, jotka hän tapaa, lähtevät perään tässä lempeässä ja hihittävässä versiossa vanhasta sadusta.",
+    "fr": "Un tout nouveau Bonhomme de pain d'épices saute de la plaque et s'enfuit en courant, et tous ceux qu'il croise se lancent à sa poursuite, dans une version douce et rigolote du conte.",
+    "ja": "できたてのジンジャーブレッドマンがトレーからとびおりてにげだし、であったみんながおいかけっこにくわわる、やさしくてわらえるむかしばなしです。",
+    "nb": "En helt ny Pepperkakemann hopper opp fra brettet og løper sin vei, og alle han møter, blir med på jakten, i en mild og fnisete utgave av det gamle eventyret.",
+    "nl": "Een gloednieuwe Peperkoekman springt van de bakplaat en rent weg, en iedereen die hij tegenkomt, rent mee achter hem aan, in een lieve, giechelige versie van het bekende verhaal.",
+    "pt": "Um Homem-Biscoito novinho em folha pula da bandeja e sai correndo, e todo mundo que ele encontra entra na perseguição, numa versão carinhosa e divertida do conto clássico.",
+    "ru": "Только что испечённый Пряничный человечек спрыгивает с противня и убегает, а все, кого он встречает, бросаются за ним в погоню, в доброй и смешной версии старой сказки.",
+    "sv": "En alldeles ny Pepparkaksgubbe hoppar upp från plåten och springer iväg, och alla han möter hänger på jakten, i en mjuk och fnissig version av den gamla sagan.",
+    "zh": "一个刚做好的姜饼人从烤盘上跳起来跑掉了，路上遇到的每个人都追了上去，这是一个温柔又好笑的经典故事。"
   }
 }

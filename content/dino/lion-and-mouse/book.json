@@ -75,5 +75,26 @@
     "sv": { "Aesop": "Aisopos", "Ashkan Sirous": "Ashkan Sirous" },
     "zh": { "Aesop": "伊索", "Ashkan Sirous": "阿什坎·西鲁斯" }
   },
-  "access": "free"
+  "access": "free",
+  "themes": [
+    "Animals",
+    "Bedtime"
+  ],
+  "blurbs": {
+    "en": "A big Lion lets a tiny Mouse go, laughing that someone so small could never help a lion, in a gentle fable about kindness coming back around.",
+    "ar": "يُطلق أسدٌ كبير سراحَ فأرةٍ صغيرةٍ جدًّا وهو يضحك من فكرة أن تساعده يومًا، في حكايةٍ لطيفةٍ عن الطيبة التي تعود إلى صاحبها.",
+    "da": "En stor Løve lader en bitte lille Mus gå og griner ad, at en så lille en aldrig kan hjælpe en løve, i en blid fabel om venlighed, der kommer tilbage.",
+    "de": "Ein großer Löwe lässt eine winzige Maus laufen und lacht, dass jemand so Kleines einem Löwen doch nie helfen kann, eine sanfte Fabel über Freundlichkeit, die zurückkommt.",
+    "es": "Un gran León deja ir a un Ratón chiquitito, riéndose al pensar que alguien tan pequeño pudiera ayudar a un león, en una tierna fábula sobre la bondad que vuelve.",
+    "fa": "یه شیر گُنده یه موش کوچولو رو ول می‌کنه بره و می‌خنده که آخه یه موش به این کوچیکی چطوری می‌تونه به یه شیر کمک کنه؛ یه قصه‌ی آروم درباره‌ی مهربونی‌ای که برمی‌گرده.",
+    "fi": "Iso Leijona päästää pikkuruisen Hiiren menemään ja nauraa, ettei noin pieni voisi ikinä auttaa leijonaa, tässä lempeässä sadussa ystävällisyydestä, joka palaa takaisin.",
+    "fr": "Un grand Lion laisse partir une toute petite Souris en riant à l'idée qu'une si petite bête puisse un jour aider un lion, dans une douce fable sur la gentillesse qui revient toujours.",
+    "ja": "大きなライオンが、こんなに小さな子がライオンをたすけられるわけがないとわらいながら、ちっちゃなねずみをにがしてやる、やさしさがめぐってくるおだやかなおはなしです。",
+    "nb": "En stor Løve lar en bitte liten Mus gå og ler av at noen så små aldri kan hjelpe en løve, i en mild fabel om vennlighet som kommer tilbake.",
+    "nl": "Een grote Leeuw laat een piepklein Muisje gaan en lacht erom dat iemand die zo klein is een leeuw nooit kan helpen, in een lieve fabel over vriendelijkheid die terugkomt.",
+    "pt": "Um Leão enorme deixa um Ratinho pequenininho ir embora, rindo da ideia de alguém tão pequeno ajudar um leão, numa fábula carinhosa sobre a bondade que volta para a gente.",
+    "ru": "Большой Лев отпускает крошечного Мышонка и смеётся, что такой малыш никогда не сможет помочь льву, в доброй басне о том, что доброта возвращается.",
+    "sv": "Ett stort Lejon låter en pytteliten Mus springa och skrattar åt att någon så liten aldrig skulle kunna hjälpa ett lejon, i en mild fabel om vänlighet som kommer tillbaka.",
+    "zh": "大狮子放走了一只小小的老鼠，还笑着说这么小的家伙怎么可能帮得了狮子，这是一个关于善意终会回来的温柔寓言。"
+  }
 }

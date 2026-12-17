@@ -88,5 +88,26 @@
     "ru": { "Elham Shafiei Gol": "Эльхам Шафиеи Гол", "Ashkan Sirous": "Ашкан Сирус" },
     "sv": { "Elham Shafiei Gol": "Elham Shafiei Gol", "Ashkan Sirous": "Ashkan Sirous" },
     "zh": { "Elham Shafiei Gol": "埃尔哈姆·沙菲伊·戈尔", "Ashkan Sirous": "阿什坎·西鲁斯" }
+  },
+  "themes": [
+    "Funny",
+    "Animals"
+  ],
+  "blurbs": {
+    "en": "Freddy the fox won't eat his dinner, and at bedtime his rumbly, grumbly tummy sends him on a funny midnight hunt for a snack.",
+    "ar": "الثعلب فريدي لا يريد أن يأكل عشاءه، وفي وقت النوم تُقرقر بطنُه وتتذمّر حتى ترسله في رحلة مضحكة عند منتصف الليل بحثًا عن شيء يأكله.",
+    "da": "Ræven Freddy vil ikke spise sin aftensmad, og ved sengetid sender hans rumlende, brokkende mave ham ud på en sjov midnatsjagt efter noget at spise.",
+    "de": "Freddy, der Fuchs, will sein Abendessen nicht essen, und zur Schlafenszeit schickt ihn sein grummelnder, knurrender Bauch auf eine lustige Mitternachtssuche nach etwas zu essen.",
+    "es": "Freddy el zorro no quiere cenar, y a la hora de dormir su barriguita gruñona lo manda a una divertida búsqueda de medianoche de algo para comer.",
+    "fa": "یه روباه کوچولو شامش رو نمی‌خوره، و شب موقع خواب شکمش اون‌قدر قار و قور می‌کنه و غر می‌زنه که نصفه‌شب می‌فرستتش دنبال یه چیزی واسه خوردن.",
+    "fi": "Kettu Freddy ei suostu syömään iltaruokaansa, ja nukkumaanmenoaikaan hänen kurniva ja mutiseva mahansa lähettää hänet hauskalle keskiyön retkelle etsimään jotain syötävää.",
+    "fr": "Freddy le renard ne veut pas manger son dîner, et au moment d'aller au lit, son ventre qui gargouille et ronchonne l'envoie dans une drôle de chasse au goûter en pleine nuit.",
+    "ja": "きつねのフレディがばんごはんをたべずにいると、ねるじかんにおなかがグーグーもんくをいいだして、まよなかのおかしなたべものさがしがはじまります。",
+    "nb": "Reven Freddy vil ikke spise middagen sin, og ved leggetid sender den rumlende, sure magen hans ham ut på en morsom midnattsjakt etter noe å spise.",
+    "nl": "Freddy de vos wil zijn avondeten niet opeten, en als het bedtijd is, stuurt zijn rommelende, mopperende buik hem op een grappige middernachtelijke zoektocht naar iets lekkers.",
+    "pt": "O Freddy, a raposa, não quer comer o jantar, e na hora de dormir a barriguinha dele ronca e reclama tanto que ele sai numa caçada engraçada da meia-noite atrás de alguma coisa para comer.",
+    "ru": "Лисёнок Фредди не хочет ужинать, а перед сном его урчащий, ворчащий животик отправляет его на смешные ночные поиски чего-нибудь вкусненького.",
+    "sv": "Räven Freddy vill inte äta sin middag, och vid läggdags skickar hans kurrande, gnälliga mage iväg honom på en rolig midnattsjakt efter något att äta.",
+    "zh": "小狐狸弗雷迪不肯吃晚饭，到了睡觉的时候，他那咕噜咕噜直抱怨的肚子让他半夜出门找东西吃，闹出了好笑的事。"
   }
 }

@@ -107,5 +107,26 @@
     "ru": { "Hans Christian Andersen": "Ганс Христиан Андерсен", "Ashkan Sirous": "Ашкан Сирус" },
     "sv": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
     "zh": { "Hans Christian Andersen": "汉斯·克里斯蒂安·安徒生", "Ashkan Sirous": "阿什坎·西鲁斯" }
+  },
+  "themes": [
+    "Fairy tales",
+    "Animals"
+  ],
+  "blurbs": {
+    "en": "Out of the biggest egg hatches a grey duckling who looks nothing like his brothers and sisters, in a tender story about being loved just as you are.",
+    "ar": "من أكبر بيضة يخرج فرخُ بطٍّ رماديٌّ لا يشبه إخوته وأخواته أبدًا، في حكاية رقيقة عن أن نُحَبّ كما نحن.",
+    "da": "Ud af det største æg kommer en grå ælling, der slet ikke ligner sine søskende, i en kærlig historie om at blive elsket, præcis som man er.",
+    "de": "Aus dem größten Ei schlüpft ein graues Entlein, das seinen Geschwistern kein bisschen ähnlich sieht, eine zärtliche Geschichte darüber, geliebt zu werden, genau so, wie man ist.",
+    "es": "Del huevo más grande sale un patito gris que no se parece nada a sus hermanos, en un cuento tierno sobre ser querido tal como eres.",
+    "fa": "از گُنده‌ترین تخم یه جوجه اردک خاکستری درمیاد که هیچ شبیه خواهر برادراش نیست؛ یه قصه‌ی پر از مهر درباره‌ی اینکه همون‌جوری که هستی دوستت دارن.",
+    "fi": "Suurimmasta munasta kuoriutuu harmaa ankanpoikanen, joka ei näytä yhtään sisaruksiltaan, tässä hellässä tarinassa siitä, että sinua rakastetaan juuri sellaisena kuin olet.",
+    "fr": "Du plus gros œuf sort un caneton gris qui ne ressemble pas du tout à ses frères et sœurs, dans une histoire tendre sur le fait d'être aimé tel qu'on est.",
+    "ja": "いちばん大きなたまごから、きょうだいのだれにもにていないはいいろのあひるの子がうまれる、ありのままのじぶんがあいされるやさしいおはなしです。",
+    "nb": "Ut av det største egget kommer en grå andunge som ikke ligner søsknene sine i det hele tatt, i en øm fortelling om å bli elsket akkurat som man er.",
+    "nl": "Uit het grootste ei komt een grijs eendje dat helemaal niet op zijn broertjes en zusjes lijkt, in een teder verhaal over geliefd zijn precies zoals je bent.",
+    "pt": "Do ovo maior nasce um patinho cinzento que não se parece nada com os irmãos, numa história carinhosa sobre ser amado do jeitinho que você é.",
+    "ru": "Из самого большого яйца вылупляется серый утёнок, совсем не похожий на своих братьев и сестёр, в нежной истории о том, что тебя любят таким, какой ты есть.",
+    "sv": "Ur det största ägget kläcks en grå ankunge som inte alls liknar sina syskon, i en ömsint berättelse om att bli älskad precis som man är.",
+    "zh": "最大的那颗蛋里孵出了一只灰色的小鸭子，他和兄弟姐妹们一点也不像，这是一个关于做自己也会被爱的温柔故事。"
   }
 }
