@@ -121,7 +121,18 @@ Owner, 2026-12-15: "each music track should be a separate download and it should
 
 **Waits for:** A
 
-- [ ] **E1.** The encoder is not byte-for-byte repeatable, so a fresh rebuild changes every track's file and sha. Carry each unchanged track's file and sha from the previous release's track list by track id, and re-encode only new or changed picks. This needs a new `packs.yml` workflow input. Test in `music.test.mjs`: an unchanged id keeps its file name and sha, a new or changed id is re-encoded.
+- [x] **E1.** The encoder is not byte-for-byte repeatable, so a fresh rebuild changes every track's file and sha. Carry each unchanged track's file and sha from the previous release's track list by track id, and re-encode only new or changed picks. This needs a new `packs.yml` workflow input. Test in `music.test.mjs`: an unchanged id keeps its file name and sha, a new or changed id is re-encoded.
+
+*Built, part E (2026-12-17), not yet run live. Not committed yet.*
+
+*Built:*
+- `build-pack.mjs` takes `--reuse <previousDir>`; `music-lib.mjs` has `reusableTracks` (a pick is reused when its id is in the previous track list and its `LICENCES` record is identical) and `checkReusedFile` (refuses a previous file whose bytes no longer match its recorded sha256).
+- `packs.yml` has a new input `music_reuse_from` (a `packs-<n>` tag): it fetches that release's track list and track files, each checked against the release's asset digest. It is ignored when `music_pack` is empty or has the `<version>@<tag>` form.
+- 2 new tests in `music.test.mjs` (26 in all); README documented.
+
+*Changed while building:*
+- The workflow still encodes all 9 picks (`encode-tracks.mjs` is outside this part's Touches); the encodes of reused tracks are simply unused.
+- "Changed" means the licence record changed; a change of encoder settings alone does not count, so a pack can mix old and new loudness or bitrate. A rebuild after an encoder change must be run without `music_reuse_from`.
 
 **Verification**
 
@@ -142,8 +153,13 @@ Findings files (part A):
 - `D:\ReadTheStupidText-worktrees\reviews\656a-high.md`: 2 important (1 fixed, 1 skipped with reason), 5 small listed.
 - `D:\ReadTheStupidText-worktrees\reviews\656a-medium.md`: clean (0 important), 4 small listed.
 
+Findings file (part E):
+- `D:\ReadTheStupidText-worktrees\reviews\656e-high.md`: 0 important, 6 small listed, not fixed. No medium pass (no important finding).
+
 #### From review
 
+- review read: `reviews/656e-high.md` findings 6/6 "The fetch step can pass without downloading or checking any track file"
+- Part E, small findings of the high pass, listed only (none skipped, none applied): #1 `packs.yml` fetch step passes when the previous track list has no `.tracks` (jq inside a command substitution under `set -e`); #2 `music_reuse_from` is silently ignored when `music_pack` is empty or has the `@` form; #3 `sourceFor` gives a bare ENOENT for a missing previous file and `readPrevious` does not check that `tracks` is an array; #4 reuse ignores encoder settings; #5 `--reuse` parsing (`main`, `splitArgs`) is untested; #6 bare literals (`'--reuse'`, `'reused'`, `'encoded'`) and a long `main`.
 - review read: `reviews/656a-high.md` findings 7/7 "The new catalog id `dino-music-tracks` is not mapped in `UNVERSIONED_INPUT_PACKS`"
 - review read: `reviews/656a-medium.md` findings 2/2 "while the work is committed as e2eda8497 (PR #2139)"
 - Applied #1 (`reviews/656a-high.md`): `check-packs-defaults.mjs` now maps `dino-music-tracks` to `music_pack`, with a test; the medium pass confirmed it.
@@ -156,3 +172,6 @@ Findings files (part A):
 - The live `packs.yml` run on this branch: a `packs-<n>` release holding 9 track files, the track list, the old zip, and a catalog with both entries (`dino-music` and `dino-music-tracks`).
 - A real ffmpeg encode through `build-pack.mjs` (the tests pin names and fields, not a real encode).
 - No device run: part A touches no app screen.
+- Part E: a real ffmpeg encode through `build-pack.mjs` with `--reuse`.
+- Part E: a live `packs.yml` run with `music_reuse_from` set; it needs a source release that holds `dino-music-tracks-<v>.json` (packs-14 or later).
+- Part E: no device run; part E touches no app screen.
