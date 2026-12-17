@@ -43,7 +43,7 @@ the task in a non-Running state.
 #### Not yet verified
 
 - The cause of the stall is inferred (the guest rebooted by itself after the .NET update, or the host's poll failed and was read as "no status"); no guest update log was captured, so Work item 1 is only partly done.
-- Work item 4 and the Verification section (the live refresh to a published `clean`, `result.txt` reading `EXIT 0`) the owner registered the runner 2026-12-17; the session's `Start-ElevatedRefresh.ps1` run started the same day, result not yet read.
+- Work item 4 and the Verification section (the live refresh to a published `clean`, `result.txt` reading `EXIT 0`) the owner registered the runner 2026-12-17. Run 2026-12-17 10:10 (`Start-ElevatedRefresh.ps1`, EXIT 1, not passed): round 1 no longer stalled (it ended after about 54 min: 4 installed, 1 failed), so the original stall did not recur. New failure: the cumulative update `2026-12 Security Update (KB5143579) (26300.10251)` failed (result code 4, HRESULT 0x80240022); after the reboot the desktop did not come back within about 32 min (`New-TestVm.ps1:385`, screen `D:\ReadTheStupidText-worktrees\_desktop-vm\screens\20261217-113925-desktop-timeout.png`); the VM was restored to the old `clean` (nothing published). Next: find why KB5143579 fails in the guest and why the desktop does not return after that reboot, then rerun.
 
 ## Review
 
