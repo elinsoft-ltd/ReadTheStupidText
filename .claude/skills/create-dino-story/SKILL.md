@@ -26,18 +26,26 @@ Books are planned in **`book-plan.md`** at the repo root, never in `plan.md` (ow
 something we build"). Read it first; it holds the states, the queue and the rules, and it wins over this skill on
 order and states. In short:
 
-- `planned` → `transcribed` → `text-approved` → `translated` → `illustrating` (or `illustration-paused`) →
-  `waiting-for-final-approval` → shipped, and the row is removed.
-- **`transcribed`:** the writer writes `docs/books/<stem>/original.md` (the source text, where it came from, why it
-  is public domain everywhere) and the revised `story.md`, **and the Farsi translation only** (`translations/fa.json`,
-  with the Farsi glossary, step 1); the text reviewer passes it; the coordinator renders the **Farsi clips only**
-  (`tools/dino/premade-audio`, Farsi), then publishes one private review page (Artifact tool) with, per page, the English
-  text, the Farsi text and a play button for that page's Farsi clip, and sends the link together with the voice-pick page
-  (owner, 2026-11-30: "when you start transcribing the story, translate to farsi and generate the voice for only in
-  farsi. then for review I will just listen and read the text in farsi and english as well as listening to farsi. You
-  make a lot of mistakes in the farsi text and voice that I need to correct and sometimes the stories we think are good,
-  turn out to be bad"). Every correction round stays `transcribed` and fixes the English, the Farsi and the glossary
-  together, then re-renders the changed Farsi clips and republishes the page.
+- `planned` → `draft-review` → `story-approved` → `listening-review` → `text-approved` → `translated` → `illustrating`
+  (or `illustration-paused`) → `waiting-for-final-approval` → shipped, and the row is removed. (Flow of owner, 2026-12-17;
+  the old `transcribed` state is gone.)
+- **`draft-review` (no audio):** the writer writes `docs/books/<stem>/original.md` (the source text, where it came from, why it
+  is public domain everywhere) and `story.md`, **and the Farsi translation only** (`translations/fa.json`, with the Farsi
+  glossary, step 1), and `original.md`'s change list names, per change, the owner rule that forces it (no rule, no change).
+  The reviewer checks only the owner's rules, the page and word limits and fidelity to `original.md`, never taste. The
+  coordinator publishes **one private review page (Artifact tool, built before the owner asks where to read)** with the original
+  tale in full, the change list (rule-forced vs the writer's own choice needing the owner's OK), the English and Farsi side by
+  side per page, and **voice suggestions per character**: a written reason plus short samples of existing voices from earlier
+  books (nothing new is rendered); three candidates only for a character no earlier voice fits; a series book takes the series'
+  voices (`docs/books/series/<name>-voices.md`, row item `series: <name>`) and the page asks only about new characters.
+  **Render no Farsi audio and no voice samples in this state.** The owner corrects the text and picks voices. Every
+  correction round stays `draft-review` and fixes the English, the Farsi and the glossary together; the page is republished.
+- **`story-approved`** only on the owner's own words ("story approved": text and characters OK). Then the coordinator renders the
+  **Farsi clips only** (`tools/dino/premade-audio`, Farsi) with the picked voices (`audio-cast.json`) and sends the same page
+  with a play button per page (per-page MP3 files; the page cannot play m4a).
+- **`listening-review`:** the owner listens and corrects the reading and the Farsi text (a name's spelling, a word, an idiom
+  said by meaning). Each fix is made in `fa.json` and the glossary and only the changed clips are re-rendered; the page is
+  republished. The owner's "text approved" moves the book on.
 - **`text-approved`** only on the owner's own words. Then the writer translates the other 13 languages (step 1). All 14
   pass → `translated`. **The same docs PR that sets `text-approved` also starts the book's store products (Slice 662):** the push of
   `book-plan.md` to `main` runs `.github/workflows/dino-book-store-products.yml`, which makes the Google Play, App Store and Microsoft
@@ -56,14 +64,12 @@ context free of screenshots, pictures and 14 translation files.
 
 1. **`dino-story-writer`** (Opus, high effort): steps 1-2 with the `dino-storytelling` skill. Several may
    run at once, one book each, in their own worktrees.
-2. **`dino-story-reviewer`** (Opus, high effort), **text** mode: safety, story quality for the age, one
-   action per page, the picture plan. Failed pages go back to the writer, then review again, before any
+2. **`dino-story-reviewer`** (Opus, high effort), **text** mode: the owner's rules (rule 1, nothing religious), page and word
+   limits, one action per page, fidelity to `original.md`, the picture plan; **not taste** (owner, 2026-12-17). Failed pages go back to the writer, then review again, before any
    picture is drawn, since pictures cost Gemini quota.
-   **Voices start right after this text review passes, not after the pictures** (the user, 2026-11-18: Love from Seagull
-   Island stopped for hours mid-morning because the voice page went out only after every picture was drawn, while the user was
-   away). In the same turn that the English goes to the user for their read, dispatch the `voice-pick` agent for every speaker
-   and the narrator, and send the user both together: "read the English and the Farsi, listen to the Farsi, and pick the
-   voices" (the review page of `transcribed` above). The cast rarely changes with a
+   **Voices are chosen in `draft-review`, before any audio** (owner, 2026-12-17; the user, 2026-11-18, wanted them early too). In the same turn that the English and Farsi text go to the user
+   for their read, put the voice suggestions on the same review page (see `draft-review` above); no `voice-pick` samples are rendered
+   for a new Farsi voice until the owner has approved the text and characters. The cast rarely changes with a
    text edit, and clips of unchanged lines are reused. Once the user accepts the text, compare its speakers and tagged lines
    (a new speaker, a chorus line such as "they said together", a renamed character) with the picks, and ask about every new
    voice decision at once, in that same turn, never later. With the picks in, render the English audio while the pictures are
@@ -122,7 +128,7 @@ Version bump (starters only; Slice 239): the writer bumps it when the text chang
 A **store book needs no stamp**: `publish-store` compares its content hash with the live store and uploads a changed book as live + 1. A store book is content only: it never edits `src/`, `tests/`
 or app files (its titles are `content/dino/<stem>/titles.json`, no row in `ShippedTitles.cs`; tests derive book counts from the folder), so its PR and merge run no test, no app build and no
 PR check, only the store upload. No book is bundled in the app any more (Slices 261, 265), so every book change, audio clips included, runs only the store upload. Deleting a store book's folder delists it on the next merge (packages stay).
-**Three check stages (Slice 558), one list of checks that `build --live` also runs:** `dotnet run --project tools/dino/DinoReader.BookBuilder -- check <stem> --stage text|pictures|audio`. `text` (id, title/author/credit, age range, `titles.json`, `story.md`, builds, 8 to 18 pages, cast and voices) is run by the writer at its end and by the illustrator before it draws (a failure means no drawing); `pictures` (adds one picture per page and the high-res gate) is run by the illustrator at its end and **must pass before any audio is rendered**; `audio` is `check-audio`. They match the book states of `book-plan.md`: `text` from `transcribed`/`text-approved` on, `pictures` before `waiting-for-final-approval`, `audio` before it ships.
+**Three check stages (Slice 558), one list of checks that `build --live` also runs:** `dotnet run --project tools/dino/DinoReader.BookBuilder -- check <stem> --stage text|pictures|audio`. `text` (id, title/author/credit, age range, `titles.json`, `story.md`, builds, 8 to 18 pages, cast and voices) is run by the writer at its end and by the illustrator before it draws (a failure means no drawing); `pictures` (adds one picture per page and the high-res gate) is run by the illustrator at its end and **must pass before any audio is rendered**; `audio` is `check-audio`. They match the book states of `book-plan.md`: `text` from `draft-review` on, `pictures` before `waiting-for-final-approval`, `audio` before it ships.
 **A book reaches the store only with complete audio (Slice 277):** `dotnet run --project tools/dino/DinoReader.BookBuilder -- check-audio <stem>` must print no gap (after `git lfs pull --include "content/dino/<stem>/audio/*/manifest.json" --exclude ""`):
 a pack in every one of the 15 languages, a clip for every sentence the app reads, no clip for text that changed, no missing or empty clip file. The app has no device-voice fallback, so after any text
 change regenerate the clips with `tools/dino/premade-audio` before the PR (`python tools/dino/premade-audio/render_all.py --books <stem>[,<stem>...]` renders every language of one or many books in one batch round, then runs `build-listen-all`, `check-audio`, `stamp`, `build` and `check` once: the premade-audio README, *Batch mode*). `publish-store` and `tools/dino/upload-store-story.ps1` refuse a book with a gap (`-CheckOnly` runs just the check); `check-audio --live` checks what the live store serves.
@@ -144,7 +150,7 @@ never stops, delays or fails a book; never wait on a report.**
   | Step id | Process key | Who reports it |
   |---|---|---|
   | `story-write` | `story/write` | writer |
-  | `story-translate-fa` | `story/translate-fa` | writer (the Farsi translation and glossary entries, in the `transcribed` round) |
+  | `story-translate-fa` | `story/translate-fa` | writer (the Farsi translation and glossary entries, in the `draft-review` round) |
   | `story-text-review` | `story/text-review` | reviewer (text) |
   | `story-audio-fa` | `story/audio-fa` | coordinator (the Farsi clips rendered and the English + Farsi review page sent) |
   | `story-voices` | `story/voices` | voice-pick (starts with the owner read, in parallel) |

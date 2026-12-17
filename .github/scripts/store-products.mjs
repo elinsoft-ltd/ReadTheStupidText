@@ -68,7 +68,7 @@ export const PACKAGE_NAME = 'uk.sirous.dinoreader';
 const DEFAULT_CONTENT_ROOT = 'content/dino';
 const DEFAULT_BOOK_PLAN = 'book-plan.md';
 /** Slice 662: the book-plan.md states in order; a book gets its store products from `text-approved` on (the owner's approval of the Farsi text is the only approval). */
-export const BOOK_STATES = ['planned', 'transcribed', 'text-approved', 'translated', 'illustrating', 'illustration-paused', 'waiting-for-final-approval'];
+export const BOOK_STATES = ['planned', 'draft-review', 'story-approved', 'listening-review', 'text-approved', 'translated', 'illustrating', 'illustration-paused', 'waiting-for-final-approval'];
 const PRODUCT_FROM_STATE = 'text-approved';
 const FREE_ROW_MARKER = 'access: free'; // Slice 662: a plan row whose State cell has this item is a free book before its book.json exists on main
 const BOOK_FILE = 'book.json';
