@@ -15,6 +15,7 @@ Open slices only. Finished slices (604 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 669 | Dino: six book teaser videos for Instagram Reels and TikTok (owner posts) | planned | | | [669](docs/plan/slices/669-dino-teaser-videos-reels-tiktok.md) |
 | 663 | Dino: delete old voice-pack traces, fix language counts | in progress: part 663a merged (#2117, #2124; A1-A5 done); part B (B1-B4: docs, Maestro flows, wrong counts, final sweep) open | #2117, #2124 | | [663](docs/plan/slices/663-dino-remove-dead-voice-pack-traces.md) |
 | 664 | Dino: 7 new languages (app, books, stores, sites) | planned (after 663) | | | [664](docs/plan/slices/664-dino-seven-new-languages.md) |
 | 665 | Dino: reorder mode, half-second hold drags, quick swipe scrolls | planned | | | [665](docs/plan/slices/665-dino-reorder-hold-to-drag-swipe-scrolls.md) |
