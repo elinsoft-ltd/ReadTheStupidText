@@ -1236,7 +1236,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 661: Desktop test VM: -UpdateOnly refresh stalls in Windows Update round 1 ([slice](slices/661-desktop-vm-refresh-update-round-stall.md))
-- [owner] **You:** run the elevated VM runner registration | open an elevated PowerShell and run `tools/desktop-vm/Register-ElevatedRunner.ps1` from the repo (the scheduled task runs a copy of `New-TestVm.ps1`, so the fix is not live until you do); then a session runs `Start-ElevatedRefresh.ps1` for item 4.
+- [owner] ~~**You:** run the elevated VM runner registration~~ Done 2026-12-17: owner ran `Register-ElevatedRunner.ps1` elevated, "OK: task 'Rtst-DesktopVm-Refresh' registered (state Ready, run level Highest)"; the session started `Start-ElevatedRefresh.ps1` the same day.
 - [session] Item 4 and the Verification section: `Start-ElevatedRefresh.ps1` exits 0 and `%ProgramData%\RtstDesktopVm\logs\result.txt` reads `EXIT 0`, with the refresh reaching a published `clean`; then record Slice 493's sizes. Waits for the line above.
 - [session] The cause of the stall is inferred (the guest rebooted by itself after the .NET update, or the host's poll failed and was read as "no status"); no guest update log was captured, so item 1 is only partly done.
 
