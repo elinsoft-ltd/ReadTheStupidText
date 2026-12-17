@@ -33,7 +33,7 @@ the task in a non-Running state.
 - [x] 3. Fast self-check `tools/desktop-vm/test-update-poll.ps1` (no VM; both `powershell` and `pwsh`), wired into `.github/workflows/tools-selftests.yml` and named in `tools/desktop-vm/CLAUDE.md`.
 - [ ] 4. Run the refresh through `Start-ElevatedRefresh.ps1` to a published `clean`, then record Slice 493's sizes there.
 
-**You:** run `Register-ElevatedRunner.ps1` elevated (the task runs a copy of `New-TestVm.ps1`, so the fix is not live until you do); then a session starts `Start-ElevatedRefresh.ps1` for item 4.
+~~**You:** run `Register-ElevatedRunner.ps1` elevated (the task runs a copy of `New-TestVm.ps1`, so the fix is not live until you do); then a session starts `Start-ElevatedRefresh.ps1` for item 4.~~ Done 2026-12-17: owner, "OK: task 'Rtst-DesktopVm-Refresh' registered (state Ready, run level Highest)"; the session started `Start-ElevatedRefresh.ps1` for item 4 the same day.
 
 ## Verification
 
@@ -43,7 +43,7 @@ the task in a non-Running state.
 #### Not yet verified
 
 - The cause of the stall is inferred (the guest rebooted by itself after the .NET update, or the host's poll failed and was read as "no status"); no guest update log was captured, so Work item 1 is only partly done.
-- Work item 4 and the Verification section (the live refresh to a published `clean`, `result.txt` reading `EXIT 0`) wait for the owner to run `Register-ElevatedRunner.ps1` elevated (the task runs a copy of `New-TestVm.ps1`); then a session starts `Start-ElevatedRefresh.ps1`.
+- Work item 4 and the Verification section (the live refresh to a published `clean`, `result.txt` reading `EXIT 0`) the owner registered the runner 2026-12-17; the session's `Start-ElevatedRefresh.ps1` run started the same day, result not yet read.
 
 ## Review
 
