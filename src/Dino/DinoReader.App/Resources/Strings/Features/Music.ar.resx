@@ -29,8 +29,11 @@
   <data name="Music_MoveTrack" xml:space="preserve"><value>نقل {0}</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>تشغيل {0}</value></data>
   <data name="Music_PickTrack" xml:space="preserve"><value>تكرار {0}</value></data>
-  <data name="Music_Getting" xml:space="preserve"><value>جارٍ تنزيل الموسيقى…</value></data>
-  <data name="Music_GetFailed" xml:space="preserve"><value>تعذّر تنزيل الموسيقى. ستتم المحاولة مرة أخرى مع الكتاب التالي.</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>في انتظار التنزيل</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>جارٍ التنزيل {0}%</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>تعذّر التنزيل حتى الآن، وسنحاول مرة أخرى</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>جارٍ جلب قائمة الموسيقى…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>تعذّر جلب قائمة الموسيقى. سنحاول مرة أخرى عند فتح التطبيق أو عودة الإنترنت.</value></data>
   <data name="Music_Which" xml:space="preserve"><value>أي موسيقى</value></data>
   <data name="Music_DinoAndMine" xml:space="preserve"><value>موسيقى دينو وموسيقاي</value></data>
   <data name="Music_OnlyMine" xml:space="preserve"><value>موسيقاي فقط</value></data>

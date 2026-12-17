@@ -111,6 +111,7 @@ public static class MauiProgram
 		DinoReader.Testing.DinoTestCommands.ChainNewBooksHooks(); // Slice 470: the new-books takeover's setup hook
 		DinoReader.Testing.DinoTestCommands.ChainBigShelfHooks(); // Slice 601: the big-shelf and main-stall hooks, and the stall meter's start
 		DinoReader.Testing.DinoTestCommands.ChainGateSolveHooks(); // Slice 638: the gate-solve hook
+		DinoReader.Testing.DinoTestCommands.ChainMusicDownloadHooks(); // Slice 656d: hold the music queue, fake a track's percent
 		CrashTestHook.Install(); // Slice 227: after the app's own Debug commands, so it chains onto them
 		DinoReader.Testing.StartupMarks.Mark("CreateMauiApp.End");
 		DinoReader.Testing.StartupMarks.Flush(); // Slice 631 item 1: the marks made so far are written now that the services exist

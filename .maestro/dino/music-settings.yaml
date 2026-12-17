@@ -43,11 +43,17 @@ name: Playlists tab, Background music list opens its page, playlist, repeat and 
     timeout: 10000
 - assertVisible: Background music
 - assertVisible: One list for every playlist. Each playlist turns it on or off.
-# The pack downloads in the background; the first track row is the proof it arrived.
+# Slice 656d: every track is listed at once; the first one (Dunes) is playable when its status line ("Waiting to download", "Downloading ...") is gone.
 - extendedWaitUntil:
     visible:
-      text: When a track ends
+      id: MusicPlay_dunes-.*
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible:
+      id: MusicStatus_dunes-.*
     timeout: 180000
+- assertVisible:
+    text: When a track ends
 # Reset sits under the list, below the fold of the scrolling page.
 - scrollUntilVisible:
     element:

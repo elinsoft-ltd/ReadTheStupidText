@@ -120,10 +120,10 @@ public sealed class MusicPlaylist
 		return true;
 	}
 
-	/// <summary>Chooses the track "Repeat the same" plays; false when the id is not in the list.</summary>
+	/// <summary>Chooses the track "Repeat the same" plays; false when the id is not in the list or the track is not on the phone yet (Slice 656d).</summary>
 	public bool TrySetRepeatTrack(string id)
 	{
-		if (!IsShown(id))
+		if (!IsShown(id) || !IsReady(id))
 		{
 			return false;
 		}
