@@ -107,6 +107,7 @@ internal sealed class LockOverlay : Grid
 	{
 		InputTransparent = true;
 		CascadeInputTransparent = true;
+		SafeAreaEdges = SafeAreaEdges.Container; // Slice 646 item 4: the gallery's root is edge to edge, so the hint and toast keep themselves clear of the notch and the home indicator
 		FlowDirection = FlowDirection.LeftToRight;
 		_hintShow = new TimedVisibility(_hint, HintTime);
 		_toastShow = new TimedVisibility(_toast, ToastTime);

@@ -93,6 +93,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 646: Dino iOS simulator bugs from Slice 561 ([slice](slices/646-dino-ios-sim-bugs-from-561.md))
+- [cloud] Night reading page is dark on the iOS simulator run in CI (item 1).
+- [cloud] Japanese back cover shows the author name on one line, and the U+2060 word joiner renders zero width, on the iOS simulator run in CI (item 2).
+- [cloud] Store tab title shows in full on the iOS simulator run in CI (item 3).
+- [cloud] No cream safe-area strips at top and bottom on the iPhone 11 Pro Max simulator, and the lock overlay inset is right (item 4).
+- [cloud] Toggling system appearance in the iOS simulator makes the app follow (item 7).
+
 ### Slice 666: Dino: a sold book opens only if bought or subscribed, old shelf copies included ([slice](slices/666-dino-paid-books-need-purchase.md))
 - [phone] Seagull ownership after launch and after Restore purchases on the Play test account (the debug package cannot reach it).
 - [phone] Read, then cold restart offline: the buyer stays open (the `GalleryPage.OnPurchasesChanged` stamp). No Debug hook completes a read with a persisted offline state, so it was not run.
