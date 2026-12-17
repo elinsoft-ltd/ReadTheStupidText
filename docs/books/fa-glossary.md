@@ -16,7 +16,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Sinbad | سَندباد | Sandbād | sinbad-and-the-roc (owner, 2026-11-30: "sandbaad is how it is read in farsi", not Sindbād) |
 | Hasan | حَسَن | Hasan | sinbad-and-the-roc |
 | Roc (the giant bird) | رُخ | Rokh | sinbad-and-the-roc |
-| Baghdad | بَغداد | Baghdād | sinbad-and-the-roc |
+| Baghdad | بَغداد | Baghdād | sinbad-and-the-roc, ali-cogia |
 | Pancake Polly | پُولی پَنکِیکی | Poli Pankeyki | love-from-seagull-island (x-marks-the-treasure still writes it unmarked) |
 | Kathryn | کاتْرین | Kātrin | love-from-seagull-island (x-marks-the-treasure still writes it unmarked) |
 | Golbaghali (the cat) | گُل‌باقالی | Gol-bāghāli | gol-baghali-cat (one word with a zero-width non-joiner, as the cat's name; English spelling "Golbaghali", owner 2026-12-01) |
@@ -38,6 +38,24 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Muffin the Puffin | مافین پافین کوچولو | Māfin, pāfin-e kuchulu | happy-birthday-seagull («مافین، پافین کوچولو»), destination-seagull-island |
 | Bobby Breadcrumbs | بابی خُرده‌نون | Bābi Khorde-nun | happy-birthday-seagull (written unmarked there), destination-seagull-island |
 | Izzy / Billy | ایزی / بیلی | Izi / Bili | happy-birthday-seagull, destination-seagull-island |
+| Ali Cogia | عَلی خواجه | Ali Khāje | ali-cogia (Galland's "Cogia" is the Persian «خواجه», the و silent; always the two words together, no ezafe between them) |
+| Bahram (Ali Cogia's greedy friend) | بَهرام | Bahrām | ali-cogia |
+| Shirin (Bahram's wife) | شیرین | Shirin | ali-cogia |
+| Babak (the boy who plays judge) | بابَک | Bābak | ali-cogia |
+| Tara (the girl, the pretend olive seller) | تارا | Tārā | ali-cogia |
+| the King (in place of the Caliph) | پادشاه | Pādeshāh | ali-cogia |
+| Cairo | قاهِره | Ghāhere | ali-cogia |
+| India | هِند | Hend | ali-cogia |
+| Egypt | مِصر | Mesr | ali-cogia («اَهرامِ مِصر», the pyramids) |
+| the Nile | رودِ نیل | Rud-e Nil | ali-cogia (the river is «رودِ نیل» with its ezafe; «نیل» has no short vowel to mark) |
+| the jar (of olives) | خُمره | Khomre | ali-cogia (spoken ezafe «خُمره‌ی زیتون»; «خُمره‌ت» for "your jar") |
+| Damascus | دِمَشق | Dameshgh | ali-cogia |
+| Mosul | موصِل | Mosel | ali-cogia |
+| Persia | ایران | Irān | ali-cogia (the plain Farsi name of the country, no vowel mark needed) |
+| the vizier | وزیر | Vazir | ali-cogia (the King's helper; «وزیرش» "his vizier") |
+| the servant | خدمتکار | Khedmatkār | ali-cogia |
+| the inn | کاروان‌سرا | Kārvānsarā | ali-cogia (an old travellers' inn; plain Farsi, never «مسافرخونه» here) |
+| the lamp | چراغ | Cherāgh | ali-cogia |
 
 ## Words
 
@@ -57,4 +75,5 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | vegetable stew | خورش سبزیجات | خورش سبزی | «خورش سبزی» reads as ghormeh sabzi; the owner meant a vegetable stew (destination-seagull-island, 2026-12-15) |
 | Destination ... (a title) | سفر به ... («سفر به جزیره‌ی مُرغای دریایی») | مقصد | «مقصد» is a word a child doesn't say (destination-seagull-island, 2026-12-15) |
 | scrub, rub (washing) | soft bubbly sound words: کف، حُباب، شَلَپ («کف کف کف، شَلَپ شَلَپ شَلَپ») | سابید، می‌سابه، سابیدن (any form of سابیدن) | "no! سابید is not cute in farsi! do not use the word" (owner, 2026-12-02, gol-baghali-cat) |
+| idioms and similes | translate by meaning with the phrase a Farsi speaker would say | word-for-word copy of the English | owner, 2026-12-17 |
 | Squawk! (Seagull's call) | «اِسکواک!» (sounds like "Eskwāk"), in every book; three calls keep the line's punctuation: «اِسکواک! اِسکواک! اِسکواک!» or «اِسکواک، اِسکواک، اِسکواک.» | «قاق» (never, in any book) | "I dont like it that we translated Squawk to ghaagh! why not squawk like in english" and "Add a rule in your translation to call it squack allways" (owner, 2026-12-15, destination-seagull-island) |
