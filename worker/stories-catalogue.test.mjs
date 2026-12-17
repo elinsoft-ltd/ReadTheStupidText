@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { serveObject } from "./downloads.ts";
-import { handleStories } from "./stories.ts";
+import { groupFolders, handleStories, insidePictureOf, parseBlurbs, parseMeta, parseThemes, toListItem } from "./stories.ts";
 import { storyMetaKey, storyPackageKey } from "./download-keys.mjs";
 
 const MINUTE = 60_000;
@@ -154,7 +154,7 @@ test("F1: with no runtime a failed rebuild is a 503 and the next call rebuilds, 
 
 test("F2: a shared copy from another schema version or with a broken entry is ignored", async () => {
   const shared = fakeShared();
-  const key = "https://catalogue.internal/dino/stories-entries/v3";
+  const key = "https://catalogue.internal/dino/stories-entries/v4";
   const body = (extra) => new Response(JSON.stringify({ at: Date.now(), entries: [{}], ...extra }));
   for (const copy of [body({ v: 0 }), body({ v: 1 }), body({ v: 1, entries: "x" })]) {
     shared.held.set(key, copy);
@@ -167,7 +167,7 @@ test("F2: a shared copy from another schema version or with a broken entry is ig
 test("F3: a slower, older build never replaces a newer shared copy", async (t) => {
   const advance = moveClock(t, Date.now());
   const shared = fakeShared();
-  const url = new Request("https://catalogue.internal/dino/stories-entries/v3");
+  const url = new Request("https://catalogue.internal/dino/stories-entries/v4");
   const newer = deferred();
   await list(catalogueBucket(3), { defer: newer.defer, shared });
   await Promise.all(newer.work);
@@ -270,4 +270,36 @@ test("without a runtime the list is cached for a minute and rebuilt after it, as
   advance(2 * MINUTE);
   await list(bucket);
   assert.equal(bucket.state.lists, 2);
+});
+
+// Slice 648 A1: blurbs and themes pass through from meta.json to the list line.
+const BASE_META = { schemaVersion: 1, title: "Bear", language: "en" };
+
+test("blurbs keep only text values within the limit, and none at all reads as null", () => {
+  assert.deepEqual(parseBlurbs({ en: " A small dino. ", fa: "x", de: "", fr: 5 }), { en: "A small dino.", fa: "x" });
+  assert.equal(parseBlurbs({ en: "x".repeat(301) }), null, "over the 300 limit");
+  for (const bad of [undefined, null, "text", ["a"], {}]) assert.equal(parseBlurbs(bad), null, String(bad));
+});
+
+test("themes keep only the closed set, once each, at most two", () => {
+  assert.deepEqual(parseThemes(["bedtime", "scary", "bedtime", "funny", "animals"]), ["bedtime", "funny"]);
+  assert.deepEqual(parseThemes(["fairy-tales"]), ["fairy-tales"]);
+  assert.deepEqual(parseThemes(["Bedtime", 7, null]), [], "case matters on the wire; builder writes the ids");
+  for (const bad of [undefined, null, "bedtime", {}]) assert.deepEqual(parseThemes(bad), [], String(bad));
+});
+
+test("the list line carries blurbs and themes, or null and an empty list for an older meta", () => {
+  const withBoth = toListItem({ id: idOf(1), meta: parseMeta({ ...BASE_META, blurbs: { en: "A small dino." }, themes: ["funny"] }), version: 1, hasCover: false }, "");
+  assert.deepEqual(withBoth.blurbs, { en: "A small dino." });
+  assert.deepEqual(withBoth.themes, ["funny"]);
+  const older = toListItem({ id: idOf(1), meta: parseMeta(BASE_META), version: 1, hasCover: false }, "");
+  assert.equal(older.blurbs, null);
+  assert.deepEqual(older.themes, []);
+});
+
+test("an inside file name is read only for 1 to 3, and the folder remembers which it holds", () => {
+  assert.equal(insidePictureOf("inside-2.jpg"), 2);
+  for (const bad of ["inside-0.jpg", "inside-4.jpg", "inside-2.png", "inside-12.jpg", "cover.jpg"]) assert.equal(insidePictureOf(bad), null, bad);
+  const keys = ["inside-3.jpg", "inside-1.jpg", "cover.jpg", "story-v1.dino", "meta.json"].map((file) => `dinoreader/stories/${idOf(1)}/${file}`);
+  assert.deepEqual(groupFolders(keys).get(idOf(1)).inside.toSorted(), [1, 3]);
 });

@@ -280,6 +280,8 @@ export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () =
                 console.warn(`warning: ${book.id} bucket meta.json is not v${book.version}; not refreshing it`);
                 continue;
             }
+            // Slice 648 A3: a changed listing (blurbs, themes) goes up with the inside pictures the folder holds, before meta.json, so a same-version book gains them without a new version.
+            for (const inside of insideUploads(book, join(root, book.id), insideFilesIn(join(root, book.id)))) put(inside);
             put(upload);
             done.push(book.id);
         } catch (error) {
@@ -290,11 +292,25 @@ export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () =
     return done;
 }
 
-/** Pure: the uploads for one book, in the order they must run: cover, package, high-res package (only when the book has one, Slice 375 B), quick package (only when built, Slice 463), meta.json last. */
-export function uploadsFor({ id, version }, folder, hasCover, hasHd = false, hasQuick = false) {
+/** The inside pictures (Slice 648 A3): the builder writes inside-1.jpg .. inside-3.jpg beside the cover, all three or none. */
+export const INSIDE_FILES = [1, 2, 3].map((n) => `inside-${n}.jpg`);
+
+/** The inside pictures the built folder holds (the builder writes all three or none; a partial set is uploaded as found). */
+export function insideFilesIn(folder) {
+    return INSIDE_FILES.filter((name) => existsSync(join(folder, name)));
+}
+
+/** Pure: the upload records for the inside pictures named, in order. */
+export function insideUploads({ id }, folder, names) {
+    return names.map((name) => ({ name, key: `${KEY_PREFIX}/${id}/${name}`, path: join(folder, name), contentType: 'image/jpeg' }));
+}
+
+/** Pure: the uploads for one book, in the order they must run: cover, inside pictures (Slice 648 A3, only when built), package, high-res package (only when the book has one, Slice 375 B), quick package (only when built, Slice 463), meta.json last. */
+export function uploadsFor({ id, version }, folder, hasCover, hasHd = false, hasQuick = false, insideNames = []) {
     const key = (name) => `${KEY_PREFIX}/${id}/${name}`;
     const uploads = [];
     if (hasCover) uploads.push({ name: COVER_FILE, key: key(COVER_FILE), path: join(folder, COVER_FILE), contentType: 'image/jpeg' });
+    uploads.push(...insideUploads({ id }, folder, insideNames));
     uploads.push({ name: packageName(version), key: key(packageName(version)), path: join(folder, packageName(version)), contentType: 'application/octet-stream', isPackage: true });
     if (hasHd) uploads.push({ name: hdPackageName(version), key: key(hdPackageName(version)), path: join(folder, hdPackageName(version)), contentType: 'application/octet-stream', isPackage: true, isHdPackage: true });
     if (hasQuick) uploads.push({ name: quickPackageName(version), key: key(quickPackageName(version)), path: join(folder, quickPackageName(version)), contentType: 'application/octet-stream', isPackage: true, isQuickPackage: true });
@@ -858,7 +874,7 @@ function uploadBook(book, root, { put, packageExists, audioExists = packageExist
     const { version, packageThere } = settleVersion(book, folder, packageExists);
     const hasHd = existsSync(join(folder, hdPackageName(version)));
     const hasQuick = existsSync(join(folder, quickPackageName(version)));
-    for (const upload of uploadsFor({ id: book.id, version }, folder, hasCover(folder), hasHd, hasQuick)) {
+    for (const upload of uploadsFor({ id: book.id, version }, folder, hasCover(folder), hasHd, hasQuick, insideFilesIn(folder))) {
         // Never overwrite a package key: the standard one is known to exist from settleVersion, the high-res and quick ones are asked of the bucket here.
         const asked = upload.isHdPackage || upload.isQuickPackage;
         if (upload.isPackage && (asked ? packageExists({ key: upload.key }) : packageThere)) {
