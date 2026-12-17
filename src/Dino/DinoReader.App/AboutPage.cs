@@ -58,7 +58,7 @@ public sealed class AboutPage : SettingsSubPage
 			_credits = null;
 		}
 
-		var credits = _services.GetService<MusicPackStore>()?.Installed?.Manifest.Credits;
+		var credits = _services.GetService<MusicPackStore>()?.Credits; // Slice 656c: the credits come from the track list
 		if (credits is null || credits.Count == 0)
 		{
 			return;
