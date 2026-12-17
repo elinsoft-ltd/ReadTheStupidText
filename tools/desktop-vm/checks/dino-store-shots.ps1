@@ -222,11 +222,13 @@ function Measure-GrabSeconds {
     # Slice 480: the mean time of $Count real grabs of the clip's area (frames thrown away), after one warm-up grab that is not timed, so Save-Clip knows what the capture can do before the clip starts.
     param([int] $Count)
     $probe = Join-Path $ResultsDir 'probe-grab.tmp.png'
-    Save-ClientScreenshot -Window (Get-DinoWindow) -Path $probe -Width $TargetWidth -Height $TargetHeight | Out-Null   # warm-up grab, excluded from the measurement
-    $watch = [System.Diagnostics.Stopwatch]::StartNew()
-    for ($n = 0; $n -lt $Count; $n++) { Save-ClientScreenshot -Window (Get-DinoWindow) -Path $probe -Width $TargetWidth -Height $TargetHeight | Out-Null }
-    $elapsed = $watch.Elapsed.TotalSeconds
-    Remove-Item $probe -Force -ErrorAction SilentlyContinue
+    try {   # the probe file is removed even when a grab throws
+        Save-ClientScreenshot -Window (Get-DinoWindow) -Path $probe -Width $TargetWidth -Height $TargetHeight | Out-Null   # warm-up grab, excluded from the measurement
+        $watch = [System.Diagnostics.Stopwatch]::StartNew()
+        for ($n = 0; $n -lt $Count; $n++) { Save-ClientScreenshot -Window (Get-DinoWindow) -Path $probe -Width $TargetWidth -Height $TargetHeight | Out-Null }
+        $elapsed = $watch.Elapsed.TotalSeconds
+    }
+    finally { Remove-Item $probe -Force -ErrorAction SilentlyContinue }
     return $elapsed / $Count
 }
 
