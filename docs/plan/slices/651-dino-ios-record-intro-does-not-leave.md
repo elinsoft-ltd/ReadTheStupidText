@@ -4,7 +4,9 @@
 
 *Status: in progress (PR #2134 adds Debug-only diagnostics only; item 1's cause is not named, item 2 not started; merging that PR does not complete the slice, the row stays planned). Slice 561 batch 12, item 9 of its new-slices list; likely an app bug, unconfirmed.*
 
-*resume:* after the merge, dispatch `dinoreader-ios-sim` with `ios-landscape-record`, read which marker is missing (or the `[Tap] failed` line) in `Library/test-hook.log`, name the cause and fix it. Check item 2 (Android) only after the cause is named. The sim job's "not connected / not booted" start failure (boot wait and one retry of the flow) is Slice 660 item 10 (`docs/plan/slices/660-*.md`), not this slice: a dispatch that loses its run to it is rerun, not read as this bug.
+*resume:* next, after the merge, dispatch `dinoreader-ios-sim` with `flows=.maestro/dino/ios-landscape-record.yaml` on `main`, read the printed `[Record] intro` lines (the `busy=` value, `guarded work started`, `pieces cut starting` / `returned` / `threw`) in the step "Check the expect-log markers", name the step, fix it. Check item 2 (Android) only after the cause is named. A dispatch that loses its run to the sim job's "not connected / not booted" start failure (Slice 660 item 10, `docs/plan/slices/660-*.md`) is rerun, not read as this bug. Background: run 50101512679 (2026-12-17) showed `intro Start tapped` FOUND but `intro pieces cut` and `[Record] open mode=PerCharacter` MISSING, so the tap reaches `StartAsync` but not past the cut (busy guard drop, hang or silent throw); earlier runs 49950983231 and 49953190338 failed on the macOS simulator before the app ran.
+
+*Claim note (part 2):* PR #2134 added the diagnostics first; this branch runs `ios-landscape-record`, reads the missing marker and fixes it.
 
 *Plan-cleanup check 2026-12-15 (verdict: keep open, both items are the slice's own work, no outside wait).* Live reads: `gh run list --workflow=dinoreader-ios-sim` shows the newest run 49630477466 (sha 9c25f7592, 19:42 UTC) and the four before it all `failure`, so item 1 is still open. Slice 652's flow changes (`openLink` replaced by launch arguments, a second Start tap, a 90 s wait; commits 11e5bfc79, 6e51a866a, dca488e5a, 79b69ea21) are on `origin/main` and did not fix it: in run 49627710704 two taps on `RecordIntroStart` after the turn back to portrait leave the intro up and no `[Record]` line reaches the log (652 file, "Hand-over to Slice 651"), so the `openLink` part of the first paragraph is done. Suspect, unproven: `RecordIntroPage.cs` `StartAsync` (line 963) running through `_busy` (`BusyGuard`, line 73). Item 2's "Android shows the same" is unproven: no Android run or log is cited; check it only after item 1 names the cause.
 
@@ -31,6 +33,12 @@ Read live from run 49627710704 (`gh run view --log`) and its shots `ios-sim-shot
 - No log line exists between the tap and `RecordPage.Load` (`StartAsync`, the cut, `OpenRecordPageAsync`'s silent `NavigationStack` return, `Taps.RunAsync` swallowing an exception into a counter), and no earlier iOS simulator run reached the Record page by this Start button either, so the cause (a tap that never reaches the handler, a dropped busy tap, a failed cut, the silent stack return, or a swallowed exception) is **not yet named from a log**. Nothing in the app was changed to "fix" an unproven cause.
 - Added instead (Debug-only, `TestHookLog`): `[Record] intro Start tapped busy=... mode=... ticked=... resume=...` on entry to `StartAsync` (busy=True means `BusyGuard` dropped it), `[Record] intro pieces cut count=N`, `[Record] intro not on the navigation stack: Record page not pushed`, and `[Tap] failed <Exception>: <message>` in `Taps.Report`. `ios-landscape-record.yaml` expects the first two, so the "Check the expect-log markers" step of the next `dinoreader-ios-sim` run names how far the tap got. Next step: run the flow, read which marker is missing, then fix that.
 
+**Part 2, step 1 (resume note of run 50101512679; the cause is still not named, items 1 and 2 stay unticked):**
+
+- `RecordIntroPage.cs` `StartAsync`, all inside `#if DEBUG` (Release compiles the old line only): `[Record] intro guarded work started` at the start of the work inside `BusyGuard` (a dropped tap shows `intro Start tapped busy=True` and no such line), `[Record] intro pieces cut starting` and `[Record] intro pieces cut returned` around the cut, and `[Record] intro pieces cut threw <Type>: <message>` from the new Debug-only `PiecesLoggedAsync` (rethrows unchanged).
+- `dinoreader-ios-sim.yml`, step "Check the expect-log markers": after the marker check it prints every whole `[Record] intro` line from `Library/test-hook.log` (so the `busy=` value of `intro Start tapped` is in the log), or says there is no such line or no log.
+- Checks: Shared and Dino test projects pass; Android Debug and Release builds 0 errors; `Build-TestPackage.ps1 -App dino` built the Windows MSIX (key f0ec4604af81). No iOS compile or simulator run possible here. Next: rerun `ios-landscape-record` and read those lines.
+
 *Changed while building:* the first review found `IntroLog` (`RecordIntroPage.cs`) outside `#if DEBUG` while `TestHookLog` exists only under `#if DEBUG`, which breaks the Release build; `IntroLog` and its three call sites are now inside `#if DEBUG`.
 
 *Checks:* `651-suite.md`: Shared 1886 pass; Dino 6351 pass, 46 skipped; Android Debug and Release builds 0 errors. No iOS compile or simulator run was possible on this PC.
@@ -43,8 +51,20 @@ Read live from run 49627710704 (`gh run view --log`) and its shots `ios-sim-shot
 - Skipped #3 (`reviews/651-medium.md`): "has no expect-log marker" - a not-on-stack marker in the expect-log list would fail a run that passes, because that line is a failure marker.
 - review read: D:/ReadTheStupidText-worktrees/reviews/651-review2-medium.md findings 0/0 "- Release: IntroLog and all 3 call sites are inside `#if DEBUG`" (second pass on the fix: no findings).
 
+## Review (part 2, step 1)
+
+- `D:/ReadTheStupidText-worktrees/reviews/651-p2-medium.md`: 0 important findings, 2 small. No second review was needed (no important finding).
+- `D:/ReadTheStupidText-worktrees/reviews/651-p2-suite.md`: suite run, Shared 1886 pass; Dino 6476 pass, 46 skipped.
+
+#### From review (part 2, step 1)
+
+- review read: D:/ReadTheStupidText-worktrees/reviews/651-p2-medium.md findings 2/2 "Debug takes PiecesLoggedAsync, Release calls PiecesUnderWaitAsync directly"
+- Skipped #1 (`reviews/651-p2-medium.md`): "The new `[Record] intro` dump is at the end of the expect-log step" - the early exits before it fire only when there is no data or no markers, so the dump prints whenever there is something to print.
+- Accepted #2 (`reviews/651-p2-medium.md`): "Release-only causes are not covered by the logs" - Debug takes `PiecesLoggedAsync`, Release calls the cut directly; simulator runs are Debug builds, so no change; remove the `#if` blocks once the cause is found.
+
 #### Not yet verified
 
+- The iOS compile and the simulator run of part 2 step 1 cannot run on this PC; they run after merge by dispatching `dinoreader-ios-sim` with `flows=.maestro/dino/ios-landscape-record.yaml` on `main`.
 - No iOS compile or simulator run was possible on this PC; the iOS side of the diagnostics has never been compiled or run.
 - The expect-log lines added to `ios-landscape-record.yaml` are not read by `dinoreader-ios-sim.yml` (it drops them, per the flow file header), so CI gives no regression protection from them (review #2).
 - [phone] Item 1: `ios-landscape-record` on the iOS simulator with these log lines (the cause is read from the run, then fixed). Not run here: no Mac, and device runs come after review.
