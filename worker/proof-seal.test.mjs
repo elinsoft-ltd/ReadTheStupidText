@@ -34,7 +34,10 @@ test("another key, a damaged value or no seal opens a sealed value as null, neve
   const other = await proofSealFor({ SONOS_PROOF_KEY: OTHER_KEY });
   const stored = await seal.seal(PROOF);
   assert.equal(await other.open(stored), null);
-  assert.equal(await seal.open(`${stored.slice(0, -2)}AA`), null);
+  // Change one full base64 character well inside the ciphertext (the last character can hold unused bits, so changing only it may decode to the same bytes); it always differs.
+  const at = stored.length - 6;
+  const changed = stored[at] === "A" ? "B" : "A";
+  assert.equal(await seal.open(`${stored.slice(0, at)}${changed}${stored.slice(at + 1)}`), null);
   assert.equal(await seal.open(`${SEALED_PREFIX}nodot`), null);
   assert.equal(await seal.open(`${SEALED_PREFIX}a.b.c`), null);
   assert.equal(await openStoredProof(null, stored), null);
