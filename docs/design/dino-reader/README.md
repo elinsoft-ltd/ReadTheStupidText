@@ -475,14 +475,14 @@ Open it in a text editor (`support.js` is not copied). Each screen is headed by 
 | 79 | Kids’ shelf · the grown-ups button | 27 |
 | 80 | Settings · one row per setting | 45 |
 | 81 | Language · only languages | 70 |
-| 82a | Narrator voice · one per story language | 93 |
-| 82b | Narrator voice · one language | 109 |
+| 82a | Narrator voice · one per story language — retired by Slice 278 and Slice 663 (Dino has no voice pack and no voice picker; its audio is pre-made clips) | 93 |
+| 82b | Narrator voice · one language — retired by Slice 278 and Slice 663 (same reason) | 109 |
 | 83 | Reading speed · a sub-page | 127 |
 | 84 | About & updates | 147 |
 | 85 | Grown-up mode · books only | 170 |
 | 85b | Grown-up mode · a book’s ⋯ | 187 |
 | 86 | Intro · last step · story languages — partly retired by Slice 278, see Batch 48 frame 186: the machine-translation copy | 215 |
-| 87 | Settings · Story languages · downloading — partly retired by Slice 278, see Batch 48 frame 186: the machine-translation copy | 239 |
+| 87 | Settings · Story languages · downloading — partly retired by Slice 278, see Batch 48 frame 186: the machine-translation copy and the voice-pack download shown inline (Slice 663: Dino has no voice pack) | 239 |
 | 88 | Reading · the language button, open | 259 |
 | 89 | Reading · switched to Farsi | 291 |
 | 90 | Changing the app language · which one goes | 317 |
