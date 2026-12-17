@@ -93,11 +93,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 657: Dino store cover, eleven letters per line ([slice](slices/657-dino-store-cover-eleven-letters.md))
+- [session] A rendered plain cover for "Destination Seagull Island" has the 11-letter line inside the 288 px edge and centred (item 1 was ticked from arithmetic only).
+
 ### Slice 646: Dino iOS simulator bugs from Slice 561 ([slice](slices/646-dino-ios-sim-bugs-from-561.md))
 - [cloud] Night reading page is dark on the iOS simulator run in CI (item 1).
 - [cloud] Japanese back cover shows the author name on one line, and the U+2060 word joiner renders zero width, on the iOS simulator run in CI (item 2).
 - [cloud] Store tab title shows in full on the iOS simulator run in CI (item 3).
 - [cloud] No cream safe-area strips at top and bottom on the iPhone 11 Pro Max simulator, and the lock overlay inset is right (item 4).
+- [cloud] The app follows a system light/dark change on the iOS simulator run in CI: toggle the appearance, the app switches (item 7, `IosSystemTheme`).
 - [cloud] Toggling system appearance in the iOS simulator makes the app follow (item 7).
 
 ### Slice 666: Dino: a sold book opens only if bought or subscribed, old shelf copies included ([slice](slices/666-dino-paid-books-need-purchase.md))
@@ -278,7 +282,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 479: Dino: adding Dino Reader on Sonos opens the Dino app and finishes the link ([slice](slices/479-dino-sonos-link-opens-app.md))
 - [owner] ~~**You:** Play app-signing certificate for the App Link | add the Play app-signing SHA-256 to `site/.well-known/assetlinks.json` (Play Console > App signing: https://play.google.com/console/developers/ then the Dino app > Test and release > App signing); until then a Play-installed build does not verify the App Link.~~ Done 2026-12-16: `assetlinks.json` on origin/main and live at dinoreader.sirous.uk/.well-known/ lists two fingerprints (commit 52282c4d4 added the app-signing SHA-256 read from the Play install on the S21); adb on the S21 (installer com.android.vending, 1.140.5): `pm get-app-links` says dinoreader.sirous.uk: verified and dino.elinsoft.co.uk: verified.
 - [owner] ~~**You:** Associated Domains for iOS Universal Links | enable Associated Domains on the Dino App ID and regenerate `DinoReader_App_Store.mobileprovision`, then add `AppLinks.enabled` (Push plist needs the same key).~~ Done 2026-12-16 (owner: "why dont you turn on domains for 479"): the profile "Dino Reader App Store" (uuid c6f37c13, expires 2027-10-11) was regenerated with `com.apple.developer.associated-domains` and is in `D:\secrets` and the GitHub secret `DINOREADER_IOS_PROVISIONING_PROFILE_BASE64`; this PR adds `AppLinks.enabled` and the key in `Entitlements.Push.Release.plist`. The next signed iOS release run is the proof.
-- [ci] Next signed Dino iOS release run (`release-dino.yml` / `dinoreader-ios.yml`) signs with the new profile and passes Apple's entitlement check (Slice 479 A2); then the real iPhone Universal Link run goes with that TestFlight build.
+- [cloud] Next signed Dino iOS release run (`release-dino.yml` / `dinoreader-ios.yml`) signs with the new profile and passes Apple's entitlement check (Slice 479 A2); then the real iPhone Universal Link run goes with that TestFlight build.
 - [phone] A1 reproduction on the S21 (released tester build): add Dino Reader in the Sonos app, record what opens (Sonos's browser, Chrome, nothing) with logcat for `uk.sirous.dinoreader` and the Sonos app; then open the link page address in Chrome.
 - [owner] **You:** real-Sonos link run on your home | the Dino app's Link screen opens, Connect returns to Sonos, the root lists books, live D1 shows one `sonos_homes` row with a proof (Sonos app on your Sonos home).
 - [owner] **You:** rerun of the Sonos link device check | the confirm body now carries the app version.
