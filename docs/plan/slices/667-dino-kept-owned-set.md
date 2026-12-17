@@ -1,7 +1,7 @@
 ### Slice 667 — Dino: what the account was last seen to own stays open offline (persisted owned set)
 **Product:** Dino
 
-*Built 2026-12-16, to merge. Item 3 partly done: the S21 persistence check passed; the offline cold start and the Slice 666 open checks are not yet verified (see below).*
+*Built 2026-12-16, merged as PR #2123. Item 3 partly done: the S21 persistence check passed; the offline cold start and the Slice 666 open checks are not yet verified (see below).*
 
 **Touches:** `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.App/Purchases/` (`BookPurchases.cs`, `SubscriptionStore.cs`), `tests/Dino/DinoReader.Tests/`, `tools/phone/checks/`
 
