@@ -38,12 +38,25 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Muffin the Puffin | مافین پافین کوچولو | Māfin, pāfin-e kuchulu | happy-birthday-seagull («مافین، پافین کوچولو»), destination-seagull-island |
 | Bobby Breadcrumbs | بابی خُرده‌نون | Bābi Khorde-nun | happy-birthday-seagull (written unmarked there), destination-seagull-island |
 | Izzy / Billy | ایزی / بیلی | Izi / Bili | happy-birthday-seagull, destination-seagull-island |
+| Donkey (the musician) | اُلاغ | Olāgh | bremen-town-musicians; called by name it is «اُلاغ جون» («چی می‌بینی، اُلاغ جون؟»), never a bare «اُلاغ!», which is a Farsi insult |
+| Dog (the musician) | سَگ | Sag | bremen-town-musicians |
+| Cat (the musician) | گُربه | Gorbeh | bremen-town-musicians (Donkey calls her «سبیلوی پیر», "old whisker-cleaner") |
+| Rooster (the musician) | خُروس | Khorus | bremen-town-musicians |
+| Red-comb (Donkey's name for Rooster) | تاج‌قِرمِز | Tāj-ghermez | bremen-town-musicians |
+| Bremen (the town) | بِرمِن | Bremen | bremen-town-musicians (a town musician is «نوازنده‌ی شهر») |
+| the Robber (the robber sent back) | دُزده | Dozdeh | bremen-town-musicians |
+| the Captain (of the robbers) | رئیس دزدها | Ra'is-e dozdhā | bremen-town-musicians, as in ali-baba; the Robber calls him «رئیس!» |
 
 ## Words
 
 | English | Use | Never | Why |
 |---|---|---|---|
 | sailor | ملوان | بحری | «بحری» is not Farsi (owner, 2026-11-30) |
+| a rooster's crow, Cock-a-doodle-doo | قوقولی قوقول (ghooghooli ghooghool; "your crowing" «قوقولی قوقولت») | «قوقولی قوقو» | in every Dino book (owner, 2026-12-17, bremen-town-musicians) |
+| a dog barked, barking | هاپ‌هاپ کرد (sag haap haap kard; after a noun with the comma: «سَگ، هاپ‌هاپ کرد») | «پارس کرد» | in every Dino book (owner, 2026-12-17, bremen-town-musicians) |
+| tiptoe, tiptoed | پاورچین پاورچین | «رو نوکِ پا» | in every Dino book (owner, 2026-12-17, bremen-town-musicians) |
+| too soon, very soon | خیلی زود | «زیادی زود» | «زیادی زود» is not how people talk (owner, 2026-12-17, bremen-town-musicians) |
+| any idiom or simile ("a face like three rainy days", "goes right through me", "scared out of our wits") | its meaning, said the way Farsi speakers say it: «با یه قیافه‌ی گرفته و دَمَغ»، «گوشمو کَر کرد»، «الکی می‌ترسیدیم» | a word-for-word copy («قیافه‌ی عینِ سه روزِ بارونی») | idioms and similes are translated by meaning, never word for word (owner, 2026-12-17, bremen-town-musicians); a tale's closing formula becomes the Farsi one («قصه‌ی ما به سر رسید، کلاغه به خونه‌ش نرسید») |
 | lots and lots of people | یه عالَمه آدم | «کلی کلی آدم» | the owner's word for a crowd (destination-seagull-island, 2026-12-15); «کلی کلی پسرعمو» for cousins stayed |
 | pillows | بالِشای (with its vowel mark) | an unmarked «بالشای» | unmarked the voice reads bālshā; it must be bāleshā (owner, 2026-12-15, destination-seagull-island) |
 | a matching game (any game or thing kids know) | کارت‌بازی («بعدش کارت‌بازی کردن») | «بازی کارتای جفتی» | a game or thing a child knows gets the nearest everyday Farsi thing, never a word-for-word or a descriptive translation (owner, 2026-12-15, destination-seagull-island) |

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "narrator": {
+    "voice": "Hali",
+    "style": "warm, gentle, expressive storyteller voice for young children"
+  },
+  "characters": {
+    "Donkey": {
+      "voice": "Orus",
+      "style": "a big, deep, warm, kind old donkey's voice, never scary, for young children"
+    },
+    "Dog": {
+      "voice": "Algenib",
+      "style": "a gruff, gravelly but warm old hound's voice for young children"
+    },
+    "Cat": {
+      "voice": "Sulafat",
+      "style": "a soft, sly, warm old cat's voice for young children"
+    },
+    "Rooster": {
+      "voice": "Puck",
+      "style": "a bold, bright, proud, loud old rooster's voice for young children"
+    },
+    "Captain": {
+      "voice": "Elio",
+      "style": "a deep, sly, rough grown-up voice, not too scary for young children"
+    },
+    "Robber": {
+      "voice": "Fenrir",
+      "style": "a young, squeaky, whispery, jumpy voice, a silly robber, for young children"
+    }
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "kind": "Store",
+  "id": "a3fd4f4e34644e82a14cd037b9aec402",
+  "title": "The Bremen Town Musicians",
+  "version": 1,
+  "ageMin": 8,
+  "ageMax": 10,
+  "author": "Brothers Grimm",
+  "credits": "Retold from the Brothers Grimm · free to share",
+  "colour": 1,
+  "added": "2026-12-17",
+  "order": 17,
+  "characters": [
+    "Donkey",
+    "Dog",
+    "Cat",
+    "Rooster",
+    "Captain",
+    "Robber"
+  ],
+  "cast": [
+    {
+      "name": "Donkey",
+      "voice": "bear",
+      "gender": "Male",
+      "age": "Old",
+      "being": null,
+      "qualities": [
+        "Warm",
+        "Booming"
+      ]
+    },
+    {
+      "name": "Dog",
+      "voice": "wolf",
+      "gender": "Male",
+      "age": "Old",
+      "being": null,
+      "qualities": [
+        "Gruff",
+        "Warm"
+      ]
+    },
+    {
+      "name": "Cat",
+      "voice": "hen",
+      "gender": "Female",
+      "age": "Old",
+      "being": null,
+      "qualities": [
+        "Soft",
+        "Sly"
+      ]
+    },
+    {
+      "name": "Rooster",
+      "voice": "knight",
+      "gender": "Male",
+      "age": "Old",
+      "being": null,
+      "qualities": [
+        "Bold",
+        "Bright"
+      ]
+    },
+    {
+      "name": "Captain",
+      "voice": "troll",
+      "gender": "Male",
+      "age": "Adult",
+      "being": "Person",
+      "qualities": [
+        "Gruff",
+        "Booming"
+      ]
+    },
+    {
+      "name": "Robber",
+      "voice": "jester",
+      "gender": "Male",
+      "age": "Young",
+      "being": "Person",
+      "qualities": [
+        "Squeaky",
+        "Whispery"
+      ]
+    }
+  ],
+  "notAnimals": [
+    "Donkey",
+    "Captain",
+    "Robber"
+  ],
+  "creditsByLanguage": {
+    "ar": "مُعاد سردها عن الأخوين غريم · مجانية للمشاركة",
+    "da": "Genfortalt efter brødrene Grimm · frit at dele",
+    "de": "Nacherzählt nach den Brüdern Grimm · frei zum Teilen",
+    "es": "Recontado a partir de los hermanos Grimm · libre para compartir",
+    "fa": "بازگویی از برادران گریم · آزاد برای اشتراک‌گذاری",
+    "fi": "Uudelleen kerrottu Grimmin veljesten mukaan · vapaasti jaettavissa",
+    "fr": "Raconté à nouveau d'après les frères Grimm · libre de partage",
+    "ja": "グリム兄弟の語りなおし · 自由に共有できます",
+    "nb": "Gjenfortalt etter brødrene Grimm · fri til å dele",
+    "nl": "Naverteld naar de gebroeders Grimm · vrij te delen",
+    "pt": "Recontado a partir dos irmãos Grimm · livre para compartilhar",
+    "ru": "Пересказ сказки братьев Гримм · можно свободно делиться",
+    "sv": "Återberättad efter bröderna Grimm · fri att dela",
+    "zh": "改编自格林兄弟 · 可自由分享"
+  },
+  "storyBy": "Brothers Grimm",
+  "retold": true,
+  "namesByLanguage": {
+    "ar": {
+      "Brothers Grimm": "الأخوان غريم",
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Brothers Grimm": "brødrene Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Brothers Grimm": "den Brüdern Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Brothers Grimm": "los hermanos Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Brothers Grimm": "برادران گریم",
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Brothers Grimm": "Grimmin veljekset",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Brothers Grimm": "Jacob et Wilhelm Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Brothers Grimm": "グリム兄弟",
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Brothers Grimm": "brødrene Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Brothers Grimm": "de gebroeders Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Brothers Grimm": "Jacob e Wilhelm Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Brothers Grimm": "братья Гримм",
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Brothers Grimm": "bröderna Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Brothers Grimm": "格林兄弟",
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
+  },
+  "themes": [
+    "Fairy tales",
+    "Animals"
+  ],
+  "blurbs": {
+    "en": "An old donkey, an old dog, an old cat and an old rooster set off to be town musicians in Bremen, and their very loud song sends a gang of robbers running.",
+    "fa": "یه اُلاغ پیر، یه سَگ پیر، یه گُربه‌ی پیر و یه خُروس پیر راه می‌افتن که برن نوازنده‌های شهر بِرمِن بشن، و آوازِ خیلی بلندشون یه دسته دزد رو فراری می‌ده."
+  }
+}
