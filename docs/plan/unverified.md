@@ -109,14 +109,23 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Release `Build-TestPackage` not run.
 - [session] The hook cache clear (`SubscriptionStore.ClearUnlocksForTest`) and the in-process `_readCompletedThisSession` flag have no unit test (MAUI Preferences-bound); only the S21 check ran them.
 
+### Slice 625: Dino: scripted touch-drag and iOS simulator checks for reorder mode ([slice](slices/625-dino-reorder-touch-drag-and-ios-simulator-checks.md))
+- [phone] The lifted cover's drawing order: a lifted cover is drawn above its neighbours while dragged (item 2's lift without `ZIndex`). `shelf-reorder.yaml` takes no screenshot, so nothing showed it: take a screenshot mid-drag on the S21 or add a screenshot step. (Slice 654 item 15)
+
+### Slice 639: Dino: keep 99.0.0 test-build events out of production analytics ([slice](slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md))
+- [phone] Item 4: the Debug app sends nothing (`UsageEligibility.cs`, `IsDebug`), so a stamped 99.0.0 Debug run cannot show the Worker filter.
+- [cloud] Production path of item 4: send one 99.0.0-stamped batch to the production ingest (needs the owner's ask that turn) and read that no `dino_usage` row with version 99.0.0 appears. (Slice 654 item 17)
+
 ### Slice 650: Dino: the grown-ups' gate card keeps its controls reachable by screen reader ([slice](slices/650-dino-gate-card-screen-reader-children.md))
 - [cloud] `.maestro/dino/ios-landscape-gate.yaml` on the iOS simulator: it asserts `GateCardHoldRing`, `GateCardBack` and Cancel sideways; not run.
 - [session] The VM checks `dino-keyboard` and `dino-playlists` failed in the Slice 650 run (`dino-gate`, `onboarding` and `launch` passed); not checked whether they failed before this change too (rerun both on `origin/main` before Slice 650). (live check 2026-12-16: unreachable: no cached Dino Windows MSIX for origin/main bf8c7c8fa (src tree 19dc624e88d3); the run builds nothing)
 
 ### Slice 649: Dino: an iPhone subscriber's purchase proof fits the Sonos link ([slice](slices/649-dino-sonos-link-iphone-proof-length.md))
+- [cloud] Not live: PR #2062 (`worker/sonos-link.ts`) merged with `[skip ci]`, so no deploy ran for it. Read which commit the batched release's Worker build carried and that the deployed `sonos-link` accepts a ~3 KB iPhone proof; until then the fix is not live. (Slice 654 item 14)
 - [session] No real Sonos or app request with a ~3 KB proof was run (the test's proof is built to Apple's shape, not a captured one).
 
 ### Slice 643: Dino store tags worked out each day from real use ([slice](slices/643-dino-store-tags-from-stats.md))
+- [cloud] Part B Worker files (`worker/events/dino.ts`, `stats-rollup.ts`, `schema/stats.sql`, `site/dino/privacy.html`): read the deployed version, not the time match, and that it carries the Slice 643 changes; the privacy page still says "Effective date: 10 December 2026". (Slice 654 items 14 and 28)
 - [session] Part B: the queue check on a Release build was not run (the device pass was a Debug build); after release, read `dino_usage` for the three names. (live check 2026-12-16: unreachable: `dino_usage` holds 4 rows of the three names in 14 days (android 1, ios 3), so they arrive; the Release-build queue check itself was not run)
 - [cloud] Part B: the three counts are not checked on iOS.
 - [session] Part B: the no-config state (no note, no count) is not checked on a device.
@@ -131,6 +140,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] iOS: no iPhone run; check on the TestFlight build after merge. (live check 2026-12-16: unreachable: no flow, Slice 655)
 
 ### Slice 647: Dino: store prices load reliably for new users ([slice](slices/647-dino-store-prices-load-reliably.md))
+- [cloud] Not live: part A's `PRICE_GROUP_PRODUCTS` (PR #2048, Worker) merged with `[skip ci]`, so no deploy ran for it. Read which commit the batched release's Worker build carried and that the production book list returns the price group and its product id per paid book. (Slice 654 item 14)
 - **You:** A1: read each Dino product's state in the store consoles | `store-publish-guard.mjs` denies an agent this read. Open the App Store [in-app purchases](https://appstoreconnect.apple.com/apps/6825053435/distribution/iaps) and [subscriptions](https://appstoreconnect.apple.com/apps/6825053435/distribution/subscriptions), Microsoft [add-ons](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/addons) and the [Play console app](https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/), and tell me any Dino product that is not live or not approved.
 - [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines. (live check 2026-12-15: unreachable: S21 Play 1.139.1 read 15 prices at launch with no billing_error, but it predates part A and adb taps did not open the Store tab, so the price cards were not seen) (live check 2026-12-16: unreachable: no flow, Slice 647)
 - [phone] The retries on a retryable store code. (live check 2026-12-16: unreachable: no flow, Slice 647)
@@ -1231,6 +1241,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The cause of the stall is inferred (the guest rebooted by itself after the .NET update, or the host's poll failed and was read as "no status"); no guest update log was captured, so item 1 is only partly done.
 
 ### Slice 595: Feedback loop 2026-12-09-0923: repo tooling and test leftovers ([slice](slices/595-feedback-loop-2026-12-09-0923-leftovers.md))
+- [session] Item 14 was closed as "dropped, premise wrong" (Dino has no Supertonic read path), but Slice 562's shared reader change never ran on a device and the slice text still describes a force-Supertonic hook: the readers are RTST-only, so nothing in Dino proves it. (Slice 654 item 29)
 - [session] The `expect-no-log` assertion of `close-question-no-crash.yaml` has not been shown to fail.
 - [session] **Emulator:** `.maestro/dino/lock.yaml` passes three runs in a row (item 3); the steadied waits have not run on a device.
 - [session] **Emulator:** `.maestro/dino/crash-report-reaches-stub.yaml` passes with its `# expect-crash:` line (item 7), and `.maestro/dino/close-question-no-crash.yaml` passes with its `# expect-no-log:` line (item 21).
