@@ -1,7 +1,7 @@
 ### Slice 669 — Dino: six book teaser videos for Instagram Reels and TikTok
 **Product:** Dino
 
-*Planned.*
+*In progress (claimed).*
 
 **Touches:** `.claude/skills/ad-builder/make-video.mjs`, `.claude/skills/ad-builder/make-video.test.mjs` (new), `.claude/skills/ad-builder/SKILL.md`, `.claude/skills/ad-builder/channels.md`, `docs/marketing/campaigns.md`, `docs/marketing/packs/tt-parents-en-2612-*/` (new)
 
