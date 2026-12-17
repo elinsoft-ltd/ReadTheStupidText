@@ -1523,7 +1523,7 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 - [phone] **Device:** A real network loss: the device run used the Debug-only `drop-pack-network` hook, not a real loss. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 220: Kokoro silent short lines on arm64 ([slice](slices/220-kokoro-silent-short-lines-arm64.md))
-- [phone] **Device:** The 68-read Slice 210 set. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] **Device:** ~~The 68-read Slice 210 set.~~ Dropped 2026-12-17 (Slice 663): it read Kokoro voices; Dino has no voice pack. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** A fresh install's rebuilt non-kokoro packs (rebuilt in packs-11 at the same versions, no device run). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 216: phone tooling leftovers ([slice](slices/216-phone-tooling-leftovers.md))
