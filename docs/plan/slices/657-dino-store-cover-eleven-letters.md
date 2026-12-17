@@ -1,7 +1,7 @@
 ### Slice 657 — Dino: the plain store cover fits a title word of 11 letters ("DESTINATION")
 **Product:** Dino
 
-*In progress (claimed).*
+*Built, merged as PR #2129 (2026-12-16).*
 
 *Plan-cleanup check 2026-12-16 (second, 03:03): keep open, not started, no waits. `git grep MaxCharsPerLine origin/main` still `= 10` at `StoreBuilder.cs:181`; `StoreBuilder.cs:84` shows the plain cover is drawn when `CoverStyle != Picture` or `CoverFile` is null; no `destination-seagull-island` on main; 19 `cover-thumb.jpg`. Nothing moved out.*
 
