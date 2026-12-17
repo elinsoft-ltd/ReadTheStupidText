@@ -838,9 +838,34 @@ jobs:
             jq --arg id "$id" --arg url "https://github.com/${{ github.repository }}/releases/download/$TAG/$zip"               '.[] | select(.id == $id) | .url = $url' carried/packs.json > "carried/$id.json"
             echo "Carried $zip over from $from"
           }
+          # Slice 656a: the per-track files and the track list of the music pack, carried over the same way (digest of each
+          # asset checked, each file's sha256 checked against the track list, the catalog entry kept with only its url moved).
+          carry_music_tracks() {
+            local version="$1" from="$2" list="dino-music-tracks-$1.json" assets want name sha
+            assets=$(gh release view "$from" --repo "${{ github.repository }}" --json assets)
+            gh release download "$from" --repo "${{ github.repository }}" --pattern "$list" --dir out --clobber
+            for name in "$list" $(jq -r '.tracks[].file' "out/$list"); do
+              want=$(jq -r --arg n "$name" '.assets[] | select(.name == $n) | .digest // empty' <<<"$assets")
+              if [ -z "$want" ]; then echo "::error::$from has no asset $name with a recorded digest"; exit 1; fi
+              if [ "$name" != "$list" ]; then gh release download "$from" --repo "${{ github.repository }}" --pattern "$name" --dir out --clobber; fi
+              echo "${want#sha256:}  out/$name" | sha256sum -c -
+            done
+            for name in $(jq -r '.tracks[].file' "out/$list"); do
+              sha=$(jq -r --arg n "$name" '.tracks[] | select(.file == $n) | .sha256' "out/$list")
+              echo "$sha  out/$name" | sha256sum -c -
+            done
+            jq -e --arg version "$version" --arg sha "$(sha256sum "out/$list" | cut -d' ' -f1)" '[.[] | select(.id == "dino-music-tracks")] | length == 1 and .[0].version == $version and .[0].sha256 == $sha' carried/packs.json > /dev/null \
+              || { echo "::error::$from packs.json does not describe $list (id, version, sha256)"; exit 1; }
+            jq --arg url "https://github.com/${{ github.repository }}/releases/download/$TAG/$list" '.[] | select(.id == "dino-music-tracks") | .url = $url' carried/packs.json > carried/dino-music-tracks.json
+            echo "Carried $list and its track files over from $from"
+          }
           if [ -n "${MUSIC_CARRY_OVER_FROM:-}" ]; then
             if [ -z "$MUSIC_VERSION" ]; then echo "::error::music_pack must be <version>@<tag> to carry over"; exit 1; fi
             carry_over dino-music "$MUSIC_VERSION" "${MUSIC_CARRY_OVER_FROM:-}" nosample
+            # A source release from before Slice 656a has no track list: only the old zip is carried then.
+            if jq -e '[.[] | select(.id == "dino-music-tracks")] | length == 1' carried/packs.json > /dev/null; then
+              carry_music_tracks "$MUSIC_VERSION" "${MUSIC_CARRY_OVER_FROM:-}"
+            fi
           fi
           ls -l out
 
@@ -858,7 +883,8 @@ jobs:
           command -v ffmpeg ffprobe > /dev/null || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
           node tools/dino/music/fetch-tracks.mjs music-work/src --picks
           node tools/dino/music/encode-tracks.mjs music-work/src music-work/encoded --picks
-          node tools/dino/music/build-pack.mjs music-work/encoded "out/dino-music" "$MUSIC_VERSION"
+          # Slice 656a: the fourth argument also writes each track as its own file and the track list into out/ (release assets next to the zip).
+          node tools/dino/music/build-pack.mjs music-work/encoded "out/dino-music" "$MUSIC_VERSION" out
           (cd out && zip -r -X "dino-music-$MUSIC_VERSION.zip" dino-music)
           ls -l out
 
@@ -891,6 +917,14 @@ jobs:
             done
             if [ -n "$MUSIC_VERSION" ]; then
               entry dino-music und "$MUSIC_VERSION" "CC0-1.0 tracks and one CC-BY-4.0 track (Soundscape Dust by Tri-Tachyon); credit and licences in LICENCES.json" music
+              # Slice 656a: the track list new apps read; its url, sha256 and version are the catalog entry (old apps skip the unknown id).
+              if [ -f carried/dino-music-tracks.json ]; then cat carried/dino-music-tracks.json
+              elif [ -f "out/dino-music-tracks-$MUSIC_VERSION.json" ]; then
+                tracks_json="out/dino-music-tracks-$MUSIC_VERSION.json"
+                jq -n --arg version "$MUSIC_VERSION" --argjson size "$(stat -c %s "$tracks_json")" --arg sha "$(sha256sum "$tracks_json" | cut -d' ' -f1)" \
+                      --arg url "https://github.com/${{ github.repository }}/releases/download/$TAG/$(basename "$tracks_json")" \
+                  '{id: "dino-music-tracks", language: "und", kind: "music", version: $version, sizeBytes: $size, sha256: $sha, license: "CC0-1.0 tracks and one CC-BY-4.0 track; credit and licences in the track list", url: $url}'
+              fi
             fi
           } | jq -s . > out/packs.json
           cat out/packs.json
@@ -902,7 +936,13 @@ jobs:
           translation_zips=()
           for pair in $TRANSLATION_PAIRS; do translation_zips+=("out/translation-$pair-$TRANSLATION_VERSION.zip"); done
           music_zips=()
-          if [ -n "$MUSIC_VERSION" ]; then music_zips+=("out/dino-music-$MUSIC_VERSION.zip"); fi
+          if [ -n "$MUSIC_VERSION" ]; then
+            music_zips+=("out/dino-music-$MUSIC_VERSION.zip")
+            # Slice 656a: the track files and the track list (a release holds up to 1,000 assets, each under 2 GiB; 9 tracks + 1 list is far inside it).
+            for f in out/dino-music-*-*.m4a "out/dino-music-tracks-$MUSIC_VERSION.json"; do
+              if [ -f "$f" ]; then music_zips+=("$f"); fi
+            done
+          fi
           gh release create "$TAG" \
             "out/$SUPERTONIC_ID-$SUPERTONIC_VERSION.zip" \
             "out/$PERSIAN_ID-$PERSIAN_VERSION.zip" \
