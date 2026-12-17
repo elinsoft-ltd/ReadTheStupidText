@@ -40,18 +40,20 @@ order and states. In short:
   voices (`docs/books/series/<name>-voices.md`, row item `series: <name>`) and the page asks only about new characters.
   **Render no Farsi audio and no voice samples in this state.** The owner corrects the text and picks voices. Every
   correction round stays `draft-review` and fixes the English, the Farsi and the glossary together; the page is republished.
-- **`story-approved`** only on the owner's own words ("story approved": text and characters OK). Then the coordinator renders the
+- **`story-approved`** only on the owner's own words ("story approved": text and characters OK). Then the coordinator starts **two things in parallel
+  (owner, 2026-12-17)**: the `dino-story-illustrator` in `setup` mode (character sheets, line-up, place sheets; ChatGPT only, within the cap of two illustrators at once; these do not count as the one book in `illustrating`), and renders the
   **Farsi clips only** (`tools/dino/premade-audio`, Farsi) with the picked voices (`audio-cast.json`) and sends the same page
   with a play button per page (per-page MP3 files; the page cannot play m4a). **Every audio element on the page plays at 1.75x,
   always (owner, 2026-12-17: "1x is too slow"):** set `playbackRate = 1.75` at `loadedmetadata`, at `play` and at `ratechange`.
-- **`listening-review`:** the owner listens and corrects the reading and the Farsi text (a name's spelling, a word, an idiom
-  said by meaning). Each fix is made in `fa.json` and the glossary and only the changed clips are re-rendered; the page is
-  republished. The owner's "text approved" moves the book on.
+- **`listening-review`:** the owner listens to the Farsi and looks at the characters and places on **one private page** (the review page, with the character sheets, line-up and place sheets added, each named with the pages that use it), and corrects the reading, the Farsi text (a name's spelling, a word, an idiom
+  said by meaning), the characters and the places. Each Farsi fix is made in `fa.json` and the glossary and only the changed clips are re-rendered; a character or place change goes back to a `setup` illustrator for those sheets only; the page is
+  republished. The owner's "text approved" moves the book on **and also approves the characters and places**: write it in `art.md` under `## Characters accepted by the owner` (files, date, his words) the same turn.
 - **`text-approved`** only on the owner's own words. Then the writer translates every other language in `UiLanguage.Supported` (step 1). All of them
   pass → `translated`. **The same docs PR that sets `text-approved` also starts the book's store products (Slice 662):** the push of
   `book-plan.md` to `main` runs `.github/workflows/dino-book-store-products.yml`, which makes the Google Play, App Store and Microsoft
   products while translation goes on; the coordinator reads that run's result (see step 7b) and reports each store. No further ask.
-- **One book in `illustrating`** at a time, the highest `translated` row. A high-priority book pauses it
+- **After `text-approved` the coordinator draws the pages on its own (owner, 2026-12-17):** no further owner OK before the pictures; the only owner step left is the full review (`waiting-for-final-approval`). A character change after that is a redraw of the affected pages.
+- **One book in `illustrating`** at a time (only page drawing counts, not `setup` sheets), the highest `translated` row. A high-priority book pauses it
   (`illustration-paused`): running page groups finish, no new group starts, and the paused book resumes first when
   the priority book is drawn.
 - **`waiting-for-final-approval`** when the full review passed and `check-audio` prints no gap. The owner's
@@ -77,7 +79,7 @@ context free of screenshots, pictures and the translation files.
    drawn, and each translation's audio as soon as it is written, so nothing waits on the user at the end.
    **Listening page (`listening-review`, owner, 2026-12-17).** Only after "story approved" and the Farsi clips are rendered
    (and again after any re-render), the coordinator republishes the review page (Artifact tool) with, per page, the English and
-   the Farsi text and a play button for the Farsi clip. **Farsi audio on this page plays at 1.75x, always** (owner, 2026-12-17:
+   the Farsi text and a play button for the Farsi clip, plus the character sheets, line-up and place sheets from `setup` (once it has reported). **Farsi audio on this page plays at 1.75x, always** (owner, 2026-12-17:
    "1x is too slow"): every audio element gets `playbackRate = 1.75` at `loadedmetadata`, `play` and `ratechange`. The owner's
    fixes are made in `fa.json` and the glossary and only changed clips re-rendered; the owner's "text approved" ends the state.
    The English audio and each translation's audio are rendered after that, with the translations, and checked by `check-audio`
@@ -98,13 +100,9 @@ context free of screenshots, pictures and the translation files.
      setting used on several pages (kitchen, garden, bedroom...), drawn in the same chat right after the line-up, saved as
      `characters/place-<slug>.jpg` and listed in `art.md` with the pages that use each. Place sheets keep the
      same room or garden across parallel chats (Freddy and the Slipper drew three different gardens in three chats).
-   - **The owner approves the characters before any page is drawn (owner, 2026-11-30: "add a step after generating the
-     characters to show me and get an approval before generating the pages").** When setup reports, the coordinator
-     publishes one private page with the character sheets, the line-up and the place sheets (each named, with the pages
-     that use it), sends the link and asks for an OK. No `pages` group, cover or `all` run starts until the owner's own
-     words accept them; write the acceptance (files, date, the owner's words) in `art.md` under `## Characters accepted by
-     the owner` the same turn. A change the owner asks for goes back to a `setup` illustrator for those sheets only, then
-     the page again. A book whose characters the owner already accepted skips this step.
+   - **Setup runs at `story-approved`, and "text approved" accepts it (owner, 2026-12-17, replacing the 2026-11-30 step "show me and get an approval before generating the pages").** The coordinator starts `setup` at `story-approved`, in parallel with the Farsi audio, and when it reports puts the character sheets, the line-up and the place sheets (each named, with the pages that use it) on the `listening-review` page beside the Farsi audio. The owner's "text approved" accepts them: write the acceptance (files, date, his words) in `art.md` under `## Characters accepted by
+     the owner` the same turn. No further OK is asked before the pages: after `text-approved` and `translated` the coordinator starts the `pages` groups on its own. A change the owner asks for before approval goes back to a `setup` illustrator for those sheets only, then the page again; after the pages exist it is a redraw of the affected pages. A book whose characters the owner already accepted skips setup.
+     **Brief to start it:** "Mode `setup` for book `<stem>` (worktree `<path>`): the character sheets, the line-up and one place sheet per setting used on several pages, ChatGPT only (`draw with: chatgpt`), saved under `characters/`, listed in `art.md`; report and stop, draw no page. The book is in `story-approved`; this is not the `illustrating` slot."
    - **Pages, 2 illustrators (`pages` mode), each with its own page group** (pages 1-7, 8-14 ...; **never the cover or back cover: those are made by the `dino-cover` skill**, Slice 607):
      each pastes the line-up and the place sheet its pages use (two pictures: `Put` the line-up and paste, wait for the thumbnail,
      then `Put` the place sheet and paste, all inside one lock hold), works in its own tab with the lock owner
