@@ -67,13 +67,13 @@ Decided by this session (not the owner's words):
 - [ ] **A4.** The languages feature video, rendered at 1080 x 1920, 30 frames a second, with music.
 
 **B. The other five feature videos**
-**Touches, part B:** `tools/dino/promo/reels/`
+**Touches, part B:** `tools/dino/promo/reels/` (new)
 **Waits for:** A
 
 - [ ] **B1.** Shelf, gentle stories (wolf in the tub, "No one gets harmed!"), read-along highlight, playlists, background music: one video each, same kit, same end card.
 
 **C. The combined video, packs and hand-over**
-**Touches, part C:** `tools/dino/promo/reels/`, `docs/marketing/packs/reel-parents-en-2612*/` (new), `docs/marketing/campaigns.md`, `.claude/skills/ad-builder/SKILL.md`, `.claude/skills/ad-builder/channels.md`
+**Touches, part C:** `tools/dino/promo/reels/` (new), `docs/marketing/packs/reel-parents-en-2612*/` (new), `docs/marketing/campaigns.md`, `.claude/skills/ad-builder/SKILL.md`, `.claude/skills/ad-builder/channels.md`
 **Waits for:** B
 
 - [ ] **C1.** The combined video, scenes in the order of Decision 6, cuts on the beat.
