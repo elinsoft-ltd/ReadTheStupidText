@@ -35,6 +35,7 @@ Open slices only. Finished slices (604 rows) are in [slices-done](docs/plan/note
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 668 | Feedback loop 2026-12-16-1650: red ClaudeSkills tests, Slice 550 work unsaved, wave-step plan-PR match, brief templates, record gaps (17 items) | planned | | | [668](docs/plan/slices/668-feedback-loop-2026-12-16-1650.md) |
 | 660 | Feedback loop 2026-12-16-0039: live-checks early quits, ship briefs, host-idle (15 items) | in progress: items 1-9, 11, 13-15 built (ClaudeSkills #760, RTST #2104); open: item 10 (iOS simulator boot wait and one retry in `dinoreader-ios-sim.yml`) and item 12 (`tools/crashes/report.mjs` progress and timeout; ClaudeSkills PR #679 decision) | #2104 | | [660](docs/plan/slices/660-feedback-loop-2026-12-16-0039-leftovers.md) |
 | 661 | Desktop test VM: -UpdateOnly refresh stalls in Windows Update round 1 (blocks 493) | in progress: items 1-3 merged (#2115); item 4 and Verification open, parked: outside, the owner's elevated `Register-ElevatedRunner.ps1`, then a session runs `Start-ElevatedRefresh.ps1` | #2115 | | [661](docs/plan/slices/661-desktop-vm-refresh-update-round-stall.md) |
 | 654 | Feedback loop 2026-12-15-0131: night-tooling and Dino leftovers (suite-note deadlock, guard tests, flaky test, stale rows) | planned (merged: #2147 repo-side leftovers, #2148 tooling items 1-4, 6-9 built in ClaudeSkills PR 768; open: item 5, wave-gate --repo default of item 8, tooling items 20-54, and 14/15/28 outside Touches) | | | [654](docs/plan/slices/654-feedback-loop-2026-12-15-0131-leftovers.md) |
@@ -68,6 +69,7 @@ Open slices only. Finished slices (604 rows) are in [slices-done](docs/plan/note
 - [Feedback loop, night 2026-12-09-0923](docs/plan/notes/2026-12-09-0923-feedback-loop.md): ClaudeSkills #685; leftovers in Slice 595; pass 2 not run.
 - [Feedback loop, night 2026-12-10-0255](docs/plan/notes/2026-12-10-0255-feedback-loop.md): ClaudeSkills Slice 106; Slice 595 items 17-25.
 - [Feedback loop, night 2026-12-15-2143](docs/plan/notes/2026-12-15-2143-feedback-loop.md): one pass, items 45-54 added to Slice 654; 659 items 4 and 10 unticked; no empty pass yet.
+- [Feedback loop, night 2026-12-16-1650](docs/plan/notes/2026-12-16-1650-feedback-loop.md): new Slice 668 (17 items); one pass of four auditors, second pass not run (time); no parked rows.
 - [Feedback loop, night 2026-12-16-0039](docs/plan/notes/2026-12-16-0039-feedback-loop.md): new Slice 660 (15 items); one pass, not converged; no parked rows.
 - [Feedback loop, night 2026-12-15-1837](docs/plan/notes/2026-12-15-1837-feedback-loop.md): new Slice 659 (13 tooling items); Slice 653 stale line fixed; one audit pass of two auditors, second pass not run (time); no parked rows.
 - [Feedback loop, night 2026-12-15-0131](docs/plan/notes/2026-12-15-0131-feedback-loop.md): new Slice 654 (44 items); Slices 635 and 640 un-parked; two passes over 36 sessions.
