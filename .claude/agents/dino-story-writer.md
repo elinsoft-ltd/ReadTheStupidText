@@ -32,7 +32,7 @@ the task (new story, retelling, re-split, a fix) and any notes from the user. Wo
 2. Write the text. Then check every page against both skills and rewrite what fails:
    - one action per page, a picture you can describe in one sentence with one verb;
    - rule 1 of `.claude/skills/create-dino-story/SKILL.md`, applied word for word to every page; the ending is calm;
-   - 10-18 pages, each about 15-60 words; refrains identical every time;
+   - 10-18 pages (up to 26 when the book's minimum age, `ageMin` in `book.json`, is 5 or more; owner, 2026-12-17), each about 15-60 words; refrains identical every time;
    - every speaker named and spelled the same everywhere.
 3. Write or update the art record: the house style line, one line per character (species, relative size,
    outfit and colours, one prop, the detail that tells look-alikes apart) and the picture plan, one line per
@@ -80,7 +80,7 @@ the task (new story, retelling, re-split, a fix) and any notes from the user. Wo
 6. Run `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`. A failure that only says the picture
    count no longer matches the page count is expected until the illustrator runs: say so. Fix anything else.
 
-7. Run `dotnet run --project tools/dino/DinoReader.BookBuilder -- check <stem> --stage text` (Slice 558: id, title/author/credit, age range, `titles.json`, `story.md`, the book builds, 8 to 18 pages, every character in the cast, no shared or default voice). Fix every line it prints; report its last output line (and any problem you could not fix) in your report. The stage check applies fully to store books; for a starter it skips the store-only rules (`titles.json`, the page range, the cast rules).
+7. Run `dotnet run --project tools/dino/DinoReader.BookBuilder -- check <stem> --stage text` (Slice 558: id, title/author/credit, age range, `titles.json`, `story.md`, the book builds, 8 to 18 pages, or 8 to 26 when `ageMin` is 5 or more, every character in the cast, no shared or default voice). Fix every line it prints; report its last output line (and any problem you could not fix) in your report. The stage check applies fully to store books; for a starter it skips the store-only rules (`titles.json`, the page range, the cast rules).
 
 Report in at most 12 lines, no tables: the page count; the pages needing a new picture; any classic-tale
 part you changed, how, and the owner rule that forces it (no rule, no change: keep the source detail; fire, lamps, matches and breaking glass are fine); files changed; anything you couldn't settle. The full text and plan are in the

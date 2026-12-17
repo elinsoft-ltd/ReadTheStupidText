@@ -61,7 +61,7 @@ product), and **its row is removed from this file** in the same docs change. Git
 - **Where the work lives.** Each book has its own branch and worktree from `draft-review` on
   (`feat/dino-book-<stem>`, `../ReadTheStupidText-worktrees/book-<stem>`), with a draft PR opened at once, so
   nothing is lost between rounds. A state change is a small docs PR to `main` that edits only that book's row.
-- **Owner words only.** A move the owner makes (`text-approved`, final approval) is written only from the owner's
+- **Owner words only.** A move the owner makes (`story-approved`, the `listening-review` to `text-approved` move, final approval) is written only from the owner's
   own words, in the same turn, with the date.
 
 ## Books

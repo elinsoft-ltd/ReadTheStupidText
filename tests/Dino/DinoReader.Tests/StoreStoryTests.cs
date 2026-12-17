@@ -8,7 +8,6 @@ namespace DinoReader.Tests;
 public sealed class StoreStoryTests : IDisposable
 {
     private const int MinPages = 8;
-    private const int MaxPages = 18; // the user's limit for a store book (2026-10-26, X Marks the Treasure!)
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "dino-store-test-" + Guid.NewGuid().ToString("N"));
 
@@ -37,7 +36,7 @@ public sealed class StoreStoryTests : IDisposable
         {
             Story story = StoreBuilder.Build(spec);
 
-            Assert.InRange(story.Pages.Count, MinPages, MaxPages);
+            Assert.InRange(story.Pages.Count, MinPages, StoreValidation.MaxPagesFor(spec.AgeMin)); // 18 pages, or 26 from minimum age 5 (owner, 2026-12-17)
             Assert.False(string.IsNullOrWhiteSpace(spec.Credits), spec.Title);
             Assert.InRange(spec.AgeMin, 0, spec.AgeMax);
             Assert.InRange(spec.AgeMax, spec.AgeMin, 18);
