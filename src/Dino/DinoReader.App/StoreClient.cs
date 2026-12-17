@@ -498,7 +498,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 
 			if (!_inFlight.TryGetValue(item.Id, out task!))
 			{
-				task = RunDownloadAsync(item, progress, cancel, waitingForStore, packLanguages, allowQuick);
+				task = RunDownloadHeldAsync(item, progress, cancel, waitingForStore, packLanguages, allowQuick);
 				_inFlight[item.Id] = task;
 			}
 		}
@@ -542,6 +542,15 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 		string? message = ex is StoreRefusedException refused ? refused.ServerMessage : null;
 		_downloadErrors[itemId] = new HttpError(known, message);
 		Debug.WriteLine($"Dino Reader store download error kind for {itemId}: {known}");
+	}
+
+	// Slice 656c: books go first, so the music queue pauses while any book (first-book prefetch, a store or shelf book) downloads.
+	private async Task<DownloadOutcome> RunDownloadHeldAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, bool allowQuick)
+	{
+		using (BookDownloadSignal.Shared.Begin())
+		{
+			return await RunDownloadAsync(item, progress, cancel, waitingForStore, packLanguages, allowQuick);
+		}
 	}
 
 	private async Task<DownloadOutcome> RunDownloadAsync(StoreItem item, IProgress<double> progress, CancellationToken cancel, IProgress<bool>? waitingForStore, IReadOnlyList<string>? packLanguages, bool allowQuick)
