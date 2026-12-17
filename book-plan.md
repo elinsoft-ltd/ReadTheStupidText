@@ -13,11 +13,11 @@ Each book is one row. It moves through these states, in this order:
 |---|---|---|
 | `planned` | We agree on what to make: the source tale and how it will be retold. | Coordinator, when it starts the text |
 | `draft-review` | The writer wrote the English and the Farsi text and listed what it changed from the original tale; voice suggestions are ready. **No audio yet.** The owner reads the text on one review page, corrects it and picks the voices. The book stays here through every round of corrections. | Owner: "story approved" (text and characters OK) |
-| `story-approved` | The owner approved the English, the Farsi text and the characters' voices. The coordinator now renders the Farsi audio. | Coordinator, when the Farsi audio is rendered and the listening page is sent |
-| `listening-review` | The Farsi audio exists. The owner listens, corrects the reading and the Farsi text. The book stays here through every round of corrections. | Owner: "text approved" |
-| `text-approved` | The owner approved the Farsi reading and text. The other 13 translations start. | Coordinator, when all 14 translations pass |
+| `story-approved` | The owner approved the English, the Farsi text and the characters' voices. The coordinator now, in parallel, renders the Farsi audio and draws the character sheets, line-up and place sheets (`setup`). | Coordinator, when the Farsi audio and the setup sheets are done and the listening page is sent |
+| `listening-review` | The Farsi audio, the characters and the places exist. The owner listens and looks on one page, and corrects the reading, the Farsi text, the characters and the places. The book stays here through every round of corrections. | Owner: "text approved" (also approves the characters and places) |
+| `text-approved` | The owner approved the Farsi reading and text, the characters and the places. The other 13 translations start. | Coordinator, when all 14 translations pass |
 | `translated` | All 15 languages are written. The book waits for the illustration slot. | Coordinator, when the slot is free |
-| `illustrating` | Pictures are being drawn. **Only one book is ever in this state.** | Coordinator, when the full picture review passes |
+| `illustrating` | The pages are being drawn, with no further owner OK. **Only one book is ever in this state.** | Coordinator, when the full picture review passes |
 | `illustration-paused` | The owner put a high-priority book first. This one waits until that book is drawn. | Coordinator, when the priority book leaves `illustrating` |
 | `waiting-for-final-approval` | Text, translations, pictures and audio are done. The owner looks at the whole book. | Owner: "approved" |
 
@@ -29,7 +29,7 @@ product), and **its row is removed from this file** in the same docs change. Git
 - **Order.** The table is in queue order, top first. The next `translated` book to enter `illustrating` is the
   highest one in the table.
 - **Free books.** Add `access: free` to a free book's row when it is planned, so no store product is made for it (as its own item in the State cell, e.g. "`planned` (access: free)"; the products job reads it at `text-approved`, before the book's folder is on `main`).
-- **One book in illustration.** Two illustrators may still draw that one book at once, in page groups.
+- **One book in illustration.** Two illustrators may still draw that one book at once, in page groups. Only page drawing counts for this rule: the `setup` sheets (characters, line-up, places) of a book in `story-approved` or `listening-review` do not, though the machine-wide cap of two illustrators at once still holds.
 - **High priority.** When the owner names a book as high priority, it moves to the top of the table and its text and
   translation go first. When it is ready for pictures, the book in `illustrating` becomes `illustration-paused`:
   illustrators already running finish the page group they are on, no new group starts for it, and the priority book
@@ -52,9 +52,9 @@ product), and **its row is removed from this file** in the same docs change. Git
   the coordinator render the Farsi audio (`tools/dino/premade-audio`, Farsi only) and send the same review page with a play button
   per page. The owner then corrects the reading and the Farsi text; each fix re-renders only the changed clips. When the
   owner says it is right, the book is `text-approved` and the other 13 translations start.
-- **What the owner hears and sees later (owner, 2026-11-30).** Once the English audio is rendered (with the translations), the
-  coordinator sends a private listening page (nothing waits on it). In `illustrating`, the character
-  sheets, line-up and place sheets go to the owner on a private page, and no page is drawn until the owner OKs them.
+- **Characters and places early (owner, 2026-12-17, replacing the 2026-11-30 rule that the characters were shown and approved in `illustrating`, before any page).** "After I approved the story, you have enough to create the characters and places for each book in parallel with generating the farsi voices. ... when I reviewed and approved the stories, I can just review the characters and farsi audio and leave you to generate images by your own, before my last full review." So at `story-approved` the coordinator starts, in parallel, the Farsi audio and the illustrator's `setup` mode (character sheets, line-up, place sheets). The `listening-review` page shows the characters, the places and the Farsi audio (at 1.75x) together, and "text approved" approves all of them. After `text-approved` the pages are drawn with no further owner OK; the only owner step left is the full review (`waiting-for-final-approval`). A character change the owner asks for after that is a redraw of the affected pages. Store products still start at `text-approved`, unchanged.
+- **What the owner hears later (owner, 2026-11-30).** Once the English audio is rendered (with the translations), the
+  coordinator sends a private listening page (nothing waits on it). The characters and places are no longer shown in `illustrating`: see the 2026-12-17 rule above.
 - **Free to use everywhere.** A retold tale must be public domain in every country Dino sells in. Retell from the old
   original text, never from a film or a modern picture book. No trademarked character names or pictures (Beatrix
   Potter's are trademarked). No Winnie-the-Pooh before 2027-01-01.
