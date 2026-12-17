@@ -1,0 +1,138 @@
+{
+  "kind": "Store",
+  "id": "1aa47428a14a45bb9ce7d1935639d874",
+  "title": "Ali Cogia and the Jar of Olives",
+  "version": 1,
+  "ageMin": 6,
+  "ageMax": 8,
+  "author": "Traditional",
+  "credits": "Retold traditional tale · free to share",
+  "colour": 1,
+  "added": "2026-12-17",
+  "order": 17,
+  "characters": [
+    "Ali Cogia",
+    "Bahram",
+    "Shirin",
+    "King",
+    "Babak",
+    "Tara"
+  ],
+  "cast": [
+    {
+      "name": "Ali Cogia",
+      "voice": "knight",
+      "gender": "Male",
+      "age": "Adult",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Bright"
+      ]
+    },
+    {
+      "name": "Bahram",
+      "voice": "troll",
+      "gender": "Male",
+      "age": "Adult",
+      "being": "Person",
+      "qualities": [
+        "Gruff",
+        "Sly"
+      ]
+    },
+    {
+      "name": "Shirin",
+      "voice": "mummy",
+      "gender": "Female",
+      "age": "Adult",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Soft"
+      ]
+    },
+    {
+      "name": "King",
+      "voice": "bear",
+      "gender": "Male",
+      "age": "Old",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Booming"
+      ]
+    },
+    {
+      "name": "Babak",
+      "voice": "piglet",
+      "gender": "Male",
+      "age": "Child",
+      "being": "Person",
+      "qualities": [
+        "Bright",
+        "Bold"
+      ]
+    },
+    {
+      "name": "Tara",
+      "voice": "bunny",
+      "gender": "Female",
+      "age": "Child",
+      "being": "Person",
+      "qualities": [
+        "Bright",
+        "Bouncy"
+      ]
+    }
+  ],
+  "notAnimals": [
+    "Ali Cogia",
+    "Bahram",
+    "Shirin",
+    "King",
+    "Babak",
+    "Tara"
+  ],
+  "creditsByLanguage": {
+    "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",
+    "da": "Genfortalt folkeeventyr · frit at dele",
+    "de": "Nacherzähltes Volksmärchen · frei zum Teilen",
+    "es": "Cuento tradicional recontado · libre para compartir",
+    "fa": "قصهٔ سنتی بازگویی‌شده · آزاد برای اشتراک‌گذاری",
+    "fi": "Uudelleen kerrottu kansansatu · vapaasti jaettavissa",
+    "fr": "Conte traditionnel raconté à nouveau · libre de partage",
+    "ja": "昔話の語りなおし · 自由に共有できます",
+    "nb": "Gjenfortalt folkeeventyr · fri til å dele",
+    "nl": "Navertelde volksvertelling · vrij te delen",
+    "pt": "Conto tradicional recontado · livre para compartilhar",
+    "ru": "Пересказ народной сказки · можно свободно делиться",
+    "sv": "Återberättad folksaga · fri att dela",
+    "zh": "传统故事新编 · 可自由分享"
+  },
+  "storyBy": "traditional",
+  "retold": true,
+  "namesByLanguage": {
+    "ar": { "Ashkan Sirous": "أشكان سيروس" },
+    "da": { "Ashkan Sirous": "Ashkan Sirous" },
+    "de": { "Ashkan Sirous": "Ashkan Sirous" },
+    "es": { "Ashkan Sirous": "Ashkan Sirous" },
+    "fa": { "Ashkan Sirous": "اشکان سیروس" },
+    "fi": { "Ashkan Sirous": "Ashkan Sirous" },
+    "fr": { "Ashkan Sirous": "Ashkan Sirous" },
+    "ja": { "Ashkan Sirous": "アシュカン・シルース" },
+    "nb": { "Ashkan Sirous": "Ashkan Sirous" },
+    "nl": { "Ashkan Sirous": "Ashkan Sirous" },
+    "pt": { "Ashkan Sirous": "Ashkan Sirous" },
+    "ru": { "Ashkan Sirous": "Ашкан Сирус" },
+    "sv": { "Ashkan Sirous": "Ashkan Sirous" },
+    "zh": { "Ashkan Sirous": "阿什坎·西鲁斯" }
+  },
+  "themes": [
+    "Fairy tales"
+  ],
+  "blurbs": {
+    "en": "Ali Cogia hides his gold under the olives in a jar and leaves it with a friend for seven years; when the friend swaps the olives, a clever boy playing judges in the moonlight works out what happened.",
+    "fa": "عَلی خواجه طلاهاش رو زیر زیتونای یه خُمره قایم می‌کنه و هفت سال می‌سپرَدش دستِ یه دوست؛ وقتی دوستش زیتونا رو عوض می‌کنه، یه پسر باهوش که تو مهتاب قاضی‌بازی می‌کنه، می‌فهمه چی شده."
+  }
+}

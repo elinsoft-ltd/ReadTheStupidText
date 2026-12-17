@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "narrator": {
+    "voice": "Hali",
+    "style": "warm, gentle, expressive storyteller voice for young children"
+  },
+  "characters": {
+    "Ali Cogia": {
+      "voice": "Orus",
+      "style": "a warm, kind grown-up man's voice for young children"
+    },
+    "Bahram": {
+      "voice": "Algenib",
+      "style": "a gruff, sly grown-up man's voice, never scary, for young children"
+    },
+    "Shirin": {
+      "voice": "Sulafat",
+      "style": "a warm, soft, motherly grown-up woman's voice for young children"
+    },
+    "King": {
+      "voice": "Charon",
+      "style": "an old, warm, gentle, deep king's voice for young children"
+    },
+    "Babak": {
+      "voice": "Puck",
+      "style": "a bright, bold young boy's voice for young children"
+    },
+    "Tara": {
+      "voice": "Cleo",
+      "style": "a young, bright, bouncy little girl's voice for young children"
+    }
+  }
+}
