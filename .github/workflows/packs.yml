@@ -85,6 +85,11 @@ on:
         required: false
         default: ''
         type: string
+      music_reuse_from:
+        description: 'Slice 656e: with music_pack = <version> (a fresh build), reuse each unchanged track from this earlier release (e.g. packs-33): same file name and sha256, only new or changed picks use the fresh encode. Empty = every track is encoded again (new names, new shas).'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write   # create the packs-<n> release and upload its assets
@@ -156,6 +161,7 @@ jobs:
       OCR_VERSION: ${{ inputs.ocr_pack_version }}
       TRANSLATION_VERSION: ${{ inputs.translation_pack_version }}
       MUSIC_PACK: ${{ inputs.music_pack }}
+      MUSIC_REUSE_FROM: ${{ inputs.music_reuse_from }}
     steps:
       # Slice 483: split music_pack (<version> or <version>@<tag>) into MUSIC_VERSION and MUSIC_CARRY_OVER_FROM (workflow_dispatch allows only 10 inputs).
       - name: Read the music pack input
@@ -873,6 +879,28 @@ jobs:
       # (sha256 recorded in tools/dino/music/licences.json, licence re-read on each source page), encoded to AAC at one
       # loudness with fades, and the 9 the owner picked (tools/dino/music/picks.json, in their order) are zipped with
       # music.json (track id, title, length, sha256, order, default loudness) and LICENCES.json. Skipped when music_pack is empty (the input is not named *pack_version: check-packs-defaults.mjs wants a numeric default for those).
+      # Slice 656e: with music_reuse_from, the earlier release's track list and track files are fetched (each asset's
+      # recorded digest, then each file's sha256 against the list) into music-work/previous; build-pack.mjs --reuse
+      # copies each unchanged pick from there, so its file name and sha256 stay and phones keep the file they have.
+      - name: Fetch the earlier music tracks to reuse
+        if: ${{ inputs.music_pack != '' && !contains(inputs.music_pack, '@') && inputs.music_reuse_from != '' }}
+        run: |
+          set -euo pipefail
+          from="$MUSIC_REUSE_FROM"
+          if ! [[ "$from" =~ ^packs-[0-9]+$ ]]; then echo "::error::music_reuse_from '$from' must look like packs-<number>"; exit 1; fi
+          mkdir -p music-work/previous
+          assets=$(gh release view "$from" --repo "${{ github.repository }}" --json assets)
+          list=$(jq -r '[.assets[].name | select(test("^dino-music-tracks-[0-9]+\\.json$"))] | .[0] // empty' <<<"$assets")
+          if [ -z "$list" ]; then echo "::error::$from has no dino-music-tracks-<version>.json track list to reuse"; exit 1; fi
+          gh release download "$from" --repo "${{ github.repository }}" --pattern "$list" --dir music-work/previous --clobber
+          for name in "$list" $(jq -r '.tracks[].file' "music-work/previous/$list"); do
+            want=$(jq -r --arg n "$name" '.assets[] | select(.name == $n) | .digest // empty' <<<"$assets")
+            if [ -z "$want" ]; then echo "::error::$from has no asset $name with a recorded digest"; exit 1; fi
+            if [ "$name" != "$list" ]; then gh release download "$from" --repo "${{ github.repository }}" --pattern "$name" --dir music-work/previous --clobber; fi
+            echo "${want#sha256:}  music-work/previous/$name" | sha256sum -c -
+          done
+          echo "Fetched $list and its track files from $from"
+
       - name: Build the Dino music pack zip
         if: ${{ inputs.music_pack != '' && !contains(inputs.music_pack, '@') }}
         run: |
@@ -884,7 +912,10 @@ jobs:
           node tools/dino/music/fetch-tracks.mjs music-work/src --picks
           node tools/dino/music/encode-tracks.mjs music-work/src music-work/encoded --picks
           # Slice 656a: the fourth argument also writes each track as its own file and the track list into out/ (release assets next to the zip).
-          node tools/dino/music/build-pack.mjs music-work/encoded "out/dino-music" "$MUSIC_VERSION" out
+          # Slice 656e: --reuse (only with music_reuse_from) keeps each unchanged track's file name and sha256 from the earlier release; the build logs "reused <id>" or "encoded <id>" per track.
+          reuse=()
+          if [ -n "$MUSIC_REUSE_FROM" ]; then reuse=(--reuse music-work/previous); fi
+          node tools/dino/music/build-pack.mjs music-work/encoded "out/dino-music" "$MUSIC_VERSION" out "${reuse[@]}"
           (cd out && zip -r -X "dino-music-$MUSIC_VERSION.zip" dino-music)
           ls -l out
 

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { selectTracks, isCandidate, creditLine, ALLOWED_LICENSES, readLicences, selectedTracks, PICKS_FILE, licenceVersionAllowed, trackId, publishedTrackName, trackListName } from './music-lib.mjs';
+import { selectTracks, isCandidate, creditLine, ALLOWED_LICENSES, readLicences, selectedTracks, PICKS_FILE, licenceVersionAllowed, trackId, publishedTrackName, trackListName, reusableTracks, sha256File, trackFileName } from './music-lib.mjs';
 import { parseExtendCount, notYetKnown } from './find-candidates.mjs';
 import { filterChain, probeSeconds, isEncoded, needsEncode, tempName } from './encode-tracks.mjs';
-import { validatePicks, buildManifest, buildTrackList } from './build-pack.mjs';
+import { validatePicks, buildManifest, buildTrackList, readPrevious, sourceFor } from './build-pack.mjs';
 import { pageNamesLicence, isFetched } from './fetch-tracks.mjs';
 import { createHash } from 'node:crypto';
 import { utimesSync } from 'node:fs';
@@ -182,4 +182,43 @@ test('Slice 655: the real picks start with Dunes and leave out Esta tarde', () =
 });
 test('encode writes to a temp name that ffmpeg still reads as m4a, never over the output', () => {
   assert.equal(tempName('out/a.m4a'), 'out/a.tmp.m4a');
+});
+
+// Slice 656e: a fresh rebuild reuses the previous release's file and sha for an unchanged pick.
+function previousRelease(dir) {
+  const lic = (id, sourceSha256) => ({ id, title: id, author: 'x', license: 'cc0', sourceSha256 });
+  const bytes = { a: 'old-a', b: 'old-b' };
+  const sha = (s) => createHash('sha256').update(s).digest('hex');
+  const tracks = ['a', 'b'].map((id) => ({ id, file: publishedTrackName({ id }, sha(bytes[id])), sha256: sha(bytes[id]) }));
+  for (const t of tracks) writeFileSync(join(dir, t.file), bytes[t.id.slice(0, 1)]);
+  const list = { tracks, licences: [lic('a', '1'), lic('b', '2')] };
+  writeFileSync(join(dir, trackListName(3)), JSON.stringify(list));
+  return { list, lic, sha };
+}
+test('Slice 656e: an unchanged id keeps its file name and sha; a new or changed id is encoded again', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'reuse-'));
+  try {
+    const { list, lic, sha } = previousRelease(dir);
+    const current = [lic('a', '1'), lic('b', 'changed'), lic('c', '3')];
+    const reuse = reusableTracks(['a', 'b', 'c'], current, list);
+    assert.deepEqual([...reuse.keys()], ['a']);
+    const kept = sourceFor(current[0], 'encoded', dir, reuse);
+    assert.equal(kept.reused, true);
+    assert.equal(sha256File(kept.path), sha('old-a'));
+    assert.equal(reuse.get('a').file, publishedTrackName({ id: 'a' }, sha('old-a')));
+    for (const t of [current[1], current[2]]) assert.deepEqual(sourceFor(t, 'encoded', dir, reuse), { path: join('encoded', trackFileName(t)), reused: false });
+    assert.deepEqual(readPrevious(dir), list);
+    assert.equal(readPrevious(null), null);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('Slice 656e: no previous list reuses nothing, and a damaged previous file is refused', () => {
+  assert.equal(reusableTracks(['a'], [{ id: 'a' }], null).size, 0);
+  const dir = mkdtempSync(join(tmpdir(), 'reuse-bad-'));
+  try {
+    const { list, lic } = previousRelease(dir);
+    writeFileSync(join(dir, list.tracks[0].file), 'tampered');
+    const reuse = reusableTracks(['a'], [lic('a', '1')], list);
+    assert.throws(() => sourceFor(lic('a', '1'), 'encoded', dir, reuse), /hashes to/);
+    assert.throws(() => readPrevious(mkdtempSync(join(tmpdir(), 'reuse-empty-'))), /no dino-music-tracks/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

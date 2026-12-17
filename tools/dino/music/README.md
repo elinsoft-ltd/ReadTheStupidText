@@ -18,6 +18,17 @@ and ignore the new id. `music_pack` = `<version>@<tag>` carries the zip, the tra
 that release, each checked against GitHub's recorded asset digest and the track list's sha256. A rebuild (`music_pack`
 = `<version>`) makes every track fresh; the encoder is not byte-for-byte repeatable, so a new name means a new sha.
 
+### Reuse unchanged tracks on a rebuild (Slice 656e)
+
+Set `music_reuse_from` = `packs-<n>` together with `music_pack` = `<version>`. `packs.yml` fetches that release's
+track list and track files (asset digests and list sha256 checked) and runs
+`build-pack.mjs ... --reuse <previousDir>`. A pick whose id is in the previous list and whose `licences` record (source,
+pinned `sourceSha256`, credit) is identical keeps its file name and sha256 (the previous file is copied, after its sha256
+is checked against the list); a new pick or one whose licence record changed uses the fresh encode. The build logs
+`reused <id>` or `encoded <id>` per track. The workflow still encodes every pick (`encode-tracks.mjs` is unchanged);
+the encodes of reused tracks are simply not used. A change of encoder settings alone (loudness, bitrate) does not
+count as "changed": bump a track's record or rebuild without `music_reuse_from` for that.
+
 GitHub's limits for one release (docs.github.com, About releases): up to 1,000 release assets per release, each file
 under 2 GiB, no limit on total size or bandwidth. This pack adds 10 assets (9 tracks and the list), far inside both.
 
