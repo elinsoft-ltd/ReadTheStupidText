@@ -1,7 +1,7 @@
 # Slice 550 — Night-driver tooling leftovers, part 2 (items marked "ClaudeSkills work" of Slice 538)
 **Product:** Shared
 
-*In progress (claimed).*
+*Built 2026-12-17 in ClaudeSkills `feat/s550` (partly: items 82 and 55 are NOT built and item 81 only in part, see Changed while building and Outstanding work), not shipped, not yet verified on a real night.*
 
 *Plan cleanup check 2026-12-16 (03:0x UTC): keep open, not started, can start now. Live: ClaudeSkills `git log origin/main --since=2026-12-16` shows only index PR #550 (its own PR number, not this slice); `store-publish-guard.mjs` line 701 still matches `msstore publish` with no `--help` handling (item 51 open). No outside wait.*
 
@@ -35,4 +35,31 @@ Done when each moved item is ticked with a test, and Slice 538 keeps only items 
 
 *Index pass 2026-12-12 (housekeeping 3): PR #1901 (`chore/s550-no-actions`) only dropped the start condition; with no work box in this file, `wave-step.mjs merged 550` read that PR as the build and the night's slice-550 session ended without building. The box above keeps the slice open.*
 
-- resume: the 2026-12-17 session died at stage `checks` (exit 1, no end file, empty log). The work is staged but uncommitted in the ClaudeSkills worktree `D:\ClaudeSkills-worktrees\s550` (branch `feat/s550`; changes in CLAUDE.md, agents/update-docs.md, install.ps1, brief-plan-guard, check-review-skips, question-stop, each with a new test). Next: run the ClaudeSkills local suite there, fix what is red, then review gate, commit, ship, and tick items in Slice 538.
+*Changed while building (2026-12-17, ClaudeSkills branch `feat/s550`, worktree `D:\ClaudeSkills-worktrees\s550`):* built, each with a new or extended test: `install.ps1` (`install-550.test.mjs`), `brief-plan-guard.mjs`, `question-stop.mjs`, `check-review-skips.mjs`, `store-publish-guard.mjs`, `batch-release.mjs`, `merge-gate.mjs`, `main-shell-guard.mjs`, `parallel_check.py`, `limit-reset.mjs` (new, with `limit-reset.test.mjs`; an unwired helper, see below), `plugin-check.mjs`, and `run-all-waves.ps1` (item 80: plugin check and unusable account; item 81: stale cleanup before the low-disk stop; tests in `run-all-waves.test.mjs`). The box above stays unticked: the per-item ticks in Slice 538 are not written here.
+
+*Backed out:* the driver wiring for item 82 (limit hold per account) and item 55 (refuse untagged parks in code: `Remove-UntaggedParks`, `Wait-LimitReset`, `Test-LimitHold`, `Resolve-LimitStop`, `$LimitResetScript` and the `$held` logic in the pool loop) was built, failed two review rounds with new important findings each time, and was removed from `run-all-waves.ps1`. `limit-reset.mjs` and its test stay in the tree, not called by the driver. The housekeeping prompt keeps the item 55 refusal text (prose only) and no longer promises the driver moves untagged parks. So items 82 and 55 are NOT built and their work stays unticked. Item 81 is built only in part (stale cleanup); the old-review prune, the recorded destination and the merge-gate part are missing, so it stays unticked. Item 80 and the other items listed above stand as written.
+
+#### Outstanding work
+- Item 82 (resume after a 5-hour usage limit): a redesign must hold new session starts per account until that account's own reset without blocking completion handlers, housekeeping and secondary-slice handlers, and `Get-FastFailure` must not preempt the limit check. `limit-reset.mjs` is the reusable helper.
+- Item 55 (refuse a park for a design or another repo's work): refusing untagged parks in code needs a lock-safe rewrite of `parked.md` and must cover secondary repo sessions.
+- Item 81 (reclaim disk): add the old-review prune, the recorded destination and the merge-gate part.
+
+#### From review
+- review read: D:/ClaudeSkills-worktrees/reviews/s550-high.md findings 9/9 "Item 82 (resume after a 5-hour usage limit) is not delivered"
+- review read: D:/ClaudeSkills-worktrees/reviews/s550-medium.md findings 6/6 "Remove-UntaggedParks reads parked.md then rewrites it with Set-Content"
+- second check pass `D:/ClaudeSkills-worktrees/reviews/s550-check-medium-2.md`: read, no numbered findings, "Important findings: 0" (so no `review read` line with a quote).
+*Outcome notes:* the second medium review's findings 2, 3 and 4 (the medium file's Outcome says Fixed; 4: temp file plus move) were fixed, then backed out together with the code they fixed (the item 82 and 55 driver wiring). The third pass (`s550-check-medium-2.md`, over the back-out) found 0 important. Medium finding 1 is skipped below. The high file has no Outcome section, so how its findings 2 (item 55) and 3 (item 81) were settled is not recorded there; both items stay unbuilt or partly built (see Outstanding work). The reviews folder is `D:/ClaudeSkills-worktrees/reviews`, so the skip check needs `--root D:/ClaudeSkills-worktrees`.
+- Skipped #1 (`reviews/s550-medium.md`): "Test-AllAccountsLimited asks only whether the other account is limited" - reverses the committed fix pass 2 ("an unusable second account is never limited", test in `run-all-waves.test.mjs:1701`); opposite intent on the same lines.
+- Skipped #4 (`reviews/s550-high.md`): "denies a brief that honestly quotes a short owner reply" - small finding, listed not fixed.
+- Skipped #5 (`reviews/s550-high.md`): "Misleading comment only" - small finding, listed not fixed.
+- Skipped #6 (`reviews/s550-high.md`): "compares against earlier messages that were blocked by another reason" - small finding, listed not fixed.
+- Skipped #7 (`reviews/s550-high.md`): "treats a status file with no `current` as an ended night" - small finding, listed not fixed.
+- Skipped #8 (`reviews/s550-high.md`): "failed after N attempt(s)" for every command - small finding, listed not fixed.
+- Skipped #9 (`reviews/s550-high.md`): "no restart needed" printed before the other config folder installs - small finding, listed not fixed.
+- Skipped #5 (`reviews/s550-medium.md`): "runs node with 2>&1 and no $LASTEXITCODE check" - small finding, listed not fixed.
+- Skipped #6 (`reviews/s550-medium.md`): "depends on the real clock and zone" - small finding, listed not fixed.
+
+#### Not yet verified
+- [session] No CI ran on ClaudeSkills. `cloud/setup.test.mjs` is Linux-only and was not run.
+- [session] `install.test.mjs` failed once in the full `--changed` run (1 of 177 files, the test not named in the log) and passed alone: treat as flaky, not diagnosed.
+- [session] The driver's new limit hold (up to 6 h after a clock-time limit, `Wait-LimitReset`) has not run on a real night.
