@@ -284,7 +284,6 @@ onFlowComplete:
           waitToSettleTimeoutMs: 200
 - scrollUntilVisible:
     element: "Good Enough"
-    centerElement: true
     timeout: 30000
 - assertVisible: "Good Enough"
 # Slice 398 (mock SB6): the "why" banner at the top of the Books tab with its two links, the locked tile's two pills (Buy carries the store's price) and no drawn "Locked" caption.
@@ -335,7 +334,6 @@ onFlowComplete:
     id: LapsedLockBadge
 - scrollUntilVisible:
     element: "Good Enough"
-    centerElement: true
     timeout: 30000
 - assertVisible: "Good Enough"
 # Slice 397 (mock SB5): the Store's card says it ended, counts the locked book and offers the plans again with no trial.
@@ -496,7 +494,6 @@ onFlowComplete:
     id: LockedBanner
 - scrollUntilVisible:
     element: "Good Enough"
-    centerElement: true
     timeout: 30000
 - assertVisible: "Good Enough"
 # Back online the notice goes at once (the store's answer decides).
@@ -643,7 +640,6 @@ onFlowComplete:
           waitToSettleTimeoutMs: 200
 - scrollUntilVisible:
     element: "Good Enough"
-    centerElement: true
     timeout: 30000
 - assertVisible: "Good Enough"
 - runFlow:
