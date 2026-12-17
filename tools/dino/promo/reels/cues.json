@@ -1,0 +1,13 @@
+{
+  "comment": "Seconds on the reel timeline where an app voice is heard (index.html data-start of each voice <audio>, plus its length). The music is ducked under each window (music.mjs duck). Beat: 120 bpm, so a cut on a multiple of 0.5 s lands on a beat.",
+  "bpm": 120,
+  "duration": 33.5,
+  "duckDb": -12,
+  "attack": 0.15,
+  "release": 0.35,
+  "voices": [
+    { "id": "pigs", "start": 5.1, "end": 9.4 },
+    { "id": "lion-de", "start": 14.9, "end": 17.0 },
+    { "id": "giant", "start": 19.0, "end": 20.9 }
+  ]
+}

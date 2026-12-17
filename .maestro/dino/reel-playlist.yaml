@@ -1,0 +1,82 @@
+# Slice 671 A2: footage for the Dino feature reel, scene "playlist": a playlist of 3 books gains a 4th (Jack and the Beanstalk), then Save. Raw app footage, recorded alone on the machine (tools/recording-lock.ps1). Run after reel-prep (the full shelf holds the 4th book).
+# The playlist is seeded by the Debug hook (DinoTestCommands.Playlists.cs), as playlists-manage does.
+# To see it fail against the old behaviour: before Slice 598 there is no Playlists tab, so the flow stops at the GalleryPlaylists tap.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK playlist-seed ok seeded books=three-little-pigs,gingerbread-man,good-enough
+# expect-log: [Playlist] editor opened for
+# expect-log: [Playlist] saved
+appId: uk.sirous.dinoreader.dbg
+name: Reel footage, a playlist of three books gains a fourth (Dino)
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: playlist-seed
+      id: three-little-pigs,gingerbread-man,good-enough
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: playlists
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GalleryPlaylists
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: Seeded list
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 2000
+- startRecording: reel-playlist
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 800
+    optional: true
+- tapOn:
+    id: PlaylistCard1
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: PlaylistEditSave
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 800
+    optional: true
+- tapOn:
+    id: PlaylistEditAddBooks
+    waitToSettleTimeoutMs: 400
+- tapOn:
+    text: "Jack and the Beanstalk"
+    waitToSettleTimeoutMs: 400
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 1500
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: PlaylistEditSave
+- tapOn:
+    id: PlaylistEditSave
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 1500
+    optional: true
+- stopRecording

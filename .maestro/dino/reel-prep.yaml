@@ -1,0 +1,60 @@
+# Slice 671 A2: preparation for the reel footage (not recorded). Needs the network. Puts the 12-book shelf on the phone (full-shelf; the paid books' packages are copied in first, as store-screenshots.ps1 does), installs the real pre-made German audio pack of Lion and the Mouse (free) from the live store (Jack and the Beanstalk is a paid book: its audio pack answers 402 on the emulator, so it is not fetched and its highlight is recorded without a voice), and fetches the music pack through the music list.
+# No clearState: the data prepared here is what reel-shelf, reel-lion, reel-jack, reel-playlist and reel-music record from.
+# To see it fail against the old behaviour: with no network the full-shelf wait never sees the last book.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK full-shelf ok
+# expect-log: HOOK fetch-audio-pack ok 1ca50c6936cc44788b992726784e8132 de
+appId: uk.sirous.dinoreader.dbg
+name: Reel footage preparation, shelf, audio packs and music pack (Dino)
+---
+- launchApp:
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: full-shelf
+- extendedWaitUntil:
+    visible: ".*Jack and the Beanstalk.*"
+    timeout: 300000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fetch-audio-pack
+      id: 1ca50c6936cc44788b992726784e8132
+      lang: de
+# Holds are optional waits for an id that never shows: they last their full timeout.
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 60000
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: playlists
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GalleryPlaylists
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PlaylistsMusicList
+- extendedWaitUntil:
+    visible:
+      id: MusicPlay_dunes-.*
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible:
+      id: MusicStatus_dunes-.*
+    timeout: 180000

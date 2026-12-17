@@ -1,0 +1,20 @@
+{
+  "comment": "The languages the app supports today (15, Slice 664 adds seven). One place: the caption number and the flag strip both come from here (build-langs.mjs). Persian is the tricolour with no emblem. Codes are the app's language codes in capitals.",
+  "languages": [
+    { "code": "en", "name": "English", "flag": { "kind": "jack" } },
+    { "code": "zh", "name": "Chinese", "flag": { "kind": "star", "bg": "#de2910", "star": "#ffde00" } },
+    { "code": "es", "name": "Spanish", "flag": { "kind": "h", "stripes": [["#aa151b", 1], ["#f1bf00", 2], ["#aa151b", 1]] } },
+    { "code": "ar", "name": "Arabic", "flag": { "kind": "h", "stripes": [["#ce1126", 1], ["#ffffff", 1], ["#000000", 1]] } },
+    { "code": "fr", "name": "French", "flag": { "kind": "v", "stripes": [["#0055a4", 1], ["#ffffff", 1], ["#ef4135", 1]] } },
+    { "code": "pt", "name": "Portuguese", "flag": { "kind": "v", "stripes": [["#006600", 2], ["#ff0000", 3]], "disc": "#ffcc00", "discAt": 0.4 } },
+    { "code": "ru", "name": "Russian", "flag": { "kind": "h", "stripes": [["#ffffff", 1], ["#0039a6", 1], ["#d52b1e", 1]] } },
+    { "code": "de", "name": "German", "flag": { "kind": "h", "stripes": [["#000000", 1], ["#dd0000", 1], ["#ffce00", 1]] } },
+    { "code": "ja", "name": "Japanese", "flag": { "kind": "disc", "bg": "#ffffff", "disc": "#bc002d" } },
+    { "code": "fa", "name": "Persian", "flag": { "kind": "h", "stripes": [["#239f40", 1], ["#ffffff", 1], ["#da0000", 1]] } },
+    { "code": "nl", "name": "Dutch", "flag": { "kind": "h", "stripes": [["#ae1c28", 1], ["#ffffff", 1], ["#21468b", 1]] } },
+    { "code": "sv", "name": "Swedish", "flag": { "kind": "cross", "bg": "#006aa7", "cross": "#fecc00" } },
+    { "code": "da", "name": "Danish", "flag": { "kind": "cross", "bg": "#c8102e", "cross": "#ffffff" } },
+    { "code": "fi", "name": "Finnish", "flag": { "kind": "cross", "bg": "#ffffff", "cross": "#003580" } },
+    { "code": "nb", "name": "Norwegian", "flag": { "kind": "cross", "bg": "#ba0c2f", "cross": "#ffffff", "inner": "#00205b" } }
+  ]
+}
