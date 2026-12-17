@@ -17,7 +17,7 @@ appId: uk.sirous.dinoreader.dbg
 name: A walk to Settings, then a kill, reports an unclean exit with its last page (Dino)
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books, pending crash reports, the crash log and launch facts); fine here: the flow is a fresh install on the starter shelf and needs an empty crash folder so the one unclean exit it makes is the only one.
+    # clearState: wipes the app's data (settings, downloaded packs, own books, pending crash reports, the crash log and launch facts); fine here: the flow is a fresh install on the starter shelf and needs an empty crash folder so the one unclean exit it makes is the only one.
     clearState: true
     arguments:
       cmd: skip-first-run

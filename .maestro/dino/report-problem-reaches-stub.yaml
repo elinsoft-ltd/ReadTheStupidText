@@ -17,7 +17,7 @@ appId: uk.sirous.dinoreader.dbg
 name: Report a problem sends a user report to the local stub and shows its code (Dino)
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books, pending crash reports); fine here: the flow needs only the starter shelf, the Settings list and an empty pending-report folder.
+    # clearState: wipes the app's data (settings, downloaded packs, own books, pending crash reports); fine here: the flow needs only the starter shelf, the Settings list and an empty pending-report folder.
     clearState: true
     arguments:
       cmd: skip-first-run

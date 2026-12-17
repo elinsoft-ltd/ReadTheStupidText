@@ -14,7 +14,7 @@ appId: uk.sirous.dinoreader.dbg
 name: Shelf books get their audio in the family's languages at a cold start
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, side languages, downloaded voice/OCR packs, installed audio packs, own books); fine here: skip-first-run puts the four test books back and no pack must be installed beforehand.
+    # clearState: wipes the app's data (settings, side languages, downloaded packs, installed audio packs, own books); fine here: skip-first-run puts the four test books back and no pack must be installed beforehand.
     clearState: true
     arguments:
       cmd: skip-first-run
