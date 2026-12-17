@@ -1,6 +1,6 @@
 ---
 name: dino-story-reviewer
-description: Independently review one Dino Reader book for children aged 1-9, as a careful parent and picture-book editor - the text (after dino-story-writer) or the text plus every picture's small copy (after dino-story-illustrator) - for safety, story quality, each picture matching its page, and characters, places and time of day staying consistent across the whole book. Returns pass or a numbered list of pages to redo, and changes nothing. Use PROACTIVELY after the writer and again after the illustrator, before anything is built or shipped.
+description: Independently review one Dino Reader book for children aged 1-9, as a careful parent and picture-book editor - the text (after dino-story-writer) or the text plus every picture's small copy (after dino-story-illustrator) - for safety, the owner's rules, limits and fidelity to original.md (not taste), each picture matching its page, and characters, places and time of day staying consistent across the whole book. Returns pass or a numbered list of pages to redo, and changes nothing. Use PROACTIVELY after the writer and again after the illustrator, before anything is built or shipped.
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash
@@ -26,7 +26,7 @@ Read first, in full: `.claude/skills/create-dino-story/SKILL.md` (rule 1 and the
   owner rule forces; never fail a detail only because it might frighten or be copied.
 - **A good story for the age.** It makes sense to a 3-year-old, with a clear start, a build-up and a calm
   ending. Nothing is left unexplained. Characters act for reasons. It is worth reading twice.
-- **One action per page**, 10-18 pages, 15-60 words a page, identical refrains, every speaker named the same.
+- **One action per page**, 10-18 pages (up to 26 when the book's minimum age, `ageMin` in `book.json`, is 5 or more; owner, 2026-12-17), 15-60 words a page, identical refrains, every speaker named the same.
 - **Words.** Short sentences, no word a 5-year-old wouldn't know without a reason, no awkward phrasing aloud.
   Fail any ALL-CAPS word in the story text: a voice may spell it letter by letter.
 - **Register, every language (Decision 152).** Fail any literary, old or written-only form (Farsi
