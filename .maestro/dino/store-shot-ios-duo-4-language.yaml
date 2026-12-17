@@ -48,7 +48,7 @@ name: Store screenshot Duo 4 of 6, language, Dino Reader, iOS
     visible:
       id: StoryTile
     timeout: 30000
-# The Spanish voice pack download may show a cancel chip; wait for it to go.
+# The Spanish book-audio pack download may show a cancel chip; wait for it to go.
 - extendedWaitUntil:
     visible:
       id: ShelfAudioCancel-es

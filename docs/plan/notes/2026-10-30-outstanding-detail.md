@@ -54,7 +54,7 @@ Verbatim items; plan.md keeps a short line and a link to each.
 - Slice 213 (PR #610): a cold-cache run where the AOT build fails or stalls (the FAIL path); a run while another session holds the lease; the Debug-to-AOT swap mid-run; iOS (no Mac) ([slice](docs/plan/slices/213-phone-check-runner.md)).
 
 <a id="o018"></a>
-- Slice 183 (PR #549): iOS background session on a device (TestFlight); Dino storyteller first-download ask deferral; the dataSync timeout's silent stop is planned as Slice 208 (a "Download paused. Tap to finish." notification). PIN-locked network and Android 15 `OnTimeout` done on the S21 ([S21 night runs](docs/plan/notes/2026-10-29-s21-night-runs.md)); notification text read on the S21 2026-10-30: "Downloading natural voices… 3%", no language or size (Slice 208) ([slice](docs/plan/slices/183-pack-downloads-keep-going-when-locked.md))
+- Slice 183 (PR #549): iOS background session on a device (TestFlight); (Dino storyteller first-download ask deferral: dropped, no storyteller pack since Slice 278 part B / Slice 663); the dataSync timeout's silent stop is planned as Slice 208 (a "Download paused. Tap to finish." notification). PIN-locked network and Android 15 `OnTimeout` done on the S21 ([S21 night runs](docs/plan/notes/2026-10-29-s21-night-runs.md)); notification text read on the S21 2026-10-30: "Downloading natural voices… 3%", no language or size (Slice 208) ([slice](docs/plan/slices/183-pack-downloads-keep-going-when-locked.md))
 
 <a id="o019"></a>
 - Slice 179 (PR #542): Windows VM run with a CI MSIX; iOS `sandboxReceipt` on TestFlight; Windows Store-signature check on a Store build; Release build on an emulator without the marker (gate reason); Worker drop live after deploy; iOS simulator harness off switch (`SIMCTL_CHILD_READTHESTUPIDTEXT_NO_USAGE=1`) when a harness is added ([slice](docs/plan/slices/179-no-robot-or-own-machine-counts.md)).
@@ -162,16 +162,16 @@ Verbatim items; plan.md keeps a short line and a link to each.
 - Slice 105: Swedish and Danish reading PASS on the S21; the no-voice phone-voice fallback PASS but weak (every app language has a voice, so no true no-voice language exists; zh only stood in while its pack downloaded) ([S21 night runs](docs/plan/notes/2026-10-29-s21-night-runs.md)); the upgrade from 1.33.0 with a release-signed build; a native read of the 70 translation tables. Story-v2 is uploaded (10 live at version 2). Follow-up merged 2026-10-24: #289 (`Pictures_*` strings in the 5 new Dino languages) ([slice](docs/plan/slices/105-dino-nordic-dutch-books-and-rules.md)).
 
 <a id="o054"></a>
-- Slice 115: the emulator checks listed under Verification; native read of the `Storyteller_*` strings (12 are machine drafts); a "Download now" tap right after the mobile-data check can still be dropped (Slice 197); real-phone Kokoro speed done (S21 cold 960 ms, [S21 night runs](docs/plan/notes/2026-10-29-s21-night-runs.md)) ([slice](docs/plan/slices/115-dino-storyteller-voices-by-default.md)).
+- **Dropped (Slice 278 part B, Slice 663): Dino has no storyteller pack, so this item is not open work.** Slice 115: the emulator checks listed under Verification; native read of the `Storyteller_*` strings (12 are machine drafts); a "Download now" tap right after the mobile-data check can still be dropped (Slice 197); real-phone Kokoro speed done (S21 cold 960 ms, [S21 night runs](docs/plan/notes/2026-10-29-s21-night-runs.md)) ([slice](docs/plan/slices/115-dino-storyteller-voices-by-default.md)).
 
 <a id="o055"></a>
 - Slice 113: pitch by ear (drop it if robotic); first Sounds-row tap after a flavour change fixed (PR #556: waits for the save, one sample at a time, wait overlay with Cancel after 500 ms); not yet heard on a device or run after the review fixes; system-voice fallback plays Normal; iOS reader build; native read of the strings ([slice](docs/plan/slices/113-dino-character-flavours.md)).
 
 <a id="o056"></a>
-- Slice 116: native read of roster names and hints, especially Farsi; Farsi bee=Small and princess=Whisper flavours by ear; Chinese has only one voice (confirm acceptable) ([slice](docs/plan/slices/116-dino-storyteller-characters.md)).
+- **Dropped (Slice 278 part B, Slice 663): the Dino roster is deleted, so this item is not open work.** Slice 116: native read of roster names and hints, especially Farsi; Farsi bee=Small and princess=Whisper flavours by ear; Chinese has only one voice (confirm acceptable) ([slice](docs/plan/slices/116-dino-storyteller-characters.md)).
 
 <a id="o057"></a>
-- Slice 118: the listening check of the es, pt and zh WAVs; real-phone Kokoro speed is done ([S21 night runs](docs/plan/notes/2026-10-29-s21-night-runs.md)); a Chinese sentence with Latin words on a device; the Wi-Fi plus cellular pack-update path on a device ([slice](docs/plan/slices/118-dino-storyteller-more-languages.md)).
+- **Dropped (Slice 278 part B, Slice 663): Dino has no storyteller pack, so this item is not open work.** Slice 118: the listening check of the es, pt and zh WAVs; real-phone Kokoro speed is done ([S21 night runs](docs/plan/notes/2026-10-29-s21-night-runs.md)); a Chinese sentence with Latin words on a device; the Wi-Fi plus cellular pack-update path on a device ([slice](docs/plan/slices/118-dino-storyteller-more-languages.md)).
 
 <a id="o058"></a>
 - Slice 119: on-device starter auto-update and recording copy (unchanged pages keep recordings, edited text is skipped); the pigs pictures in both orientations and the store download of pigs v3 ([slice](docs/plan/slices/119-dino-illustrated-three-little-pigs.md)).
