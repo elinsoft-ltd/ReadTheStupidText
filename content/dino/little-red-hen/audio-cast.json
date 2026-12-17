@@ -126,10 +126,14 @@
       "listenSeconds": 402
     },
     "fa": {
-      "version": 5,
-      "hash": "4cedadaba2257471326a992b57f1812d271c58b50d7fbb194faffaef5919e824",
-      "bytes": 2019420,
-      "listenSeconds": 405
+      "version": 6,
+      "hash": "3a48bd98f4c1a04712b76809e077e870012c6cc58e93179f9212a6d93fad6718",
+      "bytes": 2021589,
+      "listenSeconds": 405,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
     },
     "fi": {
       "version": 2,

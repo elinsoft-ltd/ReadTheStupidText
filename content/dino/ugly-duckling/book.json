@@ -93,20 +93,124 @@
   "storyBy": "Hans Christian Andersen",
   "retold": true,
   "namesByLanguage": {
-    "ar": { "Hans Christian Andersen": "هانز كريستيان أندرسن", "Ashkan Sirous": "أشكان سيروس" },
-    "da": { "Hans Christian Andersen": "H.C. Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "de": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "es": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "fa": { "Hans Christian Andersen": "هانس کریستین آندرسن", "Ashkan Sirous": "اشکان سیروس" },
-    "fi": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "fr": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "ja": { "Hans Christian Andersen": "ハンス・クリスチャン・アンデルセン", "Ashkan Sirous": "アシュカン・シルース" },
-    "nb": { "Hans Christian Andersen": "H.C. Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "nl": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "pt": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "ru": { "Hans Christian Andersen": "Ганс Христиан Андерсен", "Ashkan Sirous": "Ашкан Сирус" },
-    "sv": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "zh": { "Hans Christian Andersen": "汉斯·克里斯蒂安·安徒生", "Ashkan Sirous": "阿什坎·西鲁斯" }
+    "ar": {
+      "Hans Christian Andersen": "هانز كريستيان أندرسن",
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Hans Christian Andersen": "H.C. Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Hans Christian Andersen": "هانس کریستین آندرسن",
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Hans Christian Andersen": "ハンス・クリスチャン・アンデルセン",
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Hans Christian Andersen": "H.C. Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Hans Christian Andersen": "Ганс Христиан Андерсен",
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Hans Christian Andersen": "汉斯·克里斯蒂安·安徒生",
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
+  },
+  "schema": {
+    "ar": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "da": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "de": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "en": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "es": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fi": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fr": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ja": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nb": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "pt": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ru": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "sv": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "zh": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
   },
   "themes": [
     "Fairy tales",

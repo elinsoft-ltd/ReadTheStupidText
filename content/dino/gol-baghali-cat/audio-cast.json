@@ -43,10 +43,14 @@
       "listenSeconds": 220
     },
     "fa": {
-      "version": 3,
-      "hash": "eb2f5e9be04598fde2ba01eb9de25bb1832c83b4fc965af48cdb74e07067f3e5",
-      "bytes": 1061069,
-      "listenSeconds": 199
+      "version": 4,
+      "hash": "9ac3711a85d2b7162e3b526feec06e2b9b298938a5dfaa3a7ab3a113f2ead66c",
+      "bytes": 1070141,
+      "listenSeconds": 200,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
     },
     "fi": {
       "version": 3,
