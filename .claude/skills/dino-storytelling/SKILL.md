@@ -1,6 +1,6 @@
 ---
 name: dino-storytelling
-description: Write or retell a Dino Reader picture-book story for ages 1-9 - one action per page so every page gets its own picture, 10-18 pages, gentle endings, speaker-tagged dialogue for voices, repetition children can join in with, and a page-by-page picture plan. Use before illustrating any Dino book, when the user says "write a story", "retell <tale>", "split the story into pages", "more pages", or a book has pages that hold two actions. Then hand over to create-dino-story for the pictures.
+description: Write or retell a Dino Reader picture-book story for ages 1-9 - one action per page so every page gets its own picture, 10-18 pages (up to 26 for a book whose minimum age is 5 or more), gentle endings, speaker-tagged dialogue for voices, repetition children can join in with, and a page-by-page picture plan. Use before illustrating any Dino book, when the user says "write a story", "retell <tale>", "split the story into pages", "more pages", or a book has pages that hold two actions. Then hand over to create-dino-story for the pictures.
 ---
 
 # Telling a Dino Reader story
@@ -13,7 +13,7 @@ two actions, the pig's act and the wolf's answer, so one picture could not show 
 pages with one action each (Slice 123). Gentle-story rules (nobody gets hurt) are in `create-dino-story`
 and Decision 130. Read them first: they beat the classic tale.
 
-**Retelling a classic** (Book plan, `book-plan.md`, state `transcribed`): first save the old source text to `docs/books/<stem>/original.md` with where it came from and why it is public domain in every country. Retell from that text only, never from a film or a modern picture book, and use no trademarked character names. The owner reads the original and your version side by side.
+**Retelling a classic** (Book plan, `book-plan.md`, state `draft-review`): first save the old source text to `docs/books/<stem>/original.md` with where it came from and why it is public domain in every country. Retell from that text only, never from a film or a modern picture book, and use no trademarked character names. The owner reads the original and your version side by side.
 
 ## 1. One action per page
 
@@ -30,7 +30,7 @@ and Decision 130. Read them first: they beat the classic tale.
 
 ## 2. Length and rhythm
 
-- **10-18 pages** for a classic tale; never fewer than 8. A page holds 1-4 short sentences, about 15-60
+- **10-18 pages** for a classic tale; never fewer than 8. **A book whose minimum age (`ageMin`) is 5 or more may run up to 26 pages** (owner, 2026-12-17: "books for 5+ kids can be more than 18 pages. it can be up to 26 pages"); under 5 the limit stays 18. `check --stage text` enforces it from `ageMin`. A page holds 1-4 short sentences, about 15-60
   words. A page over ~60 words is two pages.
 - With the phone upright the words sit in a panel over the bottom of the picture (at most 30%,
   Slice 122), so short pages keep it small.

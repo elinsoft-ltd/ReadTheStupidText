@@ -48,7 +48,20 @@ public sealed class StoreValidationStageTests : IDisposable
     {
         BookFolder copy = CopyOfAStoreBook(extraPages: 1);
 
-        Assert.Contains(StoreValidation.TextProblems(copy), p => p.Contains("pages; a store book has 8 to 18"));
+        Assert.Contains(StoreValidation.TextProblems(copy), p => p.Contains($"pages; a store book has 8 to {StoreValidation.MaxPagesFor(copy.Info.AgeMin)}"));
+    }
+
+    [Theory]
+    [InlineData(4, 18, false)]
+    [InlineData(4, 19, true)]
+    [InlineData(5, 19, false)]
+    [InlineData(5, 26, false)]
+    [InlineData(5, 27, true)]
+    public void TheMostPages_Is18UnderAgeFiveAnd26FromAgeFive(int ageMin, int pages, bool tooMany)
+    {
+        BookFolder copy = CopyOfAStoreBookWith(pages, ageMin);
+
+        Assert.Equal(tooMany, StoreValidation.TextProblems(copy).Any(p => p.Contains("pages; a store book has 8 to")));
     }
 
     [Fact]
@@ -141,5 +154,16 @@ public sealed class StoreValidationStageTests : IDisposable
         string padded = string.Concat(Enumerable.Range(0, extraPages > 0 ? Math.Max(0, 24 - pages) : 0).Select(i => $"\n---\nAnd then it was page {i}."));
         File.WriteAllText(Path.Combine(folder, BookFolder.StoryFile), story + padded + "\n");
         return new BookFolder(source.Stem, folder, Books.ReadInfo(folder));
+    }
+
+    // The same copy with exactly <paramref name="pages"/> pages (a source with more is cut) and the given minimum age.
+    private BookFolder CopyOfAStoreBookWith(int pages, int ageMin)
+    {
+        BookFolder copy = CopyOfAStoreBook(extraPages: 0);
+        string path = Path.Combine(copy.Dir, BookFolder.StoryFile);
+        string[] parts = File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd('\n').Split("\n---\n");
+        IEnumerable<string> filler = Enumerable.Range(0, Math.Max(0, pages - parts.Length)).Select(i => $"And then it was page {i}.");
+        File.WriteAllText(path, string.Join("\n---\n", parts.Take(pages).Concat(filler)) + "\n");
+        return new BookFolder(copy.Stem, copy.Dir, copy.Info with { AgeMin = ageMin, AgeMax = Math.Max(ageMin, copy.Info.AgeMax) });
     }
 }
