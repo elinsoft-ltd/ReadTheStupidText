@@ -43,6 +43,7 @@
     <Resource Language="nb" />
     <Resource Language="nl" />
     <Resource Language="de" />
+    <Resource Language="it" />
   </Resources>
 
   <Applications>
