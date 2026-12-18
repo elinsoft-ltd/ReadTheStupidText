@@ -5,9 +5,9 @@ Store story (stem `fisherman-and-jinni`, id `1c186e2a1c7b4a75ababca528035d5fd`, 
 anonymous tale of *One Thousand and One Nights*; nobody wrote it). Retold from Burton's English, *The Book of the Thousand Nights and a Night*,
 Vol. 1 (1885); the source text, where it came from and why it is public domain everywhere are in `docs/books/fisherman-and-jinni/original.md`.
 
-**Status (2026-12-17): `transcribed`.** English text and the Farsi translation (`translations/fa.json`, with the speaker-first line entries
+**Status (2026-12-18): pictures drawn and reviewed.** English text and the Farsi translation (`translations/fa.json`, with the speaker-first line entries
 written by `speaker-first-lines`) are written for the owner to read; the other 13 languages and `titles.json` wait for the owner's approval of
-the English and Farsi. No pictures or character sheets yet: **every page, the cover and the back cover need a new picture.**
+the English and Farsi. **All 18 pages, the front cover and the back cover are drawn and passed the independent review on 2026-12-18.** Owner rules applied: no jar in any picture after the Jinni is out of it (owner, 2026-12-18; page 13, the kick, still shows the jar and its lid in flight by design); the Jinni has a happy face from page 14 on.
 
 **18 pages**, about 30-60 words each (a book for 6-9, which may run up to 26 pages).
 
@@ -135,7 +135,7 @@ picture is new.
 
 | Page | One action (who, count, where, when) | Picture |
 | --- | --- | --- |
-| Cover | Made by the `dino-cover` skill (5 ideas for the owner first): the Fisherman, the Jinni and the brass jar on the beach | new |
+| Cover | Owner's pick (2026-12-18): the old idea 4 redrawn. One Fisherman at the left; the Jinni only as the smoke face rising from a small golden jar with its lid off; the title only, no author line | new |
 | 1 | Early morning, the beach: the Fisherman (1) walks down from the hut towards the sea, his net over his shoulder; at the blue door his wife (1) and three children (3) wave. 5 characters | new |
 | 2 | Morning, the water's edge: the Fisherman (1), shin-deep in the sea, holds up his net with one soggy old boot dangling seaweed in it, a fed-up face. 1 character | new |
 | 3 | Morning, the water's edge: the Fisherman (1) kneels on the wet sand by his net and frowns into a big clay pot full to the top with sand and mud; the soggy old boot lies on the sand behind him. 1 character | new |
@@ -154,7 +154,7 @@ picture is new.
 | 16 | Afternoon, the lake shore: a wide crack has opened in the pebbly ground beside the Jinni (1), who stands whole on its edge, one big foot lifted to step in, smiling and waving; the Fisherman (1) stares, holding his net with the four fish. 2 characters | new |
 | 17 | Late afternoon, the palace garden: the Sultan (1), eyes wide with delight, bends over the clay bowl that the Fisherman (1) has just lifted down from his head, the four fish swimming in it; the Sultan holds out the bag of gold coins; the tiled pond behind. 2 characters | new |
 | 18 | Evening, outside the hut: the Fisherman (1), his wife (1) and the three children (3, new brown shoes) sit on a mat on the sand round a low cloth with bread, rice and figs; stars and a round moon above the sea. 5 characters | new |
-| Back cover | Bedtime (`dino-cover`): night at the hut; the whitewashed hut wall with its blue door fills the middle third (calm, for the credits), sand to the bottom edge, a few stars and a round full moon (never a crescent) above the roof only. Small in the bottom-right corner, the Fisherman (1) and the Jinni (1, sitting so his head is about the height of the hut's roof) sit side by side on the sand, smiling up at the stars; the net beside them. 2 characters | new |
+| Back cover | Bedtime (`dino-cover`): night at the hut; the whitewashed hut wall with its blue door fills the middle third (calm, for the credits), sand to the bottom edge, a few stars and a round full moon (never a crescent) above the roof only. Owner-approved 2026-12-18: the Fisherman (1), small in the bottom-left corner, mends his net at the hut wall with palm trees beside; no jar, no Jinni, no text. 1 character | new |
 
 ### Picture-plan checklist (`dino-storytelling` section 4)
 
@@ -171,4 +171,21 @@ he stands whole on the edge of the opened ground.
 
 ## Check results
 
-None yet (no pictures).
+Sheets and places drawn (setup, 2026-12-17, ChatGPT, account name unreadable; files in `characters/`):
+
+- `sheet-fisherman.jpg` (pages 1-18): pass. The net reads as a hanging net, not a round cast net (minor).
+- `sheet-jinni.jpg` (pages 3-13, 15-18): pass. Skin reads lilac-pink rather than strong lavender-purple (judgement call).
+- `sheet-sultan.jpg` (pages 17-18): pass.
+- `sheet-family.jpg` (wife, girl, boy, little girl; pages 1-2, 18): pass. No headscarf.
+- `lineup.jpg`: pass. True relative size (Jinni 5 times the Fisherman), so the cast is small beside him. The jar is a tall vase shape, not cucumber-long (minor).
+- `place-beach.jpg` (pages 1-13, 18, back cover): pass. Flat-roofed hut, blue door, two palms, no boat.
+- `place-lake.jpg` (pages 14-16): pass. Four mountains, reeds, pebbly shore, no buildings.
+- Not sheeted: the wild land (page 14) and the palace garden (page 17) are single-page places; the brass jar and the four fish are described in the page prompts.
+
+Page pictures (ChatGPT, group g1, 2026-12-18): pages 1-18 all passed on the small copy and line-70 overlay; each has a Real-ESRGAN x4plus high-res copy with a clear halo glance (picture log: `docs/books/fisherman-and-jinni/picture-log.jsonl` holds every try).
+- Failed or lost tries: p4 first try send UNCONFIRMED (not resent); p6 generic refusal, then a try with feet/jar below the line (check-fail), passed on retry; p10 and p14 not drawn in 150 s (new chat each); p13 same-chat send UNCONFIRMED (new chat); p15 six tries (UNCONFIRMED, timed out, attach error, not ready, then try 5 check-fail with the Fisherman's feet at about 80%, try 6 passed); p17 two `LIMIT usage check` stops on a stale usage reading (nothing sent), passed on the next try.
+- Redo round (2026-12-18): the independent reviewer failed pages 5, 6, 7, 8, 9, 10, 13, 14, 16 (Jinni too small, jar and lid not the line-up's, harsher Fisherman face). Each was redrawn with the line-up, sheet and place sheet as references and a size sentence in the prompt; old pictures kept as `<n>-v1.jpg`; all passed on the small copy and line-70 overlay, each with a new high-res copy. Jinni scales reached (Fisherman = 1): p7 about 3.5, p8 about 2.8, p9 about 2.6, p13 about 3.4 (leg raised), p14 and p16 about 2.5; half-smoke Jinni upper body p6 about 2, p10 about 1.8. ChatGPT could not give a clear 5x with the whole Jinni above the red line (it enlarges the Fisherman instead), so the 5x of the plan is not reached; the coordinator decides. Page 15 (about 2.5) was not redrawn and matches the redrawn scale.
+
+Covers (2026-12-18): front cover and back cover drawn and reviewed as in the plan table; `cover.jpg`, `cover-thumb.jpg`, `back-cover.jpg` and the `high-res/` copies are in the book folder.
+
+**KNOWN open item for the owner's final review (2026-12-18): the Jinni's size.** The plan is a Jinni about 5 times the Fisherman's height on pages 5-10 and 13-16. ChatGPT could not draw 5x with the whole figure above the 73% line (it enlarges the Fisherman instead), so the Jinni is drawn about 1.7 to 3.5 times the Fisherman's height. Final measures: p6 about 1.6, p7 about 3.5, p8 about 2.9, p9 about 2.6, p10 about 1.8, p13 about 3.4, p14 about 2.7, p15 about 1.7-2.5, p16 about 2.7 (these supersede the earlier figures above). The owner decides whether to accept this or relax the line for those pages. Page 13 (the kick) still shows the jar and the lid in flight, by design.
