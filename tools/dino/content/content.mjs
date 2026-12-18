@@ -17,7 +17,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -111,11 +111,29 @@ export function repoNameOfUrl(url) {
     return parts.length >= 2 ? parts.slice(-2).join('/').toLowerCase() : null;
 }
 
+/** A folder path in one comparable form: forward slashes, no trailing slash, lower-cased on Windows. */
+export function normalizeFolderPath(path, platform = process.platform) {
+    const slashed = resolve(path).replace(/\\/g, '/').replace(/(.)\/+$/, '$1');
+    return platform === 'win32' ? slashed.toLowerCase() : slashed;
+}
+
+/** True when both paths name the same folder (8.3 names, junctions, drive-letter case and slash form all match). */
+export function isSameFolder(a, b, platform = process.platform) {
+    const canonical = (path) => {
+        try {
+            return realpathSync.native(path);
+        } catch {
+            return path;
+        }
+    };
+    return normalizeFolderPath(canonical(a), platform) === normalizeFolderPath(canonical(b), platform);
+}
+
 /** The clone must exist, be a clean git work tree and have `origin` = the private repo; throws before anything is written. */
 export function assertPrivateRepoDir(repoDir, expectedRepo = PRIVATE_REPO) {
     if (!existsSync(repoDir)) throw new Error(`--repo-dir ${repoDir} does not exist`);
     if (!gitSucceeds(repoDir, ['rev-parse', '--is-inside-work-tree'])) throw new Error(`--repo-dir ${repoDir} is not a git work tree`);
-    if (resolve(gitOut(repoDir, ['rev-parse', '--show-toplevel'])) !== resolve(repoDir)) throw new Error(`--repo-dir ${repoDir} is not the top folder of a clone`);
+    if (!isSameFolder(gitOut(repoDir, ['rev-parse', '--show-toplevel']), repoDir)) throw new Error(`--repo-dir ${repoDir} is not the top folder of a clone`);
     const origin = gitSucceeds(repoDir, ['remote', 'get-url', 'origin']) ? gitOut(repoDir, ['remote', 'get-url', 'origin']) : '';
     if (repoNameOfUrl(origin) !== expectedRepo.toLowerCase()) throw new Error(`--repo-dir ${repoDir} is not a clone of ${expectedRepo} (origin is "${origin}")`);
     const dirty = gitOut(repoDir, ['status', '--porcelain', '--ignored', '--untracked-files=all']).split('\n').filter(Boolean);
