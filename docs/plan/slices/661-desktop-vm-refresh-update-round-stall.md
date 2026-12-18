@@ -1,6 +1,8 @@
 ### Slice 661 — Desktop test VM: the -UpdateOnly refresh stalls in Windows Update round 1
 **Product:** Shared
 
+*Plan-cleanup check 2026-12-18: verdict close. The slice's own work (the round-1 stall) is fixed: the 2026-12-17 run (`C:\ProgramData\RtstDesktopVm\logs\result.txt` reads `EXIT 1`, refresh.log dated 2026-12-17 11:39, no later run) no longer stalled in round 1. Work item 4 ("run to a published clean") failed on a different fault (guest update KB5143579 fails 0x80240022; desktop does not return after its reboot). That is moved to a proposed new slice (no number yet: "Desktop test VM: refresh fails on KB5143579 and the desktop does not return"), which also owns the live refresh to a published `clean` and Slice 493's measurement unblocking. Item 4 below stays unticked here, marked moved.*
+
 *Built 2026-12-16 (items 1 in part, 2, 3), merged as PR #2115 (5a53bde65); item 4 and the Verification section are open: not yet verified on the VM.*
 
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/_common.ps1`, `tools/desktop-vm/README.md`

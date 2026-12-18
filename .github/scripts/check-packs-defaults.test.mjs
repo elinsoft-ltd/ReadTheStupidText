@@ -2,14 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { findConditionalEnvReads, findLowerDefaults, readCatalogUrl, readDefaults, INPUT_PACKS, RETIRED_PACKS, UNVERSIONED_INPUT_PACKS } from './check-packs-defaults.mjs';
+import { findConditionalEnvReads, findLowerDefaults, findStaleRetiredPacks, readCatalogUrl, readDefaults, INPUT_PACKS, RETIRED_PACKS, UNVERSIONED_INPUT_PACKS } from './check-packs-defaults.mjs';
 
 const CATALOG = [
     { id: 'supertonic-3', version: '4' },
     { id: 'piper-fa', version: '2' },
     { id: 'piper-nb', version: '2' },
     { id: 'melo-zh-en', version: '1' },
-    { id: 'kokoro-en', version: '3' },
     { id: 'ocr-latin', version: '1' },
     { id: 'translation-en-de', version: '1' },
 ];
@@ -131,9 +130,25 @@ test('dino-music-tracks in the catalog is mapped by music_pack', () => {
 
 test('a retired pack in the pinned catalog is not reported, an unknown one still is', () => {
     const defaults = readDefaults(workflow('2'));
-    assert.ok(RETIRED_PACKS.includes('kokoro-en'));
-    assert.deepEqual(findLowerDefaults(defaults, CATALOG), []);
-    assert.equal(findLowerDefaults(defaults, [...CATALOG, { id: 'mystery-pack', version: '1' }]).length, 1);
+    const withRetired = [...CATALOG, { id: 'old-pack', version: '1' }];
+    assert.equal(findLowerDefaults(defaults, withRetired).length, 1);
+    assert.deepEqual(findLowerDefaults(defaults, withRetired, ['old-pack']), []);
+    assert.equal(findLowerDefaults(defaults, [...CATALOG, { id: 'mystery-pack', version: '1' }], ['old-pack']).length, 1);
+});
+
+test('a retired pack the pinned catalog no longer lists is reported so its RETIRED_PACKS entry is dropped', () => {
+    const listed = [...CATALOG, { id: 'old-pack', version: '1' }];
+    assert.deepEqual(findStaleRetiredPacks(listed, ['old-pack']), []);
+    const problems = findStaleRetiredPacks(CATALOG, ['old-pack']);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /old-pack.*drop it from RETIRED_PACKS/);
+});
+
+test('the real RETIRED_PACKS is clean against a catalog shaped like packs-14 (no kokoro-en)', () => {
+    assert.ok(!CATALOG.some((pack) => pack.id === 'kokoro-en'));
+    assert.deepEqual(findStaleRetiredPacks(CATALOG), []);
+    assert.deepEqual(findLowerDefaults(readDefaults(workflow('2')), CATALOG), []);
+    assert.ok(Array.isArray(RETIRED_PACKS));
 });
 
 test('the real packs.yml reads no conditionally exported env var bare', () => {

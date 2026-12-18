@@ -6,7 +6,7 @@ appId: uk.sirous.dinoreader.dbg
 name: Stage a book update by hook
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow only asks the staging hook and reads nothing.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow only asks the staging hook and reads nothing.
     clearState: true
     arguments:
       cmd: skip-first-run

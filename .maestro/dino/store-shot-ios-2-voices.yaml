@@ -34,7 +34,7 @@ name: Store screenshot 2 of 6, voices, Dino Reader, iOS
 - extendedWaitUntil:
     visible: ".*Jack and the Beanstalk.*"
     timeout: 30000
-# English, set explicitly (voice=0 starts no voice pack). Wait for a string only the English shelf shows, not StoryTile.
+# English, set explicitly (voice=0 is ignored, Dino has no voice pack). Wait for a string only the English shelf shows, not StoryTile.
 - openLink: "dino-test://set-language?lang=en&voice=0"
 - extendedWaitUntil:
     visible: ".*Open in.*"

@@ -21,7 +21,7 @@ appId: uk.sirous.dinoreader.dbg
 name: Reorder the shelf, Cancel keeps it, Done saves it across a restart
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books, a stored shelf order); fine here: the flow uses the four starter books only and opens no pack, so it needs none of it.
+    # clearState: wipes the app's data (settings, downloaded packs, own books, a stored shelf order); fine here: the flow uses the four starter books only and opens no pack, so it needs none of it.
     clearState: true
     arguments:
       cmd: skip-first-run

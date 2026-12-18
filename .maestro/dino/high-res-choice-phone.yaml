@@ -11,7 +11,7 @@ appId: uk.sirous.dinoreader.dbg
 name: A phone takes the standard pack of a book that has a high-res one
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books, the high-res upgrade list); fine here: the flow downloads one book fresh so the choice is made.
+    # clearState: wipes the app's data (settings, downloaded packs, own books, the high-res upgrade list); fine here: the flow downloads one book fresh so the choice is made.
     clearState: true
     arguments:
       cmd: skip-first-run

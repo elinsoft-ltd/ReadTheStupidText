@@ -1,0 +1,53 @@
+<template>
+  <style>
+    @font-face { font-family: "Fredoka"; src: url("assets/fonts/Fredoka.ttf"); font-weight: 300 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    /* Picture review (centred both ways, the frame's whole height): one column, 840 px wide (120 px each side), the block centred top to bottom by the flex box; the QR is 440 px wide (at least 420). */
+    #en-col { position: absolute; left: 120px; width: 840px; top: 0; height: 1920px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    #en-icon { width: 240px; height: 240px; border-radius: 56px; box-shadow: 0 20px 50px rgba(20, 10, 80, 0.5), 0 0 0 10px rgba(255,255,255,0.9); }
+    #en-name { margin-top: 36px; width: 840px; text-align: center; font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 64px; line-height: 1.05; color: #ffffff; text-shadow: 0 6px 0 #3b2fb0, 0 14px 30px rgba(20, 10, 80, 0.5); }
+    #en-avail { margin-top: 22px; width: 840px; text-align: center; font-family: "Fredoka", sans-serif; font-weight: 500; font-size: 38px; line-height: 1.15; color: #ffffff; }
+    #en-stores { margin-top: 34px; width: 840px; display: flex; justify-content: center; gap: 24px; }
+    .en-s { width: 170px; display: flex; flex-direction: column; align-items: center; gap: 12px; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 38px; color: #ffffff; }
+    .en-s svg { width: 130px; height: 130px; border-radius: 32px; background: #ffffff; box-shadow: 0 10px 26px rgba(20, 10, 80, 0.4); }
+    #en-qrcard { margin-top: 40px; width: 500px; height: 500px; border-radius: 48px; background: #ffffff; box-shadow: 0 20px 50px rgba(20, 10, 80, 0.5); display: flex; align-items: center; justify-content: center; }
+    #en-qrcard img { width: 440px; height: 440px; display: block; }
+    #en-link { margin-top: 30px; width: 840px; text-align: center; font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 60px; color: #ffffff; text-shadow: 0 5px 0 #3b2fb0; }
+  </style>
+  <div id="root" data-composition-id="end" data-width="1080" data-height="1920">
+    <div id="en-col">
+      <img id="en-icon" src="assets/images/dino-icon.png">
+      <div id="en-name">Dino: kids books &amp; stories!</div>
+      <div id="en-avail">Available on Android, iOS and Windows</div>
+      <div id="en-stores">
+        <!-- Plain drawn glyphs (a droid head, an apple, four window panes), not the vendors' logo files -->
+        <div class="en-s" id="en-s1">
+          <svg viewBox="0 0 150 150"><path d="M35 88a40 40 0 0 1 80 0z" fill="#3ddc84"/><circle cx="58" cy="70" r="5" fill="#fff"/><circle cx="92" cy="70" r="5" fill="#fff"/><path d="M45 44l8 12M105 44l-8 12" stroke="#3ddc84" stroke-width="5" stroke-linecap="round"/><rect x="35" y="94" width="80" height="26" rx="10" fill="#3ddc84"/></svg>
+          <span>Android</span>
+        </div>
+        <div class="en-s" id="en-s2">
+          <svg viewBox="0 0 150 150"><path d="M75 52c-14-10-38-2-38 26 0 22 14 44 26 44 5 0 7-3 12-3s7 3 12 3c12 0 26-22 26-44 0-28-24-36-38-26z" fill="#2b2540"/><path d="M78 40c0-12 8-20 20-22 0 12-8 20-20 22z" fill="#2b2540"/></svg>
+          <span>iOS</span>
+        </div>
+        <div class="en-s" id="en-s3">
+          <svg viewBox="0 0 150 150"><rect x="32" y="34" width="40" height="38" fill="#0a78d7"/><rect x="78" y="34" width="40" height="38" fill="#0a78d7"/><rect x="32" y="78" width="40" height="38" fill="#0a78d7"/><rect x="78" y="78" width="40" height="38" fill="#0a78d7"/></svg>
+          <span>Windows</span>
+        </div>
+      </div>
+      <div id="en-qrcard"><img src="assets/images/qr.png"></div>
+      <div id="en-link">Link in the description</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#en-icon", { opacity: 0, scale: 0.3, rotation: -25 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.5, ease: "back.out(2)" }, 0.1);
+      tl.fromTo("#en-name", { opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.6)" }, 0.35);
+      tl.fromTo("#en-avail", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.9);
+      tl.fromTo(".en-s", { opacity: 0, scale: 0.3, y: 60 }, { opacity: 1, scale: 1, y: 0, duration: 0.4, ease: "back.out(2)", stagger: 0.12 }, 1.1);
+      tl.fromTo("#en-qrcard", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.7)" }, 1.7);
+      tl.fromTo("#en-link", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 2.0);
+      window.__timelines["end"] = tl;
+    })();
+  </script>
+</template>

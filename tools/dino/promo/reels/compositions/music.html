@@ -1,0 +1,35 @@
+<template>
+  <style>
+    @font-face { font-family: "Fredoka"; src: url("assets/fonts/Fredoka.ttf"); font-weight: 300 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #000; }
+    /* the recording is the whole screen, 1080x1920, as the phone shows it: no frame, no background, no scaling */
+    .screen { position: absolute; left: 0px; top: 0px; width: 1080px; height: 1920px; display: block; z-index: 1; }
+    .veil { position: absolute; inset: 0; background: rgba(24, 12, 70, 0.6); opacity: 0; z-index: 2; }
+    .capbox { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 3; }
+    .cap { width: 880px; text-align: center; font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 88px; line-height: 1.08; color: #ffffff; text-shadow: 0 6px 0 #3b2fb0, 0 14px 30px rgba(20, 10, 80, 0.5); opacity: 0; }
+    .cap em { font-style: normal; color: #ffd84a; }
+    .cap.pill { width: auto; white-space: nowrap; font-size: 72px; padding: 22px 52px 26px; border-radius: 90px; background: rgba(24, 12, 70, 0.78); }
+  </style>
+  <div id="root" data-composition-id="music" data-width="1080" data-height="1920">
+    <video id="music-v0" class="clip screen" muted playsinline src="assets/video/music.mp4" data-start="0" data-duration="8" data-track-index="1" data-layout-allow-occlusion></video>
+    <div class="veil" id="music-veil0"></div>
+    <div class="capbox"><div class="cap" id="music-cap0">Need <em>background music?</em></div></div>
+    <div class="veil" id="music-veil1"></div>
+    <div class="capbox"><div class="cap" id="music-cap1">Select from the list, <em>or use your own</em></div></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.set(".screen", { opacity: 1 }, 0);
+      tl.fromTo("#music-veil0", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 0);
+      tl.fromTo("#music-cap0", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.7)" }, 0);
+      tl.to("#music-cap0", { opacity: 0, scale: 0.92, duration: 0.2, ease: "power2.in" }, 2.4);
+      tl.to("#music-veil0", { opacity: 0, duration: 0.3, ease: "power2.in" }, 2.3000000000000003);
+      tl.fromTo("#music-veil1", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 2.8);
+      tl.fromTo("#music-cap1", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.7)" }, 2.8);
+      tl.to("#music-cap1", { opacity: 0, scale: 0.92, duration: 0.2, ease: "power2.in" }, 5.8);
+      tl.to("#music-veil1", { opacity: 0, duration: 0.3, ease: "power2.in" }, 5.7);
+      window.__timelines["music"] = tl;
+    })();
+  </script>
+</template>

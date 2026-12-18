@@ -1,5 +1,7 @@
 # Read The Stupid Text: parked `[phone]` checks
 
+**Dropped 2026-12-18** (owner: "w the fuck the lines are parked?! the fucking project is dead! I might even delete it! drop any work relevant to RTST part! I only care about dino!"). Nothing here is to be run; the text below is history only.
+
 Moved verbatim from `docs/plan/unverified.md`, section *Read The Stupid Text*, by Slice 551 on 2026-12-09. Read The Stupid Text is in maintenance mode (Slice 507, owner 2026-12-05): no device test runs RTST, so these checks are parked, not chased. The heading of each group is the slice's heading in `unverified.md`.
 
 ### Slice 342: Farsi ezafe override ([slice](../slices/342-farsi-voice-pack.md), [343](../slices/343-four-farsi-voices.md))

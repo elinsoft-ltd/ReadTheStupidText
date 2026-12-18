@@ -46,7 +46,8 @@ Add a row when you publish a page and update it when its book merges (same PR as
    alternatives. Seed and check the page in the order the user sees it, and only hand over the link once every word has a
    guess or a prefilled answer.
    Audio: `tools/dino/sound-words-test` (`engines.build_piper`, `regen_review_audio.render_webm`), voice `mana`, webm only,
-   uploaded as artifact assets in one publish. Find dropped words with `regen_review_audio.py --probe`-style loudness checks.
+   uploaded as artifact assets in one publish. **Every audio element on the page plays at 1.75x, always** (owner, 2026-12-17):
+   set `playbackRate = 1.75` at `loadedmetadata`, `play` and `ratechange`. Find dropped words with `regen_review_audio.py --probe`-style loudness checks.
 4. **Hand the link** to the caller with the count of new words to check.
 5. **Re-record on request.** While the user reviews, check `requests/regen` vs `requests/status` every few minutes
    (cheap reads only). When `regen.at > status.at`: pull `answers` and `choices` with `out_dir`, run

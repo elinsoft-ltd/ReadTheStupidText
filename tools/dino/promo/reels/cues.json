@@ -1,0 +1,14 @@
+{
+  "comment": "Seconds on the reel timeline where an app voice is heard (build-index.mjs writes each voice <audio> from this, with its src; the length is end - start). The music is ducked under each window (music.mjs duck). Beat: Fun Funk Upbeat measures 146.7 bpm, so `track.speed` plays it 2.25% faster (150 bpm, a beat every 0.4 s) and `track.skip` drops the 0.108 s before its first beat; a cut on a multiple of 0.4 s lands on a beat, a join inside a scene on an eighth note. Slice 671 part C: the reel is 76.4 s and the voices sit on the actions of the saved recordings (pigs: the held page, 2.8 s into the scene, after the first caption has gone; lion: German sentence 4 from 4.8 s into the scene, where the highlight starts to move; jack: the Giant's one sung clip, 4.8 s into the scene, after the caption, the real frame held the whole 12.4 s scene; the music scene is 8 s).",
+  "bpm": 150,
+  "track": { "speed": 1.0225, "skip": 0.108 },
+  "duration": 76.4,
+  "duckDb": -12,
+  "attack": 0.15,
+  "release": 0.35,
+  "voices": [
+    { "id": "pigs", "src": "assets/audio/pigs-en-cut.m4a", "start": 14.8, "end": 19.1 },
+    { "id": "lion-de", "src": "assets/audio/lion-de-4.m4a", "start": 34, "end": 38.8 },
+    { "id": "jack-read", "src": "assets/audio/jack-read.m4a", "start": 43.6, "end": 50.51 }
+  ]
+}

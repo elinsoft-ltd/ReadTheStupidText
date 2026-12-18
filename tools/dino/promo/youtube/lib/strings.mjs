@@ -3,7 +3,7 @@
 // no "buy", "download now" or price. Written by Claude, not read by a native speaker: the owner's
 // native-speaker read of the first non-English video is a step in the slice's Not yet verified.
 
-export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'ja', 'nb', 'nl', 'pt', 'ru', 'sv', 'zh'];
+export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pt', 'ru', 'sv', 'zh'];
 export const RTL_LANGUAGES = ['ar', 'fa'];
 
 /** Keys: name = the language in itself; grownUps = the closing line (spoken and shown); ai = credit line; kids = "read-aloud story for kids" (title suffix and thumbnail tag);
@@ -72,6 +72,14 @@ export const STRINGS = {
     kids: 'Histoire lue à voix haute pour les enfants',
     intro: 'Écoutez et lisez avec nous : {title}. Chaque phrase s’illumine pendant qu’elle est lue.',
     playlist: 'Histoires Dino Reader en {name}',
+  },
+  it: {
+    name: 'Italiano',
+    grownUps: 'Per i grandi: nell’app Dino vi aspettano altre storie, dove potete registrare la vostra voce per qualsiasi personaggio.',
+    ai: 'Immagini e voci create con l’IA.',
+    kids: 'Storia letta ad alta voce per bambini',
+    intro: 'Ascoltate e leggete con noi: {title}. Ogni frase si illumina mentre viene letta.',
+    playlist: 'Storie di Dino Reader in {name}',
   },
   ja: {
     name: '日本語',

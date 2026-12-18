@@ -1,0 +1,10 @@
+# Slice 621 item 19: sends one Debug test hook to the RUNNING iOS app (a helper, run only through `runFlow: file: helpers/ios-hook.yaml` with `env: URL: "dino-test://<cmd>?<args>"`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder).
+# On iOS a `launchApp` with `stopApp: false` delivers nothing to a running app (launch arguments are read once, per launch; run 49914508443), so the hook goes as openLink on the dino-test:// URL, then the optional 'Open in "Dino"?' dialog is confirmed (a tapOn that waits for the button and moves on when no dialog shows).
+# Android keeps its launch arguments in the calling flow; callers run this helper only on iOS (`when: platform: iOS`).
+appId: uk.sirous.dinoreader.dbg
+name: Send a test hook to the running iOS app (helper)
+---
+- openLink: ${URL}
+- tapOn:
+    text: Open
+    optional: true

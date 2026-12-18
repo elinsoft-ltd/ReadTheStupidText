@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DinoPlus_Button" xml:space="preserve"><value>用 Dino Plus 读所有书</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>商店里的每一本书，尽在 Dino Plus</value></data>
+  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>阅读并收听每一本书</value></data>
+  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>新书一上架就能读</value></data>
+  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>随时可以取消</value></data>
+  <data name="DinoPlus_BestValue" xml:space="preserve"><value>最划算</value></data>
+  <data name="DinoPlus_Yearly" xml:space="preserve"><value>按年</value></data>
+  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>每年扣费一次</value></data>
+  <data name="DinoPlus_Monthly" xml:space="preserve"><value>按月</value></data>
+  <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>每月扣费</value></data>
+  <data name="DinoPlus_Continue" xml:space="preserve"><value>继续</value></data>
+  <data name="DinoPlus_Restore" xml:space="preserve"><value>恢复</value></data>
+  <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>无法加载价格。请检查网络后重试。</value></data>
+  <data name="DinoPlus_TryAgain" xml:space="preserve"><value>重试</value></data>
+  <data name="DinoPlus_Loading" xml:space="preserve"><value>正在加载价格</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>返回</value></data>
+  <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>你是 Dino Plus 会员</value></data>
+  <data name="DinoPlus_MemberBody" xml:space="preserve"><value>商店里的每一本书都包含在内。</value></data>
+  <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>方案</value></data>
+  <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>续订日期</value></data>
+  <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>包含的书</value></data>
+  <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>全部，以及每一本新书</value></data>
+  <data name="DinoPlus_ManageApple" xml:space="preserve"><value>在 App Store 中管理</value></data>
+  <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>在 Google Play 中管理</value></data>
+  <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>在 Microsoft Store 中管理</value></data>
+  <data name="DinoPlus_Close" xml:space="preserve"><value>关闭</value></data>
+</root>

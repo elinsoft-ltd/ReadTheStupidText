@@ -55,7 +55,9 @@ public class NordicLanguageTests
 
         var readable = PackConstants.NaturallyReadable.Select(AppLanguages.Code).Order().ToList();
 
+        // Italian has no voice pack yet (Slice 664): its books ship premade audio, so it is not "naturally readable".
         Assert.Equal(shipped, readable);
+        Assert.DoesNotContain("it", readable);
         Assert.Contains($"entry \"$NORWEGIAN_ID\" nb ", workflow);
     }
 

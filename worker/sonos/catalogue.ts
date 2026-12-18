@@ -26,6 +26,7 @@ const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   fa: "فارسی",
   fi: "Suomi",
   fr: "Français",
+  it: "Italiano",
   ja: "日本語",
   nb: "Norsk",
   nl: "Nederlands",

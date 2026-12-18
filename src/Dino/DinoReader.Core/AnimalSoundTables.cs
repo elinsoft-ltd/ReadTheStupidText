@@ -24,6 +24,7 @@ internal static class AnimalSoundTables
         AppLanguage.Norwegian => Norwegian,
         AppLanguage.Dutch => Dutch,
         AppLanguage.German => German,
+        AppLanguage.Italian => Italian,
         _ => English,
     };
 
@@ -333,6 +334,28 @@ internal static class AnimalSoundTables
         Bird|vogel, vogeltje, mus, mees, roodborstje|Tjilp!|tsjilp
         Rabbit|konijn, konijntje, haas|
         Bear|beer, berenjong, beertje|Grr!|grr, brom
+        """;
+
+    private const string Italian = """
+        Owl|gufo, civetta, barbagianni, allocco, gufetto|Uu uu!|uuu, ihu
+        Rooster|gallo, galletto|Chicchirichì!|chicchirichi, cocoricò
+        Goat|capra, capretta, capretto, caprone|Beee!|bee, mee
+        Sheep|pecora, pecorella, agnello, agnellino, montone, pecore, agnelli|Bee!|beee, bela
+        Cow|mucca, vacca, vitello, toro, bue, mucche, vitellino|Muu!|muuu
+        Cat|gatto, gatta, gattino, gattina, micio, micia, gatti|Miao!|miao, miagola
+        Dog|cane, cagnolino, cucciolo, cagnolone, cani, cuccioli|Bau bau!|bau, abbaia, woof
+        Duck|anatra, anatroccolo, papera, paperotto, anatre|Qua qua!|qua, quack
+        Pig|maiale, porcellino, porco, maialino, suino, maiali|Oink!|oink, grugnisce
+        Hen|gallina, pulcino, pollo, pollastro, galline, pulcini|Coccodè!|coccodè, coccode, pio
+        Horse|cavallo, cavalla, pony, puledro, stallone, cavalli|Iiih!|iii, nitrisce, hiii
+        Frog|rana, ranocchio, rospo, girino, rane|Cra cra!|cra, gracida
+        Mouse|topo, topolino, sorcio, topi|Squit!|squit, piip
+        Lion|leone, leonessa, leoncino, leoni|Roar!|ruggito, grr, ruggisce
+        Bee|ape, bombo, ape operaia, api|Bzzz!|bzz, bzzz
+        Wolf|lupo, lupa, lupetto, lupi|Auuu!|auu, uhuu
+        Bird|uccello, uccellino, passero, pettirosso, uccelli, passerotto|Cip cip!|cip, cinguetta, pio
+        Rabbit|coniglio, coniglietto, coniglia, conigli|
+        Bear|orso, orsa, orsetto, orsacchiotto, orsi|Grr!|grr, ringhia
         """;
 
     private const string German = """

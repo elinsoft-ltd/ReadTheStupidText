@@ -70,7 +70,7 @@ onFlowComplete:
       cmd: remove-audio-pack
       id: three-little-pigs
       lang: fa
-# skip-first-run lang=fa is ignored once the install is past first run (the run read the English shelf, translated=False): the set-language hook switches the screens (voice=0: no voice-pack start, as in past-roar).
+# skip-first-run lang=fa is ignored once the install is past first run (the run read the English shelf, translated=False): the set-language hook switches the screens (voice=0 is ignored: Dino has no voice pack, as in past-roar).
 - launchApp:
     stopApp: false
     arguments:
