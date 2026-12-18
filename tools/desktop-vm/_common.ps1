@@ -48,30 +48,37 @@ function Get-TopMemoryUsers {
     return @($groups | Sort-Object GB -Descending | Select-Object -First $Top)
 }
 
-# The memory the VM needs from the host: its configured startup memory (the value the refresh restores to), else the build's size; plus the headroom.
+# The memory a VM of this size needs from the host: its startup memory plus the headroom.
 function Get-StartMemoryNeedMB {
-    $bytes = $script:VmMemoryBytes
-    try { $bytes = (Get-VMMemory -VMName $script:VmName -ErrorAction Stop).Startup } catch { }
-    return [int]($bytes / 1MB) + $script:StartHeadroomMB
+    param([long] $Bytes)
+    return [int]($Bytes / 1MB) + $script:StartHeadroomMB
 }
 
-# Fails (throws the plain line) before the VM is restored or started and before any state changes. A running VM already holds its memory: skipped with a log line.
+# The existing VM's configured startup memory (what a restart of that VM takes), else the build's size.
+function Get-VmStartupBytes {
+    try { return [long](Get-VMMemory -VMName $script:VmName -ErrorAction Stop).Startup } catch { return [long]$script:VmMemoryBytes }
+}
+
+# Fails (throws the plain line) before anything changes. -Bytes is the size of the VM about to be started. A VM that holds memory already: skipped with a log line.
 function Assert-HostMemoryForVm {
-    if (Test-VmIsRunning) { Write-Host "Free-memory check skipped: '$($script:VmName)' is already running (it already holds its memory)."; return }
-    $problem = Get-HostMemoryProblemForVm
+    param([long] $Bytes)
+    if (Test-VmHoldsMemory) { Write-Host "Free-memory check skipped: '$($script:VmName)' is not Off or Saved (it holds its memory, or is about to be deleted)."; return }
+    $problem = Get-HostMemoryProblemForVm -Bytes $Bytes
     if ($problem) { throw $problem }
     Write-Host "Free-memory check ok: needs $($script:LastMemoryNeedMB) MB, $($script:LastMemoryFreeMB) MB free."
 }
 
-function Test-VmIsRunning {
-    try { return ((Get-VM -Name $script:VmName -ErrorAction Stop).State -eq 'Running') } catch { return $false }
+# True unless the VM is Off or Saved (Running, Paused, PausedCritical, Starting, Stopping ... all hold their memory). A missing or unreadable VM does not.
+function Test-VmHoldsMemory {
+    try { return ((Get-VM -Name $script:VmName -ErrorAction Stop).State.ToString() -notin 'Off', 'Saved') } catch { return $false }
 }
 
-# Non-throwing (Slice 673 item 5): $null when the VM is Running (its memory returns to the host when it stops, so it can start again), else the same line Get-StartMemoryProblem gives.
-# The shrink asks this once before its first change; a recovery path never asks (it has nothing to fall back to).
+# Non-throwing (Slice 673 item 5): $null when the VM holds memory, else the same line Get-StartMemoryProblem gives for a VM of -Bytes.
+# Asked only where a run makes its own first, planned VM start (the refresh, the full build, the shrink); never on a recovery path.
 function Get-HostMemoryProblemForVm {
-    if (Test-VmIsRunning) { return $null }
-    $script:LastMemoryNeedMB = Get-StartMemoryNeedMB
+    param([long] $Bytes)
+    if (Test-VmHoldsMemory) { return $null }
+    $script:LastMemoryNeedMB = Get-StartMemoryNeedMB -Bytes $Bytes
     $script:LastMemoryFreeMB = [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1KB)   # FreePhysicalMemory is in KB
     return Get-StartMemoryProblem -NeedMB $script:LastMemoryNeedMB -FreeMB $script:LastMemoryFreeMB -TopUsers (Get-TopMemoryUsers)
 }
@@ -201,13 +208,13 @@ function New-VmSession {
 }
 
 function Restore-CleanCheckpoint {
-    param([switch] $Start, [switch] $Quiet, [switch] $SkipMemoryCheck)   # -SkipMemoryCheck: a recovery path (the shrink's read-back) tries Start-VM, never refuses on a pre-check
+    param([switch] $Start, [switch] $Quiet)
     $vm = Get-VM -Name $script:VmName -ErrorAction Stop
     if ($vm.State -notin 'Off', 'Saved') { Stop-VM -Name $script:VmName -TurnOff -Force }
     $snap = Get-VMCheckpoint -VMName $script:VmName -Name $script:CheckpointName -ErrorAction SilentlyContinue
     if (-not $snap) { throw "Checkpoint '$($script:CheckpointName)' not found. If a refresh was interrupted, run New-TestVm.ps1 -UpdateOnly: it repairs the checkpoint names. Otherwise rebuild with New-TestVm.ps1 -Force." }
     Restore-VMCheckpoint -VMCheckpoint $snap -Confirm:$false
-    if ($Start) { if (-not $SkipMemoryCheck) { Assert-HostMemoryForVm }; Start-VM -Name $script:VmName | Out-Null }   # Slice 673 item 5: the plain line instead of Hyper-V's 0x800705AA; the VM is already restored and Off, so the 'clean' is untouched
+    if ($Start) { Start-VM -Name $script:VmName | Out-Null }
     if (-not $Quiet) { Write-Host "VM restored to checkpoint '$($script:CheckpointName)'." }
 }
 

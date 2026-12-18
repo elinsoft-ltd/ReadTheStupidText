@@ -50,7 +50,8 @@ function Wait-CheckpointMerge { param($KeepCheckpoint) }
 function Get-ChainBytes { return (Get-Item $script:w.Disk).Length }
 function Get-FreeBytes([string]$path) { return $script:w.Free }
 function Stop-VmGracefully { $script:w.State = 'Off' }
-function Get-HostMemoryProblemForVm { return $script:w.MemoryProblem }   # Slice 673 item 5: the real helper reads the host; covered in test-refresh-memory.ps1
+function Get-VmStartupBytes { return 6GB }
+function Get-HostMemoryProblemForVm { param([long] $Bytes) return $script:w.MemoryProblem }   # Slice 673 item 5: the real helper reads the host; covered in test-refresh-memory.ps1
 function Stop-VmHard { $script:w.State = 'Off' }
 function Use-Failure([string]$Where) {
     if ($script:w.Fail[$Where] -gt 0) { $script:w.Fail[$Where]--; throw "$Where boom" }
@@ -277,7 +278,6 @@ Remove-World
 # ---- 9. Stop-VmGracefully handles Saved and Paused, and warns on the power cut (review pass 7 finding 3)
 . ([scriptblock]::Create((Get-FunctionText 'Stop-VmGracefully', 'Wake-VmForShutdown')))
 function Get-VM { [CmdletBinding()] param($Name) return [pscustomobject]@{ State = $script:w.State } }
-function Assert-HostMemoryForVm { }   # Slice 673 item 5: the real check reads the host's memory; covered in test-refresh-memory.ps1
 function Resume-VM { param($Name) $script:w.Log += 'resume'; $script:w.State = 'Running' }
 function Start-VM { [CmdletBinding()] param($Name) if ($script:w.StartFails) { throw 'cannot restore' }; $script:w.Log += 'start'; $script:w.State = 'Running' }
 function Remove-VMSavedState { param($VMName) $script:w.Log += 'drop-saved'; $script:w.State = 'Off' }
