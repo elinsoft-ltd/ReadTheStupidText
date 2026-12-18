@@ -36,12 +36,12 @@
     },
     {
       "id": "music",
-      "duration": 12.4,
+      "duration": 8,
       "captions": [
         { "at": 0, "until": 2.6, "html": "Need <em>background music?</em>" },
         { "at": 2.8, "until": 6, "html": "Select from the list, <em>or use your own</em>" }
       ],
-      "clips": [{ "src": "assets/video/music.mp4", "at": 0, "duration": 12.4 }]
+      "clips": [{ "src": "assets/video/music.mp4", "at": 0, "duration": 8 }]
     }
   ]
 }

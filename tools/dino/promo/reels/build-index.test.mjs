@@ -12,7 +12,8 @@ const timeline = loadTimeline();
 const cues = loadCues();
 
 test('index.html on disk is what build-index.mjs writes (run `node build-index.mjs` after editing timeline.json or cues.json)', () => {
-  assert.equal(readFileSync(join(HERE, 'index.html'), 'utf8'), indexHtml(timeline, cues));
+  // a Windows checkout with core.autocrlf holds index.html with CRLF; the generator writes LF (the repo stores LF), so compare without the carriage returns
+  assert.equal(readFileSync(join(HERE, 'index.html'), 'utf8').replace(/\r\n/g, '\n'), indexHtml(timeline, cues));
 });
 
 test('scenes follow each other with no gap, start on a beat or an eighth note of the music and add up to the reel', () => {
@@ -64,7 +65,7 @@ test('every voice is heard while its scene is on screen', () => {
   const where = Object.fromEntries(cues.voices.map((v) => [v.id, [scene(v.start), scene(v.end - 0.01)]]));
   assert.deepEqual(where.pigs, ['pigs', 'pigs']);
   assert.deepEqual(where['lion-de'], ['lion', 'lion']);
-  assert.deepEqual(where.giant, ['jack', 'jack']);
+  assert.deepEqual(where['jack-read'], ['jack', 'jack']);
 });
 
 test('a whoosh just before every cut and the action sounds inside the reel', () => {

@@ -26,8 +26,7 @@
       "id": "jack",
       "duration": 12.4,
       "segments": [
-        { "recording": "jack-916", "from": 3.6, "to": 12 },
-        { "recording": "jack-916", "from": 12, "to": 12.04, "hold": 3.96 }
+        { "recording": "jack-916", "from": 13, "to": 13.0334, "hold": 12.3667, "cover": { "x": 240, "y": 1368, "w": 600, "h": 120, "color": "0xFEF7E7" } }
       ]
     },
     {
@@ -40,10 +39,10 @@
     },
     {
       "id": "music",
-      "duration": 12.4,
+      "duration": 8,
       "segments": [
-        { "recording": "music-916", "from": 0.8, "to": 9, "cover": true },
-        { "recording": "music-916", "from": 21.4, "to": 25.6, "cover": true }
+        { "recording": "music-916", "from": 0.8, "to": 6.8, "cover": true },
+        { "recording": "music-916", "from": 22, "to": 24, "cover": true }
       ]
     }
   ]

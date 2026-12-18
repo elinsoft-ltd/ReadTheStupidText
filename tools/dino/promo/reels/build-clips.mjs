@@ -30,7 +30,11 @@ export const clipFrames = (clip) => (clip.segments ?? []).reduce((sum, s) => sum
 export function segmentFilter(seg, n, label, cover) {
   const parts = [`[${n}:v]trim=start_frame=${frames(seg.from)}:end_frame=${frames(seg.to)}`, 'setpts=PTS-STARTPTS', 'scale=1080:1920'];
   if (seg.hold) parts.push(`tpad=stop_mode=clone:stop=${frames(seg.hold)}`);
-  if (seg.cover) parts.push(`drawbox=x=${cover.x}:y=${cover.y}:w=${cover.w}:h=${cover.h}:color=${cover.color}:t=fill`);
+  if (seg.cover) {
+    // `cover: true` uses the file's default box (the countdown chip); an object is that segment's own box (the Jack player's "no sound" label).
+    const box = typeof seg.cover === 'object' ? seg.cover : cover;
+    parts.push(`drawbox=x=${box.x}:y=${box.y}:w=${box.w}:h=${box.h}:color=${box.color}:t=fill`);
+  }
   return `${parts.join(',')}[${label}]`;
 }
 
