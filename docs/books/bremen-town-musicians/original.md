@@ -37,8 +37,7 @@ else: no film, cartoon, musical or modern picture book.
 ## What the Dino book changed
 
 The book follows Hunt's text scene by scene and line by line (owner, 2026-12-17: "dont change stories on your own unless it breaks my
-rules"). Fire near the characters and breaking glass are allowed and kept as in the source: the glass clatters as the animals burst in,
-the robbers take them for a ghost, the animals put out the light, the cat sleeps on the hearth by the warm ashes, and the robber lights
+rules"). Fire near the characters is allowed and kept as in the source: the animals burst in through the window, the robbers take them for a ghost, the animals put out the light, the cat sleeps on the hearth by the warm ashes, and the robber lights
 a candle by holding a match to the cat's eyes, taking them for coals. Every difference from the source, with the rule that forces it:
 
 - **Nobody is to be killed, drowned or cooked (rule 1, Decision 130).** The donkey's master "began to consider how he might best save
@@ -54,6 +53,10 @@ a candle by holding a match to the cat's eyes, taking them for coals. Every diff
   brayed" (in the air). In the robber's report the witch "scratched my face with her long claws" becomes "spat at me", the man "with a
   knife, who stabbed me in the leg" becomes "who jumped at me", and the black monster "who beat me with a wooden club" becomes "who
   roared at me".
+- **The window does not break (the owner's own wish, 2026-12-18).** The source's "they burst through the window into the room, so that
+  the glass clattered!" becomes "they pushed the window so hard that it flew open, bang, clack, against the walls, and in they burst!":
+  the window swings open inwards and bangs against the walls on both sides, and that din frightens the robbers; no glass breaks. In
+  Farsi «بعد پنجره رو چنان هُل دادن که چارطاق وا شد و تَق‌تَق خورد به دیوارا، و پریدن تو اتاق!» (was «شیشه‌ها جرینگ‌جرینگ ریختن»).
 - **The judge's call** "Bring the rogue here to me!" is "Bring that rascal to me!", in Farsi «اون بدجنس رو بیارید پیش من!» (owner's
   wording, 2026-12-17).
 - **The 18-page, 60-word limits** cut a few lines that carry no scene: Donkey's "we had better get up and go on, for the shelter here is

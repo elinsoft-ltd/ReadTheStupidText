@@ -6,18 +6,20 @@ Store story (stem `bremen-town-musicians`, id `a3fd4f4e34644e82a14cd037b9aec402`
 (tale 27 since 1819), read in the 1857 German and Margaret Hunt's 1884 English. The source text, where it came from and why it is public
 domain everywhere are in `docs/books/bremen-town-musicians/original.md`.
 
-**Status (2026-12-17): `transcribed`.** English text and the Farsi translation (`translations/fa.json`, with the speaker-first line
-entries written by `speaker-first-lines`) are written for the owner to read; the other 13 languages wait for the owner's approval of the
-English and Farsi. `titles.json` is written already because `check --stage text` needs it. No pictures or character sheets yet: **every
-page, the cover and the back cover need a new picture.**
+**Status (2026-12-18): all 18 pages, the front cover and the back cover are drawn and passed the independent review (2026-12-18).** The
+text, the Farsi translation and the other 13 languages are written (page 11's window line changed on 2026-12-18, see *Follows the Grimm
+tale*). Character sheets, line-up and places are in `characters/`; print-size copies are in `high-res/` (LFS). The book waits for the
+owner's final approval.
 
 **18 pages** (a 6-9 book may run up to 26). Pages run 26-60 words.
 
 ## Follows the Grimm tale (owner, 2026-12-17)
 
 The text follows Hunt's 1884 translation of the Grimms, scene by scene and line by line. It changes the source only where a rule forces
-it (the owner: "dont change stories on your own unless it breaks my rules"); fire near the characters and breaking glass are allowed.
-Kept from the source: the glass clattering as the animals burst in, the robbers taking them for a ghost, the light put out, the cat on
+it (the owner: "dont change stories on your own unless it breaks my rules"), or where the owner asks; fire near the characters is allowed.
+The owner's own wish (2026-12-18): the window is not broken; the animals push it open inwards so hard that it flies open and bangs
+against the walls on both sides, and the noise frightens the robbers (the source has the glass clattering).
+Kept from the source: the animals bursting in through the window, the robbers taking them for a ghost, the light put out, the cat on
 the hearth by the warm ashes, the robber's candle and the match he holds to the cat's eyes (taking them for coals), the dog behind the
 back door, the robber's report of a witch, a man by the door, a black monster and a judge, and the source's own last line. The changes,
 each with its rule, are listed in `docs/books/bremen-town-musicians/original.md`, *What the Dino book changed*: nobody is to be killed,
@@ -36,7 +38,7 @@ drowned or cooked, nobody is scratched, bitten, kicked, stabbed or beaten, nothi
   spitting (never scratching).
 - **Rooster** crows his loudest because a young rooster is coming and they say he is too old. From the treetop he sees the light; he
   sleeps on a roof beam and crows when the noise wakes him.
-- **The Captain** leads the robbers. After midnight he thinks they ran too fast and sends one robber back. Never cruel, no weapon.
+- **The Captain** leads the robbers. After midnight he thinks they ran too fast and sends one robber back. Never cruel; he looks like a (funny) robber: a floppy black hat, a scarf over his chin and neck, a big dagger in his belt and a bulging sack with a gold coin spilling out.
 - **The Robber** (unnamed, as in the source) goes back alone, lights a candle with a match from the "coals", runs at every fright and tells
   the Captain a wildly wrong tale of a witch, a man, a monster and a judge.
 - **Donkey's master** (page 1, never speaks) and **the other robbers** never speak.
@@ -45,7 +47,7 @@ drowned or cooked, nobody is scratched, bitten, kicked, stabbed or beaten, nothi
 
 Narrated as in the source ("Donkey brayed, Dog barked, Cat meowed and Rooster crowed", page 11; "Donkey kicked up his heels and brayed",
 page 16). Rooster's only spoken sound is "Cock-a-doodle-doo!" (page 16). Farsi: «عَرعَر»، «هاپ‌هاپ کرد» (never «پارس کرد», owner 2026-12-17)، «میو»، «قوقولی قوقول» (owner, 2026-12-17; never «قوقولی قوقو»; one spelling,
-with a space), the cat's spitting «فیش‌فیش‌کنون», the glass «جرینگ‌جرینگ».
+with a space), the cat's spitting «فیش‌فیش‌کنون», the window banging open «تَق‌تَق» (it flies open «چارطاق وا شد»; page 11).
 
 ## Speakers and animals
 
@@ -103,13 +105,13 @@ friendly; they walk on four legs (the Rooster on two), never upright like people
 - **Donkey's master (page 1, never speaks):** a plump man with rosy cheeks and a short brown beard, a **white flour-dusted apron** over a
   blue shirt, rolled sleeves, a **flat brown cap**. Seen small in the mill door.
 - **The Captain:** the tallest robber; a **bushy black beard**, thick eyebrows, a big nose; a **wide-brimmed black hat with a floppy brim**,
-  a **red jacket** with brass buttons, black trousers tucked into tall black boots. **No weapon of any kind.**
+  a **red jacket** with brass buttons, black trousers tucked into tall black boots. A **dark red scarf over his chin and neck** (pulled up below the nose, never covering the eyes), a **big dagger in his belt** (a picture-book dagger, never drawn out, no blood) and a **bulging brown sack over one shoulder with a gold coin spilling out**.
 - **The Robber (sent back):** the smallest, skinniest robber, young; messy **ginger hair**, freckles, big ears; a **green knitted cap**, a
-  patched brown jacket, baggy grey trousers and **boots too big for him**. No weapon. The only green cap among the robbers: it tells him
+  patched brown jacket, baggy grey trousers and **boots too big for him**. He carries a **small dagger in his belt**, a **short wooden cudgel** and a **bulging sack with a gold coin spilling out**. The only green cap among the robbers: it tells him
   apart. Prop on page 15: one candle and one match.
 - **The other robbers (3, never speak):** one round and bald with a black moustache in a grey jacket, one long and thin with a pointy
   brown beard in a mustard jacket, one stocky with a curly red beard in a blue jacket; brown or grey caps (never green, never a floppy
-  black hat). No masks, no weapons. With the Captain and the Robber the gang is **five robbers**.
+  black hat). Each carries a **bulging sack with a gold coin spilling out**; the round bald one and the stocky one also a **wooden cudgel**, the long thin one a **small dagger in his belt**. No masks. With the Captain and the Robber the gang is **five robbers**.
 
 ## Places (the same in every picture)
 
@@ -122,18 +124,18 @@ friendly; they walk on four legs (the Rooster on two), never upright like people
   midnight, the robbers among the trees, the house far off).
 - **The robbers' house:** a small **half-timbered cottage** (white plaster, dark wooden beams) with a mossy roof, a front window with
   small glass panes, a front door and a **back door**, a small yard with a **heap of straw** and a wooden fence, deep in the forest. Inside:
-  one big kitchen room with a long wooden table and benches, shelves with pots and jugs, a **stone hearth** with a heap of grey ashes
+  one big kitchen room with a long wooden table and benches (the table laid with a feast, sacks of gold coins, silver cups and plates; **daggers hung on the wall**), shelves with pots and jugs, a **stone hearth** with a heap of grey ashes
   glowing faintly orange, and roof **beams** overhead. Pages 9-13, 15, 16, 18, back cover.
 
 ## Picture plan
 
 Every page: **the bottom 32% is scene, every character whole above 68%** (the scene there is road, grass, forest floor, the yard's
 straw and earth or the kitchen's wooden floor, never a plain empty strip). No text, letters, words, sound effects or writing anywhere.
-No weapons. Nobody is hurt, cut, burned or bitten; the robbers look silly and startled, never scary. Every picture is new.
+Robbers look like robbers (sacks of gold, daggers in belts, cudgels; never drawn out, never swung at anyone). Nobody is hurt, cut, burned or bitten; the robbers look silly and startled, never scary. Every picture is new.
 
 | Page | One action (who, count, where, when) | Picture |
 | --- | --- | --- |
-| Cover | Made by the `dino-cover` skill (5 ideas for the owner first). Suggested: the four friends in their tower at the robbers' lit window at night. 4 characters | new |
+| Cover | Made by the `dino-cover` skill from 5 ideas; **the owner picked idea 2 (2026-12-18): the tower of four animals (Donkey, Dog, Cat, Rooster) singing at night under a big moon, with the title and "Brothers Grimm" on it.** 4 characters | new |
 | 1 | Morning, the mill: Donkey (1) trots away down the dirt road towards Bremen, head high and hopeful; his master (1) stands small in the mill door behind. 2 characters | new |
 | 2 | Late morning, the country road by the big oak: Dog (1) lies by the road, tongue out, gasping; Donkey (1) bends his head down to him, curious. 2 characters | new |
 | 3 | Midday, the country road: Donkey (1) and Dog (1) walk on side by side, Dog wagging his tail and looking up at Donkey. 2 characters | new |
@@ -144,15 +146,15 @@ No weapons. Nobody is hurt, cut, burned or bitten; the robbers look silly and st
 | 8 | Night, moonlight, the forest at the big oak: Donkey (1) and Dog (1) lie at its foot, Cat (1) on a low branch, Rooster (1) at the very top points a wing at a tiny warm light far away between the trees. 4 characters | new |
 | 9 | Night, outside the robbers' house: Donkey (1) looks in at the brightly lit window (front hooves on the ground, head at the sill); Dog (1), Cat (1) and Rooster (1) wait behind him, Rooster looking up at Donkey. Through the window, small: robbers at a table full of food. 4 characters plus the robbers seen small through the window (5) | new |
 | 10 | Night, outside the lit window: the animal tower, Donkey (1) with front hooves on the window ledge, Dog (1) on his back, Cat (1) on Dog, Rooster (1) on Cat's head; all four look at each other, ready. 4 characters | new |
-| 11 | Night, the lit kitchen: the animal tower (4) bursts in through the window, mouths wide; bits of window glass fly and tinkle around them in the air, nobody cut; the five robbers (5: the Captain holding his hat on his head, the Robber with his green cap on, three more) leap up from the table and run out of the door into the dark, arms up, startled and silly. 9 characters | new |
-| 12 | Night, the kitchen lit by the hearth and a lamp on the table: Donkey (1), Dog (1), Cat (1) and Rooster (1) sit round the long table eating hungrily, Dog chewing a big meaty bone. 4 characters | new |
+| 11 | Night, the lit kitchen: the animal tower (4) bursts in through the window, mouths wide; the two window casements have swung open INWARDS and slammed against the wall on each side (whole, unbroken, every pane intact, a few cartoon motion lines at the hinges, no glass flying); the five robbers (5: the Captain holding his hat on his head, the Robber with his green cap on, three more) leap up from the table and run out of the door into the dark, arms up, startled and silly. 9 characters | new |
+| 12 | Night, the kitchen lit by the hearth and a lamp on the table: Donkey (1), Dog (1), Cat (1) and Rooster (1) sit round the long table eating hungrily, Dog chewing a big meaty bone; behind them the window stands wide open inwards, both casements whole against the wall, no broken glass anywhere. 4 characters | new |
 | 13 | Night, the house cut away like a doll's house, the light out, moonlight: Donkey (1) asleep on the straw in the yard, Dog (1) asleep behind the back door, Cat (1) curled asleep on the hearth by the warm, faintly glowing ashes, Rooster (1) asleep on a roof beam. 4 characters | new |
 | 14 | After midnight, the forest, the dark house small and far off between the trees: the Captain (1) points towards it and sends the Robber (1) off; the other three robbers (3) peek from behind tree trunks. 5 characters | new |
 | 15 | After midnight, the dark kitchen: the Robber (1), a candle in one hand, holds a match towards Cat's (1) two glowing eyes on the hearth, taking them for coals; Cat springs up at his face, spitting, back arched, tail puffed. Nobody touches yet; no flame touches anyone. 2 characters | new |
 | 16 | After midnight, the moonlit yard: the Robber (1) runs across the yard past the straw heap, his green cap still on his head; Dog (1) barks from the back door, Donkey (1) kicks up his heels in the air and brays well behind him (never touching him), Rooster (1) crows from the roof. 4 characters | new |
 | 17 | Night, the forest: the Robber (1), out of breath, waves his arms as he tells his tale; the Captain (1) and the other three robbers (3) listen with eyes as round as plates. 5 characters | new |
 | 18 | Morning, the robbers' cottage in the sunny forest: Donkey (1), Dog (1), Cat (1) and Rooster (1) at home together by the door, happy and settled, the cottage behind them. 4 characters | new |
-| Back cover | Made by the `dino-cover` skill. Suggested mood **bedtime**: the robbers' cottage at dusk fills the picture (white plaster and dark beams, mossy roof; the plain cottage wall is the calm middle third), a few stars and a pale crescent moon above the roof; Donkey (1), Dog (1), Cat (1) and Rooster (1) asleep, curled up small together on the straw heap in the bottom-right corner. No robbers, no words. 4 characters | new |
+| Back cover | Made by the `dino-cover` skill; **owner-approved 2026-12-18** (dusk cottage, the four animals asleep on straw, no text). Mood **bedtime**: the robbers' cottage at dusk fills the picture (white plaster and dark beams, mossy roof; the plain cottage wall is the calm middle third), a few stars and a pale crescent moon above the roof; Donkey (1), Dog (1), Cat (1) and Rooster (1) asleep, curled up small together on the straw heap in the bottom-right corner. No robbers, no words. 4 characters | new |
 
 Check (dino-storytelling section 4):
 
@@ -169,8 +171,9 @@ Notes for the illustrator:
 - **The tower (pages 10, 11, cover):** Donkey stands on his back legs only as far as the window ledge needs (front hooves on the ledge);
   Dog stands on Donkey's back, Cat on Dog's back, Rooster on Cat's head. Everyone balanced and cheerful, nobody falling. Keep the tower
   whole above the 68% line by drawing it smaller and further back.
-- **Glass (page 11):** small bits of glass fly and tinkle in the air as in a cartoon; no animal or robber is cut, no blood, nobody on the
-  floor.
+- **The window (pages 11, 12; owner, 2026-12-18):** nothing breaks. The window is a pair of casements hinged at the sides that open
+  INWARDS into the kitchen; on page 11 they have flown open and banged against the wall on both sides (motion lines, no glass bits, no
+  splinters), on page 12 they stand open, whole and unbroken. No animal or robber is hurt, nobody on the floor.
 - **Fire (pages 8, 12, 13, 15):** a far-off lit window (8), a warm hearth and a table lamp (12), faintly glowing ashes by the sleeping cat
   (13), and the Robber's candle and match (15) are all fine; no flame ever touches a character, nothing burns.
 - Pages 11, 14, 16, 17: the robbers are funny and startled (arms up, round eyes, hats and caps always on their heads), never terrified,
@@ -180,4 +183,37 @@ Notes for the illustrator:
 
 ## Check results
 
-None yet.
+Setup run, ChatGPT (account name not readable by the tool). All pictures are checked on their small copy or a whole-picture downscale; nothing religious, no rejected picture. (v1 robbers looked like ordinary farmers; redrawn 2026-12-17, see Redraw below.)
+
+- `characters/sheet-donkey-dog.jpg`: pass.
+- `characters/sheet-cat-rooster.jpg`: pass. Note: the Cat looks a bit young; the Rooster is drawn larger than the Cat because each has its own row.
+- `characters/sheet-captain-robber-miller.jpg`: pass, redrawn 2026-12-17 (Captain with dark hat, red scarf over chin, dagger, sack of gold; youngest robber with dagger, cudgel, sack, no candle; miller plain; minor drift: hat dark brown, youngest's boots browner).
+- `characters/sheet-robbers.jpg`: pass, redrawn 2026-12-17 (same three faces and clothes, each with a sack and a spilling coin; bald one a cudgel, thin one a dagger, stocky one a cudgel).
+- `characters/lineup.jpg`: pass, redrawn 2026-12-17 (all ten characters, true relative size, 4:3 landscape).
+- `characters/place-country-road.jpg`: pass (pages 2-5).
+- `characters/place-farmyard.jpg`: pass (pages 6-7).
+- `characters/place-forest-oak.jpg`: pass (pages 8, 14, 17; day, night, dawn).
+- `characters/place-robbers-house-exterior.jpg`: pass (day and night). Note: the back door is not visible.
+- `characters/place-robbers-house-interior.jpg`: pass, redrawn 2026-12-17 on try 2 (try 1 had no daggers on the wall): kitchen, feast table, silver cups, sacks of gold coins, four daggers on wall hooks, hearth with embers, two doors; day and night.
+
+### Redraw (2026-12-17)
+
+The owner said the robbers looked like ordinary farmers. Redrawn with sacks of gold, daggers and cudgels (weapons are allowed; no blood, nobody hurt): `sheet-robbers`, `sheet-captain-robber-miller`, `lineup`, `place-robbers-house-interior`. The v1 pictures are kept outside the repo as `*-v1.jpg` in the scratchpad folder `bremen-v1`.
+- Not sheeted: the mill (page 1 only).
+
+## Pictures, redraws and review (2026-12-18)
+
+Drawn in ChatGPT through `chatgpt-draw` (log: `docs/books/bremen-town-musicians/picture-log.jsonl`, which records every try but no verdicts). All 18 pages, the cover (`cover.jpg`, `cover-thumb.jpg`) and the back cover (`back-cover.jpg`) passed the independent review on 2026-12-18; every page is checked on its small copy, nothing religious, nobody hurt. The print-size copies are in `high-res/`.
+
+Redraw rounds on 2026-12-18 (pages 8, 9, 10, 11, 12, 14 and 15; the approved look of the other pages was kept):
+- Pages 9, 10, 11, 12 and 14: **five robbers, each once** (Captain, Robber, three more), none doubled or missing.
+- Pages 11 and 12: the window **swings inwards, both casements whole, every pane intact**, no broken glass (owner's wish).
+- Pages 9 and 10: **Donkey has both front hooves on the sill** of the window.
+- Cat's mouth is **plain pink, no teeth**.
+- Page 15: the Robber is **beardless** (the Captain keeps the beard).
+- **Boots stay above the 73% line**, every character whole above the bottom strip.
+
+Non-blocking notes from the review (not redrawn):
+- Page 14's chimney is plain stone where pages 9 and 10 show brick.
+- Pages 1-5 reuse the same clover-and-daisy strip along the bottom.
+- Page 15's wall shows two daggers where page 13 shows four.

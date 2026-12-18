@@ -50,7 +50,7 @@ Dog thought a few bones with meat on them would do him good, so they followed th
 
 So they made a plan to drive the robbers away. Donkey stood with his front feet on the window ledge, Dog jumped on his back, Cat climbed on Dog, and Rooster perched on Cat's head.
 ---
-At a signal, they made their music all together: Donkey brayed, Dog barked, Cat meowed and Rooster crowed. Then they burst through the window into the room, and the glass clattered! The robbers jumped up, sure that a ghost had come in, and ran off into the forest in a great fright.
+At a signal, they made their music all together: Donkey brayed, Dog barked, Cat meowed and Rooster crowed. Then they pushed the window so hard that it flew open, bang, clack, against the walls, and in they burst! The robbers jumped up, sure that a ghost had come in, and ran off into the forest in a great fright.
 ---
 The four friends sat down at the table, well pleased with what was left, and ate as if they would have nothing more for a month.
 ---
