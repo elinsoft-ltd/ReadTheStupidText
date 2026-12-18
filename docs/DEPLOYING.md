@@ -223,7 +223,7 @@ fails closed. In this order, once:
 
 1. **Before the merge deploys the Worker:** run `npx wrangler d1 execute dino-stats --remote --file worker/schema/sonos-homes.sql` (safe to run twice; `wrangler login` needs `d1 (write)`).
 2. Merge (Workers Builds deploys). From then on the anonymous Slice 283 calls (no login token) fault with `Client.AuthTokenExpired`, so the sandbox integration must be switched at once.
-3. In the Sonos developer portal, set the sandbox integration's authentication to **AppLink** (same SMAPI endpoint `https://dinoreader.sirous.uk/sonos`; no extra URL fields: the Worker answers `getAppLink` with the Dino link page and the `dinoreader://sonos-link` app link). Then rerun the Sonos Self Test.
+3. In the Sonos developer portal, set the sandbox integration's Authentication Method to **OAuth** (the portal has no option named AppLink) with the Redirect `https://dino.elinsoft.co.uk/dino/sonos-link.html`, SMAPI endpoint `https://dino.elinsoft.co.uk/sonos`, then Service Configuration > Send (the Worker answers `getAppLink` with the Dino link page and the app link; as of 2026-12-18 the Sonos Android app still opened nothing, see Slice 479 item C2). Then rerun the Sonos Self Test.
 4. Ship the Dino app build that carries the Link screen (the app link `dinoreader://sonos-link?code=...` is handled from that build on); a phone without it is sent to its store page.
 5. Check from the S21: add the service in the Sonos app, the Dino app opens on the Link screen, Connect, back in Sonos the root shows "Story language: ...".
 
