@@ -4,9 +4,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 **Only what can be tested stays here** (the user, 2026-11-08: "keep only whatever I can test"). Each line starts with who tests it: **You** (the user: the iPhone, the S21 by hand, the Echo, the Sonos, an English or Farsi read, a decision or account only you hold) or **Device** (Claude, on the Android emulator or tablet AVD, the S21 by script, or the Windows VM). Checks nobody here can test were removed; behaviours only real use shows are watched in production data instead; checks that need the user's ear are listening-page slices 330-343. All three lists are in the [record](notes/2026-11-08-unverified-triage.md). Earlier on 2026-11-08: triaged 2026-11-08: 106 lines removed as replaced, already done, proven in production or not a check; the real gaps moved to [Slice 316](slices/316-unverified-triage-gaps.md); the Slice 43-95 lines that were still open moved here from [outstanding-older](notes/2026-10-25-outstanding-older.md) ([record](notes/2026-11-08-unverified-triage.md)). The 2026-11-08 device run (emulator, S21, VM) passed 49 more and the user's iPhone session 2 more; same record.
 
+**Read The Stupid Text dropped 2026-12-18** (owner: "w the fuck the lines are parked?! the fucking project is dead! I might even delete it! drop any work relevant to RTST part! I only care about dino!"): 25 RTST-only check lines were removed from this file, and the 30 `[phone]` checks in the old RTST note are not to be run either. Nothing is listed, run or chased for RTST.
+
 ## For the owner
 
-*Slice 519 (2026-12-06): these are the only lines that become "Needs you" cards. Each groups one sitting; the detail of every check is the line of the same slice below, tagged `**For the owner (<group>):**`, which makes no card of its own. Claude's own checks (S21 by script, emulator, Windows VM, curl, Chrome, CI and store read APIs) were re-tagged `[phone]`, `[cloud]`, `[chrome]` or `[session]`; RTST lines are `**Parked (RTST, Slice 507):**`.*
+*Slice 519 (2026-12-06): these are the only lines that become "Needs you" cards. Each groups one sitting; the detail of every check is the line of the same slice below, tagged `**For the owner (<group>):**`, which makes no card of its own. Claude's own checks (S21 by script, emulator, Windows VM, curl, Chrome, CI and store read APIs) were re-tagged `[phone]`, `[cloud]`, `[chrome]` or `[session]`.*
 
 *Hands-on page (2026-12-18, after the owner said "I dont know how to test 3. give me a page with actions 1 by 1 where I can click done! or write a text if something can fail or should be checked"): a private checklist page, https://claude.ai/artifact/8QmQ14iaNjzczt6tcxuhNx ("Dino hands-on checks"), holds 92 of the 112 open `**For the owner (<group>):**` lines as plain numbered steps with Done / It failed and a note. A session reads the owner's ticks and notes from the page's database (collection `results`, document id `u<line number on 2026-12-18>`), then strikes the matching lines here with his note and the date. The other 19 lines were struck or retagged `[chrome]` or `[session]` on 2026-12-18 (see each line).*
 
@@ -39,57 +41,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 520: feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
 - [owner] ~~ClaudeSkills checks are off: the owner disabled the `tests` and `tests-windows` workflows (`disabled_manually`, read 2026-12-08 15:04Z, https://github.com/ashkansirous/ClaudeSkills/actions); ClaudeSkills PRs (#666 merged; #671 open) merge on the local suite. No billing step is needed while they stay off.~~ Done 2026-12-16: read live, `gh workflow list` for ashkansirous/ClaudeSkills shows `tests` and `tests-windows` disabled_manually; a status note, no action is waiting.
-
-## Read The Stupid Text
-
-*Parked, maintenance mode (Slice 507, owner 2026-12-05): no RTST device check is run or chased; the lines below stay as they are. The 21 `[phone]` checks that were here, and 9 RTST-only `[phone]` checks that sat under the Dino Reader and Shared headings, moved verbatim to [notes/2026-12-09-rtst-parked-phone-checks.md](notes/2026-12-09-rtst-parked-phone-checks.md) (Slice 551).*
-
-### Slice 342: Farsi ezafe override ([slice](slices/342-farsi-voice-pack.md), [343](slices/343-four-farsi-voices.md))
-- [owner] **Parked (RTST, Slice 507; the same ear check for Slice 343 is in the Farsi group):** second listen to `D:\ReadTheStupidText-worktrees\reviews\s342-ezafe\fa-ganji_adabi-1-after.wav`: it should say "hale shoma" (and the other 11 WAVs there, four voices x three lines, should sound as before).
-- [owner] **Parked (RTST, Slice 507; Ganji Adabi and Gyro are RTST voices, Dino's Farsi default is Mana; moved off the owner's page 2026-12-18):** re-listen, comma fix built in Slice 343, PR #1422: an Arabic comma is now put at text-prep time after «صبح» before «یک» (Ganji, Gyro), after «روز» before «صبح» (Gyro) and after «دفتر» before «خرید» when «خرید» ends the clause (Gyro). Owner-reported in the third listen, one voice per pair: «صبح، یک» heard ok on Ganji only, «روز، صبح» on Gyro only, «دفتر، خرید» on Gyro only (the zero-width non-joiner also fixed the first and third; Ganji Adabi and Mana were right without a comma); the pairs are not heard on the other voices. Listen that "sobh yek", "rooz sobh" and "daftar kharid" no longer get an extra ezafe, and that other sentences read as before. The chained «روز صبح یک» (two commas, in no book yet) is unheard: say if it sounds choppy.
-
-### Slice 373: RTST voice rows RT1 and RT2 ([slice](slices/373-rtst-voice-rows-rt1-rt2.md))
-- [owner] **Parked (RTST, Slice 507):** iOS on a device (iOS only compiled).
-
-### Slice 341: Listening page: Farsi short words never dropped ([slice](slices/341-farsi-short-words-never-dropped.md))
-
-### Slice 345: RTST: the Debug stall hook must block the reader's first-chunk wait ([slice](slices/345-rtst-stall-hook-blocks-reader.md))
-
-### Slice 314: Restore the stall overlay when the person returns to the reader ([slice](slices/314-reader-stall-overlay-after-return.md))
-- [owner] **Parked (RTST, Slice 507):** The iOS stall watcher on device.
-
-### Slice 304: Slice 202 re-review and the InitWait order test ([slice](slices/304-slice-202-rereview-and-initwait-test.md))
-
-### Slice 217: rtst forced update ([slice](slices/217-rtst-forced-update.md))
-
-### Slice 214: rtst phone cold first audio ([slice](slices/214-rtst-phone-cold-first-audio.md))
-
-### Slice 211: play before detection waits for it ([slice](slices/211-play-before-detection-waits-for-it.md))
-
-### Slice 202: reader language change crash ([slice](slices/202-reader-language-change-crash.md))
-- [owner] **Parked (RTST, Slice 507):** iPhone: change the reader language; no crash.
-
-### Slice 201: norwegian pack crash ([slice](slices/201-norwegian-pack-crash.md))
-
-### Slice 190: rtst phone sentence highlight ([slice](slices/190-rtst-phone-sentence-highlight.md))
-
-### Slice 176: whitespace read crash ([slice](slices/176-whitespace-read-crash.md))
-- [owner] **Parked (RTST, Slice 507):** iPhone: reading whitespace-only text does not crash.
-
-### Slice 170: tray panel controls row fits ([slice](slices/170-tray-panel-controls-row-fits.md))
-
-### Slice 160: ios translation parity ([slice](slices/160-ios-translation-parity.md))
-- [owner] **Parked (RTST, Slice 507):** Slice 160 (PR #486): TestFlight translate English to Farsi on iOS, model download progress and Cancel, offline translate after download, Dino typed ... [full text](notes/2026-10-30-outstanding-detail.md#o024) ([slice](slices/160-ios-translation-parity.md))
-
-### Slice 142: rtst windows early start ([slice](slices/142-rtst-windows-early-start.md))
-
-### Slice 141: rtst windows wait indicator ([slice](slices/141-rtst-windows-wait-indicator.md))
-
-### Slice 139: rtst phone early start ([slice](slices/139-rtst-phone-early-start.md))
-
-### Slice 138: rtst phone wait indicator ([slice](slices/138-rtst-phone-wait-indicator.md))
-
-### Slice 99: rtst mobile minimal main page ([slice](slices/99-rtst-mobile-minimal-main-page.md))
 
 ## Dino Reader
 
@@ -674,7 +625,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 432: Dino: drop the unused PDF and Word libraries (PdfPig, OpenXml) from the Android and iOS apps ([slice](slices/432-dino-drop-pdf-word-libraries.md))
 - [phone] The Dino TestFlight build launches and opens a book. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [session] RTST Android opens a PDF on the emulator (no flow exists; a flow that pushes a small PDF is a follow-up). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 453: Dino first-books picker: a cancelled or failed list load must not say "Connect to the internet" ([slice](slices/453-dino-first-books-cancelled-load-copy.md))
 - [phone] With the network back after a failed load (offline or a server error), the first-books list reloads by itself. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -1343,13 +1293,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 393: Feedback loop 2026-11-14-1547 leftovers ([slice](slices/393-feedback-loop-2026-11-14-1547-leftovers.md))
 - [phone] **Device:** item 13: the VM run of `-Check dino-reorder` through its `# after:` chain (the VM needs 8 GB free; 3.2 GB was free). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [phone] **Device:** item 14: the first shot's status bar (10:00, no icons) after `install-debug.ps1 -BuildOnly` for Dino (the 2026-11-18 run stopped at a run-flows cache miss), then the retake of the RTST and Dino phone and tablet shots. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] **Device:** item 14: the first shot's status bar (10:00, no icons) after `install-debug.ps1 -BuildOnly` for Dino (the 2026-11-18 run stopped at a run-flows cache miss), then the retake of the Dino phone and tablet shots. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [session] **Device:** item 23: a macOS run of `store-screenshots.yml` and `dinoreader-ios-sim.yml` (whether the warm-up leaves the driver warm for `maestro test`). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 379: Everything to the latest stable, .NET 11 ([slice](slices/379-everything-to-latest-stable.md))
-- [owner] **Parked (RTST, Slice 507):** RTST cold start on iOS under the scene lifecycle (MT7199 fix; RTST only compiled on CI, Dino's cold start is shown), on an iOS 27 and an older iOS device or simulator; the Debug test hooks firing through `SceneOpenUrl`, `SceneWillConnect` and `SceneOnActivated` in RTST; file "Open in" / share hand-off (none is declared today).
 - [owner] **For the owner (TestFlight):** background audio continuing with the screen locked (Slice 49 / Dino story) on an iPhone; the pack-download paused notification and the downloader's active/inactive stall clock under scenes; a Dino StoreKit purchase sheet presenting.
-- [owner] **Parked (RTST, Slice 507):** `VisionKitDocumentScanner` presenting from `Platform.GetCurrentUIViewController()` in RTST (`reviews/pr-1176-check2.md` #1).
 - [session] **Device:** `store-screenshots.yml` and the iPad 13" / iPhone 6.5" types on the `xcode-27` image: the 2026-11-16 simulator run booted an iOS 27.2 iPhone only. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [phone] **Device:** capture a CoreCLR native crash on the emulator and write its signature into `tools/emulator/speed.ps1`'s launch-crash retry, which still matches only Mono (`TODO(379B device run)`). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** phone `-Variant aot` (`tools/phone`): `PublishReadyToRun` and `PublishTrimmed` on a Debug `dotnet build` may not ReadyToRun-compile, and trimming may strip the Debug test hooks; one `-Build -Variant aot` phone run settles it. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -1390,9 +1338,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] **Device:** item 2: a live read-back of one non-English Microsoft Store listing after certification (the store name in the text; the `pt-br` listing created beside any `pt-pt`; the `submission update` payload shape). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [phone] **Device:** item 16: first install on an unmetered link, turn the link metered mid-download: the standard pack arrives and the log line shows; a brief offline gap must not stop the high-res fetch. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
-### Slice 193: German store listings ([slice](slices/193-german-store-listings.md))
-- [session] **Device:** after the next RTST release's certification, the Partner Center submission shows the German listing with the `docs/store-listings/de.md` text (it replaces the existing `de` listing). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-
 ### Slice 243: Crash reports: everything missing to explain a crash ([slice](slices/243-crash-report-gaps.md))
 - [session] **Device:** a Release iOS build in CI attaches the dSYM zip to its GitHub Release; `tools/crashes/symbolicate` resolves a frame of a test crash (`crash-test`, Slice 227) of that build to a C# method (items 1-2, merged #1122 on unit tests and review only). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [phone] **Device:** the rolling log of a test crash on the Android emulator and an iPhone shows the page, Back and lifecycle lines, and the report carries the new build, UUID, memory and foreground fields (items 5-7). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -1406,16 +1351,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 374: Store listings in 13 more languages ([slice](slices/374-store-listings-13-languages.md))
 
-Machine drafts; none of these holds a push. Each line covers the Dino file (`docs/store-listings/dino/<lang>.md`) and the RTST file (`docs/store-listings/<lang>.md`).
+Machine drafts; none of these holds a push. Each line covers the Dino file (`docs/store-listings/dino/<lang>.md`).
 
 - [session] **Release:** Microsoft Store listings in 13 languages reach both apps' Store pages after the next release (read back with `msstore submission get <id>` after the first release run that calls `store-submit.yml`; check the keys, `pt-br`, no duplicate `fr`/`fr-fr`, and that the run's log shows no `::warning::` from the listing step). Built, not yet run live. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] **For the owner (native read):** Not an owner step yet (2026-12-18): this needs someone who reads Chinese; the owner reads English and Farsi only. Native read of the Chinese (Simplified) store listings (`zh`).
-- [owner] **Parked (RTST, Slice 507):** native read of the RTST Farsi store listing (`docs/store-listings/fa.md`; Google Play and Microsoft Store only, the App Store has no Persian).
 - [owner] **For the owner (Farsi; rewritten for Dino 2026-12-18):** native read of the Dino Farsi store listing in `docs/store-listings/dino/fa.md` (Dino name, subtitle, keywords, Play short and long description, Microsoft search terms; Google Play and Microsoft Store only, the App Store has no Persian).
 
 ### Slice 369: One release workflow per product ([slice](slices/369-release-workflow-per-product.md))
 
-- [session] First RTST-only merge runs only `release-rtst.yml` and cuts only an `rtst-v` tag. (live check 2026-12-08: unreachable: RTST is parked in maintenance mode (Slice 507); no RTST-only merge)
 
 ### Slice 366: Plan split by product ([slice](slices/366-plan-split-by-product.md))
 
@@ -1457,12 +1400,7 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 - [phone] **Device:** That a later edit clears the Review pick on the reader page: no flow step yet. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 291: Store listings and screenshots for both apps ([slice](slices/291-store-listings-and-screenshots.md))
-- [owner] **Parked (RTST, Slice 507; the notes are RTST's `docs/store-listings/<lang>.md`):** A native read (Farsi) of the translated Microsoft Store notes and usage-counts bullets before the Partner Center push.
-- [session] **Device:** Partner Center RTST English read-back after the next RTST release (item 3). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [owner] **Parked (RTST, Slice 507):** A native read of the 14 machine-translated RTST listings (ar, da, de, es, fi, fr, ja, nb, nl, pt, ru, sv, zh, fa), already live on Play and the App Store (fa on Play only).
-- [session] **Device:** The RTST iOS store shots: the RTST flows on all three devices failed in the 2026-11-14 run (`PackStatusLabel is not visible... FAILED`) and have not been retaken. (Dino's iPhone and iPad sets are done, run 43748250465, 2026-11-15.) (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [chrome] **Device:** Whether App Store localizations without screenshots show the en-US set (Apple's docs do not say); read it on the App Store page once Dino is live. (live check 2026-12-08: unreachable: no .claude/live-checks.local.json names a domain)
-- [session] **Device:** The resume path of `store-screenshots.yml` (no job failed in run 43761667169), its `resume_run` input, and the RTST single-flow unit. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [owner] **For the owner (native read):** A native read of the 15 machine-translated App Store subscription texts (Dino; also Slice 384).
 
 ### Slice 297: Slice 267 follow-ups ([slice](slices/297-slice-267-follow-ups.md))
@@ -1514,7 +1452,6 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 ### Slice 241: Faster, quieter device tests ([slice](slices/241-device-test-speed.md))
 - [phone] **Device:** Item 1, crash fail-fast: a flow list with a launch crash prints one FAIL with the crash lines and NOTRUN (naming the crash) for the rest in under one flow's time. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Item 3, timing: a cache-miss run's total is build time, not build plus boot (the `Cache miss` line itself passed on 2026-11-01; the time was not recorded). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **Parked (RTST, Slice 507):** The iOS stall watcher on a device.
 - [phone] **Device:** The `-Split` two-emulator path. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 225: Device-test tooling leftovers, night 2026-10-31-1301 ([slice](slices/225-device-tooling-leftovers-night-2026-10-31-1301.md))
@@ -1559,7 +1496,6 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 
 ### Slice 183: pack downloads keep going when locked ([slice](slices/183-pack-downloads-keep-going-when-locked.md))
 - [owner] **For the owner (TestFlight):** Slice 183 (PR #549): iOS background session on a device (TestFlight); Dino storyteller first-download ask deferral; the dataSync timeout's silent ... [full text](notes/2026-10-30-outstanding-detail.md#o018) ([slice](slices/183-pack-downloads-keep-going-when-locked.md))
-- [owner] **Parked (RTST, Slice 507):** Slice 183: native review of the RTST half of the new strings (the RTST sheet "Keep downloading when the phone is locked?" and its notification text).
 - [owner] **For the owner (native read; rewritten for Dino 2026-12-18):** Slice 183: native review of the Dino download strings, in the languages you read: the question sheet that Dino asks on first run and in the Story languages sheet ("The {Language} voice is {size} MB. Allow notifications so it keeps downloading while the phone is locked. You'll see the progress there.", with "Not now" and "Continue") and the lock-screen notification "Getting the {Language} voice ready · {n}%". Open Dino, Settings, Story languages, start a language download, and read the sheet in the app language you are checking.
 
 ### Slice 182: pack download resumes by itself ([slice](slices/182-pack-download-resumes-by-itself.md))
@@ -1575,7 +1511,7 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 - [phone] **Device:** Slice 167 (PR #497): Release build on an emulator (crashed at startup in MAUI before any usage code, x64 only); emulator and Test Lab rules on a ... [full text](notes/2026-10-30-outstanding-detail.md#o029) ([slice](slices/167-no-test-device-counts.md)) (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 166: usage device context ([slice](slices/166-usage-device-context.md))
-- [phone] **Device:** Slice 166 (PR #492): Windows heads only compiled (no desktop run of the RTST tray or Dino Windows head); iOS compiled only (no simulator); first ... [full text](notes/2026-10-30-outstanding-detail.md#o028) ([slice](slices/166-usage-device-context.md)) (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] **Device:** Slice 166 (PR #492): Windows heads only compiled (no desktop run of the Dino Windows head); iOS compiled only (no simulator); first ... [full text](notes/2026-10-30-outstanding-detail.md#o028) ([slice](slices/166-usage-device-context.md)) (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 161: warm headless x64 emulator ([slice](slices/161-warm-headless-x64-emulator.md))
 - [phone] **Device:** Slice 161 (PR #485): arm64-vs-x64 launch-and-read timing not compared; version-mismatch guard, bump guard and concurrent-build paths reviewed only, ... [full text](notes/2026-10-30-outstanding-detail.md#o025) ([slice](slices/161-warm-headless-x64-emulator.md)) (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -1585,23 +1521,18 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 
 ### Slices 43-95 ([moved from notes/2026-10-25-outstanding-older.md](notes/2026-10-25-outstanding-older.md))
 - [phone] **Device:** Slice 46: the Windows tray panel's progress ring in the running app (auto-read, copy, hotkey; clears on supersede/failure/completion); follow-up: a reader-level generating signal on `ISpeechReader` for Android ([slice](docs/plan/slices/46-play-loading-state.md)). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **Parked (RTST, Slice 507):** iPhone from TestFlight: the iOS app's runtime (AVSpeech reading, file picker).
 - [phone] **Device:** Slice 47: a voice switch (miss, then hit on switching back), head-start benefit and the 100 MB cap on a real phone; Slice 56 wires the cache on Windows. ([slice](docs/plan/slices/47-head-start-sentence-cache.md)) (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **Parked (RTST, Slice 507):** iPhone TestFlight pass: neural voice after the pack, skip, interruptions, lock screen, txt/pdf/docx open.
 - [phone] **Device:** Offline translation with a cached model, offline first use (alert, original read), a 5,000-word text, the translate card in RTL. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** The TalkBack path of the gate; edit, page reorder and delete on the emulator. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [phone] **Device:** Slice 62: the wander pill and Play halo during a read, the gate pass to Manage, the bedtime theme and RTL (waits on Slice 66), long-story pagination on a phone, the tablet layout and "Page n of m"; follow-up: share the read-start grace state machine with RTST. ([slice](docs/plan/slices/62-reading-screen-modes.md)) (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] **Device:** Slice 62: the wander pill and Play halo during a read, the gate pass to Manage, the bedtime theme and RTL (waits on Slice 66), long-story pagination on a phone, the tablet layout and "Page n of m". ([slice](docs/plan/slices/62-reading-screen-modes.md)) (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Slice 56: system voice then neural handover on a real first run (download too fast to see; no log line names the engine); offline first launch; kill and resume mid-download; MSIX size and no `VoiceModel\`; the `internetClient` Store certification dry run; first-audio comparison for prepared text; follow-ups: pack/engine log lines, deduplicate with `Mobile.Shared` ([slice](docs/plan/slices/56-windows-packs-language-headstart.md)). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Farsi UI mirroring on a device. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [owner] **For the owner (console and account steps; read 2026-12-06: `https://dino.elinsoft.co.uk/privacy` and `https://dinoreader.sirous.uk/privacy` both answer 200 with the security headers, so only the Play Console and email part is left; 2026-12-16: the Play Console privacy field already reads https://dinoreader.sirous.uk/privacy, read in Chrome, so only the email contact part is left):** Slice 74: `/download/android` serves the Dino APK once a Dino release publishes; paste the privacy URL into Play Console's Dino Reader field; Play Families may want an email contact instead of the GitHub issues link ([slice](docs/plan/slices/74-dino-reader-site.md)).
 - [phone] **Device:** Slice 75: desktop acceptance of toggle, pack download and streamed translated read (session was locked); `packs-3` contents after the workflow run; Android/iOS still find their packs in `packs-3` ([slice](docs/plan/slices/75-windows-translation-engine.md)). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [cloud] Play Console "DEX obfuscation" metric was 24% on Dino 1.137.8 (read 2026-12-06 in the App bundle explorer, "Low"; target >= 25%, deadline Feb 2027). Read it again on the first Dino release after Slice 522 ships. (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
-- [phone] **Device:** Slice 73: Android 14 (API 34) inset path; landscape on both apps; RTST `LanguagePage` on first run; Dino `PageTextPage` with the keyboard up; Play's deprecated-API warning after the next release; follow-up: Dino gallery/Manage tiles re-lay out oddly after toggling night mode ([slice](docs/plan/slices/73-edge-to-edge-safe-areas.md)). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] **Device:** Slice 73: Android 14 (API 34) inset path; landscape; Dino `PageTextPage` with the keyboard up; Play's deprecated-API warning after the next release; follow-up: Dino gallery/Manage tiles re-lay out oddly after toggling night mode ([slice](docs/plan/slices/73-edge-to-edge-safe-areas.md)). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Slice 77: page-2 cover pick on a multi-page story; a photo cover surviving an app restart; the Windows live theme switch (`UISettings.ColorValuesChanged`) ([slice](docs/plan/slices/77-dino-covers-and-light-theme.md)). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Slice 80: Windows Dino nested taps and window recreate; TalkBack reading "Edit <title>" and "Delete <title>"; the 10-min `AwayTracker.ExternalActivityCap` timer (no test; lives in `DinoApp`) ([slice](docs/plan/slices/80-grownup-gallery-overlay.md)). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Slice 81: header "tap to retry" label (state flashes Resolving then Offline, no code defect found); a reinstalled pack restoring the chosen voice; all of it on a real phone ([slice](docs/plan/slices/81-language-change-starts-voice-download.md)). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **Parked (RTST, Slice 507):** Slice 82: iOS voice selection on a device (CI compile only); Windows does not switch the reading language (by design for now). User decided 2026-10-22: untranslated text is read in its own language (Slice 90). ([slice](docs/plan/slices/82-phone-voice-reads-the-texts-language.md))
-- [owner] **Parked (RTST, Slice 507):** Typing Farsi on a real keyboard; Arabic content in the editor; the first-run Language page in Farsi.
-- [owner] **Parked (RTST, Slice 507):** iPhone: a different-language read uses the phone voice in that language; the "no voice" message for a language with neither a natural pack nor a phone voice.
 - [phone] **Device:** Slice 92: "Try again" after going offline and the gallery refresh on `StoreClient.LibraryChanged`, on a device; the production `/api/stories*` routes after deploy; the store is empty until curated stories are put in `dinoreader/stories/` in the bucket ([slice](docs/plan/slices/92-dino-story-store.md)). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** The language rebuild after first run (DinoApp.RebuildRoot) on a device; Windows backup save and restore; iPhone. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
