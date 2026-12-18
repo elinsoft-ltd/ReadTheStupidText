@@ -1236,7 +1236,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 673: Desktop test VM: refresh fails on KB5143579 and the desktop does not return ([slice](slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md))
-- [owner] **You:** re-register the elevated VM refresh runner and run the refresh | run `D:\ReadTheStupidText\tools\desktop-vm\Register-ElevatedRunner.ps1` in an elevated PowerShell, then `D:\ReadTheStupidText\tools\desktop-vm\Start-ElevatedRefresh.ps1`; `C:\ProgramData\RtstDesktopVm\result.txt` must read EXIT 0 (the runner copy in `C:\ProgramData\RtstDesktopVm\runner` is stale; the refresh takes about 1 hour; then record Slice 493's sizes, item 4)
+- [owner] ~~re-register the elevated VM refresh runner and run the refresh~~ Done 2026-12-18: owner, "I ran it 6 minutes ago ... I wont check myself, remove it from my tasks and update the plan for the agent to pick up and check". `Register-ElevatedRunner.ps1` printed `OK: task 'Rtst-DesktopVm-Refresh' registered` at 10:58; the runner copy is current.
+- [session] Rerun the refresh and read the result: free host memory first (the 10:58 run ended `EXIT 1`, the host could not give the VM 6144 MB), then `pwsh -NoProfile -File tools/desktop-vm/Start-ElevatedRefresh.ps1`; `C:\ProgramData\RtstDesktopVm\logs\result.txt` must read `EXIT 0`; then record Slice 493's sizes (Slice 673 items 3 to 5).
 
 ### Slice 550: Night-driver tooling leftovers, part 2 ([slice](slices/550-night-driver-tooling-leftovers-part-2.md))
 - [session] The driver's limit hold (`Wait-LimitHold`) and the untagged-park refusal have not run on a real night.
