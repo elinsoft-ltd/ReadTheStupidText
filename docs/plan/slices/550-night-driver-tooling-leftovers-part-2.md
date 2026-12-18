@@ -1,6 +1,8 @@
 # Slice 550 — Night-driver tooling leftovers, part 2 (items marked "ClaudeSkills work" of Slice 538)
 **Product:** Shared
 
+*Plan cleanup check 2026-12-18: keep open, part 1 merged, part 2 in flight. Live: `gh pr view 2149` MERGED 2026-12-17T19:56Z (ClaudeSkills PR #781, `git log origin/main` shows 252e890, 582441f); `store-publish-guard.mjs:729-730` now has the `--help`/`--version` pass (item 51 DONE, the 12-16 "item 51 open" notes are stale); `limit-reset.mjs` is on ClaudeSkills main. Remaining own work is Outstanding work items 82, 55, 81: ClaudeSkills draft PR #789 (`feat/s550b`, "Slice 550 part 2") is OPEN, commit 5fa37fe, worktree `D:\ClaudeSkills-worktrees\s550b` has uncommitted edits to `run-all-waves.ps1` and `driver-550b.test.mjs`. The worktree `s550` named above is gone. No outside wait; finish PR #789 (local suite, review, ship).*
+
 *Built 2026-12-17 in ClaudeSkills `feat/s550` (partly: items 82 and 55 are NOT built and item 81 only in part, see Changed while building and Outstanding work), not shipped, not yet verified on a real night.*
 
 *Plan cleanup check 2026-12-16 (03:0x UTC): keep open, not started, can start now. Live: ClaudeSkills `git log origin/main --since=2026-12-16` shows only index PR #550 (its own PR number, not this slice); `store-publish-guard.mjs` line 701 still matches `msstore publish` with no `--help` handling (item 51 open). No outside wait.*
