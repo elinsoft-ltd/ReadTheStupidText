@@ -46,6 +46,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *In-progress and not-yet-indexed slices (Slice 636 item 53h): the open lines of Slices 604, 601, 606, 561 and 592 below, copied from each slice's own Not yet verified block so live checks see them. Slice 611 holds none (all 15 covers done and live).*
 
+### Slice 671: Dino: fast feature reels with music ([slice](slices/671-dino-feature-reels-with-music.md))
+- [owner] Nobody has listened to any of the seven videos (the combined reel and the six single-feature ones): the sound was measured and checked by frame, never heard; only a person can judge the mix and the voice timing.
+- [phone] `tools/emulator/record-reel.ps1` has not been run on the emulator since its last changes (the `-MaxMinutes` watchdog, capped adb calls, the `wm size` read-back); part D built them as code only.
+- [chrome] The six new tracked links `go.elinsoft.co.uk/dino/reel-<shelf|gentle|langs|readalong|playlist|music>-en-2612` were not opened (an agent never opens a campaign link): that they resolve is unproven; each QR was only decoded to its text.
+
 ### Slice 657: Dino store cover, eleven letters per line ([slice](slices/657-dino-store-cover-eleven-letters.md))
 - [session] A rendered plain cover for "Destination Seagull Island" has the 11-letter line inside the 288 px edge and centred (item 1 was ticked from arithmetic only).
 
