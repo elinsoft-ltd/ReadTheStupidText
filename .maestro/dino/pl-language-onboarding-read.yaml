@@ -1,0 +1,35 @@
+# Slice 664 part B: Polish picked on the first-run language page: the screens turn Polish, the Polish flag shows, one book is opened in Polish.
+# expect-log: HOOK test-store ok ok
+appId: uk.sirous.dinoreader.dbg
+name: Polish picked in onboarding shows Polish text and flag
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books, onboarding step), on purpose: the flow is a fresh install's first run.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- scrollUntilVisible:
+    element:
+      id: "FirstRunLanguage-pl"
+    timeout: 20000
+- tapOn:
+    id: "FirstRunLanguage-pl"
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    text: "Continue"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000

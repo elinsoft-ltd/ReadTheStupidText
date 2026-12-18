@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "8b223ff191e94e13b4940d45f21ed7ad",
   "title": "Ali Baba and the Forty Thieves",
-  "version": 3,
+  "version": 4,
   "ageMin": 8,
   "ageMax": 10,
   "author": "Traditional",
@@ -106,6 +106,7 @@
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
+    "pl": "Tradycyjna baśń opowiedziana na nowo · można swobodnie udostępniać",
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
@@ -145,6 +146,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -209,6 +213,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -242,6 +250,7 @@
     "ja": "まずしくてやさしいきこりのアリババは、四十人のとうぞくのひみつのどうくつがひらくまほうのことばをきいてしまい、かしこいむすめが家族みんなをたすけてくれます。",
     "nb": "Ali Baba, en fattig og snill vedhugger, hører de magiske ordene som åpner de førti røvernes hemmelige hule, og den kloke datteren hans hjelper hele familien med å alltid ligge et skritt foran.",
     "nl": "Ali Baba, een arme en vriendelijke houthakker, hoort de toverwoorden die de geheime grot van de veertig rovers openen, en zijn slimme dochter helpt de hele familie om steeds een stapje voor te blijven.",
+    "pl": "Ali Baba, biedny i dobry drwal, podsłuchuje czarodziejskie słowa, które otwierają tajemną jaskinię czterdziestu rozbójników, a jego bystra córka pomaga całej rodzinie zawsze być o krok przed nimi.",
     "pt": "Ali Babá, um lenhador pobre e bondoso, ouve as palavras mágicas que abrem a caverna secreta dos quarenta ladrões, e sua filha esperta ajuda a família toda a ficar sempre um passo à frente.",
     "ru": "Али-Баба, бедный и добрый дровосек, подслушивает волшебные слова, которые открывают тайную пещеру сорока разбойников, а его умная дочка помогает всей семье всегда быть на шаг впереди.",
     "sv": "Ali Baba, en fattig och snäll vedhuggare, hör de magiska orden som öppnar de fyrtio rövarnas hemliga grotta, och hans kloka dotter hjälper hela familjen att alltid ligga ett steg före.",

@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "61bb25b8f132413c82a4208827c7563b",
   "title": "Good Enough",
-  "version": 18,
+  "version": 19,
   "ageMin": 6,
   "ageMax": 8,
   "author": "Ashkan Sirous",
@@ -55,7 +55,7 @@
   "animals": {
     "Carrot": "Rabbit"
   },
-  "contentHash": "30f7aeeed5df240987738c4d182932a4af04ec724540ed1b1d1fa0d460415ecc",
+  "contentHash": "8c566040842c4809123b4a88f67c9571453a7df19c376566dd82c0c8007e0ac9",
   "creditsByLanguage": {
     "ar": "كتاب مصوّر من Dino: Kids Books & Stories",
     "da": "En billedbog fra Dino: Kids Books & Stories",
@@ -68,6 +68,7 @@
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
+    "pl": "Książka obrazkowa od Dino: Kids Books & Stories",
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
@@ -106,6 +107,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -170,6 +174,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -204,6 +212,7 @@
     "ja": "大きなサッカーのしあいで、だいのなかよしのふたりがボールを見ようとどんどん前へこっそりすすみ、いいせきならもうじゅうぶんいいってことに気づきます。",
     "nb": "To bestevenner på en stor fotballkamp sniker seg nærmere og nærmere for å se ballen, og finner ut når en god plass er bra nok.",
     "nl": "Twee beste vriendjes sluipen bij een grote voetbalwedstrijd steeds dichterbij om de bal te zien, en ontdekken wanneer een goed plekje goed genoeg is.",
+    "pl": "Dwoje najlepszych przyjaciół na wielkim meczu piłki nożnej skrada się coraz bliżej i bliżej, żeby zobaczyć piłkę, i odkrywa, kiedy widok jest wystarczająco dobry.",
     "pt": "Dois melhores amigos num grande jogo de futebol vão chegando cada vez mais perto, escondidinhos, para ver a bola, e descobrem quando um bom lugar já é bom o bastante.",
     "ru": "Двое лучших друзей на большом футбольном матче потихоньку пробираются всё ближе и ближе, чтобы увидеть мяч, и узнают, когда хорошее место — это уже достаточно хорошо.",
     "sv": "Två bästa kompisar på en stor fotbollsmatch smyger allt närmare för att se bollen och kommer på när en bra plats är bra nog.",

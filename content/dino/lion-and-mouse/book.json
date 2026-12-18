@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "1ca50c6936cc44788b992726784e8132",
   "title": "The Lion and the Mouse",
-  "version": 12,
+  "version": 13,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Aesop",
@@ -49,6 +49,7 @@
     "ja": "イソップ物語の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter Aisopos · fri til å dele",
     "nl": "Naverteld naar Aesopus · vrij te delen",
+    "pl": "Na podstawie bajki Ezopa · można swobodnie udostępniać",
     "pt": "Recontado a partir de Esopo · livre para compartilhar",
     "ru": "Пересказ басни Эзопа · можно свободно делиться",
     "sv": "Återberättad efter Aisopos · fri att dela",
@@ -99,6 +100,10 @@
     },
     "nl": {
       "Aesop": "Aesopus",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
+      "Aesop": "Ezop",
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -172,6 +177,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -206,6 +215,7 @@
     "ja": "大きなライオンが、こんなに小さな子がライオンをたすけられるわけがないとわらいながら、ちっちゃなねずみをにがしてやる、やさしさがめぐってくるおだやかなおはなしです。",
     "nb": "En stor Løve lar en bitte liten Mus gå og ler av at noen så små aldri kan hjelpe en løve, i en mild fabel om vennlighet som kommer tilbake.",
     "nl": "Een grote Leeuw laat een piepklein Muisje gaan en lacht erom dat iemand die zo klein is een leeuw nooit kan helpen, in een lieve fabel over vriendelijkheid die terugkomt.",
+    "pl": "Wielki Lew wypuszcza malutką Myszkę i śmieje się, że ktoś tak mały nigdy nie pomoże lwu. Łagodna bajka o tym, że dobro zawsze wraca.",
     "pt": "Um Leão enorme deixa um Ratinho pequenininho ir embora, rindo da ideia de alguém tão pequeno ajudar um leão, numa fábula carinhosa sobre a bondade que volta para a gente.",
     "ru": "Большой Лев отпускает крошечного Мышонка и смеётся, что такой малыш никогда не сможет помочь льву, в доброй басне о том, что доброта возвращается.",
     "sv": "Ett stort Lejon låter en pytteliten Mus springa och skrattar åt att någon så liten aldrig skulle kunna hjälpa ett lejon, i en mild fabel om vänlighet som kommer tillbaka.",

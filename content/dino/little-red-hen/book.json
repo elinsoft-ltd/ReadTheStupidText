@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "6eff8d779a9542fcafa76ae58ba1e96b",
   "title": "The Little Red Hen",
-  "version": 12,
+  "version": 13,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -71,6 +71,7 @@
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
+    "pl": "Tradycyjna baśń opowiedziana na nowo · można swobodnie udostępniać",
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
@@ -110,6 +111,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -177,6 +181,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -211,6 +219,7 @@
     "ja": "あかいめんどりさんは、むぎをまくときからパンをやくときまで、そのたびに農場のなかまに手つだってとたのみますが、かえってくるのはいつもねむそうな「やらないよ！」です。",
     "nb": "Den lille røde høna ber vennene sine på gården om hjelp hver gang, fra å så kornet til å bake brødet, og hver gang får hun det samme søvnige svaret: «Ikke jeg!»",
     "nl": "Het kleine rode hennetje vraagt haar vriendjes op de boerderij bij elke stap om hulp, van het zaaien van het graan tot het bakken van het brood, en elke keer krijgt ze hetzelfde slaperige antwoord: \"Ik niet!\"",
+    "pl": "Mała Czerwona Kurka prosi przyjaciół z podwórka o pomoc przy każdej pracy, od siania pszenicy aż po pieczenie chleba, a oni za każdym razem dają tę samą zaspaną odpowiedź: „Nie ja!”",
     "pt": "A Galinha Ruiva pede ajuda aos amigos da fazenda em cada etapa, de plantar o trigo até assar o pão, e toda vez ouve a mesma resposta sonolenta: \"Eu não!\"",
     "ru": "Маленькая красная курочка на каждом шагу просит друзей со двора помочь, от посадки пшеницы до выпечки хлеба, и каждый раз слышит один и тот же сонный ответ: «Не я!»",
     "sv": "Den lilla röda hönan ber sina vänner på gården om hjälp i varje steg, från att så vetet till att baka brödet, och varje gång får hon samma sömniga svar: ”Inte jag!”",

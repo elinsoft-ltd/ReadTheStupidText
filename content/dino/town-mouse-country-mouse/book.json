@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "67dfb7db7c1c418c811cfed88876327f",
   "title": "The Town Mouse and the Country Mouse",
-  "version": 11,
+  "version": 12,
   "ageMin": 6,
   "ageMax": 8,
   "author": "Aesop",
@@ -49,6 +49,7 @@
     "ja": "イソップ物語の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter Aisopos · fri til å dele",
     "nl": "Naverteld naar Aesopus · vrij te delen",
+    "pl": "Na podstawie bajki Ezopa · można swobodnie udostępniać",
     "pt": "Recontado a partir de Esopo · livre para compartilhar",
     "ru": "Пересказ басни Эзопа · можно свободно делиться",
     "sv": "Återberättad efter Aisopos · fri att dela",
@@ -99,6 +100,10 @@
     },
     "nl": {
       "Aesop": "Aesopus",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
+      "Aesop": "Ezop",
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -167,6 +172,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -201,6 +210,7 @@
     "ja": "いなかのねずみとまちのねずみが、しずかなおうちとにぎやかなおうちを、おたがいにたずねあう、なかよしとわがやのあったかいおはなしです。",
     "nb": "Landmusa og Bymusa besøker hverandres hjem, det ene stille og det andre veldig travelt, i en koselig fortelling om vennskap og om at borte er bra, men hjemme er best.",
     "nl": "De veldmuis en de stadsmuis gaan bij elkaar op bezoek, de een woont heel rustig en de ander heel druk, in een knus verhaal over vriendschap en oost west, thuis best.",
+    "pl": "Wiejski Myszek i Miejska Myszka odwiedzają się nawzajem, raz w cichym, a raz w bardzo gwarnym domu. Przytulna opowieść o przyjaźni i o tym, że wszędzie dobrze, ale w domu najlepiej.",
     "pt": "O Rato do Campo e o Rato da Cidade visitam a casa um do outro, uma bem quietinha e outra muito agitada, numa história aconchegante sobre amizade e o cantinho da gente.",
     "ru": "Деревенская мышь и Городская мышь ходят друг к другу в гости, у одной тихо, а у другой очень шумно, в уютной истории о дружбе и о том, как хорошо дома.",
     "sv": "Lantmusen och Stadsmusen hälsar på hemma hos varandra, den ena bor tyst och lugnt och den andra mitt i allt liv, i en mysig berättelse om vänskap och om att borta bra men hemma bäst.",

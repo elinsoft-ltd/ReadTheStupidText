@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "9b77e4f2c83247fcbb16eef03d94ffd3",
   "title": "Love from Seagull Island",
-  "version": 3,
+  "version": 4,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Ashkan Sirous",
@@ -90,6 +90,7 @@
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
+    "pl": "Książka obrazkowa od Dino: Kids Books & Stories",
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
@@ -128,6 +129,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -192,6 +196,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -226,6 +234,7 @@
     "ja": "カモメおばあちゃんとカモメおじいちゃんが船にとまりにきて、カモメはごっこあそびやハグやケーキでまいにちをいっぱいにする、はなれていても大すきな家族の、やさしいおはなしです。",
     "nb": "Mormor Måke og Morfar Måke kommer på besøk på skipet, og Måka fyller dagene med lek, klemmer og kake, i en øm fortelling om en familie som er glad i hverandre, enten de er nær eller langt borte.",
     "nl": "Oma Meeuw en Opa Meeuw komen logeren op het schip, en de Meeuw vult de dagen met doe-alsof-spelletjes, knuffels en taart, in een teder verhaal over een familie die van elkaar houdt, dichtbij en ver weg.",
+    "pl": "Babunia i Dziadziuś Mewa przyjeżdżają na statek, a Mewka wypełnia im dni zabawami w udawanie, przytulasami i ciastem. Czuła opowieść o rodzinie, która kocha się blisko i daleko.",
     "pt": "A Vovó Gaivota e o Vovô Gaivota vêm passar uns dias no navio, e a Gaivota enche os dias de brincadeiras de faz de conta, abraços e bolo, numa história carinhosa sobre uma família que se ama, perto ou longe.",
     "ru": "Бабушка Чайка и Дедушка Чайка приезжают погостить на корабль, и Чайка наполняет дни играми понарошку, обнимашками и тортом, в нежной истории о семье, которая любит друг друга и рядом, и издалека.",
     "sv": "Mormor Mås och Morfar Mås kommer och hälsar på på skeppet, och Måsen fyller dagarna med lekar, kramar och tårta, i en ömsint berättelse om en familj som älskar varandra, nära och långt borta.",

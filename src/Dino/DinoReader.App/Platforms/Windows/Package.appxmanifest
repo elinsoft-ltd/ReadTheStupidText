@@ -44,6 +44,7 @@
     <Resource Language="nl" />
     <Resource Language="de" />
     <Resource Language="it" />
+    <Resource Language="pl" />
   </Resources>
 
   <Applications>

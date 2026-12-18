@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "e2fb7f5de4ab4c4eb8bd2bb97c91accc",
   "title": "Jack and the Beanstalk",
-  "version": 12,
+  "version": 13,
   "ageMin": 6,
   "ageMax": 8,
   "author": "Traditional",
@@ -75,6 +75,7 @@
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
+    "pl": "Tradycyjna baśń opowiedziana na nowo · można swobodnie udostępniać",
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
@@ -114,6 +115,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -178,6 +182,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -211,6 +219,7 @@
     "ja": "ジャックが家のさいごのコインで五つぶのまほうのまめをかうと、あさにはまめの木が雲の上までのびていました。",
     "nb": "Jack bruker familiens aller siste mynt på fem magiske bønner, og om morgenen har en bønnestengel vokst helt opp i skyene.",
     "nl": "Jaap geeft het allerlaatste muntje van de familie uit aan vijf toverbonen, en de volgende ochtend is er een bonenstaak tot in de wolken gegroeid.",
+    "pl": "Jaś wydaje ostatnią monetę rodziny na pięć magicznych fasolek, a do rana wyrasta z nich łodyga fasoli aż do samych chmur.",
     "pt": "João gasta a última moedinha da família em cinco feijões mágicos, e de manhã um pé de feijão já cresceu até as nuvens.",
     "ru": "Джек тратит самую последнюю монетку семьи на пять волшебных бобов, и к утру бобовый стебель вырастает до самых облаков.",
     "sv": "Jack lägger familjens allra sista mynt på fem magiska bönor, och på morgonen har en bönstjälk vuxit ända upp i molnen.",

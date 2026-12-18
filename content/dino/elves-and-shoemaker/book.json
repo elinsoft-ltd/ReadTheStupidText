@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "34efea95400343ac998e9ed99158d370",
   "title": "The Elves and the Shoemaker",
-  "version": 12,
+  "version": 13,
   "ageMin": 6,
   "ageMax": 8,
   "author": "Brothers Grimm",
@@ -74,6 +74,7 @@
     "ja": "グリム兄弟の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter brødrene Grimm · fri til å dele",
     "nl": "Naverteld naar de gebroeders Grimm · vrij te delen",
+    "pl": "Na podstawie baśni braci Grimm · można swobodnie udostępniać",
     "pt": "Recontado a partir dos irmãos Grimm · livre para compartilhar",
     "ru": "Пересказ сказки братьев Гримм · можно свободно делиться",
     "sv": "Återberättad efter bröderna Grimm · fri att dela",
@@ -124,6 +125,10 @@
     },
     "nl": {
       "Brothers Grimm": "de gebroeders Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
+      "Brothers Grimm": "Jacob i Wilhelm Grimm",
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -192,6 +197,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -226,6 +235,7 @@
     "ja": "まいばん、だれかちっちゃな子が、やさしいくつやさんのしごとばにこっそり入ってすてきなくつをぬってくれるので、くつやさんとおくさんは、それがだれなのかたしかめることにします。",
     "nb": "Hver natt sniker noen bitte små seg inn i verkstedet til en snill skomaker og syr nydelige sko, så skomakeren og kona hans bestemmer seg for å finne ut hvem det er.",
     "nl": "Elke nacht sluipt iemand heel kleins de werkplaats van een vriendelijke schoenmaker binnen en naait prachtige schoenen, dus de schoenmaker en zijn vrouw willen ontdekken wie dat is.",
+    "pl": "Co noc ktoś malutki zakrada się do warsztatu dobrego szewca i szyje przepiękne buty, więc szewc i jego żona postanawiają sprawdzić, kto to taki.",
     "pt": "Toda noite, alguém bem pequenininho entra escondido na oficina de um sapateiro bondoso e costura sapatos lindos, então o sapateiro e a esposa resolvem descobrir quem é.",
     "ru": "Каждую ночь кто-то крошечный тихонько пробирается в мастерскую доброго сапожника и шьёт красивые башмачки, и сапожник с женой решают узнать, кто же это.",
     "sv": "Varje natt smyger någon pytteliten in i en snäll skomakares verkstad och syr vackra skor, så skomakaren och hans fru bestämmer sig för att ta reda på vem det är.",

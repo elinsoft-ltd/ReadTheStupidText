@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "5cc5d42c940d4da882d236116fa8e55f",
   "title": "Golbaghali Kitten",
-  "version": 3,
+  "version": 4,
   "ageMin": 2,
   "ageMax": 5,
   "author": "Ashkan Sirous",
@@ -40,6 +40,7 @@
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
+    "pl": "Książka obrazkowa od Dino: Kids Books & Stories",
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
@@ -81,6 +82,9 @@
     "nl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
+    "pl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
     "pt": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
@@ -107,6 +111,7 @@
     "ja": "この古いわらべうたに曲をつけ、子どもたちの心に届けてくれたスーダーベ・サーレムさんに感謝します。彼女の歌を聴いてみてね。「Ye Gorbe Bud」で検索してください。",
     "nb": "Takk til Soudabeh Salem, som komponerte musikken til dette gamle rimet og brakte det inn i barnas hjerter. Hør sangen hennes: søk etter «Ye Gorbe Bud».",
     "nl": "Met dank aan Soudabeh Salem, die de muziek voor dit oude rijmpje componeerde en het in de harten van kinderen bracht. Luister naar haar lied: zoek op “Ye Gorbe Bud”.",
+    "pl": "Dziękujemy Soudabeh Salem, która skomponowała muzykę do tego starego wierszyka i zaniosła go do serc dzieci. Posłuchaj jej piosenki: wyszukaj „Ye Gorbe Bud”.",
     "pt": "Com agradecimento a Soudabeh Salem, que compôs a música desta antiga cantiga e a levou ao coração das crianças. Ouça a sua canção: procure por “Ye Gorbe Bud”.",
     "ru": "Спасибо Судабе Салем, которая сочинила музыку к этой старой песенке-потешке и донесла её до сердец детей. Послушайте её песню: найдите «Ye Gorbe Bud».",
     "sv": "Tack till Soudabeh Salem, som komponerade musiken till den här gamla ramsan och förde den till barnens hjärtan. Lyssna på hennes sång: sök efter ”Ye Gorbe Bud”.",
@@ -161,6 +166,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -195,6 +204,7 @@
     "ja": "こねこのゴルバガリが、ぴかぴかの白いくつをはいてろじのおくのおみせへでかけると、とちゅうでくつがつぎつぎにいろをかえていく、ちいさな子といっしょにうたえるおはなしです。",
     "nb": "Kattungen Golbaghali går til butikken nede i smuget i de skinnende hvite skoene sine, og på veien skifter de farge igjen og igjen, i en synge-med-fortelling for de aller minste.",
     "nl": "Poesje Golbaghali gaat in haar glimmende witte schoentjes naar het winkeltje aan het eind van het steegje, en onderweg krijgen ze steeds weer een nieuwe kleur, in een meezingverhaal voor de allerkleinsten.",
+    "pl": "Kotka Golbaghali idzie w błyszczących białych bucikach do sklepiku na końcu uliczki, a po drodze jej buciki wciąż zmieniają kolor. Wesoła opowiastka do śpiewania dla najmłodszych słuchaczy.",
     "pt": "A gatinha Golbaghali sai para a vendinha no fim do beco com seus sapatos brancos e brilhantes, e no caminho eles vão mudando de cor, numa história de cantar junto para os bem pequenininhos.",
     "ru": "Кошечка Гольбагали идёт в лавку в конце переулка в своих блестящих белых туфельках, и по дороге они то и дело меняют цвет, в сказке-песенке для самых маленьких.",
     "sv": "Kattungen Golbaghali går till affären längst ner i gränden i sina blanka vita skor, och på vägen byter de färg om och om igen, i en sjung-med-saga för de allra minsta.",

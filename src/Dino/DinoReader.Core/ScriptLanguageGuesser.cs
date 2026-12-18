@@ -29,6 +29,7 @@ public static class ScriptLanguageGuesser
         [AppLanguage.Dutch] = Words("de en is dat het een van niet naar zijn ook maar voor met ik was hij zij waren"),
         [AppLanguage.German] = Words("und das ist nicht eine ich sich mit von zu dem auch auf für wir nur aber im"),
         [AppLanguage.Italian] = Words("il lo gli che non per sono di nel della ma anche come lei lui mio è ho della degli"),
+        [AppLanguage.Polish] = Words("i w nie się na to jest że z do jak ale po tak już był była jego ona"),
     };
 
     // Letters only Farsi uses (peh, tcheh, jeh, gaf) and the Farsi forms of kaf and yeh, against the Arabic ones.

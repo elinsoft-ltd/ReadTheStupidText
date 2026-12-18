@@ -28,6 +28,7 @@ public static class StoryEndingLine
         ["nl"] = "En dat was het verhaal van {0}.",
         ["de"] = "Und das war die Geschichte von {0}.",
         ["it"] = "E questa era la storia di {0}.",
+        ["pl"] = "I to była historia o {0}.",
     };
 
     private static readonly Dictionary<string, string> NowStories = new(StringComparer.Ordinal)
@@ -48,6 +49,7 @@ public static class StoryEndingLine
         ["nl"] = "Nu, het verhaal van {0}.",
         ["de"] = "Jetzt die Geschichte von {0}.",
         ["it"] = "Ora, la storia di {0}.",
+        ["pl"] = "Teraz: historia o {0}.",
     };
 
     /// <summary>The ending sentence for <paramref name="title"/> in <paramref name="language"/> (a code in <see cref="UiLanguage.Supported"/>).</summary>

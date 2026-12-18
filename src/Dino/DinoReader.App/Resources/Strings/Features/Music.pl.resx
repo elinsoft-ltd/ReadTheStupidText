@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Music_Title" xml:space="preserve"><value>Muzyka w tle</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>Jedna lista dla wszystkich playlist. Każda playlista włącza ją lub wyłącza.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>Cicho</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>Średnio</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>Głośno</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>Podgląd · {0} z {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>Wstrzymaj: {0}</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>Poprzedni utwór</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>Następny utwór</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>Cofnij o 10 sekund</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>Do przodu o 10 sekund</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>Użyj: {0}</value></data>
+  <data name="Music_LoudnessTitle" xml:space="preserve"><value>Głośność</value></data>
+  <data name="Music_LoudnessHelper" xml:space="preserve"><value>Poziom Dino to znacznik pośrodku. Głos zawsze zostaje na pierwszym planie.</value></data>
+  <data name="Music_ModeTitle" xml:space="preserve"><value>Gdy utwór się skończy</value></data>
+  <data name="Music_ModeNext" xml:space="preserve"><value>Zagraj następny</value></data>
+  <data name="Music_ModeRepeat" xml:space="preserve"><value>Powtórz ten sam</value></data>
+  <data name="Music_RepeatTitle" xml:space="preserve"><value>Utwór do powtarzania</value></data>
+  <data name="Music_PlaylistTitle" xml:space="preserve"><value>Playlista</value></data>
+  <data name="Music_Reset" xml:space="preserve"><value>Przywróć listę Dino</value></data>
+  <data name="Music_WholePlaylist" xml:space="preserve"><value>Cała playlista · utwory: {0}</value></data>
+  <data name="Music_CreditsTitle" xml:space="preserve"><value>Autorzy muzyki</value></data>
+  <data name="Music_MoveTrack" xml:space="preserve"><value>Przesuń: {0}</value></data>
+  <data name="Music_TickTrack" xml:space="preserve"><value>Odtwarzaj: {0}</value></data>
+  <data name="Music_PickTrack" xml:space="preserve"><value>Powtarzaj: {0}</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>Czeka na pobranie</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>Pobieranie: {0}%</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>Na razie nie można pobrać, spróbuję ponownie</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>Pobieram listę muzyki…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>Nie udało się pobrać listy muzyki. Spróbuj ponownie po otwarciu aplikacji lub gdy wróci internet.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>Jaka muzyka</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>Muzyka Dino i moja</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>Tylko moja</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>Dodaj własną muzykę</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} z {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>Do {0} plików dźwiękowych z telefonu. Usuń jeden, by dodać inny.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>Twoje</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>Usuń: {0}</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>Usunąć tę muzykę?</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>Usuń</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>Ten plik jest za duży (ponad {0} MB). Użyj pliku MP3 lub M4A.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>Wybierz plik MP3, M4A lub WAV.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dino nie może odtworzyć tego pliku.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>Masz już własnych utworów: {0}. Usuń jeden, by dodać inny.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>Dodaję Twoją muzykę…</value></data>
+</root>

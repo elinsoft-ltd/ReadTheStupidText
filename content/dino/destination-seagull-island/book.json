@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "05099c1dc42c49ee90bcbcb03d31bd07",
   "title": "Destination Seagull Island",
-  "version": 2,
+  "version": 3,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Ashkan Sirous",
@@ -129,6 +129,7 @@
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
+    "pl": "Książka obrazkowa od Dino: Kids Books & Stories",
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
@@ -167,6 +168,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -231,6 +235,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -264,6 +272,7 @@
     "ja": "カモメは大きなひこうきにのって、カモメじまの家族みんなに会いにいき、さいしょははずかしくてもだいじょうぶだと知ります。",
     "nb": "Måka flyr med et stort fly for å møte hele familien sin på Måkeøya, og finner ut at det er helt greit å være litt sjenert i starten.",
     "nl": "De Meeuw vliegt met een groot vliegtuig naar haar hele familie op het Meeuweneiland en ontdekt dat het helemaal oké is om eerst een beetje verlegen te zijn.",
+    "pl": "Mewka leci wielkim samolotem, żeby poznać całą swoją rodzinę na Wyspie Mew, i odkrywa, że na początku można się trochę wstydzić.",
     "pt": "A Gaivota viaja num avião enorme para conhecer a família toda na Ilha das Gaivotas e descobre que tudo bem ficar com vergonha no começo.",
     "ru": "Чайка летит на большом самолёте к своей большой семье на Чаячий остров и узнаёт, что поначалу стесняться — это совсем не страшно.",
     "sv": "Måsen flyger med ett stort flygplan för att träffa hela sin familj på Måsön och märker att det är helt okej att vara lite blyg i början.",

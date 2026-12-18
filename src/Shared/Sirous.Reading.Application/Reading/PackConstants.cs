@@ -36,7 +36,7 @@ public static class PackConstants
     /// Keep it equal to the languages packs.yml publishes (NordicLanguageTests checks).
     /// </summary>
     public static readonly IReadOnlyList<AppLanguage> NaturallyReadable =
-        Enum.GetValues<AppLanguage>().Where(l => l != AppLanguage.Italian).ToList();
+        Enum.GetValues<AppLanguage>().Where(l => l is not (AppLanguage.Italian or AppLanguage.Polish)).ToList();
 
     public const char LanguageSeparator = ',';
 }
