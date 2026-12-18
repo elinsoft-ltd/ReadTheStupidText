@@ -81,7 +81,7 @@ public class AuthoredVoiceTests
         var missing = AuthoredBooks().SelectMany(b => b.Cast.Where(m => m.Animal is null && m.Traits!.Being is null).Select(m => $"{b.Title}/{m.Name}")).ToList();
 
         // These are animals that have no AnimalKind (no sound word), so they have no second kind to state either; everyone else must be a person or a fantasy kind.
-        string[] animalsWithoutKind = ["Swan", "Robin", "Flopsy", "Seagull", "Hare", "Tortoise", "Squirrel", "Hedgehog"];
+        string[] animalsWithoutKind = ["Swan", "Robin", "Flopsy", "Seagull", "Hare", "Tortoise", "Squirrel", "Hedgehog", "Donkey", "Dog", "Cat", "Rooster"];
         Assert.All(missing, m => Assert.Contains(m[(m.IndexOf('/') + 1)..], animalsWithoutKind));
     }
 

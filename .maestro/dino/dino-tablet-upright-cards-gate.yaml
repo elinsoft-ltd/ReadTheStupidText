@@ -11,7 +11,7 @@ onFlowComplete:
   - setOrientation: PORTRAIT
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow only opens the gate from the starter shelf and backs out.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow only opens the gate from the starter shelf and backs out.
     clearState: true
     arguments:
       cmd: skip-first-run

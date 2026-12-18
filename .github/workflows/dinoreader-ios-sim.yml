@@ -443,6 +443,16 @@ jobs:
             FLOW_RUN="$RUNNER_TEMP/flow.yaml"
             # Drop the expect-log markers from the copy Maestro runs (it never reads them); the "Check the expect-log markers" step reads them from the original flows and the app log (Slice 636 item 53a).
             sed -e "s/^appId: .*/appId: $BUNDLE_ID/" -e "/^# expect-log:/d" "$flow_file" > "$FLOW_RUN"
+            # Slice 621 item 19: a flow's `runFlow: file: helpers/<name>.yaml` is looked up next to the copy in $RUNNER_TEMP, so the flow's helpers folder is copied there too, with the same appId swap.
+            helpers_src="$(dirname "$flow_file")/helpers"
+            rm -rf "$RUNNER_TEMP/helpers"
+            if [ -d "$helpers_src" ]; then
+              mkdir -p "$RUNNER_TEMP/helpers"
+              for helper in "$helpers_src"/*.yaml; do
+                [ -f "$helper" ] || continue
+                sed -e "s/^appId: .*/appId: $BUNDLE_ID/" "$helper" > "$RUNNER_TEMP/helpers/$(basename "$helper")"
+              done
+            fi
             if ! grep -q "^appId: $BUNDLE_ID\$" "$FLOW_RUN"; then
               echo "::error::the appId line of $flow_file was not swapped for $BUNDLE_ID"
               echo "FLOW FAIL $flow_file (appId not swapped)"
@@ -796,6 +806,13 @@ jobs:
             fi
           done < <(sed -n 's/^# expect-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)
           { echo "### expect-log markers"; echo "- found: $found"; echo "- missing: $missing"; } >> "$GITHUB_STEP_SUMMARY"
+          # Slice 651: print every whole `[Record] intro` line (the `busy=` value of `intro Start tapped`, a cut, a thrown exception) from the app's test-hook log, not only the marker check.
+          if [ -n "$DATA" ] && [ -f "$DATA/Library/test-hook.log" ]; then
+            echo "--- [Record] intro lines in Library/test-hook.log ---"
+            grep -F '[Record] intro' "$DATA/Library/test-hook.log" || echo "(no '[Record] intro' line in Library/test-hook.log)"
+          else
+            echo "(no Library/test-hook.log: no '[Record] intro' lines to print)"
+          fi
 
       - name: Fail when the flow failed or the app crashed
         if: always()

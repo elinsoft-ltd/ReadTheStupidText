@@ -38,6 +38,8 @@
     <EmbeddedResource Include="..\..\..\src\Dino\DinoReader.App\Resources\Strings\Features\*.resx" Exclude="..\..\..\src\Dino\DinoReader.App\Resources\Strings\Features\*.*.resx" Link="Linked\Features\%(Filename)%(Extension)" WithCulture="false" LogicalName="DinoReader.Resources.Strings.Features.%(Filename).resources" />
     <!-- Slice 399: the Settings "Books and buying" lines, plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\SettingsBuyingText.cs" Link="Linked\SettingsBuyingText.cs" />
+    <!-- Slice 648b: the member sheet's texts (plan, renewal date, manage button per store), plain .NET, tested on the real file. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Purchases\SubscriptionCardText.cs" Link="Linked\SubscriptionCardText.cs" />
     <!-- Slice 590: the iOS products answer's verdict (empty answer = failed query, retried once), plain .NET, tested on the real file. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Platforms\iOS\Purchases\PriceAnswerJudge.cs" Link="Linked\PriceAnswerJudge.cs" />
     <!-- Slice 647a: the price read's retry schedule, the Buy-time product ask and the start read, plain .NET, tested on the real file. -->

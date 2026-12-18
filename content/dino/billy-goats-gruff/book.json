@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "32d04b935a5649088293314cc648c825",
   "title": "The Three Billy Goats Gruff",
-  "version": 12,
+  "version": 13,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -72,6 +72,7 @@
     "fa": "قصهٔ سنتی بازگویی‌شده · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu kansansatu · vapaasti jaettavissa",
     "fr": "Conte traditionnel raconté à nouveau · libre de partage",
+    "it": "Fiaba tradizionale raccontata di nuovo · libera da condividere",
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
@@ -83,20 +84,117 @@
   "storyBy": "traditional",
   "retold": true,
   "namesByLanguage": {
-    "ar": { "Ashkan Sirous": "أشكان سيروس" },
-    "da": { "Ashkan Sirous": "Ashkan Sirous" },
-    "de": { "Ashkan Sirous": "Ashkan Sirous" },
-    "es": { "Ashkan Sirous": "Ashkan Sirous" },
-    "fa": { "Ashkan Sirous": "اشکان سیروس" },
-    "fi": { "Ashkan Sirous": "Ashkan Sirous" },
-    "fr": { "Ashkan Sirous": "Ashkan Sirous" },
-    "ja": { "Ashkan Sirous": "アシュカン・シルース" },
-    "nb": { "Ashkan Sirous": "Ashkan Sirous" },
-    "nl": { "Ashkan Sirous": "Ashkan Sirous" },
-    "pt": { "Ashkan Sirous": "Ashkan Sirous" },
-    "ru": { "Ashkan Sirous": "Ашкан Сирус" },
-    "sv": { "Ashkan Sirous": "Ashkan Sirous" },
-    "zh": { "Ashkan Sirous": "阿什坎·西鲁斯" }
+    "ar": {
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
+  },
+  "schema": {
+    "ar": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "da": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "de": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "en": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "es": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fi": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fr": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ja": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nb": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "pt": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ru": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "sv": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "zh": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
   },
   "themes": [
     "Fairy tales",
@@ -111,6 +209,7 @@
     "fa": "سه تا بز گشنه دلشون علف سبز و خوشمزه‌ی اون ور رودخونه رو می‌خواد، ولی اول باید تق تق از روی یه پل کوچولو رد شن که زیرش یه ترول اخمو و تنها زندگی می‌کنه.",
     "fi": "Kolme nälkäistä pukkia haluaa joen toisella puolella kasvavaa makeaa vihreää ruohoa, mutta ensin niiden täytyy tip, tap kulkea pienen sillan yli, jonka alla asuu äreä ja yksinäinen Peikko.",
     "fr": "Trois boucs affamés rêvent de la bonne herbe verte de l'autre côté de la rivière, mais d'abord, trip, trap, il faut traverser un petit pont sous lequel vit un Troll grognon et tout seul.",
+    "it": "Tre caproni affamati vogliono l'erba verde e dolce al di là del fiume, ma prima devono passare, trip, trap, su un ponticello dove vive un Troll brontolone e solitario.",
     "ja": "おなかをすかせた三びきのやぎが、川のむこうのおいしい草をめざして、おこりんぼうでひとりぼっちのトロルが住む小さな橋を、カタコトとわたろうとします。",
     "nb": "Tre sultne bukker vil ha det søte, grønne gresset på andre siden av elva, men først må de tripp, trapp over en liten bro der et grinete og ensomt Troll bor.",
     "nl": "Drie hongerige bokjes willen het lekkere groene gras aan de overkant van de rivier, maar eerst moeten ze trip, trap over een bruggetje waaronder een mopperige, eenzame Trol woont.",

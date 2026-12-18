@@ -141,6 +141,14 @@ public sealed record FlavourWords(
         "groot, grote, reus")
         .With("mopperkont, chagrijn, heks, kabouter, krab", "vos, kat, slang, spook, spion", "fee, elf, krekel");
 
+    public static FlavourWords Italian { get; } = Of(
+        "agnello, agnellino, topo, topolino, coniglio, coniglietto, uccello, uccellino, pulcino, anatroccolo, gattino, cucciolo, rana, ape, farfalla, scoiattolo, pecorella",
+        "lupo, orso, gigante, elefante, orco, troll, drago, ippopotamo, balena, toro, grande, grosso, grossa",
+        "gufo, civetta, nonno, nonna, tartaruga, bradipo",
+        "piccolo, piccola, piccolino, piccolina, minuscolo, minuscola, bebè, neonato",
+        "grande, grosso, grossa, gigante")
+        .With("brontolone, brontolona, strega, folletto, granchio", "volpe, gatto, gatta, serpente, fantasma, spia", "fata, elfo, grillo");
+
     /// <summary>A list from comma-separated word lists.</summary>
     public static FlavourWords Of(string small, string big, string sleepy, string diminutives, string bigSize = "") =>
         new(RuleSets.Set(small), RuleSets.Set(big), RuleSets.Set(sleepy), RuleSets.Set(diminutives), RuleSets.Set(bigSize));

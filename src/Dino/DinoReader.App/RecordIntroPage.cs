@@ -969,7 +969,14 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 		{
 			RecordChoices.Save(story.Id, _language, _choice);
 			TraceWindows($"Record intro: Start tapped mode={_choice.Mode} ticked={_choice.Ticked.Count} resume={resume}");
+#if DEBUG
+			IntroLog("[Record] intro guarded work started"); // Slice 651: told apart from a tap BusyGuard dropped (no such line)
+			IntroLog("[Record] intro pieces cut starting");
+			IReadOnlyList<RecordPiece> pieces = await PiecesLoggedAsync(story, book);
+			IntroLog("[Record] intro pieces cut returned");
+#else
 			IReadOnlyList<RecordPiece> pieces = await PiecesUnderWaitAsync(story, book);
+#endif
 			TraceWindows($"Record intro: pieces cut count={pieces.Count}");
 #if DEBUG
 			IntroLog($"[Record] intro pieces cut count={pieces.Count}");
@@ -988,6 +995,21 @@ public sealed class RecordIntroPage : ContentPage, IGrownUpPage
 #if DEBUG
 	// Debug builds only (the test-hook log the simulator and emulator flows read); Release has neither this method nor its calls.
 	private static void IntroLog(string line) => Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(line);
+
+	// Slice 651: the cut with one log line for an exception thrown from it (rethrown unchanged, so behaviour is the same).
+	private async Task<IReadOnlyList<RecordPiece>> PiecesLoggedAsync(Story story, RecordBook book)
+	{
+		try
+		{
+			return await PiecesUnderWaitAsync(story, book);
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: Debug-only log line, the exception is rethrown unchanged
+			IntroLog($"[Record] intro pieces cut threw {ex.GetType().Name}: {ex.Message}");
+			throw;
+		}
+	}
 #endif
 
 	// Release-visible on the Windows VM (window-trace.log); nothing elsewhere.

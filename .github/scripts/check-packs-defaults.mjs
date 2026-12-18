@@ -26,9 +26,9 @@ export const UNVERSIONED_INPUT_PACKS = {
     music_pack: (id) => id === 'dino-music' || id === 'dino-music-tracks',
 };
 
-// Packs packs.yml no longer builds (Slice 663: Dino's kokoro-en). The pinned catalog still lists them until the next packs
-// release moves PackConstants.CatalogUrl; drop an id here once that catalog no longer carries it.
-export const RETIRED_PACKS = ['kokoro-en'];
+// Packs packs.yml no longer builds but the pinned catalog still lists. Empty now (packs-14 dropped kokoro-en, Slice 663);
+// add an id here only while PackConstants.CatalogUrl points at a catalog that carries it, and drop it once it does not.
+export const RETIRED_PACKS = [];
 
 const INPUT_BLOCK =/^ {6}(\w*pack_version):\s*\r?\n((?: {8,}.*\r?\n?)*)/gm;
 const DEFAULT_LINE = /^\s+default:\s*'?"?(\d+)'?"?\s*$/m;
@@ -53,7 +53,7 @@ export function readCatalogUrl(constantsText) {
     return url;
 }
 
-export function findLowerDefaults(defaults, catalog) {
+export function findLowerDefaults(defaults, catalog, retired = RETIRED_PACKS) {
     const problems = [];
     for (const [input, value] of Object.entries(defaults)) {
         const matches = INPUT_PACKS[input];
@@ -73,12 +73,19 @@ export function findLowerDefaults(defaults, catalog) {
             }
         }
     }
-    return problems.concat(findUnmappedPacks(catalog));
+    return problems.concat(findUnmappedPacks(catalog, retired));
 }
 
-function findUnmappedPacks(catalog) {
+// A RETIRED_PACKS id the pinned catalog no longer lists is dead weight: the packs release moved on, so the entry is dropped (Slice 663 B6c).
+export function findStaleRetiredPacks(catalog, retired = RETIRED_PACKS) {
+    return retired
+        .filter((id) => !catalog.some((pack) => pack.id === id))
+        .map((id) => `${id}: listed in RETIRED_PACKS but the pinned catalog no longer lists it; drop it from RETIRED_PACKS in check-packs-defaults.mjs`);
+}
+
+function findUnmappedPacks(catalog, retired) {
     return catalog
-        .filter((pack) => !RETIRED_PACKS.includes(pack.id))
+        .filter((pack) => !retired.includes(pack.id))
         .filter((pack) => !Object.values({ ...INPUT_PACKS, ...UNVERSIONED_INPUT_PACKS }).some((matches) => matches(pack.id)))
         .map((pack) => `${pack.id}: catalog pack matches no packs.yml version input; add it to INPUT_PACKS and packs.yml`);
 }
@@ -169,7 +176,9 @@ async function main() {
     if (Object.keys(defaults).length === 0) {
         throw new Error(`${WORKFLOW_PATH}: no *_pack_version input defaults were read (indentation changed?)`);
     }
-    const problems = findLowerDefaults(defaults, await loadCatalog(url, packsJsonPath))
+    const catalog = await loadCatalog(url, packsJsonPath);
+    const problems = findLowerDefaults(defaults, catalog)
+        .concat(findStaleRetiredPacks(catalog))
         .concat(findConditionalEnvReads(readFileSync(WORKFLOW_PATH, 'utf8')));
     for (const problem of problems) {
         console.error(`::error file=${WORKFLOW_PATH}::${problem}`);

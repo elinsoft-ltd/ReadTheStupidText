@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "a02c0731b7ac475a896e9184f3575e7b",
   "title": "X Marks the Treasure!",
-  "version": 9,
+  "version": 10,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Ashkan Sirous",
@@ -82,6 +82,7 @@
     "fa": "یک کتاب تصویری از Dino: Kids Books & Stories",
     "fi": "Kuvakirja sovelluksesta Dino: Kids Books & Stories",
     "fr": "Un livre illustré de Dino: Kids Books & Stories",
+    "it": "Un libro illustrato di Dino: Kids Books & Stories",
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
@@ -111,6 +112,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "ja": {
@@ -169,6 +173,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "ja": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -210,6 +218,7 @@
     "fa": "کاپیتان کاتْرین یه نقشه‌ی گنج قدیمی پیدا می‌کنه و با مُرغ دریایی و دزدای دریایی شادش راه می‌افته، ولی تو راه طولانی یه چیزی همه رو بی‌حال و غرغرو می‌کنه.",
     "fi": "Kapteeni Katrin löytää vanhan aarrekartan ja lähtee purjehtimaan Lokin ja iloisen merirosvomiehistönsä kanssa, mutta pitkällä matkalla jokin tekee kaikista hitaita ja äreitä.",
     "fr": "La Capitaine Katrin trouve une vieille carte au trésor et prend la mer avec la Mouette et son joyeux équipage de pirates, mais pendant le long voyage, quelque chose rend tout le monde lent et grognon.",
+    "it": "La Capitana Kathryn trova una vecchia mappa del tesoro e salpa con Gabbianella e la sua allegra ciurma di pirati, ma durante il lungo viaggio qualcosa rende tutti stanchi e brontoloni.",
     "ja": "カートリン船長が古いたからのちずを見つけて、カモメとゆかいなかいぞくたちといっしょに船出しますが、ながいたびのとちゅうで、なぜかみんながぐったりしてぶつぶついいだします。",
     "nb": "Kaptein Katrin finner et gammelt skattekart og seiler av sted med Måka og det glade piratmannskapet sitt, men på den lange turen gjør noe at alle blir trege og grinete.",
     "nl": "Kapitein Katrin vindt een oude schatkaart en vaart uit met de Meeuw en haar vrolijke piratenbemanning, maar tijdens de lange reis maakt iets iedereen sloom en mopperig.",

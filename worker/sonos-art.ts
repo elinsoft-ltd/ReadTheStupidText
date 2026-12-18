@@ -24,7 +24,7 @@ interface CoverCache {
   put(request: Request, response: Response): Promise<void>;
 }
 /** The languages that have a tile (the 15 app languages); any other code has no picture. */
-export const TILE_LANGUAGES: readonly string[] = ["ar", "da", "de", "en", "es", "fa", "fi", "fr", "ja", "nb", "nl", "pt", "ru", "sv", "zh"];
+export const TILE_LANGUAGES: readonly string[] = ["ar", "da", "de", "en", "es", "fa", "fi", "fr", "it", "ja", "nb", "nl", "pt", "ru", "sv", "zh"];
 /** Headers that describe the original bytes and must not be copied onto the cropped picture. */
 const ORIGINAL_ONLY_HEADERS = ["Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Content-Encoding"] as const;
 

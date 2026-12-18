@@ -11,7 +11,7 @@ appId: uk.sirous.dinoreader.dbg
 name: Recording on a foldable's inner screen is an open book and folding keeps the line
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow imports one test book and records nothing.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow imports one test book and records nothing.
     clearState: true
     arguments:
       cmd: skip-first-run

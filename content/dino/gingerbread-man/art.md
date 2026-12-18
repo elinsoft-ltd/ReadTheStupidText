@@ -66,8 +66,8 @@ page hash (versions 4-6) is in `StarterUpdate.EarlierPageTextHashes`. Page 8 now
 
 Checked on the real cast in fa, es, pt and zh (and every other language): every character on their own gender's voice, no two
 on the same voice and flavour, no whisper flavour. The stored build-time cast still carries the old app guess for the Fox
-(`supertonic:M3`, flavour Whisper) next to the suggestion; the app plays the suggestion, but the builder does not yet replace the
-stored flavour (shared `StarterBuilder`/`StoryCast.ToMembers` behaviour, reported, not changed here).
+(an engine voice id, flavour Whisper) next to the suggestion; the app plays the suggestion, but the builder does not yet replace the
+stored flavour (shared `StarterBuilder`/`StoryCast.ToMembers` behaviour, reported, not changed here). Since Slice 663 a cast member no longer carries an engine voice id or flavour at all.
 
 **Cast and voices (before Slice 156):** six speakers, genders chosen to give three of each: Granny (she), Grandpa (he), Gingerbread Man (he, a
 boy's part: always a male voice), Cow (she), Horse (she, a mare), Fox (he). The builder casts Granny F1, Gingerbread Man M2,

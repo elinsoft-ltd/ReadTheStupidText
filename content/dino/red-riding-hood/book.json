@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "1f0f0cb207b244368b7aef26028f4ac5",
   "title": "Little Red Riding Hood",
-  "version": 11,
+  "version": 12,
   "ageMin": 6,
   "ageMax": 8,
   "author": "Traditional",
@@ -82,6 +82,7 @@
     "fa": "قصهٔ سنتی بازگویی‌شده · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu kansansatu · vapaasti jaettavissa",
     "fr": "Conte traditionnel raconté à nouveau · libre de partage",
+    "it": "Fiaba tradizionale raccontata di nuovo · libera da condividere",
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
@@ -93,20 +94,147 @@
   "storyBy": "Charles Perrault; Brothers Grimm",
   "retold": true,
   "namesByLanguage": {
-    "ar": { "Charles Perrault": "شارل بيرو", "Brothers Grimm": "الأخوان غريم", "Ashkan Sirous": "أشكان سيروس" },
-    "da": { "Charles Perrault": "Charles Perrault", "Brothers Grimm": "brødrene Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "de": { "Charles Perrault": "Charles Perrault", "Brothers Grimm": "den Brüdern Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "es": { "Charles Perrault": "Charles Perrault", "Brothers Grimm": "los hermanos Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "fa": { "Charles Perrault": "شارل پرو", "Brothers Grimm": "برادران گریم", "Ashkan Sirous": "اشکان سیروس" },
-    "fi": { "Charles Perrault": "Charles Perrault", "Brothers Grimm": "Grimmin veljekset", "Ashkan Sirous": "Ashkan Sirous" },
-    "fr": { "Charles Perrault": "Charles Perrault", "Brothers Grimm": "Jacob et Wilhelm Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "ja": { "Charles Perrault": "シャルル・ペロー", "Brothers Grimm": "グリム兄弟", "Ashkan Sirous": "アシュカン・シルース" },
-    "nb": { "Charles Perrault": "Charles Perrault", "Brothers Grimm": "brødrene Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "nl": { "Charles Perrault": "Charles Perrault", "Brothers Grimm": "de gebroeders Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "pt": { "Charles Perrault": "Charles Perrault", "Brothers Grimm": "Jacob e Wilhelm Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "ru": { "Charles Perrault": "Шарль Перро", "Brothers Grimm": "братья Гримм", "Ashkan Sirous": "Ашкан Сирус" },
-    "sv": { "Charles Perrault": "Charles Perrault", "Brothers Grimm": "bröderna Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "zh": { "Charles Perrault": "夏尔·佩罗", "Brothers Grimm": "格林兄弟", "Ashkan Sirous": "阿什坎·西鲁斯" }
+    "ar": {
+      "Charles Perrault": "شارل بيرو",
+      "Brothers Grimm": "الأخوان غريم",
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Charles Perrault": "Charles Perrault",
+      "Brothers Grimm": "brødrene Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Charles Perrault": "Charles Perrault",
+      "Brothers Grimm": "den Brüdern Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Charles Perrault": "Charles Perrault",
+      "Brothers Grimm": "los hermanos Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Charles Perrault": "شارل پرو",
+      "Brothers Grimm": "برادران گریم",
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Charles Perrault": "Charles Perrault",
+      "Brothers Grimm": "Grimmin veljekset",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Charles Perrault": "Charles Perrault",
+      "Brothers Grimm": "Jacob et Wilhelm Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Charles Perrault": "Charles Perrault",
+      "Brothers Grimm": "Jacob e Wilhelm Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Charles Perrault": "シャルル・ペロー",
+      "Brothers Grimm": "グリム兄弟",
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Charles Perrault": "Charles Perrault",
+      "Brothers Grimm": "brødrene Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Charles Perrault": "Charles Perrault",
+      "Brothers Grimm": "de gebroeders Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Charles Perrault": "Charles Perrault",
+      "Brothers Grimm": "Jacob e Wilhelm Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Charles Perrault": "Шарль Перро",
+      "Brothers Grimm": "братья Гримм",
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Charles Perrault": "Charles Perrault",
+      "Brothers Grimm": "bröderna Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Charles Perrault": "夏尔·佩罗",
+      "Brothers Grimm": "格林兄弟",
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
+  },
+  "schema": {
+    "ar": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "da": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "de": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "en": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "es": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fi": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fr": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ja": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nb": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "pt": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ru": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "sv": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "zh": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
   },
   "themes": [
     "Fairy tales"
@@ -120,6 +248,7 @@
     "fa": "شنل قرمزی یه سبد کیک عسلی واسه تولد مامان‌بزرگش می‌بره و یادش می‌مونه از راه بیرون نره؛ یه قصه‌ی مهربون درباره‌ی مواظب خود بودن و مهربون بودن.",
     "fi": "Punahilkka vie korillisen hunajakakkuja Isoäidin syntymäpäiville ja muistaa pysyä polulla tässä lempeässä versiossa, joka kertoo varovaisuudesta ja ystävällisyydestä.",
     "fr": "Le Petit Chaperon rouge apporte un panier de gâteaux au miel pour l'anniversaire de Mamie et pense bien à rester sur le chemin, dans une version douce qui parle de prudence et de gentillesse.",
+    "it": "Cappuccetto Rosso porta un cestino di dolcetti al miele per il compleanno della Nonna e si ricorda di restare sul sentiero, in una versione dolce sulla prudenza e sulla gentilezza.",
     "ja": "あかずきんちゃんが、おばあちゃんのおたんじょうびにはちみつケーキのかごをとどけにいき、みちからはずれないことをちゃんとおぼえている、きをつけることとやさしさのおはなしです。",
     "nb": "Rødhette bærer en kurv med honningkaker til Bestemors bursdag og husker å holde seg på stien, i en mild gjenfortelling om å passe på seg selv og være snill.",
     "nl": "Roodkapje brengt een mandje honingkoekjes naar Oma's verjaardag en denkt eraan om op het pad te blijven, in een lieve navertelling over veilig blijven en aardig zijn.",

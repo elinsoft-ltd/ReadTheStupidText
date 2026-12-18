@@ -1,6 +1,6 @@
 # Slice 320 item 6 (L346, L183): the shelf, corner and book sheet held sideways in Farsi (right to left). The English flow dino-landscape-shelf.yaml waits on the English cover title ".*Three Little Pigs.*", so its Farsi copy
 # failed on text and said nothing about the layout; this one waits on the cover-title AutomationId (StoryTileTitle) instead and keeps every other step, which already finds things by id. The shot is for the by-eye check that the rail and
-# the covers are mirrored as designed. The set-language hook switches the screens (voice=0: no voice-pack start); the last step puts English back.
+# the covers are mirrored as designed. The set-language hook switches the screens (voice=0 is ignored: Dino has no voice pack); the last step puts English back.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK set-language ok fa
 # expect-log: HOOK enter-grown-up ok
@@ -23,7 +23,7 @@ onFlowComplete:
         voice: "0"
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow uses the starter shelf only and reads nothing aloud, so it needs no pack or own book.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the starter shelf only and reads nothing aloud, so it needs no pack or own book.
     clearState: true
     arguments:
       cmd: skip-first-run

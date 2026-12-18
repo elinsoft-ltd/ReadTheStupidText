@@ -134,6 +134,16 @@
         "Compatibility-Schema-Versions": []
       }
     },
+    "it": {
+      "version": 1,
+      "hash": "2150f0b4454ec8c1fc03e255c3bb1fabb9643f3276330b12b8e6ff79461bfc8d",
+      "bytes": 3309112,
+      "listenSeconds": 546,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
     "ja": {
       "version": 1,
       "hash": "b50bd8327df8dffa7ed509e6a3b19c7ea2ab2ceb7dc04c670e41482c68120883",

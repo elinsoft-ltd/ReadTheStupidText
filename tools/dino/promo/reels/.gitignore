@@ -1,0 +1,9 @@
+# Slice 671: raw captures, renders and HyperFrames caches stay local; only the project files are committed
+raw/
+renders/
+.hyperframes/
+node_modules/
+.thumbnails/
+.transcode-cache/
+.waveform-cache/
+.media/

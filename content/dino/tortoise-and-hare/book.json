@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "0fa29ae0d09643a9a16a5e586e8c7119",
   "title": "The Tortoise and the Hare",
-  "version": 20,
+  "version": 21,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Aesop",
@@ -72,7 +72,7 @@
       ]
     }
   ],
-  "contentHash": "c862eef9d777b998cf18a9dcd1d4bff2a4579bcdbb74b9013fecc97a50e31e0a",
+  "contentHash": "869d132dc99ff9c0a91554a6a429280f1ce10edc85b1fabff261d0d6b58019ad",
   "creditsByLanguage": {
     "ar": "مُعاد سردها عن إيسوب · مجانية للمشاركة",
     "da": "Genfortalt efter Æsop · frit at dele",
@@ -81,6 +81,7 @@
     "fa": "بازگویی از ازوپ · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu Aisopoksen mukaan · vapaasti jaettavissa",
     "fr": "Raconté à nouveau d'après Ésope · libre de partage",
+    "it": "Tratta da Esopo · libera da condividere",
     "ja": "イソップ物語の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter Aisopos · fri til å dele",
     "nl": "Naverteld naar Aesopus · vrij te delen",
@@ -118,6 +119,10 @@
     },
     "fr": {
       "Aesop": "Ésope",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Aesop": "Esopo",
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "ja": {
@@ -182,6 +187,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "ja": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -224,6 +233,7 @@
     "fa": "خرگوش تیزپا پز می‌ده که هیچ‌کس نمی‌تونه ازش جلو بزنه، واسه همین لاک‌پشت یواش‌یواشی یه فکری به سرش می‌زنه: مسابقه!",
     "fi": "Nopea Jänis kehuskelee, ettei kukaan voi ikinä voittaa häntä, joten hidas mutta varma Kilpikonna keksii jotain: kilpajuoksun!",
     "fr": "Le Lièvre, très rapide, se vante que personne ne pourra jamais le battre, alors la Tortue, qui va doucement mais sûrement, a une idée : une course !",
+    "it": "Il Leprotto velocissimo si vanta che nessuno potrà mai batterlo, così la Tartaruga, lenta ma costante, ha un'idea: una gara!",
     "ja": "はやいうさぎが「だれにもまけない」といばるので、ゆっくりでもこつこつすすむかめは、かけっこをしようといいだします。",
     "nb": "Den raske Haren skryter av at ingen noen gang kan slå ham, så den langsomme, rolige Skilpadden får en idé: et kappløp!",
     "nl": "De snelle Haas schept op dat niemand hem ooit kan verslaan, dus de langzame maar zekere Schildpad krijgt een idee: een wedstrijd!",

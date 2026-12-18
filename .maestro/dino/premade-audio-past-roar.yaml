@@ -23,7 +23,7 @@ name: Lion and Mouse in Farsi plays pre-made clips past the roar
     visible:
       id: StoryTile
     timeout: 60000
-# skip-first-run lang=fa did not switch the screens (the run read "en v1", translated=False): the set-language hook does (voice=0: no voice-pack start, as in set-language.yaml).
+# skip-first-run lang=fa did not switch the screens (the run read "en v1", translated=False): the set-language hook does (voice=0 is ignored: Dino has no voice pack, as in set-language.yaml).
 - launchApp:
     stopApp: false
     arguments:

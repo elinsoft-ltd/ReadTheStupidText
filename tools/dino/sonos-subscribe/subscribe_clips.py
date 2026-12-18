@@ -35,7 +35,7 @@ KEY_PREFIX = "dinoreader/sonos/subscribe-"
 CONTENT_TYPE = "audio/mp4"
 WRANGLER_TIMEOUT_SECONDS = 180
 STOP_CODES = (401, 403, 429)  # a bad key or a quota: every further language would fail the same way
-LANGUAGES = "en ar da de es fa fi fr ja nb nl pt ru sv zh".split()
+LANGUAGES = "en ar da de es fa fi fr it ja nb nl pt ru sv zh".split()
 
 
 def parse_messages(ts_text):
