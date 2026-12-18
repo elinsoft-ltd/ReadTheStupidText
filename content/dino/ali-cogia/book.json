@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "1aa47428a14a45bb9ce7d1935639d874",
   "title": "Ali Cogia and the Jar of Olives",
-  "version": 2,
+  "version": 3,
   "ageMin": 6,
   "ageMax": 9,
   "author": "Traditional",
@@ -106,6 +106,7 @@
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
+    "pl": "Tradycyjna baśń opowiedziana na nowo · można swobodnie udostępniać",
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
@@ -146,6 +147,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -213,6 +217,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -250,6 +258,7 @@
     "ja": "アリ・コジャは、つぼのオリーブのしたにきんかをかくして、ともだちに七ねんあずけます。ともだちがオリーブをいれかえてしまいますが、つきよにさいばんごっこをしていたかしこいおとこのこが、ほんとうのことをみぬきます。",
     "nb": "Ali Cogia gjemmer gullet sitt under olivene i en krukke og lar den stå hos en venn i sju år; når vennen bytter ut olivene, finner en lur gutt som leker dommer i måneskinnet, ut hva som har skjedd.",
     "nl": "Ali Cogia verstopt zijn goud onder de olijven in een pot en laat die zeven jaar bij een vriend staan; als de vriend de olijven verwisselt, ontdekt een slimme jongen die in het maanlicht rechtertje speelt wat er is gebeurd.",
+    "pl": "Ali Kodża chowa złoto w dzbanie pod oliwkami i zostawia go u przyjaciela na siedem lat. Kiedy przyjaciel podmienia oliwki, bystry chłopiec, który w świetle księżyca bawi się w sąd, odkrywa, co się stało.",
     "pt": "Ali Cogia esconde seu ouro debaixo das azeitonas de um jarro e deixa o jarro com um amigo por sete anos; quando o amigo troca as azeitonas, um menino esperto que brinca de juiz à luz da lua descobre o que aconteceu.",
     "ru": "Али Коджа прячет золото под оливками в кувшине и оставляет его у друга на семь лет; когда друг подменяет оливки, умный мальчик, играющий в суд при свете луны, догадывается, что случилось.",
     "sv": "Ali Cogia gömmer sitt guld under oliverna i en kruka och lämnar den hos en vän i sju år; när vännen byter ut oliverna listar en klok pojke, som leker domare i månskenet, ut vad som har hänt.",

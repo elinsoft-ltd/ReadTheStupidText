@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "a3fd4f4e34644e82a14cd037b9aec402",
   "title": "The Bremen Town Musicians",
-  "version": 2,
+  "version": 3,
   "ageMin": 6,
   "ageMax": 9,
   "author": "Brothers Grimm",
@@ -99,6 +99,7 @@
     "ja": "グリム兄弟の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter brødrene Grimm · fri til å dele",
     "nl": "Naverteld naar de gebroeders Grimm · vrij te delen",
+    "pl": "Na podstawie baśni braci Grimm · można swobodnie udostępniać",
     "pt": "Recontado a partir dos irmãos Grimm · livre para compartilhar",
     "ru": "Пересказ сказки братьев Гримм · можно свободно делиться",
     "sv": "Återberättad efter bröderna Grimm · fri att dela",
@@ -150,6 +151,10 @@
     },
     "nl": {
       "Brothers Grimm": "de gebroeders Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
+      "Brothers Grimm": "Jacob i Wilhelm Grimm",
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -222,6 +227,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -260,6 +269,7 @@
     "ja": "としをとったロバとイヌとネコとオンドリが、ブレーメンのまちのおんがくたいになろうとたびにでます。四ひきのとってもおおきなうたごえに、どろぼうたちはびっくりしてにげだします。",
     "nb": "Et gammelt esel, en gammel hund, en gammel katt og en gammel hane drar av sted for å bli bymusikanter i Bremen, og den veldig høye sangen deres får en røverbande til å løpe sin vei.",
     "nl": "Een oude ezel, een oude hond, een oude kat en een oude haan gaan op weg om stadsmuzikant te worden in Bremen, en hun heel harde lied jaagt een roversbende op de vlucht.",
+    "pl": "Stary osioł, stary pies, stara kotka i stary kogut ruszają do Bremy, żeby zostać miejskimi muzykantami, a ich bardzo głośna piosenka przepędza całą bandę rozbójników.",
     "pt": "Um burro velho, um cachorro velho, uma gata velha e um galo velho partem para ser músicos da cidade de Bremen, e a cantoria barulhenta deles faz um bando de ladrões sair correndo.",
     "ru": "Старый осёл, старый пёс, старая кошка и старый петух отправляются в Бремен, чтобы стать городскими музыкантами, и их очень громкая песня обращает в бегство целую шайку разбойников.",
     "sv": "En gammal åsna, en gammal hund, en gammal katt och en gammal tupp ger sig av för att bli stadsmusikanter i Bremen, och deras väldigt höga sång får ett rövargäng att springa sin väg.",
