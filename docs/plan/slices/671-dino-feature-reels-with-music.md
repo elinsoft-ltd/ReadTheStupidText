@@ -1,6 +1,8 @@
 ### Slice 671 — Dino: fast feature reels with music for Instagram and TikTok (one per feature, one combined)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-18: verdict keep open. Read live: PR #2190 (part A) is MERGED 2026-12-18T00:20Z; kit, pack `reel-parents-en-2612` and `assets/bgm/` (stand-in `cheerful-kids-11.m4a`) are on `origin/main`; `user-says` finds no owner message supplying the music pick or a review of the video yet. Own work left: A1 (the owner's Pixabay track file, an owner step: Pixabay returned 403 to a script, so the owner downloads Fun Funk Upbeat from https://pixabay.com/music/funk-fun-funk-upbeat-615464/ and drops the file in `tools/dino/promo/reels/assets/bgm/`; then `node music.mjs duck` and re-render), A2 (the music-list reorder clip needs a Debug hook or a handle automation id first), then B and C start after the owner's review (a start condition, not a wait inside the work). Review leftovers listed below are small items, not blockers.*
+
 *Planned 2026-12-17. Part A started 2026-12-17 on the owner's go ("add a new skill then ... build the first one. I will then review and we fix the skill together"). Parts B and C wait for the owner's review of the first video.*
 
 **Touches:** `.claude/skills/dino-reel/` (new), `tools/dino/promo/reels/` (new), `tools/dino/promo/linkedin/README.md`, `.claude/skills/ad-builder/SKILL.md`, `CLAUDE.md`, `docs/marketing/campaigns.md`, `docs/marketing/packs/reel-parents-en-2612*/` (new), `docs/marketing/packs/tt-parents-en-2612-*/`, `.maestro/dino/reel-*.yaml` (new), `tools/emulator/screenshot-frames.json`
