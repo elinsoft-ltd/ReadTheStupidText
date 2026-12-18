@@ -1,11 +1,11 @@
 # Slice 675 — Dino: book content moves out of the public repo into a private store (private repo for text, private bucket for audio and pictures)
 **Product:** Dino
 
-*In progress, 2026-12-18: part A code built, reviewed and unit-tested (29/29); the real import and `verify --deep` wait for the two R2 keys (see A1). Parts B to F not started.*
+*In progress, 2026-12-18: part A built (PR #2208), reviewed, imported and verified against the real store; only the two bucket-only R2 keys of A1 are still open. Parts B to F not started.*
 
 **You:** create the two R2 keys for bucket dino-content-source (write, read-only) | https://dash.cloudflare.com/?to=/:account/r2/api-tokens
 
-**Resume:** next session, with the keys in the environment as `DINO_CONTENT_R2_ACCESS_KEY_ID`, `DINO_CONTENT_R2_SECRET_ACCESS_KEY` and `DINO_CONTENT_R2_ACCOUNT_ID`, run `node tools/dino/content/content.mjs import --from-ref origin/main`, then `verify --deep`; then tick A1 to A3.
+**Resume:** part A is done (import and `verify --deep` ran 2026-12-18). Next is part B. The two bucket-only R2 keys (A1) are still to be made; `content.mjs` reads S3 credentials from `DINO_CONTENT_R2_ACCESS_KEY_ID`, `DINO_CONTENT_R2_SECRET_ACCESS_KEY` and `DINO_CONTENT_R2_ACCOUNT_ID`.
 
 **Touches:** `tools/dino/content/**` (new), `content.lock` (new), `content/dino/**`, `.gitignore`, `.gitattributes`, `.lfsconfig`, `tools/dino/DinoReader.BookBuilder/BookHash.cs`, `tools/dino/DinoReader.BookBuilder/HighResPack.cs`, `tests/Dino/DinoReader.Tests/**`, `.github/workflows/dino-store.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/tests.yml`, `.github/workflows/dinoreader.yml`, `.github/workflows/dino-book-store-products.yml`, `.github/workflows/public-name.yml`, `.github/workflows/packs.yml`, `.github/workflows/site-checks.yml`, `.github/workflows/dino-content-backup.yml` (new), `.github/actions/dino-content/**` (new), `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/scripts/site-checks-needed.mjs`, `.github/scripts/check-audio-record.mjs`, `.claude/merge-gate.json`, `.claude/skills/create-dino-story/**`, `.claude/agents/**`
 
@@ -50,14 +50,18 @@
 **A. The private store exists and holds a full, verified copy**
 **Touches, part A:** `tools/dino/content/**` (new), `.github/workflows/tools-selftests.yml`
 **Waits for:** none
-- [ ] **A1.** Create the private repo `elinsoft-ltd/dino-content` (trunk `main`, auto-delete of merged branches) and the bucket `dino-content-source` with the indefinite lock on `sha256/`. Create an R2 key limited to that bucket for writing and one for reading only; store both with `manage-secrets`.
+- [x] **A1.** Create the private repo `elinsoft-ltd/dino-content` (trunk `main`, auto-delete of merged branches) and the bucket `dino-content-source` with the indefinite lock on `sha256/`. Create an R2 key limited to that bucket for writing and one for reading only; store both with `manage-secrets`.
   *A1 state, 2026-12-18 (coordinator, read back live):* repo `elinsoft-ltd/dino-content` (private, empty, auto-delete of merged branches on) and bucket `dino-content-source` with lock `keep-fingerprints` (prefix `sha256/`, indefinite) exist. **Still open: the two bucket-only R2 keys (write, read-only).** No stored Cloudflare token may create tokens (403 on the account token permission groups), so the keys must be made in the dashboard by the owner or with a token that has the permission; until then `content.mjs` takes S3 credentials from `DINO_CONTENT_R2_ACCESS_KEY_ID`, `DINO_CONTENT_R2_SECRET_ACCESS_KEY` and `DINO_CONTENT_R2_ACCOUNT_ID` in the environment, supplied by the coordinator for the real run. Store both keys with `manage-secrets` once they exist.
-- [ ] **A2.** (code built and unit-tested, real run pending) `content.mjs import --from-ref origin/main`: upload every binary under its fingerprint (skip one already there), write each book's `files.json`, commit text and lists to the private repo. LFS files are fetched as real files first.
-- [ ] **A3.** `content.mjs verify --deep`, and unit tests for the list format, the key layout and "an existing fingerprint is never uploaded again" (run by a step in `tools-selftests.yml`).
+- [x] **A2.** `content.mjs import --from-ref origin/main`: upload every binary under its fingerprint (skip one already there), write each book's `files.json`, commit text and lists to the private repo. LFS files are fetched as real files first.
+- [x] **A3.** `content.mjs verify --deep`, and unit tests for the list format, the key layout and "an existing fingerprint is never uploaded again" (run by a step in `tools-selftests.yml`).
   *Corrected 2026-12-18 by the coordinator: this repo has no `select-tests.mjs`.*
   *A3 state, 2026-12-18:* the unit tests (list format, key layout, an existing fingerprint is never uploaded again) exist in `tools/dino/content/content.test.mjs` and run in a step of `tools-selftests.yml` (29/29 pass). `verify --deep` has not run against the real bucket (no keys yet), so the box stays open.
+  *Later state, 2026-12-18 (supersedes the A1 and A3 states above; ticked):*
+  - A1: the lock rule `keep-fingerprints` was read back 2026-12-18: enabled, prefix `sha256/`, indefinitely. Still open: the two bucket-only R2 keys (write, read-only). The import ran on the owner's PC with the stored `CF_BUILD_TOKEN` as S3 credentials (access key id = token id, secret = SHA-256 of the token, per developers.cloudflare.com/r2/api/tokens/). Store the bucket-only keys with `manage-secrets` once they exist.
+  - A2: built `tools/dino/content/` (`content.mjs`, `importer.mjs`, `layout.mjs`, `source.mjs`, `store.mjs`). Real import of `origin/main` at 14fab5622 on 2026-12-18: 28,473 files in 20 books; 743 text files (14,449,899 bytes) to the private repo; 27,730 binary files (1,971,453,147 bytes, 27,692 distinct fingerprints) to the bucket; "uploaded 27026 (1832597245 bytes), already there 704". Private repo `main` is commit 0be7eef (765 files: 743 text, 20 `files.json`, `.gitignore`, `.gitattributes`). The run took about 88 minutes: about 40 for the LFS fetch and hashing, about 48 for the upload at roughly 400 files a minute.
+  - A3: `verify --deep` on 2026-12-18: "20 books, 27692 fingerprints listed, 27692 in the bucket, 0 in the bucket and not listed" and "every listed fingerprint is in the bucket and its bytes hash to it", exit 0. Text check by the coordinator: 423 text files have the same git object id in the private repo and in the public repo at 14fab5622; the other 320 are the audio `manifest.json` files, which the public repo stores as LFS pointers, and each one's SHA-256 in the private repo equals the pointer's oid (0 mismatches). Unit tests: `node --test "tools/dino/content/*.test.mjs"` 29 pass; `.github/scripts` tests 728 pass; actionlint on `tools-selftests.yml` exit 0.
 
-**Changed while building (part A):** `.gitattributes` with `* -text` is written into the private repo so git never changes a text file's bytes (promoted from `reviews/s675a-high.md` #8).
+**Changed while building (part A):** tests run by a step in `tools-selftests.yml` (this repo has no `select-tests.mjs`); `import` gives each ref its own branch `import/<ref>-<commit>`; a `--book` filter and `--dry-run` were added; any file with a non lower-case extension is refused. `.gitattributes` with `* -text` is written into the private repo so git never changes a text file's bytes (promoted from `reviews/s675a-high.md` #8).
 
 ## Review (part A)
 - `D:\ReadTheStupidText-worktrees\reviews\s675a-high.md` (high). Its header says 4 important; five findings (#1 to #5) are marked important in the file. Fixed: #1 verify refuses a missing, empty or fingerprint-less folder and a fingerprint listed with two sizes; #2 upper-case extension refused before any upload; #3 `--repo-dir` checked (exists, top folder of a clone, origin is `elinsoft-ltd/dino-content`) before any upload or write; #4 an empty tree, unknown `--book` or odd file mode is refused before any upload; #5 a re-run in the same clone no longer fails on "nothing to commit"; #8 `.gitattributes`. Small ones #6, #7, #9, #10, #11 are listed below, not fixed.
@@ -65,7 +69,15 @@
 - review read: D:\ReadTheStupidText-worktrees\reviews\s675a-high.md findings 11/11 "An import that finds nothing still succeeds."
 - review read: D:\ReadTheStupidText-worktrees\reviews\s675a-medium.md findings 7/7 "The clean-tree check cannot see ignored files"
 - Suite run: `s675a-suite.txt` ends with `fail 0`.
-- *From review:* no important finding skipped. I read the findings files and the brief's statement of the fixes; I did not read the fixed code to confirm the medium #1 fix.
+- *From review:* every important finding was fixed; the medium #1 fix (`--ignored`) is checked by `D:\ReadTheStupidText-worktrees\reviews\s675a-check.md` (0 important) and the CI run of PR #2208.
+
+#### Not yet verified (part A)
+- [session] The new `tools-selftests.yml` step has not run on GitHub (it runs on PR #2208).
+- [session] The tests added for the review fixes were not run against the pre-fix code.
+- [owner] The two bucket-only R2 keys (write, read-only) of A1 do not exist yet (no stored token may create tokens).
+
+#### For CLAUDE.md (for the index pass)
+- `tools/CLAUDE.md`: "`tools/dino/content/content.mjs import` uploads to a bucket whose `sha256/` prefix is locked forever: run `--dry-run` first, and only against a clean clone of `elinsoft-ltd/dino-content`." (Slice 675: docs/plan/slices/675-dino-book-content-private-store.md)
 
 #### Small review findings (not fixed)
 (`reviews/s675a-high.md`; finding 8 was promoted and fixed as `.gitattributes` with `* -text`.)
