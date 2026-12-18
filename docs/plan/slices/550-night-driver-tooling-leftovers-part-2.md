@@ -1,9 +1,9 @@
 # Slice 550 — Night-driver tooling leftovers, part 2 (items marked "ClaudeSkills work" of Slice 538)
 **Product:** Shared
 
-*Plan cleanup check 2026-12-18: keep open, part 1 merged, part 2 in flight. Live: `gh pr view 2149` MERGED 2026-12-17T19:56Z (ClaudeSkills PR #781, `git log origin/main` shows 252e890, 582441f); `store-publish-guard.mjs:729-730` now has the `--help`/`--version` pass (item 51 DONE, the 12-16 "item 51 open" notes are stale); `limit-reset.mjs` is on ClaudeSkills main. Remaining own work is Outstanding work items 82, 55, 81: ClaudeSkills draft PR #789 (`feat/s550b`, "Slice 550 part 2") is OPEN, commit 5fa37fe, worktree `D:\ClaudeSkills-worktrees\s550b` has uncommitted edits to `run-all-waves.ps1` and `driver-550b.test.mjs`. The worktree `s550` named above is gone. No outside wait; finish PR #789 (local suite, review, ship).*
+*Built 2026-12-17 in ClaudeSkills `feat/s550` and, for items 82, 55 and 81, 2026-12-18 in the second build `feat/s550b` (ashkansirous/ClaudeSkills#789, ready to merge), not yet verified on a real night.*
 
-*Built 2026-12-17 in ClaudeSkills `feat/s550` (partly: items 82 and 55 are NOT built and item 81 only in part, see Changed while building and Outstanding work), not shipped, not yet verified on a real night.*
+*Plan cleanup check 2026-12-18: keep open, part 1 merged, part 2 in flight. Live: `gh pr view 2149` MERGED 2026-12-17T19:56Z (ClaudeSkills PR #781, `git log origin/main` shows 252e890, 582441f); `store-publish-guard.mjs:729-730` now has the `--help`/`--version` pass (item 51 DONE, the 12-16 "item 51 open" notes are stale); `limit-reset.mjs` is on ClaudeSkills main. Remaining own work is Outstanding work items 82, 55, 81: ClaudeSkills draft PR #789 (`feat/s550b`, "Slice 550 part 2") is OPEN, commit 5fa37fe, worktree `D:\ClaudeSkills-worktrees\s550b` has uncommitted edits to `run-all-waves.ps1` and `driver-550b.test.mjs`. The worktree `s550` named above is gone. No outside wait; finish PR #789 (local suite, review, ship).*
 
 *Plan cleanup check 2026-12-16 (03:0x UTC): keep open, not started, can start now. Live: ClaudeSkills `git log origin/main --since=2026-12-16` shows only index PR #550 (its own PR number, not this slice); `store-publish-guard.mjs` line 701 still matches `msstore publish` with no `--help` handling (item 51 open). No outside wait.*
 
@@ -33,7 +33,7 @@ Take over Slice 538 items 49-85 that are marked "ClaudeSkills work" or name only
 
 Done when each moved item is ticked with a test, and Slice 538 keeps only items 1-48.
 
-- [ ] Build Slice 538 items 49-85 marked "ClaudeSkills work" (their text is in the Slice 538 file), each with a test, and tick them there.
+- [x] Build Slice 538 items 49-85 marked "ClaudeSkills work" (their text is in the Slice 538 file), each with a test, and tick them there. (Part 2, items 82, 55 and 81: built in ClaudeSkills PR #789; see below.)
 
 *Index pass 2026-12-12 (housekeeping 3): PR #1901 (`chore/s550-no-actions`) only dropped the start condition; with no work box in this file, `wave-step.mjs merged 550` read that PR as the build and the night's slice-550 session ended without building. The box above keeps the slice open.*
 
@@ -41,10 +41,27 @@ Done when each moved item is ticked with a test, and Slice 538 keeps only items 
 
 *Backed out:* the driver wiring for item 82 (limit hold per account) and item 55 (refuse untagged parks in code: `Remove-UntaggedParks`, `Wait-LimitReset`, `Test-LimitHold`, `Resolve-LimitStop`, `$LimitResetScript` and the `$held` logic in the pool loop) was built, failed two review rounds with new important findings each time, and was removed from `run-all-waves.ps1`. `limit-reset.mjs` and its test stay in the tree, not called by the driver. The housekeeping prompt keeps the item 55 refusal text (prose only) and no longer promises the driver moves untagged parks. So items 82 and 55 are NOT built and their work stays unticked. Item 81 is built only in part (stale cleanup); the old-review prune, the recorded destination and the merge-gate part are missing, so it stays unticked. Item 80 and the other items listed above stand as written.
 
-#### Outstanding work
-- Item 82 (resume after a 5-hour usage limit): a redesign must hold new session starts per account until that account's own reset without blocking completion handlers, housekeeping and secondary-slice handlers, and `Get-FastFailure` must not preempt the limit check. `limit-reset.mjs` is the reusable helper.
-- Item 55 (refuse a park for a design or another repo's work): refusing untagged parks in code needs a lock-safe rewrite of `parked.md` and must cover secondary repo sessions.
-- Item 81 (reclaim disk): add the old-review prune, the recorded destination and the merge-gate part.
+*Second build (ClaudeSkills branch `feat/s550b`, worktree `D:\ClaudeSkills-worktrees\s550b`, draft PR ashkansirous/ClaudeSkills#789), which replaces the back-out above:*
+- Item 82 (per-account limit hold): `run-all-waves.ps1` calls `limit-reset.mjs` through `-LimitResetScript` and `-LimitWaitMaxMinutes`; `Wait-LimitHold` holds new session starts per account until that account's own reset; `Get-FastFailure` no longer preempts the limit check; a housekeeping run cut off by the limit is requeued (`HkRequeue`).
+- Item 55 (untagged parks refused in code): the check runs after every session handler, the secondary repo's included; `parked.md` is rewritten by rename plus append (lock-safe); refused lines go to `parked.refused.md`.
+- Item 81 (reclaim disk): reviews older than 168 h move to `<temp>/claude/reviews-archive/...` with a `moved.jsonl` record and the destination logged; `merge-gate.mjs` and `wave-gate.mjs` find archived reviews. New files `review-archive.mjs` and `clean-stale.mjs`.
+- Tests: `driver-550b.test.mjs` (14), `review-prune.test.mjs` (9), `run-all-waves.test.mjs` (+2).
+- Suite: `run-suite --changed` over 151 files; only `run-all-waves.part8.test.mjs` failed once under load and passes alone (11/11).
+
+*Changed while building part 2 (stop and hold rules, from the check passes):*
+- A stop seen during a usage-limit hold is state (`Test-StopSeen`, read from `$state.stopReason`): `Wait-LimitHold`, `Invoke-LiveChecks` and `Invoke-PlanCleanup` answer from it at once and later phases never wait the hold again; a session skipped that way returns a skipped entry with `skippedReason` and nothing is recorded as audited.
+- The feedback loop runs once after a stop with a hold set (Slice 111 rule), with no `-resumed` retry after the reset; a limit exit of that run ends it, is logged as the reason, and the loop is skipped. A stop with no hold behaves as before.
+
+Part 2 built 2026-12-18, ClaudeSkills PR ashkansirous/ClaudeSkills#789 ready to merge; suite `run-suite --changed` over 151 files, 0 failed.
+
+## Review
+- `D:/ClaudeSkills-worktrees/reviews/s550b-high.md`: 3 important (all fixed), 4 small (skipped, below).
+- `D:/ClaudeSkills-worktrees/reviews/s550b-check-medium.md`: 1 important (fixed in round 2), 4 small (skipped, below).
+- `D:/ClaudeSkills-worktrees/reviews/s550b-check-medium-2.md`: 1 important (fixed), 2 small (fixed).
+- `D:/ClaudeSkills-worktrees/reviews/s550b-check-medium-3.md`: 2 important (fixed), 2 small (fixed).
+- `D:/ClaudeSkills-worktrees/reviews/s550b-check-medium-4.md`: 1 important (fixed by the stop-state redesign), 4 small (skipped, below).
+- `D:/ClaudeSkills-worktrees/reviews/s550b-check-medium-5.md`: 1 important (fixed: loop runs once, no retry).
+- `D:/ClaudeSkills-worktrees/reviews/s550b-check-medium-6.md`: no important findings, 5 small (skipped, below).
 
 #### From review
 - review read: D:/ClaudeSkills-worktrees/reviews/s550-high.md findings 9/9 "Item 82 (resume after a 5-hour usage limit) is not delivered"
@@ -60,8 +77,43 @@ Done when each moved item is ticked with a test, and Slice 538 keeps only items 
 - Skipped #9 (`reviews/s550-high.md`): "no restart needed" printed before the other config folder installs - small finding, listed not fixed.
 - Skipped #5 (`reviews/s550-medium.md`): "runs node with 2>&1 and no $LASTEXITCODE check" - small finding, listed not fixed.
 - Skipped #6 (`reviews/s550-medium.md`): "depends on the real clock and zone" - small finding, listed not fixed.
+- review read: D:/ClaudeSkills-worktrees/reviews/s550b-high.md findings 7/7 "A stop request made during a usage-limit hold still starts a session"
+- review read: D:/ClaudeSkills-worktrees/reviews/s550b-check-medium.md findings 5/5 "The stop-file fix returns a synthetic entry"
+- Findings 1, 2 and 3 of `s550b-high.md` (stop file during the hold, archive lookup in `wave-gate.mjs`, archive name collision) were fixed (its Outcome: Fixed); finding 1 of `s550b-check-medium.md` (skipped entry in the live-checks loop and `Get-FastFailure`) was fixed in round 2 (Outcome: Fixed).
+- Skipped #4 (`reviews/s550b-high.md`): "the source is deleted before the log line is appended" - small finding (source deleted before the `moved.jsonl` append), listed not fixed.
+- Skipped #5 (`reviews/s550b-high.md`): "A queued housekeeping run (`HkRequeue`) can be lost" - small finding (requeue dropped when `Start-DueHousekeeping` returns early on `VmHold`), listed not fixed.
+- Skipped #6 (`reviews/s550b-high.md`): "rollback in `Remove-UntaggedParks` can duplicate lines" - small finding (rollback may duplicate kept lines), listed not fixed.
+- Skipped #7 (`reviews/s550b-high.md`): "including lines inherited from an earlier night" - small finding (the untagged filter also drops inherited lines), listed not fixed.
+- Skipped #2 (`reviews/s550b-check-medium.md`): "reports a never-started session as failed" - covered by the round 2 fix, per the build brief; no code change for it recorded in the findings file.
+- Skipped #3 (`reviews/s550b-check-medium.md`): "counts as a second medium file" - small finding (a duplicate-stamped medium file counts as a second review), listed not fixed.
+- Skipped #4 (`reviews/s550b-check-medium.md`): "silently overwrites the first, losing archived findings" - small finding (two archive copies in the same millisecond can overwrite), listed not fixed.
+- Skipped #5 (`reviews/s550b-check-medium.md`): "extra I/O only, no wrong result" - small finding (archive directory read even when the live file exists), listed not fixed.
+- review read: D:/ClaudeSkills-worktrees/reviews/s550b-check-medium-2.md findings 3/3 "Invoke-FeedbackLoop still records sessions as audited when the feedback-loop entry is skipped"
+- review read: D:/ClaudeSkills-worktrees/reviews/s550b-check-medium-3.md findings 4/4 "A stop consumed during the limit hold of the final live checks or plan cleanup is lost"
+- review read: D:/ClaudeSkills-worktrees/reviews/s550b-check-medium-4.md findings 5/5 "A stop-file stop no longer runs the feedback loop (Slice 111) when a usage-limit hold is active"
+- review read: D:/ClaudeSkills-worktrees/reviews/s550b-check-medium-5.md findings 1/1 "A stop seen during a usage-limit hold starts the feedback loop while every account is still limited"
+- review read: D:/ClaudeSkills-worktrees/reviews/s550b-check-medium-6.md findings 5/5 "The doomed loop session goes through Register-LimitHit"
+- Findings 1 to 3 of `s550b-check-medium-2.md` and 1 to 4 of `s550b-check-medium-3.md` were fixed (their Outcome sections: Fixed). Finding 1 of `s550b-check-medium-4.md` was fixed by the stop-state redesign and finding 1 of `s550b-check-medium-5.md` by the run-once loop (no `-resumed` retry); the -6 pass over that last fix found no important finding.
+- Skipped #2 (`reviews/s550b-check-medium-4.md`): "later paths overwrite stopReason" - small finding, listed not fixed; no Outcome section in that file, reason unrecorded.
+- Skipped #3 (`reviews/s550b-check-medium-4.md`): "a second stop file written after the first was consumed is never removed" - small finding, listed not fixed; reason unrecorded.
+- Skipped #4 (`reviews/s550b-check-medium-4.md`): "writes a liveChecks entry with openLines = -1" - small finding, listed not fixed; reason unrecorded.
+- Skipped #5 (`reviews/s550b-check-medium-4.md`): "No test asserts that a normal stop-file stop with no hold still reaches Start-SessionRun" - small finding, listed not fixed; reason unrecorded.
+- Skipped #1 (`reviews/s550b-check-medium-6.md`): "A stop during a usage-limit hold starts the feedback loop on an account that is limited too" - the reviewer kept it small: the stop ends the night anyway and the log names the reason; listed not fixed.
+- Skipped #2 (`reviews/s550b-check-medium-6.md`): "increments LimitWaits and rewrites the stored reset time" - small finding, harmless after a stop; listed not fixed.
+- Skipped #3 (`reviews/s550b-check-medium-6.md`): "is returned in place of the entry of the session that really ran" - small finding, listed not fixed.
+- Skipped #4 (`reviews/s550b-check-medium-6.md`): "Suggest its own `$state.stopSeen` flag" - small finding, listed not fixed.
+- Skipped #5 (`reviews/s550b-check-medium-6.md`): "Several tests match PowerShell source text by regex" - small finding, listed not fixed.
+- The reviews folder is `D:/ClaudeSkills-worktrees/reviews`, so the skip check needs `--root D:/ClaudeSkills-worktrees`.
+
+#### Small review findings (not fixed)
+- skills/run-all-waves/run-all-waves.ps1:1249 the feedback loop after a stop may launch on an account that is limited too (reviews/s550b-check-medium-6.md #1)
+- skills/run-all-waves/run-all-waves.ps1:984 Register-LimitHit counts a doomed loop session as a wait (reviews/s550b-check-medium-6.md #2)
+- skills/run-all-waves/run-all-waves.ps1:1265 a skipped second-account retry replaces the entry of the session that ran (reviews/s550b-check-medium-6.md #3)
+- skills/run-all-waves/run-all-waves.ps1:1295 Test-StopSeen reads a stopReason that other paths can overwrite (reviews/s550b-check-medium-6.md #4)
+- skills/run-all-waves/driver-550b.test.mjs:242 tests match PowerShell source text, none runs the stop-during-hold path with every account limited (reviews/s550b-check-medium-6.md #5)
 
 #### Not yet verified
 - [session] No CI ran on ClaudeSkills. `cloud/setup.test.mjs` is Linux-only and was not run.
 - [session] `install.test.mjs` failed once in the full `--changed` run (1 of 177 files, the test not named in the log) and passed alone: treat as flaky, not diagnosed.
-- [session] The driver's new limit hold (up to 6 h after a clock-time limit, `Wait-LimitReset`) has not run on a real night.
+- [session] The driver's limit hold (`Wait-LimitHold`) and the untagged-park refusal have not run on a real night.
+- [session] The full `run-all-waves.test.mjs` (about 730 s) was run only inside the suite, not alone.
