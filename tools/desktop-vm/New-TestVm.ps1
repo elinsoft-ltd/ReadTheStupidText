@@ -863,7 +863,6 @@ function Assert-UpdateOnlyReady {
     # Fails before touching anything; first repairs the checkpoint names an interrupted run left behind, then a shrink that stopped before the new 'clean'.
     param([pscredential] $Credential)
     if (-not (Get-VM -Name $script:VmName -ErrorAction SilentlyContinue)) { throw "VM '$($script:VmName)' not found: run without -UpdateOnly." }
-    Assert-HostMemoryForVm   # Slice 673 item 5: a plain line before anything changes, instead of Hyper-V's 0x800705AA at Start-VM
     Repair-CheckpointNames
     if (Test-ShrinkInterrupted) { Write-Host ("Shrink recovery: {0}." -f (Resume-Shrink -Credential $Credential)) }
     if (-not (Test-Checkpoint $script:CheckpointName)) { throw "Checkpoint '$($script:CheckpointName)' not found: run without -UpdateOnly." }
@@ -942,7 +941,7 @@ function Wake-VmForShutdown {
     $state = (Get-VM -Name $script:VmName).State
     if ($state -eq 'Paused') { Resume-VM -Name $script:VmName }
     elseif ($state -eq 'Saved') {
-        try { Assert-HostMemoryForVm; Start-VM -Name $script:VmName -ErrorAction Stop }   # Slice 673 item 5: a short-memory throw takes the same discard path as a failed start
+        try { Start-VM -Name $script:VmName -ErrorAction Stop }
         catch {
             Write-Warning "The saved VM state could not be resumed ($($_.Exception.Message)): discarding it."
             Remove-VMSavedState -VMName $script:VmName
@@ -1103,7 +1102,7 @@ function Assert-CleanVerified {
     # Prove Windows Update is still off in the retaken 'clean' (throws otherwise), then stop gracefully: this disk is the one a later shrink copies.
     param([pscredential] $Credential)
     if ((Get-VM -Name $script:VmName).State -ne 'Running') {
-        Restore-CleanCheckpoint -Start -SkipMemoryCheck   # Slice 673 item 5: part of the shrink's recovery, a refusal here would roll back a good new 'clean'
+        Restore-CleanCheckpoint -Start
         Wait-Desktop -Credential $Credential -BootedBefore ([datetime]::MinValue) -TimeoutMin $UpdateOnlyDesktopTimeoutMin -StallLimitMin $UpdateRebootStallMin
     }
     Assert-WindowsUpdateOff -Credential $Credential
@@ -1233,7 +1232,7 @@ function Get-ShrinkSkipReason {
     if ($Before -le 0) { return 'could not read the disk file sizes' }
     $free = Get-FreeBytes $Paths.Base
     Write-Host ("Disk file before the shrink: {0:N1} GB; {1:N1} GB free on the drive." -f ($Before / 1GB), ($free / 1GB))
-    $memory = Get-HostMemoryProblemForVm   # Slice 673 item 5: once, before the first change (the VM is Off here); after it every boot just tries Start-VM
+    $memory = Get-HostMemoryProblemForVm -Bytes (Get-VmStartupBytes)   # Slice 673 item 5: once, before the first change (the VM is Off here); after it every boot just tries Start-VM
     if ($memory) { return "the host could not start the VM again after a shrink (the published 'clean' stays as it is): $($memory.TrimEnd('.'))" }
     if ($free -ge $Before + $ShrinkRoomExtraBytes) { return $null }
     return ("not enough room on the drive to shrink the disk safely ({0:N1} GB free, {1:N1} GB needed); the cleanup inside the guest still helps the next time" -f ($free / 1GB), (($Before + $ShrinkRoomExtraBytes) / 1GB))
@@ -1283,6 +1282,7 @@ function Update-CleanImage {
     param([pscredential] $Credential)
     Assert-UpdateOnlyReady -Credential $Credential
     $published = $false
+    Assert-HostMemoryForVm -Bytes (Get-VmStartupBytes)   # Slice 673 item 5: the refresh's own first, planned start; the recoveries above never ask. Nothing has changed since Assert-UpdateOnlyReady.
     try {
         Restore-CleanCheckpoint -Start
         Wait-Desktop -Credential $Credential -BootedBefore ([datetime]::MinValue) -TimeoutMin $UpdateOnlyDesktopTimeoutMin -StallLimitMin $UpdateRebootStallMin
@@ -1325,7 +1325,7 @@ $iso = if ($IsoPath) { $IsoPath } else { Get-EvalIso -Dir (Join-Path $VmRoot 'me
 $answerIso = Join-Path $VmRoot 'media\answer.iso'
 Enter-VmLock
 try {
-    Assert-HostMemoryForVm   # Slice 673 item 5: before the old VM is deleted (it then uses the build's size, $script:VmMemoryBytes)
+    Assert-HostMemoryForVm -Bytes $script:VmMemoryBytes   # Slice 673 item 5: the new VM gets the build's size; an old VM that still holds memory is about to be deleted (check skipped)
     # Everything that can fail cheaply runs before the old VM is deleted. An interrupted build leaves the old answer ISO
     # in the VM's DVD drive, which locks the file, so it is ejected first.
     if (Get-VM -Name $script:VmName -ErrorAction SilentlyContinue) { Get-VMDvdDrive -VMName $script:VmName | Where-Object Path -eq $answerIso | Set-VMDvdDrive -Path $null }
