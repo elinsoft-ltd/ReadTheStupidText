@@ -13,13 +13,13 @@ Each book is one row. It moves through these states, in this order:
 |---|---|---|
 | `planned` | We agree on what to make: the source tale and how it will be retold. | Coordinator, when it starts the text |
 | `draft-review` | The writer wrote the English and the Farsi text and listed what it changed from the original tale; voice suggestions are ready. **No audio yet.** The owner reads the text on one review page, corrects it and picks the voices. The book stays here through every round of corrections. | Owner: "story approved" (text and characters OK) |
-| `story-approved` | The owner approved the English, the Farsi text and the characters' voices. The coordinator now, in parallel, renders the Farsi audio and draws the character sheets, line-up and place sheets (`setup`). | Coordinator, when the Farsi audio and the setup sheets are done and the listening page is sent |
-| `listening-review` | The Farsi audio, the characters and the places exist. The owner listens and looks on one page, and corrects the reading, the Farsi text, the characters and the places. The book stays here through every round of corrections. | Owner: "text approved" (also approves the characters and places) |
+| `story-approved` | The owner approved the English, the Farsi text and the characters' voices. The coordinator now, in parallel, renders the Farsi audio, draws the character sheets, line-up and place sheets (`setup`) and draws the 5 front and 1-2 back cover idea sketches (`cover-ideas`; `dino-cover`). | Coordinator, when the Farsi audio and the setup sheets are done and the listening page is sent |
+| `listening-review` | The Farsi audio, the characters and the places exist. The owner listens and looks on one page (with a Covers row: the sketches numbered 1-5, one pick per book), and corrects the reading, the Farsi text, the characters and the places. The book stays here through every round of corrections. | Owner: "text approved" (also approves the characters and places) |
 | `text-approved` | The owner approved the Farsi reading and text, the characters and the places. The other 13 translations start. | Coordinator, when all 14 translations pass |
 | `translated` | All 15 languages are written. The book waits for the illustration slot. | Coordinator, when the slot is free |
 | `illustrating` | The pages are being drawn, with no further owner OK. **Only one book is ever in this state.** | Coordinator, when the full picture review passes |
 | `illustration-paused` | The owner put a high-priority book first. This one waits until that book is drawn. | Coordinator, when the priority book leaves `illustrating` |
-| `waiting-for-final-approval` | Text, translations, pictures and audio are done. The owner looks at the whole book. | Owner: "approved" |
+| `waiting-for-final-approval` | Text, translations, pictures, audio and the owner's picked front and back cover are done. The owner looks at the whole book. | Owner: "approved" |
 
 When the owner gives final approval, the book is packed and shipped (create-dino-story step 7 and the 7b store
 product), and **its row is removed from this file** in the same docs change. Git history keeps the record.
