@@ -73,3 +73,8 @@
 #### Rerun after the stuck-drag fix
 
 S21, Debug build of the fixed source, 2026-12-14: `reorder-frames` PASS (28 books, 1237 frames by gfxinfo, 19 janky (1.54%); app meter open 42/360 dropped (11.7%) with an 83 ms stall, steady 8/360 (2.2%); drag order held). Flow `shelf-reorder` PASS 1/1 (`drag finger source=native`, wiggle `running=True`, `drag end drop`). Logs: `reviews/625-rerun-*`.
+
+#### Live check 2026-12-18 (S21, Debug build)
+
+- PASS: mid-drag frames (host `adb exec-out screencap` loop; Maestro `takeScreenshot` cannot run during a swipe) show the lifted cover drawn above its neighbour and the dashed drop slot, with a shadow.
+- FAILED, follow-up: `.maestro/dino/shelf-reorder.yaml` fails twice on the S21 at its first assertion "2nd book is the pigs": the default shelf order is now Pigs first, Gingerbread Man second, so the flow's premise is stale (the later `pig` and `tortoise` checks likely need the same update). Needs a fix of the flow (to be planned as its own slice).

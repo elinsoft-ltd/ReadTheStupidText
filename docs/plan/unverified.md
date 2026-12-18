@@ -114,7 +114,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The hook cache clear (`SubscriptionStore.ClearUnlocksForTest`) and the in-process `_readCompletedThisSession` flag have no unit test (MAUI Preferences-bound); only the S21 check ran them.
 
 ### Slice 625: Dino: scripted touch-drag and iOS simulator checks for reorder mode ([slice](slices/625-dino-reorder-touch-drag-and-ios-simulator-checks.md))
-- [phone] The lifted cover's drawing order: a lifted cover is drawn above its neighbours while dragged (item 2's lift without `ZIndex`). `shelf-reorder.yaml` takes no screenshot, so nothing showed it: take a screenshot mid-drag on the S21 or add a screenshot step. (Slice 654 item 15)
 
 ### Slice 639: Dino: keep 99.0.0 test-build events out of production analytics ([slice](slices/639-dino-keep-99-0-0-test-events-out-of-production-analytics.md))
 - [phone] Item 4: the Debug app sends nothing (`UsageEligibility.cs`, `IsDebug`), so a stamped 99.0.0 Debug run cannot show the Worker filter.
@@ -315,12 +314,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Items 1, 4, 5, 8, 9, 11 and 12 are checked only by reading page source (the pages are MAUI types the test project cannot load): a device check of auto-play on open (restart switch, idle skip, test-flag open, every open route) and of the Store restore notice in the phone flows.
 
 ### Slice 591: Dino: one `book_update` `failed:17:18` in production ([slice](slices/591-dino-book-update-failed-17-18.md))
-- [session] Item 2, the Ninjalog read: which of the five `Failed` sources produced the one `failed:17:18` row (404 give-up versus a transient failure); the night run could not reach Ninjalog, so the log was not read. Reopen the slice if the count grows or repeats per device. (live check 2026-12-12: unreachable: no Ninjalog tool loaded in this session)
+- [session] Item 2, the Ninjalog read: which of the five `Failed` sources produced the one `failed:17:18` row (404 give-up versus a transient failure); the night run could not reach Ninjalog, so the log was not read. Reopen the slice if the count grows or repeats per device. (live check 2026-12-18: unreachable: no Ninjalog tool in this session, ToolSearch finds none)
 
 ### Slice 590: Dino iOS: store prices missing ([slice](slices/590-dino-ios-store-prices-missing.md))
 - [session] The event rate of `store:prices_missing` and `store:billing_error` on iOS after the fix (item 4), read from `dino_usage` once a release is in real iOS users' hands (the Watch (Slice 590) line in plan.md). (live check 2026-12-16: unreachable: iOS on 1.138.3 or later shows 2 `prices_missing` and 1 `billing_error` against only 5 `app_opened` in 14 days, too few for a rate; older iOS shows 126 `prices_missing` (116 on 1.136.5) and 7 `billing_error`)
 - [phone] The iOS price-load path on a device or TestFlight build.
-- [session] Why Saudi Arabia is the hot spot: read the `products response` trace lines in Ninjalog once released. (live check 2026-12-12: unreachable: no Ninjalog tool loaded in this session)
+- [session] Why Saudi Arabia is the hot spot: read the `products response` trace lines in Ninjalog once released. (live check 2026-12-18: unreachable: no Ninjalog tool in this session, ToolSearch finds none)
 
 ### Slice 552: Dino: the reading screen's code, one file per feature ([slice](slices/552-dino-reading-code-one-file-per-feature.md))
 - [phone] Page swipe: Maestro flows `spkfirst-pages` and `dino-tablet-upright-pages` not run after the split. (live check 2026-12-13: unreachable: `spkfirst-pages` passed on the S21 on 2026-12-12; `dino-tablet-upright-pages` not reached, out of time)
@@ -342,7 +341,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 477: Dino: a book keeps reading through a long lock, on battery, on every phone ([slice](slices/477-dino-long-locked-read.md))
 - [phone] The 10-minute run on battery on the S21 (USB unplugged, wireless adb) with `.maestro/dino/read-long-lock.yaml`, the `dumpsys deviceidle force-idle` run, the emulator run, and a book longer than 10 minutes (the test book ends in about 99 s). The only device run so far was on USB power.
-- [phone] The notification-tap Pause on a fresh service (the tap with no page open), and the Loading card on a slow first load.
+- [phone] The notification-tap Pause on a fresh service (the tap with no page open), and the Loading card on a slow first load. (live check 2026-12-18: unreachable: no flow, check script or Debug hook taps the read-aloud card's Pause with no page open; needs a check that starts the service, force-stops the app and taps Pause in the shade; Slice 477)
 - [phone] `tools/phone/checks/read-aloud-card.ps1` step 5 (force-stop while paused) failed at "the card did not reach Paused before the kill", cause not diagnosed: fix the check (pause by media key with the screen awake), re-run it, and re-check that a swipe from recents removes a playing card. (live check 2026-12-13: unreachable: the check needs the Debug build with test hooks; `run-checks.ps1 -Checks read-aloud-card -NoBuild` exited 8 "cache missed for dino debug, key 40cc89595cc6" and the live-check run builds nothing)
 - [owner] **For the owner (TestFlight):** iPhone: a book reads to the end with the phone locked for 10 minutes (TestFlight build); iOS Now Playing is compile-only so far (`-p:IncludeIos=true`).
 
@@ -447,10 +446,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 529: Dino: `silent-piece-beat`, `silent-piece-beat-lock`, `read-while-locked` miss their audio-window log markers ([slice](slices/529-dino-flow-audio-window-stop-markers-missing.md))
 - [phone] On an unplugged S21 or a hand run without a lease take, the display stays on during setup of a screen-cycle flow while keep-awake is paused (medium review #1, low, unconfirmed). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [phone] When the app never writes `silent piece shown`, a screen-cycle flow ends FAIL naming the marker, not TIMEOUT after the 150 s "cycling anyway" (medium review #2). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 532: Dino: `first-book-slow-link`, `first-books-cancel-real-store`, `high-res-limited-then-wifi` have no passing device run ([slice](slices/532-dino-emulator-slow-link-flows-not-green.md))
-- [phone] A failed or killed download hold leaves no traffic policing on the emulator (only the clean path was seen). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] A failed or killed download hold leaves no traffic policing on the emulator (only the clean path was seen). (live check 2026-12-18: unreachable: no emulator was running (only the S21 attached), and the policing hold is emulator-only)
 - [phone] The 20 s default hold length is measured on the first book only. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 531: Dino: Windows VM check `dino-keyboard` fails at "Esc on the shelf asks to close" ([slice](slices/531-dino-vm-keyboard-esc-on-shelf-fails.md))
@@ -474,7 +472,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] After the batched release deploys the Worker: `curl -sI https://go.elinsoft.co.uk/dino/test-check-en-2612` answers 302 with the utm `Location`; the same for `play`, `ios`, `windows`, `books`, `cv`; a `facebookexternalhit/1.1` user agent also 302; the `test-` hits show in Ninjalog index `campaigns_test` with the split fields and none in `campaigns`; the robot hit in neither. (live check 2026-12-16: unreachable: all six targets and the facebookexternalhit hit answer 302 with the right Location again; no Ninjalog tool is loaded in this session, so the `campaigns_test` index was not read)
 
 ### Slice 494: Dino: a book's back cover can thank someone, in the reading language ([slice](slices/494-dino-back-cover-thanks-line.md))
-- [phone] The back cover draws the thanks line wrapped, and right to left for fa and ar, on Android, iOS and Windows (Android on the S21 after the batched release). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] The back cover draws the thanks line wrapped, and right to left for fa and ar, on Android, iOS and Windows (Android on the S21 after the batched release). (live check 2026-12-18: unreachable: no flow opens `gol-baghali-cat`, the only book with `thanksByLanguage` (not a starter, not in `TestStore.cs`), so the thanks line was never drawn; back-cover-fa on three-little-pigs passes but has no thanks line)
 
 ### Slice 514: Dino subscription: 14 other languages for the Microsoft add-ons and the Windows card check ([slice](slices/514-dino-subscription-microsoft-addon-languages.md))
 - [session] Windows card check (Watch on Slice 567 item 3 in plan.md; no owner step): on a Store build with the Slice 567 trace file, read `product details:` got=2 (de or ja reading language). Read 2026-12-10: the add-on listings are live in 14 languages and submission 1152921505702585470 does not exist (API 404).
@@ -494,7 +492,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] **Check (Claude by the release run log; not the owner's):** The first release after merge: the failed publish step's annotation must name the Ingestion API reason (the `Select-String` patterns are untested against a real msstore failure log). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 506: Dino: Japanese and Chinese pre-made clips ([slice](slices/506-dino-ja-zh-clip-misses.md))
-- [phone] A ja and a zh read plays from the pack (`read_voice` `premade`, no `text_mismatch` row). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] A ja and a zh read plays from the pack (`read_voice` `premade`, no `text_mismatch` row). (live check 2026-12-18: unreachable: no existing flow or hook reads a ja or zh book and checks `read_voice` premade; the `premade-audio-*` flows use the Farsi fixture pack, and a new flow needs its own slice (as Slice 506's line says))
 - [phone] The Farsi probe cases were not rerun in Slice 506 (needs `git lfs pull` of the `audio/fa` manifests): run the mid-book probe with them pulled. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 505: Dino: Freddy's Farsi pack line break ([slice](slices/505-dino-freddy-fa-line-break-clip-mismatch.md))
@@ -532,7 +530,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] A started `dino-story-illustrator` can call `Agent` with `subagent_type: gemini-draw` (its file has no `tools:` line; not verified live). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 491: Farsi text written speaker first in the book itself ([slice](slices/491-farsi-text-written-speaker-first.md))
-- [phone] The two Maestro flows (`spkfirst-pages.yaml`, `spkfirst-play.yaml`) were not shown to fail once when broken (both pass on the S21 2026-12-10; the fail-when-broken half is still open). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
+- [phone] The two Maestro flows (`spkfirst-pages.yaml`, `spkfirst-play.yaml`) were not shown to fail once when broken (both pass on the S21 2026-12-10; the fail-when-broken half is still open). (live check 2026-12-18: unreachable: S21 run hit the 10-minute cap: the broken pages copy failed at the ReadingSurface open-book step, not at the broken assert, the broken play copy timed out, the unbroken flows were not reached)
 - [phone] The store books other than the 4 test books are seen on the device only after the merge's upload. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [owner] **For the owner (Farsi):** listen to the audio of converted lines (the action-clause and event-order shapes) | open any converted Farsi book in the Dino app on the S21 and play a page with an action after the quote.
 - [phone] The highlight never moving back within a page is not seen on the device (frames too sparse); it rests on the unit tests `SpeakerFirst.HighlightSentences` non-decreasing and `TortoiseOwlLineTests`. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -637,7 +635,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The S21 first run with the network throttled to 1 Mbit/s: the first book opens before the rest finish (`tools/emulator` has no throttle flag). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [cloud] iOS simulator first run. (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
 - [session] Windows VM first run (VM not started: 7.8 GB free memory, under the 8 GB the VM needs). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [session] The Ninjalog `wait_shown` query after release (the Verification line of the slice). (live check 2026-12-08: unreachable: the Ninjalog execute tool was denied by the auto-mode classifier in this headless run)
+- [session] The Ninjalog `wait_shown` query after release (the Verification line of the slice). (live check 2026-12-18: unreachable: no Ninjalog tool in this session, ToolSearch finds none)
 
 ### Slice 443: Dino: a parent's part take plays in place of only its words ([slice](slices/443-dino-parent-part-take-plays-its-words-only.md))
 - [phone] Hear "said Mummy" in the book's voice between two part takes on the S21 (the parent's ear). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -657,7 +655,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] **Device:** can a service's folder (not just a track) be saved to My Sonos? (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 417: Dino: both web pages point at the live stores, show the new name and current screenshots; testing closed ([slice](slices/417-dino-sites-after-launch.md))
-- [chrome] Both live pages after deploy: store buttons open the right store pages, no tester link left. (live check 2026-12-16: failed, follow-up in Slice 417)
+- [chrome] Both live pages after deploy: store buttons open the right store pages, no tester link left. (live check 2026-12-18: failed, follow-up in Slice 417)
 
 ### Slice 410: Dino: the public name is "Dino Book Reader" everywhere a person sees it ([slice](slices/410-dino-public-name-guard.md))
 - [owner] **For the owner (Sonos):** Upload the new full logo and support banner to the Sonos sandbox and Send again (Slice 283 is closed; Slice 438 B9 holds the Self Test and case).
@@ -676,7 +674,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] RTST Android opens a PDF on the emulator (no flow exists; a flow that pushes a small PDF is a follow-up). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 453: Dino first-books picker: a cancelled or failed list load must not say "Connect to the internet" ([slice](slices/453-dino-first-books-cancelled-load-copy.md))
-- [phone] Emulator: open the first-run picker, Cancel during the list load: the cancelled copy shows with Try again, and the device log carries the `cancelled-load` marker (not `failed-load`). (live check 2026-12-08: unreachable: no hook or flow stalls the first-books list call, so Cancel during the list load cannot be scripted (Slice 453 follow-up 4))
 - [phone] With the network back after a failed load (offline or a server error), the first-books list reloads by itself. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] The same two checks on the iPhone (shared page, no iOS-only code). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
@@ -688,7 +685,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The real quick-then-standard swap, once quick packages are published. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [cloud] The iOS simulator first-books step on a slow link. (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
 - [session] The Windows VM first-books step throttled to 256 kbit/s. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [session] Ninjalog after release: `wait_shown` detail `getting_quick_file:*` appears. (live check 2026-12-08: unreachable: the Ninjalog execute tool was denied by the auto-mode classifier in this headless run)
+- [session] Ninjalog after release: `wait_shown` detail `getting_quick_file:*` appears. (live check 2026-12-18: unreachable: no Ninjalog tool in this session, ToolSearch finds none)
 - [session] `.maestro/dino/first-book-slow-link.yaml` no longer expects `[FirstBooks] landed-quick` (Slice 532, #1627: the live store lists no quick package; the flow passed twice on the tablet emulator proving only that the book lands after a stalled download): put the line back and rerun once quick packages are published (item 2). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [session] `high-res-swap-on-wifi` asserted nothing in the 2026-11-27 run: run `high-res-limited-then-wifi` first, with a live high-res pack. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
@@ -711,7 +708,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 436: Dino: Sonos counts only real plays and shows new books quickly ([slice](slices/436-dino-sonos-real-plays-and-browse.md))
 
 ### Slice 453: Dino first-books picker: a cancelled or failed list load must not say "Connect to the internet" ([slice](slices/453-dino-first-books-cancelled-load-copy.md))
-- [phone] Emulator: open the first-run picker, Cancel during the list load: the cancelled copy shows with Try again. (live check 2026-12-08: unreachable: no hook or flow stalls the first-books list call, so Cancel during the list load cannot be scripted (Slice 453 follow-up 4))
 
 ### Slice 445: Dino: Microsoft Store trailer, Partner Center push and Play video link ([slice](slices/445-dino-microsoft-store-trailer-and-play-video-link.md))
 - [cloud] After certification, the live Microsoft Store page for 9N9VHRLCZXN5 shows the 8 screenshots and the trailer (submission 1152921505702529774, in Certification 2026-11-28). (live check 2026-12-13: failed, follow-up in Slice 445)
@@ -897,7 +893,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** item 6: the Farsi/Arabic author line wraps "Ashkan / Sirous" in the 300 card (check against BC3). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 355: Dino: a public web page listing every store book, free or paid, and the price ([slice](slices/355-dino-web-catalogue.md))
-- [chrome] **Device:** Live `/books` and the workers.dev `/dino/books` after the batched release deploys: covers load, no third-party request, loading/Cancel/Retry work, and with the switch on the price shows only on paid books. (live check 2026-12-16, corrected by the feedback loop: curl GET of dino.elinsoft.co.uk/books answered 200 with no third-party host beyond the store links; the 404 from readthestupidtext.sirous.uk/dino/books is the expected answer, `/dino/books` is a workers.dev route only (`worker/CLAUDE.md` line 64), so the workers.dev URL was never tried; loading/Cancel/Retry and the price switch need a browser session, not run)
+- [chrome] **Device:** Live `/books` and the workers.dev `/dino/books` after the batched release deploys: covers load, no third-party request, loading/Cancel/Retry work, and with the switch on the price shows only on paid books. (live check 2026-12-16, corrected by the feedback loop: curl GET of dino.elinsoft.co.uk/books answered 200 with no third-party host beyond the store links; the 404 from readthestupidtext.sirous.uk/dino/books is the expected answer, `/dino/books` is a workers.dev route only (`worker/CLAUDE.md` line 64), so the workers.dev URL was never tried; loading/Cancel/Retry and the price switch need a browser session, not run) (live check 2026-12-18: unreachable: the Claude in Chrome extension has no site access to dino.elinsoft.co.uk; the owner must allow that host in the extension's site access, then reload https://dino.elinsoft.co.uk/books)
 - [owner] **For the owner (native read):** Native read of the 14 non-English translations of the page text.
 - [cloud] **Check (Claude, by the live catalogue; not the owner's):** Switched-on check after the paid books store setup (Slice 346 Part D). (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
 
@@ -972,7 +968,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 318: Dino: the /stats page on phones and tablets ([slice](slices/318-dino-stats-phone-tablet.md))
 - [phone] **Device:** Both orientations on the live /stats page on the S21 and the tablet AVD (touch, notch spacing, Filters sheet focus, the side panel in landscape). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [chrome] **Check (Claude in Chrome on the live page; not the owner's):** The live page against real D1 data (the Worker deployed 2026-11-08 and serves the new layouts; the real-data look is not checked). (live check 2026-12-16: unreachable: a look against real data needs a rendered page; curl reads only the HTML (dino.elinsoft.co.uk/books 200, 25 KB, 7 img tags), and this run has no browser)
+- [chrome] **Check (Claude in Chrome on the live page; not the owner's):** The live page against real D1 data (the Worker deployed 2026-11-08 and serves the new layouts; the real-data look is not checked). (live check 2026-12-18: unreachable: the Claude in Chrome extension has no site access to dino.elinsoft.co.uk (get_page_text refused); the owner must allow that host in the extension's site access, then reload https://dino.elinsoft.co.uk/stats)
 - [phone] **Device:** Screenshots of the page side by side with the mock frames 200-204 (not compared; `tools/stats-page-check/check.mjs` checks the values only). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 313: Dino: a shelf book's text and its sound always match ([slice](slices/313-dino-book-text-and-sound-in-step.md))
