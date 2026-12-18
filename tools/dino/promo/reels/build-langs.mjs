@@ -62,6 +62,13 @@ const GRID_W = 900;
 const GRID_TOP = 760;
 const GRID_BOTTOM = 1640; // keeps the grid out of the bottom social-UI zone
 const MAX_ROW_GAP = 70;
+export const BLOCK_GAP = 64; // between the caption and the flags
+export const STAGGER = 0.14; // seconds between two flags coming in
+export const FLAGS_START = 0.8;
+export const FLAG_IN = 0.35;
+
+// Pure: the second at which the last of `count` flags has finished coming in (every flag must then be held 3 s: a test checks it).
+export const allFlagsIn = (count) => FLAGS_START + (count - 1) * STAGGER + FLAG_IN;
 
 // Pure: the grid sized from the language count (15 today: 5 columns; 22 once Slice 664 ships: 6 columns).
 // Each flag keeps the 3:2 shape; the code's size follows the flag; the row gap shrinks until the grid ends above GRID_BOTTOM.
@@ -88,25 +95,29 @@ export function langsComposition(languages) {
   <style>
     @font-face { font-family: "Fredoka"; src: url("assets/fonts/Fredoka.ttf"); font-weight: 300 700; }
     #root { position: absolute; inset: 0; overflow: hidden; background: transparent; }
-    #lg-cap { position: absolute; left: 108px; width: 864px; top: 300px; text-align: center; font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 96px; line-height: 1.05; color: #ffffff; text-shadow: 0 6px 0 #3b2fb0, 0 14px 30px rgba(20, 10, 80, 0.5); }
+    /* One block, the caption directly above the flags, centred on the frame both ways (the picture review: caption + flags centred top to bottom) */
+    #lg-block { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: ${BLOCK_GAP}px; }
+    #lg-cap { width: 864px; text-align: center; font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 96px; line-height: 1.05; color: #ffffff; text-shadow: 0 6px 0 #3b2fb0, 0 14px 30px rgba(20, 10, 80, 0.5); }
     #lg-cap b { color: #ffd84a; }
-    #lg-grid { position: absolute; left: 90px; width: 900px; top: ${GRID_TOP}px; display: grid; grid-template-columns: repeat(${g.cols}, 1fr); gap: ${g.rowGap}px 0; }
+    #lg-grid { width: 900px; display: grid; grid-template-columns: repeat(${g.cols}, 1fr); gap: ${g.rowGap}px 0; }
     .lg-t { display: flex; flex-direction: column; align-items: center; gap: 12px; }
     .lg-flag { width: ${g.flagW}px; height: ${g.flagH}px; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 0 rgba(255,255,255,0.18), 0 18px 30px rgba(20, 10, 80, 0.45); border: 4px solid #ffffff; }
     .lg-flag svg { width: 100%; height: 100%; display: block; }
     .lg-code { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: ${g.codeSize}px; letter-spacing: 0.06em; color: #ffffff; text-shadow: 0 4px 0 #3b2fb0; }
   </style>
   <div id="root" data-composition-id="langs" data-width="1080" data-height="1920">
-    <div id="lg-cap">Switch between <b>${languages.length}</b> languages</div>
-    <div id="lg-grid">
-      ${tiles}
+    <div id="lg-block">
+      <div id="lg-cap">Switch between <b>${languages.length}</b> languages</div>
+      <div id="lg-grid">
+        ${tiles}
+      </div>
     </div>
   </div>
   <script>
     (function () {
       const tl = gsap.timeline({ paused: true });
       tl.fromTo("#lg-cap", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 0.05);
-      tl.fromTo(".lg-t", { opacity: 0, scale: 0.3, y: 60 }, { opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "back.out(2)", stagger: 0.07 }, 0.5);
+      tl.fromTo(".lg-t", { opacity: 0, scale: 0.3, y: 60 }, { opacity: 1, scale: 1, y: 0, duration: ${FLAG_IN}, ease: "back.out(2)", stagger: ${STAGGER} }, ${FLAGS_START});
       window.__timelines["langs"] = tl;
     })();
   </script>

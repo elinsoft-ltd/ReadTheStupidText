@@ -149,6 +149,8 @@ from the VM. Same rules.
 - **Microsoft Store:** desktop shots from the Hyper-V VM (`tools/desktop-vm`).
 - **Amazon Appstore / Alexa:** not live for either app; sizes in `stores.md` for when one is added.
 
+**App footage for screenshots and previews:** reuse the saved recordings of the same pages for 24 hours before recording; the rule is in `tools/CLAUDE.md`, *Saved app recordings* (Slice 671).
+
 ## 3. Procedure
 
 0. Step 0 above when it is due.
