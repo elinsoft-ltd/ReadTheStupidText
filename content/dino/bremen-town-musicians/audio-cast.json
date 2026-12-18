@@ -29,5 +29,27 @@
       "voice": "Puck",
       "style": "a young, squeaky, whispery, jumpy voice, a silly robber, for young children"
     }
+  },
+  "audioPacks": {
+    "fa": {
+      "version": 1,
+      "hash": "f7d2056be20585311c7e61060b075f3b6def463cb50491e43255a53680922763",
+      "bytes": 2987273,
+      "listenSeconds": 478,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "it": {
+      "version": 1,
+      "hash": "fb597624c93b55fdf0ebfbb0c0ab90e57a9f9c3ca87131eedc1d0e8d9b84bf55",
+      "bytes": 3046695,
+      "listenSeconds": 487,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    }
   }
 }

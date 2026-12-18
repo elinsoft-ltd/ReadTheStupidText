@@ -24,7 +24,6 @@
       "voice": "bear",
       "gender": "Male",
       "age": "Old",
-      "being": null,
       "qualities": [
         "Warm",
         "Booming"
@@ -35,7 +34,6 @@
       "voice": "wolf",
       "gender": "Male",
       "age": "Old",
-      "being": null,
       "qualities": [
         "Gruff",
         "Warm"
@@ -46,7 +44,6 @@
       "voice": "hen",
       "gender": "Female",
       "age": "Old",
-      "being": null,
       "qualities": [
         "Soft",
         "Sly"
@@ -57,7 +54,6 @@
       "voice": "knight",
       "gender": "Male",
       "age": "Old",
-      "being": null,
       "qualities": [
         "Bold",
         "Bright"
@@ -99,6 +95,7 @@
     "fa": "بازگویی از برادران گریم · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu Grimmin veljesten mukaan · vapaasti jaettavissa",
     "fr": "Raconté à nouveau d'après les frères Grimm · libre de partage",
+    "it": "Tratta dai fratelli Grimm · libera da condividere",
     "ja": "グリム兄弟の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter brødrene Grimm · fri til å dele",
     "nl": "Naverteld naar de gebroeders Grimm · vrij te delen",
@@ -138,6 +135,10 @@
       "Brothers Grimm": "Jacob et Wilhelm Grimm",
       "Ashkan Sirous": "Ashkan Sirous"
     },
+    "it": {
+      "Brothers Grimm": "Jacob e Wilhelm Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
     "ja": {
       "Brothers Grimm": "グリム兄弟",
       "Ashkan Sirous": "アシュカン・シルース"
@@ -167,6 +168,16 @@
       "Ashkan Sirous": "阿什坎·西鲁斯"
     }
   },
+  "schema": {
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
+  },
   "themes": [
     "Fairy tales",
     "Animals"
@@ -180,6 +191,7 @@
     "es": "Un burro viejo, un perro viejo, una gata vieja y un gallo viejo se van a Bremen a ser músicos de la ciudad, y su canción tan ruidosa hace huir a una banda de ladrones.",
     "fi": "Vanha aasi, vanha koira, vanha kissa ja vanha kukko lähtevät Bremeniin kaupunginsoittajiksi, ja niiden hurjan kova laulu ajaa rosvojoukon pakoon.",
     "fr": "Un vieil âne, un vieux chien, une vieille chatte et un vieux coq partent pour devenir musiciens de la ville de Brême, et leur chanson très bruyante fait fuir une bande de brigands.",
+    "it": "Un vecchio asino, un vecchio cane, una vecchia gatta e un vecchio gallo partono per diventare musicanti della città di Brema, e il loro canto fortissimo fa scappare una banda di briganti.",
     "ja": "としをとったロバとイヌとネコとオンドリが、ブレーメンのまちのおんがくたいになろうとたびにでます。四ひきのとってもおおきなうたごえに、どろぼうたちはびっくりしてにげだします。",
     "nb": "Et gammelt esel, en gammel hund, en gammel katt og en gammel hane drar av sted for å bli bymusikanter i Bremen, og den veldig høye sangen deres får en røverbande til å løpe sin vei.",
     "nl": "Een oude ezel, een oude hond, een oude kat en een oude haan gaan op weg om stadsmuzikant te worden in Bremen, en hun heel harde lied jaagt een roversbende op de vlucht.",
