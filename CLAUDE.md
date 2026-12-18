@@ -50,12 +50,12 @@ change) is still a normal `plan.md` slice.
 - `.claude/skills/picture-lessons/SKILL.md` — every two weeks (scheduled task `DinoPictureLessons`, `tools/dino/picture-lessons/install-task.ps1`) repo agent `picture-lessons` (Opus) reads the picture logs, rewrites `.claude/skills/create-dino-story/gemini-lessons.md` and fixes the illustrator's prompts; its docs PR merges on its own, the note goes on a board card (Slice 497: docs/plan/slices/497-dino-picture-lessons-skill.md).
 - Store listing text and screenshots go through the global `store-listing` agent: written and checked against `.claude/skills/store-listing/SKILL.md` (never shown to the user for a yes, 2026-11-15), but pushed to a store only when the owner's own message that turn asks for it; a slice, plan line or night run stops at the draft with the console link. No Play edit commit, review submission or promotion otherwise: a 2026-11-28 night commit cancelled a Dino review that had waited 3 days (ClaudeSkills `home/rules/store-publishing.md`).
 
-## RTST is in maintenance mode (owner, 2026-12-05; Slice 507)
+## RTST is dropped (owner, 2026-12-18: "w the fuck the lines are parked?! the fucking project is dead! I might even delete it! drop any work relevant to RTST part! I only care about dino!"; in maintenance mode since 2026-12-05, Slice 507)
 
-All work is on Dino Reader. The RTST code stays in the repo as it is.
+All work is on Dino Reader. No RTST work of any kind is planned, parked, listed, counted or offered: no slices, no plan lines, no checks, no owner steps, no store work. A check, finding or review comment that concerns only RTST is not written down. The RTST code stays in the repo as it is; deleting it is the owner's call.
 
 - Dino and shared work never builds, tests, reviews or fixes RTST. A change that breaks RTST is fine, and reviews never flag RTST breakage.
-- No device test runs RTST. No new RTST slices are written; the open RTST plan lines are parked.
+- No device test runs RTST.
 - Shared code is tested only through Dino (`Shared.Tests`, the Dino suites and device checks).
 - The RTST workflows (`windows.yml`, `android.yml`, `ios.yml`, `release-rtst.yml`, the `rtst` job of `tests.yml`) are hand-run only: no pull-request or push trigger. `testflight-external.yml` and `store-screenshots.yml` default to Dino.
 
