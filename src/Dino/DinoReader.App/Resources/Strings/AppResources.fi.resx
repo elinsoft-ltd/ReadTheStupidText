@@ -416,7 +416,7 @@
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Odotetaan kauppaa…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Tarkistetaan ostoksiasi…</value></data>
   <data name="Wait_CheckingPrices" xml:space="preserve"><value>Tarkistetaan hintoja…</value></data>
-  <data name="Sub_Title" xml:space="preserve"><value>Kaikki kirjat yhdellä tilauksella</value></data>
+  <data name="Sub_Title" xml:space="preserve"><value>Dino Plus</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Avaa kaikki kirjat tilauksen ajan. Ostamasi kirjat pysyvät sinun ikuisesti.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Kokeile ilmaiseksi, sitten {0} kuukaudessa</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Kokeile ilmaiseksi, sitten {0} vuodessa</value></data>

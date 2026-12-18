@@ -508,6 +508,10 @@ public partial class StorePage : ContentView, ICornerTabView
 		RestoreLinkRow.IsVisible = sold;
 		FooterLabel.Text = sold ? AppResources.Store_FooterPaid : AppResources.Store_Footer;
 		ApplySubscriptionCard();
+		if (_onScreen)
+		{
+			ShowPlansIfRequested(); // a "See plans" that arrived before the switch was read opens now
+		}
 	}
 
 	// Slice 384: the card shows while books are sold and the store priced a plan (both plans with their own recurring price and the trial line), or while the subscription runs (then it says so, and keeps Manage).
@@ -524,17 +528,18 @@ public partial class StorePage : ContentView, ICornerTabView
 		SubscriptionCard.IsVisible = plan.Visible;
 		ApplyCardTexts(plan, monthly, yearly);
 		ApplyCardLook(plan.Kind);
-		ApplyCardPlans(plan, monthly, yearly);
+		ApplyCardPlans(plan);
 		_cardShowsPlans = plan.ShowPlans;
 		_planShowsTrial = plan.PlansHaveTrial;
 		ApplyCardLayout();
-		RecordCardShown(monthly, yearly);
+		ApplyDinoPlusSurfaces(plan); // Slice 648 part B: the member badge, the member sheet and the Plus page follow the same plan
+		RecordCardShown(monthly, yearly); // the count stays on the Store's card, as before part B
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Subscription] card visible={SubscriptionCard.IsVisible} active={active} monthly={BookAccess.HasPrice(monthly)} yearly={BookAccess.HasPrice(yearly)} kind={plan.Kind} save={plan.SaveTag?.ToString() ?? "none"} trial={plan.PlansHaveTrial} locked={plan.LockedCount} wide={_cardWide}");
 #endif
 	}
 
-	// Slice 455: the plans were shown to the grown-up: one count per plan, once per visit to the Store (the card redraws many times; a card that only appears later in the visit counts then), with the offer the card promises.
+	// Slice 455: the plans were shown to the grown-up: one count per plan, once per visit to the Store (the page redraws many times; a price that only arrives later in the visit counts then), with the offer the card promises.
 	private void RecordCardShown(string? monthly, string? yearly)
 	{
 		if (!_onScreen || !SubscriptionCard.IsVisible || !_cardShowsPlans)
@@ -594,22 +599,10 @@ public partial class StorePage : ContentView, ICornerTabView
 		SubscriptionCard.StrokeThickness = grace ? GraceRingThickness : 0;
 	}
 
-	// The two plan buttons (yearly first, monthly second), the Save tag, the terms, and Manage or Fix payment.
-	private void ApplyCardPlans(SubscriptionCardPlan plan, string? monthly, string? yearly)
+	// Slice 648 part B: the one Dino Plus button (the plans and the terms are on the Plus page), and Manage or Fix payment.
+	private void ApplyCardPlans(SubscriptionCardPlan plan)
 	{
-		bool hasMonthly = BookAccess.HasPrice(monthly);
-		bool hasYearly = BookAccess.HasPrice(yearly);
 		SubscriptionPlans.IsVisible = plan.ShowPlans;
-		SubscriptionTermsBlock.IsVisible = plan.ShowTerms;
-		SubscribeMonthlyButton.IsVisible = hasMonthly;
-		SubscribeYearlyButton.IsVisible = hasYearly;
-		SubscribeMonthlyLabel.Text = hasMonthly ? SubscriptionCardText.Monthly(plan, monthly!) : string.Empty;
-		SubscribeYearlyLabel.Text = hasYearly ? SubscriptionCardText.Yearly(plan, yearly!) : string.Empty;
-		SemanticProperties.SetDescription(SubscribeMonthlyPress, SubscribeMonthlyLabel.Text);
-		SemanticProperties.SetDescription(SubscribeYearlyPress, plan.SaveTag is { } tag && hasYearly ? $"{SubscribeYearlyLabel.Text}. {SubscriptionCardText.Save(tag)}" : SubscribeYearlyLabel.Text); // the face (label and Save tag) is out of the accessibility tree: the Button says it all
-		SubscribeSaveTag.IsVisible = hasYearly && plan.SaveTag is not null;
-		SubscribeSaveLabel.Text = plan.SaveTag is { } save ? SubscriptionCardText.Save(save) : string.Empty;
-		SubscriptionTerms.Text = SubscriptionCardText.Terms(plan);
 		SubscriptionManageRow.IsVisible = plan.ShowManage && !plan.ShowFixPayment;
 		SubscriptionFixPayment.IsVisible = plan.ShowFixPayment;
 	}
@@ -631,20 +624,9 @@ public partial class StorePage : ContentView, ICornerTabView
 		Grid.SetColumn(SubscriptionPlans, split ? 1 : 0);
 		Grid.SetRow(SubscriptionPlans, split ? 0 : 1);
 		Grid.SetRowSpan(SubscriptionPlans, split ? 2 : 1);
-		Grid.SetRow(SubscriptionTermsBlock, split ? 1 : 2);
 	}
 
-	// no-tap-count (all five subscription presses): the closed UiControls list (shared with the Worker's CONTROLS) has no subscription control yet, and a new one is outside Slice 384's files; the store sheet's outcome is the fact that matters and the store holds it
-	private async void OnSubscribeMonthlyClicked(object? sender, EventArgs e) // no-tap-count: see above
-	{
-		await BackgroundWork.Run(FallbackArea.Store, () => _busy.RunAsync(() => SubscribeAsync(SubscriptionProducts.Monthly)), FallbackReason.StoreFailed);
-	}
-
-	private async void OnSubscribeYearlyClicked(object? sender, EventArgs e) // no-tap-count: see above
-	{
-		await BackgroundWork.Run(FallbackArea.Store, () => _busy.RunAsync(() => SubscribeAsync(SubscriptionProducts.Yearly)), FallbackReason.StoreFailed);
-	}
-
+	// no-tap-count (the subscription presses): the closed UiControls list (shared with the Worker's CONTROLS) has no subscription control yet, and a new one is outside Slice 384's files; the store sheet's outcome is the fact that matters and the store holds it
 	// Slice 384: opens the store's own purchase sheet for the plan (behind the grown-ups gate like a book); the wait overlay shows past 500 ms. Cancelled changes nothing; a failure says so plainly. Whatever the sheet
 	// did, the store is read again and every row and the card follow it (a subscription that started opens the paid books for download at once).
 	private async Task SubscribeAsync(string plan)
@@ -806,6 +788,9 @@ public partial class StorePage : ContentView, ICornerTabView
 		_onScreen = false; // the subscription stays: a change while hidden is remembered (check8 #7)
 		_monthlyShownCounted = false; // Slice 455: the next visit shows the card again
 		_yearlyShownCounted = false;
+		_plansRequested = false; // a request that never found the switch known belongs to this visit
+		ClosePlusPage(); // Slice 648 part B: the page and the sheet belong to the visit
+		CloseMemberSheet();
 		_lifetime.Cancel();
 	}
 

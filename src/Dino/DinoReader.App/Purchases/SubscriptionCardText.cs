@@ -37,6 +37,24 @@ public static class SubscriptionCardText
 
     public static string Save(int percent) => AppResources.Format(AppResources.Sub_Save, percent);
 
+    /// <summary>The member sheet's "Plan" value (Slice 648b).</summary>
+    public static string PlanName(DinoPlusPlan plan) => plan == DinoPlusPlan.Yearly ? AppResources.DinoPlus_Yearly : AppResources.DinoPlus_Monthly;
+
+    /// <summary>The member sheet's "Renews on" value: the device's own date format, with the year.</summary>
+    public static string RenewsOn(DateTimeOffset date) => Date(date, DayMonthYear);
+
+    /// <summary>The member sheet's manage button, named for the store the purchase path runs on (App Store, Microsoft Store, else Google Play).</summary>
+    public static string ManageButton(string store) => store switch
+    {
+        PurchaseProofs.IosStore => AppResources.DinoPlus_ManageApple,
+        PurchaseProofs.WindowsStore => AppResources.DinoPlus_ManageMicrosoft,
+        _ => AppResources.DinoPlus_ManageGoogle,
+    };
+
+    /// <summary>The member sheet's status line: the trial's and the grace's own line (an active subscription's date is already the "Renews on" row, so its line is empty).</summary>
+    public static string MemberLine(SubscriptionCardPlan plan, string store, string? monthlyPrice, string? yearlyPrice, string? planProduct) =>
+        plan.Kind == SubscriptionCardKind.Active ? string.Empty : Line(plan, store, monthlyPrice, yearlyPrice, planProduct);
+
     private static string StateLine(SubscriptionCardPlan plan, string? planProduct, string? recurringPrice)
     {
         if (plan.EndsAt is not { } ends)

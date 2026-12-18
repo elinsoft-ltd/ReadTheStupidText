@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DinoPlus_Button" xml:space="preserve"><value>Alle Bücher mit Dino Plus</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>Jedes Buch im Shop mit Dino Plus</value></data>
+  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>Jedes Buch lesen und anhören</value></data>
+  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>Neue Bücher, sobald sie erscheinen</value></data>
+  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>Jederzeit kündbar</value></data>
+  <data name="DinoPlus_BestValue" xml:space="preserve"><value>Bester Preis</value></data>
+  <data name="DinoPlus_Yearly" xml:space="preserve"><value>Jährlich</value></data>
+  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>Einmal im Jahr abgerechnet</value></data>
+  <data name="DinoPlus_Monthly" xml:space="preserve"><value>Monatlich</value></data>
+  <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>Jeden Monat abgerechnet</value></data>
+  <data name="DinoPlus_Continue" xml:space="preserve"><value>Weiter</value></data>
+  <data name="DinoPlus_Restore" xml:space="preserve"><value>Wiederherstellen</value></data>
+  <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>Die Preise konnten nicht geladen werden. Prüfe dein Internet und versuche es erneut.</value></data>
+  <data name="DinoPlus_TryAgain" xml:space="preserve"><value>Erneut versuchen</value></data>
+  <data name="DinoPlus_Loading" xml:space="preserve"><value>Preise werden geladen</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>Zurück</value></data>
+  <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>Du bist Dino-Plus-Mitglied</value></data>
+  <data name="DinoPlus_MemberBody" xml:space="preserve"><value>Jedes Buch im Shop ist dabei.</value></data>
+  <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Tarif</value></data>
+  <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Verlängert sich am</value></data>
+  <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Enthaltene Bücher</value></data>
+  <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Alle, und jedes neue</value></data>
+  <data name="DinoPlus_ManageApple" xml:space="preserve"><value>Im App Store verwalten</value></data>
+  <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>In Google Play verwalten</value></data>
+  <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Im Microsoft Store verwalten</value></data>
+  <data name="DinoPlus_Close" xml:space="preserve"><value>Schließen</value></data>
+</root>
