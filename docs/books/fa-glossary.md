@@ -16,7 +16,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Sinbad | سَندباد | Sandbād | sinbad-and-the-roc (owner, 2026-11-30: "sandbaad is how it is read in farsi", not Sindbād) |
 | Hasan | حَسَن | Hasan | sinbad-and-the-roc |
 | Roc (the giant bird) | رُخ | Rokh | sinbad-and-the-roc |
-| Baghdad | بَغداد | Baghdād | sinbad-and-the-roc |
+| Baghdad | بَغداد | Baghdād | sinbad-and-the-roc, ali-cogia |
 | Pancake Polly | پُولی پَنکِیکی | Poli Pankeyki | love-from-seagull-island (x-marks-the-treasure still writes it unmarked) |
 | Kathryn | کاتْرین | Kātrin | love-from-seagull-island (x-marks-the-treasure still writes it unmarked) |
 | Golbaghali (the cat) | گُل‌باقالی | Gol-bāghāli | gol-baghali-cat (one word with a zero-width non-joiner, as the cat's name; English spelling "Golbaghali", owner 2026-12-01) |
@@ -38,12 +38,56 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Muffin the Puffin | مافین پافین کوچولو | Māfin, pāfin-e kuchulu | happy-birthday-seagull («مافین، پافین کوچولو»), destination-seagull-island |
 | Bobby Breadcrumbs | بابی خُرده‌نون | Bābi Khorde-nun | happy-birthday-seagull (written unmarked there), destination-seagull-island |
 | Izzy / Billy | ایزی / بیلی | Izi / Bili | happy-birthday-seagull, destination-seagull-island |
+| Donkey (the musician) | اُلاغ | Olāgh | bremen-town-musicians; called by name it is «اُلاغ جون» («چی می‌بینی، اُلاغ جون؟»), never a bare «اُلاغ!», which is a Farsi insult |
+| Dog (the musician) | سَگ | Sag | bremen-town-musicians |
+| Cat (the musician) | گُربه | Gorbeh | bremen-town-musicians (Donkey calls her «سبیلوی پیر», "old whisker-cleaner") |
+| Rooster (the musician) | خُروس | Khorus | bremen-town-musicians |
+| Red-comb (Donkey's name for Rooster) | تاج‌قِرمِز | Tāj-ghermez | bremen-town-musicians |
+| Bremen (the town) | بْرِمِن | Bremen (b-re-men: a sukun on the ب, so the first syllable is "Bre") | bremen-town-musicians (a town musician is «نوازنده‌ی شهر»); never «بِرمِن», which is read "Ber-men" (owner, 2026-12-17) |
+| the Robber (the robber sent back) | دُزده | Dozdeh | bremen-town-musicians |
+| the Captain (of the robbers) | رئیس دزدها | Ra'is-e dozdhā | bremen-town-musicians, as in ali-baba; the Robber calls him «رئیس!» |
+| the Fisherman | ماهیگیر | Māhigir | fisherman-and-jinni |
+| the Jinni | غول | Ghul | fisherman-and-jinni (never «جن», a scary spirit of belief, or «عفریت», Arabic and bookish; Farsi children know a genie as «غول»; "a jinni" in the narration is «یه غول») |
+| the Sultan | سُلطان | Soltān | fisherman-and-jinni |
+| Ali Cogia | خواجه عَلی | Khāje Ali | ali-cogia (Galland's "Cogia" is the Persian «خواجه», the و silent; in Farsi the title comes first, never «عَلی خواجه» (owner, 2026-12-17); always the two words together, no ezafe between them) |
+| Bahram (Ali Cogia's greedy friend) | بَهرام | Bahrām | ali-cogia |
+| Shirin (Bahram's wife) | شیرین | Shirin | ali-cogia |
+| Babak (the boy who plays judge) | بابَک | Bābak | ali-cogia |
+| Tara (the girl, the pretend olive seller) | تارا | Tārā | ali-cogia |
+| the King (in place of the Caliph) | پادشاه | Pādeshāh | ali-cogia |
+| Cairo | قاهِره | Ghāhere | ali-cogia |
+| India | هِند | Hend | ali-cogia |
+| Egypt | مِصر | Mesr | ali-cogia («اَهرامِ مِصر», the pyramids) |
+| the Nile | رودِ نیل | Rud-e Nil | ali-cogia (the river is «رودِ نیل» with its ezafe; «نیل» has no short vowel to mark) |
+| the jar (of olives) | خُمره | Khomre | ali-cogia (spoken ezafe «خُمره‌ی زیتون»; «خُمره‌ت» for "your jar") |
+| Damascus | دَمِشق | Dameshgh | ali-cogia (fatha on the «د», kasra on the «م»; never «دِمَشق» "Demeshgh", owner, 2026-12-17) |
+| Mosul | موصِل | Mosel | ali-cogia |
+| Persia | ایران | Irān | ali-cogia (the plain Farsi name of the country, no vowel mark needed) |
+| the vizier | وزیر | Vazir | ali-cogia (the King's helper; «وزیرش» "his vizier") |
+| the servant | خدمتکار | Khedmatkār | ali-cogia |
+| the inn | کاروان‌سرا | Kārvānsarā | ali-cogia (an old travellers' inn; plain Farsi, never «مسافرخونه» here) |
+| the lamp | چراغ | Cherāgh | ali-cogia |
 
 ## Words
 
 | English | Use | Never | Why |
 |---|---|---|---|
 | sailor | ملوان | بحری | «بحری» is not Farsi (owner, 2026-11-30) |
+| Sir / Your Majesty (address to a king) | قُربان | قربان | the damma on the «ق» gives "ghorbaan" (owner, 2026-12-17) |
+| hurrying, running back ("davoon davoon") | دَوون‌دَوون | دوون‌دوون | the vowel mark on each «د» gives "davoon"; without it the voice reads it wrong (owner, 2026-12-17) |
+| himself / herself (spoken "khodesh") | خودِش | خودش | without the kasra the voice reads "khodash"; it must be "khodesh" (owner, 2026-12-17) |
+| hidden, secret (a place: a lake, a cave) | پنهان («یه دریاچه‌ی پنهان بود») | «قایمکی» («دریاچه‌ی قایمکی») | "we say ye daryacheye penhan bood" (owner, 2026-12-17, fisherman-and-jinni) |
+| Splash! (water, a net thrown in, wading) | «شالاپ» ("shaalaap"; doubled «شالاپ‌شالاپ»), in every book | «شَلَپ» / «شلپ» in any spelling | "everywhere instead of saying شَلَپ you should use Shaalaap" (owner, 2026-12-17) |
+| swish, swish (waves, a soft swishing sound) | «شششش... شششش» (a sound, not a word) | a made-up word such as «شُرشُر» | owner, 2026-12-17 (fisherman-and-jinni; the same mistake was in goldilocks) |
+| your X / X you after a consonant (spoken "-et": "tooret", "dastet", "āzādet") | the kasra before «ت»: «تورِت»، «دستِت»، «خودِت»، «آزادِت کردم» | «تورت»، «دستت»، «خودت» | without the kasra the voice reads "-at" ("toorat"); it must be "-et" (owner, 2026-12-17). After a vowel («پات») or a silent «ه» («خُمره‌ت») no mark |
+| "I did so!" (answering a doubt, "you never did") | «چرا!» then the plain claim: «چرا! جا شدم! نگاه کن!» | a word-for-word insist such as «جا شدم که شدم!» | not natural; Farsi answers a negative doubt with «چرا» (owner, 2026-12-17) |
+| verb + "him / her / it" after a consonant (spoken "-esh": "biyaresh", "bordesh", "roshanesh kon") | the kasra before «ش»: «بیارِش»، «بردِش»، «فرستادِش»، «روشنِش کنه» | «بیارش»، «بردش» | without the kasra the voice reads "-ash" ("biyarash"); it must be "-esh" (owner, 2026-12-17). «ازش» and after a vowel need no mark |
+| a rooster's crow, Cock-a-doodle-doo | قوقولی قوقول (ghooghooli ghooghool; "your crowing" «قوقولی قوقولت») | «قوقولی قوقو» | in every Dino book (owner, 2026-12-17, bremen-town-musicians) |
+| a dog barked, barking | هاپ‌هاپ کرد (sag haap haap kard; after a noun with the comma: «سَگ، هاپ‌هاپ کرد») | «پارس کرد» | in every Dino book (owner, 2026-12-17, bremen-town-musicians) |
+| tiptoe, tiptoed | پاورچین پاورچین | «رو نوکِ پا» | in every Dino book (owner, 2026-12-17, bremen-town-musicians) |
+| a door or window flies open and bangs (bang, clack) | چارطاق وا شد و تَق‌تَق خورد به دیوارا; push «هُل دادن» (with the «ُ», never read as «هِل», cardamom) | «شیشه‌ها جرینگ‌جرینگ ریختن» when nothing breaks | bremen-town-musicians: the window swings open, nothing breaks (owner, 2026-12-18) |
+| too soon, very soon | خیلی زود | «زیادی زود» | «زیادی زود» is not how people talk (owner, 2026-12-17, bremen-town-musicians) |
+| any idiom or simile ("a face like three rainy days", "goes right through me", "scared out of our wits") | its meaning, said the way Farsi speakers say it: «با یه قیافه‌ی گرفته و دَمَغ»، «گوشمو کَر کرد»، «الکی می‌ترسیدیم» | a word-for-word copy («قیافه‌ی عینِ سه روزِ بارونی») | idioms and similes are translated by meaning, never word for word (owner, 2026-12-17, bremen-town-musicians); a tale's closing formula becomes the Farsi one («قصه‌ی ما به سر رسید، کلاغه به خونه‌ش نرسید») |
 | lots and lots of people | یه عالَمه آدم | «کلی کلی آدم» | the owner's word for a crowd (destination-seagull-island, 2026-12-15); «کلی کلی پسرعمو» for cousins stayed |
 | pillows | بالِشای (with its vowel mark) | an unmarked «بالشای» | unmarked the voice reads bālshā; it must be bāleshā (owner, 2026-12-15, destination-seagull-island) |
 | a matching game (any game or thing kids know) | کارت‌بازی («بعدش کارت‌بازی کردن») | «بازی کارتای جفتی» | a game or thing a child knows gets the nearest everyday Farsi thing, never a word-for-word or a descriptive translation (owner, 2026-12-15, destination-seagull-island) |
@@ -56,10 +100,11 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | roll (a ball) | قِل داد (with its vowel mark) | an unmarked «قل» | unmarked the voice may read ghol; it must be ghel (destination-seagull-island, 2026-12-15) |
 | vegetable stew | خورش سبزیجات | خورش سبزی | «خورش سبزی» reads as ghormeh sabzi; the owner meant a vegetable stew (destination-seagull-island, 2026-12-15) |
 | Destination ... (a title) | سفر به ... («سفر به جزیره‌ی مُرغای دریایی») | مقصد | «مقصد» is a word a child doesn't say (destination-seagull-island, 2026-12-15) |
-| scrub, rub (washing) | soft bubbly sound words: کف، حُباب، شَلَپ («کف کف کف، شَلَپ شَلَپ شَلَپ») | سابید، می‌سابه، سابیدن (any form of سابیدن) | "no! سابید is not cute in farsi! do not use the word" (owner, 2026-12-02, gol-baghali-cat) |
+| scrub, rub (washing) | soft bubbly sound words: کف، حُباب، شالاپ («کف کف کف، شالاپ شالاپ شالاپ») | سابید، می‌سابه، سابیدن (any form of سابیدن) | "no! سابید is not cute in farsi! do not use the word" (owner, 2026-12-02, gol-baghali-cat) |
+| clay pot (a jug of mud) | تُنگ، تُنگِ گِلی (with the vowel marks) | an unmarked «تنگ» or «گلی» | unmarked «تنگ» reads tang (narrow) and «گل» reads gol (a flower); it must be tong and gel (fisherman-and-jinni, 2026-12-17) |
+| clay bowl (carrying the fish) | کاسه‌ی گِلی | an unmarked «گلی» | as above (fisherman-and-jinni, 2026-12-17) |
+| lead lid | درِ سُربی | an unmarked «سربی» | unmarked it can read sarbi (fisherman-and-jinni, 2026-12-17) |
+| brass jar (the jinni's jar) | کوزه‌ی مسی («کوزه») | «کوزه‌ی برنجی» | «برنج» is also rice; copper is what Burton's "yellow copper" jar is (fisherman-and-jinni, 2026-12-17) |
+| please (begging) | خواهش می‌کنم | «تو رو خدا» | nothing religious in a book, not even in an everyday phrase (fisherman-and-jinni, 2026-12-17) |
+| idioms and similes | translate by meaning with the phrase a Farsi speaker would say | word-for-word copy of the English | owner, 2026-12-17 |
 | Squawk! (Seagull's call) | «اِسکواک!» (sounds like "Eskwāk"), in every book; three calls keep the line's punctuation: «اِسکواک! اِسکواک! اِسکواک!» or «اِسکواک، اِسکواک، اِسکواک.» | «قاق» (never, in any book) | "I dont like it that we translated Squawk to ghaagh! why not squawk like in english" and "Add a rule in your translation to call it squack allways" (owner, 2026-12-15, destination-seagull-island) |
-| a dog barked / barking | «سَگ هاپ‌هاپ کرد» (sag haap haap kard) | «پارس کرد» | owner, 2026-12-17: never say "pars kard" |
-| tiptoe / tiptoed | «پاورچین پاورچین» | «رو نوکِ پا»، «یواش‌یواش، رو نوک پا» | owner, 2026-12-17: always, in every book |
-| too soon / very soon | «خیلی زود» | «زیادی زود» | not how people talk (owner, 2026-12-17) |
-| Cock-a-doodle-doo (the rooster's crow) | «قوقولی قوقول» (ghooghooli ghooghool) | «قوقولی قوقو»، «قوقوت» | owner, 2026-12-17, in every book |
-| idioms, similes, figures of speech | translate by meaning with what a Farsi speaker would say | a word-for-word copy of the English («قیافه‌ی عینِ سه روزِ بارونی» for "a face like three rainy days" is nonsense; say «با یه قیافه‌ی گرفته و دَمَغ») | owner, 2026-12-17 |

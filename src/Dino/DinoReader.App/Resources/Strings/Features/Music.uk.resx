@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Music_Title" xml:space="preserve"><value>Фонова музика</value></data>
+  <data name="Music_Subtitle" xml:space="preserve"><value>Один список для всіх добірок. Кожна добірка вмикає або вимикає його.</value></data>
+  <data name="Music_Quiet" xml:space="preserve"><value>Тихо</value></data>
+  <data name="Music_Medium" xml:space="preserve"><value>Середньо</value></data>
+  <data name="Music_Loud" xml:space="preserve"><value>Гучно</value></data>
+  <data name="Music_PreviewPlace" xml:space="preserve"><value>Прослуховування · {0} з {1}</value></data>
+  <data name="Music_PauseTrack" xml:space="preserve"><value>Призупинити «{0}»</value></data>
+  <data name="Music_PreviousTrack" xml:space="preserve"><value>Попередній трек</value></data>
+  <data name="Music_NextTrack" xml:space="preserve"><value>Наступний трек</value></data>
+  <data name="Music_Back10" xml:space="preserve"><value>Назад на 10 секунд</value></data>
+  <data name="Music_Ahead10" xml:space="preserve"><value>Вперед на 10 секунд</value></data>
+  <data name="Music_UseTrack" xml:space="preserve"><value>Використати «{0}»</value></data>
+  <data name="Music_LoudnessTitle" xml:space="preserve"><value>Гучність</value></data>
+  <data name="Music_LoudnessHelper" xml:space="preserve"><value>Рівень Dino — це позначка посередині. Голос завжди звучить на першому плані.</value></data>
+  <data name="Music_ModeTitle" xml:space="preserve"><value>Коли трек закінчується</value></data>
+  <data name="Music_ModeNext" xml:space="preserve"><value>Грати наступний</value></data>
+  <data name="Music_ModeRepeat" xml:space="preserve"><value>Повторювати той самий</value></data>
+  <data name="Music_RepeatTitle" xml:space="preserve"><value>Трек для повтору</value></data>
+  <data name="Music_PlaylistTitle" xml:space="preserve"><value>Добірка</value></data>
+  <data name="Music_Reset" xml:space="preserve"><value>Повернути список Dino</value></data>
+  <data name="Music_WholePlaylist" xml:space="preserve"><value>Уся добірка · треків: {0}</value></data>
+  <data name="Music_CreditsTitle" xml:space="preserve"><value>Авторство музики</value></data>
+  <data name="Music_MoveTrack" xml:space="preserve"><value>Перемістити «{0}»</value></data>
+  <data name="Music_TickTrack" xml:space="preserve"><value>Грати «{0}»</value></data>
+  <data name="Music_PickTrack" xml:space="preserve"><value>Повторювати «{0}»</value></data>
+  <data name="Music_RowWaiting" xml:space="preserve"><value>Чекає на завантаження</value></data>
+  <data name="Music_RowDownloading" xml:space="preserve"><value>Завантаження {0}%</value></data>
+  <data name="Music_RowRetry" xml:space="preserve"><value>Поки не вдалося завантажити, пробую ще</value></data>
+  <data name="Music_ListWaiting" xml:space="preserve"><value>Отримую список музики…</value></data>
+  <data name="Music_ListFailed" xml:space="preserve"><value>Не вдалося отримати список музики. Спробуй ще раз, коли відкриєш застосунок або коли зʼявиться інтернет.</value></data>
+  <data name="Music_Which" xml:space="preserve"><value>Яка музика</value></data>
+  <data name="Music_DinoAndMine" xml:space="preserve"><value>Від Dino і моя</value></data>
+  <data name="Music_OnlyMine" xml:space="preserve"><value>Лише моя</value></data>
+  <data name="Music_AddOwn" xml:space="preserve"><value>Додати свою музику</value></data>
+  <data name="Music_OwnCount" xml:space="preserve"><value>{0} з {1}</value></data>
+  <data name="Music_OwnHelper" xml:space="preserve"><value>До {0} аудіофайлів з твого телефона. Видали один, щоб додати інший.</value></data>
+  <data name="Music_Yours" xml:space="preserve"><value>Твоя</value></data>
+  <data name="Music_RemoveTrack" xml:space="preserve"><value>Видалити «{0}»</value></data>
+  <data name="Music_RemoveAsk" xml:space="preserve"><value>Видалити цю музику?</value></data>
+  <data name="Music_Remove" xml:space="preserve"><value>Видалити</value></data>
+  <data name="Music_TooBig" xml:space="preserve"><value>Цей файл завеликий (понад {0} МБ). Використай файл MP3 або M4A.</value></data>
+  <data name="Music_WrongKind" xml:space="preserve"><value>Вибери файл MP3, M4A або WAV.</value></data>
+  <data name="Music_CantPlay" xml:space="preserve"><value>Dino не може відтворити цей файл.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>Твоїх треків уже {0}. Видали один, щоб додати інший.</value></data>
+  <data name="Music_Copying" xml:space="preserve"><value>Додаю твою музику…</value></data>
+</root>
