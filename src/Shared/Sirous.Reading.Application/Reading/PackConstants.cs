@@ -35,7 +35,8 @@ public static class PackConstants
     /// The app languages some voice pack declares (Supertonic-3 plus the Persian, Norwegian and Chinese packs).
     /// Keep it equal to the languages packs.yml publishes (NordicLanguageTests checks).
     /// </summary>
-    public static readonly IReadOnlyList<AppLanguage> NaturallyReadable = Enum.GetValues<AppLanguage>();
+    public static readonly IReadOnlyList<AppLanguage> NaturallyReadable =
+        Enum.GetValues<AppLanguage>().Where(l => l != AppLanguage.Italian).ToList();
 
     public const char LanguageSeparator = ',';
 }

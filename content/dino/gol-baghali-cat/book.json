@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "5cc5d42c940d4da882d236116fa8e55f",
   "title": "Golbaghali Kitten",
-  "version": 2,
+  "version": 3,
   "ageMin": 2,
   "ageMax": 5,
   "author": "Ashkan Sirous",
@@ -36,6 +36,7 @@
     "fa": "یک کتاب تصویری از Dino: Kids Books & Stories",
     "fi": "Kuvakirja sovelluksesta Dino: Kids Books & Stories",
     "fr": "Un livre illustré de Dino: Kids Books & Stories",
+    "it": "Un libro illustrato di Dino: Kids Books & Stories",
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
@@ -47,20 +48,51 @@
   "storyBy": "traditional",
   "retold": true,
   "namesByLanguage": {
-    "ar": { "Ashkan Sirous": "أشكان سيروس" },
-    "da": { "Ashkan Sirous": "Ashkan Sirous" },
-    "de": { "Ashkan Sirous": "Ashkan Sirous" },
-    "es": { "Ashkan Sirous": "Ashkan Sirous" },
-    "fa": { "Ashkan Sirous": "اشکان سیروس" },
-    "fi": { "Ashkan Sirous": "Ashkan Sirous" },
-    "fr": { "Ashkan Sirous": "Ashkan Sirous" },
-    "ja": { "Ashkan Sirous": "アシュカン・シルース" },
-    "nb": { "Ashkan Sirous": "Ashkan Sirous" },
-    "nl": { "Ashkan Sirous": "Ashkan Sirous" },
-    "pt": { "Ashkan Sirous": "Ashkan Sirous" },
-    "ru": { "Ashkan Sirous": "Ашкан Сирус" },
-    "sv": { "Ashkan Sirous": "Ashkan Sirous" },
-    "zh": { "Ashkan Sirous": "阿什坎·西鲁斯" }
+    "ar": {
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
   },
   "thanksByLanguage": {
     "ar": "شكرًا لسودابه سالم، التي لحّنت هذه الأغنية القديمة وأوصلتها إلى قلوب الأطفال. استمعوا إلى أغنيتها: ابحثوا عن «Ye Gorbe Bud».",
@@ -71,6 +103,7 @@
     "fa": "با سپاس از سودابه سالم که برای این ترانه‌ی قدیمی آهنگ ساخت و آن را به دل بچه‌ها رساند. آهنگش را گوش کنید: «یه گربه بود» را جستجو کنید.",
     "fi": "Kiitos Soudabeh Salemille, joka sävelsi tämän vanhan lorun ja toi sen lasten sydämiin. Kuuntele hänen laulunsa: hae ”Ye Gorbe Bud”.",
     "fr": "Merci à Soudabeh Salem, qui a composé la musique de cette vieille comptine et l'a portée jusqu'au cœur des enfants. Écoute sa chanson : cherche « Ye Gorbe Bud ».",
+    "it": "Grazie a Soudabeh Salem, che ha composto la musica di questa vecchia filastrocca e l'ha portata nel cuore dei bambini. Ascolta la sua canzone: cerca « Ye Gorbe Bud ».",
     "ja": "この古いわらべうたに曲をつけ、子どもたちの心に届けてくれたスーダーベ・サーレムさんに感謝します。彼女の歌を聴いてみてね。「Ye Gorbe Bud」で検索してください。",
     "nb": "Takk til Soudabeh Salem, som komponerte musikken til dette gamle rimet og brakte det inn i barnas hjerter. Hør sangen hennes: søk etter «Ye Gorbe Bud».",
     "nl": "Met dank aan Soudabeh Salem, die de muziek voor dit oude rijmpje componeerde en het in de harten van kinderen bracht. Luister naar haar lied: zoek op “Ye Gorbe Bud”.",
@@ -78,6 +111,72 @@
     "ru": "Спасибо Судабе Салем, которая сочинила музыку к этой старой песенке-потешке и донесла её до сердец детей. Послушайте её песню: найдите «Ye Gorbe Bud».",
     "sv": "Tack till Soudabeh Salem, som komponerade musiken till den här gamla ramsan och förde den till barnens hjärtan. Lyssna på hennes sång: sök efter ”Ye Gorbe Bud”.",
     "zh": "感谢苏达贝·萨勒姆，她为这首古老的童谣谱了曲，把它送进了孩子们的心里。快去听听她的歌：搜索“Ye Gorbe Bud”。"
+  },
+  "schema": {
+    "ar": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "da": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "de": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "en": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "es": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fi": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fr": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ja": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nb": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "pt": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ru": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "sv": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "zh": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
   },
   "themes": [
     "Animals",
@@ -92,6 +191,7 @@
     "fa": "گُل‌باقالی با کفشای سفید و براقش راه می‌افته بره مغازه‌ی ته کوچه، و توی راه کفشاش هی رنگ به رنگ می‌شن؛ یه قصه‌ی شعر و آواز واسه کوچولوها.",
     "fi": "Kissanpentu Golbaghali lähtee kiiltävissä valkoisissa kengissään kujan päässä olevaan kauppaan, ja matkalla kengät vaihtavat väriä yhä uudelleen tässä yhdessä laulettavassa tarinassa ihan pienimmille.",
     "fr": "Golbaghali, la petite chatte, part à la boutique au bout de la ruelle avec ses chaussures blanches toutes brillantes, et en chemin elles changent de couleur encore et encore, dans une histoire à chanter pour les tout-petits.",
+    "it": "La gattina Golbaghali va al negozietto in fondo al vicolo con le sue scarpe bianche lucenti, e lungo la strada le scarpe cambiano colore una volta dopo l'altra, in una storia da cantare insieme per i più piccini.",
     "ja": "こねこのゴルバガリが、ぴかぴかの白いくつをはいてろじのおくのおみせへでかけると、とちゅうでくつがつぎつぎにいろをかえていく、ちいさな子といっしょにうたえるおはなしです。",
     "nb": "Kattungen Golbaghali går til butikken nede i smuget i de skinnende hvite skoene sine, og på veien skifter de farge igjen og igjen, i en synge-med-fortelling for de aller minste.",
     "nl": "Poesje Golbaghali gaat in haar glimmende witte schoentjes naar het winkeltje aan het eind van het steegje, en onderweg krijgen ze steeds weer een nieuwe kleur, in een meezingverhaal voor de allerkleinsten.",

@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "67695905c10a46bd81aa498beab9609e",
   "title": "Goldilocks and the Three Bears",
-  "version": 12,
+  "version": 13,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -10,9 +10,6 @@
   "colour": 3,
   "added": "2026-10-24",
   "order": 1,
-  "tags": [
-    "Recommended"
-  ],
   "characters": [
     "Goldilocks",
     "Papa Bear",
@@ -71,6 +68,7 @@
     "fa": "قصهٔ سنتی بازگویی‌شده · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu kansansatu · vapaasti jaettavissa",
     "fr": "Conte traditionnel raconté à nouveau · libre de partage",
+    "it": "Fiaba tradizionale raccontata di nuovo · libera da condividere",
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
@@ -82,20 +80,135 @@
   "storyBy": "Robert Southey",
   "retold": true,
   "namesByLanguage": {
-    "ar": { "Robert Southey": "روبرت ساوثي", "Ashkan Sirous": "أشكان سيروس" },
-    "da": { "Robert Southey": "Robert Southey", "Ashkan Sirous": "Ashkan Sirous" },
-    "de": { "Robert Southey": "Robert Southey", "Ashkan Sirous": "Ashkan Sirous" },
-    "es": { "Robert Southey": "Robert Southey", "Ashkan Sirous": "Ashkan Sirous" },
-    "fa": { "Robert Southey": "رابرت ساوتی", "Ashkan Sirous": "اشکان سیروس" },
-    "fi": { "Robert Southey": "Robert Southey", "Ashkan Sirous": "Ashkan Sirous" },
-    "fr": { "Robert Southey": "Robert Southey", "Ashkan Sirous": "Ashkan Sirous" },
-    "ja": { "Robert Southey": "ロバート・サウジー", "Ashkan Sirous": "アシュカン・シルース" },
-    "nb": { "Robert Southey": "Robert Southey", "Ashkan Sirous": "Ashkan Sirous" },
-    "nl": { "Robert Southey": "Robert Southey", "Ashkan Sirous": "Ashkan Sirous" },
-    "pt": { "Robert Southey": "Robert Southey", "Ashkan Sirous": "Ashkan Sirous" },
-    "ru": { "Robert Southey": "Роберт Саути", "Ashkan Sirous": "Ашкан Сирус" },
-    "sv": { "Robert Southey": "Robert Southey", "Ashkan Sirous": "Ashkan Sirous" },
-    "zh": { "Robert Southey": "罗伯特·骚塞", "Ashkan Sirous": "阿什坎·西鲁斯" }
+    "ar": {
+      "Robert Southey": "روبرت ساوثي",
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Robert Southey": "Robert Southey",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Robert Southey": "Robert Southey",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Robert Southey": "Robert Southey",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Robert Southey": "رابرت ساوتی",
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Robert Southey": "Robert Southey",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Robert Southey": "Robert Southey",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Robert Southey": "Robert Southey",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Robert Southey": "ロバート・サウジー",
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Robert Southey": "Robert Southey",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Robert Southey": "Robert Southey",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Robert Southey": "Robert Southey",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Robert Southey": "Роберт Саути",
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Robert Southey": "Robert Southey",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Robert Southey": "罗伯特·骚塞",
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
+  },
+  "tags": [
+    "Recommended"
+  ],
+  "schema": {
+    "ar": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "da": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "de": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "en": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "es": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fi": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fr": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ja": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nb": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "pt": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ru": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "sv": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "zh": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
   },
   "themes": [
     "Fairy tales",
@@ -110,6 +223,7 @@
     "fa": "یه دختر کوچولو زیر بارون گیر می‌کنه، می‌ره تو خونه‌ی خالی سه تا خرس و فرنی‌ها و صندلی‌ها و تختاشون رو امتحان می‌کنه.",
     "fi": "Sateeseen joutunut pieni tyttö astuu kolmen karhun tyhjään taloon ja maistaa niiden puuroa ja kokeilee niiden tuoleja ja sänkyjä.",
     "fr": "Surprise par la pluie, une petite fille entre dans la maison vide des trois ours et goûte leur bouillie, essaie leurs chaises et leurs lits.",
+    "it": "Sorpresa dalla pioggia, una bambina entra nella casa vuota dei tre orsi e assaggia la loro pappa, prova le loro sedie e i loro letti.",
     "ja": "雨にふられた女の子が、だれもいない三びきのくまの家に入って、おかゆやいすやベッドをためしてみます。",
     "nb": "En liten jente blir tatt av regnet, går inn i det tomme huset til de tre bjørnene og prøver grøten, stolene og sengene deres.",
     "nl": "Een klein meisje wordt overvallen door de regen, loopt het lege huisje van de drie beren binnen en probeert hun pap, hun stoelen en hun bedden.",

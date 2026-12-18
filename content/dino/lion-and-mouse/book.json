@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "1ca50c6936cc44788b992726784e8132",
   "title": "The Lion and the Mouse",
-  "version": 11,
+  "version": 12,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Aesop",
@@ -10,10 +10,6 @@
   "colour": 1,
   "added": "2026-10-24",
   "order": 0,
-  "tags": [
-    "Hot",
-    "New"
-  ],
   "characters": [
     "Lion",
     "Mouse"
@@ -49,6 +45,7 @@
     "fa": "بازگویی از ازوپ · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu Aisopoksen mukaan · vapaasti jaettavissa",
     "fr": "Raconté à nouveau d'après Ésope · libre de partage",
+    "it": "Tratta da Esopo · libera da condividere",
     "ja": "イソップ物語の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter Aisopos · fri til å dele",
     "nl": "Naverteld naar Aesopus · vrij te delen",
@@ -60,22 +57,138 @@
   "storyBy": "Aesop",
   "retold": true,
   "namesByLanguage": {
-    "ar": { "Aesop": "إيسوب", "Ashkan Sirous": "أشكان سيروس" },
-    "da": { "Aesop": "Æsop", "Ashkan Sirous": "Ashkan Sirous" },
-    "de": { "Aesop": "Äsop", "Ashkan Sirous": "Ashkan Sirous" },
-    "es": { "Aesop": "Esopo", "Ashkan Sirous": "Ashkan Sirous" },
-    "fa": { "Aesop": "ازوپ", "Ashkan Sirous": "اشکان سیروس" },
-    "fi": { "Aesop": "Aisopos", "Ashkan Sirous": "Ashkan Sirous" },
-    "fr": { "Aesop": "Ésope", "Ashkan Sirous": "Ashkan Sirous" },
-    "ja": { "Aesop": "イソップ", "Ashkan Sirous": "アシュカン・シルース" },
-    "nb": { "Aesop": "Aisopos", "Ashkan Sirous": "Ashkan Sirous" },
-    "nl": { "Aesop": "Aesopus", "Ashkan Sirous": "Ashkan Sirous" },
-    "pt": { "Aesop": "Esopo", "Ashkan Sirous": "Ashkan Sirous" },
-    "ru": { "Aesop": "Эзоп", "Ashkan Sirous": "Ашкан Сирус" },
-    "sv": { "Aesop": "Aisopos", "Ashkan Sirous": "Ashkan Sirous" },
-    "zh": { "Aesop": "伊索", "Ashkan Sirous": "阿什坎·西鲁斯" }
+    "ar": {
+      "Aesop": "إيسوب",
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Aesop": "Æsop",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Aesop": "Äsop",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Aesop": "Esopo",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Aesop": "ازوپ",
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Aesop": "Aisopos",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Aesop": "Ésope",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Aesop": "Esopo",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Aesop": "イソップ",
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Aesop": "Aisopos",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Aesop": "Aesopus",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Aesop": "Esopo",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Aesop": "Эзоп",
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Aesop": "Aisopos",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Aesop": "伊索",
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
   },
+  "tags": [
+    "Hot",
+    "New"
+  ],
   "access": "free",
+  "schema": {
+    "ar": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "da": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "de": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "en": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "es": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fi": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fr": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ja": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nb": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "pt": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ru": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "sv": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "zh": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
+  },
   "themes": [
     "Animals",
     "Bedtime"
@@ -89,6 +202,7 @@
     "fa": "یه شیر گُنده یه موش کوچولو رو ول می‌کنه بره و می‌خنده که آخه یه موش به این کوچیکی چطوری می‌تونه به یه شیر کمک کنه؛ یه قصه‌ی آروم درباره‌ی مهربونی‌ای که برمی‌گرده.",
     "fi": "Iso Leijona päästää pikkuruisen Hiiren menemään ja nauraa, ettei noin pieni voisi ikinä auttaa leijonaa, tässä lempeässä sadussa ystävällisyydestä, joka palaa takaisin.",
     "fr": "Un grand Lion laisse partir une toute petite Souris en riant à l'idée qu'une si petite bête puisse un jour aider un lion, dans une douce fable sur la gentillesse qui revient toujours.",
+    "it": "Un grande Leone lascia andare una minuscola Topolina, ridendo che una creatura così piccola non potrà mai aiutare un leone, in una favola dolce sulla gentilezza che ritorna.",
     "ja": "大きなライオンが、こんなに小さな子がライオンをたすけられるわけがないとわらいながら、ちっちゃなねずみをにがしてやる、やさしさがめぐってくるおだやかなおはなしです。",
     "nb": "En stor Løve lar en bitte liten Mus gå og ler av at noen så små aldri kan hjelpe en løve, i en mild fabel om vennlighet som kommer tilbake.",
     "nl": "Een grote Leeuw laat een piepklein Muisje gaan en lacht erom dat iemand die zo klein is een leeuw nooit kan helpen, in een lieve fabel over vriendelijkheid die terugkomt.",
