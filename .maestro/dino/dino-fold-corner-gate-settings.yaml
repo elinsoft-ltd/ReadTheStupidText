@@ -11,7 +11,7 @@ appId: uk.sirous.dinoreader.dbg
 name: The corner, Settings and the gate on a foldable's inner screen
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow uses the starter shelf only and downloads nothing.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the starter shelf only and downloads nothing.
     clearState: true
     arguments:
       cmd: skip-first-run

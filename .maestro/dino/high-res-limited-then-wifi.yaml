@@ -14,7 +14,7 @@ appId: uk.sirous.dinoreader.dbg
 name: A tablet on a limited connection takes the standard pack and waits for Wi-Fi
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books, the high-res upgrade list); fine here: the flow downloads one book fresh on the limited connection; the next flow finds the book still pending (derived from what this flow leaves on disk) and does not clear state.
+    # clearState: wipes the app's data (settings, downloaded packs, own books, the high-res upgrade list); fine here: the flow downloads one book fresh on the limited connection; the next flow finds the book still pending (derived from what this flow leaves on disk) and does not clear state.
     clearState: true
     arguments:
       cmd: skip-first-run

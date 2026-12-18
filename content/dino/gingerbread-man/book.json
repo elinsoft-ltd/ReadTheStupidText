@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "bee62232085d4c1ab50cdf574530f473",
   "title": "The Gingerbread Man",
-  "version": 22,
+  "version": 23,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -80,7 +80,7 @@
     "Grandpa",
     "Granny"
   ],
-  "contentHash": "ee0b161504c930255e6c3a009d08680927315038ae371f925ab2d2140aca54c7",
+  "contentHash": "51890f10dfe77ecff11274e4977b81eabc249707489a8bf2ddc306b16b888de7",
   "creditsByLanguage": {
     "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",
     "da": "Genfortalt folkeeventyr · frit at dele",
@@ -89,6 +89,7 @@
     "fa": "قصهٔ سنتی بازگویی‌شده · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu kansansatu · vapaasti jaettavissa",
     "fr": "Conte traditionnel raconté à nouveau · libre de partage",
+    "it": "Fiaba tradizionale raccontata di nuovo · libera da condividere",
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
@@ -119,6 +120,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "ja": {
@@ -177,6 +181,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "ja": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -219,6 +227,7 @@
     "fa": "یه آدمک نان‌زنجبیلی تازه از روی سینی می‌پره و فرار می‌کنه، و هر کی سر راهش می‌بینه دنبالش می‌دوه؛ یه قصه‌ی قدیمی، مهربون و پر از خنده.",
     "fi": "Ihan uusi Piparkakkumies hyppää pelliltä ja juoksee karkuun, ja kaikki, jotka hän tapaa, lähtevät perään tässä lempeässä ja hihittävässä versiossa vanhasta sadusta.",
     "fr": "Un tout nouveau Bonhomme de pain d'épices saute de la plaque et s'enfuit en courant, et tous ceux qu'il croise se lancent à sa poursuite, dans une version douce et rigolote du conte.",
+    "it": "Un Omino di pan di zenzero appena sfornato salta giù dalla teglia e scappa via, e tutti quelli che incontra si mettono a rincorrerlo, in una versione dolce e allegra della fiaba classica.",
     "ja": "できたてのジンジャーブレッドマンがトレーからとびおりてにげだし、であったみんながおいかけっこにくわわる、やさしくてわらえるむかしばなしです。",
     "nb": "En helt ny Pepperkakemann hopper opp fra brettet og løper sin vei, og alle han møter, blir med på jakten, i en mild og fnisete utgave av det gamle eventyret.",
     "nl": "Een gloednieuwe Peperkoekman springt van de bakplaat en rent weg, en iedereen die hij tegenkomt, rent mee achter hem aan, in een lieve, giechelige versie van het bekende verhaal.",

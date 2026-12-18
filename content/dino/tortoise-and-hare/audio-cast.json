@@ -127,6 +127,16 @@
       "bytes": 2064605,
       "listenSeconds": 369
     },
+    "it": {
+      "version": 1,
+      "hash": "00cd33b0f9c52dca36d30f75e722ade7bf86801af7fcb782924068e96f8a0d17",
+      "bytes": 2064017,
+      "listenSeconds": 371,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
     "ja": {
       "version": 2,
       "hash": "e545a4193cb07d3a6ff25cc187d0587d7be6e3247394369e25531a347973204a",

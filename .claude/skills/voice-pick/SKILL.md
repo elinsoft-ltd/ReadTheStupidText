@@ -23,18 +23,13 @@ changes app code. The caller applies the pick (usually through `implement-slice`
 
 ## 1. Render
 
-- Engines and packs as in `tools/dino/sound-words-test/README.md` (`engines.py` mirrors `SherpaEngineFactory.cs`:
-  Supertonic, Kokoro, Melo, Piper). Packs from the newest `packs-<n>` release; venv, packs and WAVs live
-  outside the repo or in the ignored `tools/dino/voice-listen/out/` folder.
+- Scratch files (venv, WAVs) live outside the repo or in the job's `tmp` folder, never in a tracked folder.
 - Dino reads only pre-made clips, rendered with Gemini TTS: render Dino candidates with `tools/dino/premade-audio`
   (`generate.py --batch`, see its README), never the normal per-request route.
 - Use the caller's lines; else two everyday sentences in the language plus one with a number and a name.
   The same lines for every candidate, the app's default pace, no flavour unless the question is about flavours.
-- Label each clip with the voice id the code uses (e.g. `piper:nb-knv`) and a plain hint (woman/man, from
-  the pack's speaker table). Convert to MP3 or OGG at 64-96 kbps to keep the page small.
-- To make a pick the default, change the order in code, not in `packs.yml` (no packs release): Norwegian is
-  `NorwegianVoices.Ids` (first Id = default, picker order, "Voice N" label), plus the roster in
-  `CharacterRosterTenVoice.cs` for Dino. A stored pick that is still installed is kept, never remapped.
+- Label each clip with the voice id the code uses (the Gemini voice name for a Dino candidate) and a plain hint (woman/man). Convert to MP3 or OGG at 64-96 kbps to keep the page small.
+- A Dino pick becomes the default by writing the chosen Gemini voice into the book's `audio-cast.json` (see `tools/dino/premade-audio/README.md`, *Cast*), then re-rendering the clips; the app needs no code change.
 - Skip a candidate whose clip is silent or cut (check length against the text, as `run.py` does) and say so.
 
 ## 2. Page
@@ -43,6 +38,9 @@ changes app code. The caller applies the pick (usually through `implement-slice`
   artifact assets in one publish. Capabilities: `{"assets":{}, "db":{"rules":[{"path":"answers","write":"user"}]}, "user":{}}`.
 - One card per question ("Default Norwegian voice", "Dino narrator, woman", ...): every candidate in a row with
   play, and one choice (radio) plus an optional note. A "Done" button writes `answers/<question>` and `answers/done`.
+- **Farsi audio plays at 1.75x, always (owner, 2026-12-17: "1x is too slow").** On every owner listening page, each audio element
+  (every language the page plays, Farsi above all) gets `playbackRate = 1.75` set at `loadedmetadata`, at `play` and at
+  `ratechange` (the browser resets the rate on load, and the owner's own change is put back), and the page says "plays at 1.75x".
 - Order the candidates randomly but the same for every question, so the first one isn't favoured.
 - Earlier picks for the same question (from the slice file) are shown preselected and labelled "your earlier pick".
 

@@ -74,3 +74,8 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | please (begging) | خواهش می‌کنم | «تو رو خدا» | nothing religious in a book, not even in an everyday phrase (fisherman-and-jinni, 2026-12-17) |
 | idioms and similes | translate by meaning with the phrase a Farsi speaker would say | word-for-word copy of the English | owner, 2026-12-17 |
 | Squawk! (Seagull's call) | «اِسکواک!» (sounds like "Eskwāk"), in every book; three calls keep the line's punctuation: «اِسکواک! اِسکواک! اِسکواک!» or «اِسکواک، اِسکواک، اِسکواک.» | «قاق» (never, in any book) | "I dont like it that we translated Squawk to ghaagh! why not squawk like in english" and "Add a rule in your translation to call it squack allways" (owner, 2026-12-15, destination-seagull-island) |
+| a dog barked / barking | «سَگ هاپ‌هاپ کرد» (sag haap haap kard) | «پارس کرد» | owner, 2026-12-17: never say "pars kard" |
+| tiptoe / tiptoed | «پاورچین پاورچین» | «رو نوکِ پا»، «یواش‌یواش، رو نوک پا» | owner, 2026-12-17: always, in every book |
+| too soon / very soon | «خیلی زود» | «زیادی زود» | not how people talk (owner, 2026-12-17) |
+| Cock-a-doodle-doo (the rooster's crow) | «قوقولی قوقول» (ghooghooli ghooghool) | «قوقولی قوقو»، «قوقوت» | owner, 2026-12-17, in every book |
+| idioms, similes, figures of speech | translate by meaning with what a Farsi speaker would say | a word-for-word copy of the English («قیافه‌ی عینِ سه روزِ بارونی» for "a face like three rainy days" is nonsense; say «با یه قیافه‌ی گرفته و دَمَغ») | owner, 2026-12-17 |

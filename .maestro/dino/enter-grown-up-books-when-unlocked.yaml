@@ -6,7 +6,7 @@ appId: uk.sirous.dinoreader.dbg
 name: enter-grown-up tab=books lands on Books when already unlocked (Dino)
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: only the starter shelf and the corner's tabs are used.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: only the starter shelf and the corner's tabs are used.
     clearState: true
     arguments:
       cmd: skip-first-run

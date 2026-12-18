@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "639d5792418c4460a10541a3b1856c06",
   "title": "Happy Birthday Seagull",
-  "version": 2,
+  "version": 3,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Ashkan Sirous",
@@ -110,6 +110,7 @@
     "fa": "یک کتاب تصویری از Dino: Kids Books & Stories",
     "fi": "Kuvakirja sovelluksesta Dino: Kids Books & Stories",
     "fr": "Un livre illustré de Dino: Kids Books & Stories",
+    "it": "Un libro illustrato di Dino: Kids Books & Stories",
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
@@ -139,6 +140,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "ja": {
@@ -196,6 +200,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "ja": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -237,6 +245,7 @@
     "fa": "مُرغ دریایی می‌بینه همه‌جای کَشتی پر از پرچم و بادکنک شده و نمی‌دونه چه خبره؛ یه قصه‌ی گرم و شاد درباره‌ی دوستا، کیک و یه روز خیلی خاص.",
     "fi": "Lokki näkee lippuja ja ilmapalloja kaikkialla merirosvolaivalla ja ihmettelee, mitä on tekeillä, tässä lämpimässä ja iloisessa tarinassa ystävistä, kakusta ja ihan erityisestä päivästä.",
     "fr": "La Mouette découvre des fanions et des ballons partout sur le bateau pirate et se demande ce qui se passe, dans une histoire chaleureuse et joyeuse sur les amis, le gâteau et un jour très spécial.",
+    "it": "Gabbianella trova bandierine e palloncini su tutta la nave dei pirati e si chiede cosa stia succedendo, in una storia calda e felice su amici, torta e un giorno davvero speciale.",
     "ja": "かいぞく船じゅうに旗やふうせんがかざってあるのを見て、カモメがなにがはじまるのかふしぎに思う、友だちとケーキととくべつな一日の、あたたかくてたのしいおはなしです。",
     "nb": "Måka ser flagg og ballonger over hele piratskipet og lurer på hva som skjer, i en varm og glad fortelling om venner, kake og en helt spesiell dag.",
     "nl": "De Meeuw ziet overal op het piratenschip vlaggetjes en ballonnen en vraagt zich af wat er aan de hand is, in een warm, vrolijk verhaal over vriendjes, taart en een heel bijzondere dag.",

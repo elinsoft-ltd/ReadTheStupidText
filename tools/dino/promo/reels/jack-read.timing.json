@@ -1,0 +1,17 @@
+{
+  "comment": "Written by build-jack-read.mjs from jack-read.json and the clips lengths; seconds on the Jack scene clock. `audioStart`/`audioEnd` are when the sentence is heard, `holdFrom`/`holdTo` the seconds its highlight frame is on screen.",
+  "scene": "jack",
+  "sceneSeconds": 12.4,
+  "voiceStart": 4.8,
+  "voiceEnd": 11.707,
+  "sentences": [
+    {
+      "id": "s43",
+      "audioStart": 4.8,
+      "audioEnd": 11.707,
+      "holdFrom": 4.8,
+      "holdTo": 12.4,
+      "rec": 13
+    }
+  ]
+}

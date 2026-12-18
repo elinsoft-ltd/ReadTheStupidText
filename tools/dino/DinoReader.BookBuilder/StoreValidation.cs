@@ -23,8 +23,13 @@ internal static class StoreValidation
         Enum.TryParse(name, ignoreCase: true, out Stage stage) && Enum.IsDefined(stage) && !int.TryParse(name, out _) ? stage : null;
 
     private const int MinPages = 8;
-    private const int MaxPages = 18; // the user's limit for a store book (2026-10-26, X Marks the Treasure!)
+    private const int MaxPagesUnderFive = 18; // the user's limit for a store book (2026-10-26, X Marks the Treasure!)
+    private const int MaxPagesFromFive = 26; // books whose minimum age is 5 or more may be longer (owner, 2026-12-17)
+    private const int OlderBookMinAge = 5;
     private const int MaxAge = 18;
+
+    /// <summary>The most pages a store book may have: 26 when its minimum age is 5 or more, else 18.</summary>
+    internal static int MaxPagesFor(int ageMin) => ageMin >= OlderBookMinAge ? MaxPagesFromFive : MaxPagesUnderFive;
 
     /// <summary>Every problem of the given store books (and of any id shared with another book); empty when all are fine.</summary>
     public static IReadOnlyList<string> Problems(IEnumerable<BookFolder> storeBooks)
@@ -246,9 +251,10 @@ internal static class StoreValidation
 
     private static IEnumerable<string> StoryProblems(BookFolder book, Story story)
     {
-        if (story.Pages.Count is < MinPages or > MaxPages)
+        int maxPages = MaxPagesFor(book.Info.AgeMin);
+        if (story.Pages.Count < MinPages || story.Pages.Count > maxPages)
         {
-            yield return $"{book.Stem} has {story.Pages.Count} pages; a store book has {MinPages} to {MaxPages}";
+            yield return $"{book.Stem} has {story.Pages.Count} pages; a store book has {MinPages} to {maxPages}";
         }
 
         foreach (string problem in CastProblems(book, story))

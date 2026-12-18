@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DinoPlus_Button" xml:space="preserve"><value>Alle bøker med Dino Plus</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>Alle bøkene i butikken med Dino Plus</value></data>
+  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>Les og lytt til alle bøker</value></data>
+  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>Nye bøker så snart de kommer</value></data>
+  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>Avslutt når som helst</value></data>
+  <data name="DinoPlus_BestValue" xml:space="preserve"><value>Best pris</value></data>
+  <data name="DinoPlus_Yearly" xml:space="preserve"><value>Årlig</value></data>
+  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>Betales én gang i året</value></data>
+  <data name="DinoPlus_Monthly" xml:space="preserve"><value>Månedlig</value></data>
+  <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>Betales hver måned</value></data>
+  <data name="DinoPlus_Continue" xml:space="preserve"><value>Fortsett</value></data>
+  <data name="DinoPlus_Restore" xml:space="preserve"><value>Gjenopprett</value></data>
+  <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>Prisene kunne ikke lastes. Sjekk internett og prøv igjen.</value></data>
+  <data name="DinoPlus_TryAgain" xml:space="preserve"><value>Prøv igjen</value></data>
+  <data name="DinoPlus_Loading" xml:space="preserve"><value>Laster priser</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>Tilbake</value></data>
+  <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>Du er medlem av Dino Plus</value></data>
+  <data name="DinoPlus_MemberBody" xml:space="preserve"><value>Alle bøkene i butikken er med.</value></data>
+  <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Abonnement</value></data>
+  <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Fornyes</value></data>
+  <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Bøker inkludert</value></data>
+  <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Alle, og hver ny bok</value></data>
+  <data name="DinoPlus_ManageApple" xml:space="preserve"><value>Administrer i App Store</value></data>
+  <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Administrer i Google Play</value></data>
+  <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Administrer i Microsoft Store</value></data>
+  <data name="DinoPlus_Close" xml:space="preserve"><value>Lukk</value></data>
+</root>

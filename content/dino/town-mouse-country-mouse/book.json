@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "67dfb7db7c1c418c811cfed88876327f",
   "title": "The Town Mouse and the Country Mouse",
-  "version": 10,
+  "version": 11,
   "ageMin": 6,
   "ageMax": 8,
   "author": "Aesop",
@@ -45,6 +45,7 @@
     "fa": "بازگویی از ازوپ · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu Aisopoksen mukaan · vapaasti jaettavissa",
     "fr": "Raconté à nouveau d'après Ésope · libre de partage",
+    "it": "Tratta da Esopo · libera da condividere",
     "ja": "イソップ物語の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter Aisopos · fri til å dele",
     "nl": "Naverteld naar Aesopus · vrij te delen",
@@ -56,20 +57,132 @@
   "storyBy": "Aesop",
   "retold": true,
   "namesByLanguage": {
-    "ar": { "Aesop": "إيسوب", "Ashkan Sirous": "أشكان سيروس" },
-    "da": { "Aesop": "Æsop", "Ashkan Sirous": "Ashkan Sirous" },
-    "de": { "Aesop": "Äsop", "Ashkan Sirous": "Ashkan Sirous" },
-    "es": { "Aesop": "Esopo", "Ashkan Sirous": "Ashkan Sirous" },
-    "fa": { "Aesop": "ازوپ", "Ashkan Sirous": "اشکان سیروس" },
-    "fi": { "Aesop": "Aisopos", "Ashkan Sirous": "Ashkan Sirous" },
-    "fr": { "Aesop": "Ésope", "Ashkan Sirous": "Ashkan Sirous" },
-    "ja": { "Aesop": "イソップ", "Ashkan Sirous": "アシュカン・シルース" },
-    "nb": { "Aesop": "Aisopos", "Ashkan Sirous": "Ashkan Sirous" },
-    "nl": { "Aesop": "Aesopus", "Ashkan Sirous": "Ashkan Sirous" },
-    "pt": { "Aesop": "Esopo", "Ashkan Sirous": "Ashkan Sirous" },
-    "ru": { "Aesop": "Эзоп", "Ashkan Sirous": "Ашкан Сирус" },
-    "sv": { "Aesop": "Aisopos", "Ashkan Sirous": "Ashkan Sirous" },
-    "zh": { "Aesop": "伊索", "Ashkan Sirous": "阿什坎·西鲁斯" }
+    "ar": {
+      "Aesop": "إيسوب",
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Aesop": "Æsop",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Aesop": "Äsop",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Aesop": "Esopo",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Aesop": "ازوپ",
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Aesop": "Aisopos",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Aesop": "Ésope",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Aesop": "Esopo",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Aesop": "イソップ",
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Aesop": "Aisopos",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Aesop": "Aesopus",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Aesop": "Esopo",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Aesop": "Эзоп",
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Aesop": "Aisopos",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Aesop": "伊索",
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
+  },
+  "schema": {
+    "ar": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "da": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "de": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "en": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "es": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fi": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fr": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ja": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nb": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "pt": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ru": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "sv": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "zh": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
   },
   "themes": [
     "Animals",
@@ -84,6 +197,7 @@
     "fa": "موش روستایی و موش شهری می‌رن خونه‌ی همدیگه، یکی ساکت و آروم، یکی شلوغ پلوغ؛ یه قصه‌ی گرم و نرم درباره‌ی دوستی و خونه‌ی خودمون.",
     "fi": "Maalaishiiri ja Kaupunkihiiri käyvät toistensa luona kylässä, toisella on hiljaista ja toisella tosi vilkasta, tässä kodikkaassa tarinassa ystävyydestä ja omasta kodista.",
     "fr": "Le Rat des champs et le Rat des villes se rendent visite, l'un vit au calme et l'autre en pleine agitation, dans une histoire douillette sur l'amitié et le bonheur d'être chez soi.",
+    "it": "Il Topo di Campagna e la Topolina di Città vanno a trovarsi a vicenda, uno in una casa tranquilla e l'altra in una casa piena di trambusto, in una storia accogliente sull'amicizia e sulla dolcezza di casa propria.",
     "ja": "いなかのねずみとまちのねずみが、しずかなおうちとにぎやかなおうちを、おたがいにたずねあう、なかよしとわがやのあったかいおはなしです。",
     "nb": "Landmusa og Bymusa besøker hverandres hjem, det ene stille og det andre veldig travelt, i en koselig fortelling om vennskap og om at borte er bra, men hjemme er best.",
     "nl": "De veldmuis en de stadsmuis gaan bij elkaar op bezoek, de een woont heel rustig en de ander heel druk, in een knus verhaal over vriendschap en oost west, thuis best.",
