@@ -25,6 +25,7 @@ internal static class AnimalSoundTables
         AppLanguage.Dutch => Dutch,
         AppLanguage.German => German,
         AppLanguage.Italian => Italian,
+        AppLanguage.Polish => Polish,
         _ => English,
     };
 
@@ -334,6 +335,28 @@ internal static class AnimalSoundTables
         Bird|vogel, vogeltje, mus, mees, roodborstje|Tjilp!|tsjilp
         Rabbit|konijn, konijntje, haas|
         Bear|beer, berenjong, beertje|Grr!|grr, brom
+        """;
+
+    private const string Polish = """
+        Owl|sowa, sówka, puchacz, sowy, sowę|Hu hu!|uhu, hu
+        Rooster|kogut, kogucik, koguta|Kukuryku!|kukuryku, kukuriku
+        Goat|koza, kózka, koziołek, kozy, kozę|Meee!|mee, me
+        Sheep|owca, owieczka, baranek, baran, owce, owieczki, jagnię|Beee!|be, bee
+        Cow|krowa, krówka, cielę, byk, krowy, krowę, cielaczek|Muu!|mu, muuu
+        Cat|kot, kotek, kotka, kicia, kocur, koty, kota, kotkę|Miau!|miau, miauczy
+        Dog|pies, piesek, szczeniak, psa, psy, pieska, szczeniaczek|Hau hau!|hau, szczeka, woof
+        Duck|kaczka, kaczuszka, kaczątko, kaczor, kaczki, kaczkę|Kwa kwa!|kwa, kwak
+        Pig|świnia, świnka, prosię, prosiaczek, wieprz, świnie, świnkę|Chrum!|chrum, chrumka
+        Hen|kura, kurka, kurczak, kurczątko, kury, kurę, kurczaczek|Ko ko ko!|ko, kko, pi
+        Horse|koń, konik, kucyk, klacz, źrebak, konia, konie|Ihaha!|iha, ihaha, rży
+        Frog|żaba, żabka, ropucha, kijanka, żaby, żabę|Kum kum!|kum, rechocze
+        Mouse|mysz, myszka, myszki, myszkę, myszy|Pi pi!|pi, piii
+        Lion|lew, lwica, lwiątko, lwa, lwy|Rrr!|ryk, grr, ryczy
+        Bee|pszczoła, pszczółka, trzmiel, pszczoły, pszczołę|Bzzz!|bzz, bzyk
+        Wolf|wilk, wilczyca, wilczek, wilka, wilki|Auuu!|auu, wyje
+        Bird|ptak, ptaszek, wróbel, rudzik, ptaki, ptaszka, wróbelek|Ćwir ćwir!|ćwir, ćwierka, ćwir ćwir
+        Rabbit|królik, króliczek, zając, zajączek, króliczka|
+        Bear|niedźwiedź, miś, niedźwiadek, niedźwiedzica, niedźwiedzie, misia|Grr!|grr, warczy
         """;
 
     private const string Italian = """

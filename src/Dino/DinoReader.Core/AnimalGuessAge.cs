@@ -28,7 +28,8 @@ internal static class AnimalAgeWords
         AppLanguage.Norwegian => "fru, herr, mor, far, mamma, pappa, bestemor, bestefar, stor, store, gammel",
         AppLanguage.Dutch => "mevrouw, meneer, moeder, mama, vader, papa, oma, opa, grote, groot, oude, oud",
         AppLanguage.German => "frau, herr, mutter, mama, mutti, vater, papa, vati, oma, opa, großmutter, großvater, groß, große, großer, alt, alte, alter",
-        AppLanguage.Italian => "signora, signore, signor, madre, mamma, papà, padre, babbo, nonna, nonno, grande, grosso, grossa, vecchio, vecchia",
+        AppLanguage.Polish => "pani, pan, matka, mama, mamusia, ojciec, tata, tatuś, babcia, dziadek, duży, duża, wielki, wielka, stary, stara",
+        AppLanguage.Italian =>"signora, signore, signor, madre, mamma, papà, padre, babbo, nonna, nonno, grande, grosso, grossa, vecchio, vecchia",
         _ => "mrs, mr, mister, mother, mama, mummy, mum, mom, father, papa, daddy, dad, grandma, grandpa, granny, grandmother, grandfather, old, big, great, lady, queen, king",
     };
 

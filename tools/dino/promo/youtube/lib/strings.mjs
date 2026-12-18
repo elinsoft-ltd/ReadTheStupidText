@@ -3,7 +3,7 @@
 // no "buy", "download now" or price. Written by Claude, not read by a native speaker: the owner's
 // native-speaker read of the first non-English video is a step in the slice's Not yet verified.
 
-export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pt', 'ru', 'sv', 'zh'];
+export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'zh'];
 export const RTL_LANGUAGES = ['ar', 'fa'];
 
 /** Keys: name = the language in itself; grownUps = the closing line (spoken and shown); ai = credit line; kids = "read-aloud story for kids" (title suffix and thumbnail tag);
@@ -104,6 +104,14 @@ export const STRINGS = {
     kids: 'Voorleesverhaal voor kinderen',
     intro: 'Luister en lees mee: {title}. Elke zin licht op terwijl hij wordt voorgelezen.',
     playlist: 'Dino Reader-verhalen in het {name}',
+  },
+  pl: {
+    name: 'Polski',
+    grownUps: 'Dla dorosłych: w aplikacji Dino czekają kolejne bajki, w których możecie nagrać własny głos dla każdej postaci.',
+    ai: 'Obrazki i głosy stworzone z pomocą sztucznej inteligencji.',
+    kids: 'Bajka czytana na głos dla dzieci',
+    intro: 'Słuchajcie i czytajcie razem z nami: {title}. Każde zdanie rozświetla się, gdy jest czytane.',
+    playlist: 'Bajki Dino Reader po {name}',
   },
   pt: {
     name: 'Português',
