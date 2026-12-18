@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>Playlist</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>Gli adulti scelgono le storie. Dino le legge una dopo l'altra.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>Elenco della musica di sottofondo</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>Mostra nella schermata di blocco del telefono</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>Disattivato: va in riproduzione senza nulla nella schermata di blocco</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>Predefinita</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>Tutti i libri dello scaffale</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>Ogni libro, nell'ordine dello scaffale</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} libri</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 libro</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>{0} saltati</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>musica attiva</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>musica disattivata</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>circa {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>Niente da riprodurre ora</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>Riproduci {0}</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>Nuova playlist</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>Modifica playlist</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>Nome</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>Musica di sottofondo</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>Riproduce il tuo elenco di musica sotto queste storie</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>Letti in quest'ordine</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>{0} di {1} saranno riprodotti</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>Non è più nel tuo scaffale · saltato</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>Aggiungi libri dallo scaffale</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>Tutti i libri dello scaffale sono già in questa playlist</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>Salva playlist</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>Elimina playlist</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>Eliminare "{0}"?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>Rimuovi {0}</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>Sposta {0}</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>Indietro</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>Torna alle playlist</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>Storia precedente</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>Storia successiva</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · storia {1} di {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Sbloccato · si blocca tra {0} s</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>Annulla</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Questa playlist segue il tuo scaffale da sola. Si può cambiare solo la sua musica.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>Non è stato possibile salvare la playlist. Riprova tra un attimo.</value></data>
+</root>

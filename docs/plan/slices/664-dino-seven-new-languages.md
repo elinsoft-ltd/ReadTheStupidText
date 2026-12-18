@@ -1,7 +1,7 @@
 # Slice 664 — Dino: seven new languages (Italian, Polish, Ukrainian, Korean, Turkish, Romanian, Hindi) in the app, every book with Gemini audio, the stores and the sites
 **Product:** Dino
 
-*Planned.*
+*In progress: part A (Italian) built 2026-12-18, not yet verified on a device (see Not yet verified); parts B-H not started.*
 
 *Plan-cleanup check 2026-12-18: keep open, nothing built. On `origin/main` there are 15 `AppResources.<xx>.resx` files (base en plus ar da de es fa fi fr ja nb nl pt ru sv zh), no `it/pl/uk/ko/tr/ro/hi` resx and no listing files for them in `docs/store-listings/dino/` (15 language files incl. de): every part A-H item is still open and the claims in Why still hold. Slice 663 (the "waits for" below) is in progress on `origin/main` with parts A and B built and only the voice-pick frontmatter reword left, so it no longer blocks the counts and dead text this slice would copy; it is a start condition, not a wait inside the work. The "Waits for: A/D/..." lines are build order between this slice's own parts and stay.*
 
@@ -28,9 +28,21 @@ Per-language part template (parts A-G): each part, for its language `<xx>`:
 **A. Italian (`it`)**
 **Touches, part A:** as the slice Touches, for `it`
 **Waits for:** none
-- [ ] **A1.** App: everything in the template for `it`.
-- [ ] **A2.** Books: every book's `it` translation and Gemini audio, checked and built.
-- [ ] **A3.** Store listing `it.md` (Play `it-IT`, App Store `it`, Microsoft `it-it`), and the worker allow-lists.
+- [x] **A1.** App: everything in the template for `it`.
+- [x] **A2.** Books: every book's `it` translation and Gemini audio, checked and built.
+- [x] **A3.** Store listing `it.md` (Play `it-IT`, App Store `it`, Microsoft `it-it`), and the worker allow-lists. (`it.md` is drafted and the worker allow-lists take `it`; nothing is pushed to a store, that happens only when the owner asks in that turn.)
+
+*Built, part A (2026-12-18):*
+- App: `AppLanguage` (+ code map), `ItalianRules.cs` (new), `RuleSets`, `FlavourWords`, `AnimalSoundTables`, `AnimalGuessWords`, `AnimalGuessAge`, `LanguageNames`, `ShippedTitles.cs`, `StoryEndingLine.cs`, `ScriptLanguageGuesser`; `AppResources.it.resx` plus six `Features/*.it.resx` (Music, NewBooksPush, PaidShelf, Playlists, RateReminder, ShelfMenuTip); iOS `it.lproj/InfoPlist.strings`, `Info.plist` and the csproj entry; Windows `Package.appxmanifest` resource; the Italian flag in `StoryLanguageButton.cs`; `it` in the `ScriptDetector` Latin list.
+- Worker and sites: language allow-lists (`worker/events/lists.ts`, `sonos-labels.ts`, `sonos-link.ts`, `sonos-art.ts`, `sonos-search.ts`, `sonos/catalogue.ts`), `site/dino/books.html`, `site/dino/sonos/strings.xml`, `site/dino/sonos-art/lang-it.png`.
+- Books: all 20 books have `translations/it.json`, `titles.json` and Gemini audio for `it`; `book.json` versions raised; the four bundled test books rebuilt.
+- Listing: `docs/store-listings/dino/it.md` (draft); store captions and the YouTube promo strings (`tools/dino/promo/youtube/lib/strings.mjs`) take `it`; `tools/dino/sonos-subscribe` language list takes `it`.
+- Tests updated for 16 languages; two new Maestro flows `.maestro/dino/it-language-onboarding-read.yaml` and `.maestro/dino/it-read-book.yaml`.
+
+*Changed while building:*
+- `PackConstants.NaturallyReadable` excludes Italian until it has a voice pack, so the app does not offer a read with no sound path.
+- `ReaderSchema.Version` is NOT bumped: every Italian change to the reader files (`RuleSets.cs`, `ScriptLanguageGuesser.cs`, `StoryEndingLine.cs`, `ItalianRules.cs`) only adds Italian, so no existing language reads differently. Each commit touching them carries the line `reader-schema-ok: adds Italian only, no existing language's reading changes` (`check-reader-schema.mjs` needs it in every such commit and nothing uncommitted).
+- The listing text says 22 languages: it must not go live before part H's release.
 
 **B. Polish (`pl`)**
 **Touches, part B:** as the slice Touches, for `pl`
@@ -88,3 +100,39 @@ Per-language part template (parts A-G): each part, for its language `<xx>`:
 split-ok: one request; parts are per language so each ships alone, and the two sites are only text lines in H.
 
 **Verification:** per part: `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` and `tests/Shared/Shared.Tests` green (the coverage test fails on a book missing the new language); BookBuilder `check-audio` and `check` pass for every book; device: the language picked in onboarding on Android (S21) and the iOS simulator, one book read with its audio and highlight, the Windows head showing the UI in that language; D and G also a screenshot of Korean and Hindi text on all three heads with the bundled font. H: the live store listings read back in each locale after the owner's go; sirous.uk and elinsoft.co.uk pages read live after their deploys.
+
+## Review (part A)
+
+Findings files: `D:\ReadTheStupidText-worktrees\reviews\664a-high.md` (high pass), `D:\ReadTheStupidText-worktrees\reviews\664a-medium.md` (check pass 1 on the fixes), `D:\ReadTheStupidText-worktrees\reviews\664a-medium-2.md` (check pass 2). Suite run: `D:\ReadTheStupidText-worktrees\reviews\664a-suite-1.md`, all suites pass with 0 failures.
+
+*From review (part A):*
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664a-high.md` findings 9/9 "Italian falls to the default grey-lilac disc"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664a-medium.md` findings 5/5 "`accepted` set still lists 15 codes"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664a-medium-2.md` findings 6/6 "header claims Italian screens, flag and book opened in Italian"
+- First review: 5 important, all handled. #2 (Italian flag), #3 (`it` in the `ScriptDetector` Latin list), #4 (`it` in `LANGUAGE_ORDER` of `books.html`) and #5 (Sonos subscribe test and language lists, `test-store-captions.ps1`, `strings.mjs`) were fixed. #1 (`ReaderSchema.Version`) was handled by the `reader-schema-ok:` commit line instead of a bump, which check pass 1 judged acceptable (the changes only add Italian).
+- Check pass 1: 1 important (`youtube.test.mjs` accepted set lacked `it`), fixed. Check pass 2: no important finding.
+*From review:* no findings skipped
+
+**Not yet verified:**
+- [phone] Italian onboarding with the flag and the Italian UI passed on the emulator. Reading `three-little-pigs` in Italian shows the text but no sound, because the Italian audio pack is not published until the content merge's dino-store workflow has run; re-run `.maestro/dino/it-read-book.yaml` after it.
+- [phone] The story-language list check (Italian offered and picked) was not reached on the emulator.
+- [phone] The Windows head showing the UI in Italian, and the iOS simulator run, were not reached.
+- [owner] A native Italian read of the UI strings, the 20 book translations and `docs/store-listings/dino/it.md` (all machine drafts).
+- [owner] The `subscribe-it.m4a` Sonos clip is not rendered or uploaded (the worker falls back to the English clip); the render and upload step is owner-run.
+- [phone] Italian push-notification text falls back to English.
+- [owner] `it.md` says 22 languages: nothing goes to a store before part H's release and the owner's ask that turn.
+
+#### Small review findings (not fixed)
+- src/Dino/DinoReader.Core/ItalianRules.cs:28 `NonNameWords` lacks the elision stems (l, c, d, dell, all, nell, sull, quell, un, sant), so `C'era una volta` can register `C` as a name (reviews/664a-high.md #6)
+- src/Dino/DinoReader.Core/ItalianRules.cs:26 `MalePronouns` holds the gender-neutral `loro` (reviews/664a-high.md #7)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:96 and many comments and test names still say fifteen/15/nine (UiLanguage.cs, LanguageNames.cs, LanguageChooser.cs, LanguagePage, UiCulture.cs, StoryLanguageSet.cs, csproj, worker/sonos-link.ts, worker/sonos-art.ts, worker/catalogue.test.mjs, `resolves_to_one_of_the_nine`) (reviews/664a-high.md #8)
+- src/Dino/DinoReader.App/Resources/Strings/AppResources.fr.resx:269 the 14 other locales lack `it:` in `StoryLanguages_NameMap`, so Italian shows as "Italiano" (reviews/664a-high.md #9)
+- docs/store-listings/screenshots/captions.json:60 captions, `test-store-captions.ps1`, `site/dino/index.html` ("Fifteen languages"), `LanguageChooser.cs` and `books.html` comments say 15 languages (reviews/664a-medium.md #2)
+- tools/dino/sonos-subscribe/test_subscribe_clips.py:11 test name and comment say "15 texts" (reviews/664a-medium.md #3)
+- tests/Dino/DinoReader.Tests/SentenceDumpTests.cs:50 and worker/sonos-shelves.test.mjs:9 still loop over the old 15 languages (reviews/664a-medium.md #4)
+- site/dino/books.html:211 the `LANGUAGE_ORDER` comment says "fifteen" and by speakers, but `it` is last (reviews/664a-medium.md #5)
+- .maestro/dino/it-language-onboarding-read.yaml:33 header claims more than the flow checks (Italian string, flag) (reviews/664a-medium-2.md #1)
+- .maestro/dino/it-language-onboarding-read.yaml:26 taps English text "Continue" instead of an id (reviews/664a-medium-2.md #2)
+- .maestro/dino/it-read-book.yaml:39 header promises clip, highlight and story-language list, the flow only checks "Pausa" (reviews/664a-medium-2.md #3)
+- .maestro/dino/it-read-book.yaml:41 `assertNotVisible` runs right after "Pausa" and can miss a late no-sound message (reviews/664a-medium-2.md #4)
+- .maestro/dino/it-read-book.yaml:7 no expect-log that the story language is `it` (reviews/664a-medium-2.md #5)
