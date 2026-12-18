@@ -1,0 +1,22 @@
+{
+  "scripts": [
+    { "path": ".github/scripts/store-products.mjs", "flags": ["--apply", "--submit", "--locales"], "stores": ["play", "apple", "microsoft"] },
+    { "path": ".github/scripts/store-products-local.mjs", "flags": ["--apply", "--submit", "--locales"], "stores": ["play", "apple", "microsoft"] },
+    { "path": ".github/scripts/asc-resubmit.mjs", "flags": ["--apply"], "stores": ["apple"] },
+    { "path": ".github/scripts/ios-review-cadence.mjs", "stores": ["apple"] },
+    { "path": ".github/scripts/play-upload.mjs", "stores": ["play"] },
+    { "path": ".github/scripts/play-alpha-catch-up.mjs", "stores": ["play"] },
+    { "path": ".github/scripts/testflight-upload.sh", "stores": ["apple"] },
+    { "path": "tools/dino/store-notifications/apple-notifications.mjs", "flags": ["--apply"], "stores": ["apple"] }
+  ],
+  "workflows": [
+    { "file": "appstore-submit.yml", "stores": ["apple"] },
+    { "file": "play-submit.yml", "stores": ["play"] },
+    { "file": "play-alpha-catch-up.yml", "stores": ["play"] },
+    { "file": "testflight-external.yml", "stores": ["apple"] },
+    { "file": "store-submit.yml", "stores": ["microsoft"] },
+    { "file": "release-dino.yml", "stores": ["play", "apple", "microsoft"] },
+    { "file": "release-rtst.yml", "stores": ["apple", "microsoft"] },
+    { "file": "dino-book-store-products.yml", "no-ask": true }
+  ]
+}
