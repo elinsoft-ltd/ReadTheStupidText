@@ -1241,7 +1241,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 661: Desktop test VM: -UpdateOnly refresh stalls in Windows Update round 1 ([slice](slices/661-desktop-vm-refresh-update-round-stall.md))
 - [owner] ~~**You:** run the elevated VM runner registration~~ Done 2026-12-17: owner ran `Register-ElevatedRunner.ps1` elevated, "OK: task 'Rtst-DesktopVm-Refresh' registered (state Ready, run level Highest)"; the session started `Start-ElevatedRefresh.ps1` the same day.
-- [session] Item 4 and the Verification section: `Start-ElevatedRefresh.ps1` exits 0 and `%ProgramData%\RtstDesktopVm\logs\result.txt` reads `EXIT 0`, with the refresh reaching a published `clean`; then record Slice 493's sizes. Run 2026-12-17: EXIT 1 (KB5143579 failed 0x80240022, the desktop did not return after the reboot; old `clean` kept); round 1 did not stall. Details in the slice file.
 - [session] The cause of the stall is inferred (the guest rebooted by itself after the .NET update, or the host's poll failed and was read as "no status"); no guest update log was captured, so item 1 is only partly done.
 
 ### Slice 595: Feedback loop 2026-12-09-0923: repo tooling and test leftovers ([slice](slices/595-feedback-loop-2026-12-09-0923-leftovers.md))
