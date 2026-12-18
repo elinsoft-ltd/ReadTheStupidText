@@ -87,12 +87,6 @@
       "say": "یه روز غروب، یه گرگ گُنده‌ی خاکستری داشت از جاده میومد."
     },
     {
-      "speaker": null,
-      "source": "Splash, splash, splash!",
-      "lang": "fa",
-      "say": "شَلَپ، شَلَپ، شَلَپ!"
-    },
-    {
       "speaker": "Pim",
       "source": "I've put a big tub of cold, bubbly bath water right under the chimney.",
       "lang": "fa",
@@ -137,10 +131,14 @@
       "listenSeconds": 322
     },
     "fa": {
-      "version": 5,
-      "hash": "2c444261af429281341382bbf5f094b8480da45df27eb3a7ffb7eac7e353fb1a",
-      "bytes": 1707466,
-      "listenSeconds": 319
+      "version": 6,
+      "hash": "4ff21e962e7d6c5510f8290bef5e1e212c27f42ac9138e440723f3345a924db5",
+      "bytes": 1709779,
+      "listenSeconds": 319,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
     },
     "fi": {
       "version": 3,
