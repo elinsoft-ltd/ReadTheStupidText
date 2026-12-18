@@ -38,6 +38,14 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Muffin the Puffin | مافین پافین کوچولو | Māfin, pāfin-e kuchulu | happy-birthday-seagull («مافین، پافین کوچولو»), destination-seagull-island |
 | Bobby Breadcrumbs | بابی خُرده‌نون | Bābi Khorde-nun | happy-birthday-seagull (written unmarked there), destination-seagull-island |
 | Izzy / Billy | ایزی / بیلی | Izi / Bili | happy-birthday-seagull, destination-seagull-island |
+| Donkey (the musician) | اُلاغ | Olāgh | bremen-town-musicians; called by name it is «اُلاغ جون» («چی می‌بینی، اُلاغ جون؟»), never a bare «اُلاغ!», which is a Farsi insult |
+| Dog (the musician) | سَگ | Sag | bremen-town-musicians |
+| Cat (the musician) | گُربه | Gorbeh | bremen-town-musicians (Donkey calls her «سبیلوی پیر», "old whisker-cleaner") |
+| Rooster (the musician) | خُروس | Khorus | bremen-town-musicians |
+| Red-comb (Donkey's name for Rooster) | تاج‌قِرمِز | Tāj-ghermez | bremen-town-musicians |
+| Bremen (the town) | بْرِمِن | Bremen (b-re-men: a sukun on the ب, so the first syllable is "Bre") | bremen-town-musicians (a town musician is «نوازنده‌ی شهر»); never «بِرمِن», which is read "Ber-men" (owner, 2026-12-17) |
+| the Robber (the robber sent back) | دُزده | Dozdeh | bremen-town-musicians |
+| the Captain (of the robbers) | رئیس دزدها | Ra'is-e dozdhā | bremen-town-musicians, as in ali-baba; the Robber calls him «رئیس!» |
 | the Fisherman | ماهیگیر | Māhigir | fisherman-and-jinni |
 | the Jinni | غول | Ghul | fisherman-and-jinni (never «جن», a scary spirit of belief, or «عفریت», Arabic and bookish; Farsi children know a genie as «غول»; "a jinni" in the narration is «یه غول») |
 | the Sultan | سُلطان | Soltān | fisherman-and-jinni |
@@ -74,6 +82,12 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | your X / X you after a consonant (spoken "-et": "tooret", "dastet", "āzādet") | the kasra before «ت»: «تورِت»، «دستِت»، «خودِت»، «آزادِت کردم» | «تورت»، «دستت»، «خودت» | without the kasra the voice reads "-at" ("toorat"); it must be "-et" (owner, 2026-12-17). After a vowel («پات») or a silent «ه» («خُمره‌ت») no mark |
 | "I did so!" (answering a doubt, "you never did") | «چرا!» then the plain claim: «چرا! جا شدم! نگاه کن!» | a word-for-word insist such as «جا شدم که شدم!» | not natural; Farsi answers a negative doubt with «چرا» (owner, 2026-12-17) |
 | verb + "him / her / it" after a consonant (spoken "-esh": "biyaresh", "bordesh", "roshanesh kon") | the kasra before «ش»: «بیارِش»، «بردِش»، «فرستادِش»، «روشنِش کنه» | «بیارش»، «بردش» | without the kasra the voice reads "-ash" ("biyarash"); it must be "-esh" (owner, 2026-12-17). «ازش» and after a vowel need no mark |
+| a rooster's crow, Cock-a-doodle-doo | قوقولی قوقول (ghooghooli ghooghool; "your crowing" «قوقولی قوقولت») | «قوقولی قوقو» | in every Dino book (owner, 2026-12-17, bremen-town-musicians) |
+| a dog barked, barking | هاپ‌هاپ کرد (sag haap haap kard; after a noun with the comma: «سَگ، هاپ‌هاپ کرد») | «پارس کرد» | in every Dino book (owner, 2026-12-17, bremen-town-musicians) |
+| tiptoe, tiptoed | پاورچین پاورچین | «رو نوکِ پا» | in every Dino book (owner, 2026-12-17, bremen-town-musicians) |
+| a door or window flies open and bangs (bang, clack) | چارطاق وا شد و تَق‌تَق خورد به دیوارا; push «هُل دادن» (with the «ُ», never read as «هِل», cardamom) | «شیشه‌ها جرینگ‌جرینگ ریختن» when nothing breaks | bremen-town-musicians: the window swings open, nothing breaks (owner, 2026-12-18) |
+| too soon, very soon | خیلی زود | «زیادی زود» | «زیادی زود» is not how people talk (owner, 2026-12-17, bremen-town-musicians) |
+| any idiom or simile ("a face like three rainy days", "goes right through me", "scared out of our wits") | its meaning, said the way Farsi speakers say it: «با یه قیافه‌ی گرفته و دَمَغ»، «گوشمو کَر کرد»، «الکی می‌ترسیدیم» | a word-for-word copy («قیافه‌ی عینِ سه روزِ بارونی») | idioms and similes are translated by meaning, never word for word (owner, 2026-12-17, bremen-town-musicians); a tale's closing formula becomes the Farsi one («قصه‌ی ما به سر رسید، کلاغه به خونه‌ش نرسید») |
 | lots and lots of people | یه عالَمه آدم | «کلی کلی آدم» | the owner's word for a crowd (destination-seagull-island, 2026-12-15); «کلی کلی پسرعمو» for cousins stayed |
 | pillows | بالِشای (with its vowel mark) | an unmarked «بالشای» | unmarked the voice reads bālshā; it must be bāleshā (owner, 2026-12-15, destination-seagull-island) |
 | a matching game (any game or thing kids know) | کارت‌بازی («بعدش کارت‌بازی کردن») | «بازی کارتای جفتی» | a game or thing a child knows gets the nearest everyday Farsi thing, never a word-for-word or a descriptive translation (owner, 2026-12-15, destination-seagull-island) |
@@ -94,8 +108,3 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | please (begging) | خواهش می‌کنم | «تو رو خدا» | nothing religious in a book, not even in an everyday phrase (fisherman-and-jinni, 2026-12-17) |
 | idioms and similes | translate by meaning with the phrase a Farsi speaker would say | word-for-word copy of the English | owner, 2026-12-17 |
 | Squawk! (Seagull's call) | «اِسکواک!» (sounds like "Eskwāk"), in every book; three calls keep the line's punctuation: «اِسکواک! اِسکواک! اِسکواک!» or «اِسکواک، اِسکواک، اِسکواک.» | «قاق» (never, in any book) | "I dont like it that we translated Squawk to ghaagh! why not squawk like in english" and "Add a rule in your translation to call it squack allways" (owner, 2026-12-15, destination-seagull-island) |
-| a dog barked / barking | «سَگ هاپ‌هاپ کرد» (sag haap haap kard) | «پارس کرد» | owner, 2026-12-17: never say "pars kard" |
-| tiptoe / tiptoed | «پاورچین پاورچین» | «رو نوکِ پا»، «یواش‌یواش، رو نوک پا» | owner, 2026-12-17: always, in every book |
-| too soon / very soon | «خیلی زود» | «زیادی زود» | not how people talk (owner, 2026-12-17) |
-| Cock-a-doodle-doo (the rooster's crow) | «قوقولی قوقول» (ghooghooli ghooghool) | «قوقولی قوقو»، «قوقوت» | owner, 2026-12-17, in every book |
-| idioms, similes, figures of speech | translate by meaning with what a Farsi speaker would say | a word-for-word copy of the English («قیافه‌ی عینِ سه روزِ بارونی» for "a face like three rainy days" is nonsense; say «با یه قیافه‌ی گرفته و دَمَغ») | owner, 2026-12-17 |
