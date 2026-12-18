@@ -54,6 +54,19 @@ Decided by this session (not the owner's words):
 18. Pixabay's terms allow commercial use without credit but say promoting a product "is likely" to need a licence or consent (https://pixabay.com/service/terms/, read 2026-12-17). The owner picked from the list after being told; the track's page address and the licence text read that day are saved beside the file.
 19. English only. The owner posts; nothing is uploaded by Claude.
 
+Owner's review of the first combined video (2026-12-18, their words):
+
+20. "you are not using the whole screen! [...] it is not even centered! [...] 1/3 of the top and half of the sides are useless! [...] the app is fucking full screen! the fucking screen is exactly what people see! use it whole! add captions in the middle of the screen!"
+21. "give more time for each action. I wrote it and I couldnt read or realize what it was doing. double up the time for everything."
+22. "the scroll down is blinking. why is that? performance problem or something else?"
+
+Decided by this session after that review (not the owner's words):
+
+23. Every app screen fills the whole 1080 x 1920 frame: no phone frame, no coloured background around it. The screens are recorded again with the emulator's screen set to 9:16 for the recording (and set back after), so nothing is cropped or stretched. If that cannot be recorded, the recording is scaled to the frame's height and the two thin side strips take the screen's own edge colour.
+24. A caption sits in the middle of the screen, over the app screen, on a soft dark veil so it reads. It shows first, long enough to read (about 0.4 s a word, never under 2.5 s), then leaves, and the action plays with nothing over it. "No one gets harmed!" comes in the middle of the wolf page after the page was seen alone.
+25. Every scene gets twice its time, so the combined video is about 60-70 s (was 33.5 s). The screens are recorded longer, never slowed down, so the voices keep their speed. The feature videos double the same way (16-30 s each).
+26. The end card is centred and uses the whole frame.
+
 ## Work
 
 **A. The skill, the kit, the recordings and the combined video**
@@ -74,10 +87,15 @@ Decided by this session (not the owner's words):
 - [ ] **B1.** Shelf, gentle stories (wolf in the tub, "No one gets harmed!"), languages, read-along highlight, playlists, background music: one video each with the same kit and end card, each with its pack and `campaigns.md` row. Starts after the owner's review of the combined video.
 
 **C. Skill fixes from the owner's review**
-**Touches, part C:** `.claude/skills/dino-reel/` (new), `tools/dino/promo/reels/` (new)
+**Touches, part C:** `.claude/skills/dino-reel/`, `tools/dino/promo/reels/`, `.maestro/dino/reel-*.yaml`, `docs/marketing/packs/reel-parents-en-2612/`
 **Waits for:** A
 
-- [ ] **C1.** Apply what the owner changes in the review to the skill and the kit, and render the combined video again.
+- [ ] **C1.** Full screen (Decisions 20, 23): the kit's scene layout shows each app recording over the whole 1080 x 1920 frame, with no phone frame and no background; the recording flows record a 9:16 screen. The end card is centred and fills the frame (Decision 26).
+- [ ] **C2.** Captions in the middle (Decisions 20, 24): caption first, centred over the app screen on a soft veil, then it leaves and the action plays clear.
+- [ ] **C3.** Double time (Decisions 21, 25): every scene's seconds in `scenes.json` doubled, the recordings made again at the longer lengths, voice cues and music ducking moved to match, cuts still on the beat.
+- [ ] **C4.** The blinking shelf scroll (Decision 22): find the cause from the recording and the rendered video, write it here, fix it, and check the new shelf scene frame by frame for blank, dark or repeated frames.
+- [ ] **C5.** The skill `.claude/skills/dino-reel/SKILL.md` and the kit's `README.md` say the new rules (full screen, no phone frame, captions in the middle, the longer times, the blink check) in place of the old ones.
+- [ ] **C6.** Render the combined video again into `docs/marketing/packs/reel-parents-en-2612/` and check it (tests, frame check, picture review).
 
 ## Built (part A)
 
