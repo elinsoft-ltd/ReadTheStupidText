@@ -16,6 +16,8 @@ Run `curl -s -o /dev/null -w "%{http_code}" https://go.elinsoft.co.uk/dino/test-
 - `qrcode` for the QR files: `npm ci` in `tools/dino/promo/youtube` (pinned there). Without it `node --test .claude/skills/ad-builder/campaign-link.test.mjs` skips its QR test, so run that install first.
 - `pngjs`, `jsqr`, `jpeg-js` and `pdf-lib` (`place-qr.mjs` in step 5, and the decode of `qr.png` in step 7; no browser needed): not in any package.json. Ask the owner, install them in a scratch folder inside the worktree (`tmp/`), never into the machine: `mkdir -p tmp && cd tmp && npm init -y && npm i pngjs jsqr jpeg-js pdf-lib`, run `place-qr.mjs` from the repo root (it reads `<cwd>/tmp/node_modules`), delete `tmp/` when done. Without a decoder the pack is not done: report it, never eyeball the QR.
 
+**App screens in a video** (short-video channel): reuse the saved recordings of the same pages for 24 hours before recording; the rule is in `tools/CLAUDE.md`, *Saved app recordings* (Slice 671).
+
 ## Gate: three facts first
 
 Ask only what the request does not already say, all in one message, one plain question each:

@@ -7,6 +7,8 @@ that storyboard in landscape on the Windows footage, not a placeholder: it is wh
 and the YouTube cut (checked against `tools/dino/promo/store/index.html`, Slice 445). Only the portrait and iPad cuts
 add music, grading and the split language clips.
 
+App footage: reuse the saved recordings of the same pages for 24 hours before recording; the rule is in `tools/CLAUDE.md`, *Saved app recordings* (`../recordings/`, Slice 671).
+
 1. Footage, **alone on the machine** (Slice 480): the run takes the recording lock (`tools/recording-lock.ps1`), waits until no build, emulator flows or other VM run is going and holds new ones off until it ends. Stop other sessions' work first; a clip with more than 2% of its frames repeated for speed (`CLIP <clip> <n> frames (<k> repeated for speed)` in the log) fails the check, so a choppy recording never ships. Then `tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-store-shots -WithShelfPackages <folder> -CopyOut <folder>`.
    The check films the app window (exactly 1920 x 1080) at 10 frames per second; the runner encodes each clip's frames
    on the host with ffmpeg (H.264, 30 fps, one clip at a time, frames deleted) and leaves `page.mp4`, `voices.mp4`,
