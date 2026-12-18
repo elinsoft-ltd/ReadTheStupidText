@@ -1,7 +1,7 @@
 // Slice 671 A1: the ducking expression and the 8 dB rule (the ffmpeg run itself is measured by `music.mjs measure`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { duckExpression, rampExpression, dropDb, loadCues, MIN_DROP_DB, onsetEnvelope, estimateTempo } from './music.mjs';
+import { gridFilter, duckExpression, rampExpression, dropDb, loadCues, MIN_DROP_DB, onsetEnvelope, estimateTempo } from './music.mjs';
 
 // A click every `beat` seconds at 11025 Hz, the first at `first`.
 function clicks(beat, first, seconds) {
@@ -39,4 +39,10 @@ test('voice windows are inside the reel and do not overlap', () => {
 test('the drop is before minus during, and 12 dB passes the 8 dB rule', () => {
   assert.equal(dropDb(-20, -32), 12);
   assert.ok(12 >= MIN_DROP_DB);
+});
+
+test('the grid filter speeds the track up to the reel tempo and drops the lead-in before its first beat', () => {
+  assert.equal(gridFilter({ speed: 1.0225, skip: 0.108 }), 'atempo=1.0225,atrim=start=0.108,asetpts=PTS-STARTPTS');
+  const cues = loadCues();
+  assert.ok(Math.abs(146.7 * cues.track.speed - cues.bpm) < 0.5, 'the measured tempo times the speed is the cues bpm');
 });
