@@ -1,0 +1,12 @@
+{
+  "comment": "Slice 671 part B: the one description of every video the kit builds, as the ids of the combined reel's scenes (timeline.json) in the order they play. videos.mjs derives each video's timeline, voice windows and effects from the combined reel's own, so a scene keeps its picture, captions, voice clip, ducking and timing wherever it is used, and no scene file is copied. `combined` lists every scene and must derive exactly timeline.json and cues.json (a test checks it): it is the accepted 76.4 s video of the first pack. A feature video is the feature's scene (or scenes) of the combined reel between its opening and the same end card (Decision 34): `shelf` opens on the combined reel's own lead-in caption `why`, every other scene opens on its own first caption. The end card of a feature video holds that pack's own QR (`assets/images/qr-<id>.png`, copied from the pack's `qr.png`); the combined reel's end card keeps `assets/images/qr.png`. `musicFrom` (feature videos only): the music starts 12.8 s (eight bars of 1.6 s, so every cut is still on a beat) into the gridded track, where the groove starts, because the track's first 12.8 s are a quiet intro (about -17 dB against -12 dB) that the combined reel plays under its first scenes.",
+  "videos": [
+    { "id": "combined", "pack": "reel-parents-en-2612", "scenes": ["why", "shelf", "pigs", "langs", "lion", "jack", "playlist", "music", "end"] },
+    { "id": "shelf", "pack": "reel-shelf-en-2612", "musicFrom": 12.8, "scenes": ["why", "shelf", "end"] },
+    { "id": "gentle", "pack": "reel-gentle-en-2612", "musicFrom": 12.8, "scenes": ["pigs", "end"] },
+    { "id": "langs", "pack": "reel-langs-en-2612", "musicFrom": 12.8, "scenes": ["langs", "lion", "end"] },
+    { "id": "readalong", "pack": "reel-readalong-en-2612", "musicFrom": 12.8, "scenes": ["jack", "end"] },
+    { "id": "playlist", "pack": "reel-playlist-en-2612", "musicFrom": 12.8, "scenes": ["playlist", "end"] },
+    { "id": "music", "pack": "reel-music-en-2612", "musicFrom": 12.8, "scenes": ["music", "end"] }
+  ]
+}

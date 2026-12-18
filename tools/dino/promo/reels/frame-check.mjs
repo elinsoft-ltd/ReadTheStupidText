@@ -1,6 +1,6 @@
 // Slice 671 part C4: the frame check. A scroll that "blinks" is found here, not by eye:
 //   node frame-check.mjs recording <file.mp4> [--moving 0.7-5.0,...] [--action 2-6,...]   a recording (or a trimmed clip): blank frames, blinks, repeated frames, a frozen action
-//   node frame-check.mjs video <file.mp4> [--timeline timeline.json]     the rendered reel: the same, scene window by scene window
+//   node frame-check.mjs video <file.mp4> [--timeline timeline.json | --video <id>]     the rendered reel (or a feature video of videos.json): the same, scene window by scene window
 // Exit 0 when clean, 1 when a rule below is broken, 2 on a usage or ffmpeg error.
 // Rules: no blank frame (one flat colour or black); no blink (one frame unlike both neighbours that are like each other);
 // in a moving window at most MAX_REPEAT_SHARE of the frames repeat the one before and no run of repeats is longer than MAX_RUN_SECONDS.
@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isEntryPoint } from '../../music/music-lib.mjs';
+import { loadVideo } from './videos.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const FPS = 30;
@@ -193,10 +194,11 @@ function main(argv) {
     return report(checkFile(file, windows));
   }
   if (cmd === 'video' && file) {
-    const timeline = JSON.parse(readFileSync(opt('--timeline') ?? join(HERE, 'timeline.json'), 'utf8'));
+    const video = opt('--video'); // a feature video of videos.json: its timeline is derived from the combined reel's
+    const timeline = video ? loadVideo(video).timeline : JSON.parse(readFileSync(opt('--timeline') ?? join(HERE, 'timeline.json'), 'utf8'));
     return report(checkFile(file, timelineWindows(timeline)));
   }
-  console.error('usage: frame-check.mjs recording <file> [--moving a-b,...] [--action a-b,...] | video <file> [--timeline timeline.json]');
+  console.error('usage: frame-check.mjs recording <file> [--moving a-b,...] [--action a-b,...] | video <file> [--timeline timeline.json | --video <id>]');
   return 2;
 }
 

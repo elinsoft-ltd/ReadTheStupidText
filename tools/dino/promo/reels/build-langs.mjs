@@ -87,7 +87,12 @@ function tile(lang, index) {
   return `<div class="lg-t" id="lg-${lang.code}" data-i="${index}"><div class="lg-flag">${flagSvg(lang.flag)}</div><div class="lg-code">${lang.code.toUpperCase()}</div></div>`;
 }
 
-export function langsComposition(languages) {
+// `open` (Slice 671 part B, the first scene of the languages video): the caption is already on at frame 0 and only settles in its size.
+export const captionLine = (open) => (open
+  ? 'tl.fromTo("#lg-cap", { opacity: 1, scale: 1.15 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 0);'
+  : 'tl.fromTo("#lg-cap", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 0.05);');
+
+export function langsComposition(languages, { open = false } = {}) {
   const tiles = languages.map(tile).join('\n      ');
   const g = gridLayout(languages.length);
   return `<template>
@@ -116,7 +121,7 @@ export function langsComposition(languages) {
   <script>
     (function () {
       const tl = gsap.timeline({ paused: true });
-      tl.fromTo("#lg-cap", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 0.05);
+      ${captionLine(open)}
       tl.fromTo(".lg-t", { opacity: 0, scale: 0.3, y: 60 }, { opacity: 1, scale: 1, y: 0, duration: ${FLAG_IN}, ease: "back.out(2)", stagger: ${STAGGER} }, ${FLAGS_START});
       window.__timelines["langs"] = tl;
     })();

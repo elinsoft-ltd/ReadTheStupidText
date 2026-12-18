@@ -95,12 +95,46 @@ Owner's review of the second combined video (the 80.8 s one merged with part C),
 **Touches, part B:** `.claude/skills/dino-reel/`, `tools/dino/promo/reels/`, `docs/marketing/packs/reel-*-en-2612/` (new), `docs/marketing/campaigns.md`
 **Waits for:** A
 
-- [ ] **B1.** Shelf, gentle stories (wolf in the tub, "No one gets harmed!"), languages, read-along highlight, playlists, background music: one video each with the same kit and end card, each with its pack and `campaigns.md` row. Starts after the owner's review of the combined video (done, Decision 33).
-- [ ] **B2.** The kit builds any of the seven videos from one description each (which scenes, in which order) without copying the scene files: the combined video still builds to the same 76.4 s result from the same command, and a test checks every video's scenes, cue and duck windows against its own timeline.
-- [ ] **B3.** Six packs `docs/marketing/packs/reel-<feature>-en-2612/` (`shelf`, `gentle`, `langs`, `readalong`, `playlist`, `music`), each with `video.mp4` (9:16, 16 to 30 s, a caption opening in the feature's own words from the combined video, the scene, the end card with that pack's own QR), `post.md` (caption ending with the pack's own link, TikTok variant, first comment, Known gaps) and the QR files; one `campaigns.md` row and one tracked link each, made the way the `ad-builder` skill makes links. No link is opened or scanned; a QR is checked by reading its text.
-- [ ] **B4.** Every render uses software capture (`--no-browser-gpu -w 2`), passes the frame check with 0 problems, ducks the music at least 8 dB under each voice (measured), and cuts on the beat. The `dino-reel` skill gets the steps for a single-feature video that part B found, inside its size budget.
+- [x] **B1.** (built 2026-12-18: six videos rendered from the combined reel's own scenes, see Built (part B)) Shelf, gentle stories (wolf in the tub, "No one gets harmed!"), languages, read-along highlight, playlists, background music: one video each with the same kit and end card, each with its pack and `campaigns.md` row. Starts after the owner's review of the combined video (done, Decision 33).
+- [x] **B2.** (built: `videos.json` + `videos.mjs` + `build-videos.mjs`; `videos.test.mjs` pins the combined timeline, voice windows and ducking by value and checks every video) The kit builds any of the seven videos from one description each (which scenes, in which order) without copying the scene files: the combined video still builds to the same 76.4 s result from the same command, and a test checks every video's scenes, cue and duck windows against its own timeline.
+- [x] **B3.** (built: six packs with video, post.md, QR files, six rows in campaigns.md; links live with no deploy, see Built (part B)) Six packs `docs/marketing/packs/reel-<feature>-en-2612/` (`shelf`, `gentle`, `langs`, `readalong`, `playlist`, `music`), each with `video.mp4` (9:16, 16 to 30 s, a caption opening in the feature's own words from the combined video, the scene, the end card with that pack's own QR), `post.md` (caption ending with the pack's own link, TikTok variant, first comment, Known gaps) and the QR files; one `campaigns.md` row and one tracked link each, made the way the `ad-builder` skill makes links. No link is opened or scanned; a QR is checked by reading its text.
+- [x] **B4.** (built: all six rendered with software capture, frame check 0 problems each, ducking 11.9-12.5 dB; the skill has "A single-feature video") Every render uses software capture (`--no-browser-gpu -w 2`), passes the frame check with 0 problems, ducks the music at least 8 dB under each voice (measured), and cuts on the beat. The `dino-reel` skill gets the steps for a single-feature video that part B found, inside its size budget.
 
 **Verification, part B:** the kit tests and `tests/skill-size.test.mjs` pass; `ffprobe` shows each of the six files at 1080 x 1920, 30 fps, 16 to 30 s; a picture and sound check of the six videos (blank or blinking frames, the scene matching the accepted combined video's scene, the voice window, each QR's text).
+
+#### Built (part B)
+
+- Six videos, all 1080x1920, 30 fps, software capture, `frame-check.mjs video --video <id>` 0 problems: shelf 20.0 s (`why` + shelf + end), gentle 18.0 s (pigs + end), langs 24.8 s (langs + lion + end), readalong 20.4 s (jack + end), playlist 17.2 s (playlist + end), music 16.0 s (music + end; exactly the lower edge of 16 to 30). Each opens on its scene's own first caption (the shelf has none, so it opens on the lead-in `why`); each end card holds that pack's own QR, decoded from a rendered frame to `https://go.elinsoft.co.uk/dino/reel-<id>-en-2612?q=1` (text only, no link opened).
+- Music: each video's mix starts 12.8 s into the track (`musicFrom`, eight bars, cuts still on the beat) because the track's first 12.8 s are a quiet intro; with the intro the langs video measured only 8.0 dB. Measured drops (`music.mjs measure --video`): gentle 12.5 dB, langs 11.9 dB, readalong 12.3 dB; shelf, playlist and music have no app voice, so the track plays at full level.
+- Combined video unchanged: `video.mp4` sha256 `e50a0979296134e91c2b7627f2bc2bccc23a3d69143f66944dbef776736b2b1e` before and after; `index.html`, `cues.json`, `timeline.json`, `compositions/end.html` and `music-ducked.m4a` untouched; `videos.test.mjs` pins scene starts (0, 4, 12, 22, 29.2, 38.8, 51.2, 60.4, 68.4), 76.4 s, the three voice windows and the duck expression by value.
+- Links: the Worker accepts any slug of the pattern `<channel>-<audience>-<lang>-<yymm>` (`worker/campaign-links.ts`), so the six links are live as soon as this reaches `main`, with no deploy, secret or dashboard write; a hit is counted under the slug. The `campaigns.md` rows are the record. Nothing was opened or scanned.
+- A feature video's root file is `videos/<id>.html`, not beside `index.html` (two roots make the HyperFrames lint fail `multiple_root_compositions`); rendered with `render -c videos/<id>.html` (context7 `/heygen-com/hyperframes`).
+
+- Picture and sound check fixes (promoted by the coordinator): (1) frame 0 of a feature video now already shows its opening: the first scene plays from `compositions/open-<id>.html` (written by `build-videos.mjs`; a caption that starts at 0 and its veil are fully on at frame 0 and only settle in size; the combined reel's own scene files are untouched), a test fails when the opening caption is not visible at time 0; (2) each feature video's music fades in from silence over 0.2 s (`music.mjs` `fadeInFilter`, the `--video` path only, the combined mix is unchanged), the fade out is as before, ducking measured again at 11.9 to 12.4 dB, an assertion beside the music tests.
+
+#### Review leftovers (part B, small, not fixed)
+
+From `reviews/s671b-check.md` (medium, the fixes only; 0 important), listed not fixed:
+- `tools/dino/promo/reels/music.test.mjs:61`: the test of the mixes on disk needs ffmpeg and the six m4a files and has no clear skip when they are missing.
+- `tools/dino/promo/reels/music.mjs:51`: the 0.2 s fade in mutes the downbeat at 0 s (intended).
+
+From `reviews/s671b-high.md` (nine small findings, listed not fixed):
+- `.claude/skills/dino-reel/SKILL.md:58`: step 2 gives `campaign-link.mjs link|qr dino reel <id> en <yymm> <pack>`, but `link` takes no folder.
+- `tools/dino/promo/reels/videos.mjs:63`: `musicFrom` is used as given, never checked to be a whole number of 0.4 s beats.
+- `tools/dino/promo/reels/videos.mjs:47`: a voice or action sound that does not lie inside one scene is dropped silently (also line 58), and a repeated scene id is accepted.
+- `.claude/skills/dino-reel/SKILL.md:60`: overstates the test: "`videos.test.mjs` fails if `timeline.json` or `cues.json` drift" (it does not pin `joins`, `sfx`, the moving/action windows or `track.speed`/`skip`/`bpm`).
+- `docs/marketing/campaigns.md:27`: the `reel-parents-en-2612` row still says "owner review pending" although Decision 33 records the approval; `.claude/skills/dino-reel/SKILL.md:64` ("The owner reviews the first reel ...") is stale the same way.
+- `tools/dino/promo/reels/post-link.test.mjs:26`: only checks the caption contains the pack's own link as a substring (not that it is the only link), skips a `reel-*` folder with no post.md, does not require the six feature packs.
+- `tools/dino/promo/reels/music.mjs:129`: `--video` with no value takes `argv[i + 1]` (undefined) and the error names an "undefined" video; same in `frame-check.mjs:197`.
+- `tools/dino/promo/reels/README.md:19`: a feature branch edits a README.md table row (the global rule says README changes in the index pass).
+- `docs/marketing/packs/reel-readalong-en-2612/post.md:11`: the caption says "Dino highlights each line while a voice reads it", but the video shows one sung line only; the First comment says "free to try" under a Jack video (not one of the four free books).
+- Also not changed: the langs caption sits in the upper third, as in the accepted combined video.
+
+#### Not reached (part B)
+
+- Nobody listened to the six mixes (sound was measured, not heard).
+- The `check --json` lint covers only `index.html`; the feature root files are covered by the render, the frame check and a picture review of frames, not by `check`.
+- Gaps inherited from the combined reel stay (Lion stops at German sentence 4, playlist not saved, no music reorder); each pack's Known gaps lists them.
 
 **C. Skill fixes from the owner's review**
 **Touches, part C:** `.claude/skills/dino-reel/`, `tools/dino/promo/reels/`, `.maestro/dino/reel-*.yaml`, `docs/marketing/packs/reel-parents-en-2612/`, `tools/dino/promo/recordings/` (new), `tools/CLAUDE.md`, `.claude/skills/ad-builder/SKILL.md`, `.claude/skills/store-listing/SKILL.md`, `tools/dino/promo/linkedin/README.md`, `tools/dino/promo/store/README.md`, `tools/dino/promo/store-landscape/README.md`

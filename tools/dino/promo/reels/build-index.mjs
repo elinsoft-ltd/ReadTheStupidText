@@ -23,9 +23,13 @@ export function cutsOf(timeline) {
   return [...starts, ...joins].sort((a, b) => a - b);
 }
 
-export function sceneHosts(timeline) {
+export const defaultSceneSrc = (id) => `compositions/${id}.html`;
+export const DEFAULT_MUSIC_SRC = 'assets/bgm/music-ducked.m4a';
+
+// `sceneSrc(id)` and `musicSrc` default to the combined reel's; a feature video (videos.mjs) passes its own end card (its own QR) and its own music mix.
+export function sceneHosts(timeline, sceneSrc = defaultSceneSrc) {
   return timeline.scenes
-    .map((s) => `      <div id="${s.id}" data-composition-id="${s.id}" data-composition-src="compositions/${s.id}.html" data-start="${s.start}" data-duration="${s.duration}" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>`)
+    .map((s) => `      <div id="${s.id}" data-composition-id="${s.id}" data-composition-src="${sceneSrc(s.id)}" data-start="${s.start}" data-duration="${s.duration}" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>`)
     .join('\n');
 }
 
@@ -47,7 +51,7 @@ export function sfxTags(timeline) {
     .join('\n');
 }
 
-export function indexHtml(timeline, cues) {
+export function indexHtml(timeline, cues, { sceneSrc = defaultSceneSrc, musicSrc = DEFAULT_MUSIC_SRC } = {}) {
   const d = timeline.duration;
   return `<!DOCTYPE html>
 <html lang="en">
@@ -71,13 +75,13 @@ export function indexHtml(timeline, cues) {
       <div id="bg-shine"></div>
 
       <!-- Scenes, cut on the beat (150 bpm: every 0.4 s; the joins inside a scene on an eighth note) -->
-${sceneHosts(timeline)}
+${sceneHosts(timeline, sceneSrc)}
 
       <!-- Light sweeps over each cut -->
       ${sweepDivs(timeline)}
 
       <!-- Music: the ducked mix (music.mjs duck; cues.json has the voice windows) -->
-      <audio id="music-bed" class="clip" src="assets/bgm/music-ducked.m4a" data-start="0" data-duration="${d}" data-track-index="2" data-volume="0.9"></audio>
+      <audio id="music-bed" class="clip" src="${musicSrc}" data-start="0" data-duration="${d}" data-track-index="2" data-volume="0.9"></audio>
 
       <!-- Voices: the app's own pre-made clips, each timed to its highlight in the recording (cues.json) -->
 ${voiceTags(cues)}
