@@ -2,15 +2,34 @@
 
 Music: Fun Funk Upbeat from Pixabay; the terms caveat (promoting a product may need a licence or consent) is in `tools/dino/promo/reels/assets/bgm/LICENCE.md`.
 
-For Instagram Reels, TikTok and YouTube Shorts (one 9:16 file). Link for the bio / first description line: https://go.elinsoft.co.uk/dino/reel-parents-en-2612 (counted as `reel-parents-en-2612`; `qr.png` / `qr.svg` hold the end card's code, which carries the scan marker `?q=1`).
+For Instagram Reels, TikTok and YouTube Shorts (one 9:16 file). Link for the caption and the profile: https://go.elinsoft.co.uk/dino/reel-parents-en-2612 (counted as `reel-parents-en-2612`; `qr.png` / `qr.svg` hold the end card's code, which carries the scan marker `?q=1`).
 
 `video.mp4`: 1080 x 1920, 30 fps, 76.4 s, H.264 + AAC. Every app screen fills the whole frame, with the captions in the middle of the screen on a soft dark veil; each caption comes first and leaves before the action plays clear. Scenes in the owner's order: caption "Why watching cartoon when you can listen to stories?!", the shelf scrolling through 12 books, "Traditional stories tailored for young kids!" and the wolf in the tub "No one gets harmed!", "Switch between 16 languages" with 16 flags and codes, Lion and the Mouse (English to German, the German line read), the learner caption and the Giant's one sung line, "Fee, fi, fo, fum! Hello, hello, everyone!", highlighted while it is sung, a playlist of 3 books gaining a 4th, the background music list ("Need background music?", then "Select from the list, or use your own"), end card (Dino icon, stores, "Link in the description", QR), centred. Every app screen is a real emulator recording of the Debug build, saved whole in `tools/dino/promo/recordings/` for later videos. Made with HyperFrames (`tools/dino/promo/reels/`, skill `dino-reel`).
 
 ## Caption (Reels / TikTok)
 
-Why watching cartoon when you can listen to stories? Dino reads classic tales to children aged 1 to 9, in 16 languages, with a voice for every character. Playlists for bedtime and long journeys. Link in bio.
+Why watching cartoon when you can listen to stories? Dino reads classic tales to children aged 1 to 9, in 16 languages, with a voice for every character. Playlists for bedtime and long journeys.
+
+Get Dino Reader: https://go.elinsoft.co.uk/dino/reel-parents-en-2612
 
 #BedtimeStories #KidsBooks #LearnLanguages #ReadingWithKids
+
+TikTok: add `#ParentsOfTikTok` to the hashtags.
+
+## First comment
+
+Free to try on iPhone, Android and Windows. Which story does your little one ask for again and again?
+
+(Checked against `docs/store-listings/dino/play.md` line 23 and `appstore-subscription.md` line 15: "Four illustrated stories are free", so "free to try" is true.)
+
+## Profile (set once per account)
+
+- Name field: Dino Reader
+- Bio, Instagram and YouTube (up to 150 characters): `Bedtime stories for kids 1-9, read aloud in 16 languages with a voice for every character. Four stories free.`
+- Bio, TikTok (up to 80 characters): `Bedtime stories for kids, read aloud in 16 languages. 4 stories free.`
+- Profile link field (all three): https://go.elinsoft.co.uk/dino/reel-parents-en-2612
+- Profile picture: `src/Dino/Branding/dino-icon-full.png`
+- A link written in a caption usually cannot be tapped, so the profile carries the same link too.
 
 ## Known gaps (read before posting)
 
