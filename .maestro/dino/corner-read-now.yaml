@@ -7,7 +7,7 @@ appId: uk.sirous.dinoreader.dbg
 name: Corner line, sticky way back and Read now
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow uses the starter shelf only and opens a book without playing it, so it needs no pack or own book.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the starter shelf only and opens a book without playing it, so it needs no pack or own book.
     clearState: true
     arguments:
       cmd: skip-first-run

@@ -287,6 +287,15 @@ jobs:
         shell: bash
         run: node --test "tools/cloud/*.test.mjs"
 
+      # Slice 675 part A: the private content store tool's own tests (list format, key layout, never re-upload a fingerprint; fake bucket, no network, no key). Once, on the pwsh leg. `npm ci` installs the S3 client the tool imports at run time.
+      - name: Dino content store self-tests
+        if: matrix.shell == 'pwsh'
+        shell: bash
+        working-directory: tools/dino/content
+        run: |
+          npm ci
+          node --test "*.test.mjs"
+
       # Slice 225 item 17: PowerShell lint. PSScriptAnalyzer is installed on demand; PSScriptAnalyzerSettings.psd1 holds the baseline (rules that fire by design are off).
       # Any Error-level finding and any parse error (checked with the shell's own parser, so PowerShell 7-only syntax fails the Windows PowerShell 5.1 leg) fails the job, except the one baseline
       # entry: that rule in that one file (the VM password helper reads a local secret). Warnings are annotated, not failing.

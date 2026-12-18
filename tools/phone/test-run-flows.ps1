@@ -258,6 +258,7 @@ Assert-Equal 'review 6: only the main logcat buffer is cleared' $true ($runText 
 Assert-Equal 'check2 2: the rotation settings are saved before and restored in the run finally' $true ($runText -match '(?s)\$rotation = Save-RotationSettings.*Invoke-PlannedFlows.*Restore-RotationSettings.*RotationNotRestored = \$true.*Get-RunExitCodeAfterRestore')
 Assert-Equal 'check4 5: the final rotation restore runs before the exit code is computed' $true ($runText.IndexOf('$script:RotationNotRestored = $true; Write-Host ''WARN rotation restore failed') -lt $runText.IndexOf('$code = Get-RunExitCodeAfterRestore'))
 Assert-Equal 'check4: Maestro runs with a per-flow --debug-output folder and a per-flow log' $true ($runText -match 'debug-\$\(\$File\.BaseName\)' -and $runText -match 'phone-\$\(\$File\.BaseName\)\.log')
+Assert-Equal 'Slice 668 item 5: each flow saves its main-buffer logcat before the next flow clears it' $true ($runText -match '(?s)function Invoke-OneFlow\(.*?Save-FlowLogcat \$Phone \$Item.*?Get-FlowVerdict' -and $runText -match 'phone-\$\(\$Item\.File\.BaseName\)\.logcat\.txt')
 Assert-Equal 'check4: the first-run hint is gone from run-flows' $false ($runText -match 'FirstRunHint|StoppedAtFirstRun')
 Assert-Equal 'check2 3: any non-zero exit cleans up the driver and forwards' $true ($runText -match 'ExitCode -ne 0\) \{ Stop-MaestroLeftovers')
 
@@ -271,6 +272,8 @@ Assert-Equal 'screen-cycle is not refused on the phone' $null (Get-FlowRefusal "
 Assert-Equal 'shared cycle commands' 'input keyevent KEYCODE_SLEEP|input keyevent KEYCODE_WAKEUP|wm dismiss-keyguard' ((Get-ScreenCycleCommands) -join '|')
 Assert-Equal 'run-flows reuses the shared cycle commands' $true ($runText -match 'dialog-guard\.ps1' -and $runText -match '\$cmds = @\(Get-ScreenCycleCommands\)')
 Assert-Equal 'run-flows stops the cycle and wakes the screen in a finally' $true ($runText -match '(?s)Start-PhoneScreenCycle \$Phone.*\} finally \{\s*Stop-PhoneScreenCycle \$Phone \$job\s*try \{ \$script:Awake = Start-KeepAwake \$Phone \} catch')
+Assert-Equal 'Slice 668 item 5: the logcat is saved in a finally block, so a throwing Maestro run still keeps it' $true ($runText -match '(?s)try \{ \$run = Invoke-PhoneMaestro.*?\}\s*finally \{ Save-FlowLogcat')
+Assert-Equal 'Slice 668 item 5: an earlier run''s logcat file is removed before the save' $true ($runText -match '(?s)function Save-FlowLogcat\(.*?Remove-Item -LiteralPath \$path.*?WriteAllText')
 Assert-Equal 'run-flows clears logcat before starting the cycle job' $true ($runText -match '(?s)logcat.{0,40}-c.{0,200}\$job = Start-PhoneScreenCycle')
 Assert-Equal 'run-flows pauses keep-awake during a cycle flow' $true ($runText -match '(?s)function Invoke-OneFlowCycled.*Stop-KeepAwake \$script:Awake')
 Assert-Equal 'run-flows runs flows through the cycle wrapper' $true ($runText -match 'else \{ Invoke-OneFlowCycled \$Maestro \$Phone \$item \}')

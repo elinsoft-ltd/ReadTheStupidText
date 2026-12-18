@@ -299,7 +299,7 @@ $script:NetworkProbeSeconds = 10
 $script:KnownNeeds = @('network', 'voice-pack')
 # Pack ids from Application/Reading/PackConstants.cs (SupertonicPackId, StorytellerPackId). The Windows app keeps a pack at
 # <package>\LocalCache\packs\<id> (Infrastructure/Reading/PackFolders.cs: ApplicationData.LocalCacheFolder + "packs").
-$script:VoicePackIds = @{ rtst = 'supertonic-3'; dino = 'kokoro-en' }
+$script:VoicePackIds = @{ rtst = 'supertonic-3' }  # Dino has no voice pack (Slice 663), so a Dino check never declares voice-pack
 $script:PackSubfolder = 'LocalCache\packs'
 
 function Get-CheckNeeds {
@@ -366,7 +366,7 @@ function Test-GuestVoicePack {
 
 function Get-PreflightMissing {
     # The needed items the guest lacks, as words for the NO-GO line (empty when all are there).
-    param([Parameter(Mandatory)] $Session, [string[]] $Needs, [Parameter(Mandatory)] [string] $PackageName, [Parameter(Mandatory)] [string] $PackId)
+    param([Parameter(Mandatory)] $Session, [string[]] $Needs, [Parameter(Mandatory)] [string] $PackageName, [string] $PackId)
     $missing = @()
     if (($Needs -contains 'network') -and -not (Test-GuestNetwork -Session $Session)) { $missing += 'network' }
     if (($Needs -contains 'voice-pack') -and -not (Test-GuestVoicePack -Session $Session -PackageName $PackageName -PackId $PackId)) { $missing += "voice-pack ($PackId)" }

@@ -34,7 +34,7 @@ name: Store screenshot 4 of 6, language (Japanese), Dino Reader, iOS
 - extendedWaitUntil:
     visible: ".*Jack and the Beanstalk.*"
     timeout: 30000
-# Japanese (if the Japanese screens or books are missing the flow fails on the wait below; there is no fall back to another language). set-language switches the screens; voice=0 starts no voice pack.
+# Japanese (if the Japanese screens or books are missing the flow fails on the wait below; there is no fall back to another language). set-language switches the screens; voice=0 is ignored, Dino has no voice pack.
 - openLink: "dino-test://set-language?lang=ja&voice=0"
 - extendedWaitUntil:
     visible: ".*Open in.*"

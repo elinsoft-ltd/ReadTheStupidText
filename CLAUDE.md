@@ -37,11 +37,12 @@ change) is still a normal `plan.md` slice.
 - `.github/CLAUDE.md` — CI quota rules, release workflows, versioning, licence detail, signing, iOS, packs, APK downloads.
 - `worker/CLAUDE.md` — the Cloudflare Worker, `site/`, usage counts, the Dino story store.
 - `.claude/skills/create-dino-story/SKILL.md` — making or illustrating a Dino book: repo agents `dino-story-writer` (Opus), `dino-story-illustrator` (Sonnet, **at most two running at once**, JS-only input, one `gemini-lock`) and `dino-story-reviewer` (Opus, after each; its pass is required to ship).
-- `.claude/skills/dino-cover/SKILL.md` — a Dino book's front cover (title and author on it) and back cover: the Captain Kathryn and Seagull series reuses the Happy Birthday Seagull design, any other book gets 5 ideas for the owner to pick first (Slice 607: docs/plan/slices/607-dino-cover-skill.md).
+- `.claude/skills/dino-cover/SKILL.md` — a Dino book's front cover (title and author on it) and back cover: the Captain Kathryn and Seagull series reuses the Happy Birthday Seagull design, any other book gets 5 front and 1-2 back ideas drawn as sketches at `story-approved`, shown on the review page for the owner to pick a number (never a text list; Slice 607: docs/plan/slices/607-dino-cover-skill.md).
 - `.claude/skills/reader-schema-bump/SKILL.md` — any change to how a Dino book is read raises `ReaderSchema.Version`; `check-reader-schema.mjs` fails the pull request otherwise. (Slice 641: docs/plan/slices/641-dino-reader-schema-version.md)
 - `.claude/skills/offer-codes-fetch/SKILL.md`, `offer-codes-create` — free subscription codes via repo agent `offer-codes` (Haiku); codes live only in `D:\secrets\dinoreader\offer-codes\`.
 - `.claude/skills/farsi-review-book/SKILL.md` — Farsi pronunciation review via repo agent `farsi-review` (Sonnet).
 - `.claude/skills/ad-builder/SKILL.md` — Dino ads: flyers, social posts and short videos for one audience, each with a tracked short link (`go.elinsoft.co.uk`); the owner posts or prints, the skill never posts; ChatGPT draws the flyer and `place-qr.mjs` puts the real QR in (Slice 509: docs/plan/slices/509-ad-builder-skill.md).
+- `.claude/skills/dino-reel/SKILL.md` — a fast Dino feature reel (9:16, combined 76.4 s, single-feature 16 to 30 s, high-beat music that ducks under the app's voices, shiny cuts on the beat, real app screens, end card with icon and QR), made from the owner's storyboard with the HyperFrames kit `tools/dino/promo/reels/`; the owner posts (Slice 671: docs/plan/slices/671-dino-feature-reels-with-music.md).
 - `.claude/skills/chatgpt-picture/SKILL.md` — any one picture that is not a book page (ad or flyer picture, store image): a prompt, optional references and an output path go to repo agent `chatgpt-draw` (non-book brief, Free ChatGPT accounts only), then an optional local Real-ESRGAN x4plus high-res copy; `ad-builder` and `store-listing` draw through it (Slice 536: docs/plan/slices/536-chatgpt-draw-any-picture.md).
 - `.claude/skills/summary-of-the-day/SKILL.md` — the owner's daily users overview (who, what they did, what went wrong and why, ad clicks), read live from Ninjalog and Analytics Engine and cross-checked; read-only.
 - `.claude/skills/voice-pick/SKILL.md` — listening page for any choice made by ear, via repo agent `voice-pick` (Sonnet).
@@ -49,12 +50,12 @@ change) is still a normal `plan.md` slice.
 - `.claude/skills/picture-lessons/SKILL.md` — every two weeks (scheduled task `DinoPictureLessons`, `tools/dino/picture-lessons/install-task.ps1`) repo agent `picture-lessons` (Opus) reads the picture logs, rewrites `.claude/skills/create-dino-story/gemini-lessons.md` and fixes the illustrator's prompts; its docs PR merges on its own, the note goes on a board card (Slice 497: docs/plan/slices/497-dino-picture-lessons-skill.md).
 - Store listing text and screenshots go through the global `store-listing` agent: written and checked against `.claude/skills/store-listing/SKILL.md` (never shown to the user for a yes, 2026-11-15), but pushed to a store only when the owner's own message that turn asks for it; a slice, plan line or night run stops at the draft with the console link. No Play edit commit, review submission or promotion otherwise: a 2026-11-28 night commit cancelled a Dino review that had waited 3 days (ClaudeSkills `home/rules/store-publishing.md`).
 
-## RTST is in maintenance mode (owner, 2026-12-05; Slice 507)
+## RTST is dropped (owner, 2026-12-18: "w the fuck the lines are parked?! the fucking project is dead! I might even delete it! drop any work relevant to RTST part! I only care about dino!"; in maintenance mode since 2026-12-05, Slice 507)
 
-All work is on Dino Reader. The RTST code stays in the repo as it is.
+All work is on Dino Reader. No RTST work of any kind is planned, parked, listed, counted or offered: no slices, no plan lines, no checks, no owner steps, no store work. A check, finding or review comment that concerns only RTST is not written down. The RTST code stays in the repo as it is; deleting it is the owner's call.
 
 - Dino and shared work never builds, tests, reviews or fixes RTST. A change that breaks RTST is fine, and reviews never flag RTST breakage.
-- No device test runs RTST. No new RTST slices are written; the open RTST plan lines are parked.
+- No device test runs RTST.
 - Shared code is tested only through Dino (`Shared.Tests`, the Dino suites and device checks).
 - The RTST workflows (`windows.yml`, `android.yml`, `ios.yml`, `release-rtst.yml`, the `rtst` job of `tests.yml`) are hand-run only: no pull-request or push trigger. `testflight-external.yml` and `store-screenshots.yml` default to Dino.
 
@@ -105,7 +106,7 @@ dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj
 
 ## Licence, versions and signing (detail in `.github/CLAUDE.md`)
 
-- **MIT.** No GPL/LGPL components. Only exception: espeak-ng data (GPL-3.0) inside the downloaded `piper-fa`, `piper-nb` and `kokoro-en` packs, never in the repo or a package. CC-BY-SA only for downloaded packs (`translation-en-ja`). Supertonic-3 weights are OpenRAIL-M: keep the pack's `LICENSE-OpenRAIL-M` + `NOTICE`.
+- **MIT.** No GPL/LGPL components. Only exception: espeak-ng data (GPL-3.0) inside the downloaded RTST `piper-fa` and `piper-nb` packs, never in the repo or a package. CC-BY-SA only for downloaded packs (`translation-en-ja`). Supertonic-3 weights are OpenRAIL-M: keep the pack's `LICENSE-OpenRAIL-M` + `NOTICE`.
 - **Every merge to `main` that touches app code ships a version** (GitVersion from tags; docs-only merges cut none). `main` defaults to a patch bump; add `+semver: minor`, `+semver: major` or `+semver: none` in a commit message to change it.
 - **CI stays unsigned;** the Microsoft Store re-signs on publish.
 
