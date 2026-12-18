@@ -1,6 +1,6 @@
 // Slice 671 A1: the music mix. Three steps, all through ffmpeg (ffmpeg 9, expressions per its filter docs: volume eval=frame, aevalsrc):
-//   node music.mjs placeholder        writes assets/bgm/PLACEHOLDER-beat-120bpm.m4a (a synthetic beat, NOT the owner's Pixabay track)
-//   node music.mjs duck <track>       writes assets/bgm/music-ducked.m4a: the track, quieter by cues.json duckDb under every voice window
+//   node music.mjs tempo <track>      prints the track's tempo and first beat (cues.json "track" holds the speed-up and skip that put it on the reel's beat)
+//   node music.mjs duck <track>       writes assets/bgm/music-ducked.m4a: the track on the beat grid, quieter by cues.json duckDb under every voice window
 //   node music.mjs measure [file]     prints the level before and during each voice window and fails (exit 1) when the drop is under 8 dB
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -34,20 +34,16 @@ export function dropDb(beforeDb, duringDb) {
 
 const run = (args) => spawnSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', ...args], { encoding: 'utf8' });
 
-function placeholder(cues) {
-  const b = 'mod(t,0.5)';
-  const kick = `0.8*sin(2*PI*55*${b}*(1+2*exp(-20*${b})))*exp(-6*${b})`;
-  const hat = `0.18*(random(0)-0.5)*exp(-60*mod(t+0.25,0.5))`;
-  const clap = `0.25*(random(1)-0.5)*exp(-25*mod(t+0.5,1))`;
-  const bass = `0.3*sin(2*PI*if(lt(mod(t,2),1),82.4,if(lt(mod(t,2),1.5),98,73.4))*t)*exp(-8*mod(t,0.25))`;
-  const out = join(HERE, 'assets', 'bgm', 'PLACEHOLDER-beat-120bpm.m4a');
-  const r = run(['-f', 'lavfi', '-i', `aevalsrc='${kick}+${hat}+${clap}+${bass}':s=44100:d=${cues.duration + 1}`, '-af', 'aformat=channel_layouts=stereo,volume=0.8', '-c:a', 'aac', '-b:a', '192k', out]);
-  return r.status === 0 ? out : fail(r);
+// Pure: the filter that puts the track's beat on the reel's grid: `speed` (the cues' bpm over the measured bpm, a few percent) and `skip`
+// (seconds before its first beat), so a beat falls on 0 s and every 60/bpm after it.
+export function gridFilter(track) {
+  return `atempo=${track.speed},atrim=start=${track.skip},asetpts=PTS-STARTPTS`;
 }
 
 function duck(track, cues) {
   const out = join(HERE, 'assets', 'bgm', 'music-ducked.m4a');
-  const r = run(['-i', track, '-t', String(cues.duration), '-af', `volume='${duckExpression(cues)}':eval=frame,afade=t=out:st=${cues.duration - 1.5}:d=1.5`, '-c:a', 'aac', '-b:a', '192k', out]);
+  // Fun Funk Upbeat is 136 s, longer than the 67 s reel, so it is cut, not looped.
+  const r = run(['-i', track, '-t', String(cues.duration), '-af', `${gridFilter(cues.track)},volume='${duckExpression(cues)}':eval=frame,afade=t=out:st=${cues.duration - 1.5}:d=1.5`, '-c:a', 'aac', '-b:a', '192k', out]);
   return r.status === 0 ? out : fail(r);
 }
 
@@ -125,11 +121,10 @@ function measure(file, cues) {
 function main(argv) {
   const cues = loadCues();
   const [cmd, arg] = argv;
-  if (cmd === 'placeholder') console.log(placeholder(cues));
-  else if (cmd === 'duck' && arg) console.log(duck(arg, cues));
+  if (cmd === 'duck' && arg) console.log(duck(arg, cues));
   else if (cmd === 'tempo' && arg) tempo(arg);
   else if (cmd === 'measure') return measure(arg ?? join(HERE, 'assets', 'bgm', 'music-ducked.m4a'), cues);
-  else { console.error('usage: music.mjs placeholder | duck <track> | measure [file]'); return 2; }
+  else { console.error('usage: music.mjs tempo <track> | duck <track> | measure [file]'); return 2; }
   return 0;
 }
 

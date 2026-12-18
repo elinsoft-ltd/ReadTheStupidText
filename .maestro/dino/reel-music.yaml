@@ -38,14 +38,16 @@ name: Reel footage, the music list unticks one track (Dino)
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 1200
+    timeout: 5200
     optional: true
+# On the 9:16 screen the track list starts below the fold: one scroll brings the tracks up (scrollUntilVisible never saw the track as fully visible).
+- scroll
 - tapOn:
     id: "MusicTrack_petricore-.*"
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 1500
+    timeout: 3000
     optional: true
 - stopRecording
