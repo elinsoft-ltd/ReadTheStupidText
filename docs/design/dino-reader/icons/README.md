@@ -1,8 +1,10 @@
-# Dino Reader app icons (4b · Book hug)
+# Dino Reader icons (design copies)
 
-Master artwork: 108dp adaptive grid, with the glyph inside the 66dp safe zone. Background gradient #FFD9BF → #FF9FB8.
+The old "4b - Book hug" icon files (iOS dark, tinted and legacy sizes, Android launcher and Play Store 512, Windows MSIX assets,
+tray icons) were removed from the repo as outdated on 2026-12-18 by the owner's order (Slice 685). The Dino Windows app has no tray.
 
-- **ios/**: `AppIcon-1024-light/dark/tinted.png` + `Contents.json`. Drop into `AppIcon.appiconset`; uses iOS 18 appearances. The dark version is the glyph on a transparent background; tinted is a white silhouette on black. `legacy/` has the pre-iOS-18 sizes.
-- **android/**: `mipmap-*/ic_launcher(_round).png` (legacy), plus the adaptive `ic_launcher_background/foreground/monochrome.png` at 108dp for each density, `mipmap-anydpi-v26/ic_launcher.xml`, and `play-store-512.png`.
-- **windows/**: MSIX visual assets at scale 100/125/150/200/400 (Square44 unplated, Square71/150/310, Wide310x150, StoreLogo, SplashScreen), plus `Square44x44Logo.targetsize-*_altform-unplated.png`.
-- **tray/**: `TrayIconLight.ico` (dark glyph, for light taskbars) and `TrayIconDark.ico` (white glyph, for dark taskbars), each at 16/20/24/32/48 px, plus the PNGs.
+`ios/AppIcon-1024-light.png` stays because the design pages load it by that path; it is now a copy of the current icon
+(`src/Dino/Branding/dino-icon-full.png`, the app's `AppIcon-1024-light.png`). The same holds for `../dino_reader_icons/ios/AppIcon-1024-light.png`
+and `../../rtst-phone/dino_reader_icons/ios/AppIcon-1024-light.png`. Every other copy of the icon is made by `tools/dino/icon/make-icons.mjs`.
+`DinoIconFilesTests` fails if any picture in the repo has a hash listed in `tools/dino/icon/old-icon-hashes.txt`.
+`grownups-lock.svg` is a UI glyph, not an icon.
