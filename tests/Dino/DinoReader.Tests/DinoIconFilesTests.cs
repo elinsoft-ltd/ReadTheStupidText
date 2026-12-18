@@ -149,6 +149,31 @@ public class DinoIconFilesTests
         });
     }
 
+    private static readonly string[] PictureFolders = ["docs", "src", "site", "tools", "alexa", "design_handoff_tray_panel", "unused"];
+    private static readonly string[] PictureExtensions = [".png", ".ico", ".jpg", ".jpeg", ".webp"];
+    private static readonly string[] SkippedFolders = ["bin", "obj", "node_modules", ".git"];
+
+    // 2026-12-18 (owner's order): the old icon was found in design folders the manifest does not list; scan every picture there.
+    [Fact]
+    public void NoPictureInTheRepo_IsAnOldBookHugPicture()
+    {
+        HashSet<string> old = File.ReadAllLines(Path.Combine(IconFolder, "old-icon-hashes.txt"))
+            .Where(l => l.Length > 0 && l[0] != '#')
+            .Select(l => l.Split("  ")[0])
+            .ToHashSet();
+
+        List<string> found = PictureFolders
+            .Select(f => Path.Combine(StarterBuilder.RepoRoot(), f))
+            .Where(Directory.Exists)
+            .SelectMany(f => Directory.EnumerateFiles(f, "*", SearchOption.AllDirectories))
+            .Where(p => PictureExtensions.Contains(Path.GetExtension(p).ToLowerInvariant()))
+            .Where(p => !p.Split(Path.DirectorySeparatorChar).Any(SkippedFolders.Contains))
+            .Where(p => old.Contains(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p))).ToLowerInvariant()))
+            .ToList();
+
+        Assert.Empty(found);
+    }
+
     [Fact]
     public void TheSourcePicture_IsTheNewIcon_AndNotTheOldPlayStoreOne()
     {
