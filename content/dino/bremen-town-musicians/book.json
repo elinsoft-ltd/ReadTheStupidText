@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "a3fd4f4e34644e82a14cd037b9aec402",
   "title": "The Bremen Town Musicians",
-  "version": 1,
+  "version": 2,
   "ageMin": 6,
   "ageMax": 9,
   "author": "Brothers Grimm",
@@ -102,6 +102,7 @@
     "pt": "Recontado a partir dos irmãos Grimm · livre para compartilhar",
     "ru": "Пересказ сказки братьев Гримм · можно свободно делиться",
     "sv": "Återberättad efter bröderna Grimm · fri att dela",
+    "uk": "Переказ казки братів Грімм · можна вільно ділитися",
     "zh": "改编自格林兄弟 · 可自由分享"
   },
   "storyBy": "Brothers Grimm",
@@ -162,6 +163,10 @@
     "sv": {
       "Brothers Grimm": "bröderna Grimm",
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Brothers Grimm": "брати Грімм",
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Brothers Grimm": "格林兄弟",
@@ -229,6 +234,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -254,6 +263,7 @@
     "pt": "Um burro velho, um cachorro velho, uma gata velha e um galo velho partem para ser músicos da cidade de Bremen, e a cantoria barulhenta deles faz um bando de ladrões sair correndo.",
     "ru": "Старый осёл, старый пёс, старая кошка и старый петух отправляются в Бремен, чтобы стать городскими музыкантами, и их очень громкая песня обращает в бегство целую шайку разбойников.",
     "sv": "En gammal åsna, en gammal hund, en gammal katt och en gammal tupp ger sig av för att bli stadsmusikanter i Bremen, och deras väldigt höga sång får ett rövargäng att springa sin väg.",
+    "uk": "Старий осел, старий пес, стара кішка і старий півень вирушають до Бремена, щоб стати міськими музикантами, а їхня дуже гучна пісня змушує тікати цілу ватагу розбійників.",
     "zh": "一头老毛驴、一只老狗、一只老猫和一只老公鸡出发去不来梅当城里的乐师，它们特别响亮的歌声把一伙强盗吓跑了。"
   }
 }
