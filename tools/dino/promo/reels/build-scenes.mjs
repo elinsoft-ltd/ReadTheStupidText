@@ -56,11 +56,18 @@ export function clipHtml(scene) {
 }
 
 // Pure: the timeline lines. A caption pops in on `at` with its veil and leaves on `until`; the screen itself never moves, scales or fades (no zoom, owner 2026-12-17).
-export function timelineLines(scene) {
+// `open` (Slice 671 part B, a feature video's first scene): a caption that starts at 0 is already on, with its veil, at frame 0 (the cover frame a platform shows),
+// and only settles in its size; every other caption pops in as before.
+export function timelineLines(scene, { open = false } = {}) {
   const lines = [];
   scene.captions.forEach((c, i) => {
-    if (!c.pill) lines.push(`tl.fromTo("#${scene.id}-veil${i}", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, ${c.at});`);
-    lines.push(`tl.fromTo("#${scene.id}-cap${i}", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.7)" }, ${c.at});`);
+    const onAtZero = open && c.at === 0;
+    if (!c.pill) lines.push(onAtZero
+      ? `tl.set("#${scene.id}-veil${i}", { opacity: 1 }, 0);`
+      : `tl.fromTo("#${scene.id}-veil${i}", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, ${c.at});`);
+    lines.push(onAtZero
+      ? `tl.fromTo("#${scene.id}-cap${i}", { opacity: 1, scale: 1.15 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.7)" }, 0);`
+      : `tl.fromTo("#${scene.id}-cap${i}", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.7)" }, ${c.at});`);
     lines.push(`tl.to("#${scene.id}-cap${i}", { opacity: 0, scale: 0.92, duration: 0.2, ease: "power2.in" }, ${c.until - 0.2});`);
     if (!c.pill) lines.push(`tl.to("#${scene.id}-veil${i}", { opacity: 0, duration: 0.3, ease: "power2.in" }, ${c.until - 0.3});`);
   });
@@ -73,7 +80,7 @@ export const CAPTION_CSS = `.veil { position: absolute; inset: 0; background: rg
     .cap em { font-style: normal; color: #ffd84a; }
     .cap.pill { width: auto; white-space: nowrap; font-size: 72px; padding: 22px 52px 26px; border-radius: 90px; background: rgba(24, 12, 70, 0.78); }`;
 
-export function sceneComposition(scene) {
+export function sceneComposition(scene, options = {}) {
   return `<template>
   <style>
     @font-face { font-family: "Fredoka"; src: url("assets/fonts/Fredoka.ttf"); font-weight: 300 700; }
@@ -90,7 +97,7 @@ export function sceneComposition(scene) {
     (function () {
       const tl = gsap.timeline({ paused: true });
       tl.set(".screen", { opacity: 1 }, 0);
-      ${timelineLines(scene)}
+      ${timelineLines(scene, options)}
       window.__timelines["${scene.id}"] = tl;
     })();
   </script>

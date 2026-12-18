@@ -50,6 +50,15 @@ Everything the owner leaves open (words not quoted, pages, tools) is decided by 
    - `post.md` has a "First comment" block (a claim such as "free to try" is checked against the store listing text first) and a "Profile" block: bio texts (Instagram and YouTube up to 150 characters, TikTok up to 80), the name, the same link for the profile's link field, the picture, and one line that a caption link usually cannot be tapped.
    - A profile picture is always the current icon in `src/Dino/Branding/` (`dino-icon-full.png`), never a file from `docs/design/`.
 
+## A single-feature video (Slice 671 part B)
+
+A feature video is the combined reel's own scene(s) for that feature, nothing re-recorded or re-timed. Steps:
+
+1. Add an entry to `videos.json` (`id`, `pack` `reel-<id>-en-<yymm>`, `scenes` = ids from `timeline.json`, always ending on `end`; `musicFrom: 12.8` starts the music on the groove, not the track's quiet intro). The video opens on the scene's own first caption (the shelf has none, so it opens on `why`); it must come to 16-30 s. `videos.test.mjs` checks the rest.
+2. Link and QR for the pack (`campaign-link.mjs link|qr dino reel <id> en <yymm> <pack>`; the Worker accepts any slug of the pattern, so the link is live with no deploy; never open it), copy `qr.png` to `assets/images/qr-<id>.png`, decode it from the file and from a rendered end-card frame (text only), add the `campaigns.md` row.
+3. `node build-videos.mjs`, `node music.mjs duck <track> --video <id>` then `measure --video <id>` (at least 8 dB under each voice; a video with no voice plays the track at full level), render with `-c videos/<id>.html` and the software-capture flags, `node frame-check.mjs video <mp4> --video <id>`, `post.md` with its own link, First comment, Profile block and Known gaps.
+4. Never touch the combined video: its `video.mp4` is not rendered again unless the owner asks, and `videos.test.mjs` fails if `timeline.json` or `cues.json` drift.
+
 ## Not decided yet / owner review
 
 The owner reviews the first reel and the skill is then fixed together with them (Slice 671 part C). Nobody but the owner can judge how it sounds: the hand-over says the sound was not listened to.
