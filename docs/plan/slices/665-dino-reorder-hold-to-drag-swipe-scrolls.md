@@ -3,6 +3,8 @@
 
 *Planned.*
 
+*2026-12-18 plan-cleanup check: verdict keep open (not started). `git grep` on origin/main finds no 500 ms hold constant, long-press or `MinimumPressDuration` in `ShelfReorderTiles.cs` / `ShelfReorderView.cs`; the last change to the tiles file is Slice 628. Line 485 still says a plain touch drags at once. No outside waits; the owner's decision (2026-12-16) is recorded above, nothing to ask.*
+
 **Touches:** `src/Dino/DinoReader.App/ShelfReorderTiles.cs`, `src/Dino/DinoReader.App/ShelfReorderView.cs`, `src/Dino/DinoReader.App/Testing/`, `tools/phone/checks/`, `.maestro/dino/`, `tests/Dino/DinoReader.Tests/`
 
 **Why.** Slice 625 item 5 asked the owner how a touch on a book in reorder mode should behave. The owner's answer, 2026-12-16: "Draging and droping any books should reorder them. vertical or horizontal should have the same behavior. a normal swipe should not do anything horizontal and should move the page vertical. drag and drop means to have a finger press or key down for at least half of a second."

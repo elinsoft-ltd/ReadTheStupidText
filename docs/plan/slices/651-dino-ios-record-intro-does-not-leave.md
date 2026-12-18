@@ -14,6 +14,8 @@
 
 *Plan-cleanup check 2026-12-16 later (verdict: keep open).* Live read: the three newest `dinoreader-ios-sim` runs (49685624548, 49688136916, 49692320135, newest 2026-12-16 01:23 UTC, sha 61ecd751a) are all `failure`; in 49692320135 only the "Subscription flip verdict" step failed, and `gh run view 49692320135 --log` holds no line naming `ios-landscape-record` or `RecordPageWords`, so the log gives no verdict for this flow (it may not run in that batch). `git log origin/main -- RecordIntroPage.cs ios-landscape-record.yaml` still ends at 79b69ea21. No new fact: item 1 open (run the flow alone and read its Maestro output), item 2 unproven.
 
+*Plan-cleanup check 2026-12-18 (verdict: keep open, own work only, no outside wait).* Live reads: `gh pr view 2138` MERGED 2026-12-17 18:00 UTC (cf77df89d, the Start-tap diagnostics, is the newest commit on `RecordIntroPage.cs` and the flow); `gh run list --workflow=dinoreader-ios-sim` newest run is 50101512679 (2026-12-17 16:29 UTC, before that merge), so no run has yet read the new `[Record] intro` lines. Next step due (not done here, read-only check): dispatch `dinoreader-ios-sim` with `flows=.maestro/dino/ios-landscape-record.yaml` on `main` and read the printed `[Record] intro` lines. Item 1 open, item 2 unproven (needs item 1's cause).
+
 After the tap on `RecordIntroStart` the intro did not leave: `ios-landscape-record` failed on `RecordPageWords` not visible in runs 49440974697 and 49450801677 (205 s). Screenshots: draft release `ios-sim-shots-dino-49450801677-1`. The flow also still opens its hooks by `openLink`; use launch arguments.
 
 ## Work items
