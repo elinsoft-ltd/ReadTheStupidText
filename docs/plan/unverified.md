@@ -467,7 +467,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 500: Dino: see how long children stay, how often they listen, and what trial users do ([slice](slices/500-dino-retention-buckets.md))
 - [phone] S21 Release build with telemetry on: open the app, listen past 30 s; `/api/events/beta` shows install age, launch range, listen range and plan state filled. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **For the owner (TestFlight):** iOS (TestFlight or simulator, Release): the same check as the S21 for the new events.
+- [owner] ~~**For the owner (TestFlight):** iOS (TestFlight or simulator, Release): the same check as the S21 for the new events.~~ Done 2026-12-18 from real users' events (owner: "clean whatever can be trusted based on teh events"): iOS production rows in `dino_usage`, 2026-11-18 to 2026-12-18, hold `app_opened` 376, `book_finished` 128, `read_stopped` and `book_listened`.
 
 ### Slice 466: Dino: Sonos subscription follow-ups from Slice 439's review ([slice](slices/466-dino-sonos-subscription-follow-ups.md))
 - [phone] **Device:** the whole Sonos link flow on the S21: link with and without a subscription, subscribe later, token refresh while a track is queued (run by a device-test run). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -766,7 +766,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 383: Dino: a book keeps reading when the phone is locked ([slice](slices/383-dino-reading-keeps-going-when-locked.md))
 - [phone] **Device:** A long locked read (1 minute or more, three-little-pigs with its real Farsi pack on the S21 dev install; `KEYCODE_WAKEUP` before `open-book`): a silent beat's delay is not stalled by Doze. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **For the owner (TestFlight):** iOS TestFlight: a book plays to the end with the iPhone locked, the silent beat's delay runs, and `OnDisappearing` does not pause it on lock.
+- [owner] ~~**For the owner (TestFlight):** iOS TestFlight: a book plays to the end with the iPhone locked, the silent beat's delay runs, and `OnDisappearing` does not pause it on lock.~~ Merged 2026-12-18 into Slice 477's iPhone locked-read line (the same act on the phone; one check on the owner's page). The events do not prove it: no event says the phone was locked.
 - [phone] **Device:** Another app in front with the screen on: the read goes on (no device run covers it). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 381: Dino: first-run tour placement under a tall status bar ([slice](slices/381-dino-tour-shifted-under-tall-status-bar.md))
@@ -1268,7 +1268,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 554: One tracked runner for background work, and a guard that only goes down ([slice](slices/554-background-work-runner-and-guard.md))
 - [phone] **Device:** Android emulator `crash-report-reaches-stub` failed twice on 2026-12-09: Maestro's crash watch (`run-flows.ps1`, `Find-AppCrashLines` in `tools/emulator/speed.ps1`) kills the run at the flow's deliberate `crash-test kind=managed` crash; the diff does not touch `CrashTestHook` and the harness has no allowance for a deliberate crash; whether `main` passes this flow is unproven. `dino-redesign-shelf` passed. (live check 2026-12-13: failed, follow-up in Slice 554)
-- [owner] **For the owner (TestFlight):** Dino start-up on a TestFlight build (iOS compile done in the release-dino run on main, 2026-12-09 15:56 UTC, head b898b6d3, which includes #1739; checked 2026-12-09).
+- [owner] ~~**For the owner (TestFlight):** Dino start-up on a TestFlight build (iOS compile done in the release-dino run on main, 2026-12-09 15:56 UTC, head b898b6d3, which includes #1739; checked 2026-12-09).~~ Done 2026-12-18 from real users' events (owner: "clean whatever can be trusted based on teh events"): iOS production `app_opened` 376 in at least 371 sessions, 2026-11-18 to 2026-12-18, versions 1.136.0 to 1.137.3; 4 store-build crashes in that time (unclean exit 3, native 1). The 10-second start time is not in the events.
 
 ### Slice 493: Desktop test VM: the monthly refresh cleans update leftovers and shrinks the disk file ([slice](slices/493-desktop-vm-refresh-cleanup.md))
 - [owner] **You (one command):** in an elevated PowerShell on this PC run `pwsh -NoProfile -File D:\ReadTheStupidText\tools\desktop-vm\New-TestVm.ps1 -UpdateOnly` (Slice 493). It cleans the guest, compacts `disk.vhdx` (26,881,294,336 bytes now) and prints the size before and after. A session then reads the numbers, runs `Invoke-DesktopTest.ps1` (no elevation) and records both in the slice file. Check: `ls -l /d/ReadTheStupidText-worktrees/_desktop-vm/vm/disk.vhdx` shrinks.
