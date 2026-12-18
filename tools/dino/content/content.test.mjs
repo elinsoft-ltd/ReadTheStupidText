@@ -209,7 +209,7 @@ test('credentials come from the environment and a missing one is named without a
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { PRIVATE_GITATTRIBUTES } from './importer.mjs';
-import { assertPrivateRepoDir, readLists, repoNameOfUrl, storeInRepo } from './content.mjs';
+import { assertPrivateRepoDir, isSameFolder, normalizeFolderPath, readLists, repoNameOfUrl, storeInRepo } from './content.mjs';
 import { assertTree, parseTreeOutput } from './source.mjs';
 
 const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -380,4 +380,16 @@ test('medium 4: a failed fetch stops the import before anything is written and n
         assert.equal(existsSync(join(clone, '.gitignore')), false);
         assert.equal(sh(clone, 'branch', '--list', 'import/*'), '');
     } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('isSameFolder matches the same folder written with other case, slashes or a trailing slash (win32)', () => {
+    assert.equal(normalizeFolderPath('/Tmp/Foo/', 'win32'), normalizeFolderPath('/tmp/foo', 'win32'));
+    assert.match(normalizeFolderPath('/Tmp/Foo/', 'win32'), /\/tmp\/foo$/);
+    assert.equal(isSameFolder('/Tmp\\Foo/', '/tmp/foo', 'win32'), true);
+    assert.equal(isSameFolder('/tmp/foo', '/tmp/foo/bar', 'win32'), false);
+});
+
+test('isSameFolder is case-sensitive off Windows, and equal for the real folder through a real path', () => {
+    assert.equal(isSameFolder('/Tmp/foo', '/tmp/foo', 'linux'), false);
+    assert.equal(isSameFolder(tmpdir(), join(tmpdir(), '.'), process.platform), true);
 });
