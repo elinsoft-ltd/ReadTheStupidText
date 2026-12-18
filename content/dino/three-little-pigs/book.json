@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "966400017c494fb5b045786f53852c9e",
   "title": "The Three Little Pigs",
-  "version": 28,
+  "version": 29,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -57,7 +57,7 @@
     "Pop": "Pig",
     "Pim": "Pig"
   },
-  "contentHash": "be05682d1876add0fff409ad91db61dafd7cfcc68b139babbc48898f8ee5d29a",
+  "contentHash": "9231bfb600f62aee5aa70f7a316c7c32d2e72fd7d96ed9932a35b989d3c8fde9",
   "creditsByLanguage": {
     "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",
     "da": "Genfortalt folkeeventyr · frit at dele",
