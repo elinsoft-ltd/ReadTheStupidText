@@ -1,10 +1,9 @@
-# Slice 671 A2: footage for the Dino feature reel, scene "playlist": a playlist of 3 books gains a 4th (Jack and the Beanstalk), then Save. Raw app footage, recorded alone on the machine (tools/recording-lock.ps1). Run after reel-prep (the full shelf holds the 4th book).
+# Slice 671 A2: footage for the Dino feature reel, scene "playlist": a playlist of 3 books gains a 4th (Jack and the Beanstalk); the scene ends on "4 of 4 will play" (Save is not tapped, Slice 671 part C). Raw app footage, recorded alone on the machine (tools/recording-lock.ps1). Run after reel-prep (the full shelf holds the 4th book).
 # The playlist is seeded by the Debug hook (DinoTestCommands.Playlists.cs), as playlists-manage does.
 # To see it fail against the old behaviour: before Slice 598 there is no Playlists tab, so the flow stops at the GalleryPlaylists tap.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK playlist-seed ok seeded books=three-little-pigs,gingerbread-man,good-enough
 # expect-log: [Playlist] editor opened for
-# expect-log: [Playlist] saved
 appId: uk.sirous.dinoreader.dbg
 name: Reel footage, a playlist of three books gains a fourth (Dino)
 ---
@@ -40,29 +39,20 @@ name: Reel footage, a playlist of three books gains a fourth (Dino)
 - waitForAnimationToEnd:
     timeout: 2000
 - startRecording: reel-playlist
+# The caption (3.5 s) is over the list first (Slice 671 part C, Decision 24).
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 800
+    timeout: 4000
     optional: true
 - tapOn:
     id: PlaylistCard1
     waitToSettleTimeoutMs: 300
+# On the 9:16 screen the editor is taller than the screen: Save and Add books are below the fold, so wait for the heading and scroll to them.
 - extendedWaitUntil:
     visible:
-      id: PlaylistEditSave
+      text: "Edit playlist"
     timeout: 15000
-- extendedWaitUntil:
-    visible:
-      id: ReelHold
-    timeout: 800
-    optional: true
-- tapOn:
-    id: PlaylistEditAddBooks
-    waitToSettleTimeoutMs: 400
-- tapOn:
-    text: "Jack and the Beanstalk"
-    waitToSettleTimeoutMs: 400
 - extendedWaitUntil:
     visible:
       id: ReelHold
@@ -70,13 +60,25 @@ name: Reel footage, a playlist of three books gains a fourth (Dino)
     optional: true
 - scrollUntilVisible:
     element:
-      id: PlaylistEditSave
+      id: PlaylistEditAddBooks
 - tapOn:
-    id: PlaylistEditSave
-    waitToSettleTimeoutMs: 300
+    id: PlaylistEditAddBooks
+    waitToSettleTimeoutMs: 400
+- scrollUntilVisible:
+    element:
+      text: "Jack and the Beanstalk"
+- tapOn:
+    text: "Jack and the Beanstalk"
+    waitToSettleTimeoutMs: 400
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 1500
+    timeout: 2000
+    optional: true
+# The scene ends on the list showing "4 of 4 will play" with the fourth book in it; Save is not shown (on the 9:16 screen Maestro never finds the button while scrolling: scrollUntilVisible failed on its id and on its text).
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 3000
     optional: true
 - stopRecording

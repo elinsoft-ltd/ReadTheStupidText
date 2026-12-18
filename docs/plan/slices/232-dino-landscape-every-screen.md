@@ -265,3 +265,12 @@ Verified 2026-11-01 ~23:45 on emulator-5554 (Dino Debug, origin/main 5d86be52), 
 - Windows head in a wide window.
 - Portrait reading unchanged on iOS, Windows and tablets after `TransportRow`'s base class changed to `StackLayout` (shown only by two Android emulator flows).
 - Phone side margins (about 14 dp, mock 34/26) and tablet frame 127's title against the mock (the user's eye).
+
+#### Device results, S21 2026-12-18 (dev app `uk.sirous.dinoreader.dbg`; screenshots in `D:/ReadTheStupidText-worktrees/reviews/s21-takeover1218/`)
+
+- Part E gate sum step sideways: all six answer keys fully on screen and the same size, right answer opens the grown-ups corner: PASS. Not seen: any 'wrong' text within 2 s after a wrong answer (a new sum did appear).
+- Open finding (Part E): the Cancel button is clipped at the bottom of the card in landscape (50 px tall, 131 px in the hold step).
+- Part C with The Three Little Pigs: recording kept running through a rotation (0:11 then 0:15): PASS.
+- Open finding (Part C): the Record page in landscape shows the portrait stack (Done top right, wide words card, Skip / Record below), the picture only as a blurred border, words cut off; not picture left / words middle / buttons right.
+- Open finding (Part B/C): the book options sheet's last row is cut off in landscape.
+- Not reached: Cast page and page text editor with keyboard.

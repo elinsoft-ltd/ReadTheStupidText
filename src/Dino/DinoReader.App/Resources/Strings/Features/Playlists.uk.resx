@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Playlists_Title" xml:space="preserve"><value>Добірки</value></data>
+  <data name="Playlists_Sub" xml:space="preserve"><value>Дорослі вибирають історії. Dino читає їх одну за одною.</value></data>
+  <data name="Playlists_MusicList" xml:space="preserve"><value>Список фонової музики</value></data>
+  <data name="Playlists_LockScreenTitle" xml:space="preserve"><value>Показувати на екрані блокування телефона</value></data>
+  <data name="Playlists_LockScreenSub" xml:space="preserve"><value>Вимкнено: грає, нічого не показуючи на екрані блокування</value></data>
+  <data name="Playlists_DefaultBadge" xml:space="preserve"><value>Типова</value></data>
+  <data name="Playlists_AllBooksName" xml:space="preserve"><value>Усі книжки з полиці</value></data>
+  <data name="Playlists_AllBooksSub" xml:space="preserve"><value>Кожна книжка в порядку полиці</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>Книжок: {0}</value></data>
+  <data name="Playlists_OneBook" xml:space="preserve"><value>1 книжка</value></data>
+  <data name="Playlists_SkippedCount" xml:space="preserve"><value>Пропущено: {0}</value></data>
+  <data name="Playlists_MusicOn" xml:space="preserve"><value>музика ввімкнена</value></data>
+  <data name="Playlists_MusicOff" xml:space="preserve"><value>музика вимкнена</value></data>
+  <data name="Playlists_AboutLength" xml:space="preserve"><value>близько {0}</value></data>
+  <data name="Playlists_Minutes" xml:space="preserve"><value>{0} хв</value></data>
+  <data name="Playlists_HoursMinutes" xml:space="preserve"><value>{0} год {1} хв</value></data>
+  <data name="Playlists_NothingToPlay" xml:space="preserve"><value>Зараз нічого відтворювати</value></data>
+  <data name="Playlists_PlayLabel" xml:space="preserve"><value>Відтворити «{0}»</value></data>
+  <data name="Playlists_New" xml:space="preserve"><value>Нова добірка</value></data>
+  <data name="Playlists_EditTitle" xml:space="preserve"><value>Змінити добірку</value></data>
+  <data name="Playlists_NameLabel" xml:space="preserve"><value>Назва</value></data>
+  <data name="Playlists_MusicSwitch" xml:space="preserve"><value>Фонова музика</value></data>
+  <data name="Playlists_MusicSwitchSub" xml:space="preserve"><value>Грає твій список музики під цими історіями</value></data>
+  <data name="Playlists_ReadOrder" xml:space="preserve"><value>Читаються в такому порядку</value></data>
+  <data name="Playlists_WillPlay" xml:space="preserve"><value>Буде відтворено: {0} з {1}</value></data>
+  <data name="Playlists_NotOnShelf" xml:space="preserve"><value>Її вже немає на твоїй полиці · пропущено</value></data>
+  <data name="Playlists_AddBooks" xml:space="preserve"><value>Додати книжки з полиці</value></data>
+  <data name="Playlists_NothingToAdd" xml:space="preserve"><value>Усі книжки з полиці вже є в цій добірці</value></data>
+  <data name="Playlists_Save" xml:space="preserve"><value>Зберегти добірку</value></data>
+  <data name="Playlists_Delete" xml:space="preserve"><value>Видалити добірку</value></data>
+  <data name="Playlists_DeleteAsk" xml:space="preserve"><value>Видалити «{0}»?</value></data>
+  <data name="Playlists_RemoveBook" xml:space="preserve"><value>Прибрати «{0}»</value></data>
+  <data name="Playlists_MoveBook" xml:space="preserve"><value>Перемістити «{0}»</value></data>
+  <data name="Playlists_Back" xml:space="preserve"><value>Назад</value></data>
+  <data name="Playlists_BackToPlaylists" xml:space="preserve"><value>Назад до добірок</value></data>
+  <data name="Playlists_PreviousStory" xml:space="preserve"><value>Попередня історія</value></data>
+  <data name="Playlists_NextStory" xml:space="preserve"><value>Наступна історія</value></data>
+  <data name="Playlists_StoryOf" xml:space="preserve"><value>{0} · історія {1} з {2}</value></data>
+  <data name="Playlists_UnlockedCountdown" xml:space="preserve"><value>Розблоковано · заблокується через {0} с</value></data>
+  <data name="Playlists_Cancel" xml:space="preserve"><value>Скасувати</value></data>
+  <data name="Playlists_AllBooksNote" xml:space="preserve"><value>Ця добірка сама стежить за твоєю полицею. Можна змінити лише її музику.</value></data>
+  <data name="Playlists_SaveFailed" xml:space="preserve"><value>Не вдалося зберегти добірку. Спробуй ще раз за мить.</value></data>
+</root>

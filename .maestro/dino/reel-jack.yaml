@@ -29,16 +29,17 @@ name: Reel footage, Jack and the Beanstalk text only, the line is lit as it is r
 - waitForAnimationToEnd:
     timeout: 3000
 - startRecording: reel-jack
+# The caption (4 s) is over the page first: hold 4.8 s before Play (Slice 671 part C, Decision 24).
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 1000
+    timeout: 4800
     optional: true
 - tapOn:
     text: "Play"
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 4500
+    timeout: 6000
     optional: true
 - stopRecording

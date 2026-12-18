@@ -25,7 +25,7 @@ export const READER_SET = [
     'SegmentTextLocator', 'SentenceBoundaries', 'SentenceSpan', 'SpanishRules', 'SpeakerAttributor', 'SpeakerFirst',
     'SpeakerTagParser', 'Story', 'StoryCast', 'StoryClipKey', 'StoryEndingLine', 'StoryJson', 'StoryNames', 'StoryPackage',
     'StoryPackageReader', 'StoryPieces', 'StorySegmenter', 'StorySentences', 'StoryTranslation', 'SwedishRules', 'TagPatterns',
-    'TextLines', 'TranslatedStory', 'UiLanguage', 'WrittenLines',
+    'TextLines', 'TranslatedStory', 'UiLanguage', 'UkrainianRules', 'WrittenLines',
   ].map((name) => `${CORE}${name}.cs`),
   'src/Shared/Sirous.Reading.Application/Reading/LineReflow.cs',
 ];

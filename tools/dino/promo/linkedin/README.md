@@ -9,6 +9,8 @@ three storylines and their order are in `b-bedtime/STORYLINES.md`.
 | `c-five-weeks/` | C, "Five weeks, fast-forward": how it was built | 427 |
 | `a-deleted-feature/` | A, "The feature I deleted": the first idea (scanning your own book) and why it went | 428 |
 
+**App footage:** reuse the saved recordings of the same pages for 24 hours before recording; the rule is in `tools/CLAUDE.md`, *Saved app recordings* (`../recordings/`, Slice 671).
+
 The 9:16 feature reels for Instagram and TikTok (Slice 671) use the same tool and folder layout, in `../reels/` (skill: `.claude/skills/dino-reel/`).
 
 ## Working on a film
