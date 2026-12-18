@@ -8,6 +8,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 *Slice 519 (2026-12-06): these are the only lines that become "Needs you" cards. Each groups one sitting; the detail of every check is the line of the same slice below, tagged `**For the owner (<group>):**`, which makes no card of its own. Claude's own checks (S21 by script, emulator, Windows VM, curl, Chrome, CI and store read APIs) were re-tagged `[phone]`, `[cloud]`, `[chrome]` or `[session]`; RTST lines are `**Parked (RTST, Slice 507):**`.*
 
+*Hands-on page (2026-12-18, after the owner said "I dont know how to test 3. give me a page with actions 1 by 1 where I can click done! or write a text if something can fail or should be checked"): a private checklist page, https://claude.ai/artifact/8QmQ14iaNjzczt6tcxuhNx ("Dino hands-on checks"), holds 92 of the 112 open `**For the owner (<group>):**` lines as plain numbered steps with Done / It failed and a note. A session reads the owner's ticks and notes from the page's database (collection `results`, document id `u<line number on 2026-12-18>`), then strikes the matching lines here with his note and the date. The other 19 lines were struck or retagged `[chrome]` or `[session]` on 2026-12-18 (see each line).*
+
 *The owner reads and listens only in English and Farsi (owner, 2026-12-06: "I dont review anything other than these 2 languages"). Machine drafts in the other 13 languages ship as they are and are never an owner step; a `(native read)` line below asks only for its Farsi and English parts.*
 
 ### Slice 606: Dino iOS main-thread stalls ([slice](slices/606-dino-ios-remaining-main-thread-stalls.md))
@@ -28,12 +30,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 519: What the owner sits down to do, in 10 groups ([slice](slices/519-owner-cards-triage.md))
 - [owner] **You:** Farsi read and listen | read the machine-drafted Farsi text and listen to the Farsi audio of Slices 112, 159, 228, 230, 260, 286, 291 (Microsoft Store notes), 374 (`fa` store listings), 491 (ear check), 343 (comma fix ear check), the Slice 43-95 block (Farsi keyboard and first-run page) and the Farsi halves of the 14-language slices 325, 355, 357, 358, 362, 364, 396, 397, 398, 399, 403, 405, 413, 418 and 433, one slice at a time; each check is the line tagged `(Farsi)` or `(native read)` under its slice below (12 Farsi and 24 native-read lines, read 2026-12-10).
 - [owner] **You:** TestFlight session on your iPhone | one sitting with the newest Dino TestFlight build for the iOS checks of Slices 171, 183, 204, 226, 230, 232, 237, 248, 255, 261, 262, 279, 285, 286, 295, 297, 300, 305, 313, 320, 321, 322, 323, 324, 325, 349, 351, 352, 357, 360, 362, 379, 383, 401, 441 (iPad VoiceOver) and the Slice 43-95 block; each check is the line tagged `(TestFlight)` under its slice below (66 lines, Slice 482 joined 2026-12-10).
-- [owner] **You:** Echo session | on your Echo run the checks of Slices 282 and 457 (open, yes, no, search, favourites, repeat, next, end-of-story clip, a real signed request); each check is the line tagged `(Echo)` under its slice below (6 lines).
-- [owner] **You:** Sonos session | in the Sonos portal the checks of Slices 410 (upload and Self Test), 438 (switch to AppLink) and 440 (search capabilities); a session does them in Chrome once you are signed in to developer.sonos.com (the sign-in line under Slice 479); each is the line tagged `(Sonos)` under its slice below (5 lines). The in-app Sonos checks of Slices 289, 436, 437, 439 and 440 moved to `[phone]` on 2026-12-18 (an agent runs them on the S21's Sonos app).
-- [owner] **You:** iPhone and Microsoft sandbox purchases | on your iPhone with the TestFlight build: buy, restore (also on a second install), code redemption and the plan's real end date; on Windows: sign in to the Microsoft Store sandbox test account and buy, restore and redeem (Slices 346, 384, 390, 396, 397 and 455); each check is the line tagged `(real store purchases)` under its slice below (10 lines). The Play purchases are Claude's, on the S21 with Play's test cards (`[phone]` lines; owner, 2026-12-06: "why the fuck does it need me").
+- [owner] **You:** Echo session | on your Echo run the checks of Slices 282 and 457 (open, yes, no, search, favourites, repeat, next, end-of-story clip, a real signed request); each check is the line tagged `(Echo)` under its slice below (5 lines).
+- [chrome] **You:** Sonos portal | in the Sonos portal the checks of Slices 410 (upload and Self Test), 438 (switch to AppLink) and 440 (search capabilities); a session does them in Chrome once you are signed in to developer.sonos.com (the sign-in line under Slice 479); each is the line tagged `(Sonos)` under its slice below (the 4 open portal lines became `[chrome]` on 2026-12-18: the owner is signed in to developer.sonos.com, so a session does them). The in-app Sonos checks of Slices 289, 436, 437, 439 and 440 moved to `[phone]` on 2026-12-18 (an agent runs them on the S21's Sonos app).
+- [owner] **You:** iPhone and Microsoft sandbox purchases | on your iPhone with the TestFlight build: buy, restore (also on a second install), code redemption and the plan's real end date; on Windows: sign in to the Microsoft Store sandbox test account and buy, restore and redeem (Slices 346, 384, 390, 396, 397 and 455); each check is the line tagged `(real store purchases)` under its slice below (8 lines). The Play purchases are Claude's, on the S21 with Play's test cards (`[phone]` lines; owner, 2026-12-06: "why the fuck does it need me").
 - [owner] ~~console and account steps~~ Dropped 2026-12-16, owner: "we are passed the auto submition for review. we should just auto submit for our testers every day" (testers get the newest build daily from the scheduled `testflight-external.yml`, 4 successful runs on 2026-12-16; `appstore-submit.yml` stays a manual button, never run by a session). Old text: your go for one store write: the first `appstore-submit.yml` run. (The Play Console privacy URL field is done: owner "go" 2026-12-16; read in Chrome, it already holds https://dinoreader.sirous.uk/privacy, actioned 2026-10-21.) Old text: your go for two store writes: the Play Console privacy URL field (Slice 43-95 block) and the first `appstore-submit.yml` run; each is the line tagged `(console and account steps)` under its slice below (5 lines). The `pt=` token and the Sonos portal text were done in your Chrome on 2026-12-06; the YouTube look and the privacy sentence are Claude's (`[session]`).
 - [owner] **You:** Windows PC session | on a real Windows PC run the real mouse hover, key repeat, title bar, 1100 x 760 opening and real microphone checks of Slices 235 and 279; each is the line tagged `(Windows PC)` under its slice below (3 lines; the title bar colour by eye moved to `[phone]`, the VM run covers it).
-- [owner] **You:** real hardware session | with a cellular-only phone and a phone in your hand: the mobile-data prompts of Slices 173, 182, 262 and 278, the drifting-finger gate hold of 234 and the sideways gate sum of 232; each is the line tagged `(real hardware)` under its slice below (9 lines).
+- [owner] **You:** real hardware session | with a cellular-only phone and a phone in your hand: the mobile-data prompts of Slices 173, 182, 262 and 278, the drifting-finger gate hold of 234 and the sideways gate sum of 232; each is the line tagged `(real hardware)` under its slice below (7 lines).
 
 ### Slice 520: feedback loop 2026-12-06-0113 tooling leftovers ([slice](slices/520-feedback-loop-2026-12-06-0113-leftovers.md))
 - [owner] ~~ClaudeSkills checks are off: the owner disabled the `tests` and `tests-windows` workflows (`disabled_manually`, read 2026-12-08 15:04Z, https://github.com/ashkansirous/ClaudeSkills/actions); ClaudeSkills PRs (#666 merged; #671 open) merge on the local suite. No billing step is needed while they stay off.~~ Done 2026-12-16: read live, `gh workflow list` for ashkansirous/ClaudeSkills shows `tests` and `tests-windows` disabled_manually; a status note, no action is waiting.
@@ -418,7 +420,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Release build on the S21: the paid purchase flow and billing sheet, the settings tab and the fold layout, not covered by the smoke test.
 
 ### Slice 408: Dino Worker: print-the-damn-book's own print products, a print-access check and the print app's Windows ticket ([slice](slices/408-print-app-purchases.md))
-- [owner] **For the owner (console and account steps, once print-the-damn-book Slice 24 gives the print app id):** Partner Center association of the Worker's Entra app with the print app.
+- [session] **For the owner (console and account steps, once print-the-damn-book Slice 24 gives the print app id):** Not an owner step yet (2026-12-18): the print app has no id and its plan is parked, so there is nothing to do. Partner Center association of the Worker's Entra app with the print app.
 
 ### Slice 523: Dino: keep an Android buy's count when the app is killed inside the test check ([slice](slices/523-dino-keep-buy-count-over-a-kill.md))
 - [phone] The Android buy flow with the app killed inside the test check: store purchase flows cannot be scripted, so one `bought` row (beta) on the next run is unchecked; a real sale answered in time shows one production row, and the Worker's KV key `purchase:<id>:<prod|beta>` appears with a 7-day TTL after a real batch. (live check 2026-12-13: unreachable: store purchase flows cannot be scripted)
@@ -521,7 +523,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 504: Dino for ages 1 to 9, Apple Kids category and the iOS resubmission ([slice](slices/504-dino-ages-1-to-9-and-apple-kids-category.md))
 - [phone] Item 7b (merged #1809): retake shot 6 with the countdown hook (phone and tablet with `tools/emulator/store-screenshots.ps1`; iphone-6.9 and ipad-13 through the CI/Mac path, `store-shot-ios-6-ages.yaml`), then `store-captions.ps1`; check no "Unlocked" seconds are on any file.
 - [phone] The four flows that now call `lock-countdown mode=hide` (`store-shot-phone.yaml`, `store-shot-tablet.yaml`, `store-shot-ios-6-ages.yaml`, `store-shot-ios-duo-6-ages.yaml`) were never run.
-- [owner] **For the owner (console and account steps):** Slice 504 Microsoft text (item 8c): App Store (8a) and Play (8b) were written on the owner's "go" of 2026-12-05 ~21:30Z; draft 120 was deleted on 2026-12-06 and Dino 1.137.8 is live in the Microsoft Store, so the Microsoft 1-to-9 text now waits only on the owner's own message that turn ([Dino in Partner Center](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/overview)).
+- [session] **For the owner (console and account steps):** Not an owner step (2026-12-18): the session asks in chat when the text is ready, and the owner only says go. Slice 504 Microsoft text (item 8c): App Store (8a) and Play (8b) were written on the owner's "go" of 2026-12-05 ~21:30Z; draft 120 was deleted on 2026-12-06 and Dino 1.137.8 is live in the Microsoft Store, so the Microsoft 1-to-9 text now waits only on the owner's own message that turn ([Dino in Partner Center](https://partner.microsoft.com/dashboard/products/9N9VHRLCZXN5/overview)).
 - [phone] Sonos link page gate on the S21 and the iOS simulator flow: refused gate, then "Try again", then the passing case; Store tab chips "1–5" and "6–9" with every book on its shelf. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [session] Item 7: re-render the captioned screenshot sets with "For ages 1 to 9. No ads." and run the media check. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
@@ -659,8 +661,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [chrome] Both live pages after deploy: store buttons open the right store pages, no tester link left. (live check 2026-12-18: failed, follow-up in Slice 417)
 
 ### Slice 410: Dino: the public name is "Dino Book Reader" everywhere a person sees it ([slice](slices/410-dino-public-name-guard.md))
-- [owner] **For the owner (Sonos):** Upload the new full logo and support banner to the Sonos sandbox and Send again (Slice 283 is closed; Slice 438 B9 holds the Self Test and case) (a session does it in Chrome once the owner is signed in to developer.sonos.com).
-- [owner] **For the owner (Sonos):** Rerun the Sonos Self Test (SOAP Compliance, Browse, Sonos Cloud) from the portal after the deploy (a session does it in Chrome once the owner is signed in to developer.sonos.com).
+- [chrome] **For the owner (Sonos):** Upload the new full logo and support banner to the Sonos sandbox and Send again (Slice 283 is closed; Slice 438 B9 holds the Self Test and case) (a session does it in Chrome; the owner is signed in to developer.sonos.com, 2026-12-18).
+- [chrome] **For the owner (Sonos):** Rerun the Sonos Self Test (SOAP Compliance, Browse, Sonos Cloud) from the portal after the deploy (a session does it in Chrome; the owner is signed in to developer.sonos.com, 2026-12-18).
 
 ### Slice 395: Dino: recording a character shows and replaces only that character's quoted words ([slice](slices/395-dino-record-only-the-characters-words.md))
 - [session] Windows head: record a page on the Dino Windows head with the switch off (`PartTakes.Enabled = false`) behaves as before (not run). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
@@ -697,8 +699,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (Echo):** on your Echo: "Alexa, repeat" and "Alexa, next" (a random other story, decision 17) during and after the clip; whether "Alexa, next story" without the skill name reaches the skill while audio plays (Amazon routes it, not the model) | no link (a real Echo)
 
 ### Slice 440: Dino: search on Sonos, "Stories" and "All languages" ([slice](slices/440-dino-sonos-search.md))
-- [owner] **For the owner (Sonos):** Portal versus hosted presentation map: the current docs.sonos.com add-search page sets the search categories and their strings in the portal (Search Capabilities, Localization Resources) and does not mention a hosted presentation map, so `site/dino/sonos/presentation-map.xml` may be unused. The owner does the portal steps in D2 and says whether mobile search shows both categories; if it does not, the hosted map is not enough on its own (a session does it in Chrome once the owner is signed in to developer.sonos.com).
-- [owner] **For the owner (Sonos):** the owner step in D2 (Search Capabilities categories "Stories" `stories` and "All languages" `all-languages`, Localization Resources and, if the portal has the field, the presentation map URL and version) in the Sonos Developer Portal, integration a6BPs000000qWNBMA2 (same case link as 436: https://developer.sonos.com/s/case/500Ps00001uDPr5IAG/sandbox-content-integration-463879-dino-book-reader-wasnt-added-on-add-to-sonos) (a session does it in Chrome once the owner is signed in to developer.sonos.com).
+- [chrome] **For the owner (Sonos):** (a session does it in Chrome; the owner is signed in to developer.sonos.com, 2026-12-18) Portal versus hosted presentation map: the current docs.sonos.com add-search page sets the search categories and their strings in the portal (Search Capabilities, Localization Resources) and does not mention a hosted presentation map, so `site/dino/sonos/presentation-map.xml` may be unused. The owner does the portal steps in D2 and says whether mobile search shows both categories; if it does not, the hosted map is not enough on its own (a session does it in Chrome once the owner is signed in to developer.sonos.com).
+- [chrome] **For the owner (Sonos):** (a session does it in Chrome; the owner is signed in to developer.sonos.com, 2026-12-18) the owner step in D2 (Search Capabilities categories "Stories" `stories` and "All languages" `all-languages`, Localization Resources and, if the portal has the field, the presentation map URL and version) in the Sonos Developer Portal, integration a6BPs000000qWNBMA2 (same case link as 436: https://developer.sonos.com/s/case/500Ps00001uDPr5IAG/sandbox-content-integration-463879-dino-book-reader-wasnt-added-on-add-to-sonos) (a session does it in Chrome once the owner is signed in to developer.sonos.com).
 - [phone] **Device:** The sandbox check ("goat" in the S21 Sonos app: two English rows under Stories, the own-language matches under All languages; retagged 2026-12-18 from `[owner]`).
 
 ### Slice 438: Dino: every Sonos home links once through the Dino app and saves its story language ([slice](slices/438-dino-sonos-link-story-language.md))
@@ -715,7 +717,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 433: Dino: new-look store screenshots, App Store previews, Play feature graphic ([slice](slices/433-dino-store-screenshots-video-play-appstore.md))
 - [owner] **For the owner (native read):** a native read of the machine-drafted screenshot captions (14 languages other than English, `docs/store-listings/screenshots/captions.json`), live on Play since 2026-11-25.
-- [owner] **For the owner (native read):** a native read of the machine-drafted App Store preview video captions (13 languages other than English, `tools/dino/promo/store/preview-captions.json`; the new lines are cap3 "Record Grandma as the wolf", cap6 "Some books need a subscription" and endSub, taken from each listing title; zh cap1 is its own line). Uploaded 2026-11-25 to the unsubmitted App Store draft 1.136.5 (item 10), not live on the store until that version ships.
+- [session] **For the owner (native read):** Not an owner step yet (2026-12-18): the lines to check are in 13 languages the owner does not read, and Farsi has no App Store captions; only a native reader of each language can do it. A native read of the machine-drafted App Store preview video captions (13 languages other than English, `tools/dino/promo/store/preview-captions.json`; the new lines are cap3 "Record Grandma as the wolf", cap6 "Some books need a subscription" and endSub, taken from each listing title; zh cap1 is its own line). Uploaded 2026-11-25 to the unsubmitted App Store draft 1.136.5 (item 10), not live on the store until that version ships.
 - [chrome] The public Play page (https://play.google.com/store/apps/details?id=uk.sirous.dinoreader) shows the new phone set and feature graphic (pushed and read back through the API 2026-11-25; the public page can lag by hours). (live check 2026-12-16: unreachable: this headless run has no Chrome tools and curl cannot judge the rendered store page)
 - [chrome] The live App Store page shows the new sets and previews once Apple approves 1.136.5 (WAITING_FOR_REVIEW, ASC API 2026-11-25). (live check 2026-12-08: unreachable: no .claude/live-checks.local.json names a domain)
 
@@ -741,7 +743,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [owner] **For the owner (native read):** native read of the new Dino name, subtitle, keyword field, Play short description and Microsoft search terms in `docs/store-listings/dino/<lang>.md`, one language at a time: ar, da, de, es, fa, fi, fr, ja, nb, nl, pt, ru, sv, zh (all machine drafts; Farsi has no App Store entry). The same texts are on the editable App Store version 1.133.1 (not submitted); Microsoft and Play are repo-only.
 
 ### Slice 403: Dino: foldable layouts ([slice](slices/403-dino-foldable-layouts.md))
-- [owner] **For the owner (real hardware):** the iPhone Duo on a simulator or device (no Duo in Xcode yet; Apple has published no pixel sizes, points or safe areas, 2026-11-16). The Fold8 and Ultra on a real device.
+- [session] **For the owner (real hardware):** Not an owner step yet (2026-12-18): the iPhone Duo part waits on something that does not exist yet (no simulator, no published sizes) and the Fold part needs a phone that may not be the owner's. The iPhone Duo on a simulator or device (no Duo in Xcode yet; Apple has published no pixel sizes, points or safe areas, 2026-11-16). The Fold8 and Ultra on a real device.
 - [owner] **For the owner (native read):** the 14 non-English translations of `Reading_TheEnd` and `Onboarding_LanguagesBodyShort` are machine-written, not checked by a native reader.
 
 ### Slice 398: Dino: the parents' Books tab after a lapse ([slice](slices/398-dino-locked-books-banner-and-offline-notice.md))
@@ -786,7 +788,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 405: Dino back cover names per language ([slice](slices/405-dino-back-cover-names-per-language.md))
 - [owner] **For the owner (TestFlight):** iOS simulator back cover in Farsi and Japanese (no Mac here; `dinoreader-ios-sim.yml` is workflow_dispatch only and has no back-cover flow).
-- [owner] **For the owner (native read):** native read of the spellings chosen without a store-card source: ar «الأخوان غريم»; Perrault, Southey and Andersen in ar, fa, ja, ru, zh; ru «Эзоп».
+- [owner] ~~**For the owner (native read):** native read of the spellings chosen without a store-card source: ar «الأخوان غريم»; Perrault, Southey and Andersen in ar, fa, ja, ru, zh; ru «Эзоп».~~ Struck 2026-12-18: the same line is listed twice (line 777 of this slice holds the identical native read); it is done once there.
 
 ### Slice 402: Dino App Store header and search-results pictures ([slice](slices/402-dino-app-store-creative-assets.md))
 - [owner] **For the owner (TestFlight):** how the pictures look in App Store search on an iOS 27 device.
@@ -800,7 +802,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] **Device:** iOS simulator subscription flow (`.maestro/dino/subscription.yaml`). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 - [phone] **Device:** Windows Hyper-V VM subscription flow. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] Play licence-tester purchase on the S21 after the store setup. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **For the owner (real store purchases):** Apple sandbox purchase on your iPhone after the store setup.
+- [owner] ~~**For the owner (real store purchases):** Apple sandbox purchase on your iPhone after the store setup.~~ Struck 2026-12-18: already done; the notes say the owner subscribed on TestFlight on 2026-11-15 ("it worked") and cancelled through Manage subscription.
 - [phone] **Device:** `store-products.mjs` request shapes: the Apple and Play runs went through live on 2026-11-15; the Microsoft shapes are still unverified. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** offline 3-day lock on a real device. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [owner] ~~**For the owner (real store purchases):** restore on iOS.~~ Done 2026-12-09: ran in production on iOS (restore tapped in 2 iOS sessions on 1.136.5, 2026-11-29 and 2026-12-06), no crash or fallback on that path; accepted under the owner's rule that code which ran in production is tested. The look itself has no event.
@@ -816,7 +818,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** The tall-cutout overlay was enabled for the Pixel-size run but not read back, so the 149 px status bar of the repro may not have been active. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** The flow was not shown failing on the old build (without the fix). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [phone] **Device:** Farsi (RTL) placement: whether the layer mirrors `Margin.Left` under RTL. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **For the owner (TestFlight):** iOS notch / Dynamic Island: the copies on their targets (simulator workflow or TestFlight).
+- [owner] ~~**For the owner (TestFlight):** iOS notch / Dynamic Island: the copies on their targets (simulator workflow or TestFlight).~~ Struck 2026-12-18: about the first-run corner tour, which the notes say was removed from the app; the top-of-screen check is covered by the first-run line for iPhones.
 - [phone] **Device:** Small screenshots of the Child's shelf and Grown-ups stops with the copy over the real control. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 382: Dino reorder: held book wiggles, plain drag ([slice](slices/382-dino-reorder-held-book-wiggles-plain-drag.md))
@@ -915,7 +917,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** `.maestro/dino/usage-context.yaml` should set English first (the flow assumes an English UI). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 350: Dino: high-resolution pictures for a printed Amazon book ([slice](slices/350-dino-high-res-pictures.md))
-- [owner] **For the owner (console and account steps; waits on your part D, so no runner takes it before then; afterwards read the CI run list):** the first real high-res push on `main` starts no `dino-store` run (needs part D, which needs your Chrome and Gemini account).
+- [session] **For the owner (console and account steps; Not an owner step yet (2026-12-18): waits on the high-resolution pictures that do not exist yet, afterwards a tool reads the run list; waits on your part D, so no runner takes it before then; afterwards read the CI run list):** the first real high-res push on `main` starts no `dino-store` run (needs part D, which needs your Chrome and Gemini account).
 
 ### Slice 349: Dino: grown-ups corner status bar and clipped tab labels ([slice](slices/349-dino-corner-status-bar-and-tab-labels.md))
 - [phone] **Device:** the `[StatusBar] ... darkIcons=False` log line was not seen in logcat (the flow passed without it). (live check 2026-12-08: failed, follow-up in Slice 349)
@@ -982,7 +984,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 282: Dino: an Alexa kid skill that reads the store books ([slice](slices/282-dino-alexa-kid-skill.md))
 - [owner] **For the owner (Echo):** Everything on a real Echo: open, list, read, pause, resume after a minute, next, stop.
-- [owner] **For the owner (Echo):** A real signed Alexa request passing verification live.
+- [owner] ~~**For the owner (Echo):** A real signed Alexa request passing verification live.~~ Struck 2026-12-18: covered by the line "Everything on a real Echo" (line 984); the owner's Echo test of 2026-11-26 opened the skill and listed books, which needs the check to pass.
 
 ### Slice 289: Dino: count Sonos plays on the server ([slice](slices/289-dino-count-sonos-plays.md))
 - [phone] **Device:** A live Sonos play on the S21's Sonos app counts exactly one row, once the Sonos sandbox (Slice 283) works (retagged 2026-12-18 from `[owner]`).
@@ -1063,7 +1065,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 262: Dino: adding a second language downloads the shelf books' audio in it ([slice](slices/262-dino-side-language-downloads-book-audio.md))
 - [owner] ~~**For the owner (TestFlight):** iOS run of the shelf-audio card and runner (compiles in CI only).~~ Done 2026-12-09: ran in production on iOS (`audio_pack_download` started and done 394 rows in 115 sessions, 23 countries, from 1.104.0, 2026-11-05..2026-12-09, 1 `failed:network` in total), no crash or fallback on that path; accepted under the owner's rule that code which ran in production is tested.
 - [phone] **Device:** Kill-and-resume and offline mid-download on a device. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **For the owner (real hardware):** The mobile-data rule ("Download now" only) on a real phone.
+- [owner] ~~**For the owner (real hardware):** The mobile-data rule ("Download now" only) on a real phone.~~ Struck 2026-12-18: the same check as the mobile-data prompt line (`ShelfAudioAsk`, line 1034), and the notes say the "Download now" question was removed later; done once there.
 - [phone] **Device:** The intro languages step path on a device. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 261: Dino: no starter books in the app; a first-run book picker ([slice](slices/261-dino-no-starters-first-run-book-picker.md))
@@ -1337,7 +1339,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] `store-screenshots.ps1` demo-mode early stop and exit 8 on an emulator that will not start have not been run. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
 
 ### Slice 343: Listening page: four Farsi voices ([slice](slices/343-four-farsi-voices.md))
-- [owner] **For the owner (Farsi):** ear check of the built comma fix (ganji-2, gyro-2, gyro-3) on a listening page after it ships.
+- [session] **For the owner (Farsi):** Not an owner step yet (2026-12-18): the fix is built, but the listening page has not been published, so there is nothing to listen to until a session publishes it. Ear check of the built comma fix (ganji-2, gyro-2, gyro-3) on a listening page after it ships.
 
 ### Slice 393: Feedback loop 2026-11-14-1547 leftovers ([slice](slices/393-feedback-loop-2026-11-14-1547-leftovers.md))
 - [phone] **Device:** item 13: the VM run of `-Check dino-reorder` through its `# after:` chain (the VM needs 8 GB free; 3.2 GB was free). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
@@ -1399,14 +1401,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 370: Give the shared code a neutral name ([slice](slices/370-rename-shared-code.md))
 
-- [owner] **For the owner (TestFlight):** iOS simulator upgrade test (old build, setting, pack, install the renamed build over it): no Mac available.
+- [session] **For the owner (TestFlight):** Not an owner step yet (2026-12-18): the rename shipped weeks ago, so an old build is probably no longer available, and the planned test used an iPhone simulator, which needs a Mac that does not exist. iOS simulator upgrade test (old build, setting, pack, install the renamed build over it): no Mac available.
 
 ### Slice 374: Store listings in 13 more languages ([slice](slices/374-store-listings-13-languages.md))
 
 Machine drafts; none of these holds a push. Each line covers the Dino file (`docs/store-listings/dino/<lang>.md`) and the RTST file (`docs/store-listings/<lang>.md`).
 
 - [session] **Release:** Microsoft Store listings in 13 languages reach both apps' Store pages after the next release (read back with `msstore submission get <id>` after the first release run that calls `store-submit.yml`; check the keys, `pt-br`, no duplicate `fr`/`fr-fr`, and that the run's log shows no `::warning::` from the listing step). Built, not yet run live. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time))
-- [owner] **For the owner (native read):** native read of the Chinese (Simplified) store listings (`zh`).
+- [session] **For the owner (native read):** Not an owner step yet (2026-12-18): this needs someone who reads Chinese; the owner reads English and Farsi only. Native read of the Chinese (Simplified) store listings (`zh`).
 - [owner] **For the owner (Farsi):** native read of the Farsi store listings (`fa`; Google Play and Microsoft Store only, the App Store has no Persian).
 
 ### Slice 369: One release workflow per product ([slice](slices/369-release-workflow-per-product.md))
@@ -1432,7 +1434,7 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 - [phone] **Device:** Windows VM: a refused Get on the Dino Windows head. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 - [owner] **For the owner (native read):** Native read of the new strings in the 14 non-English languages.
 - [phone] **Device:** Dino shop: a failed Get while a background book update downloads the same book at the same moment (`StoreClient._downloadErrors` is keyed by book id; check3 #2). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
-- [owner] **For the owner (decisions):** Part D: the `minVersion` change to `1.124.0` is open until paid books are switched on for everyone.
+- [owner] ~~**For the owner (decisions):** Part D: the `minVersion` change to `1.124.0` is open until paid books are switched on for everyone.~~ Struck 2026-12-18: already done; the owner said it was set higher, and the live settings read on 2026-12-16 show a higher minimum than 1.124.0 with paid books on.
 
 ### Slice 295: Bump MauiVersion for dotnet/maui PR 38662 ([slice](slices/295-bump-maui-version-for-pr-38662.md))
 - [owner] **For the owner (TestFlight):** TestFlight iPhone check of the earlier Slice 274 crash path on a release build: open a parent page, leave it (language page), background, return; no crash. Needs a TestFlight build after merge; Slice 295 work item 5 (remove the Slice 274 workaround) waits on it.
@@ -1441,7 +1443,7 @@ Machine drafts; none of these holds a push. Each line covers the Dino file (`doc
 - [phone] **Device:** Dino VM checks of Slice 352 (desktop), now that `Build-TestPackage.ps1 -App dino` builds. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run))
 
 ### Slice 320: Device-check fixes and missing test hooks from the 2026-11-08 run ([slice](slices/320-device-check-tooling-from-2026-11-08-run.md))
-- [owner] **For the owner (TestFlight):** iOS: the new hooks are untried (no Mac, no iOS compile was possible).
+- [session] **For the owner (TestFlight):** Not an owner step yet (2026-12-18): these are tools for automatic tests that exist only in test builds, so they cannot be tried in the installed app, and building them for iPhone needs a Mac that does not exist. iOS: the new hooks are untried (no Mac, no iOS compile was possible).
 
 ### Slice 147: iOS review cadence: one review at a time, the newest build, never cancel ([slice](slices/147-ios-review-cadence.md))
 - [owner] ~~Dropped 2026-12-16 (owner: no App Store review runs; testers get builds daily)~~ Old text: **For the owner (console and account steps; the workflow submits for App Review, so only on your ask that turn, never a Claude run):** the first successful `appstore-submit.yml` run (manual; its only two runs, 2026-10-30, concluded failure): it should report the listing items Apple still needs (screenshots, privacy, age rating). The first scheduled `testflight-external.yml` run already succeeded.
