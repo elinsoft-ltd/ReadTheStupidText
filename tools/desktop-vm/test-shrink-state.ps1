@@ -50,6 +50,7 @@ function Wait-CheckpointMerge { param($KeepCheckpoint) }
 function Get-ChainBytes { return (Get-Item $script:w.Disk).Length }
 function Get-FreeBytes([string]$path) { return $script:w.Free }
 function Stop-VmGracefully { $script:w.State = 'Off' }
+function Get-HostMemoryProblemForVm { return $script:w.MemoryProblem }   # Slice 673 item 5: the real helper reads the host; covered in test-refresh-memory.ps1
 function Stop-VmHard { $script:w.State = 'Off' }
 function Use-Failure([string]$Where) {
     if ($script:w.Fail[$Where] -gt 0) { $script:w.Fail[$Where]--; throw "$Where boom" }
@@ -128,6 +129,15 @@ $null = Invoke-ShrinkDisk -Credential $cred
 Assert-Equal 'no room: nothing ran' '' ($script:w.Log -join ',')
 Assert-Equal 'no room: no marker written' $false (Test-Leftovers)
 Assert-Equal 'no room: outcome says skipped' $true ($script:ShrinkOutcome -like 'skipped (not enough room*')
+Remove-World
+New-World
+$script:w.MemoryProblem = 'Not enough free memory to start the VM: needs 6656 MB, only 3100 MB free. Close some of them.'
+$null = Invoke-ShrinkDisk -Credential $cred
+Assert-Equal 'no memory: nothing ran' '' ($script:w.Log -join ',')
+Assert-Equal 'no memory: no marker written' $false (Test-Leftovers)
+Assert-Equal 'no memory: clean is untouched' $true (Test-Checkpoint 'clean')
+Assert-Equal 'no memory: outcome says skipped with the numbers' $true ($script:ShrinkOutcome -like 'skipped (*needs 6656 MB, only 3100 MB free*')
+Assert-Equal 'no memory: one warning' 1 @($script:w.Warnings | Where-Object { $_ -like 'Disk shrink skipped, nothing was changed:*3100 MB free*' }).Count
 Remove-World
 New-World
 $script:SkipCompact = $true
@@ -267,6 +277,7 @@ Remove-World
 # ---- 9. Stop-VmGracefully handles Saved and Paused, and warns on the power cut (review pass 7 finding 3)
 . ([scriptblock]::Create((Get-FunctionText 'Stop-VmGracefully', 'Wake-VmForShutdown')))
 function Get-VM { [CmdletBinding()] param($Name) return [pscustomobject]@{ State = $script:w.State } }
+function Assert-HostMemoryForVm { }   # Slice 673 item 5: the real check reads the host's memory; covered in test-refresh-memory.ps1
 function Resume-VM { param($Name) $script:w.Log += 'resume'; $script:w.State = 'Running' }
 function Start-VM { [CmdletBinding()] param($Name) if ($script:w.StartFails) { throw 'cannot restore' }; $script:w.Log += 'start'; $script:w.State = 'Running' }
 function Remove-VMSavedState { param($VMName) $script:w.Log += 'drop-saved'; $script:w.State = 'Off' }
