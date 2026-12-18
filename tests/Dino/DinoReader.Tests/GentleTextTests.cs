@@ -14,6 +14,16 @@ public sealed class GentleTextTests
         "fire", "boil", "boiled", "boiling", "hot pot", "pie", "trapped", "claws", "sharp teeth", "bared teeth", "gnash", "gnashing", "ugly", "frightened", "trembling", "sobs", "sob", "bleed", "hurt",
     ];
 
+    // Owner rule (2026-12-17/18): fire and weapons (knives, daggers, swords) are allowed in a tale when the original tale has them, and a tale is never changed without a named owner rule.
+    // Each entry allows exactly the named word(s) for exactly one book title, nothing broader.
+    private static readonly Dictionary<string, string[]> AllowedByTitle = new()
+    {
+        // Page text: "The Fisherman took out his knife and worked at the lid" (the original tale's knife on the lead lid).
+        ["The Fisherman and the Jinni"] = ["knife"],
+        // Page text: "I'd rather sit by the fire and purr than chase mice" (the old Cat by the hearth in the original tale).
+        ["The Bremen Town Musicians"] = ["fire"],
+    };
+
     private static readonly Regex BannedPattern = new(
         @"\b(" + string.Join("|", Banned.Select(Regex.Escape)) + @")\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
@@ -36,7 +46,8 @@ public sealed class GentleTextTests
     [MemberData(nameof(Stories))]
     public void EveryBundledAndStoreText_HasNoBannedHarmWord(string title, string text)
     {
-        var found = BannedPattern.Matches(text).Select(m => m.Value.ToLowerInvariant()).Distinct().ToList();
+        var found = BannedPattern.Matches(text).Select(m => m.Value.ToLowerInvariant()).Distinct()
+            .Where(word => !(AllowedByTitle.TryGetValue(title, out string[]? allowed) && allowed.Contains(word))).ToList();
 
         Assert.True(found.Count == 0, $"{title} contains: {string.Join(", ", found)}");
     }
