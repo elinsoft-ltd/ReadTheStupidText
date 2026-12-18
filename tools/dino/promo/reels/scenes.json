@@ -1,0 +1,50 @@
+{
+  "comment": "Slice 671 A2: the scenes made of a real app recording (build-scenes.mjs writes compositions/<id>.html from this). Times are seconds on the scene's own clock. A clip is a trimmed, 720x1600, 30 fps copy of a Maestro recording (raw/ is git-ignored; the trim command per clip is in README.md); rate is the playback speed (2 plays 4 s of footage in 2 s). Captions fade in at `at` and out at the next caption's `at` (the last one stays).",
+  "scenes": [
+    {
+      "id": "shelf",
+      "duration": 3,
+      "captions": [],
+      "clips": [{ "src": "assets/video/shelf.mp4", "at": 0, "duration": 3, "rate": 1.5 }]
+    },
+    {
+      "id": "pigs",
+      "duration": 4.5,
+      "captions": [
+        { "at": 0, "html": "Traditional stories <em>tailored</em> for young kids!" },
+        { "at": 2.3, "html": "No one gets <em>harmed!</em>" }
+      ],
+      "clips": [{ "src": "assets/video/pigs.mp4", "at": 0, "duration": 4.5, "rate": 1 }]
+    },
+    {
+      "id": "lion",
+      "duration": 5,
+      "captions": [],
+      "clips": [
+        { "src": "assets/video/lion-a.mp4", "at": 0, "duration": 2, "rate": 2 },
+        { "src": "assets/video/lion-b.mp4", "at": 2, "duration": 3, "rate": 1 }
+      ]
+    },
+    {
+      "id": "jack",
+      "duration": 4,
+      "captions": [{ "at": 0, "html": "Learning a new language? <em>Follow every line</em> as it is read." }],
+      "clips": [{ "src": "assets/video/jack.mp4", "at": 0, "duration": 4, "rate": 1 }]
+    },
+    {
+      "id": "playlist",
+      "duration": 4,
+      "captions": [{ "at": 0, "html": "Play lists for <em>bed time</em> and <em>long journeys</em>" }],
+      "clips": [
+        { "src": "assets/video/playlist-a.mp4", "at": 0, "duration": 2, "rate": 1.5 },
+        { "src": "assets/video/playlist-b.mp4", "at": 2, "duration": 2, "rate": 2 }
+      ]
+    },
+    {
+      "id": "music",
+      "duration": 4,
+      "captions": [{ "at": 0, "html": "Need <em>background music?</em> Select from the list, or use your own" }],
+      "clips": [{ "src": "assets/video/music.mp4", "at": 0, "duration": 4, "rate": 1 }]
+    }
+  ]
+}
