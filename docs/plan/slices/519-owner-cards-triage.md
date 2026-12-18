@@ -35,6 +35,7 @@
 - Live checks: `https://dino.elinsoft.co.uk/privacy` and `https://dinoreader.sirous.uk/privacy` answer 200 with the security headers (Slice 74 line narrowed to the Play Console part). `appstore-submit.yml` has only its two 2026-10-30 failures (no success yet). `APPLE_PROVIDER_TOKEN` is still empty in `worker/campaign-links.ts`. Neither `wrangler.jsonc` nor `wrangler.workers-dev.jsonc` has the `IMAGES` binding (Slice 437 square crop): a Claude task, now tagged `[session]`, outside this slice's Touches.
 - Item 3 (agent-progress-board `sync-docs.mjs` parked-section rule) is a PR in another repo: NOT built tonight, still outstanding. Until it ships, the RTST lines carry the `Parked` marker so they make no card.
 - Item 4 (live `list_open` count after sync) waits for this PR to merge and the sync to run: outstanding.
+- Update 2026-12-18: the "Sonos session" group line now covers 5 portal lines (was 11). The in-app Sonos checks became `[phone]` and a session runs them on the S21's Sonos app; the portal lines wait only for the owner's sign-in to developer.sonos.com (Slice 479 item C1).
 
 #### Not yet verified
 
