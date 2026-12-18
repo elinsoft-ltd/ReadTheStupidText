@@ -15,7 +15,7 @@
   A flow with `# needs: cellular-only` is SKIPPED (it would cut the phone's network); a flow whose appId is not the app's dev package is SKIPPED (the store package is never a target).
   The budget (-Budget minutes, default 10) runs from the first flow, after install, lease and preflight; a flow is stopped (TIMEOUT, its Maestro tree killed) when the time is gone and the flows
   after it are SKIPPED. -Install (and a build it needs), the lease wait (3 minutes) and preflight run outside the budget, each with its own cap.
-  Output: one PASS / FAIL / SKIP / TIMEOUT line per flow and a summary line; a FAIL line shows Maestro's own failing-step lines (JVM WARNING lines dropped) and the paths of the flow's full log (phone-<flow>.log) and its --debug-output folder (debug-<flow>), both in <worktrees>\.tools\maestro-out\phone\.
+  Output: one PASS / FAIL / SKIP / TIMEOUT line per flow and a summary line; a FAIL line shows Maestro's own failing-step lines (JVM WARNING lines dropped) and the paths of the flow's full log (phone-<flow>.log) and its --debug-output folder (debug-<flow>), both in <worktrees>\.tools\maestro-out\phone\; the flow's own main-buffer logcat is saved beside them as phone-<flow>.logcat.txt (Slice 668 item 5).
   A flow whose include or runScript file cannot be resolved (a ${VARIABLE} path, a missing file) is SKIPPED as an unresolved include, since it cannot be checked for steps that cut the network.
   -DryRun prints the plan (flows, refusals, Maestro command lines) and exits 0 before any phone, lease, build or Maestro is touched (the self-test seam).
   Exit: 0 all passed, 1 a flow failed or timed out, 2 no phone, 3 some flows did not run, 4 the phone is leased by someone else, 5 preflight NO-GO, the dev app is missing / not debuggable, or the stay-on setting could not be recorded (then it is left unchanged),
@@ -276,9 +276,21 @@ function Invoke-OneFlow([string]$Maestro, [string]$Phone, $Item) {
     if ($left -le 0) { return [pscustomobject]@{ Outcome = 'SKIP'; Line = (Format-FlowResultLine 'SKIP' $Item.Name 0 'the budget is used up before it started') } }
     Invoke-Adb $Phone @('logcat', '-b', 'main', '-c') | Out-Null   # review 6: only the main buffer; crash and system hold other sessions' evidence
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $run = Invoke-PhoneMaestro $Maestro $Phone $Item.File $left
+    try { $run = Invoke-PhoneMaestro $Maestro $Phone $Item.File $left }
+    finally { Save-FlowLogcat $Phone $Item }   # also when Invoke-PhoneMaestro throws: the next flow's clear would lose it
     $seconds = $sw.Elapsed.TotalSeconds
     return (Get-FlowVerdict $Phone $Item $run $seconds)
+}
+
+# Slice 668 item 5: the next flow clears logcat, so each flow's own main-buffer logcat is kept beside its Maestro log (phone-<flow>.logcat.txt) before that;
+# a failed save prints a WARN line and never changes the flow's verdict.
+function Save-FlowLogcat([string]$Phone, $Item) {
+    $path = Join-Path $script:MaestroOut "phone-$($Item.File.BaseName).logcat.txt"
+    try {
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }   # a failed save never leaves an earlier run's logcat under this name
+        $lines = Join-PmLines (Invoke-Adb $Phone @('logcat', '-b', 'main', '-d'))
+        [IO.File]::WriteAllText($path, $lines, (New-Object Text.UTF8Encoding($false)))
+    } catch { Write-Host "   WARN: could not save the flow's logcat to ${path}: $($_.Exception.Message)" }
 }
 
 # The verdict of a finished Maestro run: timeout, no exit code, exit code, then the expected log markers.
