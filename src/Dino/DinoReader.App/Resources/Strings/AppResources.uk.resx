@@ -1,0 +1,496 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Ukrainian, machine draft, for native review -->
+  <data name="App_Name" xml:space="preserve"><value>Dino: Kids Books &amp; Stories</value></data>
+  <data name="Add_FileSub" xml:space="preserve"><value>.pdf · .docx · .txt</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Скасувати</value></data>
+  <data name="ShelfAudio_Getting" xml:space="preserve"><value>Завантажую звук мовою «{0}» для твоїх книжок</value></data>
+  <data name="ShelfAudio_NoneOne" xml:space="preserve"><value>У книжки «{0}» ще немає звуку мовою «{1}». Її читатимуть зі звуком, щойно він завантажиться.</value></data>
+  <data name="ShelfAudio_NoneMany" xml:space="preserve"><value>У книжки «{0}» та ще {2} ще немає звуку мовою «{1}». Їх читатимуть зі звуком, щойно він завантажиться.</value></data>
+  <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>Чекаю на інтернет…</value></data>
+  <data name="ShelfAudio_Preparing" xml:space="preserve"><value>Готую…</value></data>
+  <data name="ShelfAudio_Failed" xml:space="preserve"><value>Не вдалося завантажити частину звуку мовою «{0}». Dino спробує ще раз пізніше.</value></data>
+  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>Для цієї книжки ще немає звуку цією мовою.</value></data>
+  <data name="Reading_NoSound" xml:space="preserve"><value>У цій частині немає звуку</value></data>
+  <data name="Reading_GettingSound" xml:space="preserve"><value>Завантажую звук мовою «{0}» для твоїх книжок</value></data>
+  <data name="StoryLanguages_Retry" xml:space="preserve"><value>Спробувати ще раз</value></data>
+  <data name="Common_Back" xml:space="preserve"><value>Назад</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Зберегти</value></data>
+  <data name="Common_Done" xml:space="preserve"><value>Готово</value></data>
+  <data name="Common_Continue" xml:space="preserve"><value>Далі</value></data>
+  <data name="Close_Question" xml:space="preserve"><value>Закрити Dino: Kids Books &amp; Stories?</value></data>
+  <data name="Common_Stay" xml:space="preserve"><value>Залишитися</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Закрити</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>Видалити</value></data>
+  <data name="Common_Keep" xml:space="preserve"><value>Залишити</value></data>
+  <data name="Common_Edit" xml:space="preserve"><value>Змінити</value></data>
+  <data name="Gallery_Title" xml:space="preserve"><value>Мої історії</value></data>
+  <data name="Gallery_ForGrownUps" xml:space="preserve"><value>Для дорослих</value></data>
+  <data name="Gallery_AddBook" xml:space="preserve"><value>Додати книжку (для дорослих)</value></data>
+  <data name="Gallery_OpensGateHint" xml:space="preserve"><value>Відкриває вхід для дорослих</value></data>
+  <data name="Gallery_Characters_One" xml:space="preserve"><value>{0} персонаж</value></data>
+  <data name="Gallery_Characters_Other" xml:space="preserve"><value>Персонажів: {0}</value></data>
+  <data name="Gallery_PagesSummary" xml:space="preserve"><value>{0} · змінити порядок, додати, прибрати</value></data>
+  <data name="Gallery_DeleteTitle" xml:space="preserve"><value>Видалити «{0}»?</value></data>
+  <data name="Gallery_PagesRead_One" xml:space="preserve"><value>{0} сторінку прочитано</value></data>
+  <data name="Gallery_PagesRead_Other" xml:space="preserve"><value>Сторінок прочитано: {0}</value></data>
+  <data name="Gallery_CharactersFound_One" xml:space="preserve"><value>Знайдено {0} персонажа</value></data>
+  <data name="Gallery_CharactersFound_Other" xml:space="preserve"><value>Знайдено персонажів: {0}</value></data>
+  <data name="Delete_Body" xml:space="preserve"><value>Її сторінки, малюнки та голоси буде видалено з цього телефона.</value></data>
+  <data name="Delete_FailedTitle" xml:space="preserve"><value>Не вдалося видалити історію</value></data>
+  <data name="Delete_FailedBody" xml:space="preserve"><value>Щось ще використовує її файли. Спробуй ще раз за хвилинку.</value></data>
+  <data name="Gallery_EditStory" xml:space="preserve"><value>Змінити «{0}»</value></data>
+  <data name="Gallery_CastStory" xml:space="preserve"><value>Персонажі історії «{0}»</value></data>
+  <data name="Gallery_DeleteStoryLabel" xml:space="preserve"><value>Видалити «{0}»</value></data>
+  <data name="Gallery_ExportStory" xml:space="preserve"><value>Експортувати історію</value></data>
+  <data name="Gallery_CastButton" xml:space="preserve"><value>Персонажі</value></data>
+  <data name="Store_Title" xml:space="preserve"><value>Крамниця</value></data>
+  <data name="Store_Subtitle" xml:space="preserve"><value>Дібрано й озвучено для Dino</value></data>
+  <data name="Store_Get" xml:space="preserve"><value>Отримати</value></data>
+  <data name="Store_OnShelf" xml:space="preserve"><value>На полиці</value></data>
+  <data name="Store_Tag_New" xml:space="preserve"><value>Новинка</value></data>
+  <data name="Store_Tag_KidsFavourite" xml:space="preserve"><value>Улюблена в малюків</value></data>
+  <data name="Store_Tag_Popular" xml:space="preserve"><value>Популярна</value></data>
+  <data name="Store_LengthMinutes" xml:space="preserve"><value>{0} хв</value></data>
+  <data name="Store_Footer" xml:space="preserve"><value>Безкоштовно й без облікового запису. Нічого про тебе чи твою дитину не надсилається.</value></data>
+  <data name="Store_OfflineTitle" xml:space="preserve"><value>Немає зʼєднання</value></data>
+  <data name="Store_OfflineBody" xml:space="preserve"><value>Крамниці потрібен інтернет. Історії, які вже на полиці, можна читати й без нього.</value></data>
+  <data name="Store_TryAgain" xml:space="preserve"><value>Спробувати ще раз</value></data>
+  <data name="Store_EmptyTitle" xml:space="preserve"><value>Нових історій ще немає</value></data>
+  <data name="Store_EmptyBody" xml:space="preserve"><value>Час від часу зʼявляються нові. Зазирни до нас невдовзі.</value></data>
+  <data name="Store_GetStory" xml:space="preserve"><value>Отримати «{0}»</value></data>
+  <!-- Slice 112: store age and author filters -->
+  <data name="Store_AllAges" xml:space="preserve"><value>Усі віки</value></data>
+  <data name="Store_AgeUpTo5" xml:space="preserve"><value>1–5</value></data>
+  <data name="Store_Age6To9" xml:space="preserve"><value>6–9</value></data>
+  <data name="Store_Author" xml:space="preserve"><value>Автор</value></data>
+  <data name="Store_Anyone" xml:space="preserve"><value>Будь-хто</value></data>
+  <data name="Store_Ages" xml:space="preserve"><value>Вік {0}–{1}</value></data>
+  <data name="Store_AgeSingle" xml:space="preserve"><value>Вік {0}</value></data>
+  <data name="Store_ChipSelected" xml:space="preserve"><value>{0}, вибрано</value></data>
+  <data name="Store_NoMatch" xml:space="preserve"><value>Тут ще немає історій. Спробуй інший вік.</value></data>
+  <data name="Backup_Title" xml:space="preserve"><value>Резервна копія</value></data>
+  <data name="Backup_SaveTitle" xml:space="preserve"><value>Зберегти резервну копію</value></data>
+  <data name="Backup_SaveBody_One" xml:space="preserve"><value>Твоя історія в одному файлі, з її сторінками, малюнками та впорядкованими персонажами. Збережи його на Диску чи у «Файлах» або надішли собі.</value></data>
+  <data name="Backup_SaveBody_Other" xml:space="preserve"><value>Усі історії ({0}) в одному файлі, з їхніми сторінками, малюнками та впорядкованими персонажами. Збережи його на Диску чи у «Файлах» або надішли собі.</value></data>
+  <data name="Backup_SaveButton" xml:space="preserve"><value>Зберегти резервну копію</value></data>
+  <data name="Backup_RestoreTitle" xml:space="preserve"><value>Відновити з резервної копії</value></data>
+  <data name="Backup_RestoreBody" xml:space="preserve"><value>Поверни книжки й записи з файлу. Книжки, що вже є, зберігають свої сторінки й знову отримають записи.</value></data>
+  <data name="Backup_SaveIncludes" xml:space="preserve"><value>Твої записи теж додаються.</value></data>
+  <data name="Backup_Merged" xml:space="preserve"><value>Записи повернуто</value></data>
+  <data name="Recordings_StayHere_Phone" xml:space="preserve"><value>Твої записи залишаються на цьому телефоні, лише для твоєї родини. Dino ніколи їх не завантажує, тож зроби копію сама або сам: Налаштування → Резервна копія.</value></data>
+  <data name="Recordings_StayHere_Tablet" xml:space="preserve"><value>Твої записи залишаються на цьому планшеті, лише для твоєї родини. Dino ніколи їх не завантажує, тож зроби копію сама або сам: Налаштування → Резервна копія.</value></data>
+  <data name="Recordings_StayHere_Device" xml:space="preserve"><value>Твої записи залишаються на цьому комп’ютері, лише для твоєї родини. Dino ніколи їх не завантажує, тож зроби копію сама або сам: Налаштування → Резервна копія.</value></data>
+  <data name="Backup_RestoreButton" xml:space="preserve"><value>Вибрати файл резервної копії</value></data>
+  <data name="Backup_Footer" xml:space="preserve"><value>Файл потрапляє лише туди, куди ти його надішлеш. Dino не зберігає жодної копії в інтернеті.</value></data>
+  <data name="Backup_Restored_One" xml:space="preserve"><value>Відновлено {0} історію</value></data>
+  <data name="Backup_Restored_Other" xml:space="preserve"><value>Відновлено історій: {0}</value></data>
+  <data name="Backup_Added" xml:space="preserve"><value>Додано на полицю</value></data>
+  <data name="Backup_Skipped" xml:space="preserve"><value>Уже є, пропущено</value></data>
+  <data name="Backup_Damaged" xml:space="preserve"><value>Не вдалося прочитати</value></data>
+  <data name="Backup_SeeStories" xml:space="preserve"><value>Переглянути мої історії</value></data>
+  <data name="Backup_Newer" xml:space="preserve"><value>Ця копія створена в новішій версії Dino: Kids Books &amp; Stories. Онови застосунок і спробуй ще раз.</value></data>
+  <data name="Backup_NotABackup" xml:space="preserve"><value>Цей файл не є резервною копією Dino: Kids Books &amp; Stories.</value></data>
+  <data name="Backup_Failed" xml:space="preserve"><value>Не вдалося зробити резервну копію. Спробуй ще раз.</value></data>
+  <data name="Backup_TooLarge" xml:space="preserve"><value>Завеликий для відновлення</value></data>
+  <data name="Backup_SaveSkipped" xml:space="preserve"><value>Не вдалося додати «{0}» до резервної копії.</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Привіт! Якою мовою говоритиме Dino?</value></data>
+  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Для кнопок і слів у застосунку. Пізніше її можна змінити в Налаштуваннях.</value></data>
+  <data name="FirstRun_Continue" xml:space="preserve"><value>Далі</value></data>
+  <data name="FirstBooks_Title" xml:space="preserve"><value>Вибери свої перші книжки</value></data>
+  <data name="FirstBooks_Body" xml:space="preserve"><value>Вибери щонайменше дві. Більше можна взяти в Крамниці будь-коли.</value></data>
+  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Вибери щонайменше дві. Більше є в Крамниці.</value></data>
+  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Вибери 2 книжки, щоб почати</value></data>
+  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Вибери ще 1</value></data>
+  <data name="FirstBooks_Picked" xml:space="preserve"><value>Вибрано: {0} · {1}</value></data>
+  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>Вибрано: {0}</value></data>
+  <data name="FirstBooks_Getting" xml:space="preserve"><value>Завантажую твої книжки…</value></data>
+  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Книжка {0} з {1}</value></data>
+  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Підключися до інтернету, щоб вибрати перші книжки</value></data>
+  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino потрібні дві книжки, щоб почати. Увімкни Wi-Fi або мобільні дані й спробуй ще раз.</value></data>
+  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Книжки не завантажилися повністю</value></data>
+  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Ти зупинив(-ла) список, перш ніж він був готовий. Натисни «Спробувати ще раз», щоб вибрати перші книжки.</value></data>
+  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Не вдалося завантажити книжки</value></data>
+  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Щось пішло не так з нашого боку, а не через твоє зʼєднання. Зачекай хвилинку й спробуй ще раз.</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Крок {0} з {1} · {2}</value></data>
+  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Мова</value></data>
+  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Книжки</value></data>
+  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Слухати</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>Якими мовами читає твоя родина?</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>Мова «{0}» завжди ввімкнена. Додай інші мови, які чує твоя дитина.</value></data>
+  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>Мова «{0}» завжди ввімкнена.</value></data>
+  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Навіщо більше однієї?</value></data>
+  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Багато дітей чують одну мову вдома, а іншу в школі чи в бабусі з дідусем. Кожну книжку читають усіма вибраними мовами, а дитина може перемикатися на кожній сторінці. Вибери до трьох.</value></data>
+  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Мова застосунку · завжди ввімкнена</value></data>
+  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Отримати ці книжки</value></data>
+  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Послухай, як читає Dino</value></data>
+  <data name="Onboarding_ListenBody" xml:space="preserve"><value>У кожного персонажа свій голос, а Dino читає з виразом.</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Пропустити цей крок</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Стань голосом персонажа</value></data>
+  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Запиши репліки персонажа «{0}» на цій сторінці, а тоді послухай сторінку, де «{0}» говориш **ти**. Цей крок можна пропустити.</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Твій голос залишається на цьому телефоні</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Твій голос залишається на цьому планшеті</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Твій голос залишається на цьому комп’ютері</value></data>
+  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Його ніколи не завантажують ні до нас, ні в хмару. Цей пробний запис видаляється, коли налаштування завершено.</value></data>
+  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino попросить доступ до мікрофона.</value></data>
+  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Запиши репліки персонажа «{0}»</value></data>
+  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino потрібен мікрофон, щоб записувати. Дозволити його можна в Налаштуваннях.</value></data>
+  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Відкрити налаштування</value></data>
+  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Продовжити без запису</value></data>
+  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>Репліки персонажа «{0}»</value></data>
+  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>Це ти!</value></data>
+  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>Ось «{0}» з твоїм голосом. Це був лише пробний запис, тож його видалять, коли налаштування завершиться. Записати будь-якого персонажа можна пізніше в меню ••• книжки.</value></data>
+  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · твій голос</value></data>
+  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Послухати ще раз</value></data>
+  <data name="Tour_StartReading" xml:space="preserve"><value>Почати читати</value></data>
+  <data name="Intro_Counter" xml:space="preserve"><value>{0} з {1}</value></data>
+  <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Режим для дорослих</value></data>
+  <data name="Language_Title" xml:space="preserve"><value>Мова</value></data>
+  <data name="Language_Subtitle" xml:space="preserve"><value>Dino читає й перекладає цією мовою</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Налаштування</value></data>
+  <data name="Settings_GroupReading" xml:space="preserve"><value>Читання</value></data>
+  <data name="Settings_GroupPhone" xml:space="preserve"><value>Цей телефон</value></data>
+  <data name="Settings_NewVersion" xml:space="preserve"><value>Нова версія</value></data>
+  <data name="Settings_GroupComputer" xml:space="preserve"><value>Цей комп’ютер</value></data>
+  <data name="Settings_About" xml:space="preserve"><value>Про застосунок і оновлення</value></data>
+  <data name="Settings_On" xml:space="preserve"><value>Так</value></data>
+  <data name="Settings_Off" xml:space="preserve"><value>Ні</value></data>
+  <data name="Settings_BooksAndBuying" xml:space="preserve"><value>Книжки й покупки</value></data>
+  <data name="Settings_Subscription" xml:space="preserve"><value>Підписка</value></data>
+  <data name="Settings_SubYearly" xml:space="preserve"><value>Річна · поновлюється {0}</value></data>
+  <data name="Settings_SubMonthly" xml:space="preserve"><value>Місячна · поновлюється {0}</value></data>
+  <data name="Settings_SubTrial" xml:space="preserve"><value>Безкоштовний пробний період до {0}</value></data>
+  <data name="Settings_SubNone" xml:space="preserve"><value>Без підписки</value></data>
+  <data name="Settings_SubGrace" xml:space="preserve"><value>Проблема з оплатою</value></data>
+  <data name="Settings_RestoreLine_Google" xml:space="preserve"><value>Книжки й підписка, куплені з цим обліковим записом Google</value></data>
+  <data name="Settings_RestoreLine_Apple" xml:space="preserve"><value>Книжки й підписка, куплені з цим Apple ID</value></data>
+  <data name="Settings_RestoreLine_Microsoft" xml:space="preserve"><value>Книжки й підписка, куплені з цим обліковим записом Microsoft</value></data>
+  <data name="Settings_RedeemLine_Google" xml:space="preserve"><value>Подарунковий або промокод Google Play</value></data>
+  <data name="Settings_RedeemLine_Apple" xml:space="preserve"><value>Подарунковий або промокод App Store</value></data>
+  <data name="Settings_RedeemLine_Microsoft" xml:space="preserve"><value>Подарунковий або промокод Microsoft Store</value></data>
+  <data name="Language_PageSub" xml:space="preserve"><value>Налаштування, крамниця й полиця</value></data>
+  <data name="Gallery_GrownUpsTitle" xml:space="preserve"><value>Для дорослих</value></data>
+  <data name="Gallery_GrownUpsSub" xml:space="preserve"><value>Додавай і змінюй книжки</value></data>
+  <!-- Slice 325 part A: the grown-ups' corner's tabs and rail -->
+  <data name="Corner_TabBooks" xml:space="preserve"><value>Книжки</value></data>
+  <!-- Slice 325 part C: the kids' shelf's short title -->
+  <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>Історії</value></data>
+  <data name="Gallery_Reorder" xml:space="preserve"><value>Змінити порядок</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Перетягни книжку на нове місце на полиці.</value></data>
+  <data name="Cover_Waiting" xml:space="preserve"><value>Чекаю на малюнок обкладинки</value></data>
+  <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>Не вдалося зберегти новий порядок</value></data>
+  <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>Щось ще використовує файл. Натисни «Готово», щоб спробувати ще раз, або «Скасувати», щоб залишити старий порядок.</value></data>
+  <data name="Book_ReadNow" xml:space="preserve"><value>Читати зараз</value></data>
+  <data name="Gallery_BookOptions" xml:space="preserve"><value>Дії для «{0}»</value></data>
+  <data name="Book_FromStore" xml:space="preserve"><value>З Крамниці</value></data>
+  <data name="Book_Starter" xml:space="preserve"><value>Перша книжка</value></data>
+  <data name="Book_Own" xml:space="preserve"><value>Твоя книжка</value></data>
+  <data name="Book_EditPages" xml:space="preserve"><value>Змінити сторінки</value></data>
+  <data name="Book_Remove" xml:space="preserve"><value>Прибрати з полиці</value></data>
+  <data name="Book_RemoveTitle" xml:space="preserve"><value>Прибрати «{0}» з полиці?</value></data>
+  <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Її сторінки, малюнки та голоси буде видалено з цього телефона. Її можна буде знову безкоштовно додати з Крамниці.</value></data>
+  <data name="Book_RemoveConfirm" xml:space="preserve"><value>Прибрати</value></data>
+  <data name="Language_Footer" xml:space="preserve"><value>Історію іншою мовою все одно читають її власною мовою, якщо для цієї історії не ввімкнено «Перекласти моєю мовою».</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Тримай натиснутою 3 секунди.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Тримай натиснутою 3 секунди</value></data>
+  <data name="Gallery_CornerTitle" xml:space="preserve"><value>Куточок для дорослих</value></data>
+  <data name="Lock_Locked" xml:space="preserve"><value>Заблоковано</value></data>
+  <data name="Lock_Unlocked" xml:space="preserve"><value>Розблоковано</value></data>
+  <data name="Lock_LockedA11y" xml:space="preserve"><value>Заблоковано. Торкнися, щоб розблокувати.</value></data>
+  <data name="Lock_UnlockedA11y" xml:space="preserve"><value>Розблоковано. Торкнися, щоб заблокувати.</value></data>
+  <data name="Lock_Countdown" xml:space="preserve"><value>Розблоковано · {0} с</value></data>
+  <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Крамниця й Налаштування — для дорослих. Торкнися замка, щоб розблокувати.</value></data>
+  <data name="Lock_LockedAgain" xml:space="preserve"><value>Знову заблоковано: дорослий не торкався екрана 30 секунд.</value></data>
+  <data name="Lock_LockedByHand" xml:space="preserve"><value>Заблоковано.</value></data>
+  <data name="Lock_TapToLock" xml:space="preserve"><value>Торкнися, щоб заблокувати. Заблокується сам через {0} с без дотику дорослого.</value></data>
+  <data name="Gate_KeepHolding" xml:space="preserve"><value>Тримай далі…</value></data>
+  <data name="Gate_Continue" xml:space="preserve"><value>До запитання</value></data>
+  <data name="Gate_WhatIs" xml:space="preserve"><value>Скільки буде</value></data>
+  <data name="Gate_Backspace" xml:space="preserve"><value>Стерти</value></data>
+  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "...Click" strings are the "Tap" strings worded for a desktop window. -->
+  <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Мишею або тримай натиснутим пробіл.</value></data>
+  <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Введи її, а потім натисни Enter</value></data>
+  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Введи її, а потім натисни Enter, або клацни на відповіді</value></data>
+  <data name="Key_Space" xml:space="preserve"><value>Пробіл</value></data>
+  <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
+  <data name="Key_Left" xml:space="preserve"><value>Стрілка вліво</value></data>
+  <data name="Key_Right" xml:space="preserve"><value>Стрілка вправо</value></data>
+  <data name="Key_Esc" xml:space="preserve"><value>Esc</value></data>
+  <!-- Slice 235 part C: the reading speed card's hint on a desktop window (arrow keys change the slider). -->
+  <data name="Speed_SubWindows" xml:space="preserve"><value>Повільніше легше для малюків - стрілки вліво й вправо змінюють швидкість</value></data>
+  <data name="Reading_ReadAgain" xml:space="preserve"><value>Прочитати ще раз</value></data>
+  <data name="Reading_TheEnd" xml:space="preserve"><value>Кінець</value></data>
+  <data name="Gate_SumQuestion" xml:space="preserve"><value>Скільки буде {0} плюс {1}?</value></data>
+  <data name="Story_Language" xml:space="preserve"><value>Мова історії</value></data>
+  <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · визначено</value></data>
+  <data name="Story_Translate" xml:space="preserve"><value>Перекласти моєю мовою</value></data>
+  <!-- Slice 107 -->
+  <data name="Story_TranslateReadsIn" xml:space="preserve"><value>Читає й показує її мовою «{0}»</value></data>
+  <data name="Story_TranslateAndroidOnly" xml:space="preserve"><value>Поки що переклад працює на Android</value></data>
+  <data name="Story_TranslateUnsupportedPair" xml:space="preserve"><value>Переклад мови «{0}» поки що неможливий</value></data>
+  <!-- /Slice 107 -->
+  <!-- Slice 108 -->
+  <!-- /Slice 108 -->
+  <!-- Slice 109 -->
+  <!-- /Slice 109 -->
+  <!-- Slice 110 -->
+  <data name="Book_Title" xml:space="preserve"><value>Ця книжка</value></data>
+  <data name="Book_Back" xml:space="preserve"><value>Назад до історії</value></data>
+  <!-- /Slice 110 -->
+  <!-- Slice 111 -->
+  <data name="Rec_Title" xml:space="preserve"><value>Запис</value></data>
+  <data name="Rec_Stop" xml:space="preserve"><value>Стоп</value></data>
+  <data name="Rec_Start" xml:space="preserve"><value>Записати</value></data>
+  <data name="Rec_Redo" xml:space="preserve"><value>Записати ще раз</value></data>
+  <data name="Rec_UseVoice" xml:space="preserve"><value>Читати моїм голосом</value></data>
+  <data name="Rec_UseVoiceHint" xml:space="preserve"><value>Записано сторінок: {0} з {1}. Решта сторінок читається голосами Dino.</value></data>
+  <data name="Rec_NoMicTitle" xml:space="preserve"><value>Мікрофон вимкнено</value></data>
+  <data name="Rec_NoMic" xml:space="preserve"><value>Дозволь Dino: Kids Books &amp; Stories користуватися мікрофоном у налаштуваннях пристрою й спробуй ще раз.</value></data>
+  <data name="Rec_Failed" xml:space="preserve"><value>Не вдалося записати. Спробуй ще раз.</value></data>
+  <!-- /Slice 111 -->
+  <!-- Slice 279 -->
+  <data name="Record_Title" xml:space="preserve"><value>Запиши свій голос</value></data>
+  <data name="Record_YourVoice" xml:space="preserve"><value>Твій голос</value></data>
+  <data name="Record_NoteRead" xml:space="preserve"><value>Читай уголос слова на кожному екрані.</value></data>
+  <data name="Record_NoteSkip" xml:space="preserve"><value>Пропускай те, що краще залишити Dino.</value></data>
+  <data name="Record_NoteStays" xml:space="preserve"><value>Твій голос залишається на цьому телефоні. Його ніколи не завантажують.</value></data>
+  <data name="Record_NoteStaysDevice" xml:space="preserve"><value>Твій голос залишається на цьому пристрої. Його ніколи не завантажують.</value></data>
+  <data name="Record_ModeCharacter" xml:space="preserve"><value>По одному персонажу</value></data>
+  <data name="Record_ModePage" xml:space="preserve"><value>Цілі сторінки</value></data>
+  <data name="Record_Who" xml:space="preserve"><value>Кого ти запишеш?</value></data>
+  <data name="Record_Storyteller" xml:space="preserve"><value>Оповідач</value></data>
+  <data name="Record_Lines" xml:space="preserve"><value>Реплік: {0}</value></data>
+  <data name="Record_OfCount" xml:space="preserve"><value>{0} з {1}</value></data>
+  <data name="Record_Language" xml:space="preserve"><value>Записувати мовою</value></data>
+  <data name="Record_LanguagePages" xml:space="preserve"><value>{0} з {1}</value></data>
+  <data name="Record_LanguageNone" xml:space="preserve"><value>Поки нічого</value></data>
+  <data name="Record_LanguageRetry" xml:space="preserve"><value>Торкнися, щоб спробувати ще раз</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:англійська,fa:перська,fr:французька,es:іспанська,pt:португальська,zh:китайська,ar:арабська,ru:російська,ja:японська,da:данська,fi:фінська,sv:шведська,nb:норвезька,nl:нідерландська,de:німецька,it:італійська,uk:українська</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,uk:UA</value></data>
+  <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: не вдалося отримати слова.</value></data>
+  <data name="Record_Start" xml:space="preserve"><value>Почати запис</value></data>
+  <data name="Record_LongPages" xml:space="preserve"><value>Довгі сторінки поділено на частини, щоб слова завжди вміщалися на екрані.</value></data>
+  <data name="Record_Says" xml:space="preserve"><value>{0} каже:</value></data>
+  <data name="Record_LineOf" xml:space="preserve"><value>Репліка {0} з {1}</value></data>
+  <data name="Record_PageOf" xml:space="preserve"><value>Сторінка {0} з {1}</value></data>
+  <data name="Record_PagePart" xml:space="preserve"><value>Сторінка {0} з {1} · частина {2} з {3}</value></data>
+  <data name="Record_Skip" xml:space="preserve"><value>Пропустити</value></data>
+  <data name="Record_Next" xml:space="preserve"><value>Далі</value></data>
+  <data name="Record_Finish" xml:space="preserve"><value>Готово</value></data>
+  <data name="Record_Play" xml:space="preserve"><value>Відтворити</value></data>
+  <data name="Record_Playing" xml:space="preserve"><value>Відтворюється</value></data>
+  <data name="Record_Recorded" xml:space="preserve"><value>Записано</value></data>
+  <data name="Record_NewTake" xml:space="preserve"><value>Новий запис</value></data>
+  <data name="Record_OldTake" xml:space="preserve"><value>Старий запис</value></data>
+  <data name="Record_ReplacesRest" xml:space="preserve"><value>Твій запис решти цієї сторінки буде замінено.</value></data>
+  <data name="Record_WiderClipPlays" xml:space="preserve"><value>Тут звучить твій запис цілого речення. Видали його, щоб почути цю частину.</value></data>
+  <data name="Record_KeepOld" xml:space="preserve"><value>Залишити старий</value></data>
+  <data name="Record_UseDino" xml:space="preserve"><value>Використати голос Dino</value></data>
+  <data name="Record_Undo" xml:space="preserve"><value>Скасувати</value></data>
+  <data name="Record_Change" xml:space="preserve"><value>Змінити спосіб запису</value></data>
+  <data name="Record_Listen" xml:space="preserve"><value>Послухати й змінити</value></data>
+  <data name="Record_Rest" xml:space="preserve"><value>Записати решту</value></data>
+  <data name="Record_Again" xml:space="preserve"><value>Записати знову з початку</value></data>
+  <data name="Record_YourRecordings" xml:space="preserve"><value>Твої записи · {0} з {1}</value></data>
+  <data name="Record_LinesRecorded" xml:space="preserve"><value>Записано реплік: {0} з {1}</value></data>
+  <data name="Record_PagesRecorded" xml:space="preserve"><value>Записано сторінок: {0} з {1}</value></data>
+  <data name="Record_RestByDino" xml:space="preserve"><value>Решту читає Dino. Твій голос залишається на цьому телефоні.</value></data>
+  <data name="Record_RestByDinoDevice" xml:space="preserve"><value>Решту читає Dino. Твій голос залишається на цьому пристрої.</value></data>
+  <data name="Record_You" xml:space="preserve"><value>Ти</value></data>
+  <data name="Record_RemoveWarn" xml:space="preserve"><value>Твої записи цієї книжки також буде видалено.</value></data>
+  <data name="Record_SkipKey" xml:space="preserve"><value>Пропустити · S</value></data>
+  <data name="Record_RecordKey" xml:space="preserve"><value>Записати · R</value></data>
+  <data name="Record_NextKey" xml:space="preserve"><value>Далі · →</value></data>
+  <!-- /Slice 279 -->
+  <!-- Slice 113 -->
+  <data name="Cast_Pair" xml:space="preserve"><value>{0}: {1}</value></data>
+  <!-- /Slice 113 -->
+  <!-- Slice 115 -->
+  <data name="Update_Title" xml:space="preserve"><value>Dino потрібне оновлення</value></data>
+  <data name="Update_Body" xml:space="preserve"><value>Попроси дорослого завантажити нову версію. Твої книжки й записи залишаться як є.</value></data>
+  <data name="Update_Button" xml:space="preserve"><value>Оновити Dino</value></data>
+  <data name="Update_OpenTestFlight" xml:space="preserve"><value>Відкрити TestFlight</value></data>
+  <data name="Update_OpenAppStore" xml:space="preserve"><value>Відкрити App Store</value></data>
+  <data name="Version_NewReady" xml:space="preserve"><value>Нова версія готова</value></data>
+  <data name="Version_Title" xml:space="preserve"><value>Версія</value></data>
+  <data name="Usage_Title" xml:space="preserve"><value>Допоможи нам покращити Dino</value></data>
+  <data name="Usage_Helper" xml:space="preserve"><value>Надсилає лічильники на кшталт «закінчено книжку з крамниці». Жодних імен, жодних ідентифікаторів, нічого з того, що ти написав(-ла). Також додає твою країну та приблизний тип пристрою (телефон чи планшет, обсяг памʼяті). Якщо застосунок аварійно закриється, він може надіслати й звіт про збій: саму помилку та короткий технічний журнал, але ніколи нічого з того, що ти читав(-ла) чи писав(-ла).</value></data>
+  <!-- Slice 249: Report a problem -->
+  <data name="ReportProblem_Title" xml:space="preserve"><value>Повідомити про проблему</value></data>
+  <data name="ReportProblem_Explain" xml:space="preserve"><value>Надішли нам нещодавній технічний журнал застосунку, щоб ми побачили, що пішло не так. У ньому перелічено відкриті екрани, натиснуті кнопки й те, що робило читання, а також версію застосунку, приблизний тип пристрою та твою країну. Жодних імен, жодних назв книжок, нічого з того, що хтось написав. Надсилається лише тоді, коли ти натискаєш «Надіслати».</value></data>
+  <data name="ReportProblem_Send" xml:space="preserve"><value>Надіслати</value></data>
+  <data name="ReportProblem_Sending" xml:space="preserve"><value>Надсилаю повідомлення…</value></data>
+  <data name="ReportProblem_Sent" xml:space="preserve"><value>Надіслано.</value></data>
+  <data name="ReportProblem_QuoteCode" xml:space="preserve"><value>Якщо напишеш нам, назви цей код:</value></data>
+  <data name="ReportProblem_Copy" xml:space="preserve"><value>Копіювати</value></data>
+  <data name="ReportProblem_Copied" xml:space="preserve"><value>Скопійовано</value></data>
+  <data name="ReportProblem_Failed" xml:space="preserve"><value>Зараз не вдалося надіслати повідомлення. Воно залишається на цьому телефоні й буде надіслане пізніше, або можна спробувати ще раз.</value></data>
+  <data name="ReportProblem_FailedNotKept" xml:space="preserve"><value>Зараз не вдалося надіслати повідомлення. Можна спробувати ще раз.</value></data>
+  <data name="ReportProblem_TryAgain" xml:space="preserve"><value>Спробувати ще раз</value></data>
+  <data name="Speed_Title" xml:space="preserve"><value>Швидкість читання</value></data>
+  <data name="Speed_Sub" xml:space="preserve"><value>Повільніше легше для малюків</value></data>
+  <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · повільно</value></data>
+  <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
+  <data name="Storyteller_Size" xml:space="preserve"><value>{0} МБ</value></data>
+  <!-- /Slice 115 -->
+  <!-- Slice 78: the page-review wizard -->
+  <data name="Wizard_Next" xml:space="preserve"><value>Далі</value></data>
+  <data name="Wait_Translating" xml:space="preserve"><value>Перекладаю…</value></data>
+  <data name="Wait_WaitingInternet" xml:space="preserve"><value>Чекаю на інтернет</value></data>
+  <data name="Wait_Saving" xml:space="preserve"><value>Зберігаю…</value></data>
+  <data name="Wait_GettingBook" xml:space="preserve"><value>Завантажую книжку…</value></data>
+  <data name="Wait_BackingUp" xml:space="preserve"><value>Роблю резервну копію книжок…</value></data>
+  <data name="Wait_Restoring" xml:space="preserve"><value>Відновлюю книжки…</value></data>
+  <data name="Reading_Mode_PictureOnly" xml:space="preserve"><value>Лише малюнок</value></data>
+  <data name="Reading_Mode_PictureAndText" xml:space="preserve"><value>Малюнок + текст</value></data>
+  <data name="Reading_Mode_TextOnly" xml:space="preserve"><value>Лише текст</value></data>
+  <data name="Reading_Mode_Selected" xml:space="preserve"><value>Вибрано</value></data>
+  <data name="Reading_Play" xml:space="preserve"><value>Відтворити</value></data>
+  <data name="Reading_Pause" xml:space="preserve"><value>Пауза</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>Попереднє речення</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>Наступне речення</value></data>
+  <data name="Reading_Loading" xml:space="preserve"><value>Завантаження…</value></data>
+  <data name="Reading_CouldntRead" xml:space="preserve"><value>Не вдалося прочитати цей текст</value></data>
+  <data name="Reading_ReadFailed" xml:space="preserve"><value>Під час читання щось пішло не так.</value></data>
+  <data name="Reading_LayoutFailed" xml:space="preserve"><value>Не вдалося розмітити цю історію. Поверни екран або змін режим і спробуй ще раз.</value></data>
+  <data name="Reading_PageN" xml:space="preserve"><value>Читається сторінка {0}</value></data>
+  <data name="Settings_AnimalSounds_Title" xml:space="preserve"><value>Звуки тварин</value></data>
+  <data name="Settings_AnimalSounds_Sub" xml:space="preserve"><value>Час від часу тварини кажуть «Хрю!» чи «Бе!» в кожній книжці</value></data>
+  <data name="Wait_DownloadingPack" xml:space="preserve"><value>Завантажую пакет перекладу «{0}»…</value></data>
+  <data name="StoryLanguages_AppLanguage" xml:space="preserve"><value>Мова застосунку</value></data>
+  <data name="StoryLanguages_Full" xml:space="preserve"><value>Ти вибрав(-ла) три. Зніми вибір з однієї, щоб вибрати іншу.</value></data>
+  <data name="StoryLanguages_SettingsTitle" xml:space="preserve"><value>Мови історій</value></data>
+  <data name="StoryLanguages_SettingsLine" xml:space="preserve"><value>Дитина може перемикатися між ними під час читання. До трьох.</value></data>
+  <data name="StoryLanguages_DropTitle" xml:space="preserve"><value>Тепер мова застосунку — {0}</value></data>
+  <data name="StoryLanguages_DropBody" xml:space="preserve"><value>Історії можуть бути щонайбільше трьома мовами. Яку прибрати?</value></data>
+  <data name="StoryLanguages_Remove" xml:space="preserve"><value>Прибрати мову «{0}»</value></data>
+  <data name="StoryLanguages_WasApp" xml:space="preserve"><value>Була мовою застосунку</value></data>
+  <data name="StoryLanguages_ButtonLabel" xml:space="preserve"><value>Мова історії: {0}</value></data>
+  <data name="StoryLanguages_Failed" xml:space="preserve"><value>Не вдалося отримати голос. Торкнися, щоб спробувати ще раз.</value></data>
+  <data name="Reading_GettingBookSound" xml:space="preserve"><value>Завантажую звук мовою «{0}» для цієї книжки · {1}%</value></data>
+  <data name="Reading_NoInternetSound" xml:space="preserve"><value>Немає інтернету, тому звук мовою «{0}» для цієї книжки поки не можна завантажити.</value></data>
+  <data name="Reading_ReadIn" xml:space="preserve"><value>Читається мовою «{0}»</value></data>
+  <data name="Reading_SoundFailed" xml:space="preserve"><value>Не вдалося отримати звук мовою «{0}». Dino скоро спробує ще раз.</value></data>
+  <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>Немає інтернету. Слова все одно видно, а звук зʼявиться, щойно ти будеш онлайн.</value></data>
+  <!-- Slice 181: staged book update wait (source text) -->
+  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Оновлюю твої книжки…</value></data>
+  <!-- /Slice 181 -->
+  <!-- Slice 208 -->
+  <data name="BackCover_StoryBy" xml:space="preserve"><value>Історія від: {0}</value></data>
+  <data name="BackCover_OriginalStoryBy" xml:space="preserve"><value>Оригінальна історія від: {0}</value></data>
+  <data name="BackCover_Traditional" xml:space="preserve"><value>Традиційна казка</value></data>
+  <data name="BackCover_RetoldBy" xml:space="preserve"><value>Для маленьких читачів переказав(-ла): {0}</value></data>
+  <data name="BackCover_Illustration" xml:space="preserve"><value>Ілюстрації: {0}</value></data>
+  <data name="BackCover_Date" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="BackCover_Months" xml:space="preserve"><value>січень|лютий|березень|квітень|травень|червень|липень|серпень|вересень|жовтень|листопад|грудень</value></data>
+  <data name="BackCover_Digits" xml:space="preserve"><value>0123456789</value></data>
+  <data name="BackCover_And" xml:space="preserve"><value>{0} і {1}</value></data>
+  <data name="BackCover_AndWord" xml:space="preserve"><value>і</value></data>
+  <data name="BackCover_List" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="Store_BuyFor" xml:space="preserve"><value>Купити за {0}</value></data>
+  <data name="Store_BuyStory" xml:space="preserve"><value>Купити «{0}» за {1}</value></data>
+  <data name="Store_ConnectToBuy" xml:space="preserve"><value>Підключися до інтернету, щоб купити</value></data>
+  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Цю книжку зараз не можна купити. Спробуй пізніше.</value></data>
+  <data name="Store_Waiting" xml:space="preserve"><value>Чекає на схвалення</value></data>
+  <data name="Error_PaymentRequired" xml:space="preserve"><value>Спершу потрібно купити цю книжку.</value></data>
+  <data name="Error_Server" xml:space="preserve"><value>На сервері щось пішло не так. Спробуй пізніше.</value></data>
+  <data name="Error_TooManyTries" xml:space="preserve"><value>Забагато спроб. Зачекай хвилину й спробуй ще раз.</value></data>
+  <data name="Error_BookGone" xml:space="preserve"><value>Цієї книжки вже немає в Крамниці.</value></data>
+  <data name="Store_Free" xml:space="preserve"><value>Безкоштовно</value></data>
+  <data name="Store_Restoring" xml:space="preserve"><value>Відновлюю…</value></data>
+  <data name="Store_NothingBought_Google" xml:space="preserve"><value>З цим обліковим записом Google ще немає покупок.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Твої безкоштовні книжки чекають на полиці.</value></data>
+  <data name="Store_NothingBought_Apple" xml:space="preserve"><value>З цим Apple ID ще немає покупок.</value></data>
+  <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>З цим обліковим записом Microsoft ще немає покупок.</value></data>
+  <data name="Store_BoughtItAlready" xml:space="preserve"><value>Уже купував(-ла)? Відновити покупки</value></data>
+  <data name="Store_Restored_One" xml:space="preserve"><value>Відновлено 1 книжку. Вона на полиці.</value></data>
+  <data name="Store_Restored_Other" xml:space="preserve"><value>Відновлено книжок: {0}. Вони на полиці.</value></data>
+  <data name="Store_ServerErrorTitle" xml:space="preserve"><value>У Крамниці проблема</value></data>
+  <data name="Store_RestorePurchases" xml:space="preserve"><value>Відновити покупки</value></data>
+  <data name="Store_RedeemCode" xml:space="preserve"><value>Активувати код</value></data>
+  <data name="Store_BuyFailed" xml:space="preserve"><value>Покупка не вдалася. Спробуй ще раз.</value></data>
+  <data name="Store_Unreachable" xml:space="preserve"><value>Не вдалося зʼєднатися з крамницею. Спробуй ще раз.</value></data>
+  <data name="Store_ManageFailed" xml:space="preserve"><value>Не вдалося відкрити налаштування підписки. Спробуй ще раз.</value></data>
+  <data name="Store_FooterPaid" xml:space="preserve"><value>Деякі книжки коштують небагато. Їх купують через твій обліковий запис магазину застосунків, і до нас нічого про тебе чи твою дитину не надсилається.</value></data>
+  <data name="Wait_BuyingBook" xml:space="preserve"><value>Чекаю на магазин застосунків…</value></data>
+  <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Перевіряю твої покупки…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Перевіряю ціни…</value></data>
+  <data name="Sub_Title" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="Sub_Line" xml:space="preserve"><value>Відкрий усі книжки, поки підписка діє. Книжки, які ти купуєш, залишаються твоїми назавжди.</value></data>
+  <data name="Sub_Monthly" xml:space="preserve"><value>Спробуй безкоштовно, потім {0} на місяць</value></data>
+  <data name="Sub_Yearly" xml:space="preserve"><value>Спробуй безкоштовно, потім {0} на рік</value></data>
+  <data name="Sub_Terms" xml:space="preserve"><value>7 днів безкоштовно для нових підписників. Потім підписка сама поновлюється щомісяця або щороку за вказаною ціною, доки ти не скасуєш її в обліковому записі магазину застосунків. Скасувати можна будь-коли.</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Умови використання</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Політика конфіденційності</value></data>
+  <data name="Sub_Manage" xml:space="preserve"><value>Керувати підпискою</value></data>
+  <data name="Sub_Active" xml:space="preserve"><value>Ти підписаний(-а). Усі книжки відкрито.</value></data>
+  <data name="Sub_Again" xml:space="preserve"><value>Підписатися знову</value></data>
+  <data name="Sub_BuyThis" xml:space="preserve"><value>Купити цю книжку</value></data>
+  <data name="Sub_Locked" xml:space="preserve"><value>Заблоковано: підписка закінчилася</value></data>
+  <data name="Sub_Save" xml:space="preserve"><value>Економія {0}%</value></data>
+  <data name="Sub_YearlyPlain" xml:space="preserve"><value>{0} на рік</value></data>
+  <data name="Sub_MonthlyPlain" xml:space="preserve"><value>{0} на місяць</value></data>
+  <data name="Sub_TermsNoTrial" xml:space="preserve"><value>Підписка сама поновлюється щомісяця або щороку за вказаною ціною, доки ти не скасуєш її в обліковому записі магазину застосунків. Скасувати можна будь-коли.</value></data>
+  <data name="Sub_StateTrialYearly" xml:space="preserve"><value>Безкоштовний пробний період до {0}. Потім {1} на рік, якщо ти не скасуєш раніше.</value></data>
+  <data name="Sub_StateTrialMonthly" xml:space="preserve"><value>Безкоштовний пробний період до {0}. Потім {1} на місяць, якщо ти не скасуєш раніше.</value></data>
+  <data name="Sub_StateRenewsYearly" xml:space="preserve"><value>Річний план · поновлюється {0}.</value></data>
+  <data name="Sub_StateRenewsMonthly" xml:space="preserve"><value>Місячний план · поновлюється {0}.</value></data>
+  <data name="Store_Included" xml:space="preserve"><value>Входить у підписку</value></data>
+  <data name="Sub_GraceTitle" xml:space="preserve"><value>Оплата не пройшла</value></data>
+  <data name="Sub_GraceBody_Google" xml:space="preserve"><value>Усі книжки залишаються відкритими до {0}, поки Google Play повторює спроби. Перевір спосіб оплати, щоб їх не втратити.</value></data>
+  <data name="Sub_GraceBody_Apple" xml:space="preserve"><value>Усі книжки залишаються відкритими до {0}, поки App Store повторює спроби. Перевір спосіб оплати, щоб їх не втратити.</value></data>
+  <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Усі книжки залишаються відкритими до {0}, поки Microsoft Store повторює спроби. Перевір спосіб оплати, щоб їх не втратити.</value></data>
+  <data name="Sub_FixPayment" xml:space="preserve"><value>Виправити оплату</value></data>
+  <data name="Sub_EndedTitle" xml:space="preserve"><value>Твоя підписка закінчилася</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 книжку на твоїй полиці заблоковано, і дитина її не бачить. Підпишися знову або купи ту, яку хочеш залишити.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Книжок на твоїй полиці, які заблоковано й які дитина не бачить: {0}. Підпишися знову або купи ті, які хочеш залишити.</value></data>
+  <data name="Sub_BannerTitle" xml:space="preserve"><value>Твоя підписка закінчилася</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Заблоковано книжок: {0}. Дитина їх не бачить. Підпишися знову або купи ті, які хочеш залишити.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 книжку заблоковано. Дитина її не бачить. Підпишися знову або купи ту, яку хочеш залишити.</value></data>
+  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>Надходить ще 1 книжка</value></data>
+  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>Надходить ще книжок: {0}</value></data>
+  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>Завантажую звук для твоїх книжок</value></data>
+  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>Деякі книжки не вдалося завантажити</value></data>
+  <data name="Sub_BannerPlans" xml:space="preserve"><value>Переглянути плани в Крамниці</value></data>
+  <data name="Sub_BuyPrice" xml:space="preserve"><value>Купити · {0}</value></data>
+  <data name="Sub_OfflineTitle" xml:space="preserve"><value>Не вдалося перевірити підписку</value></data>
+  <data name="Sub_OfflineBody" xml:space="preserve"><value>Немає інтернету. Книжки за підпискою залишаються відкритими до {0}, тобто 3 дні після останньої дати, яку повідомив магазин застосунків. Підключися, щоб вони не закрилися.</value></data>
+  <data name="Backup_Missing" xml:space="preserve"><value>Книжки, які треба повернути з магазину</value></data>
+  <data name="Backup_MissingNote" xml:space="preserve"><value>Безкоштовні книжки повертаються самі. Для книжки, яку ти купив(-ла), натисни «Відновити покупки» в Крамниці, а потім знову відновлення з цієї резервної копії.</value></data>
+  <data name="Backup_MissingNoteStore" xml:space="preserve"><value>Безкоштовні книжки, які ще є в магазині, повертаються самі. Книжка, якої магазин більше не показує, не повертається, але її записи залишаються у файлі резервної копії. Для книжки, яку ти купив(-ла), натисни «Відновити покупки» в Крамниці, а потім знову відновлення з цієї резервної копії.</value></data>
+  <data name="Backup_SaveBodyState_One" xml:space="preserve"><value>Записи й налаштування твоєї історії в одному файлі. Сама книжка повертається з магазину. Збережи його на Диску чи у «Файлах» або надішли собі.</value></data>
+  <data name="Backup_SaveBodyState_Other" xml:space="preserve"><value>Записи й налаштування всіх історій ({0}) в одному файлі. Самі книжки повертаються з магазину. Збережи його на Диску чи у «Файлах» або надішли собі.</value></data>
+  <data name="Backup_RestoreBodyState" xml:space="preserve"><value>Поверни записи й налаштування з файлу та знову завантаж книжки з магазину. Для книжок, які ти купив(-ла), спершу потрібно натиснути «Відновити покупки».</value></data>
+  <!-- Slice 438: the Link screen Sonos opens (SonosLinkPage). Machine drafts in the other languages, for native review. -->
+  <data name="SonosLink_Opened" xml:space="preserve"><value>Застосунок Dino · відкрито зі Sonos</value></data>
+  <data name="SonosLink_Title" xml:space="preserve"><value>Слухай історії Dino на своєму Sonos</value></data>
+  <data name="SonosLink_Body" xml:space="preserve"><value>Sonos попросив підключитися до Dino. Вибери мову, якою слухати історії. Пізніше її можна змінити в Sonos або тут.</value></data>
+  <data name="SonosLink_Note" xml:space="preserve"><value>Dino зберігає для твоєї домівки Sonos дві речі: цю мову історій і твою підписку. Нічого про твою дитину.</value></data>
+  <data name="SonosLink_Connect" xml:space="preserve"><value>Підключити до Sonos</value></data>
+  <data name="SonosLink_Connecting" xml:space="preserve"><value>Підключаю до Sonos…</value></data>
+  <data name="SonosLink_Failed" xml:space="preserve"><value>Dino не вдалося зʼєднатися зі своїм сервером. Перевір інтернет і спробуй ще раз.</value></data>
+  <data name="SonosLink_Expired" xml:space="preserve"><value>Це посилання застаріло. Почни знову із застосунку Sonos.</value></data>
+  <data name="SonosLink_Busy" xml:space="preserve"><value>Крамниця Dino зараз зайнята. Спробуй ще раз за мить.</value></data>
+  <data name="SonosLink_TryAgain" xml:space="preserve"><value>Спробувати ще раз</value></data>
+  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Підключено, але в Sonos звучатимуть лише безкоштовні книжки. Dino не зміг підтвердити твою підписку. Відкрий Dino знову, коли вона діятиме, і платні книжки теж зʼявляться.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>НОВИНКА</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Є нова книжка!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Нових книжок: {0}!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Щойно зʼявилися в Крамниці Dino.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Подивитися в Крамниці</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Подивитися в Крамниці</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Назад до книжок</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>ще</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>У Крамниці</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Новинка: {0}. Відкриває замок для дорослих, а потім Крамницю.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>Ще нових книжок: {0}. Відкриває замок для дорослих, а потім Крамницю.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Нові книжки</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Щойно зʼявилися</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Усі книжки</value></data>
+</root>

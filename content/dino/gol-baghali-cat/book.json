@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "5cc5d42c940d4da882d236116fa8e55f",
   "title": "Golbaghali Kitten",
-  "version": 3,
+  "version": 4,
   "ageMin": 2,
   "ageMax": 5,
   "author": "Ashkan Sirous",
@@ -43,6 +43,7 @@
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
+    "uk": "Книжка з картинками від Dino: Kids Books & Stories",
     "zh": "Dino: Kids Books & Stories绘本"
   },
   "storyBy": "traditional",
@@ -90,6 +91,9 @@
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
+    },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
     }
@@ -110,6 +114,7 @@
     "pt": "Com agradecimento a Soudabeh Salem, que compôs a música desta antiga cantiga e a levou ao coração das crianças. Ouça a sua canção: procure por “Ye Gorbe Bud”.",
     "ru": "Спасибо Судабе Салем, которая сочинила музыку к этой старой песенке-потешке и донесла её до сердец детей. Послушайте её песню: найдите «Ye Gorbe Bud».",
     "sv": "Tack till Soudabeh Salem, som komponerade musiken till den här gamla ramsan och förde den till barnens hjärtan. Lyssna på hennes sång: sök efter ”Ye Gorbe Bud”.",
+    "uk": "Дякуємо Судабе Салем, яка написала музику до цієї старої пісеньки-віршика й подарувала її дитячим серцям. Послухайте її пісню: знайдіть «Ye Gorbe Bud».",
     "zh": "感谢苏达贝·萨勒姆，她为这首古老的童谣谱了曲，把它送进了孩子们的心里。快去听听她的歌：搜索“Ye Gorbe Bud”。"
   },
   "schema": {
@@ -173,6 +178,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -198,6 +207,7 @@
     "pt": "A gatinha Golbaghali sai para a vendinha no fim do beco com seus sapatos brancos e brilhantes, e no caminho eles vão mudando de cor, numa história de cantar junto para os bem pequenininhos.",
     "ru": "Кошечка Гольбагали идёт в лавку в конце переулка в своих блестящих белых туфельках, и по дороге они то и дело меняют цвет, в сказке-песенке для самых маленьких.",
     "sv": "Kattungen Golbaghali går till affären längst ner i gränden i sina blanka vita skor, och på vägen byter de färg om och om igen, i en sjung-med-saga för de allra minsta.",
+    "uk": "Киця Гольбагалі йде до крамнички в кінці завулка у своїх блискучих білих черевичках, і дорогою вони раз по раз змінюють колір, у пісеньці-казці, яку можна співати разом, для найменших слухачів.",
     "zh": "小猫戈尔巴佳莉穿着亮晶晶的白鞋子去巷子尽头的小店，一路上鞋子一次又一次变了颜色，这是一个可以和最小的孩子一起唱的故事。"
   }
 }

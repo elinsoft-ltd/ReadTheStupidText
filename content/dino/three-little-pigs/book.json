@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "966400017c494fb5b045786f53852c9e",
   "title": "The Three Little Pigs",
-  "version": 27,
+  "version": 28,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -57,7 +57,7 @@
     "Pop": "Pig",
     "Pim": "Pig"
   },
-  "contentHash": "ee9d6c98c06f3a26d9555e87258187554bdcf9bd4ae5420ac211c3b7dea545cd",
+  "contentHash": "be05682d1876add0fff409ad91db61dafd7cfcc68b139babbc48898f8ee5d29a",
   "creditsByLanguage": {
     "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",
     "da": "Genfortalt folkeeventyr · frit at dele",
@@ -73,6 +73,7 @@
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
+    "uk": "Переказ народної казки · можна вільно ділитися",
     "zh": "传统故事新编 · 可自由分享"
   },
   "storyBy": "traditional",
@@ -119,6 +120,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -186,6 +190,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -211,6 +219,7 @@
     "pt": "Três porquinhos constroem cada um a sua casa, uma de palha, uma de gravetos e uma de tijolos, e então chega um Lobo que sopra e bufa.",
     "ru": "Три поросёнка строят каждый свой домик, из соломы, из веточек и из кирпичей, а потом приходит Волк, который дует и дует.",
     "sv": "Tre små grisar bygger varsitt hus, ett av halm, ett av pinnar och ett av tegel, och sedan kommer en Varg som blåser och pustar.",
+    "uk": "Троє поросяток будують собі по хатці: одну із соломи, одну з патиків і одну з цегли, а потім приходить Вовк і дме та пирхає.",
     "zh": "三只小猪各自盖了一座房子，一座用稻草，一座用树枝，一座用砖头，接着来了一只呼呼吹气的大灰狼。"
   }
 }
