@@ -63,6 +63,7 @@
     "fa": "قصهٔ سنتی بازگویی‌شده · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu kansansatu · vapaasti jaettavissa",
     "fr": "Conte traditionnel raconté à nouveau · libre de partage",
+    "it": "Fiaba tradizionale raccontata di nuovo · libera da condividere",
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
@@ -74,20 +75,61 @@
   "storyBy": "traditional",
   "retold": true,
   "namesByLanguage": {
-    "ar": { "Ashkan Sirous": "أشكان سيروس" },
-    "da": { "Ashkan Sirous": "Ashkan Sirous" },
-    "de": { "Ashkan Sirous": "Ashkan Sirous" },
-    "es": { "Ashkan Sirous": "Ashkan Sirous" },
-    "fa": { "Ashkan Sirous": "اشکان سیروس" },
-    "fi": { "Ashkan Sirous": "Ashkan Sirous" },
-    "fr": { "Ashkan Sirous": "Ashkan Sirous" },
-    "ja": { "Ashkan Sirous": "アシュカン・シルース" },
-    "nb": { "Ashkan Sirous": "Ashkan Sirous" },
-    "nl": { "Ashkan Sirous": "Ashkan Sirous" },
-    "pt": { "Ashkan Sirous": "Ashkan Sirous" },
-    "ru": { "Ashkan Sirous": "Ашкан Сирус" },
-    "sv": { "Ashkan Sirous": "Ashkan Sirous" },
-    "zh": { "Ashkan Sirous": "阿什坎·西鲁斯" }
+    "ar": {
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
+  },
+  "schema": {
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
   },
   "themes": [
     "Fairy tales",
@@ -102,6 +144,7 @@
     "es": "Un pescador viejo y pobre saca del mar una jarra de latón, y de ella sale un genio enorme y muy gruñón. ¿Puede una sola pregunta astuta convertir a un gruñón en un amigo?",
     "fi": "Köyhä vanha kalastaja nostaa merestä messinkiastian, ja siitä tulee ulos valtavan iso ja hyvin äreä henki. Voiko yksi ovela kysymys tehdä äksystä ystävän?",
     "fr": "Un vieux pêcheur pauvre remonte de la mer un vase en cuivre, et il en sort un génie énorme et très grognon. Une seule question maligne peut-elle changer un grognon en ami ?",
+    "it": "Un vecchio pescatore povero tira fuori dal mare una giara di ottone, e ne esce un genio grandissimo e brontolone. Basterà una sola domanda furba per trasformare un brontolone in un amico?",
     "ja": "まずしいおじいさんのりょうしが、うみからしんちゅうのびんをひきあげると、とても大きくて、とてもおこりんぼうのまじんがとびだしてきました。かしこいしつもんひとつで、おこりんぼうをおともだちにできるかな？",
     "nb": "En fattig gammel fisker drar en messingkrukke opp av havet, og ut kommer en kjempestor, veldig gretten ånd. Kan ett lurt spørsmål gjøre en grinebiter til en venn?",
     "nl": "Een arme oude visser haalt een koperen kruik uit zee, en daar komt een reusachtige, heel chagrijnige geest uit. Kan één slimme vraag van een brompot een vriend maken?",
