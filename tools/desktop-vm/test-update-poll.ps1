@@ -12,7 +12,7 @@ $script:failed = 0
 function Assert-Equal([string]$Name, $Expected, $Actual) {
     if ("$Expected" -ne "$Actual") { $script:failed++; [Console]::WriteLine("FAIL: $Name expected [$Expected] got [$Actual]") }
 }
-$names = 'ConvertFrom-JsonSafe', 'Get-UpdatePollVerdict', 'New-RebootedRoundResult', 'Get-UpdateStallLimit','Test-StuckOnSelfRestarts'
+$names = 'ConvertFrom-JsonSafe', 'Get-UpdatePollVerdict', 'New-RebootedRoundResult', 'Get-UpdateStallLimit','Test-StuckOnSelfRestarts', 'Get-UpdateKey', 'Resolve-UpdateFailures', 'Get-ChainBytes'
 $text = foreach ($n in $names) {
     $d = $ast.Find({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $n }, $true)
     if (-not $d) { [Console]::WriteLine("FAIL: $n is not defined in New-TestVm.ps1"); exit 1 }
@@ -48,6 +48,46 @@ Assert-Equal 'rebooted result does not claim an install' $true ($null -eq $r.ins
 Assert-Equal 'one synthetic round is not stuck' $false (Test-StuckOnSelfRestarts -Result $r -PreviousWasSynthetic $false)
 Assert-Equal 'two synthetic rounds in a row are stuck' $true (Test-StuckOnSelfRestarts -Result $r -PreviousWasSynthetic $true)
 Assert-Equal 'a real round after a synthetic one is not stuck' $false (Test-StuckOnSelfRestarts -Result ([pscustomobject]@{ found = 1; installed = 1 }) -PreviousWasSynthetic $true)
+
+# Slice 673 item 7b: a failure that a later round installs is no problem at the end.
+$kbTitle = '2026-12 Security Update (KB5143579) (26300.10251)'
+function New-Round([int]$Round, [string[]]$Failures = @(), [string[]]$Outcomes = @()) { [pscustomobject]@{ Round = $Round; Failures = $Failures; Outcomes = $Outcomes } }
+Assert-Equal 'key: KB number from a failure line' 'KB5143579' (Get-UpdateKey "${kbTitle}: install failed, result code 4, HRESULT 0x80240022")
+Assert-Equal 'key: KB number from an installed title' 'KB5143579' (Get-UpdateKey $kbTitle)
+Assert-Equal 'key: no KB, the title before the first colon' 'Some Driver Update' (Get-UpdateKey 'Some Driver Update: boom: more')
+$res = Resolve-UpdateFailures -Rounds @((New-Round 1 -Failures @("${kbTitle}: install failed, result code 4")), (New-Round 2 -Outcomes @("installed $kbTitle")), (New-Round 3))
+Assert-Equal 'run of 2026-12-18: nothing remains' 0 @($res.Remaining).Count
+Assert-Equal 'run of 2026-12-18: one recovered' 1 @($res.Recovered).Count
+Assert-Equal 'recovered: the KB' 'KB5143579' $res.Recovered[0].Key
+Assert-Equal 'recovered: failed in round' 1 $res.Recovered[0].FailedRound
+Assert-Equal 'recovered: installed in round' 2 $res.Recovered[0].InstalledRound
+$res = Resolve-UpdateFailures -Rounds @((New-Round 1 -Failures @("${kbTitle}: boom")), (New-Round 2 -Outcomes @('installed Another Update (KB1)')))
+Assert-Equal 'never installed: stays' 1 @($res.Remaining).Count
+Assert-Equal 'never installed: nothing recovered' 0 @($res.Recovered).Count
+$res = Resolve-UpdateFailures -Rounds @((New-Round 1 -Outcomes @("installed $kbTitle")), (New-Round 2 -Failures @("${kbTitle}: boom")))
+Assert-Equal 'installed BEFORE it failed: stays' 1 @($res.Remaining).Count
+$res = Resolve-UpdateFailures -Rounds @((New-Round 1 -Failures @("${kbTitle}: boom")), (New-Round 1 -Outcomes @("installed $kbTitle")))
+Assert-Equal 'installed in the SAME round: stays' 1 @($res.Remaining).Count
+$res = Resolve-UpdateFailures -Rounds @((New-Round 1 -Failures @('Some Driver Update: boom')), (New-Round 2 -Outcomes @('installed Some Driver Update')))
+Assert-Equal 'no KB: matched on the title' 0 @($res.Remaining).Count
+$res = Resolve-UpdateFailures -Rounds @((New-Round 1 -Failures @("${kbTitle}: a", 'Other Update (KB2): b')), (New-Round 2 -Outcomes @("installed $kbTitle")))
+Assert-Equal 'two failures, one recovered: the other remains' 'Other Update (KB2): b' (@($res.Remaining) -join '|')
+$res = Resolve-UpdateFailures -Rounds @((New-Round 1 -Failures @("${kbTitle}: a")), (New-Round 2 -Failures @("${kbTitle}: b")), (New-Round 3 -Outcomes @("installed $kbTitle")))
+Assert-Equal 'failed twice, installed in round 3: one info entry, none remaining' '1/0' ("$(@($res.Recovered).Count)/$(@($res.Remaining).Count)")
+Assert-Equal 'no rounds: empty' 0 (@((Resolve-UpdateFailures -Rounds @()).Remaining).Count)
+
+# Slice 673 item 7a: the chain's size is the sum of its files; a pipe once passed the whole chain on as one array and summed the file COUNT (0.0 GB).
+$chainDir = Join-Path ([IO.Path]::GetTempPath()) ("chain-bytes-" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $chainDir | Out-Null
+try {
+    $fa = Join-Path $chainDir 'a.avhdx'; $fb = Join-Path $chainDir 'b.vhdx'
+    [IO.File]::WriteAllBytes($fa, (New-Object byte[] 3000)); [IO.File]::WriteAllBytes($fb, (New-Object byte[] 1000))
+    function Get-DiskChain { return , @($script:chainFiles) }   # the same shape as the real one: one array behind a comma
+    $script:chainFiles = @($fa, $fb)
+    Assert-Equal 'chain of two files: the sum of their bytes' 4000 (Get-ChainBytes)
+    $script:chainFiles = @($fb)
+    Assert-Equal 'chain of one file: its bytes' 1000 (Get-ChainBytes)
+} finally { Remove-Item $chainDir -Recurse -Force -ErrorAction SilentlyContinue }
 
 # Slice 673: the reboot wait must outlast a slow cumulative-update finish, and the stall watch must still end a dead guest first.
 $src = Get-Content (Join-Path $PSScriptRoot 'New-TestVm.ps1') -Raw
