@@ -1,0 +1,250 @@
+{
+  "kind": "Store",
+  "id": "1aa47428a14a45bb9ce7d1935639d874",
+  "title": "Ali Cogia and the Jar of Olives",
+  "version": 1,
+  "ageMin": 6,
+  "ageMax": 9,
+  "author": "Traditional",
+  "credits": "Retold traditional tale · free to share",
+  "colour": 1,
+  "added": "2026-12-17",
+  "order": 17,
+  "characters": [
+    "Ali Cogia",
+    "Bahram",
+    "Shirin",
+    "King",
+    "Babak",
+    "Tara"
+  ],
+  "cast": [
+    {
+      "name": "Ali Cogia",
+      "voice": "knight",
+      "gender": "Male",
+      "age": "Adult",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Bright"
+      ]
+    },
+    {
+      "name": "Bahram",
+      "voice": "troll",
+      "gender": "Male",
+      "age": "Adult",
+      "being": "Person",
+      "qualities": [
+        "Gruff",
+        "Sly"
+      ]
+    },
+    {
+      "name": "Shirin",
+      "voice": "mummy",
+      "gender": "Female",
+      "age": "Adult",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Soft"
+      ]
+    },
+    {
+      "name": "King",
+      "voice": "bear",
+      "gender": "Male",
+      "age": "Old",
+      "being": "Person",
+      "qualities": [
+        "Warm",
+        "Booming"
+      ]
+    },
+    {
+      "name": "Babak",
+      "voice": "piglet",
+      "gender": "Male",
+      "age": "Child",
+      "being": "Person",
+      "qualities": [
+        "Bright",
+        "Bold"
+      ]
+    },
+    {
+      "name": "Tara",
+      "voice": "bunny",
+      "gender": "Female",
+      "age": "Child",
+      "being": "Person",
+      "qualities": [
+        "Bright",
+        "Bouncy"
+      ]
+    }
+  ],
+  "notAnimals": [
+    "Ali Cogia",
+    "Bahram",
+    "Shirin",
+    "King",
+    "Babak",
+    "Tara"
+  ],
+  "creditsByLanguage": {
+    "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",
+    "da": "Genfortalt folkeeventyr · frit at dele",
+    "de": "Nacherzähltes Volksmärchen · frei zum Teilen",
+    "es": "Cuento tradicional recontado · libre para compartir",
+    "fa": "قصهٔ سنتی بازگویی‌شده · آزاد برای اشتراک‌گذاری",
+    "fi": "Uudelleen kerrottu kansansatu · vapaasti jaettavissa",
+    "fr": "Conte traditionnel raconté à nouveau · libre de partage",
+    "it": "Fiaba tradizionale raccontata di nuovo · libera da condividere",
+    "ja": "昔話の語りなおし · 自由に共有できます",
+    "nb": "Gjenfortalt folkeeventyr · fri til å dele",
+    "nl": "Navertelde volksvertelling · vrij te delen",
+    "pt": "Conto tradicional recontado · livre para compartilhar",
+    "ru": "Пересказ народной сказки · можно свободно делиться",
+    "sv": "Återberättad folksaga · fri att dela",
+    "zh": "传统故事新编 · 可自由分享"
+  },
+  "storyBy": "traditional",
+  "retold": true,
+  "namesByLanguage": {
+    "ar": {
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
+  },
+  "schema": {
+    "ar": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "da": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "de": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "en": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "es": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fi": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fr": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ja": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nb": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "pt": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ru": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "sv": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "zh": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
+  },
+  "themes": [
+    "Fairy tales"
+  ],
+  "blurbs": {
+    "en": "Ali Cogia hides his gold under the olives in a jar and leaves it with a friend for seven years; when the friend swaps the olives, a clever boy playing judges in the moonlight works out what happened.",
+    "fa": "خواجه عَلی طلاهاش رو زیر زیتونای یه خُمره قایم می‌کنه و هفت سال می‌سپرَدش دستِ یه دوست؛ وقتی دوستش زیتونا رو عوض می‌کنه، یه پسر باهوش که تو مهتاب قاضی‌بازی می‌کنه، می‌فهمه چی شده.",
+    "ar": "يخبّئ علي خواجة ذهبَه تحتَ الزيتونِ في جرّة، ويتركُها عندَ صديقٍ سبعَ سنوات؛ وحين يبدّلُ الصديقُ الزيتون، يكشفُ ولدٌ ذكيٌّ يلعبُ لعبةَ القاضي تحتَ ضوءِ القمرِ ما حدث.",
+    "da": "Ali Cogia gemmer sit guld under oliven i en krukke og lader den stå hos en ven i syv år; da vennen bytter olivenerne ud, finder en klog dreng, der leger dommer i måneskinnet, ud af, hvad der er sket.",
+    "de": "Ali Cogia versteckt sein Gold unter den Oliven in einem Krug und lässt ihn sieben Jahre bei einem Freund; als der Freund die Oliven austauscht, findet ein kluger Junge, der im Mondschein Gericht spielt, heraus, was passiert ist.",
+    "es": "Alí Cogia esconde su oro bajo las aceitunas de una tinaja y se la deja a un amigo durante siete años; cuando el amigo cambia las aceitunas, un niño muy listo que juega a los jueces a la luz de la luna descubre lo que pasó.",
+    "fi": "Ali Cogia piilottaa kultansa ruukkuun oliivien alle ja jättää sen ystävälleen seitsemäksi vuodeksi; kun ystävä vaihtaa oliivit, fiksu poika, joka leikkii kuutamossa tuomaria, keksii, mitä on tapahtunut.",
+    "fr": "Ali Cogia cache son or sous les olives d'une jarre et la confie à un ami pendant sept ans ; quand l'ami change les olives, un garçon malin qui joue au juge au clair de lune découvre ce qui s'est passé.",
+    "it": "Ali Cogia nasconde il suo oro sotto le olive di una giara e la lascia a un amico per sette anni; quando l'amico cambia le olive, un bambino sveglio che gioca al giudice al chiaro di luna scopre cos'è successo.",
+    "ja": "アリ・コジャは、つぼのオリーブのしたにきんかをかくして、ともだちに七ねんあずけます。ともだちがオリーブをいれかえてしまいますが、つきよにさいばんごっこをしていたかしこいおとこのこが、ほんとうのことをみぬきます。",
+    "nb": "Ali Cogia gjemmer gullet sitt under olivene i en krukke og lar den stå hos en venn i sju år; når vennen bytter ut olivene, finner en lur gutt som leker dommer i måneskinnet, ut hva som har skjedd.",
+    "nl": "Ali Cogia verstopt zijn goud onder de olijven in een pot en laat die zeven jaar bij een vriend staan; als de vriend de olijven verwisselt, ontdekt een slimme jongen die in het maanlicht rechtertje speelt wat er is gebeurd.",
+    "pt": "Ali Cogia esconde seu ouro debaixo das azeitonas de um jarro e deixa o jarro com um amigo por sete anos; quando o amigo troca as azeitonas, um menino esperto que brinca de juiz à luz da lua descobre o que aconteceu.",
+    "ru": "Али Коджа прячет золото под оливками в кувшине и оставляет его у друга на семь лет; когда друг подменяет оливки, умный мальчик, играющий в суд при свете луны, догадывается, что случилось.",
+    "sv": "Ali Cogia gömmer sitt guld under oliverna i en kruka och lämnar den hos en vän i sju år; när vännen byter ut oliverna listar en klok pojke, som leker domare i månskenet, ut vad som har hänt.",
+    "zh": "阿里·科吉亚把金子藏在罐子里的橄榄底下，交给朋友保管了七年；朋友偷偷换了橄榄，一个在月光下玩判案游戏的聪明男孩看出了真相。"
+  }
+}
