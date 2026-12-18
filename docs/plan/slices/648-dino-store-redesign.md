@@ -258,10 +258,30 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 **Touches, part B:** `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/StorePage.Plans.cs`, `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/Purchases/SubscriptionCardText.cs`, `src/Dino/DinoReader.Core/SubscriptionCard.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
 **Waits for:** none
 
-- [ ] **B1.** The Dino Plus page (board 5): covers, the headline, 3 benefits, Yearly (Best value) and Monthly with the stores' own prices, Continue, Restore, Redeem a code, the renewal line and the Terms and Privacy links. It uses the existing plans and purchase code unchanged. A plan whose price has not loaded shows a loading state, then Slice 647's "Prices couldn't load" with Try again. `RequestPlans` opens this page; the subscription card's plan pills are replaced by one button that opens it, until part D removes the card.
-- [ ] **B2.** The member badge in the Store header and the member sheet (boards 6, 6a): Plan, Renews on (hidden without a date), Books included (the text "All, and every new one", not a number: `MemberSheet.dc.html`), the manage button named for the platform's store and opening the existing manage link, Close. Trial, grace and payment-problem lines and "Fix payment" show here.
-- [ ] **B3.** "Dino Plus" replaces "Every book, one subscription" in every string and every language the app has. `node tools/dino/check-public-name.mjs` still passes.
-- [ ] **B4.** Tests: the page's states (prices loading, loaded, failed; each plan chosen), the sheet's rows for monthly, yearly, trial, grace, payment problem and no date, on the Android, iOS and Windows purchase paths. One scripted flow opens the page and the sheet on Android and on iOS.
+- [x] **B1.** The Dino Plus page (board 5): covers, the headline, 3 benefits, Yearly (Best value) and Monthly with the stores' own prices, Continue, Restore, Redeem a code, the renewal line and the Terms and Privacy links. It uses the existing plans and purchase code unchanged. A plan whose price has not loaded shows a loading state, then Slice 647's "Prices couldn't load" with Try again. `RequestPlans` opens this page; the subscription card's plan pills are replaced by one button that opens it, until part D removes the card.
+- [x] **B2.** The member badge in the Store header and the member sheet (boards 6, 6a): Plan, Renews on (hidden without a date), Books included (the text "All, and every new one", not a number: `MemberSheet.dc.html`), the manage button named for the platform's store and opening the existing manage link, Close. Trial, grace and payment-problem lines and "Fix payment" show here.
+- [x] **B3.** "Dino Plus" replaces "Every book, one subscription" in every string and every language the app has. `node tools/dino/check-public-name.mjs` still passes.
+- [x] **B4.** Tests: the page's states (prices loading, loaded, failed; each plan chosen), the sheet's rows for monthly, yearly, trial, grace, payment problem and no date, on the Android, iOS and Windows purchase paths. One scripted flow opens the page and the sheet on Android and on iOS. *Built for Android only: the Android flow `.maestro/dino/dino-plus-page.yaml` opens the page and the sheet and PASSED on the S21; the iOS flow and the iOS compile were not run (no Mac), see below.*
+
+*Built (part B):* the Dino Plus page, the member badge and member sheet, the "Dino Plus" strings in every language (`Resources/Strings/Features/DinoPlus.<lang>.resx`, `AppResources.DinoPlus.cs`), the `Store/` folder, the `SubscriptionCard` member rows, the tests `DinoPlusPageTests`, and the flows `dino-plus-page.yaml` (new) and `subscription.yaml` (updated).
+
+*Changed while building (part B):* in `subscription.yaml` the `LapsedLockBadge` step now scrolls UP to the badge; "See plans in the Store" now opens the Dino Plus page, and the flow waits for `StorePlusPage` and goes Back.
+
+*From review (part B):* `## Review` below lists `reviews/648b-high.md` and `reviews/648b-medium.md`; no important finding is left. The AsyncGuard failure found by the checks was fixed: the loading timer in `StorePage.DinoPlus.cs` now goes through `BackgroundWork.Run`.
+
+#### Not yet verified (part B)
+
+- [phone] The whole `subscription` flow needs about 11-12 minutes on the S21, over the 10-minute cap: it ran to the 3x tab-switch repeat after the "See plans" step with no failure; everything after it (child-shelf lock, trial/grace/expired, offline banner, big-shelf, main-stall) was not reached on this build.
+- [cloud] iOS compile and the iOS flows (`dino-plus-page.yaml` on iOS, `subscription`) were not run (no Mac); the CI iOS run does them.
+
+#### Small review findings (not fixed, part B)
+
+- src/Dino/DinoReader.App/StorePage.xaml:422 The Plus page overlay and the member sheet have no Back handling of their own on Android (reviews/648b-high.md #5)
+- src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs:167 `RefreshPlusPage` is longer than 30 lines (reviews/648b-high.md #6)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:540 The "plans shown" count now runs only from `RefreshPlusPage` while the page is open, which changes the funnel number (reviews/648b-high.md #7)
+- src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs:146 A Restore or redeem holding the price read for the whole retry window shows "Prices couldn't load" (reviews/648b-medium.md #1)
+- src/Dino/DinoReader.App/StorePage.Plans.cs:21 `ShowPlansIfRequested` can open the Plus page while the Store is off screen (reviews/648b-medium.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs:117 `ClosePlusPage` does not reset the shown counters, so a close and reopen in one visit counts once (reviews/648b-medium.md #3)
 
 **C. Book page**
 
@@ -337,3 +357,12 @@ Part A findings files (outside the repo): `reviews/s648a-high.md`, `reviews/s648
 - Skipped #1 (`reviews/s648a-medium3.md`): "The 20-language check counts raw keys" - `StoreValidation.cs:189` counts keys before trim and lower-casing; the Worker merges `en` and `EN` (later wins), so two keys that collapse are not flagged and the count can differ by one. Not fixed: small, and Slice 668 item 15 only records the finding; the fix is a builder code change left to this slice's own later pass (open small item).
 - Skipped #2 (`reviews/s648a-medium3.md`): "C# `Trim()` vs JS `trim()`" - `StoreValidation.cs:183` leaves U+FEFF where the Worker's `trim()` strips it, so a BOM-only blurb passes the builder and the Worker drops it. Not fixed: small, only a blurb made of U+FEFF alone is affected, and Slice 668 item 15 only records it (open small item).
 - Skipped #3 (`reviews/s648a-medium3.md`): "The app collapses blurb/title keys with UiLanguage.Resolve (primary" subtag - `StoreCatalog.cs:296` uses `UiLanguage.Resolve` so `pt` and `pt-br` share one key, later wins, while the Worker keeps both. Not fixed: the reviewer called it "Likely intended for unsupported regions", so it is intended unless the owner says otherwise (open small item).
+- Part B review `reviews/648b-high.md`: findings 1 and 2 (important) and 3 and 4 (loading-state, same area) fixed; 5, 6, 7 small, listed and not fixed:
+- Skipped #5 (`reviews/648b-high.md`): "The Plus page overlay and the member sheet have no Back handling of their own: on Android, Back runs `GalleryPage.OnBackButtonPressed`, which sends a grown-up on a non-Books tab to the Books tab (closing the page through `Disappearing`) instead of closing just the page." - small, listed and not fixed in this PR (Back handling, RTL glyph mirroring and column centring stay open small items for part B's later pass).
+- Skipped #6 (`reviews/648b-high.md`): "CLAUDE.md says every method does one thing, 3 to 30 lines." - small (`RefreshPlusPage` is 31 lines); listed, not fixed (open small item).
+- Skipped #7 (`reviews/648b-high.md`): "small src/Dino/DinoReader.App/StorePage.xaml.cs:540 The" - small; it changes what the funnel number means, which the owner must confirm; listed, not fixed (open small item).
+- review read: `reviews/648b-high.md` findings 7/7 "CLAUDE.md says every method does one thing, 3 to 30 lines." Findings 1 to 4 applied; 5 to 7 skipped (above).
+- review read: `reviews/648b-medium.md` findings 3/3 "ShowPlansIfRequested clears the request then dispatches OpenPlusPage" - 0 important; the three small findings are listed and not fixed.
+- Skipped #1 (`reviews/648b-medium.md`): "Restore or redeem holds the price read for the whole retry window" - small, listed in part B's small findings, not fixed in this PR (reason not recorded by the fixer).
+- Skipped #2 (`reviews/648b-medium.md`): "if the Store tab disappears before the dispatch runs" - small, listed in part B's small findings, not fixed in this PR (reason not recorded by the fixer).
+- Skipped #3 (`reviews/648b-medium.md`): "does not reset _monthlyShownCounted/_yearlyShownCounted" - small; the reviewer wrote "Probably intended; confirm"; listed, not fixed.
