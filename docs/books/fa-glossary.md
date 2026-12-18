@@ -16,7 +16,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Sinbad | سَندباد | Sandbād | sinbad-and-the-roc (owner, 2026-11-30: "sandbaad is how it is read in farsi", not Sindbād) |
 | Hasan | حَسَن | Hasan | sinbad-and-the-roc |
 | Roc (the giant bird) | رُخ | Rokh | sinbad-and-the-roc |
-| Baghdad | بَغداد | Baghdād | sinbad-and-the-roc |
+| Baghdad | بَغداد | Baghdād | sinbad-and-the-roc, ali-cogia |
 | Pancake Polly | پُولی پَنکِیکی | Poli Pankeyki | love-from-seagull-island (x-marks-the-treasure still writes it unmarked) |
 | Kathryn | کاتْرین | Kātrin | love-from-seagull-island (x-marks-the-treasure still writes it unmarked) |
 | Golbaghali (the cat) | گُل‌باقالی | Gol-bāghāli | gol-baghali-cat (one word with a zero-width non-joiner, as the cat's name; English spelling "Golbaghali", owner 2026-12-01) |
@@ -46,12 +46,35 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Bremen (the town) | بْرِمِن | Bremen (b-re-men: a sukun on the ب, so the first syllable is "Bre") | bremen-town-musicians (a town musician is «نوازنده‌ی شهر»); never «بِرمِن», which is read "Ber-men" (owner, 2026-12-17) |
 | the Robber (the robber sent back) | دُزده | Dozdeh | bremen-town-musicians |
 | the Captain (of the robbers) | رئیس دزدها | Ra'is-e dozdhā | bremen-town-musicians, as in ali-baba; the Robber calls him «رئیس!» |
+| the Fisherman | ماهیگیر | Māhigir | fisherman-and-jinni |
+| the Jinni | غول | Ghul | fisherman-and-jinni (never «جن», a scary spirit of belief, or «عفریت», Arabic and bookish; Farsi children know a genie as «غول»; "a jinni" in the narration is «یه غول») |
+| the Sultan | سُلطان | Soltān | fisherman-and-jinni |
+| Ali Cogia | خواجه عَلی | Khāje Ali | ali-cogia (Galland's "Cogia" is the Persian «خواجه», the و silent; in Farsi the title comes first, never «عَلی خواجه» (owner, 2026-12-17); always the two words together, no ezafe between them) |
+| Bahram (Ali Cogia's greedy friend) | بَهرام | Bahrām | ali-cogia |
+| Shirin (Bahram's wife) | شیرین | Shirin | ali-cogia |
+| Babak (the boy who plays judge) | بابَک | Bābak | ali-cogia |
+| Tara (the girl, the pretend olive seller) | تارا | Tārā | ali-cogia |
+| the King (in place of the Caliph) | پادشاه | Pādeshāh | ali-cogia |
+| Cairo | قاهِره | Ghāhere | ali-cogia |
+| India | هِند | Hend | ali-cogia |
+| Egypt | مِصر | Mesr | ali-cogia («اَهرامِ مِصر», the pyramids) |
+| the Nile | رودِ نیل | Rud-e Nil | ali-cogia (the river is «رودِ نیل» with its ezafe; «نیل» has no short vowel to mark) |
+| the jar (of olives) | خُمره | Khomre | ali-cogia (spoken ezafe «خُمره‌ی زیتون»; «خُمره‌ت» for "your jar") |
+| Damascus | دَمِشق | Dameshgh | ali-cogia (fatha on the «د», kasra on the «م»; never «دِمَشق» "Demeshgh", owner, 2026-12-17) |
+| Mosul | موصِل | Mosel | ali-cogia |
+| Persia | ایران | Irān | ali-cogia (the plain Farsi name of the country, no vowel mark needed) |
+| the vizier | وزیر | Vazir | ali-cogia (the King's helper; «وزیرش» "his vizier") |
+| the servant | خدمتکار | Khedmatkār | ali-cogia |
+| the inn | کاروان‌سرا | Kārvānsarā | ali-cogia (an old travellers' inn; plain Farsi, never «مسافرخونه» here) |
+| the lamp | چراغ | Cherāgh | ali-cogia |
 
 ## Words
 
 | English | Use | Never | Why |
 |---|---|---|---|
 | sailor | ملوان | بحری | «بحری» is not Farsi (owner, 2026-11-30) |
+| Sir / Your Majesty (address to a king) | قُربان | قربان | the damma on the «ق» gives "ghorbaan" (owner, 2026-12-17) |
+| hurrying, running back ("davoon davoon") | دَوون‌دَوون | دوون‌دوون | the vowel mark on each «د» gives "davoon"; without it the voice reads it wrong (owner, 2026-12-17) |
 | himself / herself (spoken "khodesh") | خودِش | خودش | without the kasra the voice reads "khodash"; it must be "khodesh" (owner, 2026-12-17) |
 | hidden, secret (a place: a lake, a cave) | پنهان («یه دریاچه‌ی پنهان بود») | «قایمکی» («دریاچه‌ی قایمکی») | "we say ye daryacheye penhan bood" (owner, 2026-12-17, fisherman-and-jinni) |
 | Splash! (water, a net thrown in, wading) | «شالاپ» ("shaalaap"; doubled «شالاپ‌شالاپ»), in every book | «شَلَپ» / «شلپ» in any spelling | "everywhere instead of saying شَلَپ you should use Shaalaap" (owner, 2026-12-17) |
@@ -78,4 +101,10 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | vegetable stew | خورش سبزیجات | خورش سبزی | «خورش سبزی» reads as ghormeh sabzi; the owner meant a vegetable stew (destination-seagull-island, 2026-12-15) |
 | Destination ... (a title) | سفر به ... («سفر به جزیره‌ی مُرغای دریایی») | مقصد | «مقصد» is a word a child doesn't say (destination-seagull-island, 2026-12-15) |
 | scrub, rub (washing) | soft bubbly sound words: کف، حُباب، شالاپ («کف کف کف، شالاپ شالاپ شالاپ») | سابید، می‌سابه، سابیدن (any form of سابیدن) | "no! سابید is not cute in farsi! do not use the word" (owner, 2026-12-02, gol-baghali-cat) |
+| clay pot (a jug of mud) | تُنگ، تُنگِ گِلی (with the vowel marks) | an unmarked «تنگ» or «گلی» | unmarked «تنگ» reads tang (narrow) and «گل» reads gol (a flower); it must be tong and gel (fisherman-and-jinni, 2026-12-17) |
+| clay bowl (carrying the fish) | کاسه‌ی گِلی | an unmarked «گلی» | as above (fisherman-and-jinni, 2026-12-17) |
+| lead lid | درِ سُربی | an unmarked «سربی» | unmarked it can read sarbi (fisherman-and-jinni, 2026-12-17) |
+| brass jar (the jinni's jar) | کوزه‌ی مسی («کوزه») | «کوزه‌ی برنجی» | «برنج» is also rice; copper is what Burton's "yellow copper" jar is (fisherman-and-jinni, 2026-12-17) |
+| please (begging) | خواهش می‌کنم | «تو رو خدا» | nothing religious in a book, not even in an everyday phrase (fisherman-and-jinni, 2026-12-17) |
+| idioms and similes | translate by meaning with the phrase a Farsi speaker would say | word-for-word copy of the English | owner, 2026-12-17 |
 | Squawk! (Seagull's call) | «اِسکواک!» (sounds like "Eskwāk"), in every book; three calls keep the line's punctuation: «اِسکواک! اِسکواک! اِسکواک!» or «اِسکواک، اِسکواک، اِسکواک.» | «قاق» (never, in any book) | "I dont like it that we translated Squawk to ghaagh! why not squawk like in english" and "Add a rule in your translation to call it squack allways" (owner, 2026-12-15, destination-seagull-island) |
