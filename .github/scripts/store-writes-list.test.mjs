@@ -53,6 +53,9 @@ test('every script entry with write flags names flags that start with --', () =>
   for (const entry of LIST.scripts) for (const flag of entry.flags ?? []) assert.match(flag, /^--[a-z-]+$/, `${entry.path}: ${flag}`);
 });
 
+// The three line shapes `store-writes-check.mjs` prints; any other stdout (or none) means it crashed or changed.
+const CHECKER_LINE = /^(store-writes list matches|not on the list: \S+ holds |listed but holds no store write: )/;
+
 function checkerPath() {
   const folders = [process.env.CLAUDESKILLS_STORE_GUARD, path.join(homedir(), '.claude', 'skills', 'store-guard'), 'D:\\ClaudeSkills\\skills\\store-guard'];
   return folders.filter(Boolean).map((folder) => path.join(folder, 'store-writes-check.mjs')).find(existsSync) ?? null;
@@ -62,7 +65,12 @@ test('the guard checker finds no unlisted store writer', (t) => {
   const checker = checkerPath();
   if (!checker) return t.skip('store-writes-check.mjs not found (ClaudeSkills is not installed here); run it where it is');
   const run = spawnSync(process.execPath, [checker, REPO], { encoding: 'utf8' });
-  const open = run.stdout.split('\n').filter(Boolean).filter((line) => {
+  assert.equal(run.error, undefined, `the checker did not start: ${run.error}`);
+  assert.notEqual(run.status, null, `the checker was stopped by signal ${run.signal}`);
+  const lines = (run.stdout ?? '').split('\n').filter(Boolean);
+  const unknown = lines.filter((line) => !CHECKER_LINE.test(line));
+  assert.ok(lines.length > 0 && unknown.length === 0, `the checker crashed or changed its output (exit ${run.status}); unrecognised lines: ${unknown.join(' | ')}\nstderr: ${run.stderr}`);
+  const open = lines.filter((line) => {
     if (line.startsWith('store-writes list matches')) return false;
     const file = line.replace(/^not on the list: (\S+) holds .*$/, '$1').replace(/^listed but holds no store write: /, '');
     return !(file in NOT_WRITERS && line.startsWith('not on the list')) && !(file in WRITES_BY_CALL && line.startsWith('listed but'));
