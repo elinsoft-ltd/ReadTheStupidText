@@ -31,6 +31,7 @@
 5. Accepted assumptions: pull request #2200 (Slice 664 part A, Italian) merges as it is and Italian moves with the other books; store-listing and marketing pictures stay in the public repo.
 
 6. The plan as written (parts A to F, the design below and the planning session's own choices) is accepted. (owner, 2026-12-18, after reading the plan summary: "ok, agree with the plan. ship it")
+7. Parts B to F are built by the wave loop (`run-all-waves`), not by the planning chat. (owner, 2026-12-18: "yes, let the waves build it.") Two steps stay with the owner: the read-only bucket key for part C (Cloudflare dashboard), and the go for the history erase in part F, given in the owner's own message that turn.
 
 **Design (decided by the planning session, 2026-12-18; accepted by the owner in decision 6):**
 - Private repo `elinsoft-ltd/dino-content`. Its tree is the `content/dino` tree: every `.json` and `.md` file at the same relative path (audio `manifest.json` files included), plus one `files.json` per book listing each binary file (`path`, `sha256`, `size`). Binary files are ignored by its `.gitignore`.
