@@ -102,6 +102,7 @@
     "fa": "قصهٔ سنتی بازگویی‌شده · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu kansansatu · vapaasti jaettavissa",
     "fr": "Conte traditionnel raconté à nouveau · libre de partage",
+    "it": "Fiaba tradizionale raccontata di nuovo · libera da condividere",
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
@@ -113,20 +114,61 @@
   "storyBy": "traditional",
   "retold": true,
   "namesByLanguage": {
-    "ar": { "Ashkan Sirous": "أشكان سيروس" },
-    "da": { "Ashkan Sirous": "Ashkan Sirous" },
-    "de": { "Ashkan Sirous": "Ashkan Sirous" },
-    "es": { "Ashkan Sirous": "Ashkan Sirous" },
-    "fa": { "Ashkan Sirous": "اشکان سیروس" },
-    "fi": { "Ashkan Sirous": "Ashkan Sirous" },
-    "fr": { "Ashkan Sirous": "Ashkan Sirous" },
-    "ja": { "Ashkan Sirous": "アシュカン・シルース" },
-    "nb": { "Ashkan Sirous": "Ashkan Sirous" },
-    "nl": { "Ashkan Sirous": "Ashkan Sirous" },
-    "pt": { "Ashkan Sirous": "Ashkan Sirous" },
-    "ru": { "Ashkan Sirous": "Ашкан Сирус" },
-    "sv": { "Ashkan Sirous": "Ashkan Sirous" },
-    "zh": { "Ashkan Sirous": "阿什坎·西鲁斯" }
+    "ar": {
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
+  },
+  "schema": {
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
   },
   "themes": [
     "Fairy tales"
@@ -140,6 +182,7 @@
     "es": "Alí Cogia esconde su oro bajo las aceitunas de una tinaja y se la deja a un amigo durante siete años; cuando el amigo cambia las aceitunas, un niño muy listo que juega a los jueces a la luz de la luna descubre lo que pasó.",
     "fi": "Ali Cogia piilottaa kultansa ruukkuun oliivien alle ja jättää sen ystävälleen seitsemäksi vuodeksi; kun ystävä vaihtaa oliivit, fiksu poika, joka leikkii kuutamossa tuomaria, keksii, mitä on tapahtunut.",
     "fr": "Ali Cogia cache son or sous les olives d'une jarre et la confie à un ami pendant sept ans ; quand l'ami change les olives, un garçon malin qui joue au juge au clair de lune découvre ce qui s'est passé.",
+    "it": "Ali Cogia nasconde il suo oro sotto le olive di una giara e la lascia a un amico per sette anni; quando l'amico cambia le olive, un bambino sveglio che gioca al giudice al chiaro di luna scopre cos'è successo.",
     "ja": "アリ・コジャは、つぼのオリーブのしたにきんかをかくして、ともだちに七ねんあずけます。ともだちがオリーブをいれかえてしまいますが、つきよにさいばんごっこをしていたかしこいおとこのこが、ほんとうのことをみぬきます。",
     "nb": "Ali Cogia gjemmer gullet sitt under olivene i en krukke og lar den stå hos en venn i sju år; når vennen bytter ut olivene, finner en lur gutt som leker dommer i måneskinnet, ut hva som har skjedd.",
     "nl": "Ali Cogia verstopt zijn goud onder de olijven in een pot en laat die zeven jaar bij een vriend staan; als de vriend de olijven verwisselt, ontdekt een slimme jongen die in het maanlicht rechtertje speelt wat er is gebeurd.",

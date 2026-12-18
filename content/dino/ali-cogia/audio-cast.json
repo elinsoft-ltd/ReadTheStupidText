@@ -29,5 +29,27 @@
       "voice": "Cleo",
       "style": "a young, bright, bouncy little girl's voice for young children"
     }
+  },
+  "audioPacks": {
+    "fa": {
+      "version": 1,
+      "hash": "0c567d401dcaeabb327ff9b47aabb19c65c26853bd79f22d798b741d49e18817",
+      "bytes": 3080457,
+      "listenSeconds": 491,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "it": {
+      "version": 1,
+      "hash": "7a740b079228dfd4864bd4beafa7d2a28122c6304a6900eede4da82b8d148534",
+      "bytes": 3071547,
+      "listenSeconds": 492,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    }
   }
 }
