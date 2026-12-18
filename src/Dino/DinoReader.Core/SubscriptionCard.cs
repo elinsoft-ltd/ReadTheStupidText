@@ -180,6 +180,92 @@ public static class SettingsSubscription
     };
 }
 
+/// <summary>The price of one plan on the Dino Plus page (Slice 648b): a plan whose store price has not come yet is Loading, then Failed once the read gave up.</summary>
+public enum DinoPlusPrice
+{
+    Loading,
+    Ready,
+    Failed,
+}
+
+/// <summary>The two plans the Dino Plus page offers.</summary>
+public enum DinoPlusPlan
+{
+    Yearly,
+    Monthly,
+}
+
+/// <summary>What the Dino Plus page shows: each plan's price state, the plan Continue buys (null while no plan is priced) and whether the renewal line and links show.</summary>
+public sealed record DinoPlusPagePlan(DinoPlusPrice Yearly, DinoPlusPrice Monthly, DinoPlusPlan? Selected, bool CanContinue, bool ShowTerms, bool PlansHaveTrial, int? SaveTag)
+{
+    /// <summary>Every plan failed: the page shows "Prices couldn't load" with Try again instead of the plans.</summary>
+    public bool AllFailed => Yearly == DinoPlusPrice.Failed && Monthly == DinoPlusPrice.Failed;
+}
+
+/// <summary>Pure rules of the Dino Plus page (board 5, Slice 648b); it reuses <see cref="SubscriptionCard"/> for the offer, so the trial wording and the save tag stay what the card had.</summary>
+public static class DinoPlusPage
+{
+    public static DinoPlusPagePlan Choose(SubscriptionCardPlan card, string? monthlyPrice, string? yearlyPrice, bool priceReadFailed, DinoPlusPlan? chosen)
+    {
+        DinoPlusPrice yearly = StateOf(yearlyPrice, priceReadFailed);
+        DinoPlusPrice monthly = StateOf(monthlyPrice, priceReadFailed);
+        DinoPlusPlan? selected = Selected(chosen, yearly, monthly);
+        return new DinoPlusPagePlan(yearly, monthly, selected, selected is not null, card.ShowTerms, card.PlansHaveTrial, card.SaveTag);
+    }
+
+    private static DinoPlusPrice StateOf(string? price, bool readFailed)
+    {
+        if (!string.IsNullOrWhiteSpace(price))
+        {
+            return DinoPlusPrice.Ready;
+        }
+
+        return readFailed ? DinoPlusPrice.Failed : DinoPlusPrice.Loading;
+    }
+
+    // The plan the member tapped when its price is there; else the yearly one (the page's default), else the monthly one.
+    private static DinoPlusPlan? Selected(DinoPlusPlan? chosen, DinoPlusPrice yearly, DinoPlusPrice monthly)
+    {
+        if (chosen == DinoPlusPlan.Yearly && yearly == DinoPlusPrice.Ready)
+        {
+            return DinoPlusPlan.Yearly;
+        }
+
+        if (chosen == DinoPlusPlan.Monthly && monthly == DinoPlusPrice.Ready)
+        {
+            return DinoPlusPlan.Monthly;
+        }
+
+        if (yearly == DinoPlusPrice.Ready)
+        {
+            return DinoPlusPlan.Yearly;
+        }
+
+        return monthly == DinoPlusPrice.Ready ? DinoPlusPlan.Monthly : null;
+    }
+}
+
+/// <summary>What the member sheet shows (boards 6 and 6a, Slice 648b). <see cref="Plan"/> null hides the Plan row (the store gave no product); <see cref="RenewsOn"/> null hides the "Renews on" row. Books included is always "All, and every new one".</summary>
+public sealed record MemberSheetPlan(bool Visible, DinoPlusPlan? Plan, DateTimeOffset? RenewsOn, SubscriptionCardKind Kind, bool ShowFixPayment);
+
+/// <summary>Pure rules of the member badge and sheet: the badge shows while the subscription grants (trial, active, grace); an ended one is a non-member.</summary>
+public static class MemberSheet
+{
+    public static MemberSheetPlan Of(SubscriptionCardPlan card, string? productId) => new(
+        card.ShowManage,
+        PlanOf(productId),
+        card.Kind == SubscriptionCardKind.Grace ? null : card.EndsAt, // grace has no renewal day: its line names the day the access ends
+        card.Kind,
+        card.ShowFixPayment);
+
+    private static DinoPlusPlan? PlanOf(string? productId) => productId switch
+    {
+        SubscriptionProducts.Yearly => DinoPlusPlan.Yearly,
+        SubscriptionProducts.Monthly => DinoPlusPlan.Monthly,
+        _ => null,
+    };
+}
+
 /// <summary>Reads the number out of a store's formatted price ("£14.99", "14,99 €", "¥1,500", "1.299,00 kr").</summary>
 public static class PriceNumber
 {
