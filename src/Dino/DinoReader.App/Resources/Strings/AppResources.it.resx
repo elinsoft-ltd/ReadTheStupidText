@@ -420,7 +420,7 @@
   <data name="Wait_BuyingBook" xml:space="preserve"><value>In attesa dello store…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Controllo i tuoi acquisti…</value></data>
   <data name="Wait_CheckingPrices" xml:space="preserve"><value>Controllo i prezzi…</value></data>
-  <data name="Sub_Title" xml:space="preserve"><value>Tutti i libri, un solo abbonamento</value></data>
+  <data name="Sub_Title" xml:space="preserve"><value>Dino Plus</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Apri tutti i libri finché sei abbonato. I libri che acquisti restano tuoi per sempre.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Prova gratis, poi {0} al mese</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Prova gratis, poi {0} all’anno</value></data>
