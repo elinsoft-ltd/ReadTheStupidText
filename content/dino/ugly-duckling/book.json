@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "6f592017f08446eeae7adafa22318660",
   "title": "The Ugly Duckling",
-  "version": 11,
+  "version": 12,
   "ageMin": 6,
   "ageMax": 8,
   "author": "Hans Christian Andersen",
@@ -82,6 +82,7 @@
     "fa": "بازگویی از آندرسن · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu Andersenin mukaan · vapaasti jaettavissa",
     "fr": "Raconté à nouveau d'après Andersen · libre de partage",
+    "it": "Tratta da Andersen · libera da condividere",
     "ja": "アンデルセンの語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter H.C. Andersen · fri til å dele",
     "nl": "Naverteld naar Andersen · vrij te delen",
@@ -93,20 +94,132 @@
   "storyBy": "Hans Christian Andersen",
   "retold": true,
   "namesByLanguage": {
-    "ar": { "Hans Christian Andersen": "هانز كريستيان أندرسن", "Ashkan Sirous": "أشكان سيروس" },
-    "da": { "Hans Christian Andersen": "H.C. Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "de": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "es": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "fa": { "Hans Christian Andersen": "هانس کریستین آندرسن", "Ashkan Sirous": "اشکان سیروس" },
-    "fi": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "fr": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "ja": { "Hans Christian Andersen": "ハンス・クリスチャン・アンデルセン", "Ashkan Sirous": "アシュカン・シルース" },
-    "nb": { "Hans Christian Andersen": "H.C. Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "nl": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "pt": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "ru": { "Hans Christian Andersen": "Ганс Христиан Андерсен", "Ashkan Sirous": "Ашкан Сирус" },
-    "sv": { "Hans Christian Andersen": "Hans Christian Andersen", "Ashkan Sirous": "Ashkan Sirous" },
-    "zh": { "Hans Christian Andersen": "汉斯·克里斯蒂安·安徒生", "Ashkan Sirous": "阿什坎·西鲁斯" }
+    "ar": {
+      "Hans Christian Andersen": "هانز كريستيان أندرسن",
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Hans Christian Andersen": "H.C. Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Hans Christian Andersen": "هانس کریستین آندرسن",
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Hans Christian Andersen": "ハンス・クリスチャン・アンデルセン",
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Hans Christian Andersen": "H.C. Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Hans Christian Andersen": "Ганс Христиан Андерсен",
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Hans Christian Andersen": "汉斯·克里斯蒂安·安徒生",
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
+  },
+  "schema": {
+    "ar": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "da": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "de": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "en": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "es": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fi": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fr": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ja": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nb": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "pt": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ru": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "sv": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "zh": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
   },
   "themes": [
     "Fairy tales",
@@ -121,6 +234,7 @@
     "fa": "از گُنده‌ترین تخم یه جوجه اردک خاکستری درمیاد که هیچ شبیه خواهر برادراش نیست؛ یه قصه‌ی پر از مهر درباره‌ی اینکه همون‌جوری که هستی دوستت دارن.",
     "fi": "Suurimmasta munasta kuoriutuu harmaa ankanpoikanen, joka ei näytä yhtään sisaruksiltaan, tässä hellässä tarinassa siitä, että sinua rakastetaan juuri sellaisena kuin olet.",
     "fr": "Du plus gros œuf sort un caneton gris qui ne ressemble pas du tout à ses frères et sœurs, dans une histoire tendre sur le fait d'être aimé tel qu'on est.",
+    "it": "Dall'uovo più grande nasce un anatroccolo grigio che non somiglia per niente ai suoi fratelli e sorelle, in una storia tenera sull'essere amati così come si è.",
     "ja": "いちばん大きなたまごから、きょうだいのだれにもにていないはいいろのあひるの子がうまれる、ありのままのじぶんがあいされるやさしいおはなしです。",
     "nb": "Ut av det største egget kommer en grå andunge som ikke ligner søsknene sine i det hele tatt, i en øm fortelling om å bli elsket akkurat som man er.",
     "nl": "Uit het grootste ei komt een grijs eendje dat helemaal niet op zijn broertjes en zusjes lijkt, in een teder verhaal over geliefd zijn precies zoals je bent.",

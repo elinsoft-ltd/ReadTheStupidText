@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "05099c1dc42c49ee90bcbcb03d31bd07",
   "title": "Destination Seagull Island",
-  "version": 1,
+  "version": 2,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Ashkan Sirous",
@@ -125,6 +125,7 @@
     "fa": "یک کتاب تصویری از Dino: Kids Books & Stories",
     "fi": "Kuvakirja sovelluksesta Dino: Kids Books & Stories",
     "fr": "Un livre illustré de Dino: Kids Books & Stories",
+    "it": "Un libro illustrato di Dino: Kids Books & Stories",
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
@@ -154,6 +155,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "ja": {
@@ -211,6 +215,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "ja": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -252,6 +260,7 @@
     "fa": "مُرغ دریایی با یه هواپیمای گُنده می‌ره جزیره‌ی مُرغای دریایی پیش همه‌ی فامیلش، و می‌فهمه که اولش خجالت کشیدن هیچ اشکالی نداره.",
     "fi": "Lokki lentää isolla lentokoneella tapaamaan koko sukuaan Lokkisaarelle ja huomaa, että alussa saa ihan hyvin ujostuttaa.",
     "fr": "La Mouette prend un grand avion pour retrouver toute sa famille sur l'île aux Mouettes, et découvre qu'on a bien le droit d'être un peu timide au début.",
+    "it": "Gabbianella vola su un grande aereo per incontrare tutta la sua famiglia sull'Isola dei Gabbiani, e scopre che all'inizio va benissimo sentirsi un po' timidi.",
     "ja": "カモメは大きなひこうきにのって、カモメじまの家族みんなに会いにいき、さいしょははずかしくてもだいじょうぶだと知ります。",
     "nb": "Måka flyr med et stort fly for å møte hele familien sin på Måkeøya, og finner ut at det er helt greit å være litt sjenert i starten.",
     "nl": "De Meeuw vliegt met een groot vliegtuig naar haar hele familie op het Meeuweneiland en ontdekt dat het helemaal oké is om eerst een beetje verlegen te zijn.",
