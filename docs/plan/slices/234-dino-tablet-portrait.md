@@ -204,3 +204,8 @@ Part B covers the cards (gate, first run, book sheet, intro), the grown-up corne
 - TalkBack order.
 
 *Device (RTST_Tablet, build 862373c2d45c, `hide_error_dialogs` on):* `dino-tablet-upright-pages`, `dino-tablet-upright-pages-editor` and `dino-landscape-store-tablet` PASS (`D:/ReadTheStupidText-worktrees/reviews/s234c-run2.log`). The first run was lost to a System UI ANR dialog (`s234c-run1.log`).
+
+#### Device results, S21 2026-12-18 (dev app `uk.sirous.dinoreader.dbg`; screenshots in `D:/ReadTheStupidText-worktrees/reviews/s21-takeover1218/`)
+
+- Part B gate hold: a 3.5 s hold drifting 14 px shows the sum question; a hold lifted after 1 s shows none: PASS.
+- Open finding (Part B): a hold drifting about 700 px outside the ring still shows the question, so the hold is not cancelled when the finger leaves the ring. To be judged against this slice's own text for the hold.

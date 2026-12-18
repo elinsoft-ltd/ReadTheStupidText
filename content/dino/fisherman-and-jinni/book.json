@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "1c186e2a1c7b4a75ababca528035d5fd",
   "title": "The Fisherman and the Jinni",
-  "version": 1,
+  "version": 2,
   "ageMin": 6,
   "ageMax": 9,
   "author": "Traditional",
@@ -70,6 +70,7 @@
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
+    "uk": "Переказ народної казки · можна вільно ділитися",
     "zh": "传统故事新编 · 可自由分享"
   },
   "storyBy": "traditional",
@@ -116,6 +117,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -182,6 +186,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -207,6 +215,7 @@
     "pt": "Um velho pescador pobre tira do mar um jarro de latão, e de dentro sai um gênio enorme e muito ranzinza. Será que uma única pergunta esperta transforma um ranzinza em amigo?",
     "ru": "Бедный старый рыбак вытаскивает из моря медный кувшин, а из него вылетает огромный и очень сердитый джинн. Может ли один хитрый вопрос превратить ворчуна в друга?",
     "sv": "En fattig gammal fiskare drar upp ett mässingskrus ur havet, och ut kommer en jättestor, väldigt sur ande. Kan en enda listig fråga göra en surpuppa till en vän?",
+    "uk": "Бідний старий рибалка витягає з моря мідний глек, а з нього вилітає дуже великий і дуже сердитий джин. Чи може одне хитре запитання зробити буркотуна другом?",
     "zh": "一个又老又穷的渔夫从海里捞起一个黄铜瓶，瓶子里冒出一个特别大、特别爱生气的精灵。一个聪明的问题，能让爱发脾气的精灵变成好朋友吗？"
   }
 }
