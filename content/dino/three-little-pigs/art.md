@@ -131,8 +131,24 @@ Checked on small copies and `line70` overlays (cover, 1-16, back cover), against
 - Fixed the stale page-5 chat id 617900aa85769a84 in the night-copies line (now marked as the replaced brick-house version).
 - Page 5 patch done: one patch request in the same chat 34ddc4533caceed0 (2 picture requests in it), 4 Hydrogen, 3154193 bytes untouched, 1792x2400. A full-size crop of that spot shows plain grass, the rest is unchanged (Wolf's feet about 69%, line70 pass). `high-res/5.jpg` (787369 bytes, pack copy) and `contact-sheet.jpg` are remade; the scribbled first download is kept only in the scratchpad.
 
+## Owner's second review redraws (2026-12-18)
+
+- Page 3: "the house is too small for the pig." Redrawn in ChatGPT (group r3, try 1, passed; earlier starts ended `FAILED ready`): the stick house is clearly taller and wider than Pop, with a walk-in doorway; Pop whole in the top 68%, outfit as the line-up. High-res copy by Real-ESRGAN x4plus placed.
+- Page 8: "the wooden house should not be mingled with the straw house. and the scale is not correct". Redrawn in ChatGPT (try 1, passed): a heap of sticks only (no straw, no straw house), as big as the stick house on pages 3 and 7; the Wolf about twice the pigs' height; Pip and Pop run hand in hand. High-res copy placed.
+- Page 11: "the pigs are not peeking". Redrawn in ChatGPT: try 1 failed the 73% line (the Wolf's feet and tail below it; the pigs peeked correctly); try 2 passed: only the tops of the three heads, eyes and snouts show over the sill of the one window, the whole scene above the line, the lawn painted full bleed. High-res copy placed.
+
 ### Reviewer, re-check of the patched page 5, 2026-11-19: PASS
 
 - Page 5 (patch in chat 34ddc4533caceed0, 787369 bytes in the pack): the scrawl under the straw house is gone; at 2x only a faint grass smudge is left, with no readable letters. Full-size crops of the sky, the straw house and window, the Wolf and the stick house, the left strip and the whole bottom 900 px show no letters, scribbles or signatures; the dots and curls at the bottom are seed heads and flower stems. The rest is unchanged and passes: evening, the Wolf with a closed-mouth grin at the straw-house door, Pip at the round window, the page-6 meadow with the tiny stick house far right, no brick house, no Pim, everyone above the 73% line.
 - Pack and contact sheet: cover, 1-16 and back cover are 1792x2400 q85, 0.55-1.0 MB each; `contact-sheet.jpg` (896x1620) was remade at 01:30 with the patched page 5 and shows the cover and 1-16 in order; no `.line70.png` or `.small.jpg` in the book folder.
 - Book verdict for Slice 350 D2: PASS. The notes for the user in the first review above still stand (none blocking).
+
+## Accepted by the user
+
+The owner saw the second-review page with the redrawn pages 3, 8 and 11 and the new Farsi clip of page 14 and said, 2026-12-18: "3 little pig is approved. you can update it on the website". The reviewer had asked for another redraw of pages 3 and 8 (house on page 3 lacks page 7's window and door; page 8 has a midday sky and an open hill); the owner's approval stands, they are not redrawn.
+
+| Page | File | Bytes | Date |
+|---|---|---|---|
+| 3 | pictures/3.jpg | 222245 | 2026-12-18 |
+| 8 | pictures/8.jpg | 201070 | 2026-12-18 |
+| 11 | pictures/11.jpg | 150564 | 2026-12-18 |
