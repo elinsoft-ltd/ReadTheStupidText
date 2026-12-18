@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "61bb25b8f132413c82a4208827c7563b",
   "title": "Good Enough",
-  "version": 17,
+  "version": 18,
   "ageMin": 6,
   "ageMax": 8,
   "author": "Ashkan Sirous",
@@ -55,7 +55,7 @@
   "animals": {
     "Carrot": "Rabbit"
   },
-  "contentHash": "b0837ce9ec0c1d1725eb594fbd9031d66209968ec9573fda75653b03173a213f",
+  "contentHash": "30f7aeeed5df240987738c4d182932a4af04ec724540ed1b1d1fa0d460415ecc",
   "creditsByLanguage": {
     "ar": "كتاب مصوّر من Dino: Kids Books & Stories",
     "da": "En billedbog fra Dino: Kids Books & Stories",
@@ -64,6 +64,7 @@
     "fa": "یک کتاب تصویری از Dino: Kids Books & Stories",
     "fi": "Kuvakirja sovelluksesta Dino: Kids Books & Stories",
     "fr": "Un livre illustré de Dino: Kids Books & Stories",
+    "it": "Un libro illustrato di Dino: Kids Books & Stories",
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
@@ -93,6 +94,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "ja": {
@@ -150,6 +154,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "ja": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -192,6 +200,7 @@
     "fa": "دو تا دوست جون‌جونی توی یه مسابقه‌ی فوتبال گُنده هی یواشکی جلوتر و جلوتر می‌رن تا توپ رو بهتر ببینن، و می‌فهمن یه جای خوب کی دیگه به اندازه‌ی کافی خوبه.",
     "fi": "Kaksi parasta kaveria hiipii isossa jalkapallo-ottelussa yhä lähemmäs nähdäkseen pallon ja huomaa, milloin hyvä paikka on riittävän hyvä.",
     "fr": "Deux meilleurs copains, à un grand match de foot, se faufilent de plus en plus près pour voir le ballon, et découvrent quand une bonne place, c'est assez bien.",
+    "it": "Due migliori amici, a una grande partita di calcio, si avvicinano sempre di più per vedere la palla, e scoprono quando un bel posto va già abbastanza bene.",
     "ja": "大きなサッカーのしあいで、だいのなかよしのふたりがボールを見ようとどんどん前へこっそりすすみ、いいせきならもうじゅうぶんいいってことに気づきます。",
     "nb": "To bestevenner på en stor fotballkamp sniker seg nærmere og nærmere for å se ballen, og finner ut når en god plass er bra nok.",
     "nl": "Twee beste vriendjes sluipen bij een grote voetbalwedstrijd steeds dichterbij om de bal te zien, en ontdekken wanneer een goed plekje goed genoeg is.",

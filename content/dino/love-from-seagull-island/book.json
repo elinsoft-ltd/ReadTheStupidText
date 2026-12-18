@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "9b77e4f2c83247fcbb16eef03d94ffd3",
   "title": "Love from Seagull Island",
-  "version": 2,
+  "version": 3,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Ashkan Sirous",
@@ -86,6 +86,7 @@
     "fa": "یک کتاب تصویری از Dino: Kids Books & Stories",
     "fi": "Kuvakirja sovelluksesta Dino: Kids Books & Stories",
     "fr": "Un livre illustré de Dino: Kids Books & Stories",
+    "it": "Un libro illustrato di Dino: Kids Books & Stories",
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
@@ -115,6 +116,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "ja": {
@@ -172,6 +176,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "ja": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -214,6 +222,7 @@
     "fa": "مامان‌بزرگ مُرغ دریایی و بابابزرگ مُرغ دریایی میان رو کَشتی پیشش بمونن، و مُرغ دریایی روزا رو پر از بازی و بغل و کیک می‌کنه؛ یه قصه‌ی پر از مهر درباره‌ی خانواده‌ای که دور یا نزدیک، همو دوست دارن.",
     "fi": "Mummi Lokki ja Vaari Lokki tulevat kylään laivalle, ja Lokki täyttää päivät leikeillä, haleilla ja kakulla tässä hellässä tarinassa perheestä, joka rakastaa toisiaan lähellä ja kaukana.",
     "fr": "Mamie Mouette et Papi Mouette viennent séjourner sur le bateau, et la Mouette remplit les journées de jeux pour faire semblant, de câlins et de gâteau, dans une histoire tendre sur une famille qui s'aime, de près comme de loin.",
+    "it": "Nonna e Nonno Gabbiano vengono a stare sulla nave, e Gabbianella riempie le giornate di giochi per finta, abbracci e torta, in una storia tenera su una famiglia che si vuole bene, vicina o lontana.",
     "ja": "カモメおばあちゃんとカモメおじいちゃんが船にとまりにきて、カモメはごっこあそびやハグやケーキでまいにちをいっぱいにする、はなれていても大すきな家族の、やさしいおはなしです。",
     "nb": "Mormor Måke og Morfar Måke kommer på besøk på skipet, og Måka fyller dagene med lek, klemmer og kake, i en øm fortelling om en familie som er glad i hverandre, enten de er nær eller langt borte.",
     "nl": "Oma Meeuw en Opa Meeuw komen logeren op het schip, en de Meeuw vult de dagen met doe-alsof-spelletjes, knuffels en taart, in een teder verhaal over een familie die van elkaar houdt, dichtbij en ver weg.",
