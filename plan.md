@@ -29,6 +29,7 @@ Open slices only. Finished slices (609 rows) are in [slices-done](docs/plan/note
 | 671 | Dino: fast feature reels with music for Instagram and TikTok (one per feature, one combined) | planned (part A merged in #2190: skill and combined video with a stand-in track; open: A1 the owner's music file, A2 music-list reorder clip needs a Debug hook; parts B and C start after the owner's review) | | | [671](docs/plan/slices/671-dino-feature-reels-with-music.md) |
 | 486 | Dino: families record the title and the ending line too | planned (not started; 481 and 485 built) | | | [486-dino-family-records-title-and-ending.md](docs/plan/slices/486-dino-family-records-title-and-ending.md) |
 | 672 | Dino: name the 700 to 1600 ms main-thread stalls on the Store page and after a background return, in a Release build | planned (from Slice 606 stalls a and b; not started) | | | [672](docs/plan/slices/672-dino-name-store-page-and-background-return-stalls.md) |
+| 675 | Dino: book content moves out of the public repo into a private store (private repo for text, private bucket for audio and pictures) | planned (parts A-F; not started) | | | [675](docs/plan/slices/675-dino-book-content-private-store.md) |
 
 ### Shared
 
