@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "narrator": {
+    "voice": "Hali",
+    "style": "warm, gentle, expressive storyteller voice for young children"
+  },
+  "characters": {
+    "Ali Cogia": {
+      "voice": "Orus",
+      "style": "a warm, kind grown-up man's voice for young children"
+    },
+    "Bahram": {
+      "voice": "Zubenelgenubi",
+      "style": "a gruff, sly grown-up man's voice, never scary, for young children"
+    },
+    "Shirin": {
+      "voice": "Kore",
+      "style": "a warm, soft, motherly grown-up woman's voice for young children"
+    },
+    "King": {
+      "voice": "Iapetus",
+      "style": "an old, warm, gentle, deep king's voice for young children"
+    },
+    "Babak": {
+      "voice": "Fenrir",
+      "style": "a bright, bold young boy's voice for young children"
+    },
+    "Tara": {
+      "voice": "Cleo",
+      "style": "a young, bright, bouncy little girl's voice for young children"
+    }
+  },
+  "audioPacks": {
+    "ar": {
+      "version": 1,
+      "hash": "bfb17e81ab9e5b5702c18fdb2a466531859f18154f88c76a206ed16e4ce414c3",
+      "bytes": 3385291,
+      "listenSeconds": 542,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "da": {
+      "version": 1,
+      "hash": "ff08909f7284798ca46432ae04ade2eddd3187cb7a276361e116d57d32345039",
+      "bytes": 2792063,
+      "listenSeconds": 447,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "de": {
+      "version": 1,
+      "hash": "e0008f3aee8cb2eff9c27b3ae2e78463248514d27530ab7e1b41cbb26525ecef",
+      "bytes": 3082083,
+      "listenSeconds": 490,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "en": {
+      "version": 1,
+      "hash": "0e40248d26786f480c13222cb7ee38d3c47d2bb99cc73a472f4ece221548501e",
+      "bytes": 2960772,
+      "listenSeconds": 470,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "es": {
+      "version": 1,
+      "hash": "0ceb62bec933ee52d44059f16de42d1384bac4f4c8b5ebac6ba5621b0742c162",
+      "bytes": 3259511,
+      "listenSeconds": 521,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "fa": {
+      "version": 1,
+      "hash": "0c567d401dcaeabb327ff9b47aabb19c65c26853bd79f22d798b741d49e18817",
+      "bytes": 3080457,
+      "listenSeconds": 491,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "fi": {
+      "version": 1,
+      "hash": "a607501169e1e1b23989a628a64c419f2ce366a1688259bdbef8d60829b4afa0",
+      "bytes": 3209621,
+      "listenSeconds": 512,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "fr": {
+      "version": 1,
+      "hash": "6383ab9100bdef7203c9e336ee86dfd38f4d18f418497d1a69deaa561f98032d",
+      "bytes": 3079557,
+      "listenSeconds": 493,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "it": {
+      "version": 1,
+      "hash": "7a740b079228dfd4864bd4beafa7d2a28122c6304a6900eede4da82b8d148534",
+      "bytes": 3071547,
+      "listenSeconds": 492,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "ja": {
+      "version": 1,
+      "hash": "11721ecfb0645319c889eee874e3a04985a398de9293123caf97a53614db211b",
+      "bytes": 3479027,
+      "listenSeconds": 556,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "nb": {
+      "version": 1,
+      "hash": "3f9dfacc94d7dab89622ebc50ea72da3b50c04d947a713bf0e333feba38f06c0",
+      "bytes": 3043651,
+      "listenSeconds": 490,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "nl": {
+      "version": 1,
+      "hash": "4d32f0daacc5c44656d05066160662a1d5d9d18da7945b41b66d5e66e581da47",
+      "bytes": 2931026,
+      "listenSeconds": 469,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "pt": {
+      "version": 1,
+      "hash": "74281049af621ae45741c4f1c799d8c5a54ff7c3bcb2ebfcf5f9305a6e8783fb",
+      "bytes": 3186548,
+      "listenSeconds": 508,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "ru": {
+      "version": 1,
+      "hash": "fca566fec7cdc026f657c01f81d7108669be07bfd7b9490d500b96500624d5b0",
+      "bytes": 3312867,
+      "listenSeconds": 528,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "sv": {
+      "version": 1,
+      "hash": "55ae6639e8fda1163d8bdf07d97542fd6ca188ae90593acb20e4972d20b5fa9d",
+      "bytes": 3109309,
+      "listenSeconds": 497,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "zh": {
+      "version": 1,
+      "hash": "a66e96ef3245ffdc16e95fc7c6d678e2d61148ed7832102aec0f13d8587c3e10",
+      "bytes": 3076877,
+      "listenSeconds": 494,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    }
+  }
+}
