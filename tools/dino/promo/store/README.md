@@ -2,6 +2,7 @@
 
 HyperFrames project for the App Store preview videos and the Google Play feature graphic. Palette and font are the app's own
 (`src/Dino/DinoReader.App/App.xaml` Brand, Sand, Ink; `Resources/Fonts/Fredoka.ttf`). Real app footage only.
+App footage: reuse the saved recordings of the same pages for 24 hours before recording; the rule is in `tools/CLAUDE.md`, *Saved app recordings* (`../recordings/`, Slice 671).
 
 | File | Output |
 | --- | --- |

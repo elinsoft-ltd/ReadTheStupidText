@@ -97,7 +97,7 @@ test("the categories are named in every label language and match the strings fil
   assert.equal(searchCategories("xx")[0].name, "Stories");
   const strings = readFileSync(new URL("../site/dino/sonos/strings.xml", import.meta.url), "utf8");
   // Sonos accepts only these locales (docs.sonos.com/docs/localization); ar, fa, fi and ru are named by the Worker only.
-  const sonosLocales = { da: "da-DK", de: "de-DE", en: "en-US", es: "es-ES", fr: "fr-FR", ja: "ja-JP", nb: "nb-NO", nl: "nl-NL", pt: "pt-BR", sv: "sv-SE", zh: "zh-CN" };
+  const sonosLocales = { da: "da-DK", de: "de-DE", en: "en-US", es: "es-ES", fr: "fr-FR", it: "it-IT", ja: "ja-JP", nb: "nb-NO", nl: "nl-NL", pt: "pt-BR", sv: "sv-SE", zh: "zh-CN" };
   const desktopOnly = ["ar", "fa", "fi", "ru"];
   for (const code of SEARCH_LANGUAGES) assert.ok(code in sonosLocales || desktopOnly.includes(code), `${code} is in strings.xml or listed as desktop-only`);
   const stringIds = { stories: "Stories", "all-languages": "AllLanguages" };

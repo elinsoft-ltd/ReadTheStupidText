@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "34efea95400343ac998e9ed99158d370",
   "title": "The Elves and the Shoemaker",
-  "version": 11,
+  "version": 12,
   "ageMin": 6,
   "ageMax": 8,
   "author": "Brothers Grimm",
@@ -70,6 +70,7 @@
     "fa": "بازگویی از برادران گریم · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu Grimmin veljesten mukaan · vapaasti jaettavissa",
     "fr": "Raconté à nouveau d'après les frères Grimm · libre de partage",
+    "it": "Tratta dai fratelli Grimm · libera da condividere",
     "ja": "グリム兄弟の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter brødrene Grimm · fri til å dele",
     "nl": "Naverteld naar de gebroeders Grimm · vrij te delen",
@@ -81,20 +82,132 @@
   "storyBy": "Brothers Grimm",
   "retold": true,
   "namesByLanguage": {
-    "ar": { "Brothers Grimm": "الأخوان غريم", "Ashkan Sirous": "أشكان سيروس" },
-    "da": { "Brothers Grimm": "brødrene Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "de": { "Brothers Grimm": "den Brüdern Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "es": { "Brothers Grimm": "los hermanos Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "fa": { "Brothers Grimm": "برادران گریم", "Ashkan Sirous": "اشکان سیروس" },
-    "fi": { "Brothers Grimm": "Grimmin veljekset", "Ashkan Sirous": "Ashkan Sirous" },
-    "fr": { "Brothers Grimm": "Jacob et Wilhelm Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "ja": { "Brothers Grimm": "グリム兄弟", "Ashkan Sirous": "アシュカン・シルース" },
-    "nb": { "Brothers Grimm": "brødrene Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "nl": { "Brothers Grimm": "de gebroeders Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "pt": { "Brothers Grimm": "Jacob e Wilhelm Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "ru": { "Brothers Grimm": "братья Гримм", "Ashkan Sirous": "Ашкан Сирус" },
-    "sv": { "Brothers Grimm": "bröderna Grimm", "Ashkan Sirous": "Ashkan Sirous" },
-    "zh": { "Brothers Grimm": "格林兄弟", "Ashkan Sirous": "阿什坎·西鲁斯" }
+    "ar": {
+      "Brothers Grimm": "الأخوان غريم",
+      "Ashkan Sirous": "أشكان سيروس"
+    },
+    "da": {
+      "Brothers Grimm": "brødrene Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "de": {
+      "Brothers Grimm": "den Brüdern Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "es": {
+      "Brothers Grimm": "los hermanos Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fa": {
+      "Brothers Grimm": "برادران گریم",
+      "Ashkan Sirous": "اشکان سیروس"
+    },
+    "fi": {
+      "Brothers Grimm": "Grimmin veljekset",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "fr": {
+      "Brothers Grimm": "Jacob et Wilhelm Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
+      "Brothers Grimm": "Jacob e Wilhelm Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ja": {
+      "Brothers Grimm": "グリム兄弟",
+      "Ashkan Sirous": "アシュカン・シルース"
+    },
+    "nb": {
+      "Brothers Grimm": "brødrene Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "nl": {
+      "Brothers Grimm": "de gebroeders Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pt": {
+      "Brothers Grimm": "Jacob e Wilhelm Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "ru": {
+      "Brothers Grimm": "братья Гримм",
+      "Ashkan Sirous": "Ашкан Сирус"
+    },
+    "sv": {
+      "Brothers Grimm": "bröderna Grimm",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "zh": {
+      "Brothers Grimm": "格林兄弟",
+      "Ashkan Sirous": "阿什坎·西鲁斯"
+    }
+  },
+  "schema": {
+    "ar": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "da": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "de": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "en": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "es": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fa": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fi": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "fr": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ja": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nb": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "nl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "pt": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "ru": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "sv": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
+    "zh": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    }
   },
   "themes": [
     "Fairy tales",
@@ -109,6 +222,7 @@
     "fa": "هر شب یکی ریزه‌میزه یواشکی میاد تو کارگاه یه کفاش مهربون و کفشای خوشگل می‌دوزه، واسه همین کفاش و زنش می‌خوان سر دربیارن اون کیه.",
     "fi": "Joka yö joku pikkuruinen hiipii ystävällisen suutarin verstaalle ja ompelee kauniita kenkiä, joten suutari ja hänen vaimonsa päättävät ottaa selvää, kuka se on.",
     "fr": "Chaque nuit, quelqu'un de tout petit se glisse dans l'atelier d'un gentil cordonnier pour coudre de jolies chaussures, alors le cordonnier et sa femme décident de découvrir qui c'est.",
+    "it": "Ogni notte qualcuno di piccolissimo entra di nascosto nella bottega di un calzolaio gentile e cuce scarpe bellissime, così il calzolaio e sua moglie decidono di scoprire chi è.",
     "ja": "まいばん、だれかちっちゃな子が、やさしいくつやさんのしごとばにこっそり入ってすてきなくつをぬってくれるので、くつやさんとおくさんは、それがだれなのかたしかめることにします。",
     "nb": "Hver natt sniker noen bitte små seg inn i verkstedet til en snill skomaker og syr nydelige sko, så skomakeren og kona hans bestemmer seg for å finne ut hvem det er.",
     "nl": "Elke nacht sluipt iemand heel kleins de werkplaats van een vriendelijke schoenmaker binnen en naait prachtige schoenen, dus de schoenmaker en zijn vrouw willen ontdekken wie dat is.",

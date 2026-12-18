@@ -806,6 +806,13 @@ jobs:
             fi
           done < <(sed -n 's/^# expect-log: *//p' "${flow_files[@]}" | sed 's/[[:space:]]*$//' | sort -u)
           { echo "### expect-log markers"; echo "- found: $found"; echo "- missing: $missing"; } >> "$GITHUB_STEP_SUMMARY"
+          # Slice 651: print every whole `[Record] intro` line (the `busy=` value of `intro Start tapped`, a cut, a thrown exception) from the app's test-hook log, not only the marker check.
+          if [ -n "$DATA" ] && [ -f "$DATA/Library/test-hook.log" ]; then
+            echo "--- [Record] intro lines in Library/test-hook.log ---"
+            grep -F '[Record] intro' "$DATA/Library/test-hook.log" || echo "(no '[Record] intro' line in Library/test-hook.log)"
+          else
+            echo "(no Library/test-hook.log: no '[Record] intro' lines to print)"
+          fi
 
       - name: Fail when the flow failed or the app crashed
         if: always()

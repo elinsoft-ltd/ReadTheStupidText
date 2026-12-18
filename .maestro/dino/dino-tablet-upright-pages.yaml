@@ -12,7 +12,7 @@ onFlowComplete:
   - setOrientation: PORTRAIT
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow only opens the Backup page, and records, saves and restores nothing.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow only opens the Backup page, and records, saves and restores nothing.
     clearState: true
     permissions:
       all: allow

@@ -416,7 +416,7 @@
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Väntar på butiken …</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Kontrollerar dina köp …</value></data>
   <data name="Wait_CheckingPrices" xml:space="preserve"><value>Kontrollerar priser …</value></data>
-  <data name="Sub_Title" xml:space="preserve"><value>Alla böcker med ett abonnemang</value></data>
+  <data name="Sub_Title" xml:space="preserve"><value>Dino Plus</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Öppna alla böcker så länge du prenumererar. Böcker du köper är dina för alltid.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Prova gratis, sedan {0} per månad</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Prova gratis, sedan {0} per år</value></data>

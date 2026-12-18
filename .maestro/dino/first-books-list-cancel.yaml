@@ -8,7 +8,7 @@ appId: uk.sirous.dinoreader.dbg
 name: Cancelling the first-books list load shows the cancelled copy
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books), on purpose: the flow is the fresh install's first run, which starts with the language page and an empty shelf.
+    # clearState: wipes the app's data (settings, downloaded packs, own books), on purpose: the flow is the fresh install's first run, which starts with the language page and an empty shelf.
     clearState: true
     arguments:
       cmd: test-store

@@ -6,6 +6,8 @@
 
 *Plan-cleanup check 2026-12-16: keep open. Re-read origin/main: `git grep SystemTheme origin/main -- src` still shows `SystemTheme.Raise` only in Platforms/Android/MainActivity.cs:105 and Platforms/Windows/App.xaml.cs:15, none in Platforms/iOS, so item 7 is still open. Commits to src/Dino/DinoReader.App since 2026-12-15 (Slices 650, 655) touch other features, not these seven items. No waits; all seven are the slice's own work.*
 
+*Plan-cleanup check 2026-12-18: keep open. `gh pr view 2140` is MERGED (2026-12-17T02:35Z); `git grep IosSystemTheme origin/main -- src` shows AppDelegate.cs:15, SceneDelegate.cs:21 and Platforms/iOS/IosSystemTheme.cs, so items 1-4 and 7 are on main. Items 5 and 6 are still unbuilt (no cause found); later commits to DinoReader.App (Slices 651, 656c, 656d) touch other features. Real remaining own work: items 5 and 6, each needing an iOS simulator screenshot to find its cause. The simulator screenshots for items 1-4 and 7 stay in unverified.md and do not hold the slice.*
+
 *Status: in progress. Items 1, 2, 3, 4 and 7 built 2026-12-17, not yet verified on the iOS simulator run in CI; items 5 and 6 not built (no cause found). From the 2026-12-14-1531 feedback loop; the bugs were seen in Slice 561's iOS simulator runs on the 2026-12-14 nights.*
 
 Android and iOS are the same app: each fix checks Android shows the same screen right.

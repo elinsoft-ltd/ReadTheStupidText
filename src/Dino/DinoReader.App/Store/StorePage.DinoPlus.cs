@@ -1,0 +1,351 @@
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
+using Sirous.Reading.Application;
+using Sirous.Reading.Application.Usage;
+
+namespace DinoReader;
+
+// Slice 648 part B (mock boards 5, 6, 6a): the Dino Plus page, the member badge in the Store header and the member sheet. The rules are in DinoReader.Core (DinoPlusPage, MemberSheet); this file only draws them.
+// The page reuses the existing purchase code unchanged: Continue runs SubscribeAsync, Restore and Redeem run the Store's own handlers.
+public partial class StorePage
+{
+	private static readonly TimeSpan PlusLoadingDelay = TimeSpan.FromMilliseconds(500); // a wait under 500 ms shows nothing (the shared loading rule)
+	private const double PlusPlanDimmed = 0.55;
+	private const int PlusCoverCount = 4;
+	private static readonly Color PlusSelectedEdge = Color.FromArgb("#5B57E8");
+	private static readonly Color PlusIdleEdge = Color.FromArgb("#e6dcc8");
+
+	private SubscriptionCardPlan? _cardPlan; // the card's last plan: the page and the sheet read the same state the card shows
+	private bool _plusOpen;
+	private DinoPlusPlan? _plusChosen;
+	private bool _plusPriceFailed;
+	private bool _plusLoadingShown;
+	private bool _plusLoadingTimer;
+	private int _plusVisit; // bumped per open of the page: a read or timer from an earlier open is ignored
+	private const int PlusBusyRetries = 10; // a Restore or redeem holds the price read: wait for it, then read again
+	private static readonly TimeSpan PlusBusyWait = TimeSpan.FromSeconds(1.5);
+
+	// no-tap-count (the Plus page's presses): the closed UiControls list has no subscription control yet; the store's own sheet is the fact that matters and the store holds it
+	private void OnPlusButtonClicked(object? sender, EventArgs e) // no-tap-count: see above
+	{
+		OpenPlusPage();
+	}
+
+	private void OnPlusBackClicked(object? sender, EventArgs e) // no-tap-count: see above
+	{
+		ClosePlusPage();
+	}
+
+	private void OnPlusYearlyClicked(object? sender, EventArgs e) // no-tap-count: see above
+	{
+		ChoosePlusPlan(DinoPlusPlan.Yearly);
+	}
+
+	private void OnPlusMonthlyClicked(object? sender, EventArgs e) // no-tap-count: see above
+	{
+		ChoosePlusPlan(DinoPlusPlan.Monthly);
+	}
+
+	private async void OnPlusTryAgainClicked(object? sender, EventArgs e) // no-tap-count: see above
+	{
+		await BackgroundWork.Run(FallbackArea.Store, () =>
+		{
+			_plusPriceFailed = false;
+			RefreshPlusPage();
+			return ReadPlusPricesAsync(_plusVisit);
+		}, FallbackReason.StoreFailed);
+	}
+
+	private async void OnPlusContinueClicked(object? sender, EventArgs e) // no-tap-count: see above
+	{
+		await BackgroundWork.Run(FallbackArea.Store, () => _busy.RunAsync(PlusContinueAsync), FallbackReason.StoreFailed);
+	}
+
+	private void OnPlusRestoreTapped(object? sender, TappedEventArgs e) // no-tap-count: runs the Store's own Restore, which counts its tap
+	{
+		OnRestorePurchasesClicked(sender, e);
+	}
+
+	private void OnPlusRedeemTapped(object? sender, TappedEventArgs e) // no-tap-count: runs the Store's own redeem, which counts its tap
+	{
+		OnRedeemCodeClicked(sender, e);
+	}
+
+	private void OnMemberBadgeClicked(object? sender, EventArgs e) // no-tap-count: see above
+	{
+		OpenMemberSheet();
+	}
+
+	private void OnMemberCloseTapped(object? sender, TappedEventArgs e) // no-tap-count: see above
+	{
+		CloseMemberSheet();
+	}
+
+	/// <summary>Opens the Plus page (the card's button, and "See plans" through <see cref="RequestPlans"/>). A member has no plans to pick: the member sheet opens instead.</summary>
+	private void OpenPlusPage()
+	{
+		if (_cardPlan is null)
+		{
+			ApplySubscriptionCard();
+		}
+
+		if (!_client.Sales.SwitchKnownOn)
+		{
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[DinoPlus] page not opened: books are not sold");
+#endif
+			return; // "See plans" never gets here with the switch unknown: ShowPlansIfRequested keeps its request until it is read
+		}
+
+		if (_cardPlan is { ShowManage: true })
+		{
+			OpenMemberSheet();
+			return;
+		}
+
+		_plusOpen = true;
+		_plusChosen = null;
+		_plusPriceFailed = false;
+		_plusLoadingShown = false;
+		_plusLoadingTimer = false; // a timer of the earlier open sees the new visit number and does nothing
+		int visit = ++_plusVisit;
+		PlusPage.IsVisible = true;
+		RefreshPlusPage();
+		_ = BackgroundWork.Run(FallbackArea.Store, () => ReadPlusPricesAsync(visit), FallbackReason.StoreFailed); // joins a read that is running; a price already there makes it quick
+	}
+
+	private void ClosePlusPage()
+	{
+		if (!_plusOpen)
+		{
+			return;
+		}
+
+		_plusOpen = false;
+		PlusPage.IsVisible = false;
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[DinoPlus] page closed");
+#endif
+	}
+
+	private void ChoosePlusPlan(DinoPlusPlan plan)
+	{
+		_plusChosen = plan;
+		RefreshPlusPage();
+	}
+
+	// Reads the store's prices for the page; a read that did not finish shows "Prices couldn't load" with Try again. A read that is already running is joined, never doubled.
+	private async Task ReadPlusPricesAsync(int visit)
+	{
+		if (PlusPricesThere())
+		{
+			return;
+		}
+
+		LookupResult result = await RefreshPrices(_allRows.Select(r => r.Item));
+		for (int retry = 0; result == LookupResult.Busy && retry < PlusBusyRetries && visit == _plusVisit && _plusOpen; retry++)
+		{
+			await Task.Delay(PlusBusyWait); // Restore or redeem holds the read: wait for it, then read again
+			result = PlusPricesThere() ? LookupResult.Done : await RefreshPrices(_allRows.Select(r => r.Item));
+		}
+
+		if (visit != _plusVisit || !_plusOpen)
+		{
+			return; // the page was closed (or opened again) while this read ran
+		}
+
+		_plusPriceFailed = !PlusPricesThere(); // a read that finished without a plan's price leaves that plan unavailable, never loading for good
+		Dispatcher.Dispatch(RefreshPlusPage);
+	}
+
+	private bool PlusPricesThere()
+	{
+		IReadOnlyDictionary<string, string> prices = _client.Sales.Purchases.Snapshot.Prices;
+		return BookAccess.HasPrice(prices.GetValueOrDefault(SubscriptionProducts.Monthly)) && BookAccess.HasPrice(prices.GetValueOrDefault(SubscriptionProducts.Yearly));
+	}
+
+	private async Task PlusContinueAsync()
+	{
+		DinoPlusPagePlan page = PlusState();
+		if (page.Selected is not { } selected)
+		{
+			return;
+		}
+
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] continue plan={selected}");
+#endif
+		await SubscribeAsync(selected == DinoPlusPlan.Yearly ? SubscriptionProducts.Yearly : SubscriptionProducts.Monthly);
+	}
+
+	private DinoPlusPagePlan PlusState()
+	{
+		IReadOnlyDictionary<string, string> prices = _client.Sales.Purchases.Snapshot.Prices;
+		return DinoPlusPage.Choose(_cardPlan!, prices.GetValueOrDefault(SubscriptionProducts.Monthly), prices.GetValueOrDefault(SubscriptionProducts.Yearly), _plusPriceFailed, _plusChosen);
+	}
+
+	// Draws the page from the rules; called whenever the card is drawn (a price arrived, a purchase finished) and on every choice.
+	private void RefreshPlusPage()
+	{
+		if (!_plusOpen || _cardPlan is null)
+		{
+			return;
+		}
+
+		if (_cardPlan.ShowManage)
+		{
+			ClosePlusPage(); // the purchase (or a restore) made the grown-up a member: the page is done
+			return;
+		}
+
+		DinoPlusPagePlan page = PlusState();
+		IReadOnlyDictionary<string, string> prices = _client.Sales.Purchases.Snapshot.Prices;
+		bool loading = page.Yearly == DinoPlusPrice.Loading || page.Monthly == DinoPlusPrice.Loading;
+		PlusFailedBlock.IsVisible = page.AllFailed;
+		PlusLoadingRow.IsVisible = loading && _plusLoadingShown;
+		DrawPlusPlan(PlusYearly, PlusYearlyCard, PlusYearlyPress, PlusYearlyPrice, AppResources.DinoPlus_Yearly, page.Yearly, prices.GetValueOrDefault(SubscriptionProducts.Yearly), page.Selected == DinoPlusPlan.Yearly);
+		DrawPlusPlan(PlusMonthly, PlusMonthlyCard, PlusMonthlyPress, PlusMonthlyPrice, AppResources.DinoPlus_Monthly, page.Monthly, prices.GetValueOrDefault(SubscriptionProducts.Monthly), page.Selected == DinoPlusPlan.Monthly);
+		PlusContinuePress.IsEnabled = page.CanContinue;
+		PlusContinueFace.Opacity = page.CanContinue ? 1 : PlusPlanDimmed;
+		PlusTerms.IsVisible = page.ShowTerms;
+		PlusTerms.Text = SubscriptionCardText.Terms(_cardPlan);
+		FillPlusCovers();
+		StartPlusLoadingTimer(loading);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] page yearly={page.Yearly} monthly={page.Monthly} selected={page.Selected?.ToString() ?? "none"} loadingShown={PlusLoadingRow.IsVisible} failed={page.AllFailed} trial={page.PlansHaveTrial}");
+#endif
+	}
+
+	private static void DrawPlusPlan(Grid host, Border card, Button press, Label price, string name, DinoPlusPrice state, string? storePrice, bool selected)
+	{
+		host.IsVisible = state != DinoPlusPrice.Failed;
+		bool ready = state == DinoPlusPrice.Ready;
+		price.Text = ready ? storePrice : string.Empty; // the store's own price, never typed in
+		press.IsEnabled = ready;
+		card.Opacity = ready ? 1 : PlusPlanDimmed;
+		card.Stroke = selected ? PlusSelectedEdge : PlusIdleEdge;
+		card.StrokeThickness = selected ? 3 : 2;
+		SemanticProperties.SetDescription(press, ready ? $"{name}. {storePrice}" : name);
+	}
+
+	// Past 500 ms of "loading" the page says so; under it nothing shows. The flag resets when no plan is loading, so a Try again waits its 500 ms again.
+	private void StartPlusLoadingTimer(bool loading)
+	{
+		if (!loading)
+		{
+			_plusLoadingShown = false;
+			return;
+		}
+
+		if (_plusLoadingShown || _plusLoadingTimer)
+		{
+			return;
+		}
+
+		_plusLoadingTimer = true;
+		int visit = _plusVisit;
+		_ = BackgroundWork.Run(FallbackArea.Store, async () =>
+		{
+			await Task.Delay(PlusLoadingDelay).ConfigureAwait(false);
+			Dispatcher.Dispatch(() =>
+			{
+				if (visit != _plusVisit)
+				{
+					return; // an earlier open's timer: the new open has its own
+				}
+
+				_plusLoadingTimer = false;
+				_plusLoadingShown = _plusOpen;
+				RefreshPlusPage();
+			});
+		}, FallbackReason.StoreFailed);
+	}
+
+	private void FillPlusCovers()
+	{
+		Image[] slots = [PlusCover0, PlusCover1, PlusCover2, PlusCover3];
+		List<ImageSource> covers = _allRows.Select(r => r.Cover).OfType<ImageSource>().Take(PlusCoverCount).ToList();
+		for (int i = 0; i < slots.Length; i++)
+		{
+			slots[i].Source = i < covers.Count ? covers[i] : null;
+		}
+	}
+
+	// The card's own draw (ApplySubscriptionCard) calls this with the new plan: the badge, the sheet and the page follow it.
+	private void ApplyDinoPlusSurfaces(SubscriptionCardPlan plan)
+	{
+		_cardPlan = plan;
+		string? product = _client.Sales.Purchases.Subscription.Record?.ProductId;
+		MemberSheetPlan sheet = DinoReader.Core.MemberSheet.Of(plan, product);
+		MemberBadge.IsVisible = sheet.Visible;
+		if (!sheet.Visible)
+		{
+			CloseMemberSheet();
+		}
+		else
+		{
+			DrawMemberSheet(plan, sheet, product);
+		}
+
+		RefreshPlusPage();
+	}
+
+	private void DrawMemberSheet(SubscriptionCardPlan plan, MemberSheetPlan sheet, string? product)
+	{
+		IReadOnlyDictionary<string, string> prices = _client.Sales.Purchases.Snapshot.Prices;
+		string store = _client.Sales.Purchases.StoreName;
+		MemberPlanRow.IsVisible = sheet.Plan is not null;
+		MemberPlanValue.Text = sheet.Plan is { } p ? SubscriptionCardText.PlanName(p) : string.Empty;
+		MemberRenewsRow.IsVisible = sheet.RenewsOn is not null; // no date, no row
+		MemberRenewsValue.Text = sheet.RenewsOn is { } date ? SubscriptionCardText.RenewsOn(date) : string.Empty;
+		MemberStatusLine.Text = SubscriptionCardText.MemberLine(plan, store, prices.GetValueOrDefault(SubscriptionProducts.Monthly), prices.GetValueOrDefault(SubscriptionProducts.Yearly), product);
+		MemberStatusLine.IsVisible = MemberStatusLine.Text.Length > 0;
+		MemberFixPayment.IsVisible = sheet.ShowFixPayment;
+		MemberManageLabel.Text = SubscriptionCardText.ManageButton(store);
+		SemanticProperties.SetDescription(MemberManagePress, MemberManageLabel.Text);
+	}
+
+	private void OpenMemberSheet()
+	{
+		if (_cardPlan is not { ShowManage: true })
+		{
+			return;
+		}
+
+		MemberSheetView.IsVisible = true;
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] member sheet opened kind={_cardPlan.Kind} plan={MemberPlanValue.Text} renews={MemberRenewsRow.IsVisible} fix={MemberFixPayment.IsVisible} manage={MemberManageLabel.Text}");
+#endif
+	}
+
+	/// <summary>System Back (Android): closes the Plus page or the member sheet and stays in the Store tab; false when neither is open.</summary>
+	public bool HandleBack()
+	{
+		if (MemberSheetView.IsVisible)
+		{
+			CloseMemberSheet();
+			return true;
+		}
+
+		if (_plusOpen)
+		{
+			ClosePlusPage();
+			return true;
+		}
+
+		return false;
+	}
+
+	private void CloseMemberSheet()
+	{
+		if (!MemberSheetView.IsVisible)
+		{
+			return;
+		}
+
+		MemberSheetView.IsVisible = false;
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[DinoPlus] member sheet closed");
+#endif
+	}
+}

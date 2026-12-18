@@ -9,7 +9,7 @@ appId: uk.sirous.dinoreader.dbg
 name: Rate reminder card shows after the gate, Not now closes it, no card after a return
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow uses the starter shelf and the rate schedule only.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the starter shelf and the rate schedule only.
     clearState: true
     arguments:
       cmd: skip-first-run

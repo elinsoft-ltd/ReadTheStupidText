@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "966400017c494fb5b045786f53852c9e",
   "title": "The Three Little Pigs",
-  "version": 26,
+  "version": 27,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -57,7 +57,7 @@
     "Pop": "Pig",
     "Pim": "Pig"
   },
-  "contentHash": "ab446f4ca2f7d53eb6489049192a982fb64a513a9013c39787941d18d8b9bcd7",
+  "contentHash": "ee9d6c98c06f3a26d9555e87258187554bdcf9bd4ae5420ac211c3b7dea545cd",
   "creditsByLanguage": {
     "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",
     "da": "Genfortalt folkeeventyr · frit at dele",
@@ -66,6 +66,7 @@
     "fa": "قصهٔ سنتی بازگویی‌شده · آزاد برای اشتراک‌گذاری",
     "fi": "Uudelleen kerrottu kansansatu · vapaasti jaettavissa",
     "fr": "Conte traditionnel raconté à nouveau · libre de partage",
+    "it": "Fiaba tradizionale raccontata di nuovo · libera da condividere",
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
@@ -96,6 +97,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "fr": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "it": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "ja": {
@@ -154,6 +158,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "it": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "ja": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -196,6 +204,7 @@
     "fa": "سه تا بچه خوک کوچولو هر کدوم واسه خودشون یه خونه می‌سازن، یکی از کاه، یکی از چوب و یکی از آجر، و بعد یه گرگ پیداش می‌شه که فوت می‌کنه و فوت می‌کنه.",
     "fi": "Kolme pientä porsasta rakentaa kukin oman talon, yhden oljista, yhden kepeistä ja yhden tiilistä, ja sitten paikalle tulee Susi, joka puhkuu ja puhaltaa.",
     "fr": "Trois petits cochons construisent chacun leur maison, une en paille, une en bâtons et une en briques, et puis arrive un Loup qui souffle et qui souffle.",
+    "it": "Tre porcellini costruiscono ognuno la propria casa, una di paglia, una di legnetti e una di mattoni, e poi arriva un Lupo che soffia e sbuffa.",
     "ja": "三びきのこぶたが、わらと、えだと、レンガで、それぞれじぶんの家をたてていると、ふーっ、ぷーっとふくオオカミがやってきます。",
     "nb": "Tre små griser bygger hvert sitt hus, ett av halm, ett av pinner og ett av murstein, og så kommer det en Ulv som blåser og peser.",
     "nl": "Drie biggetjes bouwen elk hun eigen huisje, een van stro, een van takken en een van stenen, en dan komt er een Wolf die blaast en puft.",
