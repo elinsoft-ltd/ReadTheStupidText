@@ -417,7 +417,7 @@
   <data name="Wait_BuyingBook" xml:space="preserve"><value>正在等待商店…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>正在检查你的购买…</value></data>
   <data name="Wait_CheckingPrices" xml:space="preserve"><value>正在检查价格…</value></data>
-  <data name="Sub_Title" xml:space="preserve"><value>一个订阅，所有书</value></data>
+  <data name="Sub_Title" xml:space="preserve"><value>Dino Plus</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>订阅期间可阅读所有书。你购买的书永远属于你。</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>免费试用，之后每月 {0}</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>免费试用，之后每年 {0}</value></data>

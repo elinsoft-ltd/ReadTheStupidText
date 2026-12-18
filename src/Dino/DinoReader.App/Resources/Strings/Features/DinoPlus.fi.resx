@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DinoPlus_Button" xml:space="preserve"><value>Kaikki kirjat Dino Plusilla</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>Kaikki kaupan kirjat Dino Plusilla</value></data>
+  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>Lue ja kuuntele kaikkia kirjoja</value></data>
+  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>Uudet kirjat heti kun ne tulevat</value></data>
+  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>Peruuta milloin tahansa</value></data>
+  <data name="DinoPlus_BestValue" xml:space="preserve"><value>Paras hinta</value></data>
+  <data name="DinoPlus_Yearly" xml:space="preserve"><value>Vuosittain</value></data>
+  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>Laskutetaan kerran vuodessa</value></data>
+  <data name="DinoPlus_Monthly" xml:space="preserve"><value>Kuukausittain</value></data>
+  <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>Laskutetaan joka kuukausi</value></data>
+  <data name="DinoPlus_Continue" xml:space="preserve"><value>Jatka</value></data>
+  <data name="DinoPlus_Restore" xml:space="preserve"><value>Palauta</value></data>
+  <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>Hintoja ei voitu ladata. Tarkista internetyhteys ja yritä uudelleen.</value></data>
+  <data name="DinoPlus_TryAgain" xml:space="preserve"><value>Yritä uudelleen</value></data>
+  <data name="DinoPlus_Loading" xml:space="preserve"><value>Ladataan hintoja</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>Takaisin</value></data>
+  <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>Olet Dino Plus -jäsen</value></data>
+  <data name="DinoPlus_MemberBody" xml:space="preserve"><value>Kaikki kaupan kirjat kuuluvat mukaan.</value></data>
+  <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Tilaus</value></data>
+  <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Uusiutuu</value></data>
+  <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Mukana olevat kirjat</value></data>
+  <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Kaikki ja jokainen uusi</value></data>
+  <data name="DinoPlus_ManageApple" xml:space="preserve"><value>Hallitse App Storessa</value></data>
+  <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Hallitse Google Playssa</value></data>
+  <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Hallitse Microsoft Storessa</value></data>
+  <data name="DinoPlus_Close" xml:space="preserve"><value>Sulje</value></data>
+</root>

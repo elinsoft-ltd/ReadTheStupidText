@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DinoPlus_Button" xml:space="preserve"><value>Dino Plusですべての本を</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>ストアのすべての本を、Dino Plusで</value></data>
+  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>すべての本を読んで、聞ける</value></data>
+  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>新しい本がすぐに届く</value></data>
+  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>いつでも解約できる</value></data>
+  <data name="DinoPlus_BestValue" xml:space="preserve"><value>おトク</value></data>
+  <data name="DinoPlus_Yearly" xml:space="preserve"><value>年間</value></data>
+  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>年に1回のお支払い</value></data>
+  <data name="DinoPlus_Monthly" xml:space="preserve"><value>月間</value></data>
+  <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>毎月のお支払い</value></data>
+  <data name="DinoPlus_Continue" xml:space="preserve"><value>続ける</value></data>
+  <data name="DinoPlus_Restore" xml:space="preserve"><value>復元</value></data>
+  <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>価格を読み込めませんでした。インターネットを確認して、もう一度お試しください。</value></data>
+  <data name="DinoPlus_TryAgain" xml:space="preserve"><value>もう一度試す</value></data>
+  <data name="DinoPlus_Loading" xml:space="preserve"><value>価格を読み込み中</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>戻る</value></data>
+  <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>Dino Plusのメンバーです</value></data>
+  <data name="DinoPlus_MemberBody" xml:space="preserve"><value>ストアのすべての本が含まれます。</value></data>
+  <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>プラン</value></data>
+  <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>更新日</value></data>
+  <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>含まれる本</value></data>
+  <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>すべて、新しい本も</value></data>
+  <data name="DinoPlus_ManageApple" xml:space="preserve"><value>App Storeで管理</value></data>
+  <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>Google Playで管理</value></data>
+  <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>Microsoft Storeで管理</value></data>
+  <data name="DinoPlus_Close" xml:space="preserve"><value>閉じる</value></data>
+</root>

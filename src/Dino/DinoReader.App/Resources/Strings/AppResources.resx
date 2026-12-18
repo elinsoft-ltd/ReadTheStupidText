@@ -420,7 +420,7 @@
   <data name="Wait_BuyingBook" xml:space="preserve"><value>Waiting for the store…</value></data>
   <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Checking your purchases…</value></data>
   <data name="Wait_CheckingPrices" xml:space="preserve"><value>Checking prices…</value></data>
-  <data name="Sub_Title" xml:space="preserve"><value>Every book, one subscription</value></data>
+  <data name="Sub_Title" xml:space="preserve"><value>Dino Plus</value></data>
   <data name="Sub_Line" xml:space="preserve"><value>Open every book while you subscribe. Books you buy stay yours for good.</value></data>
   <data name="Sub_Monthly" xml:space="preserve"><value>Try free, then {0} a month</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Try free, then {0} a year</value></data>
