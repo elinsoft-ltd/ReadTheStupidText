@@ -27,6 +27,168 @@ $script:BusyCpuPercent = 5
 $script:VmMemoryBytes = 6GB
 $script:StartHeadroomMB = 512
 $script:TopMemoryUserCount = 3
+# Slice 673 item 6 (c): the VM's own files (VHDX, checkpoints, VM config) live here, not under <VmRoot>\vm (the owner moved the VM to C: on 2026-12-18 because D: ran full).
+# -VmRoot keeps screens, media, crash-evidence and sign.
+$script:DefaultVmStorageDir = 'C:\RtstDesktopVm\vm'
+# Slice 673 item 6 (a): free room a run needs on the VM disk's drive before its first planned VM start.
+# Refresh: on 2026-12-18 the update child disk reached 22.2 GB with the last update unfinished and drive D: ran full, so 30 GB.
+$script:RefreshDiskNeedBytes = 30GB
+# Full build: a fresh build wrote a 25 GB VHDX (read after the 2026-10-28 build), plus 5 GB for the guest's growth while it checks out (the same margin as $ShrinkRoomExtraBytes), so 30 GB.
+$script:BuildDiskNeedBytes = 30GB
+
+# Pure (tested by test-refresh-disk.ps1): $null when the drive has room, else one plain line naming the drive, the needed and the free GB.
+function Get-StartDiskProblem {
+    param([string] $Drive, [long] $NeedBytes, [long] $FreeBytes)
+    if ($FreeBytes -ge $NeedBytes) { return $null }
+    $need = ($NeedBytes / 1GB).ToString('0.0', [cultureinfo]::InvariantCulture)
+    $free = ($FreeBytes / 1GB).ToString('0.0', [cultureinfo]::InvariantCulture)
+    return "Not enough free disk space for the VM '$($script:VmName)': drive $Drive needs $need GB, only $free GB free. Free some space on drive $Drive and run it again; the VM was not started and nothing was changed."
+}
+
+# Pure (tested by test-refresh-disk.ps1): $null unless Hyper-V paused the VM for a critical error (PausedCritical: its disk is full), else one plain line.
+# Plain 'Paused' is not listed: nothing here pauses the VM on purpose, but Wake-VmForShutdown resumes a Paused one, so a wait must not throw on it.
+function Get-PausedVmProblem {
+    param([string] $State, [string] $Drive, [long] $FreeBytes)
+    if ($State -ne 'PausedCritical') { return $null }
+    $free = ($FreeBytes / 1GB).ToString('0.0', [cultureinfo]::InvariantCulture)
+    return "Hyper-V paused the VM '$($script:VmName)' (state PausedCritical: its disk is full): drive $Drive has $free GB free. Free space on drive $Drive and run it again."
+}
+
+# drive-letter paths only: a UNC path throws and a mounted-folder path reads the parent drive
+function Get-FreeBytes([string] $path) { return [IO.DriveInfo]::new([IO.Path]::GetPathRoot($path)).AvailableFreeSpace }
+
+# The drive root (like C:\) that holds the VM's disk, read from Hyper-V; $null when the VM has no disk.
+function Get-VmDiskRoot {
+    $path = (Get-VMHardDiskDrive -VMName $script:VmName -ErrorAction Stop | Select-Object -First 1).Path
+    if (-not $path) { return $null }
+    return [IO.Path]::GetPathRoot($path)
+}
+
+# Pure (tested by test-refresh-disk.ps1): the -VmStorageDir value the build uses, resolved once at the start.
+# Empty = the default. Must be an absolute path with a drive letter and must not resolve to a drive root (C:/, C:\., C:\x\.. all refused).
+function Resolve-VmStorageDir {
+    param([string] $Value, [string] $Default)
+    if (-not $Value) { $Value = $Default }
+    if ($Value -notmatch '^[A-Za-z]:[\\/]') { throw "-VmStorageDir '$Value' is not an absolute path with a drive letter (like C:\RtstDesktopVm\vm)." }
+    $full = [IO.Path]::GetFullPath($Value)
+    $root = [IO.Path]::GetPathRoot($full)
+    if ($full.TrimEnd('\') -eq $root.TrimEnd('\')) { throw "-VmStorageDir '$Value' is a drive root ($root): give a folder." }
+    return $full.TrimEnd('\')
+}
+
+# Pure (tested by test-refresh-disk.ps1): the bytes deleting the old VM's own files gives back on the new disk's drive.
+# -Files is a list of objects with Path and Length; only those on the same drive as -TargetRoot count; no files = 0.
+function Get-ReclaimableBytes {
+    param([object[]] $Files = @(), [string] $TargetRoot)
+    $sum = [long]0
+    foreach ($f in $Files) {
+        if ([IO.Path]::GetPathRoot($f.Path) -ieq $TargetRoot) { $sum += [long]$f.Length }
+    }
+    return $sum
+}
+
+# The old VM's own disk files as Hyper-V reports them (its disks and each checkpoint's disks, with every parent): full paths, nothing else.
+function Get-OldVmFiles {
+    # Read once, before the old VM is touched; no other VM is ever read. Only files inside this VM's own folder with a name this script's builds make are listed.
+    $folder = (Get-VM -Name $script:VmName -ErrorAction Stop).Path
+    $info = Get-VmDiskChainInfo -VmName $script:VmName -Strict   # a variable, not @(...): the call returns one array object
+    $all = @($info | ForEach-Object Path)
+    $keep = @(Select-DeletableVmFiles -Paths $all -VmFolder $folder -VmName $script:VmName)
+    $left = @($all | Where-Object { $keep -notcontains $_ })
+    if ($left) { Write-Warning "Not deleting disk files outside the VM's own folder '$folder' or not named disk.vhdx / disk_*.avhdx: $($left -join '; ')" }
+    return ,$keep
+}
+
+# Each disk file of a VM (its disks and each checkpoint's disks) with every parent up the chain: objects with Path and IsParent. -Strict throws when the VM's own disks cannot be read.
+function Get-VmDiskChainInfo {
+    param([string] $VmName, [switch] $Strict)
+    $ea = if ($Strict) { 'Stop' } else { 'SilentlyContinue' }
+    $paths = @(Get-VMHardDiskDrive -VMName $VmName -ErrorAction $ea | ForEach-Object Path)
+    foreach ($snap in @(Get-VMSnapshot -VMName $VmName -ErrorAction SilentlyContinue)) {
+        $paths += @(Get-VMHardDiskDrive -VMSnapshot $snap -ErrorAction SilentlyContinue | ForEach-Object Path)
+    }
+    $files = @()
+    foreach ($p in $paths) {
+        $isParent = $false
+        while ($p -and @($files | Where-Object { $_.Path -ieq $p }).Count -eq 0) {
+            $files += [pscustomobject]@{ Path = $p; IsParent = $isParent }
+            $isParent = $true
+            try { $p = (Get-VHD -Path $p -ErrorAction Stop).ParentPath } catch { $p = $null }   # no-fallback: a vanished or unreadable file ends this chain; what was listed is still deleted
+        }
+    }
+    return ,$files
+}
+
+# Pure (tested by test-refresh-disk.ps1): the paths that may be deleted from the old VM's disk chain. A file qualifies only when BOTH hold:
+# its full path lies inside the VM's own Hyper-V folder (case-insensitive, folder + separator as prefix; an empty folder or a drive root allows nothing), or, when the folder's leaf is the VM's name (the New-VM -Path layout), sits directly in that folder's parent (not a drive root),
+# and its name is one this script's builds make: disk.vhdx or disk_<guid>.avhdx. A disk shared with another VM lives elsewhere or under another name, so it is kept without reading any other VM.
+function Select-DeletableVmFiles {
+    param([string[]] $Paths = @(), [string] $VmFolder, [string] $VmName)
+    if (-not $VmFolder -or $VmFolder -notmatch '^[A-Za-z]:[\\/]') { return @() }
+    $folder = [IO.Path]::GetFullPath($VmFolder)
+    if ($folder.TrimEnd('\') -ieq [IO.Path]::GetPathRoot($folder).TrimEnd('\')) { return @() }
+    $prefix = $folder.TrimEnd('\') + '\'
+    # The layout New-VmShell makes: New-VM -Path X gives the VM the folder X\<VmName>, and the disk is X\disk.vhdx (a file directly in the parent).
+    $parentPrefix = $null
+    $parent = [IO.Path]::GetDirectoryName($folder.TrimEnd('\'))
+    if ($VmName -and $parent -and [IO.Path]::GetFileName($folder.TrimEnd('\')) -ieq $VmName -and $parent.TrimEnd('\') -ine [IO.Path]::GetPathRoot($parent).TrimEnd('\')) { $parentPrefix = $parent.TrimEnd('\') + '\' }
+    $keep = @()
+    foreach ($p in $Paths) {
+        if (-not $p -or $p -notmatch '^[A-Za-z]:[\\/]') { continue }
+        $full = [IO.Path]::GetFullPath($p)
+        $name = [IO.Path]::GetFileName($full)
+        $inParent = $parentPrefix -and $full.StartsWith($parentPrefix, [StringComparison]::OrdinalIgnoreCase) -and $full.Length -eq $parentPrefix.Length + $name.Length
+        if (-not $inParent -and -not $full.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        if ($name -ieq 'disk.vhdx' -or $name -imatch '^disk_.+\.avhdx$') { $keep += $p }
+    }
+    return $keep
+}
+
+# Deletes exactly the listed files, each by its full path, only if it still exists. Never a folder, never recursive.
+# Tries every file; a locked one (a checkpoint merge may still hold it) is retried for $script:OldVmFileDeleteSeconds, then all leftovers are named in one throw.
+$script:OldVmFileDeleteSeconds = 60
+function Remove-OldVmFiles {
+    param([string[]] $Files = @())
+    $left = @($Files | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) })
+    if ($left) { Write-Host "Deleting $($left.Count) old VM disk files (waits up to $($script:OldVmFileDeleteSeconds) s for a file still in use)" }
+    $deadline = (Get-Date).AddSeconds($script:OldVmFileDeleteSeconds)
+    $lastNote = [datetime]::MinValue
+    while ($left) {
+        $still = @()
+        foreach ($f in $left) {
+            try { Remove-Item -LiteralPath $f -Force -ErrorAction Stop }
+            catch { if (Test-Path -LiteralPath $f -PathType Leaf) { $still += $f } }   # no-fallback: kept in the list, retried, then named in the throw below
+        }
+        $left = $still
+        if ($left -and ((Get-Date) - $lastNote).TotalSeconds -ge 10) {
+            $lastNote = Get-Date
+            foreach ($f in $left) { Write-Host "Still waiting for '$f' to be released." }
+        }
+        if ($left -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 } elseif ($left) { break }
+    }
+    if ($left) { throw "these old VM disk files could not be deleted: $($left -join '; '); delete them and run again." }
+}
+
+# Fails (throws the plain line) before anything changes. -Root is the drive that will hold the VM's disk; -ReclaimBytes is room a deleted old VM gives back first.
+function Assert-DiskRoomForVm {
+    param([string] $Root, [long] $NeedBytes, [long] $ReclaimBytes = 0)
+    $free = (Get-FreeBytes $Root) + $ReclaimBytes
+    $problem = Get-StartDiskProblem -Drive $Root.TrimEnd('\') -NeedBytes $NeedBytes -FreeBytes $free
+    if ($problem) { throw $problem }
+    Write-Host ("Free-disk check ok: drive {0} needs {1:N1} GB, {2:N1} GB free." -f $Root.TrimEnd('\'), ($NeedBytes / 1GB), ($free / 1GB))
+}
+
+# Called on every poll of every wait (Step-StallWatch): a VM Hyper-V paused for a full disk never answers, so say so at once (screenshot, one plain line)
+# instead of "guest not answering" until the stall limit. The caller's own failure handling (a refresh restores the old 'clean') is the one a stall takes.
+function Assert-VmNotPaused {
+    try { $state = (Get-VM -Name $script:VmName -ErrorAction Stop).State.ToString() } catch { return }   # no-fallback: an unreadable VM is the stall watch's job
+    if ($state -ne 'PausedCritical') { return }
+    $root = $null; $free = 0
+    try { $root = Get-VmDiskRoot; $free = Get-FreeBytes $root } catch { Write-Warning "Could not read the VM disk's drive: $($_.Exception.Message)" }
+    $drive = if ($root) { $root.TrimEnd('\') } else { '(unknown)' }
+    $png = Save-VmScreenshot -Reason 'paused'
+    throw ("$(Get-PausedVmProblem -State $state -Drive $drive -FreeBytes $free); screen: $png")
+}
 
 # Pure (tested by test-refresh-memory.ps1): $null when the host has room, else one plain line naming the needed and the free memory and the largest users.
 function Get-StartMemoryProblem {
@@ -174,6 +336,7 @@ function New-StallWatch {
 function Step-StallWatch {
     # Call on every poll with a token that changes when anything moves. No change for StallMin minutes: screenshot and throw.
     param([Parameter(Mandatory)] $Watch, [string] $Token = '')
+    Assert-VmNotPaused   # Slice 673 item 6 (b): every wait passes here on each poll
     $full = "$(Get-VmProgressToken)|$Token"
     if ($full -ne $Watch.Token) { $Watch.Token = $full; $Watch.Since = Get-Date; return }
     if (Test-VmBusy) { $Watch.Since = Get-Date; return }
