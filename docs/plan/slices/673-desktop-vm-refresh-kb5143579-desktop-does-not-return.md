@@ -1,7 +1,7 @@
 ### Slice 673 — Desktop test VM: refresh fails on KB5143579 and the desktop does not return
 **Product:** Shared
 
-*Planned 2026-12-18 (plan-cleanup, moved from Slice 661 item 4); not started.*
+*In progress (claimed).*
 
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/_common.ps1`, `tools/desktop-vm/README.md`
 
