@@ -45,6 +45,7 @@ test('a missing, multi-line or over-long line is refused', () => {
 test('the caption font and direction follow store-captions.ps1: Andika for Russian, Vazirmatn right to left for Arabic, Windows UI fonts for CJK', () => {
     assert.deepEqual(captionStyle('de'), { fontKey: 'fredoka', family: 'Fredoka', dir: 'ltr' });
     assert.deepEqual(captionStyle('ru'), { fontKey: 'andika', family: 'Andika', dir: 'ltr' });
+    assert.deepEqual(captionStyle('uk'), { fontKey: 'andika', family: 'Andika', dir: 'ltr' });
     assert.deepEqual(captionStyle('ar'), { fontKey: 'vazirmatn', family: 'Vazirmatn', dir: 'rtl' });
     assert.equal(captionStyle('ja').family, 'CapJa');
     assert.equal(captionStyle('zh').family, 'CapZh');

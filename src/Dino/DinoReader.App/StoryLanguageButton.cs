@@ -90,6 +90,7 @@ internal sealed class FlagDrawable : IDrawable
 			case "NO": NordicCross(canvas, r, "#BA0C2F", "#FFFFFF", "#00205B"); break;
 			case "IT": Stripes(canvas, r, false, "#009246", "#FFFFFF", "#CE2B37"); break;
 			case "NL": Stripes(canvas, r, true, "#AE1C28", "#FFFFFF", "#21468B"); break;
+			case "UA": Part(canvas, r, "#0057B7", 0, 0, 1, 0.5f); Part(canvas, r, "#FFD700", 0, 0.5f, 1, 0.5f); break;
 			default: Fill(canvas, r, "#C9C3D6"); break;
 		}
 	}
