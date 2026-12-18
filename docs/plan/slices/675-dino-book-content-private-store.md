@@ -49,7 +49,7 @@
 - [ ] **A3.** `content.mjs verify --deep`, and unit tests for the list format, the key layout and "an existing fingerprint is never uploaded again" (registered in `select-tests.mjs`).
 
 **B. One command fills the same folder**
-**Touches, part B:** `tools/dino/content/**`, `content.lock` (new)
+**Touches, part B:** `tools/dino/content/**` (new), `content.lock` (new)
 **Waits for:** A
 - [ ] **B1.** `content.lock` with the commit from A2. `content.mjs pull` fills a folder from the pin, with `--include`, the machine cache, and a loading line per step (what it downloads, how many of how many).
 - [ ] **B2.** `content.mjs push`, as in the design, refusing to run when a listed file is missing on disk (so a partial folder never drops files from a list).
@@ -73,7 +73,7 @@
 - [ ] **D4.** Proof: a fresh worktree plus `content.mjs pull` passes the Dino test suite; one real content change (a one-word fix in one translation) goes through `push`, a pin change and `dino-store.yml`, and the live store's `meta.json` shows the new hash for that book only.
 
 **E. Nothing is deleted: the lock, the keys and the weekly second copy**
-**Touches, part E:** `.github/workflows/dino-content-backup.yml` (new), `tools/dino/content/**`
+**Touches, part E:** `.github/workflows/dino-content-backup.yml` (new), `tools/dino/content/**` (new)
 **Waits for:** A
 - [ ] **E1.** Bucket `dino-content-backup` with the same lock. A weekly workflow copies every object the backup lacks and mirrors the private repo (a bundle file) into it, then runs `verify` against both buckets. It fails loudly when a count differs.
 - [ ] **E2.** Restore drill, read from live data: delete is refused on a locked object in each bucket (the refusal text is recorded); one book is rebuilt in a scratch folder from the backup bucket alone and is byte-identical.
