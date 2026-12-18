@@ -45,6 +45,7 @@ Per-language part template (parts A-G): each part, for its language `<xx>`:
 - The listing text says 22 languages: it must not go live before part H's release.
 
 **B. Polish (`pl`)**
+*Claimed 2026-12-18 (part B).*
 **Touches, part B:** as the slice Touches, for `pl`
 **Waits for:** A
 - [ ] **B1.** App: the template for `pl`.
