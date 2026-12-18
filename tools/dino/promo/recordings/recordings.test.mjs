@@ -112,7 +112,7 @@ test('add writes the mp4 and the index together and leaves no temporary file', (
 test('record-reel.ps1 is committed, sets the 9:16 screen, always resets it in finally, and the README and the skill name it', () => {
   const root = join(HERE, '..', '..', '..', '..');
   const script = readFileSync(join(root, 'tools', 'emulator', 'record-reel.ps1'), 'utf8');
-  const set = script.indexOf('wm size 1080x1920');
+  const set = script.indexOf("'wm', 'size', '1080x1920'");
   const tryAt = script.indexOf('try {', script.indexOf('Enter-RecordingLock $LockWaitMinutes'));
   const finallyAt = script.lastIndexOf('} finally {');
   // check review 3: the flow run has its own cap (the 10-minute rule), run in this process so it shares the recording lock, with a watchdog that stops its children and exits 124
@@ -124,7 +124,10 @@ test('record-reel.ps1 is committed, sets the 9:16 screen, always resets it in fi
   assert.match(script, /\$known = @\(\$known\)|`\$known = @\(\$known\)/);
   assert.match(script, /`\$_\.ProcessId -ne `\$PID/);
   assert.match(script, /`\$known -notcontains `\$_\.ProcessId/);
-  assert.match(script, /-notmatch 'emulator\|qemu\|adb'/);
+  // Slice 671 D2: an adb CLIENT child (a hung `adb logcat -d`) is stopped; only the adb SERVER (fork-server / start-server) and emulator/qemu by name are spared
+  assert.match(script, /-notmatch 'emulator\|qemu'/);
+  assert.match(script, /CommandLine -match 'fork-server\|start-server'/);
+  assert.doesNotMatch(script, /-notmatch 'emulator\|qemu\|adb'/);
   // check2 #2: a failed install stops before any push or flow, with its exit code, still through finally
   const install = script.indexOf('install-debug.ps1');
   const afterInstall = script.slice(install, script.indexOf('pm clear $pkg'));
@@ -133,9 +136,24 @@ test('record-reel.ps1 is committed, sets the 9:16 screen, always resets it in fi
   assert.match(script, /if \(-not \$stop\) \{ \$code = Invoke-FlowRunCapped/);
   assert.ok(tryAt > 0 && set > tryAt && finallyAt > set, 'the screen is set inside try');
   const reset = script.slice(finallyAt);
-  assert.match(reset, /wm size reset/);
-  assert.match(reset, /wm density reset/);
+  assert.match(reset, /'wm', 'size', 'reset'/);
+  assert.match(reset, /'wm', 'density', 'reset'/);
   assert.match(reset, /Exit-RecordingLock/);
+  // Slice 671 D2: the 10-minute stop covers the whole script (a second watchdog started before the lock wait), the steps after the flows too,
+  // every adb call in `finally` is capped, and the `wm size` read-back is printed or reported as not reached
+  assert.match(script, /\[int\]\$MaxMinutes = 10/);
+  assert.ok(script.indexOf('$scriptDog = Start-CapWatchdog $MaxMinutes') > 0 && script.indexOf('$scriptDog = Start-CapWatchdog $MaxMinutes') < script.indexOf('Enter-RecordingLock $LockWaitMinutes'), 'the whole-script watchdog starts before the lock wait');
+  assert.match(script, /function Invoke-AdbCapped/);
+  assert.match(reset, /\$sizeText = Invoke-AdbCapped @\('shell', 'wm', 'size'\)/);
+  assert.match(reset, /Write-Host \(Get-WmSizeReport \$sizeText\)/);
+  assert.match(script, /WM SIZE NOT REACHED/);
+  assert.match(script, /WM SIZE STILL OVERRIDDEN/);
+  // Slice 671 D2 review: a size that read back still overridden, like one not reached, exits 8 (never a quiet 0 with the emulator left at 9:16)
+  assert.match(script, /-match 'Override size' -and \$code -eq 0\) \{[^}]*\$code = 8/);
+  assert.match(script, /not only the flow run: a second watchdog[^\n]*it stops children and sets a marker/);
+  assert.doesNotMatch(reset, /& \$adb/, 'no uncapped adb call in finally');
+  // D1: the push is read back, a short push stops the run
+  assert.match(script, /PUSH FAILED/);
   assert.match(script, /run-flows\.ps1'\) -App dino -NoBuild/);
   // the 2026-12-18 lion run: -PushFrom pushed before the app was installed (`run-as: unknown package`), so no paid book reached the app
   assert.ok(script.indexOf('install-debug.ps1') > 0 && script.indexOf('install-debug.ps1') < script.indexOf('pm clear $pkg'), 'install before pm clear and the push');

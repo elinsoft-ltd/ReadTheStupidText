@@ -105,7 +105,7 @@ test('a cached constant-rate copy older than its recording is rebuilt (a replace
   assert.equal(cacheIsFresh(NaN, 2000), false);
 });
 
-test('every clip of clips.json is cut from a saved recording, as long as its scene, and the Fee, fi, fo, fum line is held 4 s', async () => {
+test('every clip of clips.json is cut from a saved recording and is as long as its scene (the Jack read-along is checked in jack-read.test.mjs)', async () => {
   const { loadClips, clipFrames } = await import('./build-clips.mjs');
   const { clips } = loadClips();
   for (const s of scenes) {
@@ -114,10 +114,6 @@ test('every clip of clips.json is cut from a saved recording, as long as its sce
     assert.equal(clip.duration, s.duration, `${s.id} clip length`);
     if (clip.segments) assert.equal(clipFrames(clip), Math.round(s.duration * 30), `${s.id} segments add up to the scene`);
   }
-  const jack = clips.find((c) => c.id === 'jack');
-  const fee = jack.segments.at(-1);
-  assert.ok(fee.from >= 12 && fee.hold >= 3.9, 'the real frame with the Fee line highlighted is held about 4 s');
-  assert.ok(scenes.find((s) => s.id === 'jack').duration - 8.4 >= 3.9);
 });
 
 test('a built scene is a muted video with a registered timeline', () => {

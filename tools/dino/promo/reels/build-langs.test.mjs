@@ -6,7 +6,10 @@ import { loadLanguages, flagSvg, flagInner, caption, langsComposition, gridLayou
 const languages = loadLanguages();
 
 test('one flag with a two-letter code per supported language', () => {
-  assert.ok(languages.length >= 15);
+  assert.ok(languages.length >= 16);
+  const italian = languages.find((l) => l.code === 'it');
+  assert.equal(italian?.name, 'Italian');
+  assert.deepEqual(italian.flag, { kind: 'v', stripes: [['#009246', 1], ['#ffffff', 1], ['#ce2b37', 1]] }, 'green, white and red vertical stripes');
   for (const l of languages) assert.match(l.code, /^[a-z]{2}$/);
   assert.equal(new Set(languages.map((l) => l.code)).size, languages.length);
 });
@@ -34,11 +37,12 @@ test('the caption number and the generated scene follow the data file', () => {
   assert.match(html, /lg-fa/);
 });
 
-test('the grid lays out any count from the data file and stays above the bottom social zone (15 today, 22 planned)', () => {
+test('the grid lays out any count from the data file and stays above the bottom social zone (16 today, 22 planned)', () => {
   const extra = Array.from({ length: 22 - languages.length }, (_, i) => ({ code: `x${String.fromCharCode(97 + i)}`, name: `Extra ${i}`, flag: { kind: 'h', stripes: [['#c00', 1], ['#fff', 1]] } }));
   const many = [...languages, ...extra];
   assert.equal(many.length, 22);
-  for (const count of [languages.length, 15, 22, 30]) {
+  assert.equal(gridLayout(16).cols * gridLayout(16).rows, 16, '16 flags are a full 4 x 4 grid: no short last row');
+  for (const count of [languages.length, 15, 16, 22, 30]) {
     const g = gridLayout(count);
     assert.ok(g.bottom <= 1640, `${count} flags end at ${g.bottom}`);
     assert.ok(g.cols * g.rows >= count);
