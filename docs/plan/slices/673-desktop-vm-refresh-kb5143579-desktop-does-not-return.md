@@ -1,9 +1,9 @@
 ### Slice 673 — Desktop test VM: refresh fails on KB5143579 and the desktop does not return
 **Product:** Shared
 
-*In progress: items 1 to 6 done (6d on PR #2241). Open: item 7 (two wrong log lines, not fixed). The refresh run of 2026-12-18 20:44 ended `EXIT 0` (`result.txt` written 22:16:14): `clean` is refreshed and shrunk, the VM is on C:. The disk-space decision was made by the owner, 2026-12-18 about 20:40: "move it to c drive then" (moved at 20:42, `Move-VMStorage` to `C:\RtstDesktopVm\vm`, 40 s). Nothing waits on the owner.*
+*Built 2026-12-18 (items 1 to 7; item 7 on PR #2242, not yet merged; items 1 to 6 on PR #2241 and earlier). The two wrong log lines of item 7 are fixed in code and not yet seen in a real refresh log (see Not yet verified). The refresh run of 2026-12-18 20:44 ended `EXIT 0` (`result.txt` written 22:16:14): `clean` is refreshed and shrunk, the VM is on C:. The disk-space decision was made by the owner, 2026-12-18 about 20:40: "move it to c drive then" (moved at 20:42, `Move-VMStorage` to `C:\RtstDesktopVm\vm`, 40 s). Nothing waits on the owner.*
 
-resume: after PR #2241 merges, re-register the runner (`Register-ElevatedRunner.ps1`, elevated, from main; it was last re-registered 22:16 with item 6 a to c); then item 7.
+resume: nothing left to build. After PR #2242 merges, re-register the runner once more (`Register-ElevatedRunner.ps1`, elevated, from main) because `New-TestVm.ps1` changed; registration empties `%ProgramData%\RtstDesktopVm\logs`, so copy `refresh.log` and `result.txt` out first if they are needed.
 
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/_common.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/test-update-poll.ps1`, `tools/desktop-vm/test-refresh-memory.ps1`, `tools/desktop-vm/test-shrink-state.ps1`, `tools/desktop-vm/test-refresh-disk.ps1`, `.github/workflows/tools-selftests.yml`
 
@@ -54,9 +54,9 @@ Started 20:44 with the VM on C: (60.3 GB free). Log: `Free-memory check ok: need
   - [x] 6b. The refresh ends with a plain line when Hyper-V pauses the VM (`PausedCritical`, disk full) instead of 25 minutes of "guest not answering".
   - [x] 6c. A full build puts the VM's files where the VM now lives (C:, owner 2026-12-18: "move it to c drive then"), not under `<VmRoot>\vm` on D:.
   - [x] 6d. The shrink may put its safety copy on another drive when the disk's own drive has no room for it. Built, reviewed (PR #2241).
-- [ ] 7. Two log lines are wrong (found in the run of 20:44, not fixed). Fast self-check for the pure parts.
-  - (a) The shrink prints "Disk file before the shrink: 0.0 GB" and "shrunk 0.0 GB -> 26.8 GB": the before size reads as 0.
-  - (b) The run ends with "WARNING: Refresh finished with a problem: update failed: ... KB5143579 ... install failed" although the same update installed in round 2. A first-try failure that a later round installs must not be reported as a problem at the end.
+- [x] 7. Two log lines are wrong (found in the run of 20:44). Fixed (PR #2242). Fast self-check for the pure parts.
+  - [x] (a) The shrink prints "Disk file before the shrink: 0.0 GB" and "shrunk 0.0 GB -> 26.8 GB": the before size reads as 0.
+  - [x] (b) The run ends with "WARNING: Refresh finished with a problem: update failed: ... KB5143579 ... install failed" although the same update installed in round 2. A first-try failure that a later round installs must not be reported as a problem at the end.
 
 *Changed while building:*
 - Item 1: the guest's WindowsUpdate.log and CBS.log were unreadable (the round rolled back to the old `clean`, the VM was Saved). From `refresh.log` and the screenshot `20261217-113925-desktop-timeout.png`: KB5143579 failed 0x80240022 (result code 4) in a round with 4 other installs that needed a reboot. After the reboot the guest sat on "Updates are underway" and the wait ended at 1,917 s, past the 30 min `$UpdateRebootTimeoutMin` (a hard timeout, not the 25 min stall watch). The cause of the slow boot is inferred, not shown by a log. Whether KB5143579 installs on a retry is untested.
@@ -81,6 +81,10 @@ Started 20:44 with the VM on C: (60.3 GB free). Log: `Free-memory check ok: need
   - A copy the marker places on the other drive that cannot be read stops the run with one plain line and changes nothing (`Assert-ShrinkBackupVisible`), so a missing drive is never read as "no copy".
   - `Restore-ShrinkBackup`: same drive is one `Move-Item` as before. Another drive: the marker says `backup-made`, the copy goes to `disk.vhdx.restore-partial` and is renamed over the disk (in place when there is no room for a second copy); it prints what it copies and its size, writes `rolled-back <place>` and `Invoke-ShrinkFrom` retakes `clean`. A copy that cannot be deleted afterwards is a warning (`Remove-RestoredBackup`) and is deleted at 'verified' (`Remove-ShrinkLeftovers`).
   - With the sizes of 2026-12-18 after the merge (26.8 GB disk, C: 69 GB free) the copy fits beside the disk, so the other-drive path has never run for real. Self-test cases in `tools/desktop-vm/test-shrink-state.ps1`; one sentence changed in `tools/desktop-vm/README.md`.
+- Item 7, in `tools/desktop-vm/New-TestVm.ps1` and `tools/desktop-vm/test-update-poll.ps1`:
+  - (a) Cause: `Get-ChainBytes` piped `Get-DiskChain` (which returns `,$files`) straight into `ForEach-Object`, so for a chain of two or more disk files it returned the number of files, not the bytes: "before the shrink: 0.0 GB". Fixed by assigning the chain to a variable first. Effect beyond the log line: the shrink's room check (`Get-ShrinkSkipReason` / `Select-ShrinkBackupPlace`) was until now fed about 2 bytes for a multi-file chain, so "chain + 5 GB" was really "5 GB" and the check always passed; with the true size the other-drive and skip branches of item 6d are live for the first time. The size it now uses counts the unmerged checkpoint files, so it over-estimates (safe). `test-update-poll.ps1` runs the real `Get-ChainBytes` on temp files; the shrink test stubs it, which is why this was never caught.
+  - (b) `Get-UpdateKey` (KB number, else title), the pure `Resolve-UpdateFailures -Rounds` and `Write-FinalUpdateProblems`: the end-of-run WARNING lists only updates that failed and were not installed in a later round; one that recovered prints one plain line ("KB5143579 failed on its first try and installed in round 2"). The per-round warning stays. The exit code never depended on the list and is unchanged.
+  - The session's mistake, 2026-12-18: it re-registered the runner right after the refresh ended (22:16) and again at 22:35; registration empties the runner's log folder, so the full `refresh.log` of the successful run is gone. The lines quoted in this file were read before that.
 
 ## Review
 
@@ -97,6 +101,8 @@ Started 20:44 with the VM on C: (60.3 GB free). Log: `Free-memory check ok: need
 - `D:\ReadTheStupidText-worktrees\reviews\673-6d-high.md` (item 6d, first review, high): 4 important, 6 small. Important: a copy on a missing drive read as "no copy"; the same-drive path read the other drive first; a failed delete of the copy after a good restore was reported as no usable `clean`; the cross-drive rollback copy printed nothing. All fixed.
 - `D:\ReadTheStupidText-worktrees\reviews\673-6d-check.md` (check pass on those fixes): 1 important, 3 small. Important: a locked copy after a good cross-drive restore still stopped the rollback before `clean` was retaken. Fixed.
 - `D:\ReadTheStupidText-worktrees\reviews\673-6d-check-2.md` (required by the merge gate after that fix): 0 important, 1 small. No further review.
+- `D:\ReadTheStupidText-worktrees\reviews\673-7-medium.md` (item 7, first review, medium): 0 important, 6 small, no check pass needed.
+- Checks for item 7: `test-update-poll`, `test-shrink-state`, `test-refresh-disk`, `test-refresh-memory`, `test-memory-guard`, `test-check-dryrun`, `test-crash-evidence` and `tools/phone/test-duplicate-functions.ps1` exit 0 in pwsh 7.7.1 and Windows PowerShell 5.1; parse of the changed scripts, `line-endings.mjs` and `control-chars.mjs` exit 0. A full `run-checks` pass runs separately; its result is not recorded here.
 - Checks for item 6d after the last fix: `test-shrink-state`, `test-refresh-disk`, `test-refresh-memory`, `test-check-dryrun` and `tools/phone/test-duplicate-functions.ps1` exit 0 in pwsh 7.7.1 and Windows PowerShell 5.1; parse of the changed scripts, `line-endings.mjs` and `control-chars.mjs` exit 0. A full `run-checks` pass runs separately; its result is not recorded here.
 - Checks for item 6 after the last fix: `test-refresh-disk`, `test-refresh-memory`, `test-shrink-state`, `test-check-dryrun`, `tools/phone/test-duplicate-functions.ps1` passed in pwsh 7.7.1 and Windows PowerShell 5.1; parse of the changed scripts, `line-endings.mjs` and `control-chars.mjs` passed. A full `run-checks` pass runs separately; its result is not recorded here.
 - Checks after the redesign: `test-refresh-memory`, `test-update-poll`, `test-memory-guard`, `test-shrink-state`, `test-check-dryrun`, `tools/phone/test-duplicate-functions.ps1` exit 0 in pwsh 7.7.1 and Windows PowerShell 5.1; parse of the changed scripts, `line-endings.mjs`, `control-chars.mjs` exit 0.
@@ -119,14 +125,24 @@ Started 20:44 with the VM on C: (60.3 GB free). Log: `Free-memory check ok: need
 - review read: D:/ReadTheStupidText-worktrees/reviews/673-6d-high.md findings 10/10 "A backup on a missing or unreadable drive is read as"
 - review read: D:/ReadTheStupidText-worktrees/reviews/673-6d-check.md findings 4/4 "A copy that cannot be deleted after a good cross-drive restore still ends the run with no 'clean'"
 - review read: D:/ReadTheStupidText-worktrees/reviews/673-6d-check-2.md findings 1/1 "The 'verified' step deletes the copy with plain Remove-Item"
+- review read: D:/ReadTheStupidText-worktrees/reviews/673-7-medium.md findings 6/6 "Get-UpdateKey cuts a no-KB title at its first ': '"
+- No important finding in item 7, so nothing was fixed and nothing skipped. The 6 small findings are listed below, none fixed.
 - All 5 important findings of item 6d applied (none skipped). Small findings of item 6d that still apply to the code are listed below, none fixed.
 - All 10 important findings of item 6 applied (none skipped). Small findings of item 6 that still apply to the code are listed below, none fixed; the later rounds fixed or removed the rest (the drive-root string compare, the other-VM read and its tests, the raw-string path compare, the missing wait output, the unvalidated `-VmStorageDir`).
 
 #### For CLAUDE.md
 
 - `tools/desktop-vm/CLAUDE.md`, the shrink line: replace "the shrink needs an elevated shell and the disk's size + 5 GB free on its drive" with "the shrink needs an elevated shell and the chain's size + 5 GB free for its safety copy, beside the disk or, when the disk's drive is short, in `<VmRoot>\shrink-backup\` on another drive (that drive needs the chain + 5 GB, and the disk's drive the largest child disk + 5 GB for the merge); never delete either copy by hand while `disk.vhdx.shrink-state` exists, the marker's second word says where the copy is". (Slice 673: docs/plan/slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md; reviews/673-6d-high.md #9)
+- `tools/desktop-vm/CLAUDE.md`: `Register-ElevatedRunner.ps1` empties the runner's log folder (`%ProgramData%\RtstDesktopVm\logs`); copy `refresh.log` and `result.txt` out before registering again after a run. (Slice 673: docs/plan/slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md, item 7)
 
 #### Small review findings (not fixed)
+
+- tools/desktop-vm/New-TestVm.ps1:639 `Get-UpdateKey` cuts a no-KB title at its first ': ', so two different no-KB updates can share a key and a failure is dropped from the end-of-run warnings (reviews/673-7-medium.md #1)
+- tools/desktop-vm/New-TestVm.ps1:667 the info line always says "failed on its first try", even when the update failed in two rounds and installed in the third; `FailedRound` is stored and never printed (reviews/673-7-medium.md #2)
+- tools/desktop-vm/New-TestVm.ps1:1470 behaviour note, not a defect: with the true chain size the shrink's room check now refuses or moves the safety copy where it silently passed before; the estimate counts the unmerged children, so it can skip a shrink whose merged copy would have fitted (reviews/673-7-medium.md #3)
+- tools/desktop-vm/New-TestVm.ps1:1531 `Write-FinalUpdateProblems` runs inside `finally` (also in the build's `finally`, about line 1577); if `Resolve-UpdateFailures` threw it would replace the real refresh error, low risk as it only prints (reviews/673-7-medium.md #4)
+- tools/desktop-vm/test-update-poll.ps1:78 test gaps: a recovered KB beside a still-failing different KB in the same later round, a failure with no ': ', a title containing ': ', a round with null Outcomes or Failures (reviews/673-7-medium.md #5)
+- tools/desktop-vm/New-TestVm.ps1:309 (pre-existing, not in the diff) `Get-OldVmFilesForBuild` ends in a bare `return $files`, which unrolls a one-item array to a string; its comment says otherwise, every consumer wraps it in `@()` so nothing breaks today (reviews/673-7-medium.md #6)
 
 - tools/desktop-vm/New-TestVm.ps1:1404 the merge-room estimate (largest child disk + 5 GB) is below the old chain-size rule and the Hyper-V docs give no figure; if wrong the merge fills the disk's drive and the rollback has no room either (reviews/673-6d-high.md #5)
 - tools/desktop-vm/New-TestVm.ps1:1321 a `.restore-partial` (or `.shrink-backup.partial`) left by a killed run is counted as used space before the room check, though the next copy overwrites it; the rollback can take the in-place branch when a rename-over was possible (reviews/673-6d-high.md #6)
@@ -169,4 +185,6 @@ Started 20:44 with the VM on C: (60.3 GB free). Log: `Free-memory check ok: need
 - The disk-space refusal and the paused-VM line have run only in the self-test (stubs), not on a real short drive or a really paused VM.
 - The `-Force` full build's delete path has never run against Hyper-V: `Remove-VM` and the `(Get-VM).Path` layout of a freshly built VM are read from the docs and from the old folder on D:, not from a live build.
 - Item 6d's other-drive copy and cross-drive rollback have only run in the self-test (stubs, temp folders), never against a real second drive or Hyper-V.
+- Item 7's two corrected lines (the shrink's "before" size and the end-of-run update list) have not been seen in a real refresh log; the next monthly refresh shows them.
+- The shrink's room check with the true chain size has not run for real (it passed on 2026-12-18 only because it was fed a wrong, tiny size).
 - Verified by the run of 2026-12-18 20:44 and removed from this list: KB5143579's second-try install, the shrink, and item 4's sizes.
