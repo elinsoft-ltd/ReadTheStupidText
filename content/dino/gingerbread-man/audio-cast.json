@@ -113,7 +113,9 @@
     {
       "speaker": "Gingerbread Man",
       "source": "Night-night, everybody,",
-      "direction": "sleepy, with a big yawn"
+      "direction": "sleepy, with a big yawn",
+      "lang": "fa",
+      "say": "شبِ همه‌تون بخیر،"
     }
   ],
   "audioPacks": {
@@ -148,10 +150,14 @@
       "listenSeconds": 398
     },
     "fa": {
-      "version": 6,
-      "hash": "8bdab4895ced73b18823449cfd1dd40f522e35579157874b29b99a4782e98862",
-      "bytes": 2168853,
-      "listenSeconds": 375
+      "version": 8,
+      "hash": "9c5800195dc42fb1175e9862889a93435dee1047d20630b004744e1db2113ff2",
+      "bytes": 2162506,
+      "listenSeconds": 374,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
     },
     "fi": {
       "version": 2,
