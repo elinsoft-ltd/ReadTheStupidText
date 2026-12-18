@@ -1,6 +1,6 @@
 ---
 name: dino-cover
-description: Make the front cover (with the book's title and the author's name) and the back cover of a Dino Reader book. A series book (Captain Kathryn and Seagull) reuses the series design; any other book first gets 3 different cover ideas on one page for the owner to pick or refine, then only the picked idea is drawn and finished. Use when the user says "make a cover", "cover for <book>", "redo the cover", "back cover", or when create-dino-story reaches the cover. Slice 607.
+description: Make the front cover (with the book's title and the author's name) and the back cover of a Dino Reader book. A series book (Captain Kathryn and Seagull) reuses the series design; any other book gets 5 front-cover ideas (and 1-2 back-cover ideas) DRAWN as small sketches on the review page, written and drawn by the coordinator from the accepted text with no ask to the owner, who only picks a number; then only the picked idea is drawn and finished. Use when the user says "make a cover", "cover for <book>", "redo the cover", "back cover", or when create-dino-story reaches the cover. Slice 607.
 ---
 
 # Dino covers (front and back)
@@ -31,17 +31,21 @@ The cover prompt asks for this layout in words (see *The prompt*); the Happy Bir
 
 A new series gets its design recorded here (a new subsection with the same elements: title treatment, emblem, author line, scene) the first time its cover is accepted.
 
-## Mode 2: any other book, 3 ideas first
+## Mode 2: any other book, 5 ideas drawn as sketches
 
-When the owner asks for a cover of a book that is not in a series with a recorded design above (3 ideas, owner 2026-12-11: "suggest 3 ideas, show me in a preview page and let me pick one for refining or to push to production"; it was 5):
+**Ideas are drawn, never listed (owner, 2026-12-18: "you will generate the 5 ideas, not ask me with random text! you have all the info to do it when I accept the text").** The owner is never asked to invent an idea, and never has to read a text list and choose from it. The coordinator writes the ideas from the accepted text and draws them.
+
+**When they start:** at `story-approved`, in parallel with the Farsi audio, the `setup` sheets and (later) the translations; the same turn the owner accepts the text. The coordinator needs nothing more from the owner: it has `story.md`, the cast lines in `art.md` and the picture plan. The sketches are ready on the review page when the owner reviews the Farsi audio and the characters.
 
 **Author line:** the `author` from `book.json` when it names a person (`Aesop`, `Brothers Grimm`, `Hans Christian Andersen`, `Ashkan Sirous`, ...); when it is `Traditional`, the cover carries **no author line** at all, only the title (owner, 2026-12-11, Slice 611).
 
-**Several books at once** (Slice 611): one preview page for all of them, a section per book, filled in book by book as its 3 small pictures are drawn; picks are handled per book.
+**Several books at once** (Slice 611): one preview page for all of them, a section per book, filled in book by book as its sketches are drawn; picks are handled per book.
 
-1. **Come up with 3 different ideas** for the front cover (read `story.md`, the cast lines in `art.md` and the picture plan). Each idea differs in more than colour: the scene (which moment, which characters large), the title lettering (style, colour, where it sits, any shape from the story worked into a letter) and the palette. Write each as one line: scene, lettering, colours.
-2. **Show them to the owner on one page** (a private Artifact page, as the book's picture-status page in `create-dino-story` does: a small picture each, the idea line under it, **Accept** and **Change** (with a note) per idea; the click rules in `create-dino-story` apply). The small pictures are drawn at the small size (`Output size: small`), cheap tries; the 3 are drawn in the book's own finish from the accepted sheets, with the real title and author in them. The owner picks one, or asks to refine one ("ask to pick 1 or refine it", owner 2026-12-11). A refine goes back to one new small picture of that idea; never a new 3.
-3. **Only the picked idea is drawn at full size and finished** (prompt, checks, high-res copy, install below). The other two are dropped; their lines stay in the book's `art.md` under the cover row so the choice is on record.
+1. **The coordinator writes 5 front ideas and 1-2 back ideas** (read `story.md`, the cast lines in `art.md` and the picture plan). Each front idea differs in more than colour: the scene (which moment, which characters large), the title lettering (style, colour, where it sits, any shape from the story worked into a letter) and the palette. One line each: scene, lettering, colours. A back idea is the open-middle scene and mood of the back cover (*Back cover* below).
+2. **They are drawn as small sketch pictures** (ChatGPT only; the illustrator's mode `cover-ideas`, one `chatgpt-draw` per sketch, `Output size: small`; the 73% line check is not needed for sketches; the book's own finish from the accepted sheets, with the real title and author in the front ones). Started together with the Farsi audio, never after it, within the cap of two illustrators at once (they do not count as the book in `illustrating`).
+3. **Where the owner sees them:** on the book's private review page (`create-dino-story`, *Who does what*), a **Covers** row: the 5 front sketches numbered 1-5 with the idea line under each, the 1-2 back sketches beside them, one pick per book (a number 1-5, and a back number when there are two) and a note field; the click rules in `create-dino-story` apply. The owner never types an idea.
+4. **The pick unblocks the final cover.** Only the picked idea is drawn at full size and finished (prompt, checks, high-res copy, install below), the back cover likewise. The rest are dropped; their lines stay in the book's `art.md` under the cover row so the choice is on record. A refine request goes back to one new sketch of that idea, never a new 5.
+5. **A book needs its picked cover before `waiting-for-final-approval`:** with no pick there is no cover run and the book cannot reach that state. A pick given before the pages are done lets the cover run start at once, within the cap.
 
 ## The prompt (ChatGPT, `prompts.md` *Draw with ChatGPT* template)
 
