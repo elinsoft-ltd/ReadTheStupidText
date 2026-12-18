@@ -38,6 +38,9 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Muffin the Puffin | مافین پافین کوچولو | Māfin, pāfin-e kuchulu | happy-birthday-seagull («مافین، پافین کوچولو»), destination-seagull-island |
 | Bobby Breadcrumbs | بابی خُرده‌نون | Bābi Khorde-nun | happy-birthday-seagull (written unmarked there), destination-seagull-island |
 | Izzy / Billy | ایزی / بیلی | Izi / Bili | happy-birthday-seagull, destination-seagull-island |
+| the Fisherman | ماهیگیر | Māhigir | fisherman-and-jinni |
+| the Jinni | غول | Ghul | fisherman-and-jinni (never «جن», a scary spirit of belief, or «عفریت», Arabic and bookish; Farsi children know a genie as «غول»; "a jinni" in the narration is «یه غول») |
+| the Sultan | سُلطان | Soltān | fisherman-and-jinni |
 | Ali Cogia | خواجه عَلی | Khāje Ali | ali-cogia (Galland's "Cogia" is the Persian «خواجه», the و silent; in Farsi the title comes first, never «عَلی خواجه» (owner, 2026-12-17); always the two words together, no ezafe between them) |
 | Bahram (Ali Cogia's greedy friend) | بَهرام | Bahrām | ali-cogia |
 | Shirin (Bahram's wife) | شیرین | Shirin | ali-cogia |
@@ -84,6 +87,11 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | vegetable stew | خورش سبزیجات | خورش سبزی | «خورش سبزی» reads as ghormeh sabzi; the owner meant a vegetable stew (destination-seagull-island, 2026-12-15) |
 | Destination ... (a title) | سفر به ... («سفر به جزیره‌ی مُرغای دریایی») | مقصد | «مقصد» is a word a child doesn't say (destination-seagull-island, 2026-12-15) |
 | scrub, rub (washing) | soft bubbly sound words: کف، حُباب، شالاپ («کف کف کف، شالاپ شالاپ شالاپ») | سابید، می‌سابه، سابیدن (any form of سابیدن) | "no! سابید is not cute in farsi! do not use the word" (owner, 2026-12-02, gol-baghali-cat) |
+| clay pot (a jug of mud) | تُنگ، تُنگِ گِلی (with the vowel marks) | an unmarked «تنگ» or «گلی» | unmarked «تنگ» reads tang (narrow) and «گل» reads gol (a flower); it must be tong and gel (fisherman-and-jinni, 2026-12-17) |
+| clay bowl (carrying the fish) | کاسه‌ی گِلی | an unmarked «گلی» | as above (fisherman-and-jinni, 2026-12-17) |
+| lead lid | درِ سُربی | an unmarked «سربی» | unmarked it can read sarbi (fisherman-and-jinni, 2026-12-17) |
+| brass jar (the jinni's jar) | کوزه‌ی مسی («کوزه») | «کوزه‌ی برنجی» | «برنج» is also rice; copper is what Burton's "yellow copper" jar is (fisherman-and-jinni, 2026-12-17) |
+| please (begging) | خواهش می‌کنم | «تو رو خدا» | nothing religious in a book, not even in an everyday phrase (fisherman-and-jinni, 2026-12-17) |
 | idioms and similes | translate by meaning with the phrase a Farsi speaker would say | word-for-word copy of the English | owner, 2026-12-17 |
 | Squawk! (Seagull's call) | «اِسکواک!» (sounds like "Eskwāk"), in every book; three calls keep the line's punctuation: «اِسکواک! اِسکواک! اِسکواک!» or «اِسکواک، اِسکواک، اِسکواک.» | «قاق» (never, in any book) | "I dont like it that we translated Squawk to ghaagh! why not squawk like in english" and "Add a rule in your translation to call it squack allways" (owner, 2026-12-15, destination-seagull-island) |
 | a dog barked / barking | «سَگ هاپ‌هاپ کرد» (sag haap haap kard) | «پارس کرد» | owner, 2026-12-17: never say "pars kard" |
