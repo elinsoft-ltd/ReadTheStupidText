@@ -43,6 +43,7 @@ Done when each moved item is ticked with a test, and Slice 538 keeps only items 
 - Item 82 (resume after a 5-hour usage limit): a redesign must hold new session starts per account until that account's own reset without blocking completion handlers, housekeeping and secondary-slice handlers, and `Get-FastFailure` must not preempt the limit check. `limit-reset.mjs` is the reusable helper.
 - Item 55 (refuse a park for a design or another repo's work): refusing untagged parks in code needs a lock-safe rewrite of `parked.md` and must cover secondary repo sessions.
 - Item 81 (reclaim disk): add the old-review prune, the recorded destination and the merge-gate part.
+- Claimed 2026-12-18 by night 2026-12-17-1232 for items 82, 55, 81.
 
 #### From review
 - review read: D:/ClaudeSkills-worktrees/reviews/s550-high.md findings 9/9 "Item 82 (resume after a 5-hour usage limit) is not delivered"
