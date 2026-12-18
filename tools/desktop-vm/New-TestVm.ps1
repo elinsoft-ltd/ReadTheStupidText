@@ -24,6 +24,7 @@
 [CmdletBinding()]
 param(
     [string] $VmRoot = 'D:\ReadTheStupidText-worktrees\_desktop-vm',
+    [string] $VmStorageDir = '',   # where a full build creates the VM's files; empty = $script:DefaultVmStorageDir (C:\RtstDesktopVm\vm, Slice 673 item 6)
     [string] $IsoPath,
     [switch] $Force,
     [int] $InstallTimeoutMin = 75,
@@ -38,6 +39,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\_common.ps1"
 $script:StallMin = $StallMin
 $script:ActiveVmRoot = $VmRoot
+$VmStorageDir = Resolve-VmStorageDir -Value $VmStorageDir -Default $script:DefaultVmStorageDir   # once, before anything changes
 
 $EvalCenterPage = 'https://www.microsoft.com/en-us/evalcenter/download-windows-11-enterprise'
 $EvalIsoPattern = 'Windows 11 Enterprise ISO 64-bit \(en-US\)[^>]*href="(https://go\.microsoft\.com/fwlink/[^"]+)"'
@@ -266,24 +268,52 @@ catch {
 }
 '@
 
+function Get-ReclaimableVmBytes {
+    # What deleting the old VM (-Force) gives back on the new disk's drive: the sizes of the old VM's deletable files (the list read once, passed in) on that drive; 0 with no files.
+    param([string[]] $OldFiles = @())
+    $files = @($OldFiles | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | ForEach-Object { [pscustomobject]@{ Path = $_; Length = (Get-Item -LiteralPath $_).Length } })
+    return Get-ReclaimableBytes -Files $files -TargetRoot ([IO.Path]::GetPathRoot($VmStorageDir))
+}
+
 function Remove-ExistingVm {
+    # Deletes only the old VM's own disk files as Hyper-V lists them (read before Remove-VM); never a folder named by a parameter.
+    # Remove-VM itself removes the configuration and checkpoint state and merges checkpoints into the disks, but keeps the disk files.
+    # -Files is the list read once before anything was touched (Get-OldVmFilesForBuild).
+    param([string[]] $Files = @())
     $vm = Get-VM -Name $script:VmName -ErrorAction SilentlyContinue
     if (-not $vm) { return }
     if (-not $Force) { throw "VM '$($script:VmName)' already exists. Use -Force to delete and rebuild it." }
     if ($vm.State -notin 'Off', 'Saved') { Stop-VM -Name $script:VmName -TurnOff -Force }
     Get-VMCheckpoint -VMName $script:VmName | Remove-VMCheckpoint -Confirm:$false
     Remove-VM -Name $script:VmName -Force
-    Remove-Item (Join-Path $VmRoot 'vm') -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-OldVmFiles -Files $files
+}
+
+function Assert-NewDiskPathFree {
+    # Before the old VM is touched: a file at the new disk's path is fine only when the old VM owns it (it is about to be deleted).
+    # -AfterDelete: the assertion after the delete; whatever is still there then could not be deleted.
+    param([string] $DiskPath, [string[]] $OldFiles = @(), [switch] $AfterDelete)
+    if (-not (Test-Path -LiteralPath $DiskPath)) { return }
+    if ($AfterDelete) { throw "'$DiskPath' could not be deleted, still in use; stop what holds it and run again." }
+    $own = @($OldFiles | Where-Object { $_ } | ForEach-Object { [IO.Path]::GetFullPath($_) })
+    if ($own -notcontains [IO.Path]::GetFullPath($DiskPath)) { throw "'$DiskPath' already exists and does not belong to the VM; move or delete it and run again." }
+}
+
+function Get-OldVmFilesForBuild {
+    # The old VM's deletable files, read once (the build passes the list on); none when there is no old VM or no -Force (Remove-ExistingVm then says "Use -Force").
+    if (-not $Force -or -not (Get-VM -Name $script:VmName -ErrorAction SilentlyContinue)) { return @() }
+    $files = Get-OldVmFiles   # a variable: the call returns one array object
+    return $files
 }
 
 function New-VmShell {
     param([string] $VhdPath, [string] $InstallIso, [string] $AnswerIso)
     New-VHD -Path $VhdPath -SizeBytes $VhdSizeBytes -Dynamic | Out-Null
-    New-VM -Name $script:VmName -Generation 2 -MemoryStartupBytes 6GB -VHDPath $VhdPath -Path (Join-Path $VmRoot 'vm') | Out-Null
+    New-VM -Name $script:VmName -Generation 2 -MemoryStartupBytes $script:VmMemoryBytes -VHDPath $VhdPath -Path $VmStorageDir | Out-Null
     # No network adapter on purpose: the app under test must not reach analytics, the Worker or the pack CDN.
     Get-VMNetworkAdapter -VMName $script:VmName | Remove-VMNetworkAdapter
     Set-VMProcessor -VMName $script:VmName -Count 4
-    Set-VMMemory -VMName $script:VmName -DynamicMemoryEnabled $false -StartupBytes 6GB
+    Set-VMMemory -VMName $script:VmName -DynamicMemoryEnabled $false -StartupBytes $script:VmMemoryBytes
     Set-VM -Name $script:VmName -CheckpointType Standard -AutomaticCheckpointsEnabled $false -AutomaticStartAction Nothing -AutomaticStopAction TurnOff
     Enable-VMIntegrationService -VMName $script:VmName -Name 'Guest Service Interface'
     Set-VMFirmware -VMName $script:VmName -EnableSecureBoot On -SecureBootTemplate MicrosoftWindows
@@ -972,8 +1002,6 @@ function Stop-VmGracefully {
     Stop-VM -Name $script:VmName -TurnOff -Force
 }
 
-function Get-FreeBytes([string] $path) { return [IO.DriveInfo]::new([IO.Path]::GetPathRoot($path)).AvailableFreeSpace }   # drive-letter paths only: a UNC path throws and a mounted-folder path reads the parent drive
-
 function Get-MergeState {
     # One snapshot of everything a checkpoint merge changes: checkpoints, the VM status, the disk chain and any .avhd(x) file
     # that is on disk but no longer in the chain (a merge's input, deleted when it ends). $null when the chain moved while it was read.
@@ -1232,6 +1260,8 @@ function Get-ShrinkSkipReason {
     if ($Before -le 0) { return 'could not read the disk file sizes' }
     $free = Get-FreeBytes $Paths.Base
     Write-Host ("Disk file before the shrink: {0:N1} GB; {1:N1} GB free on the drive." -f ($Before / 1GB), ($free / 1GB))
+    $memory = Get-HostMemoryProblemForVm -Bytes (Get-VmStartupBytes)   # Slice 673 item 5: once, before the first change (the VM is Off here); after it every boot just tries Start-VM
+    if ($memory) { return "the host could not start the VM again after a shrink (the published 'clean' stays as it is): $($memory.TrimEnd('.'))" }
     if ($free -ge $Before + $ShrinkRoomExtraBytes) { return $null }
     return ("not enough room on the drive to shrink the disk safely ({0:N1} GB free, {1:N1} GB needed); the cleanup inside the guest still helps the next time" -f ($free / 1GB), (($Before + $ShrinkRoomExtraBytes) / 1GB))
 }
@@ -1280,6 +1310,8 @@ function Update-CleanImage {
     param([pscredential] $Credential)
     Assert-UpdateOnlyReady -Credential $Credential
     $published = $false
+    Assert-HostMemoryForVm -Bytes (Get-VmStartupBytes)   # Slice 673 item 5: the refresh's own first, planned start; the recoveries above never ask. Nothing has changed since Assert-UpdateOnlyReady.
+    Assert-DiskRoomForVm -Root (Get-VmDiskRoot) -NeedBytes $script:RefreshDiskNeedBytes   # Slice 673 item 6 (a): same rule as the memory check; the update child disk reached 22.2 GB on 2026-12-18
     try {
         Restore-CleanCheckpoint -Start
         Wait-Desktop -Credential $Credential -BootedBefore ([datetime]::MinValue) -TimeoutMin $UpdateOnlyDesktopTimeoutMin -StallLimitMin $UpdateRebootStallMin
@@ -1322,13 +1354,18 @@ $iso = if ($IsoPath) { $IsoPath } else { Get-EvalIso -Dir (Join-Path $VmRoot 'me
 $answerIso = Join-Path $VmRoot 'media\answer.iso'
 Enter-VmLock
 try {
+    Assert-HostMemoryForVm -Bytes $script:VmMemoryBytes   # Slice 673 item 5: the new VM gets the build's size; an old VM that still holds memory is about to be deleted (check skipped)
+    $oldFiles = Get-OldVmFilesForBuild   # read once, before the old VM is touched; the reclaim sum, the pre-check and the delete all use this list
+    Assert-DiskRoomForVm -Root ([IO.Path]::GetPathRoot($VmStorageDir)) -NeedBytes $script:BuildDiskNeedBytes -ReclaimBytes (Get-ReclaimableVmBytes -OldFiles $oldFiles)   # Slice 673 item 6 (a): the drive the new disk goes to
     # Everything that can fail cheaply runs before the old VM is deleted. An interrupted build leaves the old answer ISO
     # in the VM's DVD drive, which locks the file, so it is ejected first.
     if (Get-VM -Name $script:VmName -ErrorAction SilentlyContinue) { Get-VMDvdDrive -VMName $script:VmName | Where-Object Path -eq $answerIso | Set-VMDvdDrive -Path $null }
     New-AnswerIso -Dir (Join-Path $VmRoot 'media') -IsoFile $answerIso -Credential $credential
-    Remove-ExistingVm
-    New-Item -ItemType Directory -Force -Path (Join-Path $VmRoot 'vm') | Out-Null
-    New-VmShell -VhdPath (Join-Path $VmRoot 'vm\disk.vhdx') -InstallIso $iso -AnswerIso $answerIso
+    Assert-NewDiskPathFree -DiskPath (Join-Path $VmStorageDir 'disk.vhdx') -OldFiles $oldFiles   # before the old VM is touched
+    Remove-ExistingVm -Files $oldFiles
+    Assert-NewDiskPathFree -DiskPath (Join-Path $VmStorageDir 'disk.vhdx') -AfterDelete
+    New-Item -ItemType Directory -Force -Path $VmStorageDir | Out-Null
+    New-VmShell -VhdPath (Join-Path $VmStorageDir 'disk.vhdx') -InstallIso $iso -AnswerIso $answerIso
 
     Write-Host 'Starting the install (no window; takes 15-30 minutes; Ctrl+C stops waiting, the VM keeps installing)...'
     Start-VM -Name $script:VmName
