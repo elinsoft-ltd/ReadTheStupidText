@@ -70,12 +70,12 @@ export const FLAG_IN = 0.35;
 // Pure: the second at which the last of `count` flags has finished coming in (every flag must then be held 3 s: a test checks it).
 export const allFlagsIn = (count) => FLAGS_START + (count - 1) * STAGGER + FLAG_IN;
 
-// Pure: the grid sized from the language count (15 today: 5 columns; 22 once Slice 664 ships: 6 columns).
+// Pure: the grid sized from the language count (15: 5 columns; 16 today: 4 columns, a full 4 x 4 so no row is short and off-centre; 22 once Slice 664 ships: 6 columns).
 // Each flag keeps the 3:2 shape; the code's size follows the flag; the row gap shrinks until the grid ends above GRID_BOTTOM.
 export function gridLayout(count) {
-  const cols = count <= 15 ? 5 : count <= 24 ? 6 : count <= 35 ? 7 : 8;
+  const cols = count <= 15 ? 5 : count === 16 ? 4 : count <= 24 ? 6 : count <= 35 ? 7 : 8;
   const rows = Math.ceil(count / cols);
-  const flagW = Math.round((GRID_W / cols) * 0.9);
+  const flagW = Math.round((GRID_W / cols) * (cols === 4 ? 0.74 : 0.9)); // 4 columns means 4 rows: smaller flags so the grid still ends above GRID_BOTTOM
   const flagH = Math.round((flagW * 2) / 3);
   const codeSize = Math.round((44 * flagW) / 156);
   const rowH = flagH + 12 + Math.round(codeSize * 1.2);
