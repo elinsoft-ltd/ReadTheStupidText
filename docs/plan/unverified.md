@@ -1235,6 +1235,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Shared
 
+### Slice 673: Desktop test VM: refresh fails on KB5143579 and the desktop does not return ([slice](slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md))
+- [owner] **You:** re-register the elevated VM refresh runner and run the refresh | run `D:\ReadTheStupidText\tools\desktop-vm\Register-ElevatedRunner.ps1` in an elevated PowerShell, then `D:\ReadTheStupidText\tools\desktop-vm\Start-ElevatedRefresh.ps1`; `C:\ProgramData\RtstDesktopVm\result.txt` must read EXIT 0 (the runner copy in `C:\ProgramData\RtstDesktopVm\runner` is stale; the refresh takes about 1 hour; then record Slice 493's sizes, item 4)
+
+### Slice 550: Night-driver tooling leftovers, part 2 ([slice](slices/550-night-driver-tooling-leftovers-part-2.md))
+- [session] The driver's limit hold (`Wait-LimitHold`) and the untagged-park refusal have not run on a real night.
+- [session] The full `run-all-waves.test.mjs` (about 730 s) was run only inside the suite, not alone.
+- [session] `install.test.mjs` failed once in the full `--changed` run (1 of 177 files) and passed alone: flaky, not diagnosed.
+- [session] No CI ran on ClaudeSkills; `cloud/setup.test.mjs` is Linux-only and was not run.
+
 ### Slice 661: Desktop test VM: -UpdateOnly refresh stalls in Windows Update round 1 ([slice](slices/661-desktop-vm-refresh-update-round-stall.md))
 - [owner] ~~**You:** run the elevated VM runner registration~~ Done 2026-12-17: owner ran `Register-ElevatedRunner.ps1` elevated, "OK: task 'Rtst-DesktopVm-Refresh' registered (state Ready, run level Highest)"; the session started `Start-ElevatedRefresh.ps1` the same day.
 - [session] The cause of the stall is inferred (the guest rebooted by itself after the .NET update, or the host's poll failed and was read as "no status"); no guest update log was captured, so item 1 is only partly done.
