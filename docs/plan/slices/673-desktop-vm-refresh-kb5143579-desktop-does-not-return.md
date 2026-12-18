@@ -1,9 +1,9 @@
 ### Slice 673 — Desktop test VM: refresh fails on KB5143579 and the desktop does not return
 **Product:** Shared
 
-*Built 2026-12-18 (items 1 to 7; item 7 on PR #2242, not yet merged; items 1 to 6 on PR #2241 and earlier). The two wrong log lines of item 7 are fixed in code and not yet seen in a real refresh log (see Not yet verified). The refresh run of 2026-12-18 20:44 ended `EXIT 0` (`result.txt` written 22:16:14): `clean` is refreshed and shrunk, the VM is on C:. The disk-space decision was made by the owner, 2026-12-18 about 20:40: "move it to c drive then" (moved at 20:42, `Move-VMStorage` to `C:\RtstDesktopVm\vm`, 40 s). Nothing waits on the owner.*
+*Built 2026-12-18; merged as PRs #2202 (26cf6c300), #2226 (3c8ac9a8e), #2241 (a2630fb0e) and #2242 (158dd3929), all items 1 to 7 done. The two wrong log lines of item 7 are fixed in code and not yet seen in a real refresh log (see Not yet verified). The refresh run of 2026-12-18 20:44 ended `EXIT 0` (`result.txt` written 22:16:14): `clean` is refreshed and shrunk, the VM is on C:. The disk-space decision was made by the owner, 2026-12-18 about 20:40: "move it to c drive then" (moved at 20:42, `Move-VMStorage` to `C:\RtstDesktopVm\vm`, 40 s). Nothing waits on the owner.*
 
-resume: nothing left to build. After PR #2242 merges, re-register the runner once more (`Register-ElevatedRunner.ps1`, elevated, from main) because `New-TestVm.ps1` changed; registration empties `%ProgramData%\RtstDesktopVm\logs`, so copy `refresh.log` and `result.txt` out first if they are needed.
+resume: nothing left to build. PR #2242 is merged and the runner was re-registered from main at 2026-12-18 23:19 (task `Rtst-DesktopVm-Refresh` Ready; the runner copy has item 7's code). Registration empties `%ProgramData%\RtstDesktopVm\logs`, so copy `refresh.log` and `result.txt` out before registering again.
 
 **Touches:** `tools/desktop-vm/New-TestVm.ps1`, `tools/desktop-vm/_common.ps1`, `tools/desktop-vm/README.md`, `tools/desktop-vm/test-update-poll.ps1`, `tools/desktop-vm/test-refresh-memory.ps1`, `tools/desktop-vm/test-shrink-state.ps1`, `tools/desktop-vm/test-refresh-disk.ps1`, `.github/workflows/tools-selftests.yml`
 
@@ -130,7 +130,7 @@ Started 20:44 with the VM on C: (60.3 GB free). Log: `Free-memory check ok: need
 - All 5 important findings of item 6d applied (none skipped). Small findings of item 6d that still apply to the code are listed below, none fixed.
 - All 10 important findings of item 6 applied (none skipped). Small findings of item 6 that still apply to the code are listed below, none fixed; the later rounds fixed or removed the rest (the drive-root string compare, the other-VM read and its tests, the raw-string path compare, the missing wait output, the unvalidated `-VmStorageDir`).
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2026-12-18)
 
 - `tools/desktop-vm/CLAUDE.md`, the shrink line: replace "the shrink needs an elevated shell and the disk's size + 5 GB free on its drive" with "the shrink needs an elevated shell and the chain's size + 5 GB free for its safety copy, beside the disk or, when the disk's drive is short, in `<VmRoot>\shrink-backup\` on another drive (that drive needs the chain + 5 GB, and the disk's drive the largest child disk + 5 GB for the merge); never delete either copy by hand while `disk.vhdx.shrink-state` exists, the marker's second word says where the copy is". (Slice 673: docs/plan/slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md; reviews/673-6d-high.md #9)
 - `tools/desktop-vm/CLAUDE.md`: `Register-ElevatedRunner.ps1` empties the runner's log folder (`%ProgramData%\RtstDesktopVm\logs`); copy `refresh.log` and `result.txt` out before registering again after a run. (Slice 673: docs/plan/slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md, item 7)
