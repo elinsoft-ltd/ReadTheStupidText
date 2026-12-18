@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "6eff8d779a9542fcafa76ae58ba1e96b",
   "title": "The Little Red Hen",
-  "version": 12,
+  "version": 13,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -74,6 +74,7 @@
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
+    "uk": "Переказ народної казки · вільно ділитися",
     "zh": "传统故事新编 · 可自由分享"
   },
   "storyBy": "traditional",
@@ -120,6 +121,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -189,6 +193,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -214,6 +222,7 @@
     "pt": "A Galinha Ruiva pede ajuda aos amigos da fazenda em cada etapa, de plantar o trigo até assar o pão, e toda vez ouve a mesma resposta sonolenta: \"Eu não!\"",
     "ru": "Маленькая красная курочка на каждом шагу просит друзей со двора помочь, от посадки пшеницы до выпечки хлеба, и каждый раз слышит один и тот же сонный ответ: «Не я!»",
     "sv": "Den lilla röda hönan ber sina vänner på gården om hjälp i varje steg, från att så vetet till att baka brödet, och varje gång får hon samma sömniga svar: ”Inte jag!”",
+    "uk": "Руда курочка просить друзів із двору допомогти їй на кожному кроці, від сівби пшениці до випікання хліба, і щоразу чує ту саму сонну відповідь: «Не я!»",
     "zh": "小红母鸡从种麦子到烤面包，每一步都请农场的朋友们帮忙，可每次听到的都是同一个懒洋洋的回答：“我不要！”"
   }
 }

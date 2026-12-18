@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "32d04b935a5649088293314cc648c825",
   "title": "The Three Billy Goats Gruff",
-  "version": 13,
+  "version": 14,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -79,6 +79,7 @@
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
+    "uk": "Народна казка в переказі · вільна для поширення",
     "zh": "传统故事新编 · 可自由分享"
   },
   "storyBy": "traditional",
@@ -125,6 +126,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -191,6 +195,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -216,6 +224,7 @@
     "pt": "Três bodes famintos querem o capim verdinho e gostoso do outro lado do rio, mas antes precisam atravessar, trip, trap, uma pontezinha onde mora um Troll rabugento e solitário.",
     "ru": "Три голодных козлика хотят попасть на сочную зелёную травку за речкой, но сначала им надо цок-цок пройти по мостику, под которым живёт ворчливый и одинокий Тролль.",
     "sv": "Tre hungriga bockar vill åt det söta, gröna gräset på andra sidan älven, men först måste de tripp, trapp över en liten bro där ett tjurigt och ensamt Troll bor.",
+    "uk": "Троє голодних козликів мріють про соковиту зелену травичку за річкою, але спершу їм треба туп-туп перейти місток, під яким живе сердитий і самотній Троль.",
     "zh": "三只饿肚子的山羊想去河对岸吃香甜的青草，可是得先踢踏踢踏地走过一座小桥，桥底下住着一个爱生气又孤单的山妖。"
   }
 }

@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "0fa29ae0d09643a9a16a5e586e8c7119",
   "title": "The Tortoise and the Hare",
-  "version": 21,
+  "version": 22,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Aesop",
@@ -72,7 +72,7 @@
       ]
     }
   ],
-  "contentHash": "869d132dc99ff9c0a91554a6a429280f1ce10edc85b1fabff261d0d6b58019ad",
+  "contentHash": "139f78e1dcf58ebd2957e6ca7cd2e27d54808cfa82afbd3af4530648c904b01e",
   "creditsByLanguage": {
     "ar": "مُعاد سردها عن إيسوب · مجانية للمشاركة",
     "da": "Genfortalt efter Æsop · frit at dele",
@@ -88,6 +88,7 @@
     "pt": "Recontado a partir de Esopo · livre para compartilhar",
     "ru": "Пересказ басни Эзопа · можно свободно делиться",
     "sv": "Återberättad efter Aisopos · fri att dela",
+    "uk": "Переказ за Езопом · можна вільно ділитися",
     "zh": "改编自伊索寓言 · 可自由分享"
   },
   "storyBy": "Aesop",
@@ -148,6 +149,10 @@
     "sv": {
       "Aesop": "Aisopos",
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Aesop": "Езоп",
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Aesop": "伊索",
@@ -215,6 +220,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -240,6 +249,7 @@
     "pt": "A Lebre, toda veloz, se gaba de que ninguém nunca vai vencê-la, então a Tartaruga, devagar e sempre, tem uma ideia: uma corrida!",
     "ru": "Быстрый Заяц хвастается, что его никто никогда не обгонит, и тогда неторопливая Черепаха предлагает устроить гонки.",
     "sv": "Den snabba Haren skryter om att ingen någonsin kan slå honom, så den långsamma men säkra Sköldpaddan får en idé: en kapplöpning!",
+    "uk": "Прудкий Заєць хвалиться, що його ніхто не обжене, і повільна, але вперта Черепаха вигадує: а чому б не влаштувати перегони!",
     "zh": "跑得飞快的兔子吹牛说谁也赢不了他，于是慢慢地、稳稳地走路的乌龟想出了一个主意：来一场赛跑！"
   }
 }

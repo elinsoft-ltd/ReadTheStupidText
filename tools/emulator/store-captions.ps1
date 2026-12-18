@@ -104,7 +104,7 @@ function Get-FrameBars([string]$RawDir, [string]$Form) {
 }
 
 $script:PrivateFonts = $null
-$CyrillicLangs = @('ru')
+$CyrillicLangs = @('ru', 'uk')
 $SystemFonts = @{ 'ja' = 'Yu Gothic UI Semibold'; 'zh' = 'Microsoft YaHei UI' }
 
 # Pure: the app font file (in Resources/Fonts) a language's captions use. Fredoka has no Cyrillic, so Russian uses Andika, the app's reading font.

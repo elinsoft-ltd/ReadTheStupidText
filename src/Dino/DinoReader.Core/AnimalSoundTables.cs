@@ -25,6 +25,7 @@ internal static class AnimalSoundTables
         AppLanguage.Dutch => Dutch,
         AppLanguage.German => German,
         AppLanguage.Italian => Italian,
+        AppLanguage.Ukrainian => Ukrainian,
         _ => English,
     };
 
@@ -356,6 +357,28 @@ internal static class AnimalSoundTables
         Bird|uccello, uccellino, passero, pettirosso, uccelli, passerotto|Cip cip!|cip, cinguetta, pio
         Rabbit|coniglio, coniglietto, coniglia, conigli|
         Bear|orso, orsa, orsetto, orsacchiotto, orsi|Grr!|grr, ringhia
+        """;
+
+    private const string Ukrainian = """
+        Owl|сова, совеня, пугач, сич|Ух-ху!|уху, ух
+        Rooster|півень, півник, когут|Ку-ку-рі-ку!|кукуріку
+        Goat|коза, козеня, козел, козлик, козенятко|Ме-е!|ме, мее
+        Sheep|вівця, овечка, баран, баранець, ягня, ягнятко|Бе-е!|бе, бее
+        Cow|корова, корівка, теля, бик, бичок, телятко|Му-у!|му, муу
+        Cat|кіт, кішка, кошеня, котик, киця, мурка, кошенятко|Няв!|няв, мур, мяу
+        Dog|собака, собачка, пес, цуценя, песик, цуцик|Гав!|гав, гав-гав
+        Duck|качка, каченя, качечка, селезень|Кря-кря!|кря
+        Pig|свиня, свинка, порося, хрюша, кабан, поросятко|Хрю-хрю!|хрю, рох, хрюкає
+        Hen|курка, курочка, курча, квочка, курчатко|Ко-ко-ко!|ко, кудкудак
+        Horse|кінь, конячка, коник, лошатко, лоша, поні, кобила|І-го-го!|іго, ііі
+        Frog|жаба, жабеня, жабка, квакушка|Ква-ква!|ква
+        Mouse|миша, мишка, мишеня|Піп-піп!|піп, пищить
+        Lion|лев, левиця, левеня|Р-р-р!|рр, ррр, рик
+        Bee|бджола, бджілка, джміль|Дз-з-з!|дзз, дззз, дзижчить
+        Wolf|вовк, вовчиця, вовченя|У-у-у!|уу, ууу, виє
+        Bird|птах, пташка, горобець, пташеня, снігур|Чик-чирик!|чирик
+        Rabbit|кролик, крільчиха, кроленя, зайчик, заєць|
+        Bear|ведмідь, ведмедиця, ведмежа, ведмедик, мишко|Р-р!|рр, ррр, ричить
         """;
 
     private const string German = """
