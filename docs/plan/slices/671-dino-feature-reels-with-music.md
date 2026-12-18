@@ -208,6 +208,36 @@ Review `reviews/s671-high.md` (high, first review), important findings fixed in 
 - Check review #6: the owner's "+20 languages" became "15" (the real count today) with no Known-gaps note; it becomes 22 when Slice 664 ships.
 - Check review #1 (important, fixed): `reel-lion.yaml`'s `onFlowComplete` reset only the screens' language; it now taps the reading language back to English (`runFlow when visible`) and its comment says what stays (the German story language, no hook clears the saved pick).
 
+**E. The post text carries the link**
+**Touches, part E:** `.claude/skills/dino-reel/`, `tools/dino/promo/reels/`, `docs/marketing/packs/reel-parents-en-2612/post.md`
+**Waits for:** D
+
+Why: the video's end card says "Link in the description", but the pack's caption said "Link in bio" and held no link. Owner, 2026-12-18, on the 76.4 s video: "good! I can approve it. what should I write?", then on the caption: "the link should have been in the caption!". Looked up that day: a link in an Instagram Reels or TikTok caption and in a YouTube Shorts description is shown but usually cannot be tapped (YouTube Help "Sharing links with your audiences"; Instagram is testing tappable caption links for paid Meta Verified accounts), so the same link also goes in each channel's profile.
+
+- [x] **E1.** `post.md` of `reel-parents-en-2612`: the caption ends with a line `Get Dino Reader: <the pack's link>` before the hashtags and no longer says "Link in bio"; a TikTok variant adds `#ParentsOfTikTok`; a "First comment" block ("Free to try on iPhone, Android and Windows. Which story does your little one ask for again and again?", the "free to try" claim checked against the app's shelf or store listing first and reworded if it is not true); a "Profile" block: the bio texts (Instagram and YouTube up to 150 characters, TikTok up to 80), the name field, the same link for the profile's link field, the profile picture `src/Dino/Branding/dino-icon-full.png`, and one line that a caption link usually cannot be tapped, so the profile carries it too.
+- [x] **E2.** The `dino-reel` skill says it as a rule: a pack's caption always holds the pack's link written out, its wording matches the end card (never "link in bio" when the end card says "description"), `post.md` has the first comment and the profile block, and a profile picture is always the current icon from `src/Dino/Branding/`, never a file from `docs/design/`. In the same edit the stale "80.8 s for the combined reel now" in rule 2a is corrected (the length comes from `timeline.json`). The skill stays inside its size budget (`tests/skill-size.test.mjs`).
+- [x] **E3.** A kit test reads every `docs/marketing/packs/reel-*/post.md` and fails when the caption block lacks the pack's link (the `go.elinsoft.co.uk/dino/<pack folder name>` address) or says "link in bio" (any case) while the end card's words in `scenes.json` say "description".
+
+Built (part E):
+- E1: `post.md` caption now ends with `Get Dino Reader: <link>` before the hashtags (no "Link in bio"), a TikTok `#ParentsOfTikTok` line, a First comment block and a Profile block (name, bios of 109 and 69 characters, link, `dino-icon-full.png`, the not-tappable line). "Free to try" source: `docs/store-listings/dino/play.md` line 23 and `appstore-subscription.md` line 15 ("Four illustrated stories are free").
+- E2: `dino-reel` SKILL.md step 9 holds the three rules (link written out and matching the end card, first comment and profile block, profile picture from `src/Dino/Branding/`); the stale "80.8 s" in rule 2a now points at `timeline.json` `duration`. Skill is 12133 bytes, cap 20 KB.
+- E3: `tools/dino/promo/reels/post-link.test.mjs` (4 tests). The end card's words are in `compositions/end.html` ("Link in the description"), not `scenes.json`, so the test reads that file. It returns both problems for the old caption and none for the new one.
+
+**Verification:** the kit tests and `tests/skill-size.test.mjs` pass; the new test fails on the old caption (run once against the `origin/main` copy of `post.md`) and passes on the new one.
+
+##### Review leftovers (part E, small, not fixed)
+
+From `reviews/s671e-medium.md` (medium; 0 important), listed only:
+
+- `post-link.test.mjs:12`: "link in my bio" and "link-in-bio" pass the test.
+- `post-link.test.mjs:26`: the link check is a substring match.
+- `SKILL.md:48`: it says the test checks "the first two" rules; it checks only the first.
+- `post-link.test.mjs:41`: the test fails if the end card is reworded.
+- `post.md:21`: the "free to try" note cites the Play and App Store texts and omits `microsoft.md`.
+- `post-link.test.mjs:1`: no CI workflow runs the reels kit tests, so the guard runs only when the kit's tests are run by hand or by an agent.
+- `post.md:7`: the end card says "description"; Reels and TikTok call that field a caption.
+- `post.md:29`: the YouTube 150-character limit has no source.
+
 ##### Review round (part D, `reviews/s671d-high.md`)
 
 - Fixed: the pack's `post.md` (76.4 s, 16 languages, the Fee frame held 12.4 s, the Lion and label bullets), the stale comments in `cues.json`, `timeline.json`, `jack-read.json`, `README.md`, the garbled clause in the dino-reel `SKILL.md`, the reel's row in `campaigns.md` (Fun Funk Upbeat), `record-reel.ps1` (a size that reads back still overridden exits 8, like one not reached; the cap comment says what it does, with its assertion in `recordings.test.mjs`) and the languages scene's `action` window (now to 3.4 s, after the 16th flag lands at 3.25 s).
