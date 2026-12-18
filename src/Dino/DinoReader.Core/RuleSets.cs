@@ -41,6 +41,7 @@ internal static class RuleSets
         AppLanguage.German => GermanRules.Create(),
         AppLanguage.Italian => ItalianRules.Create(),
         AppLanguage.Polish => PolishRules.Create(),
+        AppLanguage.Ukrainian => UkrainianRules.Create(),
         _ => LanguageRules.English,
     };
 

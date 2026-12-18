@@ -19,39 +19,39 @@ name: Reel footage, the shelf scrolls (Dino)
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 800
+    timeout: 700
     optional: true
 - launchApp:
     stopApp: false
     arguments:
       cmd: scroll-shelf
       by: "0.8"
-      ms: "900"
+      ms: "1500"
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 1100
+    timeout: 1700
     optional: true
 - launchApp:
     stopApp: false
     arguments:
       cmd: scroll-shelf
       by: "0.8"
-      ms: "900"
+      ms: "1500"
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 1100
+    timeout: 1700
     optional: true
 - launchApp:
     stopApp: false
     arguments:
       cmd: scroll-shelf
       by: "0.8"
-      ms: "900"
+      ms: "1500"
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 1500
+    timeout: 2200
     optional: true
 - stopRecording

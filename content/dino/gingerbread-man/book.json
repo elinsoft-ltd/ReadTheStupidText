@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "bee62232085d4c1ab50cdf574530f473",
   "title": "The Gingerbread Man",
-  "version": 24,
+  "version": 25,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -80,7 +80,7 @@
     "Grandpa",
     "Granny"
   ],
-  "contentHash": "f128e8312e418181016cb9c387cf3b7ecbef01f17b0dfea22511569ce32f781e",
+  "contentHash": "1be28304e7113d7d0dde7f90099e2b0771b825b94021c7f08a437e24f3be8358",
   "creditsByLanguage": {
     "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",
     "da": "Genfortalt folkeeventyr · frit at dele",
@@ -97,6 +97,7 @@
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
+    "uk": "Переказ народної казки · можна вільно ділитися",
     "zh": "传统故事新编 · 可自由分享"
   },
   "storyBy": "traditional",
@@ -146,6 +147,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -217,6 +221,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -243,6 +251,7 @@
     "pt": "Um Homem-Biscoito novinho em folha pula da bandeja e sai correndo, e todo mundo que ele encontra entra na perseguição, numa versão carinhosa e divertida do conto clássico.",
     "ru": "Только что испечённый Пряничный человечек спрыгивает с противня и убегает, а все, кого он встречает, бросаются за ним в погоню, в доброй и смешной версии старой сказки.",
     "sv": "En alldeles ny Pepparkaksgubbe hoppar upp från plåten och springer iväg, och alla han möter hänger på jakten, i en mjuk och fnissig version av den gamla sagan.",
+    "uk": "Щойно спечений Пряниковий Чоловічок зістрибує з деки й тікає, а всі, кого він зустрічає, біжать за ним навздогін, у лагідній і веселій версії давньої казки.",
     "zh": "一个刚做好的姜饼人从烤盘上跳起来跑掉了，路上遇到的每个人都追了上去，这是一个温柔又好笑的经典故事。"
   }
 }

@@ -78,6 +78,7 @@
     "pt": "Recontado a partir dos irmãos Grimm · livre para compartilhar",
     "ru": "Пересказ сказки братьев Гримм · можно свободно делиться",
     "sv": "Återberättad efter bröderna Grimm · fri att dela",
+    "uk": "Переказ казки братів Грімм · можна вільно ділитися",
     "zh": "改编自格林兄弟 · 可自由分享"
   },
   "storyBy": "Brothers Grimm",
@@ -142,6 +143,10 @@
     "sv": {
       "Brothers Grimm": "bröderna Grimm",
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Brothers Grimm": "брати Грімм",
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Brothers Grimm": "格林兄弟",
@@ -213,6 +218,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -239,6 +248,7 @@
     "pt": "Toda noite, alguém bem pequenininho entra escondido na oficina de um sapateiro bondoso e costura sapatos lindos, então o sapateiro e a esposa resolvem descobrir quem é.",
     "ru": "Каждую ночь кто-то крошечный тихонько пробирается в мастерскую доброго сапожника и шьёт красивые башмачки, и сапожник с женой решают узнать, кто же это.",
     "sv": "Varje natt smyger någon pytteliten in i en snäll skomakares verkstad och syr vackra skor, så skomakaren och hans fru bestämmer sig för att ta reda på vem det är.",
+    "uk": "Щоночі хтось зовсім крихітний тихенько пробирається до майстерні доброго шевця й шиє гарне взуття, тож швець із дружиною вирішують дізнатися, хто це.",
     "zh": "每天夜里，都有个小小的身影悄悄溜进善良鞋匠的作坊，缝出漂亮的鞋子，于是鞋匠和他的妻子决定看看那到底是谁。"
   }
 }

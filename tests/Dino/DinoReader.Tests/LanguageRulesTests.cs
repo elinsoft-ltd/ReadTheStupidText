@@ -12,6 +12,7 @@ public class LanguageRulesTests
     [InlineData("de", "„")]
     [InlineData("it", "«")]
     [InlineData("pl", "„")]
+    [InlineData("uk", "«")]
     [InlineData("ja", "「")]
     public void For_picks_the_rules_by_the_primary_language_subtag(string language, string opening)
     {
@@ -136,6 +137,7 @@ public class LanguageRulesTests
     [InlineData("ko", "en")]
     [InlineData("it", "it")]
     [InlineData("pl", "pl")]
+    [InlineData("uk", "uk")]
     [InlineData(null, "en")]
     public void Ui_language_resolves_to_one_of_the_nine(string? language, string expected)
     {

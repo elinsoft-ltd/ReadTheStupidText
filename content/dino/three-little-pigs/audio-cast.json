@@ -87,12 +87,6 @@
       "say": "یه روز غروب، یه گرگ گُنده‌ی خاکستری داشت از جاده میومد."
     },
     {
-      "speaker": null,
-      "source": "Splash, splash, splash!",
-      "lang": "fa",
-      "say": "شَلَپ، شَلَپ، شَلَپ!"
-    },
-    {
       "speaker": "Pim",
       "source": "I've put a big tub of cold, bubbly bath water right under the chimney.",
       "lang": "fa",
@@ -137,10 +131,14 @@
       "listenSeconds": 322
     },
     "fa": {
-      "version": 5,
-      "hash": "2c444261af429281341382bbf5f094b8480da45df27eb3a7ffb7eac7e353fb1a",
-      "bytes": 1707466,
-      "listenSeconds": 319
+      "version": 6,
+      "hash": "4ff21e962e7d6c5510f8290bef5e1e212c27f42ac9138e440723f3345a924db5",
+      "bytes": 1709779,
+      "listenSeconds": 319,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
     },
     "fi": {
       "version": 3,
@@ -209,6 +207,16 @@
       "hash": "cbf2d815d650bd0c718a2e66cbbc1ce3c4418c22759252abba27db332f006332",
       "bytes": 1690790,
       "listenSeconds": 315
+    },
+    "uk": {
+      "version": 1,
+      "hash": "c34c1e8998f08b52924dc31066fb79ed6d441953d24b84e00e35cf8ca57b2411",
+      "bytes": 1686454,
+      "listenSeconds": 313,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
     },
     "zh": {
       "version": 3,

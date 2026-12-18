@@ -133,6 +133,7 @@
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
+    "uk": "Книжка з картинками від Dino: Kids Books & Stories",
     "zh": "Dino: Kids Books & Stories绘本"
   },
   "storyBy": "Ashkan Sirous",
@@ -181,6 +182,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -251,6 +255,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -276,6 +284,7 @@
     "pt": "A Gaivota viaja num avião enorme para conhecer a família toda na Ilha das Gaivotas e descobre que tudo bem ficar com vergonha no começo.",
     "ru": "Чайка летит на большом самолёте к своей большой семье на Чаячий остров и узнаёт, что поначалу стесняться — это совсем не страшно.",
     "sv": "Måsen flyger med ett stort flygplan för att träffa hela sin familj på Måsön och märker att det är helt okej att vara lite blyg i början.",
+    "uk": "Чайка летить великим літаком, щоб зустрітися з усією своєю родиною на Чаїному острові, і дізнається, що спочатку трохи соромитися — це зовсім нормально.",
     "zh": "海鸥坐上大飞机去海鸥岛看望全家人，她发现，一开始有点害羞也没关系。"
   }
 }

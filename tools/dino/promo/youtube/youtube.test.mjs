@@ -129,8 +129,8 @@ test('cards carry the address, the QR only when given, and the grown-ups line', 
   assert.match(openingStill({ language: 'ar', coverUrl: 'x', title: 'T', author: 'A', qrSvg: null }), /dir="rtl"/);
 });
 
-test('all 17 languages carry every string and the closing line promises nothing to buy', () => {
-  assert.equal(LANGUAGES.length, 17);
+test('all 18 languages carry every string and the closing line promises nothing to buy', () => {
+  assert.equal(LANGUAGES.length, 18);
   for (const language of LANGUAGES) {
     const s = STRINGS[language];
     for (const key of ['name', 'grownUps', 'ai', 'kids', 'intro', 'playlist']) assert.ok(s[key]?.length > 0, `${language}.${key}`);
@@ -154,7 +154,7 @@ test('metadata is in the video language and within YouTube limits', () => {
 });
 
 test('every language maps to a code YouTube accepts (nb is no; i18nLanguages has no nb)', () => {
-  const accepted = new Set(['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'no', 'nl', 'pl', 'pt', 'ru', 'sv', 'zh-Hans']);
+  const accepted = new Set(['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'no', 'nl', 'pl', 'pt', 'ru', 'sv', 'uk', 'zh-Hans']);
   assert.deepEqual(new Set(LANGUAGES.map(youtubeLanguage)), accepted);
   const meta = videoMetadata(STORY, 'nb');
   assert.equal(meta.defaultLanguage, 'no');

@@ -53,6 +53,7 @@
     "pt": "Recontado a partir de Esopo · livre para compartilhar",
     "ru": "Пересказ басни Эзопа · можно свободно делиться",
     "sv": "Återberättad efter Aisopos · fri att dela",
+    "uk": "Переказ за Езопом · можна вільно ділитися",
     "zh": "改编自伊索寓言 · 可自由分享"
   },
   "storyBy": "Aesop",
@@ -117,6 +118,10 @@
     "sv": {
       "Aesop": "Aisopos",
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Aesop": "Езоп",
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Aesop": "伊索",
@@ -193,6 +198,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -219,6 +228,7 @@
     "pt": "Um Leão enorme deixa um Ratinho pequenininho ir embora, rindo da ideia de alguém tão pequeno ajudar um leão, numa fábula carinhosa sobre a bondade que volta para a gente.",
     "ru": "Большой Лев отпускает крошечного Мышонка и смеётся, что такой малыш никогда не сможет помочь льву, в доброй басне о том, что доброта возвращается.",
     "sv": "Ett stort Lejon låter en pytteliten Mus springa och skrattar åt att någon så liten aldrig skulle kunna hjälpa ett lejon, i en mild fabel om vänlighet som kommer tillbaka.",
+    "uk": "Великий Лев відпускає крихітну Мишу й сміється, що така мала ніколи не зможе допомогти левові, у лагідній байці про те, що доброта повертається.",
     "zh": "大狮子放走了一只小小的老鼠，还笑着说这么小的家伙怎么可能帮得了狮子，这是一个关于善意终会回来的温柔寓言。"
   }
 }

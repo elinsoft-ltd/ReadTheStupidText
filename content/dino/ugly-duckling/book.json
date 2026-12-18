@@ -90,6 +90,7 @@
     "pt": "Recontado a partir de Andersen · livre para compartilhar",
     "ru": "Пересказ сказки Андерсена · можно свободно делиться",
     "sv": "Återberättad efter Andersen · fri att dela",
+    "uk": "За Андерсеном · вільно ділитися",
     "zh": "改编自安徒生 · 可自由分享"
   },
   "storyBy": "Hans Christian Andersen",
@@ -154,6 +155,10 @@
     "sv": {
       "Hans Christian Andersen": "Hans Christian Andersen",
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Hans Christian Andersen": "Ганс Крістіан Андерсен",
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Hans Christian Andersen": "汉斯·克里斯蒂安·安徒生",
@@ -225,6 +230,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -251,6 +260,7 @@
     "pt": "Do ovo maior nasce um patinho cinzento que não se parece nada com os irmãos, numa história carinhosa sobre ser amado do jeitinho que você é.",
     "ru": "Из самого большого яйца вылупляется серый утёнок, совсем не похожий на своих братьев и сестёр, в нежной истории о том, что тебя любят таким, какой ты есть.",
     "sv": "Ur det största ägget kläcks en grå ankunge som inte alls liknar sina syskon, i en ömsint berättelse om att bli älskad precis som man är.",
+    "uk": "З найбільшого яйця вилуплюється сіре каченя, зовсім не схоже на своїх братів і сестричок, у ніжній історії про те, що тебе люблять таким, який ти є.",
     "zh": "最大的那颗蛋里孵出了一只灰色的小鸭子，他和兄弟姐妹们一点也不像，这是一个关于做自己也会被爱的温柔故事。"
   }
 }

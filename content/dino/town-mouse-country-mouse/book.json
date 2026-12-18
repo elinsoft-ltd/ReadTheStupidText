@@ -53,6 +53,7 @@
     "pt": "Recontado a partir de Esopo · livre para compartilhar",
     "ru": "Пересказ басни Эзопа · можно свободно делиться",
     "sv": "Återberättad efter Aisopos · fri att dela",
+    "uk": "За Езопом · вільно ділитися",
     "zh": "改编自伊索寓言 · 可自由分享"
   },
   "storyBy": "Aesop",
@@ -117,6 +118,10 @@
     "sv": {
       "Aesop": "Aisopos",
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Aesop": "Езоп",
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Aesop": "伊索",
@@ -188,6 +193,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -214,6 +223,7 @@
     "pt": "O Rato do Campo e o Rato da Cidade visitam a casa um do outro, uma bem quietinha e outra muito agitada, numa história aconchegante sobre amizade e o cantinho da gente.",
     "ru": "Деревенская мышь и Городская мышь ходят друг к другу в гости, у одной тихо, а у другой очень шумно, в уютной истории о дружбе и о том, как хорошо дома.",
     "sv": "Lantmusen och Stadsmusen hälsar på hemma hos varandra, den ena bor tyst och lugnt och den andra mitt i allt liv, i en mysig berättelse om vänskap och om att borta bra men hemma bäst.",
+    "uk": "Сільський Мишко і Міська Мишка ходять одне до одного в гості: один живе в тиші, інша в гаморі, і разом вони розповідають затишну історію про дружбу та про те, що вдома найкраще.",
     "zh": "乡下老鼠和城里老鼠互相去对方家做客，一个家安安静静，一个家热热闹闹，这是一个关于友谊和温暖小家的温馨故事。"
   }
 }

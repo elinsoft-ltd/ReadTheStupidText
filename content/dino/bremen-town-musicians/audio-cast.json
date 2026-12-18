@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "narrator": {
+    "voice": "Hali",
+    "style": "warm, gentle, expressive storyteller voice for young children"
+  },
+  "characters": {
+    "Donkey": {
+      "voice": "Umbriel",
+      "style": "a big, deep, warm, kind old donkey's voice, never scary, for young children"
+    },
+    "Dog": {
+      "voice": "Algenib",
+      "style": "a gruff, gravelly but warm old hound's voice for young children"
+    },
+    "Cat": {
+      "voice": "Vindemiatrix",
+      "style": "a soft, sly, warm old cat's voice for young children"
+    },
+    "Rooster": {
+      "voice": "Zubenelgenubi",
+      "style": "a bold, bright, proud, loud old rooster's voice for young children"
+    },
+    "Captain": {
+      "voice": "Iapetus",
+      "style": "a deep, sly, rough grown-up voice, not too scary for young children"
+    },
+    "Robber": {
+      "voice": "Puck",
+      "style": "a young, squeaky, whispery, jumpy voice, a silly robber, for young children"
+    }
+  },
+  "audioPacks": {
+    "ar": {
+      "version": 1,
+      "hash": "1b842d0a8b3b762057bdda454e11660726928009da8c738cbb748d107c3169c2",
+      "bytes": 3090377,
+      "listenSeconds": 498,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "da": {
+      "version": 1,
+      "hash": "9ce3ffa6216d6cd065480473a973f67adb559af3b5ba693f2cd1e89742a8649e",
+      "bytes": 2594081,
+      "listenSeconds": 417,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "de": {
+      "version": 1,
+      "hash": "67c7403e8b3330125bc074f077e7f7a0670d60a003698bc870d1c0ef369057d7",
+      "bytes": 2849572,
+      "listenSeconds": 457,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "en": {
+      "version": 1,
+      "hash": "7baf058f3ce08c0dbf249407b58a720f0ade2c659ad34bcc1b4358d8b99f8094",
+      "bytes": 2752875,
+      "listenSeconds": 443,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "es": {
+      "version": 1,
+      "hash": "28d9a8cf88d6b3a641f177cace651053b9caf45de7efe06b6fd3cc3cef400752",
+      "bytes": 3077792,
+      "listenSeconds": 496,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "fa": {
+      "version": 1,
+      "hash": "f7d2056be20585311c7e61060b075f3b6def463cb50491e43255a53680922763",
+      "bytes": 2987273,
+      "listenSeconds": 478,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "fi": {
+      "version": 1,
+      "hash": "da8ecf8a93277bd1cb695cedd28edbdff01bb93edc19db188d0ec8c138db6f2f",
+      "bytes": 3030119,
+      "listenSeconds": 488,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "fr": {
+      "version": 1,
+      "hash": "575358c2b23d9e88a8bf8b875ec048673060e74f24bf74cf7288f571a1f98359",
+      "bytes": 2916078,
+      "listenSeconds": 469,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "it": {
+      "version": 1,
+      "hash": "fb597624c93b55fdf0ebfbb0c0ab90e57a9f9c3ca87131eedc1d0e8d9b84bf55",
+      "bytes": 3046695,
+      "listenSeconds": 487,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "ja": {
+      "version": 1,
+      "hash": "974936441e693b1378241acd04e52f9aa1fded3dfe317eb9e19f165dd57ae1fc",
+      "bytes": 3366773,
+      "listenSeconds": 545,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "nb": {
+      "version": 1,
+      "hash": "56958b9e4694b42c4d183f2b65421ee1aaac8c3ac74fda19163a7c9b5dda85de",
+      "bytes": 2781667,
+      "listenSeconds": 449,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "nl": {
+      "version": 1,
+      "hash": "55442c3980bf9029ba25b986db295fea530104af7967fef47f8adc19187f049a",
+      "bytes": 2591895,
+      "listenSeconds": 416,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "pt": {
+      "version": 1,
+      "hash": "0240486165ec52af49fdd03e091498734fa6e050bd7129d7fed5aa3ac4f8d75c",
+      "bytes": 3040204,
+      "listenSeconds": 488,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "ru": {
+      "version": 1,
+      "hash": "0415b0eff6732d63341cf502d86f8cb443164c54745cbebed7a1736d903489c6",
+      "bytes": 3049621,
+      "listenSeconds": 492,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "sv": {
+      "version": 1,
+      "hash": "39f044c336356018204217d9f1f9cd223155e7bc22051f2228de4ddb6a4810a0",
+      "bytes": 2936944,
+      "listenSeconds": 471,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "uk": {
+      "version": 1,
+      "hash": "e3e4824ed08e45f0b22f3545c8f28010b6830610fcf5b9e705b0d6002095e37e",
+      "bytes": 3096730,
+      "listenSeconds": 497,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
+    "zh": {
+      "version": 1,
+      "hash": "da317e4b00e280f8b78b07df0f89592a20bbc948f9e34732cfc458ac0662dc97",
+      "bytes": 2859700,
+      "listenSeconds": 464,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    }
+  }
+}

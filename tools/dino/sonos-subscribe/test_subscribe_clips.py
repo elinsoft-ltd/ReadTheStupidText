@@ -11,7 +11,7 @@ class ParseMessages(unittest.TestCase):
     def test_reads_all_15_texts_from_the_worker_file(self):
         with open(sc.LABELS_PATH, encoding="utf8") as f:
             messages = sc.parse_messages(f.read())
-        self.assertEqual(sorted(messages), sorted("en ar da de es fa fi fr it ja nb nl pl pt ru sv zh".split()))
+        self.assertEqual(sorted(messages), sorted("en ar da de es fa fi fr it ja nb nl pl pt ru sv uk zh".split()))
         self.assertTrue(messages["en"].startswith("This story is in the Dino app."))
         self.assertIn("داینو", messages["fa"])
         self.assertIn("l'appli", messages["fr"])

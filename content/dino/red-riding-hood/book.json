@@ -90,6 +90,7 @@
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
+    "uk": "Переказ народної казки · вільно ділитися",
     "zh": "传统故事新编 · 可自由分享"
   },
   "storyBy": "Charles Perrault; Brothers Grimm",
@@ -170,6 +171,11 @@
       "Brothers Grimm": "bröderna Grimm",
       "Ashkan Sirous": "Ashkan Sirous"
     },
+    "uk": {
+      "Charles Perrault": "Шарль Перро",
+      "Brothers Grimm": "брати Грімм",
+      "Ashkan Sirous": "Ашкан Сіроус"
+    },
     "zh": {
       "Charles Perrault": "夏尔·佩罗",
       "Brothers Grimm": "格林兄弟",
@@ -241,6 +247,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -266,6 +276,7 @@
     "pt": "Chapeuzinho Vermelho leva uma cesta de bolinhos de mel para o aniversário da Vovó e lembra de não sair do caminho, numa versão carinhosa sobre se cuidar e ser gentil.",
     "ru": "Красная Шапочка несёт корзинку медовых пирожков бабушке на день рождения и помнит, что нельзя сходить с тропинки, в доброй истории о том, как беречь себя и быть добрым.",
     "sv": "Rödluvan bär en korg med honungskakor till Mormors födelsedag och kommer ihåg att hålla sig på stigen, i en mild återberättelse om att vara försiktig och snäll.",
+    "uk": "Червона Шапочка несе кошик медових пиріжків на день народження Бабусі й пам'ятає, що треба триматися стежки, у лагідній версії казки про обережність і доброту.",
     "zh": "小红帽提着一篮蜂蜜蛋糕去给奶奶过生日，还记得一路都不离开小路，这是一个关于保护好自己、待人友善的温柔故事。"
   }
 }

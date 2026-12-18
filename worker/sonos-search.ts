@@ -39,6 +39,7 @@ const CATEGORY_NAMES: Readonly<Record<string, Readonly<Record<SearchCategoryId, 
   pl: { stories: "Bajki", "all-languages": "Wszystkie języki" },
   pt: { stories: "Histórias", "all-languages": "Todos os idiomas" },
   ru: { stories: "Истории", "all-languages": "Все языки" },
+  uk: { stories: "Історії", "all-languages": "Усі мови" },
   sv: { stories: "Berättelser", "all-languages": "Alla språk" },
   zh: { stories: "故事", "all-languages": "所有语言" },
 };

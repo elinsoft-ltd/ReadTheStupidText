@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "61bb25b8f132413c82a4208827c7563b",
   "title": "Good Enough",
-  "version": 19,
+  "version": 20,
   "ageMin": 6,
   "ageMax": 8,
   "author": "Ashkan Sirous",
@@ -55,7 +55,7 @@
   "animals": {
     "Carrot": "Rabbit"
   },
-  "contentHash": "8c566040842c4809123b4a88f67c9571453a7df19c376566dd82c0c8007e0ac9",
+  "contentHash": "b0476795648727f6553233cdcc05ae1894d427dbfdeb13d7970089cb22266214",
   "creditsByLanguage": {
     "ar": "كتاب مصوّر من Dino: Kids Books & Stories",
     "da": "En billedbog fra Dino: Kids Books & Stories",
@@ -72,6 +72,7 @@
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
+    "uk": "Книжка з картинками від Dino: Kids Books & Stories",
     "zh": "Dino: Kids Books & Stories绘本"
   },
   "storyBy": "Ashkan Sirous",
@@ -120,6 +121,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -190,6 +194,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -216,6 +224,7 @@
     "pt": "Dois melhores amigos num grande jogo de futebol vão chegando cada vez mais perto, escondidinhos, para ver a bola, e descobrem quando um bom lugar já é bom o bastante.",
     "ru": "Двое лучших друзей на большом футбольном матче потихоньку пробираются всё ближе и ближе, чтобы увидеть мяч, и узнают, когда хорошее место — это уже достаточно хорошо.",
     "sv": "Två bästa kompisar på en stor fotbollsmatch smyger allt närmare för att se bollen och kommer på när en bra plats är bra nog.",
+    "uk": "Двоє найкращих друзів на великому футбольному матчі потихеньку просуваються все ближче й ближче, щоб побачити м'яч, і дізнаються, коли гарне місце — це вже досить добре.",
     "zh": "两个好朋友在一场大足球赛上为了看清球，一点一点偷偷往前挪，最后明白了好位置什么时候就已经足够好。"
   }
 }

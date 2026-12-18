@@ -1,0 +1,35 @@
+# Slice 664 part C: Ukrainian picked on the first-run language page: the screens turn Ukrainian, the Ukrainian flag shows, one book is opened in Ukrainian.
+# expect-log: HOOK test-store ok ok
+appId: uk.sirous.dinoreader.dbg
+name: Ukrainian picked in onboarding shows Ukrainian text and flag
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books, onboarding step), on purpose: the flow is a fresh install's first run.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 25000
+- scrollUntilVisible:
+    element:
+      id: "FirstRunLanguage-uk"
+    timeout: 20000
+- tapOn:
+    id: "FirstRunLanguage-uk"
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    text: "Continue"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000

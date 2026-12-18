@@ -214,6 +214,16 @@
         "Compatibility-Schema-Versions": []
       }
     },
+    "uk": {
+      "version": 1,
+      "hash": "5e9b907adfa68c75f2ca02fcd1d13a7671146b3e1ad9b70a5e950051ba91acb7",
+      "bytes": 3491984,
+      "listenSeconds": 574,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
+    },
     "zh": {
       "version": 1,
       "hash": "cde0dcff0a7f7839f3e35fa4f1c56b53cc34f2cb22da29b683a44bd80f7b6574",

@@ -90,6 +90,7 @@
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
+    "uk": "Книжка з картинками від Dino: Kids Books & Stories",
     "zh": "Dino: Kids Books & Stories绘本"
   },
   "storyBy": "Ashkan Sirous",
@@ -138,6 +139,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -209,6 +213,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -234,6 +242,7 @@
     "pt": "A Capitã Katrin encontra um velho mapa do tesouro e sai navegando com a Gaivota e sua alegre tripulação pirata, mas na longa viagem alguma coisa deixa todo mundo lento e resmungão.",
     "ru": "Капитан Катрин находит старую карту сокровищ и отправляется в плавание с Чайкой и своей весёлой пиратской командой, но в долгом пути что-то делает всех вялыми и ворчливыми.",
     "sv": "Kapten Katrin hittar en gammal skattkarta och seglar iväg med Måsen och sin glada piratbesättning, men på den långa resan gör något att alla blir sega och griniga.",
+    "uk": "Капітанка Кетрін знаходить стару мапу скарбів і вирушає в море з Чайкою та своєю веселою піратською командою, але в довгій подорожі щось робить усіх сонними й буркотливими.",
     "zh": "卡特琳船长找到了一张旧藏宝图，带着海鸥和快乐的海盗船员们出海了，可是在漫长的旅途中，不知怎么大家都变得无精打采、嘟嘟囔囔。"
   }
 }

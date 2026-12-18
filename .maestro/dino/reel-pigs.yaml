@@ -47,6 +47,6 @@ name: Reel footage, the Wolf in the tub, Three Little Pigs page 14 (Dino)
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 4000
+    timeout: 9000
     optional: true
 - stopRecording

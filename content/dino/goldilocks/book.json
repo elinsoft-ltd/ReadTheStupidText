@@ -76,6 +76,7 @@
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
+    "uk": "Переказ народної казки · можна вільно ділитися",
     "zh": "传统故事新编 · 可自由分享"
   },
   "storyBy": "Robert Southey",
@@ -140,6 +141,10 @@
     "sv": {
       "Robert Southey": "Robert Southey",
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Robert Southey": "Роберт Сауті",
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Robert Southey": "罗伯特·骚塞",
@@ -214,6 +219,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -240,6 +249,7 @@
     "pt": "Pega pela chuva, uma menininha entra na casa vazia dos três ursos e experimenta o mingau, as cadeiras e as camas deles.",
     "ru": "Попав под дождь, маленькая девочка заходит в пустой домик трёх медведей и пробует их кашу, их стулья и их кроватки.",
     "sv": "En liten flicka blir överraskad av regnet, går in i de tre björnarnas tomma hus och provar deras gröt, deras stolar och deras sängar.",
+    "uk": "Застигнута дощем, дівчинка заходить у порожній будиночок трьох ведмедів і куштує їхню кашу, пробує їхні стільці та ліжка.",
     "zh": "一个小女孩被雨困住，走进了三只熊空荡荡的小房子，尝了尝他们的粥，坐了坐他们的椅子，还躺了躺他们的床。"
   }
 }

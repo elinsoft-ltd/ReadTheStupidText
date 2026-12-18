@@ -3,7 +3,7 @@
 // no "buy", "download now" or price. Written by Claude, not read by a native speaker: the owner's
 // native-speaker read of the first non-English video is a step in the slice's Not yet verified.
 
-export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'zh'];
+export const LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'uk', 'zh'];
 export const RTL_LANGUAGES = ['ar', 'fa'];
 
 /** Keys: name = the language in itself; grownUps = the closing line (spoken and shown); ai = credit line; kids = "read-aloud story for kids" (title suffix and thumbnail tag);
@@ -80,6 +80,14 @@ export const STRINGS = {
     kids: 'Storia letta ad alta voce per bambini',
     intro: 'Ascoltate e leggete con noi: {title}. Ogni frase si illumina mentre viene letta.',
     playlist: 'Storie di Dino Reader in {name}',
+  },
+  uk: {
+    name: 'Українська',
+    grownUps: 'Для дорослих: в застосунку Dino на вас чекають інші історії, де ви можете записати власний голос для будь-якого героя.',
+    ai: 'Малюнки та голоси створено за допомогою ШІ.',
+    kids: 'Історія, яку читають уголос для дітей',
+    intro: 'Слухайте й читайте разом з нами: {title}. Кожне речення світиться, поки його читають.',
+    playlist: 'Історії Dino Reader: {name}',
   },
   ja: {
     name: '日本語',

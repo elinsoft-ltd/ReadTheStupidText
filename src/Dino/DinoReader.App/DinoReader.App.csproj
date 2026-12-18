@@ -108,6 +108,7 @@
 		<BundleResource Include="Platforms\iOS\Resources\de.lproj\InfoPlist.strings" LogicalName="de.lproj/InfoPlist.strings" />
 		<BundleResource Include="Platforms\iOS\Resources\it.lproj\InfoPlist.strings" LogicalName="it.lproj/InfoPlist.strings" />
 		<BundleResource Include="Platforms\iOS\Resources\pl.lproj\InfoPlist.strings" LogicalName="pl.lproj/InfoPlist.strings" />
+		<BundleResource Include="Platforms\iOS\Resources\uk.lproj\InfoPlist.strings" LogicalName="uk.lproj/InfoPlist.strings" />
 		<BundleResource Include="Platforms\iOS\Resources\pt.lproj\InfoPlist.strings" LogicalName="pt.lproj/InfoPlist.strings" />
 		<BundleResource Include="Platforms\iOS\Resources\ru.lproj\InfoPlist.strings" LogicalName="ru.lproj/InfoPlist.strings" />
 		<BundleResource Include="Platforms\iOS\Resources\zh-Hans.lproj\InfoPlist.strings" LogicalName="zh-Hans.lproj/InfoPlist.strings" />

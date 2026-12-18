@@ -118,6 +118,7 @@
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
+    "uk": "Книжка з малюнками від Dino: Kids Books & Stories",
     "zh": "Dino: Kids Books & Stories绘本"
   },
   "storyBy": "Ashkan Sirous",
@@ -166,6 +167,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -236,6 +240,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -261,6 +269,7 @@
     "pt": "A Gaivota vê bandeirinhas e balões pelo navio pirata inteiro e fica pensando no que está acontecendo, numa história quentinha e alegre sobre amigos, bolo e um dia muito especial.",
     "ru": "Чайка видит флажки и шарики по всему пиратскому кораблю и не может понять, что происходит, в тёплой и весёлой истории о друзьях, торте и очень особенном дне.",
     "sv": "Måsen ser flaggor och ballonger över hela piratskeppet och undrar vad som är på gång, i en varm och glad berättelse om vänner, tårta och en alldeles speciell dag.",
+    "uk": "Чайка бачить прапорці й кульки по всьому піратському кораблю й дивується, що відбувається, у теплій щасливій історії про друзів, торт і по-справжньому особливий день.",
     "zh": "海鸥发现海盗船上到处挂满了彩旗和气球，不知道发生了什么事，这是一个关于朋友、蛋糕和一个特别日子的温暖快乐的故事。"
   }
 }

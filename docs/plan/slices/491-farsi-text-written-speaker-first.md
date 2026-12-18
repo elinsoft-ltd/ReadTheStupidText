@@ -94,3 +94,10 @@ review read: `action-after-high.md` 8/8 and `action-after-medium.md` 6/6 (the ac
 - [phone] Where the stale v16 tortoise text on the device came from (store download or testbook import) is not known; look at it in the next device-test run.
 - Live check 2026-12-07 (after wave 4, S21): `spkfirst-pages` and `spkfirst-play` passed; the tortoise text's source is still unknown: the flows do not log it and the runner clears logcat per flow.
 - [phone] The closing » of the Arabic tortoise-and-hare page 3 is cut off by the two-line text box; not checked whether it shows on a taller box.
+
+#### Device results, S21 2026-12-18 (dev app `uk.sirous.dinoreader.dbg`; screenshots in `D:/ReadTheStupidText-worktrees/reviews/s21-takeover1218/`)
+
+- Tortoise and the Hare page 3 text: PASS, saying part first: «لاک‌پشت لبخند زد و گفت: «پس بیا با هم مسابقه بدیم، باشه؟» «تا درخت بلوط پیر، اون بالای تپه؟»».
+- Not reached: audio order and highlight, because the Farsi sound would not download on the dev app (`[AudioPack] silent piece shown pack_failed`, fetch-audio-pack "book not in the listing"). Happy Birthday Seagull page 18: store-only book, not on the dev shelf.
+- Open finding: the flows spkfirst-pages, spkfirst-action-after and spkfirst-play stop at open-book because the tortoise book is locked on the dev shelf and the flows have no unlock step (`HOOK open-book failed no reading screen`); it opens after `fake-purchases on` and `fake-subscription active`.
+- Open finding: the Farsi audio pack fails with `pack_failed` on the dev app.

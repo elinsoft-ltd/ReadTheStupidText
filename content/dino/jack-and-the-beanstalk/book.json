@@ -79,6 +79,7 @@
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
+    "uk": "Переказ народної казки · можна вільно ділитися",
     "zh": "传统故事新编 · 可自由分享"
   },
   "storyBy": "traditional",
@@ -128,6 +129,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -198,6 +202,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -223,6 +231,7 @@
     "pt": "João gasta a última moedinha da família em cinco feijões mágicos, e de manhã um pé de feijão já cresceu até as nuvens.",
     "ru": "Джек тратит самую последнюю монетку семьи на пять волшебных бобов, и к утру бобовый стебель вырастает до самых облаков.",
     "sv": "Jack lägger familjens allra sista mynt på fem magiska bönor, och på morgonen har en bönstjälk vuxit ända upp i molnen.",
+    "uk": "Джек віддає останню монетку родини за п'ять чарівних бобинок, і вранці бобове стебло вже сягає хмар.",
     "zh": "杰克用家里最后一枚硬币换来五颗魔豆，第二天早上，豆茎一直长到了云朵上面。"
   }
 }

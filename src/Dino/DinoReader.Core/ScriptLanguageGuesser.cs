@@ -36,6 +36,10 @@ public static class ScriptLanguageGuesser
     private const string FarsiLetters = "پچژگکی";
     private const string ArabicLetters = "كيى";
 
+    // Cyrillic letters only Ukrainian uses (i, yi, ye, ghe with upturn) against the ones only Russian uses (yery, e, hard sign, yo).
+    private const string UkrainianLetters = "іїєґІЇЄҐ";
+    private const string RussianOnlyLetters = "ыэъёЫЭЪЁ";
+
     public static string? Guess(string text)
     {
         string sample = text.Length > SampleLength ? text[..SampleLength] : text;
@@ -43,7 +47,7 @@ public static class ScriptLanguageGuesser
         if (counts.Letters == 0) return null;
         AppLanguage? language = counts.Dominant switch
         {
-            Script.Cyrillic => AppLanguage.Russian,
+            Script.Cyrillic => counts.Ukrainian > counts.RussianOnly ? AppLanguage.Ukrainian : AppLanguage.Russian,
             Script.Arabic => counts.Farsi > counts.ArabicOnly ? AppLanguage.Persian : AppLanguage.Arabic,
             Script.Cjk => counts.Kana >= (counts.Kana + counts.Han) * KanaShare && counts.Kana > 0 ? AppLanguage.Japanese : AppLanguage.Chinese,
             _ => GuessLatin(sample),
@@ -67,7 +71,7 @@ public static class ScriptLanguageGuesser
 
     private sealed class ScriptCounts
     {
-        public int Latin, Cyrillic, Arabic, Han, Kana, Farsi, ArabicOnly;
+        public int Latin, Cyrillic, Arabic, Han, Kana, Farsi, ArabicOnly, Ukrainian, RussianOnly;
 
         public ScriptCounts(string sample)
         {
@@ -90,11 +94,18 @@ public static class ScriptLanguageGuesser
 
         private void Add(char c)
         {
-            if (c is >= 'Ѐ' and <= 'ӿ') Cyrillic++;
+            if (c is >= 'Ѐ' and <= 'ӿ') AddCyrillic(c);
             else if (c is >= '؀' and <= 'ۿ' or >= 'ݐ' and <= 'ݿ') AddArabic(c);
             else if (c is >= '぀' and <= 'ヿ') Kana++;
             else if (c is >= '㐀' and <= '鿿') Han++;
             else if (c < 'ɐ') Latin++;
+        }
+
+        private void AddCyrillic(char c)
+        {
+            Cyrillic++;
+            if (UkrainianLetters.Contains(c)) Ukrainian++;
+            else if (RussianOnlyLetters.Contains(c)) RussianOnly++;
         }
 
         private void AddArabic(char c)

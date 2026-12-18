@@ -110,6 +110,7 @@
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
+    "uk": "Народна казка в переказі · вільна для поширення",
     "zh": "传统故事新编 · 可自由分享"
   },
   "storyBy": "traditional",
@@ -159,6 +160,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -229,6 +233,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -254,6 +262,7 @@
     "pt": "Ali Babá, um lenhador pobre e bondoso, ouve as palavras mágicas que abrem a caverna secreta dos quarenta ladrões, e sua filha esperta ajuda a família toda a ficar sempre um passo à frente.",
     "ru": "Али-Баба, бедный и добрый дровосек, подслушивает волшебные слова, которые открывают тайную пещеру сорока разбойников, а его умная дочка помогает всей семье всегда быть на шаг впереди.",
     "sv": "Ali Baba, en fattig och snäll vedhuggare, hör de magiska orden som öppnar de fyrtio rövarnas hemliga grotta, och hans kloka dotter hjälper hela familjen att alltid ligga ett steg före.",
+    "uk": "Алі-Баба, бідний і добрий дроворуб, випадково підслуховує чарівні слова, що відчиняють таємну печеру сорока розбійників, а його розумна донька допомагає всій родині завжди бути на крок попереду.",
     "zh": "贫穷又善良的樵夫阿里巴巴偷听到了打开四十大盗秘密山洞的咒语，他聪明的女儿帮助全家人总是抢先一步。"
   }
 }

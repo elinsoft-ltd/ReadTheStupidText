@@ -66,10 +66,11 @@ onFlowComplete:
 - waitForAnimationToEnd:
     timeout: 3000
 - startRecording: reel-lion
+# Page 2 holds "Hey! Who woke me up?" said Lion. "I'm the king of all the animals! You gave me such a fright!" Show it in English about 2 s first.
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 1500
+    timeout: 2200
     optional: true
 - tapOn:
     id: ReadingLanguage
@@ -84,9 +85,10 @@ onFlowComplete:
     optional: true
 - tapOn:
     text: "Play"
+# Let the German voice read the page to its end, the king sentence ("Ich bin der Koenig von allen Tieren!") included: the German reading starts after a short wait and the king line is the fifth sentence.
 - extendedWaitUntil:
     visible:
       id: ReelHold
-    timeout: 21000
+    timeout: 30000
     optional: true
 - stopRecording
