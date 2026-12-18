@@ -241,6 +241,12 @@ jobs:
       - name: Desktop test memory guard self-test (${{ matrix.shell }})
         run: ./tools/desktop-vm/test-memory-guard.ps1
 
+      - name: Desktop VM refresh memory check self-test (${{ matrix.shell }})
+        run: ./tools/desktop-vm/test-refresh-memory.ps1
+
+      - name: Desktop VM refresh disk check self-test (${{ matrix.shell }})
+        run: ./tools/desktop-vm/test-refresh-disk.ps1
+
       - name: Layout check self-test (${{ matrix.shell }})
         run: ./tools/emulator/test-layout-check.ps1
 
