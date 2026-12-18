@@ -2,11 +2,13 @@
 //   node music.mjs tempo <track>      prints the track's tempo and first beat (cues.json "track" holds the speed-up and skip that put it on the reel's beat)
 //   node music.mjs duck <track>       writes assets/bgm/music-ducked.m4a: the track on the beat grid, quieter by cues.json duckDb under every voice window
 //   node music.mjs measure [file]     prints the level before and during each voice window and fails (exit 1) when the drop is under 8 dB
+// Both take `--video <id>` (a feature video of videos.json): its own voice windows, written to / read from assets/bgm/music-ducked-<id>.m4a.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isEntryPoint } from '../../music/music-lib.mjs';
+import { COMBINED, loadVideo, musicFile } from './videos.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const MIN_DROP_DB = 8;
@@ -24,6 +26,7 @@ export function rampExpression(win, attack, release) {
 export function duckExpression(cues) {
   const gain = 10 ** (cues.duckDb / 20);
   const ramps = cues.voices.map((v) => rampExpression(v, cues.attack, cues.release));
+  if (!ramps.length) return '1'; // a video with no app voice (shelf, playlist, music) keeps the track at full level
   const strongest = ramps.reduce((a, b) => `max(${a},${b})`);
   return `1-${(1 - gain).toFixed(4)}*${strongest}`;
 }
@@ -36,14 +39,20 @@ const run = (args) => spawnSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', 
 
 // Pure: the filter that puts the track's beat on the reel's grid: `speed` (the cues' bpm over the measured bpm, a few percent) and `skip`
 // (seconds before its first beat), so a beat falls on 0 s and every 60/bpm after it.
+// `track.from` (a feature video, videos.json `musicFrom`: seconds into the gridded track, a whole bar of 1.6 s) starts the video on the groove instead of the track's quiet 12.8 s intro.
 export function gridFilter(track) {
-  return `atempo=${track.speed},atrim=start=${track.skip},asetpts=PTS-STARTPTS`;
+  const start = track.from ? Math.round((track.skip + track.from) * 1000) / 1000 : track.skip;
+  return `atempo=${track.speed},atrim=start=${start},asetpts=PTS-STARTPTS`;
 }
 
-function duck(track, cues) {
-  const out = join(HERE, 'assets', 'bgm', 'music-ducked.m4a');
+export const FADE_IN_SECONDS = 0.2;
+
+// Pure: a feature video (it has `track.from`) starts its music from silence over 0.2 s, as the combined reel's quiet intro does; the combined mix has no such filter.
+export const fadeInFilter = (cues) => (cues.track.from ? `afade=t=in:st=0:d=${FADE_IN_SECONDS},` : '');
+
+function duck(track, cues, out) {
   // Fun Funk Upbeat is 136 s, longer than the 67 s reel, so it is cut, not looped.
-  const r = run(['-i', track, '-t', String(cues.duration), '-af', `${gridFilter(cues.track)},volume='${duckExpression(cues)}':eval=frame,afade=t=out:st=${cues.duration - 1.5}:d=1.5`, '-c:a', 'aac', '-b:a', '192k', out]);
+  const r = run(['-i', track, '-t', String(cues.duration), '-af', `${gridFilter(cues.track)},${fadeInFilter(cues)}volume='${duckExpression(cues)}':eval=frame,afade=t=out:st=${cues.duration - 1.5}:d=1.5`, '-c:a', 'aac', '-b:a', '192k', out]);
   return r.status === 0 ? out : fail(r);
 }
 
@@ -118,13 +127,22 @@ function measure(file, cues) {
   return ok ? 0 : 1;
 }
 
+// `--video <id>` (videos.json) takes that video's own voice windows and music file; without it the combined reel's.
+function takeVideo(argv) {
+  const i = argv.indexOf('--video');
+  if (i < 0) return { id: COMBINED, rest: argv };
+  return { id: argv[i + 1], rest: argv.filter((_, j) => j !== i && j !== i + 1) };
+}
+
 function main(argv) {
-  const cues = loadCues();
-  const [cmd, arg] = argv;
-  if (cmd === 'duck' && arg) console.log(duck(arg, cues));
+  const { id, rest } = takeVideo(argv);
+  const cues = id === COMBINED ? loadCues() : loadVideo(id).cues;
+  const out = join(HERE, musicFile(id));
+  const [cmd, arg] = rest;
+  if (cmd === 'duck' && arg) console.log(duck(arg, cues, out));
   else if (cmd === 'tempo' && arg) tempo(arg);
-  else if (cmd === 'measure') return measure(arg ?? join(HERE, 'assets', 'bgm', 'music-ducked.m4a'), cues);
-  else { console.error('usage: music.mjs tempo <track> | duck <track> | measure [file]'); return 2; }
+  else if (cmd === 'measure') return measure(arg ?? out, cues);
+  else { console.error('usage: music.mjs tempo <track> | duck <track> [--video <id>] | measure [file] [--video <id>]'); return 2; }
   return 0;
 }
 
