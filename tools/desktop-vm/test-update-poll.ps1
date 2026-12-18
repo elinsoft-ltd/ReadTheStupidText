@@ -49,6 +49,13 @@ Assert-Equal 'one synthetic round is not stuck' $false (Test-StuckOnSelfRestarts
 Assert-Equal 'two synthetic rounds in a row are stuck' $true (Test-StuckOnSelfRestarts -Result $r -PreviousWasSynthetic $true)
 Assert-Equal 'a real round after a synthetic one is not stuck' $false (Test-StuckOnSelfRestarts -Result ([pscustomobject]@{ found = 1; installed = 1 }) -PreviousWasSynthetic $true)
 
+# Slice 673: the reboot wait must outlast a slow cumulative-update finish, and the stall watch must still end a dead guest first.
+$src = Get-Content (Join-Path $PSScriptRoot 'New-TestVm.ps1') -Raw
+$rebootTimeout = [int]([regex]::Match($src, '\$UpdateRebootTimeoutMin = (\d+)').Groups[1].Value)
+$rebootStall = [int]([regex]::Match($src, '\$UpdateRebootStallMin = (\d+)').Groups[1].Value)
+Assert-Equal 'reboot wait is at least 60 min' $true ($rebootTimeout -ge 60)
+Assert-Equal 'reboot stall limit is shorter than the reboot wait' $true ($rebootStall -gt 0 -and $rebootStall -lt $rebootTimeout)
+
 if ($script:failed) { [Console]::WriteLine("$($script:failed) update-poll checks failed (PowerShell $($PSVersionTable.PSVersion))."); exit 1 }
 [Console]::WriteLine("All update-poll checks pass (PowerShell $($PSVersionTable.PSVersion)).")
 exit 0
