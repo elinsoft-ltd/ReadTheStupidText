@@ -1,7 +1,7 @@
 # Slice 675 — Dino: book content moves out of the public repo into a private store (private repo for text, private bucket for audio and pictures)
 **Product:** Dino
 
-*In progress, 2026-12-18: part A built (PR #2208), reviewed, imported and verified against the real store, and the two bucket-only R2 keys of A1 exist (2026-12-18). Parts B to F not started.*
+*In progress, 2026-12-18: part A built (PR #2208), reviewed, imported and verified against the real store, and the two bucket-only R2 keys of A1 exist (2026-12-18). Part B being built (claimed 2026-12-18); parts C to F not started.*
 
 **Resume:** part A is done (import and `verify --deep` ran 2026-12-18). Next is part B. The two bucket-only R2 keys (A1) exist since 2026-12-18 in the secrets store, `dinoreader/secrets.env`: write = `DINO_CONTENT_R2_ACCESS_KEY_ID` + `DINO_CONTENT_R2_SECRET_ACCESS_KEY`, read-only = `DINO_CONTENT_R2_READ_ACCESS_KEY_ID` + `DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY` (part C puts these two in Actions secrets), both with `DINO_CONTENT_R2_ACCOUNT_ID`; `content.mjs` reads S3 credentials from `DINO_CONTENT_R2_ACCESS_KEY_ID`, `DINO_CONTENT_R2_SECRET_ACCESS_KEY` and `DINO_CONTENT_R2_ACCOUNT_ID`.
 
@@ -30,6 +30,7 @@
 
 6. The plan as written (parts A to F, the design below and the planning session's own choices) is accepted. (owner, 2026-12-18, after reading the plan summary: "ok, agree with the plan. ship it")
 7. Parts B to F are built by the wave loop (`run-all-waves`), not by the planning chat. (owner, 2026-12-18: "yes, let the waves build it.") Two steps stay with the owner: the read-only bucket key for part C (Cloudflare dashboard), and the go for the history erase in part F, given in the owner's own message that turn.
+8. Replaces the first sentence of decision 7: one interactive session builds parts B to F one after the other; no night run is started meanwhile. (owner, 2026-12-18: "build all the slices 1 by 1. I will not run the night run. you just build this one.") The go for the history erase in part F still needs the owner's own message.
 
 **Design (decided by the planning session, 2026-12-18; accepted by the owner in decision 6):**
 - Private repo `elinsoft-ltd/dino-content`. Its tree is the `content/dino` tree: every `.json` and `.md` file at the same relative path (audio `manifest.json` files included), plus one `files.json` per book listing each binary file (`path`, `sha256`, `size`). Binary files are ignored by its `.gitignore`.
