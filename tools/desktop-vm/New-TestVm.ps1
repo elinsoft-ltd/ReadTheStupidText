@@ -68,6 +68,8 @@ $UpdateOnlyDesktopTimeoutMin = 15
 $CleanupStepTimeoutMin = 40           # Slice 493: one guest cleanup step (DISM /ResetBase is the slow one)
 $ShrinkRoomExtraBytes = 5GB            # Slice 493: free room the disk backup needs on top of the disk's own size
 $ShrinkBackupSuffix = '.shrink-backup' # Slice 493: complete copy of the merged disk; its existence means a shrink was interrupted
+$ShrinkAltFolder = 'shrink-backup'      # Slice 673 item 6d: the one other place for the backup, <VmRoot>\shrink-backup\ (same file names); made only when chosen, left empty afterwards
+$ShrinkRestoreSuffix = '.restore-partial' # Slice 673 item 6d: a rollback across drives copies the backup to this name beside the disk, then renames it over the disk
 $ShrinkMarkerSuffix = '.shrink-state'  # Slice 493: holds the shrink's current state (one of $ShrinkStates) from before the checkpoints merge until it ends; its existence means a shrink was interrupted
 $ShrinkStates = 'started', 'merged', 'backup-made', 'optimized', 'clean-retaken', 'verified'   # the shrink state machine in order; 'rolled-back' (disk restored from the backup, 'clean' still to retake) sits beside it
 $script:ShrinkOutcome = 'not run'     # what the final summary says about the shrink; the real state, never a guess
@@ -1086,20 +1088,55 @@ function Get-ShrinkPaths {
     # The base disk and the files that sit beside it; $null for a VM with no disk.
     $chain = Get-DiskChain
     if (-not $chain) { return $null }
-    $base = $chain[-1]   # the drive's own path is the newest avhdx; the marker and backup sit beside the base
-    return [pscustomobject]@{ Base = $base; Backup = "$base$ShrinkBackupSuffix"; Partial = "$base$ShrinkBackupSuffix.partial"; Marker = "$base$ShrinkMarkerSuffix"; MarkerTemp = "$base$ShrinkMarkerSuffix.tmp" }
+    $base = $chain[-1]   # the drive's own path is the newest avhdx; the marker sits beside the base, the backup beside it or in the one alternative folder
+    $altBase = Join-Path (Join-Path $script:ActiveVmRoot $ShrinkAltFolder) (Split-Path $base -Leaf)
+    $marker = "$base$ShrinkMarkerSuffix"
+    $place = Get-ShrinkMarkerPlace $marker
+    return [pscustomobject]@{
+        Base = $base; Marker = $marker; MarkerTemp = "$base$ShrinkMarkerSuffix.tmp"; RestorePartial = "$base$ShrinkRestoreSuffix"
+        Beside = "$base$ShrinkBackupSuffix"; BesidePartial = "$base$ShrinkBackupSuffix.partial"
+        Alt = "$altBase$ShrinkBackupSuffix"; AltPartial = "$altBase$ShrinkBackupSuffix.partial"
+        Place = $place   # 'beside' or 'alternative': read from the marker (Slice 673 item 6d), else chosen by Select-ShrinkBackupPlace; $null with no marker and no choice yet
+        PlaceFromMarker = [bool] $place   # a place read from an earlier run's marker is chosen again at 'merged' when no copy exists yet
+    }
 }
+
+function Get-ShrinkMarkerPlace {
+    # The marker is "<state>" (old format: the copy is beside the disk) or "<state> <place>"; $null when there is no marker.
+    param([string] $MarkerPath)
+    if (-not (Test-Path $MarkerPath)) { return $null }
+    $tokens = @((((Get-Content -Path $MarkerPath -Raw) + '').Trim()) -split '\s+')
+    if ($tokens.Count -ge 2 -and $tokens[1] -eq 'alternative') { return 'alternative' }
+    return 'beside'
+}
+
+function Get-ShrinkBackupPath {
+    # The ONE place that says where the backup is: the copy that exists in either place, else the chosen place (beside the disk by default).
+    # Two copies is never guessed at: the run fails with a plain line naming both files.
+    param($Paths)
+    $beside = Test-Path $Paths.Beside
+    $alt = Test-Path $Paths.Alt
+    if ($beside -and $alt) { throw "Two disk-shrink backups exist: '$($Paths.Beside)' and '$($Paths.Alt)'. The run cannot tell which one is the safe copy of the disk. Delete the one you do not trust, then run New-TestVm.ps1 -UpdateOnly again." }
+    if ($alt) { return $Paths.Alt }
+    if ($beside) { return $Paths.Beside }
+    if ($Paths.Place -eq 'alternative') { return $Paths.Alt }
+    return $Paths.Beside
+}
+
+function Get-DriveRootOf([string] $Path) { return [IO.Path]::GetPathRoot($Path) }
 
 function Get-ShrinkState {
     param($Paths)
     if (-not (Test-Path $Paths.Marker)) { return $null }
-    return ((Get-Content -Path $Paths.Marker -Raw) + '').Trim()
+    return @((((Get-Content -Path $Paths.Marker -Raw) + '').Trim()) -split '\s+')[0]   # the first word; the second is the place (Get-ShrinkMarkerPlace)
 }
 
 function Set-ShrinkState {
+    # The marker carries the place of the copy from the first write after the choice, so it is on disk before the first byte is copied (Slice 673 item 6d).
     param($Paths, [string] $State)
     Write-Host "  shrink state: $State"
-    Set-Content -Path $Paths.MarkerTemp -Value $State -Encoding ASCII
+    $text = if ($Paths.Place) { "$State $($Paths.Place)" } else { $State }
+    Set-Content -Path $Paths.MarkerTemp -Value $text -Encoding ASCII
     Move-Item -Path $Paths.MarkerTemp -Destination $Paths.Marker -Force   # the rename is atomic: a kill never leaves a half-written marker
     $script:ShrinkAt = $State
 }
@@ -1109,13 +1146,33 @@ function Resolve-ShrinkState {
     # the shrink is not proven (the marker may have been cut off while writing 'clean-retaken'), so the read-back runs before the backup goes; else start over.
     # A state that needs the backup (backup-made, optimized) but finds none means the rollback already moved it back.
     param($Paths, [string] $State)
-    $hasBackup = Test-Path $Paths.Backup
+    $hasBackup = Test-Path (Get-ShrinkBackupPath $Paths)
     if ($State -notin ($ShrinkStates + 'rolled-back')) {
         if (-not $hasBackup) { return 'started' }
         return $(if (Test-Checkpoint $script:CheckpointName) { 'clean-retaken' } else { 'backup-made' })
     }
+    Assert-ShrinkBackupVisible -Paths $Paths -State $State   # Slice 673 item 6d: a copy the marker places on another drive that cannot be seen is never "already rolled back"
     if (($State -in 'backup-made', 'optimized') -and -not $hasBackup) { return 'rolled-back' }
     return $State
+}
+
+function Test-ShrinkPlaceReadable {
+    param($Paths)
+    return (Test-DriveRoot (Get-DriveRootOf $Paths.Alt))
+}
+
+function Test-DriveRoot([string] $Root) { return (Test-Path -LiteralPath $Root) }
+
+function Assert-ShrinkBackupVisible {
+    # The marker names 'alternative' and a state from the copy onward: the copy must be there. It is not told apart from "already restored" by its absence,
+    # because the cross-drive restore writes 'rolled-back' before it deletes the copy; at 'verified' the copy may already be deleted (drive readable).
+    # Nothing is changed when this throws.
+    param($Paths, [string] $State)
+    if ($Paths.Place -ne 'alternative' -or $State -notin 'backup-made', 'optimized', 'clean-retaken', 'verified') { return }
+    $backup = Get-ShrinkBackupPath $Paths
+    if (Test-Path $backup) { return }
+    if ($State -eq 'verified' -and (Test-ShrinkPlaceReadable $Paths)) { return }
+    throw "the shrink's safety copy should be at $backup but cannot be read (drive missing?): nothing was changed; make the drive available and run again"
 }
 
 function New-CleanFromBoot {
@@ -1141,7 +1198,8 @@ function Remove-ShrinkLeftovers {
     # Last step of the machine: the backup and partial copy go first, the marker last (a stop in between resumes at 'verified' and deletes again).
     param($Paths)
     if (-not $Paths) { return }
-    foreach ($file in $Paths.Backup, $Paths.Partial, $Paths.Marker, $Paths.MarkerTemp) {
+    Assert-ShrinkBackupVisible -Paths $Paths -State 'verified'   # a copy on a drive that is gone is never stranded by deleting the marker
+    foreach ($file in (Get-ShrinkBackupPath $Paths), $Paths.BesidePartial, $Paths.AltPartial, $Paths.RestorePartial, $Paths.Marker, $Paths.MarkerTemp) {   # the alternative folder itself is never deleted
         if (-not (Test-Path $file)) { continue }
         try { Remove-Item $file -Force }
         catch { Add-UpdateWarning "could not delete '$file' (the next -UpdateOnly tries again): $($_.Exception.Message)" }
@@ -1153,7 +1211,7 @@ function Invoke-ShrinkStep {
     param([string] $State, $Paths, [pscredential] $Credential)
     switch ($State) {
         'started'       { Remove-AllCheckpoints; return 'merged' }
-        'merged'        { [void](Copy-DiskAside -Disk $Paths.Base); return 'backup-made' }
+        'merged'        { Set-ShrinkBackupPlaceNow $Paths; [void](Copy-DiskAside -Disk $Paths.Base -Backup (Get-ShrinkBackupPath $Paths)); return 'backup-made' }
         'backup-made'   { Write-Host 'Compacting the disk file (Optimize-VHD -Mode Pretrimmed)...'; Optimize-VHD -Path $Paths.Base -Mode Pretrimmed; return 'optimized' }
         'optimized'     { New-CleanFromBoot -Credential $Credential; return 'clean-retaken' }
         'rolled-back'   { Remove-AllCheckpoints; New-CleanFromBoot -Credential $Credential; return 'clean-retaken' }
@@ -1177,14 +1235,17 @@ function Undo-Shrink {
     # Roll back: stop the VM, merge every checkpoint into the base disk (a disk with a chain cannot be replaced), put the backup back
     # over it (one Move: a kill in between never leaves the VM without a disk; no backup yet means the disk is untouched), then retake 'clean'.
     param($Paths, [pscredential] $Credential)
+    Assert-ShrinkBackupVisible -Paths $Paths -State $script:ShrinkAt   # before the VM is touched: a copy that cannot be seen changes nothing here
     Write-Warning "Rolling the disk shrink back (state '$script:ShrinkAt')."
     try {
         Stop-VmHard
         Remove-AllCheckpoints
-        if (Test-Path $Paths.Backup) { Move-Item $Paths.Backup $Paths.Base -Force }
+        Restore-ShrinkBackup -Paths $Paths
         Set-ShrinkState $Paths 'rolled-back'
         Invoke-ShrinkFrom -State 'rolled-back' -Paths $Paths -Credential $Credential
-    } catch { throw (Get-ShrinkFatalMessage -Paths $Paths -Reason $_.Exception.Message) }
+    } catch {
+        throw (Get-ShrinkFatalMessage -Paths $Paths -Reason $_.Exception.Message)
+    }
 }
 
 function Get-ShrinkFatalMessage {
@@ -1242,28 +1303,119 @@ function Test-ShrinkInterrupted {
     try { $paths = Get-ShrinkPaths }
     catch { throw "Could not read the VM's disk chain to check for an interrupted shrink: $($_.Exception.Message)" }
     if (-not $paths) { return $false }
-    return ((Test-Path $paths.Marker) -or (Test-Path $paths.Backup) -or (Test-Path $paths.Partial))
+    $backup = Get-ShrinkBackupPath $paths   # first, so two copies fail the run plainly even when a marker is there
+    return ((Test-Path $paths.Marker) -or (Test-Path $backup) -or (Test-Path $paths.BesidePartial) -or (Test-Path $paths.AltPartial))
 }
 
 function Copy-DiskAside {
-    param([string] $Disk)
-    $backup = "$Disk$ShrinkBackupSuffix"
-    Write-Host ("Copying the merged disk aside ({0:N1} GB) so a failed shrink can be undone..." -f ((Get-Item $Disk).Length / 1GB))
-    Copy-Item $Disk "$backup.partial" -Force
-    Move-Item "$backup.partial" $backup -Force   # the rename is the "backup is complete" mark
-    return $backup
+    # The partial copy and the final one are in the same folder, so the closing rename is atomic on any drive; the alternative folder is made here, only when it is used.
+    param([string] $Disk, [string] $Backup)
+    $folder = Split-Path $Backup -Parent
+    if (-not (Test-Path $folder)) { New-Item -ItemType Directory -Force -Path $folder | Out-Null }
+    Write-Host ("Copying the merged disk aside ({0:N1} GB) to {1} so a failed shrink can be undone..." -f ((Get-Item $Disk).Length / 1GB), $Backup)
+    Copy-Item $Disk "$Backup.partial" -Force
+    Move-Item "$Backup.partial" $Backup -Force   # the rename is the "backup is complete" mark
+    return $Backup
+}
+
+function Restore-ShrinkBackup {
+    # Puts the backup back over the base disk, from wherever it is. Same drive: one Move (atomic, as before). Another drive: a move would be copy + delete,
+    # so the marker first says 'backup-made' (any resume then rolls back again), the copy goes to a partial name beside the disk and is renamed over it
+    # (atomic); with no room for a second copy the backup is copied over the disk in place. The backup is deleted last: a stop anywhere repeats the rollback.
+    param($Paths)
+    $backup = Get-ShrinkBackupPath $Paths
+    if (-not (Test-Path $backup)) { return }
+    if ((Get-DriveRootOf $backup) -eq (Get-DriveRootOf $Paths.Base)) { Move-Item $backup $Paths.Base -Force; return }
+    Set-ShrinkState $Paths 'backup-made'
+    $gb = (Get-Item $backup).Length / 1GB
+    if ((Get-FreeBytes $Paths.Base) -ge (Get-Item $backup).Length + $ShrinkRoomExtraBytes) {
+        Write-Host ("Rolling back: copying the safety copy ({0:N1} GB) from {1} to {2}, then renaming it over the disk..." -f $gb, $backup, $Paths.RestorePartial)
+        Copy-Item $backup $Paths.RestorePartial -Force
+        Move-Item $Paths.RestorePartial $Paths.Base -Force
+    } else {
+        Write-Warning 'No room for a second copy beside the disk: the backup is copied over the disk in place.'
+        Write-Host ("Rolling back: copying the safety copy ({0:N1} GB) from {1} over the disk {2} in place..." -f $gb, $backup, $Paths.Base)
+        Copy-Item $backup $Paths.Base -Force
+    }
+    Set-ShrinkState $Paths 'rolled-back'   # the disk is the copy again: a missing copy is now "deleted", never "drive missing" (Assert-ShrinkBackupVisible)
+    Remove-RestoredBackup -Backup $backup
+}
+
+function Remove-RestoredBackup {
+    # Deletes the copy after a cross-drive restore, for up to the same time as Remove-OldVmFiles; a file that will not go is NOT a failed rollback:
+    # warn and go on (the rollback retakes 'clean'; the 'verified' step deletes the copy, found in either place, or the next -UpdateOnly does).
+    param([string] $Backup)
+    try { Remove-OldVmFiles -Files @($Backup) }
+    catch { Add-UpdateWarning "the disk was restored from the safety copy, but the copy at '$Backup' could not be deleted (the next -UpdateOnly deletes it): $($_.Exception.Message)" }
+}
+
+function Get-ShrinkBackupChoice {
+    # Pure. Where the safety copy goes: 'beside' the disk (its drive has the chain's size + 5 GB free: the rule before 6d), else 'alternative' (the other drive has
+    # the same room and the disk's own drive still has MergeBytes + 5 GB for the merge), else $null with a reason that names both drives. MergeBytes is an
+    # ESTIMATE (the largest child disk): the Hyper-V docs do not say how much room Remove-VMCheckpoint's merge needs.
+    param([long] $ChainBytes, [long] $DiskFree, [long] $AltFree, [bool] $SameDrive, [long] $MergeBytes, [string] $DiskDrive = 'the disk drive', [string] $AltDrive = 'the other drive')
+    $need = $ChainBytes + $ShrinkRoomExtraBytes
+    $mergeNeed = $MergeBytes + $ShrinkRoomExtraBytes
+    $head = 'not enough room on the drive to shrink the disk safely'
+    if ($DiskFree -ge $need) { return [pscustomobject]@{ Place = 'beside'; Reason = $null } }
+    $why = "drive $DiskDrive needs {0:N1} GB for the copy beside the disk, has {1:N1} GB free" -f ($need / 1GB), ($DiskFree / 1GB)
+    if ($SameDrive) { $why += "; the other place for the copy is on the same drive" }
+    elseif ($AltFree -lt $need) { $why += "; drive $AltDrive needs {0:N1} GB for the copy, has {1:N1} GB free" -f ($need / 1GB), ($AltFree / 1GB) }
+    elseif ($DiskFree -lt $mergeNeed) { $why += "; the copy would go to drive $AltDrive but drive $DiskDrive still needs {0:N1} GB for the merge" -f ($mergeNeed / 1GB) }
+    else { return [pscustomobject]@{ Place = 'alternative'; Reason = $null } }
+    return [pscustomobject]@{ Place = $null; Reason = ("$head ($why); the cleanup inside the guest still helps the next time") }
+}
+
+function Select-ShrinkBackupPlace {
+    # Decides once; sets Paths.Place and returns the reason when the shrink must not start (else $null). The beside path reads only the disk's own drive, as before 6d:
+    # the other drive and the child sizes ($GetMergeBytes, a scriptblock) are read only when beside does not fit, and a failure reading them is the reason.
+    param($Paths, [long] $ChainBytes, [scriptblock] $GetMergeBytes)
+    $diskDrive = Get-DriveRootOf $Paths.Base
+    $free = Get-FreeBytes $Paths.Base
+    Write-Host ("Disk file before the shrink: {0:N1} GB; {1:N1} GB free on the drive." -f ($ChainBytes / 1GB), ($free / 1GB))
+    $Paths.PlaceFromMarker = $false
+    if ($free -ge $ChainBytes + $ShrinkRoomExtraBytes) { $Paths.Place = 'beside'; return $null }
+    $altDrive = Get-DriveRootOf $Paths.Alt
+    try {
+        $altFree = if ($diskDrive -eq $altDrive) { $free } else { Get-FreeBytes $Paths.Alt }
+        $merge = [long] (& $GetMergeBytes)
+    } catch {
+        $Paths.Place = $null
+        $why = "drive $diskDrive needs {0:N1} GB for the copy beside the disk, has {1:N1} GB free" -f (($ChainBytes + $ShrinkRoomExtraBytes) / 1GB), ($free / 1GB)
+        return "not enough room on the drive to shrink the disk safely ($why; the other place for the copy could not be read: $($_.Exception.Message)); the cleanup inside the guest still helps the next time"
+    }
+    Write-Host ("{0:N1} GB free on drive {1}." -f ($altFree / 1GB), $altDrive)
+    $choice = Get-ShrinkBackupChoice -ChainBytes $ChainBytes -DiskFree $free -AltFree $altFree -SameDrive ($diskDrive -eq $altDrive) -MergeBytes $merge -DiskDrive $diskDrive -AltDrive $altDrive
+    if ($choice.Place) { Write-Host "Shrink backup place: $($choice.Place)$(if ($choice.Place -eq 'alternative') { " ($($Paths.Alt))" })." }
+    $Paths.Place = $choice.Place
+    return $choice.Reason
+}
+
+function Set-ShrinkBackupPlaceNow {
+    # A run that resumes at 'merged' with no copy yet chooses again (the place in the marker was chosen before the merge, and the room may have changed): nothing fits, or the
+    # other drive cannot be read = a plain throw, which rolls back (the disk is untouched). The new place goes into the marker before the first byte is copied.
+    param($Paths)
+    if (($Paths.Place -and -not $Paths.PlaceFromMarker) -or (Test-Path (Get-ShrinkBackupPath $Paths))) { return }
+    $reason = Select-ShrinkBackupPlace -Paths $Paths -ChainBytes (Get-Item $Paths.Base).Length -GetMergeBytes { 0 }
+    if ($reason) { throw $reason }
+    Set-ShrinkState $Paths 'merged'
+}
+
+function Get-LargestChildBytes {
+    # The largest checkpoint (child) disk of the chain, the estimate of what the merge adds to the base disk.
+    $chain = Get-DiskChain   # an assignment unwraps the one array Get-DiskChain returns
+    $children = @($chain | Select-Object -SkipLast 1)
+    if ($children.Count -eq 0) { return 0 }
+    return [long]($children | ForEach-Object { (Get-Item $_ -ErrorAction Stop).Length } | Measure-Object -Maximum).Maximum
 }
 
 function Get-ShrinkSkipReason {
     # Why the shrink must not start (nothing is changed), or $null. Needs room for the copy; without it only this step is skipped.
     param($Paths, [long] $Before)
     if ($Before -le 0) { return 'could not read the disk file sizes' }
-    $free = Get-FreeBytes $Paths.Base
-    Write-Host ("Disk file before the shrink: {0:N1} GB; {1:N1} GB free on the drive." -f ($Before / 1GB), ($free / 1GB))
     $memory = Get-HostMemoryProblemForVm -Bytes (Get-VmStartupBytes)   # Slice 673 item 5: once, before the first change (the VM is Off here); after it every boot just tries Start-VM
     if ($memory) { return "the host could not start the VM again after a shrink (the published 'clean' stays as it is): $($memory.TrimEnd('.'))" }
-    if ($free -ge $Before + $ShrinkRoomExtraBytes) { return $null }
-    return ("not enough room on the drive to shrink the disk safely ({0:N1} GB free, {1:N1} GB needed); the cleanup inside the guest still helps the next time" -f ($free / 1GB), (($Before + $ShrinkRoomExtraBytes) / 1GB))
+    return (Select-ShrinkBackupPlace -Paths $Paths -ChainBytes $Before -GetMergeBytes { Get-LargestChildBytes })   # Slice 673 item 6d: the one choice of where the safety copy goes, before anything changes
 }
 
 function Start-ShrinkMachine {
