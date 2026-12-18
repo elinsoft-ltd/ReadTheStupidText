@@ -67,7 +67,31 @@ Part A covers it.
 - **Microsoft Store**: NOT READ. `store-products-local.mjs --check-prices` ran (also with `2>&1 | head -50`) and printed "NOT CHECKED: Partner Center refuses the add-on list (a subscription add-on exists)", naming 16 books whose Store ids are unknown (`ali_baba`, `billy_goats_gruff`, `destination_seagull_island`, `elves_and_shoemaker`, `freddy_and_the_slipper`, `gol_baghali_cat`, `goldilocks`, `good_enough`, `happy_birthday_seagull`, `jack_and_the_beanstalk`, `little_red_hen`, `love_from_seagull_island`, `red_riding_hood`, `tortoise_and_hare`, `town_mouse_country_mouse`, `ugly_duckling`). The script reads add-on states only through that list, so Microsoft's states stay unknown until those Store ids are given in `MICROSOFT_ADDON_IDS` (`{"<product id>": "<Store id>"}`). This is a gap in the script's list call, not in the guard.
 - Fixes: none needed on Play or Apple (the 3 waiting books are in Apple's hands).
 
-- [ ] **A1.** *(Play and App Store read 2026-12-18 by an agent, Slice 134c: see "A1, read" above; the Microsoft Store states are still unread, so this stays open until they are: fill `MICROSOFT_ADDON_IDS` with the 16 books' Store ids, then rerun `store-products-local.mjs --check-prices`.)* Before any code: the `prices_missing` event does not carry which books were unpriced (only the phone's own trace line does). Read the store consoles (read-only) for every Dino product's state in each store, and write here whether some products are not live or not approved; fix any that are, and say so here.
+**A1, Microsoft (read 2026-12-18 by the main session):** all 19 book add-ons are live at USD 0.99; none is missing, hidden or unpriced. The ids came from the Store's public add-on list (`https://storeedgefd.dsx.mp.microsoft.com/v9.0/products/9N9VHRLCZXN5/addons?market=US&locale=en-us&deviceFamily=Windows.Desktop`, paged with `skipItems`); each add-on's displaycatalog entry then gave its product id and price. Partner Center was not needed (its page froze in Chrome three times). Repo variable `MICROSOFT_ADDON_IDS` was set to the 19 ids (`gh variable get` reads back 19). `store-products-local.mjs --check-prices` with those ids printed `ok ... USD 0.99` for the 16 books it lists.
+
+| Book | Store id |
+| --- | --- |
+| ali_baba | 9N9HXK8CWTRD |
+| ali_cogia | 9NK50G1NK8GF |
+| billy_goats_gruff | 9PMZV753M9N5 |
+| bremen_town_musicians | 9N9STNTM0LWG |
+| destination_seagull_island | 9PPLCS8WCXJ6 |
+| elves_and_shoemaker | 9NMQHMGRMJ0R |
+| fisherman_and_jinni | 9NMVVHPP6DVH |
+| freddy_and_the_slipper | 9NBT0ZXVMT5P |
+| gol_baghali_cat | 9PFW5PV5H4XD |
+| goldilocks | 9P7HG6S98TVG |
+| good_enough | 9PNMBDRT79WB |
+| happy_birthday_seagull | 9P5GD121FLXG |
+| jack_and_the_beanstalk | 9NTSLH4NFRGS |
+| little_red_hen | 9NMPXFRQ13R0 |
+| love_from_seagull_island | 9N6J9F50FM6G |
+| red_riding_hood | 9P2TD4XT7LBF |
+| tortoise_and_hare | 9PJTG955KVP0 |
+| town_mouse_country_mouse | 9NGJWZ4771WH |
+| ugly_duckling | 9NTVXTRS14XD |
+
+- [x] **A1.** *(Play and App Store read 2026-12-18 by an agent, Slice 134c: see "A1, read" above. Microsoft read 2026-12-18 by the main session, see "A1, Microsoft" below.)* Before any code: the `prices_missing` event does not carry which books were unpriced (only the phone's own trace line does). Read the store consoles (read-only) for every Dino product's state in each store, and write here whether some products are not live or not approved; fix any that are, and say so here.
 - [x] **A2.** At every app start, start the price read in the background as soon as the store client can connect, using the product ids from the saved book listing (`store-listing.json`) when there is one, without waiting for our server's list. On first launch with no saved listing, start it the moment the list arrives.
 - [x] **A3.** One shared retry schedule (`PriceReadRetry`, pure and unit-tested): 2, 5 and 15 s, then again on network back, app to the front and store page opening. Android retries NETWORK_ERROR, SERVICE_UNAVAILABLE, SERVICE_DISCONNECTED, ERROR and a setup timeout; never BILLING_UNAVAILABLE. iOS replaces its single 2 s retry with the shared schedule. Windows retries a non-zero HRESULT except `not_associated`.
 - [x] **A4.** Price groups (owner, see *Price groups*): the book list (server and `store-listing.json`) gives each paid book a price group and the one product id the app asks for that group's price. The start-up read and the retries ask only for those (one today). Every paid book shows its group's price. Pressing Buy asks the store for that book's own product (loading state over 500 ms, kept for the session), then starts the purchase; if that ask fails, the book says "Couldn't reach the store. Try again." with Try again. "Prices missing" means a group without a price. Same on Android, iOS and Windows.
