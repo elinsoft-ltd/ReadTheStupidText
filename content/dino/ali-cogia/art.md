@@ -9,7 +9,9 @@ English in *The Arabian Nights Entertainments* (1898); the source text, where it
 **Status (2026-12-17): `transcribed`, second draft.** English text and the Farsi translation (`translations/fa.json`, with the
 speaker-first line entries written by `speaker-first-lines`) are written for the owner to read; the other 13 languages wait for the owner's
 approval of the English and Farsi. `titles.json` is written already (titles only), because `check --stage text` needs it for a store book.
-No pictures or character sheets yet: **every page, the cover and the back cover need a new picture.**
+**Pictures (2026-12-18): all 18 pages, the cover and the back cover are drawn** (character sheets, line-up and places are in `characters/`) and
+**passed the independent review 2026-12-17/18**; the review's two redraws were pages 3 and 8, now passing. The cover is the owner's pick,
+idea 4 (see the plan line below); the back cover is owner-approved.
 
 **18 pages.**
 
@@ -150,7 +152,7 @@ Nobody wears a scarf, veil, shawl, bandana or turban. Every picture is new.
 
 | Page | One action (who, count, where, when) | Picture |
 | --- | --- | --- |
-| Cover | Title cover: the palace hall, morning: Babak (1, best clothes) beside the open turquoise jar holds up one olive like a judge; Ali Cogia (1) and the King (1) behind him, smiling. 3 characters | new |
+| Cover | **Owner's pick, idea 4 (2026-12-18):** the big turquoise jar with olives spilling out and one gold coin, tiny Ali Cogia (1) and Bahram (1) at its base, title only. (The earlier plan, the palace hall with Babak holding up an olive, was idea 5 and is not used.) | new |
 | 1 | Morning, the lane: Ali Cogia (1) ties bundles of goods onto his camel's back, then stops, a finger on his chin, thinking. 1 character plus the camel | new |
 | 2 | Morning, Ali Cogia's room: Ali Cogia (1) pours green olives from a basket into the turquoise jar, gold coins glinting under them at the bottom. 1 character | new |
 | 3 | Day, inside Bahram's shop: Bahram (1) holds out a big iron key to Ali Cogia (1), who hugs the heavy turquoise jar in both arms. 2 characters | new |
@@ -169,7 +171,7 @@ Nobody wears a scarf, veil, shawl, bandana or turban. Every picture is new.
 | 16 | Morning, the palace hall: Babak (1, best clothes) sits on a red cushion beside the throne; the King (1) on the throne; Ali Cogia (1) carries in the turquoise jar; Bahram (1) and the two olive merchants (2) walk in behind him. 6 characters | new |
 | 17 | Morning, the palace hall, closer: the King (1) tastes an olive from the open turquoise jar; the two olive merchants (2) taste too, with their wooden spoons; Babak (1) points at the jar; Ali Cogia (1) watches; Bahram (1), at the side, goes red as pomegranates. 6 characters | new |
 | 18 | Morning, the palace hall: the King (1) puts a small red velvet purse into Babak's (1) hands; Ali Cogia (1) hugs the lumpy brown sack of his gold, smiling; Bahram (1) stands with his head bowed, sorry. 4 characters | new |
-| Back cover | Morning, the sunny lane: on the left, low in the frame, Babak (1, best clothes) skips home holding his small red velvet purse; on the right, low in the frame, Ali Cogia (1) with his turquoise jar beside him waves goodbye. The middle left open (sky, the palm tree, pigeons on the roofs) for the credit lines. No words. 2 characters | new |
+| Back cover | **Owner-approved (2026-12-18):** a calm Baghdad courtyard, no domes or towers, no text. | new |
 
 Check (dino-storytelling section 4):
 
@@ -202,3 +204,29 @@ Notes for the illustrator:
 
 | Picture | Try | Result |
 | --- | --- | --- |
+| sheet-ali-cogia-bahram | 1, 2 | fail: tall brimless hat drawn as a short tapered fez cone |
+| sheet-ali-cogia-bahram | 3 | pass: straight-sided felt cup hat (wording "a straight-sided felt cup standing upside down, flat top as wide as its base, no brim, no taper, no tassel", never the word "fez") |
+| sheet-king-vizier-servant | 1 | pass: straight-sided hats, King's crown, disguises right, nothing religious, no text |
+| sheet-babak-tara-shirin | 1 | pass (Babak in best clothes is on sheet-children) |
+| sheet-children | 1 | pass: Babak in best clothes, bare-headed, no text |
+| lineup | ChatGPT whole row | fail: figures cut by both edges, characters missing, tapered hats; a 6-adult row also drew the wrong cast |
+| lineup | composed | pass: the 12 figures cut from the accepted sheets and set side by side at true relative heights (Ali Cogia 100) |
+| place-lane | 1 | pass: green shop door with date and fig baskets, no people, no text, nothing religious; three small pigeons on roofs |
+| place-shop | 1 | pass: turquoise jar in back corner, small lit clay lamp on a shelf, no people, no text |
+| place-palace | 1 | pass: blue-and-white tiles with flowers and leaves only, carved throne with red cushions, no people, no text, nothing religious |
+| place-courtyard | 1 | pass: full moon, lemon tree, stone bench, open wooden door onto the dark lane, no people, no text |
+| pages 1, 2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18 | final | passed the independent review 2026-12-18 |
+| page 3 | redrawn | the review's first redraw; now passes the independent review 2026-12-18 |
+| page 8 | redrawn | the review's second redraw; now passes the independent review 2026-12-18 |
+| cover | idea 4 | owner's pick; passed the independent review 2026-12-18 |
+| back cover | final | owner-approved; passed the independent review 2026-12-18 |
+
+Reviewer's non-blocking note: on page 1 the baskets by Bahram's green door hold red round fruit, where pages 8 and 10 show dates and figs.
+Not redrawn; left as is unless the owner asks.
+
+## Sheets and places drawn in ChatGPT (setup, 2026-12-17)
+
+In `characters/`: `sheet-ali-cogia-bahram.jpg`, `sheet-king-vizier-servant.jpg`, `sheet-babak-tara-shirin.jpg`, `sheet-children.jpg`, `lineup.jpg`
+(composed from the sheets at true relative heights), `place-lane.jpg` (pages 1, 8, 10, back cover), `place-shop.jpg` (3, 6, 7),
+`place-palace.jpg` (11, 16, 17, 18, cover), `place-courtyard.jpg` (12-15). Panel 1 of every reference sheet was the Ali Baba book's
+`place-street.jpg` as a style page (no accepted Ali Cogia page existed yet).
