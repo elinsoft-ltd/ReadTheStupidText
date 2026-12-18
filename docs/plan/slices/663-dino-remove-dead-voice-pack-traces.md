@@ -1,7 +1,9 @@
 # Slice 663 — Dino: remove every trace of the old on-device voice packs, and fix the wrong language counts
 **Product:** Dino
 
-*In progress: part 663a merged as PR #2117 (251675db5; A4 and the first half of A5 done); A1, A2, the rest of A3 and the rest of A5, and part B, are open.*
+*Plan-cleanup check 2026-12-18: verdict close. Read on origin/main: PRs #2117, #2124, #2176, #2178 are all MERGED; every A and B item is ticked; `RETIRED_PACKS = []` at `check-packs-defaults.mjs:31`. The only thing left is the `description` frontmatter reword of `.claude/skills/voice-pick/SKILL.md:3` and `.claude/agents/voice-pick.md:3` (both still say "with the apps' own packs", read live). That is a human step the Edit tool refuses, not slice work: moved to one Outstanding work line in the index block. The line below is the earlier status, kept as history.*
+
+*In progress (earlier, history): part 663a merged as PR #2117 (251675db5; A4 and the first half of A5 done); A1, A2, the rest of A3 and the rest of A5, and part B, are open.*
 
 **Touches:** `.github/workflows/packs.yml`, `CLAUDE.md`, `.github/CLAUDE.md`, `src/Dino/DinoReader.Core/CharacterRoster*.cs`, `src/Dino/DinoReader.Core/CastCharacters.cs`, `src/Dino/DinoReader.Core/CastEditor.cs`, `src/Dino/DinoReader.Core/VoiceCaster.cs`, `src/Dino/DinoReader.Core/StoryCast.cs`, `src/Shared/Sirous.Reading.Domain/Reading/SupertonicVoiceTable.cs`, `src/Shared/**/KokoroVoiceTable.cs`, `src/Shared/**/PackCatalogParser.cs`, `tools/dino/DinoReader.BookBuilder/**`, `tools/dino/voice-listen/**`, `tools/dino/sound-words-test/**`, `tools/desktop-vm/**`, `.maestro/dino/**`, `tests/**/Dino*/**`, `docs/plan/decisions.md`, `docs/plan/notes/**`, `docs/design/dino-reader/**`, `README.md`, `STORE.md`, `.claude/skills/create-dino-story/SKILL.md`, `.claude/skills/farsi-review-book/SKILL.md`, `.claude/skills/voice-pick/SKILL.md`, `content/dino/gingerbread-man/art.md`
 

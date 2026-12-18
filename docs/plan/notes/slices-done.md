@@ -462,6 +462,9 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 667 | Dino: what the account was last seen to own stays open offline (persisted owned set) | built, merged #2123 (0967a0a9a); item 3's S21 persistence check passed, the offline cold start and the Slice 666 open checks are in unverified.md | #2123 | | [667-dino-kept-owned-set.md](../slices/667-dino-kept-owned-set.md) |
 | 625 | Dino: scripted touch-drag and iOS simulator checks for reorder mode on a long shelf | built, merged #2034 and #2106 (item 5 became Slice 665; real-iPhone drag check in unverified.md) | #2034, #2106 | | [625-dino-reorder-touch-drag-and-ios-simulator-checks.md](../slices/625-dino-reorder-touch-drag-and-ios-simulator-checks.md) |
 | 670 | Dino: books for ages 5+ may have up to 26 pages; Farsi review audio at 1.75x | built, merged #2173 | #2173 | | [670-dino-book-page-limit-and-fa-speed.md](../slices/670-dino-book-page-limit-and-fa-speed.md) |
+| 663 | Dino: delete old voice-pack traces, fix language counts | done: all parts A and B built and merged (#2117, #2124, #2176, #2178); only the voice-pick `description` frontmatter reword moved to Outstanding work | #2117, #2124, #2176, #2178 | | [663](../slices/663-dino-remove-dead-voice-pack-traces.md) |
+| 666 | Dino: a sold book opens only if bought or subscribed, old shelf copies included | built (#2122 merged 2026-12-16); device checks on the Play account, offline cold start and other platforms are in unverified.md | #2122 | | [666](../slices/666-dino-paid-books-need-purchase.md) |
+| 606 | Dino: the remaining iOS main-thread stalls after a subscription change, and the slow app start | done (parts 1 #1892, 2 #1944, 3 #2064, 4 #2108 merged; spans, c fixed in place, range remove measured no faster and kept off, simulator verdict passed twice, S21 flow PASS, owner TestFlight check done 2026-12-16; a and b moved to Slice 672, e is Slice 631) | #1892, #1944, #2064, #2108 | | [606](../slices/606-dino-ios-remaining-main-thread-stalls.md) |
 
 ## Shared
 
@@ -648,6 +651,8 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 656 | Dino: each music track is its own download, queued after the books, retried, with a state on every row of the music page | built: parts A (#2139), B (#2141), C (#2143), D (#2145) and E (#2142) merged | #2139, #2141, #2142, #2143, #2145 | | [656](../slices/656-dino-music-per-track-downloads.md) |
 | 669 | Dino: six book teaser videos for Instagram Reels and TikTok (owner posts) | built | #2163 | | [669](../slices/669-dino-teaser-videos-reels-tiktok.md) |
 | 621 | Feedback loop 2026-12-11-1425: night-driver and device-tooling leftovers | built (all items ticked; item 19 iOS sim run 50086730226 passed) | #1946, #1948, #1971, #1973, #2017, #2121 | | [621](../slices/621-feedback-loop-2026-12-11-1425-leftovers.md) |
+| 660 | Feedback loop 2026-12-16-0039: live-checks early quits, ship briefs, host-idle (15 items) | built 2026-12-16/17: items 1-15 (ClaudeSkills #760, RTST #2104, #2157); ClaudeSkills PR #679 and the first macOS ios-sim run moved to Outstanding work / Watch | #2157 | | [660](../slices/660-feedback-loop-2026-12-16-0039-leftovers.md) |
+| 661 | Desktop test VM: -UpdateOnly refresh stalls in Windows Update round 1 (blocks 493) | done: items 1-3 merged (#2115); the round-1 stall no longer recurs (run 2026-12-17, EXIT 1 on a different fault); live refresh moved to Slice 673 (KB5143579 fails 0x80240022, desktop does not return) | #2115 | | [661](../slices/661-desktop-vm-refresh-update-round-stall.md) |
 
 ## Batch ordering notes
 
