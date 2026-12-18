@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "9b77e4f2c83247fcbb16eef03d94ffd3",
   "title": "Love from Seagull Island",
-  "version": 3,
+  "version": 4,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Ashkan Sirous",
@@ -93,6 +93,7 @@
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
+    "uk": "Книжка з картинками від Dino: Kids Books & Stories",
     "zh": "Dino: Kids Books & Stories绘本"
   },
   "storyBy": "Ashkan Sirous",
@@ -138,6 +139,9 @@
     },
     "sv": {
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Ashkan Sirous": "阿什坎·西鲁斯"
@@ -204,6 +208,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -229,6 +237,7 @@
     "pt": "A Vovó Gaivota e o Vovô Gaivota vêm passar uns dias no navio, e a Gaivota enche os dias de brincadeiras de faz de conta, abraços e bolo, numa história carinhosa sobre uma família que se ama, perto ou longe.",
     "ru": "Бабушка Чайка и Дедушка Чайка приезжают погостить на корабль, и Чайка наполняет дни играми понарошку, обнимашками и тортом, в нежной истории о семье, которая любит друг друга и рядом, и издалека.",
     "sv": "Mormor Mås och Morfar Mås kommer och hälsar på på skeppet, och Måsen fyller dagarna med lekar, kramar och tårta, i en ömsint berättelse om en familj som älskar varandra, nära och långt borta.",
+    "uk": "Бабуся Чайка й Дідусь Чайка приїжджають погостювати на корабель, і Чайка наповнює дні іграми понарошки, обіймами й пирогом, у ніжній історії про родину, яка любить одне одного і зблизька, і здалеку.",
     "zh": "海鸥外婆和海鸥外公来船上小住，海鸥每天和他们玩过家家、拥抱、吃蛋糕，这是一个关于不管远近都彼此相爱的家人的温柔故事。"
   }
 }

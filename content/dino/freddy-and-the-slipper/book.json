@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "af402c9974294fcb91a2c8a985c17558",
   "title": "Freddy and the Slipper",
-  "version": 5,
+  "version": 6,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Elham Shafiei Gol & Ashkan Sirous",
@@ -71,6 +71,7 @@
     "pt": "De Elham Shafiei Gol e Ashkan Sirous",
     "ru": "Авторы: Эльхам Шафиеи Гол и Ашкан Сирус",
     "sv": "Av Elham Shafiei Gol och Ashkan Sirous",
+    "uk": "Автори: Ельхам Шафіеї Гол та Ашкан Сіроус",
     "zh": "作者：埃尔哈姆·沙菲伊·戈尔、阿什坎·西鲁斯"
   },
   "storyBy": "Elham Shafiei Gol; Ashkan Sirous",
@@ -130,6 +131,10 @@
     "sv": {
       "Elham Shafiei Gol": "Elham Shafiei Gol",
       "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "uk": {
+      "Elham Shafiei Gol": "Ельхам Шафіеї Гол",
+      "Ashkan Sirous": "Ашкан Сіроус"
     },
     "zh": {
       "Elham Shafiei Gol": "埃尔哈姆·沙菲伊·戈尔",
@@ -197,6 +202,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "uk": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "zh": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -222,6 +231,7 @@
     "pt": "O Freddy, a raposa, não quer comer o jantar, e na hora de dormir a barriguinha dele ronca e reclama tanto que ele sai numa caçada engraçada da meia-noite atrás de alguma coisa para comer.",
     "ru": "Лисёнок Фредди не хочет ужинать, а перед сном его урчащий, ворчащий животик отправляет его на смешные ночные поиски чего-нибудь вкусненького.",
     "sv": "Räven Freddy vill inte äta sin middag, och vid läggdags skickar hans kurrande, gnälliga mage iväg honom på en rolig midnattsjakt efter något att äta.",
+    "uk": "Лисеня Фредді не хоче вечеряти, а перед сном його бурчливий животик посилає його в кумедні опівнічні пошуки чогось смачненького.",
     "zh": "小狐狸弗雷迪不肯吃晚饭，到了睡觉的时候，他那咕噜咕噜直抱怨的肚子让他半夜出门找东西吃，闹出了好笑的事。"
   }
 }
