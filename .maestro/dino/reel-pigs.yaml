@@ -1,0 +1,52 @@
+# Slice 671 A2: footage for the Dino feature reel, scene "gentle stories": The Three Little Pigs, page 14 (the Wolf in the tub), Picture + text. Raw app footage, recorded alone on the machine (tools/recording-lock.ps1). The page is held still (the reel adds the book's own "Achoo!" clip and its caption).
+# To see it fail against the old behaviour: with no Three Little Pigs on the shelf the open-book hook logs "failed no book" and ReadingSurface never shows.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK open-book opened
+appId: uk.sirous.dinoreader.dbg
+name: Reel footage, the Wolf in the tub, Three Little Pigs page 14 (Dino)
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "14"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 90000
+# The reading language is kept between runs (reel-lion leaves it on German): put it on English first (not recorded).
+# (the button exists only when the book is readable in two or more story languages: a clean install has English only)
+- runFlow:
+    when:
+      visible:
+        id: ReadingLanguage
+    commands:
+      - tapOn:
+          id: ReadingLanguage
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          text: "English"
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 2500
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- startRecording: reel-pigs
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 4000
+    optional: true
+- stopRecording

@@ -1,0 +1,51 @@
+# Slice 671 A2: footage for the Dino feature reel, scene "background music": the music list (opened from the Background music list button on the Playlists tab), one track is unticked. Raw app footage, recorded alone (tools/recording-lock.ps1). Run after reel-prep (the music pack is on the phone).
+# NOT recorded: the reorder of one track (plan Decision 6.7). The handle's drag-and-drop has no automation id and no Debug hook moves a track; two drag attempts only scrolled the list. Open point for part C (Slice 671).
+# To see it fail against the old behaviour: before Slice 598 there is no PlaylistsMusicList button and the first tap fails.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK enter-grown-up ok
+appId: uk.sirous.dinoreader.dbg
+name: Reel footage, the music list unticks one track (Dino)
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: playlists
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GalleryPlaylists
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PlaylistsMusicList
+- extendedWaitUntil:
+    visible:
+      id: MusicPlay_dunes-.*
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 2000
+- startRecording: reel-music
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 1200
+    optional: true
+- tapOn:
+    id: "MusicTrack_petricore-.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 1500
+    optional: true
+- stopRecording
