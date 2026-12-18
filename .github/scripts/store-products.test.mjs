@@ -501,7 +501,7 @@ const PLAN_TEXT = [
     '|---|---|---|---|---|---|---|---|---|',
     '| 1 | Ali Baba | `ali-baba` | `waiting-for-final-approval` (2026-12-09: all done) | 8-10 | s | r | b | d |',
     '| 2 | Fisherman | `fisherman-and-jinni` | `planned` | 8-10 | s | r | | d |',
-    '| 3 | Newest | `newest-book` | `transcribed` (waiting) | 3-5 | s | r | | d |',
+    '| 3 | Newest | `newest-book` | `draft-review` (waiting) | 3-5 | s | r | | d |',
     '| 14 | Destination Seagull Island | `destination-seagull-island` | `translated` (2026-12-15: ok) | 3-5 | s | r | b | d |',
     '| 15 | Just Approved | `just-approved` | `text-approved` | 3-5 | s | r | b | d |',
     '| 16 | Odd | `odd` | `mystery` | 3-5 | s | r | | d |',
@@ -516,8 +516,8 @@ test('Slice 662: book-plan rows are read with the first backticked word of the S
 
 test('Slice 662: only text-approved and later states get products; an unknown state never does', () => {
     assert.deepEqual(approvedPlanRows(PLAN_TEXT).map((row) => row.stem), ['ali-baba', 'destination-seagull-island', 'just-approved']);
-    for (const state of ['planned', 'transcribed', 'mystery']) assert.equal(hasProductState(state), false, state);
-    for (const state of BOOK_STATES.slice(2)) assert.equal(hasProductState(state), true, state);
+    for (const state of ['planned', 'draft-review', 'story-approved', 'listening-review', 'transcribed', 'mystery']) assert.equal(hasProductState(state), false, state);
+    for (const state of BOOK_STATES.slice(BOOK_STATES.indexOf('text-approved'))) assert.equal(hasProductState(state), true, state);
 });
 
 test('Slice 662: a plan row without a content folder takes its title from the row; a folder wins; an empty title is an error', () => {

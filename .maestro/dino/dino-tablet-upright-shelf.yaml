@@ -13,7 +13,7 @@ appId: uk.sirous.dinoreader.dbg
 name: Shelf on a tablet held upright shows three columns and keeps its books through a rotation
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded voice/OCR packs, own books); fine here: the flow uses the starter shelf only and reads nothing aloud, so it needs no pack or own book.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the starter shelf only and reads nothing aloud, so it needs no pack or own book.
     clearState: true
     arguments:
       cmd: skip-first-run

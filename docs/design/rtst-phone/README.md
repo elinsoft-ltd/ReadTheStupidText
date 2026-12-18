@@ -188,3 +188,7 @@ Also read these files the selection imports:
 
 Implement: `Batch 42 Updates and Paused Downloads.dc.html`
 ```
+
+## Dino icon copy
+
+`dino_reader_icons/ios/AppIcon-1024-light.png` held the old Dino icon; it was replaced by the current icon on 2026-12-18 by the owner's order (Slice 685), so the mocks that load it show the right icon.

@@ -1,0 +1,57 @@
+# Slice 671 A2: footage for the Dino feature reel, scene "shelf": the 12-book shelf scrolls down. Raw app footage, recorded alone on the machine (tools/recording-lock.ps1). Run after reel-prep (it keeps the data).
+# The scroll is the Debug scroll-shelf hook (eased steps); holds are optional waits for an id that never shows.
+# To see it fail against the old behaviour: a shelf without the prepared books never shows "Jack and the Beanstalk" and the flow stops before the recording.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK scroll-shelf ok
+appId: uk.sirous.dinoreader.dbg
+name: Reel footage, the shelf scrolls (Dino)
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible: ".*Jack and the Beanstalk.*"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- startRecording: reel-shelf
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 700
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: scroll-shelf
+      by: "0.8"
+      ms: "1500"
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 1700
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: scroll-shelf
+      by: "0.8"
+      ms: "1500"
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 1700
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: scroll-shelf
+      by: "0.8"
+      ms: "1500"
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 2200
+    optional: true
+- stopRecording

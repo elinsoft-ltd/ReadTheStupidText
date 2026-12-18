@@ -14,6 +14,9 @@
   ([Partner Center, Dino add-ons](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/addons)); the Store id is the
   last part of the add-on's link there. Rerun with `MICROSOFT_ADDON_IDS='{"<productId>":"<Store id>"}'` to finish it, and pass the
   same variable to `--check-prices`.
+  A live add-on's Store id can also be read without Partner Center from the public add-on list
+  `https://storeedgefd.dsx.mp.microsoft.com/v9.0/products/9N9VHRLCZXN5/addons?market=US&locale=en-us&deviceFamily=Windows.Desktop`
+  (paged with `skipItems`).
 - Read it back: the run prints each store's outcome and, for Microsoft, the add-on's Store id and its displaycatalog address;
   Play's `oneTimeProducts` list shows the product with an `ACTIVE` buy option.
 - App Store: add the review screenshot and submit the product with the next app version

@@ -1,0 +1,94 @@
+# Slice 671 A2: footage for the Dino feature reel, scene "languages": Lion and the Mouse, page 2 (Picture + text), the reading language is switched to German and the page is read with the book's own pre-made German clips (installed by reel-prep). Raw app footage, recorded alone (tools/recording-lock.ps1).
+# To see it fail against the old behaviour: with no German pack the language menu never lists Deutsch and the tap fails.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK open-book opened
+appId: uk.sirous.dinoreader.dbg
+name: Reel footage, Lion and the Mouse switches to German and is read (Dino)
+# The flow picks German as the reading language (saved as dino.story.reading) and adds German to the story languages (shelf-audio). After pass or fail the reading pick goes back to English with the same two taps (the reading page is still open); the German story language stays in the set, which is harmless because every later reel flow sets English itself where it matters. Nothing here changes the screens' language, and no hook clears the saved pick.
+onFlowComplete:
+  - runFlow:
+      when:
+        visible:
+          id: ReadingLanguage
+      commands:
+        - tapOn:
+            id: ReadingLanguage
+            waitToSettleTimeoutMs: 300
+        - tapOn:
+            text: "English"
+            waitToSettleTimeoutMs: 300
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# shelf-audio adds German to the story languages and installs the real German packs of the free books (the paid books answer 402, as in reel-prep); give the download time before recording.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: shelf-audio
+      lang: de
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 40000
+    optional: true
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: 1ca50c6936cc44788b992726784e8132
+      page: "2"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 90000
+- extendedWaitUntil:
+    visible:
+      id: ReadingLanguage
+    timeout: 30000
+# The reading language is kept between runs: put it on English first (not recorded), so the recording shows the switch to German.
+- tapOn:
+    id: ReadingLanguage
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "English"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 2500
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- startRecording: reel-lion
+# Page 2 holds "Hey! Who woke me up?" said Lion. "I'm the king of all the animals! You gave me such a fright!" Show it in English about 2 s first.
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 2200
+    optional: true
+- tapOn:
+    id: ReadingLanguage
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Deutsch"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 800
+    optional: true
+- tapOn:
+    text: "Play"
+# Let the German voice read the page to its end, the king sentence ("Ich bin der Koenig von allen Tieren!") included: the German reading starts after a short wait and the king line is the fifth sentence.
+- extendedWaitUntil:
+    visible:
+      id: ReelHold
+    timeout: 30000
+    optional: true
+- stopRecording

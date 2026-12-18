@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DinoPlus_Button" xml:space="preserve"><value>همه کتاب‌ها با Dino Plus</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>همه کتاب‌های فروشگاه، با Dino Plus</value></data>
+  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>خواندن و شنیدن همه کتاب‌ها</value></data>
+  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>کتاب‌های تازه همان روزی که می‌رسند</value></data>
+  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>هر وقت خواستید لغو کنید</value></data>
+  <data name="DinoPlus_BestValue" xml:space="preserve"><value>به‌صرفه‌ترین</value></data>
+  <data name="DinoPlus_Yearly" xml:space="preserve"><value>سالانه</value></data>
+  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>سالی یک بار پرداخت می‌شود</value></data>
+  <data name="DinoPlus_Monthly" xml:space="preserve"><value>ماهانه</value></data>
+  <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>هر ماه پرداخت می‌شود</value></data>
+  <data name="DinoPlus_Continue" xml:space="preserve"><value>ادامه</value></data>
+  <data name="DinoPlus_Restore" xml:space="preserve"><value>بازیابی</value></data>
+  <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>قیمت‌ها بارگذاری نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.</value></data>
+  <data name="DinoPlus_TryAgain" xml:space="preserve"><value>تلاش دوباره</value></data>
+  <data name="DinoPlus_Loading" xml:space="preserve"><value>در حال بارگذاری قیمت‌ها</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>بازگشت</value></data>
+  <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>شما عضو Dino Plus هستید</value></data>
+  <data name="DinoPlus_MemberBody" xml:space="preserve"><value>همه کتاب‌های فروشگاه شامل می‌شود.</value></data>
+  <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>طرح</value></data>
+  <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>تمدید در</value></data>
+  <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>کتاب‌های شامل</value></data>
+  <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>همه، و هر کتاب تازه</value></data>
+  <data name="DinoPlus_ManageApple" xml:space="preserve"><value>مدیریت در App Store</value></data>
+  <data name="DinoPlus_ManageGoogle" xml:space="preserve"><value>مدیریت در Google Play</value></data>
+  <data name="DinoPlus_ManageMicrosoft" xml:space="preserve"><value>مدیریت در Microsoft Store</value></data>
+  <data name="DinoPlus_Close" xml:space="preserve"><value>بستن</value></data>
+</root>

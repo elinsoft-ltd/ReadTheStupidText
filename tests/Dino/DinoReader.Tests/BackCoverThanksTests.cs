@@ -172,12 +172,12 @@ public class BackCoverThanksTests
     }
 
     [Fact]
-    public void Golbaghali_thanks_in_all_fifteen_languages_and_keeps_the_search_words()
+    public void Golbaghali_thanks_in_every_supported_language_and_keeps_the_search_words()
     {
         BookInfo info = Books.Folder(Book).Info;
 
         Assert.NotNull(info.ThanksByLanguage);
-        Assert.Equal(15, info.ThanksByLanguage!.Count);
+        Assert.Equal(UiLanguage.Supported.Count, info.ThanksByLanguage!.Count);
         foreach ((string language, string sentence) in info.ThanksByLanguage)
         {
             Assert.Contains(language == "fa" ? FarsiSearchWords : SearchWords, sentence);

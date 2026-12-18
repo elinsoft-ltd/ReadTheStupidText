@@ -1,0 +1,13 @@
+{
+  "comment": "Slice 671 D6 (owner's cut, 2026-12-18: the scene has ONE voice, the Giant's sung clip 'Fee, fi, fo, fum! Hello, hello, everyone!', no narrator before or after it; the frame where that sentence is highlighted is held from the first frame through the caption and the singing; the full six-sentence read, 42 s, was built and measured and not used). The Jack scene's read-along. The sentence (or each sentence, if more are listed) of page 8 of Jack and the Beanstalk is heard while it is highlighted, in the clips the released app plays for it (the book's own premade English clips, content/dino/jack-and-the-beanstalk/audio/en/, Git LFS; the manifest entry of each is in `manifest`). The recording jack-916 has no sound, so the real frame of each highlight state is held for as long as its sentence's audio lasts (clips.json holds the frames, jack-read.timing.json the seconds, a test keeps them equal). `firstStart` is the scene second the first audio starts (the caption is over before it), `gap` the pause between sentences and `inner` the pause between the pieces of one sentence (both unused while the scene has one sentence with one piece), `tail` the seconds the last frame stays after the last sound. `rec` is the second of the saved recording whose frame shows that sentence highlighted.",
+  "scene": "jack",
+  "firstStart": 4.8,
+  "gap": 0.3,
+  "inner": 0.15,
+  "tail": 0.5,
+  "sentences": [
+    { "id": "s43", "text": "\"Fee, fi, fo, fum! Hello, hello, everyone!\"", "rec": 13.0, "pieces": [
+      { "file": "assets/audio/jack/s43-giant.m4a", "manifest": "index 52, 156a589bcc886a05-Elio-gemini-tts-d674a348" }
+    ] }
+  ]
+}
