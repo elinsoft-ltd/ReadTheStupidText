@@ -36,7 +36,7 @@
 # Slice 465: a phone held upright draws 2 columns since Slice 418 (ShelfTitleRules.Columns); the marker is written once, when the layout is first built (grownUp=False then), so neither 3 nor grownUp=True is ever logged on a phone.
 # expect-log: [Subscription] shelf columns=2
 # expect-log: [Subscription] banners locked=1 offline=none
-# expect-log: [Subscription] store scrolled to plans ok=True
+# expect-log: [Subscription] store opened plus page ok=True
 # expect-log: HOOK fake-offline ok on
 # expect-log: [Subscription] banners locked=0 offline=shown
 # expect-log: HOOK fake-offline ok off
@@ -130,19 +130,40 @@ onFlowComplete:
     visible:
       id: StoreSubscriptionCard
     timeout: 30000
+# Slice 648 part B (mock board 5): the card's two plan pills are one Dino Plus button; it opens the Dino Plus page with Yearly (Best value) and Monthly at the store's own prices, the renewal line and the links.
+- assertVisible: "Dino Plus"
 - assertVisible:
-    text: 'Try free, then .*1\.99 a month'
+    id: StoreSubscriptionPlus
+- tapOn:
+    id: StoreSubscriptionPlus
+- extendedWaitUntil:
+    visible:
+      id: StorePlusPage
+    timeout: 30000
+- assertVisible: "Best value"
+- assertVisible: "Billed once a year"
+- assertVisible: "Billed every month"
+- assertVisible: '.*14\.99.*'
+- assertVisible: '.*1\.99.*'
 - assertVisible:
-    text: 'Try free, then .*14\.99 a year'
+    id: StorePlusContinue
+# The renewal line and the links sit below Continue, Restore and Redeem, off screen on a phone: scroll the page to them.
+- scrollUntilVisible:
+    element:
+      id: StorePlusTerms
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
-    id: StoreSubscriptionTerms
+    id: StorePlusTerms
+- scrollUntilVisible:
+    element:
+      id: StorePlusTermsLink
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
-    id: StoreSubscriptionTermsLink
+    id: StorePlusTermsLink
 - assertVisible:
-    id: StoreSubscriptionPrivacyLink
-# Slice 397 (mock SB1): the yearly plan carries the Save tag, worked out from the two store prices (14.99 against 12 x 1.99 is 37%).
-- assertVisible: "Every book, one subscription"
-- assertVisible: "Save 37%"
+    id: StorePlusPrivacyLink
 # Slice 397 (mock SB2): the store says the account used the trial: plain prices, no trial in the buttons, the tag stays.
 - runFlow:
     when:
@@ -156,11 +177,10 @@ onFlowComplete:
     env:
       URL: "dino-test://fake-subscription?state=none&trial=used"
 - extendedWaitUntil:
-    visible: '.*14\.99 a year'
+    visible: 'Renews by itself every month or every year.*'
     timeout: 30000
-- assertNotVisible: 'Try free, then .*'
-- assertVisible: "Save 37%"
-- assertVisible: 'Renews by itself every month or every year.*'
+- assertNotVisible: '7 days free for new subscribers.*'
+- assertVisible: '.*14\.99.*'
 # Back to a new subscriber: the trial shows again.
 - runFlow:
     when:
@@ -174,8 +194,18 @@ onFlowComplete:
     env:
       URL: "dino-test://fake-subscription?state=none&trial=ok"
 - extendedWaitUntil:
-    visible: 'Try free, then .*14\.99 a year'
+    visible: '7 days free for new subscribers.*'
     timeout: 30000
+# Close the page: the earlier steps scrolled it down to the links and the back button sits at the top of its ScrollView, so scroll up to it first.
+- scrollUntilVisible:
+    element:
+      id: StorePlusBack
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: StorePlusBack
+- assertNotVisible:
+    id: StorePlusPage
 # Buy one book on its own first: a bought book must never be affected by the subscription later.
 # The subscription card heads the list and pushes the second Buy pill below the fold, so scroll to it.
 - scrollUntilVisible:
@@ -198,23 +228,41 @@ onFlowComplete:
 # Subscribe monthly: the pretend sheet starts the trial; the card then says the subscription runs and its plan buttons are gone.
 - scrollUntilVisible:
     element:
-      id: StoreSubscribeMonthly
+      id: StoreSubscriptionPlus
     direction: UP
     timeout: 20000
     # Slice 621 item 19 (run 49921262461): the tap below completed, yet no `[Purchases] subscribe` marker came and the card kept its offer for 60 s. iOS reports a row's full frame even where the list clips it (see the Get pill below), so without centring the tap can land under the list's edge instead of on the button.
     centerElement: true
 - tapOn:
-    id: StoreSubscribeMonthly
+    id: StoreSubscriptionPlus
+    waitToSettleTimeoutMs: 500
+# Slice 648 part B: the Dino Plus page; Monthly then Continue is the old monthly button.
+- extendedWaitUntil:
+    visible:
+      id: StorePlusPage
+    timeout: 30000
+- tapOn:
+    id: StorePlusMonthly
+- tapOn:
+    id: StorePlusContinue
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible: "You are subscribed. Every book is open."
     timeout: 60000
 - assertNotVisible:
-    id: StoreSubscribeMonthly
+    id: StorePlusPage
+- assertNotVisible:
+    id: StoreSubscriptionPlus
 # Slice 397 (mock SB3): the state line names the trial's end and the price after it; Manage subscription is the card's button; the paid book carries the Included tag with its Get.
 - assertVisible: 'Free trial until .*Then .*1\.99 a month.*'
 - assertVisible:
     id: StoreSubscriptionManage
+# Slice 648 part B: the Plus card is taller, so the row tags sit below the fold
+- scrollUntilVisible:
+    element:
+      text: "Included"
+    direction: DOWN
+    timeout: 30000
 - assertVisible: "Included"
 # The other sold book is now one to Get (the subscription opens it); downloading it records that the subscription alone opened it.
 # The subscription card heads the list, so the fourth row (its Get pill) lies below the fold: scroll to it first. The pill's text is "Get" and its accessible name "Get <title>" (StorePage.xaml:107-111, StorePage.xaml.cs:110,337), so 'Get( .*)?' matches it as either.
@@ -301,6 +349,12 @@ onFlowComplete:
     when:
       platform: Android
     commands:
+      # Slice 648 part B (S21 run): the banner is pinned above the list and the list sits scrolled down from the "Good Enough" scroll, so the locked tile's top (where the badge is) is above the visible list; scroll the list back up to it.
+      - scrollUntilVisible:
+          element:
+            id: LapsedLockBadge
+          direction: UP
+          timeout: 20000
       - assertVisible:
           id: LapsedLockBadge
 - runFlow:
@@ -316,10 +370,20 @@ onFlowComplete:
 # "See plans in the Store" opens the Store tab (Slice 397's card for a lapsed subscription), then back to the Books tab.
 - tapOn: "See plans in the Store"
 # Slice 621 item 20: the Store list was left scrolled down to the Get pill from earlier; "See plans" brings the plans back by itself, so the flow never scrolls here (against the old behaviour the card stays off screen).
+# Slice 648 part B: "See plans" now opens the Dino Plus page (RequestPlans; log "store opened plus page"); close it, the Store's card is behind it.
 - extendedWaitUntil:
     visible:
-      id: StoreSubscriptionCard
+      id: StorePlusPage
     timeout: 20000
+- tapOn:
+    id: StorePlusBack
+- assertNotVisible:
+    id: StorePlusPage
+- scrollUntilVisible:
+    element:
+      id: StoreSubscriptionCard
+    direction: UP
+    timeout: 30000
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300
@@ -372,18 +436,27 @@ onFlowComplete:
     visible: "Your subscription ended"
     timeout: 30000
 - assertVisible: '1 book on your shelf is locked and hidden from your child.*'
-- assertVisible: '.*14\.99 a year'
-- assertNotVisible: 'Try free, then .*'
-- assertVisible: "Save 37%"
+- assertVisible:
+    id: StoreSubscriptionPlus
 # Slice 397 item 7: the Ended card promised no trial, so the buy must start none (the pretend sheet logs withTrial=False and goes straight to Active, with the yearly renewal line).
 - scrollUntilVisible:
     element:
-      id: StoreSubscribeYearly
+      id: StoreSubscriptionPlus
     direction: UP
     timeout: 20000
     centerElement: true # Slice 621 item 19: same as the monthly button above
 - tapOn:
-    id: StoreSubscribeYearly
+    id: StoreSubscriptionPlus
+    waitToSettleTimeoutMs: 1500
+- extendedWaitUntil:
+    visible:
+      id: StorePlusPage
+    timeout: 30000
+- assertNotVisible: '7 days free for new subscribers.*'
+- tapOn:
+    id: StorePlusYearly
+- tapOn:
+    id: StorePlusContinue
     waitToSettleTimeoutMs: 1500
 - extendedWaitUntil:
     visible: "You are subscribed. Every book is open."
