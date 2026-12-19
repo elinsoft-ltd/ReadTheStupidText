@@ -25,6 +25,8 @@
 
 *Plan-cleanup check 2026-11-25 (origin/main 1a8bf725): verdict keep open, not started. Free list re-read live from dinoreader.sirous.uk/api/stories: the same four books. `tools/dino/promo/youtube/` does not exist yet (only `promo/linkedin/`); `ListenTrack.cs` and `StorySentences.cs` exist as cited. Source note present. No waits, no side items to move: all seven work items are own work. The user sign-in for the YouTube grant (item 4) and the "yes" on the first video are the owner steps the slice already names.*
 
+**Parked by the owner 2026-12-17** (owner's words: "park that", "park it after all", "keep the pr open just park the slice"): no upload, render or live check until the owner says go. 30 of 60 videos are up, ids in [the notes file](../notes/2026-12-08-youtube-upload-ids.md). PR #1851 is closed (owner, 2026-12-19: "Merge or close the other open pull requests as you see fit"): its upload ids and its one open finding (x-marks-the-treasure ja, pages 12 and 16, "page text does not fit the page") are on main, the finding in the *Watch* line of `plan.md`.
+
 *Planned 2026-11-24 from the phone doc [2026-11-23-dino-youtube-story-channel.md](../notes/2026-11-23-dino-youtube-story-channel.md) (Scope Inbox, status ready). Follow every line of that note's Constraints (including the token budget), Decisions (approved) and Opening and closing cards; this file wins where they differ.*
 
 *Built in part 2026-11-27, merged as PR #1429 (c8bb2192); the slice stays open. Left: item 4's thumbnail and playlist, item 5's 73 clips, items 6-7 after the owner's yes.*
