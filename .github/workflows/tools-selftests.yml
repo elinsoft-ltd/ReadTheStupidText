@@ -21,6 +21,12 @@ on:
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'src/Dino/DinoReader.App/StoryVoicing.cs'
       - 'content/dino/**'
+      # Slice 675 part C: a new pin of the private book store is a content change (the `scope` job reads which paths it moved, and a pin that moves only pictures runs nothing),
+      # and the shared step and the scripts of the bucket route run the proof job below.
+      - 'content.lock'
+      - '.github/actions/dino-content/**'
+      - '.github/scripts/content-lock-paths*.mjs'
+      - '.github/scripts/compare-live-store*.mjs'
       # Owner, 2026-12-07: a change that is only book pictures runs no check ("it is just pictures so no check should be running on them").
       # Negations last, so they win; a PR that also touches audio, text or code still runs everything.
       - '!content/dino/*/pictures/**'
@@ -46,11 +52,39 @@ jobs:
       flowlint: ${{ steps.scope.outputs.flowlint }}
       audio: ${{ steps.scope.outputs.audio }}
       guard: ${{ steps.scope.outputs.guard }}
+      bucketproof: ${{ steps.scope.outputs.bucketproof }}
+      lock: ${{ steps.lock.outputs.lock }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      # Slice 675 part C3: a new pin (content.lock) says nothing by its name about which book files moved, so the paths are read from the two text indexes (content.mjs changed, paths only) and
+      # decided like any content path below (a pin that moves only pictures runs no check). Only when the pin is in the change; unreadable (no earlier two-line lock, no read key on a fork) means "everything changed".
+      - name: Is the content pin in the change
+        id: lock
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --name-only "$BASE" "$GITHUB_SHA" | grep -qx 'content.lock'; then echo "lock=true" >> "$GITHUB_OUTPUT"; else echo "lock=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Set up Node
+        if: steps.lock.outputs.lock == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Read the book paths the pin change moved
+        if: steps.lock.outputs.lock == 'true'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+        run: |
+          (cd tools/dino/content && npm ci --ignore-scripts --no-audit --no-fund) || true
+          node .github/scripts/content-lock-paths.mjs "$BASE" > "$RUNNER_TEMP/content-lock-paths.txt" || echo 'content/dino/' > "$RUNNER_TEMP/content-lock-paths.txt"
 
       - name: Decide which checks apply
         id: scope
@@ -58,6 +92,14 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           changed="$(git diff --name-only "$BASE" "$GITHUB_SHA")"
+          # The route's own files, before the pin is replaced by the paths it moved (the pin alone does not start the proof: every content pull request will change it).
+          if echo "$changed" | grep -qE '^(tools/dino/content/|\.github/actions/dino-content/|\.github/scripts/(content-lock-paths|compare-live-store)[^/]*\.mjs$|\.github/workflows/tools-selftests\.yml$)'; then echo "bucketproof=true" >> "$GITHUB_OUTPUT"; else echo "bucketproof=false" >> "$GITHUB_OUTPUT"; fi
+          if [ -s "$RUNNER_TEMP/content-lock-paths.txt" ]; then
+            # The same picture-only rule as the `paths` filter above: pictures, high-res, characters, root jpgs and art.md run nothing.
+            moved="$(grep -vE '^content/dino/[^/]+/(pictures/|high-res/|characters/|[^/]*\.jpg$|art\.md$)' "$RUNNER_TEMP/content-lock-paths.txt" || true)"
+            changed="$(printf '%s\n' "$changed" | grep -vx 'content.lock' || true)"
+            changed="$(printf '%s\n%s\n' "$changed" "$moved")"
+          fi
           if echo "$changed" | grep -qE '^(tools/|\.maestro/|\.github/workflows/tools-selftests\.yml$|PSScriptAnalyzerSettings\.psd1$)'; then echo "tooling=true" >> "$GITHUB_OUTPUT"; else echo "tooling=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^src/.*\.(cs|swift|kt|java)$'; then echo "flowlint=true" >> "$GITHUB_OUTPUT"; else echo "flowlint=false" >> "$GITHUB_OUTPUT"; fi
           if echo "$changed" | grep -qE '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|content/dino/|\.github/workflows/tools-selftests\.yml$)'; then echo "audio=true" >> "$GITHUB_OUTPUT"; else echo "audio=false" >> "$GITHUB_OUTPUT"; fi
@@ -89,10 +131,26 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Slice 675 part C3: when the pin (content.lock) is in the change, check-audio-record.mjs reads the clip paths it moved with content.mjs changed (node and the tool's packages are installed only then).
+      - name: Set up Node for the pin check
+        if: needs.scope.outputs.lock == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Install the content tool's packages
+        if: needs.scope.outputs.lock == 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: tools/dino/content
+
       # Slice 409: file names only (no LFS pull). A pack whose clips changed needs its listening track and the book's audio-cast.json record in the same pull request, else dino-store.yml holds the book back as `<book>/record`.
+      # The read key is on this step only, and only a pin change uses it.
       - name: Check that changed audio clips come with their listening track and record
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
         run: node .github/scripts/check-audio-record.mjs "$BASE" "$GITHUB_SHA"
 
       - name: Set up .NET 11
@@ -100,11 +158,76 @@ jobs:
         with:
           global-json-file: global.json # Slice 353: one SDK pin for every job
 
-      - name: Fetch the audio manifests from Git LFS
-        run: git lfs pull --include "content/dino/*/audio/*/manifest.json" --exclude ""
+      # Slice 675 part C: the manifests come through the shared step (Git LFS while content/dino is tracked, the content store's bucket after).
+      - name: Fetch the audio manifests
+        uses: ./.github/actions/dino-content
+        with:
+          include: content/dino/*/audio/*/manifest.json
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
 
       - name: Check that every audio manifest lines up with the sentences the app reads
-        run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-audio
+        # Slice 675 part C4: the check quotes sentences of the books in its messages and the logs of a public repository are public, so they pass through hide-book-text.mjs (positions, counts and names stay; run it on the PC to read the sentences).
+        run: |
+          status=0
+          dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-audio 2> "$RUNNER_TEMP/check-audio.err" || status=$?
+          node .github/scripts/hide-book-text.mjs < "$RUNNER_TEMP/check-audio.err" >&2
+          exit "$status"
+
+  # Slice 675 part C5: the proof that the bucket route gives the content tests what a checkout gives them. On a pull request that touches the route (the tool, the shared step, these scripts, this file; same repository only,
+  # a fork has no read key) the job takes content/dino out of its own checkout AND its index (runner only, nothing is pushed), runs the shared step (so the folder is filled from the content store's bucket), then the content tests and a read-only
+  # compare with the live store. It never writes to any store. It fails until the text index of the pin is published (the coordinator runs publish-text on the real store); that is expected. Part D repeats it after the import.
+  content-from-bucket:
+    needs: scope
+    if: needs.scope.outputs.bucketproof == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # `BookBuilder check` compares each book's version with the merge base with origin/main
+
+      - name: Take content/dino out of the checkout and the index
+        run: |
+          git rm -r -q --cached --ignore-unmatch -- content/dino
+          rm -rf content/dino
+          test -z "$(git ls-files -- content/dino)"
+
+      - name: Set up .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json # Slice 353: one SDK pin for every job
+
+      # Real pictures and covers (BookHash hashes their bytes), the audio manifests, pointer stubs for the clips and the high-res pictures.
+      - name: Fetch the book files from the content store
+        uses: ./.github/actions/dino-content
+        with:
+          include: content/dino/*/audio/*/manifest.json
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+
+      - name: Run Dino Reader core tests
+        run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release
+
+      - name: Check the Dino books
+        run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check
+
+      - name: Check the reader schema fields of every book
+        run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema
+
+      - name: Check that every audio manifest lines up with the sentences the app reads
+        run: |
+          status=0
+          dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-audio 2> "$RUNNER_TEMP/check-audio.err" || status=$?
+          node .github/scripts/hide-book-text.mjs < "$RUNNER_TEMP/check-audio.err" >&2
+          exit "$status"
+
+      # Names the books whose book.json differs from the live store (the pin may be older than main); warnings, not a failure.
+      - name: Compare the pulled books with the live store (read-only)
+        run: node .github/scripts/compare-live-store.mjs
 
   # Slice 406 item 6b: an app source change (C#, Swift, Kotlin, Java under src) runs only the folder lint, which checks every `# expect-log:` marker against that source; a tools change runs the whole set below.
   # Skipped when `selftests` runs anyway (its own lint step does the same check).

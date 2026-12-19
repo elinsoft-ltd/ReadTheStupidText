@@ -11,7 +11,10 @@ import { CONTENT_MARKDOWN, GROUPS, IGNORED_PATTERNS, PRODUCTS, bumpKind, changed
 
 // Slice 265: every book is store-only content (Slice 299: dino-starters.json is gone); the book stems are read from the real content folders, so a renamed book cannot leave these tests empty.
 const CONTENT_DIR = fileURLToPath(new URL('../../content/dino/', import.meta.url));
-const BOOK_STEMS = readdirSync(CONTENT_DIR).filter((stem) => existsSync(join(CONTENT_DIR, stem, 'book.json')));
+// Slice 675 part C: content/dino leaves the public repo in part D, so these tests must not need it: with no folder (a checkout of the future, or the bucket-route job) fixed stems stand in.
+const FALLBACK_STEMS = ['x-marks-the-treasure', 'three-little-pigs', 'lion-and-mouse'];
+const REAL_STEMS = existsSync(CONTENT_DIR) ? readdirSync(CONTENT_DIR).filter((stem) => existsSync(join(CONTENT_DIR, stem, 'book.json'))) : [];
+const BOOK_STEMS = REAL_STEMS.length > 0 ? REAL_STEMS : FALLBACK_STEMS;
 const M = 'src/Rtst/ReadTheStupidText.Mobile';
 const S = 'src/Shared/Sirous.Reading.Mobile.Shared';
 const NONE = { windows: false, windowsstore: false, android: false, ios: false, dinoreader: false, dinoapp: false, dinoios: false, dinowin: false, dinostore: false };
@@ -198,6 +201,13 @@ test('DinoReader.Core builds the Dino Reader app (Slice 60) but no RTST platform
 test('Slice 239: a store-only change starts no suite, no app and no RTST target', () => {
     const t = targetsOf(['content/dino/new-book/book.json', 'content/dino/new-book/story.md', 'content/dino/old-book/pictures/1.jpg']);
     assert.deepEqual(t, { ...NONE, dinostore: true });
+});
+
+test('Slice 675 C3: a new pin (content.lock) selects the store upload only, like a content/dino change, and nothing else', () => {
+    assert.deepEqual(targetsOf(['content.lock']), { ...NONE, dinostore: true });
+    assert.deepEqual(targetsOf(['content.lock', 'content/dino/x-marks-the-treasure/pictures/1.jpg']), { ...NONE, dinostore: true });
+    assert.equal(targetsOf(['content.lock'], { bump: 'major' }).dinoapp, true, 'a major bump still builds everything; only a token on a content-only commit is ignored');
+    assert.deepEqual(releaseWorkflows(['content.lock']), { rtst: false, dino: false });
 });
 
 test('Slice 302: an Application-only change selects the store job (LineReflow)', () => {
@@ -864,6 +874,26 @@ test('a picture-only pull request starts no tools-selftests run, but audio and s
     }
     for (const other of ['audio/en/manifest.json', 'story.md', 'book.json']) {
         assert.equal(pushRuns(paths, `content/dino/x-marks-the-treasure/${other}`), true, other);
+    }
+});
+
+// Slice 675 part C3: a new pin of the private book store starts what a content change starts (its scope job then reads the moved paths and a picture-only pin runs nothing), and nothing else.
+test('content.lock starts tools-selftests and dino-store, never a release or the site checks', () => {
+    assert.equal(pushRuns(readPullRequestPaths('tools-selftests.yml'), 'content.lock'), true);
+    assert.equal(pushRuns(pushPathsOf('dino-store.yml'), 'content.lock'), true);
+    assert.equal(pushRuns(pushPathsOf('release-dino.yml'), 'content.lock'), false);
+    const siteChecks = readFileSync(`${WORKFLOWS_DIR}site-checks.yml`, 'utf8');
+    assert.match(siteChecks, /paths-ignore:[\s\S]*- 'content\.lock'/);
+});
+
+test('every workflow that reads the books uses the shared step, and none of them holds a secret job-wide', () => {
+    for (const workflow of ['dino-store.yml', 'tools-selftests.yml', 'dinoreader.yml', 'public-name.yml', 'dino-book-store-products.yml']) {
+        const text = readFileSync(`${WORKFLOWS_DIR}${workflow}`, 'utf8');
+        assert.match(text, /uses: \.\/\.github\/actions\/dino-content/, workflow);
+        assert.doesNotMatch(text, /pull_request_target/, workflow);
+        // A content-store secret is only ever a `with:` input of the shared step or an `env:` of one step (8 or more spaces deep), never at workflow (0-2) or job level (4-6 spaces).
+        const shallow = text.split(/\r?\n/).filter((line) => /^ {0,6}DINO_CONTENT_R2_\w+:/.test(line));
+        assert.deepEqual(shallow, [], `${workflow}: a content-store secret at workflow or job level`);
     }
 });
 

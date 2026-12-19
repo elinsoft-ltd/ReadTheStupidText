@@ -15,11 +15,12 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { createProgress, uploadBinaries, verifyLists } from './importer.mjs';
-import { CONTENT_ROOT, FILES_LIST_NAME, PRIVATE_REPO, assertLowerCaseExtension, buildFilesList, groupByBook, isTextPath, parseFilesList, sha256Hex } from './layout.mjs';
-import { LOCK_NAME, writeLock } from './lock.mjs';
+import { CONTENT_ROOT, FILES_LIST_NAME, PRIVATE_REPO, assertLowerCaseExtension, buildFilesList, groupByBook, isTextPath, parseFilesList, parseLfsPointer, sha256Hex } from './layout.mjs';
+import { lockFileOf, writeLock } from './lock.mjs';
 import { PRIVATE_REPO_URL, placedOf } from './pull.mjs';
 import { PLACED_RECORD, PUSH_RECORD, assertCloneOf, clearRecord, gitOut, gitShow, gitSucceeds, readRecord, unfinishedBranch, writeRecord } from './repo.mjs';
 import { createR2Client } from './store.mjs';
+import { publishText } from './textindex.mjs';
 
 const MAX_SHOWN = 5;
 /** The binary types the store really holds (the `files.json` lists of the private repo at the pin); any other new type is refused before an upload. */
@@ -140,6 +141,7 @@ export function hashBinaries(scanned, write) {
         assertLowerCaseExtension(`${book}/${rel}`);
         if (!isTextPath(rel)) {
             const bytes = readFileSync(file);
+            if (parseLfsPointer(bytes)) throw new Error(`${book}/${rel} is a Git LFS pointer stub, not the file (a pull --from-bucket writes one for every file it did not download): nothing was pushed; pull the whole folder with a normal pull`);
             binary.push({ path: `${CONTENT_ROOT}/${book}/${rel}`, sha256: sha256Hex(bytes), size: bytes.length, source: { file } });
         }
         tick(`${book}/${rel}`);
@@ -204,10 +206,6 @@ export function commitAndPush(dir, books, branch, message, { skipped = [] } = {}
     return { commit: gitOut(dir, ['rev-parse', 'HEAD']), branch: target };
 }
 
-function lockFileOf(options) {
-    return options.values.lock ? resolve(options.values.lock) : join(gitOut(process.cwd(), ['rev-parse', '--show-toplevel']), LOCK_NAME);
-}
-
 /** `deps.client` and `deps.openPr` are for tests; the real run builds the bucket client and calls `gh pr create`. */
 export async function runPush(options, deps = {}, write) {
     if (!options.values.dir) throw new Error('push needs --dir <the pulled folder>');
@@ -234,10 +232,10 @@ export async function runPush(options, deps = {}, write) {
     if (checked.problems.length > 0) throw new Error(`after the upload:\n${checked.problems.join('\n')}`);
     for (const [book, text] of lists) writeFileSync(join(dir, book, FILES_LIST_NAME), text);
     recordPushed(dir, scanned, binary);
-    return finishPush(dir, scanned, skipped, options, deps, lockFile);
+    return finishPush(dir, scanned, skipped, options, { ...deps, client }, lockFile, write);
 }
 
-function finishPush(dir, scanned, skipped, options, deps, lockFile) {
+async function finishPush(dir, scanned, skipped, options, deps, lockFile, write) {
     const wantedBranch = options.values.branch ?? defaultBranch();
     const result = commitAndPush(dir, [...scanned.keys()], wantedBranch, options.values.title ?? `Content update ${wantedBranch}`, { skipped });
     if (!result) {
@@ -247,8 +245,10 @@ function finishPush(dir, scanned, skipped, options, deps, lockFile) {
     const { commit, branch } = result;
     const title = options.values.title ?? `Content update ${branch}`;
     console.log(`pushed ${branch} (${commit})`);
+    const text = await publishText(deps.client, dir, commit, { write });
+    console.log(`text of ${commit} in the bucket: ${text.files} files, index ${text.textIndex} (uploaded ${text.counts.uploaded}, already there ${text.counts.present})`);
     if (!options.flags.has('no-pr')) console.log(`pull request: ${(deps.openPr ?? openPullRequest)({ branch, title, body: `Pushed with content.mjs push.\n\nCommit ${commit}.` })}`);
-    writeLock(lockFile, commit);
+    writeLock(lockFile, commit, text.textIndex);
     clearRecord(dir, PUSH_RECORD);
     console.log(`${lockFile} now names ${commit}`);
     return { pushed: true, commit, branch };

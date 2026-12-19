@@ -43,6 +43,9 @@ function fakeBucket(initial = new Map()) {
     };
 }
 
+/** The puts of binary files: since part C `push` also stores the commit's text files (JSON, starting with `{`) and the text index. */
+const binaryPuts = (store) => store.bucket.calls.put.filter((call) => store.bucket.objects.get(call.key)[0] !== 0x7b);
+
 /** A bare "private repo" with book `b1` (text, files.json for two pictures and one clip) and a bucket holding the binaries. */
 function makeStore() {
     const files = { 'pictures/p1.jpg': bytes('picture one'), 'pictures/p2.jpg': bytes('picture two'), 'audio/en/c1.m4a': bytes('clip one') };
@@ -233,7 +236,8 @@ test('push uploads only new fingerprints with If-None-Match, lists them, pushes 
     const prs = [];
     const result = await runPush(options(), { client: store.bucket, openPr: (pr) => { prs.push(pr); return 'https://example.invalid/pr/1'; } }, quiet);
     assert.equal(result.pushed, true);
-    assert.deepEqual(store.bucket.calls.put, [{ key: keyOf(sha256Hex(bytes('picture three'))), ifNoneMatch: '*' }]);
+    assert.deepEqual(binaryPuts(store), [{ key: keyOf(sha256Hex(bytes('picture three'))), ifNoneMatch: '*' }]);
+    assert.ok(store.bucket.calls.put.every((call) => call.ifNoneMatch === '*'));
     const list = JSON.parse(git(store.remote, 'show', 'content/test:b1/files.json'));
     assert.deepEqual(list.files.map((f) => f.path), ['audio/en/c1.m4a', 'pictures/p1.jpg', 'pictures/p2.jpg', 'pictures/p3.jpg']);
     assert.equal(git(store.remote, 'show', 'content/test:b1/story.json'), '{"title":"two"}');
@@ -280,7 +284,7 @@ test('push never uploads or commits a scratch file, a dot folder or a folder tha
         console.log = log;
     }
     assert.equal(result.pushed, true);
-    assert.deepEqual(store.bucket.calls.put.map((call) => call.key), [keyOf(sha256Hex(bytes('picture three')))]);
+    assert.deepEqual(binaryPuts(store).map((call) => call.key), [keyOf(sha256Hex(bytes('picture three')))]);
     const tree = git(store.remote, 'ls-tree', '-r', '--name-only', 'content/test').split('\n');
     assert.deepEqual(tree.filter((path) => /batch-state|\.bak|\.tmp|\.cache|scrapfolder|variants/.test(path)), []);
     assert.ok(lines.some((line) => /skipped 9 scratch/.test(line) && /batch-state\.json/.test(line)), lines.join('|'));
@@ -397,7 +401,7 @@ test('a filtered pull to a new pin leaves stale files that push refuses; a full 
     writeFileSync(join(dir, 'b1', 'pictures', 'p1.jpg'), 'my real edit of p1');
     const result = await runPush(options(), { client: store.bucket, openPr: () => 'x' }, quiet);
     assert.equal(result.pushed, true);
-    assert.deepEqual(store.bucket.calls.put.map((call) => call.key), [keyOf(sha256Hex(bytes('my real edit of p1')))]);
+    assert.deepEqual(binaryPuts(store).map((call) => call.key), [keyOf(sha256Hex(bytes('my real edit of p1')))]);
     const list = JSON.parse(git(store.remote, 'show', 'content/test:b1/files.json'));
     assert.equal(list.files.find((f) => f.path === 'pictures/p2.jpg').sha256, sha256Hex(bytes('picture two v2')));
     assert.equal(git(store.remote, 'show', 'content/test:b1/story.json'), '{"title":"upstream"}');

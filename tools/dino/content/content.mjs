@@ -15,7 +15,10 @@
  * `verify` checks every listed fingerprint is in the bucket with the listed size; `--deep` also hashes the bytes.
  *
  * Credentials come only from the environment (DINO_CONTENT_R2_ACCESS_KEY_ID, DINO_CONTENT_R2_SECRET_ACCESS_KEY,
- * DINO_CONTENT_R2_ACCOUNT_ID). Exit 1 on any problem.
+ * DINO_CONTENT_R2_ACCOUNT_ID). `pull`, `verify` and `changed` fall back to the read-only pair (DINO_CONTENT_R2_READ_ACCESS_KEY_ID,
+ * DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY, same account id). Exit 1 on any problem; `changed` exits 3 when its base has no usable lock.
+ *
+ * Part C: `pull --from-bucket` (CI, no git access), `publish-text`, `changed --base <ref>`: see the usage text below.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -28,6 +31,9 @@ import {
 } from './importer.mjs';
 import { FILES_LIST_NAME, PRIVATE_REPO, parseFilesList } from './layout.mjs';
 import { fetchLfs, gitCommonDir, listTree, readEntry, resolveCommit } from './source.mjs';
+import { runChanged } from './changed.mjs';
+import { runPullFromBucket } from './frombucket.mjs';
+import { runPublishText } from './publishtext.mjs';
 import { runPull } from './pull.mjs';
 import { runPush } from './push.mjs';
 import { gitOut, gitSucceeds, isSameFolder, normalizeFolderPath, repoNameOfUrl } from './repo.mjs';
@@ -37,7 +43,7 @@ const DEFAULT_DRY_RUN_OUT = 'tmp/dino-content-dry-run';
 const BRANCH_PREFIX = 'import/';
 const MAX_DIRTY_SHOWN = 5;
 const REPEATABLE = new Set(['from-ref', 'book', 'include']);
-const FLAGS = new Set(['dry-run', 'deep', 'no-fetch', 'overwrite', 'no-pr']);
+const FLAGS = new Set(['dry-run', 'deep', 'no-fetch', 'overwrite', 'no-pr', 'from-bucket', 'books']);
 
 export function parseArgs(argv) {
     const [command, ...rest] = argv;
@@ -186,7 +192,7 @@ export function readLists(dir) {
 export async function runVerify(options) {
     if (!options.values.dir) throw new Error('verify needs --dir <folder holding <book>/files.json>');
     const lists = readLists(resolve(options.values.dir));
-    const result = await verifyLists(await createR2Client(), lists, { deep: options.flags.has('deep') });
+    const result = await verifyLists(await createR2Client(process.env, undefined, { readOnly: true }), lists, { deep: options.flags.has('deep') });
     console.log(`${lists.size} books, ${result.listed} fingerprints listed, ${result.inBucket} in the bucket, ${result.unlisted} in the bucket and not listed`);
     for (const problem of result.problems) console.error(`PROBLEM ${problem}`);
     if (result.problems.length > 0) throw new Error(`${result.problems.length} problems`);
@@ -196,12 +202,23 @@ export async function runVerify(options) {
 export const USAGE = `usage: content.mjs import --from-ref <ref> [--from-ref <ref2>] [--book <stem>]... (--dry-run [--out <folder>] | --repo-dir <clean clone of ${PRIVATE_REPO}>) [--no-fetch]
        content.mjs verify [--deep] --dir <folder holding <book>/files.json>
        content.mjs pull --dir <folder> [--include <glob>]... [--book <stem>]... [--commit <sha>] [--lock <file>] [--overwrite]
+       content.mjs pull --from-bucket --dir <folder> [--include <glob>]... [--book <stem>]... [--lock <file>] [--overwrite]
        content.mjs push --dir <pulled folder> [--branch <name>] [--title <text>] [--lock <file>] [--no-pr] [--dry-run]
+       content.mjs publish-text [--commit <sha>] [--dir <clone>] [--lock <file>] [--dry-run]
+       content.mjs changed --base <ref> [--lock <file>] [--books]
 pull: clones the private repo into an empty (or an already pulled, clean) folder at the commit in content.lock, then places every
 listed binary beside the text from the machine cache or the bucket; --include globs are <book>/<path> (all text always comes).
 It refuses a folder that holds tracked files of another repo (today's content/dino) and never deletes a file.
 push: hashes the binaries, uploads new fingerprints, rewrites files.json, pushes a branch of the private repo with a pull
-request and writes the new commit to content.lock; it refuses when a listed file is missing on disk.
+request and writes the new commit to content.lock; it refuses when a listed file is missing on disk. It also stores the commit's
+text files and their text index in the bucket first, and content.lock gets a second line: the text index's fingerprint.
+pull --from-bucket: no clone, no git access to the private repo (CI): reads the text index named on line 2 of content.lock from the
+bucket (read-only key), writes every text file, places the binaries matching --include/--book and a Git LFS pointer file for every
+other listed binary. The folder must be empty or an earlier --from-bucket folder and not tracked by the repo around it.
+publish-text: stores the text and text index of a commit already in the private repo (default: the commit in content.lock), then
+writes both lines of content.lock. Run by the coordinator on the real store; --dry-run prints the index fingerprint only.
+changed: prints "<added|changed|deleted><TAB>content/dino/<book>/<path>" between the lock at <ref> and the lock on disk (--books:
+only the book folders). Exit 3 when <ref> has no content.lock or only one line: treat everything as changed.
 several --from-ref values: each ref gets its own branch import/<ref>-<commit>, created from the private repo's default branch
 (an orphan when the repo is empty), never on top of the previous ref's branch; the branches are pushed, not merged.
 a re-run of the same ref reuses its branch: nothing to commit is success and the push still runs.`;
@@ -211,8 +228,10 @@ async function main(argv) {
     const options = parseArgs(argv);
     if (options.command === 'import') await runImport(options);
     else if (options.command === 'verify') await runVerify(options);
-    else if (options.command === 'pull') await runPull(options, {}, undefined);
+    else if (options.command === 'pull') await (options.flags.has('from-bucket') ? runPullFromBucket : runPull)(options, {}, undefined);
     else if (options.command === 'push') await runPush(options, {}, undefined);
+    else if (options.command === 'publish-text') await runPublishText(options, {}, undefined);
+    else if (options.command === 'changed') await runChanged(options);
     else throw new Error(USAGE);
 }
 
@@ -223,6 +242,6 @@ function isEntryScript() {
 if (isEntryScript()) {
     main(process.argv.slice(2)).catch((error) => {
         console.error(error.message);
-        process.exitCode = 1;
+        process.exitCode = error.exitCode ?? 1;
     });
 }
