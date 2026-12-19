@@ -76,6 +76,7 @@
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
+    "pl": "Tradycyjna baśń opowiedziana na nowo · można swobodnie udostępniać",
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
@@ -116,6 +117,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -183,6 +187,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -221,6 +229,7 @@
     "ja": "おなかをすかせた三びきのやぎが、川のむこうのおいしい草をめざして、おこりんぼうでひとりぼっちのトロルが住む小さな橋を、カタコトとわたろうとします。",
     "nb": "Tre sultne bukker vil ha det søte, grønne gresset på andre siden av elva, men først må de tripp, trapp over en liten bro der et grinete og ensomt Troll bor.",
     "nl": "Drie hongerige bokjes willen het lekkere groene gras aan de overkant van de rivier, maar eerst moeten ze trip, trap over een bruggetje waaronder een mopperige, eenzame Trol woont.",
+    "pl": "Trzy głodne koziołki chcą zjeść słodką zieloną trawkę po drugiej stronie rzeki, ale najpierw muszą przetupać przez mały mostek, pod którym mieszka zrzędliwy, samotny Troll.",
     "pt": "Três bodes famintos querem o capim verdinho e gostoso do outro lado do rio, mas antes precisam atravessar, trip, trap, uma pontezinha onde mora um Troll rabugento e solitário.",
     "ru": "Три голодных козлика хотят попасть на сочную зелёную травку за речкой, но сначала им надо цок-цок пройти по мостику, под которым живёт ворчливый и одинокий Тролль.",
     "sv": "Tre hungriga bockar vill åt det söta, gröna gräset på andra sidan älven, men först måste de tripp, trapp över en liten bro där ett tjurigt och ensamt Troll bor.",

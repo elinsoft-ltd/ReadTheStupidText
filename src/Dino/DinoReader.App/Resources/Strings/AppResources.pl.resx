@@ -1,0 +1,497 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 664: Polish, machine draft, for native review -->
+  <data name="App_Name" xml:space="preserve"><value>Dino: Kids Books &amp; Stories</value></data>
+  <data name="Add_FileSub" xml:space="preserve"><value>.pdf · .docx · .txt</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Anuluj</value></data>
+  <data name="ShelfAudio_Getting" xml:space="preserve"><value>Pobieram dźwięk ({0}) do Twoich książek</value></data>
+  <data name="ShelfAudio_NoneOne" xml:space="preserve"><value>Książka {0} nie ma jeszcze dźwięku ({1}). Zostanie przeczytana z dźwiękiem, gdy tylko się pobierze.</value></data>
+  <data name="ShelfAudio_NoneMany" xml:space="preserve"><value>Książka {0} i jeszcze {2} nie mają jeszcze dźwięku ({1}). Zostaną przeczytane z dźwiękiem, gdy tylko się pobierze.</value></data>
+  <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>Czekam na internet…</value></data>
+  <data name="ShelfAudio_Preparing" xml:space="preserve"><value>Przygotowuję…</value></data>
+  <data name="ShelfAudio_Failed" xml:space="preserve"><value>Nie udało się jeszcze pobrać części dźwięku ({0}). Dino spróbuje ponownie później.</value></data>
+  <data name="Reading_AudioUnavailable" xml:space="preserve"><value>Ta książka nie ma jeszcze dźwięku w tym języku.</value></data>
+  <data name="Reading_NoSound" xml:space="preserve"><value>Ta część nie ma dźwięku</value></data>
+  <data name="Reading_GettingSound" xml:space="preserve"><value>Pobieram dźwięk ({0}) do Twoich książek</value></data>
+  <data name="StoryLanguages_Retry" xml:space="preserve"><value>Spróbuj ponownie</value></data>
+  <data name="Common_Back" xml:space="preserve"><value>Wstecz</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Zapisz</value></data>
+  <data name="Common_Done" xml:space="preserve"><value>Gotowe</value></data>
+  <data name="Common_Continue" xml:space="preserve"><value>Dalej</value></data>
+  <data name="Close_Question" xml:space="preserve"><value>Zamknąć Dino: Kids Books &amp; Stories?</value></data>
+  <data name="Common_Stay" xml:space="preserve"><value>Zostań</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Zamknij</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>Usuń</value></data>
+  <data name="Common_Keep" xml:space="preserve"><value>Zostaw</value></data>
+  <data name="Common_Edit" xml:space="preserve"><value>Edytuj</value></data>
+  <data name="Gallery_Title" xml:space="preserve"><value>Moje bajki</value></data>
+  <data name="Gallery_ForGrownUps" xml:space="preserve"><value>Dla dorosłych</value></data>
+  <data name="Gallery_AddBook" xml:space="preserve"><value>Dodaj książkę (dla dorosłych)</value></data>
+  <data name="Gallery_OpensGateHint" xml:space="preserve"><value>Otwiera bramkę dla dorosłych</value></data>
+  <data name="Gallery_Characters_One" xml:space="preserve"><value>{0} postać</value></data>
+  <data name="Gallery_Characters_Other" xml:space="preserve"><value>Postacie: {0}</value></data>
+  <data name="Gallery_PagesSummary" xml:space="preserve"><value>{0} · zmień kolejność, dodaj, usuń</value></data>
+  <data name="Gallery_DeleteTitle" xml:space="preserve"><value>Usunąć „{0}”?</value></data>
+  <data name="Gallery_PagesRead_One" xml:space="preserve"><value>Przeczytana strona: {0}</value></data>
+  <data name="Gallery_PagesRead_Other" xml:space="preserve"><value>Przeczytane strony: {0}</value></data>
+  <data name="Gallery_CharactersFound_One" xml:space="preserve"><value>Znaleziona postać: {0}</value></data>
+  <data name="Gallery_CharactersFound_Other" xml:space="preserve"><value>Znalezione postacie: {0}</value></data>
+  <data name="Delete_Body" xml:space="preserve"><value>Jej strony, obrazki i głosy zostaną usunięte z tego telefonu.</value></data>
+  <data name="Delete_FailedTitle" xml:space="preserve"><value>Nie udało się usunąć tej bajki</value></data>
+  <data name="Delete_FailedBody" xml:space="preserve"><value>Coś nadal używa jej plików. Spróbuj za chwilę.</value></data>
+  <data name="Gallery_EditStory" xml:space="preserve"><value>Edytuj: {0}</value></data>
+  <data name="Gallery_CastStory" xml:space="preserve"><value>Obsada: {0}</value></data>
+  <data name="Gallery_DeleteStoryLabel" xml:space="preserve"><value>Usuń: {0}</value></data>
+  <data name="Gallery_ExportStory" xml:space="preserve"><value>Eksportuj bajkę</value></data>
+  <data name="Gallery_CastButton" xml:space="preserve"><value>Obsada</value></data>
+  <data name="Store_Title" xml:space="preserve"><value>Sklep</value></data>
+  <data name="Store_Subtitle" xml:space="preserve"><value>Wybrane i obsadzone dla Dino</value></data>
+  <data name="Store_Get" xml:space="preserve"><value>Pobierz</value></data>
+  <data name="Store_OnShelf" xml:space="preserve"><value>Na półce</value></data>
+  <data name="Store_Tag_New" xml:space="preserve"><value>Nowość</value></data>
+  <data name="Store_Tag_KidsFavourite" xml:space="preserve"><value>Ulubiona dzieci</value></data>
+  <data name="Store_Tag_Popular" xml:space="preserve"><value>Popularna</value></data>
+  <data name="Store_LengthMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Store_Footer" xml:space="preserve"><value>Za darmo i bez konta. Nic o Tobie ani o Twoim dziecku nie jest wysyłane.</value></data>
+  <data name="Store_OfflineTitle" xml:space="preserve"><value>Jesteś offline</value></data>
+  <data name="Store_OfflineBody" xml:space="preserve"><value>Sklep potrzebuje internetu. Bajki, które już są na półce, można czytać bez niego.</value></data>
+  <data name="Store_TryAgain" xml:space="preserve"><value>Spróbuj ponownie</value></data>
+  <data name="Store_EmptyTitle" xml:space="preserve"><value>Na razie brak nowych bajek</value></data>
+  <data name="Store_EmptyBody" xml:space="preserve"><value>Nowe pojawiają się od czasu do czasu. Zajrzyj wkrótce.</value></data>
+  <data name="Store_GetStory" xml:space="preserve"><value>Pobierz: {0}</value></data>
+  <!-- Slice 112: store age and author filters -->
+  <data name="Store_AllAges" xml:space="preserve"><value>Każdy wiek</value></data>
+  <data name="Store_AgeUpTo5" xml:space="preserve"><value>1–5</value></data>
+  <data name="Store_Age6To9" xml:space="preserve"><value>6–9</value></data>
+  <data name="Store_Author" xml:space="preserve"><value>Autor</value></data>
+  <data name="Store_Anyone" xml:space="preserve"><value>Dowolny</value></data>
+  <data name="Store_Ages" xml:space="preserve"><value>Wiek {0}–{1}</value></data>
+  <data name="Store_AgeSingle" xml:space="preserve"><value>Wiek {0}</value></data>
+  <data name="Store_ChipSelected" xml:space="preserve"><value>{0}, wybrano</value></data>
+  <data name="Store_NoMatch" xml:space="preserve"><value>Na razie nie ma tu bajek. Spróbuj innego wieku.</value></data>
+  <data name="Backup_Title" xml:space="preserve"><value>Kopia zapasowa</value></data>
+  <data name="Backup_SaveTitle" xml:space="preserve"><value>Zapisz kopię zapasową</value></data>
+  <data name="Backup_SaveBody_One" xml:space="preserve"><value>Twoja bajka w jednym pliku, ze stronami, obrazkami i poprawioną obsadą. Zapisz go na Dysku lub w Plikach albo wyślij sobie.</value></data>
+  <data name="Backup_SaveBody_Other" xml:space="preserve"><value>Wszystkie bajki ({0}) w jednym pliku, ze stronami, obrazkami i poprawionymi obsadami. Zapisz go na Dysku lub w Plikach albo wyślij sobie.</value></data>
+  <data name="Backup_SaveButton" xml:space="preserve"><value>Zapisz kopię zapasową</value></data>
+  <data name="Backup_RestoreTitle" xml:space="preserve"><value>Przywróć z kopii zapasowej</value></data>
+  <data name="Backup_RestoreBody" xml:space="preserve"><value>Przywraca książki i nagrania z pliku. Książki, które już tu są, zachowują swoje strony i odzyskują nagrania.</value></data>
+  <data name="Backup_SaveIncludes" xml:space="preserve"><value>Zawiera także Twoje nagrania.</value></data>
+  <data name="Backup_Merged" xml:space="preserve"><value>Odzyskano ich nagrania</value></data>
+  <data name="Recordings_StayHere_Phone" xml:space="preserve"><value>Twoje nagrania zostają na tym telefonie, tylko dla Twojej rodziny. Dino nigdy ich nie wysyła, więc zrób sobie kopię: Ustawienia → Kopia zapasowa.</value></data>
+  <data name="Recordings_StayHere_Tablet" xml:space="preserve"><value>Twoje nagrania zostają na tym tablecie, tylko dla Twojej rodziny. Dino nigdy ich nie wysyła, więc zrób sobie kopię: Ustawienia → Kopia zapasowa.</value></data>
+  <data name="Recordings_StayHere_Device" xml:space="preserve"><value>Twoje nagrania zostają na tym komputerze, tylko dla Twojej rodziny. Dino nigdy ich nie wysyła, więc zrób sobie kopię: Ustawienia → Kopia zapasowa.</value></data>
+  <data name="Backup_RestoreButton" xml:space="preserve"><value>Wybierz plik kopii zapasowej</value></data>
+  <data name="Backup_Footer" xml:space="preserve"><value>Plik trafia tylko tam, gdzie go wyślesz. Dino nie trzyma żadnej kopii w internecie.</value></data>
+  <data name="Backup_Restored_One" xml:space="preserve"><value>Przywrócona bajka: {0}</value></data>
+  <data name="Backup_Restored_Other" xml:space="preserve"><value>Przywrócone bajki: {0}</value></data>
+  <data name="Backup_Added" xml:space="preserve"><value>Dodano na półkę</value></data>
+  <data name="Backup_Skipped" xml:space="preserve"><value>Już tu jest, pominięto</value></data>
+  <data name="Backup_Damaged" xml:space="preserve"><value>Nie udało się odczytać</value></data>
+  <data name="Backup_SeeStories" xml:space="preserve"><value>Zobacz moje bajki</value></data>
+  <data name="Backup_Newer" xml:space="preserve"><value>Ta kopia pochodzi z nowszej wersji Dino: Kids Books &amp; Stories. Zaktualizuj aplikację i spróbuj ponownie.</value></data>
+  <data name="Backup_NotABackup" xml:space="preserve"><value>Ten plik nie jest kopią zapasową Dino: Kids Books &amp; Stories.</value></data>
+  <data name="Backup_Failed" xml:space="preserve"><value>Kopia zapasowa się nie udała. Spróbuj ponownie.</value></data>
+  <data name="Backup_TooLarge" xml:space="preserve"><value>Za duże, by przywrócić</value></data>
+  <data name="Backup_SaveSkipped" xml:space="preserve"><value>Nie udało się dodać do kopii zapasowej: {0}.</value></data>
+  <data name="FirstRun_Hello" xml:space="preserve"><value>Cześć! Jakiego języka ma używać Dino?</value></data>
+  <data name="FirstRun_HelloBody" xml:space="preserve"><value>Dla przycisków i słów w aplikacji. Możesz to później zmienić w Ustawieniach.</value></data>
+  <data name="FirstRun_Continue" xml:space="preserve"><value>Dalej</value></data>
+  <data name="FirstBooks_Title" xml:space="preserve"><value>Wybierz pierwsze książki</value></data>
+  <data name="FirstBooks_Body" xml:space="preserve"><value>Wybierz co najmniej dwie. Więcej możesz w każdej chwili pobrać ze Sklepu.</value></data>
+  <data name="FirstBooks_BodyShort" xml:space="preserve"><value>Wybierz co najmniej dwie. Więcej w każdej chwili w Sklepie.</value></data>
+  <data name="FirstBooks_PickTwo" xml:space="preserve"><value>Wybierz 2 książki na początek</value></data>
+  <data name="FirstBooks_PickOneMore" xml:space="preserve"><value>Wybierz jeszcze 1</value></data>
+  <data name="FirstBooks_Picked" xml:space="preserve"><value>Wybrano: {0} · {1}</value></data>
+  <data name="FirstBooks_PickedNoSize" xml:space="preserve"><value>Wybrano: {0}</value></data>
+  <data name="FirstBooks_Getting" xml:space="preserve"><value>Pobieram Twoje książki…</value></data>
+  <data name="FirstBooks_BookOf" xml:space="preserve"><value>Książka {0} z {1}</value></data>
+  <data name="FirstBooks_OfflineTitle" xml:space="preserve"><value>Połącz się z internetem, by wybrać pierwsze książki</value></data>
+  <data name="FirstBooks_OfflineBody" xml:space="preserve"><value>Dino potrzebuje dwóch książek na start. Włącz Wi-Fi lub dane komórkowe i spróbuj ponownie.</value></data>
+  <data name="FirstBooks_CancelledTitle" xml:space="preserve"><value>Książki nie zdążyły się wczytać</value></data>
+  <data name="FirstBooks_CancelledBody" xml:space="preserve"><value>Zatrzymano listę, zanim była gotowa. Stuknij Spróbuj ponownie, by wybrać pierwsze książki.</value></data>
+  <data name="FirstBooks_FailedTitle" xml:space="preserve"><value>Nie udało się wczytać książek</value></data>
+  <data name="FirstBooks_FailedBody" xml:space="preserve"><value>Coś poszło nie tak po naszej stronie, nie z Twoim połączeniem. Poczekaj chwilę i spróbuj ponownie.</value></data>
+  <data name="Onboarding_StepOf" xml:space="preserve"><value>Krok {0} z {1} · {2}</value></data>
+  <data name="Onboarding_Step_Language" xml:space="preserve"><value>Język</value></data>
+  <data name="Onboarding_Step_Books" xml:space="preserve"><value>Książki</value></data>
+  <data name="Onboarding_Step_Listen" xml:space="preserve"><value>Słuchanie</value></data>
+  <data name="Onboarding_LanguagesTitle" xml:space="preserve"><value>W jakich językach czyta Twoja rodzina?</value></data>
+  <data name="Onboarding_LanguagesBody" xml:space="preserve"><value>Język {0} jest zawsze włączony. Dodaj inne, które słyszy Twoje dziecko.</value></data>
+  <data name="Onboarding_LanguagesBodyShort" xml:space="preserve"><value>Język {0} jest zawsze włączony.</value></data>
+  <data name="Onboarding_WhyMoreTitle" xml:space="preserve"><value>Po co więcej niż jeden?</value></data>
+  <data name="Onboarding_WhyMoreBody" xml:space="preserve"><value>Wiele dzieci słyszy jeden język w domu, a inny w szkole lub u dziadków. Każda książka jest czytana w każdym wybranym języku, a dziecko może przełączyć się na dowolnej stronie. Wybierz do trzech.</value></data>
+  <data name="StoryLanguages_AppLanguageAlwaysOn" xml:space="preserve"><value>Język aplikacji · zawsze włączony</value></data>
+  <data name="FirstBooks_GetThese" xml:space="preserve"><value>Pobierz te książki</value></data>
+  <data name="Onboarding_ListenTitle" xml:space="preserve"><value>Posłuchaj, jak Dino czyta</value></data>
+  <data name="Onboarding_ListenBody" xml:space="preserve"><value>Każda postać ma własny głos, a Dino czyta z uczuciem.</value></data>
+  <data name="Onboarding_SkipStep" xml:space="preserve"><value>Pomiń ten krok</value></data>
+  <data name="Onboarding_VoiceTitle" xml:space="preserve"><value>Zostań głosem postaci</value></data>
+  <data name="Onboarding_VoiceBody" xml:space="preserve"><value>Nagraj kwestie postaci {0} na tej stronie, a potem posłuchaj strony, na której **Ty** jesteś postacią {0}. Możesz to pominąć.</value></data>
+  <data name="Onboarding_StaysTitle_Phone" xml:space="preserve"><value>Twój głos zostaje na tym telefonie</value></data>
+  <data name="Onboarding_StaysTitle_Tablet" xml:space="preserve"><value>Twój głos zostaje na tym tablecie</value></data>
+  <data name="Onboarding_StaysTitle_Device" xml:space="preserve"><value>Twój głos zostaje na tym komputerze</value></data>
+  <data name="Onboarding_StaysBody" xml:space="preserve"><value>Nigdy nie jest wysyłany, ani do nas, ani do chmury. Ta próba zostanie usunięta po zakończeniu konfiguracji.</value></data>
+  <data name="Onboarding_MicAsk" xml:space="preserve"><value>Dino poprosi o dostęp do mikrofonu.</value></data>
+  <data name="Onboarding_RecordLines" xml:space="preserve"><value>Nagraj kwestie postaci {0}</value></data>
+  <data name="Onboarding_MicOffBody" xml:space="preserve"><value>Dino potrzebuje mikrofonu, by nagrywać. Możesz na to zezwolić w Ustawieniach.</value></data>
+  <data name="Onboarding_OpenSettings" xml:space="preserve"><value>Otwórz ustawienia</value></data>
+  <data name="Onboarding_ContinueWithoutRecording" xml:space="preserve"><value>Dalej bez nagrywania</value></data>
+  <data name="Onboarding_LinesTitle" xml:space="preserve"><value>Kwestie postaci {0}</value></data>
+  <data name="Onboarding_ThatsYou" xml:space="preserve"><value>To Ty!</value></data>
+  <data name="Onboarding_ThatsYouBody" xml:space="preserve"><value>To postać {0} Twoim głosem. To była tylko próba, więc zostanie usunięta po zakończeniu konfiguracji. Każdą postać możesz nagrać później z menu ••• książki.</value></data>
+  <data name="Onboarding_YourVoiceChip" xml:space="preserve"><value>{0} · Twój głos</value></data>
+  <data name="Onboarding_PlayAgain" xml:space="preserve"><value>Odtwórz ponownie</value></data>
+  <data name="Tour_StartReading" xml:space="preserve"><value>Zacznij czytać</value></data>
+  <data name="Intro_Counter" xml:space="preserve"><value>{0} z {1}</value></data>
+  <data name="Gallery_GrownUpMode" xml:space="preserve"><value>Tryb dla dorosłych</value></data>
+  <data name="Language_Title" xml:space="preserve"><value>Język</value></data>
+  <data name="Language_Subtitle" xml:space="preserve"><value>Dino czyta i tłumaczy na ten język</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Ustawienia</value></data>
+  <data name="Settings_GroupReading" xml:space="preserve"><value>Czytanie</value></data>
+  <data name="Settings_GroupPhone" xml:space="preserve"><value>Ten telefon</value></data>
+  <data name="Settings_NewVersion" xml:space="preserve"><value>Nowa wersja</value></data>
+  <data name="Settings_GroupComputer" xml:space="preserve"><value>Ten komputer</value></data>
+  <data name="Settings_About" xml:space="preserve"><value>Informacje i aktualizacje</value></data>
+  <data name="Settings_On" xml:space="preserve"><value>Włączone</value></data>
+  <data name="Settings_Off" xml:space="preserve"><value>Wyłączone</value></data>
+  <data name="Settings_BooksAndBuying" xml:space="preserve"><value>Książki i zakupy</value></data>
+  <data name="Settings_Subscription" xml:space="preserve"><value>Subskrypcja</value></data>
+  <data name="Settings_SubYearly" xml:space="preserve"><value>Rocznie · odnowienie: {0}</value></data>
+  <data name="Settings_SubMonthly" xml:space="preserve"><value>Miesięcznie · odnowienie: {0}</value></data>
+  <data name="Settings_SubTrial" xml:space="preserve"><value>Bezpłatny okres próbny do {0}</value></data>
+  <data name="Settings_SubNone" xml:space="preserve"><value>Brak subskrypcji</value></data>
+  <data name="Settings_SubGrace" xml:space="preserve"><value>Problem z płatnością</value></data>
+  <data name="Settings_RestoreLine_Google" xml:space="preserve"><value>Książki i subskrypcja kupione na to konto Google</value></data>
+  <data name="Settings_RestoreLine_Apple" xml:space="preserve"><value>Książki i subskrypcja kupione na ten Apple ID</value></data>
+  <data name="Settings_RestoreLine_Microsoft" xml:space="preserve"><value>Książki i subskrypcja kupione na to konto Microsoft</value></data>
+  <data name="Settings_RedeemLine_Google" xml:space="preserve"><value>Kod prezentowy lub promocyjny z Google Play</value></data>
+  <data name="Settings_RedeemLine_Apple" xml:space="preserve"><value>Kod prezentowy lub promocyjny z App Store</value></data>
+  <data name="Settings_RedeemLine_Microsoft" xml:space="preserve"><value>Kod prezentowy lub promocyjny z Microsoft Store</value></data>
+  <data name="Language_PageSub" xml:space="preserve"><value>Ustawienia, sklep i półka</value></data>
+  <data name="Gallery_GrownUpsTitle" xml:space="preserve"><value>Dorośli</value></data>
+  <data name="Gallery_GrownUpsSub" xml:space="preserve"><value>Dodawaj i edytuj książki</value></data>
+  <!-- Slice 325 part A: the grown-ups' corner's tabs and rail -->
+  <data name="Corner_TabBooks" xml:space="preserve"><value>Książki</value></data>
+  <!-- Slice 325 part C: the kids' shelf's short title -->
+  <data name="Gallery_ShelfTitleShort" xml:space="preserve"><value>Bajki</value></data>
+  <data name="Gallery_Reorder" xml:space="preserve"><value>Zmień kolejność</value></data>
+  <data name="Gallery_ReorderHint" xml:space="preserve"><value>Przeciągnij książkę na nowe miejsce na półce.</value></data>
+  <data name="Cover_Waiting" xml:space="preserve"><value>Czekam na okładkę</value></data>
+  <data name="Reorder_SaveFailedTitle" xml:space="preserve"><value>Nie udało się zapisać nowej kolejności</value></data>
+  <data name="Reorder_SaveFailedBody" xml:space="preserve"><value>Coś nadal używa pliku. Stuknij Gotowe, by spróbować ponownie, lub Anuluj, by zachować starą kolejność.</value></data>
+  <data name="Book_ReadNow" xml:space="preserve"><value>Czytaj teraz</value></data>
+  <data name="Gallery_BookOptions" xml:space="preserve"><value>Opcje: {0}</value></data>
+  <data name="Book_FromStore" xml:space="preserve"><value>Ze Sklepu</value></data>
+  <data name="Book_Starter" xml:space="preserve"><value>Książka na start</value></data>
+  <data name="Book_Own" xml:space="preserve"><value>Twoja książka</value></data>
+  <data name="Book_EditPages" xml:space="preserve"><value>Edytuj strony</value></data>
+  <data name="Book_Remove" xml:space="preserve"><value>Zdejmij z półki</value></data>
+  <data name="Book_RemoveTitle" xml:space="preserve"><value>Zdjąć „{0}” z półki?</value></data>
+  <data name="Book_RemoveBodyStore" xml:space="preserve"><value>Jej strony, obrazki i głosy zostaną usunięte z tego telefonu. Możesz ją za darmo dodać ponownie ze Sklepu.</value></data>
+  <data name="Book_RemoveConfirm" xml:space="preserve"><value>Zdejmij</value></data>
+  <data name="Language_Footer" xml:space="preserve"><value>Bajka w innym języku nadal jest czytana w swoim języku, chyba że dla tej bajki włączono Tłumacz na mój język.</value></data>
+  <data name="Gate_HoldBody" xml:space="preserve"><value>Naciśnij i przytrzymaj przez 3 sekundy.</value></data>
+  <data name="Gate_HoldDescription" xml:space="preserve"><value>Naciśnij i przytrzymaj przez 3 sekundy</value></data>
+  <data name="Gallery_CornerTitle" xml:space="preserve"><value>Kącik dla dorosłych</value></data>
+  <data name="Lock_Locked" xml:space="preserve"><value>Zablokowane</value></data>
+  <data name="Lock_Unlocked" xml:space="preserve"><value>Odblokowane</value></data>
+  <data name="Lock_LockedA11y" xml:space="preserve"><value>Zablokowane. Stuknij, by odblokować.</value></data>
+  <data name="Lock_UnlockedA11y" xml:space="preserve"><value>Odblokowane. Stuknij, by zablokować.</value></data>
+  <data name="Lock_Countdown" xml:space="preserve"><value>Odblokowane · {0} s</value></data>
+  <data name="Lock_GrownUpsHint" xml:space="preserve"><value>Sklep i Ustawienia są dla dorosłych. Stuknij kłódkę, by odblokować.</value></data>
+  <data name="Lock_LockedAgain" xml:space="preserve"><value>Znów zablokowane: dorosły nie stuknął przez 30 sekund.</value></data>
+  <data name="Lock_LockedByHand" xml:space="preserve"><value>Zablokowane.</value></data>
+  <data name="Lock_TapToLock" xml:space="preserve"><value>Stuknij, by zablokować. Zablokuje się samo po {0} s bez stuknięcia dorosłego.</value></data>
+  <data name="Gate_KeepHolding" xml:space="preserve"><value>Trzymaj dalej…</value></data>
+  <data name="Gate_Continue" xml:space="preserve"><value>Przejdź do pytania</value></data>
+  <data name="Gate_WhatIs" xml:space="preserve"><value>Ile to jest</value></data>
+  <data name="Gate_Backspace" xml:space="preserve"><value>Usuń</value></data>
+  <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "...Click" strings are the "Tap" strings worded for a desktop window. -->
+  <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Myszą albo przytrzymaj klawisz Spacja.</value></data>
+  <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Wpisz i naciśnij Enter</value></data>
+  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Wpisz i naciśnij Enter albo kliknij odpowiedź</value></data>
+  <data name="Key_Space" xml:space="preserve"><value>Spacja</value></data>
+  <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
+  <data name="Key_Left" xml:space="preserve"><value>Strzałka w lewo</value></data>
+  <data name="Key_Right" xml:space="preserve"><value>Strzałka w prawo</value></data>
+  <data name="Key_Esc" xml:space="preserve"><value>Esc</value></data>
+  <!-- Slice 235 part C: the reading speed card's hint on a desktop window (arrow keys change the slider). -->
+  <data name="Speed_SubWindows" xml:space="preserve"><value>Wolniej jest łatwiej dla maluchów - strzałki w lewo i w prawo zmieniają prędkość</value></data>
+  <data name="Reading_ReadAgain" xml:space="preserve"><value>Czytaj jeszcze raz</value></data>
+  <data name="Reading_TheEnd" xml:space="preserve"><value>Koniec</value></data>
+  <data name="Gate_SumQuestion" xml:space="preserve"><value>Ile to jest {0} plus {1}?</value></data>
+  <data name="Story_Language" xml:space="preserve"><value>Język bajki</value></data>
+  <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · wykryty</value></data>
+  <data name="Story_Translate" xml:space="preserve"><value>Tłumacz na mój język</value></data>
+  <!-- Slice 107 -->
+  <data name="Story_TranslateReadsIn" xml:space="preserve"><value>Czyta i pokazuje po: {0}</value></data>
+  <data name="Story_TranslateAndroidOnly" xml:space="preserve"><value>Tłumaczenie na razie działa na Androidzie</value></data>
+  <data name="Story_TranslateUnsupportedPair" xml:space="preserve"><value>Na razie nie można tłumaczyć z języka: {0}</value></data>
+  <!-- /Slice 107 -->
+  <!-- Slice 108 -->
+  <!-- /Slice 108 -->
+  <!-- Slice 109 -->
+  <!-- /Slice 109 -->
+  <!-- Slice 110 -->
+  <data name="Book_Title" xml:space="preserve"><value>Ta książka</value></data>
+  <data name="Book_Back" xml:space="preserve"><value>Wróć do bajki</value></data>
+  <!-- /Slice 110 -->
+  <!-- Slice 111 -->
+  <data name="Rec_Title" xml:space="preserve"><value>Nagraj</value></data>
+  <data name="Rec_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Rec_Start" xml:space="preserve"><value>Nagraj</value></data>
+  <data name="Rec_Redo" xml:space="preserve"><value>Nagraj od nowa</value></data>
+  <data name="Rec_UseVoice" xml:space="preserve"><value>Czytaj moim głosem</value></data>
+  <data name="Rec_UseVoiceHint" xml:space="preserve"><value>Nagrane strony: {0} z {1}. Pozostałe czytają głosy Dino.</value></data>
+  <data name="Rec_NoMicTitle" xml:space="preserve"><value>Mikrofon jest wyłączony</value></data>
+  <data name="Rec_NoMic" xml:space="preserve"><value>Zezwól na mikrofon dla Dino: Kids Books &amp; Stories w ustawieniach urządzenia i spróbuj ponownie.</value></data>
+  <data name="Rec_Failed" xml:space="preserve"><value>Nagranie się nie udało. Spróbuj ponownie.</value></data>
+  <!-- /Slice 111 -->
+  <!-- Slice 279 -->
+  <data name="Record_Title" xml:space="preserve"><value>Nagraj swój głos</value></data>
+  <data name="Record_YourVoice" xml:space="preserve"><value>Twój głos</value></data>
+  <data name="Record_NoteRead" xml:space="preserve"><value>Przeczytaj na głos słowa z każdego ekranu.</value></data>
+  <data name="Record_NoteSkip" xml:space="preserve"><value>Pomiń wszystko, co wolisz zostawić Dino.</value></data>
+  <data name="Record_NoteStays" xml:space="preserve"><value>Twój głos zostaje na tym telefonie. Nigdy nie jest wysyłany.</value></data>
+  <data name="Record_NoteStaysDevice" xml:space="preserve"><value>Twój głos zostaje na tym urządzeniu. Nigdy nie jest wysyłany.</value></data>
+  <data name="Record_ModeCharacter" xml:space="preserve"><value>Jedna postać naraz</value></data>
+  <data name="Record_ModePage" xml:space="preserve"><value>Całe strony</value></data>
+  <data name="Record_Who" xml:space="preserve"><value>Kogo nagrasz?</value></data>
+  <data name="Record_Storyteller" xml:space="preserve"><value>Narrator</value></data>
+  <data name="Record_Lines" xml:space="preserve"><value>Kwestie: {0}</value></data>
+  <data name="Record_OfCount" xml:space="preserve"><value>{0} z {1}</value></data>
+  <data name="Record_Language" xml:space="preserve"><value>Nagrywaj w języku</value></data>
+  <data name="Record_LanguagePages" xml:space="preserve"><value>{0} z {1}</value></data>
+  <data name="Record_LanguageNone" xml:space="preserve"><value>Jeszcze nic</value></data>
+  <data name="Record_LanguageRetry" xml:space="preserve"><value>Stuknij, by spróbować ponownie</value></data>
+  <data name="StoryLanguages_NameMap" xml:space="preserve"><value>en:angielski,fa:perski,fr:francuski,es:hiszpański,pt:portugalski,zh:chiński,ar:arabski,ru:rosyjski,ja:japoński,da:duński,fi:fiński,sv:szwedzki,nb:norweski,nl:niderlandzki,de:niemiecki,it:włoski,pl:polski,uk:ukraiński</value></data>
+  <data name="Record_LanguageUnavailable" xml:space="preserve"><value>{0}: nie udało się pobrać słów.</value></data>
+  <data name="Record_Start" xml:space="preserve"><value>Zacznij nagrywać</value></data>
+  <data name="Record_LongPages" xml:space="preserve"><value>Długie strony są podzielone na części, by słowa zawsze mieściły się na ekranie.</value></data>
+  <data name="Record_Says" xml:space="preserve"><value>{0} mówi:</value></data>
+  <data name="Record_LineOf" xml:space="preserve"><value>Kwestia {0} z {1}</value></data>
+  <data name="Record_PageOf" xml:space="preserve"><value>Strona {0} z {1}</value></data>
+  <data name="Record_PagePart" xml:space="preserve"><value>Strona {0} z {1} · część {2} z {3}</value></data>
+  <data name="Record_Skip" xml:space="preserve"><value>Pomiń</value></data>
+  <data name="Record_Next" xml:space="preserve"><value>Dalej</value></data>
+  <data name="Record_Finish" xml:space="preserve"><value>Zakończ</value></data>
+  <data name="Record_Play" xml:space="preserve"><value>Odtwórz</value></data>
+  <data name="Record_Playing" xml:space="preserve"><value>Odtwarzanie</value></data>
+  <data name="Record_Recorded" xml:space="preserve"><value>Nagrano</value></data>
+  <data name="Record_NewTake" xml:space="preserve"><value>Nowe nagranie</value></data>
+  <data name="Record_OldTake" xml:space="preserve"><value>Stare nagranie</value></data>
+  <data name="Record_ReplacesRest" xml:space="preserve"><value>Twoje nagranie reszty tej strony zostanie zastąpione.</value></data>
+  <data name="Record_WiderClipPlays" xml:space="preserve"><value>Tutaj gra Twoje nagranie całego zdania. Usuń je, by usłyszeć tę część.</value></data>
+  <data name="Record_KeepOld" xml:space="preserve"><value>Zostaw stare</value></data>
+  <data name="Record_UseDino" xml:space="preserve"><value>Użyj głosu Dino</value></data>
+  <data name="Record_Undo" xml:space="preserve"><value>Cofnij</value></data>
+  <data name="Record_Change" xml:space="preserve"><value>Zmień sposób nagrywania</value></data>
+  <data name="Record_Listen" xml:space="preserve"><value>Posłuchaj i zmień</value></data>
+  <data name="Record_Rest" xml:space="preserve"><value>Nagraj resztę</value></data>
+  <data name="Record_Again" xml:space="preserve"><value>Nagraj od początku</value></data>
+  <data name="Record_YourRecordings" xml:space="preserve"><value>Twoje nagrania · {0} z {1}</value></data>
+  <data name="Record_LinesRecorded" xml:space="preserve"><value>Nagrane kwestie: {0} z {1}</value></data>
+  <data name="Record_PagesRecorded" xml:space="preserve"><value>Nagrane strony: {0} z {1}</value></data>
+  <data name="Record_RestByDino" xml:space="preserve"><value>Resztę czyta Dino. Twój głos zostaje na tym telefonie.</value></data>
+  <data name="Record_RestByDinoDevice" xml:space="preserve"><value>Resztę czyta Dino. Twój głos zostaje na tym urządzeniu.</value></data>
+  <data name="Record_You" xml:space="preserve"><value>Ty</value></data>
+  <data name="Record_RemoveWarn" xml:space="preserve"><value>Twoje nagrania tej książki też zostaną usunięte.</value></data>
+  <data name="Record_SkipKey" xml:space="preserve"><value>Pomiń · S</value></data>
+  <data name="Record_RecordKey" xml:space="preserve"><value>Nagraj · R</value></data>
+  <data name="Record_NextKey" xml:space="preserve"><value>Dalej · →</value></data>
+  <!-- /Slice 279 -->
+  <!-- Slice 113 -->
+  <data name="Cast_Pair" xml:space="preserve"><value>{0}: {1}</value></data>
+  <!-- /Slice 113 -->
+  <!-- Slice 115 -->
+  <data name="Update_Title" xml:space="preserve"><value>Dino potrzebuje aktualizacji</value></data>
+  <data name="Update_Body" xml:space="preserve"><value>Poproś dorosłego o pobranie nowej wersji. Twoje książki i nagrania zostają bez zmian.</value></data>
+  <data name="Update_Button" xml:space="preserve"><value>Zaktualizuj Dino</value></data>
+  <data name="Update_OpenTestFlight" xml:space="preserve"><value>Otwórz TestFlight</value></data>
+  <data name="Update_OpenAppStore" xml:space="preserve"><value>Otwórz App Store</value></data>
+  <data name="Version_NewReady" xml:space="preserve"><value>Nowa wersja jest gotowa</value></data>
+  <data name="Version_Title" xml:space="preserve"><value>Wersja</value></data>
+  <data name="Usage_Title" xml:space="preserve"><value>Pomóż ulepszyć Dino</value></data>
+  <data name="Usage_Helper" xml:space="preserve"><value>Wysyła liczniki, na przykład „skończono książkę ze sklepu”. Bez imion, bez identyfikatorów, nic z tego, co wpisałeś. Dodaje też Twój kraj i przybliżony typ urządzenia (telefon lub tablet, zakres pamięci). Jeśli aplikacja ulegnie awarii, może też wysłać raport o awarii: błąd i krótki log techniczny, nigdy nic z tego, co czytałeś lub wpisałeś.</value></data>
+  <!-- Slice 249: Report a problem -->
+  <data name="ReportProblem_Title" xml:space="preserve"><value>Zgłoś problem</value></data>
+  <data name="ReportProblem_Explain" xml:space="preserve"><value>Wyślij nam ostatni log techniczny aplikacji, byśmy mogli zobaczyć, co poszło nie tak. Zawiera listę otwartych ekranów, naciśniętych przycisków i tego, co robiło czytanie, a także wersję aplikacji, przybliżony typ urządzenia i Twój kraj. Bez imion, bez tytułów książek, nic z tego, co ktoś wpisał. Zostanie wysłany dopiero po naciśnięciu Wyślij.</value></data>
+  <data name="ReportProblem_Send" xml:space="preserve"><value>Wyślij</value></data>
+  <data name="ReportProblem_Sending" xml:space="preserve"><value>Wysyłam zgłoszenie…</value></data>
+  <data name="ReportProblem_Sent" xml:space="preserve"><value>Wysłano.</value></data>
+  <data name="ReportProblem_QuoteCode" xml:space="preserve"><value>Jeśli do nas napiszesz, podaj ten kod:</value></data>
+  <data name="ReportProblem_Copy" xml:space="preserve"><value>Kopiuj</value></data>
+  <data name="ReportProblem_Copied" xml:space="preserve"><value>Skopiowano</value></data>
+  <data name="ReportProblem_Failed" xml:space="preserve"><value>Nie udało się teraz wysłać zgłoszenia. Zostaje na tym telefonie i zostanie wysłane później, albo możesz spróbować ponownie.</value></data>
+  <data name="ReportProblem_FailedNotKept" xml:space="preserve"><value>Nie udało się teraz wysłać zgłoszenia. Możesz spróbować ponownie.</value></data>
+  <data name="ReportProblem_TryAgain" xml:space="preserve"><value>Spróbuj ponownie</value></data>
+  <data name="Speed_Title" xml:space="preserve"><value>Prędkość czytania</value></data>
+  <data name="Speed_Sub" xml:space="preserve"><value>Wolniej jest łatwiej dla maluchów</value></data>
+  <data name="Speed_EndSlow" xml:space="preserve"><value>0.8x · wolno</value></data>
+  <data name="Speed_Value" xml:space="preserve"><value>{0}x</value></data>
+  <data name="Storyteller_Size" xml:space="preserve"><value>{0} MB</value></data>
+  <!-- /Slice 115 -->
+  <!-- Slice 78: the page-review wizard -->
+  <data name="Wizard_Next" xml:space="preserve"><value>Dalej</value></data>
+  <data name="Wait_Translating" xml:space="preserve"><value>Tłumaczę…</value></data>
+  <data name="Wait_WaitingInternet" xml:space="preserve"><value>Czekam na internet</value></data>
+  <data name="Wait_Saving" xml:space="preserve"><value>Zapisuję…</value></data>
+  <data name="Wait_GettingBook" xml:space="preserve"><value>Pobieram książkę…</value></data>
+  <data name="Wait_BackingUp" xml:space="preserve"><value>Tworzę kopię książek…</value></data>
+  <data name="Wait_Restoring" xml:space="preserve"><value>Przywracam książki…</value></data>
+  <data name="Reading_Mode_PictureOnly" xml:space="preserve"><value>Tylko obrazek</value></data>
+  <data name="Reading_Mode_PictureAndText" xml:space="preserve"><value>Obrazek + tekst</value></data>
+  <data name="Reading_Mode_TextOnly" xml:space="preserve"><value>Tylko tekst</value></data>
+  <data name="Reading_Mode_Selected" xml:space="preserve"><value>Wybrano</value></data>
+  <data name="Reading_Play" xml:space="preserve"><value>Odtwórz</value></data>
+  <data name="Reading_Pause" xml:space="preserve"><value>Pauza</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>Poprzednie zdanie</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>Następne zdanie</value></data>
+  <data name="Reading_Loading" xml:space="preserve"><value>Wczytuję…</value></data>
+  <data name="Reading_CouldntRead" xml:space="preserve"><value>Nie udało się przeczytać tego tekstu</value></data>
+  <data name="Reading_ReadFailed" xml:space="preserve"><value>Coś poszło nie tak podczas czytania.</value></data>
+  <data name="Reading_LayoutFailed" xml:space="preserve"><value>Nie udało się ułożyć tej bajki. Obróć ekran lub zmień tryb i spróbuj ponownie.</value></data>
+  <data name="Reading_PageN" xml:space="preserve"><value>Czytam stronę {0}</value></data>
+  <data name="Settings_AnimalSounds_Title" xml:space="preserve"><value>Odgłosy zwierząt</value></data>
+  <data name="Settings_AnimalSounds_Sub" xml:space="preserve"><value>Zwierzęta od czasu do czasu mówią „Chrum!” lub „Beee!”, w każdej książce</value></data>
+  <data name="Wait_DownloadingPack" xml:space="preserve"><value>Pobieram pakiet tłumaczenia ({0})…</value></data>
+  <data name="StoryLanguages_AppLanguage" xml:space="preserve"><value>Język aplikacji</value></data>
+  <data name="StoryLanguages_Full" xml:space="preserve"><value>Wybrano trzy. Odznacz jeden, by wybrać inny.</value></data>
+  <data name="StoryLanguages_SettingsTitle" xml:space="preserve"><value>Języki bajek</value></data>
+  <data name="StoryLanguages_SettingsLine" xml:space="preserve"><value>Dziecko może przełączać się między nimi podczas czytania. Do trzech.</value></data>
+  <data name="StoryLanguages_DropTitle" xml:space="preserve"><value>{0} jest teraz językiem aplikacji</value></data>
+  <data name="StoryLanguages_DropBody" xml:space="preserve"><value>Bajki mogą być najwyżej w trzech językach. Który usunąć?</value></data>
+  <data name="StoryLanguages_Remove" xml:space="preserve"><value>Usuń: {0}</value></data>
+  <data name="StoryLanguages_WasApp" xml:space="preserve"><value>Był językiem aplikacji</value></data>
+  <data name="StoryLanguages_ButtonLabel" xml:space="preserve"><value>Język bajki: {0}</value></data>
+  <data name="StoryLanguages_Failed" xml:space="preserve"><value>Nie udało się pobrać głosu. Stuknij, by spróbować ponownie.</value></data>
+  <data name="Reading_GettingBookSound" xml:space="preserve"><value>Pobieram dźwięk ({0}) do tej książki · {1}%</value></data>
+  <data name="Reading_NoInternetSound" xml:space="preserve"><value>Brak internetu, więc dźwięk tej książki ({0}) nie może się jeszcze pobrać.</value></data>
+  <data name="Reading_ReadIn" xml:space="preserve"><value>Czytane po: {0}</value></data>
+  <data name="Reading_SoundFailed" xml:space="preserve"><value>Nie udało się pobrać dźwięku ({0}). Dino wkrótce spróbuje ponownie.</value></data>
+  <data name="Reading_NoInternetWordsShow" xml:space="preserve"><value>Brak internetu. Słowa nadal się pokazują, a dźwięk pojawi się, gdy wrócisz do sieci.</value></data>
+  <data name="StoryLanguages_FlagMap" xml:space="preserve"><value>en:GB,fa:IR,fr:FR,es:ES,pt:PT,zh:CN,ar:SA,ru:RU,ja:JP,da:DK,fi:FI,sv:SE,nb:NO,nl:NL,de:DE,it:IT,pl:PL,uk:UA</value></data>
+  <!-- Slice 181: staged book update wait (source text) -->
+  <data name="Gallery_UpdatingBooks" xml:space="preserve"><value>Aktualizuję Twoje książki…</value></data>
+  <!-- /Slice 181 -->
+  <!-- Slice 183: machine draft, other languages for native review -->
+  <!-- Slice 208 -->
+  <data name="BackCover_StoryBy" xml:space="preserve"><value>Autor bajki: {0}</value></data>
+  <data name="BackCover_OriginalStoryBy" xml:space="preserve"><value>Autor oryginału: {0}</value></data>
+  <data name="BackCover_Traditional" xml:space="preserve"><value>Bajka ludowa</value></data>
+  <data name="BackCover_RetoldBy" xml:space="preserve"><value>Opowiedziana na nowo dla młodych czytelników przez: {0}</value></data>
+  <data name="BackCover_Illustration" xml:space="preserve"><value>Ilustracje: {0}</value></data>
+  <data name="BackCover_Date" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="BackCover_Months" xml:space="preserve"><value>stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia</value></data>
+  <data name="BackCover_Digits" xml:space="preserve"><value>0123456789</value></data>
+  <data name="BackCover_And" xml:space="preserve"><value>{0} i {1}</value></data>
+  <data name="BackCover_AndWord" xml:space="preserve"><value>i</value></data>
+  <data name="BackCover_List" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="Store_BuyFor" xml:space="preserve"><value>Kup: {0}</value></data>
+  <data name="Store_BuyStory" xml:space="preserve"><value>Kup {0} za {1}</value></data>
+  <data name="Store_ConnectToBuy" xml:space="preserve"><value>Połącz się z internetem, by kupić</value></data>
+  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Tej książki nie można teraz kupić. Spróbuj później.</value></data>
+  <data name="Store_Waiting" xml:space="preserve"><value>Czeka na zatwierdzenie</value></data>
+  <data name="Error_PaymentRequired" xml:space="preserve"><value>Najpierw musisz kupić tę książkę.</value></data>
+  <data name="Error_Server" xml:space="preserve"><value>Coś poszło nie tak na serwerze. Spróbuj później.</value></data>
+  <data name="Error_TooManyTries" xml:space="preserve"><value>Za wiele prób. Poczekaj minutę i spróbuj ponownie.</value></data>
+  <data name="Error_BookGone" xml:space="preserve"><value>Tej książki nie ma już w Sklepie.</value></data>
+  <data name="Store_Free" xml:space="preserve"><value>Za darmo</value></data>
+  <data name="Store_Restoring" xml:space="preserve"><value>Przywracam…</value></data>
+  <data name="Store_NothingBought_Google" xml:space="preserve"><value>Na to konto Google nic jeszcze nie kupiono.</value></data>
+  <data name="Store_NothingBought_FreeBooks" xml:space="preserve"><value>Twoje darmowe książki czekają na półce.</value></data>
+  <data name="Store_NothingBought_Apple" xml:space="preserve"><value>Na ten Apple ID nic jeszcze nie kupiono.</value></data>
+  <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>Na to konto Microsoft nic jeszcze nie kupiono.</value></data>
+  <data name="Store_BoughtItAlready" xml:space="preserve"><value>Już kupione? Przywróć zakupy</value></data>
+  <data name="Store_Restored_One" xml:space="preserve"><value>Przywrócono 1 książkę. Jest na półce.</value></data>
+  <data name="Store_Restored_Other" xml:space="preserve"><value>Przywrócone książki: {0}. Są na półce.</value></data>
+  <data name="Store_ServerErrorTitle" xml:space="preserve"><value>Sklep ma problem</value></data>
+  <data name="Store_RestorePurchases" xml:space="preserve"><value>Przywróć zakupy</value></data>
+  <data name="Store_RedeemCode" xml:space="preserve"><value>Zrealizuj kod</value></data>
+  <data name="Store_BuyFailed" xml:space="preserve"><value>Zakup się nie udał. Spróbuj ponownie.</value></data>
+  <data name="Store_Unreachable" xml:space="preserve"><value>Nie udało się połączyć ze sklepem. Spróbuj ponownie.</value></data>
+  <data name="Store_ManageFailed" xml:space="preserve"><value>Nie udało się otworzyć ustawień subskrypcji. Spróbuj ponownie.</value></data>
+  <data name="Store_FooterPaid" xml:space="preserve"><value>Niektóre książki kosztują niewiele. Kupuje się je przez konto w sklepie, a nic o Tobie ani o Twoim dziecku nie jest do nas wysyłane.</value></data>
+  <data name="Wait_BuyingBook" xml:space="preserve"><value>Czekam na sklep…</value></data>
+  <data name="Wait_CheckingPurchases" xml:space="preserve"><value>Sprawdzam Twoje zakupy…</value></data>
+  <data name="Wait_CheckingPrices" xml:space="preserve"><value>Sprawdzam ceny…</value></data>
+  <data name="Sub_Title" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="Sub_Line" xml:space="preserve"><value>Wszystkie książki są otwarte, dopóki subskrybujesz. Książki, które kupisz, zostają Twoje na zawsze.</value></data>
+  <data name="Sub_Monthly" xml:space="preserve"><value>Wypróbuj za darmo, potem {0} miesięcznie</value></data>
+  <data name="Sub_Yearly" xml:space="preserve"><value>Wypróbuj za darmo, potem {0} rocznie</value></data>
+  <data name="Sub_Terms" xml:space="preserve"><value>7 dni za darmo dla nowych subskrybentów. Potem odnawia się samo co miesiąc lub co rok w pokazanej cenie, dopóki nie anulujesz na swoim koncie w sklepie. Anuluj w każdej chwili.</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Warunki korzystania</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Polityka prywatności</value></data>
+  <data name="Sub_Manage" xml:space="preserve"><value>Zarządzaj subskrypcją</value></data>
+  <data name="Sub_Active" xml:space="preserve"><value>Subskrybujesz. Każda książka jest otwarta.</value></data>
+  <data name="Sub_Again" xml:space="preserve"><value>Subskrybuj ponownie</value></data>
+  <data name="Sub_BuyThis" xml:space="preserve"><value>Kup tę książkę</value></data>
+  <data name="Sub_Locked" xml:space="preserve"><value>Zablokowana: subskrypcja się skończyła</value></data>
+  <data name="Sub_Save" xml:space="preserve"><value>Oszczędź {0}%</value></data>
+  <data name="Sub_YearlyPlain" xml:space="preserve"><value>{0} rocznie</value></data>
+  <data name="Sub_MonthlyPlain" xml:space="preserve"><value>{0} miesięcznie</value></data>
+  <data name="Sub_TermsNoTrial" xml:space="preserve"><value>Odnawia się samo co miesiąc lub co rok w pokazanej cenie, dopóki nie anulujesz na swoim koncie w sklepie. Anuluj w każdej chwili.</value></data>
+  <data name="Sub_StateTrialYearly" xml:space="preserve"><value>Bezpłatny okres próbny do {0}. Potem {1} rocznie, chyba że wcześniej anulujesz.</value></data>
+  <data name="Sub_StateTrialMonthly" xml:space="preserve"><value>Bezpłatny okres próbny do {0}. Potem {1} miesięcznie, chyba że wcześniej anulujesz.</value></data>
+  <data name="Sub_StateRenewsYearly" xml:space="preserve"><value>Plan roczny · odnowienie: {0}.</value></data>
+  <data name="Sub_StateRenewsMonthly" xml:space="preserve"><value>Plan miesięczny · odnowienie: {0}.</value></data>
+  <data name="Store_Included" xml:space="preserve"><value>W cenie</value></data>
+  <data name="Sub_GraceTitle" xml:space="preserve"><value>Płatność się nie udała</value></data>
+  <data name="Sub_GraceBody_Google" xml:space="preserve"><value>Wszystkie książki zostają otwarte do {0}, a Google Play ponawia próbę. Sprawdź metodę płatności, by je zachować.</value></data>
+  <data name="Sub_GraceBody_Apple" xml:space="preserve"><value>Wszystkie książki zostają otwarte do {0}, a App Store ponawia próbę. Sprawdź metodę płatności, by je zachować.</value></data>
+  <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Wszystkie książki zostają otwarte do {0}, a Microsoft Store ponawia próbę. Sprawdź metodę płatności, by je zachować.</value></data>
+  <data name="Sub_FixPayment" xml:space="preserve"><value>Napraw płatność</value></data>
+  <data name="Sub_EndedTitle" xml:space="preserve"><value>Subskrypcja się skończyła</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 książka na półce jest zablokowana i ukryta przed dzieckiem. Subskrybuj ponownie albo kup tę, którą chcesz zachować.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Zablokowane książki na półce: {0}. Są ukryte przed dzieckiem. Subskrybuj ponownie albo kup te, które chcesz zachować.</value></data>
+  <data name="Sub_BannerTitle" xml:space="preserve"><value>Subskrypcja się skończyła</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Zablokowane książki: {0}. Dziecko ich nie widzi. Subskrybuj ponownie albo kup te, które chcesz zachować.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 książka jest zablokowana. Dziecko jej nie widzi. Subskrybuj ponownie albo kup tę, którą chcesz zachować.</value></data>
+  <data name="FirstBooks_Queue_One" xml:space="preserve"><value>Jeszcze 1 książka jest w drodze</value></data>
+  <data name="FirstBooks_Queue_Other" xml:space="preserve"><value>Książki w drodze: {0}</value></data>
+  <data name="FirstBooks_Queue_Audio" xml:space="preserve"><value>Pobieram dźwięk do Twoich książek</value></data>
+  <data name="FirstBooks_Queue_Failed" xml:space="preserve"><value>Nie udało się pobrać niektórych książek</value></data>
+  <data name="Sub_BannerPlans" xml:space="preserve"><value>Zobacz plany w Sklepie</value></data>
+  <data name="Sub_BuyPrice" xml:space="preserve"><value>Kup · {0}</value></data>
+  <data name="Sub_OfflineTitle" xml:space="preserve"><value>Nie można sprawdzić subskrypcji</value></data>
+  <data name="Sub_OfflineBody" xml:space="preserve"><value>Brak internetu. Książki z subskrypcji zostają otwarte do {0}, czyli 3 dni po ostatniej dacie podanej przez sklep. Połącz się z internetem, by nie zostały zamknięte.</value></data>
+  <data name="Backup_Missing" xml:space="preserve"><value>Książki do odzyskania ze sklepu</value></data>
+  <data name="Backup_MissingNote" xml:space="preserve"><value>Darmowe książki wracają same. Przy książce, którą kupiłeś, naciśnij Przywróć zakupy w Sklepie, a potem przywróć tę kopię jeszcze raz.</value></data>
+  <data name="Backup_MissingNoteStore" xml:space="preserve"><value>Darmowe książki, które nadal są w sklepie, wracają same. Książka, której sklep już nie wystawia, nie wraca, ale jej nagrania zostają w pliku kopii. Przy książce, którą kupiłeś, naciśnij Przywróć zakupy w Sklepie, a potem przywróć tę kopię jeszcze raz.</value></data>
+  <data name="Backup_SaveBodyState_One" xml:space="preserve"><value>Nagrania i ustawienia Twojej bajki w jednym pliku. Sama książka wraca ze sklepu. Zapisz go na Dysku lub w Plikach albo wyślij sobie.</value></data>
+  <data name="Backup_SaveBodyState_Other" xml:space="preserve"><value>Nagrania i ustawienia wszystkich bajek ({0}) w jednym pliku. Same książki wracają ze sklepu. Zapisz go na Dysku lub w Plikach albo wyślij sobie.</value></data>
+  <data name="Backup_RestoreBodyState" xml:space="preserve"><value>Przywraca nagrania i ustawienia z pliku i pobiera książki ze sklepu jeszcze raz. Książki, które kupiłeś, wymagają najpierw Przywróć zakupy.</value></data>
+  <!-- Slice 438: the Link screen Sonos opens (SonosLinkPage). Machine drafts in the other languages, for native review. -->
+  <data name="SonosLink_Opened" xml:space="preserve"><value>Aplikacja Dino · otwarta przez Sonos</value></data>
+  <data name="SonosLink_Title" xml:space="preserve"><value>Odtwarzaj bajki Dino na swoim Sonos</value></data>
+  <data name="SonosLink_Body" xml:space="preserve"><value>Sonos poprosił o połączenie z Dino. Wybierz język, w którym mają grać bajki. Możesz go później zmienić w Sonos lub tutaj.</value></data>
+  <data name="SonosLink_Note" xml:space="preserve"><value>Dino zachowuje dla Twojego domu Sonos dwie rzeczy: język bajek i subskrypcję. Nic o Twoim dziecku.</value></data>
+  <data name="SonosLink_Connect" xml:space="preserve"><value>Połącz z Sonos</value></data>
+  <data name="SonosLink_Connecting" xml:space="preserve"><value>Łączę z Sonos…</value></data>
+  <data name="SonosLink_Failed" xml:space="preserve"><value>Dino nie mogło połączyć się ze swoim serwerem. Sprawdź internet i spróbuj ponownie.</value></data>
+  <data name="SonosLink_Expired" xml:space="preserve"><value>Ten link wygasł. Zacznij od nowa w aplikacji Sonos.</value></data>
+  <data name="SonosLink_Busy" xml:space="preserve"><value>Sklep Dino jest teraz zajęty. Spróbuj za chwilę.</value></data>
+  <data name="SonosLink_TryAgain" xml:space="preserve"><value>Spróbuj ponownie</value></data>
+  <data name="SonosLink_FreeOnly" xml:space="preserve"><value>Połączono, ale na Sonos zagrają tylko darmowe książki. Dino nie mogło potwierdzić Twojej subskrypcji. Otwórz Dino jeszcze raz, gdy będzie aktywna, a płatne książki dołączą.</value></data>
+  <data name="NewBooks_Tag" xml:space="preserve"><value>NOWOŚĆ</value></data>
+  <data name="NewBooks_HeadingOne" xml:space="preserve"><value>Jest nowa książka!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>Nowe książki: {0}!</value></data>
+  <data name="NewBooks_Subtitle" xml:space="preserve"><value>Świeżo w Sklepie Dino.</value></data>
+  <data name="NewBooks_SeeOne" xml:space="preserve"><value>Zobacz w Sklepie</value></data>
+  <data name="NewBooks_SeeMany" xml:space="preserve"><value>Zobacz je w Sklepie</value></data>
+  <data name="NewBooks_Back" xml:space="preserve"><value>Wróć do książek</value></data>
+  <data name="NewBooks_MoreCount" xml:space="preserve"><value>+{0}</value></data>
+  <data name="NewBooks_MoreWord" xml:space="preserve"><value>więcej</value></data>
+  <data name="NewBooks_InStore" xml:space="preserve"><value>W Sklepie</value></data>
+  <data name="NewBooks_CoverLabel" xml:space="preserve"><value>Nowość: {0}. Otwiera blokadę dla dorosłych, potem Sklep.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>Więcej nowych książek: {0}. Otwiera blokadę dla dorosłych, potem Sklep.</value></data>
+  <data name="NewBooks_Section" xml:space="preserve"><value>Nowe książki</value></data>
+  <data name="Store_JustArrived" xml:space="preserve"><value>Właśnie dotarło</value></data>
+  <data name="Store_AllBooks" xml:space="preserve"><value>Wszystkie książki</value></data>
+</root>

@@ -89,6 +89,7 @@ internal sealed class FlagDrawable : IDrawable
 			case "SE": NordicCross(canvas, r, "#006AA7", "#FECC00", null); break;
 			case "NO": NordicCross(canvas, r, "#BA0C2F", "#FFFFFF", "#00205B"); break;
 			case "IT": Stripes(canvas, r, false, "#009246", "#FFFFFF", "#CE2B37"); break;
+			case "PL": Poland(canvas, r); break;
 			case "NL": Stripes(canvas, r, true, "#AE1C28", "#FFFFFF", "#21468B"); break;
 			case "UA": Part(canvas, r, "#0057B7", 0, 0, 1, 0.5f); Part(canvas, r, "#FFD700", 0, 0.5f, 1, 0.5f); break;
 			default: Fill(canvas, r, "#C9C3D6"); break;
@@ -121,6 +122,12 @@ internal sealed class FlagDrawable : IDrawable
 			float at = i / 3f;
 			Part(canvas, r, colors[i], horizontal ? 0 : at, horizontal ? at : 0, horizontal ? 1 : 1 / 3f, horizontal ? 1 / 3f : 1);
 		}
+	}
+
+	private static void Poland(ICanvas canvas, RectF r)
+	{
+		Fill(canvas, r, "#FFFFFF");
+		Part(canvas, r, "#DC143C", 0, 0.5f, 1, 0.5f);
 	}
 
 	private static void Spain(ICanvas canvas, RectF r)

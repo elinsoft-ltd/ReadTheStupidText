@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "966400017c494fb5b045786f53852c9e",
   "title": "The Three Little Pigs",
-  "version": 30,
+  "version": 31,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -57,7 +57,7 @@
     "Pop": "Pig",
     "Pim": "Pig"
   },
-  "contentHash": "bee7955194a62ccd3d73b81c426290c4c83aba65376377315b09697ffb6ee078",
+  "contentHash": "057652a3290a8ddd194edecf3216966979a202e0bcfa5593657d71b78ccbfb0c",
   "creditsByLanguage": {
     "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",
     "da": "Genfortalt folkeeventyr · frit at dele",
@@ -70,6 +70,7 @@
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
+    "pl": "Tradycyjna baśń opowiedziana na nowo · można swobodnie udostępniać",
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
@@ -110,6 +111,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -178,6 +182,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -216,6 +224,7 @@
     "ja": "三びきのこぶたが、わらと、えだと、レンガで、それぞれじぶんの家をたてていると、ふーっ、ぷーっとふくオオカミがやってきます。",
     "nb": "Tre små griser bygger hvert sitt hus, ett av halm, ett av pinner og ett av murstein, og så kommer det en Ulv som blåser og peser.",
     "nl": "Drie biggetjes bouwen elk hun eigen huisje, een van stro, een van takken en een van stenen, en dan komt er een Wolf die blaast en puft.",
+    "pl": "Trzy małe świnki budują sobie domki, jeden ze słomy, jeden z patyków i jeden z cegieł, a potem przychodzi Wilk, który dmucha i chucha.",
     "pt": "Três porquinhos constroem cada um a sua casa, uma de palha, uma de gravetos e uma de tijolos, e então chega um Lobo que sopra e bufa.",
     "ru": "Три поросёнка строят каждый свой домик, из соломы, из веточек и из кирпичей, а потом приходит Волк, который дует и дует.",
     "sv": "Tre små grisar bygger varsitt hus, ett av halm, ett av pinnar och ett av tegel, och sedan kommer en Varg som blåser och pustar.",

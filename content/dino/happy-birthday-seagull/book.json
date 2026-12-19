@@ -114,6 +114,7 @@
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
+    "pl": "Książka obrazkowa od Dino: Kids Books & Stories",
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
@@ -153,6 +154,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -220,6 +224,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -257,6 +265,7 @@
     "ja": "かいぞく船じゅうに旗やふうせんがかざってあるのを見て、カモメがなにがはじまるのかふしぎに思う、友だちとケーキととくべつな一日の、あたたかくてたのしいおはなしです。",
     "nb": "Måka ser flagg og ballonger over hele piratskipet og lurer på hva som skjer, i en varm og glad fortelling om venner, kake og en helt spesiell dag.",
     "nl": "De Meeuw ziet overal op het piratenschip vlaggetjes en ballonnen en vraagt zich af wat er aan de hand is, in een warm, vrolijk verhaal over vriendjes, taart en een heel bijzondere dag.",
+    "pl": "Mewka znajduje na pirackim statku pełno chorągiewek i balonów i zastanawia się, co się dzieje. Ciepła, radosna opowieść o przyjaciołach, torcie i bardzo wyjątkowym dniu.",
     "pt": "A Gaivota vê bandeirinhas e balões pelo navio pirata inteiro e fica pensando no que está acontecendo, numa história quentinha e alegre sobre amigos, bolo e um dia muito especial.",
     "ru": "Чайка видит флажки и шарики по всему пиратскому кораблю и не может понять, что происходит, в тёплой и весёлой истории о друзьях, торте и очень особенном дне.",
     "sv": "Måsen ser flaggor och ballonger över hela piratskeppet och undrar vad som är på gång, i en varm och glad berättelse om vänner, tårta och en alldeles speciell dag.",

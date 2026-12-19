@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "0fa29ae0d09643a9a16a5e586e8c7119",
   "title": "The Tortoise and the Hare",
-  "version": 23,
+  "version": 24,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Aesop",
@@ -72,7 +72,7 @@
       ]
     }
   ],
-  "contentHash": "0f64b07dae953e4363d78a72631b835df09b0ac3bb78ebae9577037b0ecd39e3",
+  "contentHash": "0775581b12c3bd4b064ab7f041893bfc064de1c31c99b673f24afa07a5615d8a",
   "creditsByLanguage": {
     "ar": "مُعاد سردها عن إيسوب · مجانية للمشاركة",
     "da": "Genfortalt efter Æsop · frit at dele",
@@ -85,6 +85,7 @@
     "ja": "イソップ物語の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter Aisopos · fri til å dele",
     "nl": "Naverteld naar Aesopus · vrij te delen",
+    "pl": "Na podstawie bajki Ezopa · można swobodnie udostępniać",
     "pt": "Recontado a partir de Esopo · livre para compartilhar",
     "ru": "Пересказ басни Эзопа · можно свободно делиться",
     "sv": "Återberättad efter Aisopos · fri att dela",
@@ -136,6 +137,10 @@
     },
     "nl": {
       "Aesop": "Aesopus",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
+      "Aesop": "Ezop",
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -208,6 +213,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -246,6 +255,7 @@
     "ja": "はやいうさぎが「だれにもまけない」といばるので、ゆっくりでもこつこつすすむかめは、かけっこをしようといいだします。",
     "nb": "Den raske Haren skryter av at ingen noen gang kan slå ham, så den langsomme, rolige Skilpadden får en idé: et kappløp!",
     "nl": "De snelle Haas schept op dat niemand hem ooit kan verslaan, dus de langzame maar zekere Schildpad krijgt een idee: een wedstrijd!",
+    "pl": "Szybki Zając przechwala się, że nikt go nigdy nie pokona, więc powolna i wytrwała Żółwinka wpada na pomysł: wyścig!",
     "pt": "A Lebre, toda veloz, se gaba de que ninguém nunca vai vencê-la, então a Tartaruga, devagar e sempre, tem uma ideia: uma corrida!",
     "ru": "Быстрый Заяц хвастается, что его никто никогда не обгонит, и тогда неторопливая Черепаха предлагает устроить гонки.",
     "sv": "Den snabba Haren skryter om att ingen någonsin kan slå honom, så den långsamma men säkra Sköldpaddan får en idé: en kapplöpning!",

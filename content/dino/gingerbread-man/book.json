@@ -2,7 +2,7 @@
   "kind": "Starter",
   "id": "bee62232085d4c1ab50cdf574530f473",
   "title": "The Gingerbread Man",
-  "version": 25,
+  "version": 26,
   "ageMin": 3,
   "ageMax": 5,
   "author": "Traditional",
@@ -80,7 +80,7 @@
     "Grandpa",
     "Granny"
   ],
-  "contentHash": "37d422dcb847e6788740cfe3fb24cd10a66fe28f4f88061361de7851bfc54de4",
+  "contentHash": "c3facf4bb8933c2384bad3ed5527db348a84004a0fa192a55103a295e3110fb9",
   "creditsByLanguage": {
     "ar": "حكاية شعبية مُعاد سردها · مجانية للمشاركة",
     "da": "Genfortalt folkeeventyr · frit at dele",
@@ -93,6 +93,7 @@
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
+    "pl": "Tradycyjna baśń opowiedziana na nowo · można swobodnie udostępniać",
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
@@ -133,6 +134,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -201,6 +205,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -239,6 +247,7 @@
     "ja": "できたてのジンジャーブレッドマンがトレーからとびおりてにげだし、であったみんながおいかけっこにくわわる、やさしくてわらえるむかしばなしです。",
     "nb": "En helt ny Pepperkakemann hopper opp fra brettet og løper sin vei, og alle han møter, blir med på jakten, i en mild og fnisete utgave av det gamle eventyret.",
     "nl": "Een gloednieuwe Peperkoekman springt van de bakplaat en rent weg, en iedereen die hij tegenkomt, rent mee achter hem aan, in een lieve, giechelige versie van het bekende verhaal.",
+    "pl": "Nowiutki Piernikowy Ludzik zeskakuje z blachy i ucieka, a każdy, kogo spotka, rusza za nim w pogoń. Łagodna i wesoła wersja znanej bajki.",
     "pt": "Um Homem-Biscoito novinho em folha pula da bandeja e sai correndo, e todo mundo que ele encontra entra na perseguição, numa versão carinhosa e divertida do conto clássico.",
     "ru": "Только что испечённый Пряничный человечек спрыгивает с противня и убегает, а все, кого он встречает, бросаются за ним в погоню, в доброй и смешной версии старой сказки.",
     "sv": "En alldeles ny Pepparkaksgubbe hoppar upp från plåten och springer iväg, och alla han möter hänger på jakten, i en mjuk och fnissig version av den gamla sagan.",

@@ -1,6 +1,6 @@
 namespace Sirous.Reading.Application.Reading;
 
-/// <summary>The seventeen app languages (Decisions 68 and 107; German joined in Slice 168, Italian and Ukrainian in Slice 664).</summary>
+/// <summary>The eighteen app languages (Decisions 68 and 107; German joined in Slice 168, Italian, Polish and Ukrainian in Slice 664).</summary>
 public enum AppLanguage
 {
     English,
@@ -19,6 +19,7 @@ public enum AppLanguage
     Dutch,
     German,
     Italian,
+    Polish,
     Ukrainian,
 }
 
@@ -43,6 +44,7 @@ public static class AppLanguages
         [AppLanguage.Dutch] = "nl",
         [AppLanguage.German] = "de",
         [AppLanguage.Italian] = "it",
+        [AppLanguage.Polish] = "pl",
         [AppLanguage.Ukrainian] = "uk",
     };
 

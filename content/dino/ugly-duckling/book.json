@@ -86,6 +86,7 @@
     "ja": "アンデルセンの語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt etter H.C. Andersen · fri til å dele",
     "nl": "Naverteld naar Andersen · vrij te delen",
+    "pl": "Na podstawie baśni Andersena · można swobodnie udostępniać",
     "pt": "Recontado a partir de Andersen · livre para compartilhar",
     "ru": "Пересказ сказки Андерсена · можно свободно делиться",
     "sv": "Återberättad efter Andersen · fri att dela",
@@ -136,6 +137,10 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Hans Christian Andersen": "Hans Christian Andersen",
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Hans Christian Andersen": "Hans Christian Andersen",
       "Ashkan Sirous": "Ashkan Sirous"
     },
@@ -209,6 +214,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -247,6 +256,7 @@
     "ja": "いちばん大きなたまごから、きょうだいのだれにもにていないはいいろのあひるの子がうまれる、ありのままのじぶんがあいされるやさしいおはなしです。",
     "nb": "Ut av det største egget kommer en grå andunge som ikke ligner søsknene sine i det hele tatt, i en øm fortelling om å bli elsket akkurat som man er.",
     "nl": "Uit het grootste ei komt een grijs eendje dat helemaal niet op zijn broertjes en zusjes lijkt, in een teder verhaal over geliefd zijn precies zoals je bent.",
+    "pl": "Z największego jajka wykluwa się szare kaczątko, które wcale nie jest podobne do swoich braci i sióstr. Czuła opowieść o tym, że jesteśmy kochani tacy, jacy jesteśmy.",
     "pt": "Do ovo maior nasce um patinho cinzento que não se parece nada com os irmãos, numa história carinhosa sobre ser amado do jeitinho que você é.",
     "ru": "Из самого большого яйца вылупляется серый утёнок, совсем не похожий на своих братьев и сестёр, в нежной истории о том, что тебя любят таким, какой ты есть.",
     "sv": "Ur det största ägget kläcks en grå ankunge som inte alls liknar sina syskon, i en ömsint berättelse om att bli älskad precis som man är.",

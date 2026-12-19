@@ -2,7 +2,7 @@
   "kind": "Store",
   "id": "1c186e2a1c7b4a75ababca528035d5fd",
   "title": "The Fisherman and the Jinni",
-  "version": 2,
+  "version": 3,
   "ageMin": 6,
   "ageMax": 9,
   "author": "Traditional",
@@ -67,6 +67,7 @@
     "ja": "昔話の語りなおし · 自由に共有できます",
     "nb": "Gjenfortalt folkeeventyr · fri til å dele",
     "nl": "Navertelde volksvertelling · vrij te delen",
+    "pl": "Tradycyjna baśń opowiedziana na nowo · można swobodnie udostępniać",
     "pt": "Conto tradicional recontado · livre para compartilhar",
     "ru": "Пересказ народной сказки · можно свободно делиться",
     "sv": "Återberättad folksaga · fri att dela",
@@ -107,6 +108,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -174,6 +178,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -212,6 +220,7 @@
     "ja": "まずしいおじいさんのりょうしが、うみからしんちゅうのびんをひきあげると、とても大きくて、とてもおこりんぼうのまじんがとびだしてきました。かしこいしつもんひとつで、おこりんぼうをおともだちにできるかな？",
     "nb": "En fattig gammel fisker drar en messingkrukke opp av havet, og ut kommer en kjempestor, veldig gretten ånd. Kan ett lurt spørsmål gjøre en grinebiter til en venn?",
     "nl": "Een arme oude visser haalt een koperen kruik uit zee, en daar komt een reusachtige, heel chagrijnige geest uit. Kan één slimme vraag van een brompot een vriend maken?",
+    "pl": "Stary, biedny rybak wyciąga z morza mosiężny dzban, a z dzbana wyskakuje bardzo wielki i bardzo zrzędliwy dżin. Czy jedno sprytne pytanie może zmienić zrzędę w przyjaciela?",
     "pt": "Um velho pescador pobre tira do mar um jarro de latão, e de dentro sai um gênio enorme e muito ranzinza. Será que uma única pergunta esperta transforma um ranzinza em amigo?",
     "ru": "Бедный старый рыбак вытаскивает из моря медный кувшин, а из него вылетает огромный и очень сердитый джинн. Может ли один хитрый вопрос превратить ворчуна в друга?",
     "sv": "En fattig gammal fiskare drar upp ett mässingskrus ur havet, och ut kommer en jättestor, väldigt sur ande. Kan en enda listig fråga göra en surpuppa till en vän?",

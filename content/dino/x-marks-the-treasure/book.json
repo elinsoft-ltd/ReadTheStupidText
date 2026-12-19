@@ -86,6 +86,7 @@
     "ja": "Dino: Kids Books & Storiesの絵本",
     "nb": "En bildebok fra Dino: Kids Books & Stories",
     "nl": "Een prentenboek van Dino: Kids Books & Stories",
+    "pl": "Książka obrazkowa od Dino: Kids Books & Stories",
     "pt": "Um livro ilustrado do Dino: Kids Books & Stories",
     "ru": "Книжка с картинками Dino: Kids Books & Stories",
     "sv": "En bilderbok från Dino: Kids Books & Stories",
@@ -125,6 +126,9 @@
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "nl": {
+      "Ashkan Sirous": "Ashkan Sirous"
+    },
+    "pl": {
       "Ashkan Sirous": "Ashkan Sirous"
     },
     "pt": {
@@ -193,6 +197,10 @@
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
     },
+    "pl": {
+      "Schema-version": 1,
+      "Compatibility-Schema-Versions": []
+    },
     "pt": {
       "Schema-version": 1,
       "Compatibility-Schema-Versions": []
@@ -230,6 +238,7 @@
     "ja": "カートリン船長が古いたからのちずを見つけて、カモメとゆかいなかいぞくたちといっしょに船出しますが、ながいたびのとちゅうで、なぜかみんながぐったりしてぶつぶついいだします。",
     "nb": "Kaptein Katrin finner et gammelt skattekart og seiler av sted med Måka og det glade piratmannskapet sitt, men på den lange turen gjør noe at alle blir trege og grinete.",
     "nl": "Kapitein Katrin vindt een oude schatkaart en vaart uit met de Meeuw en haar vrolijke piratenbemanning, maar tijdens de lange reis maakt iets iedereen sloom en mopperig.",
+    "pl": "Kapitan Kathryn znajduje starą mapę skarbów i wyrusza w rejs z Mewką i swoją wesołą pirącką załogą, ale podczas długiej podróży coś sprawia, że wszyscy robią się powolni i marudni.",
     "pt": "A Capitã Katrin encontra um velho mapa do tesouro e sai navegando com a Gaivota e sua alegre tripulação pirata, mas na longa viagem alguma coisa deixa todo mundo lento e resmungão.",
     "ru": "Капитан Катрин находит старую карту сокровищ и отправляется в плавание с Чайкой и своей весёлой пиратской командой, но в долгом пути что-то делает всех вялыми и ворчливыми.",
     "sv": "Kapten Katrin hittar en gammal skattkarta och seglar iväg med Måsen och sin glada piratbesättning, men på den långa resan gör något att alla blir sega och griniga.",

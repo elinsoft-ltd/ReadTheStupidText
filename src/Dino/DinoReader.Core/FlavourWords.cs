@@ -157,6 +157,14 @@ public sealed record FlavourWords(
         "grande, grosso, grossa, gigante")
         .With("brontolone, brontolona, strega, folletto, granchio", "volpe, gatto, gatta, serpente, fantasma, spia", "fata, elfo, grillo");
 
+    public static FlavourWords Polish { get; } = Of(
+        "owieczka, baranek, mysz, myszka, zając, zajączek, królik, króliczek, ptak, ptaszek, kurczątko, kurczak, kaczątko, kotek, szczeniak, piesek, żaba, żabka, pszczoła, motyl, wiewiórka, prosiaczek",
+        "wilk, niedźwiedź, olbrzym, słoń, ogr, troll, smok, hipopotam, wieloryb, byk, duży, duża, wielki, wielka",
+        "sowa, dziadek, babcia, żółw, leniwiec",
+        "mały, mała, małe, malutki, malutka, maleńki, maleńka, bobas, niemowlę",
+        "duży, duża, wielki, wielka, olbrzym, gigant")
+        .With("zrzęda, maruda, czarownica, wiedźma, krasnoludek, krab", "lis, kot, kotka, wąż, duch, szpieg", "wróżka, elf, świerszcz");
+
     /// <summary>A list from comma-separated word lists.</summary>
     public static FlavourWords Of(string small, string big, string sleepy, string diminutives, string bigSize = "") =>
         new(RuleSets.Set(small), RuleSets.Set(big), RuleSets.Set(sleepy), RuleSets.Set(diminutives), RuleSets.Set(bigSize));

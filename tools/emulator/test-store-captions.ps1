@@ -73,7 +73,7 @@ try {
 $captions = Get-Content (Join-Path $PSScriptRoot '..\..\docs\store-listings\screenshots\captions.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $expected = [ordered]@{ '1-picture' = 'Picture books, read aloud'; '2-voices' = 'A different voice for every character'; '3-record' = 'Record your voice. Be the wolf.'; '4-language' = 'Stories in 15 languages'; '5-shelf' = 'New books on the shelf'; '6-ages' = 'For ages 1 to 9. No ads.' }
 foreach ($k in $expected.Keys) { Assert-Equal "caption $k" $expected[$k] (Get-CaptionLine $captions 'dino' $k 'en') }
-$listingLangs = 'en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pt', 'ru', 'sv', 'uk', 'zh'
+$listingLangs = 'en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'it', 'ja', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'uk', 'zh'
 foreach ($lang in $listingLangs) { foreach ($k in $expected.Keys) { Assert-Equal "caption $k in $lang passes the rules" '' (Test-CaptionLine ([string]$captions.dino.$k.$lang)) } }
 Assert-Throws 'a missing language fails' { Get-CaptionLine $captions 'dino' '1-picture' 'xx' }
 foreach ($lang in $listingLangs) { $family = Get-CaptionFamily $lang; Assert-Equal "a caption font exists for $lang" $true ($null -ne $family) }
