@@ -18,7 +18,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { createProgress, runPool } from './importer.mjs';
 import { FILES_LIST_NAME, PRIVATE_REPO, keyOf, parseFilesList, sha256Hex } from './layout.mjs';
-import { LOCK_NAME, readLock } from './lock.mjs';
+import { lockFileOf, readLock } from './lock.mjs';
 import { PLACED_RECORD, assertCloneOf, gitOut, gitShow, gitSucceeds, readRecord, unfinishedBranch, writeRecord } from './repo.mjs';
 import { gitCommonDir } from './source.mjs';
 import { createR2Client } from './store.mjs';
@@ -68,6 +68,14 @@ function nearestExisting(path) {
     return current;
 }
 
+/** Throws when the repo around `dir` tracks any file under it (today's content/dino of the public repo). */
+export function assertNotTrackedAround(dir) {
+    const anchor = nearestExisting(dir);
+    if (gitSucceeds(anchor, ['rev-parse', '--is-inside-work-tree']) && gitOut(anchor, ['ls-files', '--', resolve(dir)]) !== '') {
+        throw new Error(`refusing: ${dir} holds files tracked by the repo around it (content/dino is still tracked in the public repo until part D of Slice 675); pull into another folder with --dir`);
+    }
+}
+
 /**
  * Throws unless `dir` may be filled: a clean clone of the private repo (it is moved to the pin), or an empty or
  * missing folder that holds no file tracked by an enclosing repo. Returns 'update' or 'clone'.
@@ -79,10 +87,7 @@ export function assertPullTarget(dir, repoUrl = PRIVATE_REPO_URL) {
         if (dirty.length > 0) throw new Error(`--dir ${dir} holds uncommitted changes, so it is not moved: ${dirty.slice(0, MAX_SHOWN).join(', ')}${dirty.length > MAX_SHOWN ? ', ...' : ''}`);
         return 'update';
     }
-    const anchor = nearestExisting(dir);
-    if (gitSucceeds(anchor, ['rev-parse', '--is-inside-work-tree']) && gitOut(anchor, ['ls-files', '--', resolve(dir)]) !== '') {
-        throw new Error(`refusing: ${dir} holds files tracked by the repo around it (content/dino is still tracked in the public repo until part D of Slice 675); pull into another folder with --dir`);
-    }
+    assertNotTrackedAround(dir);
     if (existsSync(dir) && (!statSync(dir).isDirectory() || readdirSync(dir).length > 0)) {
         throw new Error(`refusing: ${dir} is not empty and not a clone of ${PRIVATE_REPO}`);
     }
@@ -146,11 +151,11 @@ export function cacheFileOf(cacheDir, sha256) {
     return join(cacheDir, keyOf(sha256));
 }
 
-function matchesEntry(bytes, entry) {
+export function matchesEntry(bytes, entry) {
     return bytes.length === entry.size && sha256Hex(bytes) === entry.sha256;
 }
 
-function writeAtomic(file, bytes) {
+export function writeAtomic(file, bytes) {
     mkdirSync(dirname(file), { recursive: true });
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, bytes);
@@ -180,7 +185,10 @@ export function planPull(wanted, dir, previous, write) {
     return plan;
 }
 
-async function getWithRetry(client, key, sleep) {
+const DEFAULT_RETRY_SLEEP = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** Reads one object, trying `DOWNLOAD_TRIES` times; `sleep` (tests inject a no-op) defaults to a real wait so a transient error is retried in every caller. */
+export async function getWithRetry(client, key, sleep = DEFAULT_RETRY_SLEEP) {
     for (let attempt = 1; ; attempt++) {
         try {
             return await client.get(key);
@@ -217,10 +225,6 @@ export async function placeFiles(needed, cacheDir, getClient, { write, sleep = (
         tick(entry.path);
     });
     return counts;
-}
-
-function lockFileOf(options) {
-    return options.values.lock ? resolve(options.values.lock) : join(gitOut(process.cwd(), ['rev-parse', '--show-toplevel']), LOCK_NAME);
 }
 
 /**
@@ -262,7 +266,7 @@ export function planRemovals(previous, newAll, dir, book, includes) {
     return plan;
 }
 
-function removeDropped(dir, paths) {
+export function removeDropped(dir, paths) {
     for (const path of paths) {
         unlinkSync(join(dir, path));
         for (let folder = dirname(join(dir, path)); folder.length > resolve(dir).length; folder = dirname(folder)) {
@@ -304,7 +308,7 @@ export async function runPull(options, deps = {}, write) {
     moveTo(dir, commit);
     console.error(`[pull] ${wanted.length} listed files: ${plan.inPlace} already in place, ${plan.needed.size} fingerprints to place`);
     let client = deps.client;
-    const getClient = async () => (client ??= await createR2Client(process.env));
+    const getClient = async () => (client ??= await createR2Client(process.env, undefined, { readOnly: true }));
     const next = new Map(previous);
     for (const entry of plan.identical) next.set(entry.path, entry.sha256);
     let counts;

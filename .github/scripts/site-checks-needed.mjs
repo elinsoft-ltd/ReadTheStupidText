@@ -11,7 +11,8 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const SKIP_PREFIXES = ['content/dino/', 'docs/marketing/', '.claude/'];
+// Slice 675 part C3: content.lock (the pin of the private book store) is book content too: the worker checks never read a book.
+const SKIP_PREFIXES = ['content/dino/', 'content.lock', 'docs/marketing/', '.claude/'];
 const PUSH_EVENT = 'push';
 const NO_COMMIT = /^0+$/;
 /** Node's default 1 MB would fail an 18k-path diff with ENOBUFS (Slice 269). */

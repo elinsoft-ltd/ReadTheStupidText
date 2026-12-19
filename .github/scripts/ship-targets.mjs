@@ -221,6 +221,7 @@ export const GROUPS = {
             'src/Dino/DinoReader.Core/',
             'src/Shared/Sirous.Reading.Application/', // LineReflow, used by the book builder (Slice 302)
             'content/dino/',
+            'content.lock', // Slice 675 part C3: the pin of the private book store (the books themselves leave content/dino in part D); a new pin is a store-book change, nothing more
             'tools/dino/DinoReader.BookBuilder/',
             'tools/dino/upload-store-story.ps1',
             '.github/scripts/publish-store-books.mjs',

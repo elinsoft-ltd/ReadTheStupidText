@@ -111,6 +111,27 @@ public sealed class HighResPackTests : IDisposable
         Assert.NotEqual(pulled, BookHash.Of(book));
     }
 
+    // Slice 675 part C2: `content.mjs pull --from-bucket` writes this exact text (layout.mjs buildLfsPointer, pinned by tools/dino/content/bucket-route.test.mjs) for a high-res picture it does not place.
+    // The hash must be the one of the real files, so a job on the bucket route (stubs) and a PC with the pictures pulled agree on every book's contentHash.
+    private const string BucketStubOfPrintPicture = "version https://git-lfs.github.com/spec/v1\noid sha256:76a3029ab956145ec834d74877849f4fbf8ee3ae1d973ec6b3b5f65def1fcf5d\nsize 6\n";
+
+    [Fact]
+    public void The_hash_is_the_same_with_real_high_res_files_git_lfs_pointers_and_the_stubs_of_the_bucket_route()
+    {
+        BookFolder book = TinyBook(BookKind.Store);
+        WriteHighRes(book, "1.jpg", "2.jpg");
+        string real = BookHash.Of(book);
+        Assert.Equal(BucketStubOfPrintPicture, PointerOf(PrintPicture)); // the stub text is the Git LFS pointer text, byte for byte
+
+        foreach (string name in new[] { "1.jpg", "2.jpg" })
+        {
+            File.WriteAllText(Path.Combine(HighResPack.FolderOf(book), name), BucketStubOfPrintPicture);
+        }
+
+        Assert.Equal(real, BookHash.Of(book));
+        Assert.True(HighResPack.Find(book)!.HasPointers);
+    }
+
     [Fact]
     public void The_oid_of_a_pointer_and_of_the_bytes_agree()
     {

@@ -87,6 +87,17 @@ jobs:
         with:
           global-json-file: global.json # Slice 353: one SDK pin for every job
 
+      # Slice 675 part C: the suite and `BookBuilder check` read the books. While content/dino is tracked this step does nothing (the checkout has them, as before; no LFS pull was ever done here); once the books leave the repo (part D) it fills the folder from the content store:
+      # real pictures and covers (BookHash hashes their bytes), the audio manifests, pointer stubs for the clips and the high-res pictures. A pull request from a fork has no read key and stops here with a message that says so.
+      - name: Fetch the book files from the content store
+        uses: ./.github/actions/dino-content
+        with:
+          only-route: bucket
+          include: content/dino/*/audio/*/manifest.json
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+
       - name: Run Dino Reader core tests
         run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release
 

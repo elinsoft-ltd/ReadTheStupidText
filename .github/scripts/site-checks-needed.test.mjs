@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 
 import { siteChecksNeeded } from './site-checks-needed.mjs';
 
+test('Slice 675 C3: a pin change of the content store needs no site checks alone, but does with a worker change', () => {
+    assert.equal(siteChecksNeeded(['content.lock']), false);
+    assert.equal(siteChecksNeeded(['content.lock', 'content/dino/b/story.md']), false);
+    assert.equal(siteChecksNeeded(['content.lock', 'worker/stories.ts']), true);
+});
+
 test('Slice 239: a push that only touches Dino book content needs no site checks', () => {
     assert.equal(siteChecksNeeded(['content/dino/new-book/story.md', 'content/dino/new-book/pictures/1.jpg', 'content/dino/old/book.json']), false);
 });
