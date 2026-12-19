@@ -24,9 +24,9 @@
  *                        or overwritten; meta.json goes up last, so a half-finished run leaves live meta behind its content and the next run publishes at a new version.
  *                        wrangler cannot list a bucket, so the packages are found by probing upward from the live version until PROBE_WINDOW versions in a row are absent.
  *   --audio-behind       (Slice 265, BEFORE the build) prints `<book stem> <language>` for each audio pack in a book's audio-cast.json `audioPacks` that the live /api/stories `audio` lacks (or lists lower),
- *                        so the workflow runs `git lfs pull` for those books only and `BookBuilder build-audio` for those languages. Their zips then go up before the cover, package and meta.json,
+ *                        so the workflow pulls those books' clips from the content store (one `content.mjs pull`, Slice 675) and runs `BookBuilder build-audio` for those languages. Their zips then go up before the cover, package and meta.json,
  *                        never overwriting an existing object (the same version is the same bytes). Slice 409: `<book stem> <language> track` marks a pack that is live without its listening track: the committed
- *                        track (built on the PC, LFS) is staged and uploaded, no clip is fetched and nothing is re-zipped.
+ *                        track (built on the PC, pushed to the content store) is staged and uploaded, no clip is fetched and nothing is re-zipped.
  *   --audio-verdict <file>  (Slice 277, REQUIRED by --audio-behind and by every uploading run) the JSON `BookBuilder check-audio --verdict <file>` wrote. Fail closed: a book is published only when the file
  *                        holds a complete verdict for its id; a missing or unreadable file, or a book not in it, or one with a gap (a language with no pack, a sentence with no clip, a stale or empty clip)
  *                        builds no pack and uploads nothing, not even its meta.json. The other books go on and the run fails at the end naming it. A --dry-run may leave the flag out.
@@ -394,7 +394,7 @@ export function withBucketListen(live, ids, bucketAudio) {
 
 /**
  * Pure (Slice 265): meta.json text with its `audio` entries limited to packs that are live (`liveAudio`: language to {version}) or whose zip was built into this folder (`fileExists`). A pack whose
- * build or LFS fetch failed is dropped, so a listed pack is always in the bucket. Returns `{ text, removed }`; `text` is unchanged when nothing is dropped or the meta is unreadable.
+ * build or content store fetch failed is dropped, so a listed pack is always in the bucket. Returns `{ text, removed }`; `text` is unchanged when nothing is dropped or the meta is unreadable.
  */
 export function pruneUnbuiltAudio(metaText, folder, liveAudio, fileExists = existsSync) {
     let meta;
@@ -602,7 +602,7 @@ export function putAudioPacks(book, folder, { put, packageExists }) {
 }
 
 /**
- * Pure (Slice 265): the book languages whose audio pack is behind the live store, so the build step must fetch that book's clips from Git LFS and pack them. `books` is
+ * Pure (Slice 265): the book languages whose audio pack is behind the live store, so the build step must fetch that book's clips from the content store and pack them. `books` is
  * `[{ stem, id, packs: { <language>: version } }]` (the committed `audioPacks` records of each book's audio-cast.json), `live` the /api/stories list with each story's `audio`
  * (only the packs whose zip is in the bucket). A language is behind when the live store lacks its pack or lists a lower version; a live higher version is left alone.
  */
@@ -1359,7 +1359,7 @@ export function validPackVersions(records) {
     return Object.fromEntries(entries.filter(([, version]) => Number.isInteger(version) && version > 0));
 }
 
-/** `--audio-behind`: prints one `<stem> <language>` line for each audio pack the live store lacks (dino-store.yml fetches only those books' clips from Git LFS and packs them) and `<stem> <language> track` for each live pack whose committed listening track is not live (Slice 409). */
+/** `--audio-behind`: prints one `<stem> <language>` line for each audio pack the live store lacks (dino-store.yml fetches only those books' clips from the content store and packs them) and `<stem> <language> track` for each live pack whose committed listening track is not live (Slice 409). */
 async function printAudioBehind(args) {
     const complete = completeIdsOf(args, true);
     audioBehindLines(onlyCompleteBooks(readAudioRecords(), complete), await fetchLive(args, process.env), bucketAudioOf(args)).forEach((line) => console.log(line));

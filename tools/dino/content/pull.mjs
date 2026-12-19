@@ -6,20 +6,20 @@
  * cache when it is there, else downloaded from the bucket (and kept in the cache).
  *
  * Safety: the folder is always given (`--dir`); it must be empty, or the top folder of a clone of the private repo.
- * A folder that holds tracked files of another repo (today's `content/dino` of the public repo) is refused, and a
+ * A folder that holds tracked files of another repo (the `content/dino` of an old branch of the public repo) is refused, and a
  * non-empty folder that is not such a clone is refused. A file on disk that differs from the list and was not written by
  * an earlier pull is refused unless `--overwrite` is given; every refusal comes before HEAD or a file moves. When the
  * pin moves, a file the old list named and the new one dropped is removed only if its bytes still match the old list
  * (a locally changed one is refused); a file no list ever named is never removed.
  */
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { createProgress, runPool } from './importer.mjs';
 import { FILES_LIST_NAME, PRIVATE_REPO, keyOf, parseFilesList, sha256Hex } from './layout.mjs';
 import { lockFileOf, readLock } from './lock.mjs';
-import { PLACED_RECORD, assertCloneOf, gitOut, gitShow, gitSucceeds, readRecord, unfinishedBranch, writeRecord } from './repo.mjs';
+import { PLACED_RECORD, PUSH_RECORD, assertCloneOf, gitOut, gitShow, gitSucceeds, readRecord, unfinishedBranch, writeRecord } from './repo.mjs';
 import { gitCommonDir } from './source.mjs';
 import { createR2Client } from './store.mjs';
 
@@ -48,10 +48,32 @@ export function globToRegExp(glob) {
     return new RegExp(`^${out}$`);
 }
 
+const includeCache = new Map();
+
+/** The compiled form of one include glob (the `content/dino/` prefix dropped), built once per glob: a list of hundreds of globs is tested against over 100,000 paths. */
+function includeRegExp(glob) {
+    let compiled = includeCache.get(glob);
+    if (!compiled) {
+        compiled = globToRegExp(glob.startsWith(CONTENT_PREFIX) ? glob.slice(CONTENT_PREFIX.length) : glob);
+        includeCache.set(glob, compiled);
+    }
+    return compiled;
+}
+
 /** `path` is `<book>/<rest>`; a pattern may start with `content/dino/` as the old LFS `--include` pulls did. No pattern means all. */
 export function matchesInclude(path, includes) {
     if (includes.length === 0) return true;
-    return includes.some((glob) => globToRegExp(glob.startsWith(CONTENT_PREFIX) ? glob.slice(CONTENT_PREFIX.length) : glob).test(path));
+    return includes.some((glob) => includeRegExp(glob).test(path));
+}
+
+/** True when a text file (`<book>/<rest>` paths) passes the `--book` and `--include` filters: text always comes, so such an include is matched. */
+export function matchesATextFile(textPaths, books, includes) {
+    return textPaths.some((path) => (books.length === 0 || books.includes(path.slice(0, path.indexOf('/')))) && matchesInclude(path, includes));
+}
+
+/** Every text file the private repo holds at `commit` (`<book>/<rest>`), read from git without moving HEAD. */
+export function textPathsAt(dir, commit) {
+    return gitOut(dir, ['ls-tree', '-r', '-z', '--name-only', commit]).split('\0').filter((path) => path.includes('/'));
 }
 
 /** A listed path must stay inside its book folder. */
@@ -68,11 +90,11 @@ function nearestExisting(path) {
     return current;
 }
 
-/** Throws when the repo around `dir` tracks any file under it (today's content/dino of the public repo). */
+/** Throws when the repo around `dir` tracks any file under it (the content/dino of an old branch of the public repo). */
 export function assertNotTrackedAround(dir) {
     const anchor = nearestExisting(dir);
     if (gitSucceeds(anchor, ['rev-parse', '--is-inside-work-tree']) && gitOut(anchor, ['ls-files', '--', resolve(dir)]) !== '') {
-        throw new Error(`refusing: ${dir} holds files tracked by the repo around it (content/dino is still tracked in the public repo until Slice 675 part D removes it). While it is tracked, fetch audio and high-res files with git lfs pull --include "content/dino/<book>/audio/**" --exclude ""; to test pull, use another folder with --dir`);
+        throw new Error(`refusing: ${dir} holds files tracked by the repo around it (this working copy is from before Slice 675 took the books out of the public repo, so its branch still tracks content/dino). Merge origin/main into the branch first; until then fetch audio and high-res files with git lfs pull --include "content/dino/<book>/audio/**" --exclude ""; to test pull, use another folder with --dir`);
     }
 }
 
@@ -92,6 +114,37 @@ export function assertPullTarget(dir, repoUrl = PRIVATE_REPO_URL) {
         throw new Error(`refusing: ${dir} is not empty and not a clone of ${PRIVATE_REPO}`);
     }
     return 'clone';
+}
+
+/**
+ * A first clone that stopped before its checkout (an early pull failed, or a pull of an older version of this tool) leaves a
+ * `.git` and nothing else: every file shows as a staged deletion, so the next pull would refuse it as "uncommitted changes".
+ * That folder never held anything of ours, so its `.git` is removed and the pull clones again. Anything else is left alone:
+ * a file beside `.git`, a record of an earlier pull or push, a local commit, or a change other than a staged deletion.
+ * Returns true when `.git` was removed.
+ */
+export function removeUnfinishedClone(dir, repoUrl = PRIVATE_REPO_URL) {
+    if (!existsSync(join(dir, '.git')) || readdirSync(dir).length !== 1) return false;
+    try {
+        assertCloneOf(dir, repoUrl);
+        if (readRecord(dir, PLACED_RECORD) || readRecord(dir, PUSH_RECORD)) return false;
+        const changes = gitOut(dir, ['status', '--porcelain']).split('\n').filter(Boolean);
+        if (!changes.every((line) => line.startsWith('D '))) return false;
+        // Work on a detached HEAD, a stash or any ref the remote does not have (`--all` names HEAD, every branch, tag and `refs/stash`).
+        if (gitOut(dir, ['log', '--all', 'HEAD', '--not', '--remotes', '--oneline']) !== '') return false;
+    } catch {
+        return false; // no-fallback: not a usable clone, so the normal checks of assertPullTarget refuse it by name
+    }
+    rmSync(join(dir, '.git'), { recursive: true, force: true });
+    console.error(`[pull] removed the unfinished clone in ${dir} (a .git with nothing checked out); cloning again`);
+    return true;
+}
+
+/** After a first clone failed before its checkout: removes what this run created (the folder, or only its `.git` when the folder was there and empty). */
+export function discardFirstClone(dir, folderExisted) {
+    if (folderExisted) rmSync(join(dir, '.git'), { recursive: true, force: true });
+    else rmSync(dir, { recursive: true, force: true });
+    console.error(`[pull] the first clone did not finish, so ${folderExisted ? 'its .git' : dir} was removed; the next pull starts again`);
 }
 
 /** Clones (or fetches) the private repo into `dir` so `commit` is available; HEAD and the files are not moved. */
@@ -280,23 +333,13 @@ function shown(paths) {
     return `${paths.slice(0, MAX_SHOWN).join(', ')}${paths.length > MAX_SHOWN ? ', ...' : ''}`;
 }
 
-/** `deps.client` (a bucket client with `get`) and `deps.cacheDir` are for tests; the real run builds both. */
-export async function runPull(options, deps = {}, write) {
-    if (!options.values.dir) throw new Error('pull needs --dir <folder to fill> (never defaulted: today content/dino is tracked by the public repo)');
-    const dir = resolve(options.values.dir);
-    const repoUrl = options.values['repo-url'] ?? PRIVATE_REPO_URL;
-    const commit = options.values.commit ?? readLock(lockFileOf(options));
-    const cacheDir = deps.cacheDir ?? join(gitCommonDir(process.cwd()), CACHE_FOLDER);
-    const mode = assertPullTarget(dir, repoUrl);
-    const pendingBranch = mode === 'update' ? unfinishedBranch(dir) : null;
-    if (pendingBranch) throw new Error(`${dir} holds a push of branch ${pendingBranch} that did not finish, so nothing was pulled: run push again with the same --dir to finish it`);
-    const previous = placedOf(dir, mode);
-    console.error(`[pull] ${mode === 'clone' ? 'cloning' : 'moving'} ${repoUrl} to ${commit.slice(0, 12)} in ${dir}`);
+/** Every step from the fetch to the checkout of `commit` (included): all refusals come first, HEAD moves last. Returns what the placing needs. */
+function prepareMove(dir, repoUrl, commit, mode, previous, options, write) {
     fetchCommit(dir, repoUrl, commit, mode);
     const books = options.values.book ?? [];
     const includes = options.values.include ?? [];
     const wanted = selectFiles(readBookListsAt(dir, commit, books), includes);
-    if (wanted.length === 0) throw new Error('--include/--book match no listed file');
+    if (wanted.length === 0 && !matchesATextFile(textPathsAt(dir, commit), books, includes)) throw new Error('--include/--book match no listed file and no text file');
     const plan = planPull(wanted, dir, previous, write);
     const removals = planRemovals(previous, selectFiles(readBookListsAt(dir, commit)), dir, books, includes);
     if (plan.conflicts.length > 0 && !options.flags.has('overwrite')) {
@@ -306,6 +349,31 @@ export async function runPull(options, deps = {}, write) {
         throw new Error(`${removals.changed.length} files the new list dropped were changed locally, so they are not removed (nothing was changed, HEAD stays where it was; delete or move them): ${shown(removals.changed)}`);
     }
     moveTo(dir, commit);
+    return { wanted, plan, removals, books, includes };
+}
+
+/** `deps.client` (a bucket client with `get`) and `deps.cacheDir` are for tests; the real run builds both. */
+export async function runPull(options, deps = {}, write) {
+    if (!options.values.dir) throw new Error('pull needs --dir <folder to fill> (never defaulted; the books are normally pulled into content/dino)');
+    const dir = resolve(options.values.dir);
+    const repoUrl = options.values['repo-url'] ?? PRIVATE_REPO_URL;
+    const commit = options.values.commit ?? readLock(lockFileOf(options));
+    const cacheDir = deps.cacheDir ?? join(gitCommonDir(process.cwd()), CACHE_FOLDER);
+    removeUnfinishedClone(dir, repoUrl);
+    const folderExisted = existsSync(dir);
+    const mode = assertPullTarget(dir, repoUrl);
+    const pendingBranch = mode === 'update' ? unfinishedBranch(dir) : null;
+    if (pendingBranch) throw new Error(`${dir} holds a push of branch ${pendingBranch} that did not finish, so nothing was pulled: run push again with the same --dir to finish it`);
+    const previous = placedOf(dir, mode);
+    console.error(`[pull] ${mode === 'clone' ? 'cloning' : 'moving'} ${repoUrl} to ${commit.slice(0, 12)} in ${dir}`);
+    let step;
+    try {
+        step = prepareMove(dir, repoUrl, commit, mode, previous, options, write);
+    } catch (error) {
+        if (mode === 'clone') discardFirstClone(dir, folderExisted);
+        throw error;
+    }
+    const { wanted, plan, removals, books, includes } = step;
     console.error(`[pull] ${wanted.length} listed files: ${plan.inPlace} already in place, ${plan.needed.size} fingerprints to place`);
     let client = deps.client;
     const getClient = async () => (client ??= await createR2Client(process.env, undefined, { readOnly: true }));

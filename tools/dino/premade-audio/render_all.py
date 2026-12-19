@@ -216,6 +216,13 @@ def clone_git(*arguments):
     return done.stdout
 
 
+def next_step_hint():
+    """What to do with the updated books: push them when they live in a clone of the content store (Slice 675), else one branch and one PR of this repo (an old branch that still tracks them)."""
+    if os.path.isdir(os.path.join(generate.CONTENT_ROOT, ".git")):
+        return "push them with: node tools/dino/content/content.mjs push --dir content/dino"
+    return "one branch, one PR"
+
+
 def pinned_commit():
     """The private repo commit that content.lock of origin/main names (its first line)."""
     first = git_output("show", f"{BASELINE_REF}:{LOCK_FILE}").strip().split("\n")[0].strip()
@@ -726,7 +733,7 @@ def run_round(runner, units, args, command_runner):
         return EXIT_STEP_FAILED
     updated = ", ".join(f"{book} v{book_version(book)}" for book in changed)
     runner.book_steps_done(changed)
-    print(f"{len(changed)} book(s) updated: {updated or 'none'}; one branch, one PR")
+    print(f"{len(changed)} book(s) updated: {updated or 'none'}; {next_step_hint()}")
     return code or EXIT_OK
 
 

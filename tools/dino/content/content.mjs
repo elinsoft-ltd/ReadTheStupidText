@@ -211,7 +211,8 @@ export const USAGE = `usage: content.mjs import --from-ref <ref> [--from-ref <re
        content.mjs show --base <ref> --path <book>/<file>
 pull: clones the private repo into an empty (or an already pulled, clean) folder at the commit in content.lock, then places every
 listed binary beside the text from the machine cache or the bucket; --include globs are <book>/<path> (all text always comes).
-It refuses a folder that holds tracked files of another repo (today's content/dino) and never deletes a file.
+It refuses a folder that holds tracked files of another repo (the content/dino of an old branch) and never deletes a file.
+An --include that matches only text files is fine (they always come); one that matches nothing at all is refused.
 push: hashes the binaries, uploads new fingerprints, rewrites files.json, pushes a branch of the private repo with a pull
 request and writes the new commit to content.lock; it refuses when a listed file is missing on disk. It also stores the commit's
 text files and their text index in the bucket first, and content.lock gets a second line: the text index's fingerprint.
