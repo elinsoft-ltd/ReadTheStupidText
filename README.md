@@ -147,6 +147,10 @@ account's Actions storage quota. See [`STORE.md`](STORE.md) for
 packaging, capability justification, third-party licenses, and the Store
 submission steps.
 
+## Book content
+
+The Dino books (text, translations, pictures and audio) are not in this repository. They live in a private store: a private repo for the text and a private bucket for the files. `content.lock` names the version this code is built and tested against. With the read key, `node tools/dino/content/content.mjs pull --dir content/dino` fills `content/dino`; without it the app and every test that does not read a book still build and run, and a test that needs the books fails with one line saying so.
+
 ## Landing site
 
 The landing page and privacy policy live in `site/` and are served by a Cloudflare Worker; `npm run dev` previews them, `npm run deploy` publishes. The Dino: Kids Books & Stories site is `https://elinsoft.co.uk/dino` (privacy page: `https://elinsoft.co.uk/dino/privacy`); `https://dinoreader.sirous.uk` redirects there and still serves the apps' API. See `docs/DEPLOYING.md`.
