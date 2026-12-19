@@ -73,6 +73,15 @@ time, kind, version, platform, country and any session or detail. `app_crashes` 
   facility (0x80070005 and 0x803F0005 are both 5); `0x6107` (24839, from 0x803F6107) is the app not associated
   with the Microsoft Store (an unpackaged or sideloaded run). The first row of a session carries its code and the
   session-total row carries the latest code seen.
+- **"Can't buy" (Slice 647):** the count of people who could not buy is the price errors that survived the
+  retries: `fallback` rows `store:billing_error` and `store:prices_missing[:<groups>]` (the app sends them only
+  after the whole 2, 5, 15 s schedule found no price), plus `store:buy_ask_failed:<book id>` (the Buy-time
+  ask failed). Keep them apart from our own server's store errors (`store:store_failed`, `store:store_timeout`...
+  and the `book` list/pack errors): those are the Worker or the network, not the store's prices. The share of
+  first launches that got a price is `prices_shown` (detail `live|saved:<try 1-9>`; a high try number or `saved`
+  means the store was slow) against the sessions (`session`) of `app_opened` with `installAge = 'first'`; `prices_recovered`
+  (`<first failure reason>:<store code>`) is a retry that worked, so it says how many errors the retries hid. Queries:
+  `docs/analytics/dino-voice-queries.md`, *Can't buy and prices shown*.
 - **Ads:** a click with `device=other` is a program, not a person. Compare the click time with when the
   pack was made (`git log origin/main -- docs/marketing/packs/<campaign>`). Link a click to an install
   only as a labelled guess (same country, install within ~10 minutes, nothing else close).

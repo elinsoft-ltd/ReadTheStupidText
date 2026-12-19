@@ -221,6 +221,16 @@
                         <Label Grid.Column="1" Text="{x:Static res:AppResources.Store_NotForSaleNow}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripRedText}" VerticalOptions="Center" />
                     </Grid>
                 </Border>
+                <!-- Slice 647 part C: the price is still being asked for on the quiet retry schedule (2, 5, 15 s): the sand strip with a spinner, no button, no red note. -->
+                <Border AutomationId="StoreRowPricesLoading" IsVisible="{Binding IsPricesLoading}" Padding="12,9" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="12" />
+                    </Border.StrokeShape>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <ActivityIndicator IsRunning="{Binding IsPricesLoading}" Color="{StaticResource StripSandText}" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{Binding PricesLoadingText}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
                 <Border AutomationId="StoreRowConnectToBuy" IsVisible="{Binding HasSandNote}" Padding="12,9" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0">
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="12" />
@@ -241,7 +251,7 @@
                            VerticalOptions="Center" />
 
         <!-- Screen 21: the list and the privacy line. -->
-        <Grid x:Name="ListPanel" Grid.Row="1" RowDefinitions="Auto,Auto,*,Auto" IsVisible="False">
+        <Grid x:Name="ListPanel" Grid.Row="1" RowDefinitions="Auto,Auto,Auto,*,Auto" IsVisible="False">
             <!-- Slice 112 (mock frame 47): age chips (Google Play's bands) and the author picker; filtering is on the phone. -->
             <ScrollView x:Name="AgeChipsScroll" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="0,0,0,10">
                 <HorizontalStackLayout x:Name="AgeChips" Spacing="8" />
@@ -260,15 +270,30 @@
                     <TapGestureRecognizer Tapped="OnAuthorTapped" />
                 </Border.GestureRecognizers>
             </Border>
-            <Label Grid.Row="2" x:Name="NoMatchLabel" Text="{x:Static res:AppResources.Store_NoMatch}" FontSize="14" LineHeight="1.5" TextColor="{StaticResource Body}"
+            <!-- Slice 647 part C: the prices did not load (the quiet retries are over): one message and Try again here, in place of a red note on every book. The Plus page's own words (DinoPlus_PricesFailed), the sand strip's colours. -->
+            <Border Grid.Row="2" x:Name="PricesFailedBlock" AutomationId="StorePricesFailed" IsVisible="False" Padding="12,10" Margin="0,0,0,10" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="12" />
+                </Border.StrokeShape>
+                <VerticalStackLayout Spacing="8">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <shapes:Path Data="{StaticResource CloudGlyph}" Stroke="{StaticResource StripSandText}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
+                                     WidthRequest="18" HeightRequest="18" VerticalOptions="Start" />
+                        <Label Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
+                    </Grid>
+                    <Button AutomationId="StorePricesTryAgain" Text="{x:Static res:AppResources.Store_TryAgain}" HeightRequest="44" CornerRadius="22" Padding="22,0" FontSize="15" FontAttributes="Bold"
+                            BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPricesTryAgainClicked" />
+                </VerticalStackLayout>
+            </Border>
+            <Label Grid.Row="3" x:Name="NoMatchLabel" Text="{x:Static res:AppResources.Store_NoMatch}" FontSize="14" LineHeight="1.5" TextColor="{StaticResource Body}"
                    HorizontalTextAlignment="Center" Margin="30,30" IsVisible="False" />
-            <CollectionView Grid.Row="2" x:Name="StoryList" SelectionMode="None" ItemTemplate="{StaticResource StoreRowTemplate}">
+            <CollectionView Grid.Row="3" x:Name="StoryList" SelectionMode="None" ItemTemplate="{StaticResource StoreRowTemplate}">
                 <CollectionView.ItemsLayout>
                     <!-- One column; the page raises the span to 2 from 800 dp of content (SettingsLayout.StoreColumns, decision 4). Frame T2: 14 dp between cards. -->
                     <GridItemsLayout Orientation="Vertical" Span="1" VerticalItemSpacing="14" HorizontalItemSpacing="14" />
                 </CollectionView.ItemsLayout>
             </CollectionView>
-            <HorizontalStackLayout Grid.Row="3" Spacing="8" Padding="4,10,4,14">
+            <HorizontalStackLayout Grid.Row="4" Spacing="8" Padding="4,10,4,14">
                 <local:IconView Kind="Lock" Color="{StaticResource Muted}" Size="16" StrokeWidth="2" VerticalOptions="Start" Margin="0,1,0,0" />
                 <Label x:Name="FooterLabel" Text="{x:Static res:AppResources.Store_Footer}" FontSize="12.5" LineHeight="1.4" TextColor="{StaticResource Body}" />
             </HorizontalStackLayout>

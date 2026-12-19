@@ -62,6 +62,10 @@ public static class UsageEventName
     // Slice 455: a buy, restore or code outcome (detail: PurchaseDetail.Of, "<what>.<outcome>[.<offer>]"); a book's count names the book, every other one names none.
     public const string Purchase = "purchase";
 
+    // Slice 647: the store's price read, both about no book and once per session. prices_shown: PriceReport.ShownDetail ("<live|saved>:<try>"); prices_recovered: PriceReport.RecoveredDetail ("<reason>:<store code>" of the first failure).
+    public const string PricesShown = "prices_shown";
+    public const string PricesRecovered = "prices_recovered";
+
     // Slice 604: the shelf's reorder mode. All are about no book. reorder_entered: ReorderUsage.BookBucket, reorder_left: ReorderUsage.LeftDetail, reorder_moved and reorder_slow carry no detail
     // (reorder_slow: the first 3 seconds of the mode, the open phase, dropped more than a quarter of their frames; sent once those 3 seconds have passed, even when the mode is left before the steady phase ends).
     public const string ReorderEntered = "reorder_entered";

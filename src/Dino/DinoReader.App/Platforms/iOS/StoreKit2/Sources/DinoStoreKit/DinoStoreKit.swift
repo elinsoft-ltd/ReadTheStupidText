@@ -74,7 +74,15 @@ public func dinoSkCanPay() -> Int32 {
     return AppStore.canMakePayments ? 1 : 0
 }
 
-/// Prices: `{"ok":true,"products":[{"id","price","trial","eligible"}],"invalid":[ids]}`; `price` is the App Store's own text in the storefront's currency.
+/// The product's ISO 4217 currency code, or null when it is not a real one. `priceFormatStyle` is iOS 15.0+ (back-deployed before iOS 16); Apple documents that before iOS 16 it can, in uncommon cases (a server error, StoreKit Testing),
+/// carry a sentinel locale `xx_XX`, so a code that is not three letters, or is `XXX` (ISO's "no currency"), is sent as null and the app saves no price under it (review 647bcd 8; the C# side checks it again in PriceAnswerJudge.CurrencyOf).
+private func currencyOf(_ product: Product) -> Any {
+    let code = product.priceFormatStyle.currencyCode
+    let isReal = code.count == 3 && code.allSatisfy { $0.isASCII && $0.isLetter } && code.uppercased() != "XXX"
+    return isReal ? (code as Any) : (NSNull() as Any) // each branch typed as Any on its own: no reliance on the return type to join String and NSNull
+}
+
+/// Prices: `{"ok":true,"products":[{"id","price","currency","trial","eligible"}],"invalid":[ids]}`; `price` is the App Store's own text in the storefront's currency, `currency` its ISO 4217 code (Slice 647: saved prices are kept only in one currency).
 @_cdecl("dino_sk_products")
 public func dinoSkProducts(_ idsJson: UnsafePointer<CChar>, _ requestId: Int32, _ callback: DinoCallback) {
     let ids = idsOf(idsJson)
@@ -89,7 +97,7 @@ public func dinoSkProducts(_ idsJson: UnsafePointer<CChar>, _ requestId: Int32, 
                 if let info = product.subscription {
                     eligible = await info.isEligibleForIntroOffer
                 }
-                products.append(["id": product.id, "price": product.displayPrice, "trial": offer?.paymentMode == .freeTrial, "eligible": eligible])
+                products.append(["id": product.id, "price": product.displayPrice, "currency": currencyOf(product), "trial": offer?.paymentMode == .freeTrial, "eligible": eligible])
             }
             let missing = ids.filter { id in !found.contains { $0.id == id } }
             deliver(callback, requestId, ["ok": true, "products": products, "invalid": missing])

@@ -8,6 +8,7 @@
 # The evidence is layout-trace.log in the app's data folder (dinoreader-ios-sim.yml's "Layout trace lines" step prints it for this flow, its "Subscription flip verdict" step judges it): `[Subscription] flip step=...`, `[Subscription] shelf rebuild ms=<n>` and the [Main] lines.
 # The step fails the job on a stall 500 ms or more above the no-flip baseline measured in this same run (or an own span of 500 ms), a rebuild of 500 ms or more after the first flip, or when no rebuild ran: the verdict is baseline-relative. The flow asserts only that each screen shows (a frozen or killed app fails the waits).
 # iOS only (hooks go as openLink on the dino-test:// URL; launch arguments are read once, per launch). The Android twin is the last section of subscription.yaml, which carries the same flips on the same big shelf. dinoreader-ios-sim.yml swaps the appId for the bundle id and drops the expect-log lines.
+# Fresh install: this flow starts from the app's first run, and one dinoreader-ios-sim.yml run installs the app once for its whole flow list, so it needs its own run (a flow list of one).
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK fake-purchases ok on paid=0 owned=0
 # expect-log: HOOK skip-first-run ok
@@ -50,8 +51,10 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
 - extendedWaitUntil:
     visible: "My stories"
     timeout: 60000
+# Slice 666: the first completed store read locks every sold shelf book with no purchase, and the subscription is not running yet here, so which test books show depends on which of them the live shelf listing sells (run 50492725482: shown=2 lapsed=2, only "The Three Little Pigs" and "The Gingerbread Man" showed, "Good Enough" was locked).
+# So this waits for any one of the titles seen free, not for "Good Enough" alone; the locked books open again once the subscription below runs.
 - extendedWaitUntil:
-    visible: "Good Enough"
+    visible: ".*(Good Enough|The Three Little Pigs|The Gingerbread Man).*"
     timeout: 30000
 # The subscription runs (set up with no flip events, so the first `flip step=` line is the first real flip below), then the big shelf: a sold book downloaded while the subscription runs is recorded as opened by it.
 - openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365"

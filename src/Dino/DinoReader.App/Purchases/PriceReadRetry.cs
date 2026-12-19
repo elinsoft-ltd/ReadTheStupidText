@@ -6,8 +6,9 @@ namespace DinoReader;
 /// <summary>
 /// Slice 647a: the one retry schedule for a failed price read, on every platform: 2, 5 and 15 s, then again when <see cref="Trigger"/> says the network is back or the app came to the front.
 /// The platform says whether its failure is worth asking again (<c>PurchaseSnapshot.Retryable</c>); every read, retried or not, is told to <see cref="Note"/>. Pure, so it is tested on any OS.
+/// Slice 647 part D: <paramref name="ended"/> is called when the schedule is over with no price: the last try of 2, 5 and 15 s failed, or a failed read was one the platform says is not worth asking again (BILLING_UNAVAILABLE), so the owner can send the one honest count and show the failure message.
 /// </summary>
-public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null, Func<TimeSpan, CancellationToken, Task>? wait = null) : IDisposable
+public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null, Func<TimeSpan, CancellationToken, Task>? wait = null, Action? ended = null) : IDisposable
 {
     public static readonly IReadOnlyList<TimeSpan> Delays = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15)];
 
@@ -46,12 +47,29 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
     /// <summary>True for a Windows Store HRESULT that may succeed on another try: any error except "not associated with the Store".</summary>
     public static bool RetriesWindows(int hresult) => hresult != 0 && StoreCauses.OfStoreHResult(hresult) != StoreCause.NotAssociated;
 
-    /// <summary>How the latest read went: a failure worth retrying starts the schedule (when none runs), anything else ends it.</summary>
-    public void Note(bool retryable)
+    /// <summary>True while a schedule is waiting or asking: the prices are still being asked for on the quiet schedule.</summary>
+    public bool IsRunning
     {
+        get
+        {
+            lock (_lock)
+            {
+                return _running is not null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// How the latest read went: a failure worth retrying starts the schedule (when none runs), anything else ends it. <paramref name="failed"/> says the read ended with no price: then a read that is not worth asking again
+    /// (<paramref name="retryable"/> false) is also the end of the schedule, and <c>ended</c> is told at once (Slice 647 part D).
+    /// </summary>
+    public void Note(bool retryable, bool failed = false)
+    {
+        bool over;
         lock (_lock)
         {
             _wanted = retryable;
+            over = failed && !retryable;
             if (!retryable)
             {
                 Stop();
@@ -61,21 +79,41 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
                 Start(readNow: false);
             }
         }
+
+        if (over)
+        {
+            trace?.Invoke("price retry: not worth asking again, schedule over");
+            TellEnded();
+        }
     }
 
-    /// <summary>The network came back or the app came to the front: when the last read still wants a retry, reads at once and starts the schedule again.</summary>
-    public void Trigger()
+    /// <summary>The network came back or the app came to the front: when the last read still wants a retry (or <paramref name="force"/>: prices are still missing), reads at once and starts the schedule again.</summary>
+    public void Trigger(bool force = false)
     {
         lock (_lock)
         {
-            if (!_wanted)
+            if (!_wanted && !force)
             {
                 return;
             }
 
+            _wanted = true;
             trace?.Invoke("price retry: triggered, asking now");
             Stop();
             Start(readNow: true);
+        }
+    }
+
+    private void TellEnded()
+    {
+        try
+        {
+            ended?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            // no-fallback: the owner reports its own problems; a throw from its end hook only ends this call
+            trace?.Invoke($"price retry: end hook threw {ex.GetType().Name}");
         }
     }
 
@@ -104,6 +142,7 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
 
     private async Task RunAsync(CancellationTokenSource run, bool readNow, CancellationToken cancel)
     {
+        bool usedUp = false;
         try
         {
             if (readNow)
@@ -120,6 +159,7 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
                 cancel.ThrowIfCancellationRequested();
             }
 
+            usedUp = true;
             trace?.Invoke("price retry: schedule used up, waiting for the network or the app to come back");
         }
         catch (OperationCanceledException)
@@ -133,12 +173,19 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
         }
         finally
         {
+            bool over = false;
             lock (_lock)
             {
                 if (ReferenceEquals(_running, run))
                 {
                     _running = null;
+                    over = usedUp; // still the current schedule and it ran to its end: no price came
                 }
+            }
+
+            if (over)
+            {
+                TellEnded();
             }
         }
     }

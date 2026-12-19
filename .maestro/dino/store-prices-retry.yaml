@@ -1,0 +1,112 @@
+# Slice 647 parts B to D: a store that does not answer the price read at first still shows its prices with no tap, and says so honestly when it never does. The Debug pretend store (hook fake-purchases failprices=<n>)
+# fails the next n price reads with a store error the shared schedule asks again (Play service-unavailable), and writes "[Purchases] fake price read failed left=<n>" for each.
+# Halves 1 and 2 are one sequence on the fresh install (the app keeps prices it has read, by design: BookPurchases.Keep / BookAccess.KeepPrices, so a second failing round after live prices would never show the message).
+# failprices=7: opening the store makes about 5 reads (two 0.2 s apart, then the schedule's retries at 2, 5 and 15 s), all failing: the one message "Prices couldn't load..." with Try again shows (StorePricesFailed), the rows carry no red note (StoreRowNotForSale).
+# Try again is tapped ONCE: its read and the schedule's own quiet retries use up the remaining failures (any 4 to 7 reads used before the tap works), so the Buy pill appears with no further tap and the message goes.
+# Against the old behaviour the first read's failure put the red or sand strip on the card at once and never asked again, so StorePricesFailed does not exist and the Buy pill never shows.
+# No flow here cuts the device network: the failures are the pretend store's. Android and iOS alike (ios-store-prices-retry.yaml is the twin that sends the hooks as openLink). The gate is not tapped: the enter-grown-up hook stands in for it.
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=1 owned=0 failprices=7
+# expect-log: HOOK skip-first-run ok
+# expect-log: [Purchases] fake price read failed left=6
+# expect-log: [Purchases] fake price read failed left=0
+# expect-log: [StorePrices] failed notice shown=True
+# expect-log: [StorePrices] failed notice shown=False
+# Half 3: an offline Buy keeps its pill and shows the "Couldn't reach the store" dialog (the old build had no Buy-time ask, so Buy offline opened the store's own sheet or failed with the generic message).
+# expect-log: [Purchases] buy product=
+# expect-log: [StoreBuy] unreachable dialog row=Buy
+appId: uk.sirous.dinoreader.dbg
+name: Prices that fail at first load by themselves, and a store that never answers says so with Try again
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the Debug test store and the pretend store only, and needs a fresh install so the sold book is not on the shelf.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+# Every read fails for the whole schedule (7 failures: more than the 5 reads an opened store makes).
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man"
+      failprices: "7"
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: GalleryStoreSub
+    timeout: 30000
+# The retries are running: neither the red note nor the failed message shows yet.
+- assertNotVisible:
+    id: StoreRowNotForSale
+- assertNotVisible:
+    id: StorePricesFailed
+# The schedule ends: the message and Try again, never a red note on the card.
+- extendedWaitUntil:
+    visible:
+      id: StorePricesFailed
+    timeout: 90000
+- assertNotVisible:
+    id: StoreRowNotForSale
+- assertNotVisible:
+    id: StoreRowBuy
+# Try again once: the remaining failures are answered by the schedule's own quiet retries, then a read answers and the Buy pill appears with no further tap.
+- tapOn:
+    id: StorePricesTryAgain
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+    timeout: 60000
+- assertNotVisible:
+    id: StorePricesFailed
+- assertNotVisible:
+    id: StoreRowNotForSale
+# Half 3: the prices are on screen, then the pretend store goes offline (the session's prices stay: no read gives a price back, none takes one away). The Buy pill stays (the price is kept, the Buy-time ask is what fails);
+# pressing it answers like a platform with no network (AndroidPurchases.BuyAsync "the store could not be asked", StoreUnreachable) and the app shows its own dialog "Couldn't reach the store. Try again." with Try again and Cancel.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man"
+      offline: "1"
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+    timeout: 30000
+- tapOn:
+    id: StoreRowBuy
+- extendedWaitUntil:
+    visible: "Couldn.t reach the store\\. Try again\\."
+    timeout: 30000
+- tapOn: "Cancel"
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+    timeout: 30000
+- assertNotVisible:
+    id: StoreRowNotForSale

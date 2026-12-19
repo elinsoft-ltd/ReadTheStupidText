@@ -32,6 +32,9 @@ public enum StoreRowState
 
 	/// <summary>Slice 346: a purchase waiting for approval.</summary>
 	Waiting,
+
+	/// <summary>Slice 647 part C: a sold book whose price is still being asked for on the quiet retry schedule: a calm "checking prices" strip with a spinner, no button, no red note.</summary>
+	PricesLoading,
 }
 
 /// <summary>What one store row binds to (mock frame T2): the entry's labels and its Get / progress / On the shelf state.</summary>
@@ -132,7 +135,26 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 	public bool HasSandNote => _state == StoreRowState.ConnectToBuy && !HasError;
 
 	/// <summary>Slice 358 (mock S2): the store answered without a price for a sold book; the red strip with the alert glyph, no button.</summary>
-	public bool HasRedNote => _state == StoreRowState.NotForSaleNow && !HasError;
+	public bool HasRedNote => _state == StoreRowState.NotForSaleNow && !HasError && !_pageNoticeShown;
+
+	/// <summary>Slice 647 part C: the price is still being asked for on the quiet schedule; the sand strip with a spinner and "Checking prices…".</summary>
+	public bool IsPricesLoading => _state == StoreRowState.PricesLoading;
+
+	public string PricesLoadingText => AppResources.Wait_CheckingPrices;
+
+	private bool _pageNoticeShown;
+
+	/// <summary>Slice 647 part C: the page shows its one failure message with Try again, so this row's own red note stays hidden (one message, not one per book).</summary>
+	public void SetPageNoticeShown(bool shown)
+	{
+		if (_pageNoticeShown == shown)
+		{
+			return;
+		}
+
+		_pageNoticeShown = shown;
+		Raise(nameof(HasRedNote));
+	}
 
 	public bool IsDownloading => _state == StoreRowState.Downloading;
 
@@ -202,7 +224,7 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 	/// <summary>Slice 357: why the last Get failed, shown under the row while the row offers a button again; cleared when a download starts or the book is on the shelf.</summary>
 	public HttpError? Error => _error;
 
-	public bool HasError => _error is not null && _state is StoreRowState.Get or StoreRowState.Failed or StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow;
+	public bool HasError => _error is not null && _state is StoreRowState.Get or StoreRowState.Failed or StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading;
 
 	public string ErrorText => _error is null ? string.Empty : StoreText.ErrorMessage(_error);
 
@@ -228,7 +250,7 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 		_cancelling = false;
 		_error = error;
 
-		Raise(nameof(Error), nameof(HasError), nameof(HasCalmError), nameof(HasRedError), nameof(ErrorText), nameof(ErrorLead), nameof(HasBoughtItAlready), nameof(BoughtItAlreadyText), nameof(IsGet), nameof(IsBuy), nameof(IsTryAgain), nameof(IsFree), nameof(IsIncluded), nameof(GetLabel), nameof(Price), nameof(GetHint), nameof(HasNote), nameof(NoteText), nameof(HasSandNote), nameof(HasRedNote), nameof(IsDownloading), nameof(IsOnShelf), nameof(Progress), nameof(ProgressText), nameof(ProgressHint), nameof(IsWaitingForStore));
+		Raise(nameof(Error), nameof(HasError), nameof(HasCalmError), nameof(HasRedError), nameof(ErrorText), nameof(ErrorLead), nameof(HasBoughtItAlready), nameof(BoughtItAlreadyText), nameof(IsGet), nameof(IsBuy), nameof(IsTryAgain), nameof(IsFree), nameof(IsIncluded), nameof(GetLabel), nameof(Price), nameof(GetHint), nameof(HasNote), nameof(NoteText), nameof(HasSandNote), nameof(HasRedNote), nameof(IsPricesLoading), nameof(IsDownloading), nameof(IsOnShelf), nameof(Progress), nameof(ProgressText), nameof(ProgressHint), nameof(IsWaitingForStore));
 	}
 
 	/// <summary>Completes when the row is no longer downloading (at once when it is not), or when <paramref name="cancel"/> is cancelled; never throws, the caller reads the state afterwards (Slice 364 restore).</summary>
@@ -281,11 +303,12 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 			StoreAction.Buy => StoreRowState.Buy,
 			StoreAction.ConnectToBuy => StoreRowState.ConnectToBuy,
 			StoreAction.NotForSaleNow => StoreRowState.NotForSaleNow,
+			StoreAction.PricesLoading => StoreRowState.PricesLoading,
 			StoreAction.Waiting => StoreRowState.Waiting,
 			_ => StoreRowState.Get,
 		});
 #if DEBUG
-		if (_state is StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow)
+		if (_state is StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading)
 		{
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreSale] row state={_state}");
 		}
@@ -508,10 +531,42 @@ public partial class StorePage : ContentView, ICornerTabView
 		RestoreLinkRow.IsVisible = sold;
 		FooterLabel.Text = sold ? AppResources.Store_FooterPaid : AppResources.Store_Footer;
 		ApplySubscriptionCard();
+		ApplyPricesNotice();
 		if (_onScreen)
 		{
 			ShowPlansIfRequested(); // a "See plans" that arrived before the switch was read opens now
 		}
+	}
+
+	// Slice 647 part C: when no sold book has a price and the quiet retries are over, one message with Try again at the top of the list replaces the red note on every book (DinoPlus_PricesFailed, the Plus page's own words).
+	// While the retries run the rows say "Checking prices…" themselves; a single book without a price among priced ones keeps its own red note.
+	private void ApplyPricesNotice()
+	{
+		HashSet<string> onShelf = [.. _allRows.Where(r => r.State == StoreRowState.Downloaded).Select(r => r.Item.Id)];
+		bool failed = _client.Sales.SwitchKnownOn && _client.Sales.NoticeOf(_allRows.Select(r => r.Item), onShelf) == PriceNotice.Failed;
+		foreach (StoreRow row in _allRows)
+		{
+			row.SetPageNoticeShown(failed);
+		}
+
+		if (PricesFailedBlock.IsVisible != failed)
+		{
+			PricesFailedBlock.IsVisible = failed;
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StorePrices] failed notice shown={failed}"); // the committed flow reads this to prove which branch ran
+#endif
+		}
+	}
+
+	// Slice 647 part C: Try again on the failure message reads the prices at once and runs the whole 2, 5, 15 s schedule again; the rows say "Checking prices…" meanwhile and the message goes away.
+	private async void OnPricesTryAgainClicked(object? sender, EventArgs e)
+	{
+		await BackgroundWork.Run(FallbackArea.Store, () =>
+		{
+			UiUsage.Tap(UiControls.Retry);
+			_client.Sales.RetryPricesNow();
+			return Task.CompletedTask;
+		}, FallbackReason.StoreFailed);
 	}
 
 	// Slice 384: the card shows while books are sold and the store priced a plan (both plans with their own recurring price and the trial line), or while the subscription runs (then it says so, and keeps Manage).
@@ -548,13 +603,14 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		IEnumerable<StoreItem> items = _allRows.Select(r => r.Item);
-		if (!_monthlyShownCounted && BookAccess.HasPrice(monthly))
+		BookPurchases purchases = _client.Sales.Purchases; // review 647bcd 9: the plans-shown counts use the store's live plan prices only; a saved price shows, but the plan could not be bought from it
+		if (!_monthlyShownCounted && BookAccess.HasPrice(monthly) && purchases.HasLivePrice(SubscriptionProducts.Monthly))
 		{
 			_monthlyShownCounted = true; // one flag per plan: a price that arrives later in the visit still counts its own plan, once
 			_client.Sales.Purchases.RecordShown(SubscriptionProducts.Monthly, items, _planShowsTrial);
 		}
 
-		if (!_yearlyShownCounted && BookAccess.HasPrice(yearly))
+		if (!_yearlyShownCounted && BookAccess.HasPrice(yearly) && purchases.HasLivePrice(SubscriptionProducts.Yearly))
 		{
 			_yearlyShownCounted = true;
 			_client.Sales.Purchases.RecordShown(SubscriptionProducts.Yearly, items, _planShowsTrial);
@@ -633,7 +689,18 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		UiUsage.NoteGrownUp(); // an uncounted press inside the Store is still a grown-up tap (Slice 418 decision 13)
 		HideRestoreMessage();
-		bool withTrial = _planShowsTrial; // the buy follows what the card promised (review 4): an Ended card shows no trial, so the sheet starts none
+		bool trialPromised = _planShowsTrial; // what the card promised when it was pressed
+		if (!await HasLivePlanPriceAsync(plan))
+		{
+			return; // only a saved price was on screen and no live one came: Cancel, leaving, the lock, or the message and its Try again have ended the press
+		}
+
+		bool withTrial = _planShowsTrial; // the buy follows what the card promises now (review 4): an Ended card shows no trial, so the sheet starts none; read after the live price is in
+		if (withTrial != trialPromised)
+		{
+			return; // the live read changed the trial the card promised: the redrawn card shows the new offer and the sheet waits for a new press (slice design, 2026-12-19)
+		}
+
 		BuyOutcome outcome = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_BuyingBook, canCancel: false,
 			_ => _client.Sales.Purchases.BuyAsync(plan, _allRows.Select(r => r.Item), CancellationToken.None, withTrial));
 		await ReplanRowsAsync();
@@ -642,6 +709,48 @@ public partial class StorePage : ContentView, ICornerTabView
 			await AlertAsync(AppResources.Store_BuyFailed);
 		}
 	}
+
+	// Review 647bcd 9: a saved plan price may be on the card, but a plan can be bought only after a live read (Play's offer tokens exist only then). With no live price for the plan, the store is asked first under the wait overlay;
+	// if it still has none, the existing "Couldn't reach the store" dialog offers Try again (the same Continue again), never a generic buy failure.
+	private async Task<bool> HasLivePlanPriceAsync(string plan)
+	{
+		BookPurchases purchases = _client.Sales.Purchases;
+		if (purchases.HasLivePrice(plan))
+		{
+			return true;
+		}
+
+		while (true)
+		{
+			// The page's one way to wait for prices (WaitForPricesAsync and the price coordinator: 25 s limit, Cancel, leaving the page, never beside a Restore). Busy (a Restore or redeem runs) comes back as Done with no live price: the message below, never a silent press.
+			PriceWait wait = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Wait_CheckingPrices, canCancel: true,
+				waitCancel => WaitForPricesAsync(_allRows.Select(r => r.Item).ToList(), waitCancel, _lifetime.Token));
+			if (wait is PriceWait.Cancelled or PriceWait.Left || !_mode.IsGrownUp)
+			{
+				return false; // no-fallback: Cancel, leaving the page or the grown-up lock coming back ends the press silently (the lookup goes on and its answer lands on the page)
+			}
+
+			await ReplanRowsAsync();
+			if (!_mode.IsGrownUp)
+			{
+				return false; // no-fallback: locked again during the replan: no dialog and no sheet
+			}
+
+			if (purchases.HasLivePrice(plan))
+			{
+				return true;
+			}
+
+			if (!await AskPlanPriceAgainAsync(purchases) || !_mode.IsGrownUp)
+			{
+				return false; // Cancel on the dialog, or locked while it was open
+			}
+		}
+	}
+
+	// "Couldn't reach the store" only when the store was not reached; any other answer without the plan's price says the Plus page's own "Prices couldn't load". Both offer Try again and Cancel; Try again repeats the wait (the loop above).
+	private Task<bool> AskPlanPriceAgainAsync(BookPurchases purchases) =>
+		AskTryAgainAsync(purchases.Answer == StoreAnswer.NotReached ? null : AppResources.DinoPlus_PricesFailed);
 
 	private async void OnSubscriptionTermsTapped(object? sender, TappedEventArgs e) // no-tap-count: a link to the store's terms page, see above
 	{
@@ -1213,6 +1322,9 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 		else if (outcome == BuyOutcome.StoreUnreachable)
 		{
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreBuy] unreachable dialog row={row.State}"); // the committed flow reads this to prove the "Couldn't reach the store" dialog opened and which state the row kept
+#endif
 			if (await AskTryAgainAsync())
 			{
 				await BuyAsync(row);
@@ -1225,8 +1337,8 @@ public partial class StorePage : ContentView, ICornerTabView
 	}
 
 	// Slice 647a: the store could not be asked for the book's product: say so and offer the same Buy again.
-	private async Task<bool> AskTryAgainAsync() =>
-		Window?.Page is { } page && await LockHolds.WhileAsync("alert", () => page.DisplayAlertAsync(AppResources.Store_Title, AppResources.Store_Unreachable, AppResources.Store_TryAgain, AppResources.Common_Cancel));
+	private async Task<bool> AskTryAgainAsync(string? message = null) =>
+		Window?.Page is { } page && await LockHolds.WhileAsync("alert", () => page.DisplayAlertAsync(AppResources.Store_Title, message ?? AppResources.Store_Unreachable, AppResources.Store_TryAgain, AppResources.Common_Cancel));
 
 	private Task AlertAsync(string message) =>
 		Window?.Page is { } page ? LockHolds.WhileAsync("alert", () => page.DisplayAlertAsync(AppResources.Store_Title, message, AppResources.Common_Ok)) : Task.CompletedTask;
@@ -1681,9 +1793,9 @@ public partial class StorePage : ContentView, ICornerTabView
 			return; // the replan found the book on the shelf after all
 		}
 
-		if (row.State is StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow)
+		if (row.State is StoreRowState.Buy or StoreRowState.ConnectToBuy or StoreRowState.NotForSaleNow or StoreRowState.PricesLoading)
 		{
-			row.SetState(row.State, error);
+			row.SetState(row.State, error); // review 647bcd 5: a row that says "Checking prices..." keeps that, never a Try again that can only fail the same way
 			return;
 		}
 
