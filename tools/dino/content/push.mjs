@@ -18,7 +18,7 @@ import { createProgress, uploadBinaries, verifyLists } from './importer.mjs';
 import { CONTENT_ROOT, FILES_LIST_NAME, PRIVATE_REPO, assertLowerCaseExtension, buildFilesList, groupByBook, isTextPath, parseFilesList, sha256Hex } from './layout.mjs';
 import { LOCK_NAME, writeLock } from './lock.mjs';
 import { PRIVATE_REPO_URL, placedOf } from './pull.mjs';
-import { PLACED_RECORD, PUSH_RECORD, assertCloneOf, clearRecord, gitOut, gitShow, gitSucceeds, readRecord, writeRecord } from './repo.mjs';
+import { PLACED_RECORD, PUSH_RECORD, assertCloneOf, clearRecord, gitOut, gitShow, gitSucceeds, readRecord, unfinishedBranch, writeRecord } from './repo.mjs';
 import { createR2Client } from './store.mjs';
 
 const MAX_SHOWN = 5;
@@ -169,13 +169,6 @@ function defaultBranch() {
 }
 
 const PROTECTED_BRANCHES = new Set(['main', 'master']);
-
-/** The branch an earlier push left unfinished: only when its pending record exists and names the branch HEAD is on. */
-export function unfinishedBranch(dir) {
-    const record = readRecord(dir, PUSH_RECORD);
-    if (!record || !gitSucceeds(dir, ['symbolic-ref', '-q', 'HEAD'])) return null;
-    return gitOut(dir, ['symbolic-ref', '--short', 'HEAD']) === record.branch ? record.branch : null;
-}
 
 function assertNotProtected(branch) {
     if (PROTECTED_BRANCHES.has(branch)) throw new Error(`push never pushes ${branch}: use a content/<name> branch and a pull request`);

@@ -429,6 +429,17 @@ test('pull is refused while a push is unfinished; after push finishes, pull work
     assert.equal(git(dir, 'rev-parse', 'HEAD'), second);
 });
 
+test('a push record whose branch is no longer checked out does not block pull, and the pushed edit stays on its branch', async () => {
+    const { store, dir, options } = await pulledForPush();
+    writeAt(dir, 'b1/story.json', '{"title":"mine"}\n');
+    await assert.rejects(runPush(options(), { client: store.bucket, openPr: () => { throw new Error('gh is down'); } }, quiet), /gh is down/);
+    const second = advanceStore(store, store.files, { 'story.json': '{"title":"upstream"}\n' });
+    git(dir, 'checkout', '-q', '--detach', store.commit);
+    await pull(store, dir, { commit: second });
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), second);
+    assert.equal(git(dir, 'show', 'content/test:b1/story.json'), '{"title":"mine"}');
+});
+
 test('a refused pull leaves HEAD and every file as they were', async () => {
     const store = makeStore();
     const dir = fresh('target');
