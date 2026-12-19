@@ -1,0 +1,140 @@
+# Slice 647 parts B to D, iOS twin of store-prices-retry.yaml: a store that does not answer the price read at first still shows its prices with no tap, and says so honestly when it never does.
+# The Debug pretend store (hook fake-purchases failprices=<n>) fails the next n price reads with a store error the shared schedule asks again, and writes "[Purchases] fake price read failed left=<n>" for each.
+# Halves 1 and 2 are one sequence (the app keeps prices it has read, by design: BookPurchases.Keep / BookAccess.KeepPrices, so a second failing round after live prices would never show the message).
+# failprices=7: opening the store makes about 5 reads (two 0.2 s apart, then the schedule's retries at 2, 5 and 15 s), all failing: the one message "Prices couldn't load. Check your internet and try again." shows with Try again, no red note.
+# Try again is tapped ONCE: the remaining failures are answered by the schedule's own quiet retries (any 4 to 7 reads used before the tap works), so the Buy pill ("Buy <title> for <price>") appears with no further tap and the message goes.
+# This flow needs an install with no saved prices (the failing reads must be the first ones), so it runs first in a batch.
+# iOS only: the first launch passes the fake-purchases arguments (no clearState), every later hook goes as openLink on the dino-test:// URL; the price is a bare number (a dollar sign does not survive the URL). dinoreader-ios-sim.yml drops the expect-log lines, so the proof is the text on screen.
+# No flow here cuts the device network: the failures are the pretend store's. The Buy pill is an iOS accessibility element (AutomationProperties.IsInAccessibleTree), its label is "Buy <title> for <price>".
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=1 owned=0 failprices=7
+# expect-log: HOOK skip-first-run ok
+# expect-log: [Purchases] fake price read failed left=6
+# expect-log: [Purchases] fake price read failed left=0
+# expect-log: [StorePrices] failed notice shown=True
+# expect-log: [StorePrices] failed notice shown=False
+# Half 3: an offline Buy keeps its pill and shows the "Couldn't reach the store" dialog.
+# expect-log: [Purchases] buy product=
+# expect-log: [StoreBuy] unreachable dialog row=Buy
+appId: uk.sirous.dinoreader.dbg
+name: iOS prices that fail at first load by themselves, and a store that never answers says so with Try again
+# Put the pretend store back even when the flow fails.
+onFlowComplete:
+  - openLink: "dino-test://fake-purchases?mode=off"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    # The pretend store goes on in the FIRST launch (launch arguments are read once), before skip-first-run.
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man"
+      price: "0.99"
+      failprices: "7"
+- extendedWaitUntil:
+    visible: "Continue" # the first-run page (the id FirstRunLanguage is not exposed on iOS, Slice 606)
+    timeout: 300000
+    # Optional: in a batch, an earlier flow on the same simulator has finished the first run already, so the shelf page shows instead.
+    optional: true
+- openLink: "dino-test://test-store?mode=ok"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - openLink: "dino-test://skip-first-run?lang=en"
+      - extendedWaitUntil:
+          visible: ".*Open in.*"
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            visible: ".*Open in.*"
+          commands:
+            - tapOn:
+                text: Open
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- openLink: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: GalleryStoreSub
+    timeout: 60000
+# The retries are running: neither the red note nor the failed message shows yet.
+- assertNotVisible: "This book can.t be bought right now.*"
+- assertNotVisible: "Prices couldn.t load.*"
+# The schedule ends (7 failures: more than the 5 reads an opened store makes): the message and Try again.
+- extendedWaitUntil:
+    visible: "Prices couldn.t load\\. Check your internet and try again\\."
+    timeout: 90000
+- assertNotVisible: "This book can.t be bought right now.*"
+- assertNotVisible: "Buy .*Gingerbread.*"
+# Try again once: the remaining failures are answered by the schedule's own quiet retries, then a read answers and the Buy pill appears with no further tap.
+- tapOn:
+    text: "Try again"
+- scrollUntilVisible:
+    element: "Buy .*Gingerbread.*"
+    speed: 90
+    timeout: 60000
+- assertNotVisible: "Prices couldn.t load.*"
+- assertNotVisible: "This book can.t be bought right now.*"
+# Half 3: the prices are on screen, then the pretend store goes offline (the session's prices stay). The Buy pill stays; pressing it answers like a platform with no network
+# (IosPurchases.BuyAsync: the Buy-time product ask fails, StoreUnreachable) and the app shows its own dialog "Couldn't reach the store. Try again." with Try again and Cancel.
+- openLink: "dino-test://fake-purchases?mode=on&paid=gingerbread-man&price=0.99&offline=1"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- scrollUntilVisible:
+    element: "Buy .*Gingerbread.*"
+    speed: 90
+    timeout: 30000
+- tapOn:
+    text: "Buy .*Gingerbread.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Couldn.t reach the store\\. Try again\\."
+    timeout: 30000
+- tapOn: "Cancel"
+- scrollUntilVisible:
+    element: "Buy .*Gingerbread.*"
+    speed: 90
+    timeout: 30000
+- assertNotVisible: "This book can.t be bought right now.*"

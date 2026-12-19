@@ -46,6 +46,42 @@ public static class PriceAnswerJudge
         return (Classify(asked, prices.Count, invalid.Count), prices, invalid);
     }
 
+    /// <summary>Slice 647 part B: the ISO 4217 currency code the wrapper put on the first product with one (<c>priceFormatStyle.currencyCode</c>); null for an answer without it (an older wrapper, no product), so those prices are never saved.</summary>
+    public static string? CurrencyOf(string? answer)
+    {
+        if (answer is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(answer);
+            if (!doc.RootElement.TryGetProperty("products", out System.Text.Json.JsonElement products) || products.ValueKind != System.Text.Json.JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            foreach (System.Text.Json.JsonElement product in products.EnumerateArray())
+            {
+                if (product.TryGetProperty("currency", out System.Text.Json.JsonElement code) && code.ValueKind == System.Text.Json.JsonValueKind.String && code.GetString() is { Length: 3 } text && IsRealCurrency(text))
+                {
+                    return text.ToUpperInvariant();
+                }
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // no-fallback: an answer that does not parse has no currency; Judge already calls it a failed read
+            return null;
+        }
+
+        return null;
+    }
+
+    // Review 647bcd 8: three ASCII letters, and never ISO's "no currency" code XXX (what a placeholder style could carry on iOS 15): such a code is no currency, so those prices are never saved.
+    private static bool IsRealCurrency(string code) => code.All(char.IsAsciiLetter) && !string.Equals(code, "XXX", StringComparison.OrdinalIgnoreCase);
+
     private static PriceVerdict Classify(int asked, int priced, int invalid)
     {
         if (asked > 0 && priced == 0)

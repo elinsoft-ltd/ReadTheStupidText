@@ -8,6 +8,18 @@ public class PriceAnswerJudgeTests
     private const string TwoOfThree = """{"ok":true,"products":[{"id":"a","price":"1 SAR"},{"id":"b","price":"2 SAR"}],"invalid":["c"]}""";
     private const string EmptyOk = """{"ok":true,"products":[],"invalid":["a","b","c"]}""";
 
+    [Theory]
+    [InlineData("""{"ok":true,"products":[{"id":"a","price":"1","currency":"gbp"}],"invalid":[]}""", "GBP")]
+    [InlineData("""{"ok":true,"products":[{"id":"a","price":"1","currency":"XXX"},{"id":"b","price":"2","currency":"EUR"}],"invalid":[]}""", "EUR")]
+    [InlineData("""{"ok":true,"products":[{"id":"a","price":"1","currency":"XXX"}],"invalid":[]}""", null)]
+    [InlineData("""{"ok":true,"products":[{"id":"a","price":"1","currency":"xxx"}],"invalid":[]}""", null)]
+    [InlineData("""{"ok":true,"products":[{"id":"a","price":"1","currency":"12$"}],"invalid":[]}""", null)]
+    [InlineData("""{"ok":true,"products":[{"id":"a","price":"1","currency":""}],"invalid":[]}""", null)]
+    [InlineData("""{"ok":true,"products":[{"id":"a","price":"1","currency":null}],"invalid":[]}""", null)]
+    [InlineData("""{"ok":true,"products":[{"id":"a","price":"1"}],"invalid":[]}""", null)]
+    [InlineData(null, null)]
+    public void The_currency_is_a_real_code_or_none_never_a_placeholder(string? answer, string? expected) => Assert.Equal(expected, PriceAnswerJudge.CurrencyOf(answer)); // review 647bcd 8
+
     [Fact]
     public void Every_asked_product_priced_is_all_known()
     {

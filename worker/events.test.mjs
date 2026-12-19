@@ -1124,6 +1124,36 @@ test("Slice 425: each unreadable-story site has its own reason; story_unreadable
   }
 });
 
+test("Slice 647: store:prices_missing may end with one to four price groups, store:buy_ask_failed with a catalogue id, nothing else takes a third part", () => {
+  const id = "0123456789abcdef0123456789abcdef";
+  for (const detail of ["store:prices_missing", "store:prices_missing:standard", "store:prices_missing:alpha+beta+gamma+delta", "store:prices_missing:none",
+    "store:buy_ask_failed", `store:buy_ask_failed:${id}`, "store:billing_error"]) {
+    assert.equal(parseEvent({ ...noBook, name: "fallback", detail })?.detail, detail, detail);
+  }
+  for (const detail of ["store:prices_missing:a+b+c+d+e", "store:prices_missing:Has Space", "store:prices_missing:", "store:prices_missing:a++b", `store:prices_missing:${"x".repeat(25)}`,
+    "store:buy_ask_failed:short", `store:buy_ask_failed:${id.toUpperCase()}`, `store:buy_ask_failed:${id}:x`, "store:billing_error:standard", `store:store_timeout:${id}`]) {
+    assert.equal(parseEvent({ ...noBook, name: "fallback", detail })?.detail, undefined, detail);
+  }
+  assert.ok(FALLBACK_REASONS.includes("buy_ask_failed"));
+});
+
+test("Slice 647: prices_shown takes live or saved and a try from 1 to 9, prices_recovered a fallback reason and a store code, both with no book", () => {
+  const event = (name, detail, extra = {}) => parseEvent({ ...noBook, name, detail, ...extra });
+  for (const detail of ["live:1", "saved:1", "live:9"]) {
+    assert.equal(event("prices_shown", detail)?.detail, detail, detail);
+  }
+  for (const detail of ["live:0", "live:10", "cached:1", "live", "live:01", "live:1:2", ""]) {
+    assert.equal(event("prices_shown", detail), null, detail);
+  }
+  for (const detail of ["billing_error:2", "prices_missing:-1", "store_failed:0", "billing_error:1000000"]) {
+    assert.equal(event("prices_recovered", detail)?.detail, detail, detail);
+  }
+  for (const detail of ["made_up:2", "billing_error:-2", "billing_error:1000001", "billing_error", "billing_error:1.5", "billing_error:02"]) {
+    assert.equal(event("prices_recovered", detail), null, detail);
+  }
+  assert.equal(parseEvent({ ...shelfEvent, name: "prices_shown", detail: "live:1" }), null); // an event with a book is refused: a price read is no book's
+});
+
 test("Slice 574: a Windows store row is the Worker's own, so an app's batch can never write one", () => {
   const fromApp = { name: "store", book: "none", language: "und", source: "sub_monthly", hasRecording: false, version: "1.42.0", platform: "windows", day: "2026-12-10", sampleRate: 1, detail: "windows.subscribed.paid" };
   assert.equal(parseEvent(fromApp), null);

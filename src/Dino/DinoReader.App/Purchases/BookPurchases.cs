@@ -10,8 +10,19 @@ namespace DinoReader;
 /// listeners when it changed. Nothing here is saved: on launch and whenever the store page opens the app asks the store again, so a book bought or redeemed outside the app shows as owned
 /// without pressing Restore. A store that cannot be reached leaves the last snapshot in place.
 /// </summary>
-public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbacks, SubscriptionStore? subscriptionStore = null, ISubscriptionEnd? subscriptionEnd = null, UsageCounter? counter = null, IPurchaseUsage? purchaseUsage = null) : IDisposable
+public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbacks, SubscriptionStore? subscriptionStore = null, ISubscriptionEnd? subscriptionEnd = null, UsageCounter? counter = null, IPurchaseUsage? purchaseUsage = null, PriceCache? priceCache = null) : IDisposable
 {
+    // Slice 647 part B: the last good prices (read once from the saved file, written after every good read); shown only after a read that failed or came back without a product's price.
+    private const string SavedPricesFile = "store-prices.json";
+    private readonly PriceCache _priceCache = priceCache ?? new PriceCache(() => Path.Combine(FileSystem.AppDataDirectory, SavedPricesFile), trace: PurchaseTrace.Line);
+    private PriceMemory? _saved;
+    private IReadOnlyDictionary<string, string> _live = new Dictionary<string, string>(); // the prices the store itself gave this session (never saved ones)
+    private volatile bool _answered; // the first read of this session ended: saved prices may show from now on, never before
+    private int _readNumber; // which price read of the session this is (1 is the first), for prices_shown
+    private readonly PriceReport _report = new(); // Slice 647 part D: prices_shown and prices_recovered, once per session
+    private readonly PriceProblemLedger _ledger = new(); // review 647bcd 1, 2, 3: the one owner of the pending and the reported price problem (one lock); it also knows whether a paid book still has no live price
+    private string? _liveCurrency; // the currency of the latest live read that gave prices: a saved price in another currency never shows beside it
+
     // Slice 455: the purchase outcome counts (the host gives the counter; a test gives its own recorder); none when neither is given.
     private readonly IPurchaseUsage? _usage = purchaseUsage ?? (counter is null ? null : new PurchaseUsage(counter));
 
@@ -64,11 +75,10 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     private volatile bool _hasInternet;
     private volatile bool _lastPricesFailed;
-    private string _reportedProblem = string.Empty;
     private bool _reportedIncomplete;
 
     /// <summary>How the latest read went (Slice 358); <see cref="BookAccess.Plan"/> turns it into the card's strip. One rule on every platform: a device with no internet has not reached the store (the sand strip); with internet any failed price query is a failure (the red strip).</summary>
-    public StoreAnswer Answer => BookAccess.AnswerOf(_hasInternet, _lastPricesFailed, _snapshot.Restricted);
+    public StoreAnswer Answer => BookAccess.AnswerOf(_hasInternet, _lastPricesFailed, _snapshot.Restricted, retrying: _retry is { IsRunning: true }); // Slice 647: while the quiet retries run, a missing price is "loading", not a failure
 
     public string StoreName => platform.StoreName;
 
@@ -124,10 +134,24 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private PriceReadRetry? _retry;
 
     // Slice 647a: the one retry schedule (2, 5, 15 s, then the network or the app coming back); created by the first read.
-    private PriceReadRetry Retry => LazyInitializer.EnsureInitialized(ref _retry, () => new PriceReadRetry(ReadForRetryAsync, PurchaseTrace.Line));
+    private PriceReadRetry Retry => LazyInitializer.EnsureInitialized(ref _retry, () => new PriceReadRetry(ReadForRetryAsync, PurchaseTrace.Line, ended: OnPriceScheduleEnded));
 
     /// <summary>Slice 647a: the app came to the front or the network came back: reads prices at once when the last read failed in a way worth asking again, else does nothing.</summary>
     public void RetryPrices() => _retry?.Trigger();
+
+    /// <summary>Slice 647 part C: the store page's Try again: reads the prices at once and runs the whole 2, 5, 15 s schedule again; the rows show "checking prices" meanwhile.</summary>
+    public void RetryPricesNow()
+    {
+        PurchaseTrace.Line("price retry: Try again pressed");
+        Retry.Trigger(force: true);
+        RaiseChanged(); // Answer is now "loading": the rows say so at once
+    }
+
+    /// <summary>Slice 647 part C2: true while a paid book of the last read has no live price (the store page's failure message shows only then).</summary>
+    public bool PricesMissing => _ledger.Missing;
+
+    /// <summary>Review 647bcd 9: true when the store itself (this session's live read) gave the product a price; a saved price shown on a card is not one, and a plan can be bought only after a live read.</summary>
+    public bool HasLivePrice(string productId) => BookAccess.HasPrice(_live.GetValueOrDefault(productId));
 
     private Task ReadForRetryAsync()
     {
@@ -192,9 +216,20 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             PurchaseTrace.Line($"price problem {FallbackReason.PricesMissing}: at buy unpriced={productId}"); // Slice 647a: the group price showed, the book's own product is not in the store
             fallbacks.Report(FallbackArea.Store, FallbackReason.PricesMissing);
         }
+        else if (outcome == BuyOutcome.StoreUnreachable && HasInternet())
+        {
+            ReportBuyAskFailed(productId, listed); // Slice 647 part D: the ask for the book's own product failed while online: its own reason, with the book's id (offline reports nothing, as before)
+        }
 
         await CountAndReadAfterBuyAsync(productId, listed, outcome, askedOffer, cancel);
         return outcome;
+    }
+
+    private void ReportBuyAskFailed(string productId, StoreItem[] listed)
+    {
+        StoreItem? book = listed.FirstOrDefault(i => i.ProductId == productId) ?? listed.FirstOrDefault(i => i.Products.Contains(productId));
+        PurchaseTrace.Line($"buy ask failed: product={productId} book={book?.Id ?? "none"}"); // the Debug-visible branch marker of the Buy-time ask that could not reach the store
+        fallbacks.ReportBook(FallbackArea.Store, FallbackReason.BuyAskFailed, book?.Id);
     }
 
     private async Task<BuyOutcome> PlatformBuyAsync(string productId, bool withTrial, CancellationToken cancel)
@@ -440,7 +475,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     {
         if (e.NetworkAccess == NetworkAccess.Internet)
         {
-            RetryPrices();
+            _retry?.Trigger(force: _ledger.Missing); // Slice 647 part C2: the connection is back and a price is still missing: the full 2, 5, 15 s schedule runs again, whatever ended the last one
         }
     }
 
@@ -500,7 +535,8 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         {
             PurchaseSnapshot read = NormaliseSubscription(restore ? await platform.RestoreAsync(products, cancel) : await platform.RefreshAsync(products, interactive, cancel));
             bool hasInternet = HasInternet(); // read once per read: the only thing that says "store not reached"
-            ReportReadProblems(listed, read, hasInternet);
+            PriceProblem? problem = ReportReadProblems(listed, read, hasInternet);
+            _answered = true; // the first answer is in (a good one or not): a saved price may show from here, never before
             bool subscriptionChanged = KeepSubscription(read, hasInternet);
             bool snapshotChanged = !subscriptionOnly && Keep(read, hasInternet); // nothing listed: the read says nothing about books, so Owned and Prices stand
             if (!subscriptionOnly && read.Reachable)
@@ -508,10 +544,23 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
                 _readProducts = products;
             }
 
-            Retry.Note(read.Retryable); // Slice 647a
+            StoreAnswer answerBefore = Answer;
+            bool shownChanged = false;
+            bool noPrice = false;
+            if (subscriptionOnly)
+            {
+                SendPriceProblem(_ledger.NoteSubscriptionOnly(problem)); // review 647bcd 3: a read of the subscription alone reports its store failure, once per change, as before the retry schedule
+            }
+            else
+            {
+                noPrice = NotePriceRead(listed, read, hasInternet, problem, out shownChanged); // Slice 647 part B, D: saved prices, the counts and what is still missing
+            }
+
             RecordCodeRedemptions(read); // Slice 455
             bool firstRead = NoteCompletedRead(read, subscriptionOnly, hasInternet); // Slice 666: before Changed, so the shelf the event rebuilds knows a read completed
             RecordBought(listed); // before Changed: the shelf the event rebuilds must see the book as bought, not as opened by the subscription
+            Retry.Note(read.Retryable, failed: noPrice); // Slice 647a: after the records above (review 647bcd 6): its end hook raises Changed, and the shelf it rebuilds must see them. A failed read that is not worth asking again ends the schedule at once
+            snapshotChanged |= shownChanged || answerBefore != Answer; // the retry schedule starting or ending is a change of what a missing price means
             if (subscriptionChanged || snapshotChanged || firstRead)
             {
                 RaiseChanged(); // the shelf locks or opens its subscription books
@@ -522,11 +571,16 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            StoreAnswer answerBefore = Answer; // the one end for every read (slice design, 2026-12-19): the answer as it was before anything is recorded, then the outcome, then Retry.Note, then Changed once if the answer or the shown prices changed
             _readCompletedThisSession = false; // Slice 666: a failed read leaves nothing to stamp FromBefore from
             PurchaseTrace.Line($"could not read the store's purchases: {ex.GetType().Name} at {FirstFrame(ex)}"); // the Release log too: a throw here once hid a crash in the price query (Slice 358)
             fallbacks.Report(FallbackArea.Store, StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult))); // Slice 460: a Store that says "not associated" (0x803F6107) has its own reason; anything else is "other" (store_failed)
-            Retry.Note(StoreCauses.OfStoreHResult(ex.HResult) is not StoreCause.NotAssociated); // Slice 647a
-            if (NoteRead(HasInternet(), pricesFailed: true))
+            _answered = true;
+            bool shownChanged = ShowSavedAfterFailure(listed); // Slice 647 part B: the read failed, so a saved price may show
+            NoteThrownRead(listed, ex); // review 647bcd-check 1: a read that threw is a failure with a missing price, like any other outcome
+            NoteRead(HasInternet(), pricesFailed: true); // the answer's inputs are recorded before Retry.Note, as on the good path (Keep)
+            Retry.Note(StoreCauses.OfStoreHResult(ex.HResult) is not StoreCause.NotAssociated, failed: true); // Slice 647a
+            if (shownChanged || answerBefore != Answer) // not after Retry.Note started the schedule: "loading" is a change of the answer too (check2 finding 1)
             {
                 RaiseChanged();
             }
@@ -709,31 +763,31 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     }
 
     // A device with no internet is the calm "connect" case: no event for it (the store was not reached), whatever the platform answered.
-    private void ReportReadProblems(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read, bool hasInternet)
+    // Slice 647 part D: the price problem of this read is returned, not sent: it goes out only when the retry schedule ended with no price (OnPriceScheduleEnded). Null: no price problem (or no internet).
+    private PriceProblem? ReportReadProblems(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read, bool hasInternet)
     {
         if (!read.Reachable)
         {
-            if (hasInternet)
+            if (!hasInternet)
             {
-                // The platform store could not be asked though the device is online (no Play, a refused setup): the last snapshot stays. Slice 460: a platform that knows why (Windows: no window yet, not associated) says so;
-                // every other failed read, on Windows, Android and iOS alike, is "other" (store_failed), set here so the three platforms report the same way.
-                string reason = StoreCodes.UnreachableReason(read.PricesFailed, StoreCauses.Reason(read.Failure ?? StoreCause.Other)); // Slice 565: Play refused setup with its own code (no account: 3): a billing_error carrying it, not store_failed
-                fallbacks.ReportCode(FallbackArea.Store, reason, reason == FallbackReason.BillingError ? read.StoreCode : null);
+                return null;
             }
 
-            return;
+            // The platform store could not be asked though the device is online (no Play, a refused setup): the last snapshot stays. Slice 460: a platform that knows why (Windows: no window yet, not associated) says so;
+            // every other failed read, on Windows, Android and iOS alike, is "other" (store_failed), set here so the three platforms report the same way.
+            string reason = StoreCodes.UnreachableReason(read.PricesFailed, StoreCauses.Reason(read.Failure ?? StoreCause.Other)); // Slice 565: Play refused setup with its own code (no account: 3): a billing_error carrying it, not store_failed
+            int? code = reason == FallbackReason.BillingError ? read.StoreCode : null;
+            return new PriceProblem(reason, code, null, StoreCodes.ProblemKey(reason, 0, code));
         }
 
         ReportIncompleteOnce(read);
-        if (hasInternet)
-        {
-            ReportPriceProblem(items, read);
-        }
-
+        PriceProblem? problem = hasInternet ? PriceProblemOf(items, read) : null;
         if (read.Owned.Any(product => !read.Proofs.ContainsKey(product)))
         {
             fallbacks.Report(FallbackArea.Store, FallbackReason.StoreFailed); // an owned book has no proof to send (Windows: no Store ID key), so its files are not asked for until the next read
         }
+
+        return problem;
     }
 
     // Slice 390: a read in which the store could not verify one entitlement (it is left out, the verified ones are the whole read) is one store fallback per change, not one per read.
@@ -750,11 +804,13 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     // A failed price query is billing_error; sold books left with no priced product are prices_missing (counted per book, not per product, since a bundle alone may lack a price while every card shows Buy).
     // A device that forbids purchases (Restricted) is an answer, not a fault: no event. The event is sent once per change of the problem, not on every read; the Debug marker on every read.
-    private void ReportPriceProblem(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read)
+    // Slice 647 part D: judged on the LIVE prices only (never a saved one): the store is what failed. Not sent here: see OnPriceScheduleEnded.
+    private PriceProblem? PriceProblemOf(IReadOnlyCollection<StoreItem> items, PurchaseSnapshot read)
     {
         int sold = items.Count(i => i.Sale == BookSale.Paid);
-        string[] unpricedBooks = read.PricesFailed || read.Restricted ? [] : BookAccess.UnpricedBooks(items, BookAccess.KeepPrices(_snapshot.Prices, read.Prices)); // the prices the cards use: the kept ones overlaid with this read
-        int unpriced = unpricedBooks.Length;
+        IReadOnlyDictionary<string, string> prices = BookAccess.KeepPrices(_live, read.Prices); // the live prices of this session overlaid with this read
+        StoreItem[] unpricedItems = read.PricesFailed || read.Restricted ? [] : [.. items.Where(i => i.Sale == BookSale.Paid && BookAccess.PriceOf(i, prices) is null)];
+        int unpriced = unpricedItems.Length;
         string? reason = read.PricesFailed ? FallbackReason.BillingError : (unpriced > 0 ? FallbackReason.PricesMissing : null);
 #if DEBUG
         if (reason is not null)
@@ -762,19 +818,173 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
             Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(read.PricesFailed ? $"[Purchases] billing error prices code={read.StoreCode?.ToString() ?? "none"}" : $"[Purchases] prices missing count={unpriced} of={sold}");
         }
 #endif
-        string key = StoreCodes.ProblemKey(reason, unpriced, read.StoreCode); // Slice 565 review: a billing_error with another store code is a new problem, reported again
-        if (key == _reportedProblem)
+        if (reason is null)
+        {
+            return null;
+        }
+
+        string groups = reason == FallbackReason.PricesMissing ? PriceReport.GroupsOf(unpricedItems) : string.Empty;
+        string ids = reason == FallbackReason.PricesMissing ? string.Join(",", unpricedItems.Select(i => i.Id)) : string.Empty; // Slice 590: which books, so a run can tell one unapproved product from a whole empty answer
+        PurchaseTrace.Line($"price problem {reason}: unpriced_books={unpriced} sold_books={sold} groups={groups} unpriced={ids}");
+        int? code = reason == FallbackReason.BillingError ? read.StoreCode : null; // Slice 565: a billing_error carries the store's own error number (the row's store code)
+        string key = StoreCodes.ProblemKey(reason, unpriced, read.StoreCode) + groups; // Slice 565 review: a billing_error with another store code is a new problem, reported again
+        return new PriceProblem(reason, code, groups.Length > 0 ? groups : null, key);
+    }
+
+    // Slice 647 part D: the retry schedule is over (the last try failed, or the failure is not worth asking again) and the prices are still missing: the one honest count goes out now, once per change of the problem,
+    // and the page learns that "loading" has become "failed". A problem that was solved meanwhile (a later read priced everything) was cleared by NotePriceRead and sends nothing.
+    private void OnPriceScheduleEnded()
+    {
+        PriceProblem? problem = _ledger.TakeAtEnd(HasInternet()); // judged now (review 647bcd 2): a paid book still without a live price, internet now, not sent already; the ledger's own lock, never _gate, so it is safe from inside a read
+        PurchaseTrace.Line($"price schedule ended: problem={problem?.Reason ?? "none"}");
+        SendPriceProblem(problem);
+        RaiseChanged(); // Answer is no longer "loading": the store page shows its message
+    }
+
+    private void SendPriceProblem(PriceProblem? problem)
+    {
+        if (problem is null)
         {
             return;
         }
 
-        _reportedProblem = key;
-        if (reason is not null)
+        if (problem.Groups is { } groups)
         {
-            string ids = reason == FallbackReason.PricesMissing ? string.Join(",", unpricedBooks) : string.Empty; // Slice 590: which books, so a run can tell one unapproved product from a whole empty answer
-            PurchaseTrace.Line($"price problem {reason}: unpriced_books={unpriced} sold_books={sold} unpriced={ids}");
-            fallbacks.ReportCode(FallbackArea.Store, reason, reason == FallbackReason.BillingError ? read.StoreCode : null); // Slice 565: a billing_error carries the store's own error number (the row's store code); billing_error: the price query itself failed (its code is in the platform's trace line); prices_missing: the cards say "can't be bought right now"
+            fallbacks.ReportBook(FallbackArea.Store, problem.Reason, groups); // prices_missing: the price groups without a price end the detail
+            return;
         }
+
+        fallbacks.ReportCode(FallbackArea.Store, problem.Reason, problem.Code); // billing_error carries the store code; any other reason is a plain fallback
+    }
+
+    private PriceMemory Saved => LazyInitializer.EnsureInitialized(ref _saved, _priceCache.Read)!;
+
+    // Slice 647 part B: what a card shows: the store's own prices of this session, and for a product the store gave none for, a saved price younger than 24 hours; saved ones only once the first answer is in.
+    private IReadOnlyDictionary<string, string> ShownPrices() => _answered ? Saved.Show(_live, DateTimeOffset.UtcNow, _liveCurrency) : _live;
+
+    // True when the shown prices changed (a saved price now fills a product the read gave none for).
+    private bool RebuildShownPrices()
+    {
+        IReadOnlyDictionary<string, string> shown = ShownPrices();
+        if (_snapshot.Prices.OrderBy(p => p.Key).SequenceEqual(shown.OrderBy(p => p.Key)))
+        {
+            return false;
+        }
+
+        _snapshot = _snapshot with { Prices = shown };
+        return true;
+    }
+
+    // The exception path of a read: no answer came, so a saved price may show; the counts see it as one more try.
+    private bool ShowSavedAfterFailure(StoreItem[] listed)
+    {
+        bool changed = RebuildShownPrices();
+        StoreItem[] paid = [.. listed.Where(i => i.Sale == BookSale.Paid)];
+        if (paid.Length > 0)
+        {
+            CountShown(paid, Interlocked.Increment(ref _readNumber));
+        }
+
+        return changed;
+    }
+
+    // Slice 647 part B and D, after every read of the books: saves a good live read, shows saved prices where the read gave none, keeps what is still missing, and sends prices_shown and prices_recovered once per session.
+    // Returns true when a paid book still has no live price after this read (the schedule may then be over).
+    private bool NotePriceRead(StoreItem[] listed, PurchaseSnapshot read, bool hasInternet, PriceProblem? problem, out bool shownChanged)
+    {
+        StoreItem[] paid = [.. listed.Where(i => i.Sale == BookSale.Paid)];
+        SaveLivePrices(read, hasInternet); // first (review 647bcd 4): a currency change drops the old saved prices, then the shown ones are rebuilt from what is left
+        shownChanged = RebuildShownPrices();
+        if (paid.Length == 0)
+        {
+            SendPriceProblem(_ledger.NoteNoPaidBooks(problem, hasInternet)); // review 647bcd 3: nothing to wait for, so a store failure goes out at once, once per change, as before the retry schedule
+            return false;
+        }
+
+        int attempt = Interlocked.Increment(ref _readNumber);
+        bool allLive = paid.All(i => BookAccess.PriceOf(i, _live) is not null);
+        _ledger.NoteRead(problem, allLive, hasInternet);
+        NoteFailureOrRecovery(problem, allLive, hasInternet);
+        CountShown(paid, attempt);
+        return !allLive;
+    }
+
+    // A read that threw gave no answer: through the same ledger entry as every other read, so Missing is true while the retries run (the network coming back forces the full schedule) and the first failure is noted for prices_recovered.
+    private void NoteThrownRead(StoreItem[] listed, Exception ex)
+    {
+        if (!listed.Any(i => i.Sale == BookSale.Paid))
+        {
+            return;
+        }
+
+        bool hasInternet = HasInternet();
+        bool allLive = listed.Where(i => i.Sale == BookSale.Paid).All(i => BookAccess.PriceOf(i, _live) is not null);
+        _ledger.NoteRead(null, allLive, hasInternet, threw: true);
+        if (!allLive)
+        {
+            _report.NoteFailure(hasInternet ? StoreCauses.Reason(StoreCauses.OfStoreHResult(ex.HResult)) : FallbackReason.StoreNoNetwork, null);
+        }
+    }
+
+    // prices_recovered needs a failure of the first kind a user could notice: only a read that left a paid book without a live price notes one (review 647bcd 1: a failed re-read with every price live is no failure).
+    private void NoteFailureOrRecovery(PriceProblem? problem, bool allLive, bool hasInternet)
+    {
+        if (!allLive)
+        {
+            if (problem is not null)
+            {
+                _report.NoteFailure(problem.Reason, problem.Code);
+            }
+            else if (!hasInternet)
+            {
+                _report.NoteFailure(FallbackReason.StoreNoNetwork, null); // no connection at the start: a price that comes later is a recovery
+            }
+
+            return;
+        }
+
+        if (problem is null && hasInternet && _report.TakeRecovered() is { } recovered)
+        {
+            PurchaseTrace.Line($"prices recovered after a failure: {recovered}"); // the Debug-visible branch marker of the retry that worked
+            _usage?.RecordPrice(DinoReader.Core.UsageEventName.PricesRecovered, recovered);
+        }
+    }
+
+    // prices_shown: the first time a paid book has a price to show in the session, live or saved.
+    private void CountShown(StoreItem[] paid, int attempt)
+    {
+        IReadOnlyDictionary<string, string> shown = _snapshot.Prices;
+        if (!paid.Any(i => BookAccess.PriceOf(i, shown) is not null))
+        {
+            return;
+        }
+
+        bool live = paid.Any(i => BookAccess.PriceOf(i, _live) is not null);
+        if (_report.TakeShown(live, attempt) is { } detail)
+        {
+            PurchaseTrace.Line($"prices shown: {detail}"); // Slice 647 part D: which kind and which try showed the first price
+            _usage?.RecordPrice(DinoReader.Core.UsageEventName.PricesShown, detail);
+        }
+    }
+
+    // Slice 647 part B: a good live read (the store answered with no error and gave its currency) replaces the saved prices; a read without a currency, or in another currency than the saved ones, is handled by PriceMemory.
+    private void SaveLivePrices(PurchaseSnapshot read, bool hasInternet)
+    {
+        if (!hasInternet || !read.Reachable || read.PricesFailed || read.Restricted)
+        {
+            return;
+        }
+
+        PriceMemory current = Saved;
+        PriceMemory next = current.Save(read.Prices, read.Currency, DateTimeOffset.UtcNow);
+        if (ReferenceEquals(next, current))
+        {
+            return;
+        }
+
+        _saved = next;
+        PurchaseTrace.Line($"prices saved: products={next.Entries.Count}");
+        _priceCache.Write(next); // a file of a few hundred bytes, written once per changed read; it never throws (the cache traces its own failure)
     }
 
     // The device's internet is the one thing that decides "store not reached" (MAUI Connectivity: only NetworkAccess.Internet counts), the same on every platform.
@@ -811,7 +1021,9 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
         PurchaseSnapshot before = _snapshot;
         Interlocked.Exchange(ref _readAt, Stopwatch.GetTimestamp());
-        _snapshot = read with { Prices = BookAccess.KeepPrices(before.Prices, read.Prices), TrialAvailable = read.TrialAvailable ?? before.TrialAvailable }; // a read that says nothing about the trial keeps the last answer, like the prices
+        _live = BookAccess.KeepPrices(_live, read.Prices); // Slice 647: the store's own prices of this session; a failed or partial read never blanks a card
+        _liveCurrency = read.Prices.Values.Any(BookAccess.HasPrice) && !string.IsNullOrWhiteSpace(read.Currency) ? read.Currency : _liveCurrency; // review 647bcd 4: a saved price in another currency is not shown beside these
+        _snapshot = read with { Prices = ShownPrices(), TrialAvailable = read.TrialAvailable ?? before.TrialAvailable }; // a read that says nothing about the trial keeps the last answer, like the prices
 #if DEBUG
         Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Purchases] snapshot owned={read.Owned.Count} pending={read.Pending.Count} prices={read.Prices.Count(p => !SubscriptionProducts.Is(p.Key))}"); // the books' prices only: the paid-books flow counts them (Slice 346), the plans are the subscription flow's (Slice 384)
 #endif
@@ -911,6 +1123,13 @@ public sealed class BookSales(AppConfigClient config, BookPurchases purchases, I
         string? price = BookAccess.PriceOf(item, snapshot.Prices);
         return BookAccess.Plan(SwitchKnownOn, item, onShelf, snapshot.Owned, snapshot.Pending, price, purchases.Answer, lapsed: IsLocked(item.Id));
     }
+
+    /// <summary>Slice 647 part C: what the Store page says about the prices as a whole (nothing, "checking prices", or the failure message with Try again), from the plans of the listed books.</summary>
+    public PriceNotice NoticeOf(IEnumerable<StoreItem> items, HashSet<string> onShelf) =>
+        BookAccess.NoticeOf([.. items.Select(item => PlanFor(item, onShelf.Contains(item.Id)))], purchases.Answer);
+
+    /// <summary>Slice 647 part C: the store page's Try again for prices: reads now and runs the whole 2, 5, 15 s schedule again.</summary>
+    public void RetryPricesNow() => purchases.RetryPricesNow();
 
     /// <summary>Slice 384: true while the subscription opens paid books.</summary>
     public bool SubscriptionActive => purchases.SubscriptionActive;

@@ -107,10 +107,22 @@ export const FALLBACK_REASONS = [
   "story_id_mismatch", "story_empty", "story_invalid", "story_newer_version", "story_no_pages", "story_missing_fields", "story_listing_cleanup_failed",
   "shelf_rebuild_timeout", "shelf_rebuild_cancelled", "shelf_rebuild_io", "shelf_rebuild_layout", "shelf_rebuild_library", "shelf_rebuild_other",
   "own_books_cleanup_failed", "own_book_delete_failed", "backup_book_unapplied",
+  // Slice 647: a paid book's Buy asked the store for the book's own product and the ask failed
+  "buy_ask_failed",
 ] as const;
 // Slice 425: the reasons whose detail may carry a third part, the store book's catalogue id ("library:story_empty:<id>"); every other reason takes exactly two parts.
 export const FALLBACK_BOOK_AREA = "library";
 export const FALLBACK_BOOK_REASONS = ["story_id_mismatch", "story_empty", "story_invalid", "story_newer_version", "story_no_pages", "story_missing_fields", "backup_book_unapplied"] as const;
+// Slice 647: two store reasons take a third part. `store:prices_missing:<groups>` names the price groups left without a price (one to four group names joined with "+", each lower case letters, digits or "_", at most 24 characters;
+// FALLBACK_GROUP_PATTERN is PriceReport.IsGroupsPart in DinoReader.Core); `store:buy_ask_failed:<book id>` names the store book (STORY_ID_PATTERN) whose own product could not be asked at Buy.
+export const FALLBACK_STORE_AREA = "store";
+export const FALLBACK_GROUPS_REASON = "prices_missing";
+export const FALLBACK_STORE_BOOK_REASON = "buy_ask_failed";
+export const FALLBACK_GROUP_PATTERN = /^[a-z0-9_]{1,24}(\+[a-z0-9_]{1,24}){0,3}$/;
+// Slice 647: the price read's own counts (all about no book). prices_shown: "<live|saved>:<try 1-9>"; prices_recovered: "<fallback reason>:<store code, -1 for none>" of the first failure.
+export const PRICES_SHOWN_SOURCES = ["live", "saved"] as const;
+export const PRICES_MAX_TRY = 9;
+export const PRICES_MAX_CODE = 1_000_000;
 // Slice 565: the one fallback that carries the store's own error number, as the row's `deviceCount` (double4, "store_code" in the docs; -1 for none). Any other fallback's `deviceCount` is dropped.
 export const FALLBACK_STORE_CODE_DETAIL = "store:billing_error";
 export const MAX_COUNT = 1_000_000;

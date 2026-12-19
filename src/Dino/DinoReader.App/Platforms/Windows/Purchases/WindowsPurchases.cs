@@ -34,11 +34,11 @@ public sealed class WindowsPurchases : IBookPurchases
             return PurchaseSnapshot.Empty with { Failure = failure, Retryable = failure != StoreCause.NotAssociated }; // the cause travels with this read, never in a field another read could overwrite (Slice 460)
         }
 
-        (Dictionary<string, string> prices, bool pricesFailed, int? storeCode, bool retry) = await QueryPricesAsync(context);
+        (Dictionary<string, string> prices, bool pricesFailed, int? storeCode, bool retry, string? currency) = await QueryPricesAsync(context);
         (HashSet<string> owned, bool ok, SubscriptionStatus? subscription, bool retryOwned) = await QueryOwnedAsync(context);
         Dictionary<string, string> proofs = await ProofsAsync(context, owned);
         // Slice 397: TrialAvailable stays null. StoreSubscriptionInfo.HasTrialPeriod says the SKU has a trial configured, not that this account may still use it, so Windows keeps "Try free" (Decision 4) until the Store answers eligibility.
-        return new PurchaseSnapshot(prices, owned, new HashSet<string>(), proofs, ok, pricesFailed, Subscription: subscription, StoreCode: pricesFailed ? storeCode : null, Retryable: retry || retryOwned);
+        return new PurchaseSnapshot(prices, owned, new HashSet<string>(), proofs, ok, pricesFailed, Subscription: subscription, StoreCode: pricesFailed ? storeCode : null, Retryable: retry || retryOwned, Currency: currency);
     }
 
     // The Store has no separate restore: the account's add-ons are read again.
@@ -168,9 +168,10 @@ public sealed class WindowsPurchases : IBookPurchases
         }
     }
 
-    private async Task<(Dictionary<string, string> Prices, bool Failed, int? Code, bool Retry)> QueryPricesAsync(StoreContext context)
+    private async Task<(Dictionary<string, string> Prices, bool Failed, int? Code, bool Retry, string? Currency)> QueryPricesAsync(StoreContext context)
     {
         var prices = new Dictionary<string, string>();
+        string? currency = null; // Slice 647 part B: StorePrice.CurrencyCode (ISO 4217) of the add-on prices
         StoreProductQueryResult result = await context.GetAssociatedStoreProductsAsync([DurableKind]);
         foreach (StoreProduct product in result.Products.Values)
         {
@@ -178,13 +179,14 @@ public sealed class WindowsPurchases : IBookPurchases
             {
                 _products[product.InAppOfferToken] = product;
                 prices[product.InAppOfferToken] = product.Price.FormattedPrice;
+                currency ??= product.Price.CurrencyCode;
             }
         }
 
         int hresult = result.ExtendedError?.HResult ?? 0;
         bool failed = hresult != 0; // a Store error is billing_error; an answer with no priced add-on is prices_missing
         PurchaseTrace.Line($"product details: hresult=0x{hresult:X8} got={result.Products.Count} priced={prices.Count}");
-        return (prices, failed, StoreCodes.OfHResult(hresult), PriceReadRetry.RetriesWindows(hresult)); // Slice 565: the HRESULT's low 16 bits are the row's store code
+        return (prices, failed, StoreCodes.OfHResult(hresult), PriceReadRetry.RetriesWindows(hresult), currency); // Slice 565: the HRESULT's low 16 bits are the row's store code
     }
 
     private static async Task<(HashSet<string> Owned, bool Ok, SubscriptionStatus? Subscription, bool Retry)> QueryOwnedAsync(StoreContext context)

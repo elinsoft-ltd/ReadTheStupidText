@@ -7,7 +7,7 @@ namespace DinoReader.Testing;
 
 /// <summary>
 /// Slice 346 (Debug only, Android broadcast and iOS URL alike through the shared dispatcher): <c>fake-purchases mode=on|off [paid=&lt;stem|id&gt;,...] [owned=&lt;stem|id&gt;,...] [kept=&lt;stem|id&gt;,...] [price=&lt;text&gt;]
-/// [buy=ok|cancel|pending|fail] [offline=1]</c> turns paid books on with a pretend store, so a flow can buy, restore and see the first-run picker with only free books without money or a real store account.
+/// [buy=ok|cancel|pending|fail] [offline=1] [unpriced=&lt;stem|id&gt;,...]</c> (Slice 647: <c>unpriced</c> = sold books the pretend store answers without any price, the others keep <c>price</c>) turns paid books on with a pretend store, so a flow can buy, restore and see the first-run picker with only free books without money or a real store account.
 /// <c>paid</c> marks those test-store books as sold (the test store must be on: <c>test-store mode=ok</c>), <c>owned</c> says which the account already owns, <c>buy</c> is what the next Buy does. <c>mode=off</c>
 /// puts the real store and the remote switch back. Outcome: <c>HOOK fake-purchases ok on|off</c> or <c>failed ...</c> (started: the outcome line comes when the test books are read). The purchase code logs
 /// <c>[Purchases] ...</c> markers (<c>snapshot</c>, <c>buy</c>, <c>redeem</c>).
@@ -23,6 +23,8 @@ internal static partial class DinoTestCommands
 	private const string KeptKey = "kept"; // Slice 666: fake-purchases kept=<stem|id>,... records those shelf books as "kept from before"
 	private const string NoRecordsKey = "norecords"; // Slice 667: fake-purchases norecords=1 forgets every shelf unlock record (a book restored from a backup has none) and leaves the kept owned set alone
 	private const string PriceKey = "price";
+	private const string FailPricesKey = "failprices"; // Slice 647: fake-purchases failprices=<n> makes the next n price reads fail with a store error the schedule asks again (4 = the first read and all 3 retries)
+	private const string UnpricedKey = "unpriced"; // Slice 647: fake-purchases unpriced=<stem|id>,... makes the pretend store answer without a price for those sold books (the others keep price=)
 	private const string BuyKey = "buy";
 	private const string OfflineKey = "offline";
 	private const string TrialKey = "trial"; // Slice 397: trial=used makes the pretend store say the account has used the free trial (the plain-price card); fake-subscription takes it too
@@ -53,7 +55,7 @@ internal static partial class DinoTestCommands
 			}
 
 			// All state is set before the first await, so the next hook (skip-first-run) always sees the sold books.
-			var fake = new FakePurchases { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue };
+			var fake = new FakePurchases { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue, FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0 };
 			string[] paid = command.Get(PaidKey, string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 			FakePurchases.SetPaid(paid);
 			switchable.Override = fake;
@@ -61,6 +63,11 @@ internal static partial class DinoTestCommands
 			foreach (string id in await IdsAsync(command.Get(OwnedKey, string.Empty)))
 			{
 				fake.OwnedProducts.Add(FakePurchases.ProductOf(id));
+			}
+
+			foreach (string id in await IdsAsync(command.Get(UnpricedKey, string.Empty)))
+			{
+				fake.UnpricedProducts.Add(FakePurchases.ProductOf(id));
 			}
 
 			if (command.Get(KeptKey, string.Empty).Length > 0 || command.Flag(NoRecordsKey))
@@ -73,7 +80,7 @@ internal static partial class DinoTestCommands
 				sales.Purchases.Subscription.SetUnlockForTest(id, BookUnlock.FromBefore);
 			}
 
-			Log($"{FakePurchasesName} ok on paid={paid.Length} owned={fake.OwnedProducts.Count}");
+			Log($"{FakePurchasesName} ok on paid={paid.Length} owned={fake.OwnedProducts.Count} failprices={fake.FailPriceReads} unpriced={fake.UnpricedProducts.Count}");
 		}
 		catch (Exception ex)
 		{

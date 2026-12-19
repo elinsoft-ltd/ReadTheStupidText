@@ -24,6 +24,11 @@ public interface IPurchaseUsage
     /// <summary>Slice 523: replaces the still-queued count with the same <see cref="PurchaseCount.Id"/> by <paramref name="count"/>'s mark, in place; false when none is queued.</summary>
     UsageReplace ReplaceMark(string id, PurchaseMark mark);
 
+    /// <summary>Slice 647 part D: queues <c>prices_shown</c> or <c>prices_recovered</c> (<see cref="UsageEventName"/>) with its closed detail (<see cref="PriceReport"/>); a recorder with no queue (a test's) ignores it.</summary>
+    void RecordPrice(string name, string detail)
+    {
+    }
+
     /// <summary>True once the redemptions already on this device (from before this build counted them) were noted; kept in local preferences, never sent.</summary>
     bool HasCodeBaseline { get; }
 
@@ -59,6 +64,8 @@ public sealed class PurchaseUsage(UsageCounter usage) : IPurchaseUsage
     }
 
     public void NoteMark(PurchaseMark mark) => UsageCounter.TesterFlag.Note(mark); // Slice 623
+
+    public void RecordPrice(string name, string detail) => usage.RecordPriceEvent(name, detail); // Slice 647 part D
 
     public UsageReplace ReplaceMark(string id, PurchaseMark mark)
     {

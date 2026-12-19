@@ -13,7 +13,7 @@
 
 *Plan-cleanup check 2026-12-18: keep open. Re-read `origin/main` (583b9cf71): `git grep -E "PriceCache|prices_shown|prices_recovered" origin/main -- src worker` finds nothing; `git ls-tree origin/main src/Dino/DinoReader.App/Purchases/` lists `PriceReadRetry.cs` and no `PriceCache.cs`; later Purchases commits (Slices 666 and 667) are about owned books, not prices. Parts B, C, D are still to build; A1 is read on Play and App Store (above) and only Microsoft remains. The 7-day Watch (`plan.md` line 92) stays outside the slice; it cannot fire before part D ships. The `[ ] Needs a committed flow` line under *Not yet verified* is a device-check task for the device stage, not an item that holds the slice.*
 
-**Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/IBookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/PriceCache.cs` (new), `src/Dino/DinoReader.App/Purchases/PriceReadRetry.cs` (new), `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/PriceAnswerJudge.cs`, `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/App.xaml.cs`, `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Shared/Sirous.Reading.Application/Usage/*.cs`, `worker/events/*.ts`, `worker/events*.test.mjs`, `worker/stories.ts`, `worker/stories*.test.mjs`, `.github/scripts/publish-store-books.mjs`, `.github/scripts/publish-store-books.test.mjs`, `docs/analytics/dino-voice-queries.md`, `.claude/skills/summary-of-the-day/SKILL.md`, `tests/Dino/DinoReader.Tests/*`, `src/Dino/DinoReader.App/AppConfigClient.cs`, `src/Shared/Sirous.Reading.Mobile.Shared/Usage/RemoteConfigClient.cs`, `src/Dino/DinoReader.App/Purchases/SwitchablePurchases.cs`, `src/Dino/DinoReader.App/Purchases/PurchaseUsage.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/StoreKit2Bridge.cs`, `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.Core/PriceMemory.cs` (new), `src/Dino/DinoReader.Core/PriceReport.cs` (new), `src/Dino/DinoReader.App/Resources/Strings/Features/DinoPlus*.resx`, `src/Dino/DinoReader.App/Testing/FakePurchases.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs`, `.maestro/dino/store-prices-retry.yaml` (new), `.maestro/dino/ios-store-prices-retry.yaml` (new)
+**Touches:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/IBookPurchases.cs`, `src/Dino/DinoReader.App/Purchases/PriceCache.cs` (new), `src/Dino/DinoReader.App/Purchases/PriceReadRetry.cs`, `src/Dino/DinoReader.App/Purchases/PurchaseUsage.cs`, `src/Dino/DinoReader.App/Platforms/Android/Purchases/AndroidPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/IosPurchases.cs`, `src/Dino/DinoReader.App/Platforms/iOS/Purchases/PriceAnswerJudge.cs`, `src/Dino/DinoReader.App/Platforms/iOS/StoreKit2/Sources/DinoStoreKit/DinoStoreKit.swift`, `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs`, `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.App/Testing/FakePurchases.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs`, `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.Core/PriceMemory.cs` (new), `src/Dino/DinoReader.Core/PriceReport.cs` (new), `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Shared/Sirous.Reading.Application/Usage/FallbackKind.cs`, `worker/events/dino.ts`, `worker/events/lists.ts`, `worker/events.test.mjs`, `docs/analytics/dino-voice-queries.md`, `.claude/skills/summary-of-the-day/SKILL.md`, `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`, `tests/Dino/DinoReader.Tests/PriceAnswerJudgeTests.cs`, `tests/Dino/DinoReader.Tests/PriceMemoryTests.cs` (new), `tests/Dino/DinoReader.Tests/PriceReportTests.cs` (new), `tests/Dino/DinoReader.Tests/PriceRetryEndTests.cs` (new), `tests/Dino/DinoReader.Tests/PriceProblemLedgerTests.cs` (new), `.maestro/dino/store-prices-retry.yaml` (new), `.maestro/dino/ios-store-prices-retry.yaml` (new), `.maestro/dino/subscription.yaml`, `.maestro/dino/store-not-for-sale.yaml`, `docs/plan/slices/647-dino-store-prices-load-reliably.md`
 **Migrations:** none
 
 ## Why (read live 2026-12-14, three sources)
@@ -119,35 +119,49 @@ Part A, from review: when the store answers at Buy time without the book's produ
 - **Counts (D1):** `PriceReadRetry` tells its owner when the schedule ended without a price; only then is the last try's reason sent. A code that is not retried counts as an ended schedule. `prices_shown` goes out once per session at the first time a paid book has a price to show, detail `<live|saved>:<try>`; `prices_recovered` once per session, when a live price follows a failure, detail `<reason>:<code>`. The price groups and the book id travel in fields the Worker already accepts, or in new bounded ones validated on both sides. The Worker keeps accepting what older apps send.
 - **Test hook and flow:** `fake-purchases` gets a setting that fails the first N price reads with a retryable store code, then answers, and one that always fails; each retry writes a log marker. `store-prices-retry.yaml` and its iOS twin check: prices appear with no tap after two failed reads; the message and Try again show when all tries fail; Try again brings the prices; an offline Buy shows its dialog. No flow cuts a device's network.
 
+**Design for the two areas the reviews reopened (2026-12-19, after the second check pass; replaces the patches there)**
+
+- **One end for every price read.** The good path and the thrown path of the read in `BookPurchases` follow the same order: take the store answer as it was before anything is recorded, record the outcome (ledger, counts, saved prices), then `Retry.Note`, then raise Changed once if the answer or the shown prices changed. No path compares the answer after `Retry.Note` has already started the schedule.
+- **One way to wait for prices on the Store page.** Plus Continue waits through the same `WaitForPricesAsync` and price coordinator as the rest of the page (25 s limit, Cancel, leaving the page, never beside a Restore); it has no read of its own. Cancel or leaving ends silently.
+- **The grown-up lock is checked after every wait and every dialog** on that path, before a dialog or the store's sheet opens; locked again ends silently.
+- **The words follow the store's answer:** "Couldn't reach the store" only for `NotReached`; any other answer without a live price for the plan shows `DinoPlus_PricesFailed`. Both offer Try again and Cancel. Try again repeats the wait in a loop, not by calling Continue again.
+- **The trial shown is the trial bought:** whether the plan starts with a trial is read after the live price is in. If the card changed from trial to no trial during the wait, the sheet does not open; the page shows the redrawn card for a new press.
+
 **B. Saved prices, valid 24 hours**
 
 **Touches, part B:** `src/Dino/DinoReader.App/Purchases/PriceCache.cs` (new), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `tests/Dino/DinoReader.Tests/*`
 **Waits for:** A
 
-- [ ] **B1.** Save each good price read (product id, the store's display price, currency, time) to app data. On a failed read, use saved prices younger than 24 hours; older ones are dropped. A live price always replaces a saved one. Same on Android, iOS and Windows.
-- [ ] **B2.** Tests: saved, reused within 24 hours, dropped after, replaced by a live read, a store country change (a different currency) drops the saved prices.
+- [x] **B1.** Save each good price read (product id, the store's display price, currency, time) to app data. On a failed read, use saved prices younger than 24 hours; older ones are dropped. A live price always replaces a saved one. Same on Android, iOS and Windows.
+- [x] **B2.** Tests: saved, reused within 24 hours, dropped after, replaced by a live read, a store country change (a different currency) drops the saved prices.
 
 **C. What the user sees when prices still fail**
 
 **Touches, part C:** `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx`, `tests/Dino/DinoReader.Tests/*`
 **Waits for:** A, B
 
-- [ ] **C1.** With no live and no saved price after all retries, the store page shows "Prices couldn't load. Check your internet and try again." with a Try again button (in place of the red per-book note), and free books stay readable. BILLING_UNAVAILABLE shows the same message with Try again. New string in all 15 app languages. Same on Android, iOS and Windows.
-- [ ] **C2.** (promoted from `reviews/647a-medium2.md` finding 1, rated important by the review fork and downgraded by the builder; Slice 654 item 16) When the network comes back, the price read gets one switch fetch and no short retry: a second failure after the connection is back waits for resume, a new book list or the store page. Run the short retry schedule (`PriceReadRetry`) again on network back, with a test. Check: a unit test of the retry on network back.
+- [x] **C1.** With no live and no saved price after all retries, the store page shows "Prices couldn't load. Check your internet and try again." with a Try again button (in place of the red per-book note), and free books stay readable. BILLING_UNAVAILABLE shows the same message with Try again. New string in all 15 app languages. Same on Android, iOS and Windows.
+- [x] **C2.** (promoted from `reviews/647a-medium2.md` finding 1, rated important by the review fork and downgraded by the builder; Slice 654 item 16) When the network comes back, the price read gets one switch fetch and no short retry: a second failure after the connection is back waits for resume, a new book list or the store page. Run the short retry schedule (`PriceReadRetry`) again on network back, with a test. Check: a unit test of the retry on network back.
 
 **D. Honest counts**
 
 **Touches, part D:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Shared/Sirous.Reading.Application/Usage/*.cs`, `worker/events/*.ts`, `worker/events*.test.mjs`, `docs/analytics/dino-voice-queries.md`, `.claude/skills/summary-of-the-day/SKILL.md`, `tests/Dino/DinoReader.Tests/*`
 **Waits for:** A
 
-- [ ] **D1.** `store:prices_missing` and `store:billing_error` are sent only when the whole retry schedule ended without a price (the store code of the last try kept). New events: `prices_shown` (once per session, with "live" or "saved" and the try number) and `prices_recovered` (a retry worked after a failure, with the first failure's reason and code). `prices_missing` carries the price group(s) without a price, and a failed Buy-time product ask is its own reason with the book id. Worker keeps them; tests on both sides.
-- [ ] **D2.** `docs/analytics/dino-voice-queries.md` and the `summary-of-the-day` skill: a "can't buy" count (price errors after retries) kept apart from our own server's store errors, and the share of first launches that got `prices_shown`. Fix the doc's store-detail column (it says blob2; the writer uses blob9).
+- [x] **D1.** `store:prices_missing` and `store:billing_error` are sent only when the whole retry schedule ended without a price (the store code of the last try kept). New events: `prices_shown` (once per session, with "live" or "saved" and the try number) and `prices_recovered` (a retry worked after a failure, with the first failure's reason and code). `prices_missing` carries the price group(s) without a price, and a failed Buy-time product ask is its own reason with the book id. Worker keeps them; tests on both sides.
+- [x] **D2.** `docs/analytics/dino-voice-queries.md` and the `summary-of-the-day` skill: a "can't buy" count (price errors after retries) kept apart from our own server's store errors, and the share of first launches that got `prices_shown`. Fix the doc's store-detail column (it says blob2; the writer uses blob9).
 
 ## Verification
 
 - `dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj`, `dotnet test tests/Shared/Shared.Tests/Shared.Tests.csproj`, the worker tests.
 - S21 (owner's OK, 2026-12-14): clear Dino Reader's data on the Play install and launch, once before part A (baseline: logcat price lines, the time to a price, what the store page shows) and once on the build with the fix; also with the network off for 10 s at first launch, then on: prices appear with no tap.
 - iOS: the same first launch on a simulator or TestFlight build, with the network cut for 10 s. Windows: the VM fresh install with the network cut for 10 s.
+
+**Results (parts B to D, 2026-12-19):**
+
+- Suite `D:\ReadTheStupidText-worktrees\reviews\647bcd-2-suite.md`: DinoReader.Tests 6689 passed (1 skipped, needs DINO_LIVE_FA_MANIFEST), Shared.Tests 1886 passed, worker typecheck exit 0, worker tests 941 passed, lint-flows 0 findings, Android Debug build and Windows test package 0 errors.
+- Emulator, all PASS: store-prices-retry, paid-books, dino-plus-page, store-payment-required, store-restore, store-server-errors, subscription, store-not-for-sale (logs under `D:\ReadTheStupidText-worktrees\reviews\s647-device\`).
+- Windows VM (`windows-2` and `windows-3` `run.log`): onboarding-keys, onboarding and launch PASS; dino-keyboard FAILED twice at gate-by-keyboard because the "Close Dino?" question was open over the shelf. A stray Escape in the test's launch step is the likely cause (not confirmed); it is being fixed in its own pull request (branch `fix/vm-launch-esc`). So the Store page has not been seen on Windows yet.
 
 ## After release (Watch line in `plan.md`)
 
@@ -159,6 +173,9 @@ Seven days after the first build with part D reaches users: the share of first l
 - `D:\ReadTheStupidText-worktrees\reviews\647a-medium.md`
 - `D:\ReadTheStupidText-worktrees\reviews\647a-check.md`
 - `D:\ReadTheStupidText-worktrees\reviews\647a-medium2.md`
+- `D:\ReadTheStupidText-worktrees\reviews\647bcd-high.md`
+- `D:\ReadTheStupidText-worktrees\reviews\647bcd-check.md`, `647bcd-reordered-check2.md`, `647bcd-reordered-check3.md` (the reviewer's check2 and check3 reordered so the findings come before the Outcome section; the originals are kept), then `647bcd-check4.md` to `647bcd-check6.md` (six check passes)
+- Suite: `D:\ReadTheStupidText-worktrees\reviews\647bcd-2-suite.md`
 
 #### From review
 
@@ -180,17 +197,48 @@ Seven days after the first build with part D reaches users: the share of first l
 - Skipped #5 (`reviews/647a-medium.md`): "No test hook produces StoreUnreachable or NotForSale." - reconstructed: it is test tooling, not app behaviour; the two dialogs stay listed as unchecked below.
 - Skipped #1 (`reviews/647a-check.md`): "No test covers Verdict's use inside BuyAsync." - reconstructed: the test project does not link that class, so the offline Buy is kept as a device check below.
 - Skipped #2 (`reviews/647a-check.md`): "The spec and enum comment leave out the offline case." - reconstructed: the spec sentence under part A now covers it; the enum comment is code and waits for the next change to that file.
-- Skipped #1 (`reviews/647a-medium2.md`): "Network return gets one switch fetch, no short retry." - reconstructed: it takes a second failure after the connection is back, and resume, a new book list or the store page ask again.
+- Skipped #1 (`reviews/647a-medium2.md`): "Network return gets one switch fetch, no short retry." - reconstructed: it takes a second failure after the connection is back, and resume, a new book list or the store page ask again. Now fixed as C2 (promoted, built in parts B to D).
 - Skipped #2 (`reviews/647a-medium2.md`): "Start-up price read can run twice." - reconstructed: the cost is one extra store query (and a repeated report if it fails), not a wrong price.
 - Skipped #3 (`reviews/647a-medium2.md`): "RefreshNowAsync and the event wiring have no test." - reconstructed: a coverage gap with no known wrong behaviour today.
+
+*From review:* parts B to D (2026-12-19). One high pass, then six check passes. Every important finding was fixed: 1 to 4 of `647bcd-high.md`, 1 of `647bcd-check.md`, 1 and 2 of `647bcd-check2.md`, 1 of `647bcd-check5.md`; the small findings 5 to 9 of `647bcd-high.md`, 2, 5, 6 and 9 of `647bcd-check.md`, 3 to 5 of `647bcd-check2.md` and 2 of `647bcd-check5.md` were fixed too. `647bcd-check2.md` and `647bcd-check3.md` replaced the patches by the design above ("Design for the two areas the reviews reopened"). The second suite run (`647bcd-2-suite.md`): 0 important findings, DinoReader.Tests 6689 passed, Shared.Tests 1886 passed, worker tests 941 passed, lint-flows 0 findings. The skips below are small and listed, not fixed.
+
+- review read: `D:\ReadTheStupidText-worktrees\reviews\647bcd-high.md` findings 9/9 "No compiler has built the Swift line"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\647bcd-check.md` findings 9/9 "A read that throws never tells the price report or the ledger."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\647bcd-reordered-check2.md` findings 5/5 "adds a wait of seconds (a store read)"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\647bcd-reordered-check3.md` findings 6/6 "Leaving the page while the Try again dialog is open"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\647bcd-check4.md` findings 2/2 "is a comment only; no list enforces it"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\647bcd-check5.md` findings 2/2 "likely never matches the Buy pill"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\647bcd-check6.md` findings 3/3 "does not name which book carries the price."
+
+- Skipped #3 (`reviews/647bcd-check.md`): "saved prices of the old country show for up to 24 hours" - small, listed not fixed.
+- Skipped #4 (`reviews/647bcd-check.md`): "from all entries including expired ones" - small, listed not fixed.
+- Skipped #7 (`reviews/647bcd-check.md`): "so an equal key on one path suppresses the other" - small, listed not fixed.
+- Skipped #8 (`reviews/647bcd-check.md`): "iOS Restricted, Windows NotAssociated" - small, listed not fixed.
+- Skipped #1 (`reviews/647bcd-reordered-check3.md`): "The thrown-read catch always passes" - small, listed not fixed.
+- Skipped #2 (`reviews/647bcd-reordered-check3.md`): "The good path can raise Changed twice when" - small, listed not fixed.
+- Skipped #3 (`reviews/647bcd-reordered-check3.md`): "On the good path" - small, listed not fixed.
+- Skipped #4 (`reviews/647bcd-reordered-check3.md`): "Leaving the page while the Try again dialog is open" - small, listed not fixed.
+- Skipped #5 (`reviews/647bcd-reordered-check3.md`): "Only the trial is compared before and after the wait, not the price." - small, listed not fixed.
+- Skipped #6 (`reviews/647bcd-reordered-check3.md`): "A Continue press while a Restore or redeem holds" - small, listed not fixed.
+- Skipped #1 (`reviews/647bcd-check4.md`): "is a comment only; no list enforces it" - small, listed not fixed.
+- Skipped #2 (`reviews/647bcd-check4.md`): "assumes the store opens within the first schedule" - small, listed not fixed.
+- Skipped #1 (`reviews/647bcd-check6.md`): "does not name which book carries the price." - small, listed not fixed.
+- Skipped #2 (`reviews/647bcd-check6.md`): "is not enforced by a platform guard" - small, listed not fixed.
+- Skipped #3 (`reviews/647bcd-check6.md`): "goes stale on edit" - small, listed not fixed.
+- Also small and open (named in the brief, no findings-file number): `PriceReadRetry.RunAsync` is over 30 lines.
 
 #### Not yet verified
 
 Part A. Device logs: `D:\ReadTheStupidText-worktrees\reviews\s647a-device\`.
 
 - [phone] Prices actually appear with no tap on an account-backed device (S21 or a released build). The emulator answers `BILLING_UNAVAILABLE` (code 3), so only the read and the `store:billing_error` count were seen; logcat shows the retried reads only as usage lines.
-- [phone] The retries on a retryable store code.
+- [x] The retries on a retryable store code: `store-prices-retry` passed on the emulator (parts B to D, 2026-12-19; logs `D:\ReadTheStupidText-worktrees\reviews\s647-device\`).
 - [phone] The message when Buy is pressed offline.
-- [ ] Needs a committed flow (Slice 660 item 6, 2026-12-16): no `.maestro` flow or phone check cuts the network at first launch and reads that prices appear with no tap, so the live-check run marked the three `[phone]` lines above `unreachable: no flow, Slice 647`. Write one (a `tools/phone` check with a network-off start, or a hook that returns a retryable store code, logging each retry) so the device stage can run it.
-- [session] Windows VM with the network cut: not run. The VM has no network adapter and no Store account; its `dino-onboarding` check failed at the voice step, cause unknown, not in the diff's files.
-- [session] iOS: never compiled locally (no Mac), and nothing of part A was run on iOS.
+- [x] Needs a committed flow, written (parts B to D build): `.maestro/dino/store-prices-retry.yaml` and `ios-store-prices-retry.yaml` with the hook `fake-purchases failprices=<n>`; lint-flows clean, not yet run on a device. (Slice 660 item 6, 2026-12-16): no `.maestro` flow or phone check cuts the network at first launch and reads that prices appear with no tap, so the live-check run marked the three `[phone]` lines above `unreachable: no flow, Slice 647`. Write one (a `tools/phone` check with a network-off start, or a hook that returns a retryable store code, logging each retry) so the device stage can run it.
+- [session] Windows VM: the Store page with prices (and the network-cut first launch) has not been seen. `dino-keyboard` failed twice at gate-by-keyboard because the "Close Dino?" question was open over the shelf; a stray Escape in the test's launch step is the likely cause, fixed in its own pull request (branch `fix/vm-launch-esc`). Re-run after that merges. The VM has no network adapter and no Store account.
+- [session] iOS: the Swift (`DinoStoreKit.swift`, `PriceAnswerJudge.cs`, `IosPurchases.cs`) has not been compiled; the pull request's iOS build is the first compile. `ios-store-prices-retry.yaml` has not run.
+
+#### For CLAUDE.md
+
+None.

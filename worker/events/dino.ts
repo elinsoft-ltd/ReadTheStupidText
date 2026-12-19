@@ -3,7 +3,8 @@
 
 import { STORY_ID_PATTERN } from "../download-keys.mjs";
 import {
-  AUDIO_PACK_OUTCOMES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_REASONS, FALLBACK_STORE_CODE_DETAIL,
+  AUDIO_PACK_OUTCOMES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_GROUPS_REASON, FALLBACK_GROUP_PATTERN, FALLBACK_REASONS, FALLBACK_STORE_AREA, FALLBACK_STORE_BOOK_REASON, FALLBACK_STORE_CODE_DETAIL,
+  PRICES_MAX_CODE, PRICES_MAX_TRY, PRICES_SHOWN_SOURCES,
   INSTALL_AGES, INTRO_ACTIONS, INTRO_ENDS, INTRO_STARTS, INTRO_STEPS, LAUNCH_NUMBERS, LISTEN_NUMBERS, MAX_COUNT, MAX_SECONDS, MAX_SEQ, MAX_SINCE_LAUNCH, MIN_SAMPLE_RATE,
   NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_OUTCOMES, PAGE_BUCKETS,
   PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
@@ -70,8 +71,26 @@ const PREMADE_AUDIO_DETAIL_PREFIX = "premade_audio:";
 // A fallback count's detail is "<area>:<reason>", like "premade_audio:partial" (Slice 273): both halves come from closed lists.
 const fallbackDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
-  if (parts.length === 3) return parts[0] === FALLBACK_BOOK_AREA && oneOf(FALLBACK_BOOK_REASONS, parts[1]) && matches(STORY_ID_PATTERN, parts[2]);
+  if (parts.length === 3) return storeThirdPart(parts) || (parts[0] === FALLBACK_BOOK_AREA && oneOf(FALLBACK_BOOK_REASONS, parts[1]) && matches(STORY_ID_PATTERN, parts[2]));
   return parts.length === 2 && oneOf(FALLBACK_AREAS, parts[0]) && oneOf(FALLBACK_REASONS, parts[1]);
+};
+
+// Slice 647: the two store reasons with a third part (the price groups without a price, the book whose own product could not be asked).
+const storeThirdPart = (parts: readonly string[]): boolean =>
+  parts[0] === FALLBACK_STORE_AREA && (
+    (parts[1] === FALLBACK_GROUPS_REASON && matches(FALLBACK_GROUP_PATTERN, parts[2])) ||
+    (parts[1] === FALLBACK_STORE_BOOK_REASON && matches(STORY_ID_PATTERN, parts[2])));
+
+// Slice 647: "<live|saved>:<try>" and "<reason>:<code>", every part on a closed list or a bounded whole number.
+const wholeNumber = (text: string | undefined, min: number, max: number): boolean =>
+  typeof text === "string" && /^-?\d{1,7}$/.test(text) && Number(text) >= min && Number(text) <= max && String(Number(text)) === text;
+const pricesShownDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(PRICES_SHOWN_SOURCES, parts[0]) && wholeNumber(parts[1], 1, PRICES_MAX_TRY);
+};
+const pricesRecoveredDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 2 && oneOf(FALLBACK_REASONS, parts[0]) && wholeNumber(parts[1], NO_COUNT, PRICES_MAX_CODE);
 };
 
 // Slice 458: a store notification's detail is "<platform>.<kind>.<offer>" (the lists are in lists.ts).
@@ -154,6 +173,10 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   fallback: { sources: [...BOOK_SOURCES, NO_BOOK], detail: fallbackDetail, counts: true, deviceCountDetail: FALLBACK_STORE_CODE_DETAIL }, // Slice 565: deviceCount is the store code of store:billing_error only
   // Slice 455: a buy, restore or code outcome (what.outcome[.offer]); a book's count names the book (shelf), every other one names none.
   purchase: { sources: [SHELF_SOURCE, NO_BOOK], detail: purchaseDetail, sourceOf: purchaseSource },
+  // Slice 647: the store's price read. prices_shown: the first time a paid book had a price to show in the session ("live:2": a read, the 2nd try; "saved:1": the saved price, nothing was read in time);
+  // prices_recovered: a live price after a failure ("billing_error:12": the first failure's reason and store code). Once per session each, about no book.
+  prices_shown: { sources: [NO_BOOK], detail: pricesShownDetail },
+  prices_recovered: { sources: [NO_BOOK], detail: pricesRecoveredDetail },
   // Slice 458: a store's own notification (trial started, renewed, refunded...); written by the Worker only. A subscription row's source is its plan (or none), a book row's is shelf.
   store: { sources: [SHELF_SOURCE, NO_BOOK, ...STORE_PLAN_SOURCES], detail: storeDetail, serverOnly: true },
   // Slice 352: where the app was and what was pressed; all about no book, closed lists only.

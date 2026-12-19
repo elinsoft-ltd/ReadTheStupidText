@@ -268,6 +268,9 @@ public static class FallbackReason
     /// <summary>Dino Reader: one store book from a backup could not be applied. Names the store book.</summary>
     public const string BackupBookUnapplied = "backup_book_unapplied";
 
+    /// <summary>Slice 647 (area "store"): a paid book's Buy asked the store for the book's own product and the ask failed (the book id ends the detail); the book offers Try again.</summary>
+    public const string BuyAskFailed = "buy_ask_failed";
+
     /// <summary>Read The Stupid Text (area "translation"): the text's language could not be detected, so no translation is offered.</summary>
     public const string LanguageDetectFailed = "language_detect_failed";
 
@@ -393,7 +396,7 @@ public static class FallbackReason
         QuickUpgradeFailed, PushConfigFailed, BackgroundFailed,
         StoryIdMismatch, StoryEmpty, StoryInvalid, StoryNewerVersion, StoryNoPages, StoryMissingFields, StoryListingCleanupFailed,
         ShelfRebuildTimeout, ShelfRebuildCancelled, ShelfRebuildIo, ShelfRebuildLayout, ShelfRebuildLibrary, ShelfRebuildOther,
-        OwnBooksCleanupFailed, OwnBookDeleteFailed, BackupBookUnapplied,
+        OwnBooksCleanupFailed, OwnBookDeleteFailed, BackupBookUnapplied, BuyAskFailed,
     ];
 }
 
