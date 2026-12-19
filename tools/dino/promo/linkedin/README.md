@@ -28,8 +28,8 @@ Each film folder holds `index.html` (the root, voices and effects), `composition
 (pictures, the app's clips, fonts, effects), `SPEC.md` (the shot list), `REVIEW.md` (the last review) and `POST.md`
 (the post text the user posts themselves).
 
-- Voices are the app's own pre-made clips, copied from `content/dino/<book>/audio/<lang>/` (Git LFS: read them with
-  `git lfs smudge < <pointer file> > <out>`; the clip for a sentence is in that folder's `manifest.json`).
+- Voices are the app's own pre-made clips, copied from `content/dino/<book>/audio/<lang>/` (fetch them with
+  `node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/<book>/audio/<lang>/**"`; the clip for a sentence is in that folder's `manifest.json`).
 - Pictures come from `content/dino/<book>/high-res/` (LFS too), scaled to 1080 px wide.
 - Screens are real: the store screenshots in `docs/store-listings/screenshots/dino/` (made by
   `tools/emulator/store-screenshots.ps1`) or an emulator `screenrecord` of the Debug app.

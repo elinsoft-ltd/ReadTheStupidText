@@ -104,7 +104,8 @@ public sealed class ListenTrackTests : IDisposable
 
         File.WriteAllText(Path.Combine(_root, "a.m4a"), "version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n");
         InvalidOperationException pointer = Assert.Throws<InvalidOperationException>(() => AudioPacks.ClipsByIndex(_root, "en"));
-        Assert.Contains("LFS", pointer.Message);
+        Assert.Contains("is a pointer, not the file", pointer.Message);
+        Assert.Contains("content.mjs pull --dir content/dino --include", pointer.Message);
 
         WriteManifest("en", Entry(0, "../a.m4a"));
         Assert.Throws<InvalidOperationException>(() => AudioPacks.ClipsByIndex(_root, "en")); // a path, not a plain name

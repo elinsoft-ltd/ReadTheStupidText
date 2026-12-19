@@ -940,7 +940,8 @@ class MainTests(Base):
         with contextlib.redirect_stderr(err):
             code = generate.main(["--sentences", sentences, "--cast", cast, "--out", self.tmp, "--format", "wav", "--dry-run"])
         self.assertEqual(generate.EXIT_ERRORS, code)
-        self.assertIn("git lfs pull", err.getvalue())
+        self.assertIn("node tools/dino/content/content.mjs pull --dir content/dino --include", err.getvalue())
+        self.assertNotIn("git lfs", err.getvalue())
 
     def test_a_bad_spoken_line_ends_with_the_error_code_and_a_message_not_a_traceback(self):
         sentences, cast = self.files()
@@ -1662,6 +1663,54 @@ class MainVersionTests(unittest.TestCase):
 
     def test_a_missing_origin_main_raises_with_gits_message(self):
         with self.assertRaisesRegex(ValueError, "git ls-tree origin/main .*fatal"):
+            render_all.main_version("a")
+
+
+class MainVersionFromTheCloneTests(unittest.TestCase):
+    """Slice 675 part D: origin/main no longer tracks content/dino, so the version comes from the clone at the commit content.lock names."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.repo = folder.name
+        self.clone = os.path.join(self.repo, "content", "dino")
+        self.git(self.clone, "init", "-q", create=True)
+        pathlib.Path(self.clone, "a").mkdir()
+        pathlib.Path(self.clone, "a", render_all.BOOK_FILE).write_bytes(b'{\r\n  "version": 7\r\n}\r\n')
+        self.commit_in(self.clone, "a")
+        self.pin = self.git(self.clone, "rev-parse", "HEAD").strip()
+        pathlib.Path(self.repo, ".gitignore").write_text("content/dino/\n", encoding="utf8")
+        pathlib.Path(self.repo, "content.lock").write_text(self.pin + "\n" + "0" * 64 + "\n", encoding="utf8")
+        self.git(self.repo, "init", "-q")
+        self.commit_in(self.repo, "pin")
+        self.git(self.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+        for target, value in (("REPO_ROOT", self.repo),):
+            patcher = unittest.mock.patch.object(render_all, target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = unittest.mock.patch.object(generate, "CONTENT_ROOT", self.clone)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def git(self, cwd, *arguments, create=False):
+        if create:
+            os.makedirs(cwd, exist_ok=True)
+        return subprocess.run(["git", *arguments], cwd=cwd, check=True, capture_output=True, encoding="utf8").stdout
+
+    def commit_in(self, cwd, message):
+        self.git(cwd, "add", ".")
+        self.git(cwd, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "--no-verify", "-m", message)
+
+    def test_the_version_is_read_from_the_clone_at_the_pin(self):
+        pathlib.Path(self.clone, "a", render_all.BOOK_FILE).write_text('{\n  "version": 9\n}\n', encoding="utf8")  # an edit after the pin does not count
+        self.assertEqual(7, render_all.main_version("a"))
+
+    def test_a_book_not_in_the_pinned_commit_is_new(self):
+        self.assertIsNone(render_all.main_version("new-book"))
+
+    def test_a_folder_that_is_not_a_pulled_clone_raises_naming_the_pull_command(self):
+        shutil.rmtree(os.path.join(self.clone, ".git"), onerror=lambda function, path, _: (os.chmod(path, 0o700), function(path)))
+        with self.assertRaisesRegex(ValueError, "content.mjs pull --dir content/dino"):
             render_all.main_version("a")
 
 

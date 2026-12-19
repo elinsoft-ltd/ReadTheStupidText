@@ -85,7 +85,7 @@ public class StoreFilterTests
     [Fact]
     public void EveryBookJsonRange_FitsExactlyOneBand()
     {
-        string[] files = Directory.GetFiles(Path.Combine(StarterBuilder.RepoRoot(), "content", "dino"), "book.json", SearchOption.AllDirectories);
+        string[] files = Directory.GetFiles(Books.RequireContentRoot(), "book.json", SearchOption.AllDirectories);
         Assert.NotEmpty(files);
         foreach (string file in files)
         {

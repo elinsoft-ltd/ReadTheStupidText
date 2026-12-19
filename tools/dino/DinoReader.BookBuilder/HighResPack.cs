@@ -87,7 +87,7 @@ internal static class HighResPack
     /// <summary>The problem when a book's high-res set is complete in git but not pulled (a pointer where a picture must be packed); null otherwise. Publishing must fail on it, never ship standard only.</summary>
     public static string? UnpulledProblem(BookFolder book) =>
         Find(book) is { HasPointers: true }
-            ? $"{book.Stem} has a complete high-res/ folder but its pictures are Git LFS pointers (run: git lfs pull --include \"content/dino/{book.Stem}/high-res/**\" --exclude \"\"); not built, so no book is published without its high-res pack"
+            ? $"{book.Stem} has a complete high-res/ folder but its pictures are pointers, not the files (run: {ContentHints.Pull($"content/dino/{book.Stem}/high-res/**")}); not built, so no book is published without its high-res pack"
             : null;
 
     /// <summary>The publish gate's picture check (<see cref="StoreValidation.ProblemsByBook"/>): problems of a complete, pulled set; none for no set or an unpulled one (<see cref="UnpulledProblem"/> names that). Never throws: an unreadable file is a problem of that book alone.</summary>
