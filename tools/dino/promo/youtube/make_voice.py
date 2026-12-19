@@ -28,6 +28,7 @@ from adapter_gemini import Gemini  # noqa: E402
 
 VOICE_FOLDER = os.path.join(HERE, "voice")
 CAST_NAME = "audio-cast.json"
+CONTENT_ROOT = os.path.join(REPO_ROOT, "content", "dino")  # the pulled private content store; the tests point it at fixtures/content
 EXIT_OK = 0
 EXIT_FAILED = 1
 EXIT_NO_KEY = 3  # as premade-audio's run_common.EXIT_NO_KEY
@@ -46,7 +47,7 @@ DELIVERY_ERRORS = (OSError, KeyError, ValueError)  # no audio-cast.json, no narr
 
 def narrator_delivery(book, language, content_root=None):
     """(voice, style) of the book's narrator for the language: the cast style plus that language's accent line."""
-    root = content_root or os.path.join(REPO_ROOT, "content", "dino")
+    root = content_root or CONTENT_ROOT
     with open(os.path.join(root, book, CAST_NAME), encoding="utf8") as f:
         narrator = json.load(f)["narrator"]
     accent = audio_cast.ACCENTS.get(language)

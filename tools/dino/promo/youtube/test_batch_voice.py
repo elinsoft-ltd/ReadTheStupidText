@@ -12,6 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import batch_voice  # noqa: E402
 from adapter_base import HttpError  # noqa: E402
 
+batch_voice.make_voice.CONTENT_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "content")  # no book files in CI
+
 LINES = [
     {"language": "en", "key": "grown-ups", "text": "Grown-ups: more stories.", "book": None},
     {"language": "fa", "key": "title-lion-and-mouse", "text": "x", "book": "lion-and-mouse"},
