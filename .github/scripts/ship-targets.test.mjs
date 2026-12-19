@@ -857,6 +857,27 @@ test('dino-store.yml runs for every new book pin and workflow_dispatch, and has 
     assert.doesNotMatch(text, /content-changed/);
 });
 
+// Slice 675: the books are not in the checkout, so a step that reads content/dino before the job's first fetch fails (2026-12-19: "Read the live store state" ran first and no book could reach the store).
+const READS_BOOKS = /publish-store-books\.mjs|DinoReader\.BookBuilder|DinoReader\.Tests|store-products\.mjs|check-public-name\.mjs|compare-live-store\.mjs/;
+
+const runStepsOf = (job) => job.split(/\n(?= {6}- )/).slice(1).map((step) => step.split('\n').filter((line) => !line.trim().startsWith('#')).join('\n'));
+
+test('no workflow job reads the books before it has fetched them', () => {
+    let checked = 0;
+    for (const file of readdirSync(WORKFLOWS_DIR).filter((name) => name.endsWith('.yml'))) {
+        const text = readFileSync(`${WORKFLOWS_DIR}${file}`, 'utf8').replaceAll('\r\n', '\n');
+        for (const job of text.split(/\n(?= {2}[\w-]+:\n)/)) {
+            const steps = runStepsOf(job);
+            const fetched = steps.findIndex((step) => step.includes('uses: ./.github/actions/dino-content'));
+            if (fetched < 0) continue;
+            checked += 1;
+            const early = steps.slice(0, fetched).find((step) => READS_BOOKS.test(step));
+            assert.equal(early, undefined, `${file}: this step reads the books before the fetch:\n${early}`);
+        }
+    }
+    assert.ok(checked >= 5, `only ${checked} jobs fetch the books`);
+});
+
 test('dino-store.yml push paths cover every path of the dinostore group (one source of truth) plus its own extras', () => {
     const paths = pushPathsOf('dino-store.yml');
     const probe = (entry) => (entry.endsWith('/') ? `${entry}sub/file.x` : entry);

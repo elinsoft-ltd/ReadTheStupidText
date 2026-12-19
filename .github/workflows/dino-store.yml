@@ -71,10 +71,6 @@ jobs:
       # Slice 239: no test suite runs for a store-only change, so the checks live in this job: `build --live` validates each store book (its book.json kind included) before it builds it:
       # an invalid book is skipped and named, the valid ones are still built and uploaded, and the job fails at the end.
 
-      # The live store's version, content hash and highest package of every story, so the build can version a changed book above everything in the bucket (no stamp needed).
-      - name: Read the live store state
-        run: node .github/scripts/publish-store-books.mjs --live-state "$RUNNER_TEMP/live-store.json"
-
       # Slices 272 and 277: a book reaches the store only with complete audio: a pack in every language, a clip for every sentence the app reads, no stale or empty clip (manifests and clip sizes only, no clip is downloaded;
       # the same check the pull request runs in tools-selftests.yml). A book with a gap, or none in the verdict file audio-verdict.json, builds no pack and uploads nothing (build --live skips it, publish-store-books.mjs refuses it),
       # the other books still go, and the "Fail when audio is incomplete" step fails the job at the end.
@@ -104,6 +100,11 @@ jobs:
             status=fetch
           fi
           echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      # The live store's version, content hash and highest package of every story, so the build can version a changed book above everything in the bucket (no stamp needed).
+      # Slice 675: it lists the books in content/dino, so it comes after the first fetch; it stays after the audio check too, so a failed fetch is named by the status above and not by a missing folder here.
+      - name: Read the live store state
+        run: node .github/scripts/publish-store-books.mjs --live-state "$RUNNER_TEMP/live-store.json"
 
       # Slice 265: only the audio packs the live store lacks are built: `--audio-behind` lists
       # `<book> <language>` pairs, the clips of all pairs are fetched from the content store in the one pull below and packed before `build` so meta.json lists the pack.
