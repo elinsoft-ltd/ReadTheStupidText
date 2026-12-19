@@ -51,7 +51,9 @@ onFlowComplete:
     when:
       platform: iOS
     commands:
-      - openLink: "dino-test://fake-purchases?mode=on&paid=gingerbread-man,three-little-pigs&price=$0.99&buy=ok"
+      # Only Three Little Pigs is sold here (Android sells Gingerbread too): the simulator finishes a real store read first, which locks Good Enough and The Tortoise and the Hare (both sold in the live list) off the shelf,
+      # so with Gingerbread sold as well the shelf was empty (run 50516580753). The price is a bare number, as in the ios-store flows.
+      - openLink: "dino-test://fake-purchases?mode=on&paid=three-little-pigs&price=0.99&buy=ok"
       - tapOn:
           text: Open
           optional: true
@@ -67,8 +69,9 @@ onFlowComplete:
             - tapOn:
                 text: Open
                 optional: true
+# The shelf is up with a free test book: Good Enough on Android, The Gingerbread Man on iOS (see above).
 - extendedWaitUntil:
-    visible: "Good Enough"
+    visible: ".*(Good Enough|The Gingerbread Man).*"
     timeout: 60000
 - runFlow:
     when:
@@ -103,7 +106,8 @@ onFlowComplete:
 # Not subscribed and paid: the Buy button with the store's price, and the Dino Plus button.
 - assertVisible:
     id: StoreRowBuy
-- assertVisible: "Buy · .*0\\.99"
+# Android reads the button's text ("Buy · $0.99"); on iOS the element can be the button's spoken name ("Buy The Three Little Pigs for 0.99").
+- assertVisible: "Buy .*0\\.99"
 - assertVisible:
     id: StoreBookPlus
 - assertVisible: "Every book with Dino Plus.*"
