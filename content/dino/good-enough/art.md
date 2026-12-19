@@ -140,13 +140,13 @@ The user, 2026-11-14, after the full set was reported: "do it. finish the work".
 | 1 | high-res/1.jpg | 3268403 | 2026-11-13 evening set |
 | 2 | high-res/2.jpg | 3039291 | 2026-11-13 evening set |
 | 3 | high-res/3.jpg | 3196433 | 2026-11-14 new composition, line-up pasted, stadium in words |
-| 4 | high-res/4.jpg | 3160274 | 2026-11-13, the user's "OK" at 20:18 |
-| 5 | high-res/5.jpg | 3027137 | 2026-11-13, the user's "OK" at 20:18 |
+| 4 | high-res/4.jpg | 567906 | redrawn 2026-12-18 at the owner's ask (friends too big); accepted 2026-12-19, the owner's "good enough pictures are ok." on the second-review page; was: 2026-11-13, the user's "OK" at 20:18 |
+| 5 | high-res/5.jpg | 617517 | redrawn 2026-12-18 at the owner's ask (friends too big); accepted 2026-12-19, the owner's "good enough pictures are ok." on the second-review page; was: 2026-11-13, the user's "OK" at 20:18 |
 | 6 | high-res/6.jpg | 2851391 | 2026-11-13 evening set |
 | 7 | high-res/7.jpg | 2828174 | 2026-11-13 evening set |
 | 8 | high-res/8.jpg | 2538116 | 2026-11-14 round 2; passed review once background fans no longer had to match sheets |
 | 9 | high-res/9.jpg | 2546816 | 2026-11-14 round 2, passed review |
-| 10 | high-res/10.jpg | 2468832 | 2026-11-13 evening set |
+| 10 | high-res/10.jpg | 644483 | redrawn 2026-12-18 at the owner's ask (friends too big); accepted 2026-12-19, the owner's "good enough pictures are ok." on the second-review page; was: 2026-11-13 evening set |
 | 11 | high-res/11.jpg | 2899707 | 2026-11-13 evening set |
 | back-cover | high-res/back-cover.jpg | 2395946 | 2026-11-13 |
 
@@ -159,3 +159,11 @@ The earlier cover is superseded: the book got a new front cover with the title "
 - Idea 3: **(accepted)** late afternoon golden light.
 
 **Accepted by the owner 2026-12-11: picked idea 3 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Starter book: restamped (`stamp`) and the starter `.dino` rebuilt.
+
+## Owner's second review redraws (2026-12-18)
+
+The owner's second review: Carrot and his friends are small animals but were drawn far too big. Pages 4, 5 and 10 redrawn in ChatGPT (chatgpt-draw), high-res copies by Real-ESRGAN x4plus, then prepared. No other picture changed. Accepted by the owner 2026-12-19: "good enough pictures are ok." and then "good enough is approved." (the approval to ship).
+
+- Page 4, owner: "they should be small relative to the others not this big!" Try 1 passed: Carrot and Hazelnut stand small on the aisle steps beside the bear, elephant, fox and kangaroo (the fans 2 to 3 times their height); all above the 73% line.
+- Page 5, owner: "they should be small to wiggel through tall legs not this big and not where no one else is". Try 1 failed the line check (Carrot's and Hazelnut's feet and the bear's foot crossed the 73% line). Try 2 passed: the friends squeeze between the bear and the fox in a packed cheering crowd; all above the line.
+- Page 10, owner: "they should be smaller than the players". Try 1 passed: the friends reach about waist height of the cat players on the centre circle; the stands are full of surprised cats; all above the line.

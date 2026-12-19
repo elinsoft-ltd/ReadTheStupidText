@@ -11,6 +11,9 @@
      "as": "<character name>",                                  // optional, only when speaker is null: speak the narration piece in that character's voice, style and direction (a chorus the dump tags as narration)
      "direction": "<direction, applies in every language>",
      "say": "<text Gemini reads instead>", "lang": "fa"}       // say is language-specific, so it needs lang
+  ],
+  "spoken": [                                                   // optional (Slice 688): the book's spoken title, ending and "now, the story" lines, which are not sentences
+    {"kind": "title", "lang": "fa", "say": "<text Gemini reads instead>"}   // kind: title, ending or nowStory; a say is the whole sentence, one per kind and language
   ]
 }
 
@@ -29,7 +32,7 @@ import json
 import re
 import unicodedata
 
-from clip_manifest import text_hash
+from clip_manifest import SPOKEN_KINDS, text_hash
 
 CAST_VERSION = 1
 HASH_KEY = re.compile(r"^[0-9a-f]{64}$")
@@ -89,6 +92,8 @@ class AudioCast:
         self.lines = data.get("lines") or []
         for position, entry in enumerate(self.lines):
             self.check_line_entry(position, entry)
+        self.spoken = data.get("spoken") or []
+        self.check_spoken_entries()
         self.language = None  # set by check(); decides the accent line
         self.bound = None  # dump piece index -> {"direction": ..., "say": ...}; None until check() binds the entries to a dump
 
@@ -117,6 +122,22 @@ class AudioCast:
             raise CastError(problem)
         if "say" in entry and (not isinstance(entry.get("lang"), str) or not LANGUAGE_CODE.match(entry["lang"])):
             raise CastError(problem + " (lang is a lower-case code such as fa)")
+
+    def check_spoken_entries(self):
+        """Slice 688: each `spoken` entry is {kind, lang, say} with a known kind, a lower-case lang and a non-empty say; a kind may be set once per language."""
+        if not isinstance(self.spoken, list):
+            raise CastError(f"{self.path}: spoken must be a list of {{kind, lang, say}} objects")
+        seen = set()
+        for position, entry in enumerate(self.spoken):
+            problem = f"{self.path}: spoken[{position}] must be an object with a kind (one of {', '.join(SPOKEN_KINDS)}), a lower-case lang such as fa and a non-empty say"
+            if not isinstance(entry, dict) or entry.get("kind") not in SPOKEN_KINDS or not isinstance(entry.get("lang"), str) or not LANGUAGE_CODE.match(entry["lang"]):
+                raise CastError(problem)
+            if not isinstance(entry.get("say"), str) or not normalize_say(entry["say"]):
+                raise CastError(problem)
+            key = (entry["kind"], entry["lang"])
+            if key in seen:
+                raise CastError(f"{self.path}: spoken[{position}] sets {entry['kind']} for {entry['lang']} a second time")
+            seen.add(key)
 
     def direction_for(self, sentence):
         by_hash = self.directions.get(text_hash(sentence["text"]))
@@ -160,6 +181,19 @@ class AudioCast:
         for position, entry in enumerate(self.lines):
             fields = [f for f in LINE_TEXT_FIELDS + ("as",) if f in entry and (f != "say" or entry["lang"] == language)]  # a say belongs to one language, a direction to all
             self.bind(position, entry, self.find_piece(position, entry, sentences), fields)
+        self.bind_spoken(sentences, language)
+
+    def bind_spoken(self, sentences, language):
+        """Slice 688: a `spoken` entry of this language gives the dump's spoken piece of the same `kind` its `say`; an entry whose piece is not in the dump fails (a stale entry),
+        and an entry of another language is not applied (it cannot be matched: the dump is one language's)."""
+        pieces = {s["kind"]: s for s in sentences if s.get("kind")}
+        for position, entry in enumerate(self.spoken):
+            if entry["lang"] != language:
+                continue
+            piece = pieces.get(entry["kind"])
+            if piece is None:
+                raise CastError(f"{self.path}: spoken[{position}] ({entry['kind']} in {language}) matches no spoken line of the dump; regenerate the dump or remove the entry")
+            self.bound.setdefault(piece["index"], {})["say"] = entry["say"]
 
     def find_piece(self, position, entry, sentences):
         source = unicodedata.normalize("NFC", entry["source"])

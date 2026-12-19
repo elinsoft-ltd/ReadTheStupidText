@@ -239,6 +239,65 @@ class CastTests(unittest.TestCase):
         with self.assertRaises(audio_cast.CastError):
             checked(cast, [sentence(0, "other")], "nb")  # but still matched, so a stale entry fails in every language
 
+    SPOKEN_DUMP = [sentence(0, "x")] + generate.spoken_lines([{"kind": "title", "text": "T"}, {"kind": "ending", "text": "End of T."}, {"kind": "nowStory", "text": "Now, T."}])
+
+    def spoken_cast(self, *entries):
+        return audio_cast.AudioCast(dict(CAST_DATA, lines=[], spoken=list(entries)))
+
+    def test_a_spoken_say_reaches_the_dump_piece_of_its_kind_and_language_only(self):
+        cast = checked(self.spoken_cast({"kind": "title", "lang": "fa", "say": "سِه"}, {"kind": "ending", "lang": "nb", "say": "other"}), self.SPOKEN_DUMP)
+        title, ending, now = self.SPOKEN_DUMP[1:]
+        self.assertEqual(("سِه", "", ""), (cast.delivery(title).say, cast.delivery(ending).say, cast.delivery(now).say))  # the nb entry is not applied to fa
+        self.assertEqual("", cast.delivery(self.SPOKEN_DUMP[0]).say)
+        self.assertEqual("Hali", cast.delivery(title).voice)  # still the narrator
+
+    def test_a_spoken_entry_is_nfc_trimmed_and_all_three_kinds_bind(self):
+        entries = [{"kind": k, "lang": "fa", "say": f" {k}é "} for k in clip_manifest.SPOKEN_KINDS]
+        cast = checked(self.spoken_cast(*entries), self.SPOKEN_DUMP)
+        self.assertEqual(["titleé", "endingé", "nowStoryé"], [cast.delivery(p).say for p in self.SPOKEN_DUMP[1:]])
+
+    def test_a_bad_spoken_entry_fails_before_any_request(self):
+        good = {"kind": "title", "lang": "fa", "say": "s"}
+        bad = [dict(good, kind="intro"), {"lang": "fa", "say": "s"}, {"kind": "title", "say": "s"}, dict(good, lang="FA"), {"kind": "title", "lang": "fa"},
+               dict(good, say="  "), dict(good, say=3), "title", [good, dict(good, say="again")]]
+        for entry in bad:
+            entries = entry if isinstance(entry, list) else [entry]
+            with self.assertRaises(audio_cast.CastError, msg=repr(entry)):
+                audio_cast.AudioCast(dict(CAST_DATA, spoken=entries))
+        with self.assertRaises(audio_cast.CastError):
+            audio_cast.AudioCast(dict(CAST_DATA, spoken={"kind": "title"}))
+        both = [good, dict(good, lang="nb")]  # the same kind in two languages is fine
+        self.assertEqual(2, len(audio_cast.AudioCast(dict(CAST_DATA, spoken=both)).spoken))
+
+    def test_a_spoken_entry_with_no_piece_in_the_dump_fails(self):
+        with self.assertRaises(audio_cast.CastError):
+            checked(self.spoken_cast({"kind": "title", "lang": "fa", "say": "s"}), [sentence(0, "x")])  # an older dump with no spoken list
+        checked(self.spoken_cast({"kind": "title", "lang": "nb", "say": "s"}), [sentence(0, "x")])  # another language's entry is not judged
+
+    def test_a_spoken_say_sets_the_clip_text_and_the_manifest_records_it_but_keeps_the_displayed_hash(self):
+        cast = checked(self.spoken_cast({"kind": "title", "lang": "fa", "say": "سِه"}), self.SPOKEN_DUMP)
+        title = self.SPOKEN_DUMP[1]
+        delivery = cast.delivery(title)
+        self.assertEqual("سِه", generate.spoken_text(title, delivery))
+        with tempfile.TemporaryDirectory() as folder:
+            manifest = clip_manifest.Manifest(folder, "b", "fa")
+            manifest.set(title, delivery, "v", "t.wav")
+            manifest.set(self.SPOKEN_DUMP[2], cast.delivery(self.SPOKEN_DUMP[2]), "v", "e.wav")
+            self.assertEqual(("T", text_hash("T"), "سِه"), (manifest.spoken["title"]["text"], manifest.spoken["title"]["hash"], manifest.spoken["title"]["say"]))
+            self.assertNotIn("say", manifest.spoken["ending"])
+
+    def test_variants_work_on_a_spoken_piece_by_its_negative_index(self):
+        args = generate.parse_args(["--sentences", "s.json", "--variants", "-1", "--say", "a", "--say", "b"])
+        self.assertEqual(-1, args.variants)
+        cast = checked(self.spoken_cast({"kind": "title", "lang": "fa", "say": "ignored"}), self.SPOKEN_DUMP)
+        with tempfile.TemporaryDirectory() as tmp:
+            generator = generate.Generator(Gemini(environ=KEY, transport=FakeTransport()), cast, tmp, pacing.Pacer(pacing.UsageLog(os.path.join(tmp, "u.json")), 0, 0, 0),
+                                           "book", "fa", generate.FORMAT_WAV, readonly=True, log=lambda *_: None)
+            piece = next(s for s in self.SPOKEN_DUMP if s["index"] == args.variants)
+            summary = generate.render_variants(generator, piece, args.say)
+            self.assertEqual(2, summary.rendered)
+            self.assertFalse(os.path.exists(os.path.join(tmp, "manifest.json")))
+
     def test_a_line_with_direction_and_say_keeps_its_direction_in_other_languages(self):
         entry = {"speaker": None, "source": "x", "direction": "d", "say": "y", "lang": "fa"}
         cast = audio_cast.AudioCast(dict(CAST_DATA, lines=[entry]))
