@@ -69,6 +69,7 @@ planning session did not have. Item 1 measures it.
 - Run `tools/desktop-vm/New-TestVm.ps1 -UpdateOnly` in an elevated shell on the real VM: it ends with `clean` present,
   the VM stopped, Windows Update off, and prints the guest's used space and the `disk.vhdx` size before and after.
   Record both numbers here (before: 25.0 GB file).
+  - Measured by the real refresh of 2026-12-18 20:44 (Slice 673 item 4: docs/plan/slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md): disk file 25.04 GB before the refresh (the old `clean`'s base, 2026-10-28 image); merged disk 26.85 GB before `Optimize-VHD -Mode Pretrimmed` and 26.85 GB after, so it reclaimed nothing measurable (0.0 GB); guest cleanup freed 2.7 GB inside the guest (28.8 -> 26.1 GB used). Net: the refreshed image is 1.8 GB larger than the old one and holds the December 2026 updates.
 - `tools/desktop-vm/Invoke-DesktopTest.ps1` passes one existing desktop flow against the new `clean`.
 - `tools/desktop-vm/test-check-dryrun.ps1` still passes.
 - Interrupt test: stop the run during the shrink step; the next `-UpdateOnly` resumes or rolls back the shrink and ends with a usable `clean` (`Reset-TestVm.ps1` only points at `-UpdateOnly`).
