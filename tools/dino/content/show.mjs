@@ -11,7 +11,7 @@
 
 import { baseLockAt, EXIT_NO_BASE } from './changed.mjs';
 import { assertSafeRelPath } from './pull.mjs';
-import { createR2Client } from './store.mjs';
+import { assertStorePackages, createR2Client } from './store.mjs';
 import { fetchVerified, loadTextIndex } from './textindex.mjs';
 
 export const EXIT_NOT_IN_BASE = 4;
@@ -31,6 +31,7 @@ export async function runShow(options, deps = {}) {
     const path = options.values.path;
     assertSafeRelPath(path);
     const lock = baseLockAt(deps.cwd ?? process.cwd(), options.values.base);
+    if (!deps.client) assertStorePackages(); // after the base lock (exit 3 needs no packages) and just before the real client
     const client = deps.client ?? await createR2Client(process.env, undefined, { readOnly: true });
     const index = await loadTextIndex(client, lock.textIndex, lock.commit, deps.sleep);
     const entry = index.files.find((file) => file.path === path);

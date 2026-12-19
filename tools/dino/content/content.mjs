@@ -279,7 +279,8 @@ before any bundle is made. push does this itself after its text upload and befor
 backup: copies every sha256/ and bundle/ object the bucket dino-content-backup lacks, then fails when an object is missing or has another
 size, the counts differ, or the backup has no bundle for the commit in content.lock. Needs DINO_CONTENT_BACKUP_TOKEN (a Cloudflare token) and
 the account id; the source is read with the read-only key. Never deletes. Every command that needs a bucket first checks that its packages are
-installed and says: npm ci --prefix tools/dino/content --ignore-scripts.
+installed and says: npm ci --prefix tools/dino/content --ignore-scripts (changed and show check right after they read the base lock, so
+a base with no usable lock still exits 3 with no packages installed).
 pull: clones the private repo into an empty (or an already pulled, clean) folder at the commit in content.lock, then places every
 listed binary beside the text from the machine cache or the bucket; --include globs are <book>/<path> (all text always comes).
 It refuses a folder that holds tracked files of another repo (the content/dino of an old branch) and never deletes a file.
@@ -301,10 +302,11 @@ several --from-ref values: each ref gets its own branch import/<ref>-<commit>, c
 (an orphan when the repo is empty), never on top of the previous ref's branch; the branches are pushed, not merged.
 a re-run of the same ref reuses its branch: nothing to commit is success and the push still runs.`;
 
-const ALWAYS_STORE = new Set(['verify', 'pull', 'changed', 'show', 'backup']);
+// changed and show check the packages themselves, after they read the base lock (exit 3 must not need the packages).
+const ALWAYS_STORE = new Set(['verify', 'pull', 'backup']);
 const STORE_UNLESS_DRY = new Set(['import', 'push', 'publish-text', 'bundle']);
 
-/** Slice 675 part E: true when the command will talk to a bucket (a dry run of a writing command does not). */
+/** Slice 675 part E: true when main() checks the packages first: the command talks to a bucket (a dry run of a writing command does not; changed and show check later, themselves). */
 export function commandNeedsStore(options) {
     return ALWAYS_STORE.has(options.command) || (STORE_UNLESS_DRY.has(options.command) && !options.flags.has('dry-run'));
 }

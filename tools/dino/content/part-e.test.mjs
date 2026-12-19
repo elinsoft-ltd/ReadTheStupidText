@@ -1,8 +1,9 @@
 // Slice 675 part E: the bundle of the private repo, the weekly backup, the bucket choice and the install check.
 // Fakes and scratch git repos only: never a real bucket, never the real secrets file, never a real token. Nothing here writes to sha256/ of a real bucket.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -106,10 +107,54 @@ test('a missing install is one line that names the command; an installed package
     assertStorePackages(() => 'file:///x');
 });
 
-test('every command that talks to a bucket checks the install first; a dry run of a writing command does not', () => {
+test('every command that talks to a bucket checks the install first; a dry run of a writing command does not; changed and show check later, themselves', () => {
     const needs = (argv) => commandNeedsStore(parseArgs(argv));
-    for (const command of ['verify', 'pull', 'changed', 'show', 'backup']) assert.equal(needs([command]), true, command);
+    for (const command of ['verify', 'pull', 'backup']) assert.equal(needs([command]), true, command);
+    for (const command of ['changed', 'show']) assert.equal(needs([command]), false, command);
     for (const command of ['import', 'push', 'publish-text', 'bundle']) assert.deepEqual([needs([command]), needs([command, '--dry-run'])], [true, false], command);
+});
+
+/** A copy of the tool's own .mjs files in a folder with no node_modules (nothing above the temp folder holds the packages). */
+function copyToolWithoutPackages() {
+    const here = fileURLToPath(new URL('.', import.meta.url));
+    const folder = fresh('tool');
+    mkdirSync(folder);
+    for (const name of readdirSync(here)) if (name.endsWith('.mjs') && !name.endsWith('.test.mjs')) copyFileSync(join(here, name), join(folder, name));
+    return join(folder, 'content.mjs');
+}
+
+/** The real CLI in `cwd`; returns `{ code, err }`. */
+function runCli(script, cwd, args) {
+    const result = spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8' });
+    return { code: result.status, err: result.stderr };
+}
+
+test('changed and show with no packages installed: a base with no two-line lock exits 3, a usable base exits 1 with the install message', () => {
+    const script = copyToolWithoutPackages();
+    const repo = fresh('cli');
+    mkdirSync(repo);
+    git(repo, 'init', '-q', '-b', 'main');
+    writeFileSync(join(repo, 'x.txt'), 'x\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'no lock');
+    const commit = 'a'.repeat(40);
+    const fingerprint = 'b'.repeat(64);
+    const twoLines = `${commit}\n${fingerprint}\n`;
+    writeFileSync(join(repo, 'content.lock'), `${commit}\n`);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'one-line lock');
+    const oneLine = git(repo, 'rev-parse', 'HEAD');
+    writeFileSync(join(repo, 'content.lock'), twoLines);
+    git(repo, 'commit', '-q', '-am', 'two-line lock');
+    const usable = git(repo, 'rev-parse', 'HEAD');
+    const noLock = git(repo, 'rev-parse', 'HEAD~2');
+    const commands = (base) => [['changed', '--base', base], ['show', '--base', base, '--path', 'b1/book.json']];
+    for (const base of [noLock, oneLine]) for (const args of commands(base)) assert.equal(runCli(script, repo, args).code, 3, args.join(' '));
+    for (const args of commands(usable)) {
+        const { code, err } = runCli(script, repo, args);
+        assert.equal(code, 1, `${args.join(' ')}: ${err}`);
+        assert.ok(err.includes(`\`${INSTALL_COMMAND}\``), err);
+    }
 });
 
 // ---- the bucket choice and the backup token ----

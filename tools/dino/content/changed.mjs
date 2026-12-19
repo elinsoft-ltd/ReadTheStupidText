@@ -13,7 +13,7 @@ import { CONTENT_ROOT, FILES_LIST_NAME, compareOrdinal, parseFilesList } from '.
 import { LOCK_NAME, lockFileOf, parseLockFull, readLockFull } from './lock.mjs';
 import { gitOut, gitSucceeds } from './repo.mjs';
 import { fetchVerified, loadTextIndex } from './textindex.mjs';
-import { createR2Client } from './store.mjs';
+import { assertStorePackages, createR2Client } from './store.mjs';
 
 export const EXIT_NO_BASE = 3;
 export const Status = { Added: 'added', Changed: 'changed', Deleted: 'deleted' };
@@ -93,6 +93,7 @@ export async function runChanged(options, deps = {}) {
     const baseLock = baseLockAt(cwd, options.values.base);
     const headLock = readLockFull(lockFileOf(options));
     if (!headLock.textIndex) throw new Error(`${LOCK_NAME} on disk holds only a commit: run content.mjs publish-text first`);
+    if (!deps.client) assertStorePackages(); // after the base lock (exit 3 needs no packages) and just before the real client
     const client = deps.client ?? await createR2Client(process.env, undefined, { readOnly: true });
     const changes = await changedPaths(client, baseLock, headLock, deps.sleep);
     const books = [...new Set(changes.map((change) => change.path.slice(0, change.path.indexOf('/'))))];
