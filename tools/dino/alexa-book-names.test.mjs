@@ -1,13 +1,13 @@
-// Run: node --test worker/alexa-book-names.test.mjs (Slice 457 decision 2: the Alexa title slot type is made from the repo's books).
+// Run: node --test tools/dino/alexa-book-names.test.mjs (Slice 457 decision 2: the Alexa title slot type is made from the books). It reads the books, so it runs in public-name.yml, which fetches their text first, not with the Worker tests (Slice 675).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { GENERIC_WORDS, MODEL_FILES, SLOT_TYPE_NAME, SPOKEN_FORMS, buildSlotType, loadBooks, shortNames, spoken, titleWords, withSlotType } from "../tools/dino/alexa-book-names.mjs";
+import { GENERIC_WORDS, MODEL_FILES, SLOT_TYPE_NAME, SPOKEN_FORMS, buildSlotType, loadBooks, shortNames, spoken, titleWords, withSlotType } from "./alexa-book-names.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 test("every book in the repo has a slot value carrying its store id, in both English models", () => {
   const books = loadBooks(ROOT);
