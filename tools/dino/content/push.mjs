@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { storeBundle } from './bundle.mjs';
 import { createProgress, uploadBinaries, verifyLists } from './importer.mjs';
 import { CONTENT_ROOT, FILES_LIST_NAME, PRIVATE_REPO, assertLowerCaseExtension, buildFilesList, groupByBook, isTextPath, parseFilesList, parseLfsPointer, sha256Hex } from './layout.mjs';
 import { lockFileOf, writeLock } from './lock.mjs';
@@ -235,6 +236,16 @@ export async function runPush(options, deps = {}, write) {
     return finishPush(dir, scanned, skipped, options, { ...deps, client }, lockFile, write);
 }
 
+/** Slice 675 part E: the bundle of the private repo is stored before `content.lock` moves; a failure leaves the lock as it is and says how to finish. */
+async function bundleStep(client, request, lockFile) {
+    try {
+        await storeBundle(client, request);
+    } catch (error) {
+        const tool = 'node tools/dino/content/content.mjs';
+        throw new Error(`${error.message}\nThe branch and the text are stored but the bundle is not, so ${lockFile} was NOT changed. To finish, run the same push again (it resumes this branch), or run: ${tool} bundle --commit ${request.commit} and then ${tool} publish-text --commit ${request.commit}`);
+    }
+}
+
 async function finishPush(dir, scanned, skipped, options, deps, lockFile, write) {
     const wantedBranch = options.values.branch ?? defaultBranch();
     const result = commitAndPush(dir, [...scanned.keys()], wantedBranch, options.values.title ?? `Content update ${wantedBranch}`, { skipped });
@@ -247,6 +258,7 @@ async function finishPush(dir, scanned, skipped, options, deps, lockFile, write)
     console.log(`pushed ${branch} (${commit})`);
     const text = await publishText(deps.client, dir, commit, { write });
     console.log(`text of ${commit} in the bucket: ${text.files} files, index ${text.textIndex} (uploaded ${text.counts.uploaded}, already there ${text.counts.present})`);
+    await bundleStep(deps.client, { repoUrl: options.values['repo-url'] ?? PRIVATE_REPO_URL, commit, textIndex: text.textIndex }, lockFile);
     if (!options.flags.has('no-pr')) console.log(`pull request: ${(deps.openPr ?? openPullRequest)({ branch, title, body: `Pushed with content.mjs push.\n\nCommit ${commit}.` })}`);
     writeLock(lockFile, commit, text.textIndex);
     clearRecord(dir, PUSH_RECORD);

@@ -44,7 +44,8 @@ function fakeBucket(initial = new Map()) {
 }
 
 /** The puts of binary files: since part C `push` also stores the commit's text files (JSON, starting with `{`) and the text index. */
-const binaryPuts = (store) => store.bucket.calls.put.filter((call) => store.bucket.objects.get(call.key)[0] !== 0x7b);
+/** Part E: `push` also stores the private repo's git bundle (its first byte is `#`, as in "# v2 git bundle"). */
+const binaryPuts = (store) => store.bucket.calls.put.filter((call) => ![0x7b, 0x23].includes(store.bucket.objects.get(call.key)[0]));
 
 /** A bare "private repo" with book `b1` (text, files.json for two pictures and one clip) and a bucket holding the binaries. */
 function makeStore() {
