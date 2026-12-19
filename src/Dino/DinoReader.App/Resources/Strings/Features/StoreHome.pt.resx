@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Livros grátis</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Comece a ler agora mesmo</value></data>
+  <data name="StoreHome_Highlights" xml:space="preserve"><value>DESTAQUES</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>Novidades na estante</value></data>
+  <data name="StoreHome_KidsRow" xml:space="preserve"><value>Favoritos das crianças</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Para ler de novo e de novo</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>O que a maioria das famílias escolhe</value></data>
+  <data name="StoreHome_ByTheme" xml:space="preserve"><value>EXPLORE POR TEMA</value></data>
+  <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>Hora de dormir</value></data>
+  <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>Animais</value></data>
+  <data name="StoreHome_ThemeFunny" xml:space="preserve"><value>Engraçados</value></data>
+  <data name="StoreHome_ThemeFairyTales" xml:space="preserve"><value>Contos de fadas</value></data>
+  <data name="StoreHome_ThemeShortReads" xml:space="preserve"><value>Leituras curtas</value></data>
+  <data name="StoreHome_SeeAll" xml:space="preserve"><value>Ver tudo</value></data>
+  <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>Ver tudo: {0}</value></data>
+  <data name="StoreHome_AddFilter" xml:space="preserve"><value>Adicionar filtro</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Filtrar livros</value></data>
+  <data name="StoreHome_ClearAll" xml:space="preserve"><value>Limpar tudo</value></data>
+  <data name="StoreHome_GroupThemes" xml:space="preserve"><value>TEMAS</value></data>
+  <data name="StoreHome_GroupAge" xml:space="preserve"><value>IDADE</value></data>
+  <data name="StoreHome_GroupPrice" xml:space="preserve"><value>PREÇO</value></data>
+  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>Mostrar {0} livros</value></data>
+  <data name="StoreHome_ShowOne" xml:space="preserve"><value>Mostrar 1 livro</value></data>
+  <data name="StoreHome_CountBooks" xml:space="preserve"><value>{0} livros</value></data>
+  <data name="StoreHome_CountOne" xml:space="preserve"><value>1 livro</value></data>
+  <data name="StoreHome_NotOnShelf" xml:space="preserve"><value>Não está na minha estante</value></data>
+  <data name="StoreHome_NoMatch" xml:space="preserve"><value>Nenhum livro corresponde a estes filtros. Remova um para ver mais.</value></data>
+  <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Remover o filtro {0}</value></data>
+  <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, ativado</value></data>
+  <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, desativado</value></data>
+</root>

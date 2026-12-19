@@ -87,10 +87,9 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
       - tapOn:
           text: Open
 # The Store list may keep a scroll position on a kept install: scroll up to the card at its top.
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionCard
-    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
     timeout: 30000
 # The setup, the first Store build and the scroll above are one-time costs: report (and so reset) the stall meter here with a label that is not `baseline-`, so the baseline window below holds only the repeated tab switches.
 - openLink: "dino-test://main-stall?label=warmup-reset"
@@ -158,10 +157,9 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
 - tapOn:
     point: "50%,95%"
     waitToSettleTimeoutMs: 500
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionCard
-    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
     timeout: 30000
 # 1. The subscription lapses while the Store tab is on top: 8 of the 16 tiles lock, and the shelf must not be rebuilt behind the Store tab.
 - openLink: "dino-test://fake-subscription?state=expired&plan=yearly&days=-1&events=real"
@@ -174,7 +172,7 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
 - waitForAnimationToEnd:
     timeout: 8000
 - assertVisible:
-    id: StoreSubscriptionCard
+    id: StoreHome
 - openLink: "dino-test://main-stall?label=lapse-store-on-top"
 - runFlow:
     when:
@@ -220,10 +218,9 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
 - tapOn:
     point: "50%,95%"
     waitToSettleTimeoutMs: 300
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionCard
-    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
     timeout: 30000
 - openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365&events=real"
 - runFlow:
@@ -232,8 +229,10 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
     commands:
       - tapOn:
           text: Open
+# Slice 648d: the subscription card (and its "You are subscribed" line) is gone; the member badge in the Store header says the same.
 - extendedWaitUntil:
-    visible: "You are subscribed. Every book is open."
+    visible:
+      id: StoreMemberBadge
     timeout: 60000
 - openLink: "dino-test://main-stall?label=purchase-store-on-top"
 - runFlow:

@@ -1,0 +1,205 @@
+using System.ComponentModel;
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
+using Microsoft.Maui.Controls.Shapes;
+
+namespace DinoReader;
+
+/// <summary>
+/// Slice 648 D1, D2 (boards Main, AllBooksNone, MemberMain): one book card of the store home and of the All books grid. A cover (3:4, radius 12, soft shadow), the title and the pill under it. It follows the one
+/// <see cref="StoreRow"/> it shows (cover, pill, gold edge, spoken name), so a price, a ring or a shelf state changes on the home, in All books and on the book page at once; it is never rebuilt for a price read.
+/// A tap anywhere raises <see cref="Opened"/>; the page opens the book page.
+/// </summary>
+public sealed class StoreCardView : ContentView
+{
+	public static readonly BindableProperty RowProperty = BindableProperty.Create(nameof(Row), typeof(StoreRow), typeof(StoreCardView), null,
+		propertyChanged: (bindable, old, now) => ((StoreCardView)bindable).Rebind(old as StoreRow, now as StoreRow));
+
+	public static readonly BindableProperty CardWidthProperty = BindableProperty.Create(nameof(CardWidth), typeof(double), typeof(StoreCardView), 0.0,
+		propertyChanged: (bindable, _, _) => ((StoreCardView)bindable).ApplyWidth());
+
+	private const double CoverAspect = 4.0 / 3.0; // 3:4 covers
+	private const double CoverRadius = 12;
+	private const double TitleSize = 13.5;
+	private const double PillHeight = 22;
+	private const double PillRadius = 11;
+	private const double PillBorder = 1.5;
+	private const double ProgressSize = 13;
+	private const double StarSize = 12;
+	private const string StarGlyph = "M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5 6 20.9l1.3-6.7-5-4.7 6.8-.8z"; // the Dino Plus star on its 24-unit grid (StorePage.xaml's StarGlyph)
+	private static readonly Color CoverFill = Color.FromArgb("#efe6d2");
+	private static readonly Color Ink = Color.FromArgb("#2b2540");
+	private static readonly Color ProgressInk = Color.FromArgb("#3f3bc4");
+
+	private readonly Border _coverBox;
+	private readonly Image _cover = new() { Aspect = Aspect.AspectFill };
+	private readonly Label _title;
+	private readonly ContentView _pillHost = new() { HorizontalOptions = LayoutOptions.Start };
+	private StoreRow? _attached;
+
+	public StoreCardView()
+	{
+		_coverBox = new Border
+		{
+			BackgroundColor = CoverFill,
+			StrokeThickness = 0,
+			StrokeShape = new RoundRectangle { CornerRadius = CoverRadius },
+			Shadow = new Shadow { Brush = Ink, Offset = new Point(0, 3), Radius = 8, Opacity = 0.15f },
+			Content = _cover,
+		};
+		_title = new Label { FontSize = TitleSize, FontAttributes = FontAttributes.Bold, LineHeight = 1.2, TextColor = Ink, MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation };
+		// The height comes from the width in the measure pass, never from SizeChanged: Android's grid hands a cell widths one pixel apart (164.19, 164.57 dp), and a HeightRequest written for each of them laid the page out without end.
+		var cover = new AspectRatioView { HeightPerWidth = CoverAspect, Content = _coverBox };
+		Content = new VerticalStackLayout { Spacing = 5, Children = { cover, _title, _pillHost } };
+		AutomationId = "StoreCard";
+		AutomationProperties.SetIsInAccessibleTree(this, true);
+		var tap = new TapGestureRecognizer();
+		tap.Tapped += (_, _) => Opened?.Invoke(this, EventArgs.Empty); // no-tap-count: opening a book is navigation, see StorePage.BookPage.cs
+		GestureRecognizers.Add(tap);
+		Loaded += (_, _) => Attach(Row);
+		Unloaded += (_, _) => Detach();
+	}
+
+	/// <summary>Raised when the card is tapped; the sender is the card, its <see cref="Row"/> the book.</summary>
+	public event EventHandler? Opened;
+
+	public StoreRow? Row
+	{
+		get => (StoreRow?)GetValue(RowProperty);
+		set => SetValue(RowProperty, value);
+	}
+
+	/// <summary>A fixed card width (a sideways row); 0 lets the card fill its grid cell and the cover follows the width.</summary>
+	public double CardWidth
+	{
+		get => (double)GetValue(CardWidthProperty);
+		set => SetValue(CardWidthProperty, value);
+	}
+
+	private void ApplyWidth()
+	{
+		if (CardWidth > 0)
+		{
+			WidthRequest = CardWidth;
+		}
+	}
+
+	private void Rebind(StoreRow? old, StoreRow? now)
+	{
+		if (old is not null)
+		{
+			old.PropertyChanged -= OnRowChanged;
+		}
+
+		_attached = null;
+		Attach(now);
+	}
+
+	private void Attach(StoreRow? row)
+	{
+		if (row is null || ReferenceEquals(_attached, row))
+		{
+			return;
+		}
+
+		Detach();
+		_attached = row;
+		row.PropertyChanged += OnRowChanged;
+		Redraw(row);
+	}
+
+	private void Detach()
+	{
+		if (_attached is { } row)
+		{
+			row.PropertyChanged -= OnRowChanged;
+			_attached = null;
+		}
+	}
+
+	private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
+	{
+		if (e.PropertyName is nameof(StoreRow.Cover) or nameof(StoreRow.CardDescription) or nameof(StoreRow.EdgeBrush) && sender is StoreRow row)
+		{
+			Dispatcher.Dispatch(() => Redraw(row));
+		}
+	}
+
+	private void Redraw(StoreRow row)
+	{
+		if (!ReferenceEquals(row, Row))
+		{
+			return; // the card was handed another book while this redraw waited
+		}
+
+		_cover.Source = row.Cover;
+		_title.Text = row.Title;
+		_title.FontFamily = row.TitleFont;
+		_coverBox.Stroke = row.EdgeBrush; // the warm gold edge of a just-arrived book (Slice 470)
+		_coverBox.StrokeThickness = row.EdgeThickness;
+		_pillHost.Content = row.IsDownloading ? NewProgress(row) : NewPill(row);
+		SemanticProperties.SetDescription(this, row.CardDescription);
+	}
+
+	private static Label NewProgress(StoreRow row) =>
+		new() { Text = row.ProgressText, FontSize = ProgressSize, FontAttributes = FontAttributes.Bold, TextColor = ProgressInk, MinimumHeightRequest = PillHeight, VerticalTextAlignment = TextAlignment.Center };
+
+	// The pill under a card (boards Main, AllBooksNone, MemberMain): the same rule as the book page's rows (StorePills); a paid book with no price has none.
+	private static Border? NewPill(StoreRow row)
+	{
+		if (row.Pill == StorePill.None)
+		{
+			return null;
+		}
+
+		(Color fill, Color ink, Color? edge) = row.Pill switch
+		{
+			StorePill.Free => (Color.FromArgb("#DFF0DA"), Color.FromArgb("#2E7D32"), (Color?)null),
+			StorePill.Included => (Color.FromArgb("#FFF0C2"), Color.FromArgb("#6b4a00"), null),
+			StorePill.OnYourShelf => (Color.FromArgb("#ECE7FF"), Color.FromArgb("#3f3bc4"), null),
+			_ => (Colors.White, Ink, Color.FromArgb("#e6dcc8")),
+		};
+		// Review s648d 5: the pill is 22 high at least and grows with its words: a long translation (uk "Входить у підписку", de, ru, fi, fa) wraps to a second line inside the 118 wide card, never cut and never truncated, a price included.
+		var label = new Label { Text = row.PillText, FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = ink, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
+		bool star = row.Pill == StorePill.Included; // the gold star of the Included pill (board MemberMain): 12 px, 7 px in from the edge, 4 px before the word
+		View content = label;
+		if (star)
+		{
+			var inside = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 4 }; // a Grid, not a stack: the word gets the width left and wraps
+			inside.Add(NewStar(), 0);
+			inside.Add(label, 1);
+			content = inside;
+		}
+
+		return new Border
+		{
+			MinimumHeightRequest = PillHeight,
+			Padding = star ? new Thickness(7, 2, 9, 2) : new Thickness(9, 2),
+			BackgroundColor = fill,
+			Stroke = edge ?? Colors.Transparent,
+			StrokeThickness = edge is null ? 0 : PillBorder,
+			StrokeShape = new RoundRectangle { CornerRadius = PillRadius },
+			HorizontalOptions = LayoutOptions.Start,
+			Content = content,
+			AutomationId = PillId(row.Pill), // the ids the flows have always looked for on a card's pill
+		};
+	}
+
+	private static string PillId(StorePill pill) => pill switch
+	{
+		StorePill.Free => "StoreRowFree",
+		StorePill.Included => "StoreRowIncluded",
+		StorePill.OnYourShelf => "StoreRowOnShelf",
+		_ => "StoreRowPrice",
+	};
+
+	private static Microsoft.Maui.Controls.Shapes.Path NewStar() => new()
+	{
+		Data = (Geometry)new PathGeometryConverter().ConvertFromInvariantString(StarGlyph)!,
+		Fill = new SolidColorBrush(Color.FromArgb("#b37a00")),
+		Aspect = Stretch.Uniform,
+		WidthRequest = StarSize,
+		HeightRequest = StarSize,
+		VerticalOptions = LayoutOptions.Center,
+	};
+}

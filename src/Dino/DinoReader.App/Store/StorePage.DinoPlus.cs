@@ -110,6 +110,7 @@ public partial class StorePage
 		_plusLoadingTimer = false; // a timer of the earlier open sees the new visit number and does nothing
 		int visit = ++_plusVisit;
 		PlusPage.IsVisible = true;
+		SyncCoveredPages();
 		RefreshPlusPage();
 		_ = BackgroundWork.Run(FallbackArea.Store, () => ReadPlusPricesAsync(visit), FallbackReason.StoreFailed); // joins a read that is running; a price already there makes it quick
 	}
@@ -123,6 +124,7 @@ public partial class StorePage
 
 		_plusOpen = false;
 		PlusPage.IsVisible = false;
+		SyncCoveredPages();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[DinoPlus] page closed");
 #endif
@@ -210,6 +212,8 @@ public partial class StorePage
 		PlusTerms.IsVisible = page.ShowTerms;
 		PlusTerms.Text = SubscriptionCardText.Terms(_cardPlan);
 		FillPlusCovers();
+		// Review s648d 1: the plans-shown count runs from here, the one place that draws the Plus page: on opening (prices already there) and when a price arrives later; only a plan showing its price counts.
+		RecordPlansShown(page.Monthly == DinoPlusPrice.Ready ? prices.GetValueOrDefault(SubscriptionProducts.Monthly) : null, page.Yearly == DinoPlusPrice.Ready ? prices.GetValueOrDefault(SubscriptionProducts.Yearly) : null);
 		StartPlusLoadingTimer(loading);
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] page yearly={page.Yearly} monthly={page.Monthly} selected={page.Selected?.ToString() ?? "none"} loadingShown={PlusLoadingRow.IsVisible} failed={page.AllFailed} trial={page.PlansHaveTrial}");
@@ -314,6 +318,7 @@ public partial class StorePage
 		}
 
 		MemberSheetView.IsVisible = true;
+		SyncCoveredPages();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] member sheet opened kind={_cardPlan.Kind} plan={MemberPlanValue.Text} renews={MemberRenewsRow.IsVisible} fix={MemberFixPayment.IsVisible} manage={MemberManageLabel.Text}");
 #endif
@@ -340,6 +345,18 @@ public partial class StorePage
 			return true;
 		}
 
+		if (_filterOpen)
+		{
+			CloseFilterSheet(); // Slice 648 part D: Back closes the filter sheet first, then All books, then the home
+			return true;
+		}
+
+		if (_allBooksOpen)
+		{
+			CloseAllBooks();
+			return true;
+		}
+
 		return false;
 	}
 
@@ -351,6 +368,7 @@ public partial class StorePage
 		}
 
 		MemberSheetView.IsVisible = false;
+		SyncCoveredPages();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[DinoPlus] member sheet closed");
 #endif

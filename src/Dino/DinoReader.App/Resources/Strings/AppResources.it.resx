@@ -65,15 +65,9 @@
   <data name="Store_EmptyBody" xml:space="preserve"><value>Ogni tanto ne arrivano di nuove. Torna a trovarci presto.</value></data>
   <data name="Store_GetStory" xml:space="preserve"><value>Ottieni {0}</value></data>
   <!-- Slice 112: store age and author filters -->
-  <data name="Store_AllAges" xml:space="preserve"><value>Tutte le età</value></data>
-  <data name="Store_AgeUpTo5" xml:space="preserve"><value>1–5</value></data>
-  <data name="Store_Age6To9" xml:space="preserve"><value>6–9</value></data>
-  <data name="Store_Author" xml:space="preserve"><value>Autore</value></data>
-  <data name="Store_Anyone" xml:space="preserve"><value>Tutti</value></data>
   <data name="Store_Ages" xml:space="preserve"><value>Età {0}–{1}</value></data>
   <data name="Store_AgeSingle" xml:space="preserve"><value>Età {0}</value></data>
   <data name="Store_ChipSelected" xml:space="preserve"><value>{0}, selezionato</value></data>
-  <data name="Store_NoMatch" xml:space="preserve"><value>Ancora nessuna storia qui. Prova un’altra età.</value></data>
   <data name="Backup_Title" xml:space="preserve"><value>Backup</value></data>
   <data name="Backup_SaveTitle" xml:space="preserve"><value>Salva un backup</value></data>
   <data name="Backup_SaveBody_One" xml:space="preserve"><value>La tua storia in un unico file, con le sue pagine, le immagini e i personaggi sistemati. Salvalo su Drive o File, oppure mandalo a te stesso.</value></data>

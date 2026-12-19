@@ -350,19 +350,13 @@ public static class StoreText
 
 	public static string Ages(StoreItem item) =>
 		item.AgeMin is { } min && item.AgeMax is { } max ? AgesOf(min, max) : string.Empty;
-
 	private static string AgesOf(int min, int max) =>
 		min == max ? AppResources.Format(AppResources.Store_AgeSingle, min) : AppResources.Format(AppResources.Store_Ages, min, max);
 
 	public static string Length(StoreItem item) =>
 		item.Minutes is { } minutes ? AppResources.Format(AppResources.Store_LengthMinutes, minutes) : string.Empty;
 
-	public static string BandLabel(StoreAgeBand band) => band switch
-	{
-		StoreAgeBand.UpTo5 => AppResources.Store_AgeUpTo5,
-		StoreAgeBand.From6To9 => AppResources.Store_Age6To9,
-		_ => AppResources.Store_AllAges,
-	};
+	public static string AgeRange(int min, int max) => AgesOf(min, max);
 
 	public static string GetHint(string title) => AppResources.Format(AppResources.Store_GetStory, title);
 
@@ -414,20 +408,9 @@ public partial class StorePage : ContentView, ICornerTabView
 	private const int CoverParallelism = 4;
 	private const string WifiOffGlyphKey = "WifiOffGlyph";
 	private const string ServerErrorGlyphKey = "ServerErrorGlyph";
-	private int _shownColumns;
-	private const double ChipHeight = 40;
-	private const double ChipFontSize = 14;
-	private const double ChipPaddingX = 16;
-	private const string BrandColorKey = "Brand";
-	private const string BodyColorKey = "Body";
 
 	private readonly BusyGuard _busy = new();
-	private IReadOnlyList<StoreRow> _rows = []; // replaced whole by ApplyFilter (one list change for the platform)
-	private readonly List<StoreRow> _allRows = [];
-	private StoreAgeBand _band = StoreAgeBand.All; // Slice 394: the REQUESTED band and author; what is shown is _state, from StoreFilter.Resolve
-	private string? _author;
-	private StoreFilterState _state = StoreFilter.Resolve([], StoreAgeBand.All, null);
-	private readonly Dictionary<StoreAgeBand, (Border Chip, Label Label)> _chips = [];
+	private readonly List<StoreRow> _allRows = []; // the one set of rows: the home, All books and the book page all draw from it, so a price, a ring or a shelf state changes everywhere at once
 	private CancellationTokenSource _lifetime = new();
 	private CancellationTokenSource? _restoreRun; // the one restore run of this visit: a new run or Disappearing cancels it, and a cancelled run never shows a result message (Slice 364 review)
 	private CancellationTokenSource? _messageTimer; // the 5 second life of the result message (Slice 396); a new message or leaving the tab ends it
@@ -464,9 +447,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_mode = mode;
 		_usage = usage;
 		_prices = new StorePriceCoordinator(PriceLookupTimeout, ReplanWhileShowingAsync, ReportPriceLookupFault);
-		StoryList.ItemsSource = _rows;
-		StoryList.Header = BuildHeader(); // Slice 384: the card is the head of the book list, so it scrolls away with the books; Slice 470: the "Just arrived" group goes before it
-		BuildChips();
+		RenderStore();
 		WaitOverlay overlay = DinoWait.OverPage(); // Slice 346: a purchase or a restore waits for the store; over 500 ms shows the shared wait overlay
 		Grid.SetRowSpan(overlay, 2);
 		StoreRoot.Children.Insert(StoreRoot.Children.IndexOf(RestoreResultView), overlay); // under the result message, which stays pinned above everything
@@ -533,6 +514,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		FooterLabel.Text = sold ? AppResources.Store_FooterPaid : AppResources.Store_Footer;
 		ApplySubscriptionCard();
 		ApplyPricesNotice();
+		RenderAllBooksIfOpen(); // a shelf or price change can move a book in or out of "Not on my shelf" and changes the strips
 		if (_onScreen)
 		{
 			ShowPlansIfRequested(); // a "See plans" that arrived before the switch was read opens now
@@ -581,7 +563,8 @@ public partial class StorePage : ContentView, ICornerTabView
 		}, FallbackReason.StoreFailed);
 	}
 
-	// Slice 384: the card shows while books are sold and the store priced a plan (both plans with their own recurring price and the trial line), or while the subscription runs (then it says so, and keeps Manage).
+	// Slice 648 D1: the subscription card is gone from the store (the member badge, the member sheet and the Dino Plus page are the plan's surfaces); the plan is still worked out here, from the same rule (SubscriptionCard.Choose),
+	// so the badge, the sheet, the Plus page and the book page follow the store's answer.
 	private void ApplySubscriptionCard()
 	{
 		bool sold = _client.Sales.SwitchKnownOn;
@@ -592,24 +575,19 @@ public partial class StorePage : ContentView, ICornerTabView
 		BookPurchases purchases = _client.Sales.Purchases;
 		int locked = _client.Sales.LapsedCount();
 		SubscriptionCardPlan plan = DinoReader.Core.SubscriptionCard.Choose(sold, purchases.Subscription.Record, active, purchases.Snapshot.TrialAvailable, monthly, yearly, locked, DateTimeOffset.UtcNow);
-		SubscriptionCard.IsVisible = plan.Visible;
-		ApplyCardTexts(plan, monthly, yearly);
-		ApplyCardLook(plan.Kind);
-		ApplyCardPlans(plan);
 		_cardShowsPlans = plan.ShowPlans;
 		_planShowsTrial = plan.PlansHaveTrial;
-		ApplyCardLayout();
-		ApplyDinoPlusSurfaces(plan); // Slice 648 part B: the member badge, the member sheet and the Plus page follow the same plan
-		RecordCardShown(monthly, yearly); // the count stays on the Store's card, as before part B
+		ApplyDinoPlusSurfaces(plan); // Slice 648 part B: the member badge, the member sheet and the Plus page follow the same plan (the page's own redraw records the plans shown)
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Subscription] card visible={SubscriptionCard.IsVisible} active={active} monthly={BookAccess.HasPrice(monthly)} yearly={BookAccess.HasPrice(yearly)} kind={plan.Kind} save={plan.SaveTag?.ToString() ?? "none"} trial={plan.PlansHaveTrial} locked={plan.LockedCount} wide={_cardWide}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Subscription] plan visible={plan.Visible} active={active} monthly={BookAccess.HasPrice(monthly)} yearly={BookAccess.HasPrice(yearly)} kind={plan.Kind} save={plan.SaveTag?.ToString() ?? "none"} trial={plan.PlansHaveTrial} locked={plan.LockedCount}");
 #endif
 	}
 
-	// Slice 455: the plans were shown to the grown-up: one count per plan, once per visit to the Store (the page redraws many times; a price that only arrives later in the visit counts then), with the offer the card promises.
-	private void RecordCardShown(string? monthly, string? yearly)
+	// Slice 455: the plans were shown to the grown-up: one count per plan, once per visit to the Store (the page redraws many times; a price that only arrives later in the visit counts then), with the offer the plans promise.
+	// Slice 648 D1: the plans show only on the Dino Plus page now (the card is gone), so the count follows that page being open.
+	private void RecordPlansShown(string? monthly, string? yearly)
 	{
-		if (!_onScreen || !SubscriptionCard.IsVisible || !_cardShowsPlans)
+		if (!_onScreen || !_plusOpen || !_cardShowsPlans)
 		{
 			return;
 		}
@@ -631,68 +609,8 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	private bool _monthlyShownCounted; // both reset when the tab goes off screen
 	private bool _yearlyShownCounted;
-	private bool _cardWide;
-	private double _plansColumn = DinoReader.Core.SubscriptionCard.PlansColumnWidth;
-	private (bool Split, double Column)? _cardLayoutKey; // the card layout last applied (null: none yet)
 	private bool _cardShowsPlans;
 	private bool _planShowsTrial = true;
-
-	private static readonly Color TileGreen = Color.FromArgb("#DFF5E3");
-	private static readonly Color TileGreenIcon = Color.FromArgb("#2E7D32");
-	private static readonly Color TileRed = Color.FromArgb("#FFF0EA");
-	private static readonly Color TileRedIcon = Color.FromArgb("#A4462A");
-	private static readonly Color GraceRing = Color.FromArgb("#F5C9B8");
-	private const double GraceRingThickness = 2;
-	private const double CardColumnGap = 20;
-	private const double CardRowGap = 12;
-
-	// Title and line by state; the line is hidden when there is nothing to say (subscribed with no usable date). Grace and ended get their own copy (SB4, SB5).
-	private void ApplyCardTexts(SubscriptionCardPlan plan, string? monthly, string? yearly)
-	{
-		string? product = _client.Sales.Purchases.Subscription.Record?.ProductId;
-		SubscriptionTitle.Text = SubscriptionCardText.Title(plan);
-		SubscriptionLine.Text = SubscriptionCardText.Line(plan, _client.Sales.Purchases.StoreName, monthly, yearly, product);
-		SubscriptionLine.IsVisible = SubscriptionLine.Text.Length > 0;
-	}
-
-	// The tile and ring: layers on the brand tint for the offer and the ended card, a green check while subscribed, a red card with a ring for a failed payment.
-	private void ApplyCardLook(SubscriptionCardKind kind)
-	{
-		bool grace = kind == SubscriptionCardKind.Grace;
-		bool subscribed = kind is SubscriptionCardKind.Trial or SubscriptionCardKind.Active;
-		SubscriptionTile.BackgroundColor = grace ? TileRed : subscribed ? TileGreen : (Color)Application.Current!.Resources["BrandTint"];
-		SubscriptionTileIcon.Stroke = new SolidColorBrush(grace ? TileRedIcon : subscribed ? TileGreenIcon : (Color)Application.Current!.Resources["Brand"]);
-		SubscriptionTileIcon.Data = (Geometry)new PathGeometryConverter().ConvertFromInvariantString((string)Resources[grace ? "PaymentGlyph" : subscribed ? "CheckGlyph" : "LayersGlyph"])!;
-		SubscriptionCard.Stroke = grace ? GraceRing : Colors.Transparent;
-		SubscriptionCard.StrokeThickness = grace ? GraceRingThickness : 0;
-	}
-
-	// Slice 648 part B: the one Dino Plus button (the plans and the terms are on the Plus page), and Manage or Fix payment.
-	private void ApplyCardPlans(SubscriptionCardPlan plan)
-	{
-		SubscriptionPlans.IsVisible = plan.ShowPlans;
-		SubscriptionManageRow.IsVisible = plan.ShowManage && !plan.ShowFixPayment;
-		SubscriptionFixPayment.IsVisible = plan.ShowFixPayment;
-	}
-
-	// Mock SB10: from 600 dp the words stay at the left and the plans sit in a 300-wide column at the right; narrower, header, plans and terms stack. No plans (subscribed) leaves no empty column.
-	private void ApplyCardLayout()
-	{
-		bool split = _cardWide && _cardShowsPlans;
-		double column = split ? _plansColumn : 0;
-		if (_cardLayoutKey == (split, column))
-		{
-			return; // Slice 606 part 2: the card is the list's header, so any set below can lay the header and the list out again; the same split changes nothing
-		}
-
-		_cardLayoutKey = (split, column);
-		SubscriptionGrid.ColumnDefinitions[1].Width = split ? _plansColumn : 0;
-		SubscriptionGrid.ColumnSpacing = split ? CardColumnGap : 0; // spacing only where a column or row shows: the hidden parts add no blank space (review fix 6)
-		SubscriptionPlans.Margin = split ? new Thickness(0) : new Thickness(0, CardRowGap, 0, 0);
-		Grid.SetColumn(SubscriptionPlans, split ? 1 : 0);
-		Grid.SetRow(SubscriptionPlans, split ? 0 : 1);
-		Grid.SetRowSpan(SubscriptionPlans, split ? 2 : 1);
-	}
 
 	// no-tap-count (the subscription presses): the closed UiControls list (shared with the Worker's CONTROLS) has no subscription control yet, and a new one is outside Slice 384's files; the store sheet's outcome is the fact that matters and the store holds it
 	// Slice 384: opens the store's own purchase sheet for the plan (behind the grown-ups gate like a book); the wait overlay shows past 500 ms. Cancelled changes nothing; a failure says so plainly. Whatever the sheet
@@ -807,7 +725,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_client.Sales.Purchases.Changed -= OnPurchasesChanged; // never twice, whatever the host raises
 		_client.Sales.Purchases.Changed += OnPurchasesChanged;
 		AcceptNewBooksHandOff(); // Slice 470
-		RenderFilter();
+		RenderStore();
 		ShowPlansIfRequested(); // Slice 621
 		_client.Sales.RefreshConfigOnStoreTab(); // quiet, never awaited, at most once per 10 minutes
 		if (_lifetime.IsCancellationRequested)
@@ -913,31 +831,21 @@ public partial class StorePage : ContentView, ICornerTabView
 		ClosePlusPage(); // Slice 648 part B: the page and the sheet belong to the visit
 		CloseMemberSheet();
 		CloseBookPage(); // Slice 648 part C: so does the book page
+		CloseFilterSheet(); // Slice 648 part D: and All books with its filters; the next visit starts at the home
+		CloseAllBooks();
 		_lifetime.Cancel();
 	}
 
-	// Decision 4 (Slice 325 part B): one column of cards, two from 800 dp of content. The gallery passes the column's width (the window less the rail), a pure function of the window, so a
-	// rotation changes the grid's span only: the rows, the filter, the open download and the scroll position are never rebuilt.
+	// The gallery passes the content column's width (the window less the rail). Slice 648 D: the phone layout stays on every size until part F lays the wide screens out; the width only decides whether the filter sheet is a bottom sheet or a centred pop-up.
 	public void ApplyShape(double contentWidth, double windowWidth = -1)
 	{
-		_cardWide = DinoReader.Core.SubscriptionCard.IsWide(contentWidth);
-		// Slice 403 item 7 (DI2, FI2, UI2): on a foldable's inner screen the plans column is 250 wide and the books run in one column.
-		bool foldInner = windowWidth > 0 && FoldLayout.EffectiveScreen(FoldState.Screen, windowWidth).IsInner;
-		_plansColumn = foldInner ? FoldLayout.InnerStorePlanColumn : DinoReader.Core.SubscriptionCard.PlansColumnWidth;
-		ApplyCardLayout(); // Slice 397: the subscription card's own split (SB10), independent of the book columns below
-		int columns = windowWidth > 0 ? SettingsLayout.StoreColumns(contentWidth, windowWidth, FoldState.Screen) : SettingsLayout.StoreColumns(contentWidth);
-		if (columns == _shownColumns)
-		{
-			return;
-		}
-
-		_shownColumns = columns;
-		((GridItemsLayout)StoryList.ItemsLayout).Span = columns;
+		_contentWidth = contentWidth;
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] store columns={columns} rows={_rows.Count}");
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] store columns={columns} content={contentWidth:0} rows={_rows.Count}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] store content={contentWidth:0} window={windowWidth:0} rows={_allRows.Count}");
 #endif
 	}
+
+	private double _contentWidth;
 
 	private CancellationToken _loadToken; // the page lifetime the running load started under: cancelled means that load is stale (its page visit was left)
 	private Task _loadRun = Task.CompletedTask;
@@ -1045,7 +953,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_allRows.Clear();
 		_allRows.AddRange(ordered.Select(item => NewRow(item, onShelf)));
 		ApplyPurchaseChrome();
-		RenderFilter();
+		RenderStore();
 		Show(_allRows.Count == 0 ? EmptyView : ListPanel);
 		NewBooksFlow.RecordStoreVisit(items); // Slice 470: only a list that loaded and was drawn counts as seen (the 7 days are not touched)
 		if (pricesFailed)
@@ -1104,134 +1012,14 @@ public partial class StorePage : ContentView, ICornerTabView
 		return row;
 	}
 
-	// Slice 394: the one path that decides and draws the filter (load, Appearing, chip tap, author tap): Resolve once, then chips, author row and list all come from that one result.
-	private void RenderFilter()
+	// Slice 648 D: the one path that draws the store from the rows (load, Appearing, a new-books hand-off, a lock): the just-arrived edge, then the home (it rebuilds its rows only when what they hold changed), then All books when it is open.
+	private void RenderStore()
 	{
-		_state = StoreFilter.Resolve(_allRows.Select(r => r.Item).ToList(), _band, _author);
-		RefreshChips();
-		ShowAuthor();
-		ApplyFilter();
-	}
-
-	// Slice 112: filtering is on the phone, over the rows already fetched (so it works on the cached list offline); rows keep their download state.
-	private void ApplyFilter()
-	{
-		using var span = MainThreadSpans.Measure(nameof(ApplyFilter));
-		// Slice 470: the "Just arrived" books sit in the header group, so the list below holds the others only.
-		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows.Where(r => !InJustArrived(r)).ToList(), r => r.Item, _state.Band, _state.Author);
-		if (!shown.SequenceEqual(_rows))
-		{
-			_rows = shown.ToList(); // only when the resolved list changed, so coming back to the Store keeps its scroll
-			StoryList.ItemsSource = _rows; // Slice 606 part 2: one reload; Clear plus an Add per row was a platform update per row (iOS laid the list out again for each)
-		}
-
-		// A filter that matches nothing says so, rather than leaving a blank list.
-		NoMatchLabel.IsVisible = _allRows.Count > JustArrivedRows().Count && _rows.Count == 0;
+		using var span = MainThreadSpans.Measure(nameof(RenderStore));
 		ApplyJustArrived();
-		MainThreadSpans.AfterLayout(nameof(ApplyFilter), this); // Debug: the platform layout that follows (the 738 ms at a lapse was in no span)
-	}
-
-	// The four chips are built once; a tap only recolours them, so the tapped chip is never torn down inside its own handler.
-	private void BuildChips()
-	{
-		AgeChips.Children.Clear();
-		foreach (StoreAgeBand band in Enum.GetValues<StoreAgeBand>())
-		{
-			AgeChips.Children.Add(MakeChip(band));
-		}
-
-		RenderFilter();
-	}
-
-	private Border MakeChip(StoreAgeBand band)
-	{
-		var label = new Label { FontSize = ChipFontSize, VerticalOptions = LayoutOptions.Center };
-		var chip = new Border
-		{
-			HeightRequest = ChipHeight,
-			Padding = new Thickness(ChipPaddingX, 0),
-			StrokeThickness = 0,
-			StrokeShape = new RoundRectangle { CornerRadius = ChipHeight / 2 },
-			Content = label,
-		};
-		var tap = new TapGestureRecognizer();
-		tap.Tapped += (_, _) =>
-		{
-			UiUsage.Tap(UiControls.Filter); // Slice 352: an age chip (which age is never counted)
-			SelectBand(band);
-		};
-		chip.GestureRecognizers.Add(tap);
-		_chips[band] = (chip, label);
-		return chip;
-	}
-
-	// Slice 394: chips are never added or removed after BuildChips (no view changes parent, so no Android "child already has a parent"); an empty band's chip is only hidden.
-	private void RefreshChips()
-	{
-		bool filterable = _state.ChipsShown; // one band alone filters nothing
-		AgeChipsScroll.IsVisible = filterable; // the scroll view holds the 10 dp margin, so hiding it leaves no gap
-#if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[AgeChips] visible={filterable} bands={_state.VisibleBands.Count} selected={(int)_state.Band}");
-#endif
-		foreach ((StoreAgeBand band, (Border chip, Label label)) in _chips)
-		{
-			chip.IsVisible = StoreFilterSelection.ChipVisible(_state, band);
-			bool selected = band == _state.Band;
-			string text = StoreText.BandLabel(band);
-			chip.BackgroundColor = selected ? (Color)Application.Current!.Resources[BrandColorKey] : Colors.White;
-			label.Text = text;
-			label.FontAttributes = selected ? FontAttributes.Bold : FontAttributes.None;
-			label.TextColor = selected ? Colors.White : (Color)Application.Current!.Resources[BodyColorKey];
-			SemanticProperties.SetDescription(chip, selected ? AppResources.Format(AppResources.Store_ChipSelected, text) : text);
-		}
-	}
-
-	private void SelectBand(StoreAgeBand band)
-	{
-		if (StoreFilterSelection.SelectBand(band, _band, _state) is not { } request) // Slice 555: the rule is in Core (the requested band, not the resolved one; an author the shown list does not offer is dropped for good)
-		{
-			return;
-		}
-
-		_author = request.Author;
-		_band = request.Band;
-		RenderFilter();
-	}
-
-	// Draws the author row from _state; the picker offers only authors with a story in the chosen age band, so a pick never empties the list.
-	private void ShowAuthor()
-	{
-		AuthorValue.Text = _state.Author ?? AppResources.Store_Anyone;
-		AuthorRow.IsVisible = _state.AuthorRowShown;
-	}
-
-	private async void OnAuthorTapped(object? sender, TappedEventArgs e)
-	{
-		await BackgroundWork.Run(FallbackArea.Store, () =>
-		{
-			UiUsage.Tap(UiControls.Filter); // Slice 352: the author filter (which author is never counted)
-			return AuthorTappedAsync();
-		}, FallbackReason.StoreFailed);
-	}
-
-	private async Task AuthorTappedAsync()
-	{
-		// Each button label maps to its author (null for "Anyone"); an author named like a fixed button gets a visible number so the pick is never misread (Slice 555: StoreFilterSelection).
-		IReadOnlyList<StoreAuthorChoice> choices = StoreFilterSelection.AuthorChoices(AppResources.Store_Anyone, _state.AuthorsInBand, AppResources.Common_Cancel);
-
-		if (Window?.Page is not { } page)
-		{
-			return; // the tab is not on a window (it was torn down)
-		}
-
-		string? picked = await LockHolds.WhileAsync("author sheet", () => page.DisplayActionSheetAsync(AppResources.Store_Author, AppResources.Common_Cancel, null, [.. choices.Select(c => c.Label)]));
-		if (StoreFilterSelection.PickAuthor(choices, picked, _band) is not { } request)
-		{
-			return;
-		}
-
-		_author = request.Author;
-		RenderFilter();
+		RenderHome();
+		RenderAllBooksIfOpen();
+		MainThreadSpans.AfterLayout(nameof(RenderStore), this); // Debug: the platform layout that follows (the 738 ms at a lapse was in no span)
 	}
 
 	// Covers arrive a few at a time after the list is on screen; a cover that cannot be fetched leaves the plain placeholder.
@@ -1273,6 +1061,32 @@ public partial class StorePage : ContentView, ICornerTabView
 		{
 			view.IsVisible = view == visible;
 		}
+
+		PlacePurchaseFooter(visible == OfflineView ? OfflineFooterSlot : HomeFooterSlot); // Restore purchases and the footer note sit at the end of the home, or of the offline view while that shows
+	}
+
+	// Review s648d 3: a page that lies under another one (the home under All books, the filter sheet, the book page, the Plus page or the member sheet; All books under the sheet, the book page or the Plus page; the book page under the Plus page)
+	// leaves the accessibility tree with its children, so TalkBack, VoiceOver and UI Automation see only the top page. Maestro on Android also reads views marked not important for accessibility, so the covered page stays in its hierarchy: the flows scope their selectors to the top page (childOf). It stays visible and laid out, so its scroll position stays.
+	private void SyncCoveredPages()
+	{
+		bool sheet = FilterSheetView.IsVisible;
+		bool plus = PlusPage.IsVisible || MemberSheetView.IsVisible;
+		bool book = BookPage.IsVisible;
+		bool all = AllBooksPage.IsVisible;
+		AutomationProperties.SetExcludedWithChildren(ListPanel, all || sheet || plus || book);
+		AutomationProperties.SetExcludedWithChildren(AllBooksPage, sheet || plus || book);
+		AutomationProperties.SetExcludedWithChildren(BookPage, plus);
+	}
+
+	private void PlacePurchaseFooter(VerticalStackLayout slot)
+	{
+		if (PurchaseFooter.Parent == slot)
+		{
+			return;
+		}
+
+		(PurchaseFooter.Parent as Layout)?.Remove(PurchaseFooter);
+		slot.Add(PurchaseFooter);
 	}
 
 	// Slice 648c: the card's Get, Buy, Try again and Cancel handlers moved to the book page's main button (Store/StorePage.BookPage.cs), which runs the same code.
@@ -1684,9 +1498,9 @@ public partial class StorePage : ContentView, ICornerTabView
 	private async Task GetAsync(StoreRow row)
 	{
 		row.SetState(StoreRowState.Downloading);
-		// The filters in use when Get was tapped, not when the download ends.
-		bool ageFilterSet = StoreFilterSelection.AgeFilterSet(_state);
-		bool authorFilterSet = StoreFilterSelection.AuthorFilterSet(_state);
+		// The filters in use when Get was tapped, not when the download ends. The author picker is gone (Slice 648 D), so the author value is always false; the event keeps its two values (Slice 134).
+		bool ageFilterSet = _selection.Has(StoreFilterGroup.Age);
+		const bool authorFilterSet = false;
 		DownloadOutcome outcome = DownloadOutcome.Failed;
 		CancellationToken cancel = row.BeginDownload();
 		int run = row.Run;

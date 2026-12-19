@@ -60,11 +60,12 @@ onFlowComplete:
     visible:
       id: GalleryStoreSub
     timeout: 30000
-# RR1: Restore purchases is on the Store's first line, no scroll; Redeem a code is not on it, and the old card is gone.
-- extendedWaitUntil:
-    visible:
+# RR1: Restore purchases is the link at the end of the home (Slice 648d: under the All books button, no longer on the list's first line); Redeem a code is not on it, and the old card is gone.
+- scrollUntilVisible:
+    element:
       id: StoreRestorePurchases
-    timeout: 30000
+    speed: 90
+    timeout: 60000
 - assertVisible: "Restore purchases"
 - assertNotVisible:
     id: StoreRedeemCode
@@ -109,10 +110,28 @@ onFlowComplete:
 - assertNotVisible:
     id: StoreRedeemCode
 # Slice 648c: a card shows a price pill, not a Buy button; a restored book shows none
-- assertNotVisible: '\$0\.99'
+- scrollUntilVisible:
+    element:
+      id: StoreAllBooks
+    speed: 90
+    timeout: 30000
+- tapOn:
+    id: StoreAllBooks
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreAllBooksPage
+    timeout: 30000
+# The home lies under All books and stays in the view tree (Maestro on Android also reads views marked not important for accessibility), so both lookups are scoped to StoreAllBooksPage.
+- assertNotVisible:
+    text: '\$0\.99'
+    childOf:
+      id: StoreAllBooksPage
 - scrollUntilVisible:
     element:
       text: "On your shelf" # Slice 648c: the card's pill says "On your shelf" (the book page's button says "On the shelf")
+      childOf:
+        id: StoreAllBooksPage
       index: 1
     timeout: 30000
 # The message goes by itself after 5 seconds in a release build; the Debug build the flows run keeps it 30 seconds (StorePage MessageSeconds, Slice 465) so the asserts above see it.

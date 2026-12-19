@@ -4,86 +4,157 @@ using DinoReader.Core;
 
 namespace DinoReader.Tests;
 
+// Slice 648 D2, D3: the filter rules (inside a group, across groups, Not on my shelf, offered choices, the live count).
 public class StoreFilterTests
 {
-    private static StoreItem Item(string title, int? min, int? max, string? author = null) =>
-        new("0123456789abcdef0123456789abcdef", title, "en", 1, 1, 10, 5, null, "/d", null, min, max, author);
+    private static StoreItem Item(string title, int? min = 3, int? max = 5, int? minutes = 6, BookSale sale = BookSale.Free, StoreTag[]? tags = null, StoreTheme[]? themes = null, string? author = null) =>
+        new("0123456789abcdef0123456789abcdef", title, "en", 1, 1, 10, minutes, null, "/d", null, min, max, author, Tags: tags, Sale: sale, Themes: themes);
 
     private static readonly StoreItem[] Items =
     [
-        Item("Peter", 3, 6, "Potter"),
-        Item("Duckling", 5, 8, "Andersen"),
-        Item("Lion", 4, 7, "Aesop"),
-        Item("Teen", 10, 14, "Aesop"),
-        Item("Plain", null, null),
+        Item("Peter", 3, 5, 4, BookSale.Free, [StoreTag.New], [StoreTheme.Animals, StoreTheme.Bedtime]),
+        Item("Duckling", 3, 5, 7, BookSale.Paid, [StoreTag.KidsFavourite], [StoreTheme.Animals]),
+        Item("Lion", 6, 8, 5, BookSale.Paid, [StoreTag.Popular], [StoreTheme.Animals, StoreTheme.Funny]),
+        Item("Moon", 6, 8, 12, BookSale.Paid, [StoreTag.KidsFavourite], [StoreTheme.Bedtime]),
+        Item("Plain", null, null, null, BookSale.Free),
     ];
 
-    private static string[] Titles(StoreAgeBand band, string? author = null) =>
-        StoreFilter.Apply(Items, band, author).Select(i => i.Title).ToArray();
+    private static string[] Titles(params StoreChoice[] on) => Titles(_ => false, on);
+
+    private static string[] Titles(Func<StoreItem, bool> onShelf, params StoreChoice[] on) =>
+        StoreFilter.Apply(Items, new StoreFilterSelection(on), onShelf).Select(i => i.Title).ToArray();
 
     [Fact]
-    public void All_ShowsEveryStory() => Assert.Equal(5, Titles(StoreAgeBand.All).Length);
+    public void NoFilter_ShowsEveryBook() => Assert.Equal(5, Titles().Length);
 
     [Fact]
-    public void UpTo5_MatchesRangesThatReachBelowSix() =>
-        Assert.Equal(["Peter", "Duckling", "Lion", "Plain"], Titles(StoreAgeBand.UpTo5));
-
-    [Fact]
-    public void From6To9_MatchesOverlap_IncludingARangeThatStartsEarlier() =>
-        Assert.Equal(["Peter", "Duckling", "Lion", "Teen", "Plain"], Titles(StoreAgeBand.From6To9));
-
-    [Fact]
-    public void From6To9_IncludesStoriesAgedTenAndOver_AndSkipsTheYoungest()
+    public void InsideOneGroup_ChoicesWiden()
     {
-        StoreItem[] items = [Item("Older", 13, 16), Item("Young", 1, 4)];
-        Assert.Equal(["Older"], StoreFilter.Apply(items, StoreAgeBand.From6To9, null).Select(i => i.Title).ToArray());
+        Assert.Equal(["Peter", "Duckling", "Moon"], Titles(StoreChoice.Highlight(StoreTag.New), StoreChoice.Highlight(StoreTag.KidsFavourite)));
     }
 
     [Fact]
-    public void TheShelvesAreOneToFiveAndSixToNine() =>
-        Assert.Equal([StoreAgeBand.All, StoreAgeBand.UpTo5, StoreAgeBand.From6To9], Enum.GetValues<StoreAgeBand>());
-
-    // Slice 394: BandsWithBooks / EffectiveBand and the one-band-per-book ranges.
-    [Fact]
-    public void BandsWithBooks_NoBooks_IsEmpty() => Assert.Empty(StoreFilter.BandsWithBooks([]));
-
-    [Fact]
-    public void BandsWithBooks_OneBand_ListsOnlyThatBand() =>
-        Assert.Equal([StoreAgeBand.UpTo5], StoreFilter.BandsWithBooks([Item("A", 3, 5), Item("B", 4, 5)]));
-
-    [Fact]
-    public void BandsWithBooks_TwoBands_NeverListsAllAgesOrAnEmptyBand() =>
-        Assert.Equal([StoreAgeBand.UpTo5, StoreAgeBand.From6To9], StoreFilter.BandsWithBooks([Item("A", 3, 5), Item("B", 6, 8)]));
-
-    [Fact]
-    public void BandsWithBooks_ABookWithNoRange_DoesNotMakeAnEmptyBandLookFull() =>
-        Assert.Equal([StoreAgeBand.UpTo5], StoreFilter.BandsWithBooks([Item("A", 3, 5), Item("Plain", null, null)]));
-
-    [Fact]
-    public void BandsWithBooks_OnlyUnrangedBooks_IsEmpty() => Assert.Empty(StoreFilter.BandsWithBooks([Item("Plain", null, null)]));
-
-    [Fact]
-    public void EffectiveBand_FallsBackToAll_WhenTheBandLostItsLastBook()
+    public void AcrossGroups_ChoicesNarrow()
     {
-        Assert.Equal(StoreAgeBand.All, StoreFilter.EffectiveBand(StoreAgeBand.From6To9, [StoreAgeBand.UpTo5]));
-        Assert.Equal(StoreAgeBand.UpTo5, StoreFilter.EffectiveBand(StoreAgeBand.UpTo5, [StoreAgeBand.UpTo5, StoreAgeBand.From6To9]));
-        Assert.Equal(StoreAgeBand.All, StoreFilter.EffectiveBand(StoreAgeBand.All, []));
-    }
-
-    [Theory]
-    [InlineData(3, 5, StoreAgeBand.UpTo5)]
-    [InlineData(1, 5, StoreAgeBand.UpTo5)]
-    [InlineData(6, 8, StoreAgeBand.From6To9)]
-    [InlineData(6, 9, StoreAgeBand.From6To9)]
-    public void NarrowedRanges_PutABookUnderExactlyOneBand(int min, int max, StoreAgeBand expected)
-    {
-        StoreItem item = Item("Book", min, max);
-        StoreAgeBand[] bands = Enum.GetValues<StoreAgeBand>().Where(b => b != StoreAgeBand.All && StoreFilter.InBand(item, b)).ToArray();
-        Assert.Equal([expected], bands);
+        Assert.Equal(["Moon"], Titles(StoreChoice.Highlight(StoreTag.KidsFavourite), StoreChoice.Theme(StoreThemeChoice.Bedtime)));
+        Assert.Equal(["Duckling", "Moon"], Titles(StoreChoice.Highlight(StoreTag.KidsFavourite)));
     }
 
     [Fact]
-    public void EveryBookJsonRange_FitsExactlyOneBand()
+    public void ThemeGroup_WidensInsideItself_AndFiltersByTheme()
+    {
+        Assert.Equal(["Peter", "Duckling", "Lion", "Moon"], Titles(StoreChoice.Theme(StoreThemeChoice.Animals), StoreChoice.Theme(StoreThemeChoice.Bedtime)));
+        Assert.Equal(["Lion"], Titles(StoreChoice.Theme(StoreThemeChoice.Funny)));
+    }
+
+    [Fact]
+    public void ShortReads_AreFiveMinutesOrLess_AndABookWithNoMinutesIsNot()
+    {
+        Assert.Equal(["Peter", "Lion"], Titles(StoreChoice.Theme(StoreThemeChoice.ShortReads)));
+        Assert.True(StoreFilter.IsShortRead(Item("Edge", minutes: 5)));
+        Assert.False(StoreFilter.IsShortRead(Item("Over", minutes: 6)));
+    }
+
+    [Fact]
+    public void Age_MatchesTheExactRangeTheBookCarries_AndABookWithNoRangeNever()
+    {
+        Assert.Equal(["Peter", "Duckling"], Titles(StoreChoice.Age(3, 5)));
+        Assert.Equal(["Peter", "Duckling", "Lion", "Moon"], Titles(StoreChoice.Age(3, 5), StoreChoice.Age(6, 8)));
+        Assert.DoesNotContain("Plain", Titles(StoreChoice.Age(3, 5), StoreChoice.Age(6, 8)));
+    }
+
+    [Fact]
+    public void PriceFree_IsTheFreeBooks()
+    {
+        Assert.Equal(["Peter", "Plain"], Titles(StoreChoice.Price(StorePriceChoice.Free)));
+    }
+
+    [Fact]
+    public void NotOnMyShelf_IsTheBooksNotDownloaded()
+    {
+        Assert.Equal(["Duckling", "Moon", "Plain"], Titles(item => item.Title is "Peter" or "Lion", StoreChoice.Price(StorePriceChoice.NotOnShelf)));
+    }
+
+    [Fact]
+    public void FreeAndNotOnMyShelf_WidenInsideThePriceGroup_ThenNarrowWithOtherGroups()
+    {
+        Func<StoreItem, bool> onShelf = item => item.Title == "Peter";
+        Assert.Equal(["Peter", "Duckling", "Lion", "Moon", "Plain"], Titles(onShelf, StoreChoice.Price(StorePriceChoice.Free), StoreChoice.Price(StorePriceChoice.NotOnShelf)));
+        Assert.Equal(["Moon"], Titles(onShelf, StoreChoice.Price(StorePriceChoice.NotOnShelf), StoreChoice.Theme(StoreThemeChoice.Bedtime)));
+    }
+
+    [Fact]
+    public void TheLiveCount_FollowsTheSelection()
+    {
+        Assert.Equal(5, StoreFilter.Count(Items, i => i, _ => false, StoreFilterSelection.None));
+        Assert.Equal(2, StoreFilter.Count(Items, i => i, _ => false, StoreFilterSelection.None.With(StoreChoice.Highlight(StoreTag.KidsFavourite))));
+        Assert.Equal(1, StoreFilter.Count(Items, i => i, _ => false, StoreFilterSelection.None.With(StoreChoice.Highlight(StoreTag.KidsFavourite)).With(StoreChoice.Theme(StoreThemeChoice.Bedtime))));
+    }
+
+    [Fact]
+    public void AThemeIsOfferedOnlyWhenThreeBooksHaveIt()
+    {
+        StoreOffer offer = StoreFilter.Offered(Items, i => i, _ => false, StoreFilterSelection.None);
+        Assert.Equal([StoreChoice.Theme(StoreThemeChoice.Animals)], offer.In(StoreFilterGroup.Themes)); // Bedtime 2, Funny 1, Short reads 2: hidden
+    }
+
+    [Fact]
+    public void AThemeWithTwoBooks_StaysShownWhileItIsOn()
+    {
+        StoreFilterSelection on = StoreFilterSelection.None.With(StoreChoice.Theme(StoreThemeChoice.Funny));
+        StoreOffer offer = StoreFilter.Offered(Items, i => i, _ => false, on);
+        Assert.Equal([StoreChoice.Theme(StoreThemeChoice.Animals), StoreChoice.Theme(StoreThemeChoice.Funny)], offer.In(StoreFilterGroup.Themes));
+    }
+
+    [Fact]
+    public void AChoiceNoBookCarries_IsNotOffered_AndAnEmptyGroupIsLeftOut()
+    {
+        StoreItem[] few = [Item("One", 3, 5, 6, BookSale.Free, [StoreTag.New])];
+        StoreOffer offer = StoreFilter.Offered(few, i => i, _ => false, StoreFilterSelection.None);
+        Assert.Equal([StoreChoice.Highlight(StoreTag.New)], offer.In(StoreFilterGroup.Highlights));
+        Assert.Empty(offer.In(StoreFilterGroup.Themes));
+        Assert.DoesNotContain(StoreFilterGroup.Themes, offer.Groups.Keys);
+        Assert.Equal([StoreChoice.Price(StorePriceChoice.Free), StoreChoice.Price(StorePriceChoice.NotOnShelf)], offer.In(StoreFilterGroup.Price));
+    }
+
+    [Fact]
+    public void NotOnMyShelf_IsNotOffered_WhenEveryBookIsOnTheShelf()
+    {
+        StoreOffer offer = StoreFilter.Offered(Items, i => i, _ => true, StoreFilterSelection.None);
+        Assert.Equal([StoreChoice.Price(StorePriceChoice.Free)], offer.In(StoreFilterGroup.Price));
+    }
+
+    [Fact]
+    public void TheAgeGroup_OffersTheRangesTheBooksCarry_InOrder()
+    {
+        StoreOffer offer = StoreFilter.Offered(Items, i => i, _ => false, StoreFilterSelection.None);
+        Assert.Equal([StoreChoice.Age(3, 5), StoreChoice.Age(6, 8)], offer.In(StoreFilterGroup.Age));
+        StoreItem[] mixed = [Item("A", 8, 10), Item("B", 2, 5), Item("C", 3, 5), Item("D", 6, 8)];
+        Assert.Equal([StoreChoice.Age(2, 5), StoreChoice.Age(3, 5), StoreChoice.Age(6, 8), StoreChoice.Age(8, 10)], StoreFilter.Offered(mixed, i => i, _ => false, StoreFilterSelection.None).In(StoreFilterGroup.Age));
+    }
+
+    [Fact]
+    public void AnAgeThatIsOn_StaysShown_EvenWhenNoBookCarriesItAny()
+    {
+        StoreFilterSelection on = StoreFilterSelection.None.With(StoreChoice.Age(9, 9));
+        Assert.Contains(StoreChoice.Age(9, 9), StoreFilter.Offered(Items, i => i, _ => false, on).In(StoreFilterGroup.Age));
+    }
+
+    [Fact]
+    public void AChoice_ReadsBackItsParts()
+    {
+        Assert.Equal(StoreTag.Popular, StoreChoice.Highlight(StoreTag.Popular).AsTag);
+        Assert.Equal(StoreThemeChoice.FairyTales, StoreChoice.Theme(StoreThemeChoice.FairyTales).AsTheme);
+        Assert.Equal((3, 5), StoreChoice.Age(3, 5).AsAge);
+        Assert.Equal(StorePriceChoice.NotOnShelf, StoreChoice.Price(StorePriceChoice.NotOnShelf).AsPrice);
+        Assert.Null(StoreChoice.Theme(StoreThemeChoice.Funny).AsTag);
+    }
+
+    [Fact]
+    public void SameAuthor_IgnoresLetterCase() => Assert.True(StoreFilter.SameAuthor("Aesop", "aesop"));
+
+    [Fact]
+    public void EveryBookJsonRange_IsANumberedRange()
     {
         string[] files = Directory.GetFiles(Books.RequireContentRoot(), "book.json", SearchOption.AllDirectories);
         Assert.NotEmpty(files);
@@ -91,129 +162,7 @@ public class StoreFilterTests
         {
             using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(file));
             Assert.True(doc.RootElement.TryGetProperty("ageMin", out JsonElement ageMin) && ageMin.ValueKind == JsonValueKind.Number, $"{file}: ageMin must be a number");
-            Assert.True(doc.RootElement.TryGetProperty("ageMax", out JsonElement ageMax) && ageMax.ValueKind == JsonValueKind.Number, $"{file}: ageMax must be a number");
-            StoreItem item = Item(file, ageMin.GetInt32(), ageMax.GetInt32());
-            int bands = Enum.GetValues<StoreAgeBand>().Count(b => b != StoreAgeBand.All && StoreFilter.InBand(item, b));
-            Assert.True(bands == 1, $"{file}: ageMin/ageMax {item.AgeMin}-{item.AgeMax} fits {bands} bands, not exactly one (Slice 394 Decision 1)");
+            Assert.True(doc.RootElement.TryGetProperty("ageMax", out JsonElement ageMax) && ageMax.ValueKind == JsonValueKind.Number, $"{file}: ageMax must be a number (the Age filter groups books by their exact range)");
         }
-    }
-
-    [Fact]
-    public void AnEmptyList_HasNoBandsAndNoAuthors_AndEveryFilterOnItIsEmpty()
-    {
-        StoreItem[] none = [];
-        Assert.Empty(StoreFilter.BandsWithBooks(none));
-        Assert.Empty(StoreFilter.Authors(none));
-        Assert.Empty(StoreFilter.Apply(none, StoreAgeBand.UpTo5, "Aesop"));
-        Assert.Equal(StoreAgeBand.All, StoreFilter.EffectiveBand(StoreAgeBand.UpTo5, StoreFilter.BandsWithBooks(none)));
-    }
-
-    [Fact]
-    public void AStoryWithNoRange_ShowsUnderEveryBand() =>
-        Assert.All(Enum.GetValues<StoreAgeBand>(), band => Assert.Contains("Plain", Titles(band)));
-
-    [Fact]
-    public void Author_NarrowsTheList_AndCombinesWithTheBand()
-    {
-        Assert.Equal(["Lion", "Teen"], Titles(StoreAgeBand.All, "Aesop"));
-        Assert.Equal(["Lion"], Titles(StoreAgeBand.UpTo5, "Aesop"));
-    }
-
-    // Slice 394: Resolve is the one decision behind chips, author row and list.
-    [Fact]
-    public void Resolve_OnLoad_KeepsAValidBandAndAuthor()
-    {
-        StoreFilterState s = StoreFilter.Resolve(Items, StoreAgeBand.UpTo5, "Aesop");
-        Assert.Equal(StoreAgeBand.UpTo5, s.Band);
-        Assert.Equal("Aesop", s.Author);
-        Assert.True(s.ChipsShown);
-        Assert.Equal([StoreAgeBand.UpTo5, StoreAgeBand.From6To9], s.VisibleBands);
-        Assert.True(s.AuthorRowShown);
-    }
-
-    [Fact]
-    public void Resolve_AfterAChipTap_DropsAnAuthorTheNewBandDoesNotOffer()
-    {
-        StoreItem[] items = [Item("A", 3, 5, "Potter"), Item("B", 3, 5, "Aesop"), Item("C", 7, 9, "Aesop")];
-        StoreFilterState s = StoreFilter.Resolve(items, StoreAgeBand.From6To9, "Potter");
-        Assert.Equal(StoreAgeBand.From6To9, s.Band);
-        Assert.Null(s.Author);
-        Assert.Equal(["Aesop"], s.AuthorsInBand);
-        Assert.False(s.AuthorRowShown);
-    }
-
-    [Fact]
-    public void Resolve_AfterAnAuthorTap_KeepsTheBand()
-    {
-        StoreFilterState s = StoreFilter.Resolve(Items, StoreAgeBand.From6To9, "Andersen");
-        Assert.Equal((StoreAgeBand.From6To9, "Andersen"), (s.Band, s.Author));
-        Assert.Equal(["Duckling"], StoreFilter.Apply(Items, s.Band, s.Author).Select(i => i.Title));
-    }
-
-    [Fact]
-    public void Resolve_OnAppearing_WithTheSameList_GivesTheSameState() =>
-        Assert.Equal(StoreFilter.Resolve(Items, StoreAgeBand.UpTo5, "Aesop").Band, StoreFilter.Resolve(Items, StoreAgeBand.UpTo5, "Aesop").Band);
-
-    [Fact]
-    public void Resolve_ABandThatEmpties_FallsBackToAll_AndTheListIsNotFiltered()
-    {
-        StoreItem[] items = [Item("A", 3, 5, "X"), Item("B", 3, 5, "Y")];
-        StoreFilterState s = StoreFilter.Resolve(items, StoreAgeBand.From6To9, null);
-        Assert.Equal(StoreAgeBand.All, s.Band);
-        Assert.False(s.ChipsShown);
-        Assert.Equal(2, StoreFilter.Apply(items, s.Band, s.Author).Count);
-    }
-
-    [Fact]
-    public void Resolve_AnAuthorNoLongerOffered_IsNull_SoTheListIsNotFilteredByIt()
-    {
-        StoreItem[] items = [Item("A", 3, 5, "X"), Item("B", 3, 5, null)];
-        StoreFilterState s = StoreFilter.Resolve(items, StoreAgeBand.All, "X");
-        Assert.Null(s.Author);
-        Assert.False(s.AuthorRowShown);
-        Assert.Equal(2, StoreFilter.Apply(items, s.Band, s.Author).Count);
-    }
-
-    // Slice 394, coordinator decision: the requested band is kept and comes back; an author the shown list did not offer is dropped (the page stores the resolved author on a chip tap) and does not come back.
-    [Fact]
-    public void Resolve_BandEmptiesAndReturns_BandComesBack_AuthorDoesNot()
-    {
-        StoreItem[] young = [Item("A", 3, 5, "X"), Item("B", 3, 5, "Y")];
-        StoreItem[] withTeens = [.. young, Item("C", 7, 9, "Z"), Item("D", 7, 9, "W")];
-        Assert.Equal("Z", StoreFilter.Resolve(withTeens, StoreAgeBand.From6To9, "Z").Author);
-
-        StoreFilterState emptied = StoreFilter.Resolve(young, StoreAgeBand.From6To9, "Z");
-        Assert.Equal((StoreAgeBand.All, null), (emptied.Band, emptied.Author));
-
-        StoreFilterState returned = StoreFilter.Resolve(withTeens, StoreAgeBand.From6To9, emptied.Author);
-        Assert.Equal((StoreAgeBand.From6To9, null), (returned.Band, returned.Author));
-        Assert.Equal(2, StoreFilter.Apply(withTeens, returned.Band, returned.Author).Count);
-    }
-
-    // Slice 394: the chip tap compares with the requested band, so "All ages" clears a request whose band is empty.
-    [Fact]
-    public void Resolve_AfterClearingAnEmptyRequestedBand_StaysOnAll_WhenTheBandReturns()
-    {
-        StoreItem[] withTeens = [Item("A", 3, 5, "X"), Item("B", 3, 5, "Y"), Item("C", 7, 9, "Z")];
-        Assert.Equal(StoreAgeBand.All, StoreFilter.Resolve(withTeens, StoreAgeBand.All, null).Band);
-        Assert.Equal(StoreAgeBand.From6To9, StoreFilter.Resolve(withTeens, StoreAgeBand.From6To9, null).Band);
-    }
-
-    [Fact]
-    public void Resolve_MatchesTheAuthorIgnoringCase_AndReturnsTheListedSpelling()
-    {
-        StoreFilterState s = StoreFilter.Resolve(Items, StoreAgeBand.All, "aesop");
-        Assert.Equal("Aesop", s.Author);
-    }
-
-    [Fact]
-    public void Authors_AreDistinctAndSorted() => Assert.Equal(["Aesop", "Andersen", "Potter"], StoreFilter.Authors(Items));
-
-    [Fact]
-    public void Authors_DifferingOnlyInCase_AreOneEntry_AndMatchEachOther()
-    {
-        StoreItem[] items = [Item("A", 4, 7, "Aesop"), Item("B", 4, 7, "aesop")];
-        Assert.Single(StoreFilter.Authors(items));
-        Assert.Equal(2, StoreFilter.Apply(items, StoreAgeBand.All, "Aesop").Count);
     }
 }

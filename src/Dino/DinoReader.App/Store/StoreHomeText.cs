@@ -1,0 +1,81 @@
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
+
+namespace DinoReader;
+
+/// <summary>Slice 648 D: the words of the store home, All books and the filters that are composed from the rules' data (the backend and Core return data; the UI composes the copy, in the app's language).</summary>
+public static class StoreHomeText
+{
+	/// <summary>A choice's name, as a chip, the count line and a spoken name say it: "Kids' favourite", "Bedtime", "Ages 3–5", "Free", "Not on my shelf".</summary>
+	public static string Name(StoreChoice choice)
+	{
+		if (choice.AsTag is { } tag)
+		{
+			return TagName(tag);
+		}
+
+		if (choice.AsTheme is { } theme)
+		{
+			return ThemeName(theme);
+		}
+
+		if (choice.AsAge is { } age)
+		{
+			return StoreText.AgeRange(age.Min, age.Max);
+		}
+
+		return choice.AsPrice == StorePriceChoice.NotOnShelf ? AppResources.StoreHome_NotOnShelf : AppResources.Store_Free;
+	}
+
+	public static string TagName(StoreTag tag) => tag switch
+	{
+		StoreTag.New => AppResources.Store_Tag_New,
+		StoreTag.KidsFavourite => AppResources.Store_Tag_KidsFavourite,
+		_ => AppResources.Store_Tag_Popular,
+	};
+
+	public static string ThemeName(StoreThemeChoice theme) => theme switch
+	{
+		StoreThemeChoice.Bedtime => AppResources.StoreHome_ThemeBedtime,
+		StoreThemeChoice.Animals => AppResources.StoreHome_ThemeAnimals,
+		StoreThemeChoice.Funny => AppResources.StoreHome_ThemeFunny,
+		StoreThemeChoice.FairyTales => AppResources.StoreHome_ThemeFairyTales,
+		_ => AppResources.StoreHome_ThemeShortReads,
+	};
+
+	/// <summary>The name on a theme tile: the theme's, or "Free" for the Free tile.</summary>
+	public static string TileName(StoreTile tile) => StoreHome.FilterOf(tile) is var choice && choice.AsTheme is { } theme ? ThemeName(theme) : AppResources.Store_Free;
+
+	/// <summary>"9 books" or "1 book" (the count line).</summary>
+	public static string Books(int count) => count == 1 ? AppResources.StoreHome_CountOne : AppResources.Format(AppResources.StoreHome_CountBooks, count);
+
+	/// <summary>"Show 3 books" or "Show 1 book" (the filter sheet's button; N is the live count).</summary>
+	public static string Show(int count) => count == 1 ? AppResources.StoreHome_ShowOne : AppResources.Format(AppResources.StoreHome_ShowBooks, count);
+
+	/// <summary>The title of a highlight row.</summary>
+	public static string RowTitle(StoreHighlightRow row) => row switch
+	{
+		StoreHighlightRow.JustArrived => AppResources.Store_JustArrived,
+		StoreHighlightRow.KidsFavourites => AppResources.StoreHome_KidsRow,
+		_ => AppResources.Store_Tag_Popular,
+	};
+
+	/// <summary>The line under a highlight row's title.</summary>
+	public static string RowLine(StoreHighlightRow row) => row switch
+	{
+		StoreHighlightRow.JustArrived => AppResources.StoreHome_NewLine,
+		StoreHighlightRow.KidsFavourites => AppResources.StoreHome_KidsLine,
+		_ => AppResources.StoreHome_PopularLine,
+	};
+
+	/// <summary>The AutomationId of a highlight row's "See all": StoreSeeAllNew, StoreSeeAllFavourites, StoreSeeAllPopular.</summary>
+	public static string SeeAllId(StoreHighlightRow row) => row switch
+	{
+		StoreHighlightRow.JustArrived => "StoreSeeAllNew",
+		StoreHighlightRow.KidsFavourites => "StoreSeeAllFavourites",
+		_ => "StoreSeeAllPopular",
+	};
+
+	/// <summary>The AutomationId of a filter choice's chip, after "FilterChip" (on the list) or "FilterSheet" (in the sheet): the tag, theme or price name, or "Age3to5".</summary>
+	public static string ChoiceId(StoreChoice choice) => choice.Group == StoreFilterGroup.Age ? "Age" + choice.Key.Replace("-", "to") : choice.Key;
+}

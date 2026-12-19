@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="StoreHome_FreeBooks" xml:space="preserve"><value>Безкоштовні книжки</value></data>
+  <data name="StoreHome_FreeLine" xml:space="preserve"><value>Починайте читати просто зараз</value></data>
+  <data name="StoreHome_Highlights" xml:space="preserve"><value>ПІДБІРКИ</value></data>
+  <data name="StoreHome_NewLine" xml:space="preserve"><value>Новинки на полиці</value></data>
+  <data name="StoreHome_KidsRow" xml:space="preserve"><value>Улюблені в дітей</value></data>
+  <data name="StoreHome_KidsLine" xml:space="preserve"><value>Щоб читати знову і знову</value></data>
+  <data name="StoreHome_PopularLine" xml:space="preserve"><value>Що обирає більшість родин</value></data>
+  <data name="StoreHome_ByTheme" xml:space="preserve"><value>ЗА ТЕМАМИ</value></data>
+  <data name="StoreHome_ThemeBedtime" xml:space="preserve"><value>Перед сном</value></data>
+  <data name="StoreHome_ThemeAnimals" xml:space="preserve"><value>Тварини</value></data>
+  <data name="StoreHome_ThemeFunny" xml:space="preserve"><value>Смішні</value></data>
+  <data name="StoreHome_ThemeFairyTales" xml:space="preserve"><value>Казки</value></data>
+  <data name="StoreHome_ThemeShortReads" xml:space="preserve"><value>Короткі історії</value></data>
+  <data name="StoreHome_SeeAll" xml:space="preserve"><value>Усі</value></data>
+  <data name="StoreHome_SeeAllOf" xml:space="preserve"><value>Показати всі: {0}</value></data>
+  <data name="StoreHome_AddFilter" xml:space="preserve"><value>Додати фільтр</value></data>
+  <data name="StoreHome_FilterBooks" xml:space="preserve"><value>Фільтр книжок</value></data>
+  <data name="StoreHome_ClearAll" xml:space="preserve"><value>Скинути все</value></data>
+  <data name="StoreHome_GroupThemes" xml:space="preserve"><value>ТЕМИ</value></data>
+  <data name="StoreHome_GroupAge" xml:space="preserve"><value>ВІК</value></data>
+  <data name="StoreHome_GroupPrice" xml:space="preserve"><value>ЦІНА</value></data>
+  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>Показати книжок: {0}</value></data>
+  <data name="StoreHome_ShowOne" xml:space="preserve"><value>Показати 1 книжку</value></data>
+  <data name="StoreHome_CountBooks" xml:space="preserve"><value>Книжок: {0}</value></data>
+  <data name="StoreHome_CountOne" xml:space="preserve"><value>1 книжка</value></data>
+  <data name="StoreHome_NotOnShelf" xml:space="preserve"><value>Немає на моїй полиці</value></data>
+  <data name="StoreHome_NoMatch" xml:space="preserve"><value>Жодна книжка не підходить до цих фільтрів. Приберіть один, щоб побачити більше.</value></data>
+  <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Прибрати фільтр {0}</value></data>
+  <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, увімкнено</value></data>
+  <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, вимкнено</value></data>
+</root>

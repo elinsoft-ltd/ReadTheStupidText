@@ -5,8 +5,8 @@
 # Against the old tablet-upright store ("[TabletUpright] store ... actionBelow=") the lines below never appear, so this flow fails on a build from before this part.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up ok
-# expect-log: [Redesign] store columns=1
-# expect-log: [Redesign] store columns=2
+# Slice 648d: the Store is the home with phone layout on every size until part F, so there are no columns lines any more; the shape line carries the content width (540 upright, 990 sideways), and the tab stays open on rotation.
+# expect-log: [Redesign] store content=
 appId: uk.sirous.dinoreader.dbg
 name: Store on a tablet is one column upright and two columns sideways
 onFlowComplete:

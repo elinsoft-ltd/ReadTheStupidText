@@ -33,31 +33,64 @@ name: A store book with an unknown tag shows no badge and no error
     timeout: 30000
 - tapOn:
     id: GalleryStore
-# Good Enough is the first card (the store page lists Good Enough, Three Little Pigs, Gingerbread Man, The Tortoise and the Hare). The timeout also covers the list's load.
-# It lists ["FutureTag", "Popular"] through the real tag parse (TestStore.cs): the unknown name is dropped, the known one stays. A card's pills sit above its title, and the only other
-# Popular book (The Tortoise and the Hare) is further down, so a Popular pill above "Good Enough" is Good Enough's own; no other pill (New, or an empty one) appears.
+# Slice 648d: tags are highlight rows on the Store home. Good Enough lists ["FutureTag", "Popular"] through the real tag parse (TestStore.cs): the unknown name is dropped, the known one stays, so the Popular row exists
+# (with The Tortoise and the Hare) and the Kids' favourites row (Three Little Pigs) still shows. The timeout also covers the list's load.
+# centerElement: the scroll otherwise stops when a 15 px sliver of "See all" shows, and the row's title and card below it are still off screen.
 - scrollUntilVisible:
     element:
-      id: store-tag-Popular
-      above: "Good Enough"
+      id: StoreSeeAllPopular
+    centerElement: true
     timeout: 30000
 - assertVisible: "Good Enough"
-- assertVisible:
-    id: store-tag-Popular
-    above: "Good Enough"
 - assertVisible: "Popular"
-# No "New" badge anywhere: neither by id nor as a pill whose text is exactly New (the regex is anchored, so a title containing the word does not false-fail).
+# No "Just arrived" row and no "New" anywhere: an unknown tag is never drawn as New (Slice 269).
 - assertNotVisible:
-    id: store-tag-New
+    id: StoreSeeAllNew
 - assertNotVisible:
     text: "New"
-# The unknown tag is not drawn as a pill of its own either.
 - assertNotVisible:
-    id: store-tag-FutureTag
-# Three Little Pigs, the second card, still shows its Kids' favourite badge.
+    text: ".*FutureTag.*"
+# The Kids' favourites row is above Popular, which the scroll above stopped at: scroll UP to it.
 - scrollUntilVisible:
     element:
-      id: store-tag-KidsFavourite
+      id: StoreSeeAllFavourites
+    direction: UP
+    centerElement: true
     timeout: 30000
 - assertVisible:
-    id: store-tag-KidsFavourite
+    id: StoreSeeAllFavourites
+# Review s648d 4: the rows alone would pass if The Tortoise and the Hare kept the Popular row alive while Good Enough lost its tag, so open the Popular row's See all and prove WHICH books carry the tag:
+# Good Enough (FutureTag dropped, Popular kept) and The Tortoise and the Hare are in it; Three Little Pigs (Kids' favourite) and the Gingerbread Man (no tag) are not. The home lies under All books and stays in the view tree (Maestro on Android also reads views marked not important for accessibility), so every text below is looked up only inside StoreAllBooksPage.
+- scrollUntilVisible:
+    element:
+      id: StoreSeeAllPopular
+    timeout: 30000
+- tapOn:
+    id: StoreSeeAllPopular
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: AllBooksCount
+    timeout: 30000
+- assertVisible:
+    id: FilterChipPopular
+- assertVisible:
+    text: ".*Good Enough.*"
+    childOf:
+      id: StoreAllBooksPage
+- assertVisible:
+    text: ".*Tortoise.*"
+    childOf:
+      id: StoreAllBooksPage
+- assertNotVisible:
+    text: ".*Three Little Pigs.*"
+    childOf:
+      id: StoreAllBooksPage
+- assertNotVisible:
+    text: ".*Gingerbread.*"
+    childOf:
+      id: StoreAllBooksPage
+- assertNotVisible:
+    text: ".*FutureTag.*"
+    childOf:
+      id: StoreAllBooksPage

@@ -83,36 +83,38 @@ onFlowComplete:
 - assertNotVisible:
     id: StoreRowBuy
 # Slice 648c: the buy button is on the book page. Open the book: it says the same message with its own Try again (no red note, no Buy button, no empty place).
-- scrollUntilVisible:
-    element: ".*Gingerbread.*"
-    speed: 90
-    timeout: 60000
-- tapOn:
-    text: ".*Gingerbread.*"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPage
-    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
 - extendedWaitUntil:
     visible:
       id: StoreBookPricesFailed
     timeout: 30000
+# The pages under the book page (All books, the home) stay in the view tree (Maestro on Android also reads views marked not important for accessibility), so the row ids below are looked up only inside StoreBookPage.
 - assertNotVisible:
     id: StoreRowNotForSale
+    childOf:
+      id: StoreBookPage
 - assertNotVisible:
     id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
 # Try again once (on the book page): the remaining failures are answered by the schedule's own quiet retries, then a read answers and the Buy button appears on the page with no further tap.
 - tapOn:
     id: StoreBookPricesTryAgain
 - scrollUntilVisible:
     element:
       id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
     timeout: 60000
 - assertNotVisible:
     id: StoreBookPricesFailed
 - assertNotVisible:
     id: StoreRowNotForSale
+    childOf:
+      id: StoreBookPage
 # Half 3: the prices are on screen, then the pretend store goes offline (the session's prices stay: no read gives a price back, none takes one away). The Buy pill stays (the price is kept, the Buy-time ask is what fails);
 # pressing it answers like a platform with no network (AndroidPurchases.BuyAsync "the store could not be asked", StoreUnreachable) and the app shows its own dialog "Couldn't reach the store. Try again." with Try again and Cancel.
 - launchApp:
@@ -125,9 +127,13 @@ onFlowComplete:
 - scrollUntilVisible:
     element:
       id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
     timeout: 30000
 - tapOn:
     id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
 - extendedWaitUntil:
     visible: "Couldn.t reach the store\\. Try again\\."
     timeout: 30000
@@ -135,6 +141,10 @@ onFlowComplete:
 - scrollUntilVisible:
     element:
       id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
     timeout: 30000
 - assertNotVisible:
     id: StoreRowNotForSale
+    childOf:
+      id: StoreBookPage

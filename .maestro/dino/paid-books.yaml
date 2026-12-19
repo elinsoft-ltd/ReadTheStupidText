@@ -61,40 +61,54 @@ onFlowComplete:
 # Both sold books have a pill, so a second match (index 1) exists.
 # Slice 384: the subscription card heads the list and pushes the second Buy pill below the fold, so scroll to it.
 # Slice 648c: a card now shows only its price pill ("$0.99"); the Buy button is on the book page.
+# Slice 648d: the Store opens on the home; the paid books' pills are on their cards in All books, and Restore purchases is the link at the end of the home (under the All books button).
+- scrollUntilVisible:
+    element:
+      id: StoreAllBooks
+    speed: 90
+    timeout: 30000
+- tapOn:
+    id: StoreAllBooks
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreAllBooksPage
+    timeout: 30000
+# The home lies under All books and stays in the view tree (Maestro on Android also reads views marked not important for accessibility): a price text is looked up only inside the top page (StoreAllBooksPage here, StoreBookPage for the page's buttons).
 - scrollUntilVisible:
     element:
       text: '\$0\.99'
+      childOf:
+        id: StoreAllBooksPage
       index: 1
     timeout: 30000
-# Slice 396: Restore purchases is the link on the Store's first line (RR1), no scroll needed; Redeem a code is not on that line (it shows only inside the "nothing found" message), and the old card is gone.
+- tapOn:
+    id: AllBooksBack
+    waitToSettleTimeoutMs: 300
 - scrollUntilVisible:
     element:
       id: StoreRestorePurchases
-    direction: UP
-    timeout: 20000
+    timeout: 30000
 - assertNotVisible:
     id: StoreRedeemCode
 - assertNotVisible: "Bought books before?"
 # Buy: the store's sheet is pretended (about 1 s, so the wait overlay shows), then the book downloads like any other and its Buy pill goes away: only the other sold book keeps one.
 # The scroll above may have moved the first pill off the top, so scroll back to it by its title and tap that very pill.
 # Slice 648c: open the book from its card (the card's pill no longer buys), then tap the page's Buy button.
-- scrollUntilVisible:
-    element:
-      text: '.*Three Little Pigs.*'
-    direction: UP
-    timeout: 20000
-- tapOn:
-    text: '.*Three Little Pigs.*'
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPage
-    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: '.*Three Little Pigs.*'
 - tapOn:
     id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
 # The wait overlay shows and goes within about 2 s, too brief to catch on screen: the usage line "[Usage] seq=N wait_shown" (expect-log above) proves it appeared.
 - extendedWaitUntil:
     notVisible:
       id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
     timeout: 60000
 - tapOn:
     id: StoreBookBack
@@ -104,9 +118,18 @@ onFlowComplete:
     timeout: 20000
 - assertVisible:
     text: '\$0\.99'
+    childOf:
+      id: StoreAllBooksPage
 # Restore purchases re-reads the store and says so in the dark message above the tab bar (Slice 396): the bought book is already on the shelf, so the green message says "On the shelf" (not "Nothing bought")
 # and holds no Redeem a code action (that one is checked in store-restore.yaml, where the account owns nothing).
 # waitToSettleTimeoutMs: 500 (Slice 465): on the S21 a tap waits 10 s for the screen to settle by default, longer than the 5 s the message lives.
+- tapOn:
+    id: AllBooksBack
+    waitToSettleTimeoutMs: 300
+- scrollUntilVisible:
+    element:
+      id: StoreRestorePurchases
+    timeout: 30000
 - tapOn:
     id: StoreRestorePurchases
     waitToSettleTimeoutMs: 500
@@ -117,10 +140,22 @@ onFlowComplete:
 - assertNotVisible: 'Nothing bought with this .* yet\..*'
 - assertNotVisible:
     id: StoreRedeemCode
-# The second sold book is still for sale: one Buy pill remains.
+# The second sold book is still for sale: one Buy pill remains (in All books).
+- scrollUntilVisible:
+    element:
+      id: StoreAllBooks
+    speed: 90
+    timeout: 30000
+- tapOn:
+    id: StoreAllBooks
+    waitToSettleTimeoutMs: 300
 - scrollUntilVisible:
     element:
       text: '\$0\.99'
+      childOf:
+        id: StoreAllBooksPage
     timeout: 20000
 - assertVisible:
     text: '\$0\.99'
+    childOf:
+      id: StoreAllBooksPage

@@ -5,7 +5,8 @@
 # Against the pushed Store page the "[Redesign] store" line never appears, so this flow fails on a build from before this part.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up ok
-# expect-log: [Redesign] store columns=1
+# Slice 648d: the Store is the home now; the shape line carries the content width instead of a column count.
+# expect-log: [Redesign] store content=
 appId: uk.sirous.dinoreader.dbg
 name: Store in landscape is a tab with one column of cards, rotating keeps the tab
 onFlowComplete:

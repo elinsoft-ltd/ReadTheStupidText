@@ -61,26 +61,29 @@ onFlowComplete:
       id: GalleryStoreSub
     timeout: 30000
 # Slice 648c: the strips moved from the card to the book page (the card keeps only its pill), so open the book first.
-- scrollUntilVisible:
-    element: ".*Gingerbread.*"
-    speed: 90
-    timeout: 60000
-- tapOn:
-    text: ".*Gingerbread.*"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPage
-    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+# The pages under the book page (All books, the home) stay in the view tree (Maestro on Android also reads views marked not important for accessibility): every row id and text below is looked up only inside StoreBookPage.
 - extendedWaitUntil:
     visible:
       id: StoreRowConnectToBuy
+      childOf:
+        id: StoreBookPage
     timeout: 30000
-- assertVisible: "Connect to the internet to buy"
+- assertVisible:
+    text: "Connect to the internet to buy"
+    childOf:
+      id: StoreBookPage
 - assertNotVisible:
     id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
 - assertNotVisible:
     id: StoreRowNotForSale
+    childOf:
+      id: StoreBookPage
 - tapOn:
     id: StoreBookBack
 - extendedWaitUntil:
@@ -116,23 +119,20 @@ onFlowComplete:
 - assertNotVisible:
     id: StoreRowBuy
 # Slice 648c with 647: the book page says the same one message with its own Try again, never an empty place, a red note or a Buy button.
-- scrollUntilVisible:
-    element: ".*Gingerbread.*"
-    speed: 90
-    timeout: 60000
-- tapOn:
-    text: ".*Gingerbread.*"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPage
-    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
 - assertVisible:
     id: StoreBookPricesFailed
 - assertNotVisible:
     id: StoreRowNotForSale
+    childOf:
+      id: StoreBookPage
 - assertNotVisible:
     id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
 - tapOn:
     id: StoreBookBack
 - extendedWaitUntil:
@@ -158,28 +158,21 @@ onFlowComplete:
     arguments:
       cmd: enter-grown-up
       tab: store
-# Which book comes first in the list is not fixed and scrollUntilVisible only goes one way, so each search starts from the top (the Dino Plus card is the list's header, StoryList.Header, so it scrolls with the books and heads them once the pretend store prices the plans; the page subtitle GalleryStoreSub sits outside the list and never scrolls away; the UP scroll ends at once when the card is already visible).
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionTitle
-    direction: UP
-    timeout: 30000
-- scrollUntilVisible:
-    element: ".*Gingerbread.*"
-    speed: 90
-    timeout: 60000
-- tapOn:
-    text: ".*Gingerbread.*"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPage
-    timeout: 30000
+# Slice 648d: the Store opens on the home each visit, so each search starts from its top; the helper opens All books and scrolls to the title (the old scroll-up to the subscription card is not needed).
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
 - scrollUntilVisible:
     element:
       id: StoreRowNotForSale
+      childOf:
+        id: StoreBookPage
     timeout: 30000
-- assertVisible: "This book can.t be bought right now\\. Please try again later\\."
+- assertVisible:
+    text: "This book can.t be bought right now\\. Please try again later\\."
+    childOf:
+      id: StoreBookPage
 - assertNotVisible:
     id: StoreBookPricesFailed
 - tapOn:
@@ -188,27 +181,24 @@ onFlowComplete:
     notVisible:
       id: StoreBookPage
     timeout: 20000
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionTitle
-    direction: UP
-    timeout: 30000
 # Slice 648c: the priced book's Buy button is on its own page.
-- scrollUntilVisible:
-    element: ".*Three Little Pigs.*"
-    speed: 90
-    timeout: 60000
-- tapOn:
-    text: ".*Three Little Pigs.*"
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: StoreBookPage
-    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
 - assertVisible:
     id: StoreRowBuy
-- assertVisible: 'Buy .*\$0\.99.*'
+    childOf:
+      id: StoreBookPage
+- assertVisible:
+    text: 'Buy .*\$0\.99.*'
+    childOf:
+      id: StoreBookPage
 - assertNotVisible:
     id: StorePricesFailed
+    childOf:
+      id: StoreBookPage
 - assertNotVisible:
     id: StoreRowConnectToBuy
+    childOf:
+      id: StoreBookPage

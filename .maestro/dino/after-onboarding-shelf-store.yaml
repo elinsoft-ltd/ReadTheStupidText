@@ -98,10 +98,12 @@ onFlowComplete:
     visible:
       id: GalleryStoreSub
     timeout: 30000
-- extendedWaitUntil:
-    visible:
+# Slice 648d: Restore purchases is the link at the end of the home, so scroll to it.
+- scrollUntilVisible:
+    element:
       id: StoreRestorePurchases
-    timeout: 30000
+    speed: 90
+    timeout: 60000
 - takeScreenshot: s461-b-store
 # (c) Restore with nothing bought
 - tapOn:
