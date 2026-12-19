@@ -120,8 +120,7 @@ There are no other characters: no farmer, no other animals, no people anywhere e
 
 ## Picture plan
 
-Every page: the whole scene sits in the top 70% of the picture; the bottom 30% is plain floor, lane, grass or water with
-nothing important in it. No text, letters, words, sound effects or writing anywhere ("Splish, splosh" and the refrain are
+Every page: the characters sit in the top 70% of the picture (nothing important below the 73% line) and the scene is painted edge to edge: the bottom 30% is floor, lane, grass, daisies or water drawn to the picture's edge, never a white or blank strip (owner, 2026-12-18). No text, letters, words, sound effects or writing anywhere ("Splish, splosh" and the refrain are
 never drawn in). Nobody eats, bites, licks or grabs anyone. **Version 7 (spoken rewrite): every page and the cover keep their picture**; the page breaks and actions did not move.
 
 | Page | One action (who, count, where, when) | Picture |
@@ -269,3 +268,76 @@ The earlier cover is superseded: the book got a new front cover with the title "
 - **Idea 3 (accepted):** a cosy kitchen; raspberry-red title on a cream ribbon.
 
 **Accepted by the owner 2026-12-11: picked idea 3 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (4344x5792, then `prepare-story-pictures.ps1 -HighRes`). Ideas 1 and 2 are dropped. Starter book: restamped (version 21, quick cover too) and the starter `.dino` rebuilt.
+
+## Owner's second review redraws (2026-12-18)
+
+Owner, 2026-12-18: "all the images should be redrawn! they are aweful! the bottom part of the page is white! and the top is half! redraw all pages." Pages 1-14 were all redrawn in ChatGPT (`redo: yes`), in three groups; the cover and back cover were not redrawn (accepted by the owner). Every picture is painted edge to edge (no white bottom strip), with every character whole above the 73% line; each passed picture got a Real-ESRGAN x4plus high-res copy. Old repo pictures are backed up in the working folder (`previous/repo-before-finish`). This supersedes the older notes above about a plain or white bottom strip and the 73% line being crossed, for pages 1-14. Check rows (merged from `g1`, `g2`, `g3`):
+
+| page | try | verdict | note |
+|---|---|---|---|
+| 1 | 1 | pass | edge to edge kitchen, Granny + man whole above 73%, 3 buttons, no oven/Grandpa; hires clean |
+| 2 | 1 | not drawn | ChatGPT usage limit for pictures (more after 9:06 PM); group stopped |
+| 2 | 2 | pass | new chat; edge to edge, Granny hands on cheeks + man on tray whole above 73%, no oven/Grandpa; hires clean |
+| 3 | 1 | fail (misjudged) | the grey of the line-70 overlay below the line was read as a pale floor; the picture was fine |
+| 3 | 2 | pass | warm golden floor to the bottom edge, Grandpa, Granny, man whole above 73%, outfits and 3 buttons right, no oven/food; hires clean |
+| 4 | 1 | not drawn | same chat: send unconfirmed, nothing sent again; redone in a new chat with the reference sheet |
+| 4 | 2 | pass | new chat; sandy lane to the bottom edge, man, Granny, Grandpa whole above 73%, 3 buttons, cottage behind, no food; hires clean |
+| 5 | 1 | pass | own new chat; man and Cow whole above 73%, daisy meadow to the bottom edge, 3 buttons, nothing religious/food; hires clean |
+| 6 | 1 | pass | full bleed, characters above 73% line |
+| 7 | 1 | fail | four chasers drawn on the far bank across the river |
+| 7 | 2 | pass | chasers on home bank, far bank empty, five characters above line |
+| 8 | 1 | fail | Fox paws below the 73% line, Fox too big |
+| 8 | 2 | not sent | same-chat send unconfirmed, nothing drawn |
+| 8 | 3 | pass | new chat; six characters, all above line, chasers on home bank |
+| 9 | 1 | fail | Cow and Horse hooves below the 73% line |
+| 9 | 2 | pass | smaller, further back, all above line |
+| 10 | 1 | pass | six characters above line; only the rock crosses the line |
+| 11 | 1 | pass | full bleed, six characters, feet above 73% line, hires ok |
+| 12 | 1 | pass | full bleed, six characters, feet above 73% line, hires ok |
+| 13 | 1 | pass | full bleed, six characters, feet above 73% line, hires ok |
+| 14 | 1 | fail | sleeping Fox paws and tail and rug crossed the 73% line |
+| 14 | 2 | pass | new chat; all above 73% line, full-bleed floor, six characters, 3 buttons, hires ok |
+
+High-res glances: 1-8 clear; 9 and 10 noted in the group report. Prepared: `pictures/` (896x1200), `high-res/` (1792x2400), `quick/` (448x600) and `inside/` (pages 1-3); cover, back cover and their thumbnails unchanged.
+The reviewer failed pages 1, 4, 7, 11 and 12 of the first set (page 1: kitchen differed from pages 2-3; pages 4 and 7: Gingerbread Man too big; page 11: Cow with six legs, Horse with a human arm, wrong direction; page 12: Horse with a human arm, Fox swimming the wrong way). They were redrawn in two groups (r1: 1, 4, 7; r2: 11, 12); check rows:
+
+| Page | Try | Verdict | Notes |
+|---|---|---|---|
+| 1 | r1 try 1 | pass | Same room as pages 2-3 (inner door left, window on back wall, one open green back door, counter at right), floor painted to the bottom edge, Granny and the man above the 73% line, 3 buttons, hands correct. High-res from Real-ESRGAN x4plus, no halos. |
+| 4 | r1 try 1 | pass | Man's head level with Granny's waist (about half her height), 3 buttons, all above the 73% line, lane painted to the bottom edge. High-res ok. |
+| 7 | r1 try 1 | pass | Four friends tiny and far on the meadow, man small in front (3 buttons), nothing below the 73% line but grass, full-bleed. High-res ok. |
+
+| page | try | verdict | note |
+|---|---|---|---|
+| 11 | 1 | pass | full bleed; Gingerbread Man 3 buttons, small, 3/4 view waving toward willow bank; Fox side view; four small on far bank, Cow and Horse 4 legs no arms (crop checked); layout differs from page 10; all above 73% line |
+| 12 | 1 | pass | full bleed; Fox swims mid river toward willow bank and waving four; Cow and Horse 4 legs no arms (crop checked); 3 buttons; all above 73% line |
+
+Pages 7 and 12 were redrawn a third time (r3, 2026-12-18) because the reviewer failed the r1/r2 versions on the river layout: on page 7 the four ran along the far (rock and buttercups) bank instead of the man's own bank, and on page 12 the rock stood on the willow bank and the Fox swam sideways. River layout fixed for all pages: willow, home bank and the four on the near side; the grey rock and buttercups on the far bank only; on page 7 the four are on his own bank behind him with no water between.
+
+| page | try | verdict | note |
+|---|---|---|---|
+| 7 | r3 try 1 | pass | four on his own willow bank behind him, no water between; far bank empty with rock and buttercups; man small, 3 buttons, hand on head; all above 73% line; full bleed. High-res Real-ESRGAN x4plus, no halos |
+| 12 | r3 try 1 | pass | rock on the far bank only; Fox swims toward the willow bank and the waving four (head left); Cow and Horse 4 legs no arms; 3 buttons; six characters above 73% line; full bleed. High-res Real-ESRGAN x4plus, no halos |
+
+## Accepted by the user
+
+Owner, 2026-12-18: "gingerbread man is approved as well. ship it". Accepted pictures (all 14 pages redrawn in the second review):
+
+| Page | File | Size (bytes) | Date |
+|------|------|--------------|------|
+| 1 | `pictures/1.jpg` | 153247 | 2026-12-18 |
+| 2 | `pictures/2.jpg` | 156950 | 2026-12-18 |
+| 3 | `pictures/3.jpg` | 172132 | 2026-12-18 |
+| 4 | `pictures/4.jpg` | 252344 | 2026-12-18 |
+| 5 | `pictures/5.jpg` | 191511 | 2026-12-18 |
+| 6 | `pictures/6.jpg` | 194844 | 2026-12-18 |
+| 7 | `pictures/7.jpg` | 255016 | 2026-12-18 |
+| 8 | `pictures/8.jpg` | 266121 | 2026-12-18 |
+| 9 | `pictures/9.jpg` | 234194 | 2026-12-18 |
+| 10 | `pictures/10.jpg` | 241755 | 2026-12-18 |
+| 11 | `pictures/11.jpg` | 278690 | 2026-12-18 |
+| 12 | `pictures/12.jpg` | 275185 | 2026-12-18 |
+| 13 | `pictures/13.jpg` | 251873 | 2026-12-18 |
+| 14 | `pictures/14.jpg` | 219841 | 2026-12-18 |
+
+Farsi pages 9 and 14 were corrected by the owner, 2026-12-18. Page 9: "it should be \"shaalaap! shaalaap! shaalaap!\"" (text «شالاپ! شالاپ! شالاپ! پاهاش تو آب صدا می‌داد.»); its clip `audio/fa/99e0b501cd5e1c5b-Hali-gemini-tts-6de2d2f6.m4a` is the one he picked by ear on the listening page (candidate B, the plain spelling «شالاپ»). Page 14: "it is being read as \"Shab hamatoon\" but it should be \"Shabe hamatoon\"" (spoken line in `audio-cast.json`, `say`: «شبِ همه‌تون بخیر،»).
