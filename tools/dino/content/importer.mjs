@@ -54,7 +54,7 @@ export function buildBookLists(binary, text) {
     return lists;
 }
 
-async function runPool(items, concurrency, task) {
+export async function runPool(items, concurrency, task) {
     let next = 0;
     const worker = async () => {
         while (next < items.length) await task(items[next++]);
