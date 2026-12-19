@@ -85,3 +85,10 @@ export function clearRecord(dir, name) {
     const file = recordFile(dir, name);
     if (existsSync(file)) unlinkSync(file);
 }
+
+/** The branch an earlier push left unfinished: only when its pending record exists and names the branch HEAD is on. */
+export function unfinishedBranch(dir) {
+    const record = readRecord(dir, PUSH_RECORD);
+    if (!record || !gitSucceeds(dir, ['symbolic-ref', '-q', 'HEAD'])) return null;
+    return gitOut(dir, ['symbolic-ref', '--short', 'HEAD']) === record.branch ? record.branch : null;
+}

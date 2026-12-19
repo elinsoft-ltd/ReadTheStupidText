@@ -113,7 +113,8 @@
 - `D:\ReadTheStupidText-worktrees\reviews\s675b-medium.md` (medium, check pass on the fixes). 2 important, both fixed: #1 the re-run could push `main` or a merged branch, #2 an interrupted pull followed by a push brought the old files back.
 - `D:\ReadTheStupidText-worktrees\reviews\s675b-check.md` (medium, only those two fixes). 1 important: #1 a one-book pull followed by a push could undo newer changes in the other books. It was the third finding with one cause, so that part was redesigned around the placed-files record.
 - `D:\ReadTheStupidText-worktrees\reviews\s675b-check2.md` (medium, only the redesign). 1 important, fixed: #1 a pull run after a push that had stopped halfway overwrote the pushed edit on disk; `pull` now refuses until the push is finished.
-- Tests: `node --test "tools/dino/content/*.test.mjs"` 62 pass, 0 fail.
+- `D:\ReadTheStupidText-worktrees\reviews\s675b-check3.md` (medium, only that guard). 1 important, fixed: a leftover push record whose branch is no longer checked out blocked every later pull; the guard now counts only a push whose branch is checked out.
+- Tests: `node --test "tools/dino/content/*.test.mjs"` 63 pass, 0 fail.
 
 #### Not yet verified (part B)
 - [session] `push` has not run against the real store (fakes and local git repos only). D4 runs it on one real change.

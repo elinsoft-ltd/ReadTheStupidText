@@ -19,7 +19,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { createProgress, runPool } from './importer.mjs';
 import { FILES_LIST_NAME, PRIVATE_REPO, keyOf, parseFilesList, sha256Hex } from './layout.mjs';
 import { LOCK_NAME, readLock } from './lock.mjs';
-import { PLACED_RECORD, PUSH_RECORD, assertCloneOf, gitOut, gitShow, gitSucceeds, readRecord, writeRecord } from './repo.mjs';
+import { PLACED_RECORD, assertCloneOf, gitOut, gitShow, gitSucceeds, readRecord, unfinishedBranch, writeRecord } from './repo.mjs';
 import { gitCommonDir } from './source.mjs';
 import { createR2Client } from './store.mjs';
 
@@ -284,8 +284,8 @@ export async function runPull(options, deps = {}, write) {
     const commit = options.values.commit ?? readLock(lockFileOf(options));
     const cacheDir = deps.cacheDir ?? join(gitCommonDir(process.cwd()), CACHE_FOLDER);
     const mode = assertPullTarget(dir, repoUrl);
-    const pendingPush = mode === 'update' ? readRecord(dir, PUSH_RECORD) : null;
-    if (pendingPush) throw new Error(`${dir} holds a push of branch ${pendingPush.branch} that did not finish, so nothing was pulled: run push again with the same --dir to finish it`);
+    const pendingBranch = mode === 'update' ? unfinishedBranch(dir) : null;
+    if (pendingBranch) throw new Error(`${dir} holds a push of branch ${pendingBranch} that did not finish, so nothing was pulled: run push again with the same --dir to finish it`);
     const previous = placedOf(dir, mode);
     console.error(`[pull] ${mode === 'clone' ? 'cloning' : 'moving'} ${repoUrl} to ${commit.slice(0, 12)} in ${dir}`);
     fetchCommit(dir, repoUrl, commit, mode);
