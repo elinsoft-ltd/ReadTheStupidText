@@ -25,10 +25,15 @@ const HTTP_PRECONDITION_FAILED = 412;
 const HTTP_NOT_FOUND = 404;
 
 /** Reads the three credentials from the environment; throws naming the missing variables (never their values). */
-export function credentialsFromEnv(env = process.env) {
-    const missing = Object.values(EnvName).filter((name) => !env[name]);
-    if (missing.length > 0) throw new Error(`missing environment variables: ${missing.join(', ')}`);
-    return { accessKeyId: env[EnvName.AccessKeyId], secretAccessKey: env[EnvName.SecretAccessKey], accountId: env[EnvName.AccountId] };
+export function credentialsFromEnv(env = process.env, { readOnly = false } = {}) {
+    const missing = [EnvName.AccessKeyId, EnvName.SecretAccessKey, EnvName.AccountId].filter((name) => !env[name]);
+    if (missing.length === 0) return { accessKeyId: env[EnvName.AccessKeyId], secretAccessKey: env[EnvName.SecretAccessKey], accountId: env[EnvName.AccountId] };
+    if (readOnly && env[EnvName.ReadAccessKeyId] && env[EnvName.ReadSecretAccessKey] && env[EnvName.AccountId]) {
+        return { accessKeyId: env[EnvName.ReadAccessKeyId], secretAccessKey: env[EnvName.ReadSecretAccessKey], accountId: env[EnvName.AccountId] };
+    }
+    if (!readOnly) throw new Error(`missing environment variables: ${missing.join(', ')}`);
+    const readMissing = [EnvName.ReadAccessKeyId, EnvName.ReadSecretAccessKey, EnvName.AccountId].filter((name) => !env[name]);
+    throw new Error(`missing environment variables: ${readMissing.join(', ')} (or the write-key names ${missing.join(', ')}); Actions secrets are not given to pull requests from forks, so the bucket route cannot run there`);
 }
 
 function isStatus(error, status) {
@@ -36,8 +41,8 @@ function isStatus(error, status) {
 }
 
 /** The real client; the SDK is loaded here so dry runs and tests need no installed packages. */
-export async function createR2Client(env = process.env, bucket = BUCKET_NAME) {
-    const { accessKeyId, secretAccessKey, accountId } = credentialsFromEnv(env);
+export async function createR2Client(env = process.env, bucket = BUCKET_NAME, options = {}) {
+    const { accessKeyId, secretAccessKey, accountId } = credentialsFromEnv(env, options);
     const sdk = await import('@aws-sdk/client-s3');
     const s3 = new sdk.S3Client({
         region: 'auto',
