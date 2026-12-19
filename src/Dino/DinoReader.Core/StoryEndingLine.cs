@@ -28,6 +28,7 @@ public static class StoryEndingLine
         ["nl"] = "En dat was het verhaal van {0}.",
         ["de"] = "Und das war die Geschichte von {0}.",
         ["it"] = "E questa era la storia di {0}.",
+        ["pl"] = "I to była historia o {0}.",
         ["uk"] = "І це була історія про {0}.",
     };
 
@@ -49,6 +50,7 @@ public static class StoryEndingLine
         ["nl"] = "Nu, het verhaal van {0}.",
         ["de"] = "Jetzt die Geschichte von {0}.",
         ["it"] = "Ora, la storia di {0}.",
+        ["pl"] = "Teraz: historia o {0}.",
         ["uk"] = "Тепер історія про {0}.",
     };
 

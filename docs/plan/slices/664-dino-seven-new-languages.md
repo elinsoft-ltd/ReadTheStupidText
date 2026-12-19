@@ -1,7 +1,7 @@
 # Slice 664 — Dino: seven new languages (Italian, Polish, Ukrainian, Korean, Turkish, Romanian, Hindi) in the app, every book with Gemini audio, the stores and the sites
 **Product:** Dino
 
-*In progress: part A (Italian) built 2026-12-18, not yet verified on a device (see Not yet verified); parts B-H not started.*
+*In progress: parts A (Italian) and B (Polish) built 2026-12-18, not yet verified on a device (see Not yet verified); parts C-H not started.*
 
 *Plan-cleanup check 2026-12-18: keep open, nothing built. On `origin/main` there are 15 `AppResources.<xx>.resx` files (base en plus ar da de es fa fi fr ja nb nl pt ru sv zh), no `it/pl/uk/ko/tr/ro/hi` resx and no listing files for them in `docs/store-listings/dino/` (15 language files incl. de): every part A-H item is still open and the claims in Why still hold. Slice 663 (the "waits for" below) is in progress on `origin/main` with parts A and B built and only the voice-pick frontmatter reword left, so it no longer blocks the counts and dead text this slice would copy; it is a start condition, not a wait inside the work. The "Waits for: A/D/..." lines are build order between this slice's own parts and stay.*
 
@@ -45,11 +45,31 @@ Per-language part template (parts A-G): each part, for its language `<xx>`:
 - The listing text says 22 languages: it must not go live before part H's release.
 
 **B. Polish (`pl`)**
+*Claimed 2026-12-18 (part B).*
 **Touches, part B:** as the slice Touches, for `pl`
 **Waits for:** A
-- [ ] **B1.** App: the template for `pl`.
-- [ ] **B2.** Books: every book's `pl` translation and Gemini audio.
-- [ ] **B3.** Store listing `pl.md` (Play `pl-PL`, App Store `pl`, Microsoft `pl-pl`), worker allow-lists.
+- [x] **B1.** App: the template for `pl`.
+- [x] **B2.** Books: every book's `pl` translation and Gemini audio.
+- [x] **B3.** Store listing `pl.md` (Play `pl-PL`, App Store `pl`, Microsoft `pl-pl`), worker allow-lists. (`pl.md` is a draft; nothing is pushed to a store.)
+
+*Built, part B (2026-12-18):*
+- App: `AppLanguage` (+ code map), `PolishRules.cs` (new), `RuleSets`, `FlavourWords`, `AnimalSoundTables`, `AnimalGuessWords`, `AnimalGuessAge`, `LanguageNames`, `ShippedTitles.cs`, `StoryEndingLine.cs`, `ScriptLanguageGuesser`; `AppResources.pl.resx` plus seven `Features/*.pl.resx` (DinoPlus, Music, NewBooksPush, PaidShelf, Playlists, RateReminder, ShelfMenuTip); iOS `pl.lproj/InfoPlist.strings`, `Info.plist` and the csproj entry; Windows `Package.appxmanifest` resource; the Polish flag in `StoryLanguageButton.cs`; `pl` in the `ScriptDetector` Latin list; a `pl:` entry in `StoryLanguages_NameMap` of the 15 other locales.
+- Worker and sites: language allow-lists (`worker/events/lists.ts`, `sonos-labels.ts`, `sonos-link.ts`, `sonos-art.ts`, `sonos-search.ts`, `sonos/catalogue.ts`), `site/dino/books.html`, `site/dino/sonos-art/lang-pl.png`.
+- Books: all 20 books have `translations/pl.json`; `titles.json` for the store books; Gemini audio for `pl` (1652 clips plus 5), `check-audio` and `check` pass; `book.json` versions raised; the four bundled test books rebuilt.
+- Books, later (2026-12-18): Polish text and Gemini audio for the three books that shipped after Polish was built: ali-cogia, bremen-town-musicians, fisherman-and-jinni (269 new clips; titles "Ali Kodża i dzban oliwek", "Muzykanci z Bremy", "Rybak i dżin"). 23 books have Polish, not 20. `check --stage audio` and `check-audio` pass for the three.
+- Main merged twice into the branch (Ukrainian, part C, merged first; 36 conflicts); both languages kept, 18 app languages. Preview video captions use Andika for Polish (`tools/dino/promo/store/preview-locales.mjs`).
+- Listing: `docs/store-listings/dino/pl.md` (draft); store captions and the YouTube promo strings take `pl`; `tools/dino/sonos-subscribe` language list takes `pl`.
+- Tests updated for 17 languages; two new Maestro flows `.maestro/dino/pl-language-onboarding-read.yaml` and `.maestro/dino/pl-read-book.yaml`.
+
+*Changed while building (part B):*
+- `PackConstants.NaturallyReadable` excludes Polish until it has a voice pack.
+- `ReaderSchema.Version` is NOT bumped: the Polish changes to the reader files only add Polish. Each commit touching them carries the line `reader-schema-ok: adds Polish only, no existing language's reading changes`.
+- `PolishRules.AdverbSuffix` is `"o"` (review fix): `-o` adverbs (cicho, głośno) are skipped in a speaker tag. `-nie` adverbs (ładnie) are therefore no longer skipped; accepted, the single-suffix pattern cannot hold both.
+- Polish is `desktopOnly` in the Sonos tests because Sonos has no `pl-PL` (no `strings.xml` entry); the Polish Sonos clip is not made and push text falls back to English.
+- Store captions use Andika for `pl` because Fredoka lacks ą ż ł.
+- `StoreCatalog.MaxTitleLanguages` is 20 and the store books now carry 18 title languages, so parts C-G will pass the cap: part C must raise it.
+- Open PR #2183 also changes `content/dino/ali-baba/audio-cast.json`: possible merge conflict.
+- The listing text says 22 languages: it must not go live before part H's release.
 
 **C. Ukrainian (`uk`)**
 **Touches, part C:** as the slice Touches, for `uk`
@@ -138,6 +158,40 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664a-high.md` (high pass
 - src/Dino/DinoReader.Core/ItalianRules.cs:26 `MalePronouns` holds the gender-neutral `loro` (reviews/664a-high.md #7)
 - tests/Dino/DinoReader.Tests/UiUsageTests.cs:96 and many comments and test names still say fifteen/15/nine (UiLanguage.cs, LanguageNames.cs, LanguageChooser.cs, LanguagePage, UiCulture.cs, StoryLanguageSet.cs, csproj, worker/sonos-link.ts, worker/sonos-art.ts, worker/catalogue.test.mjs, `resolves_to_one_of_the_nine`) (reviews/664a-high.md #8)
 - src/Dino/DinoReader.App/Resources/Strings/AppResources.fr.resx:269 the 14 other locales lack `it:` in `StoryLanguages_NameMap`, so Italian shows as "Italiano" (reviews/664a-high.md #9)
+
+## Review (part B)
+
+Findings files: `D:\ReadTheStupidText-worktrees\reviews\664b-high.md` (high pass, 1 important, fixed), `D:\ReadTheStupidText-worktrees\reviews\664b-medium.md` (check pass on the fix, 0 important). Suite run: `D:\ReadTheStupidText-worktrees\reviews\664b-suite.md`, all suites pass with 0 failures.
+
+*From review (part B):*
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664b-high.md` findings 5/5 "a stale name from before this change"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664b-medium.md` findings 2/2 "Accepted trade-off, no fix needed unless a book hits it."
+- First review: 1 important (#1, `AdverbSuffix` "nie" missed -o adverbs), fixed with `"o"` and the test `Polish_adverb_ending_in_o_is_skipped_in_a_speaker_tag`. #2-#5 small, listed below.
+- Check pass: no important finding; its two findings are small, listed below.
+- Merge review (2026-12-18, medium pass over the merge of main, `D:\ReadTheStupidText-worktrees\reviews\664b-merge.md`): 1 important (#1, `AppResources.it.resx` `StoryLanguages_FlagMap` lacked pl and uk, so the Italian UI drew grey flags), fixed. #3-#5 small, listed below. #2 (branch behind main) done by the second merge of main.
+- review read: `D:\ReadTheStupidText-worktrees\reviews\664b-merge.md` findings 5/5 "the story-language buttons draw the grey filler flag"
+*From review:* no findings skipped
+
+**Not yet verified (part B):**
+- [phone] `pl-language-onboarding-read` passed on the emulator. `.maestro/dino/pl-read-book.yaml` fails on the no-sound banner because the Polish pack is not published until the dino-store workflow has run; re-run it after.
+- [phone] The story-language list check and the highlight were not reached on the emulator.
+- [phone] The Windows head showing the UI in Polish, and the iOS simulator run, were not reached.
+- [owner] A native Polish read of the app text, the 23 book translations and `docs/store-listings/dino/pl.md` (all machine drafts). The writer was unsure of: "Do stu krabów!", "z taką miną, jakby od trzech dni padał deszcz", the kettledrum as "bęben", and Bremen's closing joke line.
+- [owner] The Polish Sonos clip is not made (Sonos has no `pl-PL`); push text falls back to English.
+
+#### Small review findings (not fixed) (part B)
+- src/Dino/DinoReader.Core/PolishRules.cs:31 `kopciuszek` is in both name lists; `GenderGuesser` checks male first, so it is guessed male (reviews/664b-high.md #2)
+- src/Dino/DinoReader.Core/ScriptLanguageGuesser.cs:32 Polish stop words overlap other Latin languages (i, to, do, na) (reviews/664b-high.md #3)
+- src/Dino/DinoReader.App/StoryLanguageButton.cs:93 and src/Dino/DinoReader.Core/AnimalGuessAge.cs:32 stray whitespace (reviews/664b-high.md #4)
+- tests/Dino/DinoReader.Tests/LanguageRulesTests.cs:140 stale test name `one_of_the_nine` (reviews/664b-high.md #5)
+- src/Dino/DinoReader.Core/PolishRules.cs:24 -nie adverbs no longer skipped in a tag (reviews/664b-medium.md #1)
+- tests/Dino/DinoReader.Tests/LanguageAttributionTests.cs:241 covers adverb-before-verb only (reviews/664b-medium.md #2)
+- tests/Dino/DinoReader.Tests/UiUsageTests.cs:93 test name still says "seventeen_app_languages" while it asserts 18 (reviews/664b-merge.md #3)
+- tools/dino/promo/store/preview-locales.test.mjs:48 and tools/emulator/test-store-captions.ps1:84 only uk has a font assertion; the `pl` Andika entry has none (reviews/664b-merge.md #4)
+- src/Dino/DinoReader.App/Resources/Strings/AppResources.fr.resx (and 14 other locales) `StoryLanguages_NameMap` lists pl but not uk; the name falls back to the native name (reviews/664b-merge.md #5)
+- tools/dino/premade-audio/test_premade_audio.py two tests fail on main too (checked on main at d93d9a872, not caused by this slice; no workflow in `.github/workflows` runs them by a grep): `AccentTests.test_every_casts_farsi_delivery_is_byte_identical_to_the_one_recorded_before_the_accent_moved` (new books have no recorded Farsi delivery) and `CastTests.test_the_real_pigs_farsi_spelling_fixes_land_on_their_lines`
+
+resume (part B, 2026-12-18): PR #2211's earlier red check was the iOS job (run 50314947483) never getting a hosted runner, not code. Owner decision 2026-12-18: PRs over 100 files will not recur because the files are moving out, so `merge-gate.mjs` is not changed, and the owner merges PR #2211 by hand once its checks pass. After that merge: the dino-store workflow publishes the Polish packs, then rerun `.maestro/dino/pl-read-book.yaml`.
 
 resume:
 - PR #2200 (part A, Italian) is built, reviewed (reviews/664a-high.md, 664a-medium*.md, check pass reviews/664a-check.md clean at head 5e990ccd9) and all 20 CI checks pass, but `merge-gate.mjs` refuses the merge twice with "664a-high.md is not clean ... list a clean check pass run on the fixed code".

@@ -238,6 +238,15 @@ public class LanguageAttributionTests
     }
 
     [Fact]
+    public void Polish_adverb_ending_in_o_is_skipped_in_a_speaker_tag()
+    {
+        AttributionResult result = Run("pl", "„Chodź tutaj”, Jaś cicho powiedział.\n„Dobrze”, Ania głośno odpowiedziała.");
+
+        List<string?> speakers = result.Segments.Where(s => s.Kind == SegmentKind.Quote).Select(s => s.CharacterId).ToList();
+        Assert.Equal(new string?[] { "Jaś", "Ania" }, speakers);
+    }
+
+    [Fact]
     public void Spanish_name_endings_are_a_last_resort_for_gender()
     {
         AttributionResult result = Run("es", "—Hola —dijo Conejo.\n—Adiós —dijo Ardilla.");
