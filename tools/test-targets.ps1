@@ -118,6 +118,8 @@ $testRules = @(
     @{ Pattern = '^src/Shared/AndroidSherpaPackaging\.props$'; Tests = @('Shared.Tests') }
     @{ Pattern = '^src/Dino/DinoReader\.(Core|App)/'; Tests = @('DinoReader.Tests', 'Shared.Tests') }
     @{ Pattern = '^(tools/dino/DinoReader\.BookBuilder|content/dino)/'; Tests = @('DinoReader.Tests') }
+    # Slice 675 part D: once content/dino is ignored, a book change shows in this repo only as a new pin (content.mjs push writes it), so the pin selects what the folder selected.
+    @{ Pattern = '^content\.lock$'; Tests = @('DinoReader.Tests') }
     # TestFakes.cs, TranslationFakes.cs and MainThreadStub.cs are Shared.Tests files; RTST's tests link them (parked), so only Shared.Tests runs (Slice 616).
     @{ Pattern = '^tests/Shared/Shared\.Tests/'; Tests = @('Shared.Tests') }
     @{ Pattern = '^tests/Shared/Shared\.Windows\.Tests/'; Tests = @('Shared.Windows.Tests') }
@@ -151,7 +153,7 @@ $flowSelfTestPattern = '^(\.maestro/|tools/emulator/(screenshot-frames\.json|con
 $flowSelfTestCommands = @('pwsh -NoProfile -Command ./tools/emulator/lint-flows.ps1', 'pwsh -NoProfile -Command ./tools/emulator/test-lint-flows.ps1', 'pwsh -NoProfile -Command ./tools/emulator/test-contact-sheet.ps1')
 
 # Slice 635 item 65: the same paths as the `paths:` filter of .github/workflows/public-name.yml (what tools/dino/check-public-name.mjs scans); keep the two lists equal.
-$publicNamePattern = '^(PRIVACY\.md$|site/|alexa/skill-package/|content/dino/[^/]+/book\.json$|worker/[^/]+\.ts$|worker/(events|sonos)/|docs/plan/slices/|src/Dino/DinoReader\.App/(DinoReader\.App\.csproj|Platforms/Windows/Package\.appxmanifest|Resources/Strings/AppResources\.resx)$|tools/dino/([^/]+\.mjs|public-name\.json)$|tools/dino/(picture-lessons|store-notifications)/|\.github/scripts/store-products[^/]*\.mjs$|docs/store-listings/dino/[^/]+\.md$|docs/analytics/ninjalog-[^/]*\.template\.json$|docs/analytics/ninjalog-dashboards/|\.github/workflows/public-name\.yml$)'
+$publicNamePattern = '^(PRIVACY\.md$|content\.lock$|site/|alexa/skill-package/|content/dino/[^/]+/book\.json$|worker/[^/]+\.ts$|worker/(events|sonos)/|docs/plan/slices/|src/Dino/DinoReader\.App/(DinoReader\.App\.csproj|Platforms/Windows/Package\.appxmanifest|Resources/Strings/AppResources\.resx)$|tools/dino/([^/]+\.mjs|public-name\.json)$|tools/dino/(picture-lessons|store-notifications)/|\.github/scripts/store-products[^/]*\.mjs$|docs/store-listings/dino/[^/]+\.md$|docs/analytics/ninjalog-[^/]*\.template\.json$|docs/analytics/ninjalog-dashboards/|\.github/workflows/public-name\.yml$)'
 $publicNameCommand = 'node tools/dino/check-public-name.mjs'
 
 # Flow commands and the public-name command are decided separately: a change can need both, and an unreadable change (`*`) needs everything.

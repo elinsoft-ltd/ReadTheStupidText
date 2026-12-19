@@ -34,14 +34,24 @@ export function chromePath() {
   return found;
 }
 
-/** A file's bytes, with a Git LFS pointer replaced by the real object (`git lfs smudge`, as tools/dino/promo/linkedin does). */
+const PULL_COMMAND = 'node tools/dino/content/content.mjs pull --dir content/dino';
+
+const isPointer = (bytes) => bytes.subarray(0, LFS_POINTER_PREFIX.length).toString('latin1').startsWith(LFS_POINTER_PREFIX);
+
+/**
+ * A file's bytes. A pointer in a folder that git tracks is replaced by the real object (`git lfs smudge`, as tools/dino/promo/linkedin does);
+ * a pointer that stays (the folder is a pull of the private content store, or the object is not here) is an error naming the pull command (Slice 675 part D).
+ */
 export function readLfs(path) {
   const bytes = readFileSync(path);
-  if (!bytes.subarray(0, LFS_POINTER_PREFIX.length).toString('latin1').startsWith(LFS_POINTER_PREFIX)) return bytes;
-  const real = run('git', ['lfs', 'smudge'], { binary: true, spawn: { input: bytes, cwd: dirname(path) } });
-  if (real.subarray(0, LFS_POINTER_PREFIX.length).toString('latin1').startsWith(LFS_POINTER_PREFIX)) {
-    throw new Error(`${path} is still an LFS pointer after smudge; run \`git lfs pull\` for it.`);
+  if (!isPointer(bytes)) return bytes;
+  let real = bytes;
+  try {
+    real = run('git', ['lfs', 'smudge'], { binary: true, spawn: { input: bytes, cwd: dirname(path) } });
+  } catch {
+    // the folder is not a git-lfs checkout; the error below says what to pull
   }
+  if (isPointer(real)) throw new Error(`${path} is a pointer, not the file; fetch it with: ${PULL_COMMAND} --include "content/dino/<book>/audio/<lang>/**" (or high-res/**)`);
   return real;
 }
 

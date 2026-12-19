@@ -14,8 +14,9 @@
  * `--dry-run` hashes everything and writes the text tree and the lists into `--out`; it uploads and pushes nothing.
  * `verify` checks every listed fingerprint is in the bucket with the listed size; `--deep` also hashes the bytes.
  *
- * Credentials come only from the environment (DINO_CONTENT_R2_ACCESS_KEY_ID, DINO_CONTENT_R2_SECRET_ACCESS_KEY,
- * DINO_CONTENT_R2_ACCOUNT_ID). `pull`, `verify` and `changed` fall back to the read-only pair (DINO_CONTENT_R2_READ_ACCESS_KEY_ID,
+ * Credentials come from the environment (DINO_CONTENT_R2_ACCESS_KEY_ID, DINO_CONTENT_R2_SECRET_ACCESS_KEY,
+ * DINO_CONTENT_R2_ACCOUNT_ID); a name missing there is read from the secrets store file on this PC (DINO_CONTENT_SECRETS_FILE, default
+ * D:/secrets/dinoreader/secrets.env, only when it exists, only these names, never printed; Slice 675 part D). `pull`, `verify` and `changed` fall back to the read-only pair (DINO_CONTENT_R2_READ_ACCESS_KEY_ID,
  * DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY, same account id). Exit 1 on any problem; `changed` exits 3 when its base has no usable lock.
  *
  * Part C: `pull --from-bucket` (CI, no git access), `publish-text`, `changed --base <ref>`: see the usage text below.
@@ -34,6 +35,7 @@ import { fetchLfs, gitCommonDir, listTree, readEntry, resolveCommit } from './so
 import { runChanged } from './changed.mjs';
 import { runPullFromBucket } from './frombucket.mjs';
 import { runPublishText } from './publishtext.mjs';
+import { runShow } from './show.mjs';
 import { runPull } from './pull.mjs';
 import { runPush } from './push.mjs';
 import { gitOut, gitSucceeds, isSameFolder, normalizeFolderPath, repoNameOfUrl } from './repo.mjs';
@@ -206,6 +208,7 @@ export const USAGE = `usage: content.mjs import --from-ref <ref> [--from-ref <re
        content.mjs push --dir <pulled folder> [--branch <name>] [--title <text>] [--lock <file>] [--no-pr] [--dry-run]
        content.mjs publish-text [--commit <sha>] [--dir <clone>] [--lock <file>] [--dry-run]
        content.mjs changed --base <ref> [--lock <file>] [--books]
+       content.mjs show --base <ref> --path <book>/<file>
 pull: clones the private repo into an empty (or an already pulled, clean) folder at the commit in content.lock, then places every
 listed binary beside the text from the machine cache or the bucket; --include globs are <book>/<path> (all text always comes).
 It refuses a folder that holds tracked files of another repo (today's content/dino) and never deletes a file.
@@ -219,6 +222,8 @@ publish-text: stores the text and text index of a commit already in the private 
 writes both lines of content.lock. Run by the coordinator on the real store; --dry-run prints the index fingerprint only.
 changed: prints "<added|changed|deleted><TAB>content/dino/<book>/<path>" between the lock at <ref> and the lock on disk (--books:
 only the book folders). Exit 3 when <ref> has no content.lock or only one line: treat everything as changed.
+show: prints one text file (a book.json) of the content that content.lock names at <ref>, read from the bucket with the read-only key (a job
+with no clone of the private repo). Exit 3: <ref> has no lock with a text index; exit 4: the commit has no such file (a new book).
 several --from-ref values: each ref gets its own branch import/<ref>-<commit>, created from the private repo's default branch
 (an orphan when the repo is empty), never on top of the previous ref's branch; the branches are pushed, not merged.
 a re-run of the same ref reuses its branch: nothing to commit is success and the push still runs.`;
@@ -232,6 +237,7 @@ async function main(argv) {
     else if (options.command === 'push') await runPush(options, {}, undefined);
     else if (options.command === 'publish-text') await runPublishText(options, {}, undefined);
     else if (options.command === 'changed') await runChanged(options);
+    else if (options.command === 'show') await runShow(options);
     else throw new Error(USAGE);
 }
 

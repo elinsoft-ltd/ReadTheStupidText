@@ -325,7 +325,7 @@ def main(argv=None):
     cast.check(sentences, language)
     pointer = lfs_pointer_in(clips_folder(args.out, book, language))
     if pointer:
-        print(f"{pointer} is a Git LFS pointer, not the real file (.lfsconfig keeps the clips out of a normal checkout); run: git lfs pull --include \"content/dino/{book}/audio/{language}/**\" --exclude \"\"", file=sys.stderr)
+        print(f"{pointer} is a pointer, not the real file (the clips are not part of a checkout); run: node tools/dino/content/content.mjs pull --dir content/dino --include \"content/dino/{book}/audio/{language}/**\"", file=sys.stderr)
         return EXIT_ERRORS
     ffmpeg = encode.find_ffmpeg() if args.format == FORMAT_M4A else None
     if args.dry_run:

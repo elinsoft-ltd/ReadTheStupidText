@@ -72,7 +72,7 @@ function nearestExisting(path) {
 export function assertNotTrackedAround(dir) {
     const anchor = nearestExisting(dir);
     if (gitSucceeds(anchor, ['rev-parse', '--is-inside-work-tree']) && gitOut(anchor, ['ls-files', '--', resolve(dir)]) !== '') {
-        throw new Error(`refusing: ${dir} holds files tracked by the repo around it (content/dino is still tracked in the public repo until part D of Slice 675); pull into another folder with --dir`);
+        throw new Error(`refusing: ${dir} holds files tracked by the repo around it (content/dino is still tracked in the public repo until Slice 675 part D removes it). While it is tracked, fetch audio and high-res files with git lfs pull --include "content/dino/<book>/audio/**" --exclude ""; to test pull, use another folder with --dir`);
     }
 }
 

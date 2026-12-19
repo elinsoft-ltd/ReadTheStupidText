@@ -57,7 +57,7 @@ Add a row when you publish a page and update it when its book merges (same PR as
    `content/dino/<stem>/translations/fa.marks.json` and `fa.speak.json` (`fa.json` never changes), then
    `dotnet run --project tools/dino/DinoReader.BookBuilder --disable-build-servers -- stamp <stem>`, `-- build <stem>`, `-- check`,
    `dotnet test tests/Dino/DinoReader.Tests` (FarsiMarksTests) and the Android build (`-p:IncludeWindows=false`). One line in the
-   Slice 154 file. Commit, PR (`--base main`, Summary + Test plan), merge when green with a merge commit. Store books then
+   Slice 154 file. Commit, PR (`--base main`, Summary + Test plan), merge when green with a merge commit (once `content/dino` is a pull of the private content store, the book files go with `node tools/dino/content/content.mjs push --dir content/dino` and the PR holds the new `content.lock`; Slice 675 part D). Store books then
    upload themselves (`publish-store` job); check its result.
 
 ## Local paths (this machine)

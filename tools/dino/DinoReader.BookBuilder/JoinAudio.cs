@@ -41,7 +41,7 @@ internal static class JoinAudio
         string manifest = Path.Combine(folder, PremadeAudio.ManifestFile);
         if (!File.Exists(manifest) || AudioPacks.IsLfsPointer(manifest))
         {
-            return [$"{book.Stem} {language}: no manifest to rewrite (missing, or a Git LFS pointer: git lfs pull --include \"content/dino/{book.Stem}/audio/{language}/**\" --exclude \"\")"];
+            return [$"{book.Stem} {language}: no manifest to rewrite (missing, or a pointer: {ContentHints.Pull($"content/dino/{book.Stem}/audio/{language}/**")})"];
         }
 
         JoinRewrite result = Rewrite(File.ReadAllText(manifest), SentenceDump.Build(book.Stem, story, language).Sentences);

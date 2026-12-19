@@ -22,7 +22,7 @@ public sealed class PartTakeCommitTests : IDisposable
 
     private static Story Freddy()
     {
-        string md = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "content", "dino", "freddy-and-the-slipper", "story.md"));
+        string md = File.ReadAllText(Path.Combine(Books.RequireContentRoot(), "freddy-and-the-slipper", "story.md"));
         string[] pages = md.Replace("\r\n", "\n").Split("\n---\n", StringSplitOptions.RemoveEmptyEntries).Select(p => p.Trim()).ToArray();
         return new Story(StoryIds.New(), "Freddy", "en", DateTimeOffset.UnixEpoch, pages.Select(t => new StoryPage(t)).ToList(), [], CoverStyle.Colour, 0, string.Empty);
     }

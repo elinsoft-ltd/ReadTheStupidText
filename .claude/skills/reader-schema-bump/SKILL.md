@@ -33,12 +33,13 @@ reader-schema-ok: <why reading cannot differ>
 3. Add `{ "version": <the old number>, "commit": "<that sha>" }` to `tools/dino/reader-schema/versions.json`.
 4. Drop the rows older than two versions back.
 5. Rebuild the compatibility lists of the store books, on the PC with the clips pulled
-   (`git lfs pull --include "content/dino/*/audio/**" --exclude ""`): run
+   (`node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/*/audio/**"`): run
    `dotnet run --project tools/dino/DinoReader.BookBuilder -c Release -- build-audio <stem> --lang <language>` for
    every book language with a sound pack, then `... -- check-schema` (it must end `check-schema passed.`).
 6. Raise each changed book's version (`... -- stamp <stem>`; a changed sound pack gets its new version from
    `build-audio`), build the listening tracks of changed packs (`build-listen-all <stem>`), and commit `book.json`,
-   `audio-cast.json` and the tracks.
+   `audio-cast.json` and the tracks (once `content/dino` is a pull of the private content store, `push` them with
+   `node tools/dino/content/content.mjs push --dir content/dino`; the public pull request then holds the new `content.lock`).
 
 An app on the new number refuses an update whose files have older or no fields, unless the old number is in their
 compatibility list. So every store book must be rebuilt and published with the new fields; until then an updated

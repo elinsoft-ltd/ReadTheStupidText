@@ -5,7 +5,7 @@
 //   node .claude/skills/ad-builder/make-video.mjs <book-stem> --teaser <packFolder> --target <20-30 seconds> --sale free|sold
 //     a teaser: the opening sentences that fit the target (cut only at a sentence end), end card with no QR (Slice 669 Decision 8).
 //     Add --check-only to skip the build and run only the caption timing check on the existing <packFolder>/video.mp4.
-// Needs ffmpeg + ffprobe on PATH and the book's audio fetched (git lfs pull --include "content/dino/<book>/audio/<lang>/*" --exclude "").
+// Needs ffmpeg + ffprobe on PATH and the book's audio fetched (node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/<book>/audio/<lang>/**").
 // Writes <packFolder>/video.mp4: 1080x1920, 25 fps, slow-zoom pages, the book's own narration, burned-in Andika Bold captions each
 // shown from the start to the end of its own clip. A teaser run then checks the caption starts against the sound (silencedetect).
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
