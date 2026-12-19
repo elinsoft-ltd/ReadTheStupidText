@@ -10,7 +10,7 @@ import { groupByPage, piecesOfLanguage, placePieces, splitPages } from './lib/pa
 import { LANGUAGES, STRINGS, fill } from './lib/strings.mjs';
 import { FPS, PAGE_GAP_SEC, SENTENCE_GAP_SEC, buildTimeline, sceneFrames } from './lib/timeline.mjs';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { concatFileLine, materialise } from './lib/tools.mjs';
+import { concatFileLine, materialise, readLfs } from './lib/tools.mjs';
 import { checkedList, parseArgs as parseVoiceArgs, voiceLines } from './voice-lines.mjs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -711,6 +711,16 @@ test('a re-rendered picture or clip is copied again, never served from the old c
   assert.notEqual(first, second);
   assert.equal(readFileSync(second, 'utf8'), 'new picture');
   assert.equal(materialise(source, join(dir, 'pictures', 'page.jpg')), second);
+});
+
+test('Slice 675 part D: a real file is read as it is; a pointer that cannot be smudged is an error naming the pull command, never the pointer bytes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'yt-lfs-'));
+  const real = join(dir, 'manifest.json');
+  const pointer = join(dir, 'pointer.json');
+  writeFileSync(real, '{"entries":[]}');
+  writeFileSync(pointer, `version https://git-lfs.github.com/spec/v1\noid sha256:${'0'.repeat(64)}\nsize 5\n`);
+  assert.equal(readLfs(real).toString('utf8'), '{"entries":[]}');
+  assert.throws(() => readLfs(pointer), /is a pointer, not the file.*node tools\/dino\/content\/content\.mjs pull --dir content\/dino --include/);
 });
 
 test('voice lines: one grown-ups line per language and one title line per book and language', () => {

@@ -38,7 +38,7 @@ internal static class AudioPacks
     /// <summary>Slice 265: where a book keeps its clips, <c>content/dino/&lt;book&gt;/audio/&lt;language&gt;</c> (Git LFS; a normal checkout holds only pointer files).</summary>
     public const string ClipsFolderName = "audio";
 
-    /// <summary>The first bytes of a Git LFS pointer file, which a checkout holds instead of a clip until <c>git lfs pull</c> fetched it.</summary>
+    /// <summary>The first bytes of a Git LFS pointer file, which a checkout (or a <c>content.mjs pull --from-bucket</c> stub) holds instead of a clip until <c>content.mjs pull</c> (<c>git lfs pull</c> while the folder is tracked) fetched it.</summary>
     private const string LfsPointerPrefix = "version https://git-lfs";
 
     public static string ClipsFolderOf(BookFolder book, string language) => Path.Combine(book.Dir, ClipsFolderName, language);
@@ -55,7 +55,7 @@ internal static class AudioPacks
     {
         if (IsLfsPointer(path))
         {
-            throw new InvalidOperationException($"{path} is a Git LFS pointer, not the file: run git lfs pull --include \"content/dino/<book>/audio/**\" --exclude \"\" first.");
+            throw new InvalidOperationException($"{path} is a pointer, not the file: run {ContentHints.Pull("content/dino/<book>/audio/**")} first.");
         }
     }
 

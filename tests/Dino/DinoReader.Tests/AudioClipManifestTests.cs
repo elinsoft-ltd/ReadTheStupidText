@@ -12,7 +12,7 @@ public sealed class AudioClipManifestTests
     private const string ManifestFile = "manifest.json";
     private const string ListenPrefix = "listen-";
     private const string LfsPointerStart = "version https://git-lfs";
-    private const string LfsHint = "git lfs pull --include \"content/dino/*/audio/*/manifest.json\" --exclude \"\"";
+    private static string LfsHint => DinoReader.BookBuilder.ContentHints.PullManifests;
 
     /// <summary>
     /// Books that still hold orphan clips (found by Slice 546). Cause: <c>drop_stale</c> in <c>tools/dino/premade-audio/clip_manifest.py</c> used to leave the old clip file behind (fixed by Slice 546 part 2). Deleting an orphan is safe only
@@ -22,7 +22,7 @@ public sealed class AudioClipManifestTests
     [
     ];
 
-    private static string ContentFolder => Path.Combine(StarterBuilder.RepoRoot(), "content", "dino");
+    private static string ContentFolder => DinoReader.BookBuilder.Books.RequireContentRoot(); // Slice 675 part D: one line naming the pull command when the folder is missing
 
     private static IEnumerable<string> ClipFolders(string book) =>
         Directory.Exists(Path.Combine(ContentFolder, book, "audio")) ? Directory.GetDirectories(Path.Combine(ContentFolder, book, "audio")) : [];
@@ -90,7 +90,7 @@ public sealed class AudioClipManifestTests
             Assert.True(OrphanReport([book]).Count > 0, $"{book} has no orphan clip any more: remove it from BooksStillWithOrphans.");
         }
 
-        Assert.SkipWhen(unverifiable.Count > 0, $"Not verified (a manifest is a Git LFS pointer here: {LfsHint}): {string.Join(", ", unverifiable)}");
+        Assert.SkipWhen(unverifiable.Count > 0, $"Not verified (a manifest is a pointer here: {LfsHint}): {string.Join(", ", unverifiable)}");
     }
 
     [Fact]

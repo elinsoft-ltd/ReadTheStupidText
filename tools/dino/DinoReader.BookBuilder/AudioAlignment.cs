@@ -30,7 +30,7 @@ internal sealed record AudioCheckResult(int Checked, List<string> Problems, List
 /// <c>check-audio [&lt;stem&gt;...]</c> (Slice 272): every book x language that has an <c>audio/&lt;lang&gt;/manifest.json</c> is compared with the sentences the current app reads (the same listing
 /// <c>dump-sentences</c> prints). The app finds a clip by the piece's position and the text hash at that position (<see cref="PremadeAudio.ClipAt"/>), so a manifest whose entry at position N
 /// does not hash the app's piece N makes the device voice read that piece. Slice 255 changed the count (animal sounds left out) and eight Farsi packs silently stopped fitting; this fails
-/// until a pack is re-aligned. Manifests are Git LFS: the CI step fetches only them (<c>git lfs pull --include "content/dino/*/audio/*/manifest.json" --exclude ""</c>).
+/// until a pack is re-aligned. Manifests are fetched on their own by the CI step (<c>.github/actions/dino-content</c>) and on a PC by <c>node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/*/audio/*/manifest.json"</c>.
 /// </summary>
 internal static class AudioAlignment
 {
@@ -167,7 +167,7 @@ internal static class AudioAlignment
     {
         if (AudioPacks.IsLfsPointer(manifestPath))
         {
-            return ["the manifest is a Git LFS pointer: run git lfs pull --include \"content/dino/*/audio/*/manifest.json\" --exclude \"\" first"];
+            return [$"the manifest is a pointer, not the file: run {ContentHints.PullManifests} first"];
         }
 
         string json;

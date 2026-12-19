@@ -143,6 +143,18 @@ internal static class Books
 
     public static string ContentRoot() => Path.Combine(RepoRoot(), "content", "dino");
 
+    /// <summary>
+    /// Slice 675 part D: <see cref="ContentRoot"/> when it exists, else one line naming the command that fills it (the folder is a pull of the private content store, not part of a checkout).
+    /// A test or tool that needs the books calls this instead of failing with a path error per book.
+    /// </summary>
+    public static string RequireContentRoot() => RequireContentRoot(ContentRoot());
+
+    /// <summary>The same check for a given folder: it must exist and hold at least one direct child folder with a book.json (an empty folder is a pull that never ran).</summary>
+    internal static string RequireContentRoot(string root) =>
+        Directory.Exists(root) && Directory.GetDirectories(root).Any(d => File.Exists(Path.Combine(d, BookFolder.BookFile)))
+            ? root
+            : throw new DirectoryNotFoundException($"content/dino is missing: the book files come from the private content store. Run: {ContentHints.PullCommand}");
+
     /// <summary>Every book: the starters in shelf order, then the store-only books in store order.</summary>
     public static IReadOnlyList<BookFolder> All => Loaded.Value;
 
@@ -298,7 +310,7 @@ internal static class Books
 
     private static IReadOnlyList<BookFolder> Load()
     {
-        string[] folders = BookFolders(Directory.GetDirectories(ContentRoot()));
+        string[] folders = BookFolders(Directory.GetDirectories(RequireContentRoot()));
         return folders.Select(d => new BookFolder(Path.GetFileName(d), d, ReadInfo(d)))
             .OrderBy(b => b.Info.Kind).ThenBy(b => b.Info.Order).ToList();
     }

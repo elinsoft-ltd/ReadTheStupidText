@@ -49,7 +49,7 @@ Read first, in full: `.claude/skills/create-dino-story/SKILL.md` (rule 1 and the
 
 ## Pictures (full mode only)
 
-Before viewing or reviewing a book's high-res files, fetch them: they are ~130-byte LFS pointers until then. Run the command from the comment in `.lfsconfig`: `git lfs pull --include "content/dino/<book>/high-res/**" --exclude ""`.
+Before viewing or reviewing a book's high-res files, fetch them: they are ~130-byte pointer files until then. Fetch them with `node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/<book>/high-res/**"`.
 
 Read `content/dino/<stem>/characters/` (the line-up and sheets), then the cover and every page
 picture's **small copy** (`<name>.small.jpg`, 896x1200; the app copy in `content/dino/<stem>/pictures/` is the same size), one at a time, from the working folder. Open a full-size crop only for one named fault, never a whole original. Never judge from the contact sheet.

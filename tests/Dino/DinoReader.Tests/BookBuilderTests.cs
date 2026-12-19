@@ -24,11 +24,39 @@ public sealed class BookBuilderTests : IDisposable
     public void EveryContentFolder_IsABookWithAnIdAndTheFilesItNeeds()
     {
         // Slice 239: no hard-coded book count, so adding or deleting a store book edits no test.
+        Assert.NotEmpty(Books.All); // Slice 675 part D: an empty content/dino must never pass these checks by looping over nothing
         Assert.Equal(Books.All.Count, Books.Starters.Count + Books.StoreOnly.Count);
         Assert.Equal(Books.All.Count, Books.All.Select(b => b.Info.Id).Distinct().Count());
         Assert.All(Books.All, b => Assert.True(StoryIds.IsValid(b.Info.Id), b.Stem));
         Assert.All(Books.All, b => Assert.True(File.Exists(b.CoverPath) && File.Exists(b.CoverThumbPath), b.Stem));
         Assert.All(Books.All, b => Assert.True(b.Text is not null || File.Exists(b.LinesPath), b.Stem));
+    }
+
+    [Fact]
+    public void RequireContentRoot_ThrowsThePullLineWhenTheFolderIsMissingOrHoldsNoBook_AndReturnsItWhenABookIsThere()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "rcr-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var missing = Assert.Throws<DirectoryNotFoundException>(() => Books.RequireContentRoot(root));
+            Assert.Contains(ContentHints.PullCommand, missing.Message);
+
+            Directory.CreateDirectory(root);
+            var empty = Assert.Throws<DirectoryNotFoundException>(() => Books.RequireContentRoot(root));
+            Assert.Contains(ContentHints.PullCommand, empty.Message);
+
+            Directory.CreateDirectory(Path.Combine(root, "notes")); // a folder with no book.json is not a book
+            Assert.Throws<DirectoryNotFoundException>(() => Books.RequireContentRoot(root));
+
+            string book = Path.Combine(root, "a-book");
+            Directory.CreateDirectory(book);
+            File.WriteAllText(Path.Combine(book, BookFolder.BookFile), "{}");
+            Assert.Equal(root, Books.RequireContentRoot(root));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
     }
 
     [Fact]

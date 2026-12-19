@@ -2,7 +2,7 @@
 
 Renders the store's free books (read live from `https://dinoreader.sirous.uk/api/stories`, never a fixed list) as read-aloud videos,
 one per book per language, 3840 x 2160, 30 fps, H.264 + AAC, straight from `content/dino/<stem>/` (read only): the page pictures
-(`high-res/`), the manifests (`audio/<lang>/manifest.json`, one clip per spoken piece) and the clips, all read through Git LFS.
+(`high-res/`), the manifests (`audio/<lang>/manifest.json`, one clip per spoken piece) and the clips, which a pointer file stands for until `node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/<book>/audio/**"` (and `high-res/**`) has fetched them.
 YouTube rules checked for this are in `docs/plan/notes/2026-11-24-youtube-kids-policy.md`.
 
 ```bash

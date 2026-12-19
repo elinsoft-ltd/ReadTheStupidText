@@ -203,12 +203,55 @@ def git_output(*arguments):
     return done.stdout
 
 
+LOCK_FILE = "content.lock"
+PULL_COMMAND = "node tools/dino/content/content.mjs pull --dir content/dino"
+COMMIT_ID = re.compile(r"^[0-9a-f]{40}$")
+
+
+def clone_git(*arguments):
+    """git inside the clone that content/dino is (Slice 675 part D); a failed read raises, as git_output does."""
+    done = subprocess.run(["git", "-C", generate.CONTENT_ROOT, *arguments], capture_output=True, encoding="utf8", check=False)
+    if done.returncode != 0:
+        raise ValueError(f"git -C {BOOK_GIT_FOLDER} {' '.join(arguments)} failed: {done.stderr.strip()}")
+    return done.stdout
+
+
+def pinned_commit():
+    """The private repo commit that content.lock of origin/main names (its first line)."""
+    first = git_output("show", f"{BASELINE_REF}:{LOCK_FILE}").strip().split("\n")[0].strip()
+    if not COMMIT_ID.match(first):
+        raise ValueError(f"{BASELINE_REF}:{LOCK_FILE} does not start with a 40-character commit id")
+    return first
+
+
+def clone_has(commit, path):
+    return subprocess.run(["git", "-C", generate.CONTENT_ROOT, "cat-file", "-e", f"{commit}:{path}"], capture_output=True, check=False).returncode == 0
+
+
+def clone_book_text(book):
+    """book.json of `book` at origin/main's pin, read from the clone content/dino is; None when the book is not in that commit."""
+    if not os.path.isdir(os.path.join(generate.CONTENT_ROOT, ".git")):
+        raise ValueError(f"{BASELINE_REF} no longer tracks {BOOK_GIT_FOLDER}, and it is not a pulled clone, so a book's released version cannot be read: run {PULL_COMMAND}")
+    commit = pinned_commit()
+    if subprocess.run(["git", "-C", generate.CONTENT_ROOT, "cat-file", "-e", f"{commit}^{{commit}}"], capture_output=True, check=False).returncode != 0:
+        clone_git("fetch", "--quiet", "origin", commit)  # the pin on origin/main may be newer than this clone
+    path = f"{book}/{BOOK_FILE}"
+    return clone_git("show", f"{commit}:{path}") if clone_has(commit, path) else None
+
+
 def main_version(book):
-    """The book.json version in origin/main, or None for a book main does not have. A failed git read raises."""
+    """The book.json version in origin/main, or None for a book main does not have. A failed git read raises.
+    While this repo tracks content/dino it reads this repo's git; once main no longer tracks it, the clone that content/dino is, at the commit content.lock of origin/main names."""
     path = f"{BOOK_GIT_FOLDER}/{book}/{BOOK_FILE}"
-    if not git_output("ls-tree", BASELINE_REF, "--", path).strip():
-        return None
-    match = VERSION_LINE.search(git_output("show", f"{BASELINE_REF}:{path}"))
+    if git_output("ls-tree", BASELINE_REF, "--", path).strip():
+        text = git_output("show", f"{BASELINE_REF}:{path}")
+    elif git_output("ls-tree", BASELINE_REF, "--", BOOK_GIT_FOLDER).strip():
+        return None  # main still tracks the folder and the book is not in it: a new book
+    else:
+        text = clone_book_text(book)
+        if text is None:
+            return None
+    match = VERSION_LINE.search(text)
     if not match:
         raise ValueError(f"{BASELINE_REF}:{path} has no version line")
     return int(match.group(2))

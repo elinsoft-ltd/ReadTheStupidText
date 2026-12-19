@@ -166,7 +166,7 @@ public sealed class JoinAudioTests
             {
                 string folder = Path.Combine(book.Dir, "audio", language);
                 string manifest = Path.Combine(folder, PremadeAudio.ManifestFile);
-                Assert.SkipWhen(!File.Exists(manifest) || AudioPacks.IsLfsPointer(manifest), "the audio manifests are Git LFS pointers here: git lfs pull --include \"content/dino/*/audio/*/manifest.json\" --exclude \"\"");
+                Assert.SkipWhen(!File.Exists(manifest) || AudioPacks.IsLfsPointer(manifest), $"the audio manifests are pointers here: {ContentHints.PullManifests}");
                 problems.AddRange(AudioAlignment.LanguageProblems(book.Stem, story, language, folder).Select(p => $"{book.Stem} {language}: {p}"));
                 checkedPacks++;
             }

@@ -109,7 +109,7 @@ public sealed class AudioCoverageTests
         }
     }
 
-    // The CI test job checks out without git lfs pull: the text-only validation must not look at manifests, while the store build (includeAudio) fails closed on a pointer.
+    // The CI test job holds pointers in place of audio and high-res files (stubs, or an unpulled checkout): the text-only validation must not look at manifests, while the store build (includeAudio) fails closed on a pointer.
     [Fact]
     public void ManifestsThatAreLfsPointers_AreIgnoredByTheTextOnlyValidation_AndRefusedByTheAudioValidation()
     {
@@ -129,7 +129,7 @@ public sealed class AudioCoverageTests
             IReadOnlyDictionary<string, IReadOnlyList<string>> withAudio = StoreValidation.ProblemsByBook([book], includeAudio: true);
 
             Assert.DoesNotContain(textOnly.GetValueOrDefault(book.Stem) ?? [], p => p.Contains("LFS pointer") || p.Contains("audio"));
-            Assert.Contains(withAudio[book.Stem], p => p.Contains("the manifest is a Git LFS pointer"));
+            Assert.Contains(withAudio[book.Stem], p => p.Contains("the manifest is a pointer, not the file: run node tools/dino/content/content.mjs pull"));
         }
         finally
         {
