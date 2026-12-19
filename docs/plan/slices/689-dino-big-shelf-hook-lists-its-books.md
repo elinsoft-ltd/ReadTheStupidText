@@ -3,7 +3,7 @@
 
 *Planned.*
 
-**Touches:** `src/Dino/DinoReader.App/Testing/DinoTestCommands.BigShelf.cs`, `.maestro/dino/ios-subscription-flip.yaml`, `.maestro/dino/ios-reorder-big-shelf.yaml`, `.maestro/dino/ios-store-prices-retry.yaml`, `tools/phone/checks/reorder-frames.ps1`
+**Touches:** `src/Dino/DinoReader.App/Testing/DinoTestCommands.BigShelf.cs`, `.maestro/dino/ios-subscription-flip.yaml`, `.maestro/dino/ios-reorder-big-shelf.yaml`, `.maestro/dino/ios-store-prices-retry.yaml`, `.maestro/dino/dino-plus-page.yaml`, `.maestro/dino/store-not-for-sale.yaml`, `.maestro/dino/ios-store-not-for-sale.yaml` (new), `tools/phone/checks/reorder-frames.ps1`
 
 **Source.** Found while building Slice 647 (2026-12-19). Simulator run 50496997473 on commit 4371d60eb failed at "scroll until LapsedSubscribe" after 474 s with no crash; its trace says `total=20 lapsed=0`.
 
@@ -20,6 +20,10 @@
 - [ ] 2. `ios-subscription-flip.yaml`: the comment at line 31 contradicts lines 54-55; correct it, and make the wait at line 57 not depend on three hand-typed titles.
 - [ ] 3. `ios-reorder-big-shelf.yaml` line 49 waits for "Good Enough", which the live listing may lock or hide in the same way: check it and fix it if so. Check `reorder-frames.ps1`, which uses the same hook.
 - [ ] 4. `ios-store-prices-retry.yaml`: line 96 repeats line 101's check, and the name at line 20 says prices recover "by themselves" while the flow proves recovery only after one tap on Try again. Remove the repeat and correct the name.
+- [ ] 5. `dino-plus-page.yaml` line 70 also waits for "Good Enough" (it passed on the emulator on 2026-12-19): make the wait independent of whether the live listing sells that book.
+- [ ] 6. `store-not-for-sale.yaml` says it is Android only and that an iPhone twin needs the `openLink` form: write the twin `ios-store-not-for-sale.yaml`, and give the Android flow a platform guard.
+
+**Rule for this work.** Read each whole flow against the Slice 666 lock rule (only books in the store's list lock) before running it. On 2026-12-19 only the title wait of the flip flow was corrected first, and the next 24-minute run failed further down for the same reason.
 
 **Verification**
 - `lint-flows` reports 0 findings and the Dino tests pass.
