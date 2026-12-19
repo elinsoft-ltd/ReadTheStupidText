@@ -60,13 +60,33 @@ onFlowComplete:
     visible:
       id: GalleryStoreSub
     timeout: 30000
+# Slice 648c: the strips moved from the card to the book page (the card keeps only its pill), so open the book first.
+- scrollUntilVisible:
+    element: ".*Gingerbread.*"
+    speed: 90
+    timeout: 60000
+- tapOn:
+    text: ".*Gingerbread.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
 - extendedWaitUntil:
     visible:
       id: StoreRowConnectToBuy
     timeout: 30000
 - assertVisible: "Connect to the internet to buy"
 - assertNotVisible:
+    id: StoreRowBuy
+- assertNotVisible:
     id: StoreRowNotForSale
+- tapOn:
+    id: StoreBookBack
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookPage
+    timeout: 20000
 # The store answers, with no price for the product: the red strip, and still no button.
 - launchApp:
     stopApp: false
@@ -95,6 +115,30 @@ onFlowComplete:
     id: StoreRowConnectToBuy
 - assertNotVisible:
     id: StoreRowBuy
+# Slice 648c with 647: the book page says the same one message with its own Try again, never an empty place, a red note or a Buy button.
+- scrollUntilVisible:
+    element: ".*Gingerbread.*"
+    speed: 90
+    timeout: 60000
+- tapOn:
+    text: ".*Gingerbread.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- assertVisible:
+    id: StoreBookPricesFailed
+- assertNotVisible:
+    id: StoreRowNotForSale
+- assertNotVisible:
+    id: StoreRowBuy
+- tapOn:
+    id: StoreBookBack
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookPage
+    timeout: 20000
 # Two paid books, one priced and one without a price: only that book says so, in its own red strip; the other has its Buy price and the page message is gone.
 - launchApp:
     stopApp: false
@@ -121,19 +165,48 @@ onFlowComplete:
     direction: UP
     timeout: 30000
 - scrollUntilVisible:
+    element: ".*Gingerbread.*"
+    speed: 90
+    timeout: 60000
+- tapOn:
+    text: ".*Gingerbread.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- scrollUntilVisible:
     element:
       id: StoreRowNotForSale
     timeout: 30000
 - assertVisible: "This book can.t be bought right now\\. Please try again later\\."
+- assertNotVisible:
+    id: StoreBookPricesFailed
+- tapOn:
+    id: StoreBookBack
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookPage
+    timeout: 20000
 - scrollUntilVisible:
     element:
       id: StoreSubscriptionTitle
     direction: UP
     timeout: 30000
+# Slice 648c: the priced book's Buy button is on its own page.
 - scrollUntilVisible:
-    element:
-      id: StoreRowBuy
+    element: ".*Three Little Pigs.*"
+    speed: 90
+    timeout: 60000
+- tapOn:
+    text: ".*Three Little Pigs.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
     timeout: 30000
+- assertVisible:
+    id: StoreRowBuy
 - assertVisible: 'Buy .*\$0\.99.*'
 - assertNotVisible:
     id: StorePricesFailed

@@ -208,23 +208,35 @@ onFlowComplete:
     id: StorePlusPage
 # Buy one book on its own first: a bought book must never be affected by the subscription later.
 # The subscription card heads the list and pushes the second Buy pill below the fold, so scroll to it.
+# Slice 648c: a card shows only its price pill; the Buy button is on the book page, so open the book by its title first.
 - scrollUntilVisible:
     element:
-      text: 'Buy .*\$0\.99.*'
+      text: '\$0\.99'
       index: 1
     timeout: 30000
-# Scroll back to the first pill by its title and tap that very pill (the scroll above may have moved it off the top).
 - scrollUntilVisible:
     element:
-      text: 'Buy The Three Little Pigs.*'
+      text: '.*Three Little Pigs.*'
     direction: UP
     timeout: 20000
 - tapOn:
-    text: 'Buy The Three Little Pigs.*'
+    text: '.*Three Little Pigs.*'
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- tapOn:
+    id: StoreRowBuy
 - extendedWaitUntil:
     notVisible:
-      text: 'Buy The Three Little Pigs.*'
+      id: StoreRowBuy
     timeout: 60000
+- tapOn:
+    id: StoreBookBack
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookPage
+    timeout: 20000
 # Subscribe monthly: the pretend sheet starts the trial; the card then says the subscription runs and its plan buttons are gone.
 # Slice 647 (emulator run, scrollUntilVisible centerElement FAILED after 29.3 s): Maestro's centerElement keeps scrolling until the element is off the viewport edge and, when the card is already at the top of the list and cannot move nearer the centre, spends the whole timeout on scrolls that move nothing. So the centring is not used on Android, where the button's frame is its visible part: the plain scroll stops at once when the button is fully visible.
 # Slice 621 item 19 (run 49921262461): the tap below completed, yet no `[Purchases] subscribe` marker came and the card kept its offer for 60 s. iOS reports a row's full frame even where the list clips it (see the Get pill below), so only iOS keeps the centring (as in the iOS runs that passed), after the card's title is brought into view with a plain scroll that returns at once when it is already visible.
@@ -286,19 +298,35 @@ onFlowComplete:
 # The other sold book is now one to Get (the subscription opens it); downloading it records that the subscription alone opened it.
 # The subscription card heads the list, so the fourth row (its Get pill) lies below the fold: scroll to it first. The pill's text is "Get" and its accessible name "Get <title>" (StorePage.xaml:107-111, StorePage.xaml.cs:110,337), so 'Get( .*)?' matches it as either.
 # Slice 621 item 19: iOS reports the full frame of a row the list clips, so without centring the pill counts as visible while it lies under the list's edge, and the tap lands on what is below the list.
+# Slice 648c: the card only opens the book page; a member's paid book shows "Get for free" there (the page's main button, id StoreRowGet).
 - scrollUntilVisible:
     element:
-      text: 'Get( .*)?'
+      text: '.*Gingerbread.*'
     direction: DOWN
     timeout: 30000
     centerElement: true
 - tapOn:
-    text: 'Get( .*)?'
+    text: '.*Gingerbread.*'
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- assertVisible: "Get for free"
+- assertVisible: "Included with your Dino Plus"
+- tapOn:
+    id: StoreRowGet
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     notVisible:
-      text: 'Get( .*)?'
+      id: StoreRowGet
     timeout: 60000
+- tapOn:
+    id: StoreBookBack
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookPage
+    timeout: 20000
 # The subscription ends: the store says so at once (online). The Books tab greys the subscription book with its two actions; the bought book and the free books carry on.
 - runFlow:
     when:
@@ -534,13 +562,14 @@ onFlowComplete:
 - assertVisible: 'Every book stays open until .* while (Google Play|the App Store) tries again.*'
 - assertVisible:
     id: StoreSubscriptionFixPayment
-# The grace card is taller (more text and the Fix payment button), so the row tags sit below the fold: scroll down to the first "Included" tag.
+# The grace card is taller (more text and the Fix payment button), so the cards sit below the fold: scroll down to the subscription book.
+# Slice 648c: both sold books are on the shelf by now (one bought, one downloaded as a member), so their pill says "On your shelf" (it wins over "Included") and no card says "Included" any more.
 - scrollUntilVisible:
     element:
-      text: "Included"
+      text: "The Gingerbread Man, On your shelf"
     direction: DOWN
     timeout: 30000
-- assertVisible: "Included"
+- assertVisible: "The Gingerbread Man, On your shelf"
 # Back to the shelf-lapsed state for the renewal below.
 - runFlow:
     when:
@@ -700,7 +729,7 @@ onFlowComplete:
 - tapOn:
     id: GalleryStore
     waitToSettleTimeoutMs: 300
-# The Store list keeps its scroll position (an earlier section left it down at "Included"): scroll up to the card at its top.
+# The Store list keeps its scroll position (an earlier section left it down at the book cards): scroll up to the card at its top.
 - scrollUntilVisible:
     element:
       id: StoreSubscriptionCard

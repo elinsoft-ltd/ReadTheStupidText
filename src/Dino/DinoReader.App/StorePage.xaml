@@ -69,10 +69,14 @@
 
         <DataTemplate x:Key="StoreRowTemplate" x:DataType="local:StoreRow">
             <!-- Slice 364 (Missing States mock S1-S3): the card is 12 padding, 10 between the row and the message strip under it. -->
-            <Border BackgroundColor="White" Stroke="{Binding EdgeBrush}" StrokeThickness="{Binding EdgeThickness}" Padding="12">
+            <!-- Slice 648c: the whole card opens the book page (a tap anywhere); it is an accessibility element named by the book's title so a flow taps it by the title on iOS too. -->
+            <Border AutomationId="StoreCard" AutomationProperties.IsInAccessibleTree="True" SemanticProperties.Description="{Binding CardDescription}" BackgroundColor="White" Stroke="{Binding EdgeBrush}" StrokeThickness="{Binding EdgeThickness}" Padding="12">
                 <Border.StrokeShape>
                     <RoundRectangle CornerRadius="18" />
                 </Border.StrokeShape>
+                <Border.GestureRecognizers>
+                    <!-- no-tap-count: opening a book is navigation, see StorePage.BookPage.cs --><TapGestureRecognizer Tapped="OnCardTapped" />
+                </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="10">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                     <Border WidthRequest="60" HeightRequest="80" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0" VerticalOptions="Center">
@@ -86,96 +90,55 @@
                         <local:StoreTagRow Tags="{Binding Badges}" />
                         <Label Text="{Binding Title}" FontSize="15.5" FontAttributes="Bold" LineHeight="1.25" FontFamily="{Binding TitleFont}" />
                         <Label Text="{Binding Credits}" IsVisible="{Binding HasCredits}" FontSize="12.5" TextColor="{StaticResource Body}" />
-                        <!-- Mock S1: the length, and the green Free tag after it. -->
-                        <HorizontalStackLayout Spacing="8">
-                            <Label Text="{Binding Meta}" IsVisible="{Binding HasMeta}" FontSize="12.5" TextColor="{StaticResource Body}" VerticalOptions="Center" />
-                            <Border IsVisible="{Binding IsFree}" HeightRequest="20" Padding="8,0" BackgroundColor="{StaticResource FreeTagFill}" StrokeThickness="0" VerticalOptions="Center">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="10" />
-                                </Border.StrokeShape>
-                                <Label Text="{x:Static res:AppResources.Store_Free}" FontSize="11.5" FontAttributes="Bold" TextColor="{StaticResource StoreGreen}" VerticalOptions="Center" />
-                            </Border>
-                            <!-- Slice 397 (mock SB3, SB4): the tint Included tag of a paid book the running subscription opens. -->
-                            <Border AutomationId="StoreRowIncluded" IsVisible="{Binding IsIncluded}" HeightRequest="20" Padding="8,0" BackgroundColor="{StaticResource BrandTint}" StrokeThickness="0" VerticalOptions="Center">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="10" />
-                                </Border.StrokeShape>
-                                <Label Text="{Binding IncludedLabel}" FontSize="11.5" FontAttributes="Bold" TextColor="{StaticResource BrandEdge}" VerticalOptions="Center" />
-                            </Border>
-                        </HorizontalStackLayout>
+                        <!-- Mock S1: the length. Slice 648c: Free and Included are the pill at the end of the card now (the credits stay until part D redraws the cards). -->
+                        <Label Text="{Binding Meta}" IsVisible="{Binding HasMeta}" FontSize="12.5" TextColor="{StaticResource Body}" VerticalOptions="Center" />
                     </VerticalStackLayout>
 
-                    <!-- Get: the brand pill, 40 high, words only (mock S1d). -->
-                    <Border Grid.Column="2" AutomationId="StoreRowGet" AutomationProperties.IsInAccessibleTree="True" IsVisible="{Binding IsGet}" HeightRequest="40" Padding="16,0" BackgroundColor="{StaticResource Brand}"
-                            StrokeThickness="0" VerticalOptions="Center" SemanticProperties.Description="{Binding GetHint}">
+                    <!-- Slice 648c (boards Main, AllBooksNone, MemberMain): the pill only says (price, Free, Included, On your shelf); it no longer buys. The card opens the book page, whose main button carries
+                         Get, Buy, Try again, the ring and the waiting note. A download that runs shows its ring and percent here, read only. -->
+                    <Border Grid.Column="2" AutomationId="StoreRowPrice" IsVisible="{Binding PillPrice}" HeightRequest="22" Padding="9,0" BackgroundColor="White" Stroke="#e6dcc8" StrokeThickness="1.5" VerticalOptions="Center">
                         <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="20" />
+                            <RoundRectangle CornerRadius="11" />
                         </Border.StrokeShape>
-                        <Label Text="{Binding GetLabel}" FontSize="14.5" FontAttributes="Bold" TextColor="White" VerticalOptions="Center" />
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnGetTapped" />
-                        </Border.GestureRecognizers>
+                        <Label Text="{Binding Price}" FontSize="12" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" />
                     </Border>
-
-                    <!-- Buy (mock S1b): the store's own price with a small cart glyph; it stays under a 402 strip. -->
-                    <Border Grid.Column="2" AutomationId="StoreRowBuy" AutomationProperties.IsInAccessibleTree="True" IsVisible="{Binding IsBuy}" HeightRequest="40" Padding="16,0" BackgroundColor="{StaticResource Brand}"
-                            StrokeThickness="0" VerticalOptions="Center" SemanticProperties.Description="{Binding GetHint}">
+                    <Border Grid.Column="2" AutomationId="StoreRowFree" IsVisible="{Binding PillFree}" HeightRequest="22" Padding="9,0" BackgroundColor="#DFF0DA" StrokeThickness="0" VerticalOptions="Center">
                         <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="20" />
+                            <RoundRectangle CornerRadius="11" />
                         </Border.StrokeShape>
-                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
-                            <shapes:Path Data="{StaticResource CartGlyph}" Stroke="White" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
-                                         WidthRequest="16" HeightRequest="16" VerticalOptions="Center" />
-                            <Label Text="{Binding Price}" FontSize="14.5" FontAttributes="Bold" TextColor="White" VerticalOptions="Center" />
+                        <Label Text="{x:Static res:AppResources.Store_Free}" FontSize="12" FontAttributes="Bold" TextColor="#2E7D32" VerticalOptions="Center" />
+                    </Border>
+                    <Border Grid.Column="2" AutomationId="StoreRowIncluded" IsVisible="{Binding PillIncluded}" HeightRequest="22" Padding="7,0,9,0" BackgroundColor="#FFF0C2" StrokeThickness="0" VerticalOptions="Center">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="11" />
+                        </Border.StrokeShape>
+                        <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                            <shapes:Path Data="{StaticResource StarGlyph}" Fill="#b37a00" Aspect="Uniform" WidthRequest="12" HeightRequest="12" VerticalOptions="Center" />
+                            <Label Text="{Binding IncludedLabel}" FontSize="12" FontAttributes="Bold" TextColor="#6b4a00" VerticalOptions="Center" />
                         </HorizontalStackLayout>
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnGetTapped" />
-                        </Border.GestureRecognizers>
                     </Border>
-
-                    <!-- Try again (mock S2): the tinted button at the end of a failed row; a book the store no longer has gets none. -->
-                    <Border Grid.Column="2" AutomationId="StoreRowTryAgain" AutomationProperties.IsInAccessibleTree="True" IsVisible="{Binding IsTryAgain}" HeightRequest="40" Padding="14,0" BackgroundColor="{StaticResource BrandTint}"
-                            StrokeThickness="0" VerticalOptions="Center" SemanticProperties.Description="{Binding GetHint}">
+                    <Border Grid.Column="2" AutomationId="StoreRowOnShelf" IsVisible="{Binding PillOnShelf}" HeightRequest="22" Padding="9,0" BackgroundColor="#ECE7FF" StrokeThickness="0" VerticalOptions="Center">
                         <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="20" />
+                            <RoundRectangle CornerRadius="11" />
                         </Border.StrokeShape>
-                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
-                            <shapes:Path Data="{StaticResource RetryGlyph}" Stroke="{StaticResource BrandEdge}" StrokeThickness="2.4" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
-                                         WidthRequest="16" HeightRequest="16" VerticalOptions="Center" />
-                            <Label Text="{Binding TryAgainLabel}" FontSize="14.5" FontAttributes="Bold" TextColor="{StaticResource BrandEdge}" VerticalOptions="Center" />
-                        </HorizontalStackLayout>
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnGetTapped" />
-                        </Border.GestureRecognizers>
+                        <Label Text="{x:Static res:AppResources.BookPage_OnYourShelf}" FontSize="12" FontAttributes="Bold" TextColor="#3f3bc4" VerticalOptions="Center" />
                     </Border>
-
-                    <!-- Slice 346: a paid book that cannot be bought right now (no price known, or waiting for approval) shows one calm line instead of a button. -->
-                    <Label Grid.Column="2" IsVisible="{Binding HasNote}" Text="{Binding NoteText}" FontSize="12.5" TextColor="{StaticResource Muted}" MaximumWidthRequest="110"
-                           HorizontalTextAlignment="End" VerticalOptions="Center" />
-
-                    <!-- Downloading (mock S1c): the 24 px ring and the percent, "40%" 14 / 600 in the brand edge colour. -->
                     <HorizontalStackLayout Grid.Column="2" IsVisible="{Binding IsDownloading}" Spacing="8" HeightRequest="40" VerticalOptions="Center"
                                            SemanticProperties.Description="{Binding ProgressHint}">
                         <local:StoreProgressRing Progress="{Binding Progress}" VerticalOptions="Center" />
                         <Label Text="{Binding ProgressText}" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource BrandEdge}" VerticalOptions="Center" />
-                        <!-- Slice 346 review #3: the long wait for the store to catch up with a purchase can be stopped. -->
-                        <Label AutomationId="StoreRowCancelWait" IsVisible="{Binding IsWaitingForStore}" Text="{x:Static res:AppResources.Common_Cancel}" FontSize="14" TextColor="{StaticResource BrandEdge}"
-                               TextDecorations="Underline" VerticalOptions="Center" SemanticProperties.Hint="{x:Static res:AppResources.Common_Cancel}">
-                            <Label.GestureRecognizers>
-                                <TapGestureRecognizer Tapped="OnCancelWaitTapped" />
-                            </Label.GestureRecognizers>
-                        </Label>
-                    </HorizontalStackLayout>
-
-                    <!-- On the shelf: no fill, a green check. -->
-                    <HorizontalStackLayout Grid.Column="2" IsVisible="{Binding IsOnShelf}" Spacing="5" HeightRequest="40" VerticalOptions="Center">
-                        <local:IconView Kind="Check" Color="{StaticResource StoreGreen}" Size="16" StrokeWidth="3" VerticalOptions="Center" />
-                        <Label Text="{x:Static res:AppResources.Store_OnShelf}" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource StoreGreen}"
-                               VerticalOptions="Center" />
                     </HorizontalStackLayout>
                 </Grid>
 
-                <!-- Slice 357 / 364 (mock S2, S3): why the last try failed, inside the card under the row, in the app's language. The red strip is a server answer, the sand one no answer at all; it goes away when the next try starts. -->
+                </VerticalStackLayout>
+            </Border>
+        </DataTemplate>
+
+        <!-- Slice 648c: the strips of the book page, one row bound (x:DataType StoreRow, the page sets BindingContext). Slice 357 / 364 (mock S2, S3): why the last try failed, in the app's language. The red
+             strip is a server answer, the sand one no answer at all; it goes away when the next try starts. Slice 358: a sold book with no price and no button (red: the store answered without a price;
+             sand: it did not answer). They moved here from the card with their ids (Slice 648c: the card keeps only its pill). -->
+        <DataTemplate x:Key="BookStripsTemplate" x:DataType="local:StoreRow">
+            <VerticalStackLayout Spacing="8">
                 <Border AutomationId="StoreRowErrorRed" IsVisible="{Binding HasRedError}" Padding="12,9" BackgroundColor="{StaticResource StripRedFill}" StrokeThickness="0">
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="12" />
@@ -209,8 +172,6 @@
                         <Label Grid.Column="1" Text="{Binding ErrorText}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
                     </Grid>
                 </Border>
-
-                <!-- Slice 358 (mock S2, S3): a sold book with no price and no button. The store answered without a price: the red strip; the store did not answer: the calm sand strip with the cloud glyph. Inline, no tap. -->
                 <Border AutomationId="StoreRowNotForSale" IsVisible="{Binding HasRedNote}" Padding="12,9" BackgroundColor="{StaticResource StripRedFill}" StrokeThickness="0">
                     <Border.StrokeShape>
                         <RoundRectangle CornerRadius="12" />
@@ -241,8 +202,7 @@
                         <Label Grid.Column="1" Text="{x:Static res:AppResources.Store_ConnectToBuy}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
                     </Grid>
                 </Border>
-                </VerticalStackLayout>
-            </Border>
+            </VerticalStackLayout>
         </DataTemplate>
     </ContentView.Resources>
 
@@ -285,6 +245,17 @@
                             BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPricesTryAgainClicked" />
                 </VerticalStackLayout>
             </Border>
+            <!-- Slice 648c: while the quiet retries run (2, 5, 15 s) the list says so in one strip, the same place as the failed message; the two never show together. -->
+            <Border Grid.Row="2" x:Name="PricesLoadingBlock" AutomationId="StorePricesLoading" IsVisible="False" Padding="12,9" Margin="0,0,0,10" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0"
+                    SemanticProperties.Description="{x:Static res:AppResources.Wait_CheckingPrices}">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="12" />
+                </Border.StrokeShape>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <ActivityIndicator IsRunning="{Binding Source={x:Reference PricesLoadingBlock}, Path=IsVisible}" Color="{StaticResource StripSandText}" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{x:Static res:AppResources.Wait_CheckingPrices}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
+                </Grid>
+            </Border>
             <Label Grid.Row="3" x:Name="NoMatchLabel" Text="{x:Static res:AppResources.Store_NoMatch}" FontSize="14" LineHeight="1.5" TextColor="{StaticResource Body}"
                    HorizontalTextAlignment="Center" Margin="30,30" IsVisible="False" />
             <CollectionView Grid.Row="3" x:Name="StoryList" SelectionMode="None" ItemTemplate="{StaticResource StoreRowTemplate}">
@@ -293,10 +264,11 @@
                     <GridItemsLayout Orientation="Vertical" Span="1" VerticalItemSpacing="14" HorizontalItemSpacing="14" />
                 </CollectionView.ItemsLayout>
             </CollectionView>
-            <HorizontalStackLayout Grid.Row="4" Spacing="8" Padding="4,10,4,14">
+            <!-- A Grid, so the note wraps: in a stack it ran past the screen's right edge, and its end showed beside the book page laid over the list. -->
+            <Grid Grid.Row="4" ColumnDefinitions="Auto,*" ColumnSpacing="8" Padding="4,10,4,14">
                 <local:IconView Kind="Lock" Color="{StaticResource Muted}" Size="16" StrokeWidth="2" VerticalOptions="Start" Margin="0,1,0,0" />
-                <Label x:Name="FooterLabel" Text="{x:Static res:AppResources.Store_Footer}" FontSize="12.5" LineHeight="1.4" TextColor="{StaticResource Body}" />
-            </HorizontalStackLayout>
+                <Label x:Name="FooterLabel" Grid.Column="1" Text="{x:Static res:AppResources.Store_Footer}" FontSize="12.5" LineHeight="1.4" TextColor="{StaticResource Body}" />
+            </Grid>
         </Grid>
 
         <!-- Slice 384: the subscription card, the head of the book list (the page moves it into the CollectionView header). Both plans show the store's own recurring price and the trial; the terms (price, length, trial, auto-renewal)
@@ -443,6 +415,143 @@
             <Label Text="{x:Static res:AppResources.Store_EmptyBody}" FontSize="14" LineHeight="1.5" TextColor="{StaticResource Body}"
                    HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
+
+        <!-- Slice 648c (mock boards 2 and 6b, phone layout; the wide layouts are part F): the book page, a full page over the Store (cream, back at the left). Cover, badges, title, info, the buttons, the blurb,
+             "Inside the book" and the two rows. It sits before the Dino Plus page, which opens over it and closes back to it, and before the member sheet. The page draws from BookPagePlan and the row it was opened for. -->
+        <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" BackgroundColor="#FFF6E6">
+            <ScrollView x:Name="BookScroll">
+                <VerticalStackLayout Padding="0,0,0,28" Spacing="0" MaximumWidthRequest="560" HorizontalOptions="Center">
+                    <Grid HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,10,0,0">
+                        <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" BackgroundColor="White" StrokeThickness="0">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="22" />
+                            </Border.StrokeShape>
+                            <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.4" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="18" HeightRequest="18" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <!-- no-tap-count: closing the book page is navigation, see StorePage.BookPage.cs --><Button AutomationId="StoreBookBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnBookBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Padding="20,4,20,0">
+                        <Border WidthRequest="138" HeightRequest="184" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0" VerticalOptions="Start">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="16" />
+                            </Border.StrokeShape>
+                            <Border.Shadow>
+                                <Shadow Brush="#2b2540" Offset="0,3" Radius="8" Opacity="0.15" />
+                            </Border.Shadow>
+                            <Grid>
+                                <Image x:Name="BookCover" Aspect="AspectFill" />
+                                <ActivityIndicator x:Name="BookCoverSpinner" IsRunning="True" IsVisible="False" Color="#5B57E8" WidthRequest="28" HeightRequest="28" HorizontalOptions="Center" VerticalOptions="Center"
+                                                   SemanticProperties.Description="{x:Static res:AppResources.BookPage_LoadingPicture}" />
+                            </Grid>
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="7" Padding="0,4,0,0">
+                            <local:StoreTagRow x:Name="BookBadges" />
+                            <Label x:Name="BookTitle" AutomationId="StoreBookTitle" FontSize="24" FontAttributes="Bold" LineHeight="1.15" TextColor="#2b2540" SemanticProperties.HeadingLevel="Level1" />
+                            <Label x:Name="BookInfo" AutomationId="StoreBookInfo" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" />
+                            <Label x:Name="BookLanguages" AutomationId="StoreBookLanguages" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" MaxLines="2" LineBreakMode="TailTruncation" />
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <!-- The buttons (C2): one main button carrying every state the card's pill had (Get, Get for free, Buy, Try again, the ring with its Cancel, On the shelf, the waiting note) and the strips; then the Dino Plus button. -->
+                    <VerticalStackLayout Padding="20,18,20,0" Spacing="10">
+                        <Grid x:Name="BookGetButton">
+                            <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="54" BackgroundColor="#FF7A59" StrokeThickness="0">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="27" /></Border.StrokeShape>
+                                <Border.Shadow><Shadow Brush="#E2583A" Offset="0,4" Radius="0" Opacity="1" /></Border.Shadow>
+                                <Label x:Name="BookGetLabel" FontSize="17" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <!-- no-tap-count: the main button is counted (UiControls.Download) inside OnBookMainClicked, Store/StorePage.BookPage.cs --><Button x:Name="BookGetPress" AutomationId="StoreRowGet" Style="{StaticResource CardPressButton}" CornerRadius="27" Clicked="OnBookMainClicked" />
+                        </Grid>
+                        <Grid x:Name="BookBuyButton">
+                            <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="54" BackgroundColor="#FF7A59" StrokeThickness="0">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="27" /></Border.StrokeShape>
+                                <Border.Shadow><Shadow Brush="#E2583A" Offset="0,4" Radius="0" Opacity="1" /></Border.Shadow>
+                                <Label x:Name="BookBuyLabel" FontSize="17" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <!-- no-tap-count: counted inside OnBookMainClicked, see above --><Button x:Name="BookBuyPress" AutomationId="StoreRowBuy" Style="{StaticResource CardPressButton}" CornerRadius="27" Clicked="OnBookMainClicked" />
+                        </Grid>
+                        <HorizontalStackLayout x:Name="BookIncludedLine" AutomationId="StoreBookIncluded" Spacing="6" HorizontalOptions="Center">
+                            <shapes:Path Data="{StaticResource StarGlyph}" Fill="#E0A800" Aspect="Uniform" WidthRequest="15" HeightRequest="15" VerticalOptions="Center" />
+                            <Label Text="{x:Static res:AppResources.BookPage_Included}" FontSize="14" FontAttributes="Bold" TextColor="#6b4a00" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Grid x:Name="BookTryAgainButton">
+                            <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" HeightRequest="54" BackgroundColor="#ECE7FF" StrokeThickness="0">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="27" /></Border.StrokeShape>
+                                <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                                    <shapes:Path Data="{StaticResource RetryGlyph}" Stroke="#3f3bc4" StrokeThickness="2.4" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                    <Label Text="{x:Static res:AppResources.Store_TryAgain}" FontSize="17" FontAttributes="Bold" TextColor="#3f3bc4" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                            </Border>
+                            <!-- no-tap-count: counted inside OnBookMainClicked, see above --><Button x:Name="BookTryAgainPress" AutomationId="StoreRowTryAgain" Style="{StaticResource CardPressButton}" CornerRadius="27" Clicked="OnBookMainClicked" />
+                        </Grid>
+                        <!-- Downloading (mock S1c): the ring and the percent; Slice 346 review #3: the long wait for the store to catch up with a purchase can be stopped. -->
+                        <HorizontalStackLayout x:Name="BookDownloading" AutomationId="StoreBookDownloading" Spacing="10" HeightRequest="54" HorizontalOptions="Center">
+                            <local:StoreProgressRing x:Name="BookRing" VerticalOptions="Center" />
+                            <Label x:Name="BookProgressText" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource BrandEdge}" VerticalOptions="Center" />
+                            <Label x:Name="BookCancelWait" AutomationId="StoreRowCancelWait" IsVisible="False" Text="{x:Static res:AppResources.Common_Cancel}" FontSize="15" TextColor="{StaticResource BrandEdge}"
+                                   TextDecorations="Underline" VerticalOptions="Center" SemanticProperties.Hint="{x:Static res:AppResources.Common_Cancel}">
+                                <!-- no-tap-count: Cancel of a wait is the card's old Cancel, which never counted --><Label.GestureRecognizers><TapGestureRecognizer Tapped="OnBookCancelWaitTapped" /></Label.GestureRecognizers>
+                            </Label>
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout x:Name="BookOnShelf" AutomationId="StoreBookOnShelf" Spacing="6" HeightRequest="54" HorizontalOptions="Center">
+                            <local:IconView Kind="Check" Color="{StaticResource StoreGreen}" Size="18" StrokeWidth="3" VerticalOptions="Center" />
+                            <Label Text="{x:Static res:AppResources.Store_OnShelf}" FontSize="17" FontAttributes="Bold" TextColor="{StaticResource StoreGreen}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Label x:Name="BookWaiting" AutomationId="StoreBookWaiting" Text="{x:Static res:AppResources.Store_Waiting}" FontSize="14" TextColor="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                        <VerticalStackLayout x:Name="BookStrips" BindableLayout.ItemTemplate="{StaticResource BookStripsTemplate}" />
+                        <!-- Slice 647 / 648c: the prices did not load: the list's message and Try again on the book page too (a PricesLoading book shows the row's own "Checking prices..." strip above). -->
+                        <Border x:Name="BookPricesFailed" AutomationId="StoreBookPricesFailed" IsVisible="False" Padding="12,10" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="12" />
+                            </Border.StrokeShape>
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <shapes:Path Data="{StaticResource CloudGlyph}" Stroke="{StaticResource StripSandText}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform"
+                                                 WidthRequest="18" HeightRequest="18" VerticalOptions="Start" />
+                                    <Label Grid.Column="1" Text="{x:Static res:AppResources.DinoPlus_PricesFailed}" FontSize="13.5" LineHeight="1.4" TextColor="{StaticResource StripSandText}" VerticalOptions="Center" />
+                                </Grid>
+                                <Button AutomationId="StoreBookPricesTryAgain" Text="{x:Static res:AppResources.Store_TryAgain}" HeightRequest="44" CornerRadius="22" Padding="22,0" FontSize="15" FontAttributes="Bold"
+                                        BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPricesTryAgainClicked" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Grid x:Name="BookPlusButton">
+                            <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" MinimumHeightRequest="56" Padding="18,8" BackgroundColor="#5B57E8" StrokeThickness="0">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="28" /></Border.StrokeShape>
+                                <Border.Shadow><Shadow Brush="#3f3bc4" Offset="0,4" Radius="0" Opacity="1" /></Border.Shadow>
+                                <!-- The text sits in a star column: a stack or an Auto column measures it with no width limit, so a long line ("Every book with Dino Plus · from £1.99/month") would be cut instead of wrapping. Centred, the grid is only as wide as its content, so a short line stays next to the star. -->
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                                    <shapes:Path Data="{StaticResource StarGlyph}" Fill="#FFE27A" Aspect="Uniform" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                    <Label x:Name="BookPlusLabel" Grid.Column="1" TextColor="White" FontSize="16" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalOptions="Center" />
+                                </Grid>
+                            </Border>
+                            <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button x:Name="BookPlusPress" AutomationId="StoreBookPlus" Style="{StaticResource CardPressButton}" CornerRadius="28" Clicked="OnPlusButtonClicked" />
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <Label x:Name="BookBlurb" AutomationId="StoreBookBlurb" FontSize="15" LineHeight="1.5" TextColor="#2b2540" Margin="20,16,20,0" />
+
+                    <VerticalStackLayout x:Name="BookInsideSection" AutomationId="StoreBookInside" Spacing="8" Padding="0,16,0,0">
+                        <Label Text="{x:Static res:AppResources.BookPage_Inside}" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="20,0" SemanticProperties.HeadingLevel="Level2" />
+                        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                            <HorizontalStackLayout x:Name="BookInsideTiles" Spacing="10" Padding="20,0" />
+                        </ScrollView>
+                    </VerticalStackLayout>
+                    <VerticalStackLayout x:Name="BookAuthorSection" AutomationId="StoreBookSameAuthor" Spacing="8" Padding="0,18,0,0">
+                        <Label Text="{x:Static res:AppResources.BookPage_SameAuthor}" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="20,0" SemanticProperties.HeadingLevel="Level2" />
+                        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                            <HorizontalStackLayout x:Name="BookAuthorRow" Spacing="12" Padding="20,0" />
+                        </ScrollView>
+                    </VerticalStackLayout>
+                    <VerticalStackLayout x:Name="BookLikeSection" AutomationId="StoreBookLike" Spacing="8" Padding="0,18,0,0">
+                        <Label Text="{x:Static res:AppResources.BookPage_IfYouLike}" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="20,0" SemanticProperties.HeadingLevel="Level2" />
+                        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                            <HorizontalStackLayout x:Name="BookLikeRow" Spacing="12" Padding="20,0" />
+                        </ScrollView>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
 
         <!-- Slice 648 part B (mock board 5): the Dino Plus page, a full page over the Store (cream, back at the left). Covers, headline, three benefits, Yearly (Best value) and Monthly with the store's own prices, Continue, Restore,
              Redeem a code, the renewal line and the Terms and Privacy links. It sits before RestoreResultView so the wait overlay and the restore message lie above it. -->

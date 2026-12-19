@@ -22,6 +22,8 @@ internal enum TestStoreMode
 	Status404,
 	Status429,
 	Status503,
+	/// <summary>Slice 648c: the list as in Ok, but every book carries ages, minutes, a blurb, an author and themes (<see cref="TestStore.RichOf"/>), so a flow sees the book page's info line, blurb and both book rows. The default list is unchanged.</summary>
+	Rich,
 }
 
 #if DEBUG
@@ -231,7 +233,12 @@ internal static class TestStore
 	// Slice 434: the Store card's thumbnail is the cover picture inside the package, written once to the cache and served as a <see cref="FileScheme"/> address that the store client's cover read opens (no network). Null for a colour cover.
 	private static async Task<string?> CoverUrlOfAsync(MemoryStream package, Story story, string id)
 	{
-#if DINO_TEST_STORE_ON
+#if !DINO_TEST_STORE_ON
+		if (Mode != TestStoreMode.Rich) // Debug flows list the books without covers; only the rich list shows them
+		{
+			return null;
+		}
+#endif
 		if (story.CoverImageFile is not { } name)
 		{
 			return null;
@@ -251,10 +258,6 @@ internal static class TestStore
 		await using FileStream target = File.Create(path);
 		await source.CopyToAsync(target);
 		return FileScheme + path;
-#else
-		await Task.CompletedTask;
-		return null;
-#endif
 	}
 
 	/// <summary>The cover file behind a <see cref="FileScheme"/> cover address, or null when it is not one or the file is gone.</summary>
@@ -309,7 +312,27 @@ internal static class TestStore
 		(int? ageMin, int? ageMax) = AgesOf(stem);
 		string? cover = await CoverUrlOfAsync(copy, story, manifest.Id);
 		var item = new StoreItem(manifest.Id, story.Title, story.Language, manifest.SchemaVersion, manifest.Version ?? 1, story.Pages.Count, null, cover, UrlScheme + AssetNameOf(stem), AgeMin: ageMin, AgeMax: ageMax, Tags: tags, Bytes: copy.Length, Audio: AudioListing(stem));
-		return FakePurchases.Marked(item, stem); // Slice 346: sold when the fake-purchases hook says so
+		return FakePurchases.Marked(Mode == TestStoreMode.Rich ? RichOf(item, stem) : item, stem); // Slice 346: sold when the fake-purchases hook says so
+	}
+
+	private const string RichAuthorOne = "Test Author One";
+	private const string RichAuthorTwo = "Test Author Two";
+	private const string RichBlurbKey = "en";
+	private const int RichMinutes = 4;
+
+	/// <summary>Slice 648c (<c>test-store mode=rich</c>): ages, minutes, an English blurb, an author and themes for the four test books. Pigs and Gingerbread share an author (so "From the same author" shows on Pigs); Tortoise shares Pigs' theme (so "If you like this one" shows there); Good Enough has the other author and older ages.</summary>
+	internal static StoreItem RichOf(StoreItem item, string stem)
+	{
+		bool older = stem == UnknownTagStem;
+		string author = stem is "three-little-pigs" or "gingerbread-man" ? RichAuthorOne : RichAuthorTwo;
+		StoreTheme theme = stem switch
+		{
+			"three-little-pigs" or "tortoise-and-hare" => StoreTheme.Bedtime,
+			"gingerbread-man" => StoreTheme.Animals,
+			_ => StoreTheme.Funny,
+		};
+		var blurbs = new Dictionary<string, string> { [RichBlurbKey] = $"A short test blurb for {item.Title}: one calm sentence that tells a parent what the story is about." };
+		return item with { AgeMin = older ? 6 : 3, AgeMax = older ? 8 : 5, Minutes = RichMinutes, Author = author, Blurbs = blurbs, Themes = [theme] };
 	}
 
 	// Slice 434: the offline Windows VM's Store tab (shot 06) shows each book's "Ages x-y", which only the live list carries; its test list gets the books' real ranges (content/dino/<stem>/book.json).

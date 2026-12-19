@@ -59,7 +59,8 @@ onFlowComplete:
     id: GallerySettings
 # At least one card shows its end: "On the shelf" (a starter book) or the Get pill.
 - extendedWaitUntil:
-    visible: "On the shelf|Get"
+    visible:
+      id: StoreCard # Slice 648c: the Get pill moved to the book page; a book card is on screen (a text match on a pill also matched the Dino Plus card and the footer)
     timeout: 30000
 # Held sideways: the same tab beside the rail.
 - setOrientation: LANDSCAPE_LEFT

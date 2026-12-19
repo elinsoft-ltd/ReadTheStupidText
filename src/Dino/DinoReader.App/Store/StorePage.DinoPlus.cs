@@ -288,6 +288,7 @@ public partial class StorePage
 		}
 
 		RefreshPlusPage();
+		RefreshBookPage(); // Slice 648c: the book page's buttons follow the member state and the prices too
 	}
 
 	private void DrawMemberSheet(SubscriptionCardPlan plan, MemberSheetPlan sheet, string? product)
@@ -329,7 +330,13 @@ public partial class StorePage
 
 		if (_plusOpen)
 		{
-			ClosePlusPage();
+			ClosePlusPage(); // opened from the book page, it closes back to the book page (Slice 648c)
+			return true;
+		}
+
+		if (_bookOpen)
+		{
+			CloseBookPage();
 			return true;
 		}
 

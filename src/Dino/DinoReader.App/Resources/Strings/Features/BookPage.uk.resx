@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="BookPage_Buy" xml:space="preserve"><value>Купити · {0}</value></data>
+  <data name="BookPage_GetForFree" xml:space="preserve"><value>Отримати безкоштовно</value></data>
+  <data name="BookPage_Included" xml:space="preserve"><value>Входить до вашого Dino Plus</value></data>
+  <data name="BookPage_FromMonth" xml:space="preserve"><value>від {0}/міс.</value></data>
+  <data name="BookPage_Inside" xml:space="preserve"><value>Усередині книжки</value></data>
+  <data name="BookPage_SameAuthor" xml:space="preserve"><value>Від того самого автора</value></data>
+  <data name="BookPage_IfYouLike" xml:space="preserve"><value>Якщо вам сподобалась ця</value></data>
+  <data name="BookPage_Pages" xml:space="preserve"><value>{0} стор.</value></data>
+  <data name="BookPage_OnYourShelf" xml:space="preserve"><value>На вашій полиці</value></data>
+  <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Завантаження картинки</value></data>
+</root>

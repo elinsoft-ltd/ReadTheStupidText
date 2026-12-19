@@ -56,11 +56,20 @@ onFlowComplete:
       id: GalleryStoreSub
     timeout: 30000
 # Slice 396: the Restore purchases line above the list pushes the Get row below the fold on the emulator, so scroll to it.
+# Slice 648c: the card only opens the book page now; the Get button is the page's main button, so open the card first.
 - scrollUntilVisible:
-    element: "Get"
+    element: ".*Gingerbread.*"
     # Slice 578: the sold book is the last row, so scroll fast and long (as Slice 461 does in store-server-errors).
     speed: 90
     timeout: 60000
+- tapOn:
+    text: ".*Gingerbread.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- assertVisible: "Get"
 # Only now does the test store start refusing: the row is already on screen.
 - launchApp:
     stopApp: false

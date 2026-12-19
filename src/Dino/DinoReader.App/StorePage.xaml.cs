@@ -38,7 +38,7 @@ public enum StoreRowState
 }
 
 /// <summary>What one store row binds to (mock frame T2): the entry's labels and its Get / progress / On the shelf state.</summary>
-public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChanged
+public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChanged
 {
 	private const int PercentScale = 100;
 
@@ -198,7 +198,7 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 
 		_cancelling = true;
 		_downloadCancel.Cancel();
-		Raise(nameof(ProgressText), nameof(ProgressHint), nameof(IsWaitingForStore));
+		Raise(nameof(ProgressText), nameof(ProgressHint), nameof(CardDescription), nameof(IsWaitingForStore));
 	}
 
 	/// <summary>A wait report that arrives after the row left Downloading (a late report of a finished download) is ignored, so it cannot bring the wait label back over a final state.</summary>
@@ -210,7 +210,7 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 		}
 
 		_waitingForStore = waiting;
-		Raise(nameof(ProgressText), nameof(ProgressHint), nameof(IsWaitingForStore));
+		Raise(nameof(ProgressText), nameof(ProgressHint), nameof(CardDescription), nameof(IsWaitingForStore));
 	}
 
 	public ImageSource? Cover
@@ -251,6 +251,7 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 		_error = error;
 
 		Raise(nameof(Error), nameof(HasError), nameof(HasCalmError), nameof(HasRedError), nameof(ErrorText), nameof(ErrorLead), nameof(HasBoughtItAlready), nameof(BoughtItAlreadyText), nameof(IsGet), nameof(IsBuy), nameof(IsTryAgain), nameof(IsFree), nameof(IsIncluded), nameof(GetLabel), nameof(Price), nameof(GetHint), nameof(HasNote), nameof(NoteText), nameof(HasSandNote), nameof(HasRedNote), nameof(IsPricesLoading), nameof(IsDownloading), nameof(IsOnShelf), nameof(Progress), nameof(ProgressText), nameof(ProgressHint), nameof(IsWaitingForStore));
+		RaisePill();
 	}
 
 	/// <summary>Completes when the row is no longer downloading (at once when it is not), or when <paramref name="cancel"/> is cancelled; never throws, the caller reads the state afterwards (Slice 364 restore).</summary>
@@ -318,7 +319,7 @@ public sealed class StoreRow(StoreItem item, bool onShelf) : INotifyPropertyChan
 	public void SetProgress(double progress)
 	{
 		_progress = Math.Clamp(progress, 0, 1);
-		Raise(nameof(Progress), nameof(ProgressText), nameof(ProgressHint));
+		Raise(nameof(Progress), nameof(ProgressText), nameof(ProgressHint), nameof(CardDescription));
 	}
 
 	private void Set<T>(ref T field, T value, string name)
@@ -539,11 +540,12 @@ public partial class StorePage : ContentView, ICornerTabView
 	}
 
 	// Slice 647 part C: when no sold book has a price and the quiet retries are over, one message with Try again at the top of the list replaces the red note on every book (DinoPlus_PricesFailed, the Plus page's own words).
-	// While the retries run the rows say "Checking prices…" themselves; a single book without a price among priced ones keeps its own red note.
+	// While the retries run the one "Checking prices…" strip at the top of the list says so (PricesLoadingBlock); a single book without a price among priced ones keeps its own red note.
 	private void ApplyPricesNotice()
 	{
-		HashSet<string> onShelf = [.. _allRows.Where(r => r.State == StoreRowState.Downloaded).Select(r => r.Item.Id)];
-		bool failed = _client.Sales.SwitchKnownOn && _client.Sales.NoticeOf(_allRows.Select(r => r.Item), onShelf) == PriceNotice.Failed;
+		PriceNotice notice = PriceNoticeNow();
+		bool failed = notice == PriceNotice.Failed;
+		bool loading = notice == PriceNotice.Loading;
 		foreach (StoreRow row in _allRows)
 		{
 			row.SetPageNoticeShown(failed);
@@ -556,6 +558,16 @@ public partial class StorePage : ContentView, ICornerTabView
 			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StorePrices] failed notice shown={failed}"); // the committed flow reads this to prove which branch ran
 #endif
 		}
+
+		if (PricesLoadingBlock.IsVisible != loading)
+		{
+			PricesLoadingBlock.IsVisible = loading;
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StorePrices] loading notice shown={loading}"); // the committed flow reads this to prove the strip ran
+#endif
+		}
+
+		RefreshBookPage(); // an open book page redraws when the price state changes (its message, strip and Plus price follow the same notice)
 	}
 
 	// Slice 647 part C: Try again on the failure message reads the prices at once and runs the whole 2, 5, 15 s schedule again; the rows say "Checking prices…" meanwhile and the message goes away.
@@ -900,6 +912,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		_plansRequested = false; // a request that never found the switch known belongs to this visit
 		ClosePlusPage(); // Slice 648 part B: the page and the sheet belong to the visit
 		CloseMemberSheet();
+		CloseBookPage(); // Slice 648 part C: so does the book page
 		_lifetime.Cancel();
 	}
 
@@ -1262,36 +1275,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 	}
 
-	private void OnCancelWaitTapped(object? sender, TappedEventArgs e)
-	{
-		if ((sender as BindableObject)?.BindingContext is StoreRow row)
-		{
-			row.CancelDownload();
-		}
-	}
-
-	private async void OnGetTapped(object? sender, TappedEventArgs e)
-	{
-		// Slice 352: the Get button of a store row is counted, then the tap runs as background work
-		await BackgroundWork.Run(FallbackArea.Store, () => { UiUsage.Tap(UiControls.Download); return GetTappedAsync(sender); }, FallbackReason.StoreFailed);
-	}
-
-	private async Task GetTappedAsync(object? sender)
-	{
-		if ((sender as BindableObject)?.BindingContext is not StoreRow row || !_mode.IsGrownUp)
-		{
-			return;
-		}
-
-		if (row.State == StoreRowState.Buy)
-		{
-			await _busy.RunAsync(() => BuyAsync(row));
-		}
-		else if (row.State is StoreRowState.Get or StoreRowState.Failed)
-		{
-			await GetAsync(row);
-		}
-	}
+	// Slice 648c: the card's Get, Buy, Try again and Cancel handlers moved to the book page's main button (Store/StorePage.BookPage.cs), which runs the same code.
 
 	// Slice 346: Buy opens the store's own sheet (the grown-up corner is behind the gate; mode is re-checked after each wait). Cancelled and failed change nothing; a bought book downloads as any other.
 	private async Task BuyAsync(StoreRow row)

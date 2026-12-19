@@ -182,6 +182,7 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 	private const string ListPath = "/api/stories";
 	private const string StoryPathPrefix = "/api/stories/";
 	private const string CoverFolder = "store-covers";
+	private const string InsideFolder = "store-inside";
 	private const string DownloadFolder = "store-downloads";
 	private const string PartExtension = ".part";
 	private const string CoverExtension = ".jpg";
@@ -476,6 +477,40 @@ public sealed class StoreClient(IStoryLibrary library, AudioPackStore packs, Boo
 			Debug.WriteLine($"Dino Reader could not fetch a store cover: {ex.Message}");
 			ReportFallback(ex);
 			return null;
+		}
+	}
+
+	/// <summary>
+	/// Slice 648c: the local file of the book's <paramref name="number"/>th small page picture (1-based, "Inside the book"), downloaded once per version. A 404 is <see cref="InsidePicture.Missing"/> (the book
+	/// has no such picture: no peek, never an error); a picture that cannot be fetched now has no path and is not missing (the tile stays a plain block).
+	/// </summary>
+	public async Task<InsidePicture> InsidePathAsync(StoreItem item, int number, CancellationToken cancel)
+	{
+		if (number < 1 || number > item.InsideUrls.Count)
+		{
+			return InsidePicture.Gone;
+		}
+
+		string path = Path.Combine(FileSystem.CacheDirectory, InsideFolder, $"{item.Id}-v{item.Version}-{number}{CoverExtension}");
+		if (File.Exists(path))
+		{
+			return new InsidePicture(path, false);
+		}
+
+		try
+		{
+			return new InsidePicture(await FetchCoverAsync(item.InsideUrls[number - 1], path, cancel), false);
+		}
+		catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+		{
+			// no-fallback: a book published before its inside pictures has none (Slice 648a); the page hides the tile
+			return InsidePicture.Gone;
+		}
+		catch (Exception ex) when ((IsNetworkFailure(ex) || ex is StoreStorageException) && !cancel.IsCancellationRequested)
+		{
+			Debug.WriteLine($"Dino Reader could not fetch an inside picture: {ex.Message}");
+			ReportFallback(ex);
+			return new InsidePicture(null, false);
 		}
 	}
 

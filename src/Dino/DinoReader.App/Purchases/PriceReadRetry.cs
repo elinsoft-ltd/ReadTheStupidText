@@ -88,19 +88,20 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
     }
 
     /// <summary>The network came back or the app came to the front: when the last read still wants a retry (or <paramref name="force"/>: prices are still missing), reads at once and starts the schedule again.</summary>
-    public void Trigger(bool force = false)
+    public bool Trigger(bool force = false)
     {
         lock (_lock)
         {
             if (!_wanted && !force)
             {
-                return;
+                return false;
             }
 
             _wanted = true;
             trace?.Invoke("price retry: triggered, asking now");
             Stop();
             Start(readNow: true);
+            return true;
         }
     }
 
@@ -188,6 +189,23 @@ public sealed class PriceReadRetry(Func<Task> read, Action<string>? trace = null
                 TellEnded();
             }
         }
+    }
+}
+
+/// <summary>Slice 648c (check2 finding 1): a trigger from the app coming to the front or the network coming back starts the schedule, so what a missing price means turns into "loading" without any read having ended; the page must hear it.</summary>
+public static class PriceRetryTrigger
+{
+    /// <summary>Triggers the retry and calls <paramref name="changed"/> once, after the retry's lock is released, only when it started a schedule and the answer really is a different one than before the call.</summary>
+    public static bool TriggerAndTell(PriceReadRetry retry, bool force, Func<StoreAnswer> answer, Action changed)
+    {
+        StoreAnswer before = answer();
+        if (!retry.Trigger(force) || answer() == before)
+        {
+            return false;
+        }
+
+        changed();
+        return true;
     }
 }
 

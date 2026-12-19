@@ -97,12 +97,20 @@ onFlowComplete:
       id: GalleryStoreSub
     timeout: 60000
 # The sold book is the last row: scroll fast and long.
+# Slice 648c: the card only opens the book page now (a card is an accessibility element named by the title); the Get button is the page's main button, still labelled "Get <title>".
 - scrollUntilVisible:
-    element: "Get .*Gingerbread.*"
+    element: ".*Gingerbread.*"
     centerElement: true
     speed: 90
     timeout: 60000
-# Only now does the test store start refusing: the row is already on screen.
+- tapOn:
+    text: ".*Gingerbread.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+# Only now does the test store start refusing: the book page is already open.
 - openLink: "dino-test://test-store?mode=status429"
 - extendedWaitUntil:
     visible: ".*Open in.*"
