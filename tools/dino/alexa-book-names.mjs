@@ -1,7 +1,7 @@
 // Slice 457 decision 2: the Alexa skill's custom slot type `DINO_BOOK_TITLE`, made from the repo's own book metadata
 // (content/dino/<stem>/book.json: id and title), so a bare book name ("goldilocks", "the lion", "gingerbread man") reaches the skill.
 // Every book gets one value (id = the book's store id, which the Worker reads back from the slot's entity resolution) with its full title
-// and short names as synonyms. The type is written into both English interaction models; `worker/alexa-book-names.test.mjs` fails when
+// and short names as synonyms. The type is written into both English interaction models; `tools/dino/alexa-book-names.test.mjs` fails when
 // a repo book has no value or a model is out of date.
 // Run from the repo root: node tools/dino/alexa-book-names.mjs --check   (exit 1 when a model is out of date)
 //                         node tools/dino/alexa-book-names.mjs --write   (rewrites the slot type in both models)

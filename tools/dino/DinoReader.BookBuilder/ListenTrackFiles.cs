@@ -1,7 +1,7 @@
 namespace DinoReader.BookBuilder;
 
 /// <summary>
-/// Slice 409: the listening track is built on the PC (<see cref="ListenTrack"/>, ffmpeg) and committed beside the clips in Git LFS, <c>content/dino/&lt;book&gt;/audio/&lt;lang&gt;/listen-&lt;lang&gt;-v&lt;n&gt;.m4a</c>,
+/// Slice 409: the listening track is built on the PC (<see cref="ListenTrack"/>, ffmpeg) and pushed to the content store beside the clips, <c>content/dino/&lt;book&gt;/audio/&lt;lang&gt;/listen-&lt;lang&gt;-v&lt;n&gt;.m4a</c>,
 /// where n is the pack version in the book's <c>audio-cast.json</c> record. CI needs no ffmpeg: it only checks the track is there (<see cref="Problems"/>) and stages the committed file for upload (<see cref="Stage"/>).
 /// </summary>
 internal static class ListenTrackFiles
@@ -10,8 +10,8 @@ internal static class ListenTrackFiles
 
     /// <summary>
     /// <c>build-listen-all [&lt;stem&gt;...]</c>: the repeatable PC step for every book (all with an audio-cast.json when none is named): for each language that has a manifest, <c>build-audio</c> (the pack record) then
-    /// one <c>build-listen</c> per book. Needs the clips pulled from Git LFS and ffmpeg. Prints a WARNING when a pack's version moved (its clips differ from the committed record, so the live pack is stale too).
-    /// A language whose track is already current (the record lists a length, the track file is there and the clips still hash to the record) is skipped, so a rerun adds no new Git LFS object (ffmpeg's output is not
+    /// one <c>build-listen</c> per book. Needs the clips pulled (content.mjs pull) and ffmpeg. Prints a WARNING when a pack's version moved (its clips differ from the committed record, so the live pack is stale too).
+    /// A language whose track is already current (the record lists a length, the track file is there and the clips still hash to the record) is skipped, so a rerun adds no new file to the store (ffmpeg's output is not
     /// byte-stable); <paramref name="force"/> (<c>--force</c>) rebuilds every language. A language whose clips are still LFS pointers is skipped with a warning. Exit 1 when any language failed.
     /// </summary>
     public static int BuildAll(IReadOnlyList<string> stems, bool force = false)

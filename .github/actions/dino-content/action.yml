@@ -1,89 +1,62 @@
 name: Dino content
 description: >
-  Slice 675 part C: puts the Dino book files a job needs into content/dino. While content/dino is tracked by git it runs today's
-  Git LFS pull with the same include patterns; when it is not tracked it pulls from the private content store's bucket
-  (content.mjs pull --from-bucket, read-only key, no git access to the private repo). Part D's removal of the folder switches
-  every caller at once.
+  Slice 675: puts the Dino book files a job needs into content/dino, pulled from the private content store's bucket
+  (content.mjs pull --from-bucket, read-only key, no git access to the private repo). The books are not in this repo, so
+  every job that reads them goes through this action.
 
 inputs:
   include:
     description: >
-      Newline-separated include patterns in the old LFS form (content/dino/*/audio/*/manifest.json). They go unchanged to
-      `git lfs pull --include` (joined with commas) and to `content.mjs pull --from-bucket --include`.
+      Newline-separated include patterns (content/dino/*/audio/*/manifest.json). They go unchanged to
+      `content.mjs pull --from-bucket --include`.
     required: true
   plain-binaries:
     description: >
-      Bucket route only. Today only audio/** and high-res/** are Git LFS files; the pictures, covers, characters, inside and quick
-      files are ordinary git files, so a checkout holds their real bytes and BookHash hashes them. The bucket route therefore places
-      those for real too (every file but audio and high-res) and writes pointer stubs for audio and high-res only. Set to false for a
-      job that reads text only (then `include` must still name one small file, e.g. content/dino/*/cover-thumb.jpg).
+      The pictures, covers, characters, inside and quick files are placed for real (every file but audio and high-res), and
+      pointer stubs are written for audio and high-res only, so BookHash gives the same hash it gave for a checkout. Set to false
+      for a job that reads text only (then `include` must still name one small file, e.g. content/dino/*/cover-thumb.jpg).
     required: false
     default: 'true'
-  only-route:
-    description: "lfs or bucket: do nothing on the other route (empty: both routes run)."
-    required: false
-    default: ''
   r2-account-id:
-    description: The DINO_CONTENT_R2_ACCOUNT_ID secret (the bucket route only).
+    description: The DINO_CONTENT_R2_ACCOUNT_ID secret.
     required: false
     default: ''
   r2-read-access-key-id:
-    description: The DINO_CONTENT_R2_READ_ACCESS_KEY_ID secret (the bucket route only).
+    description: The DINO_CONTENT_R2_READ_ACCESS_KEY_ID secret.
     required: false
     default: ''
   r2-read-secret-access-key:
-    description: The DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY secret (the bucket route only).
+    description: The DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY secret.
     required: false
     default: ''
-
-outputs:
-  route:
-    description: "lfs (content/dino is tracked) or bucket (it is not)."
-    value: ${{ steps.route.outputs.route }}
 
 runs:
   using: composite
   steps:
-    # The route is read from git, never from an input: a tracked folder is always the LFS route, so part C changes nothing that ships.
-    - name: Pick the route
-      id: route
+    # Slice 675 part D: a Dependabot pull request gets Dependabot secrets, never the Actions secrets, so the read key is empty. It stops here with its own line (fail closed, deliberate:
+    # no skipped tests, no new secret). When the owner adds the three DINO_CONTENT_R2_* read values as Dependabot secrets the key is present and this step does not stop the run.
+    - name: Stop on a Dependabot pull request without the read key
+      if: (github.actor == 'dependabot[bot]' || github.event.pull_request.user.login == 'dependabot[bot]') && (inputs.r2-account-id == '' || inputs.r2-read-access-key-id == '' || inputs.r2-read-secret-access-key == '')
       shell: bash
-      env:
-        ONLY_ROUTE: ${{ inputs.only-route }}
       run: |
-        if [ -n "$(git ls-files -- content/dino | head -n 1)" ]; then route=lfs; else route=bucket; fi
-        echo "route=$route" >> "$GITHUB_OUTPUT"
-        if [ -z "$ONLY_ROUTE" ] || [ "$ONLY_ROUTE" = "$route" ]; then run=true; else run=false; fi
-        echo "run=$run" >> "$GITHUB_OUTPUT"
-        echo "dino-content: route=$route run=$run"
+        echo "::error::This Dependabot pull request has no read key for the private content store: the book files are needed here, and Dependabot runs have no Actions secrets, so this update is not auto-merged. The owner can add the three DINO_CONTENT_R2_* read values (account id, read access key id, read secret access key) as Dependabot secrets, or the bump is tested from a normal branch."
+        exit 1
 
-    - name: Pull the files from Git LFS
-      if: steps.route.outputs.route == 'lfs' && steps.route.outputs.run == 'true'
-      shell: bash
-      env:
-        INCLUDE: ${{ inputs.include }}
-      run: |
-        git lfs install --local
-        joined="$(printf '%s\n' "$INCLUDE" | sed '/^[[:space:]]*$/d' | paste -sd, -)"
-        git lfs pull --include "$joined" --exclude ""
-
-    # Secrets are not given to a pull request from a fork, so the bucket route cannot work there.
+    # Secrets are not given to a pull request from a fork, so the pull cannot work there.
     - name: Stop on a fork pull request
-      if: steps.route.outputs.route == 'bucket' && steps.route.outputs.run == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
+      if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
       shell: bash
       run: |
         echo "::error::The book files come from the private content store, whose read key is not given to a pull request from a fork. Run this check from a branch of the main repository."
         exit 1
 
     - name: Set up Node
-      if: steps.route.outputs.route == 'bucket' && steps.route.outputs.run == 'true'
       uses: actions/setup-node@v7
       with:
         node-version: 26
 
     # No Actions cache here: a cache of a public repo can be read by a pull request from a fork, and R2 downloads are free.
     - name: Pull the files from the content store bucket
-      if: steps.route.outputs.route == 'bucket' && steps.route.outputs.run == 'true'
       shell: bash
       env:
         INCLUDE: ${{ inputs.include }}
@@ -102,7 +75,7 @@ runs:
           [ -n "${pattern//[[:space:]]/}" ] && args+=(--include "$pattern")
         done <<< "$INCLUDE"
         if [ "$PLAIN_BINARIES" = true ]; then
-          # Everything a checkout holds as real bytes today: the files in a book's root and its pictures, characters, inside and quick folders.
+          # The files in a book's root and its pictures, characters, inside and quick folders, as real bytes.
           for pattern in 'content/dino/*/*' 'content/dino/*/pictures/**' 'content/dino/*/characters/**' 'content/dino/*/inside/**' 'content/dino/*/quick/**'; do
             args+=(--include "$pattern")
           done

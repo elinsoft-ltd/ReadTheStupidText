@@ -98,7 +98,7 @@ internal static class AudioAlignment
 
     private static string SummaryOf(AudioCheckResult result) =>
         result.ToolErrors.Count > 0 ? $"check-audio failed on {result.ToolErrors.Count} book(s): a tool error, not a manifest problem."
-        : result.Checked == 0 ? "No audio manifest found to check (a mistyped book name, or the manifests are not pulled from Git LFS)."
+        : result.Checked == 0 ? $"No audio manifest found to check (a mistyped book name, or the manifests are not pulled: run {ContentHints.PullManifests})."
         : result.Problems.Count == 0 ? $"All {result.Checked} audio manifests line up with the sentences the app reads."
         : $"{result.Problems.Count} of {result.Checked} audio manifest(s) do not line up.";
 

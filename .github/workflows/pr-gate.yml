@@ -28,6 +28,17 @@ jobs:
       - name: Check the reader schema version
         run: node .github/scripts/check-reader-schema.mjs --base origin/main
 
+  # Slice 675 part D (review #2): the books live in the private content store. A pull request that tracks a file under content/dino fails here (no path filter: it runs on every pull request, so a
+  # books change can never skip it). `all-checks` below waits for this job like any other check.
+  no-tracked-books:
+    name: no-tracked-books
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that no book file is tracked
+        run: node .github/scripts/check-no-tracked-books.mjs
+
   all-checks:
     name: all-checks
     runs-on: ubuntu-latest

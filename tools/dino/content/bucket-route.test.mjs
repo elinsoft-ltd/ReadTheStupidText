@@ -195,6 +195,16 @@ test('pull --from-bucket writes the text, the matching binaries and byte-exact L
     assert.ok(existsSync(join(s.dir, BUCKET_PLACED_RECORD)));
 });
 
+test('pull --from-bucket: an --include that matches only text files is matched (no real binary), one that matches nothing is refused', async () => {
+    const s = await setup();
+    const result = await bucketPull(s, { include: ['content/dino/*/notes.md'] });
+    assert.deepEqual([result.wanted, result.downloaded], [0, 0]);
+    assert.equal(readFileSync(join(s.dir, 'a', 'notes.md'), 'utf8'), '# notes\n');
+    assert.equal(readFileSync(join(s.dir, 'a', 'pictures', 'p1.jpg'), 'utf8'), lfsStub('picture one'));
+    await assert.rejects(bucketPull(s, { include: ['content/dino/*/nothing.md'] }), /match no listed file and no text file/);
+    await assert.rejects(bucketPull(s, { include: ['content/dino/*/notes.md'], book: ['b'] }), /match no listed file and no text file/);
+});
+
 test('the stub is exactly what Git LFS writes: three LF lines, final newline, and the parser reads it back', () => {
     const sha = sha256Hex(bytes('clip one'));
     const stub = buildLfsPointer(sha, 8);

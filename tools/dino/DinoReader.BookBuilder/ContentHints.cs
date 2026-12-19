@@ -2,7 +2,7 @@ namespace DinoReader.BookBuilder;
 
 /// <summary>
 /// Slice 675 part D: the one sentence every "the files are not here" message gives. The book files come from the private content store
-/// (<c>content.mjs pull</c>); while <c>content/dino</c> is still tracked by this repo, <c>pull</c> refuses it and its own message names <c>git lfs pull</c>.
+/// (<c>content.mjs pull</c>); a working copy of an old branch that still tracks <c>content/dino</c> is refused by <c>pull</c>, whose own message names <c>git lfs pull</c> for that case.
 /// </summary>
 internal static class ContentHints
 {

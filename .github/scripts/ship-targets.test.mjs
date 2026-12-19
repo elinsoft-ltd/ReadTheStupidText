@@ -842,11 +842,12 @@ test('a docs-only change set plans no target (nothing a docs-only merge could us
     assert.deepEqual(targetsOf(['docs/plan/slices/369-release-workflow-per-product.md', 'plan.md']), NONE);
 });
 
-test('dino-store.yml runs for every book folder and workflow_dispatch, and has its own concurrency group', () => {
+test('dino-store.yml runs for every new book pin and workflow_dispatch, and has its own concurrency group', () => {
     const paths = pushPathsOf('dino-store.yml');
-    assert.equal(pushRuns(paths, 'content/dino/x-marks-the-treasure/story.md'), true);
-    for (const stem of BOOK_STEMS) assert.equal(pushRuns(paths, `content/dino/${stem}/book.json`), true, stem);
-    assert.equal(pushRuns(paths, 'content/dino/three-little-pigs/audio/fa/0a1b2c3d4e5f6071-Hali-gemini-tts-6de2d2f6.m4a'), true);
+    // Slice 675 D-removal: the books are not in this repo, so a book change is a new content.lock and no path under content/dino names a trigger any more.
+    assert.equal(pushRuns(paths, 'content.lock'), true);
+    assert.equal(pushRuns(paths, 'content/dino/x-marks-the-treasure/story.md'), false);
+    assert.doesNotMatch(readFileSync(`${WORKFLOWS_DIR}dino-store.yml`, 'utf8'), /only-route|git lfs|\.lfsconfig|steps\.manifests\.outputs\.route/);
     const text = readFileSync(`${WORKFLOWS_DIR}dino-store.yml`, 'utf8');
     assert.match(text, /group: dino-store\r?\n\s+cancel-in-progress: false/);
     assert.match(text, /workflow_dispatch:/);
@@ -859,22 +860,19 @@ test('dino-store.yml runs for every book folder and workflow_dispatch, and has i
 test('dino-store.yml push paths cover every path of the dinostore group (one source of truth) plus its own extras', () => {
     const paths = pushPathsOf('dino-store.yml');
     const probe = (entry) => (entry.endsWith('/') ? `${entry}sub/file.x` : entry);
-    for (const entry of GROUPS.dinostore.include) assert.equal(pushRuns(paths, probe(entry)), true, `dinostore path not covered by dino-store.yml: ${entry}`);
+    // content/dino/ stays in the group for a diff of an old branch (and of the removal itself), but the workflow's trigger for a book change is the new content.lock (Slice 675).
+    for (const entry of GROUPS.dinostore.include.filter((item) => item !== 'content/dino/')) assert.equal(pushRuns(paths, probe(entry)), true, `dinostore path not covered by dino-store.yml: ${entry}`);
     for (const extra of ['src/Dino/DinoReader.App/ShippedTitles.cs', '.github/workflows/dino-store.yml']) assert.equal(pushRuns(paths, extra), true, extra);
-    assert.equal(pushRuns(paths, 'content/dino/x-marks-the-treasure/high-res/cover.jpg'), true, 'Slice 375 B: a high-res change is packed into the store book, so it runs the upload');
-    assert.equal(pushRuns(paths, 'content/dino/x-marks-the-treasure/pictures/1.jpg'), true);
 });
 
 // Owner, 2026-12-07: "it is just pictures so no check should be running on them". Every PR still has a check to wait
 // on: pr-gate.yml's `all-checks` runs on every PR with no path filter (Slice 456).
-test('a picture-only pull request starts no tools-selftests run, but audio and story changes still do', () => {
-    const paths = readPullRequestPaths('tools-selftests.yml');
-    for (const picture of ['high-res/cover.png', 'pictures/1.jpg', 'characters/seagull.jpg', 'cover.jpg', 'back-cover.jpg', 'art.md']) {
-        assert.equal(pushRuns(paths, `content/dino/x-marks-the-treasure/${picture}`), false, picture);
-    }
-    for (const other of ['audio/en/manifest.json', 'story.md', 'book.json']) {
-        assert.equal(pushRuns(paths, `content/dino/x-marks-the-treasure/${other}`), true, other);
-    }
+test('a picture-only pin change starts no tools-selftests check, but an audio or story change does (the scope job reads the moved paths)', () => {
+    // Slice 675 D-removal: no path under content/dino starts the workflow (the folder is not in this repo); a new pin does, and its `scope` job drops the picture-only paths.
+    assert.equal(pushRuns(readPullRequestPaths('tools-selftests.yml'), 'content/dino/x-marks-the-treasure/story.md'), false);
+    const text = readFileSync(`${WORKFLOWS_DIR}tools-selftests.yml`, 'utf8');
+    assert.match(text, /\(pictures\/\|high-res\/\|characters\/\|\[\^\/\]\*\\\.jpg\$\|art\\\.md\$\)/, 'the scope job keeps the picture-only rule');
+    assert.doesNotMatch(text, /!content\/dino|Take content\/dino out of the checkout/);
 });
 
 // Slice 675 part C3: a new pin of the private book store starts what a content change starts (its scope job then reads the moved paths and a picture-only pin runs nothing), and nothing else.

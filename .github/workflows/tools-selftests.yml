@@ -20,20 +20,12 @@ on:
       - 'src/Dino/DinoReader.Core/**'
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'src/Dino/DinoReader.App/StoryVoicing.cs'
-      - 'content/dino/**'
-      # Slice 675 part C: a new pin of the private book store is a content change (the `scope` job reads which paths it moved, and a pin that moves only pictures runs nothing),
-      # and the shared step and the scripts of the bucket route run the proof job below.
+      # Slice 675: the books are not in this repo; a new pin of the private book store is a content change (the `scope` job reads which paths it moved, and a pin that moves only pictures
+      # runs nothing: owner, 2026-12-07, "it is just pictures so no check should be running on them"), and the shared step and the scripts of the content route run the proof job below.
       - 'content.lock'
       - '.github/actions/dino-content/**'
       - '.github/scripts/content-lock-paths*.mjs'
       - '.github/scripts/compare-live-store*.mjs'
-      # Owner, 2026-12-07: a change that is only book pictures runs no check ("it is just pictures so no check should be running on them").
-      # Negations last, so they win; a PR that also touches audio, text or code still runs everything.
-      - '!content/dino/*/pictures/**'
-      - '!content/dino/*/high-res/**'
-      - '!content/dino/*/characters/**'
-      - '!content/dino/*/*.jpg'
-      - '!content/dino/*/art.md'
 
 permissions:
   contents: read
@@ -43,7 +35,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Slice 272: which of the two checks below the change needs, so a Core or content change does not start the Windows self-tests and a tools change does not fetch LFS manifests.
+  # Slice 272: which of the two checks below the change needs, so a Core or content change does not start the Windows self-tests and a tools change does not fetch the audio manifests.
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -119,7 +111,7 @@ jobs:
         run: node --test .github/scripts/check-reader-schema.test.mjs
 
   # Slice 272: every Dino pre-made audio manifest must hash the sentences the app reads now, position by position (Slice 255 changed the count and eight Farsi packs silently stopped fitting).
-  # Only the manifest.json files are fetched from Git LFS (about 240 small files), never a clip.
+  # Only the manifest.json files are fetched from the content store (about 240 small files), never a clip.
   audio-alignment:
     needs: scope
     if: needs.scope.outputs.audio == 'true'
@@ -143,7 +135,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: tools/dino/content
 
-      # Slice 409: file names only (no LFS pull). A pack whose clips changed needs its listening track and the book's audio-cast.json record in the same pull request, else dino-store.yml holds the book back as `<book>/record`.
+      # Slice 409: file names only (no clip is fetched). A pack whose clips changed needs its listening track and the book's audio-cast.json record in the same pull request, else dino-store.yml holds the book back as `<book>/record`.
       # The read key is on this step only, and only a pin change uses it.
       - name: Check that changed audio clips come with their listening track and record
         env:
@@ -158,7 +150,7 @@ jobs:
         with:
           global-json-file: global.json # Slice 353: one SDK pin for every job
 
-      # Slice 675 part C: the manifests come through the shared step (Git LFS while content/dino is tracked, the content store's bucket after).
+      # Slice 675: the manifests come through the shared step (the content store's bucket).
       - name: Fetch the audio manifests
         uses: ./.github/actions/dino-content
         with:
@@ -175,9 +167,9 @@ jobs:
           node .github/scripts/hide-book-text.mjs < "$RUNNER_TEMP/check-audio.err" >&2
           exit "$status"
 
-  # Slice 675 part C5: the proof that the bucket route gives the content tests what a checkout gives them. On a pull request that touches the route (the tool, the shared step, these scripts, this file; same repository only,
-  # a fork has no read key) the job takes content/dino out of its own checkout AND its index (runner only, nothing is pushed), runs the shared step (so the folder is filled from the content store's bucket), then the content tests and a read-only
-  # compare with the live store. It never writes to any store. It fails until the text index of the pin is published (the coordinator runs publish-text on the real store); that is expected. Part D repeats it after the import.
+  # Slice 675 part C5: the proof that the content store gives the content tests the files they need. On a pull request that touches the route (the tool, the shared step, these scripts, this file; same repository only,
+  # a fork has no read key) the job runs the shared step (so content/dino is filled from the content store's bucket), then the content tests and a read-only
+  # compare with the live store. It never writes to any store. A fork pull request skips this job (no read key); the jobs that always read books (audio-alignment here, dinoreader.yml, public-name.yml) fail there with the one line of the shared step.
   content-from-bucket:
     needs: scope
     if: needs.scope.outputs.bucketproof == 'true' && github.event.pull_request.head.repo.full_name == github.repository
@@ -188,12 +180,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0 # `BookBuilder check` compares each book's version with the merge base with origin/main
-
-      - name: Take content/dino out of the checkout and the index
-        run: |
-          git rm -r -q --cached --ignore-unmatch -- content/dino
-          rm -rf content/dino
-          test -z "$(git ls-files -- content/dino)"
 
       - name: Set up .NET 11
         uses: actions/setup-dotnet@v6
@@ -212,7 +198,7 @@ jobs:
       - name: Run Dino Reader core tests
         run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release
 
-      # Slice 675 part D: once the merge base no longer tracks content/dino, `check` reads a book's version on main through `content.mjs show` (the read key below).
+      # Slice 675: `check` reads a book's version on main through `content.mjs show` (the read key below) once the merge base no longer tracks content/dino.
       - name: Check the Dino books
         env:
           DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
