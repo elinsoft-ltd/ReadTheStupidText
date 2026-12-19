@@ -68,6 +68,11 @@ only to that language's run (other languages still match it against the dump so 
 changing a `say` re-renders that line only, and lines with the same `say`, voice and delivery share one clip. The manifest entry keeps the book `text` and `hash` (the app
 matches clips by them) and records the `say`. The book text and the on-device voice are untouched.
 
+### `spoken`: a reading-only spelling for the title, ending and now-story clips (Slice 688)
+
+`"spoken": [{"kind": "title", "lang": "fa", "say": "..."}]` in `audio-cast.json` gives the dump's spoken piece of that `kind` (`title`, `ending` or `nowStory`) a `say` for that language only; a `say` is the whole sentence, and `check` fails on an unknown kind, a missing `lang` or `say`, a kind set twice for one language, or an entry the dump has no piece for.
+The manifest's `spoken` entry records the `say` (the app still keys by the displayed text's hash), `--variants -1`, `-2`, `-3` listens to candidates for title, ending, now-story, and `check-audio` now compares the `spoken` section (hash, clip file present and not empty, and the cast's `say`).
+
 Listening test for 2-3 spellings of one line (sends one request per candidate, counted in the budget like any other; writes no manifest entry):
 
 ```bash
