@@ -161,7 +161,9 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664a-high.md` (high pass
 
 ## Review (part B)
 
-Findings files: `D:\ReadTheStupidText-worktrees\reviews\664b-high.md` (high pass, 1 important, fixed), `D:\ReadTheStupidText-worktrees\reviews\664b-medium.md` (check pass on the fix, 0 important). Suite run: `D:\ReadTheStupidText-worktrees\reviews\664b-suite.md`, all suites pass with 0 failures.
+Findings files: `D:\ReadTheStupidText-worktrees\reviews\664b-high.md` (high pass, 1 important, fixed), `D:\ReadTheStupidText-worktrees\reviews\664b-medium.md` (check pass on the fix, 0 important). Suite run: `D:\ReadTheStupidText-worktrees\reviews\664b-suite.md`, all suites pass with 0 failures. Check pass on the merge fix: `D:\ReadTheStupidText-worktrees\reviews\664b-merge-check.md`, 0 findings.
+
+*Merged and published (part B, 2026-12-19):* PR #2211 merged by the owner 2026-12-19T00:48Z (merge commit b6c585036; checks green at head 98258a060, which took in main up to 83b0bba8e, so gingerbread-man became version 26). Suites on that head: DinoReader.Tests 6597 pass, 4 skipped, 0 fail; `.github` scripts 728 pass; Shared.Tests 1886 and worker 951 passed one merge earlier (main d93d9a872). "Dino store books" run 50420776715 succeeded and created a Polish audio pack and listen file for all 23 books. release-dino run 50420776765 succeeded as dino-v1.141.0 (TestFlight, Play test track, Microsoft Store jobs); no production release on Play or the App Store. Emulator, Debug build of 98258a060: `pl-read-book.yaml` PASS (53.6 s) and `pl-language-onboarding-read.yaml` PASS (50.0 s). The Polish store listing stays a draft and must not go live before part H.
 
 *From review (part B):*
 - review read: `D:\ReadTheStupidText-worktrees\reviews\664b-high.md` findings 5/5 "a stale name from before this change"
@@ -173,10 +175,10 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664b-high.md` (high pass
 *From review:* no findings skipped
 
 **Not yet verified (part B):**
-- [phone] `pl-language-onboarding-read` passed on the emulator. `.maestro/dino/pl-read-book.yaml` fails on the no-sound banner because the Polish pack is not published until the dino-store workflow has run; re-run it after.
+- [phone] Opening bremen-town-musicians (a book that shipped after Polish was built) in Polish on a device was not run; the flows open three-little-pigs only.
 - [phone] The story-language list check and the highlight were not reached on the emulator.
 - [phone] The Windows head showing the UI in Polish, and the iOS simulator run, were not reached.
-- [owner] A native Polish read of the app text, the 23 book translations and `docs/store-listings/dino/pl.md` (all machine drafts). The writer was unsure of: "Do stu krabów!", "z taką miną, jakby od trzech dni padał deszcz", the kettledrum as "bęben", and Bremen's closing joke line.
+- Not an owner step (the owner reads only Farsi and English): no native speaker has read the Polish app text, the 23 book translations and `docs/store-listings/dino/pl.md` (all machine drafts). The writer was unsure of: "Do stu krabów!", "z taką miną, jakby od trzech dni padał deszcz", the kettledrum as "bęben", and Bremen's closing joke line.
 - [owner] The Polish Sonos clip is not made (Sonos has no `pl-PL`); push text falls back to English.
 
 #### Small review findings (not fixed) (part B)
@@ -190,8 +192,6 @@ Findings files: `D:\ReadTheStupidText-worktrees\reviews\664b-high.md` (high pass
 - tools/dino/promo/store/preview-locales.test.mjs:48 and tools/emulator/test-store-captions.ps1:84 only uk has a font assertion; the `pl` Andika entry has none (reviews/664b-merge.md #4)
 - src/Dino/DinoReader.App/Resources/Strings/AppResources.fr.resx (and 14 other locales) `StoryLanguages_NameMap` lists pl but not uk; the name falls back to the native name (reviews/664b-merge.md #5)
 - tools/dino/premade-audio/test_premade_audio.py two tests fail on main too (checked on main at d93d9a872, not caused by this slice; no workflow in `.github/workflows` runs them by a grep): `AccentTests.test_every_casts_farsi_delivery_is_byte_identical_to_the_one_recorded_before_the_accent_moved` (new books have no recorded Farsi delivery) and `CastTests.test_the_real_pigs_farsi_spelling_fixes_land_on_their_lines`
-
-resume (part B, 2026-12-18): PR #2211's earlier red check was the iOS job (run 50314947483) never getting a hosted runner, not code. Owner decision 2026-12-18: PRs over 100 files will not recur because the files are moving out, so `merge-gate.mjs` is not changed, and the owner merges PR #2211 by hand once its checks pass. After that merge: the dino-store workflow publishes the Polish packs, then rerun `.maestro/dino/pl-read-book.yaml`.
 
 resume:
 - PR #2200 (part A, Italian) is built, reviewed (reviews/664a-high.md, 664a-medium*.md, check pass reviews/664a-check.md clean at head 5e990ccd9) and all 20 CI checks pass, but `merge-gate.mjs` refuses the merge twice with "664a-high.md is not clean ... list a clean check pass run on the fixed code".
