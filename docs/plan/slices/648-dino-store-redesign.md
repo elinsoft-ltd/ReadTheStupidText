@@ -329,8 +329,19 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 **D. Store home, All books and filters**
 
-**Touches, part D:** `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs`, `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.Core/StoreHome.cs` (new), `src/Dino/DinoReader.Core/StoreFilter.cs`, `src/Dino/DinoReader.Core/StoreFilterSelection.cs`, `src/Dino/DinoReader.Core/StoreTag.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
-**Waits for:** A, B, C
+**Touches, part D:** `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs`, `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.Core/StoreHome.cs` (new), `src/Dino/DinoReader.Core/StoreFilter.cs`, `src/Dino/DinoReader.Core/StoreFilterSelection.cs`, `src/Dino/DinoReader.Core/StoreTag.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `src/Dino/DinoReader.App/Testing/`, `src/Dino/DinoReader.App/UsageCounter.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `tools/emulator/screenshot-frames.json`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+**Waits for:** A, B, C (all merged)
+
+*Claimed 2026-12-19, draft PR.* Settled before building (part D, planning session, not the owner):
+
+- The mock draws no "Restore purchases" link and no footer note on the store home. Both stay, at the bottom of the home under the "All books" button: a parent who bought single books needs Restore on a new phone, and the stores require it. Its result messages and the 402 strip's link keep working.
+- Everything the old list page did is kept on the home, or on All books where it is about the list: the loading state, the list error with Try again, the offline list, the empty state, the one "Checking prices..." strip, pull or refresh on return, the member badge, the scroll position when a book page closes, and the phone's Back (filter sheet, then book page, then All books, then home).
+- All books opens over the home inside the Store tab, as the book page does (part C). A book opened from All books returns to All books with its filters and scroll position; from the home, to the home.
+- The download event's "age filter set" and "author filter set" values (Slice 134) stay in the event: the first is true when an Age filter is on in All books, the second is always false now. New usage events belong to part E (E5).
+- "Short reads" is a theme filter worked out from the minutes (5 or less); a book with no minutes is not a short read. The Free tile opens All books with the Price filter Free.
+- A filter that no book in the list carries is not offered, except that a filter already on stays shown until it is removed. With no match the grid says so in one line and the chips stay.
+- Phone layout only. A wide screen keeps working with the phone layout until part F; Windows must build and open.
+
 
 - [ ] **D1.** Store home (boards 1, 6), phone layout: the Free books row with every free book (with its line and "See all"), the HIGHLIGHTS label and the three rows with subtitle and "See all", BROWSE BY THEME tiles, the "All books" button. Cards show the price pill, the green "Free" pill, or for a member the gold "Included" pill. The subscription card, the age chips and the author picker are removed. Rows and tiles follow the hide rules in *Decisions*, worked out in a pure, unit-tested `StoreHome`. Loading, offline and empty states stay.
 - [ ] **D2.** All books (boards 1a, 1b): one grid of every book, the filter chips with ×, "Add filter", the count line. "See all" and a theme tile open it with that filter set.
