@@ -1,0 +1,475 @@
+// Slice 675 part B: pull and push against a fake bucket and local scratch git repos. No network, no live store.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+
+import { buildFilesList, keyOf, sha256Hex } from './layout.mjs';
+import { parseLock } from './lock.mjs';
+import { assertPullTarget, assertSafeRelPath, cacheFileOf, globToRegExp, matchesInclude, runPull } from './pull.mjs';
+import { runPush } from './push.mjs';
+import { parseArgs } from './content.mjs';
+
+Object.assign(process.env, {
+    GIT_AUTHOR_NAME: 'test', GIT_AUTHOR_EMAIL: 'test@example.invalid', GIT_COMMITTER_NAME: 'test', GIT_COMMITTER_EMAIL: 'test@example.invalid',
+});
+
+const root = mkdtempSync(join(tmpdir(), 's675b-'));
+after(() => rmSync(root, { recursive: true, force: true }));
+let counter = 0;
+const fresh = (name) => join(root, `${name}-${++counter}`);
+const quiet = () => {};
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const bytes = (text) => Buffer.from(text);
+const entryOf = (path, body) => ({ path, sha256: sha256Hex(body), size: body.length });
+
+function fakeBucket(initial = new Map()) {
+    const objects = new Map(initial);
+    const calls = { get: [], put: [] };
+    return {
+        objects,
+        calls,
+        async head(key) { return objects.has(key) ? { size: objects.get(key).length } : null; },
+        async put(key, body, options) {
+            calls.put.push({ key, ifNoneMatch: options.ifNoneMatch });
+            if (objects.has(key)) return 'exists';
+            objects.set(key, body);
+            return 'created';
+        },
+        async *list(prefix) { for (const [key, body] of objects) if (key.startsWith(prefix)) yield { key, size: body.length }; },
+        async get(key) { calls.get.push(key); return objects.get(key); },
+    };
+}
+
+/** A bare "private repo" with book `b1` (text, files.json for two pictures and one clip) and a bucket holding the binaries. */
+function makeStore() {
+    const files = { 'pictures/p1.jpg': bytes('picture one'), 'pictures/p2.jpg': bytes('picture two'), 'audio/en/c1.m4a': bytes('clip one') };
+    const bucket = fakeBucket(new Map(Object.values(files).map((body) => [keyOf(sha256Hex(body)), body])));
+    const work = fresh('work');
+    mkdirSync(join(work, 'b1'), { recursive: true });
+    writeFileSync(join(work, 'b1', 'story.json'), '{"title":"one"}\n');
+    writeFileSync(join(work, 'b1', 'files.json'), buildFilesList(Object.entries(files).map(([path, body]) => entryOf(path, body))));
+    writeFileSync(join(work, '.gitignore'), '*\n!*/\n!*.json\n!*.md\n!.gitignore\n');
+    git(root, 'init', '-q', '-b', 'main', work);
+    git(work, 'add', '-A');
+    git(work, 'commit', '-q', '-m', 'one');
+    const remote = fresh('remote');
+    git(root, 'clone', '-q', '--bare', work, remote);
+    return { files, bucket, remote, work, commit: git(work, 'rev-parse', 'HEAD'), cacheDir: fresh('cache') };
+}
+
+/** A second commit in the store: `files` replaces the listed binaries (already put in the bucket), `texts` rewrites text files. */
+function advanceStore(store, files, texts = {}) {
+    for (const body of Object.values(files)) store.bucket.objects.set(keyOf(sha256Hex(body)), body);
+    writeFileSync(join(store.work, 'b1', 'files.json'), buildFilesList(Object.entries(files).map(([path, body]) => entryOf(path, body))));
+    for (const [path, text] of Object.entries(texts)) writeFileSync(join(store.work, 'b1', path), text);
+    git(store.work, 'add', '-A');
+    git(store.work, 'commit', '-q', '-m', 'two');
+    const commit = git(store.work, 'rev-parse', 'HEAD');
+    git(store.work, 'push', '-q', store.remote, 'HEAD:main');
+    return commit;
+}
+
+const pullOptions = (store, dir, extra = {}, flags = []) => ({
+    command: 'pull', flags: new Set(flags), values: { dir, 'repo-url': store.remote, commit: store.commit, ...extra },
+});
+const pull = (store, dir, extra, flags, deps = {}) => runPull(pullOptions(store, dir, extra, flags), { client: store.bucket, cacheDir: store.cacheDir, ...deps }, quiet);
+
+test('include globs: * stays in a folder, ** crosses folders, the old content/dino/ prefix is accepted', () => {
+    assert.ok(globToRegExp('b1/pictures/*.jpg').test('b1/pictures/p1.jpg'));
+    assert.ok(!globToRegExp('b1/*.jpg').test('b1/pictures/p1.jpg'));
+    assert.ok(globToRegExp('b1/**/*.m4a').test('b1/audio/en/c1.m4a'));
+    assert.ok(globToRegExp('**/*.m4a').test('b1/c1.m4a'));
+    assert.ok(!globToRegExp('b1/p?.jpg').test('b1/p12.jpg'));
+    assert.ok(matchesInclude('b1/audio/en/c1.m4a', ['content/dino/b1/audio/**']));
+    assert.ok(matchesInclude('anything', []));
+    assert.ok(!matchesInclude('b2/x.jpg', ['b1/**']));
+});
+
+test('a listed path that leaves its book folder is refused', () => {
+    for (const bad of ['../x', 'a/../b', '/etc/x', 'C:/x', 'a\\b', 'a//b', '']) assert.throws(() => assertSafeRelPath(bad), /unsafe path/, bad);
+    assertSafeRelPath('pictures/p1.jpg');
+});
+
+test('pull into an empty folder clones the text and places every listed file; a second pull downloads nothing', async () => {
+    const store = makeStore();
+    const dir = fresh('target');
+    const first = await pull(store, dir);
+    assert.deepEqual([first.wanted, first.downloaded, first.fromCache, first.inPlace], [3, 3, 0, 0]);
+    assert.equal(readFileSync(join(dir, 'b1', 'pictures', 'p1.jpg'), 'utf8'), 'picture one');
+    assert.equal(readFileSync(join(dir, 'b1', 'story.json'), 'utf8'), '{"title":"one"}\n');
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), store.commit);
+    const getsAfterFirst = store.bucket.calls.get.length;
+    const second = await pull(store, dir);
+    assert.deepEqual([second.downloaded, second.fromCache, second.inPlace], [0, 0, 3]);
+    assert.equal(store.bucket.calls.get.length, getsAfterFirst);
+});
+
+test('a second folder is filled from the machine cache without the bucket', async () => {
+    const store = makeStore();
+    await pull(store, fresh('target'));
+    const gets = store.bucket.calls.get.length;
+    const again = await pull(store, fresh('target'), {}, [], { client: undefined });
+    assert.deepEqual([again.downloaded, again.fromCache], [0, 3]);
+    assert.equal(store.bucket.calls.get.length, gets);
+    assert.ok(existsSync(cacheFileOf(store.cacheDir, sha256Hex(bytes('picture one')))));
+});
+
+test('--include and --book place only the matching binaries', async () => {
+    const store = makeStore();
+    const dir = fresh('target');
+    const result = await pull(store, dir, { include: ['b1/pictures/**'] });
+    assert.equal(result.wanted, 2);
+    assert.ok(existsSync(join(dir, 'b1', 'pictures', 'p2.jpg')));
+    assert.ok(!existsSync(join(dir, 'b1', 'audio', 'en', 'c1.m4a')));
+    await assert.rejects(pull(store, fresh('target'), { book: ['nope'] }), /--book nope/);
+    await assert.rejects(pull(store, fresh('target'), { include: ['zzz/**'] }), /match no listed file/);
+});
+
+test('pull refuses a folder with files tracked by another repo, and a non-empty folder that is not a clone', () => {
+    const store = makeStore();
+    const outer = fresh('outer');
+    mkdirSync(join(outer, 'content', 'dino', 'old'), { recursive: true });
+    writeFileSync(join(outer, 'content', 'dino', 'old', 'a.json'), '{}');
+    git(root, 'init', '-q', '-b', 'main', outer);
+    git(outer, 'add', '-A');
+    git(outer, 'commit', '-q', '-m', 'tracked');
+    assert.throws(() => assertPullTarget(join(outer, 'content', 'dino'), store.remote), /tracked by the repo around it/);
+    assert.throws(() => assertPullTarget(join(outer, 'content', 'dino', 'old'), store.remote), /tracked by the repo around it/);
+    assert.equal(assertPullTarget(join(outer, 'content', 'other'), store.remote), 'clone');
+    const loose = fresh('loose');
+    mkdirSync(loose);
+    writeFileSync(join(loose, 'x.txt'), 'x');
+    assert.throws(() => assertPullTarget(loose, store.remote), /not empty and not a clone/);
+    assert.equal(assertPullTarget(fresh('missing'), store.remote), 'clone');
+});
+
+test('pull needs --dir and never touches a tracked folder (its files stay byte for byte)', async () => {
+    const store = makeStore();
+    await assert.rejects(runPull({ command: 'pull', flags: new Set(), values: {} }, {}, quiet), /needs --dir/);
+    const outer = fresh('outer');
+    mkdirSync(join(outer, 'content', 'dino'), { recursive: true });
+    writeFileSync(join(outer, 'content', 'dino', 'a.json'), '{"keep":1}');
+    git(root, 'init', '-q', '-b', 'main', outer);
+    git(outer, 'add', '-A');
+    git(outer, 'commit', '-q', '-m', 'tracked');
+    await assert.rejects(pull(store, join(outer, 'content', 'dino')), /tracked/);
+    assert.equal(readFileSync(join(outer, 'content', 'dino', 'a.json'), 'utf8'), '{"keep":1}');
+    assert.ok(!existsSync(join(outer, 'content', 'dino', '.git')));
+});
+
+test('a pulled folder with uncommitted text changes is not moved', async () => {
+    const store = makeStore();
+    const dir = fresh('target');
+    await pull(store, dir);
+    writeFileSync(join(dir, 'b1', 'story.json'), '{"title":"edited"}\n');
+    await assert.rejects(pull(store, dir), /uncommitted changes/);
+});
+
+test('a file on disk that differs from the list is refused (nothing written) unless --overwrite', async () => {
+    const store = makeStore();
+    const dir = fresh('target');
+    await pull(store, dir);
+    const file = join(dir, 'b1', 'pictures', 'p1.jpg');
+    writeFileSync(file, 'my local edit');
+    await assert.rejects(pull(store, dir), /differ from the list/);
+    assert.equal(readFileSync(file, 'utf8'), 'my local edit');
+    const result = await pull(store, dir, {}, ['overwrite']);
+    assert.equal(result.fromCache, 1);
+    assert.equal(readFileSync(file, 'utf8'), 'picture one');
+});
+
+test('bytes from the bucket that do not hash to the fingerprint are refused and never cached or placed', async () => {
+    const store = makeStore();
+    store.bucket.objects.set(keyOf(sha256Hex(bytes('picture one'))), bytes('picture XXX'));
+    const dir = fresh('target');
+    await assert.rejects(pull(store, dir, {}, [], { sleep: async () => {} }), /do not match/);
+    assert.ok(!existsSync(join(dir, 'b1', 'pictures', 'p1.jpg')));
+    assert.ok(!existsSync(cacheFileOf(store.cacheDir, sha256Hex(bytes('picture one')))));
+});
+
+test('a download that fails is tried three times, then reported', async () => {
+    const store = makeStore();
+    let tries = 0;
+    const client = { ...store.bucket, get: async () => { tries += 1; throw new Error('boom'); } };
+    await assert.rejects(pull(store, fresh('target'), {}, [], { client, sleep: async () => {} }), /failed after 3 tries/);
+    assert.ok(tries >= 3);
+});
+
+/** A pulled folder plus the lock file and the push options for it. */
+async function pulledForPush() {
+    const store = makeStore();
+    const dir = fresh('target');
+    await pull(store, dir);
+    const lock = join(root, `content-${++counter}.lock`);
+    writeFileSync(lock, `${store.commit}\n`);
+    const options = (extra = {}, flags = []) => ({ command: 'push', flags: new Set(flags), values: { dir, 'repo-url': store.remote, lock, branch: 'content/test', ...extra } });
+    return { store, dir, lock, options };
+}
+
+test('push refuses to run when a listed file is missing on disk', async () => {
+    const { store, dir, lock, options } = await pulledForPush();
+    rmSync(join(dir, 'b1', 'pictures', 'p2.jpg'));
+    await assert.rejects(runPush(options(), { client: store.bucket }, quiet), /1 listed files are missing/);
+    assert.equal(store.bucket.calls.put.length, 0);
+    assert.equal(readFileSync(lock, 'utf8').trim(), store.commit);
+});
+
+test('push --dry-run hashes and reports; it uploads, commits and writes nothing', async () => {
+    const { store, dir, lock, options } = await pulledForPush();
+    writeFileSync(join(dir, 'b1', 'pictures', 'p3.jpg'), 'picture three');
+    const result = await runPush(options({}, ['dry-run']), {}, quiet);
+    assert.deepEqual([result.binary, result.changedBooks, result.pushed], [4, 1, false]);
+    assert.equal(store.bucket.calls.put.length, 0);
+    assert.equal(readFileSync(lock, 'utf8').trim(), store.commit);
+});
+
+test('push uploads only new fingerprints with If-None-Match, lists them, pushes a branch, opens a PR and writes the lock', async () => {
+    const { store, dir, lock, options } = await pulledForPush();
+    writeFileSync(join(dir, 'b1', 'pictures', 'p3.jpg'), 'picture three');
+    writeFileSync(join(dir, 'b1', 'story.json'), '{"title":"two"}\n');
+    const prs = [];
+    const result = await runPush(options(), { client: store.bucket, openPr: (pr) => { prs.push(pr); return 'https://example.invalid/pr/1'; } }, quiet);
+    assert.equal(result.pushed, true);
+    assert.deepEqual(store.bucket.calls.put, [{ key: keyOf(sha256Hex(bytes('picture three'))), ifNoneMatch: '*' }]);
+    const list = JSON.parse(git(store.remote, 'show', 'content/test:b1/files.json'));
+    assert.deepEqual(list.files.map((f) => f.path), ['audio/en/c1.m4a', 'pictures/p1.jpg', 'pictures/p2.jpg', 'pictures/p3.jpg']);
+    assert.equal(git(store.remote, 'show', 'content/test:b1/story.json'), '{"title":"two"}');
+    assert.equal(parseLock(readFileSync(lock, 'utf8')), result.commit);
+    assert.equal(git(store.remote, 'rev-parse', 'content/test'), result.commit);
+    assert.equal(prs.length, 1);
+    assert.equal(prs[0].branch, 'content/test');
+});
+
+test('push with nothing changed makes no commit, no PR and leaves the lock alone', async () => {
+    const { store, lock, options } = await pulledForPush();
+    const prs = [];
+    const result = await runPush(options(), { client: store.bucket, openPr: (pr) => prs.push(pr) }, quiet);
+    assert.equal(result.pushed, false);
+    assert.equal(prs.length, 0);
+    assert.equal(readFileSync(lock, 'utf8').trim(), store.commit);
+});
+
+test('push refuses a folder that is not a clone of the private repo', async () => {
+    const { store, lock } = await pulledForPush();
+    const loose = fresh('loose');
+    mkdirSync(loose);
+    await assert.rejects(runPush({ command: 'push', flags: new Set(), values: { dir: loose, 'repo-url': store.remote, lock } }, { client: store.bucket }, quiet), /not a git work tree|not the top folder|not a clone/);
+});
+
+const writeAt = (dir, rel, body) => {
+    mkdirSync(join(dir, rel, '..'), { recursive: true });
+    writeFileSync(join(dir, rel), body);
+};
+
+test('push never uploads or commits a scratch file, a dot folder or a folder that is no book, and names them', async () => {
+    const { store, dir, options } = await pulledForPush();
+    const scratch = ['b1/audio/en/batch-state.json', 'b1/audio/en/variants/v.m4a', 'b1/audio/en/a.wav', 'b1/audio/en/manifest.json.bak', 'b1/pictures/p1.small.jpg',
+        'b1/pictures/x.line70.png', 'b1/Thumbs.db', 'b1/pictures/p9.jpg.123.tmp', 'scrapfolder/z.m4a', '.cache/x.json'];
+    for (const rel of scratch) writeAt(dir, rel, `scratch ${rel}`);
+    writeAt(dir, 'b1/pictures/p3.jpg', 'picture three');
+    const lines = [];
+    const log = console.log;
+    console.log = (line) => lines.push(line);
+    let result;
+    try {
+        result = await runPush(options(), { client: store.bucket, openPr: () => 'https://example.invalid/pr/1' }, quiet);
+    } finally {
+        console.log = log;
+    }
+    assert.equal(result.pushed, true);
+    assert.deepEqual(store.bucket.calls.put.map((call) => call.key), [keyOf(sha256Hex(bytes('picture three')))]);
+    const tree = git(store.remote, 'ls-tree', '-r', '--name-only', 'content/test').split('\n');
+    assert.deepEqual(tree.filter((path) => /batch-state|\.bak|\.tmp|\.cache|scrapfolder|variants/.test(path)), []);
+    assert.ok(lines.some((line) => /skipped 9 scratch/.test(line) && /batch-state\.json/.test(line)), lines.join('|'));
+});
+
+test('push refuses a new file of a type the store does not hold before any upload, even with --dry-run', async () => {
+    const { store, dir, options } = await pulledForPush();
+    writeAt(dir, 'b1/pictures/p9.png', 'a new type');
+    writeAt(dir, 'b1/pictures/p3.jpg', 'picture three');
+    await assert.rejects(runPush(options(), { client: store.bucket }, quiet), /not a type the store holds.*b1\/pictures\/p9\.png/);
+    await assert.rejects(runPush(options({}, ['dry-run']), {}, quiet), /b1\/pictures\/p9\.png/);
+    assert.equal(store.bucket.calls.put.length, 0);
+});
+
+test('a re-run after a failed PR creation opens the PR and writes the lock instead of "nothing to commit"', async () => {
+    const { store, dir, lock, options } = await pulledForPush();
+    writeAt(dir, 'b1/pictures/p3.jpg', 'picture three');
+    await assert.rejects(runPush(options(), { client: store.bucket, openPr: () => { throw new Error('gh is down'); } }, quiet), /gh is down/);
+    assert.equal(readFileSync(lock, 'utf8').trim(), store.commit);
+    const prs = [];
+    const again = await runPush(options({ branch: 'content/other' }), { client: store.bucket, openPr: (pr) => { prs.push(pr); return 'https://example.invalid/pr/2'; } }, quiet);
+    assert.equal(again.pushed, true);
+    assert.equal(again.branch, 'content/test');
+    assert.equal(prs.length, 1);
+    assert.equal(parseLock(readFileSync(lock, 'utf8')), again.commit);
+    assert.equal(git(store.remote, 'rev-parse', 'content/test'), again.commit);
+});
+
+test('a re-run after a failed git push pushes the unpushed commit and writes the lock', async () => {
+    const { store, dir, lock, options } = await pulledForPush();
+    writeAt(dir, 'b1/pictures/p3.jpg', 'picture three');
+    git(dir, 'remote', 'set-url', '--push', 'origin', join(root, 'no-such-remote'));
+    await assert.rejects(runPush(options(), { client: store.bucket, openPr: () => 'x' }, quiet));
+    assert.equal(readFileSync(lock, 'utf8').trim(), store.commit);
+    git(dir, 'remote', 'set-url', '--push', 'origin', store.remote);
+    const again = await runPush(options(), { client: store.bucket, openPr: () => 'https://example.invalid/pr/3' }, quiet);
+    assert.equal(again.pushed, true);
+    assert.equal(git(store.remote, 'rev-parse', 'content/test'), again.commit);
+    assert.equal(parseLock(readFileSync(lock, 'utf8')), again.commit);
+});
+
+test('push stages a deleted book folder as a deletion', async () => {
+    const { store, dir, options } = await pulledForPush();
+    writeAt(dir, 'b2/story.json', '{"title":"two"}\n');
+    await runPush(options({ branch: 'content/add-b2' }), { client: store.bucket, openPr: () => 'x' }, quiet);
+    rmSync(join(dir, 'b2'), { recursive: true });
+    const result = await runPush(options({ branch: 'content/drop-b2' }), { client: store.bucket, openPr: () => 'x' }, quiet);
+    assert.equal(result.pushed, true);
+    assert.ok(!git(store.remote, 'ls-tree', '-r', '--name-only', 'content/drop-b2').includes('b2/story.json'));
+});
+
+test('a hand-made clone on main with no lock never pushes main', async () => {
+    const { store, dir, options } = await pulledForPush();
+    git(dir, 'checkout', '-q', 'main');
+    writeAt(dir, 'b1/story.json', '{"title":"edited on main"}\n');
+    const mainBefore = git(store.remote, 'rev-parse', 'main');
+    await assert.rejects(runPush(options({ branch: 'main', lock: join(root, 'no-such.lock') }), { client: store.bucket, openPr: () => 'x' }, quiet), /never pushes main/);
+    assert.equal(git(store.remote, 'rev-parse', 'main'), mainBefore);
+    const result = await runPush(options({ lock: join(root, `fresh-${++counter}.lock`) }), { client: store.bucket, openPr: () => 'x' }, quiet);
+    assert.equal(result.branch, 'content/test');
+    assert.equal(git(store.remote, 'rev-parse', 'main'), mainBefore);
+    assert.equal(git(dir, 'rev-parse', 'main'), mainBefore);
+});
+
+test('a finished, merged branch is not re-pushed by the next push', async () => {
+    const { store, dir, lock, options } = await pulledForPush();
+    writeAt(dir, 'b1/story.json', '{"title":"two"}\n');
+    await runPush(options(), { client: store.bucket, openPr: () => 'x' }, quiet);
+    writeFileSync(lock, `${store.commit}\n`);
+    const idle = await runPush(options({ branch: 'content/again' }), { client: store.bucket, openPr: () => assert.fail('no PR') }, quiet);
+    assert.equal(idle.pushed, false);
+    writeAt(dir, 'b1/story.json', '{"title":"three"}\n');
+    const next = await runPush(options({ branch: 'content/again' }), { client: store.bucket, openPr: () => 'x' }, quiet);
+    assert.equal(next.branch, 'content/again');
+});
+
+test('a download that fails after HEAD moved blocks push; the next pull finishes and removes the dropped file', async () => {
+    const store = makeStore();
+    const dir = fresh('target');
+    await pull(store, dir);
+    const renamed = { 'pictures/p1.jpg': store.files['pictures/p1.jpg'], 'pictures/p02.jpg': bytes('picture two v2'), 'audio/en/c1.m4a': store.files['audio/en/c1.m4a'] };
+    const second = advanceStore(store, renamed);
+    const broken = { ...store.bucket, get: async () => { throw new Error('boom'); } };
+    await assert.rejects(pull(store, dir, { commit: second }, [], { client: broken, sleep: async () => {} }), /failed after 3 tries/);
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), second);
+    const lock = join(root, `content-${++counter}.lock`);
+    writeFileSync(lock, `${store.commit}\n`);
+    await assert.rejects(runPush({ command: 'push', flags: new Set(), values: { dir, 'repo-url': store.remote, lock, branch: 'content/x' } }, { client: store.bucket }, quiet), /older pin.*b1\/pictures\/p2\.jpg/);
+    const done = await pull(store, dir, { commit: second });
+    assert.equal(done.removed, 1);
+    assert.ok(!existsSync(join(dir, 'b1', 'pictures', 'p2.jpg')));
+    assert.equal(readFileSync(join(dir, 'b1', 'pictures', 'p02.jpg'), 'utf8'), 'picture two v2');
+    assert.equal(git(dir, 'status', '--porcelain'), '');
+    const result = await runPush({ command: 'push', flags: new Set(['dry-run']), values: { dir, 'repo-url': store.remote } }, {}, quiet);
+    assert.equal(result.binary, 3);
+});
+
+test('a filtered pull to a new pin leaves stale files that push refuses; a full pull fixes them; a real edit then pushes alone', async () => {
+    const { store, dir, options } = await pulledForPush();
+    const v2 = { ...store.files, 'pictures/p2.jpg': bytes('picture two v2') };
+    const second = advanceStore(store, v2, { 'story.json': '{"title":"upstream"}\n' });
+    await pull(store, dir, { commit: second, include: ['b1/pictures/p1.jpg'] });
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), second);
+    const stale = join(dir, 'b1', 'pictures', 'p2.jpg');
+    assert.equal(readFileSync(stale, 'utf8'), 'picture two');
+    await assert.rejects(runPush(options(), { client: store.bucket, openPr: () => 'x' }, quiet), /older pin.*b1\/pictures\/p2\.jpg/);
+    writeFileSync(stale, 'my edit of a stale file');
+    await assert.rejects(runPush(options(), { client: store.bucket, openPr: () => 'x' }, quiet), /older pin/);
+    assert.equal(store.bucket.calls.put.length, 0);
+    await assert.rejects(pull(store, dir, { commit: second }), /differ from the list/);
+    writeFileSync(stale, 'picture two');
+    await pull(store, dir, { commit: second });
+    assert.equal(readFileSync(stale, 'utf8'), 'picture two v2');
+    writeFileSync(join(dir, 'b1', 'pictures', 'p1.jpg'), 'my real edit of p1');
+    const result = await runPush(options(), { client: store.bucket, openPr: () => 'x' }, quiet);
+    assert.equal(result.pushed, true);
+    assert.deepEqual(store.bucket.calls.put.map((call) => call.key), [keyOf(sha256Hex(bytes('my real edit of p1')))]);
+    const list = JSON.parse(git(store.remote, 'show', 'content/test:b1/files.json'));
+    assert.equal(list.files.find((f) => f.path === 'pictures/p2.jpg').sha256, sha256Hex(bytes('picture two v2')));
+    assert.equal(git(store.remote, 'show', 'content/test:b1/story.json'), '{"title":"upstream"}');
+});
+
+test('a local edit on a current file pushes; the next push after it is not refused as stale', async () => {
+    const { store, dir, options } = await pulledForPush();
+    writeFileSync(join(dir, 'b1', 'pictures', 'p1.jpg'), 'edited');
+    const first = await runPush(options(), { client: store.bucket, openPr: () => 'x' }, quiet);
+    assert.equal(first.pushed, true);
+    writeFileSync(join(dir, 'b1', 'pictures', 'p1.jpg'), 'edited again');
+    const second = await runPush(options({ branch: 'content/test2' }), { client: store.bucket, openPr: () => 'x' }, quiet);
+    assert.equal(second.pushed, true);
+});
+
+test('pull is refused while a push is unfinished; after push finishes, pull works', async () => {
+    const { store, dir, lock, options } = await pulledForPush();
+    writeAt(dir, 'b1/story.json', '{"title":"mine"}\n');
+    await assert.rejects(runPush(options(), { client: store.bucket, openPr: () => { throw new Error('gh is down'); } }, quiet), /gh is down/);
+    const second = advanceStore(store, store.files, { 'story.json': '{"title":"upstream"}\n' });
+    const head = git(dir, 'rev-parse', 'HEAD');
+    await assert.rejects(pull(store, dir, { commit: second }, ['overwrite']), /push of branch content\/test that did not finish/);
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), head);
+    assert.equal(readFileSync(join(dir, 'b1', 'story.json'), 'utf8'), '{"title":"mine"}\n');
+    assert.equal(readFileSync(lock, 'utf8').trim(), store.commit);
+    const done = await runPush(options(), { client: store.bucket, openPr: () => 'x' }, quiet);
+    assert.equal(done.pushed, true);
+    await pull(store, dir, { commit: second });
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), second);
+});
+
+test('a refused pull leaves HEAD and every file as they were', async () => {
+    const store = makeStore();
+    const dir = fresh('target');
+    await pull(store, dir);
+    const second = advanceStore(store, { 'pictures/p1.jpg': bytes('picture one v2'), 'pictures/p2.jpg': bytes('picture two'), 'audio/en/c1.m4a': bytes('clip one') }, { 'story.json': '{"title":"v2"}\n' });
+    writeFileSync(join(dir, 'b1', 'pictures', 'p1.jpg'), 'my local edit');
+    await assert.rejects(pull(store, dir, { commit: second }), /differ from the list.*HEAD stays/);
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), store.commit);
+    assert.equal(readFileSync(join(dir, 'b1', 'story.json'), 'utf8'), '{"title":"one"}\n');
+    assert.equal(readFileSync(join(dir, 'b1', 'pictures', 'p1.jpg'), 'utf8'), 'my local edit');
+});
+
+test('a pin move removes a dropped file only when its bytes match the old list, and never an unlisted file', async () => {
+    const store = makeStore();
+    const dir = fresh('target');
+    await pull(store, dir);
+    writeAt(dir, 'b1/notes.txt', 'never listed');
+    const renamed = { 'pictures/p1.jpg': store.files['pictures/p1.jpg'], 'pictures/p02.jpg': store.files['pictures/p2.jpg'], 'audio/en/c1.m4a': store.files['audio/en/c1.m4a'] };
+    const second = advanceStore(store, renamed);
+    const edited = join(dir, 'b1', 'pictures', 'p2.jpg');
+    writeFileSync(edited, 'locally changed');
+    await assert.rejects(pull(store, dir, { commit: second }), /dropped were changed locally.*b1\/pictures\/p2\.jpg/);
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), store.commit);
+    assert.ok(existsSync(edited));
+    writeFileSync(edited, store.files['pictures/p2.jpg']);
+    const result = await pull(store, dir, { commit: second });
+    assert.equal(result.removed, 1);
+    assert.ok(!existsSync(edited));
+    assert.equal(readFileSync(join(dir, 'b1', 'pictures', 'p02.jpg'), 'utf8'), 'picture two');
+    assert.equal(readFileSync(join(dir, 'b1', 'notes.txt'), 'utf8'), 'never listed');
+});
+
+test('pull and push flags parse: repeatable --include, --overwrite, --no-pr', () => {
+    const options = parseArgs(['pull', '--dir', 'x', '--include', 'a/**', '--include', 'b/**', '--overwrite']);
+    assert.deepEqual(options.values.include, ['a/**', 'b/**']);
+    assert.ok(options.flags.has('overwrite'));
+    assert.ok(parseArgs(['push', '--dir', 'x', '--no-pr']).flags.has('no-pr'));
+});
+
+test('content.lock holds one full commit id', () => {
+    assert.equal(parseLock('0be7eef90a4fd288be92d9a336c5deadf43949cc\n'), '0be7eef90a4fd288be92d9a336c5deadf43949cc');
+    assert.throws(() => parseLock('0be7eef\n'), /40-character/);
+    assert.throws(() => parseLock(''), /40-character/);
+});

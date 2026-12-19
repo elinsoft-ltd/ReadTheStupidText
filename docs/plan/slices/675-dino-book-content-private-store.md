@@ -1,9 +1,9 @@
 # Slice 675 — Dino: book content moves out of the public repo into a private store (private repo for text, private bucket for audio and pictures)
 **Product:** Dino
 
-*In progress, 2026-12-18: part A built (PR #2208), reviewed, imported and verified against the real store, and the two bucket-only R2 keys of A1 exist (2026-12-18). Part B being built (claimed 2026-12-18); parts C to F not started.*
+*In progress, 2026-12-18: part A built (PR #2208), reviewed, imported and verified against the real store, and the two bucket-only R2 keys of A1 exist (2026-12-18). Part B built (PR #2246, 2026-12-19); parts C to F not started.*
 
-**Resume:** part A is done (import and `verify --deep` ran 2026-12-18). Next is part B. The two bucket-only R2 keys (A1) exist since 2026-12-18 in the secrets store, `dinoreader/secrets.env`: write = `DINO_CONTENT_R2_ACCESS_KEY_ID` + `DINO_CONTENT_R2_SECRET_ACCESS_KEY`, read-only = `DINO_CONTENT_R2_READ_ACCESS_KEY_ID` + `DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY` (part C puts these two in Actions secrets), both with `DINO_CONTENT_R2_ACCOUNT_ID`; `content.mjs` reads S3 credentials from `DINO_CONTENT_R2_ACCESS_KEY_ID`, `DINO_CONTENT_R2_SECRET_ACCESS_KEY` and `DINO_CONTENT_R2_ACCOUNT_ID`.
+**Resume:** parts A and B are done. Next is part C. The two bucket-only R2 keys (A1) exist since 2026-12-18 in the secrets store, `dinoreader/secrets.env`: write = `DINO_CONTENT_R2_ACCESS_KEY_ID` + `DINO_CONTENT_R2_SECRET_ACCESS_KEY`, read-only = `DINO_CONTENT_R2_READ_ACCESS_KEY_ID` + `DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY` (part C puts these two in Actions secrets), both with `DINO_CONTENT_R2_ACCOUNT_ID`; `content.mjs` reads S3 credentials from `DINO_CONTENT_R2_ACCESS_KEY_ID`, `DINO_CONTENT_R2_SECRET_ACCESS_KEY` and `DINO_CONTENT_R2_ACCOUNT_ID`.
 
 **Touches:** `tools/dino/content/**` (new), `content.lock` (new), `content/dino/**`, `.gitignore`, `.gitattributes`, `.lfsconfig`, `tools/dino/DinoReader.BookBuilder/BookHash.cs`, `tools/dino/DinoReader.BookBuilder/HighResPack.cs`, `tests/Dino/DinoReader.Tests/**`, `.github/workflows/dino-store.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/tests.yml`, `.github/workflows/dinoreader.yml`, `.github/workflows/dino-book-store-products.yml`, `.github/workflows/public-name.yml`, `.github/workflows/packs.yml`, `.github/workflows/site-checks.yml`, `.github/workflows/dino-content-backup.yml` (new), `.github/actions/dino-content/**` (new), `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/scripts/site-checks-needed.mjs`, `.github/scripts/check-audio-record.mjs`, `.claude/merge-gate.json`, `.claude/skills/create-dino-story/**`, `.claude/agents/**`
 
@@ -95,9 +95,42 @@
 **B. One command fills the same folder**
 **Touches, part B:** `tools/dino/content/**` (new), `content.lock` (new)
 **Waits for:** A
-- [ ] **B1.** `content.lock` with the commit from A2. `content.mjs pull` fills a folder from the pin, with `--include`, the machine cache, and a loading line per step (what it downloads, how many of how many).
-- [ ] **B2.** `content.mjs push`, as in the design, refusing to run when a listed file is missing on disk (so a partial folder never drops files from a list).
-- [ ] **B3.** Proof: `pull` into an empty scratch folder, then compare with the tracked `content/dino` of the same commit: every file byte-identical, none missing, none extra.
+- [x] **B1.** `content.lock` with the commit from A2. `content.mjs pull` fills a folder from the pin, with `--include`, the machine cache, and a loading line per step (what it downloads, how many of how many).
+- [x] **B2.** `content.mjs push`, as in the design, refusing to run when a listed file is missing on disk (so a partial folder never drops files from a list).
+- [x] **B3.** Proof: `pull` into an empty scratch folder, then compare with the tracked `content/dino` of the same commit: every file byte-identical, none missing, none extra.
+
+**Built (part B, 2026-12-19):** `pull.mjs`, `push.mjs`, `lock.mjs` (reads and writes `content.lock`) and `repo.mjs` (git helpers, the placed-files record and the pending-push record). B3 was read live with the read-only key: 28,473 of 28,473 tracked files of 14fab5622 identical, 0 missing, 0 different; 22 extra files are the store's own (20 `files.json`, `.gitignore`, `.gitattributes`). 27,692 objects, 1,907,268,386 bytes, 8.5 minutes into an empty cache.
+
+**How it behaves (parts C and D build on this):**
+- `--dir` has no default. `pull` refuses a folder that holds files tracked by the public repo, so `--dir content/dino` is refused until part D removes them.
+- `pull` takes the S3 credentials from the write-key names only (small finding #9): part C maps the read-only secrets onto those names, or adds a fallback.
+- `pull` records in the clone's `.git` (`content-pull-placed`) the fingerprint it last placed for each path. It overwrites a file only when its bytes match that record or the current list, and removes one only when they match the record; anything else is a local edit and is refused by name.
+- `push` takes only `.m4a`, `.jpg`, `.json` and `.md`, skips known scratch files by name, and never pushes `main`. A new file type needs a change of that list first.
+- `push` refuses a file that came from an older pin (after a one-book pull or an interrupted one) and says to run a full pull. A push that stopped halfway is finished by running it again.
+
+## Review (part B)
+- `D:\ReadTheStupidText-worktrees\reviews\s675b-high.md` (high). 4 important, all fixed: #1 scratch files uploaded for good, #2 a re-run after a failed push reported success, #3 a refused pull had already moved the clone, #4 dropped files stayed and came back with the next push. #6 (a deleted book folder not staged) was promoted and fixed.
+- `D:\ReadTheStupidText-worktrees\reviews\s675b-medium.md` (medium, check pass on the fixes). 2 important, both fixed: #1 the re-run could push `main` or a merged branch, #2 an interrupted pull followed by a push brought the old files back.
+- `D:\ReadTheStupidText-worktrees\reviews\s675b-check.md` (medium, only those two fixes). 1 important: #1 a one-book pull followed by a push could undo newer changes in the other books. It was the third finding with one cause, so that part was redesigned around the placed-files record.
+- `D:\ReadTheStupidText-worktrees\reviews\s675b-check2.md` (medium, only the redesign). 1 important, fixed: #1 a pull run after a push that had stopped halfway overwrote the pushed edit on disk; `pull` now refuses until the push is finished.
+- Tests: `node --test "tools/dino/content/*.test.mjs"` 62 pass, 0 fail.
+
+#### Not yet verified (part B)
+- [session] `push` has not run against the real store (fakes and local git repos only). D4 runs it on one real change.
+- [session] The tests added for the review fixes were not run against the code before the fix.
+
+#### Small review findings (part B, not fixed)
+- high #5: a push branch starts from HEAD, so a second push in the same folder stacks on the first branch.
+- high #7: a symlinked folder in the private repo, or a listed path equal to a text file, is not refused by `pull`.
+- high #8: `--commit` is not checked as a 40-character id, and `--repo-url` is printed as given.
+- high #9: `pull` has no read-key variable names (part C settles it).
+- high #10: answered by the B3 numbers above.
+- medium #3: edits to files at the private repo's root are not staged by `push`.
+- medium #4: `--overwrite` does not cover a locally changed file that the new list dropped.
+- medium #5: a resumed push ignores a different `--branch` without saying so.
+- check #2 to #4: the push branch name is not required to start with `content/`; the lock path comes from the current folder's repo; a resumed branch is not compared with the remote.
+- check #5, check2: a first pull that fails leaves a folder that must be deleted before trying again.
+- check2: a locally edited file is refused even when the new pin did not change it; `push` has no outdated-file check in a folder that has no placed-files record.
 
 **C. The pipeline and the tests read from the store**
 **Touches, part C:** `.github/actions/dino-content/**` (new), `.github/workflows/dino-store.yml`, `.github/workflows/tools-selftests.yml`, `.github/workflows/tests.yml`, `.github/workflows/dinoreader.yml`, `.github/workflows/dino-book-store-products.yml`, `.github/workflows/public-name.yml`, `.github/workflows/packs.yml`, `.github/workflows/site-checks.yml`, `.github/scripts/ship-targets.mjs`, `.github/scripts/ship-targets.test.mjs`, `.github/scripts/site-checks-needed.mjs`, `.github/scripts/check-audio-record.mjs`, `tools/dino/DinoReader.BookBuilder/BookHash.cs`, `tools/dino/DinoReader.BookBuilder/HighResPack.cs`, `tests/Dino/DinoReader.Tests/**`, `.claude/merge-gate.json`
