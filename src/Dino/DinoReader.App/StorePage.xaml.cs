@@ -442,6 +442,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		using var buildSpan = MainThreadSpans.Measure("StorePage.Build"); // Slice 606: the constructor on the main thread (cold start and the first Store tab)
 		InitializeComponent();
+		DinoFonts.ApplyBoldTree(this); // Slice 648 D item 3: the XAML's bold Fredoka words take the SemiBold face; the dynamic ones are covered where they are set
 		_external = external;
 		_client = client;
 		_mode = mode;
@@ -1018,6 +1019,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		using var span = MainThreadSpans.Measure(nameof(RenderStore));
 		ApplyJustArrived();
 		RenderHome();
+		DinoFonts.ApplyBoldTree(HomeStack); // the rows, tiles and "All books" are built or retexted by RenderHome
 		RenderAllBooksIfOpen();
 		MainThreadSpans.AfterLayout(nameof(RenderStore), this); // Debug: the platform layout that follows (the 738 ms at a lapse was in no span)
 	}
@@ -1062,6 +1064,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			view.IsVisible = view == visible;
 		}
 
+		DinoFonts.ApplyBoldTree(visible); // the offline and empty words are set before this runs
 		PlacePurchaseFooter(visible == OfflineView ? OfflineFooterSlot : HomeFooterSlot); // Restore purchases and the footer note sit at the end of the home, or of the offline view while that shows
 	}
 
@@ -1076,6 +1079,26 @@ public partial class StorePage : ContentView, ICornerTabView
 		AutomationProperties.SetExcludedWithChildren(ListPanel, all || sheet || plus || book);
 		AutomationProperties.SetExcludedWithChildren(AllBooksPage, sheet || plus || book);
 		AutomationProperties.SetExcludedWithChildren(BookPage, plus);
+		ReportSubPage();
+	}
+
+	/// <summary>Slice 648 D item 1: true while All books, a book page or the Dino Plus page covers the home (the filter sheet and the member sheet are bottom sheets, not sub pages). The gallery hides the bar's header row meanwhile.</summary>
+	public bool SubPageOpen => _allBooksOpen || _bookOpen || _plusOpen;
+
+	/// <summary>A sub page opened or closed (every way: Back, Android Back, a tab change, a lock, a purchase that closes the Plus page).</summary>
+	public event Action? SubPageChanged;
+
+	private bool _subPageReported;
+
+	private void ReportSubPage()
+	{
+		if (_subPageReported == SubPageOpen)
+		{
+			return;
+		}
+
+		_subPageReported = SubPageOpen;
+		SubPageChanged?.Invoke();
 	}
 
 	private void PlacePurchaseFooter(VerticalStackLayout slot)

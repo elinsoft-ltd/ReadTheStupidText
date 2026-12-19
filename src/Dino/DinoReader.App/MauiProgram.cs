@@ -44,6 +44,7 @@ public static class MauiProgram
 			{
 				fonts.AddFont("Fredoka.ttf", DinoFonts.Ui);
 				fonts.AddFont("Fredoka-Medium.ttf", DinoFonts.UiMedium);
+				fonts.AddFont("Fredoka-SemiBold.ttf", DinoFonts.UiSemiBold);
 				fonts.AddFont("Andika-Regular.ttf", DinoFonts.Reading);
 				fonts.AddFont("Andika-Bold.ttf", DinoFonts.ReadingBold);
 				fonts.AddFont("Vazirmatn.ttf", DinoFonts.Persian);

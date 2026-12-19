@@ -76,7 +76,10 @@ public partial class StorePage
 		return stack;
 	}
 
-	private const double HomeRowGap = 22;
+	// The board's gap between sections is 22 from a row's last card to the next title's top; the app's title row is 44 high with the title centred, 10.5 lower than the board's 24 high row, so 22 - 10.5 lies between the rows of the Highlights group.
+	private const double HomeRowGap = 11.5;
+	private const double HomeLineOverlap = 9; // the line label's top lies this far inside the 44 high title row: its centre is 21 under the title's centre
+	private const double GroupLabelOverlap = 10; // the board's HIGHLIGHTS heading has margin-bottom -10
 
 	private static Label NewGroupLabel(string text, double sidePad) => new()
 	{
@@ -85,7 +88,7 @@ public partial class StorePage
 		FontAttributes = FontAttributes.Bold,
 		CharacterSpacing = 0.6,
 		TextColor = Quiet,
-		Margin = new Thickness(sidePad, 0),
+		Margin = new Thickness(sidePad, 0, sidePad, -GroupLabelOverlap),
 	};
 
 	// One row: the title with "See all" at the end (Auto, * columns would cut a long title; a star title column and an Auto link measure right), its line, then the covers that scroll sideways.
@@ -103,7 +106,9 @@ public partial class StorePage
 		}
 
 		var scroll = new ScrollView { Orientation = ScrollOrientation.Horizontal, HorizontalScrollBarVisibility = ScrollBarVisibility.Never, Content = cards };
-		var section = new VerticalStackLayout { Spacing = 4, Children = { header, new Label { Text = line, FontSize = HomeLineSize, TextColor = Quiet, Margin = new Thickness(HomeSidePad, 0, HomeSidePad, 8) }, scroll } };
+		// Slice 648 D item 5 (board Main): the title row is 44 high for "See all"'s touch area, but the board's title row is about 24 high with the line 2 under it; the line is pulled up over the row's empty lower part (it takes no touch), so the title centre and the line centre are 21 apart as on the board, never 33.
+		var lineLabel = new Label { Text = line, FontSize = HomeLineSize, TextColor = Quiet, InputTransparent = true, Margin = new Thickness(HomeSidePad, -HomeLineOverlap, HomeSidePad, 8) };
+		var section = new VerticalStackLayout { Spacing = 0, Children = { header, lineLabel, scroll } };
 		if (sectionId is not null)
 		{
 			section.AutomationId = sectionId;

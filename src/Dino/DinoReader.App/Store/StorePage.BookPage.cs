@@ -133,7 +133,7 @@ public partial class StorePage
 	{
 		StoreItem item = row.Item;
 		BookTitle.Text = row.Title;
-		BookTitle.FontFamily = row.TitleFont;
+		BookTitle.FontFamily = row.TitleFont; // the walk in RefreshBookPage gives it the bold face for its words
 		BookBadges.Tags = row.Badges;
 		BookInfo.Text = BookPageText.Info(item);
 		BookInfo.IsVisible = BookInfo.Text.Length > 0;
@@ -181,6 +181,7 @@ public partial class StorePage
 		BookPlusButton.IsVisible = plan.DinoPlusButton;
 		BookPlusLabel.Text = BookPageText.PlusButton(plan.PlusMonthlyPrice);
 		SemanticProperties.SetDescription(BookPlusPress, BookPlusLabel.Text); // the focusable element is the inner button (the wrapper and the drawn border are hidden from the tree)
+		DinoFonts.ApplyBoldTree(BookPage); // Slice 648 D item 3: title, buttons, headings and pills take the SemiBold face after their words are set
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] draw id={row.Item.Id} main={plan.Main} price={plan.BuyPrice ?? "none"} plus={plan.DinoPlusButton} plusPrice={plan.PlusMonthlyPrice ?? "none"} included={plan.IncludedLine}");
 #endif

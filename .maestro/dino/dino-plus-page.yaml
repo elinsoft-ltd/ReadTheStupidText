@@ -126,9 +126,13 @@ onFlowComplete:
 # Back to the book page, then out of the book page and All books to the home (where the badge shows for a member).
 - tapOn:
     id: StoreBookBack
+# Slice 648 D item 7: Back is a fixed row above the list, so it needs no scrolling; the page behind the book page is All books, and it is gone after Back.
 - tapOn:
     id: AllBooksBack
     waitToSettleTimeoutMs: 300
+# Slice 648 D item 7 (iPhone run 50551238359): All books must be gone before the badge is tapped; a Back that did nothing left it open and the flow failed later, at StoreMemberSheet.
+- assertNotVisible:
+    id: StoreAllBooksPage
 # A member: the badge in the header opens the sheet.
 - runFlow:
     when:

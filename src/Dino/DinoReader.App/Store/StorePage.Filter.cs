@@ -168,5 +168,6 @@ public partial class StorePage
 		FilterClearAll.IsVisible = !_selection.IsEmpty;
 		FilterShowLabel.Text = StoreHomeText.Show(count);
 		SemanticProperties.SetDescription(FilterShowPress, FilterShowLabel.Text);
+		DinoFonts.ApplyBoldTree(FilterSheetCard); // Slice 648 D item 3: the title, "Clear all", the group headings, the chips and the coral button take the SemiBold face
 	}
 }

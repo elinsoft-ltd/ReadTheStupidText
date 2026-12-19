@@ -134,15 +134,20 @@ public sealed class StoreCardView : ContentView
 
 		_cover.Source = row.Cover;
 		_title.Text = row.Title;
-		_title.FontFamily = row.TitleFont;
+		_title.FontFamily = row.TitleFont; // Fredoka or Vazirmatn for this title, then the one bold rule (Slice 648 D item 3): Latin words take the SemiBold face
+		DinoFonts.ApplyBold(_title);
 		_coverBox.Stroke = row.EdgeBrush; // the warm gold edge of a just-arrived book (Slice 470)
 		_coverBox.StrokeThickness = row.EdgeThickness;
 		_pillHost.Content = row.IsDownloading ? NewProgress(row) : NewPill(row);
 		SemanticProperties.SetDescription(this, row.CardDescription);
 	}
 
-	private static Label NewProgress(StoreRow row) =>
-		new() { Text = row.ProgressText, FontSize = ProgressSize, FontAttributes = FontAttributes.Bold, TextColor = ProgressInk, MinimumHeightRequest = PillHeight, VerticalTextAlignment = TextAlignment.Center };
+	private static Label NewProgress(StoreRow row)
+	{
+		var label = new Label { Text = row.ProgressText, FontSize = ProgressSize, FontAttributes = FontAttributes.Bold, TextColor = ProgressInk, MinimumHeightRequest = PillHeight, VerticalTextAlignment = TextAlignment.Center };
+		DinoFonts.ApplyBold(label);
+		return label;
+	}
 
 	// The pill under a card (boards Main, AllBooksNone, MemberMain): the same rule as the book page's rows (StorePills); a paid book with no price has none.
 	private static Border? NewPill(StoreRow row)
@@ -161,6 +166,7 @@ public sealed class StoreCardView : ContentView
 		};
 		// Review s648d 5: the pill is 22 high at least and grows with its words: a long translation (uk "Входить у підписку", de, ru, fi, fa) wraps to a second line inside the 118 wide card, never cut and never truncated, a price included.
 		var label = new Label { Text = row.PillText, FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = ink, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
+		DinoFonts.ApplyBold(label); // boards: pills are 700; SemiBold is the heaviest Fredoka face the app carries
 		bool star = row.Pill == StorePill.Included; // the gold star of the Included pill (board MemberMain): 12 px, 7 px in from the edge, 4 px before the word
 		View content = label;
 		if (star)

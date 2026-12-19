@@ -343,13 +343,21 @@ internal sealed class ShelfHeader : Grid
 			title.Text = text;
 		}
 
+		string? before = title.FontFamily;
 		OwnScript.InOwnScriptAligned(title);
 		if (title.FlowDirection != FlowDirection.RightToLeft)
 		{
-			title.FontFamily = null; // InOwnScript never resets the Persian family after a switch back
+			// Slice 648 D item 4: InOwnScript never resets the Persian family after a switch back, but a null family also threw away the app style's Fredoka (the title was drawn in the system font on both platforms): give the style back, then the Fredoka SemiBold face.
+			if (title.FontFamily == DinoFonts.Persian)
+			{
+				title.ClearValue(Label.FontFamilyProperty);
+			}
 		}
 
-		return changed;
+		// Both directions: a Persian or Arabic title (Vazirmatn) gets its Bold attribute back after a Latin title replaced it with the SemiBold face.
+		DinoFonts.ApplyBold(title);
+
+		return changed || title.FontFamily != before; // a new face has other widths: the next Fit measures it after a layout pass
 	}
 
 	private void InvalidateTitles()

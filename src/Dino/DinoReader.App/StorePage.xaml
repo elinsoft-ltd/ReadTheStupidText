@@ -275,30 +275,27 @@
         <!-- Slice 648 D2 (boards AllBooksNone, AllBooks, phone layout): All books, a full page over the home (cream, back at the left): one grid of every book in 2 columns, no groups, under a header of the back button, the title,
              the applied filter chips with "Add filter", the count line and the prices strips. A CollectionView with a header, so the grid scrolls and virtualises (a CollectionView inside a ScrollView does neither). It sits before the
              filter sheet and the book page, which open over it, so a book opened here closes back to this grid with its filters and its scroll position. The page fills it from the selection (Store/StorePage.AllBooks.cs). -->
-        <Grid x:Name="AllBooksPage" AutomationId="StoreAllBooksPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" BackgroundColor="#FFF6E6">
-            <CollectionView x:Name="AllBooksList" SelectionMode="None" ItemTemplate="{StaticResource StoreGridCardTemplate}" Margin="18,0" MaximumWidthRequest="720" HorizontalOptions="Fill">
+        <Grid x:Name="AllBooksPage" AutomationId="StoreAllBooksPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
+            <!-- Slice 648 D item 7 (board AllBooks): Back and the title are a fixed row above the list, never part of the scrolling header, so Back is always on screen (padding 14 8 18 0, Back 44 wide, 6 to the title). -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Padding="8,14,18,0">
+                <Grid HeightRequest="44" WidthRequest="44" VerticalOptions="Center">
+                    <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="6.4" HeightRequest="12.8" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                    <!-- no-tap-count: closing All books is navigation, see Store/StorePage.AllBooks.cs --><Button AutomationId="AllBooksBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAllBooksBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
+                </Grid>
+                <Label x:Name="AllBooksTitle" Grid.Column="1" FontSize="24" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
+            </Grid>
+            <CollectionView x:Name="AllBooksList" Grid.Row="1" SelectionMode="None" ItemTemplate="{StaticResource StoreGridCardTemplate}" Margin="18,0" MaximumWidthRequest="720" HorizontalOptions="Fill">
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical" Span="2" VerticalItemSpacing="16" HorizontalItemSpacing="14" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.Header>
-                    <VerticalStackLayout Spacing="10" Padding="0,10,0,12">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" HeightRequest="48">
-                            <Grid HeightRequest="44" WidthRequest="44" VerticalOptions="Center">
-                                <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" BackgroundColor="White" StrokeThickness="0">
-                                    <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
-                                    <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.4" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="18" HeightRequest="18" HorizontalOptions="Center" VerticalOptions="Center" />
-                                </Border>
-                                <!-- no-tap-count: closing All books is navigation, see Store/StorePage.AllBooks.cs --><Button AutomationId="AllBooksBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAllBooksBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
-                            </Grid>
-                            <Label x:Name="AllBooksTitle" Grid.Column="1" FontSize="24" FontAttributes="Bold" TextColor="#2b2540" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
-                        </Grid>
-                        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
-                            <HorizontalStackLayout x:Name="AllBooksChips" Spacing="8" />
-                        </ScrollView>
-                        <Label x:Name="AllBooksCountLabel" AutomationId="AllBooksCount" FontSize="13" TextColor="#5a5470" />
-                        <Label x:Name="AllBooksNoMatch" AutomationId="AllBooksNoMatch" IsVisible="False" FontSize="14" LineHeight="1.5" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" Margin="12,20" />
+                    <VerticalStackLayout Spacing="0">
+                        <!-- Board AllBooks: the chips wrap onto more rows (gap 8: 8 across, and each 44 high touch row holds a 36 high chip, so the rows are 8 apart), 10 under Back; the count line has 10 above and 8 below. -->
+                        <FlexLayout x:Name="AllBooksChips" Wrap="Wrap" Direction="Row" AlignItems="Start" JustifyContent="Start" Margin="0,6,0,0" />
+                        <Label x:Name="AllBooksCountLabel" AutomationId="AllBooksCount" FontSize="13" TextColor="#5a5470" Margin="0,6,0,8" />
+                        <Label x:Name="AllBooksNoMatch" AutomationId="AllBooksNoMatch" IsVisible="False" FontSize="14" LineHeight="1.5" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" Margin="12,12,12,20" />
                         <!-- The same two prices strips as the home (Slice 647 part C, 648c), so the list's price state shows here too. -->
-                        <Border x:Name="AllBooksPricesFailed" AutomationId="AllBooksPricesFailed" IsVisible="False" Padding="12,10" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0">
+                        <Border x:Name="AllBooksPricesFailed" AutomationId="AllBooksPricesFailed" IsVisible="False" Padding="12,10" Margin="0,0,0,10" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0">
                             <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
                             <VerticalStackLayout Spacing="8">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
@@ -309,7 +306,7 @@
                                         BackgroundColor="{StaticResource Brand}" TextColor="White" HorizontalOptions="Center" Clicked="OnPricesTryAgainClicked" />
                             </VerticalStackLayout>
                         </Border>
-                        <Border x:Name="AllBooksPricesLoading" AutomationId="AllBooksPricesLoading" IsVisible="False" Padding="12,9" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0" SemanticProperties.Description="{x:Static res:AppResources.Wait_CheckingPrices}">
+                        <Border x:Name="AllBooksPricesLoading" AutomationId="AllBooksPricesLoading" IsVisible="False" Padding="12,9" Margin="0,0,0,10" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0" SemanticProperties.Description="{x:Static res:AppResources.Wait_CheckingPrices}">
                             <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                 <ActivityIndicator IsRunning="{Binding Source={x:Reference AllBooksPricesLoading}, Path=IsVisible}" Color="{StaticResource StripSandText}" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
@@ -357,19 +354,14 @@
 
         <!-- Slice 648c (mock boards 2 and 6b, phone layout; the wide layouts are part F): the book page, a full page over the Store (cream, back at the left). Cover, badges, title, info, the buttons, the blurb,
              "Inside the book" and the two rows. It sits before the Dino Plus page, which opens over it and closes back to it, and before the member sheet. The page draws from BookPagePlan and the row it was opened for. -->
-        <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" BackgroundColor="#FFF6E6">
-            <ScrollView x:Name="BookScroll">
+        <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
+            <!-- Slice 648 D item 7 (board Book: header padding 14 10 0, Back 44): Back is a fixed row above the scrolling page, never part of it, so it is always on screen. -->
+            <Grid HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0">
+                <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="6.4" HeightRequest="12.8" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                <!-- no-tap-count: closing the book page is navigation, see StorePage.BookPage.cs --><Button AutomationId="StoreBookBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnBookBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
+            </Grid>
+            <ScrollView x:Name="BookScroll" Grid.Row="1">
                 <VerticalStackLayout Padding="0,0,0,28" Spacing="0" MaximumWidthRequest="560" HorizontalOptions="Center">
-                    <Grid HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,10,0,0">
-                        <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" BackgroundColor="White" StrokeThickness="0">
-                            <Border.StrokeShape>
-                                <RoundRectangle CornerRadius="22" />
-                            </Border.StrokeShape>
-                            <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.4" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="18" HeightRequest="18" HorizontalOptions="Center" VerticalOptions="Center" />
-                        </Border>
-                        <!-- no-tap-count: closing the book page is navigation, see StorePage.BookPage.cs --><Button AutomationId="StoreBookBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnBookBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
-                    </Grid>
-
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Padding="20,4,20,0">
                         <Border WidthRequest="138" HeightRequest="184" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0" VerticalOptions="Start">
                             <Border.StrokeShape>
@@ -494,18 +486,14 @@
 
         <!-- Slice 648 part B (mock board 5): the Dino Plus page, a full page over the Store (cream, back at the left). Covers, headline, three benefits, Yearly (Best value) and Monthly with the store's own prices, Continue, Restore,
              Redeem a code, the renewal line and the Terms and Privacy links. It sits before RestoreResultView so the wait overlay and the restore message lie above it. -->
-        <Grid x:Name="PlusPage" AutomationId="StorePlusPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" BackgroundColor="#FFF6E6">
-            <ScrollView>
-                <VerticalStackLayout Padding="22,12,22,28" Spacing="16" MaximumWidthRequest="520">
-                    <Grid HeightRequest="44" HorizontalOptions="Start" WidthRequest="44">
-                        <Border InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" BackgroundColor="White" StrokeThickness="0">
-                            <Border.StrokeShape>
-                                <RoundRectangle CornerRadius="22" />
-                            </Border.StrokeShape>
-                            <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.4" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="18" HeightRequest="18" HorizontalOptions="Center" VerticalOptions="Center" />
-                        </Border>
-                        <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button AutomationId="StorePlusBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnPlusBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
-                    </Grid>
+        <Grid x:Name="PlusPage" AutomationId="StorePlusPage" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" RowDefinitions="Auto,*" BackgroundColor="#FFF6E6">
+            <!-- Slice 648 D item 7 (board Plans: header padding 14 10 0, Back 44): Back is a fixed row above the scrolling page, always on screen. -->
+            <Grid HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0">
+                <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="6.4" HeightRequest="12.8" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                <!-- no-tap-count: Dino Plus presses, see StorePage.DinoPlus.cs --><Button AutomationId="StorePlusBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnPlusBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
+            </Grid>
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout Padding="22,0,22,28" Spacing="16" MaximumWidthRequest="520">
                     <HorizontalStackLayout x:Name="PlusCovers" Spacing="10" HorizontalOptions="Center">
                         <Border WidthRequest="76" HeightRequest="101" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape><Image x:Name="PlusCover0" Aspect="AspectFill" /></Border>
                         <Border WidthRequest="76" HeightRequest="101" BackgroundColor="{StaticResource CoverPlaceholder}" StrokeThickness="0"><Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape><Image x:Name="PlusCover1" Aspect="AspectFill" /></Border>

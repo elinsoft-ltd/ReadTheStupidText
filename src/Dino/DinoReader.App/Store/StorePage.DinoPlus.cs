@@ -215,6 +215,7 @@ public partial class StorePage
 		// Review s648d 1: the plans-shown count runs from here, the one place that draws the Plus page: on opening (prices already there) and when a price arrives later; only a plan showing its price counts.
 		RecordPlansShown(page.Monthly == DinoPlusPrice.Ready ? prices.GetValueOrDefault(SubscriptionProducts.Monthly) : null, page.Yearly == DinoPlusPrice.Ready ? prices.GetValueOrDefault(SubscriptionProducts.Yearly) : null);
 		StartPlusLoadingTimer(loading);
+		DinoFonts.ApplyBoldTree(PlusPage); // Slice 648 D item 3: the headline, plan names, prices and buttons take the SemiBold face
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[DinoPlus] page yearly={page.Yearly} monthly={page.Monthly} selected={page.Selected?.ToString() ?? "none"} loadingShown={PlusLoadingRow.IsVisible} failed={page.AllFailed} trial={page.PlansHaveTrial}");
 #endif
@@ -310,6 +311,7 @@ public partial class StorePage
 		MemberFixPayment.IsVisible = sheet.ShowFixPayment;
 		MemberManageLabel.Text = SubscriptionCardText.ManageButton(store);
 		SemanticProperties.SetDescription(MemberManagePress, MemberManageLabel.Text);
+		DinoFonts.ApplyBoldTree(MemberSheetView);
 	}
 
 	private void OpenMemberSheet()

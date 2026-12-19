@@ -64,11 +64,17 @@ internal static partial class DinoTestCommands
 			IReadOnlyList<StoreItem> originals = await TestOriginalsAsync();
 			IReadOnlyList<BigShelfTile> plan = BigShelfPlan.For([.. originals.Select(item => item.Id)], tiles);
 			StoreClient store = services.GetRequiredService<StoreClient>();
+			ChainCopyListing(sales);
 			int landed = 0;
 			int sold = 0;
 			for (int i = 0; i < plan.Count; i++)
 			{
 				StoreItem copy = CopyItem(originals[plan[i].SourceIndex], plan[i], last: i == plan.Count - 1);
+				lock (CopyListingGate)
+				{
+					CopyListing[copy.Id] = copy; // listed before the download ends, so the shelf's first redraw already sees it as sold
+				}
+
 				DownloadOutcome outcome = await store.DownloadAsync(copy, new Progress<double>(), CancellationToken.None);
 				using var span = MainThreadSpans.Measure(BigShelfSpan); // after the await: main thread only when the download resumed there
 				bool recorded = !plan[i].Sold || sales.Purchases.Subscription.UnlockOf(copy.Id) == BookUnlock.Subscription;
@@ -83,6 +89,38 @@ internal static partial class DinoTestCommands
 		{
 			// no-fallback: Debug-only test hook; the fault is written to the hook log
 			Log($"{BigShelfName} fault {TestHookLog.FaultSummary(ex)}");
+		}
+	}
+
+	// Slice 648d: the copies have no store listing, and BookSales.ShelfAccessOf never locks an unlisted book (Slice 666), so a lapse would lock none of them. The copies are kept by id and BookSales.Listing looks there first, then asks the function that was there before.
+	// Chained once, however often the hook runs; read off the main thread too, hence the lock. Only this Debug hook sets BookSales.Listing (the host never does), so no later store read replaces it.
+	private static readonly object CopyListingGate = new();
+	private static readonly Dictionary<string, StoreItem> CopyListing = [];
+	private static BookSales? _copyListingChainedOn;
+
+	private static void ChainCopyListing(BookSales sales)
+	{
+		lock (CopyListingGate)
+		{
+			if (ReferenceEquals(_copyListingChainedOn, sales))
+			{
+				return;
+			}
+
+			Func<string, StoreItem?> previous = sales.Listing;
+			sales.Listing = id =>
+			{
+				lock (CopyListingGate)
+				{
+					if (CopyListing.TryGetValue(id, out StoreItem? copy))
+					{
+						return copy;
+					}
+				}
+
+				return previous(id);
+			};
+			_copyListingChainedOn = sales;
 		}
 	}
 

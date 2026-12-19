@@ -98,6 +98,7 @@ public sealed class StoreTagBadge : Border
 	{
 		(string fill, string ink) = TokensOf(Tag);
 		_label.Text = LabelOf(Tag);
+		DinoFonts.ApplyBold(_label); // Slice 648 D item 3: the SemiBold face for Latin words
 		_label.TextColor = DinoTokens.Get(ink);
 		BackgroundColor = DinoTokens.Get(fill);
 	}

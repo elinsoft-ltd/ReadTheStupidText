@@ -12,6 +12,7 @@ public partial class StorePage
 	private const double AppliedChipHeight = 36;
 	private const double AppliedChipRadius = 18;
 	private const double ChipTouchHeight = 44;
+	private const double ChipGap = 8; // the board's gap between chips; the rows are 8 apart because each 44 high touch row holds a 36 high chip
 	private const double ChipIconSize = 16;
 	private const double ChipFontSize = 14;
 	private static readonly Color AppliedChipFill = Color.FromArgb("#2b2540");
@@ -95,6 +96,7 @@ public partial class StorePage
 
 		AllBooksTitle.Text = AppResources.Store_AllBooks;
 		AllBooksCountLabel.Text = _selection.CountLine(shown.Count, StoreHomeText.Books, StoreHomeText.Name);
+		DinoFonts.ApplyBold(AllBooksTitle);
 		AllBooksNoMatch.Text = AppResources.StoreHome_NoMatch;
 		AllBooksNoMatch.IsVisible = shown.Count == 0 && _allRows.Count > 0; // a filter that matches nothing says so in one line; the chips stay so it can be removed
 		AllBooksPricesFailed.IsVisible = PricesFailedBlock.IsVisible;
@@ -120,6 +122,7 @@ public partial class StorePage
 		}
 
 		AllBooksChips.Children.Add(NewAddFilterChip());
+		DinoFonts.ApplyBoldTree(AllBooksChips); // Slice 648 D item 3: the chips' words take the SemiBold face
 	}
 
 	// An applied chip: dark, 36 high, the name and a ×; the whole chip removes the filter. It sits in a 44 high row so the touch target is 44.
@@ -130,7 +133,7 @@ public partial class StorePage
 		inside.Children.Add(new Label { Text = name, FontSize = ChipFontSize, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center });
 		inside.Children.Add(NewChipIcon(CrossGlyph, Colors.White));
 		var chip = new Border { HeightRequest = AppliedChipHeight, Padding = new Thickness(14, 0, 10, 0), BackgroundColor = AppliedChipFill, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = AppliedChipRadius }, VerticalOptions = LayoutOptions.Center, Content = inside, InputTransparent = true };
-		var host = new Grid { HeightRequest = ChipTouchHeight, AutomationId = "FilterChip" + StoreHomeText.ChoiceId(choice), Children = { chip } };
+		var host = new Grid { HeightRequest = ChipTouchHeight, Margin = new Thickness(0, 0, ChipGap, 0), AutomationId = "FilterChip" + StoreHomeText.ChoiceId(choice), Children = { chip } };
 		SemanticProperties.SetDescription(host, AppResources.Format(AppResources.StoreHome_RemoveFilter, name));
 		AutomationProperties.SetIsInAccessibleTree(host, true);
 		var tap = new TapGestureRecognizer();
@@ -161,7 +164,7 @@ public partial class StorePage
 			Content = inside,
 			InputTransparent = true,
 		};
-		var host = new Grid { HeightRequest = ChipTouchHeight, AutomationId = "AllBooksAddFilter", Children = { chip } };
+		var host = new Grid { HeightRequest = ChipTouchHeight, Margin = new Thickness(0, 0, ChipGap, 0), AutomationId = "AllBooksAddFilter", Children = { chip } };
 		SemanticProperties.SetDescription(host, AppResources.StoreHome_AddFilter);
 		AutomationProperties.SetIsInAccessibleTree(host, true);
 		var tap = new TapGestureRecognizer();
