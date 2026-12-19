@@ -100,6 +100,21 @@ export function withSecretsFile(env = process.env, { readOnly = false } = {}) {
     return merged;
 }
 
+export const STORE_PACKAGE = '@aws-sdk/client-s3';
+export const INSTALL_COMMAND = 'npm ci --prefix tools/dino/content --ignore-scripts';
+
+/**
+ * Slice 675 part E: every command that talks to the bucket calls this first, so a missing install shows at once (a `push` once hashed
+ * 37,000 files and only then died on "Cannot find package"). `resolve` is for tests; it throws when the package is not installed.
+ */
+export function assertStorePackages(resolve = (name) => import.meta.resolve(name)) {
+    try {
+        resolve(STORE_PACKAGE);
+    } catch {
+        throw new Error(`the content tool's packages are not installed (${STORE_PACKAGE} is missing): run \`${INSTALL_COMMAND}\` and then this command again`);
+    }
+}
+
 function isStatus(error, status) {
     return error?.$metadata?.httpStatusCode === status;
 }
