@@ -11,6 +11,7 @@
 # expect-log: HOOK skip-first-run ok
 # expect-log: [Purchases] fake price read failed left=6
 # expect-log: [Purchases] fake price read failed left=0
+# expect-log: [StorePrices] loading notice shown=True
 # expect-log: [StorePrices] failed notice shown=True
 # expect-log: [StorePrices] failed notice shown=False
 # Half 3: an offline Buy keeps its pill and shows the "Couldn't reach the store" dialog.
@@ -98,11 +99,30 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "Prices couldn.t load\\. Check your internet and try again\\."
     timeout: 90000
+# Slice 648c: the "Checking prices..." strip of the retries is gone once the message is up (never both together). Its presence is not asserted here: the retries may be over before this step (see above); the Android twin asserts it, and the loading log line proves it ran.
+- assertNotVisible: "Checking prices.*"
 - assertNotVisible: "This book can.t be bought right now.*"
 - assertNotVisible: "Buy .*Gingerbread.*"
-# Try again once: the remaining failures are answered by the schedule's own quiet retries, then a read answers and the Buy pill appears with no further tap.
+# Slice 648c: the buy button is on the book page. Open the book: it says the same message with its own Try again (no red note, no Buy button, no empty place).
+- scrollUntilVisible:
+    element: ".*Gingerbread.*"
+    speed: 90
+    timeout: 60000
 - tapOn:
-    text: "Try again"
+    text: ".*Gingerbread.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPricesFailed
+    timeout: 30000
+- assertNotVisible: "Buy .*Gingerbread.*"
+# Try again once (on the book page): the remaining failures are answered by the schedule's own quiet retries, then a read answers and the Buy button appears on the page with no further tap.
+- tapOn:
+    id: StoreBookPricesTryAgain
 - scrollUntilVisible:
     element: "Buy .*Gingerbread.*"
     speed: 90

@@ -137,7 +137,16 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     private PriceReadRetry Retry => LazyInitializer.EnsureInitialized(ref _retry, () => new PriceReadRetry(ReadForRetryAsync, PurchaseTrace.Line, ended: OnPriceScheduleEnded));
 
     /// <summary>Slice 647a: the app came to the front or the network came back: reads prices at once when the last read failed in a way worth asking again, else does nothing.</summary>
-    public void RetryPrices() => _retry?.Trigger();
+    public void RetryPrices() => TriggerRetry(force: false);
+
+    /// <summary>Slice 648c (check2 finding 1): the one route of the front and network triggers: the retry's own lock is released before Changed is raised, and only when the answer turned (for example failed to loading).</summary>
+    private void TriggerRetry(bool force)
+    {
+        if (_retry is { } retry)
+        {
+            PriceRetryTrigger.TriggerAndTell(retry, force, () => Answer, RaiseChanged);
+        }
+    }
 
     /// <summary>Slice 647 part C: the store page's Try again: reads the prices at once and runs the whole 2, 5, 15 s schedule again; the rows show "checking prices" meanwhile.</summary>
     public void RetryPricesNow()
@@ -475,7 +484,7 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
     {
         if (e.NetworkAccess == NetworkAccess.Internet)
         {
-            _retry?.Trigger(force: _ledger.Missing); // Slice 647 part C2: the connection is back and a price is still missing: the full 2, 5, 15 s schedule runs again, whatever ended the last one
+            TriggerRetry(force: _ledger.Missing); // Slice 647 part C2: the connection is back and a price is still missing: the full 2, 5, 15 s schedule runs again, whatever ended the last one
         }
     }
 

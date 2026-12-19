@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="BookPage_Buy" xml:space="preserve"><value>购买 · {0}</value></data>
+  <data name="BookPage_GetForFree" xml:space="preserve"><value>免费获取</value></data>
+  <data name="BookPage_Included" xml:space="preserve"><value>已包含在你的 Dino Plus 中</value></data>
+  <data name="BookPage_FromMonth" xml:space="preserve"><value>每月 {0} 起</value></data>
+  <data name="BookPage_Inside" xml:space="preserve"><value>书里面</value></data>
+  <data name="BookPage_SameAuthor" xml:space="preserve"><value>同一作者的书</value></data>
+  <data name="BookPage_IfYouLike" xml:space="preserve"><value>如果你喜欢这本</value></data>
+  <data name="BookPage_Pages" xml:space="preserve"><value>{0} 页</value></data>
+  <data name="BookPage_OnYourShelf" xml:space="preserve"><value>在你的书架上</value></data>
+  <data name="BookPage_LoadingPicture" xml:space="preserve"><value>正在加载图片</value></data>
+</root>

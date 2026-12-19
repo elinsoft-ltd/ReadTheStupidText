@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="BookPage_Buy" xml:space="preserve"><value>購入 · {0}</value></data>
+  <data name="BookPage_GetForFree" xml:space="preserve"><value>無料で入手</value></data>
+  <data name="BookPage_Included" xml:space="preserve"><value>Dino Plusに含まれています</value></data>
+  <data name="BookPage_FromMonth" xml:space="preserve"><value>月額{0}から</value></data>
+  <data name="BookPage_Inside" xml:space="preserve"><value>本の中身</value></data>
+  <data name="BookPage_SameAuthor" xml:space="preserve"><value>同じ作者の本</value></data>
+  <data name="BookPage_IfYouLike" xml:space="preserve"><value>この本が好きなら</value></data>
+  <data name="BookPage_Pages" xml:space="preserve"><value>{0}ページ</value></data>
+  <data name="BookPage_OnYourShelf" xml:space="preserve"><value>本棚にあります</value></data>
+  <data name="BookPage_LoadingPicture" xml:space="preserve"><value>画像を読み込み中</value></data>
+</root>
