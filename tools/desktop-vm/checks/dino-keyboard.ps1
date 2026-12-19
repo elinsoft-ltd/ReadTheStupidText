@@ -234,7 +234,7 @@ function Test-EscFromGrownUpPage {
 }
 
 function Press-Ctrl {
-    # Ctrl held while a key goes down and up (Slice 325 part A: Ctrl+1/2/3 pick the corner's tabs).
+    # Ctrl held while a key goes down and up (Slice 325 part A: Ctrl+1/2/3/4 pick the corner's tabs).
     param([byte] $Vk)
     $VkControl = 0x11
     [NativeKeys]::keybd_event($VkControl, 0, 0, [UIntPtr]::Zero)
@@ -245,17 +245,18 @@ function Press-Ctrl {
 }
 
 function Test-CornerKeys {
-    # Slice 418 (frames WL1, WL2): on the unlocked shelf Ctrl+2, Ctrl+3 and Ctrl+1 pick Store, Settings and Books, which show inside the rail's content area (the lock stays in the rail),
+    # Slice 418 (frames WL1, WL2): on the unlocked shelf Ctrl+2, Ctrl+3, Ctrl+4 and Ctrl+1 pick Playlists, Store, Settings and Books (four tabs: DinoKeyMap.ResolveShortcut), which show inside the rail's content area (the lock stays in the rail),
     # and Esc on Books asks to close the app (there is no corner to go back from). Proved by the trace line DinoKeyboard writes for a Ctrl tab key and by what each tab shows.
     param($Package)
     Ensure-Unlocked $Package
     Wait-VisibleId 'CornerTabBooks' 5 'FAIL no Books tab on the shelf' | Out-Null
-    foreach ($tab in @(@('CornerStore', 0x32, 'GalleryStoreSub'), @('CornerSettings', 0x33, 'SettingsTitle'), @('CornerBooks', 0x31, 'StoryTile'))) {
+    foreach ($tab in @(@('CornerPlaylists', 0x32, 'PlaylistsMusicList'), @('CornerStore', 0x33, 'GalleryStoreSub'), @('CornerSettings', 0x34, 'SettingsTitle'), @('CornerBooks', 0x31, 'StoryTile'))) {
         Focus-DinoWindow
         $before = Count-Trace $Package ("corner tab " + $tab[0])
         Press-Ctrl ([byte]$tab[1])
         Wait-Until { (Count-Trace $Package ("corner tab " + $tab[0])) -gt $before } 10 "FAIL Ctrl+digit did not pick $($tab[0])" | Out-Null
         Wait-VisibleId $tab[2] 10 "FAIL $($tab[0]) did not show its content ($($tab[2]))" | Out-Null
+        if ($tab[0] -eq 'CornerStore') { Start-Sleep -Seconds 4; Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path (Split-Path $ResultFile) 'keyboard-store-tab.png') }   # fixed-wait: lets the price read finish so the picture shows its outcome
         Wait-VisibleId 'GalleryLock' 5 "FAIL the lock left the rail on $($tab[0])" | Out-Null
         if (-not (Find-UiaVisibleById (Get-DinoWindow) 'LockChip')) { throw "FAIL the shelf locked while Ctrl+digit picked $($tab[0]) (a key is a grown-up tap)" }
     }
@@ -278,8 +279,8 @@ function Test-SettingsArrows {
     param($Package)
     Ensure-Unlocked $Package
     Focus-DinoWindow
-    Press-Ctrl 0x33
-    Wait-VisibleId 'SettingsTitle' 10 'FAIL Ctrl+3 did not show the Settings list' | Out-Null
+    Press-Ctrl 0x34
+    Wait-VisibleId 'SettingsTitle' 10 'FAIL Ctrl+4 did not show the Settings list' | Out-Null
     Focus-DinoWindow
     $first = ''
     foreach ($i in 1..12) {   # the first Tabs land on the rail before a Settings row
@@ -393,7 +394,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Invoke-Stage 'ink-title-bar' { Wait-ToneAfter $pkg 'Ink' $inkSeen 'FAIL the title bar never took the ink tone in the grown-ups corner' }
         Invoke-Stage 'sheet-esc' { Test-SheetEsc $pkg }
         Invoke-Stage 'esc-from-grown-up-page' { Test-EscFromGrownUpPage $pkg }
-        Invoke-Stage 'Ctrl+1/2/3 tabs and Esc on Books' { Test-CornerKeys $pkg }
+        Invoke-Stage 'Ctrl+1/2/3/4 tabs and Esc on Books' { Test-CornerKeys $pkg }
         Invoke-Stage 'Settings Up/Down arrows move the focus between rows' { Test-SettingsArrows $pkg }
         Invoke-Stage 'Esc on the shelf asks to close' { Test-EscOnShelf }
         Invoke-Stage 'Ctrl+L lock and unlock' { Test-CtrlL $pkg }
