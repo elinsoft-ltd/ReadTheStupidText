@@ -140,3 +140,27 @@ The earlier cover is superseded: the book got a new front cover with the title "
 - Idea 3: **(accepted)** close and warm at the pebbly bank beside the bridge.
 
 **Accepted by the owner 2026-12-11: picked idea 3 on the "New Dino covers" page.** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). The other two ideas are dropped. Store book: no stamp needed.
+
+## Owner's second review redraws (2026-12-18)
+
+Drawn in ChatGPT, checked on the small copy and the 73% line; high-res copies by Real-ESRGAN x4plus. Only pages 10, 11, 12 and 14 and the back cover changed.
+
+- Page 10, owner: "redraw this. the bottom is missing". Try 1 failed (the Troll's toes crossed the 73% line; rope rail instead of post-and-rail). Try 2 passed: everything above the line, bottom third painted to the edge.
+- Page 11, owner: "redraw this page. bottom part is missing". Try 1 passed (Big Billy beside the wet Troll on the hill-side bank, bottom third painted).
+- Page 12, owner: "mid billy has 5 legs". Tries 1 and 2 failed (Middle Billy again showed four standing legs plus a raised waving foreleg). Try 3 passed: no goat lifts a hoof, four legs on each.
+- Page 14, owner: "redraw! the bottom part is missing". Try 1 passed: three goats walk home right to left, four legs each, the Troll waves from the hill-side bank, bottom third painted.
+- Back cover, owner: "the bridge was low. not this high!". Redrawn 2026-12-19. Try 1 failed (characters too large, Big Billy into the middle third); try 2 passed: low plank footbridge with rope rail near the stream, four animals bottom right, Big Billy's horn tips reach about 59% of the height (slightly into the middle third, best of 2 tries). ChatGPT + Real-ESRGAN x4plus, installed as `back-cover.jpg` and `high-res/back-cover.jpg`.
+
+## Accepted by the user
+
+Approved with the book by the owner, 2026-12-19: "the three billy goats is approved. can be merged now".
+
+| Picture | File | Size (bytes) | Date |
+|---|---|---|---|
+| Page 10 | `pictures/10.jpg` | 257343 | 2026-12-19 |
+| Page 11 | `pictures/11.jpg` | 266939 | 2026-12-19 |
+| Page 12 | `pictures/12.jpg` | 255162 | 2026-12-19 |
+| Page 14 | `pictures/14.jpg` | 202688 | 2026-12-19 |
+| Back cover | `back-cover.jpg` | 204768 | 2026-12-19 |
+
+The Farsi of page 9 («شالاپ! شالاپ! شالاپ!») and page 10 («قِلقِلَک») was corrected by the owner (it was read as "gholgholak", it should be read "ghelghelak") and approved with the book.

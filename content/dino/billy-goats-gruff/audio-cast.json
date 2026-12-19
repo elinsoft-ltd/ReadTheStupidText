@@ -110,10 +110,14 @@
       "listenSeconds": 390
     },
     "fa": {
-      "version": 6,
-      "hash": "1e009c472d403b365069e35a4a4eade81adf32eddb511fa968fc1e3c83b22d28",
-      "bytes": 2150078,
-      "listenSeconds": 379
+      "version": 7,
+      "hash": "b9d4a1ee401284a8f4278ca2db6c44cf7c5b6cc86a55fc23dc34d099d9d124de",
+      "bytes": 2152725,
+      "listenSeconds": 380,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
     },
     "fi": {
       "version": 2,
