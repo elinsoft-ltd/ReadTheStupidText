@@ -51,8 +51,10 @@ name: Flip the subscription on and off on a 16-tile shelf with the Store tab on 
 - extendedWaitUntil:
     visible: "My stories"
     timeout: 60000
+# Slice 666: the first completed store read locks every sold shelf book with no purchase, and the subscription is not running yet here, so which test books show depends on which of them the live shelf listing sells (run 50492725482: shown=2 lapsed=2, only "The Three Little Pigs" and "The Gingerbread Man" showed, "Good Enough" was locked).
+# So this waits for any one of the titles seen free, not for "Good Enough" alone; the locked books open again once the subscription below runs.
 - extendedWaitUntil:
-    visible: "Good Enough"
+    visible: ".*(Good Enough|The Three Little Pigs|The Gingerbread Man).*"
     timeout: 30000
 # The subscription runs (set up with no flip events, so the first `flip step=` line is the first real flip below), then the big shelf: a sold book downloaded while the subscription runs is recorded as opened by it.
 - openLink: "dino-test://fake-subscription?state=active&plan=yearly&days=365"
