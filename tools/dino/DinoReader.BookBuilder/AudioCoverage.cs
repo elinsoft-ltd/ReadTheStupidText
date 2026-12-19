@@ -49,6 +49,62 @@ internal static partial class AudioCoverage
         return gaps;
     }
 
+    /// <summary>
+    /// Slice 688: the title, ending and now-story clips of the manifest's <c>spoken</c> section against the dump's spoken lines: each line needs an entry whose hash is the line's text and whose clip file is
+    /// there and not empty, and, when the cast has a <c>spoken</c> <c>say</c> for the kind, an entry that records that say. <paramref name="section"/> is null for a manifest with no <c>spoken</c> section
+    /// (an older pack, which stays complete unless the cast asks for a say); <paramref name="says"/> maps a kind to the cast's say for this language.
+    /// </summary>
+    public static IReadOnlyList<string> SpokenGaps(IReadOnlyDictionary<string, ManifestSpoken>? section, IReadOnlyList<SpokenBookLine> dump, IReadOnlyDictionary<string, string> says, Func<string, long?> clipSize)
+    {
+        if (section is null && says.Count == 0)
+        {
+            return [];
+        }
+
+        var gaps = new List<string>();
+        foreach (SpokenBookLine line in dump)
+        {
+            ManifestSpoken? entry = section is not null && section.TryGetValue(line.Kind, out ManifestSpoken? found) ? found : null;
+            if (SpokenProblem(line, entry, says.GetValueOrDefault(line.Kind), clipSize) is { } problem)
+            {
+                gaps.Add($"the {line.Kind} line \"{Shorten(line.Text)}\": {problem}");
+            }
+        }
+
+        return gaps;
+    }
+
+    private static string? SpokenProblem(SpokenBookLine line, ManifestSpoken? entry, string? say, Func<string, long?> clipSize)
+    {
+        if (entry is null)
+        {
+            return "no clip in the manifest's spoken section";
+        }
+
+        if (entry.Hash != PremadeAudio.HashOf(line.Text))
+        {
+            return "its clip is for other text (stale hash)";
+        }
+
+        long? size = string.IsNullOrEmpty(entry.Clip) ? null : clipSize(entry.Clip);
+        if (size is null)
+        {
+            return $"clip file {entry.Clip} is missing";
+        }
+
+        if (size == 0)
+        {
+            return $"clip file {entry.Clip} is empty (zero length)";
+        }
+
+        if (say is null)
+        {
+            return entry.Say is null ? null : "the manifest entry carries a say the cast no longer has (stale clip)";
+        }
+
+        return entry.Say != say ? "the cast's spoken say is not recorded in the manifest entry" : null;
+    }
+
     private static void AddNoClip(List<string> gaps, List<SpokenSentence> uncovered, int total)
     {
         if (uncovered.Count > 0)

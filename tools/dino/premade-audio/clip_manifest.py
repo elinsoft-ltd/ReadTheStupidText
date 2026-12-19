@@ -98,6 +98,8 @@ class Manifest:
             raise ValueError(f"unknown spoken line {kind!r}, expected one of {SPOKEN_KINDS}")
         old = self.spoken.get(kind, {}).get("clip", "")
         self.spoken[kind] = {"hash": text_hash(text), "voice": delivery.voice, "direction": delivery.direction, "variant": variant, "clip": clip, "text": text}
+        if delivery.say:
+            self.spoken[kind]["say"] = delivery.say  # Slice 688: the reading-only spelling Gemini read instead of `text`; the app keys by the hash of `text` and ignores this
         if old and old != clip and not self.readonly and not self.names_clip(old) and not any(old.startswith(stem) for stem in self.wanted_stems):
             self.delete_clip(old)  # the replaced title or ending clip is orphaned unless an entry names the file or a sentence of this run still wants its stem
 

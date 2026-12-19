@@ -187,4 +187,73 @@ public sealed class AudioAlignmentTests
         Assert.Equal(listing.Sentences.Count, PremadeAudio.SpokenCount(listing.Sentences.Select(s => s.Text)));
         Assert.Equal(Enumerable.Range(0, listing.Sentences.Count), listing.Sentences.Select(s => s.Index));
     }
+
+    private static readonly SpokenBookLine[] SpokenDump = [new("title", "T"), new("ending", "End of T."), new("nowStory", "Now, T.")];
+
+    private static string SpokenJson(string title = "T", bool withSay = false, string? skip = null)
+    {
+        string say = withSay ? ",\"say\":\"S\"" : "";
+        var parts = new Dictionary<string, string>
+        {
+            ["title"] = $"\"title\":{{\"hash\":\"{PremadeAudio.HashOf(title)}\",\"clip\":\"t.m4a\"{say}}}",
+            ["ending"] = $"\"ending\":{{\"hash\":\"{PremadeAudio.HashOf("End of T.")}\",\"clip\":\"e.m4a\"}}",
+            ["nowStory"] = $"\"nowStory\":{{\"hash\":\"{PremadeAudio.HashOf("Now, T.")}\",\"clip\":\"n.m4a\"}}",
+        };
+        return "{\"version\":3,\"entries\":[],\"spoken\":{" + string.Join(",", parts.Where(p => p.Key != skip).Select(p => p.Value)) + "}}";
+    }
+
+    private static IReadOnlyList<string> SpokenGapsOf(string json, Dictionary<string, string>? says = null, Func<string, long?>? size = null) =>
+        AudioCoverage.SpokenGaps(AudioAlignment.ReadSpoken(json), SpokenDump, says ?? [], size ?? Present);
+
+    [Fact]
+    public void ACleanSpokenSection_HasNoGap_AndAManifestWithoutOneStaysCompleteUnlessTheCastHasASay()
+    {
+        Assert.Empty(SpokenGapsOf(SpokenJson()));
+        Assert.Empty(SpokenGapsOf("""{"version":3,"entries":[]}"""));
+        Assert.Equal(3, SpokenGapsOf("""{"version":3,"entries":[]}""", new() { ["title"] = "S" }).Count);
+    }
+
+    [Fact]
+    public void AMissingSpokenClipEntry_AStaleSpokenHash_AndAMissingOrEmptyClipFile_EachFail()
+    {
+        Assert.Contains("no clip in the manifest", Assert.Single(SpokenGapsOf(SpokenJson(skip: "title"))));
+        Assert.Contains("stale hash", Assert.Single(SpokenGapsOf(SpokenJson(title: "old"))));
+        Assert.Contains("t.m4a is missing", Assert.Single(SpokenGapsOf(SpokenJson(), size: clip => clip == "t.m4a" ? null : 1000)));
+        Assert.Contains("e.m4a is empty", Assert.Single(SpokenGapsOf(SpokenJson(), size: clip => clip == "e.m4a" ? 0 : 1000)));
+    }
+
+    [Fact]
+    public void ASpokenSayInTheCast_MustBeRecordedByTheManifestEntry()
+    {
+        var says = new Dictionary<string, string> { ["title"] = "S" };
+
+        Assert.Empty(SpokenGapsOf(SpokenJson(withSay: true), says));
+        Assert.Contains("say is not recorded", Assert.Single(SpokenGapsOf(SpokenJson(), says)));
+        Assert.Contains("say is not recorded", Assert.Single(SpokenGapsOf(SpokenJson(withSay: true), new() { ["title"] = "other" })));
+    }
+
+    [Fact]
+    public void ASpokenManifestSay_TheCastNoLongerHas_IsAStaleClip()
+    {
+        Assert.Contains("no longer has", Assert.Single(SpokenGapsOf(SpokenJson(withSay: true))));
+    }
+
+    [Fact]
+    public void TheCastsSpokenSays_AreReadForTheLanguageOnly_AsNfcTrimmedText()
+    {
+        string cast = Path.Combine(Directory.CreateTempSubdirectory("dino-say").FullName, "audio-cast.json");
+        try
+        {
+            File.WriteAllText(cast, """{"spoken":[{"kind":"title","lang":"fa","say":" e\u0301 "},{"kind":"ending","lang":"nb","say":"x"}]}""");
+
+            IReadOnlyDictionary<string, string> says = AudioAlignment.SpokenSaysIn(cast, "fa");
+
+            Assert.Equal("\u00e9", Assert.Single(says).Value);
+            Assert.Empty(AudioAlignment.SpokenSaysIn(cast + ".none", "fa"));
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(cast)!, recursive: true);
+        }
+    }
 }
