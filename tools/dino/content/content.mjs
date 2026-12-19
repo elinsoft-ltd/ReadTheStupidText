@@ -5,6 +5,8 @@
  *   node tools/dino/content/content.mjs import --from-ref <ref> [--from-ref <ref2>] [--book <stem>]...
  *        [--dry-run [--out <folder>]] [--repo-dir <clone of elinsoft-ltd/dino-content>] [--no-fetch]
  *   node tools/dino/content/content.mjs verify [--deep] --dir <folder holding <book>/files.json>
+ *   node tools/dino/content/content.mjs pull --dir <folder> [--include <glob>]...   (part B: see pull.mjs)
+ *   node tools/dino/content/content.mjs push --dir <pulled folder> [--no-pr] [--dry-run]   (part B: see push.mjs)
  *
  * `import` takes the tracked `content/dino` tree of this repo at a ref into the store: every binary file is uploaded
  * under its SHA-256 (one already in the bucket is never uploaded again, an LFS pointer is refused), each book gets a
@@ -17,7 +19,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,13 +28,16 @@ import {
 } from './importer.mjs';
 import { FILES_LIST_NAME, PRIVATE_REPO, parseFilesList } from './layout.mjs';
 import { fetchLfs, gitCommonDir, listTree, readEntry, resolveCommit } from './source.mjs';
+import { runPull } from './pull.mjs';
+import { runPush } from './push.mjs';
+import { gitOut, gitSucceeds, isSameFolder, normalizeFolderPath, repoNameOfUrl } from './repo.mjs';
 import { createR2Client } from './store.mjs';
 
 const DEFAULT_DRY_RUN_OUT = 'tmp/dino-content-dry-run';
 const BRANCH_PREFIX = 'import/';
 const MAX_DIRTY_SHOWN = 5;
-const REPEATABLE = new Set(['from-ref', 'book']);
-const FLAGS = new Set(['dry-run', 'deep', 'no-fetch']);
+const REPEATABLE = new Set(['from-ref', 'book', 'include']);
+const FLAGS = new Set(['dry-run', 'deep', 'no-fetch', 'overwrite', 'no-pr']);
 
 export function parseArgs(argv) {
     const [command, ...rest] = argv;
@@ -92,42 +97,7 @@ function parsedLists(lists) {
     return new Map([...lists].map(([book, text]) => [book, parseFilesList(text)]));
 }
 
-function gitOut(cwd, args) {
-    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-}
-
-function gitSucceeds(cwd, args) {
-    try {
-        gitOut(cwd, args);
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-/** `owner/repo` of a git remote URL (https, ssh or scp form), lower-cased, or null. */
-export function repoNameOfUrl(url) {
-    const parts = url.trim().replace(/\.git$/, '').split(/[/:\\]/).filter(Boolean);
-    return parts.length >= 2 ? parts.slice(-2).join('/').toLowerCase() : null;
-}
-
-/** A folder path in one comparable form: forward slashes, no trailing slash, lower-cased on Windows. */
-export function normalizeFolderPath(path, platform = process.platform) {
-    const slashed = resolve(path).replace(/\\/g, '/').replace(/(.)\/+$/, '$1');
-    return platform === 'win32' ? slashed.toLowerCase() : slashed;
-}
-
-/** True when both paths name the same folder (8.3 names, junctions, drive-letter case and slash form all match). */
-export function isSameFolder(a, b, platform = process.platform) {
-    const canonical = (path) => {
-        try {
-            return realpathSync.native(path);
-        } catch {
-            return path;
-        }
-    };
-    return normalizeFolderPath(canonical(a), platform) === normalizeFolderPath(canonical(b), platform);
-}
+export { isSameFolder, normalizeFolderPath, repoNameOfUrl };
 
 /** The clone must exist, be a clean git work tree and have `origin` = the private repo; throws before anything is written. */
 export function assertPrivateRepoDir(repoDir, expectedRepo = PRIVATE_REPO) {
@@ -225,6 +195,13 @@ export async function runVerify(options) {
 
 export const USAGE = `usage: content.mjs import --from-ref <ref> [--from-ref <ref2>] [--book <stem>]... (--dry-run [--out <folder>] | --repo-dir <clean clone of ${PRIVATE_REPO}>) [--no-fetch]
        content.mjs verify [--deep] --dir <folder holding <book>/files.json>
+       content.mjs pull --dir <folder> [--include <glob>]... [--book <stem>]... [--commit <sha>] [--lock <file>] [--overwrite]
+       content.mjs push --dir <pulled folder> [--branch <name>] [--title <text>] [--lock <file>] [--no-pr] [--dry-run]
+pull: clones the private repo into an empty (or an already pulled, clean) folder at the commit in content.lock, then places every
+listed binary beside the text from the machine cache or the bucket; --include globs are <book>/<path> (all text always comes).
+It refuses a folder that holds tracked files of another repo (today's content/dino) and never deletes a file.
+push: hashes the binaries, uploads new fingerprints, rewrites files.json, pushes a branch of the private repo with a pull
+request and writes the new commit to content.lock; it refuses when a listed file is missing on disk.
 several --from-ref values: each ref gets its own branch import/<ref>-<commit>, created from the private repo's default branch
 (an orphan when the repo is empty), never on top of the previous ref's branch; the branches are pushed, not merged.
 a re-run of the same ref reuses its branch: nothing to commit is success and the push still runs.`;
@@ -234,6 +211,8 @@ async function main(argv) {
     const options = parseArgs(argv);
     if (options.command === 'import') await runImport(options);
     else if (options.command === 'verify') await runVerify(options);
+    else if (options.command === 'pull') await runPull(options, {}, undefined);
+    else if (options.command === 'push') await runPush(options, {}, undefined);
     else throw new Error(USAGE);
 }
 
