@@ -303,6 +303,8 @@ public partial class StorePage
 		MemberPlanValue.Text = sheet.Plan is { } p ? SubscriptionCardText.PlanName(p) : string.Empty;
 		MemberRenewsRow.IsVisible = sheet.RenewsOn is not null; // no date, no row
 		MemberRenewsValue.Text = sheet.RenewsOn is { } date ? SubscriptionCardText.RenewsOn(date) : string.Empty;
+		MemberProblemTitle.Text = SubscriptionCardText.MemberProblemTitle(plan);
+		MemberProblemTitle.IsVisible = MemberProblemTitle.Text.Length > 0;
 		MemberStatusLine.Text = SubscriptionCardText.MemberLine(plan, store, prices.GetValueOrDefault(SubscriptionProducts.Monthly), prices.GetValueOrDefault(SubscriptionProducts.Yearly), product);
 		MemberStatusLine.IsVisible = MemberStatusLine.Text.Length > 0;
 		MemberFixPayment.IsVisible = sheet.ShowFixPayment;

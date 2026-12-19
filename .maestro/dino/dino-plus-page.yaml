@@ -12,7 +12,7 @@
 # expect-log: [DinoPlus] member sheet opened kind=Active
 # expect-log: [DinoPlus] member sheet closed
 appId: uk.sirous.dinoreader.dbg
-name: The Dino Plus page opens from the Store card, and a member sees the badge and the member sheet
+name: The Dino Plus page opens from a paid book's page, and a member sees the badge and the member sheet
 onFlowComplete:
   - launchApp:
       stopApp: false
@@ -82,17 +82,15 @@ onFlowComplete:
           file: helpers/ios-hook.yaml
           env:
             URL: "dino-test://enter-grown-up?tab=store"
-# Not a member: the card's one button opens the page.
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionPlus
-    direction: UP
-    timeout: 30000
-    centerElement: true
+# Not a member: Slice 648d removed the subscription card, so the page opens from the Dino Plus button on a paid book's page (the old card's one button is gone; its same facts are checked on the page below).
 - assertNotVisible:
     id: StoreMemberBadge
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
 - tapOn:
-    id: StoreSubscriptionPlus
+    id: StoreBookPlus
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible:
@@ -100,19 +98,35 @@ onFlowComplete:
     timeout: 30000
 - assertVisible:
     id: StorePlusHeadline
-- assertVisible: "Best value"
+# The book page, All books and the home lie under the Plus page and stay in the view tree (Maestro on Android also reads views marked not important for accessibility): the texts are looked up only inside StorePlusPage.
+- assertVisible:
+    text: "Best value"
+    childOf:
+      id: StorePlusPage
 - assertVisible:
     id: StorePlusYearly
 - assertVisible:
     id: StorePlusMonthly
-- assertVisible: '.*14\.99.*'
-- assertVisible: '.*1\.99.*'
+- assertVisible:
+    text: '.*14\.99.*'
+    childOf:
+      id: StorePlusPage
+- assertVisible:
+    text: '.*1\.99.*'
+    childOf:
+      id: StorePlusPage
 - assertVisible:
     id: StorePlusContinue
 - tapOn:
     id: StorePlusBack
 - assertNotVisible:
     id: StorePlusPage
+# Back to the book page, then out of the book page and All books to the home (where the badge shows for a member).
+- tapOn:
+    id: StoreBookBack
+- tapOn:
+    id: AllBooksBack
+    waitToSettleTimeoutMs: 300
 # A member: the badge in the header opens the sheet.
 - runFlow:
     when:
@@ -138,8 +152,15 @@ onFlowComplete:
     visible:
       id: StoreMemberSheet
     timeout: 30000
-- assertVisible: "Dino Plus"
-- assertVisible: "All, and every new one"
+# The home under the sheet carries its own "Dino Plus" texts: look only inside StoreMemberSheet.
+- assertVisible:
+    text: ".*Dino Plus member.*"
+    childOf:
+      id: StoreMemberSheet
+- assertVisible:
+    text: "All, and every new one"
+    childOf:
+      id: StoreMemberSheet
 - assertVisible:
     id: StoreMemberPlan
 - assertVisible:

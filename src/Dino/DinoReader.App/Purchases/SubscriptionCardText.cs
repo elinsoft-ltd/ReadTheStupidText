@@ -55,6 +55,10 @@ public static class SubscriptionCardText
     public static string MemberLine(SubscriptionCardPlan plan, string store, string? monthlyPrice, string? yearlyPrice, string? planProduct) =>
         plan.Kind == SubscriptionCardKind.Active ? string.Empty : Line(plan, store, monthlyPrice, yearlyPrice, planProduct);
 
+    /// <summary>The bold line over the member sheet's status line: the payment problem, as the old card's title said it (also when the store gave no end date); empty in every other state.</summary>
+    public static string MemberProblemTitle(SubscriptionCardPlan plan) =>
+        plan.Kind == SubscriptionCardKind.Grace ? Title(plan) : string.Empty;
+
     private static string StateLine(SubscriptionCardPlan plan, string? planProduct, string? recurringPrice)
     {
         if (plan.EndsAt is not { } ends)
