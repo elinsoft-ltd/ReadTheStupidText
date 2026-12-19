@@ -195,7 +195,12 @@ jobs:
           r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
 
+      # Slice 675: one test runs `BookBuilder check` itself, so it reads each book's version on main from the content store and needs the read key too.
       - name: Run Dino Reader core tests
+        env:
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
         run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release
 
       # Slice 675: `check` reads a book's version on main through `content.mjs show` (the read key below) once the merge base no longer tracks content/dino.
