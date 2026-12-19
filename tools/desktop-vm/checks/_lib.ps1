@@ -119,6 +119,16 @@ function Invoke-Uia {
     [Win32.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win32.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
 }
 
+Add-Type -Namespace Win32 -Name ForePid -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);' -ErrorAction SilentlyContinue
+
+function Test-AppInFront {
+    # True when the window in front belongs to a process of the given executable base name. The Start menu, a flyout or no window in front is false.
+    param([Parameter(Mandatory)] [string] $ProcessName)
+    $pidOut = [uint32]0
+    [Win32.ForePid]::GetWindowThreadProcessId([Win32.ForePid]::GetForegroundWindow(), [ref]$pidOut) | Out-Null
+    return [bool](Get-Process -Id $pidOut -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq $ProcessName })
+}
+
 function Get-AppWindows {
     # Top-level UIA windows owned by the processes of the given executable base name.
     param([Parameter(Mandatory)] [string] $ProcessName)
