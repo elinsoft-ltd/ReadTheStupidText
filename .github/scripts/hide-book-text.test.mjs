@@ -57,7 +57,6 @@ test('the lines of a sentence that ran over a line break are hidden whole, even 
 test('every message BookBuilder prints without text passes unchanged', () => {
     const lines = [
         'ali-baba fa: no audio pack: audio/fa/manifest.json is missing',
-        'ali-baba fa: the manifest is a Git LFS pointer: run git lfs pull --include "content/dino/*/audio/*/manifest.json" --exclude "" first',
         'ali-baba fa: the manifest is a pointer, not the file: run node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/*/audio/*/manifest.json" first',
         'ali-baba fa: 2 position(s) have more than one manifest entry (first: 3, 4); an orphan or conflicting clip',
         'ali-baba fa: 2 clip file(s) the manifest names are missing (first: 0001.m4a, (an entry with no clip name))',
@@ -72,7 +71,7 @@ test('every message BookBuilder prints without text passes unchanged', () => {
         'ali-baba: not in the live store list',
         'ali-baba: the live store has v2, behind content/dino/ali-baba/book.json v3',
         'check-audio failed on 2 book(s): a tool error, not a manifest problem.',
-        'No audio manifest found to check (a mistyped book name, or the manifests are not pulled from Git LFS).',
+        'No audio manifest found to check (a mistyped book name, or the manifests are not pulled: run node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/*/audio/*/manifest.json").',
         'All 14 audio manifests line up with the sentences the app reads.',
         '3 of 14 audio manifest(s) do not line up.',
         'status=2',

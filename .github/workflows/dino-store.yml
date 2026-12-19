@@ -2,16 +2,16 @@
 # Uploads the Dino store books that are behind the live store and delists the ones whose content folder is gone. It is
 # separate from release-dino.yml so a story merge starts at once and never waits in its concurrency group behind an
 # app build (an iOS build can hold that group for an hour). Its own group queues uploads only behind each other.
-# release-rtst.yml and release-dino.yml ignore the whole content/dino folder (their push `paths`); the starter list is checked here, in the first step below, and no longer builds the app (Slice 265).
+# release-rtst.yml and release-dino.yml ignore the books (their push `paths` name no book file; a new pin, content.lock, starts this workflow only); the starter list is checked here, and no longer builds the app (Slice 265).
+# Slice 675: the books are not in this repo. Every run pulls what it reads from the private content store (the shared step .github/actions/dino-content, at the commit and bucket files content.lock names).
 # Mixed pushes (story + code) match both workflows. No Actions artifacts: the books stay on the runner.
 name: Dino store books
 
 on:
   push:
     branches: [main]
-    # Slice 675 part C: content.lock is the pin of the private content store; a new pin is a content change.
+    # Slice 675: content.lock is the pin of the private content store; a new pin is a content change.
     paths:
-      - 'content/dino/**'
       - 'content.lock'
       - 'tools/dino/DinoReader.BookBuilder/**'
       - 'src/Dino/DinoReader.Core/**'
@@ -51,6 +51,10 @@ jobs:
         with:
           fetch-depth: 0 # Slice 641: check-schema builds the older readers from their commits (tools/dino/reader-schema/versions.json)
 
+      # Slice 675 part D (review #2): tracked book files mean books reached main outside the content store, so the pin (content.lock) may be stale; stop before anything is uploaded or delisted.
+      - name: Stop when content/dino is tracked
+        run: node .github/scripts/check-no-tracked-books.mjs
+
       - name: Set up .NET 11
         uses: actions/setup-dotnet@v6
         with:
@@ -74,7 +78,7 @@ jobs:
       # Slices 272 and 277: a book reaches the store only with complete audio: a pack in every language, a clip for every sentence the app reads, no stale or empty clip (manifests and clip sizes only, no clip is downloaded;
       # the same check the pull request runs in tools-selftests.yml). A book with a gap, or none in the verdict file audio-verdict.json, builds no pack and uploads nothing (build --live skips it, publish-store-books.mjs refuses it),
       # the other books still go, and the "Fail when audio is incomplete" step fails the job at the end.
-      # Slice 675 part C: the manifests come through the shared step (Git LFS while content/dino is tracked, the content store's bucket after). A failed fetch must still reach the status below, so the step does not fail the job itself.
+      # Slice 675: the manifests come through the shared step (the content store). A failed fetch must still reach the status below, so the step does not fail the job itself.
       - name: Fetch the audio manifests
         id: manifests
         continue-on-error: true
@@ -91,29 +95,29 @@ jobs:
           FETCH: ${{ steps.manifests.outcome }}
         run: |
           status=0
-          # An LFS fetch failure is an infrastructure failure, not an audio gap: status is still written (no verdict file means nothing is published) and the failing step says which.
+          # A content store fetch failure is an infrastructure failure, not an audio gap: status is still written (no verdict file means nothing is published) and the failing step says which.
           if [ "$FETCH" = success ]; then
             # Slice 675 part C4: the check quotes sentences of the books in its messages and the logs of this public repository are public, so its messages pass through hide-book-text.mjs (positions, counts and names stay).
             dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-audio --verdict "$RUNNER_TEMP/audio-verdict.json" 2> "$RUNNER_TEMP/check-audio.err" || status=$?
             node .github/scripts/hide-book-text.mjs < "$RUNNER_TEMP/check-audio.err" >&2
           else
-            status=lfs
+            status=fetch
           fi
           echo "status=$status" >> "$GITHUB_OUTPUT"
 
-      # Slice 265: the clips are Git LFS objects (.lfsconfig keeps them out of a normal checkout). Only the audio packs the live store lacks are built: `--audio-behind` lists
-      # `<book> <language>` pairs, each pair's clips are fetched alone (`--exclude ""` overrides the .lfsconfig exclusion) and packed before `build` so meta.json lists the pack.
+      # Slice 265: only the audio packs the live store lacks are built: `--audio-behind` lists
+      # `<book> <language>` pairs, the clips of all pairs are fetched from the content store in the one pull below and packed before `build` so meta.json lists the pack.
       # The zips go up before the cover, package and meta.json (publish-store-books.mjs). A book with a pack that fails to build uploads none of its new packs (staged per book); the other books go on and the job fails at the end naming the pair.
-      # Slice 409: this step only zips and uploads. The listening track of each pack (`listen-<lang>-v<n>.m4a`, Slice 281) is built on the PC with ffmpeg (`BookBuilder build-listen-all`) and committed beside the clips (Git LFS), and
+      # Slice 409: this step only zips and uploads. The listening track of each pack (`listen-<lang>-v<n>.m4a`, Slice 281) is built on the PC with ffmpeg (`BookBuilder build-listen-all`) and pushed to the content store beside the clips, and
       # check-audio above fails a book whose track is missing; so nothing is installed here and nothing is built beyond the zip. `--audio-behind` prints `<book> <language>` for a pack the live store lacks (clips fetched, zipped) and
-      # `<book> <language> track` for a live pack whose track is not live (no clips, no zip: the committed track is just staged). A slice that makes old books' files stale rebuilds and commits them in its own PR (Slice 409 decision 1), so this
+      # `<book> <language> track` for a live pack whose track is not live (no clips, no zip: the pushed track is just staged). A slice that makes old books' files stale rebuilds and commits them in its own PR (Slice 409 decision 1), so this
       # step has no time budget and no backfill.
       - name: List the audio packs the live store lacks
         id: behind
         run: |
           node .github/scripts/publish-store-books.mjs --audio-behind --bucket-state "$RUNNER_TEMP/live-store.json" --audio-verdict "$RUNNER_TEMP/audio-verdict.json" > "$RUNNER_TEMP/audio-behind.txt"
           cat "$RUNNER_TEMP/audio-behind.txt"
-          # Slice 675 part C: what the bucket route fetches in one pull (the Git LFS route keeps its per-pair pulls in the next step): the manifests, the high-res pictures, and for each pair behind the clips and the committed track.
+          # What the next step fetches in one pull: the manifests, the high-res pictures, and for each pair behind the clips and the pushed track.
           {
             echo "includes<<EOF_INCLUDES"
             echo "content/dino/*/audio/*/manifest.json"
@@ -126,11 +130,10 @@ jobs:
             echo "EOF_INCLUDES"
           } >> "$GITHUB_OUTPUT"
 
-      # One pull on the bucket route, so a later pull never turns an earlier file back into a pointer or meets the audio-cast.json record the next step rewrites. Nothing runs here while content/dino is tracked.
+      # One pull, so a later pull never turns an earlier file back into a pointer or meets the audio-cast.json record the next step rewrites. This also brings the high-res pictures of every book (Slice 375 B packs a complete set into the store book's high-res package); a failed pull fails the job before anything is uploaded.
       - name: Fetch the clips, tracks and high-res pictures from the content store
         uses: ./.github/actions/dino-content
         with:
-          only-route: bucket
           include: ${{ steps.behind.outputs.includes }}
           r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
           r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
@@ -138,40 +141,31 @@ jobs:
 
       - name: Build the audio packs the live store lacks
         id: audio
-        env:
-          ROUTE: ${{ steps.manifests.outputs.route }}
         run: |
-          # Git LFS route only (content/dino tracked): the clips of one pair, as today. On the bucket route the previous step already placed them.
-          lfs_pull() {
-            [ "$ROUTE" != lfs ] || git lfs pull --include "$1" --exclude "" </dev/null
-          }
+          # The previous step already placed the clips and tracks of every pair behind.
           failed=""
           if [ -s "$RUNNER_TEMP/audio-behind.txt" ]; then
             dotnet build tools/dino/DinoReader.BookBuilder --configuration Release
-            [ "$ROUTE" != lfs ] || git lfs install --local
             mkdir -p artifacts/store
             # One book at a time into its own staging folder: its zips and tracks are copied to artifacts/store only when every pair of the book went through, so a book with a failed pair uploads none of its new files.
             while IFS= read -r stem; do
               stage="$RUNNER_TEMP/audio-stage/$stem"
-              # Slice 675 part C: on the bucket route content/dino is in no git repo, so `git diff` and `git checkout` cannot see audio-cast.json; a copy taken before build-audio is compared with and put back (the same result on the Git LFS route).
+              # Slice 675: content/dino is in no git repo, so `git diff` and `git checkout` cannot see audio-cast.json; a copy taken before build-audio is compared with and put back.
               record="content/dino/${stem}/audio-cast.json"
               record_copy="$RUNNER_TEMP/audio-record-$stem.json"
               [ ! -f "$record" ] || cp -p "$record" "$record_copy"
               book_ok=1
               languages=""
-              includes=""
-              # git and dotnet get </dev/null so neither can read the list from the loop's stdin and silently skip the pairs after it.
+              # dotnet gets </dev/null so it cannot read the list from the loop's stdin and silently skip the pairs after it.
               while read -r pair_stem language kind; do
                 [ "$pair_stem" = "$stem" ] || continue
                 languages="${languages:+$languages,}$language"
-                includes="${includes:+$includes,}content/dino/${stem}/audio/${language}/listen-${language}-v*.m4a"
                 # Only the track is behind: the pack is live at this version, so no clips are fetched and nothing is zipped again.
                 if [ "$kind" = track ]; then
                   echo "audio track only: $stem $language"
                   continue
                 fi
-                if lfs_pull "content/dino/${stem}/audio/${language}/**" \
-                  && dotnet run --no-build --project tools/dino/DinoReader.BookBuilder --configuration Release -- build-audio "$stem" --lang "$language" --out "$stage" </dev/null; then
+                if dotnet run --no-build --project tools/dino/DinoReader.BookBuilder --configuration Release -- build-audio "$stem" --lang "$language" --out "$stage" </dev/null; then
                   echo "audio pack built: $stem $language"
                 else
                   echo "::error::The audio pack of $stem [$language] could not be built."
@@ -182,14 +176,13 @@ jobs:
               done < "$RUNNER_TEMP/audio-behind.txt"
               # The pack record build-audio wrote is the committed one: clips that differ from it would give another pack version than the track on the PC was built for.
               if [ "$book_ok" = 1 ] && [ -f "$record_copy" ] && ! cmp -s "$record_copy" "$record"; then
-                echo "::error::The clips of $stem differ from its committed audioPacks record: run on the PC: dotnet run --project tools/dino/DinoReader.BookBuilder -- build-listen-all $stem, and commit the result (the pull-request check check-audio-record.mjs catches this before merge)."
+                echo "::error::The clips of $stem differ from its committed audioPacks record: run on the PC: dotnet run --project tools/dino/DinoReader.BookBuilder -- build-listen-all $stem, then content.mjs push and commit the new content.lock (the pull-request check check-audio-record.mjs catches this before merge)."
                 failed="$failed $stem/record"
                 book_ok=0
               fi
-              # The committed tracks of the book's pairs (LFS pulls only them), staged beside the zips. A track that cannot be staged holds the book back (the job fails at the end naming it).
+              # The pushed tracks of the book's pairs, staged beside the zips. A track that cannot be staged holds the book back (the job fails at the end naming it).
               if [ "$book_ok" = 1 ] && [ -n "$languages" ]; then
-                if lfs_pull "$includes" \
-                  && dotnet run --no-build --project tools/dino/DinoReader.BookBuilder --configuration Release -- stage-listen "$stem" --lang "$languages" --out "$stage" </dev/null; then
+                if dotnet run --no-build --project tools/dino/DinoReader.BookBuilder --configuration Release -- stage-listen "$stem" --lang "$languages" --out "$stage" </dev/null; then
                   echo "listening tracks staged: $stem $languages"
                 else
                   echo "::error::The committed listening tracks of $stem [$languages] could not be staged."
@@ -209,29 +202,9 @@ jobs:
           echo "failed=${failed# }" >> "$GITHUB_OUTPUT"
           # No retry loop. A failed book is left out here (publish-store-books.mjs prunes its unbuilt packs from meta.json), every other book still builds and uploads, and the always() step below fails the job at the end.
 
-      # Slice 375 B: a book with a complete high-res/ folder is built with its high-res package, so those pictures (Git LFS, .lfsconfig keeps them out of a checkout) are fetched here, and only these.
-      # The cache holds .git/lfs keyed by the oids of the high-res files (`git lfs ls-files -l` reads the pointers, no download), so LFS bandwidth is spent once per change, not per daily run.
-      # A failed pull fails the job before anything is uploaded; and build --live skips and names a book whose high-res files are still pointers, never publishing it as standard only.
-      - name: Work out the high-res cache key
-        id: highreskey
-        if: steps.manifests.outputs.route == 'lfs' # on the bucket route the pictures came with the pull above, and no content goes into an Actions cache
-        run: |
-          git lfs install --local
-          echo "key=high-res-lfs-$(git lfs ls-files -l -I 'content/dino/*/high-res/**' | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-
-      - name: Restore the high-res pictures cache
-        if: steps.manifests.outputs.route == 'lfs'
-        uses: actions/cache@v6
-        with:
-          path: .git/lfs
-          key: ${{ steps.highreskey.outputs.key }}
-
-      - name: Fetch the high-res pictures
-        if: steps.manifests.outputs.route == 'lfs'
-        run: git lfs pull --include "content/dino/*/high-res/**" --exclude ""
 
       # Slice 641: the schema fields written for every book language must be exactly what the frozen older readers find; a mismatch stops the job before anything is uploaded.
-      # It reads the audio manifests pulled above; a clip left as its LFS pointer file counts as present.
+      # It reads the audio manifests pulled above; a clip left as a pointer file counts as present.
       - name: Check the reader schema fields of every book
         run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema
 
@@ -279,8 +252,8 @@ jobs:
         env:
           STATUS: ${{ steps.audiocheck.outputs.status }}
         run: |
-          if [ "$STATUS" = lfs ]; then
-            echo "::error::git lfs pull of the audio manifests failed, so no audio verdict exists and nothing was uploaded: an infrastructure failure, not an audio gap. Rerun the job."
+          if [ "$STATUS" = fetch ]; then
+            echo "::error::The fetch of the audio manifests from the content store failed, so no audio verdict exists and nothing was uploaded: an infrastructure failure, not an audio gap. Rerun the job."
             exit 1
           fi
           echo "::error::The audio check exited ${STATUS}: books without a complete audio verdict were not uploaded (the others were); the gaps are listed in the check step above (their sentences are hidden in this public log: run BookBuilder check-audio on the PC to read them). Run BookBuilder check-audio for the missing sentences."

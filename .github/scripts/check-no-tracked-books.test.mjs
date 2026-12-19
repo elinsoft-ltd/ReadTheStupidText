@@ -1,0 +1,51 @@
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync, spawnSync } from 'node:child_process';
+
+import { trackedBookFiles, reportLines } from './check-no-tracked-books.mjs';
+
+const script = join(dirname(fileURLToPath(import.meta.url)), 'check-no-tracked-books.mjs');
+const root = mkdtempSync(join(tmpdir(), 'no-books-'));
+after(() => rmSync(root, { recursive: true, force: true }));
+
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const repoWith = (name, files) => {
+    const dir = join(root, name);
+    mkdirSync(dir);
+    git(dir, 'init', '-q');
+    for (const file of files) {
+        mkdirSync(dirname(join(dir, file)), { recursive: true });
+        writeFileSync(join(dir, file), 'x');
+    }
+    git(dir, 'add', '-A');
+    return dir;
+};
+
+test('a repo with a tracked file under content/dino fails with the push instruction; one without passes', () => {
+    const bad = repoWith('bad', ['content/dino/b1/story.json', 'README.md']);
+    assert.deepEqual(trackedBookFiles(bad), ['content/dino/b1/story.json']);
+    const refused = spawnSync(process.execPath, [script, bad], { encoding: 'utf8' });
+    assert.equal(refused.status, 1);
+    assert.match(refused.stdout, /content\.mjs push/);
+    assert.match(refused.stdout, /content\.lock/);
+    assert.match(refused.stdout, /content\/dino\/b1\/story\.json/);
+
+    const good = repoWith('good', ['README.md', 'content.lock']);
+    assert.deepEqual(trackedBookFiles(good), []);
+    assert.equal(spawnSync(process.execPath, [script, good], { encoding: 'utf8' }).status, 0);
+});
+
+test('an untracked (ignored) content/dino folder is fine, and a long list is cut after five files', () => {
+    const dir = repoWith('ignored', ['.gitignore', 'README.md']);
+    mkdirSync(join(dir, 'content', 'dino'), { recursive: true });
+    writeFileSync(join(dir, 'content', 'dino', 'x.json'), 'x');
+    assert.deepEqual(trackedBookFiles(dir), []);
+    const lines = reportLines(Array.from({ length: 8 }, (_, i) => `content/dino/b/${i}.json`));
+    assert.equal(lines.length, 7);
+    assert.match(lines[6], /3 more/);
+    assert.deepEqual(reportLines([]), []);
+});

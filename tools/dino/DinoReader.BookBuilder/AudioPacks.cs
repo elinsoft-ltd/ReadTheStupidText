@@ -35,10 +35,10 @@ internal static class AudioPacks
 
     public static string PackFileName(string language, int version) => $"audio-{language}-v{version}.zip";
 
-    /// <summary>Slice 265: where a book keeps its clips, <c>content/dino/&lt;book&gt;/audio/&lt;language&gt;</c> (Git LFS; a normal checkout holds only pointer files).</summary>
+    /// <summary>Slice 265: where a book keeps its clips, <c>content/dino/&lt;book&gt;/audio/&lt;language&gt;</c> (files of the private content store; a pull with an include that skips them leaves pointer files).</summary>
     public const string ClipsFolderName = "audio";
 
-    /// <summary>The first bytes of a Git LFS pointer file, which a checkout (or a <c>content.mjs pull --from-bucket</c> stub) holds instead of a clip until <c>content.mjs pull</c> (<c>git lfs pull</c> while the folder is tracked) fetched it.</summary>
+    /// <summary>The first bytes of a Git LFS pointer file, which a <c>content.mjs pull --from-bucket</c> stub (or a checkout of an old branch) holds instead of a clip until <c>content.mjs pull</c> fetched it.</summary>
     private const string LfsPointerPrefix = "version https://git-lfs";
 
     public static string ClipsFolderOf(BookFolder book, string language) => Path.Combine(book.Dir, ClipsFolderName, language);

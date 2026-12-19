@@ -46,12 +46,13 @@ export function readLfs(path) {
   const bytes = readFileSync(path);
   if (!isPointer(bytes)) return bytes;
   let real = bytes;
+  let smudgeError = '';
   try {
     real = run('git', ['lfs', 'smudge'], { binary: true, spawn: { input: bytes, cwd: dirname(path) } });
-  } catch {
-    // the folder is not a git-lfs checkout; the error below says what to pull
+  } catch (error) {
+    smudgeError = ` (git lfs smudge said: ${String(error.message).replace(/\s+/g, ' ').trim()})`; // the folder is not a git-lfs checkout (a pull of the content store is not); the error below says what to pull
   }
-  if (isPointer(real)) throw new Error(`${path} is a pointer, not the file; fetch it with: ${PULL_COMMAND} --include "content/dino/<book>/audio/<lang>/**" (or high-res/**)`);
+  if (isPointer(real)) throw new Error(`${path} is a pointer, not the file${smudgeError}; fetch it with: ${PULL_COMMAND} --include "content/dino/<book>/audio/<lang>/**" (or high-res/**)`);
   return real;
 }
 

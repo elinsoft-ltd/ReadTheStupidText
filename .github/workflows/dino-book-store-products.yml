@@ -38,7 +38,6 @@ jobs:
         with:
           sparse-checkout: |
             book-plan.md
-            content/dino
             content.lock
             tools/dino/content
             .github/actions/dino-content
@@ -48,11 +47,10 @@ jobs:
         with:
           node-version: 22
 
-      # Slice 675 part C: store-products.mjs reads each book's book.json. While content/dino is tracked this step does nothing; once the books leave the repo (part D) it fetches the text (one small file as the include, no other binary).
+      # Slice 675: store-products.mjs reads each book's book.json: this step fetches the text (one small file as the include, no other binary).
       - name: Fetch the book files from the content store
         uses: ./.github/actions/dino-content
         with:
-          only-route: bucket
           include: content/dino/*/cover-thumb.jpg
           plain-binaries: 'false'
           r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}

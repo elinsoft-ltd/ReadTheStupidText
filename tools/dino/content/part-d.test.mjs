@@ -85,6 +85,20 @@ test('a read-only call prefers the file read pair, then the file write pair, and
     assert.throws(() => credentialsFromEnv(withSecretsFile(halfRead, readOnly), readOnly), /DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY/);
 });
 
+test('a half-set write pair in the environment does not block a read-only call when the file has a whole read pair', () => {
+    const file = secretsFile(SECRETS);
+    const readOnly = { readOnly: true };
+    const halfWrite = { DINO_CONTENT_SECRETS_FILE: file, [EnvName.AccessKeyId]: 'ew' };
+    assert.deepEqual(credentialsFromEnv(withSecretsFile(halfWrite, readOnly), readOnly), { accessKeyId: 'rk', secretAccessKey: 'rs', accountId: 'acc' });
+    assert.equal(withSecretsFile(halfWrite, readOnly)[EnvName.AccessKeyId], 'ew');
+    // a write call still refuses the half pair, and a file with no whole read pair never lends its write pair to complete it
+    assert.throws(() => credentialsFromEnv(withSecretsFile(halfWrite), undefined), /DINO_CONTENT_R2_SECRET_ACCESS_KEY/);
+    const writeOnlyFile = secretsFile([`${EnvName.AccessKeyId}=wk`, `${EnvName.SecretAccessKey}=ws`, `${EnvName.AccountId}=acc`].join('\n'));
+    const merged = withSecretsFile({ ...halfWrite, DINO_CONTENT_SECRETS_FILE: writeOnlyFile }, readOnly);
+    assert.ok(!merged[EnvName.SecretAccessKey]);
+    assert.throws(() => credentialsFromEnv(merged, readOnly), /missing environment variables/);
+});
+
 test('with no secrets file nothing changes (CI): the same env object comes back', () => {
     const env = { DINO_CONTENT_SECRETS_FILE: join(root, 'no-such-file.env'), [EnvName.ReadAccessKeyId]: 'r' };
     assert.equal(withSecretsFile(env), env);

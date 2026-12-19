@@ -1,14 +1,14 @@
 // Slice 675 part B: pull and push against a fake bucket and local scratch git repos. No network, no live store.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { buildFilesList, keyOf, sha256Hex } from './layout.mjs';
 import { parseLock } from './lock.mjs';
-import { assertPullTarget, assertSafeRelPath, cacheFileOf, globToRegExp, matchesInclude, runPull } from './pull.mjs';
+import { assertPullTarget, assertSafeRelPath, cacheFileOf, globToRegExp, matchesInclude, removeUnfinishedClone, runPull } from './pull.mjs';
 import { runPush } from './push.mjs';
 import { parseArgs } from './content.mjs';
 
@@ -487,4 +487,75 @@ test('content.lock holds one full commit id', () => {
     assert.equal(parseLock('0be7eef90a4fd288be92d9a336c5deadf43949cc\n'), '0be7eef90a4fd288be92d9a336c5deadf43949cc');
     assert.throws(() => parseLock('0be7eef\n'), /40-character/);
     assert.throws(() => parseLock(''), /40-character/);
+});
+
+// Review #6 (part D-removal): a half clone that holds a commit on a detached HEAD, a stash or a ref the remote lacks is work, never removed.
+test('a half clone with a detached-HEAD commit, a stash or a local-only ref is never removed', async () => {
+    const store = makeStore();
+    const makeHalf = () => {
+        const half = fresh('half-work');
+        git(root, 'clone', '-q', '--no-checkout', store.remote, half);
+        return half;
+    };
+    const commitOf = (dir) => git(dir, 'commit-tree', '-p', 'HEAD', '-m', 'mine', 'HEAD^{tree}');
+    const detached = makeHalf();
+    git(detached, 'update-ref', '--no-deref', 'HEAD', commitOf(detached));
+    assert.equal(removeUnfinishedClone(detached, store.remote), false);
+    const stashed = makeHalf();
+    git(stashed, 'update-ref', 'refs/stash', commitOf(stashed));
+    assert.equal(removeUnfinishedClone(stashed, store.remote), false);
+    const tagged = makeHalf();
+    git(tagged, 'update-ref', 'refs/custom/mine', commitOf(tagged));
+    assert.equal(removeUnfinishedClone(tagged, store.remote), false);
+    assert.ok(existsSync(join(detached, '.git')) && existsSync(join(stashed, '.git')) && existsSync(join(tagged, '.git')));
+    const plain = makeHalf();
+    assert.equal(removeUnfinishedClone(plain, store.remote), true);
+});
+
+// Slice 675 part D-removal: the manifest-only include and the half clone it used to leave behind.
+test('an --include that matches only text files is matched: the text comes, no binary is placed', async () => {
+    const store = makeStore();
+    const dir = fresh('target');
+    const result = await pull(store, dir, { include: ['content/dino/*/story.json'] });
+    assert.deepEqual([result.wanted, result.downloaded], [0, 0]);
+    assert.equal(readFileSync(join(dir, 'b1', 'story.json'), 'utf8'), '{"title":"one"}\n');
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), store.commit);
+    assert.ok(!existsSync(join(dir, 'b1', 'pictures', 'p1.jpg')));
+    await assert.rejects(pull(store, fresh('target'), { include: ['b1/nothing.json'] }), /match no listed file and no text file/);
+    await assert.rejects(pull(store, fresh('target'), { include: ['content/dino/*/story.json'], book: ['nope'] }), /--book nope/);
+});
+
+test('a first clone that fails before the checkout leaves nothing behind, so the next pull just works', async () => {
+    const store = makeStore();
+    const missing = fresh('missing');
+    await assert.rejects(pull(store, missing, { include: ['zzz/**'] }), /match no listed file/);
+    assert.ok(!existsSync(missing));
+    assert.equal((await pull(store, missing)).wanted, 3);
+
+    const emptyDir = fresh('empty');
+    mkdirSync(emptyDir);
+    await assert.rejects(pull(store, emptyDir, { include: ['zzz/**'] }), /match no listed file/);
+    assert.deepEqual(readdirSync(emptyDir), []);
+    assert.equal((await pull(store, emptyDir)).wanted, 3);
+});
+
+test('a half clone (a .git, nothing checked out) from an earlier failed pull is cloned again; one with anything else in it is not touched', async () => {
+    const store = makeStore();
+    const half = fresh('half');
+    git(root, 'clone', '-q', '--no-checkout', store.remote, half);
+    assert.equal((await pull(store, half)).wanted, 3);
+    assert.equal(readFileSync(join(half, 'b1', 'story.json'), 'utf8'), '{"title":"one"}\n');
+
+    const mixed = fresh('mixed');
+    git(root, 'clone', '-q', '--no-checkout', store.remote, mixed);
+    writeFileSync(join(mixed, 'mine.txt'), 'mine');
+    assert.equal(removeUnfinishedClone(mixed, store.remote), false);
+    await assert.rejects(pull(store, mixed), /uncommitted changes/);
+    assert.equal(readFileSync(join(mixed, 'mine.txt'), 'utf8'), 'mine');
+
+    await pull(store, fresh('pulled'));
+    const pulled = fresh('pulled2');
+    await pull(store, pulled);
+    rmSync(join(pulled, 'b1'), { recursive: true });
+    assert.equal(removeUnfinishedClone(pulled, store.remote), false);
 });

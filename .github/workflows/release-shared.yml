@@ -255,7 +255,7 @@ jobs:
           DINOREADER_STORE_APP_ID: ${{ vars.DINOREADER_STORE_APP_ID }}   # empty: Dino has no Store submit, so ship-targets ignores the dino-store-v markers
         run: node .github/scripts/ship-targets.mjs
 
-      # Slice 239: whether release-rtst.yml's advisory `site-checks` runs (a push that only changes content/dino/** skips it).
+      # Slice 239: whether release-rtst.yml's advisory `site-checks` runs (a push that only changes content.lock skips it).
       # A step here, not a job of its own (one less runner and clone). RTST only; continue-on-error so a failure here can
       # never fail the version job (an unset output simply skips the advisory site checks).
       - name: Decide whether the site checks run
@@ -295,7 +295,7 @@ jobs:
     needs: version
     if: needs.version.outputs.dinoreader == 'true' || needs.version.outputs.dinoapp == 'true' || needs.version.outputs.dinoios == 'true' || needs.version.outputs.dinowin == 'true'
     uses: ./.github/workflows/dinoreader.yml
-    # Slice 675 D0: the book files come from the private content store once content/dino is no longer tracked; it needs the DINO_CONTENT_R2_* read secrets.
+    # Slice 675 D0: the book files come from the private content store; it needs the DINO_CONTENT_R2_* read secrets.
     secrets: inherit
 
   # Creates (or, on a re-run / after a failed run, reuses and empties) a DRAFT <prefix><x.y.z> release at this merge commit.

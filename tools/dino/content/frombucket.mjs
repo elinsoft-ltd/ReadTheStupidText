@@ -17,7 +17,7 @@ import { join, resolve } from 'node:path';
 import { createProgress, runPool } from './importer.mjs';
 import { FILES_LIST_NAME, buildLfsPointer, keyOf, parseFilesList, sha256Hex } from './layout.mjs';
 import { lockFileOf, readLockFull } from './lock.mjs';
-import { assertNotTrackedAround, getWithRetry, matchesEntry, removeDropped, selectFiles, writeAtomic } from './pull.mjs';
+import { assertNotTrackedAround, getWithRetry, matchesATextFile, matchesEntry, removeDropped, selectFiles, writeAtomic } from './pull.mjs';
 import { createR2Client } from './store.mjs';
 import { fetchTexts, loadTextIndex } from './textindex.mjs';
 
@@ -76,7 +76,8 @@ export function desiredFiles(texts, lists, books, includes) {
             add(entry.path, { sha256: sha256Hex(stub), bytes: stub });
         }
     }
-    if (wanted.size === 0) throw new Error('--include/--book match no listed file');
+    // Text files always come, so an include that matches only text (e.g. */audio/*/manifest.json) is matched too.
+    if (wanted.size === 0 && !matchesATextFile([...texts.keys()], books, includes)) throw new Error('--include/--book match no listed file and no text file');
     return { desired, wanted: wanted.size };
 }
 

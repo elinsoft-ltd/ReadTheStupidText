@@ -21,9 +21,9 @@
  *   - DinoReader.App/**, DinoReader.Core/**                       -> dinoapp (Slice 58/60; ships only with its own signing secrets)
  *   - DinoReader.Core / tests/Dino/DinoReader.Tests                    -> dinoreader (its tests; Core also rebuilds dinoapp)
  *   - store books (Slice 158, Slice 157): Core, content/dino/** (every book's text, voices, pictures and translations), the book builder, the upload scripts -> dinostore (dino-store.yml only; never ships an app)
- *   - Slice 239, 265: a change under content/dino/<book>/** (a new, changed or deleted folder; its text, pictures, translations and its Git LFS audio clips) maps to dinostore ONLY: no Dino suite,
+ *   - Slice 239, 265: a change under content/dino/<book>/** (a new, changed or deleted folder; its text, pictures, translations and its audio clips; since Slice 675 this is a diff of an old branch or of the removal itself, a book change is a new content.lock) maps to dinostore ONLY: no Dino suite,
  *     no app, no PR check workflow. There is no starter exception (Slice 261 moves the starters out of the app); a book's rebuilt .dino in the app is under DinoReader.App/** and ships the apps
- *   - Slice 375 B: content/dino/<book>/high-res/** (print-size pictures, Git LFS) -> dinostore only (packed into the store book's high-res package; never an app, never a Dino suite)
+ *   - Slice 375 B: content/dino/<book>/high-res/** (print-size pictures) -> dinostore only (packed into the store book's high-res package; never an app, never a Dino suite)
  *   - Markdown anywhere (IGNORED_PATTERNS, case-sensitive like GitHub's `paths`) -> nothing (ignored before matching), except a book's text (CONTENT_MARKDOWN: content/dino/<stem>/story.md)
  *   - docs and anything else                                      -> nothing
  * `windowsstore` is true only for the Windows group's own paths (a core-only change sets `windows`,
@@ -221,13 +221,13 @@ export const GROUPS = {
             'src/Dino/DinoReader.Core/',
             'src/Shared/Sirous.Reading.Application/', // LineReflow, used by the book builder (Slice 302)
             'content/dino/',
-            'content.lock', // Slice 675 part C3: the pin of the private book store (the books themselves leave content/dino in part D); a new pin is a store-book change, nothing more
+            'content.lock', // Slice 675 part C3: the pin of the private book store (the books are not in this repo since Slice 675 D-removal); a new pin is a store-book change, nothing more
             'tools/dino/DinoReader.BookBuilder/',
             'tools/dino/upload-store-story.ps1',
             '.github/scripts/publish-store-books.mjs',
             '.github/scripts/r2-wrangler.mjs',
         ],
-        // Slice 375 B: the print-size pictures (Git LFS) never enter an app build, but they are packed into the high-res package of a store book, so a change there selects the store upload group.
+        // Slice 375 B: the print-size pictures never enter an app build, but they are packed into the high-res package of a store book, so a change there selects the store upload group.
     },
     dinoreader: {
         include: [DINO_VERSION_CONFIG, 'src/Dino/DinoReader.Core/', 'tests/Dino/DinoReader.Tests/', 'tests/contracts/', 'tools/dino/DinoReader.BookBuilder/', '.github/workflows/dinoreader.yml',
