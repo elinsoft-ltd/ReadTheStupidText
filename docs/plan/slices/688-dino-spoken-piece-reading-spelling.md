@@ -43,7 +43,7 @@
 
 #### From review
 - review read: D:/ReadTheStupidText-worktrees/reviews/s688-high.md findings 6/6 "check-audio passes a stale clip after a `say` is removed from the cast."
-- review read: D:/ReadTheStupidText-worktrees/reviews/s688-medium.md findings 1/1 "a manifest `\"say\":\"\"` is reported stale."
+- review read: D:/ReadTheStupidText-worktrees/reviews/s688-medium.md findings 1/1 "is reported stale."
 - Finding 1 of the high review (a stale `say` the cast no longer has) was fixed in `AudioCoverage.SpokenProblem`: `check-audio` now fails a manifest entry that carries a `say` the cast no longer has; the medium pass confirmed it. No finding skipped.
 - Checks: Python 152 run, 2 fail (the same two fail on `origin/main`); AudioAlignment tests 26 passed; `check-reader-schema` nothing to raise; `check-audio` on all 391 books clean.
 
