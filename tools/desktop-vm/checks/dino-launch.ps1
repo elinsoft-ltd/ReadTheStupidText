@@ -5,7 +5,8 @@ param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 Invoke-Check -ResultFile $ResultFile -Body {
     $pkg = Get-InstalledPackage $PackageName
     $window = { Get-AppWindows 'DinoReader.App' | Select-Object -First 1 }
-    [NativeKeys]::Chord(0x1B)   # closes the Start menu the VM checkpoint was taken with
+    # Closes the Start menu the VM checkpoint was taken with. Not when Dino is already the window in front (dino-onboarding leaves it on the shelf): there Escape opens the app's "Close Dino?" question over the shelf and the next check's gate never opens.
+    if (-not (Test-AppInFront 'DinoReader.App')) { [NativeKeys]::Chord(0x1B) }
     # Slice 325: a WinUI 3 app opens a second process and window on every launch, and dino-onboarding-keys leaves its instance running. Two windows at 0,0 split the checks: UIA answers for one while the mouse presses land on the other (the gate's press-and-hold never started; every log since the key walk shows two pids here, older ones one). Start the app only when none runs.
     # A process that exists but has no window, or is not responding, is a stale or hung instance (not the one dino-onboarding-keys left working): kill it and start fresh.
     $running = @(Get-Process DinoReader.App -ErrorAction SilentlyContinue)
