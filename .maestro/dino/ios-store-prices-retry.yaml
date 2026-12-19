@@ -3,7 +3,7 @@
 # Halves 1 and 2 are one sequence (the app keeps prices it has read, by design: BookPurchases.Keep / BookAccess.KeepPrices, so a second failing round after live prices would never show the message).
 # failprices=7: opening the store makes about 5 reads (two 0.2 s apart, then the schedule's retries at 2, 5 and 15 s), all failing: the one message "Prices couldn't load. Check your internet and try again." shows with Try again, no red note.
 # Try again is tapped ONCE: the remaining failures are answered by the schedule's own quiet retries (any 4 to 7 reads used before the tap works), so the Buy pill ("Buy <title> for <price>") appears with no further tap and the message goes.
-# This flow needs an install with no saved prices (the failing reads must be the first ones), so it runs first in a batch.
+# This flow needs an install with no saved prices (the failing reads must be the first ones). One dinoreader-ios-sim.yml run installs the app once for its whole flow list, so this flow needs its own run (a flow list of one).
 # iOS only: the first launch passes the fake-purchases arguments (no clearState), every later hook goes as openLink on the dino-test:// URL; the price is a bare number (a dollar sign does not survive the URL). dinoreader-ios-sim.yml drops the expect-log lines, so the proof is the text on screen.
 # No flow here cuts the device network: the failures are the pretend store's. The Buy pill is an iOS accessibility element (AutomationProperties.IsInAccessibleTree), its label is "Buy <title> for <price>".
 # expect-log: HOOK test-store ok ok

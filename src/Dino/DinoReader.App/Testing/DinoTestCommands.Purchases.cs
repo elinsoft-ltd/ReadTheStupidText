@@ -16,22 +16,22 @@ internal static partial class DinoTestCommands
 {
 	private const string FakePurchasesName = "fake-purchases";
 	private const string FakeSubscriptionName = "fake-subscription";
-	private const string StateKey = "state";
-	private const string DaysKey = "days";
-	private const string PaidKey = "paid";
-	private const string OwnedKey = "owned";
-	private const string KeptKey = "kept"; // Slice 666: fake-purchases kept=<stem|id>,... records those shelf books as "kept from before"
-	private const string NoRecordsKey = "norecords"; // Slice 667: fake-purchases norecords=1 forgets every shelf unlock record (a book restored from a backup has none) and leaves the kept owned set alone
-	private const string PriceKey = "price";
-	private const string FailPricesKey = "failprices"; // Slice 647: fake-purchases failprices=<n> makes the next n price reads fail with a store error the schedule asks again (4 = the first read and all 3 retries)
-	private const string UnpricedKey = "unpriced"; // Slice 647: fake-purchases unpriced=<stem|id>,... makes the pretend store answer without a price for those sold books (the others keep price=)
-	private const string BuyKey = "buy";
-	private const string OfflineKey = "offline";
-	private const string TrialKey = "trial"; // Slice 397: trial=used makes the pretend store say the account has used the free trial (the plain-price card); fake-subscription takes it too
+	private const string StateKey = PurchasesHookPlan.StateKey;
+	private const string DaysKey = PurchasesHookPlan.DaysKey;
+	private const string PaidKey = PurchasesHookPlan.PaidKey;
+	private const string OwnedKey = PurchasesHookPlan.OwnedKey;
+	private const string KeptKey = PurchasesHookPlan.KeptKey; // Slice 666: fake-purchases kept=<stem|id>,... records those shelf books as "kept from before"
+	private const string NoRecordsKey = PurchasesHookPlan.NoRecordsKey; // Slice 667: fake-purchases norecords=1 forgets every shelf unlock record (a book restored from a backup has none) and leaves the kept owned set alone
+	private const string PriceKey = PurchasesHookPlan.PriceKey;
+	private const string FailPricesKey = PurchasesHookPlan.FailPricesKey; // Slice 647: fake-purchases failprices=<n> makes the next n price reads fail with a store error the schedule asks again (4 = the first read and all 3 retries)
+	private const string UnpricedKey = PurchasesHookPlan.UnpricedKey; // Slice 647: fake-purchases unpriced=<stem|id>,... makes the pretend store answer without a price for those sold books (the others keep price=)
+	private const string BuyKey = PurchasesHookPlan.BuyKey;
+	private const string OfflineKey = PurchasesHookPlan.OfflineKey;
+	private const string TrialKey = PurchasesHookPlan.TrialKey; // Slice 397: trial=used makes the pretend store say the account has used the free trial (the plain-price card); fake-subscription takes it too
 	private const string UsedValue = "used";
-	private const string PlanKey = "plan"; // Slice 397 item 7: fake-subscription plan=yearly|monthly (default monthly) picks which plan the pretend subscription is on, so the state line names the yearly or the monthly one
+	private const string PlanKey = PurchasesHookPlan.PlanKey; // Slice 397 item 7: fake-subscription plan=yearly|monthly (default monthly) picks which plan the pretend subscription is on, so the state line names the yearly or the monthly one
 	private const string YearlyValue = "yearly";
-	private const string EventsKey = "events"; // Slice 601: fake-subscription events=real raises the events of a real StoreKit update (see the hook's summary)
+	private const string EventsKey = PurchasesHookPlan.EventsKey; // Slice 601: fake-subscription events=real raises the events of a real StoreKit update (see the hook's summary)
 	private const string RealValue = "real";
 	private const int WorkerAnswerDelayMilliseconds = 400;
 	private const string OnMode = "on";
