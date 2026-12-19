@@ -39,6 +39,12 @@
   "lines": [
     {
       "speaker": "Hare",
+      "source": "Nobody can ever beat me!",
+      "lang": "fa",
+      "say": "هیچ‌کی نمی‌تونه از من بِبَره!"
+    },
+    {
+      "speaker": "Hare",
       "source": "A race? With me?",
       "direction": "laughing, surprised"
     },
@@ -110,10 +116,14 @@
       "listenSeconds": 394
     },
     "fa": {
-      "version": 6,
-      "hash": "2fa5b30b4897d5fb89a2dc30630dc62d7371fc3ecae55a92df247bc920a4eece",
-      "bytes": 2284826,
-      "listenSeconds": 436
+      "version": 7,
+      "hash": "0cdbedfe8f1b8b5e45daf380f35c3a43737becde32105617a5c037c698f0f023",
+      "bytes": 2282956,
+      "listenSeconds": 436,
+      "schema": {
+        "Schema-version": 1,
+        "Compatibility-Schema-Versions": []
+      }
     },
     "fi": {
       "version": 2,

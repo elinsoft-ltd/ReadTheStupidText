@@ -655,6 +655,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 621 | Feedback loop 2026-12-11-1425: night-driver and device-tooling leftovers | built (all items ticked; item 19 iOS sim run 50086730226 passed) | #1946, #1948, #1971, #1973, #2017, #2121 | | [621](../slices/621-feedback-loop-2026-12-11-1425-leftovers.md) |
 | 660 | Feedback loop 2026-12-16-0039: live-checks early quits, ship briefs, host-idle (15 items) | built 2026-12-16/17: items 1-15 (ClaudeSkills #760, RTST #2104, #2157); ClaudeSkills PR #679 and the first macOS ios-sim run moved to Outstanding work / Watch | #2157 | | [660](../slices/660-feedback-loop-2026-12-16-0039-leftovers.md) |
 | 661 | Desktop test VM: -UpdateOnly refresh stalls in Windows Update round 1 (blocks 493) | done: items 1-3 merged (#2115); the round-1 stall no longer recurs (run 2026-12-17, EXIT 1 on a different fault); live refresh moved to Slice 673 (KB5143579 fails 0x80240022, desktop does not return) | #2115 | | [661](../slices/661-desktop-vm-refresh-update-round-stall.md) |
+| 673 | Desktop test VM: refresh fails on KB5143579 and the desktop does not return | built (items 1-7; refresh run 2026-12-18 ended EXIT 0 with a new `clean`, VM moved to C:) | #2202, #2226, #2241, #2242 | | [673](../slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md) |
 
 ## Batch ordering notes
 

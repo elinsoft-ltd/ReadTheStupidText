@@ -77,6 +77,7 @@ $MergeTimeoutMin = 60
 $StrayPollLimit = 6                    # Wait-CheckpointMerge: polls (15 s each) with the same unmerged disk file and no merge running before it throws
 $script:CleanupIncomplete = $false     # a guest cleanup step timed out: 'clean' is kept but reported as "clean (cleanup incomplete)"
 $script:UpdateWarnings = @()           # -UpdateOnly: problems that did not stop the run, repeated in the final summary
+$script:UpdateRounds = @()             # each update round's failures and installs (Slice 673 item 7b): a failure a later round installs is no problem at the end
 
 # Runs in the guest as SYSTEM (one round): search, then download and install each update on its own so the status moves.
 $GuestUpdateScript = @'
@@ -632,6 +633,42 @@ function Add-UpdateWarning([string] $message) {
     $script:UpdateWarnings += $message
 }
 
+function Get-UpdateKey {
+    # Pure (Slice 673 item 7b). What names one update in a failure ("<title>: <error>") or an install ("<title>"): its KB number when the title has one, else the title.
+    param([string] $Text)
+    $title = ([string] (($Text -split ': ', 2)[0])).Trim()
+    $kb = [regex]::Match($title, 'KB\d+', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if ($kb.Success) { return $kb.Value.ToUpperInvariant() }
+    return $title
+}
+
+function Resolve-UpdateFailures {
+    # Pure (Slice 673 item 7b). Rounds = objects with Round, Failures (strings "<title>: <error>") and Outcomes (strings, "installed <title>" for an install), in order.
+    # A failure that a LATER round installed is Recovered (one entry per update: Key, FailedRound, InstalledRound); every other failure is Remaining, as its own string.
+    param($Rounds)
+    $remaining = @(); $recovered = @()
+    foreach ($round in @($Rounds)) {
+        foreach ($f in @($round.Failures)) {
+            if (-not $f) { continue }
+            $key = Get-UpdateKey $f
+            $later = @(@($Rounds) | Where-Object { $_.Round -gt $round.Round -and (@($_.Outcomes) | Where-Object { $_ -match '^installed\s+(.+)$' -and (Get-UpdateKey $Matches[1]) -eq $key }) } | Sort-Object { $_.Round })
+            if ($later.Count -eq 0) { $remaining += $f; continue }
+            if (-not ($recovered | Where-Object { $_.Key -eq $key })) { $recovered += [pscustomobject]@{ Key = $key; FailedRound = $round.Round; InstalledRound = $later[0].Round } }
+        }
+    }
+    return [pscustomobject]@{ Remaining = $remaining; Recovered = $recovered }
+}
+
+function Write-FinalUpdateProblems {
+    # The end-of-run list: the per-round "update failed" lines already printed at the time stay; here only a failure that was never installed later is a warning (a recovered one is one info line).
+    # Nothing here reaches the exit code or the publish decision: it only prints.
+    param([string] $Label)
+    $result = Resolve-UpdateFailures -Rounds $script:UpdateRounds
+    foreach ($ok in @($result.Recovered)) { Write-Host ("{0} failed on its first try and installed in round {1}" -f $ok.Key, $ok.InstalledRound) }
+    $problems = @($script:UpdateWarnings) + @(@($result.Remaining) | ForEach-Object { "update failed: $_" })
+    foreach ($w in $problems) { if ($w) { Write-Warning "${Label}: $w" } }
+}
+
 function Install-AllUpdates {
     # Install, reboot when required, search again; stops when nothing is left, nothing more installs, or after $MaxUpdateRounds.
     param([pscredential] $Credential)
@@ -649,7 +686,8 @@ function Install-AllUpdates {
         }
         Write-Host ("Updates round {0}: found {1}, installed {2}, failed {3}, reboot required: {4}" -f $round, $r.found, $r.installed, $r.failed, $r.reboot)
         foreach ($o in @($r.outcomes)) { if ($o) { Write-Host "  $o" } }
-        foreach ($f in @($r.failures)) { if ($f) { Add-UpdateWarning "update failed: $f" } }
+        foreach ($f in @($r.failures)) { if ($f) { Write-Warning "update failed: $f" } }   # at the time; the end-of-run list keeps only what no later round installed (Slice 673 item 7b)
+        $script:UpdateRounds += [pscustomobject]@{ Round = $round; Failures = @($r.failures | Where-Object { $_ }); Outcomes = @($r.outcomes | Where-Object { $_ }) }
         if ($r.error) { throw "Windows Update failed in the guest: $($r.error)" }
         if (Test-StuckOnSelfRestarts -Result $r -PreviousWasSynthetic $previousSynthetic) { Add-UpdateWarning "The guest restarted by itself in two rounds in a row and no round finished; stopping at round $round."; return }
         $previousSynthetic = [bool]$r.synthetic
@@ -961,7 +999,12 @@ function Get-DiskChain {
 function Get-ChainBytes {
     # Hyper-V deletes avhdx files as a merge finishes: a file that vanishes mid-read is a constant token (0), never an error.
     for ($try = 1; $try -le 3; $try++) {
-        try { return [long](Get-DiskChain | ForEach-Object { (Get-Item $_ -ErrorAction Stop).Length } | Measure-Object -Sum).Sum }
+        try {
+            # Slice 673 item 7a: Get-DiskChain returns `,$files`, which a pipe passes on as ONE array, so `Get-Item $_` made an array and its .Length was the file COUNT
+            # (2 for base + one child: "0.0 GB"). An assignment unwraps it, and the pipe then walks the files one by one.
+            $chain = Get-DiskChain
+            return [long]($chain | ForEach-Object { (Get-Item $_ -ErrorAction Stop).Length } | Measure-Object -Sum).Sum
+        }
         catch { Start-Sleep -Milliseconds 500 }   # no-fallback: the chain changed while it was read; retried, then 0 below
     }
     return 0   # no-fallback: still unreadable; the callers treat 0 as "unknown" (a constant progress token, or a skipped shrink)
@@ -1485,7 +1528,7 @@ function Invoke-UpdateOnly {
     param([pscredential] $Credential)
     $started = Get-Date
     try { Update-CleanImage -Credential $Credential }
-    finally { foreach ($w in $script:UpdateWarnings) { Write-Warning "Refresh finished with a problem: $w" } }
+    finally { Write-FinalUpdateProblems -Label 'Refresh finished with a problem' }
     $state = Get-DoneState
     Write-LicenseNote -License $script:RefreshInfo.License
     Write-Host ("Done. Checkpoint '{0}' replaced; {1}. Windows: {2}. Windows Update is off. Took {3:N0} minutes." -f $script:CheckpointName, $state, $script:RefreshInfo.Version, ((Get-Date) - $started).TotalMinutes)
@@ -1531,7 +1574,7 @@ try {
     $windowsVersion = Get-GuestWindowsVersion -Credential $credential
     Stop-VmGracefully
     try { Invoke-ShrinkDisk -Credential $credential }
-    finally { foreach ($w in $script:UpdateWarnings) { Write-Warning "Build finished with a problem: $w" } }
+    finally { Write-FinalUpdateProblems -Label 'Build finished with a problem' }
     $doneState = Get-DoneState
     if (-not $IsoPath -and -not $KeepIso) { Remove-Item $iso -Force -ErrorAction SilentlyContinue; Write-Host "Deleted the downloaded ISO ($iso); -KeepIso keeps it." }
     Write-Host "Done. Checkpoint '$($script:CheckpointName)' taken; $doneState. Windows: $windowsVersion. Windows Update is off; evaluation licence runs out in 90 days."

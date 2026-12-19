@@ -206,3 +206,30 @@ Three ideas were drawn on the New Dino covers page:
 - Idea 3: a sunset finish line under the oak; golden flowing title.
 
 **Accepted by the owner 2026-12-11: "Owner, 2026-12-11: picked idea 1 on the New Dino covers page."** Installed as `cover.jpg` (app size, 896x1200), `cover-thumb.jpg` (288x384) and `high-res/cover.jpg` (1792x2400) from ChatGPT's picture through Real-ESRGAN x4plus (then `prepare-story-pictures.ps1 -HighRes`). Ideas 2 and 3 are dropped. The book has no quick package. Starter book: restamped and the starter `.dino` rebuilt.
+
+## Owner's second review redraws (2026-12-18)
+
+Owner's words: page 5 "this should be redrawn! the rabbit is running on the opposite direction"; page 6 "they shold be far away! they are not in this image."; page 7 "should be redrawn like page 6. they should be far away".
+
+Run 1 (pages 5, 6, 7, ChatGPT): nothing drawn. Try 1: `file_upload` refused the upload folder (outside the session's readable folders). Try 2 (upload folder moved into the worktree's `tmp/`): the ChatGPT tab froze (`FAILED ready: page not ready after 120 s`, helper calls timed out at 45 s). No prompt was sent. Pages 5, 6, 7 keep their old pictures; the old files are copied to the working folder's `previous/`. The page 5 prompt and reference sheet are ready (`prompt-5.txt`, `refsheet-5.jpg`).
+
+Run 2 (2026-12-18, ChatGPT, one chat for pages 6 and 7, account name unreadable: `unknown`). Each page passed on the first try (small copy and line-70 overlay checked). High-res copies from Real-ESRGAN x4plus; `high-res/` and `pictures/` re-prepared; book stamped v23.
+- Page 5. Owner: "this should be redrawn! the rabbit is running on the opposite direction". Redrawn so all six animals and the Hare run RIGHT along the path, the Hare ahead at the upper right with the red sweatband. Passed try 1 (later redrawn again in run 3 below).
+- Page 6. Owner: "they shold be far away! they are not in this image." Redrawn with a large Hare at the left beech, a paw over his eyes, and the Tortoise, Squirrel, Hedgehog and Frog as four tiny figures far down the winding path. Passed try 1.
+- Page 7. Owner: "should be redrawn like page 6. they should be far away". Redrawn with the Hare asleep under the same beech and the same four far figures as page 6. Passed try 1 (later redrawn again in run 3 below).
+
+Run 3 (2026-12-18, ChatGPT, redo of pages 5 and 7 after the reviewer's and the owner's notes; account name unreadable: `unknown`; stamped v24). Both passed on the first try (small copy, line-70 overlay, high-res glance clean).
+- Page 5. Reviewer: the Tortoise stood upright on two legs and the three friends were in front of her. Redrawn with the Tortoise on all four legs, low, the Hare still far ahead running right, Squirrel, Hedgehog and Frog walking close behind her, the Owl with a raised wing at the start. A thin line on the path under the Owl reads as the start line. Passed try 1.
+- Page 7. Owner: "the rabbit has 3 ears! it should not be the case". Redrawn with the Hare asleep on his back under the beech with exactly two ears (counted on the small copy and on a full-size crop of his head), four tiny far figures on the path inside the top 68%. Passed try 1.
+
+## Accepted by the user
+
+Owner, 2026-12-18: "the Tortoise and the Hare is approved as well. you can upload it". Accepted pictures (pages 5, 6 and 7 redrawn in the second review):
+
+| Page | File | Size (bytes) | Date |
+|------|------|--------------|------|
+| 5 | `pictures/5.jpg` | 267931 | 2026-12-18 |
+| 6 | `pictures/6.jpg` | 255663 | 2026-12-18 |
+| 7 | `pictures/7.jpg` | 285096 | 2026-12-18 |
+
+Farsi page 1, owner, 2026-12-18: "it is being read as \"bebore\"! but it should be \"bebare\"!" Fixed with the spoken line in `audio-cast.json` (`say`: «هیچ‌کی نمی‌تونه از من بِبَره!»).
