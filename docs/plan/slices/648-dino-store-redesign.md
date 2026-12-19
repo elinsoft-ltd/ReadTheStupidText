@@ -1,7 +1,7 @@
 ### Slice 648 — Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts)
 **Product:** Dino
 
-*In progress (claimed).*
+*In progress: parts A and B are merged; part C (book page) claimed 2026-12-19, draft PR. Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
 
 *Plan-cleanup check 2026-12-15: nothing of this slice is built (no `StoreHome`, `BookPagePlan`, `StoreTheme`, `PreviewPack`, `blurbs` or "Dino Plus" in `src/`, `tools/` or `worker/` on `origin/main`; no PR for it besides the docs PRs #2047, #2054). The start condition is met: Slice 643 is built and merged (#2039, #2056, #2060; row in `slices-done.md`), and the canvas is on `main` (32 files under `docs/design/dino-reader/2026-12-14-store-ideas/`). No wait inside the work. Verdict: keep open, ready to start at part A.*
 
@@ -285,7 +285,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 **C. Book page**
 
-**Touches, part C:** `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/StoreTagBadge.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.Core/BookPagePlan.cs` (new), `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+**Touches, part C:** `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/StoreTagBadge.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.Core/BookPagePlan.cs` (new), `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `src/Dino/DinoReader.App/Testing/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`, `tools/emulator/`, `tools/phone/`
 **Waits for:** A, B
 
 - [ ] **C1.** The book page (boards 2, 6b), phone layout: cover, tag badges, title, "Ages 3–5 · 16 pages · 7 min", the languages line, the buttons (C2), then the blurb, "Inside the book" with the three pictures, "From the same author", "If you like this one" (sizes in *Design*). Pictures that take over 500 ms show a loading state. Tapping a card in the Store opens it; the card's pill no longer buys.
