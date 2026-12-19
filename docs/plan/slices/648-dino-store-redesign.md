@@ -290,7 +290,7 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 - [x] **C1.** The book page (boards 2, 6b), phone layout: cover, tag badges, title, "Ages 3–5 · 16 pages · 7 min", the languages line, the buttons (C2), then the blurb, "Inside the book" with the three pictures, "From the same author", "If you like this one" (sizes in *Design*). Pictures that take over 500 ms show a loading state. Tapping a card in the Store opens it; the card's pill no longer buys.
 - [x] **C2.** The buttons, planned in a pure, unit-tested `BookPagePlan`: not subscribed and paid: "Buy · <price>" and the Dino Plus button ("Every book with Dino Plus · from <price>/month", or without the price when it has not loaded); subscribed: "Get for free" with "Included with your Dino Plus"; free: "Get"; on the shelf: "On the shelf" (a card in the grid shows the pill "On your shelf", `AllBooksNone.dc.html`). The main button carries today's Try again, progress ring and waiting states. ("Listen to 2 pages free" arrives with part E.)
-- [ ] **C3.** Tests: `BookPagePlan` for every combination of free or paid, member or not, on the shelf or not, price loaded or not; the two book rows' rules (same author, shared theme then age, no repeats, hidden when empty). One scripted flow on Android and on iOS: open a book, buy-button and Dino Plus button present, Dino Plus page opens and returns. *Half built (part C): the tests `BookPagePlanTests` and the Android flow `.maestro/dino/store-book-page.yaml` are done and PASSED on the emulator; the iOS flow has not run (it runs on the iOS simulator after the push), so this box stays unticked.*
+- [x] **C3.** Tests: `BookPagePlan` for every combination of free or paid, member or not, on the shelf or not, price loaded or not; the two book rows' rules (same author, shared theme then age, no repeats, hidden when empty). One scripted flow on Android and on iOS: open a book, buy-button and Dino Plus button present, Dino Plus page opens and returns. *`BookPagePlanTests` green; `.maestro/dino/store-book-page.yaml` PASSED on the Android emulator and the iPhone simulator.*
 
 *Built (part C):* the book page (`Store/StorePage.BookPage.cs`, `Store/BookPageText.cs`, `Store/InsidePicture.cs`, `Store/StoreRow.Pill.cs`), the pure `BookPagePlan` (`DinoReader.Core/BookPagePlan.cs`), the book-page strings in every language (`Resources/Strings/Features/BookPage.<lang>.resx`, `AppResources.BookPage.cs`), the inside-picture fetch in `StoreClient.cs`, the tests `BookPagePlanTests` and `PriceRetryEndTests`, and the flow `store-book-page.yaml` (new). Thirteen existing flows (`paid-books`, `store-get-gate`, `store-not-for-sale`, `store-payment-required`, `store-prices-retry`, `store-restore`, `store-server-errors`, `subscription`, `dino-redesign-store-settings` and the iOS twins `ios-store-payment-required`, `ios-store-prices-retry`, `ios-store-server-errors`, `ios-store-settings-restore`) now open the book page to buy, because a card in the list only opens it.
 
@@ -298,11 +298,12 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 *Device results (part C), Android emulator, upright, Debug build, 2026-12-19:* `store-book-page` PASS (75 s) and `subscription` PASS (348 s) on the final code. `store-prices-retry`, `store-get-gate`, `paid-books`, `store-payment-required`, `store-server-errors`, `store-not-for-sale` and `store-restore` PASS on the code before the last layout corrections. `dino-redesign-store-settings` FAILS at the LockChip held sideways; it fails the same on main without part C (Slice 690). Pictures: `D:/ReadTheStupidText-worktrees/reviews/s648c-shots4/` (outside the repo).
 
+*Device results (part C), iPhone simulator, one fresh simulator per flow, 2026-12-19:* `store-book-page` PASS (run 50523112400), `ios-store-payment-required` PASS (50523135780), `ios-store-settings-restore` PASS (50523183694), `ios-store-server-errors` PASS (50523159650) and `ios-store-prices-retry` PASS (50523206455). The last two passed on a second attempt with the same code: on the first, the test tool did not see the Continue button that was on screen, and an "Open in Dino?" box stayed over the shelf. An earlier run of all five on one simulator (50516580753) failed on an empty shelf: the first real store read hides every book the live list sells, and `store-book-page` had marked the two free ones as sold; on iOS it now sells only Three Little Pigs. Each of these flows needs its own run.
+
 *From review (part C):* see `## Review` below. All important findings are fixed.
 
 #### Not yet verified (part C)
 
-- [cloud] The iOS flows `ios-store-payment-required`, `ios-store-server-errors`, `ios-store-settings-restore`, `ios-store-prices-retry` and the iOS run of `store-book-page` were not run (no Mac); they run on the iOS simulator after the push.
 - [cloud] The Windows look of the book page (desktop VM) was not seen.
 - [phone] A real store price on the book page and the Dino Plus button's "from <price>/month" (the emulator uses test prices).
 
@@ -322,6 +323,9 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 - .maestro/dino/subscription.yaml:214 The pre-purchase scroll matches the bare text '\$0\.99', which may not match on iOS (reviews/s648c-check3.md #2)
 - src/Dino/DinoReader.App/Testing/TestStore.cs:258 File.Create rewrites the cached cover on every list call; overlapping list calls could hit a sharing violation (reviews/s648c-check4.md #2)
 - src/Dino/DinoReader.App/Testing/TestStore.cs:255 The cached cover always uses the fixed TestCoverExtension (reviews/s648c-check4.md #3)
+- .maestro/dino/store-book-page.yaml:7 The expected log line `paid=2` is false on iOS, where it is `paid=1`; the iOS marker check only warns (reviews/s648c-check6.md #1)
+- .maestro/dino/store-book-page.yaml:110 The Buy match no longer pins the "·" between "Buy" and the price (reviews/s648c-check6.md #2)
+- .maestro/dino/store-book-page.yaml:73 The shelf wait accepts either free book on both platforms (reviews/s648c-check6.md #3)
 
 **D. Store home, All books and filters**
 
@@ -397,7 +401,7 @@ Part A findings files (outside the repo): `reviews/s648a-high.md`, `reviews/s648
 - Skipped #1 (`reviews/648b-medium.md`): "Restore or redeem holds the price read for the whole retry window" - small, listed in part B's small findings, not fixed in this PR (reason not recorded by the fixer).
 - Skipped #2 (`reviews/648b-medium.md`): "if the Store tab disappears before the dispatch runs" - small, listed in part B's small findings, not fixed in this PR (reason not recorded by the fixer).
 - Skipped #3 (`reviews/648b-medium.md`): "does not reset _monthlyShownCounted/_yearlyShownCounted" - small; the reviewer wrote "Probably intended; confirm"; listed, not fixed.
-- Part C review files (outside the repo): `reviews/s648c-high.md`, `reviews/s648c-check.md`, `reviews/s648c-high2.md`, `reviews/s648c-check2.md`, `reviews/s648c-check3.md`, `reviews/s648c-check4.md`, `reviews/s648c-check5.md` (the one-space correction, no findings). Every important finding is fixed; the small ones below are listed in part C's small findings and not fixed.
+- Part C review files (outside the repo): `reviews/s648c-high.md`, `reviews/s648c-check.md`, `reviews/s648c-high2.md`, `reviews/s648c-check2.md`, `reviews/s648c-check3.md`, `reviews/s648c-check4.md`, `reviews/s648c-check5.md` (the one-space correction, no findings), `reviews/s648c-check6.md` (the iOS fix of `store-book-page.yaml`, no important findings). Every important finding is fixed; the small ones below are listed in part C's small findings and not fixed.
 - review read: `reviews/s648c-high.md` findings 8/8 "The Dino Plus button has no accessible name" - 1 to 4 and 6 fixed (its Outcome section; #3 and #6 are the accessible name of the Dino Plus button and the card); 5, 7, 8 skipped (below).
 - Skipped #5 (`reviews/s648c-high.md`): "The book page's Back chevron is not mirrored" - small, same open item as part B's Back and RTL glyph; reason not recorded by the fixer.
 - Skipped #7 (`reviews/s648c-high.md`): "reports up to three fallbacks" - small; reason not recorded by the fixer.
