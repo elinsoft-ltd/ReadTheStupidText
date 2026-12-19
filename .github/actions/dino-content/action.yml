@@ -1,0 +1,114 @@
+name: Dino content
+description: >
+  Slice 675 part C: puts the Dino book files a job needs into content/dino. While content/dino is tracked by git it runs today's
+  Git LFS pull with the same include patterns; when it is not tracked it pulls from the private content store's bucket
+  (content.mjs pull --from-bucket, read-only key, no git access to the private repo). Part D's removal of the folder switches
+  every caller at once.
+
+inputs:
+  include:
+    description: >
+      Newline-separated include patterns in the old LFS form (content/dino/*/audio/*/manifest.json). They go unchanged to
+      `git lfs pull --include` (joined with commas) and to `content.mjs pull --from-bucket --include`.
+    required: true
+  plain-binaries:
+    description: >
+      Bucket route only. Today only audio/** and high-res/** are Git LFS files; the pictures, covers, characters, inside and quick
+      files are ordinary git files, so a checkout holds their real bytes and BookHash hashes them. The bucket route therefore places
+      those for real too (every file but audio and high-res) and writes pointer stubs for audio and high-res only. Set to false for a
+      job that reads text only (then `include` must still name one small file, e.g. content/dino/*/cover-thumb.jpg).
+    required: false
+    default: 'true'
+  only-route:
+    description: "lfs or bucket: do nothing on the other route (empty: both routes run)."
+    required: false
+    default: ''
+  r2-account-id:
+    description: The DINO_CONTENT_R2_ACCOUNT_ID secret (the bucket route only).
+    required: false
+    default: ''
+  r2-read-access-key-id:
+    description: The DINO_CONTENT_R2_READ_ACCESS_KEY_ID secret (the bucket route only).
+    required: false
+    default: ''
+  r2-read-secret-access-key:
+    description: The DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY secret (the bucket route only).
+    required: false
+    default: ''
+
+outputs:
+  route:
+    description: "lfs (content/dino is tracked) or bucket (it is not)."
+    value: ${{ steps.route.outputs.route }}
+
+runs:
+  using: composite
+  steps:
+    # The route is read from git, never from an input: a tracked folder is always the LFS route, so part C changes nothing that ships.
+    - name: Pick the route
+      id: route
+      shell: bash
+      env:
+        ONLY_ROUTE: ${{ inputs.only-route }}
+      run: |
+        if [ -n "$(git ls-files -- content/dino | head -n 1)" ]; then route=lfs; else route=bucket; fi
+        echo "route=$route" >> "$GITHUB_OUTPUT"
+        if [ -z "$ONLY_ROUTE" ] || [ "$ONLY_ROUTE" = "$route" ]; then run=true; else run=false; fi
+        echo "run=$run" >> "$GITHUB_OUTPUT"
+        echo "dino-content: route=$route run=$run"
+
+    - name: Pull the files from Git LFS
+      if: steps.route.outputs.route == 'lfs' && steps.route.outputs.run == 'true'
+      shell: bash
+      env:
+        INCLUDE: ${{ inputs.include }}
+      run: |
+        git lfs install --local
+        joined="$(printf '%s\n' "$INCLUDE" | sed '/^[[:space:]]*$/d' | paste -sd, -)"
+        git lfs pull --include "$joined" --exclude ""
+
+    # Secrets are not given to a pull request from a fork, so the bucket route cannot work there.
+    - name: Stop on a fork pull request
+      if: steps.route.outputs.route == 'bucket' && steps.route.outputs.run == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
+      shell: bash
+      run: |
+        echo "::error::The book files come from the private content store, whose read key is not given to a pull request from a fork. Run this check from a branch of the main repository."
+        exit 1
+
+    - name: Set up Node
+      if: steps.route.outputs.route == 'bucket' && steps.route.outputs.run == 'true'
+      uses: actions/setup-node@v7
+      with:
+        node-version: 26
+
+    # No Actions cache here: a cache of a public repo can be read by a pull request from a fork, and R2 downloads are free.
+    - name: Pull the files from the content store bucket
+      if: steps.route.outputs.route == 'bucket' && steps.route.outputs.run == 'true'
+      shell: bash
+      env:
+        INCLUDE: ${{ inputs.include }}
+        PLAIN_BINARIES: ${{ inputs.plain-binaries }}
+        DINO_CONTENT_R2_ACCOUNT_ID: ${{ inputs.r2-account-id }}
+        DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ inputs.r2-read-access-key-id }}
+        DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ inputs.r2-read-secret-access-key }}
+      run: |
+        if [ -z "$DINO_CONTENT_R2_READ_ACCESS_KEY_ID" ] || [ -z "$DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY" ] || [ -z "$DINO_CONTENT_R2_ACCOUNT_ID" ]; then
+          echo "::error::The content store read key is not available to this run (the DINO_CONTENT_R2_READ_* and DINO_CONTENT_R2_ACCOUNT_ID secrets)."
+          exit 1
+        fi
+        (cd tools/dino/content && npm ci --ignore-scripts --no-audit --no-fund)
+        args=()
+        while IFS= read -r pattern; do
+          [ -n "${pattern//[[:space:]]/}" ] && args+=(--include "$pattern")
+        done <<< "$INCLUDE"
+        if [ "$PLAIN_BINARIES" = true ]; then
+          # Everything a checkout holds as real bytes today: the files in a book's root and its pictures, characters, inside and quick folders.
+          for pattern in 'content/dino/*/*' 'content/dino/*/pictures/**' 'content/dino/*/characters/**' 'content/dino/*/inside/**' 'content/dino/*/quick/**'; do
+            args+=(--include "$pattern")
+          done
+        fi
+        if [ "${#args[@]}" -eq 0 ]; then
+          echo "::error::No include pattern: an empty list would pull every file of every book."
+          exit 1
+        fi
+        node tools/dino/content/content.mjs pull --from-bucket --dir content/dino "${args[@]}"

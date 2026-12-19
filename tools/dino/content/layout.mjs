@@ -28,6 +28,9 @@ export const EnvName = {
     AccessKeyId: 'DINO_CONTENT_R2_ACCESS_KEY_ID',
     SecretAccessKey: 'DINO_CONTENT_R2_SECRET_ACCESS_KEY',
     AccountId: 'DINO_CONTENT_R2_ACCOUNT_ID',
+    /** The read-only key pair of the Actions secrets; `pull`, `verify` and `changed` fall back to it (Slice 675 part C). */
+    ReadAccessKeyId: 'DINO_CONTENT_R2_READ_ACCESS_KEY_ID',
+    ReadSecretAccessKey: 'DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY',
 };
 
 export function sha256Hex(buffer) {
@@ -85,7 +88,15 @@ export function parseLfsPointer(buffer) {
     return { oid: assertSha256(oid.slice(LFS_OID_PREFIX.length).trim()), size: Number(size.slice(LFS_SIZE_PREFIX.length)) };
 }
 
-function compareOrdinal(a, b) {
+/**
+ * The exact bytes Git LFS writes for a file it did not download: version, oid and size lines, LF, a final newline.
+ * `parseLfsPointer` reads them back.
+ */
+export function buildLfsPointer(sha256, size) {
+    return Buffer.from(`${LFS_POINTER_HEADER}\n${LFS_OID_PREFIX}${assertSha256(sha256)}\n${LFS_SIZE_PREFIX}${size}\n`);
+}
+
+export function compareOrdinal(a, b) {
     return a < b ? -1 : a > b ? 1 : 0;
 }
 

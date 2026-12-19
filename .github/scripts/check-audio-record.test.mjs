@@ -1,7 +1,67 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { describe, diffArgs, missingRecords } from './check-audio-record.mjs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { LockUnreadableError, describe, diffArgs, missingRecords, readMovedPaths, withLockPaths } from './check-audio-record.mjs';
+
+// Slice 675 part C3: a content.lock change stands for the paths it moved.
+test('content.lock is replaced by the clip paths it moved, so a missing track and record are found', () => {
+    const moved = [{ status: 'added', path: 'content/dino/b1/audio/fa/c1.m4a' }, { status: 'deleted', path: 'content/dino/b1/audio/fa/old.m4a' }];
+    const changed = withLockPaths(['content.lock'], () => moved);
+    assert.deepEqual(changed, ['content/dino/b1/audio/fa/c1.m4a']);
+    assert.equal(missingRecords(changed).length, 1);
+});
+
+test('content.lock with no earlier index (null) leaves nothing to compare, and a change without the lock is untouched', () => {
+    assert.deepEqual(withLockPaths(['content.lock', 'src/a.cs'], () => null), ['src/a.cs']);
+    const files = ['content/dino/b1/story.md'];
+    assert.equal(withLockPaths(files, () => { throw new Error('must not read'); }), files);
+});
+
+// Slice 675 part C review #3: a failure to read the moved paths must not pass as "nothing changed".
+test('readMovedPaths: exit 3 is the first pin (null), exit 0 is parsed, every other exit (no key, store down, crash, no process) throws', () => {
+    const run = (status, stdout = '') => () => ({ status, stdout });
+    assert.equal(readMovedPaths('base', run(3)), null);
+    assert.deepEqual(readMovedPaths('base', run(0, 'added\tcontent/dino/b1/audio/fa/c1.m4a\n')), [{ status: 'added', path: 'content/dino/b1/audio/fa/c1.m4a' }]);
+    for (const status of [1, 2, 137, null]) {
+        assert.throws(() => readMovedPaths('base', run(status)), (error) => error instanceof LockUnreadableError && error.message.includes(`exited ${status}`));
+    }
+});
+
+test('a pin change whose paths cannot be read fails the check (exit 1 with the reason) instead of passing', () => {
+    const script = fileURLToPath(new URL('./check-audio-record.mjs', import.meta.url));
+    const repo = mkdtempSync(join(tmpdir(), 'car-'));
+    try {
+        const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' } });
+        git('init', '-q', '-b', 'main');
+        writeFileSync(join(repo, 'content.lock'), 'a'.repeat(40) + '\n');
+        git('add', '-A');
+        git('commit', '-q', '-m', 'base');
+        const base = git('rev-parse', 'HEAD').trim();
+        writeFileSync(join(repo, 'content.lock'), 'b'.repeat(40) + '\n' + 'c'.repeat(64) + '\n');
+        git('commit', '-q', '-a', '-m', 'pin');
+        const env = { ...process.env, DINO_CONTENT_R2_ACCOUNT_ID: '', DINO_CONTENT_R2_READ_ACCESS_KEY_ID: '', DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: '' };
+        // The base lock has one line (the first pin): nothing to compare, the check passes with a notice.
+        const first = spawnSync(process.execPath, [script, base, 'HEAD'], { cwd: repo, encoding: 'utf8', env });
+        assert.equal(first.status, 0, first.stderr);
+        assert.match(first.stdout, /no earlier two-line lock/);
+        // The base lock has two lines and the key is missing: the paths cannot be read, so the check fails.
+        git('commit', '-q', '--allow-empty', '-m', 'second pin base');
+        const second = git('rev-parse', 'HEAD').trim();
+        writeFileSync(join(repo, 'content.lock'), 'd'.repeat(40) + '\n' + 'e'.repeat(64) + '\n');
+        git('commit', '-q', '-a', '-m', 'pin 2');
+        const failed = spawnSync(process.execPath, [script, second, 'HEAD'], { cwd: repo, encoding: 'utf8', env });
+        assert.equal(failed.status, 1);
+        assert.match(failed.stderr, /::error::content\.lock changed but the clip paths it moved could not be read/);
+    } finally {
+        rmSync(repo, { recursive: true, force: true });
+    }
+});
 
 test('Slice 546: deleted files are not counted, so removing an orphan clip needs no new track', () => {
     const args = diffArgs('base', 'HEAD');
