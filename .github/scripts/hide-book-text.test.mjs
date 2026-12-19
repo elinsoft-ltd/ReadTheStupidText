@@ -58,6 +58,7 @@ test('every message BookBuilder prints without text passes unchanged', () => {
     const lines = [
         'ali-baba fa: no audio pack: audio/fa/manifest.json is missing',
         'ali-baba fa: the manifest is a Git LFS pointer: run git lfs pull --include "content/dino/*/audio/*/manifest.json" --exclude "" first',
+        'ali-baba fa: the manifest is a pointer, not the file: run node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/*/audio/*/manifest.json" first',
         'ali-baba fa: 2 position(s) have more than one manifest entry (first: 3, 4); an orphan or conflicting clip',
         'ali-baba fa: 2 clip file(s) the manifest names are missing (first: 0001.m4a, (an entry with no clip name))',
         'ali-baba fa: 1 clip file(s) are empty (zero length) (first: 0002.m4a)',

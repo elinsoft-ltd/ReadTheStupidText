@@ -70,7 +70,8 @@ public sealed class HighResPackTests : IDisposable
         File.WriteAllText(Path.Combine(HighResPack.FolderOf(book), "2.jpg"), PointerOf(PrintPicture));
 
         Assert.True(HighResPack.Find(book)!.HasPointers);
-        Assert.Contains("tiny has a complete high-res/ folder but its pictures are Git LFS pointers", HighResPack.UnpulledProblem(book));
+        Assert.Contains("tiny has a complete high-res/ folder but its pictures are pointers, not the files", HighResPack.UnpulledProblem(book));
+        Assert.Contains("content.mjs pull --dir content/dino --include \"content/dino/tiny/high-res/**\"", HighResPack.UnpulledProblem(book));
 
         BookFolder starter = TinyBook(BookKind.Starter); // Slice 422: the kind never decides picture size
         WriteHighRes(starter, "1.jpg", "2.jpg");

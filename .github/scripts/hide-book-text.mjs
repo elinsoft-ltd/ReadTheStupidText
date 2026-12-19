@@ -30,6 +30,7 @@ const REST = '[^\\n]*';
 const KEEP = [
     new RegExp(`^no audio pack: audio/${LANG}/manifest\\.json is missing$`),
     /^the manifest is a Git LFS pointer: run git lfs pull --include "content\/dino\/\*\/audio\/\*\/manifest\.json" --exclude "" first$/,
+    /^the manifest is a pointer, not the file: run node tools\/dino\/content\/content\.mjs pull --dir content\/dino --include "content\/dino\/\*\/audio\/\*\/manifest\.json" first$/, // Slice 675 part D wording
     /^audio-cast\.json has no audioPacks record for this language: run build-audio$/,
     /^audio-cast\.json lists no listening track length for this language: run build-audio, then build-listen$/,
     new RegExp(`^the listening track audio/${LANG}/listen-${LANG}-v\\d+\\.m4a is (?:missing|empty): run build-listen on the PC and commit it$`),

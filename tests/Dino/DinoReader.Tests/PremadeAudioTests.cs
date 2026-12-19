@@ -258,7 +258,7 @@ public class PremadeAudioTests
     public async Task EveryMidBookStart_OfAFarsiRead_FindsItsClipsByPlace(string stem)
     {
         string manifest = Path.Combine(DinoReader.BookBuilder.Books.Folder(stem).Dir, "audio", "fa", PremadeAudio.ManifestFile);
-        Assert.SkipWhen(DinoReader.BookBuilder.AudioPacks.IsLfsPointer(manifest), "The manifest is a Git LFS pointer: git lfs pull --include \"content/dino/*/audio/fa/manifest.json\" --exclude \"\"");
+        Assert.SkipWhen(DinoReader.BookBuilder.AudioPacks.IsLfsPointer(manifest), $"The manifest is a pointer: {DinoReader.BookBuilder.ContentHints.Pull("content/dino/*/audio/fa/manifest.json")}");
         Story story = DinoReader.BookBuilder.StoreBuilder.Build(DinoReader.BookBuilder.Books.SpecOf(stem));
         PremadeAudio audio = PremadeAudio.Parse(File.ReadAllText(manifest));
         IReadOnlyList<SplitSegment> whole = await FarsiPiecesAsync(story, 0);
@@ -286,7 +286,7 @@ public class PremadeAudioTests
     public async Task EveryMidBookStart_OfAJapaneseOrChineseRead_FindsItsClipsByPlace(string stem, string language)
     {
         string manifest = Path.Combine(DinoReader.BookBuilder.Books.Folder(stem).Dir, "audio", language, PremadeAudio.ManifestFile);
-        Assert.SkipWhen(!File.Exists(manifest) || DinoReader.BookBuilder.AudioPacks.IsLfsPointer(manifest), $"No manifest, or a Git LFS pointer: git lfs pull --include \"content/dino/*/audio/{language}/manifest.json\" --exclude \"\"");
+        Assert.SkipWhen(!File.Exists(manifest) || DinoReader.BookBuilder.AudioPacks.IsLfsPointer(manifest), $"No manifest, or a pointer: {DinoReader.BookBuilder.ContentHints.Pull($"content/dino/*/audio/{language}/manifest.json")}");
         Story story = DinoReader.BookBuilder.StoreBuilder.Build(DinoReader.BookBuilder.Books.SpecOf(stem));
         string json = File.ReadAllText(manifest);
         PremadeAudio audio = PremadeAudio.Parse(json);
@@ -310,16 +310,14 @@ public class PremadeAudioTests
     }
 
     public static IEnumerable<TheoryDataRow<string, string>> CjkBooks() =>
-        new[] { "ja", "zh" }.SelectMany(language => Directory.GetDirectories(Path.Combine(RepoRoot(), "content", "dino"))
+        new[] { "ja", "zh" }.SelectMany(language => Directory.GetDirectories(DinoReader.BookBuilder.Books.RequireContentRoot())
             .Where(dir => Path.GetFileName(dir) != "good-enough") // not a store book: StoreBuilder cannot build it (1 page, 11 pictures)
             .Select(dir => new TheoryDataRow<string, string>(Path.GetFileName(dir), language))
             .Where(row => File.Exists(Path.Combine(RepoRoot(), "content", "dino", row.Data.Item1, "audio", language, PremadeAudio.ManifestFile))));
 
     private static string RepoRoot()
     {
-        string dir = AppContext.BaseDirectory;
-        while (!Directory.Exists(Path.Combine(dir, "content", "dino"))) dir = Path.GetDirectoryName(dir)!;
-        return dir;
+        return DinoReader.BookBuilder.Books.RepoRoot();
     }
 
     private static string Escaped(string text) => text.Replace("\r", "\\r").Replace("\n", "\\n");

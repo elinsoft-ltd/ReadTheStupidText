@@ -74,7 +74,7 @@ internal static class ListenTrackFiles
 
         if (AudioPacks.IsLfsPointer(manifest))
         {
-            Console.WriteLine($"WARNING: {book.Stem} {language} skipped: its clips are Git LFS pointers (git lfs pull --include \"content/dino/{book.Stem}/audio/**\" --exclude \"\").");
+            Console.WriteLine($"WARNING: {book.Stem} {language} skipped: its clips are pointers, not the files ({ContentHints.Pull($"content/dino/{book.Stem}/audio/**")}).");
             return false;
         }
 
@@ -171,7 +171,7 @@ internal static class ListenTrackFiles
         }
     }
 
-    /// <summary><c>stage-listen &lt;stem&gt; --lang &lt;code&gt;[,&lt;code&gt;...] [--clips &lt;folder&gt;] [--out &lt;folder&gt;]</c>: copies each language's committed track (after <c>git lfs pull</c> of it) into
+    /// <summary><c>stage-listen &lt;stem&gt; --lang &lt;code&gt;[,&lt;code&gt;...] [--clips &lt;folder&gt;] [--out &lt;folder&gt;]</c>: copies each language's committed track (after <c>content.mjs pull</c> of it) into
     /// <c>artifacts/store/&lt;id&gt;/</c> for the publish step. No ffmpeg. A track that is missing, an LFS pointer, or recorded with no length fails that language; the exit code is 1 when any failed.</summary>
     public static int Stage(string stem, string languages, string? clipsFolder, string? storeFolder = null)
     {
@@ -217,7 +217,7 @@ internal static class ListenTrackFiles
         string source = Path.Combine(clips, name);
         if (!(record.ListenSeconds > 0) || !File.Exists(source) || AudioPacks.IsLfsPointer(source))
         {
-            throw new InvalidOperationException($"{source} is not a committed, pulled listening track (expected the file {name}, i.e. content/dino/<book>/audio/{language}/listen-{language}-v*.m4a; record length {record.ListenSeconds?.ToString() ?? "none"}); build it on the PC with build-listen, commit it and git lfs pull it.");
+            throw new InvalidOperationException($"{source} is not a committed, pulled listening track (expected the file {name}, i.e. content/dino/<book>/audio/{language}/listen-{language}-v*.m4a; record length {record.ListenSeconds?.ToString() ?? "none"}); build it on the PC with build-listen, push it with the book, and pull it ({ContentHints.PullCommand}).");
         }
 
         Directory.CreateDirectory(targetFolder);

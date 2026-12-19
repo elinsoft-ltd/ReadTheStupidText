@@ -38,7 +38,7 @@ internal static class FrozenReader
         string manifest = Path.Combine(clipsFolder, AudioPacks.ManifestFile);
         if (!File.Exists(manifest) || AudioPacks.IsLfsPointer(manifest))
         {
-            throw new InvalidOperationException($"{manifest} is not pulled: run git lfs pull --include \"content/dino/{stem}/audio/**\" --exclude \"\" first.");
+            throw new InvalidOperationException($"{manifest} is not pulled: run {ContentHints.Pull($"content/dino/{stem}/audio/**")} first.");
         }
 
         string source = Build(commit);

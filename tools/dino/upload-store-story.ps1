@@ -18,13 +18,13 @@ $ErrorActionPreference = 'Stop'
 if ($Id -notmatch '^[0-9a-f]{32}$') { throw "Not a story id: $Id" }
 
 # Slice 277: a book reaches the store only with complete audio (a pack in every language, a clip for every sentence). The check names the book, language and first missing sentences; a gap uploads nothing.
-# Needs the manifests from Git LFS: git lfs pull --include "content/dino/*/audio/*/manifest.json" --exclude ""
+# Needs the manifests: node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/*/audio/*/manifest.json"
 $stem = Get-ChildItem -Path (Join-Path $PSScriptRoot '..' '..' 'content' 'dino') -Directory | Where-Object { (Test-Path (Join-Path $_.FullName 'book.json')) -and ((Get-Content -Raw (Join-Path $_.FullName 'book.json') | ConvertFrom-Json).id -eq $Id) } | Select-Object -First 1 -ExpandProperty Name
 if (-not $stem) { throw "No content/dino book has the id $Id; refusing to upload a story whose audio cannot be checked." }
 $bookDir = Join-Path $PSScriptRoot '..' '..' 'content' 'dino' $stem
-# A manifest that is still a Git LFS pointer would make the check throw with no hint; say what to run.
+# A manifest that is still a pointer would make the check throw with no hint; say what to run.
 $pointers = Get-ChildItem -Path (Join-Path $bookDir 'audio') -Recurse -Filter 'manifest.json' -ErrorAction SilentlyContinue | Where-Object { (Get-Content -TotalCount 1 $_.FullName) -like 'version https://git-lfs*' }
-if ($pointers) { throw "The audio manifests of $stem are Git LFS pointers; run: git lfs pull --include `"content/dino/$stem/audio/*/manifest.json`" --exclude `"`" and try again." }
+if ($pointers) { throw "The audio manifests of $stem are pointers, not the files; run: node tools/dino/content/content.mjs pull --dir content/dino --include `"content/dino/$stem/audio/*/manifest.json`" and try again." }
 & dotnet run --project (Join-Path $PSScriptRoot 'DinoReader.BookBuilder') --configuration Release -- check-audio $stem
 if ($LASTEXITCODE -ne 0) { throw "The audio of $stem is incomplete (see the lines above); nothing was uploaded." }
 if ($CheckOnly) { Write-Host "Audio of $stem is complete; -CheckOnly, nothing uploaded."; return }

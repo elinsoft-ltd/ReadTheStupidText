@@ -21,7 +21,7 @@ internal static class QuickPack
     /// <summary>The quick pictures when the folder holds every one the book needs as real files, else null.</summary>
     public static HighResFiles? Find(BookFolder book) => FindSet(book) is { HasPointers: false } files ? files : null;
 
-    /// <summary>The complete quick set whether its files are real or Git LFS pointers (the hash names it by LFS oid either way, so a run with or without <c>git lfs pull</c> gets one hash); null when incomplete.</summary>
+    /// <summary>The complete quick set whether its files are real or Git LFS pointers (the hash names it by LFS oid either way, so a run with the real files, with pointers or with the stubs <c>content.mjs pull --from-bucket</c> writes gets one hash); null when incomplete.</summary>
     public static HighResFiles? FindSet(BookFolder book)
     {
         IReadOnlyList<string> pages = StarterBuilder.PictureFilesIn(book.PicturesPath);

@@ -34,15 +34,17 @@ downloads none of them: `.lfsconfig` sets `lfs.fetchexclude` for `content/dino/*
 they are rebuilt from the clips and live in R2.
 
 ```bash
-git lfs pull --include "content/dino/<book>/audio/**" --exclude ""   # one book (add /<language>/ to take one language); --exclude "" overrides .lfsconfig
+node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/<book>/audio/**"   # one book (add /<language>/ to take one language); --include is repeatable
 ```
+
+*Slice 675 part D:* the clips are files of the private content store, fetched into `content/dino` by `content.mjs pull` (the text above about Git LFS describes the folder while this repo still tracks it; `pull` refuses a tracked folder and its message then names `git lfs pull`). Once the folder is a pull, a render's changed clips go up with `node tools/dino/content/content.mjs push --dir content/dino`, not `git add`.
 
 Fetch a book's clips before rendering or packing it: the generator treats a pointer file as an existing clip (so it would skip it) and `build-audio` refuses one. `git lfs ls-files` shows which clips are
 downloaded (`*`) and which are pointers (`-`). After a render, commit the changed clips (`git add content/dino/<book>/audio`; the filter stores them in LFS) and the book's `audio-cast.json` (its `audioPacks`
 record, updated by `build-audio`). **Then build the listening track on this PC (Slice 409):** `dotnet run --project tools/dino/DinoReader.BookBuilder -- build-listen-all <book>` runs `build-audio` and `build-listen` for every language that has a manifest (ffmpeg and ffprobe on the PATH, or `$FFMPEG`/`$FFPROBE`; about 1.5 to 4 minutes a book) and writes `audio/<lang>/listen-<lang>-v<n>.m4a` beside the clips (n is the pack version in `audio-cast.json`; an older track of the language is deleted; `build-listen` refuses clips that no longer match the pack record); commit the tracks (LFS) with the clips and `audio-cast.json`, which now holds each language's `listenSeconds`. `check-audio` fails a language whose track is missing, empty, of another pack version or older than its clips. `dino-store.yml` does the rest on merge and installs no ffmpeg: it fetches only the books whose pack the live store lacks, builds those packs, stages the committed tracks of any pack or track the live store lacks and uploads them with the book. The working files
 (`batch-state.json`, `variants/`, kept `.wav`, `manifest.json.bak`) are git-ignored; the lock and `usage.json` stay in `artifacts/premade-audio`.
 
-**Check the manifests against the app (Slice 272):** `dotnet run --project tools/dino/DinoReader.BookBuilder -- check-audio [<book>...]` compares every `audio/<lang>/manifest.json` with the sentences the app reads now, position by position, and fails naming the book, language and first bad position (CI runs it on pull requests that touch Core, `StoryVoicing.cs`, the BookBuilder or `content/dino/**`, and in `dino-store.yml` before any pack is built). Fetch the manifests first: `git lfs pull --include "content/dino/*/audio/*/manifest.json" --exclude ""`. After a change that moves the count, re-run `generate.py` on the new dump (all clips present sends 0 requests and re-indexes the manifest) and `build-audio`.
+**Check the manifests against the app (Slice 272):** `dotnet run --project tools/dino/DinoReader.BookBuilder -- check-audio [<book>...]` compares every `audio/<lang>/manifest.json` with the sentences the app reads now, position by position, and fails naming the book, language and first bad position (CI runs it on pull requests that touch Core, `StoryVoicing.cs`, the BookBuilder or `content/dino/**`, and in `dino-store.yml` before any pack is built). Fetch the manifests first: `node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/*/audio/*/manifest.json"`. After a change that moves the count, re-run `generate.py` on the new dump (all clips present sends 0 requests and re-indexes the manifest) and `build-audio`.
 
 ## Cast: `content/dino/<book>/audio-cast.json`
 
@@ -135,7 +137,7 @@ python tools/dino/premade-audio/generate.py --sentences tmp/pigs-fa.json --batch
     ```bash
     git worktree add --detach ../ReadTheStupidText-worktrees/s637-smallrun origin/main
     cd ../ReadTheStupidText-worktrees/s637-smallrun
-    git lfs pull --include "content/dino/three-little-pigs/audio/**,content/dino/goldilocks/audio/**,content/dino/gingerbread-man/audio/**,content/dino/three-little-pigs/high-res/**,content/dino/goldilocks/high-res/**,content/dino/gingerbread-man/high-res/**" --exclude ""
+    node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/three-little-pigs/audio/**" --include "content/dino/goldilocks/audio/**" --include "content/dino/gingerbread-man/audio/**" --include "content/dino/three-little-pigs/high-res/**" --include "content/dino/goldilocks/high-res/**" --include "content/dino/gingerbread-man/high-res/**"
     python tools/dino/premade-audio/render_all.py --books three-little-pigs,goldilocks,gingerbread-man --langs en,fa,de --test-sentence "A small test sentence." --file-input --dry-run
     python tools/dino/premade-audio/render_all.py --books three-little-pigs,goldilocks,gingerbread-man --langs en,fa,de --test-sentence "A small test sentence." --file-input
     ```

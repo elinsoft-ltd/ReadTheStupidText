@@ -102,5 +102,10 @@ jobs:
         run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release
 
       # Slice 157: a book changed without a version bump, or a committed starter is stale, fails here.
+      # Slice 675 part D: once the merge base no longer tracks content/dino, `check` reads a book's version on main through `content.mjs show` (the read key below; node and its packages are set up by the step above).
       - name: Check the Dino books
+        env:
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
         run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check

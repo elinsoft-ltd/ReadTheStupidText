@@ -17,6 +17,8 @@
  * `ContinuationToken` / `NextContinuationToken`; `requestChecksumCalculation: 'WHEN_REQUIRED'` (supplemental-docs/CLIENTS.md).
  */
 
+import { existsSync, readFileSync } from 'node:fs';
+
 import { BUCKET_NAME, EnvName, KEY_PREFIX, keyOf, parseLfsPointer, sha256Hex } from './layout.mjs';
 
 export const Outcome = { Uploaded: 'uploaded', Present: 'present' };
@@ -36,13 +38,71 @@ export function credentialsFromEnv(env = process.env, { readOnly = false } = {})
     throw new Error(`missing environment variables: ${readMissing.join(', ')} (or the write-key names ${missing.join(', ')}); Actions secrets are not given to pull requests from forks, so the bucket route cannot run there`);
 }
 
+/** Slice 675 part D: where this PC keeps the keys (the secrets store). CI has no such file, so there nothing changes. */
+export const SECRETS_FILE_VARIABLE = 'DINO_CONTENT_SECRETS_FILE';
+export const DEFAULT_SECRETS_FILE = 'D:/secrets/dinoreader/secrets.env';
+const SECRETS_LINE = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/;
+
+function unquote(value) {
+    const quote = value[0];
+    return (quote === '"' || quote === "'") && value.length >= 2 && value.endsWith(quote) ? value.slice(1, -1) : value;
+}
+
+/** Only the five `DINO_CONTENT_R2_*` names of a `NAME=value` file; every other line is ignored and never kept. */
+export function parseSecretsFile(text) {
+    const wanted = new Set(Object.values(EnvName));
+    const found = {};
+    for (const line of text.split(/\r?\n/)) {
+        const match = SECRETS_LINE.exec(line);
+        if (match && wanted.has(match[1])) found[match[1]] = unquote(match[2]);
+    }
+    return found;
+}
+
+const WRITE_PAIR = [EnvName.AccessKeyId, EnvName.SecretAccessKey];
+const READ_PAIR = [EnvName.ReadAccessKeyId, EnvName.ReadSecretAccessKey];
+const touchesPair = (source, pair) => pair.some((name) => source[name]);
+const holdsPair = (source, pair) => pair.every((name) => source[name]);
+
+/** The pair the file fills in: a pair with any name set in the environment is the environment's alone, never completed from the file. */
+function pairFromFile(env, fromFile, readOnly) {
+    if (touchesPair(env, WRITE_PAIR) || (readOnly && touchesPair(env, READ_PAIR))) return [];
+    const order = readOnly ? [READ_PAIR, WRITE_PAIR] : [WRITE_PAIR];
+    return order.find((pair) => holdsPair(fromFile, pair)) ?? (readOnly ? [] : WRITE_PAIR);
+}
+
+/**
+ * `env` plus values from the secrets file (`env.DINO_CONTENT_SECRETS_FILE`, else the default path), when that file exists.
+ * The account id comes from the file when the environment lacks it. A key pair (write, or read) with any of its two names set
+ * in the environment is taken from the environment only; an untouched pair comes from the file. A `readOnly` call takes the
+ * file's read pair, else its write pair, and only when the environment holds no pair at all. Values are never printed;
+ * an unreadable file is a plain error naming the path only.
+ */
+export function withSecretsFile(env = process.env, { readOnly = false } = {}) {
+    const file = env[SECRETS_FILE_VARIABLE] || DEFAULT_SECRETS_FILE;
+    if (!existsSync(file)) return env;
+    let text;
+    try {
+        text = readFileSync(file, 'utf8');
+    } catch (error) {
+        throw new Error(`cannot read the secrets file ${file}: ${error.code ?? 'error'}`);
+    }
+    const fromFile = parseSecretsFile(text);
+    const merged = { ...env };
+    for (const name of [EnvName.AccountId, ...pairFromFile(env, fromFile, readOnly)]) {
+        if (!merged[name] && fromFile[name]) merged[name] = fromFile[name];
+    }
+    return merged;
+}
+
 function isStatus(error, status) {
     return error?.$metadata?.httpStatusCode === status;
 }
 
 /** The real client; the SDK is loaded here so dry runs and tests need no installed packages. */
 export async function createR2Client(env = process.env, bucket = BUCKET_NAME, options = {}) {
-    const { accessKeyId, secretAccessKey, accountId } = credentialsFromEnv(env, options);
+    // Only the real process environment falls back to the secrets file; a caller that passes its own env (a test) gets exactly that env.
+    const { accessKeyId, secretAccessKey, accountId } = credentialsFromEnv(env === process.env ? withSecretsFile(env, options) : env, options);
     const sdk = await import('@aws-sdk/client-s3');
     const s3 = new sdk.S3Client({
         region: 'auto',
