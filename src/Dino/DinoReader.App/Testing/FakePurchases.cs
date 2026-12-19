@@ -26,6 +26,14 @@ internal sealed class FakePurchases : IBookPurchases
 
     public bool Offline { get; set; }
 
+    /// <summary>Slice 647: how many more price reads fail with a store error the shared schedule asks again (a Play service-unavailable); each failed read writes a marker. The <c>failprices=&lt;n&gt;</c> hook sets it; 0 = every read answers.</summary>
+    public int FailPriceReads { get; set; }
+
+    /// <summary>Slice 647: store products the pretend store answers WITHOUT a price (the store answered, this product has none), while its other products keep <see cref="Price"/>. The <c>unpriced=&lt;stem|id&gt;,...</c> hook fills it.</summary>
+    public HashSet<string> UnpricedProducts { get; } = new(StringComparer.Ordinal);
+
+    private const int PretendStoreCode = 2; // Play's SERVICE_UNAVAILABLE: a code PriceReadRetry asks again
+
     /// <summary>Slice 397: whether the pretend store allows the free trial (false = the account used it: the plain-price card). The <c>trial=used</c> hook switches it off.</summary>
     public bool TrialAvailable { get; set; } = true;
 
@@ -62,6 +70,14 @@ internal sealed class FakePurchases : IBookPurchases
     public async Task<BuyOutcome> BuyAsync(string productId, bool withTrial, CancellationToken cancel)
     {
         await Task.Delay(800, cancel); // long enough for the wait overlay (it appears after 500 ms)
+        if (Offline)
+        {
+            // Slice 647: like a real platform with no network: Android's connect fails (AndroidPurchases.BuyAsync, "the store could not be asked") and iOS's product ask fails (IosPurchases.BuyAsync); no sheet opens, a plan buy is a plain failure.
+            BuyOutcome unreachable = SubscriptionProducts.Is(productId) ? BuyOutcome.Failed : BuyOutcome.StoreUnreachable;
+            WriteMarker($"{Marker} buy product={productId} outcome={unreachable} offline");
+            return unreachable;
+        }
+
         if (NextBuy == BuyOutcome.Bought && SubscriptionProducts.Is(productId))
         {
             Subscription = withTrial
@@ -110,7 +126,14 @@ internal sealed class FakePurchases : IBookPurchases
             return PurchaseSnapshot.Empty;
         }
 
-        Dictionary<string, string> prices = productIds.Where(p => !SubscriptionProducts.Is(p)).ToDictionary(p => p, _ => Price);
+        if (FailPriceReads > 0)
+        {
+            FailPriceReads--;
+            WriteMarker($"{Marker} fake price read failed left={FailPriceReads}"); // one line per failed read: a flow counts the retries (2, 5 and 15 s apart) from these
+            return PurchaseSnapshot.Empty with { PricesFailed = true, StoreCode = PretendStoreCode, Retryable = true };
+        }
+
+        Dictionary<string, string> prices = productIds.Where(p => !SubscriptionProducts.Is(p) && !UnpricedProducts.Contains(p)).ToDictionary(p => p, _ => Price);
         if (productIds.Any(SubscriptionProducts.Is))
         {
             prices[SubscriptionProducts.Monthly] = MonthlyPrice;

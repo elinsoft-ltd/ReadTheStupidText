@@ -117,6 +117,9 @@ public enum StoreAction
 
     /// <summary>The purchase is waiting; shown as waiting, re-read on the next open.</summary>
     Waiting,
+
+    /// <summary>Slice 647: a paid book with no price while the store's price read is being asked again on its quiet schedule: a calm "checking prices" line with a spinner, never the red note and never the failure message.</summary>
+    PricesLoading,
 }
 
 /// <summary>How the latest read of the platform store went (Slice 358); the one input that decides between the "connect to the internet" strip and the "can't be bought right now" strip.</summary>
@@ -133,6 +136,22 @@ public enum StoreAnswer
 
     /// <summary>The store answered the price query; a book with no price is not for sale now (red strip, prices_missing event).</summary>
     Answered,
+
+    /// <summary>Slice 647: the price read has not given a price yet and the retry schedule (2, 5, 15 s) is still running: a book with no price waits, with no note and no event.</summary>
+    PricesLoading,
+}
+
+/// <summary>Slice 647 part C: what the whole store page says about prices, from the plans of its rows.</summary>
+public enum PriceNotice
+{
+    /// <summary>Nothing page-wide: prices are shown, or the books are free, or the store was not reached (the calm offline look), or one book has its own note.</summary>
+    None,
+
+    /// <summary>No paid book has a price yet and the retries run: the rows wait.</summary>
+    Loading,
+
+    /// <summary>The store was asked, the retries ended (or BILLING_UNAVAILABLE needs none) and no paid book has a live or saved price: "Prices couldn't load. Check your internet and try again." with Try again.</summary>
+    Failed,
 }
 
 /// <summary>A listed book's state and the card it gets; <see cref="Price"/> is the store's own localised string, only for <see cref="StoreAction.Buy"/>.</summary>
@@ -255,7 +274,44 @@ public static class BookAccess
             return StoreAction.Buy;
         }
 
-        return answer == StoreAnswer.NotReached ? StoreAction.ConnectToBuy : StoreAction.NotForSaleNow;
+        return answer switch
+        {
+            StoreAnswer.NotReached => StoreAction.ConnectToBuy,
+            StoreAnswer.PricesLoading => StoreAction.PricesLoading,
+            _ => StoreAction.NotForSaleNow,
+        };
+    }
+
+    /// <summary>
+    /// Slice 647 part C: the one page-wide price message, from the plans of the rows. A paid book that needs a price is one whose action is Buy, PricesLoading or NotForSaleNow (a store that was not reached is the calm offline look, no message).
+    /// Any Buy means prices are there: no page message (a book the store answered without a price keeps its own red note, because "check your internet" would be untrue for it). With no Buy, a waiting row means Loading;
+    /// otherwise the rows the store answered without a price mean Failed, and the page shows the message once with Try again instead of a red note on every book.
+    /// </summary>
+    public static PriceNotice NoticeOf(IEnumerable<StoreCardPlan> plans, StoreAnswer answer)
+    {
+        if (answer == StoreAnswer.Restricted)
+        {
+            return PriceNotice.None; // a device that forbids purchases is an answer, not a price failure: the rows keep their own note
+        }
+
+        bool anyLoading = false;
+        bool anyFailed = false;
+        foreach (StoreCardPlan plan in plans)
+        {
+            switch (plan.Action)
+            {
+                case StoreAction.Buy:
+                    return PriceNotice.None;
+                case StoreAction.PricesLoading:
+                    anyLoading = true;
+                    break;
+                case StoreAction.NotForSaleNow:
+                    anyFailed = true;
+                    break;
+            }
+        }
+
+        return anyLoading ? PriceNotice.Loading : anyFailed ? PriceNotice.Failed : PriceNotice.None;
     }
 
     /// <summary>The one definition of "has a price" (Slice 358): a blank or whitespace-only price is no price.</summary>
@@ -326,8 +382,8 @@ public static class BookAccess
     public static BookSale LegacyAccess(bool listed, bool soldPerListing) => listed && soldPerListing ? BookSale.Paid : BookSale.Free;
 
     /// <summary>How the latest store read counts as an answer (Slice 358), by one rule on every platform: a device with no internet has not reached the store; with internet a failed price query is a failure, then a restricted device, else answered.</summary>
-    public static StoreAnswer AnswerOf(bool hasInternet, bool pricesFailed, bool restricted) =>
-        !hasInternet ? StoreAnswer.NotReached : pricesFailed ? StoreAnswer.PriceQueryFailed : restricted ? StoreAnswer.Restricted : StoreAnswer.Answered;
+    public static StoreAnswer AnswerOf(bool hasInternet, bool pricesFailed, bool restricted, bool retrying = false) =>
+        !hasInternet ? StoreAnswer.NotReached : pricesFailed ? (retrying ? StoreAnswer.PricesLoading : StoreAnswer.PriceQueryFailed) : restricted ? StoreAnswer.Restricted : (retrying ? StoreAnswer.PricesLoading : StoreAnswer.Answered); // Slice 647: while the retries run, a price still missing is "loading", not a failure
 
     /// <summary>The ids of the sold books none of whose products has a (non-blank) price in a reachable store's answer (Slice 358); each one's card says "can't be bought right now". A book with one priced product (its own or a bundle) is not listed, since its card shows Buy.</summary>
     public static string[] UnpricedBooks(IEnumerable<StoreItem> items, IReadOnlyDictionary<string, string> prices) =>

@@ -39,11 +39,12 @@ public sealed class AndroidPurchases : IBookPurchases
         }
 
         string[] bookProducts = [.. productIds.Where(id => !SubscriptionProducts.Is(id))];
-        (Dictionary<string, string> prices, bool pricesFailed, int? storeCode) = await QueryPricesAsync(client, bookProducts); // any non-OK code is a failed query; whether the store was reached is BookPurchases' call (the device's internet), never a code table
+        (Dictionary<string, string> prices, bool pricesFailed, int? storeCode, string? currency) = await QueryPricesAsync(client, bookProducts); // any non-OK code is a failed query; whether the store was reached is BookPurchases' call (the device's internet), never a code table
         bool? trialAvailable = null;
         if (productIds.Any(SubscriptionProducts.Is))
         {
-            (Dictionary<string, string> planPrices, _, _) = await QueryPricesAsync(client, [SubscriptionProducts.Subscription], BillingClient.ProductType.Subs); // a failed subscription query only means no subscription card, never a red strip for the books
+            (Dictionary<string, string> planPrices, _, _, string? planCurrency) = await QueryPricesAsync(client, [SubscriptionProducts.Subscription], BillingClient.ProductType.Subs); // a failed subscription query only means no subscription card, never a red strip for the books
+            currency ??= planCurrency; // Slice 647 part B: the books' currency, else the plans' (one store account has one currency)
             foreach ((string plan, string price) in planPrices)
             {
                 prices[plan] = price;
@@ -55,7 +56,7 @@ public sealed class AndroidPurchases : IBookPurchases
 
         (HashSet<string> owned, HashSet<string> pending, Dictionary<string, string> proofs, int? ownedFailure, SubscriptionStatus? subscription, Dictionary<string, DateTimeOffset> purchasedAt) = await QueryOwnedAsync(client);
         bool retryRead = PriceReadRetry.RetriesPlayRead(pricesFailed ? storeCode ?? StoreCodes.None : null, ownedFailure); // Slice 647a: a failed ownership query throws the prices away too, so it is asked again
-        return new PurchaseSnapshot(prices, owned, pending, proofs, ownedFailure is null, pricesFailed, Subscription: subscription, PurchasedAt: purchasedAt, TrialAvailable: trialAvailable, StoreCode: pricesFailed ? storeCode : null, Retryable: retryRead);
+        return new PurchaseSnapshot(prices, owned, pending, proofs, ownedFailure is null, pricesFailed, Subscription: subscription, PurchasedAt: purchasedAt, TrialAvailable: trialAvailable, StoreCode: pricesFailed ? storeCode : null, Retryable: retryRead, Currency: currency);
     }
 
     // Play has no separate restore: what the account owns is read again.
@@ -171,12 +172,13 @@ public sealed class AndroidPurchases : IBookPurchases
         old?.EndConnection();
     }
 
-    private async Task<(Dictionary<string, string> Prices, bool Failed, int? Code)> QueryPricesAsync(BillingClient client, IReadOnlyCollection<string> productIds, string productType = BillingClient.ProductType.Inapp)
+    private async Task<(Dictionary<string, string> Prices, bool Failed, int? Code, string? Currency)> QueryPricesAsync(BillingClient client, IReadOnlyCollection<string> productIds, string productType = BillingClient.ProductType.Inapp)
     {
         var prices = new Dictionary<string, string>();
+        string? currency = null; // Slice 647 part B: Play's ISO 4217 code of the prices (getPriceCurrencyCode), for the saved prices
         if (productIds.Count == 0)
         {
-            return (prices, false, null);
+            return (prices, false, null, null);
         }
 
         var products = productIds.Select(id => QueryProductDetailsParams.Product.NewBuilder().SetProductId(id).SetProductType(productType).Build()).ToList();
@@ -186,7 +188,7 @@ public sealed class AndroidPurchases : IBookPurchases
         DetailsAnswer? answer = await QueryViaListenerAsync(client, query, productIds.Count);
         if (answer is null)
         {
-            return (prices, true, StoreCodes.None); // no answer or a throw: a failed query (BookPurchases reports billing_error); the trace line says which
+            return (prices, true, StoreCodes.None, null); // no answer or a throw: a failed query (BookPurchases reports billing_error); the trace line says which
         }
 
         TraceDetails(productIds.Count, answer);
@@ -195,21 +197,24 @@ public sealed class AndroidPurchases : IBookPurchases
             _details[details.ProductId] = details;
             if (productType == BillingClient.ProductType.Subs)
             {
-                ReadPlans(details, prices);
+                currency ??= ReadPlans(details, prices);
             }
-            else if (details.GetOneTimePurchaseOfferDetails()?.FormattedPrice is { } price)
+            else if (details.GetOneTimePurchaseOfferDetails() is { FormattedPrice: { } price } offer)
             {
                 prices[details.ProductId] = price;
+                currency ??= offer.PriceCurrencyCode;
             }
         }
 
-        return (prices, !IsOk(answer.Result), StoreCodes.OfPlay((int?)answer.Result?.ResponseCode)); // any non-OK code is a failed query (BookPurchases reports billing_error when the device has internet, with the code as the row's store code, Slice 565); OK with no price is prices_missing
+        return (prices, !IsOk(answer.Result), StoreCodes.OfPlay((int?)answer.Result?.ResponseCode), currency); // any non-OK code is a failed query (BookPurchases reports billing_error when the device has internet, with the code as the row's store code, Slice 565); OK with no price is prices_missing
     }
 
     // Slice 384: Play's one subscription has two base plans (monthly, yearly), each with an optional 7-day trial offer that Play lists only for an account that may still use it. The price is the recurring one (the last pricing phase of the
     // offer); the offer token to buy is the trial offer's when listed, else the base plan's. Product ids are the app's plan products, never Play's base plan ids.
-    private void ReadPlans(ProductDetails details, Dictionary<string, string> prices)
+    // Returns the ISO 4217 currency code of the plan prices it read (Slice 647 part B), null when none was read.
+    private string? ReadPlans(ProductDetails details, Dictionary<string, string> prices)
     {
+        string? currency = null;
         var trialPlans = new HashSet<string>(); // built on the side and swapped in at the end: a trial offer Play no longer lists (the account used it) must not be bought from an old token, and a purchase must never see a half-built map
         var baseTokens = new Dictionary<string, string>();
         var offerTokens = new Dictionary<string, string>();
@@ -224,10 +229,12 @@ public sealed class AndroidPurchases : IBookPurchases
             bool isTrial = offer.OfferId == SubscriptionProducts.TrialOffer;
             if (offer.OfferId is null || isTrial)
             {
-                string? price = offer.PricingPhases.PricingPhaseList.LastOrDefault()?.FormattedPrice;
+                ProductDetails.PricingPhase? phase = offer.PricingPhases.PricingPhaseList.LastOrDefault();
+                string? price = phase?.FormattedPrice;
                 if (price is not null && (offer.OfferId is null || !prices.ContainsKey(plan)))
                 {
                     prices[plan] = price;
+                    currency ??= phase?.PriceCurrencyCode;
                 }
 
                 if (isTrial)
@@ -247,6 +254,7 @@ public sealed class AndroidPurchases : IBookPurchases
         }
 
         _plans = new PlanTokens(offerTokens, baseTokens, trialPlans);
+        return currency;
     }
 
     private static string? PlanProductOf(string? basePlanId) => basePlanId switch

@@ -339,8 +339,9 @@ public sealed class UsageCounter
 	/// </summary>
 	public void RecordBookFallback(string area, string reason, string book, string? language = null)
 	{
-		string? storeBook = FallbackUsage.CatalogueBookOf(book, StarterStories.IsCatalogueId); // only a store book's id is ever sent; an imported own package's id is not one
-		string? detail = FallbackUsage.Detail(area, reason, storeBook);
+		bool groups = PriceReport.NamesPart(reason) && reason == FallbackReason.PricesMissing; // Slice 647: the price groups without a price are the part of store:prices_missing (not a book id)
+		string? storeBook = groups ? (PriceReport.IsGroupsPart(book) ? book : null) : FallbackUsage.CatalogueBookOf(book, StarterStories.IsCatalogueId); // only a store book's id is ever sent; an imported own package's id is not one
+		string? detail = PriceReport.NamesPart(reason) ? PriceReport.FallbackDetail(area, reason, storeBook) : FallbackUsage.Detail(area, reason, storeBook);
 		if (detail is null)
 		{
 			return;
@@ -362,14 +363,21 @@ public sealed class UsageCounter
 	private static string NormalisedLanguage(string? language) =>
 		Sirous.Reading.Application.Usage.UsageEvents.Language(language) ?? language ?? string.Empty;
 
+	// Slice 647: the repeat row of a store reason with a part (price groups, a book) names the same part as its first row.
+	private static string? DetailOfRepeat(FallbackTotal total) =>
+		PriceReport.NamesPart(total.Reason) ? PriceReport.FallbackDetail(total.Area, total.Reason, total.Book) : FallbackUsage.Detail(total.Area, total.Reason, total.Book);
+
+	/// <summary>Slice 647 part D: queues the price read's own count (<see cref="UsageEventName.PricesShown"/> or <see cref="UsageEventName.PricesRecovered"/>), about no book, with its closed detail; the caller sends each once per session.</summary>
+	public bool RecordPriceEvent(string name, string detail) => RecordGeneral(name, UsageEvent.NoLanguage, detail);
+
 	// Slice 273: a fallback that happened again gets one more row with the session total, queued just before the flush.
 	private void QueueFallbackRepeats()
 	{
 		foreach (FallbackTotal total in _fallbacks.TakeRepeats())
 		{
-			if (total.Book.Length == 0 || FallbackUsage.NamesStoreBook(total.Reason)) // Slice 425: a store-book reason names its book in the detail, so its repeat row is a count about no book too
+			if (total.Book.Length == 0 || FallbackUsage.NamesStoreBook(total.Reason) || PriceReport.NamesPart(total.Reason)) // Slice 425: a store-book reason names its book in the detail, so its repeat row is a count about no book too; Slice 647: so do the two store reasons with a part
 			{
-				if (FallbackUsage.Detail(total.Area, total.Reason, total.Book) is { } general)
+				if (DetailOfRepeat(total) is { } general)
 				{
 					RecordGeneral(UsageEventName.Fallback, total.Language.Length == 0 ? UsageEvent.NoLanguage : total.Language, general, total.Count, deviceCount: _fallbackCodes.Take(total.Area, total.Reason, total.Language)); // Slice 565: the latest store code, not only the first row's
 				}

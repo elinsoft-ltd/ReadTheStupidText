@@ -109,6 +109,7 @@ dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj
 - **MIT.** No GPL/LGPL components. Only exception: espeak-ng data (GPL-3.0) inside the downloaded RTST `piper-fa` and `piper-nb` packs, never in the repo or a package. CC-BY-SA only for downloaded packs (`translation-en-ja`). Supertonic-3 weights are OpenRAIL-M: keep the pack's `LICENSE-OpenRAIL-M` + `NOTICE`.
 - **Every merge to `main` that touches app code ships a version** (GitVersion from tags; docs-only merges cut none). `main` defaults to a patch bump; add `+semver: minor`, `+semver: major` or `+semver: none` in a commit message to change it.
 - **CI stays unsigned;** the Microsoft Store re-signs on publish.
+- **The history was rewritten on 2026-12-19.** Never push, merge or rebase onto a commit from before it (old local branches and worktrees still hold them): that brings the erased book files back. A branch is safe when `git log --oneline <branch> -- content/dino` prints nothing; move old work over with `git cherry-pick` onto a branch from `origin/main`. Commit ids written in docs before that date are old ids: look them up in the private archive repo. (Slice 675: docs/plan/slices/675-dino-book-content-private-store.md)
 
 ## Code quality (project-specific reminders)
 

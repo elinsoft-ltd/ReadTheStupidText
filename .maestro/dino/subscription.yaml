@@ -226,13 +226,32 @@ onFlowComplete:
       text: 'Buy The Three Little Pigs.*'
     timeout: 60000
 # Subscribe monthly: the pretend sheet starts the trial; the card then says the subscription runs and its plan buttons are gone.
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionPlus
-    direction: UP
-    timeout: 20000
-    # Slice 621 item 19 (run 49921262461): the tap below completed, yet no `[Purchases] subscribe` marker came and the card kept its offer for 60 s. iOS reports a row's full frame even where the list clips it (see the Get pill below), so without centring the tap can land under the list's edge instead of on the button.
-    centerElement: true
+# Slice 647 (emulator run, scrollUntilVisible centerElement FAILED after 29.3 s): Maestro's centerElement keeps scrolling until the element is off the viewport edge and, when the card is already at the top of the list and cannot move nearer the centre, spends the whole timeout on scrolls that move nothing. So the centring is not used on Android, where the button's frame is its visible part: the plain scroll stops at once when the button is fully visible.
+# Slice 621 item 19 (run 49921262461): the tap below completed, yet no `[Purchases] subscribe` marker came and the card kept its offer for 60 s. iOS reports a row's full frame even where the list clips it (see the Get pill below), so only iOS keeps the centring (as in the iOS runs that passed), after the card's title is brought into view with a plain scroll that returns at once when it is already visible.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: StoreSubscriptionPlus
+          direction: UP
+          timeout: 20000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: StoreSubscriptionTitle
+          direction: UP
+          timeout: 20000
+      - scrollUntilVisible:
+          element:
+            id: StoreSubscriptionPlus
+          direction: UP
+          timeout: 20000
+          centerElement: true
 - tapOn:
     id: StoreSubscriptionPlus
     waitToSettleTimeoutMs: 500
@@ -426,10 +445,9 @@ onFlowComplete:
 - tapOn:
     id: GalleryStore
     waitToSettleTimeoutMs: 300
-# Same list position as before; scroll up to the card so the next lines never depend on where it was left.
+# Same list position as before; scroll up until the card's title itself is on screen (the card id counts as visible while only its lower part is, with the title cut off above), so the next lines never depend on where it was left.
 - scrollUntilVisible:
-    element:
-      id: StoreSubscriptionCard
+    element: "Your subscription ended"
     direction: UP
     timeout: 30000
 - extendedWaitUntil:
@@ -439,12 +457,31 @@ onFlowComplete:
 - assertVisible:
     id: StoreSubscriptionPlus
 # Slice 397 item 7: the Ended card promised no trial, so the buy must start none (the pretend sheet logs withTrial=False and goes straight to Active, with the yearly renewal line).
-- scrollUntilVisible:
-    element:
-      id: StoreSubscriptionPlus
-    direction: UP
-    timeout: 20000
-    centerElement: true # Slice 621 item 19: same as the monthly button above
+# Slice 647 and Slice 621 item 19: same as the monthly button above (plain scroll on Android, title then centred button on iOS).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: StoreSubscriptionPlus
+          direction: UP
+          timeout: 20000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: StoreSubscriptionTitle
+          direction: UP
+          timeout: 20000
+      - scrollUntilVisible:
+          element:
+            id: StoreSubscriptionPlus
+          direction: UP
+          timeout: 20000
+          centerElement: true
 - tapOn:
     id: StoreSubscriptionPlus
     waitToSettleTimeoutMs: 1500
