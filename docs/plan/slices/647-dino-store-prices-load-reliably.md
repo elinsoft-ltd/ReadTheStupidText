@@ -161,7 +161,7 @@ Part A, from review: when the store answers at Buy time without the book's produ
 
 - Suite `D:\ReadTheStupidText-worktrees\reviews\647bcd-2-suite.md`: DinoReader.Tests 6689 passed (1 skipped, needs DINO_LIVE_FA_MANIFEST), Shared.Tests 1886 passed, worker typecheck exit 0, worker tests 941 passed, lint-flows 0 findings, Android Debug build and Windows test package 0 errors.
 - Emulator, all PASS: store-prices-retry, paid-books, dino-plus-page, store-payment-required, store-restore, store-server-errors, subscription, store-not-for-sale (logs under `D:\ReadTheStupidText-worktrees\reviews\s647-device\`).
-- Windows VM (`windows-2` and `windows-3` `run.log`): onboarding-keys, onboarding and launch PASS; dino-keyboard FAILED twice at gate-by-keyboard because the "Close Dino?" question was open over the shelf. A stray Escape in the test's launch step is the likely cause (not confirmed); it is being fixed in its own pull request (branch `fix/vm-launch-esc`). So the Store page has not been seen on Windows yet.
+- Windows VM (`windows-2` and `windows-3` `run.log`): onboarding-keys, onboarding and launch PASS; dino-keyboard FAILED twice at gate-by-keyboard because the "Close Dino?" question was open over the shelf. After the check fixes in PRs #2264 and #2265 (both merged 2026-12-19) dino-keyboard passes too. What Windows has still not shown is in *Not yet verified* below.
 
 ## After release (Watch line in `plan.md`)
 
@@ -174,8 +174,8 @@ Seven days after the first build with part D reaches users: the share of first l
 - `D:\ReadTheStupidText-worktrees\reviews\647a-check.md`
 - `D:\ReadTheStupidText-worktrees\reviews\647a-medium2.md`
 - `D:\ReadTheStupidText-worktrees\reviews\647bcd-high.md`
-- `D:\ReadTheStupidText-worktrees\reviews\647bcd-check.md`, `647bcd-reordered-check2.md`, `647bcd-reordered-check3.md` (the reviewer's check2 and check3 reordered so the findings come before the Outcome section; the originals are kept), then `647bcd-check4.md` to `647bcd-check6.md` (six check passes)
-- Suite: `D:\ReadTheStupidText-worktrees\reviews\647bcd-2-suite.md`
+- `D:\ReadTheStupidText-worktrees\reviews\647bcd-check.md`, `647bcd-reordered-check2.md`, `647bcd-reordered-check3.md` (the reviewer's check2 and check3 reordered so the findings come before the Outcome section; the originals are kept), then `647bcd-check4.md` to `647bcd-check8.md` (eight check passes; 7 and 8 read the iPhone flow fixes: no important finding, 2 and 4 small ones, planned in Slice 633 items 8 and 9 and Slice 689 items 2 and 4). `647bcd-check.md` was also reordered, in place, so its first wording is not kept.
+- Suite: `D:\ReadTheStupidText-worktrees\reviews\647bcd-2-suite.md`, `647bcd-3-suite.md`, and the last one before the merge, `647bcd-4-suite.md`: DinoReader.Tests 6704 passed, Shared.Tests 1886 passed, worker tests 941 passed, lint-flows 266 flows with 0 findings
 
 #### From review
 
@@ -201,7 +201,7 @@ Seven days after the first build with part D reaches users: the share of first l
 - Skipped #2 (`reviews/647a-medium2.md`): "Start-up price read can run twice." - reconstructed: the cost is one extra store query (and a repeated report if it fails), not a wrong price.
 - Skipped #3 (`reviews/647a-medium2.md`): "RefreshNowAsync and the event wiring have no test." - reconstructed: a coverage gap with no known wrong behaviour today.
 
-*From review:* parts B to D (2026-12-19). One high pass, then six check passes. Every important finding was fixed: 1 to 4 of `647bcd-high.md`, 1 of `647bcd-check.md`, 1 and 2 of `647bcd-check2.md`, 1 of `647bcd-check5.md`; the small findings 5 to 9 of `647bcd-high.md`, 2, 5, 6 and 9 of `647bcd-check.md`, 3 to 5 of `647bcd-check2.md` and 2 of `647bcd-check5.md` were fixed too. `647bcd-check2.md` and `647bcd-check3.md` replaced the patches by the design above ("Design for the two areas the reviews reopened"). The second suite run (`647bcd-2-suite.md`): 0 important findings, DinoReader.Tests 6689 passed, Shared.Tests 1886 passed, worker tests 941 passed, lint-flows 0 findings. The skips below are small and listed, not fixed.
+*From review:* parts B to D (2026-12-19). One high pass, then eight check passes. Every important finding was fixed: 1 to 4 of `647bcd-high.md`, 1 of `647bcd-check.md`, 1 and 2 of `647bcd-check2.md`, 1 of `647bcd-check5.md`; the small findings 5 to 9 of `647bcd-high.md`, 2, 5, 6 and 9 of `647bcd-check.md`, 3 to 5 of `647bcd-check2.md` and 2 of `647bcd-check5.md` were fixed too. `647bcd-check2.md` and `647bcd-check3.md` replaced the patches by the design above ("Design for the two areas the reviews reopened"). The second suite run (`647bcd-2-suite.md`): 0 important findings, DinoReader.Tests 6689 passed, Shared.Tests 1886 passed, worker tests 941 passed, lint-flows 0 findings. The skips below are small and listed, not fixed.
 
 - review read: `D:\ReadTheStupidText-worktrees\reviews\647bcd-high.md` findings 9/9 "No compiler has built the Swift line"
 - review read: `D:\ReadTheStupidText-worktrees\reviews\647bcd-check.md` findings 9/9 "A read that throws never tells the price report or the ledger."
