@@ -1194,8 +1194,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ## Shared
 
 ### Slice 673: Desktop test VM: refresh fails on KB5143579 and the desktop does not return ([slice](slices/673-desktop-vm-refresh-kb5143579-desktop-does-not-return.md))
-- [owner] ~~re-register the elevated VM refresh runner and run the refresh~~ Done 2026-12-18: owner, "I ran it 6 minutes ago ... I wont check myself, remove it from my tasks and update the plan for the agent to pick up and check". `Register-ElevatedRunner.ps1` printed `OK: task 'Rtst-DesktopVm-Refresh' registered` at 10:58; the runner copy is current.
-- [session] Rerun the refresh and read the result: free host memory first (the 10:58 run ended `EXIT 1`, the host could not give the VM 6144 MB), then `pwsh -NoProfile -File tools/desktop-vm/Start-ElevatedRefresh.ps1`; `C:\ProgramData\RtstDesktopVm\logs\result.txt` must read `EXIT 0`; then record Slice 493's sizes (Slice 673 items 3 to 5).
+- [session] The next monthly refresh shows item 7's two corrected lines (the shrink's "before" size and the end-of-run update list); not yet seen in a real refresh log.
+- [session] The shrink's room check with the true chain size has not run for real (on 2026-12-18 it passed only because it was fed a wrong, tiny size).
+- [session] The disk-space refusal and the paused-VM line have run only in the self-test (stubs), not on a real short drive or a really paused VM; the memory check's refusal path likewise.
+- [session] The `-Force` full build's delete path has never run against Hyper-V (`Remove-VM` and the `(Get-VM).Path` layout of a freshly built VM are read from docs and the old folder, not from a live build).
+- [session] Item 6d's other-drive safety copy and cross-drive rollback have only run in the self-test (stubs, temp folders), never against a real second drive or Hyper-V.
 
 ### Slice 550: Night-driver tooling leftovers, part 2 ([slice](slices/550-night-driver-tooling-leftovers-part-2.md))
 - [session] The driver's limit hold (`Wait-LimitHold`) and the untagged-park refusal have not run on a real night.
