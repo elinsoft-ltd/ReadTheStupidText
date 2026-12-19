@@ -1,7 +1,7 @@
 ### Slice 688 — Dino: a book's spoken title, ending and "now, the story" line can have a reading-only spelling
 **Product:** Dino
 
-*Planned.*
+*In progress (claim PR).*
 
 **Touches:** `tools/dino/premade-audio/audio_cast.py`, `tools/dino/premade-audio/generate.py`, `tools/dino/premade-audio/clip_manifest.py`, `tools/dino/premade-audio/test_premade_audio.py`, `tools/dino/premade-audio/README.md`, `tools/dino/DinoReader.BookBuilder/AudioAlignment.cs`, `tools/dino/DinoReader.BookBuilder/AudioCoverage.cs`, `tests/Dino/DinoReader.Tests/` (the audio-alignment test file, found when built), `content/dino/good-enough/audio-cast.json`, `content/dino/good-enough/audio/fa/` (new clips, manifest, listening track), `docs/books/fa-glossary.md`
 
