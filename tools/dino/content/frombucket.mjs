@@ -18,7 +18,7 @@ import { createProgress, runPool } from './importer.mjs';
 import { FILES_LIST_NAME, buildLfsPointer, keyOf, parseFilesList, sha256Hex } from './layout.mjs';
 import { lockFileOf, readLockFull } from './lock.mjs';
 import { assertNotTrackedAround, getWithRetry, matchesATextFile, matchesEntry, removeDropped, selectFiles, writeAtomic } from './pull.mjs';
-import { createR2Client } from './store.mjs';
+import { bucketOf, createClientFor } from './buckets.mjs';
 import { fetchTexts, loadTextIndex } from './textindex.mjs';
 
 export const BUCKET_PLACED_RECORD = '.content-pull-placed.json';
@@ -161,10 +161,11 @@ export async function runPullFromBucket(options, deps = {}, write) {
     if (!options.values.dir) throw new Error('pull --from-bucket needs --dir <folder to fill> (never defaulted)');
     if (options.values.commit) throw new Error('pull --from-bucket takes the commit from content.lock; --commit is not supported');
     const dir = resolve(options.values.dir);
+    const bucket = bucketOf(options);
     const previous = assertBucketTarget(dir);
     const lock = readLockFull(lockFileOf(options));
     if (!lock.textIndex) throw new Error(`content.lock holds only a commit: the bucket route needs the text index fingerprint on its second line (run content.mjs publish-text first)`);
-    const client = deps.client ?? await createR2Client(process.env, undefined, { readOnly: true });
+    const client = deps.client ?? await createClientFor(bucket);
     console.error(`[pull --from-bucket] text index ${lock.textIndex.slice(0, 12)} of commit ${lock.commit.slice(0, 12)} into ${dir}`);
     const index = await loadTextIndex(client, lock.textIndex, lock.commit, deps.sleep);
     const texts = await fetchTexts(client, index.files, { write, sleep: deps.sleep });

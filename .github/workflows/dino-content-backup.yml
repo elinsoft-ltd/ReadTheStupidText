@@ -1,0 +1,79 @@
+# Dino content backup (Slice 675 part E).
+# Every week this copies every object the second bucket `dino-content-backup` lacks from `dino-content-source` (the private book store:
+# fingerprinted audio and pictures under sha256/, and the git bundle of the private text repo under bundle/), then fails loudly when the two
+# do not match: an object missing or of another size, different counts, or no bundle for the commit in content.lock. It never deletes.
+# Then it reads the pinned commit's text from each bucket alone and checks every listed fingerprint against that bucket.
+# Secrets: the read-only pair of the source bucket and the account id; the backup bucket is reached with CLOUDFLARE_API_TOKEN (given to the tool as
+# DINO_CONTENT_BACKUP_TOKEN). Each secret goes only to the steps that use it. No Actions artifacts: nothing leaves the runner.
+name: Dino content backup
+
+on:
+  schedule:
+    - cron: '17 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dino-content-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Install the content tool's packages
+        working-directory: tools/dino/content
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # Copies what the backup lacks and compares both buckets; the counts go to the run summary.
+      - name: Copy to the backup bucket and compare
+        env:
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+          DINO_CONTENT_BACKUP_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node tools/dino/content/content.mjs backup --summary "$GITHUB_STEP_SUMMARY"
+
+      # Text only: every <book>/files.json (and the other text files) of the pinned commit, with pointer stubs for the binaries.
+      - name: Read the pinned text from the source bucket
+        env:
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+        run: node tools/dino/content/content.mjs pull --from-bucket --bucket dino-content-source --dir "$RUNNER_TEMP/text-source" --include '*/files.json'
+
+      - name: Check every listed fingerprint is in the source bucket
+        env:
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+        run: node tools/dino/content/content.mjs verify --bucket dino-content-source --dir "$RUNNER_TEMP/text-source"
+
+      # The same two steps against the backup bucket alone: its text and its objects must be enough.
+      - name: Read the pinned text from the backup bucket
+        env:
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_BACKUP_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node tools/dino/content/content.mjs pull --from-bucket --bucket dino-content-backup --dir "$RUNNER_TEMP/text-backup" --include '*/files.json'
+
+      - name: Check every listed fingerprint is in the backup bucket
+        env:
+          DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          DINO_CONTENT_BACKUP_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node tools/dino/content/content.mjs verify --bucket dino-content-backup --dir "$RUNNER_TEMP/text-backup"

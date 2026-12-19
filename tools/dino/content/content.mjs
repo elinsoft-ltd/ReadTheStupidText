@@ -32,6 +32,9 @@ import {
 } from './importer.mjs';
 import { FILES_LIST_NAME, PRIVATE_REPO, parseFilesList } from './layout.mjs';
 import { fetchLfs, gitCommonDir, listTree, readEntry, resolveCommit } from './source.mjs';
+import { runBackup } from './backup.mjs';
+import { bucketOf, createClientFor } from './buckets.mjs';
+import { runBundle } from './bundle.mjs';
 import { runChanged } from './changed.mjs';
 import { runPullFromBucket } from './frombucket.mjs';
 import { runPublishText } from './publishtext.mjs';
@@ -39,31 +42,87 @@ import { runShow } from './show.mjs';
 import { runPull } from './pull.mjs';
 import { runPush } from './push.mjs';
 import { gitOut, gitSucceeds, isSameFolder, normalizeFolderPath, repoNameOfUrl } from './repo.mjs';
-import { createR2Client } from './store.mjs';
+import { assertStorePackages, createR2Client } from './store.mjs';
 
 const DEFAULT_DRY_RUN_OUT = 'tmp/dino-content-dry-run';
 const BRANCH_PREFIX = 'import/';
 const MAX_DIRTY_SHOWN = 5;
 const REPEATABLE = new Set(['from-ref', 'book', 'include']);
-const FLAGS = new Set(['dry-run', 'deep', 'no-fetch', 'overwrite', 'no-pr', 'from-bucket', 'books']);
+
+/**
+ * Slice 675 part E: the one table of what each command reads (traced through its code and the shared helpers: `--lock` is read by
+ * lock.mjs, `--repo-url` by repo.mjs, `--bucket` by buckets.mjs). parseArgs refuses every other option for that command, so a
+ * mistyped or misplaced option can never be ignored (`pull --dry-run` would do a real pull).
+ */
+export const COMMAND_OPTIONS = {
+    import: { flags: ['dry-run', 'no-fetch'], values: ['from-ref', 'book', 'out', 'repo-dir'] },
+    verify: { flags: ['deep'], values: ['dir', 'bucket'] },
+    pull: { flags: ['from-bucket', 'overwrite'], values: ['dir', 'include', 'book', 'commit', 'lock', 'bucket', 'repo-url'] },
+    push: { flags: ['no-pr', 'dry-run'], values: ['dir', 'branch', 'title', 'lock', 'repo-url'] },
+    'publish-text': { flags: ['dry-run'], values: ['commit', 'dir', 'lock', 'repo-url'] },
+    changed: { flags: ['books'], values: ['base', 'lock'] },
+    show: { flags: [], values: ['base', 'path'] },
+    bundle: { flags: ['dry-run'], values: ['commit', 'lock', 'repo-url'] },
+    backup: { flags: ['dry-run'], values: ['lock', 'summary'] },
+};
 
 export function parseArgs(argv) {
     const [command, ...rest] = argv;
     const options = { command, flags: new Set(), values: {} };
+    const allowed = COMMAND_OPTIONS[command];
+    if (!allowed) return options; // main prints the usage text for an unknown command
     for (let i = 0; i < rest.length; i++) {
         if (!rest[i].startsWith('--')) throw new Error(`unexpected argument: ${rest[i]}`);
-        const name = rest[i].slice(2);
-        if (FLAGS.has(name)) options.flags.add(name);
-        else if (REPEATABLE.has(name)) (options.values[name] ??= []).push(takeValue(rest, ++i, name));
-        else options.values[name] = takeValue(rest, ++i, name);
+        i = readOption(options, allowed, rest, i);
     }
+    assertNoModeConflict(options);
     return options;
 }
 
-function takeValue(args, index, name) {
-    if (index >= args.length) throw new Error(`--${name} needs a value`);
-    return args[index];
+/**
+ * Options a command lists but a mode never reads (traced through the code), so the mode would drop them silently. An entry refuses
+ * `refuses` when every option in `when` is given and none in `without` is; the message names both options.
+ */
+export const MODE_CONFLICTS = [
+    { command: 'pull', when: ['from-bucket'], refuses: ['repo-url', 'commit'] }, // the bucket route reads no repo and takes the commit from content.lock
+    { command: 'pull', without: ['from-bucket'], refuses: ['bucket'] }, // the plain pull reads the source bucket and the private repo only
+    { command: 'pull', when: ['commit'], without: ['from-bucket'], refuses: ['lock'] }, // the lock is read only for its commit
+    { command: 'import', when: ['dry-run'], refuses: ['repo-dir'] },
+    { command: 'import', without: ['dry-run'], refuses: ['out'] },
+    { command: 'push', when: ['dry-run'], refuses: ['lock', 'branch', 'title', 'no-pr'] }, // a dry run stops before the lock, the branch and the pull request
+    { command: 'backup', when: ['dry-run'], refuses: ['summary'] }, // a dry run prints no counts line
+    { command: 'publish-text', when: ['dry-run', 'commit'], refuses: ['lock'] }, // the lock is read only for its commit and written only by a real run
+];
+
+function assertNoModeConflict(options) {
+    const given = (name) => options.flags.has(name) || options.values[name] !== undefined;
+    for (const rule of MODE_CONFLICTS.filter((r) => r.command === options.command)) {
+        const without = rule.without ?? [];
+        if (!(rule.when ?? []).every(given) || without.some(given)) continue;
+        const phrase = [rule.when && `with ${rule.when.map((name) => `--${name}`).join(' and ')}`, without.length > 0 && `without ${without.map((name) => `--${name}`).join(' and ')}`].filter(Boolean).join(' and ');
+        for (const name of rule.refuses) if (given(name)) throw new Error(`${options.command}: --${name} cannot be used ${phrase}`);
+    }
 }
+
+function readOption(options, allowed, rest, index) {
+    const name = rest[index].slice(2);
+    const base = name.split('=')[0];
+    const isFlag = allowed.flags.includes(base);
+    if (!isFlag && !allowed.values.includes(base)) throw new Error(`${options.command} does not take --${base}`);
+    if (name.includes('=')) throw new Error(isFlag ? `--${base} takes no value` : `write --${base} value, not --${name}`);
+    if (isFlag) {
+        if (options.flags.has(name)) throw new Error(`${options.command}: --${name} is given twice`);
+        options.flags.add(name);
+        return index;
+    }
+    const value = rest[index + 1];
+    if (value === undefined || value.startsWith('-')) throw new Error(`--${name} needs a value`);
+    if (REPEATABLE.has(name)) (options.values[name] ??= []).push(value);
+    else if (name in options.values) throw new Error(`${options.command}: --${name} is given twice`);
+    else options.values[name] = value;
+    return index + 1;
+}
+
 
 function git(cwd, args) {
     return execFileSync('git', args, { cwd, stdio: ['ignore', 'inherit', 'inherit'] });
@@ -191,10 +250,12 @@ export function readLists(dir) {
     return lists;
 }
 
-export async function runVerify(options) {
+/** `deps.client` is for tests; `--bucket` names the source (default) or the backup bucket (Slice 675 part E). */
+export async function runVerify(options, deps = {}) {
     if (!options.values.dir) throw new Error('verify needs --dir <folder holding <book>/files.json>');
+    const bucket = bucketOf(options);
     const lists = readLists(resolve(options.values.dir));
-    const result = await verifyLists(await createR2Client(process.env, undefined, { readOnly: true }), lists, { deep: options.flags.has('deep') });
+    const result = await verifyLists(deps.client ?? await createClientFor(bucket), lists, { deep: options.flags.has('deep') });
     console.log(`${lists.size} books, ${result.listed} fingerprints listed, ${result.inBucket} in the bucket, ${result.unlisted} in the bucket and not listed`);
     for (const problem of result.problems) console.error(`PROBLEM ${problem}`);
     if (result.problems.length > 0) throw new Error(`${result.problems.length} problems`);
@@ -202,13 +263,24 @@ export async function runVerify(options) {
 }
 
 export const USAGE = `usage: content.mjs import --from-ref <ref> [--from-ref <ref2>] [--book <stem>]... (--dry-run [--out <folder>] | --repo-dir <clean clone of ${PRIVATE_REPO}>) [--no-fetch]
-       content.mjs verify [--deep] --dir <folder holding <book>/files.json>
-       content.mjs pull --dir <folder> [--include <glob>]... [--book <stem>]... [--commit <sha>] [--lock <file>] [--overwrite]
-       content.mjs pull --from-bucket --dir <folder> [--include <glob>]... [--book <stem>]... [--lock <file>] [--overwrite]
-       content.mjs push --dir <pulled folder> [--branch <name>] [--title <text>] [--lock <file>] [--no-pr] [--dry-run]
-       content.mjs publish-text [--commit <sha>] [--dir <clone>] [--lock <file>] [--dry-run]
+       content.mjs verify [--deep] [--bucket <name>] --dir <folder holding <book>/files.json>
+       content.mjs pull --dir <folder> [--include <glob>]... [--book <stem>]... [--commit <sha>] [--lock <file>] [--overwrite] [--repo-url <url>]
+       content.mjs pull --from-bucket [--bucket <name>] --dir <folder> [--include <glob>]... [--book <stem>]... [--lock <file>] [--overwrite]
+       content.mjs push --dir <pulled folder> [--branch <name>] [--title <text>] [--lock <file>] [--no-pr] [--dry-run] [--repo-url <url>]
+       content.mjs publish-text [--commit <sha>] [--dir <clone>] [--lock <file>] [--dry-run] [--repo-url <url>]
        content.mjs changed --base <ref> [--lock <file>] [--books]
        content.mjs show --base <ref> --path <book>/<file>
+       content.mjs bundle [--commit <sha>] [--lock <file>] [--dry-run] [--repo-url <url>]
+       content.mjs backup [--lock <file>] [--summary <file>] [--dry-run]
+--bucket is dino-content-source (default) or dino-content-backup. Each command takes only the options on its own line above (--repo-url is a test hook for the private repo address); any other option, a repeated one, a --name=value form or a value that starts with - is refused before anything runs, and so is an option the chosen mode never reads (--out without --dry-run, --repo-dir with it, --repo-url or --commit with --from-bucket, --bucket without it, --lock with pull --commit or publish-text --dry-run --commit, and with push --dry-run: --lock --branch --title --no-pr; backup --dry-run: --summary).
+bundle: mirror-clones the private repo, makes and verifies one git bundle of every ref and stores it in the source bucket under its
+fingerprint plus the entry bundle/<commit>.json (commit and text index default to content.lock). An entry already there is left alone
+before any bundle is made. push does this itself after its text upload and before it writes content.lock.
+backup: copies every sha256/ and bundle/ object the bucket dino-content-backup lacks, then fails when an object is missing or has another
+size, the counts differ, or the backup has no bundle for the commit in content.lock. Needs DINO_CONTENT_BACKUP_TOKEN (a Cloudflare token) and
+the account id; the source is read with the read-only key. Never deletes. Every command that needs a bucket first checks that its packages are
+installed and says: npm ci --prefix tools/dino/content --ignore-scripts (changed and show check right after they read the base lock, so
+a base with no usable lock still exits 3 with no packages installed).
 pull: clones the private repo into an empty (or an already pulled, clean) folder at the commit in content.lock, then places every
 listed binary beside the text from the machine cache or the bucket; --include globs are <book>/<path> (all text always comes).
 It refuses a folder that holds tracked files of another repo (the content/dino of an old branch) and never deletes a file.
@@ -220,7 +292,8 @@ pull --from-bucket: no clone, no git access to the private repo (CI): reads the 
 bucket (read-only key), writes every text file, places the binaries matching --include/--book and a Git LFS pointer file for every
 other listed binary. The folder must be empty or an earlier --from-bucket folder and not tracked by the repo around it.
 publish-text: stores the text and text index of a commit already in the private repo (default: the commit in content.lock), then
-writes both lines of content.lock. Run by the coordinator on the real store; --dry-run prints the index fingerprint only.
+writes both lines of content.lock. Run by the coordinator on the real store; --dry-run prints the index fingerprint only and writes no bucket, but still fetches the commit (into --dir, else a temporary clone).
+import --dry-run writes only --out, but still fetches LFS objects into .git/lfs unless --no-fetch.
 changed: prints "<added|changed|deleted><TAB>content/dino/<book>/<path>" between the lock at <ref> and the lock on disk (--books:
 only the book folders). Exit 3 when <ref> has no content.lock or only one line: treat everything as changed.
 show: prints one text file (a book.json) of the content that content.lock names at <ref>, read from the bucket with the read-only key (a job
@@ -229,10 +302,22 @@ several --from-ref values: each ref gets its own branch import/<ref>-<commit>, c
 (an orphan when the repo is empty), never on top of the previous ref's branch; the branches are pushed, not merged.
 a re-run of the same ref reuses its branch: nothing to commit is success and the push still runs.`;
 
+// changed and show check the packages themselves, after they read the base lock (exit 3 must not need the packages).
+const ALWAYS_STORE = new Set(['verify', 'pull', 'backup']);
+const STORE_UNLESS_DRY = new Set(['import', 'push', 'publish-text', 'bundle']);
+
+/** Slice 675 part E: true when main() checks the packages first: the command talks to a bucket (a dry run of a writing command does not; changed and show check later, themselves). */
+export function commandNeedsStore(options) {
+    return ALWAYS_STORE.has(options.command) || (STORE_UNLESS_DRY.has(options.command) && !options.flags.has('dry-run'));
+}
+
 async function main(argv) {
     if (argv.length === 0 || ['--help', '-h', 'help'].includes(argv[0])) return console.log(USAGE);
     const options = parseArgs(argv);
+    if (commandNeedsStore(options)) assertStorePackages();
     if (options.command === 'import') await runImport(options);
+    else if (options.command === 'bundle') await runBundle(options);
+    else if (options.command === 'backup') await runBackup(options, {}, undefined);
     else if (options.command === 'verify') await runVerify(options);
     else if (options.command === 'pull') await (options.flags.has('from-bucket') ? runPullFromBucket : runPull)(options, {}, undefined);
     else if (options.command === 'push') await runPush(options, {}, undefined);
