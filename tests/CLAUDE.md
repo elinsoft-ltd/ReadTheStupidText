@@ -25,3 +25,4 @@ These are this repo's own commands, one per call. There is no `run-suite.mjs` or
 - A `.github/scripts/` change: `node --test ".github/scripts/*.test.mjs"`.
 - A `tools/` or `.maestro/` change: the self-tests and `tools/emulator/lint-flows.ps1` steps of `.github/workflows/tools-selftests.yml`, in `pwsh` and in `powershell`.
 - A `.claude/skills/*/SKILL.md` change: `node --test tests/skill-size.test.mjs`.
+- A test that reads the books gets the folder from `Books.RequireContentRoot()`: when `content/dino` is missing it fails with one line naming the pull command, not with a path error per book. (Slice 675: docs/plan/slices/675-dino-book-content-private-store.md)
