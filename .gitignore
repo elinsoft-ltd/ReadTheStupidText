@@ -82,11 +82,8 @@ node_modules/
 # Scratch work folder (Slice 154: venv, audio, review answers); never committed
 /tmp/
 
-# premade-audio working files next to the clips (Slice 265): batch state, listening-test variants, kept vendor WAVs
-content/dino/*/audio/*/batch-state.json
-content/dino/*/audio/*/variants/
-content/dino/*/audio/*/*.wav
-content/dino/*/audio/*/manifest.json.bak
+# Slice 675: the Dino books are a pull of the private content store (content.mjs pull), never part of this repo
+/content/dino/
 
 # Python tooling (Slice 145: tools/dino/sound-words-test)
 __pycache__/
@@ -96,10 +93,6 @@ venv/
 
 # Phone-runner builds (Slice 213: tools/phone/run-checks.ps1)
 .artifacts/
-
-# Dino review copies (Slice 375): 896x1200 working files, never committed
-content/dino/**/*.small.jpg
-content/dino/**/*.line70.png
 
 # Dino LinkedIn films (Slice 426): raw captures, renders and HyperFrames caches stay local; only the project files are committed
 tools/dino/promo/linkedin/*/raw/

@@ -173,18 +173,16 @@ jobs:
           fi
           echo "MUSIC_VERSION=${MUSIC_PACK%%@*}" >> "$GITHUB_ENV"
           case "$MUSIC_PACK" in *@*) echo "MUSIC_CARRY_OVER_FROM=${MUSIC_PACK#*@}" >> "$GITHUB_ENV" ;; esac
-      # Slice 265: no `lfs: true` here. Its fetch may not honour .lfsconfig's fetchexclude, and the Dino audio clips (~510 MB) must never download for a packs release,
-      # so the voice model is pulled alone and the clip folders are excluded explicitly.
+      # No `lfs: true` here: the voice model is pulled alone below (the Dino books are no longer in this repo, Slice 675).
       - name: Checkout
         uses: actions/checkout@v7
         with:
           lfs: false
 
-      - name: Fetch the LFS voice model (never the Dino audio clips)
+      - name: Fetch the LFS voice model
         run: |
           git lfs install --local
-          git lfs pull --include "src/Rtst/ReadTheStupidText.App/VoiceModel/**" --exclude "content/dino/**/audio/**"
-
+          git lfs pull --include "src/Rtst/ReadTheStupidText.App/VoiceModel/**"
       # The quantiser pins below (onnxruntime 1.23.2, matching the apps) have wheels only up to
       # Python 3.13 (PyPI, read 2026-11-15; 3.14 and 3.15 have none), so pin the newest they support.
       - name: Use Python 3.13 for the quantiser

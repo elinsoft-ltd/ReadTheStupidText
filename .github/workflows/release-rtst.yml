@@ -82,7 +82,7 @@ jobs:
       force_all: ${{ inputs.force_all == true }}
     secrets: inherit
 
-  # Slice 239: a push that only changes Dino book content (content/dino/**) starts no test, so the Worker's site checks skip it.
+  # Slice 239: a push that only changes Dino book content (a new content.lock, Slice 675) starts no test, so the Worker's site checks skip it.
   # The decision is a step of release-shared.yml's `version` job (its `site_checks` output). Advisory: no build needs this job,
   # and `!cancelled()` lets it run when a test in `shared` failed, as the separate job it replaces did.
   site-checks:

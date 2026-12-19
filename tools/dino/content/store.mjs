@@ -64,9 +64,14 @@ const READ_PAIR = [EnvName.ReadAccessKeyId, EnvName.ReadSecretAccessKey];
 const touchesPair = (source, pair) => pair.some((name) => source[name]);
 const holdsPair = (source, pair) => pair.every((name) => source[name]);
 
-/** The pair the file fills in: a pair with any name set in the environment is the environment's alone, never completed from the file. */
+/**
+ * The pair the file fills in: a pair with any name set in the environment is the environment's alone, never completed from the file.
+ * A half-set write pair does not block a read-only call: it takes the file's whole read pair (never the file's write pair).
+ */
 function pairFromFile(env, fromFile, readOnly) {
-    if (touchesPair(env, WRITE_PAIR) || (readOnly && touchesPair(env, READ_PAIR))) return [];
+    if (readOnly && (touchesPair(env, READ_PAIR) || holdsPair(env, WRITE_PAIR))) return [];
+    if (readOnly && touchesPair(env, WRITE_PAIR)) return holdsPair(fromFile, READ_PAIR) ? READ_PAIR : [];
+    if (touchesPair(env, WRITE_PAIR)) return [];
     const order = readOnly ? [READ_PAIR, WRITE_PAIR] : [WRITE_PAIR];
     return order.find((pair) => holdsPair(fromFile, pair)) ?? (readOnly ? [] : WRITE_PAIR);
 }

@@ -1,8 +1,8 @@
 name: public-name
 
 # Slices 410 and 412: the Dino app's public name is `publicName` in tools/dino/public-name.json ("Dino: Kids Books & Stories"); the old names "Dino Reader" and "Dino Book Reader" must not reach a file a
-# person reads. Node only, no install. site-checks ignores content/dino/** (a book-only change starts no other check), so this
-# workflow has its own path filter that lists everything tools/dino/check-public-name.mjs scans, books included.
+# person reads. Node only, no install. site-checks ignores content.lock (a book-only change starts no other check), so this
+# workflow has its own path filter that lists everything tools/dino/check-public-name.mjs scans, books included (a book change is a new `content.lock`, Slice 675).
 
 on:
   pull_request:
@@ -11,7 +11,6 @@ on:
       - 'PRIVACY.md'
       - 'site/**'
       - 'alexa/skill-package/**'
-      - 'content/dino/*/book.json'
       - 'content.lock'
       - 'worker/*.ts'
       - 'worker/events/**'
@@ -35,7 +34,6 @@ on:
       - 'PRIVACY.md'
       - 'site/**'
       - 'alexa/skill-package/**'
-      - 'content/dino/*/book.json'
       - 'content.lock'
       - 'worker/*.ts'
       - 'worker/events/**'
@@ -76,12 +74,11 @@ jobs:
         with:
           node-version: 26
 
-      # Slice 675 part C: the check reads every book's book.json. While content/dino is tracked the checkout has them and this step does nothing; once the books leave the repo (part D) it fetches the text (one small file as the include, no binaries).
-      # A pull request from a fork has no read key and stops here with a message that says so.
+      # Slice 675: the check reads every book's book.json: this step fetches the text (one small file as the include, no binaries).
+      # A pull request from a fork stops here with a message that says so; a Dependabot pull request stops with its own message unless the three read values were added as Dependabot secrets (the action names both).
       - name: Fetch the book files from the content store
         uses: ./.github/actions/dino-content
         with:
-          only-route: bucket
           include: content/dino/*/cover-thumb.jpg
           plain-binaries: 'false'
           r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}

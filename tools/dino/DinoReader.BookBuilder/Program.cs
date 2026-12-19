@@ -22,9 +22,9 @@ const string Usage = """
       build-audio <stem> --lang <code> [--clips <folder>] [--out <folder>]   pack the clips folder (default content/dino/<stem>/audio/<code>, fetch it first: node tools/dino/content/content.mjs pull --dir content/dino --include "content/dino/<stem>/audio/<code>/**"; manifest.json v3 + its clips) into artifacts/store/<id>/audio-<code>-v<n>.zip and record
                                            the pack in the book's audio-cast.json (audioPacks); the version rises only when the content hash changes; the next build lists it in meta.json
       build-listen <stem> --lang <code>[,<code>...]   on the PC, after build-audio (Slice 281, 409): join the pack's clips in the app's read order, 150 ms between sentences and 900 ms at a page turn, into
-                                           content/dino/<stem>/audio/<code>/listen-<code>-v<n>.m4a beside the clips (Git LFS, commit it; AAC mono 48 kb/s, ffmpeg from $FFMPEG or the PATH; a missing clip, or clips that no longer match the pack record, fails)
+                                           content/dino/<stem>/audio/<code>/listen-<code>-v<n>.m4a beside the clips (push it with content.mjs push; AAC mono 48 kb/s, ffmpeg from $FFMPEG or the PATH; a missing clip, or clips that no longer match the pack record, fails)
                                            and record its length in audio-cast.json; the next build lists it in meta.json. CI never builds a track: check-audio fails a missing one
-      build-listen-all [<stem>...] [--force]   on the PC (Slice 409): build-audio then build-listen for every language of every book (or the named ones); the repeatable step before committing tracks. A language whose track is current is skipped (no new LFS object); --force rebuilds all
+      build-listen-all [<stem>...] [--force]   on the PC (Slice 409): build-audio then build-listen for every language of every book (or the named ones); the repeatable step before pushing tracks. A language whose track is current is skipped (no new file in the store); --force rebuilds all
       stage-listen <stem> --lang <code>[,<code>...] [--clips <folder>] [--out <folder>]   CI (Slice 409): copy the committed, pulled track of each language into artifacts/store/<id>/ for the upload; no ffmpeg
       join-audio [<stem>...]             rewrite the Persian and Arabic audio manifests to the speaker-first join the app builds as it translates (Slice 280), from the clips already there (no recording, no
                                            translation); fails and writes nothing for a manifest if any piece the app reads would have no clip. Run build-audio for each book and language afterwards to raise the pack's version
@@ -32,10 +32,10 @@ const string Usage = """
                                            join; piece entries stay untouched (no clip text changes). Lists lines the join leaves quote first for a human (exit 1). Run it after writing or changing a Persian or Arabic table
       check-speaker-first [<stem>...]    fail a Persian or Arabic table (every book by default) with a dialogue line stored quote first, missing its whole-line entry or whose entry does not match its pieces; `check` holds every book to this except those listed in SpeakerFirstBaseline.txt (unconverted; the list may only shrink)
       check-audio [<stem>...] [--live] [--verdict <file>]   fail unless every book has a complete audio pack in every language the app offers (Slice 272, 277): a pack exists, every sentence the app reads has its clip, no clip
-                                           is for text that is gone, every clip file is there and not empty; needs the manifests pulled from Git LFS. --live checks what the live store serves instead (downloads
+                                           is for text that is gone, every clip file is there and not empty; needs the manifests pulled (content.mjs pull). --live checks what the live store serves instead (downloads
                                            its packs; read only). --verdict writes a JSON verdict per book (stem, id, complete, gaps) for the publish job, which uploads only complete books
       check-schema [<stem>...] [--lang <code>] [--reader <commit|tag>]   (Slice 641) fail when a book language's written compatibility list is not what the frozen readers of the two previous schema versions
-                                           (tools/dino/reader-schema/versions.json) find; --reader instead says how many clips that one reader finds (needs the manifests pulled from Git LFS)
+                                           (tools/dino/reader-schema/versions.json) find; --reader instead says how many clips that one reader finds (needs the manifests pulled with content.mjs pull)
     """;
 
 string[] arguments = args;

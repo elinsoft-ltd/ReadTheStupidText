@@ -7,7 +7,7 @@ name: dinoreader
 # (success or skipped) but is not in the needs of release-publish: a Dino-only push tests but
 # never versions or releases. Its PR paths are the union of every Dino target (a few, e.g.
 # Infrastructure, cannot change what the suite covers; that redundancy is accepted).
-# Slice 239, 265: nothing under content/dino/ starts it (a book's text, pictures and Git LFS audio clips run only dino-store.yml); no PR check at all for a book's folder.
+# Slice 239, 265, 675: a book change (a new content.lock) is in none of its paths (the books run dino-store.yml and tools-selftests.yml); the suite reads the books through the shared step below.
 
 on:
   pull_request:
@@ -87,12 +87,11 @@ jobs:
         with:
           global-json-file: global.json # Slice 353: one SDK pin for every job
 
-      # Slice 675 part C: the suite and `BookBuilder check` read the books. While content/dino is tracked this step does nothing (the checkout has them, as before; no LFS pull was ever done here); once the books leave the repo (part D) it fills the folder from the content store:
-      # real pictures and covers (BookHash hashes their bytes), the audio manifests, pointer stubs for the clips and the high-res pictures. A pull request from a fork has no read key and stops here with a message that says so.
+      # Slice 675: the suite and `BookBuilder check` read the books: this step fills content/dino from the content store:
+      # real pictures and covers (BookHash hashes their bytes), the audio manifests, pointer stubs for the clips and the high-res pictures. A pull request from a fork stops here with a message that says so; a Dependabot pull request stops with its own message unless the three read values were added as Dependabot secrets (the action names both).
       - name: Fetch the book files from the content store
         uses: ./.github/actions/dino-content
         with:
-          only-route: bucket
           include: content/dino/*/audio/*/manifest.json
           r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
           r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
@@ -102,7 +101,7 @@ jobs:
         run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release
 
       # Slice 157: a book changed without a version bump, or a committed starter is stale, fails here.
-      # Slice 675 part D: once the merge base no longer tracks content/dino, `check` reads a book's version on main through `content.mjs show` (the read key below; node and its packages are set up by the step above).
+      # Slice 675: `check` reads a book's version on main through `content.mjs show` (the read key below; node and its packages are set up by the step above) once the merge base no longer tracks content/dino.
       - name: Check the Dino books
         env:
           DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}

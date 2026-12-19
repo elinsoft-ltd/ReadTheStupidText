@@ -34,7 +34,7 @@ internal static class ListenTrack
     private const int Mp4aRateOffset = 28; // after channel count, sample size and 4 reserved bytes: the 16.16 sample rate, integer part first
 
     /// <summary><c>build-listen &lt;stem&gt; --lang &lt;code&gt;[,&lt;code&gt;...] [--clips &lt;folder&gt;]</c>: run on the PC after <c>build-audio</c> for the same book and languages (Slice 409). Joins the clips into
-    /// <c>content/dino/&lt;stem&gt;/audio/&lt;lang&gt;/listen-&lt;lang&gt;-v&lt;n&gt;.m4a</c> beside them (Git LFS, committed; n = the pack version recorded in audio-cast.json, which must match the clips) and records the track's length there, which the next <c>build</c> lists in meta.json.
+    /// <c>content/dino/&lt;stem&gt;/audio/&lt;lang&gt;/listen-&lt;lang&gt;-v&lt;n&gt;.m4a</c> beside them (pushed to the content store; n = the pack version recorded in audio-cast.json, which must match the clips) and records the track's length there, which the next <c>build</c> lists in meta.json.
     /// A track of an older pack version is removed. CI only stages the committed track (<see cref="ListenTrackFiles.Stage"/>); it never builds one.
     /// The story is built once for all the languages. A failing language is named and does not stop the others; the exit code is 1 when any failed.</summary>
     public static int Run(string stem, string languages, string? clipsFolder)

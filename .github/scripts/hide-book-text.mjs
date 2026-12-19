@@ -29,7 +29,6 @@ const REST = '[^\\n]*';
 /** Messages that are fixed wording plus numbers and names of a shape that cannot carry a sentence: kept whole. */
 const KEEP = [
     new RegExp(`^no audio pack: audio/${LANG}/manifest\\.json is missing$`),
-    /^the manifest is a Git LFS pointer: run git lfs pull --include "content\/dino\/\*\/audio\/\*\/manifest\.json" --exclude "" first$/,
     /^the manifest is a pointer, not the file: run node tools\/dino\/content\/content\.mjs pull --dir content\/dino --include "content\/dino\/\*\/audio\/\*\/manifest\.json" first$/, // Slice 675 part D wording
     /^audio-cast\.json has no audioPacks record for this language: run build-audio$/,
     /^audio-cast\.json lists no listening track length for this language: run build-audio, then build-listen$/,
@@ -59,7 +58,7 @@ const WHOLE = [
     [new RegExp(`^(${STEM}): not in the live store list$`), (stem) => `${stem}: not in the live store list`],
     [new RegExp(`^(${STEM}): the live store has v(\\d+), behind content/dino/(${STEM})/book\\.json v(\\d+)$`), (stem, live, again, repo) => (again === stem ? `${stem}: the live store has v${live}, behind content/dino/${stem}/book.json v${repo}` : null)],
     [/^check-audio failed on (\d+) book\(s\): a tool error, not a manifest problem\.$/, (n) => `check-audio failed on ${n} book(s): a tool error, not a manifest problem.`],
-    [/^No audio manifest found to check \(a mistyped book name, or the manifests are not pulled from Git LFS\)\.$/, () => 'No audio manifest found to check (a mistyped book name, or the manifests are not pulled from Git LFS).'],
+    [/^(No audio manifest found to check \(a mistyped book name, or the manifests are not pulled: run node tools\/dino\/content\/content\.mjs pull --dir content\/dino --include "content\/dino\/\*\/audio\/\*\/manifest\.json"\)\.)$/, (line) => line],
     [/^All (\d+) audio manifests line up with the sentences the app reads\.$/, (n) => `All ${n} audio manifests line up with the sentences the app reads.`],
     [/^(\d+) of (\d+) audio manifest\(s\) do not line up\.$/, (a, b) => `${a} of ${b} audio manifest(s) do not line up.`],
     [/^(status=[A-Za-z0-9_-]+)$/, (line) => line],

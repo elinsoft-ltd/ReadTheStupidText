@@ -14,8 +14,8 @@ name: release-dino
 #
 # Push `paths` are derived from ship-targets.mjs's GROUPS (core + dinoapp + dinoios + dinowin + dinoreader + sharedroot +
 # dinorelease), so an RTST-only file (the tray, the Windows app, the RTST phone app) starts no Dino run and a shared code path
-# starts the Dino run (RTST's is hand-run only); ship-targets.test.mjs fails on drift. A store book folder never starts it (Slice 265: only
-# `dino-store.yml` reads content/dino/**; it publishes books without building an app).
+# starts the Dino run (RTST's is hand-run only); ship-targets.test.mjs fails on drift. A book change (a new `content.lock`) never starts it (Slice 265, 675: only
+# `dino-store.yml` publishes the books, and it builds no app).
 #
 # Dino Reader (Slice 58, Decision 72) is a second Android app. It compiles unsigned until its OWN four signing secrets exist
 # (DINOREADER_ANDROID_SIGNING_*; release-shared's `release-draft` reports whether they do as `android_signed`, which also requires
