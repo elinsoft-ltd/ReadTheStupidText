@@ -1,10 +1,15 @@
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using DinoReader.Core;
 
 namespace DinoReader.BookBuilder;
 
 /// <summary>One manifest entry as the check needs it: the piece position, the text hash the app compares and the text (for the message).</summary>
 internal sealed record ManifestEntry(int Index, string Hash, string? Text, string? Clip = null);
+
+/// <summary>Slice 688: one entry of the manifest's <c>spoken</c> section (title, ending or nowStory): the text hash the app compares, the clip file and the <c>say</c> the generator read instead, when it had one.</summary>
+internal sealed record ManifestSpoken(string Kind, string Hash, string? Clip, string? Say);
 
 /// <summary>
 /// The verdict on one book (Slice 277): its stem and store id, the gaps found (one line each) and the tool error if the check itself failed. A book is complete only with no gap and no tool error;
@@ -176,10 +181,57 @@ internal static class AudioAlignment
         }
 
         // Anything thrown below this line is a tool bug and reaches CheckBooks as a tool error.
-        return ParseProblem(json, language) is { } rejected
-            ? [rejected]
-            : AudioCoverage.Gaps(ReadEntries(json), SentenceDump.Build(stem, story, language).Sentences, clip => AudioCoverage.SizeInFolder(folder, clip));
+        if (ParseProblem(json, language) is { } rejected)
+        {
+            return [rejected];
+        }
+
+        SentenceListing listing = SentenceDump.Build(stem, story, language);
+        Func<string, long?> size = clip => AudioCoverage.SizeInFolder(folder, clip);
+        IReadOnlyDictionary<string, string> says = SpokenSaysIn(Path.Combine(folder, "..", "..", AudioPacks.CastFile), language);
+        return AudioCoverage.Gaps(ReadEntries(json), listing.Sentences, size).Concat(AudioCoverage.SpokenGaps(ReadSpoken(json), listing.Spoken ?? [], says, size)).ToList();
     }
+
+    /// <summary>Slice 688: the cast's <c>spoken</c> says for one language, kind to the NFC-trimmed say (the form the generator sends and records); empty when the cast is missing or has none.</summary>
+    internal static IReadOnlyDictionary<string, string> SpokenSaysIn(string castPath, string language)
+    {
+        var says = new Dictionary<string, string>();
+        if (!File.Exists(castPath) || JsonNode.Parse(File.ReadAllText(castPath))?["spoken"] is not JsonArray entries)
+        {
+            return says;
+        }
+
+        foreach (JsonNode? entry in entries)
+        {
+            if (entry?["lang"]?.GetValue<string>() == language && entry["kind"]?.GetValue<string>() is { } kind && entry["say"]?.GetValue<string>() is { } say)
+            {
+                says[kind] = say.Normalize(NormalizationForm.FormC).Trim();
+            }
+        }
+
+        return says;
+    }
+
+    /// <summary>Slice 688: the manifest's <c>spoken</c> section by kind; null when it has none (an older pack).</summary>
+    internal static IReadOnlyDictionary<string, ManifestSpoken>? ReadSpoken(string json)
+    {
+        using JsonDocument document = JsonDocument.Parse(json);
+        if (!document.RootElement.TryGetProperty("spoken", out JsonElement section) || section.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var spoken = new Dictionary<string, ManifestSpoken>();
+        foreach (JsonProperty entry in section.EnumerateObject().Where(e => e.Value.ValueKind == JsonValueKind.Object))
+        {
+            spoken[entry.Name] = new ManifestSpoken(entry.Name, StringOf(entry.Value, "hash")?.ToLowerInvariant() ?? "", StringOf(entry.Value, "clip"), StringOf(entry.Value, "say"));
+        }
+
+        return spoken;
+    }
+
+    private static string? StringOf(JsonElement element, string name) =>
+        element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     /// <summary>Null when the app's own <see cref="PremadeAudio.Parse"/> accepts the manifest and it was made for <paramref name="language"/>; else why not (the app then reads that book with the device voice).</summary>
     public static string? ParseProblem(string json, string language)
