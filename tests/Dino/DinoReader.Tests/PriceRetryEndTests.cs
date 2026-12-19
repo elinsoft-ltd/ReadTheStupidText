@@ -164,6 +164,75 @@ public class PriceRetryEndTests
         Assert.Equal(PriceNotice.None, BookAccess.NoticeOf([Plan(StoreAction.Get)], StoreAnswer.Answered));
     }
 
+    // Slice 648c (check2 finding 1): a trigger from the front or the network that starts the schedule turns "failed" into "loading" with no read ending, so Changed is raised by the trigger itself, once.
+    private static async Task<(PriceReadRetry Retry, Func<StoreAnswer> Answer)> FailedAndOverAsync(Func<bool> blocking)
+    {
+        PriceReadRetry retry = null!;
+        retry = new PriceReadRetry(() => Task.CompletedTask, wait: (_, cancel) => blocking() ? Task.Delay(Timeout.Infinite, cancel) : Task.CompletedTask);
+        retry.Note(retryable: true, failed: true);
+        await retry.Schedule;
+        return (retry, () => BookAccess.AnswerOf(hasInternet: true, pricesFailed: true, restricted: false, retrying: retry.IsRunning));
+    }
+
+    [Fact]
+    public async Task A_trigger_that_starts_the_schedule_after_a_failure_raises_changed_once_and_the_answer_is_loading()
+    {
+        bool block = false;
+        (PriceReadRetry retry, Func<StoreAnswer> answer) = await FailedAndOverAsync(() => block);
+        Assert.Equal(StoreAnswer.PriceQueryFailed, answer());
+        block = true;
+        int changed = 0;
+
+        bool raised = PriceRetryTrigger.TriggerAndTell(retry, force: false, answer, () => changed++);
+
+        Assert.True(raised);
+        Assert.Equal(1, changed);
+        Assert.Equal(StoreAnswer.PricesLoading, answer());
+        retry.Dispose();
+    }
+
+    [Fact]
+    public async Task The_network_trigger_with_a_missing_price_raises_changed_once()
+    {
+        bool block = false;
+        (PriceReadRetry retry, Func<StoreAnswer> answer) = await FailedAndOverAsync(() => block);
+        block = true;
+        int changed = 0;
+
+        PriceRetryTrigger.TriggerAndTell(retry, force: true, answer, () => changed++);
+
+        Assert.Equal(1, changed);
+        retry.Dispose();
+    }
+
+    [Fact]
+    public void A_trigger_with_nothing_wanted_raises_nothing()
+    {
+        var retry = new PriceReadRetry(() => Task.CompletedTask, wait: (_, cancel) => Task.Delay(Timeout.Infinite, cancel));
+        int changed = 0;
+
+        bool raised = PriceRetryTrigger.TriggerAndTell(retry, force: false, () => BookAccess.AnswerOf(true, false, false, retrying: retry.IsRunning), () => changed++);
+
+        Assert.False(raised);
+        Assert.Equal(0, changed);
+        Assert.False(retry.IsRunning);
+    }
+
+    [Fact]
+    public void A_trigger_while_the_schedule_already_shows_loading_raises_nothing()
+    {
+        var retry = new PriceReadRetry(() => Task.CompletedTask, wait: (_, cancel) => Task.Delay(Timeout.Infinite, cancel));
+        retry.Note(retryable: true, failed: true);
+        int changed = 0;
+
+        bool raised = PriceRetryTrigger.TriggerAndTell(retry, force: true, () => BookAccess.AnswerOf(true, true, false, retrying: retry.IsRunning), () => changed++);
+
+        Assert.False(raised);
+        Assert.Equal(0, changed);
+        Assert.True(retry.IsRunning);
+        retry.Dispose();
+    }
+
     private static StoreItem Paid() =>
         new("0123456789abcdef0123456789abcdef", "Goldilocks", "en", 1, 1, 5, 3, null, "/d", Sale: BookSale.Paid, ProductId: "p.goldilocks", UnlockedBy: ["p.goldilocks"]);
 }

@@ -1,7 +1,7 @@
 ### Slice 648 — Dino: store redesign (store home, All books with filters, book page, free preview, Dino Plus page and member badge, wide layouts)
 **Product:** Dino
 
-*In progress (claimed).*
+*In progress: parts A and B are merged; part C (book page) claimed 2026-12-19, draft PR. Parts are built one at a time, in the order C, D, E, F, each its own PR (owner, 2026-12-19: "do 1 part at a time, not all together").*
 
 *Plan-cleanup check 2026-12-15: nothing of this slice is built (no `StoreHome`, `BookPagePlan`, `StoreTheme`, `PreviewPack`, `blurbs` or "Dino Plus" in `src/`, `tools/` or `worker/` on `origin/main`; no PR for it besides the docs PRs #2047, #2054). The start condition is met: Slice 643 is built and merged (#2039, #2056, #2060; row in `slices-done.md`), and the canvas is on `main` (32 files under `docs/design/dino-reader/2026-12-14-store-ideas/`). No wait inside the work. Verdict: keep open, ready to start at part A.*
 
@@ -285,12 +285,43 @@ With this table every tile passes the 3-book minimum: Fairy tales 9, Animals 11,
 
 **C. Book page**
 
-**Touches, part C:** `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/StoreTagBadge.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.Core/BookPagePlan.cs` (new), `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`
+**Touches, part C:** `src/Dino/DinoReader.App/Store/` (new), `src/Dino/DinoReader.App/StorePage.xaml`, `src/Dino/DinoReader.App/StorePage.xaml.cs`, `src/Dino/DinoReader.App/StoreTagBadge.cs`, `src/Dino/DinoReader.App/StoreClient.cs`, `src/Dino/DinoReader.App/Purchases/BookPurchases.cs`, `src/Dino/DinoReader.Core/BookPagePlan.cs` (new), `src/Dino/DinoReader.Core/BookAccess.cs`, `src/Dino/DinoReader.App/Resources/Strings/`, `src/Dino/DinoReader.App/Testing/`, `tests/Dino/DinoReader.Tests/`, `.maestro/dino/`, `tools/emulator/`, `tools/phone/`
 **Waits for:** A, B
 
-- [ ] **C1.** The book page (boards 2, 6b), phone layout: cover, tag badges, title, "Ages 3–5 · 16 pages · 7 min", the languages line, the buttons (C2), then the blurb, "Inside the book" with the three pictures, "From the same author", "If you like this one" (sizes in *Design*). Pictures that take over 500 ms show a loading state. Tapping a card in the Store opens it; the card's pill no longer buys.
-- [ ] **C2.** The buttons, planned in a pure, unit-tested `BookPagePlan`: not subscribed and paid: "Buy · <price>" and the Dino Plus button ("Every book with Dino Plus · from <price>/month", or without the price when it has not loaded); subscribed: "Get for free" with "Included with your Dino Plus"; free: "Get"; on the shelf: "On the shelf" (a card in the grid shows the pill "On your shelf", `AllBooksNone.dc.html`). The main button carries today's Try again, progress ring and waiting states. ("Listen to 2 pages free" arrives with part E.)
-- [ ] **C3.** Tests: `BookPagePlan` for every combination of free or paid, member or not, on the shelf or not, price loaded or not; the two book rows' rules (same author, shared theme then age, no repeats, hidden when empty). One scripted flow on Android and on iOS: open a book, buy-button and Dino Plus button present, Dino Plus page opens and returns.
+- [x] **C1.** The book page (boards 2, 6b), phone layout: cover, tag badges, title, "Ages 3–5 · 16 pages · 7 min", the languages line, the buttons (C2), then the blurb, "Inside the book" with the three pictures, "From the same author", "If you like this one" (sizes in *Design*). Pictures that take over 500 ms show a loading state. Tapping a card in the Store opens it; the card's pill no longer buys.
+- [x] **C2.** The buttons, planned in a pure, unit-tested `BookPagePlan`: not subscribed and paid: "Buy · <price>" and the Dino Plus button ("Every book with Dino Plus · from <price>/month", or without the price when it has not loaded); subscribed: "Get for free" with "Included with your Dino Plus"; free: "Get"; on the shelf: "On the shelf" (a card in the grid shows the pill "On your shelf", `AllBooksNone.dc.html`). The main button carries today's Try again, progress ring and waiting states. ("Listen to 2 pages free" arrives with part E.)
+- [ ] **C3.** Tests: `BookPagePlan` for every combination of free or paid, member or not, on the shelf or not, price loaded or not; the two book rows' rules (same author, shared theme then age, no repeats, hidden when empty). One scripted flow on Android and on iOS: open a book, buy-button and Dino Plus button present, Dino Plus page opens and returns. *Half built (part C): the tests `BookPagePlanTests` and the Android flow `.maestro/dino/store-book-page.yaml` are done and PASSED on the emulator; the iOS flow has not run (it runs on the iOS simulator after the push), so this box stays unticked.*
+
+*Built (part C):* the book page (`Store/StorePage.BookPage.cs`, `Store/BookPageText.cs`, `Store/InsidePicture.cs`, `Store/StoreRow.Pill.cs`), the pure `BookPagePlan` (`DinoReader.Core/BookPagePlan.cs`), the book-page strings in every language (`Resources/Strings/Features/BookPage.<lang>.resx`, `AppResources.BookPage.cs`), the inside-picture fetch in `StoreClient.cs`, the tests `BookPagePlanTests` and `PriceRetryEndTests`, and the flow `store-book-page.yaml` (new). Thirteen existing flows (`paid-books`, `store-get-gate`, `store-not-for-sale`, `store-payment-required`, `store-prices-retry`, `store-restore`, `store-server-errors`, `subscription`, `dino-redesign-store-settings` and the iOS twins `ios-store-payment-required`, `ios-store-prices-retry`, `ios-store-server-errors`, `ios-store-settings-restore`) now open the book page to buy, because a card in the list only opens it.
+
+*Changed while building (part C):* `Purchases/PriceReadRetry.cs` is not in part C's Touches line: `PriceReadRetry.Trigger` now returns whether it started a schedule, and the new `PriceRetryTrigger.TriggerAndTell` tells the page once, so the "Checking prices..." strip shows at the start of a schedule begun by the app coming to the front or the network coming back (check2 finding 1). The list has one "Checking prices..." strip at its top; the book page has its own price-failed block with Try again. The Store list's footer note now wraps (its text ran past the screen edge). The Dino Plus button's label sits on two lines (the first pictures showed the text cut). `Testing/TestStore.cs`, `Testing/DinoTestCommands.FirstBooks.cs` and `tools/emulator/screenshot-frames.json` changed for the test hooks and frames.
+
+*Device results (part C), Android emulator, upright, Debug build, 2026-12-19:* `store-book-page` PASS (75 s) and `subscription` PASS (348 s) on the final code. `store-prices-retry`, `store-get-gate`, `paid-books`, `store-payment-required`, `store-server-errors`, `store-not-for-sale` and `store-restore` PASS on the code before the last layout corrections. `dino-redesign-store-settings` FAILS at the LockChip held sideways; it fails the same on main without part C (Slice 690). Pictures: `D:/ReadTheStupidText-worktrees/reviews/s648c-shots4/` (outside the repo).
+
+*From review (part C):* see `## Review` below. All important findings are fixed.
+
+#### Not yet verified (part C)
+
+- [cloud] The iOS flows `ios-store-payment-required`, `ios-store-server-errors`, `ios-store-settings-restore`, `ios-store-prices-retry` and the iOS run of `store-book-page` were not run (no Mac); they run on the iOS simulator after the push.
+- [cloud] The Windows look of the book page (desktop VM) was not seen.
+- [phone] A real store price on the book page and the Dino Plus button's "from <price>/month" (the emulator uses test prices).
+
+#### Small review findings (not fixed, part C)
+
+- src/Dino/DinoReader.App/StorePage.xaml:392 The book page's Back chevron is not mirrored for right-to-left languages (reviews/s648c-high.md #5)
+- src/Dino/DinoReader.App/StoreClient.cs:509 Each failed "Inside the book" tile reports a fallback, the page has no retry, and the store-inside folder is never pruned (reviews/s648c-high.md #7)
+- src/Dino/DinoReader.App/Store/BookPageText.cs:15 The page count is one "{0} pages" string: "1 pages" and no plural forms for Russian, Ukrainian, Polish, Arabic (reviews/s648c-high.md #8)
+- .maestro/dino/dino-redesign-store-settings.yaml:62 The "a card shows its end" wait matches things that are not a card (same regex in ios-store-settings-restore.yaml:74) (reviews/s648c-check.md #1)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:163 The page message and the row strips have two sources, a millisecond window apart (reviews/s648c-high2.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:174 PriceNoticeNow runs PlanFor over every listed book on each redraw (reviews/s648c-high2.md #3)
+- src/Dino/DinoReader.App/StorePage.xaml:502 The book page's price-failure block has no screen-reader grouping (reviews/s648c-high2.md #4)
+- .maestro/dino/ios-store-prices-retry.yaml:117 The iOS twin asserts container ids that may not be in the iOS accessibility tree (reviews/s648c-high2.md #5)
+- src/Dino/DinoReader.App/StorePage.xaml:250 The strip's Description repeats its Label's text and nothing announces the strip (reviews/s648c-check2.md #3)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:546 After leaving the Store and coming back, a stale strip or failure message can show for a short time (reviews/s648c-check2.md #4)
+- .maestro/dino/store-prices-retry.yaml:72 The list's own Try again (StorePricesTryAgain) is no longer pressed by this flow (reviews/s648c-check2.md #5)
+- .maestro/dino/subscription.yaml:214 The pre-purchase scroll matches the bare text '\$0\.99', which may not match on iOS (reviews/s648c-check3.md #2)
+- src/Dino/DinoReader.App/Testing/TestStore.cs:258 File.Create rewrites the cached cover on every list call; overlapping list calls could hit a sharing violation (reviews/s648c-check4.md #2)
+- src/Dino/DinoReader.App/Testing/TestStore.cs:255 The cached cover always uses the fixed TestCoverExtension (reviews/s648c-check4.md #3)
 
 **D. Store home, All books and filters**
 
@@ -366,3 +397,24 @@ Part A findings files (outside the repo): `reviews/s648a-high.md`, `reviews/s648
 - Skipped #1 (`reviews/648b-medium.md`): "Restore or redeem holds the price read for the whole retry window" - small, listed in part B's small findings, not fixed in this PR (reason not recorded by the fixer).
 - Skipped #2 (`reviews/648b-medium.md`): "if the Store tab disappears before the dispatch runs" - small, listed in part B's small findings, not fixed in this PR (reason not recorded by the fixer).
 - Skipped #3 (`reviews/648b-medium.md`): "does not reset _monthlyShownCounted/_yearlyShownCounted" - small; the reviewer wrote "Probably intended; confirm"; listed, not fixed.
+- Part C review files (outside the repo): `reviews/s648c-high.md`, `reviews/s648c-check.md`, `reviews/s648c-high2.md`, `reviews/s648c-check2.md`, `reviews/s648c-check3.md`, `reviews/s648c-check4.md`, `reviews/s648c-check5.md` (the one-space correction, no findings). Every important finding is fixed; the small ones below are listed in part C's small findings and not fixed.
+- review read: `reviews/s648c-high.md` findings 8/8 "The Dino Plus button has no accessible name" - 1 to 4 and 6 fixed (its Outcome section; #3 and #6 are the accessible name of the Dino Plus button and the card); 5, 7, 8 skipped (below).
+- Skipped #5 (`reviews/s648c-high.md`): "The book page's Back chevron is not mirrored" - small, same open item as part B's Back and RTL glyph; reason not recorded by the fixer.
+- Skipped #7 (`reviews/s648c-high.md`): "reports up to three fallbacks" - small; reason not recorded by the fixer.
+- Skipped #8 (`reviews/s648c-high.md`): "{0} pages" string - small; reason not recorded by the fixer.
+- review read: `reviews/s648c-check.md` findings 1/1 "so it no longer waits for the list" - small, skipped.
+- Skipped #1 (`reviews/s648c-check.md`): "so it no longer waits for the list" - small; reason not recorded by the fixer.
+- review read: `reviews/s648c-high2.md` findings 5/5 "have two sources" - 1 fixed (the list's one "Checking prices..." strip); 2 to 5 skipped (below).
+- Skipped #2 (`reviews/s648c-high2.md`): "have two sources" - small, a millisecond window that ends by itself.
+- Skipped #3 (`reviews/s648c-high2.md`): "PriceNoticeNow runs PlanFor over every listed book" - small; the fixer's reason: in memory, no I/O, cheap for tens of books (reconstructed from the findings file's Outcome).
+- Skipped #4 (`reviews/s648c-high2.md`): "no screen-reader grouping" - small, accessibility grouping of the book page block.
+- Skipped #5 (`reviews/s648c-high2.md`): "may not be in the iOS accessibility tree" - small, unconfirmed, checked on the next iOS run.
+- review read: `reviews/s648c-check2.md` findings 5/5 "the failed message stays up for the whole" - 1 and 2 fixed (`PriceRetryTrigger.TriggerAndTell`; the comment); 3 to 5 skipped (below).
+- Skipped #3 (`reviews/s648c-check2.md`): "repeats the Label's text" - small, accessibility polish of the strip, no wrong behaviour.
+- Skipped #4 (`reviews/s648c-check2.md`): "a stale strip or failure message can show" - small, a short stale window on return to the Store that already existed for the failed block.
+- Skipped #5 (`reviews/s648c-check2.md`): "is no longer pressed by this flow" - small, a missing scripted check of the list's Try again button, not a product fault.
+- review read: `reviews/s648c-check3.md` findings 2/2 "so a full-match regex for just the price finds nothing" - 1 (important, the Dino Plus line cut off) fixed; 2 skipped (below). The same file's fix then left a XAML spacing fault that `reviews/s648c-check4.md` #1 found and fixed.
+- Skipped #2 (`reviews/s648c-check3.md`): "finds nothing and the flow times out" - small; Android passed; reason not recorded by the fixer.
+- review read: `reviews/s648c-check4.md` findings 3/3 "rewrites the cached cover on every list call" - 1 fixed; 2 and 3 skipped (below).
+- Skipped #2 (`reviews/s648c-check4.md`): "rewrites the cached cover on every list call" - small, Debug test hook only; reason not recorded by the fixer.
+- Skipped #3 (`reviews/s648c-check4.md`): "fixed TestCoverExtension" - small; it affects only the Debug test hook, and the four test packages share one format (reconstructed).

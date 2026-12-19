@@ -10,6 +10,7 @@
 # expect-log: HOOK skip-first-run ok
 # expect-log: [Purchases] fake price read failed left=6
 # expect-log: [Purchases] fake price read failed left=0
+# expect-log: [StorePrices] loading notice shown=True
 # expect-log: [StorePrices] failed notice shown=True
 # expect-log: [StorePrices] failed notice shown=False
 # Half 3: an offline Buy keeps its pill and shows the "Couldn't reach the store" dialog (the old build had no Buy-time ask, so Buy offline opened the store's own sheet or failed with the generic message).
@@ -65,24 +66,51 @@ onFlowComplete:
     id: StoreRowNotForSale
 - assertNotVisible:
     id: StorePricesFailed
-# The schedule ends: the message and Try again, never a red note on the card.
+# Slice 648c: the retries run (2, 5, 15 s, about 22 s in all): the list shows the one "Checking prices..." strip. The wait polls, so a read after the open cannot miss it.
+- extendedWaitUntil:
+    visible:
+      id: StorePricesLoading
+    timeout: 15000
+# The schedule ends: the message and Try again, never a red note on the card, and the loading strip is gone (never both together).
 - extendedWaitUntil:
     visible:
       id: StorePricesFailed
     timeout: 90000
 - assertNotVisible:
+    id: StorePricesLoading
+- assertNotVisible:
     id: StoreRowNotForSale
 - assertNotVisible:
     id: StoreRowBuy
-# Try again once: the remaining failures are answered by the schedule's own quiet retries, then a read answers and the Buy pill appears with no further tap.
+# Slice 648c: the buy button is on the book page. Open the book: it says the same message with its own Try again (no red note, no Buy button, no empty place).
+- scrollUntilVisible:
+    element: ".*Gingerbread.*"
+    speed: 90
+    timeout: 60000
 - tapOn:
-    id: StorePricesTryAgain
+    text: ".*Gingerbread.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPage
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoreBookPricesFailed
+    timeout: 30000
+- assertNotVisible:
+    id: StoreRowNotForSale
+- assertNotVisible:
+    id: StoreRowBuy
+# Try again once (on the book page): the remaining failures are answered by the schedule's own quiet retries, then a read answers and the Buy button appears on the page with no further tap.
+- tapOn:
+    id: StoreBookPricesTryAgain
 - scrollUntilVisible:
     element:
       id: StoreRowBuy
     timeout: 60000
 - assertNotVisible:
-    id: StorePricesFailed
+    id: StoreBookPricesFailed
 - assertNotVisible:
     id: StoreRowNotForSale
 # Half 3: the prices are on screen, then the pretend store goes offline (the session's prices stay: no read gives a price back, none takes one away). The Buy pill stays (the price is kept, the Buy-time ask is what fails);

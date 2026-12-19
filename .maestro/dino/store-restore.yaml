@@ -108,10 +108,11 @@ onFlowComplete:
     id: StoreRestoreResult
 - assertNotVisible:
     id: StoreRedeemCode
-- assertNotVisible: 'Buy .*\$0\.99.*'
+# Slice 648c: a card shows a price pill, not a Buy button; a restored book shows none
+- assertNotVisible: '\$0\.99'
 - scrollUntilVisible:
     element:
-      text: "On the shelf"
+      text: "On your shelf" # Slice 648c: the card's pill says "On your shelf" (the book page's button says "On the shelf")
       index: 1
     timeout: 30000
 # The message goes by itself after 5 seconds in a release build; the Debug build the flows run keeps it 30 seconds (StorePage MessageSeconds, Slice 465) so the asserts above see it.

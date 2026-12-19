@@ -71,7 +71,8 @@ name: iOS Store tab, Settings page with a back arrow, and the Restore link
 - assertVisible:
     id: GallerySettings
 - extendedWaitUntil:
-    visible: "On the shelf|Get"
+    visible:
+      id: StoreCard # Slice 648c: the Get pill moved to the book page; a book card is on screen (a text match on a pill also matched the Dino Plus card and the footer)
     timeout: 30000
 # Restore with nothing bought: the link shows a message that starts "Nothing bought" (the Apple ID line, then a pointer to the free books).
 - extendedWaitUntil:
